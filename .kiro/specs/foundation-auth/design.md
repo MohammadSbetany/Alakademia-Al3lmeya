@@ -107,8 +107,9 @@ alakademia-al3lmeya/
 │   │   │       ├── rate-limits.ts
 │   │   │       └── audit-logs.ts
 │   │   ├── security/
+│   │   │   ├── index.ts        # Public API
 │   │   │   ├── hmac.ts         # ID number HMAC computation
-│   │   │   ├── normalize.ts    # Phone number normalization
+│   │   │   ├── normalize.ts    # Phone and ID number normalization
 │   │   │   └── ip.ts           # Trusted client IP address
 │   │   ├── audit/
 │   │   │   └── index.ts        # Audit logging
@@ -456,6 +457,7 @@ export function extractLast4Digits(idNumber: string): string
 
 // src/lib/security/normalize.ts
 export function normalizePhoneNumber(input: string): string | null
+export function normalizeIdNumber(input: string): string | null // Exactly 9 digits, otherwise null
 export function convertArabicDigits(input: string): string
 ```
 

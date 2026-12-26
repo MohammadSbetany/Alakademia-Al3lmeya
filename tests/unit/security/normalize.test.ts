@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest'
+import { convertArabicDigits, normalizeIdNumber, normalizePhoneNumber } from '@/lib/security'
+
+const PHONE = '0599123456'
+
+describe('convertArabicDigits', () => {
+  it('converts every digit and keeps the rest', () => {
+    expect(convertArabicDigits('٠١٢٣٤٥٦٧٨٩')).toBe('0123456789')
+    expect(convertArabicDigits('+٩٧٠ 59-أ')).toBe('+970 59-أ')
+  })
+})
+
+describe('normalizePhoneNumber', () => {
+  const accepted = [
+    '0599123456',
+    '970599123456',
+    '+970599123456',
+    '00970599123456',
+    '972599123456',
+    '+972599123456',
+    '00972599123456',
+  ]
+
+  it.each(accepted)('accepts %s', (input) => {
+    expect(normalizePhoneNumber(input)).toBe(PHONE)
+  })
+
+  it.each(accepted)('accepts %s with a space or dash after every character', (input) => {
+    expect(normalizePhoneNumber([...input].join(' '))).toBe(PHONE)
+    expect(normalizePhoneNumber([...input].join('-'))).toBe(PHONE)
+    expect(normalizePhoneNumber(` ${input} `)).toBe(PHONE)
+  })
+
+  it.each(accepted)('accepts %s in Arabic digits', (input) => {
+    const arabic = input.replace(/\d/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)])
+    expect(arabic).not.toBe(input)
+    expect(normalizePhoneNumber(arabic)).toBe(PHONE)
+  })
+
+  it.each([
+    ['nothing', ''],
+    ['only spaces', '   '],
+    ['too few digits', '059912345'],
+    ['too many digits', '05991234567'],
+    ['another prefix', '0699123456'],
+    ['no zero at the start', '599123456'],
+    ['a zero after the country code', '+9720599123456'],
+    ['another country code', '+962599123456'],
+    ['two country codes', '970970599123456'],
+    ['a plus without a country code', '+0599123456'],
+    ['a plus after 00', '00+970599123456'],
+    ['letters', '05x9123456'],
+    ['text after the number', '0599123456x'],
+    ['two numbers', '0599123456,0599123457'],
+    ['digits of another script', '05९९१२३४५६'],
+  ])('refuses %s', (_case, input) => {
+    expect(normalizePhoneNumber(input)).toBeNull()
+  })
+
+  it.each(accepted)('gives the same result when it runs twice on %s', (input) => {
+    const once = normalizePhoneNumber(input)
+    expect(once).not.toBeNull()
+    expect(normalizePhoneNumber(once!)).toBe(once)
+  })
+})
+
+describe('normalizeIdNumber', () => {
+  it.each([
+    ['123456789', '123456789'],
+    ['012345678', '012345678'],
+    ['000000001', '000000001'],
+    ['٠١٢٣٤٥٦٧٨', '012345678'],
+    ['٠12345٦٧٨', '012345678'],
+  ])('changes %s to %s', (input, expected) => {
+    expect(normalizeIdNumber(input)).toBe(expected)
+  })
+
+  it.each([
+    ['nothing', ''],
+    ['8 digits', '12345678'],
+    ['10 digits', '1234567890'],
+    ['letters', '12345678a'],
+    ['a sign', '-12345678'],
+    ['a decimal point', '1234567.9'],
+    ['spaces', '123 456 789'],
+    ['a line break at the end', '123456789\n'],
+  ])('refuses %s', (_case, input) => {
+    expect(normalizeIdNumber(input)).toBeNull()
+  })
+})

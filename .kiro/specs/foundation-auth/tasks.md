@@ -129,8 +129,8 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 5: Security helpers
 
-- [ ] 12. Normalize phone and ID numbers
-  - Files: `src/lib/security/normalize.ts`, `tests/unit/security/normalize.test.ts`
+- [x] 12. Normalize phone and ID numbers
+  - Files: `src/lib/security/normalize.ts`, `src/lib/security/index.ts`, `tests/unit/security/normalize.test.ts`
   - Tests: every accepted phone format, with spaces, dashes and Arabic digits; invalid phones; normalizing twice gives the same result; ID with leading zeros, Arabic digits, 8 digits, 10 digits and letters
   - _Requirements: 4.7, 4.8, 4.9, 13.6, 21.1, 21.2, 21.3, 21.4, 21.5_
 
