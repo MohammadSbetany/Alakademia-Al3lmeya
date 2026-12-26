@@ -115,6 +115,7 @@ alakademia-al3lmeya/
 │   │   │   ├── normalize.ts    # Phone and ID number normalization
 │   │   │   ├── ip.ts           # Trusted client IP address
 │   │   │   └── log-error.ts    # Logs unexpected errors without their message
+│   │   ├── accounts/           # Account list, create, edit, deactivate, reactivate, reset
 │   │   ├── audit/
 │   │   │   └── index.ts        # Audit logging
 │   │   ├── config/
@@ -703,6 +704,12 @@ COMMIT
   ↓
 Redirect to dashboard based on role
 ```
+
+### Account List
+
+`/admin/accounts` is rendered on the server, 20 accounts per page. The role, the status and the page number are in the URL. The search text is a name or a phone number, so it is not in the URL, where logs and the browser history would keep it: the form sends it with a Server Action, which saves it for one hour in an HTTP-only cookie that only this page gets.
+
+`accountsMatching()` in `queries/users.ts` builds the filter, and `PERSON` is what a list may show of a person: without the phone number. The student picker of `academic-structure` uses both.
 
 ### Admin Account Management Flow
 

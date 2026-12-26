@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
+import { Pagination, visiblePages } from '@/components/ui/Pagination'
+import { Select } from '@/components/ui/Select'
 import { messages } from '@/lib/i18n'
 
 // Tells React that these are tests
@@ -142,6 +144,47 @@ describe('Input', () => {
   it('lets the caller choose the autocomplete value', () => {
     render(<Input label="field" kind="phone" autoComplete="username" />)
     expect(screen.getByLabelText('field').getAttribute('autocomplete')).toBe('username')
+  })
+})
+
+describe('Select', () => {
+  it('links the label and the error, and marks a required field in words', () => {
+    render(<Select label="role" required error="wrong" options={[{ value: 'a', label: 'A' }]} />)
+    const select = screen.getByLabelText(`role (${messages.ui.required})`)
+    expect(select.getAttribute('aria-required')).toBe('true')
+    expect(select.getAttribute('aria-invalid')).toBe('true')
+    expect(select.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id)
+    expect(screen.getByRole('option').textContent).toBe('A')
+  })
+})
+
+describe('Pagination', () => {
+  it.each([
+    [1, 1, [1]],
+    [1, 3, [1, 2, 3]],
+    [1, 9, [1, 2, null, 9]],
+    [5, 9, [1, null, 4, 5, 6, null, 9]],
+    [9, 9, [1, null, 8, 9]],
+  ])('on page %i of %i it lists %j', (page, pages, shown) => {
+    expect(visiblePages(page, pages)).toEqual(shown)
+  })
+
+  it('links the other pages and marks the open one', () => {
+    render(<Pagination page={2} pages={3} href={(page) => `/list?page=${page}`} />)
+    const links = screen.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])
+    expect(links).toEqual([
+      [messages.pagination.previous, '/list?page=1'],
+      ['1', '/list?page=1'],
+      ['2', '/list?page=2'],
+      ['3', '/list?page=3'],
+      [messages.pagination.next, '/list?page=3'],
+    ])
+    expect(screen.getByRole('link', { current: 'page' }).textContent).toBe('2')
+  })
+
+  it('is left out when there is only one page', () => {
+    const { container } = render(<Pagination page={1} pages={1} href={String} />)
+    expect(container.innerHTML).toBe('')
   })
 })
 

@@ -252,9 +252,9 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 10: Admin account pages
 
-- [ ] 28. Build the account list
+- [x] 28. Build the account list
   - Add the link to it in the navigation of admins. Before this task, the page does not exist.
-  - Files: `src/app/admin/accounts/page.tsx`, `src/components/accounts/AccountList.tsx`, `src/components/layout/Navigation.tsx`, `src/lib/db/queries/users.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-list.test.ts`
+  - Files: `src/app/admin/accounts/page.tsx`, `src/components/accounts/AccountList.tsx`, `src/components/accounts/AccountFilters.tsx`, `src/components/ui/Select.tsx`, `src/components/ui/Pagination.tsx`, `src/components/ui/StatusBadge.tsx`, `src/components/layout/Navigation.tsx`, `src/app/actions/account-management.ts`, `src/lib/accounts/`, `src/lib/db/queries/users.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-list.test.ts`
   - Integration tests: 20 per page; sort order; search by part of a name or phone, also with Arabic digits; role and status filters, alone and together; deactivated accounts are marked; only `****1234` is returned, never the HMAC; teachers and students are refused
   - _Requirements: 5.6, 13.1, 13.2, 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 20.4_
 

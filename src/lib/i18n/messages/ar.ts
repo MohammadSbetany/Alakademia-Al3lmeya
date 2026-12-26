@@ -21,12 +21,42 @@ export const messages = {
   navigation: {
     label: 'القائمة الرئيسية',
     dashboard: 'الرئيسية',
+    accounts: 'الحسابات',
   },
   dashboard: {
     welcome: 'مرحباً',
     adminSoon: 'ستظهر هنا أدوات إدارة الأكاديمية.',
     teacherSoon: 'ستظهر هنا موادك ومحاضراتك وامتحاناتك.',
     studentSoon: 'ستظهر هنا موادك ومحاضراتك وامتحاناتك ودرجاتك.',
+  },
+  roles: {
+    ADMIN: 'مدير',
+    TEACHER: 'معلم',
+    STUDENT: 'طالب',
+  },
+  pagination: {
+    label: 'الصفحات',
+    page: 'صفحة',
+    previous: 'السابق',
+    next: 'التالي',
+  },
+  accounts: {
+    title: 'الحسابات',
+    fullName: 'الاسم الكامل',
+    phoneNumber: 'رقم الهاتف',
+    idNumber: 'رقم الهوية',
+    role: 'الدور',
+    status: 'الحالة',
+    active: 'نشط',
+    inactive: 'غير نشط',
+    list: {
+      search: 'الاسم أو رقم الهاتف',
+      all: 'الكل',
+      submit: 'بحث',
+      clear: 'عرض كل الحسابات',
+      count: 'عدد الحسابات:',
+      empty: 'لا توجد حسابات مطابقة',
+    },
   },
   // Error texts, the same as the table in the design
   account: {

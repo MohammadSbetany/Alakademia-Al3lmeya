@@ -1,0 +1,37 @@
+import type { Metadata } from 'next'
+import { AccountFilters } from '@/components/accounts/AccountFilters'
+import { AccountList } from '@/components/accounts/AccountList'
+import { Navigation } from '@/components/layout/Navigation'
+import { Pagination } from '@/components/ui/Pagination'
+import { accountListPath, listAccounts, readAccountSearch, readListView } from '@/lib/accounts'
+import { requireAuth, requireRole } from '@/lib/auth'
+import { messages } from '@/lib/i18n'
+
+export const metadata: Metadata = { title: messages.accounts.title }
+
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
+
+export default async function AccountsPage({ searchParams }: Props) {
+  const { user } = await requireAuth()
+  requireRole(user, ['ADMIN'])
+
+  const view = readListView(await searchParams)
+  const search = await readAccountSearch()
+  const active = view.status && view.status === 'active'
+  const { accounts, total, page, pages } = await listAccounts({ search, role: view.role, active }, view.page)
+
+  return (
+    <>
+      <Navigation user={user} />
+      <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
+        <h1 className="text-2xl font-bold">{messages.accounts.title}</h1>
+        <AccountFilters search={search} view={view} />
+        <p className="text-muted">
+          {messages.accounts.list.count} {total}
+        </p>
+        <AccountList accounts={accounts} />
+        <Pagination page={page} pages={pages} href={(number) => accountListPath({ ...view, page: number })} />
+      </main>
+    </>
+  )
+}
