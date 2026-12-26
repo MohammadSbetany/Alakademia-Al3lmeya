@@ -121,7 +121,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: each error text matches the design exactly; no Arabic text exists in `src/` outside the messages file; a UTC time is shown correctly in Hebron for summer and winter
   - _Requirements: 3.7, 18.8_
 
-- [ ] 11. Build the shared UI components
+- [x] 11. Build the shared UI components
   - Button, input, error message and confirmation dialog, using logical properties. Touch targets are at least 44×44px. Phone, ID and code inputs use `dir="ltr"`.
   - Files: `src/components/ui/Button.tsx`, `src/components/ui/Input.tsx`, `src/components/ui/ErrorMessage.tsx`, `src/components/ui/ConfirmDialog.tsx`, `tests/unit/components/ui.test.tsx`
   - Tests: labels are linked to inputs; errors are announced to screen readers; no `left` or `right` utility classes; review with the `arabic-rtl-review` skill

@@ -3,6 +3,13 @@ export const messages = {
   app: {
     name: 'الأكاديمية العلمية للعلوم الشرعية',
   },
+  ui: {
+    confirm: 'تأكيد',
+    cancel: 'إلغاء',
+    close: 'إغلاق',
+    pending: 'جارٍ التنفيذ…',
+    required: 'مطلوب',
+  },
   // Error texts, the same as the table in the design
   account: {
     phoneInvalid: 'صيغة رقم الهاتف غير صحيحة',

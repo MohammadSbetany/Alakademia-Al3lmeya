@@ -24,7 +24,7 @@
   --color-*: initial;
   --color-page: #f8f7f3;
   --color-surface: #ffffff;
-  --color-text: #1c2723;
+  --color-ink: #1c2723;
   --color-muted: #4d5a54;
   --color-primary: #14604c;
   --color-primary-strong: #0e4737;
@@ -34,7 +34,6 @@
   --color-field-border: #6b776f;
   --color-danger: #a3261e;
   --color-danger-strong: #821c16;
-  --color-danger-surface: #fcefed;
   --color-disabled: #e4e6e0;
   --color-on-disabled: #4f5953;
   --color-focus: #1b5fb8;
@@ -58,7 +57,7 @@
   body {
     min-height: 100dvh;
     background-color: var(--color-page);
-    color: var(--color-text);
+    color: var(--color-ink);
     line-height: var(--leading-arabic);
     overflow-wrap: break-word;
   }
