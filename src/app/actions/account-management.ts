@@ -54,6 +54,24 @@ export async function editAccount(
   return run('Editing an account failed:', user.id, (admin) => accounts.editAccount(admin, input.data))
 }
 
+export async function deactivateAccount(accountId: string): Promise<AccountResult<null>> {
+  const { user } = await requireAuth()
+  requireRole(user, ['ADMIN'])
+
+  const id = z.uuid().safeParse(accountId)
+  if (!id.success) return STALE
+  return run('Deactivating an account failed:', user.id, (admin) => accounts.deactivateAccount(admin, id.data))
+}
+
+export async function reactivateAccount(accountId: string): Promise<AccountResult<null>> {
+  const { user } = await requireAuth()
+  requireRole(user, ['ADMIN'])
+
+  const id = z.uuid().safeParse(accountId)
+  if (!id.success) return STALE
+  return run('Reactivating an account failed:', user.id, (admin) => accounts.reactivateAccount(admin, id.data))
+}
+
 // When the database fails or is too slow, nothing is saved, and the page stays usable
 async function run<T>(
   what: string,

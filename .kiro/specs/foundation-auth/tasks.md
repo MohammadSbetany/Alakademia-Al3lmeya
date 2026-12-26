@@ -279,7 +279,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Integration tests on the real database: name, phone and ID changes each write their own audit entry; unchanged fields write none; the user can log in with the new phone or ID and not the old one; duplicate ID and invalid formats change nothing; a role sent by hand is ignored; the page shows only the masked ID; other roles are refused
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 13.1, 13.3, 14.5, 14.6, 14.7, 14.16_
 
-- [ ] 32. Deactivate and reactivate accounts
+- [x] 32. Deactivate and reactivate accounts
   - Files: `src/components/accounts/AccountActions.tsx`, `src/components/accounts/AccountList.tsx`, `src/app/actions/account-management.ts`, `src/lib/accounts/account-status.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-status.test.ts`
   - Integration tests on the real database: deactivation ends the session at once, blocks login, deletes no other records and writes its audit entry; admins cannot deactivate themselves; two admins deactivating each other at the same time leave one active; reactivation restores login with the old password; opening pages changes nothing; other roles are refused
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 5.8, 5.9, 6.1, 6.2, 6.3, 6.4, 14.3, 14.4, 14.16_

@@ -33,7 +33,8 @@ export default async function AccountsPage({ searchParams }: Props) {
         <p className="text-muted">
           {messages.accounts.list.count} {total}
         </p>
-        <AccountList accounts={accounts} />
+        {/* A new list forgets the message of the last change */}
+        <AccountList key={JSON.stringify([search, view])} accounts={accounts} ownId={user.id} />
         <Pagination page={page} pages={pages} href={(number) => accountListPath({ ...view, page: number })} />
       </main>
     </>

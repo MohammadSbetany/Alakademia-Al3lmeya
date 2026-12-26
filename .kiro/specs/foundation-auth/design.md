@@ -773,11 +773,14 @@ Admin → /admin/accounts → select active user → "إلغاء التفعيل"
   ↓
 Server Action: deactivateAccount
 BEGIN TRANSACTION
-  Lock all active admin rows, in id order
-  Check the acting admin is still active and is not the selected user
+  Lock the selected user, the acting admin and all active admins with one statement, in id order
+    → Unknown user: "تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى"
+  Check the selected user is not the acting admin
     → Own account: "لا يمكنك إلغاء تفعيل حسابك"
   Check at least one other active admin remains
     → Last admin: "لا يمكن إلغاء تفعيل آخر مدير"
+  Check the acting admin is still active
+  Already deactivated: end here with success. The first date stays, and there is no second audit entry
   Set deactivatedAt = now
   Delete all sessions for the user
   Record audit log: account_deactivated
@@ -792,6 +795,7 @@ Refresh account list with success message
 Admin → /admin/accounts → select deactivated user → "إعادة التفعيل" → confirm in dialog
   ↓
 Server Action: reactivateAccount
+Already active: end here with success, without an audit entry
 Set deactivatedAt = null
 Record audit log: account_reactivated
   ↓

@@ -1,3 +1,4 @@
+export { deactivateAccount, reactivateAccount } from './account-status'
 export type { ActingAdmin } from './change'
 export { createAccount, type CreatedAccount, type NewAccount } from './create-account'
 export { editAccount, type AccountChanges } from './edit-account'
