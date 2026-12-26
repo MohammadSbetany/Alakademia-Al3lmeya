@@ -109,7 +109,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 4: Arabic RTL layout and messages file
 
-- [ ] 9. Build the RTL root layout
+- [x] 9. Build the RTL root layout
   - Configure Tailwind 4 in `globals.css`. Serve IBM Plex Sans Arabic from the project with its license file, preload it, and set fallback fonts and line height 1.8.
   - Files: `postcss.config.mjs`, `src/app/globals.css`, `src/app/layout.tsx`, `public/fonts/`, `package.json`, `package-lock.json`, `tests/unit/layout/root-layout.test.tsx`
   - Tests: the HTML has `dir="rtl"`, `lang="ar"` and the font preload; the preloaded font files exist; the built CSS contains logical properties
