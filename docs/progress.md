@@ -1,0 +1,45 @@
+# Progress
+
+A new chat can continue from this file. Read it first, then the files under "Read first".
+
+## Now
+
+- Spec 1, `foundation-auth`: phases 1 and 2 done. Current: phase 3 (tasks 6 to 8).
+- Waiting for the project owner: answers in [open-questions.md](open-questions.md). They do not block spec 1.
+
+## Specs
+
+| # | Spec | Status |
+|---|------|--------|
+| 1 | foundation-auth | Building, tasks 1 to 5 of 42 done |
+| 2 | academic-structure | Not started, needs answers 8 and 9 |
+| 3 | books-library | Not started, needs a sample book (14) |
+| 4 | book-text-extraction | Not started, needs answer 7 |
+| 5 | lectures-attendance | Not started, needs answer 12 |
+| 6 | question-bank-exams | Not started, needs answers 1, 3, 5, 10 and 14 |
+| 7 | exam-taking | Not started, needs answer 2 |
+| 8 | grades | Not started, needs answers 2, 8, 9 and 11 |
+| 9 | results-publishing | Not started, needs answer 2 |
+| 10 | practice-exams-ai | Not started, needs answers 1, 4, 5 and 6 |
+
+After all specs: full journeys as admin, teacher, student and repeating student, a final security review, backups, a deployment guide, a short Arabic user guide, then hosting.
+
+## How we work
+
+- The main chat is project manager and technical lead. Subagents write requirements, design, tasks, code and tests. Only one subagent changes the project at a time.
+- For each spec: requirements, design, tasks, then code. The main chat reviews and approves each stage.
+- Opus for design, database, security, login, exams and grades. Sonnet for normal pages, seeds and browser tests. Haiku for small text jobs. A separate reviewer checks login, permissions, exams, grades and results.
+- One local commit per finished task. Never delete, skip or weaken a test. If an approved spec is wrong, correct it before the code.
+- Check package names and versions on npm. Test on a real PostgreSQL database.
+- Ask the project owner first for: anything that costs money or needs an account or key, pushing or deploying, deleting files, rewriting Git history, resetting `alakademia_dev`, new product decisions, and phone tests.
+- Never open, print or change `.env`. Databases that start with `alakademia_test` may be recreated freely.
+- Use simple English with the project owner, and send a short report after each spec.
+
+## Read first
+
+`docs/product-brief.md`, `docs/open-questions.md`, `.kiro/steering/`, `.kiro/skills/`, and the current spec in `.kiro/specs/`.
+
+## Decisions
+
+- 2026-12-26: Stay on Prisma 7.10.1, as approved. Version 8 is out, but changing now has no benefit for this project.
+- 2026-12-26: Tests connect with the local database login from `.env.example`, so they never need `.env`.

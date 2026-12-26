@@ -1,6 +1,6 @@
 # Open Questions
 
-Contradictions between the brief, steering files and skills that do not affect `foundation-auth`. Answer each one before writing the requirements of the spec it affects.
+Contradictions and gaps in the brief, steering files, skills and the project owner's messages that do not affect `foundation-auth`. Answer each one before writing the requirements of the spec it affects.
 
 These specs do not exist yet, so the spec names below are proposed names.
 
@@ -12,6 +12,14 @@ These specs do not exist yet, so the spec names below are proposed names.
 | 4 | How exactly do practice exams work? | `practice-exams` |
 | 5 | Where do answer explanations come from? | `question-bank`, `practice-exams` |
 | 6 | Is there a daily limit on practice exams? | `practice-exams` |
+| 7 | Does the app extract book text with AI? | `book-text-extraction` |
+| 8 | How does a student repeat a subject with a limit of 3 subjects? | `academic-structure`, `grades` |
+| 9 | When does a student move to the next year? | `academic-structure`, `grades` |
+| 10 | Can teachers add exams with a percentage? | `question-bank-exams` |
+| 11 | Which teacher enters the recitation result? | `grades` |
+| 12 | Until when can a teacher change attendance? | `lectures-attendance` |
+| 13 | Which digits does the site show? | all pages |
+| 14 | Sample files | `books-library`, `book-text-extraction`, `question-bank-exams` |
 
 ## 1. One question bank, or separate ones?
 
@@ -21,6 +29,8 @@ These specs do not exist yet, so the spec names below are proposed names.
 - [security.md, "Exam Content Secrecy"](../.kiro/steering/security.md#exam-content-secrecy): the official and practice question banks "must be separate databases/tables".
 
 Practice exams show correct answers after submission. With one shared bank, a student could see an official exam question and its answer before the exam.
+
+**Recommendation:** Two separate pools per book: official and practice. Admin chooses the pool when importing. A question in the official pool never appears in practice exams.
 
 **Answer:**
 
@@ -33,6 +43,8 @@ Practice exams show correct answers after submission. With one shared bank, a st
 
 If results appear at the end date, a student with a later makeup exam could learn the answers from others.
 
+**Recommendation:** Everyone sees results at the same time: after the end date and after the last makeup exam ends.
+
 **Answer:**
 
 ## 3. Who can see correct answers before the end date?
@@ -41,6 +53,8 @@ If results appear at the end date, a student with a later makeup exam could lear
 
 - [permission-review skill](../.kiro/skills/permission-review/SKILL.md), "Sensitive Operations": viewing answers before the end date is allowed for "nobody, including admin".
 - [Brief, "Grades"](product-brief.md#grades): "Admin sees everything." Teachers also write exam questions, so they know the answers.
+
+**Recommendation:** Admin and the teachers of that offering can see them, because they write the questions. Students never see them before the results are released.
 
 **Answer:**
 
@@ -52,6 +66,8 @@ If results appear at the end date, a student with a later makeup exam could lear
 - **Number of questions:** ["Question bank and official exams"](product-brief.md#question-bank-and-official-exams) says "a maximum of 30". "Practice exams" says "30 questions".
 - **Subjects:** "Practice exams" says "an enrolled subject". "Books" also allows subjects of past classes.
 
+**Recommendation:** AI prepares practice questions from the approved book text in batches, admin approves them, and practice exams pick randomly from the approved ones. The student chooses 5 to 30 questions, for current and past subjects.
+
 **Answer:**
 
 ## 5. Where do answer explanations come from?
@@ -61,6 +77,8 @@ If results appear at the end date, a student with a later makeup exam could lear
 - [Brief, "Practice exams"](product-brief.md#practice-exams): after submission, students see explanations.
 - [Brief, "Question bank and official exams"](product-brief.md#question-bank-and-official-exams): the imported Word files contain only the question text and the options.
 
+**Recommendation:** Optional. AI questions include an explanation, and Word files may include one. If there is none, show only the correct answer.
+
 **Answer:**
 
 ## 6. Is there a daily limit on practice exams?
@@ -69,5 +87,74 @@ If results appear at the end date, a student with a later makeup exam could lear
 
 - [security.md, "Rate Limiting"](../.kiro/steering/security.md#rate-limiting): 50 practice exams per student per day.
 - [Brief, "Practice exams"](product-brief.md#practice-exams): "Available to students at any time", with no limit mentioned.
+
+**Recommendation:** Keep 50 per student per day.
+
+**Answer:**
+
+## 7. Does the app extract book text with AI?
+
+- Brief, "Book text extraction": admin uploads ready text, or extracts it later by manual entry or external OCR tools.
+- Project owner's message of 2026-12-26: the second option is extraction inside the app through an AI API, which may be paid.
+
+**Recommendation:** Yes, add AI extraction, and keep ready text and manual entry too. The price is checked and approved by the project owner first.
+
+**Answer:**
+
+## 8. How does a student repeat a subject with a limit of 3 subjects?
+
+- Brief, "Academic structure": at most 3 subjects in a semester, and a student may repeat "failed subjects".
+- Project owner's message: a student may repeat "one failed subject while in the next year". Each semester already has 3 subjects, so this makes 4.
+
+**Recommendation:** 3 normal subjects plus at most 1 repeated subject in a semester.
+
+**Answer:**
+
+## 9. When does a student move to the next year?
+
+The brief gives the pass mark (60) and the recitation rule for year 3, but not how many failed subjects are allowed.
+
+**Recommendation:** No failed subject: "ناجح". One failed subject: "ناجح", moves up and repeats that subject. Two or more: "لم ينجح", repeats the year. The site suggests the label and admin confirms it.
+
+**Answer:**
+
+## 10. Can teachers add exams with a percentage?
+
+- Brief, "Question bank and official exams": admin and teachers can create additional official exams or demo exams.
+- Brief, "Exams and percentages": admin adds official exams; teachers create demo exams.
+
+**Recommendation:** Only admin adds exams with a percentage. Teachers can add 0% demo exams, and add the questions to all exams of their offerings.
+
+**Answer:**
+
+## 11. Which teacher enters the recitation result?
+
+Recitation belongs to a semester, not to a subject, so it has no clear teacher.
+
+**Recommendation:** Admin, or any teacher who teaches that student in that semester.
+
+**Answer:**
+
+## 12. Until when can a teacher change attendance?
+
+The brief says admin can correct attendance. It does not say whether the teacher can fix a mistake.
+
+**Recommendation:** The teacher can change it until the end of the same day. After that, only admin. Every change is audited.
+
+**Answer:**
+
+## 13. Which digits does the site show?
+
+arabic-ui.md allows both 0123 and ٠١٢٣.
+
+**Recommendation:** 0123 everywhere. Users can still type both.
+
+**Answer:**
+
+## 14. Sample files
+
+**Needed:** one real Word file of questions, to see how the correct answer is marked, and one scanned book PDF.
+
+**Recommendation:** Put them in a `samples/` folder in the project. It is ignored by Git.
 
 **Answer:**

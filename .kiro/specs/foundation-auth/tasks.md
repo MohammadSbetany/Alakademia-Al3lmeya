@@ -8,7 +8,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 1. Do one task, run its tests, show the real output, tick it off here, then stop.
 2. A task is done only when `npm run check` passes. This runs the type check, all tests that exist so far, and the production build. Tasks 1 to 3 run the parts that exist by then.
-3. The project owner commits. Nothing is pushed.
+3. The coding agent makes one local commit per finished task. Nothing is pushed.
 4. New Arabic texts are shown to the project owner for review.
 
 **Marks**
@@ -45,7 +45,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 2: Local database
 
-- [ ] 4. 👤 **YOU**: Install PostgreSQL 16 and create the local database
+- [x] 4. 👤 **YOU**: Install PostgreSQL 16 and create the local database
   - Run in Terminal, one block at a time:
 
     ```bash
@@ -68,7 +68,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
   - _Requirements: 1.2_
 
-- [ ] 5. 👤 **YOU**: Create your `.env` file
+- [x] 5. 👤 **YOU**: Create your `.env` file
   - Run in Terminal. The second line stops without changes if `.env` already exists; if it does, do not run the rest.
 
     ```bash
