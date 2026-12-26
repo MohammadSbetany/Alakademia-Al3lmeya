@@ -16,6 +16,7 @@ export function useAuthForm(action: AuthAction, findMistakes: (form: FormData) =
   const [oldAnswer, setOldAnswer] = useState<AuthError | null>(null)
   const [mistakes, setMistakes] = useState<FieldErrors>({})
   const [kept, setKept] = useState<Kept>({})
+  const [sent, setSent] = useState(false)
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     const form = new FormData(event.currentTarget)
@@ -29,6 +30,7 @@ export function useAuthForm(action: AuthAction, findMistakes: (form: FormData) =
     })
     // Not sent, so React does not empty the form
     if (Object.keys(found).length > 0) event.preventDefault()
+    else setSent(true)
   }
 
   useEffect(() => {
@@ -38,6 +40,7 @@ export function useAuthForm(action: AuthAction, findMistakes: (form: FormData) =
   const error = answer === oldAnswer ? null : answer
   return {
     form: { ref: formRef, action: formAction, onSubmit },
+    sent,
     kept,
     fieldErrors: error?.field ? { [error.field]: error.error } : mistakes,
     formError: error?.field ? undefined : error?.error,

@@ -284,17 +284,18 @@ Many students can share one address, for example on the Wi-Fi of the academy or 
 
 **Decision (2026-12-26):** 200, as recommended. The project owner was told and did not object. It can be changed at any time.
 
-## 31 to 38. Exams and grades (waiting for the project owner)
+## 31 to 39. Exams and grades
 
-The requirements follow the recommended answers until the project owner decides.
+**Answer (2026-12-27):** 33 and 39 as recommended, 34 changed to no. The project owner was told that the others follow the recommended answers and did not object.
 
 | # | Question | Recommended answer | Spec |
 |---|----------|--------------------|------|
 | 31 | Who sets the date and time of the midterm, the final and other exams with a percentage? | Only admin. Teachers choose the questions, points and duration, and publish | `question-bank-exams`, open 1 |
 | 32 | Does a question that a teacher writes for an exam also go into the question bank? | Yes | `question-bank-exams`, open 2 |
-| 33 | How long after an exam can a student ask for a makeup exam? Results wait during this time | 24 hours, and until admin decided about every request. Not for demo exams | `question-bank-exams`, open 3 |
-| 34 | Results are visible, then admin gives a makeup exam. Are results and answers hidden from all students again? | Yes, after a warning to admin | `question-bank-exams`, open 4 |
+| 33 | How long after an exam can a student ask for a makeup exam? Results wait during this time | 24 hours, and until admin decided about every request. Not for demo exams. | `question-bank-exams`, open 3 |
+| 34 | Results are visible, then admin gives a makeup exam. Are results and answers hidden from all students again? | **Answer (2026-12-27): no.** They stay visible. Only the student with the makeup exam does not see them until it ends | `question-bank-exams`, open 4 |
 | 35 | A student who already started the exam gets a makeup exam. Which attempt counts? | The new one, if the student starts it. The old one stays in the history | `question-bank-exams`, open 5 |
 | 36 | The site starts in the middle of a year. How is the year grade of a student with only one semester calculated? | From that semester alone, with a note. The year counts in the overall grade | `grades`, open 1 |
 | 37 | A student moved up with a failed subject and still has not passed it a year later. Do they move up automatically again? | No, admin decides | `grades`, open 2 |
 | 38 | Is the semester recitation only pass or fail, or a number with the pass mark 60? | Only pass or fail. 60 is for subjects | `grades`, open 3 |
+| 39 | New rule from the project owner (2026-12-27): while an exam is open, the student cannot generate practice exams until it closes. Does this mean all subjects, or only the subject of the exam? | Only the subject of the exam, because an exam can stay open for days | `practice-exams` |

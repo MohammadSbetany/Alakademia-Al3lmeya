@@ -9,6 +9,7 @@ const PUBLIC = [
   'src/app/activate/page.tsx',
   'src/app/actions/auth.ts#loginUser',
   'src/app/actions/auth.ts#activateAccount',
+  'src/app/actions/auth.ts#logoutUser',
 ]
 
 // Needs a login, but no special role
@@ -85,6 +86,7 @@ describe('every page, API route and Server Action', () => {
         'src/app/student/dashboard/page.tsx',
         'src/app/actions/auth.ts#loginUser',
         'src/app/actions/auth.ts#activateAccount',
+        'src/app/actions/auth.ts#logoutUser',
       ])
     )
   })

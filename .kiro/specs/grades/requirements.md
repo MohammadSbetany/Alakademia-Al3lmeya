@@ -1,6 +1,6 @@
 # Requirements Document
 
-**Status:** approved by the project manager, 2026-12-27, except the points marked [OPEN n], which wait for the project owner; the text follows the recommended answer (see "Open questions").
+**Status:** approved, 2026-12-27. The former open points are decided, see "Decisions" at the end.
 
 ## Introduction
 
@@ -108,7 +108,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 3.2 THE system SHALL use order 4 only for a student whose enrollment started on or before the day the exam ended and did not end early before that day; any other student without a submission SHALL have no grade
 
-3.3 WHILE the results of an exam are not released, also when spec 6 hides them again because of a makeup exam, THE system SHALL NOT use order 2 or 4 for this exam; a final grade SHALL stay as it was and visible to the student
+3.3 WHILE the results of an exam are not released, or not yet visible to this student because of an own makeup exam (`question-bank-exams` 12.3), THE system SHALL NOT use order 2 or 4 for this exam; a final grade SHALL stay as it was and visible to the student
 
 3.4 THE system SHALL never treat a missing activities grade as 0
 
@@ -291,7 +291,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 9.7 THE system SHALL treat a study year as finished when the latest year result of the student for it is ناجح, all its subjects have a final grade and none is left out; until then it SHALL show the average of its semester grades so far with "علامة جزئية"
 
-9.8 WHEN a finished study year has subjects of only one semester, for example because the site started in the middle of the year, THE system SHALL use the grade of that semester as the year grade and show beside it "محسوبة من [semester] فقط" [OPEN 1]
+9.8 WHEN a finished study year has subjects of only one semester, for example because the site started in the middle of the year, THE system SHALL use the grade of that semester as the year grade and show beside it "محسوبة من [semester] فقط"
 
 9.9 THE system SHALL calculate the overall grade as the average of the finished study years with equal weight, and show the names of these years beside it
 
@@ -312,7 +312,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 - the main membership is open and has no year result
 - every enrollment of the student in that academic year that did not end early has a final grade, also those with other classes
 - at least one of them is a semester 2 subject of the main class
-- no subject of the student, of any study year, has لم ينجح as its counting grade (9.1) [OPEN 2]
+- no subject of the student, of any study year, has لم ينجح as its counting grade (9.1)
 
 10.2 WHEN 10.1 recorded the result and the study year is 1 to 3, THE system SHALL place the student in the next class of the old class with all its subjects, as an automatic change
 
@@ -344,7 +344,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 11.1 THE system SHALL let admin choose for each study year and semester one or more required hizb numbers from 1 to 60, and refuse other values with error message "رقم الحزب يجب أن يكون بين 1 و60"
 
-11.2 THE system SHALL record for each student at most one result per semester of an academic year, اجتاز or لم يجتز without a number [OPEN 3], with the date, today filled in, and the checks of AS 16.2 and AS 16.3
+11.2 THE system SHALL record for each student at most one result per semester of an academic year, اجتاز or لم يجتز without a number, with the date, today filled in, and the checks of AS 16.2 and AS 16.3
 
 11.3 THE system SHALL use the study year of the student's main class in that semester; a student without a main class SHALL need no semester recitation
 
@@ -464,9 +464,11 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 15.10 THE development seed SHALL add partial, ready and final grades, a failed subject, a repeat and both recitation results
 
-## Open questions
+## Decisions
 
-| # | Question | Recommended answer |
+The project owner answered or accepted these on 2026-12-27.
+
+| # | Question | Decision |
 |---|----------|--------------------|
 | 1 | The site may start in the middle of a year, so some students have only semester 2 of that year in the site. How is their year grade calculated? | From that one semester alone, with a note beside it. The year counts in the overall grade |
 | 2 | A student moved up with a failed subject and still has not passed it. At the end of the next year all other subjects are passed. Does the student move up automatically again? | No. The student waits on a list, and admin decides |
