@@ -292,7 +292,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 11.9 THE system SHALL check the locks and count each attempt in one atomic step before checking the password or activation code, so that parallel requests cannot exceed a limit
 
-11.10 WHEN the trusted IP address is missing in production, THE system SHALL skip only the IP limit, keep the phone + ID and phone limits, and log a configuration error
+11.10 WHEN the trusted IP address is missing or is not one valid IP address in production, THE system SHALL skip only the IP limit, keep the phone + ID and phone limits, and log a configuration error
 
 ### Requirement 12: Session Management
 

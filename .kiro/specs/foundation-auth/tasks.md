@@ -146,9 +146,9 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: the hash is argon2id with the right parameters; the right password passes and a wrong one fails; the same password gives different hashes; the dummy check uses the same parameters
   - _Requirements: 9.8, 10.6_
 
-- [ ] 15. Read the trusted client IP address
-  - Files: `src/lib/security/ip.ts`, `tests/unit/security/ip.test.ts`
-  - Tests: reads only the configured header; ignores other IP headers; returns `127.0.0.1` in development; in production, a missing setting or header returns null and logs a configuration error
+- [x] 15. Read the trusted client IP address
+  - Files: `src/lib/security/ip.ts`, `src/lib/security/index.ts`, `tests/unit/security/ip.test.ts`
+  - Tests: reads only the configured header; ignores other IP headers; returns `127.0.0.1` in development; in production, a missing setting or header, or a value that is not one valid IP address, returns null and logs a configuration error
   - _Requirements: 11.10, 14.13, 18.9_
 
 - [ ] 16. Write audit log entries

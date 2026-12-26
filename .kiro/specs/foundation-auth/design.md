@@ -511,12 +511,15 @@ export function getTrustedIpAddress(headers: Headers): string | null {
   // Only trust the header set by the hosting proxy
   // e.g., 'x-real-ip' on Vercel, 'cf-connecting-ip' on Cloudflare
   const trustedHeader = env.TRUSTED_IP_HEADER
-  const ip = trustedHeader ? headers.get(trustedHeader) : null
-  if (ip) return ip
+  const value = trustedHeader ? headers.get(trustedHeader) : null
+  // Null if the value is not one valid IP address. One address always gives the same text,
+  // e.g. ::ffff:1.2.3.4 becomes 1.2.3.4, because the IP limit counts by this text
+  const ip = value === null ? null : canonicalIp(value)
+  if (ip !== null) return ip
   if (env.NODE_ENV !== 'production') return '127.0.0.1'
 
   // Never use a shared fallback address: 50 failures would lock out everyone
-  console.error('Configuration error: trusted IP header is missing, IP rate limit skipped')
+  console.error('Configuration error: trusted IP header is missing or invalid, IP rate limit skipped')
   return null
 }
 ```
