@@ -30,7 +30,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: type check and build pass; `git check-ignore` shows `.env` and `.env.local` ignored and `.env.example` not ignored
   - _Requirements: 1.1, 1.3, 1.4, 1.6, 1.8_
 
-- [ ] 2. Add the test tools
+- [x] 2. Add the test tools
   - Install Vitest and Playwright. Create separate Vitest projects for unit and integration tests, and the `check` script. Playwright is configured in task 38.
   - Files: `vitest.config.ts`, `package.json`, `package-lock.json`, `tests/unit/setup.test.ts`
   - Tests: one unit test that imports a file through `@/`

@@ -10,7 +10,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration --passWithNoTests",
+    "check": "npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -19,9 +23,11 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
   }
 }
