@@ -36,7 +36,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: one unit test that imports a file through `@/`
   - _Requirements: 1.3, 1.4, 1.6_
 
-- [ ] 3. Validate the environment at startup
+- [x] 3. Validate the environment at startup
   - Validate with Zod and name each missing or invalid variable, without printing its value. Default `NODE_ENV` to "development". `ADMIN_*` is checked only by the production seed.
   - Stop the server with `process.exit(1)` if anything is invalid.
   - Files: `src/lib/config/env.ts`, `src/instrumentation.ts`, `src/instrumentation-node.ts`, `.env.example`, `tests/unit/config/env.test.ts`
