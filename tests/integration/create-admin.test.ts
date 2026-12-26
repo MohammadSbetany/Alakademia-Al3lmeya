@@ -1,11 +1,14 @@
+import { redirectOf } from './setup/next-mocks'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { activateAccount } from '@/app/actions/auth'
 import { checkActivationCode } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { computeIdNumberHmac } from '@/lib/security'
 import { findSecrets } from './setup/no-secrets'
+import { comeFrom, formData } from './setup/people'
 import { runScript } from './setup/run-script'
 import { testDatabase } from './setup/test-db'
 
@@ -91,6 +94,17 @@ describe('create-admin', () => {
       details: { accountId: user.id, name: VALID.name, role: 'ADMIN' },
     })
     expect(findSecrets(entry, { idNumbers: [ID], codes: [code] })).toEqual([])
+  })
+
+  it('prints a code that works in the activation flow', async () => {
+    const person = { phoneNumber: '0599000003', idNumber: '423456789' }
+    const result = await run({ name: 'مدير', phone: person.phoneNumber, id: person.idNumber })
+    const code = result.stdout.match(CODE_LINE)![1]
+
+    comeFrom('10.0.0.1')
+    const password = 'admin password 2026'
+    const form = formData({ ...person, code, password, passwordConfirmation: password })
+    expect(await redirectOf(() => activateAccount(null, form))).toBe('/admin/dashboard')
   })
 
   it('refuses a duplicate ID number, also in Arabic digits', async () => {
