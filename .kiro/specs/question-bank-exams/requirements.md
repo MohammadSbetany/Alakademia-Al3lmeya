@@ -1,6 +1,6 @@
 # Requirements Document
 
-**Status:** approved by the project manager, 2026-12-27, except the points marked [OPEN n]. They follow the recommended answer under "Open questions" until the project owner decides.
+**Status:** approved, 2026-12-27. The former open points are decided, see "Decisions" at the end.
 
 ## Introduction
 
@@ -58,7 +58,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 | W27 | The start or end of an exam is outside the dates of its semester | موعد الامتحان خارج تواريخ الفصل الدراسي: [date]. |
 | W28 | The content changes after the first start | بدأ طلاب هذا الامتحان، وسيشملهم هذا التغيير. من سلّم إجاباته لن يستطيع الإجابة مرة أخرى. |
 | W29 | The dates or duration of an exam or a makeup exam change after a student started it | بدأ طلاب هذا الامتحان، وقد يتغير الوقت المتاح لهم. |
-| W30 | A change hides results that are already released | ظهرت نتائج هذا الامتحان للطلاب. ستُخفى النتائج والإجابات مرة أخرى حتى [date]، [time]، وقد يعرف بعض الطلاب الأسئلة. |
+| W30 | A makeup exam is given, or a date changes, after the results were released | ظهرت نتائج هذا الامتحان وإجاباته للطلاب، ولن تُخفى مرة أخرى. قد يعرف الطالب الإجابات. |
 | W31 | An exam is cancelled after the first start | بدأ طلاب هذا الامتحان. بعد إلغائه لن يُحتسب ولن تظهر نتيجته لهم. |
 | W32 | A makeup exam does not end before the next semester starts | لا ينتهي الامتحان التعويضي قبل بداية الفصل التالي: [date]. |
 | W33 | A makeup exam is given to a student who already started the exam | بدأ الطالب هذا الامتحان من قبل. إذا بدأ الامتحان التعويضي فستُحتسب محاولته الجديدة فقط. |
@@ -293,7 +293,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 8.4 WHEN the bank does not have enough questions, THE system SHALL add nothing and show "لا توجد أسئلة كافية. المتاح: سهل [count]، متوسط [count]، صعب [count]"; WHEN no number is entered, it SHALL show "أدخل عدد الأسئلة"
 
-8.5 WHEN the user writes a new question in an exam, THE system SHALL add it to the bank (Requirement 3) and to the exam in one change [OPEN 2]
+8.5 WHEN the user writes a new question in an exam, THE system SHALL add it to the bank (Requirement 3) and to the exam in one change
 
 8.6 WHEN the user chooses "إضافة أسئلة من امتحان آخر", THE system SHALL offer the exams of the same subject that the user may open, and add their questions with their points, without those that are hidden or already in this exam
 
@@ -317,7 +317,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 9.1 THE system SHALL store for each exam a start and an end, both with date and time, a duration in minutes, and the settings "خلط ترتيب الأسئلة" and "خلط ترتيب الخيارات", both off at first; LA 2.2 SHALL apply to the times
 
-9.2 THE system SHALL allow only admin to set the start and end of an exam with a percentage; admin and the teachers of the offering SHALL set everything else of these exams, and everything of demo exams [OPEN 1]
+9.2 THE system SHALL allow only admin to set the start and end of an exam with a percentage; admin and the teachers of the offering SHALL set everything else of these exams, and everything of demo exams
 
 9.3 WHEN the dates or duration are wrong, THE system SHALL reject them with the matching error:
 
@@ -391,13 +391,13 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 11.2 THE system SHALL allow only admin to give a makeup exam, for a published exam, to one or several students in one action, with the checks of 9.3 and, for a student who never had an enrollment in the offering, the error message "الطالب ليس مسجلًا في هذا المقرر"
 
-11.3 WHEN a makeup exam meets a situation of W30 or W32 to W34, or the student is deactivated (W9), THE system SHALL show the matching warnings [OPEN 5 for W33]
+11.3 WHEN a makeup exam meets a situation of W30 or W32 to W34, or the student is deactivated (W9), THE system SHALL show the matching warnings
 
 11.4 THE system SHALL use for W32 semester 2 as the next semester after semester 1, and semester 1 of the next academic year after semester 2; WHEN that academic year does not exist yet, it SHALL NOT show W32
 
 11.5 WHEN the student already has a makeup exam of this exam that has not ended, THE system SHALL refuse another one with error message "للطالب امتحان تعويضي لم ينتهِ بعد"
 
-11.6 THE system SHALL let a student whose enrollment did not end early send a request "طلب امتحان تعويضي" with a reason of up to 500 characters, from the publishing of the exam until 24 hours after its end [OPEN 3], or until the end of a demo exam; an empty reason SHALL get the message of AS 11.2
+11.6 THE system SHALL let a student whose enrollment did not end early send a request "طلب امتحان تعويضي" with a reason of up to 500 characters, from the publishing of the exam until 24 hours after its end, or until the end of a demo exam; an empty reason SHALL get the message of AS 11.2
 
 11.7 WHEN the request is saved, THE system SHALL show "تم إرسال الطلب"; WHEN the time of 11.6 is over, it SHALL refuse with "انتهت مهلة طلب الامتحان التعويضي"; WHEN the student already sent a request for this exam, with "أرسلت طلبًا لهذا الامتحان من قبل"
 
@@ -419,17 +419,17 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 #### Acceptance Criteria
 
-12.1 THE system SHALL treat an exam as released only WHILE all of these are true: it is published and not cancelled; its end has passed, for exams with a percentage by at least 24 hours [OPEN 3]; every makeup exam that was not withdrawn has ended; no request of 11.6 is undecided
+12.1 THE system SHALL release an exam at the first moment when all of these are true: it is published and not cancelled; its end has passed, for exams with a percentage by at least 24 hours; every makeup exam that was not withdrawn has ended; no request of 11.6 is undecided. From then on it SHALL stay released, except WHILE it is cancelled or a draft
 
 12.2 THE system SHALL decide 12.1 by the server time of each request, for all students at the same moment, without an action by admin, and with one single check that specs 7 to 10 also use
 
-12.3 WHEN a change makes a released exam not released, THE system SHALL show warning W30 and, after the confirmation, hide the results and correct answers from students from the next request until the exam is released again; a final subject grade SHALL stay visible (`grades` 3.3) [OPEN 4]
+12.3 WHEN admin gives a makeup exam or changes a date after the release, THE system SHALL show warning W30 and keep the results and correct answers visible to the other students; the student with the makeup exam SHALL see them, and get the new result, only after the own makeup exam has ended or was withdrawn
 
 12.4 UNTIL an exam is released, THE exam page SHALL show admin and the teachers of the offering "تظهر النتائج للطلاب في [date]، [time]", or "النتائج متوقفة حتى يُبت في طلبات التعويض. عددها: [count]" while a request is undecided
 
 12.5 THE system SHALL NOT send a student any question of an exam before the student starts it, or, before the exam is released, the correct answers, the difficulty or whether an answer is right; this SHALL apply to pages, actions, routes, error messages, file names and addresses
 
-12.6 THE system SHALL leave out of practice exams every hidden question, and every question that is in an exam that is neither cancelled nor released, also in a draft or a demo exam, until all exams with this question are released; a draft SHALL count until its semester ends, or until its own end if this is later
+12.6 THE system SHALL leave out of practice exams every hidden question, and every question that is in an exam that is neither cancelled nor released, also in a draft or a demo exam, until all exams with this question are released; a draft SHALL count until its semester ends, or until its own end if this is later; for a student with a makeup exam that has not ended, the questions of that exam SHALL stay out too
 
 12.7 THE system SHALL NOT write question texts, options or correct answers in application logs or audit entries
 
@@ -521,12 +521,14 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 15.6 THE development seed SHALL add generated questions of all difficulties, one hidden question, exams in every state of 9.9 and one undecided makeup request, and SHALL NOT include real questions of the academy
 
-## Open questions
+## Decisions
 
-| # | Question | Recommended answer |
+The project owner answered or accepted these on 2026-12-27.
+
+| # | Question | Decision |
 |---|----------|--------------------|
 | 1 | Who sets the date and time of the midterm, the final and other exams with a percentage? | Only admin sets the dates. Teachers choose the questions, points and duration, and publish the exam |
 | 2 | A teacher writes a new question for an exam. Does it also go into the question bank of the subject? | Yes. Other teachers can then use it, and practice exams can use it after the results are released |
 | 3 | A student is ill on the last day of an exam. How long can the student still ask for a makeup exam? The results must wait during this time, because they show the answers | 24 hours after the exam ends. Results also wait while a request has no decision. Demo exams do not wait 24 hours |
-| 4 | The results are already visible, and admin then gives a student a makeup exam. Do we hide the results and answers from all students again until it ends? | Yes, after a clear warning to admin |
+| 4 | The results are already visible, and admin then gives a student a makeup exam. Do we hide the results and answers from all students again until it ends? | No. They stay visible (12.1, 12.3) |
 | 5 | Admin gives a makeup exam to a student who already started the exam, for example because the internet stopped. Which attempt counts? | The new one, if the student starts it. The old one stays in the history |
