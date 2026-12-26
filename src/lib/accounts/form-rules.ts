@@ -26,6 +26,12 @@ export function checkNewAccount(form: Details & { role: string }): AccountFieldE
   return errors
 }
 
+/** An empty ID number means that it does not change: the site cannot show the old one */
+export function checkAccountChanges(form: Details): AccountFieldErrors {
+  const { idNumber, ...errors } = checkDetails(form)
+  return form.idNumber.trim() ? { ...errors, ...(idNumber && { idNumber }) } : errors
+}
+
 export const isNewAccountRole = (role: string): role is NewAccountRole =>
   (NEW_ACCOUNT_ROLES as readonly string[]).includes(role)
 

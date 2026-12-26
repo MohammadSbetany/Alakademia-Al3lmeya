@@ -72,11 +72,22 @@ export function countAccounts(tx: Tx, filter: AccountFilter): Promise<number> {
   return tx.user.count({ where: accountsMatching(filter) })
 }
 
+const ACCOUNT = { ...PERSON, phoneNumber: true } satisfies Prisma.UserSelect
+export type AccountRow = Prisma.UserGetPayload<{ select: typeof ACCOUNT }>
+
+export function findAccount(tx: Tx, id: string): Promise<AccountRow | null> {
+  return tx.user.findUnique({ where: { id }, select: ACCOUNT })
+}
+
 /** Admins first, then teachers, then students (the order of the enum), and the newest first */
-export function findAccounts(tx: Tx, filter: AccountFilter, { skip, take }: { skip: number; take: number }) {
+export function findAccounts(
+  tx: Tx,
+  filter: AccountFilter,
+  { skip, take }: { skip: number; take: number }
+): Promise<AccountRow[]> {
   return tx.user.findMany({
     where: accountsMatching(filter),
-    select: { ...PERSON, phoneNumber: true },
+    select: ACCOUNT,
     // The ID makes the order complete, so no account is on two pages or on none
     orderBy: [{ role: 'asc' }, { createdAt: 'desc' }, { id: 'asc' }],
     skip,
@@ -110,4 +121,14 @@ export function lockAccounts(tx: Tx, ids: string[], { allAdmins = false } = {}):
     FROM users
     WHERE id = ANY(${ids}::uuid[]) OR (${allAdmins} AND role = 'ADMIN' AND deactivated_at IS NULL)
     ORDER BY id FOR NO KEY UPDATE`
+}
+
+/** Not the role: it never changes */
+export type UserChanges = Partial<
+  Pick<Prisma.UserUncheckedUpdateInput, 'fullName' | 'phoneNumber' | 'idNumberHmac' | 'idNumberLast4' | 'deactivatedAt'>
+>
+
+/** Only after lockAccounts */
+export async function updateUser(tx: Tx, id: string, data: UserChanges): Promise<void> {
+  await tx.user.update({ where: { id }, data })
 }

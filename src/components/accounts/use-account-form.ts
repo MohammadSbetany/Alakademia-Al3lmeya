@@ -49,6 +49,7 @@ export function useAccountForm<T>(
     kept: current?.success ? null : sent,
     errorOf: (field: AccountField) => errors[field] && getMessage(errors[field]),
     formError: error && !error.field ? getMessage(error.error) : undefined,
+    isSaved: current?.success === true,
     saved: current?.success ? current.data : null,
   } as const
 }

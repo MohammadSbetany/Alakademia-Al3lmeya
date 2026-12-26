@@ -5,12 +5,14 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import * as accounts from '@/lib/accounts'
-import type { AccountResult, ActingAdmin, CreatedAccount } from '@/lib/accounts'
+import type { AccountError, AccountResult, ActingAdmin, CreatedAccount } from '@/lib/accounts'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { getTrustedIpAddress, logUnexpectedError } from '@/lib/security'
 
 // A field that is missing, or that is a file, counts as empty
 const text = z.string().catch('')
+
+const STALE: AccountError = { success: false, error: 'account.staleData' }
 
 export async function searchAccounts(form: FormData): Promise<void> {
   const { user } = await requireAuth()
@@ -35,6 +37,21 @@ export async function createAccount(
 
   const input = newAccountForm.parse(Object.fromEntries(form))
   return run('Creating an account failed:', user.id, (admin) => accounts.createAccount(admin, input))
+}
+
+// The ID comes from a hidden field, so it is checked like everything else from the browser
+const editForm = z.object({ id: z.uuid(), fullName: text, phoneNumber: text, idNumber: text })
+
+export async function editAccount(
+  _previous: AccountResult<null> | null,
+  form: FormData
+): Promise<AccountResult<null>> {
+  const { user } = await requireAuth()
+  requireRole(user, ['ADMIN'])
+
+  const input = editForm.safeParse(Object.fromEntries(form))
+  if (!input.success) return STALE
+  return run('Editing an account failed:', user.id, (admin) => accounts.editAccount(admin, input.data))
 }
 
 // When the database fails or is too slow, nothing is saved, and the page stays usable

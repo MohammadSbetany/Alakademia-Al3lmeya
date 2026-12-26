@@ -274,7 +274,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: the role list has only teacher and student; the code message matches the requirement; review with the `arabic-rtl-review` skill
   - _Requirements: 4.1, 4.5, 4.11_
 
-- [ ] 31. Edit accounts
+- [x] 31. Edit accounts
   - Files: `src/app/admin/accounts/[id]/edit/page.tsx`, `src/components/accounts/EditAccountForm.tsx`, `src/app/actions/account-management.ts`, `src/lib/accounts/edit-account.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-edit.test.ts`
   - Integration tests on the real database: name, phone and ID changes each write their own audit entry; unchanged fields write none; the user can log in with the new phone or ID and not the old one; duplicate ID and invalid formats change nothing; a role sent by hand is ignored; the page shows only the masked ID; other roles are refused
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 13.1, 13.3, 14.5, 14.6, 14.7, 14.16_

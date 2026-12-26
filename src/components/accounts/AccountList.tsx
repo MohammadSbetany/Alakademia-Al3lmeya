@@ -1,3 +1,4 @@
+import { ButtonLink } from '@/components/ui/ButtonLink'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import type { Account } from '@/lib/accounts'
 import { messages } from '@/lib/i18n'
@@ -30,6 +31,11 @@ export function AccountList({ accounts }: { accounts: Account[] }) {
               <bdi dir="ltr">{account.maskedIdNumber}</bdi>
             </Detail>
           </dl>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink href={`/admin/accounts/${account.id}/edit`} variant="secondary">
+              {texts.edit.open}
+            </ButtonLink>
+          </div>
         </li>
       ))}
     </ul>

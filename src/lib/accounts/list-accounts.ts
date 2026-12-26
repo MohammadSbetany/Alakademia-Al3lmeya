@@ -1,6 +1,7 @@
+import { z } from 'zod'
 import type { Role } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
-import { countAccounts, findAccounts, type AccountFilter } from '@/lib/db/queries/users'
+import { countAccounts, findAccount, findAccounts, type AccountFilter, type AccountRow } from '@/lib/db/queries/users'
 import { maskIdNumber } from '@/lib/security'
 
 const PAGE_SIZE = 20
@@ -22,10 +23,16 @@ export async function listAccounts(filter: AccountFilter, page: number): Promise
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const shown = Math.min(page, pages)
   const users = await findAccounts(db, filter, { skip: (shown - 1) * PAGE_SIZE, take: PAGE_SIZE })
-  const accounts = users.map(({ idNumberLast4, deactivatedAt, ...user }) => ({
-    ...user,
-    maskedIdNumber: maskIdNumber(idNumberLast4),
-    active: deactivatedAt === null,
-  }))
-  return { accounts, total, page: shown, pages }
+  return { accounts: users.map(toAccount), total, page: shown, pages }
+}
+
+/** Only for admins. Null for an unknown ID, and for a text that is not an ID. */
+export async function getAccount(id: string): Promise<Account | null> {
+  if (!z.uuid().safeParse(id).success) return null
+  const user = await findAccount(db, id)
+  return user && toAccount(user)
+}
+
+function toAccount({ idNumberLast4, deactivatedAt, ...user }: AccountRow): Account {
+  return { ...user, maskedIdNumber: maskIdNumber(idNumberLast4), active: deactivatedAt === null }
 }

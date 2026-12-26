@@ -77,6 +77,15 @@ export const messages = {
       done: 'تم إنشاء حساب',
       another: 'إنشاء حساب آخر',
     },
+    edit: {
+      title: 'تعديل الحساب',
+      open: 'تعديل',
+      currentIdNumber: 'رقم الهوية الحالي:',
+      newIdNumber: 'رقم هوية جديد',
+      newIdNumberHint: 'اتركه فارغًا إذا لم يتغير',
+      submit: 'حفظ التغييرات',
+      saved: 'تم حفظ التغييرات',
+    },
     code: {
       first: 'رمز التفعيل (صالح لمدة 7 أيام):',
       renewed: 'رمز التفعيل الجديد (صالح لمدة 7 أيام):',
@@ -90,6 +99,7 @@ export const messages = {
     phoneInvalid: 'صيغة رقم الهاتف غير صحيحة',
     idNumberInvalid: 'رقم الهوية يجب أن يتكون من 9 أرقام',
     idNumberTaken: 'رقم الهوية مستخدم بالفعل',
+    staleData: 'تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى',
     cannotDeactivateSelf: 'لا يمكنك إلغاء تفعيل حسابك',
     cannotDeactivateLastAdmin: 'لا يمكن إلغاء تفعيل آخر مدير',
   },

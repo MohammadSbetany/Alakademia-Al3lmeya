@@ -1,6 +1,6 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
-import type { LockedAccount } from '@/lib/db/queries/users'
+import { lockAccounts, type LockedAccount } from '@/lib/db/queries/users'
 import type { MessageKey } from '@/lib/i18n'
 import type { AccountError, AccountField, AccountResult } from './form-rules'
 
@@ -37,6 +37,17 @@ export async function changeAccount<T>(
     }
     throw error
   }
+}
+
+/** The rows of the acting admin and of the selected account. The change must not go on without them. */
+export async function lockForChange(
+  tx: Prisma.TransactionClient,
+  admin: ActingAdmin,
+  accountId: string
+): Promise<LockedAccount> {
+  const accounts = await lockAccounts(tx, [admin.id, accountId])
+  requireActiveAdmin(accounts, admin)
+  return accounts.find(({ id }) => id === accountId) ?? refuse('account.staleData')
 }
 
 /** The session was checked before the lock, so the admin may have been deactivated since */
