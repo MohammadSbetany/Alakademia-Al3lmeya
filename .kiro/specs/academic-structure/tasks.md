@@ -58,7 +58,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: the day in Hebron just before and after midnight, in summer, in winter and when the clock changes; `startOfDay` is equal to PostgreSQL for all days from 2024 to 2035; the same warnings are accepted, other numbers or names are not; a student taken out; warnings that are gone; an automatic change goes on only with W13
   - _Requirements: 1.2, 1.3, 1.5, 1.6, 1.8, 1.11, 2.5_
 
-- [ ] 4. Add the texts and the warning texts
+- [x] 4. Add the texts and the warning texts
   - Add the messages of §12, `fillText` and `warningText`. Add `auth.actionForbidden` to the error table in the design of `foundation-auth`, because a test compares both.
   - Prototype: `src/lib/i18n/messages/academics.ts` (goes into `ar.ts`), `src/lib/i18n/warnings.ts`
   - Files: `src/lib/i18n/messages/ar.ts`, `src/lib/i18n/warnings.ts`, `src/lib/i18n/index.ts`, `.kiro/specs/foundation-auth/design.md`, `tests/unit/i18n/messages.test.ts`, `tests/unit/i18n/warnings.test.ts`

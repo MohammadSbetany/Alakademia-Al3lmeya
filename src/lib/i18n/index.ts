@@ -14,4 +14,5 @@ export function getMessage(key: MessageKey): string {
 }
 
 export { formatDate, formatDateTime, formatTime } from './format'
+export { fillText, warningText } from './warnings'
 export { messages }

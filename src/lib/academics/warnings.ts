@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 
 type None = Record<string, never>
+export type StudyYear = 1 | 2 | 3 | 4
 
 /** The parameters are exactly the numbers and names that admin sees. A later spec adds its codes here. */
 export type WarningParams = {
@@ -18,10 +19,10 @@ export type WarningParams = {
   W12: None
   W13: None
   W14: { label: 'PASSED' | 'STAYED' }
-  W15: { studyYear: number }
+  W15: { studyYear: StudyYear }
   W16: None
   W17: { class: string }
-  W18: { studyYear: number }
+  W18: { studyYear: StudyYear }
 }
 export type WarningCode = keyof WarningParams
 export type Warning = { [C in WarningCode]: { code: C; params: WarningParams[C] } }[WarningCode]
