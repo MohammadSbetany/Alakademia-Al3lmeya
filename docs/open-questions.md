@@ -225,3 +225,29 @@ Their old results and recitations are not in the site.
 **Recommendation:** No, only the name and class.
 
 **Answer (2026-12-26):** As recommended.
+
+## 23. A subject gets a new book. Which book do students of past classes see?
+
+**Recommendation:** The one they studied. Admin chooses the academic year the new book starts from, and older classes keep the old book. A better scan of the same book replaces the file for everyone.
+
+## 24. Which books may a teacher read?
+
+The brief says only that teachers can read "a subject's book".
+
+**Recommendation:** The books of all subjects they teach or taught. When admin removes a teacher from a subject, they can no longer open its book.
+
+## 25. How large is the largest scanned book file?
+
+**Recommendation:** A limit of 500 MB per book.
+
+## 26. When a book is replaced by a new one, does the question bank change?
+
+The brief says each book has one question bank.
+
+**Recommendation:** No. The bank belongs to the subject and stays the same. Admin and teachers can still edit the questions.
+
+## 27. May admin release grades when the percentages of a subject do not total 100%?
+
+The final grade would then be wrong, for example at most 90 instead of 100.
+
+**Recommendation:** Yes, after a clear warning and a confirmation, like the other rules for admin.

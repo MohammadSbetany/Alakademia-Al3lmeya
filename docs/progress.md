@@ -5,7 +5,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 ## Now
 
 - Spec 1, `foundation-auth`: phases 1 to 4 done. Current: phases 5 and 6 (tasks 12 to 18).
-- Waiting for the project owner: nothing. All questions in [open-questions.md](open-questions.md) are answered.
+- Waiting for the project owner: questions 23 to 27 in [open-questions.md](open-questions.md). They block the design of spec 3 and parts of specs 6 and 8, nothing in spec 1 or 2.
 
 ## Specs
 
@@ -13,9 +13,9 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 |---|------|--------|
 | 1 | foundation-auth | Building, tasks 1 to 11 of 42 done |
 | 2 | academic-structure | Requirements approved (246 criteria). Design in progress |
-| 3 | books-library | Requirements in progress |
+| 3 | books-library | Requirements drafted (128 criteria), waiting for answers 23 to 25 |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
-| 5 | lectures-attendance | Not started |
+| 5 | lectures-attendance | Requirements in progress |
 | 6 | question-bank-exams | Not started |
 | 7 | exam-taking | Not started |
 | 8 | grades | Not started |
