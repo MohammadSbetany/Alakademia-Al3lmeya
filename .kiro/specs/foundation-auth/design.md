@@ -313,11 +313,19 @@ const adapter = new PrismaPg({
   get connectionString() {
     return env.DATABASE_URL
   },
-  // The adapter sends and reads dates without their offset, so the connection must use UTC
-  options: '-c TimeZone=UTC',
+  // Waiting for a free connection ends after 5 seconds
+  connectionTimeoutMillis: 5_000,
+  // The adapter sends and reads dates without their offset, so the connection must use UTC.
+  // PostgreSQL ends waiting for a lock after 5 seconds, and a transaction that does nothing after 15
+  options: '-c TimeZone=UTC -c lock_timeout=5000 -c idle_in_transaction_session_timeout=15000',
 })
-export const db = new PrismaClient({ adapter })
+export const db = new PrismaClient({
+  adapter,
+  transactionOptions: { maxWait: 5_000, timeout: 10_000 },
+})
 ```
+
+**Time limits:** Prisma's own `timeout` does not stop a query that is already waiting. Without the limits above, one stuck transaction can use up the connection pool (10 connections) and stop the whole site. When a limit is reached, the query throws and the request is refused.
 
 **Conventions:** all dates are `timestamptz`, stored in UTC. Tables and columns are snake_case in the database through `@@map` and `@map`.
 
@@ -873,6 +881,10 @@ async function serialize(tx: Prisma.TransactionClient, keys: string[]) {
 
 export async function beginAttempt(input: AttemptInput): Promise<Attempt | null> {
   const tiers = tiersFor(input)
+  // Not needed for safety: blocked requests end here, without waiting for each other
+  // and without using up the database connections
+  if (await hasActiveLock(tiers.map((t) => t.key))) return null
+
   return db.$transaction(async (tx) => {
     await serialize(tx, tiers.map((t) => t.key))
     const now = new Date()
@@ -904,7 +916,8 @@ export async function failAttempt(attempt: Attempt, userId: string | null): Prom
   await db.$transaction(async (tx) => {
     await serialize(tx, tiers.map((t) => t.key))
     const now = new Date()
-    await tx.loginAttempt.update({ where: { id: attempt.id }, data: { successful: false } })
+    // Fails if the attempt already has a result, so it is never counted twice
+    await tx.loginAttempt.update({ where: { id: attempt.id, successful: null }, data: { successful: false } })
     await recordAuditLog(tx, userId, 'login_failed', { attemptType }, ipAddress)
 
     for (const tier of tiers) {
@@ -936,7 +949,7 @@ export async function failAttempt(attempt: Attempt, userId: string | null): Prom
 // Runs inside the login or activation transaction.
 export async function succeedAttempt(tx: Prisma.TransactionClient, attempt: Attempt): Promise<void> {
   await clearPhoneIdFailures(tx, attempt.phoneNumber, attempt.idNumberHmac)
-  await tx.loginAttempt.update({ where: { id: attempt.id }, data: { successful: true } })
+  await tx.loginAttempt.update({ where: { id: attempt.id, successful: null }, data: { successful: true } })
 }
 
 // Also used by the admin login reset, inside its transaction.
@@ -953,6 +966,10 @@ export async function clearPhoneIdFailures(
 ```
 
 **Concurrent request safety:** The advisory locks make parallel requests for the same phone + ID, phone or IP run `beginAttempt` one at a time, and each one counts the attempts still being checked. So no more than 5, 20 or 50 passwords can be checked at once. If the server stops during a check, the attempt stays `null` and counts until it leaves the 15-minute window.
+
+**Isolation:** These transactions always use `ReadCommitted`, so a transaction that waited sees what the one before it saved.
+
+**When the database fails or is too slow:** `beginAttempt` throws, and the password or code must not be checked. If `failAttempt` throws, the attempt stays `null` and still counts.
 
 **Lock order:** Always take the advisory locks first (phone + ID, then phone, then IP) and row locks after them. This prevents deadlocks.
 

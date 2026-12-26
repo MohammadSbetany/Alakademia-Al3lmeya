@@ -159,9 +159,10 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 6: Rate limiting
 
-- [ ] 17. Count attempts and create locks
+- [x] 17. Count attempts and create locks
   - Build `beginAttempt` and `failAttempt` from the design, with the Prisma calls in the queries folder.
-  - Files: `src/lib/auth/rate-limit.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/rate-limits.ts`, `tests/integration/rate-limit.test.ts`
+  - Set time limits for waiting in the database client, so one stuck transaction cannot stop the whole site.
+  - Files: `src/lib/auth/rate-limit.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/rate-limits.ts`, `src/lib/db/index.ts`, `tests/integration/rate-limit.test.ts`
   - Tests: locks are created when the 5th, 20th and 50th failures are recorded; login and activation count together; blocked requests are not counted; one `login_rate_limited` entry per lock; attempts resume after 15 minutes; without a trusted IP only the IP limit is skipped
   - _Requirements: 9.11, 10.9, 11.1, 11.2, 11.4, 11.5, 11.6, 11.7, 11.10, 14.10, 14.11_
 
