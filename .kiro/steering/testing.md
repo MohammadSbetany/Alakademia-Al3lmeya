@@ -1,0 +1,143 @@
+---
+inclusion: fileMatch
+fileMatchPattern: "**/tests/**/*.{ts,tsx,test.ts,test.tsx,spec.ts,spec.tsx}"
+---
+
+# Testing Guidelines
+
+## Test Coverage Priorities
+
+1. **Security**: Authorization checks for every role and data access path
+2. **Grade calculations**: Subject, semester, year, overall averages with repeated subjects
+3. **Exam timing**: Start dates, end dates, makeup exams, answer visibility
+4. **Recitation blocking**: Cannot enroll in year 3 without passing years 1-2 recitations
+5. **Data integrity**: Soft deletes preserve history, audit logs capture changes
+
+## Unit Tests (Vitest)
+
+Test business logic in isolation:
+
+```ts
+// tests/unit/grades/calculations.test.ts
+import { describe, it, expect } from 'vitest'
+import { calculateSemesterGrade } from '@/lib/grades'
+
+describe('calculateSemesterGrade', () => {
+  it('returns average of subject grades', () => {
+    expect(calculateSemesterGrade([80, 90, 70])).toBe(80)
+  })
+  
+  it('handles repeated subjects correctly', () => {
+    // Test that only latest grade is used
+  })
+})
+```
+
+Mock Prisma client for database-dependent functions:
+
+```ts
+import { mockDeep, mockReset } from 'vitest-mock-extended'
+import { PrismaClient } from '@prisma/client'
+
+const prismaMock = mockDeep<PrismaClient>()
+```
+
+## Integration Tests (Vitest)
+
+Test Server Actions and API routes with a test database:
+
+```ts
+// tests/integration/exams/submit-exam.test.ts
+import { submitExam } from '@/app/actions/exams'
+
+it('prevents submission before start date', async () => {
+  const result = await submitExam({ examId: 'future-exam', answers: [] })
+  expect(result.success).toBe(false)
+  expect(result.error).toBe('exam.not-started')
+})
+```
+
+Use separate test database, reset between tests.
+
+## E2E Tests (Playwright)
+
+Test critical user flows:
+
+```ts
+// tests/e2e/exam-flow.spec.ts
+test('student completes exam and sees confirmation', async ({ page }) => {
+  await loginAsStudent(page, 'student1')
+  await page.goto('/exams/midterm-fiqh')
+  
+  // Answer questions
+  await page.click('[data-testid="option-1-answer-2"]')
+  
+  // Submit
+  await page.click('button:has-text("إرسال")')
+  
+  // Verify confirmation, no grade shown
+  await expect(page.locator('text=تم إرسال الإجابات')).toBeVisible()
+  await expect(page.locator('text=الدرجة')).not.toBeVisible()
+})
+```
+
+Test on mobile viewport (360×640) and desktop (1280×720).
+
+## Permission Tests
+
+For every sensitive operation, test all three roles:
+
+```ts
+describe('grade modification', () => {
+  it('allows admin to change grades after release', async () => {
+    // Test admin can modify
+  })
+  
+  it('prevents teacher from changing grades after release', async () => {
+    // Test teacher gets rejection
+  })
+  
+  it('prevents student from accessing grade modification', async () => {
+    // Test student gets unauthorized
+  })
+})
+```
+
+## Arabic UI Tests
+
+Test with Arabic content:
+
+```ts
+test('displays Arabic error message for invalid login', async ({ page }) => {
+  await page.goto('/login')
+  await page.fill('[name="phoneNumber"]', '123')
+  await page.fill('[name="idNumber"]', 'wrong')
+  await page.click('button:has-text("تسجيل الدخول")')
+  
+  await expect(page.locator('text=رقم الهوية أو الهاتف غير صحيح')).toBeVisible()
+})
+```
+
+## Test Data
+
+Use factories or fixtures for consistent test data:
+
+```ts
+// tests/fixtures/students.ts
+export const createTestStudent = (overrides = {}) => ({
+  id: 'student-1',
+  phoneNumber: '0599123456',
+  idNumber: '123456789',
+  classId: 'class-1',
+  ...overrides
+})
+```
+
+## Continuous Integration
+
+Run tests on every pull request:
+- Unit tests (fast, run first)
+- Integration tests (medium, run in parallel)
+- E2E tests (slow, run critical paths only on PR, full suite on main branch)
+
+Fail build if any test fails or coverage drops below threshold.

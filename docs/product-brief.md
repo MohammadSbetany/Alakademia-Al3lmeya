@@ -1,0 +1,211 @@
+# الأكاديمية العلمية للعلوم الشرعية
+
+## Overview
+
+A responsive web app for an Islamic studies academy. The entire UI is in Arabic, RTL, and mobile-first. Roles: admin, teacher, student.
+
+## Accounts
+
+No public sign-up. Registration happens offline; an admin creates every account.
+
+Login uses phone number + ID number. ID numbers are unique per person; phone numbers may be shared.
+
+Rate-limit and lock repeated failed logins. ID numbers are masked in the UI and never logged.
+
+Removing a person deactivates them; academic history is never deleted.
+
+## Academic structure
+
+The program is 4 study years. Each year has 2 semesters with 3 subjects each.
+
+Admin sets the academic year start and end dates. Default is September 1 to June 30 (Asia/Hebron timezone).
+
+A new first-year intake opens every academic year.
+
+A class belongs to one academic year and one study year. There can be several per study year, e.g. men, women morning, women evening. Admin creates any number, including mid-year for special situations.
+
+Each subject has a book. When creating a class, admin picks its subjects from the subject list.
+
+A "subject offering" is a subject taught in a specific semester by assigned teacher(s). One offering can serve students from several classes. Multiple teachers assigned to one offering all have equal access to grade entry, attendance, and exam creation.
+
+Students belong to a class and are enrolled per subject offering. A student may repeat a whole year, or repeat failed subjects. A student can take a maximum of 3 subjects in a semester.
+
+Repeated subjects count toward their original study year only and do not affect current year grades.
+
+Admin adds/removes students in classes and offerings, and adds/removes teachers. Admin can create classes any time.
+
+## Books
+
+Students and teachers can read a subject's book online or download it.
+
+Students access books of their enrolled subjects and the subjects they already did (all previous classes are saved so student of four year can see all the classes that he was in). Admin uploads the PDFs.
+
+## Book text extraction
+
+All books are scanned PDFs. Every book needs an extracted Arabic text version for the question bank.
+
+When adding a book, admin uploads the scanned PDF and optionally uploads a file with already extracted text (DOCX or TXT recommended).
+
+If text is provided, match it to the original pages. If that is impossible, warn admin that questions cannot show a source page.
+
+If no text is provided, admin can extract it later through manual entry or external OCR tools.
+
+Review screen: original page beside editable text, with page status (needs review / approved). Highlight Quran verses and hadith for careful checking.
+
+Only admin can upload, edit or approve text. Audit all edits.
+
+The extracted text is internal. Students and teachers can never see or download it, including through the API.
+
+Store the text in the database page by page, linked to the original page number.
+
+Only admin can see it, in the review and approval screen.
+
+Students and teachers read and download only the original scanned book.
+
+## Lectures and attendance
+
+Admin schedules lecture dates and times per offering.
+
+The teacher records present/absent for each lecture.
+
+Students see upcoming lectures and the days they attended or missed.
+
+Admin can correct attendance; changes are audited.
+
+Attendance is informational only and tracked for academic records. It does not affect grades or passing status.
+
+## Question bank and official exams
+
+Every offering starts with two official exams: midterm and final. Admin and teachers can create additional official exams or demo exams (0%).
+
+All questions are multiple choice with exactly one correct answer.
+
+Each book has a question bank containing hundreds of questions covering all material at easy, hard, and medium difficulty levels. Admin imports questions from Word files containing the question text and multiple-choice options (one correct, rest false).
+
+Teachers create official exams by selecting questions from the bank or writing new ones. Teachers set points per question (default 1).
+
+Students can generate practice (demo) exams that randomly select questions from the bank. Students can generate a maximum of 30 questions per practice exam.
+
+An exam has a start and end date.
+
+It also has a duration in minutes, one attempt, autosave, auto-submit when time ends, and optional shuffling of questions and answers.
+
+After the first student starts, exam content is locked. Editing a bank question never changes past exams.
+
+After submitting, a student sees only a confirmation. Grades and correct answers stay hidden until the exam END DATE, including in API responses.
+
+No submission means zero. Admin can grant individual makeup exams. Students request makeup exams with a reason; admin approves or rejects. Makeup exams must end before the next semester starts. Results are published only after all makeup exams end.
+
+## Exams and percentages
+
+Every offering starts with a midterm (40%), a final (40%) and activities (20%).
+
+Admin can add more official exams to an offering, each with a name, dates and a percentage. Teachers add the questions, as for other exams.
+
+Percentages apply to one subject in one semester. Admin can edit them, and they must total exactly 100%. Show the current total and block releasing the final subject grade until it is 100%.
+
+An exam can be 0%: a demo exam ("امتحان تجريبي"). Demo exams work like official exams and show results after the end date, but never affect grades. Label them clearly. Teachers can create demo exams for their offerings.
+
+Demo exams set by teachers are different from practice exams that students generate themselves from the question bank.
+
+After any grade is released, changing percentages needs confirmation, recalculates grades and is audited.
+
+The full-marks message and answers PDF are prepared only for the midterm and final exams.
+
+## Grades
+
+Exam points are scaled to their configured percentage weight.
+
+Exam grades are filled automatically after the exam end date.
+
+Until all parts exist, students see a partial grade clearly labelled as partial, e.g. "34 of 40 so far".
+
+Teachers can enter/edit activities grades any time before the subject grade is released to students. After release, changes require admin confirmation and are audited.
+
+Teacher and admin can enter the recitation grade.
+
+تسميع الحزب is pass/fail and separate from the 100 points. Admin chooses which hizb number(s) are required for each study year.
+
+Recitation is recorded once at the end of each semester (2 per year). Each recording is for that semester's required hizb.
+
+The pass mark is 60, configurable. Failing recitation is shown separately and does not fail a subject. Students still pass the semester and year, but students must have passing recitation grades for all 4 semesters of years 1 and 2 before they can enroll in year 3, even if their academic grades are passing.
+
+Teachers see only their own offerings. Admin sees everything. Every manual grade change is audited.
+
+## Semester, year and overall grades
+
+Subject grade = the weighted total of its exams and activities.
+
+Semester grade = the average of the student's subjects in that semester, equally weighted.
+
+Year grade = 50% semester 1 + 50% semester 2.
+
+Overall grade = the average of the years the student has completed, whether 1, 2, 3 or 4.
+
+Example: semesters 80 and 90 give a year grade of 85. Years of 85 and 75 give an overall grade of 80.
+
+Students see their grades for each subject, semester and year, plus the overall grade. Admin sees them for every student.
+
+Label unfinished semesters and years as partial, and do not count unfinished years in the overall grade.
+
+If a student repeats a subject or a year, the latest result replaces the old one in the averages, if there is a subject that he did not redo in that year the grade will stay as it is. The old result stays in the history. A repeated subject counts toward its original study year.
+
+Keep full precision in calculations and round only for display, to one decimal place.
+
+Recitation (تسميع الحزب) stays pass/fail and is not part of any average.
+
+## Publishing results
+
+The site never sends messages itself. No WhatsApp API, no Telegram bot, no unofficial libraries, no third-party messaging services.
+
+After the exam end date (and after any makeup exams end), the site automatically prepares:
+
+(a) one Arabic message per class per exam: class name, subject, exam (midterm or final) and the names of that class's students who got full marks (100% before rounding)
+
+(b) one Arabic answers PDF per exam, with every question and its correct answer. Classes that share the exam use the same PDF.
+
+Admin has a "النتائج الجاهزة" page, designed for mobile first, filterable by class, subject and exam. The page shows nothing for an exam until all regular and makeup attempts have ended.
+
+Each class message has a preview, a "مشاركة في واتساب" button and a "نسخ" button. The WhatsApp button opens https://wa.me/?text=... with the full message URL-encoded, so admin only chooses the group and presses send. If the text is too long for a reliable link, use the Web Share API or copy instead.
+
+Each PDF has a preview, a "مشاركة في واتساب" button and a "تحميل" button. The share button uses the Web Share API with the PDF file. If the device does not support sharing files, download the PDF and show a short Arabic instruction to attach it in WhatsApp.
+
+Give the PDF a clear Arabic file name: subject, exam, year.
+
+If no student in a class got full marks, show "لا يوجد طلاب حصلوا على العلامة الكاملة" and hide that class's share button.
+
+No sent status, no "mark as sent" button and no sending history.
+
+If a grade or a correct answer is changed later, regenerate the message and the PDF automatically.
+
+Only admin can access this page. Before the release time, the server must refuse access to the messages and PDFs.
+
+Test on real Android and iPhone devices: Arabic text, line breaks, choosing a group, and sharing the PDF.
+
+The full-marks messages and answers PDFs are prepared only for midterm and final exams, not for additional exams or demo exams.
+
+## Practice exams
+
+Available to students at any time.
+
+The student picks an enrolled subject and the system generates a practice exam with 30 questions randomly selected from that subject's question bank.
+
+Questions are displayed with their multiple-choice options. After submission, students see their score, correct answers, and explanations.
+
+Practice results never affect grades.
+
+Students can report incorrect questions. Admin reviews and corrects them in the question bank.
+
+## Non-functional
+
+Enforce permissions on the server for every request.
+
+Store times in UTC, display in Asia/Hebron [DEFAULT].
+
+Automatic backups, and audit logs for grades, attendance and enrollment.
+
+Automated tests for permissions, grade calculation and exam timing.
+
+## Out of scope for version 1 [DEFAULT]
+
+Payments, public registration, native mobile apps, live video, essay questions.
