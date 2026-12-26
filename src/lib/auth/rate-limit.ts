@@ -17,8 +17,8 @@ import { getIpNetwork } from '@/lib/security'
 
 const WINDOW_MS = 15 * 60 * 1000
 
-// May change: question 30 in docs/open-questions.md
-const MAX_IP_FAILURES = 50
+// High, because many students can share one address, for example the Wi-Fi of the academy
+const MAX_IP_FAILURES = 200
 
 // How long an attempt waits when other attempts, still being checked, fill a limit.
 // Without waiting, many correct logins at the same moment from one IP would be refused.

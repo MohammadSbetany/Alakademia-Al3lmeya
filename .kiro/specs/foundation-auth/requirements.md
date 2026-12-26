@@ -230,7 +230,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 9.10 WHEN password setup succeeds, THE system SHALL record an audit log entry with action "password_set"
 
-9.11 THE system SHALL count activation and login attempts together in one shared count for each rate limit (5 per phone+ID, 20 per phone, 50 per IP)
+9.11 THE system SHALL count activation and login attempts together in one shared count for each rate limit (5 per phone+ID, 20 per phone, 200 per IP)
 
 9.12 WHEN a user's account is deactivated, THE system SHALL reject activation with error message "الحساب غير نشط. اتصل بالإدارة" only after all credentials are verified
 
@@ -284,7 +284,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 11.4 WHEN the twentieth failed attempt within 15 minutes is recorded for a phone number (regardless of ID), THE system SHALL lock that phone for 15 minutes and reject subsequent attempts with the same lockout message as 11.1
 
-11.5 WHEN the fiftieth failed attempt within 15 minutes is recorded for an IP address, THE system SHALL lock that IP for 15 minutes and reject subsequent attempts with the same lockout message as 11.1
+11.5 WHEN the two hundredth failed attempt within 15 minutes is recorded for an IP address, THE system SHALL lock that IP for 15 minutes and reject subsequent attempts with the same lockout message as 11.1
 
 11.6 WHEN a lock is created, THE system SHALL record one audit log entry with action "login_rate_limited"; requests blocked by an existing lock SHALL NOT add entries
 

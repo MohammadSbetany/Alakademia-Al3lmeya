@@ -12,7 +12,7 @@ export function getTrustedIpAddress(headers: Headers): string | null {
   if (ip !== null) return ip
   if (env.NODE_ENV !== 'production') return '127.0.0.1'
 
-  // Never use a shared fallback address: 50 failures would lock out everyone.
+  // Never use a shared fallback address: 200 failures would lock out everyone.
   // The value is not logged, because a visitor may have written it.
   let problem = 'TRUSTED_IP_HEADER is not set'
   if (name) problem = 'the trusted IP header is missing'

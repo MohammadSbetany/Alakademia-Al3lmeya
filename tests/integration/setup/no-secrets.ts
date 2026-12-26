@@ -31,11 +31,16 @@ export function findSecrets(value: unknown, secrets: Secrets = {}): string[] {
   const digits = convertArabicDigits(text)
   const found: string[] = []
 
-  for (const idNumber of secrets.idNumbers ?? []) {
-    const hmac = computeIdNumberHmac(idNumber)
-    if (new RegExp([...idNumber].join('[\\s-]?')).test(digits)) found.push('an ID number')
-    if (text.toLowerCase().includes(hmac)) found.push('an HMAC value')
-    if (text.includes(Buffer.from(hmac, 'hex').toString('base64'))) found.push('an HMAC value')
+  // Looks at what is in the text first: searching it once for each ID number is slow with many of them
+  const idNumbers = secrets.idNumbers ?? []
+  const possibleIds = overlapping(digits, /(?=((?:\d[\s-]?){8}\d))/g).map((id) => id.replace(/[\s-]/g, ''))
+  if (possibleIds.some((id) => idNumbers.includes(id))) found.push('an ID number')
+  const possibleHmacs = [
+    ...overlapping(text.toLowerCase(), /(?=([0-9a-f]{64}))/g),
+    ...overlapping(text, /(?=([A-Za-z0-9+/]{43}=))/g).map((value) => Buffer.from(value, 'base64').toString('hex')),
+  ]
+  if (possibleHmacs.length > 0 && idNumbers.some((id) => possibleHmacs.includes(computeIdNumberHmac(id)))) {
+    found.push('an HMAC value')
   }
   for (const password of secrets.passwords ?? []) {
     if (text.includes(password)) found.push('a password')
@@ -60,6 +65,10 @@ export async function expectNoSecrets(output: unknown[], secrets: Secrets): Prom
     problems.push(...names.map((name) => `the audit entry ${entry.id} contains ${name}`))
   }
   if (problems.length > 0) throw new Error(`Secrets found:\n${problems.join('\n')}`)
+}
+
+function overlapping(text: string, pattern: RegExp): string[] {
+  return [...text.matchAll(pattern)].map(([, match]) => match)
 }
 
 // inspect() shows errors with their cause, but escapes some characters.

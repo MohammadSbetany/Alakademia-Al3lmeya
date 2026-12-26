@@ -160,9 +160,9 @@ describe('the three limits', () => {
     expect(await beginAttempt(person())).toMatchObject(STARTED)
   })
 
-  it('locks the IP when the 50th failure is recorded, with any phone and ID', async () => {
+  it('locks the IP when the 200th failure is recorded, with any phone and ID', async () => {
     const { ipAddress } = person()
-    for (let i = 0; i < 49; i++) await fail(person({ ipAddress }))
+    for (let i = 0; i < 199; i++) await fail(person({ ipAddress }))
     expect(await findLock(`ip:${ipAddress}`)).toBeNull()
 
     await fail(person({ ipAddress }))
@@ -173,15 +173,15 @@ describe('the three limits', () => {
   })
 
   it('counts and locks IPv6 by its /64 network, and the audit log keeps the full address', async () => {
-    const last = '2001:db8:1:2:ffff::50'
-    for (let i = 1; i < 50; i++) await fail(person({ ipAddress: `2001:db8:1:2::${i}` }))
+    const last = '2001:db8:1:2:ffff::200'
+    for (let i = 1; i < 200; i++) await fail(person({ ipAddress: `2001:db8:1:2::${i}` }))
     expect(await findLock('ip:2001:db8:1:2::/64')).toBeNull()
 
     await fail(person({ ipAddress: last }))
     expect(await findLock('ip:2001:db8:1:2::/64')).not.toBeNull()
     expect(await lockEntries(last)).toMatchObject([{ details: { tier: 'ip' } }])
     expect(await db.auditLog.count({ where: { action: 'login_failed', ipAddress: last } })).toBe(1)
-    expect(await db.loginAttempt.count({ where: { ipAddress: '2001:db8:1:2::/64' } })).toBe(50)
+    expect(await db.loginAttempt.count({ where: { ipAddress: '2001:db8:1:2::/64' } })).toBe(200)
 
     expect(await beginAttempt(person({ ipAddress: '2001:db8:1:2:a:b:c:d' }))).toEqual(LOCKED)
     expect(await beginAttempt(person({ ipAddress: '2001:db8:1:3::1' }))).toMatchObject(STARTED)
@@ -196,7 +196,7 @@ describe('the three limits', () => {
   })
 
   it('skips only the IP limit when there is no trusted IP', async () => {
-    for (let i = 0; i < 51; i++) await fail(person({ ipAddress: null }))
+    for (let i = 0; i < 201; i++) await fail(person({ ipAddress: null }))
     expect(await beginAttempt(person({ ipAddress: null }))).toMatchObject(STARTED)
     expect(await db.rateLimitLock.count({ where: { identifier: { startsWith: 'ip:null' } } })).toBe(0)
 
@@ -303,7 +303,7 @@ describe('the 15 minutes', () => {
     const sameIp = () => person({ ipAddress })
     setTime(start)
     for (let i = 0; i < 20; i++) await fail(samePhone())
-    for (let i = 0; i < 50; i++) await fail(sameIp())
+    for (let i = 0; i < 200; i++) await fail(sameIp())
 
     setTime(start + LOCK - 1)
     expect(await beginAttempt(samePhone())).toEqual(LOCKED)
@@ -406,7 +406,7 @@ describe('parallel requests', () => {
   it.each([
     ['5 of 20 for one phone + ID', 5, 20, 'phone_id', () => person()],
     ['20 of 40 for one phone', 20, 40, 'phone', ({ phoneNumber }) => person({ phoneNumber })],
-    ['50 of 80 for one IP', 50, 80, 'ip', ({ ipAddress }) => person({ ipAddress })],
+    ['200 of 260 for one IP', 200, 260, 'ip', ({ ipAddress }) => person({ ipAddress })],
   ] as [string, number, number, string, (shared: AttemptInput) => AttemptInput][])(
     'check exactly %s, with one lock',
     async (_case, max, requests, tier, make) => {
@@ -512,7 +512,7 @@ describe('attempts still being checked', () => {
     const { phoneNumber, ipAddress } = person()
     for (let i = 0; i < 9; i++) await fail(person({ phoneNumber }))
     for (let i = 0; i < 11; i++) await begin(person({ phoneNumber }))
-    for (let i = 0; i < 49; i++) await fail(person({ ipAddress }))
+    for (let i = 0; i < 199; i++) await fail(person({ ipAddress }))
     await begin(person({ ipAddress }))
 
     const waiting = [person({ phoneNumber }), person({ ipAddress })]

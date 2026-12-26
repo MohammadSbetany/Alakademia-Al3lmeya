@@ -537,7 +537,7 @@ export function getTrustedIpAddress(headers: Headers): string | null {
   if (ip !== null) return ip
   if (env.NODE_ENV !== 'production') return '127.0.0.1'
 
-  // Never use a shared fallback address: 50 failures would lock out everyone
+  // Never use a shared fallback address: 200 failures would lock out everyone
   console.error('Configuration error: trusted IP header is missing or invalid, IP rate limit skipped')
   return null
 }
@@ -859,7 +859,7 @@ type ErrorResponse = {
 
 1. **Phone + ID combination:** 5 failures within 15 minutes → lock created when the 5th failure is recorded, for 15 minutes
 2. **Phone number (any ID):** 20 failures within 15 minutes → lock created when the 20th failure is recorded, for 15 minutes
-3. **IP address:** 50 failures within 15 minutes → lock created when the 50th failure is recorded, for 15 minutes. Skipped if there is no trusted IP. IPv6 is counted by its /64 network, because one visitor owns a whole /64 and could use a new address for each attempt. The audit log keeps the full address
+3. **IP address:** 200 failures within 15 minutes → lock created when the 200th failure is recorded, for 15 minutes. The number is high because many students can share one address. Skipped if there is no trusted IP. IPv6 is counted by its /64 network, because one visitor owns a whole /64 and could use a new address for each attempt. The audit log keeps the full address
 
 **Implementation with RateLimitLock table:**
 
@@ -887,7 +887,7 @@ function tiersFor({ phoneNumber, idNumberHmac, ipAddress }: AttemptInput) {
   ]
   if (ipAddress !== null) {
     const network = getIpNetwork(ipAddress)
-    tiers.push({ name: 'ip', key: `ip:${network}`, limit: 50, where: { ipAddress: network } })
+    tiers.push({ name: 'ip', key: `ip:${network}`, limit: 200, where: { ipAddress: network } })
   }
   return tiers
 }
@@ -1005,7 +1005,7 @@ export async function clearPhoneIdFailures(
 }
 ```
 
-**Concurrent request safety:** The advisory locks make parallel requests for the same phone + ID, phone or IP run `beginAttempt` one at a time, and each one counts the attempts still being checked. So no more than 5, 20 or 50 passwords can be checked at once. If the server stops during a check, the attempt stays `null` and counts until it leaves the 15-minute window.
+**Concurrent request safety:** The advisory locks make parallel requests for the same phone + ID, phone or IP run `beginAttempt` one at a time, and each one counts the attempts still being checked. So no more than 5, 20 or 200 passwords can be checked at once. If the server stops during a check, the attempt stays `null` and counts until it leaves the 15-minute window.
 
 **Busy is not locked:** Attempts still being checked hold a place, because each of them may fail. When they fill a limit that the failures alone do not reach, a new attempt waits up to 3 seconds for a free place, so that many correct logins at the same moment from one IP all succeed. If there is still no place, the answer is `auth.busy` and nothing is recorded. It depends only on the attempts, never on the account, so it does not show whether an account exists.
 
