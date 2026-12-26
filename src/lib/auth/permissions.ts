@@ -25,6 +25,13 @@ export async function requireAuth(): Promise<{ user: CurrentUser }> {
   return { user }
 }
 
+/** Only for the login and activation pages: a user who is logged in goes to their dashboard */
+export async function redirectLoggedIn(): Promise<void> {
+  const token = await readSessionCookie()
+  const user = token ? await validateSession(token) : null
+  if (user) redirect(dashboardPath(user.role))
+}
+
 /** Not async: a forgotten `await` would let the page continue */
 export function requireRole(user: CurrentUser, allowedRoles: Role[]): void {
   if (!allowedRoles.includes(user.role)) redirect('/403')

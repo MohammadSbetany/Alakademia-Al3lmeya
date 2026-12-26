@@ -97,6 +97,7 @@ alakademia-al3lmeya/
 │   │   │   ├── password.ts     # Password hashing/verification
 │   │   │   ├── activation.ts   # Activation code generation/validation
 │   │   │   ├── activate-account.ts # The activation flow
+│   │   │   ├── login-user.ts   # The login flow
 │   │   │   ├── login-steps.ts  # What login and activation share: read phone + ID, save the login
 │   │   │   ├── form-rules.ts   # Rules of the form fields, for the browser and the server
 │   │   │   ├── rate-limit.ts   # Rate limiting logic
@@ -128,7 +129,13 @@ alakademia-al3lmeya/
 │   │   │   ├── Button.tsx
 │   │   │   ├── Input.tsx
 │   │   │   ├── ErrorMessage.tsx
+│   │   │   ├── TextLink.tsx
 │   │   │   └── ConfirmDialog.tsx
+│   │   ├── auth/
+│   │   │   ├── AuthPage.tsx    # Frame of the login and activation pages
+│   │   │   ├── ActivationForm.tsx
+│   │   │   ├── LoginForm.tsx
+│   │   │   └── use-auth-form.ts # Browser checks, errors and focus of both forms
 │   │   ├── accounts/
 │   │   │   └── AccountActions.tsx # Deactivate, reactivate and reset buttons
 │   │   └── layout/
@@ -400,8 +407,9 @@ export {
 export { hashPassword, verifyPassword, runDummyPasswordCheck } from './password'
 export { issueActivationCode, checkActivationCode } from './activation'
 export { activateWithCode } from './activate-account'
+export { loginWithPassword } from './login-user'
 export { beginAttempt, failAttempt, succeedAttempt, clearPhoneIdFailures } from './rate-limit'
-export { dashboardPath, requireAuth, requireRole } from './permissions'
+export { dashboardPath, redirectLoggedIn, requireAuth, requireRole } from './permissions'
 ```
 
 **Key functions:**
@@ -447,9 +455,10 @@ export async function checkActivationCode(
   code: string
 ): Promise<{ valid: true; codeId: string } | { valid: false; reason: 'incorrect' | 'expired' }>
 
-// src/lib/auth/activate-account.ts
-// The whole activation flow, without the cookie and the redirect, which the Server Action does
+// src/lib/auth/activate-account.ts and login-user.ts
+// The whole flows, without the cookie and the redirect, which the Server Actions do
 export async function activateWithCode(input: ActivationInput): Promise<LoginResult>
+export async function loginWithPassword(input: LoginInput): Promise<LoginResult>
 type LoginResult = { success: true; data: { token: string; role: Role } } | ErrorResponse
 
 // src/lib/auth/login-steps.ts (internal)
@@ -478,6 +487,9 @@ export async function requireAuth(): Promise<{ user: CurrentUser }>
 
 // Redirects to /403. Not async: a forgotten `await` would let the page continue
 export function requireRole(user: CurrentUser, allowedRoles: Role[]): void
+
+// For /login and /activate: a user with a valid session goes to their dashboard
+export async function redirectLoggedIn(): Promise<void>
 
 export function dashboardPath(role: Role): string // For example /admin/dashboard
 ```
@@ -602,6 +614,7 @@ The first argument is always the transaction that makes the change, so the chang
 
 ```
 User visits /activate
+  → Already logged in: redirect to the dashboard
   ↓
 Enter: phone, ID, activation code, password, password confirmation
   ↓
@@ -666,6 +679,7 @@ Redirect to dashboard based on role
 
 ```
 User visits /login
+  → Already logged in: redirect to the dashboard
   ↓
 Enter: phone, ID, password
 Check "تذكرني" for 30-day session
@@ -836,6 +850,8 @@ Logout button
 - Password length 8 to 128 characters
 - Password confirmation match
 - Arabic digit conversion
+
+The browser and the server use the same rules, in `src/lib/auth/form-rules.ts`. A form with a mistake is not sent, and nothing that was typed is lost. After an error from the server, only the phone and the ID number stay filled in: they are kept in the browser and are never part of the answer.
 
 ### Server-Side Errors
 

@@ -217,15 +217,15 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
     - an error inside the transaction leaves nothing saved; no secrets in audit entries or logs
   - _Requirements: 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 9.13, 10.14, 13.3, 13.6, 14.9, 14.16_
 
-- [ ] 24. Build the activation page
+- [x] 24. Build the activation page
   - Add a link to it on the login page.
-  - Files: `src/app/activate/page.tsx`, `src/components/auth/ActivationForm.tsx`, `src/app/login/page.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/activation-form.test.tsx`
-  - Tests: all five fields have labels; an error is shown at its field; no passwords or codes are filled back in after an error; review with the `arabic-rtl-review` skill
-  - _Requirements: 9.1, 9.2_
+  - Files: `src/app/activate/page.tsx`, `src/components/auth/ActivationForm.tsx`, `src/components/auth/AuthPage.tsx`, `src/components/auth/use-auth-form.ts`, `src/components/ui/Input.tsx`, `src/components/ui/TextLink.tsx`, `src/app/login/page.tsx`, `src/lib/auth/permissions.ts`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/activation-form.test.tsx`, `tests/integration/permissions.test.ts`
+  - Tests: all five fields have labels; an error is shown at its field; no passwords or codes are filled back in after an error; a user who is logged in is sent from `/login` and `/activate` to their dashboard; review with the `arabic-rtl-review` skill
+  - _Requirements: 9.1, 9.2, 10.15_
 
 ### Phase 9: Login and logout
 
-- [ ] 25. Build the login Server Action
+- [x] 25. Build the login Server Action
   - Files: `src/app/actions/auth.ts`, `src/lib/auth/login-user.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/users.ts`, `tests/integration/login.test.ts`
   - Integration tests on the real database:
     - each role logs in and is sent to its dashboard; 24-hour session, or 30 days with "تذكرني"
@@ -234,14 +234,14 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
     - deactivated account message only after a correct password; this is also recorded
     - blocked after 5 failures even with the right password; the lockout message is the same for unknown accounts
     - success clears failures; a second login ends the first session
-    - a password reset during login does not create a session
+    - a password reset or a deactivation during login does not create a session, and never deadlocks
     - 20 parallel wrong passwords: at most 5 are checked; no secrets in audit entries or logs
     - the busy message is the same for unknown accounts
     - a password works with Arabic digits and with 0-9
   - _Requirements: 5.3, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 10.14, 11.1, 11.3, 11.8, 11.9, 11.11, 12.5, 13.3, 13.6, 14.11, 20.1, 20.2, 20.3_
 
-- [ ] 26. Build the login form
-  - Files: `src/app/login/page.tsx`, `src/components/auth/LoginForm.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/login-form.test.tsx`
+- [x] 26. Build the login form
+  - Files: `src/app/login/page.tsx`, `src/components/auth/LoginForm.tsx`, `src/components/auth/use-auth-form.ts`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/login-form.test.tsx`
   - Tests: all fields, "تذكرني" and the "تفعيل الحساب" link are shown; the password is not filled back in after an error; the session expired message is shown when needed; review with the `arabic-rtl-review` skill
   - _Requirements: 9.1, 10.1, 12.2_
 
@@ -381,7 +381,7 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 7. Account Editing | 7.1 → 31; 7.2 → 31; 7.3 → 31; 7.4 → 31 |
 | 8. Password Reset | 8.1 → 22, 33; 8.2 → 33; 8.3 → 33, 39; 8.4 → 33; 8.5 → 33; 8.6 → 33, 39 |
 | 9. First Login and Password Setup | 9.1 → 24, 26, 39; 9.2 → 23, 24; 9.3 → 23; 9.4 → 23; 9.5 → 22, 23; 9.6 → 22, 23; 9.7 → 22, 23; 9.8 → 14, 23; 9.9 → 23; 9.10 → 23; 9.11 → 17, 23; 9.12 → 23; 9.13 → 23 |
-| 10. User Authentication | 10.1 → 26, 38, 41; 10.2 → 25; 10.3 → 19, 25; 10.4 → 19, 25; 10.5 → 25; 10.6 → 14, 25; 10.7 → 25; 10.8 → 18, 25; 10.9 → 17, 25; 10.10 → 25, 38; 10.11 → 19; 10.12 → 19; 10.13 → 19; 10.14 → 14, 23, 25 |
+| 10. User Authentication | 10.1 → 26, 38, 41; 10.2 → 25; 10.3 → 19, 25; 10.4 → 19, 25; 10.5 → 25; 10.6 → 14, 25; 10.7 → 25; 10.8 → 18, 25; 10.9 → 17, 25; 10.10 → 25, 38; 10.11 → 19; 10.12 → 19; 10.13 → 19; 10.14 → 14, 23, 25; 10.15 → 24 |
 | 11. Login Rate Limiting | 11.1 → 17, 25, 38; 11.2 → 17; 11.3 → 18, 25; 11.4 → 17; 11.5 → 17; 11.6 → 17; 11.7 → 17, 18; 11.8 → 25; 11.9 → 18, 25; 11.10 → 15, 17; 11.11 → 18, 25; 11.12 → 15, 17 |
 | 12. Session Management | 12.1 → 19, 20; 12.2 → 20, 26, 38; 12.3 → 27, 38; 12.4 → 7, 19; 12.5 → 19, 25; 12.6 → 19; 12.7 → 27, 38; 12.8 → 19, 20 |
 | 13. ID Number Security | 13.1 → 28, 31, 40; 13.2 → 28, 40; 13.3 → 16, 23, 25, 29, 31, 33, 34; 13.4 → 13; 13.5 → 13; 13.6 → 12, 23, 25, 29; 13.7 → 13 |
@@ -394,4 +394,4 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 20. Role Dashboards | 20.1 → 25; 20.2 → 25; 20.3 → 25; 20.4 → 21, 27, 28; 20.5 → 21, 27; 20.6 → 21, 27; 20.7 → 21, 40 |
 | 21. Phone Number Formats | 21.1 → 12; 21.2 → 12; 21.3 → 12; 21.4 → 12; 21.5 → 12 |
 
-**Total:** 181 of 181 criteria in 21 requirements are covered by at least one task.
+**Total:** 182 of 182 criteria in 21 requirements are covered by at least one task.
