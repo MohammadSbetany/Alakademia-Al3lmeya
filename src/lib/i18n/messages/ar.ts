@@ -11,8 +11,23 @@ export const messages = {
     pending: 'جارٍ التنفيذ…',
     required: 'مطلوب',
   },
+  fields: {
+    phoneNumber: 'رقم الهاتف',
+    idNumber: 'رقم الهوية',
+    code: 'رمز التفعيل',
+    newPassword: 'كلمة المرور الجديدة',
+    passwordConfirmation: 'تأكيد كلمة المرور',
+  },
   login: {
     title: 'تسجيل الدخول',
+    firstTime: 'أول مرة تدخل الموقع؟',
+  },
+  activate: {
+    title: 'تفعيل الحساب',
+    intro: 'أدخل رمز التفعيل الذي أعطتك إياه الإدارة، ثم اختر كلمة مرور.',
+    passwordHint: '8 أحرف على الأقل',
+    submit: 'تفعيل الحساب والدخول',
+    haveAccount: 'حسابك مفعّل؟',
   },
   forbidden: {
     title: 'الوصول غير مسموح',
