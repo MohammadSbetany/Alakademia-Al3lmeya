@@ -57,7 +57,7 @@ it('prevents submission before start date', async () => {
 })
 ```
 
-Use separate test database, reset between tests.
+Use a separate test database. The audit log triggers block DELETE and TRUNCATE, so reset by recreating the test database, never by cleaning tables.
 
 ## E2E Tests (Playwright)
 
@@ -110,11 +110,12 @@ Test with Arabic content:
 ```ts
 test('displays Arabic error message for invalid login', async ({ page }) => {
   await page.goto('/login')
-  await page.fill('[name="phoneNumber"]', '123')
-  await page.fill('[name="idNumber"]', 'wrong')
+  await page.fill('[name="phoneNumber"]', '0599123456')
+  await page.fill('[name="idNumber"]', '999999999')
+  await page.fill('[name="password"]', 'wrong-password')
   await page.click('button:has-text("تسجيل الدخول")')
   
-  await expect(page.locator('text=رقم الهوية أو الهاتف غير صحيح')).toBeVisible()
+  await expect(page.locator('text=بيانات الدخول غير صحيحة')).toBeVisible()
 })
 ```
 
@@ -127,7 +128,8 @@ Use factories or fixtures for consistent test data:
 export const createTestStudent = (overrides = {}) => ({
   id: 'student-1',
   phoneNumber: '0599123456',
-  idNumber: '123456789',
+  idNumberHmac: computeIdNumberHmac('123456789'),
+  idNumberLast4: '6789',
   classId: 'class-1',
   ...overrides
 })

@@ -11,6 +11,8 @@ Use Prisma schema with these principles:
 
 - **Soft deletes**: add `deactivatedAt DateTime?` for accounts, never hard delete
 - **Audit trails**: include `createdAt`, `updatedAt` on all models
+- **Dates**: use `@db.Timestamptz(3)` for every `DateTime`, stored in UTC
+- **Names**: snake_case tables and columns in the database, through `@@map` and `@map`
 - **History preservation**: never delete grades, attendance, or enrollments
 - Explicit foreign keys with `onDelete` behavior:
   - `Cascade` only for true ownership (e.g. exam → questions)
@@ -22,17 +24,19 @@ Use Prisma schema with these principles:
 Enforce business rules at the database level:
 
 ```prisma
-model Student {
-  id String @id @default(cuid())
-  phoneNumber String  // Not unique - can be shared
-  idNumber String @unique  // Must be unique
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  phoneNumber String @map("phone_number")  // Not unique - can be shared
+  idNumberHmac String @unique @map("id_number_hmac")  // HMAC-SHA256, must be unique
+  idNumberLast4 String @map("id_number_last4")  // Display only
   // ...
+  @@map("users")
 }
 
 model Exam {
-  id String @id @default(cuid())
-  startDate DateTime
-  endDate DateTime
+  id String @id @default(uuid()) @db.Uuid
+  startDate DateTime @map("start_date") @db.Timestamptz(3)
+  endDate DateTime @map("end_date") @db.Timestamptz(3)
   // Add check constraint in migration: endDate > startDate
 }
 ```
@@ -98,9 +102,9 @@ enum ExamType {
 
 ## Sensitive Data
 
-- Store ID numbers in a separate table if full encryption/hashing is required
+- Never store the full ID number. Store `idNumberHmac` (HMAC-SHA256, for lookup and uniqueness) and `idNumberLast4` (for display)
 - Never include ID numbers in logs or error messages
-- Consider column-level encryption for ID numbers in production
+- Never return `idNumberHmac` from an API
 
 ## Query Patterns
 

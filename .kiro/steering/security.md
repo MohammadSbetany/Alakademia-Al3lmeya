@@ -39,8 +39,8 @@ Before any query for student data, verify the requesting user is that student or
 ### ID Numbers
 - **Never log** ID numbers in application logs, error messages, or audit trails
 - **Mask in UI**: show only last 4 digits (`****1234`)
-- Hash or encrypt at rest if feasible
-- Use separate lookup tables to avoid joining ID numbers into reports
+- Never store the full number: store HMAC-SHA256 for lookup and uniqueness, plus the last 4 digits for display
+- Never include the HMAC in logs, API responses or reports
 
 ### Exam Content Secrecy
 - **No API endpoint** that returns correct answers before exam end date
@@ -64,7 +64,10 @@ Before any query for student data, verify the requesting user is that student or
 
 ## Rate Limiting
 
-- **Login attempts**: 5 failures → lock account for 15 minutes
+- **Login and activation attempts**, counted together within 15 minutes. Each lock lasts 15 minutes and shows the same message:
+  - 5 failures for a phone + ID combination → lock that combination
+  - 20 failures for a phone number → lock that phone
+  - 50 failures from an IP → lock that IP
 - **Practice exam generation**: 50 per student per day (configurable)
 - **API endpoints**: general rate limit per IP and per user
 

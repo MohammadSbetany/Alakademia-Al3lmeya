@@ -6,7 +6,8 @@ inclusion: always
 
 ## Core
 
-- **Next.js 15+** with App Router
+- **Node.js 24+**
+- **Next.js 16+** with App Router
 - **TypeScript** in strict mode
 - **PostgreSQL 16+** as the database
 - **Prisma** as the ORM

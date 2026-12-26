@@ -2,11 +2,11 @@
 
 ## Overview
 
-The foundation-auth system establishes the core infrastructure for الأكاديمية العلمية للعلوم الشرعية web application. It provides project initialization with Next.js 15, database schema with Prisma and PostgreSQL, Arabic RTL layout foundation, role-based authentication with password and activation code security, account management, rate limiting, session management, and audit logging.
+The foundation-auth system establishes the core infrastructure for الأكاديمية العلمية للعلوم الشرعية web application. It provides project initialization with Next.js 16, database schema with Prisma and PostgreSQL, Arabic RTL layout foundation, role-based authentication with password and activation code security, account management, rate limiting, session management, and audit logging.
 
 The system uses a three-tier rate limiting strategy to protect against brute-force attacks while accommodating shared phones and networks common in educational settings. ID numbers are secured using HMAC-SHA256 for lookup and uniqueness, with only the last 4 digits stored separately for display.
 
-Authentication is separated into two flows: account activation (first login or after reset) and regular login. Both flows share the same rate limiting infrastructure to prevent abuse.
+Authentication is separated into two flows: account activation (first login or after reset) and regular login. Both flows share the same rate limits and the same failure counts to prevent abuse.
 
 ### Key Technical Decisions
 
@@ -15,7 +15,7 @@ Authentication is separated into two flows: account activation (first login or a
 3. **argon2id** for password hashing (memory-hard, resistant to GPU attacks)
 4. **HMAC-SHA256** for ID number lookup (deterministic, enables uniqueness constraint)
 5. **Fixed session expiry** (24 hours or 30 days) rather than sliding windows
-6. **Database-level immutability** for audit logs (using CHECK constraints)
+6. **Database-level immutability** for audit logs (using triggers that raise an error)
 7. **Separate activation page** to prevent UI complexity and improve security messaging
 
 ## Glossary
@@ -39,20 +39,21 @@ Authentication is separated into two flows: account activation (first login or a
 | Language | typescript | 7.1.2 | Type safety, strict mode |
 | Database | postgresql | 16+ | Relational data, constraints, indexes |
 | ORM (client) | @prisma/client | 7.10.1 | Type-safe database access |
+| ORM (database driver) | @prisma/adapter-pg | 7.10.1 | PostgreSQL connection, required by Prisma 7 |
 | ORM (CLI) | prisma | 7.10.1 | Migrations and schema management |
-| Styling | tailwindcss | 4.3.5 | RTL-aware utility CSS |
+| Styling | tailwindcss, @tailwindcss/postcss | 4.3.5 | RTL-aware utility CSS |
 | Validation | zod | 4.6.7 | Runtime type validation |
 | Password hashing | @node-rs/argon2 | 2.2.2 | argon2id implementation for Node.js |
 | Unit tests | vitest | 5.1.2 | Fast unit test runner |
 | E2E tests | @playwright/test | 1.66.1 | Browser automation |
 
-**Node.js requirement:** 20.x or 22.x (LTS versions compatible with Next.js 16)
+**Node.js requirement:** 24 or newer, set in package.json as `"engines": { "node": ">=24.0.0" }`. Do not use Node.js 25: Vitest 5.1.2 does not support it.
 
 **Version selection rationale:**
 - Next.js 16.5.3: Latest stable patch (avoids critical vulnerability in 15.x)
-- Prisma 7.10.1: Latest stable (same version for both client and CLI)
+- Prisma 7.10.1: Newest version published for the client, CLI and adapter together
 - TypeScript 7.1.2: Latest stable with full Next.js 16 support
-- Tailwind 4.3.5: Native RTL support, improved logical properties
+- Tailwind 4.3.5: Native RTL support, improved logical properties; configured in `globals.css`, so no `tailwind.config.ts`
 - argon2: Recommended by OWASP for password storage (over bcrypt or scrypt)
 
 ### Project Structure
@@ -67,19 +68,18 @@ alakademia-al3lmeya/
 │   │   │   └── page.tsx
 │   │   ├── 403/
 │   │   │   └── page.tsx        # Unauthorized access page
+│   │   ├── actions/            # Server Actions
+│   │   │   ├── auth.ts         # Login, activation, logout
+│   │   │   └── account-management.ts # Create, edit, deactivate, reactivate, reset
 │   │   ├── admin/
-│   │   │   └── dashboard/
-│   │   │       └── page.tsx
+│   │   │   ├── dashboard/
+│   │   │   │   └── page.tsx
 │   │   │   └── accounts/
 │   │   │       ├── page.tsx    # Account list with search
 │   │   │       ├── create/
 │   │   │       │   └── page.tsx
 │   │   │       └── [id]/
-│   │   │           ├── edit/
-│   │   │           │   └── page.tsx
-│   │   │           ├── reactivate/
-│   │   │           │   └── page.tsx
-│   │   │           └── reset-password/
+│   │   │           └── edit/
 │   │   │               └── page.tsx
 │   │   ├── teacher/
 │   │   │   └── dashboard/
@@ -87,6 +87,7 @@ alakademia-al3lmeya/
 │   │   ├── student/
 │   │   │   └── dashboard/
 │   │   │       └── page.tsx
+│   │   ├── globals.css         # Tailwind import and theme
 │   │   └── layout.tsx          # Root layout with RTL setup
 │   │
 │   ├── lib/
@@ -102,23 +103,34 @@ alakademia-al3lmeya/
 │   │   │   └── queries/
 │   │   │       ├── users.ts
 │   │   │       ├── sessions.ts
+│   │   │       ├── activation-codes.ts
+│   │   │       ├── rate-limits.ts
 │   │   │       └── audit-logs.ts
 │   │   ├── security/
 │   │   │   ├── hmac.ts         # ID number HMAC computation
-│   │   │   └── normalize.ts    # Phone number normalization
+│   │   │   ├── normalize.ts    # Phone number normalization
+│   │   │   └── ip.ts           # Trusted client IP address
 │   │   ├── audit/
 │   │   │   └── index.ts        # Audit logging
-│   │   └── config/
-│   │       └── env.ts          # Environment validation
+│   │   ├── config/
+│   │   │   └── env.ts          # Environment validation
+│   │   └── i18n/
+│   │       └── messages/
+│   │           └── ar.ts       # All Arabic UI text and error messages
 │   │
 │   ├── components/
 │   │   ├── ui/                 # Shared UI components
 │   │   │   ├── Button.tsx
 │   │   │   ├── Input.tsx
-│   │   │   └── ErrorMessage.tsx
+│   │   │   ├── ErrorMessage.tsx
+│   │   │   └── ConfirmDialog.tsx
+│   │   ├── accounts/
+│   │   │   └── AccountActions.tsx # Deactivate, reactivate and reset buttons
 │   │   └── layout/
 │   │       ├── Navigation.tsx
 │   │       └── LogoutButton.tsx
+│   │
+│   ├── generated/prisma/       # Generated Prisma client (not committed)
 │   │
 │   └── types/
 │       ├── auth.ts
@@ -133,13 +145,15 @@ alakademia-al3lmeya/
 │   ├── unit/
 │   │   ├── auth/
 │   │   │   ├── password.test.ts
-│   │   │   ├── rate-limit.test.ts
 │   │   │   └── hmac.test.ts
 │   │   └── security/
 │   │       └── normalize.test.ts
 │   ├── integration/
 │   │   ├── login.test.ts
 │   │   ├── activation.test.ts
+│   │   ├── rate-limit.test.ts
+│   │   ├── audit-log.test.ts
+│   │   ├── permissions.test.ts
 │   │   └── account-management.test.ts
 │   └── e2e/
 │       ├── login-flow.spec.ts
@@ -153,7 +167,8 @@ alakademia-al3lmeya/
 ├── .env.example
 ├── package.json
 ├── tsconfig.json
-├── tailwind.config.ts
+├── prisma.config.ts            # Prisma CLI connection
+├── postcss.config.mjs          # Tailwind 4 plugin
 └── next.config.ts
 ```
 
@@ -164,12 +179,12 @@ alakademia-al3lmeya/
 ```prisma
 // prisma/schema.prisma
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum Role {
@@ -179,18 +194,18 @@ enum Role {
 }
 
 model User {
-  id              String    @id @default(uuid()) @db.Uuid
-  fullName        String
-  phoneNumber     String    // Normalized to 05XXXXXXXX
-  idNumberHmac    String    @unique
-  idNumberLast4   String    // For display only
-  passwordHash    String?   // Null until first activation
+  id              String           @id @default(uuid()) @db.Uuid
+  fullName        String           @map("full_name")
+  phoneNumber     String           @map("phone_number") // Normalized to 05XXXXXXXX
+  idNumberHmac    String           @map("id_number_hmac") @unique
+  idNumberLast4   String           @map("id_number_last4") // For display only
+  passwordHash    String?          @map("password_hash") // Null until first activation
   role            Role
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  deactivatedAt   DateTime?
+  createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @map("updated_at") @updatedAt @db.Timestamptz(3)
+  deactivatedAt   DateTime?        @map("deactivated_at") @db.Timestamptz(3)
 
-  sessions        Session[]
+  session         Session?
   activationCodes ActivationCode[]
   auditLogs       AuditLog[]
 
@@ -199,44 +214,43 @@ model User {
 }
 
 model ActivationCode {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @db.Uuid
-  codeHash  String    // 6-digit code, hashed with argon2
-  expiresAt DateTime
-  usedAt    DateTime?
-  attempts  Int       @default(0) // Track failed attempts
-  createdAt DateTime  @default(now())
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  codeHash        String           @map("code_hash") // 6-digit code, hashed with argon2
+  expiresAt       DateTime         @map("expires_at") @db.Timestamptz(3)
+  usedAt          DateTime?        @map("used_at") @db.Timestamptz(3)
+  cancelledAt     DateTime?        @map("cancelled_at") @db.Timestamptz(3) // Set when a newer code replaces this one
+  attempts        Int              @default(0) // Track failed attempts
+  createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@map("activation_codes")
 }
 
 model Session {
-  id         String   @id @default(uuid()) @db.Uuid
-  userId     String   @db.Uuid
-  tokenHash  String   @unique
-  ipAddress  String
-  expiresAt  DateTime
-  rememberMe Boolean  @default(false)
-  createdAt  DateTime @default(now())
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @map("user_id") @unique @db.Uuid // One session per user
+  tokenHash       String           @map("token_hash") @unique
+  ipAddress       String?          @map("ip_address") // Null when there is no trusted IP
+  expiresAt       DateTime         @map("expires_at") @db.Timestamptz(3)
+  rememberMe      Boolean          @map("remember_me") @default(false)
+  createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([tokenHash])
   @@map("sessions")
 }
 
 model LoginAttempt {
-  id            String    @id @default(uuid()) @db.Uuid
-  phoneNumber   String
-  idNumberHmac  String    // Always stored, even when no account matches
-  ipAddress     String
-  attemptedAt   DateTime  @default(now())
-  successful    Boolean
-  attemptType   String    // "login" or "activation"
-  lockedUntil   DateTime? // Explicit lock expiry
+  id              String           @id @default(uuid()) @db.Uuid
+  phoneNumber     String           @map("phone_number")
+  idNumberHmac    String           @map("id_number_hmac") // Always stored, even when no account matches
+  ipAddress       String?          @map("ip_address") // Null when there is no trusted IP
+  attemptedAt     DateTime         @map("attempted_at") @default(now()) @db.Timestamptz(3)
+  successful      Boolean? // Null while the attempt is being checked
+  attemptType     String           @map("attempt_type") // "login" or "activation"
 
   @@index([phoneNumber, idNumberHmac, attemptedAt])
   @@index([phoneNumber, attemptedAt])
@@ -245,30 +259,58 @@ model LoginAttempt {
 }
 
 model RateLimitLock {
-  id          String    @id @default(uuid()) @db.Uuid
-  identifier  String    @unique // phoneNumber+idNumberHmac, phoneNumber, or ipAddress
-  lockedUntil DateTime
-  createdAt   DateTime  @default(now())
+  id              String           @id @default(uuid()) @db.Uuid
+  identifier      String           @unique // "phone-id:<phone>:<hmac>", "phone:<phone>" or "ip:<address>"
+  lockedUntil     DateTime         @map("locked_until") @db.Timestamptz(3)
+  createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
 
-  @@index([identifier, lockedUntil])
   @@map("rate_limit_locks")
 }
 
 model AuditLog {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String?  @db.Uuid // Nullable for pre-auth events
-  action    String
-  details   Json
-  ipAddress String
-  createdAt DateTime @default(now())
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String?          @map("user_id") @db.Uuid // Nullable for pre-auth events
+  action          String
+  details         Json
+  ipAddress       String?          @map("ip_address") // Null when there is no trusted IP
+  createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
 
-  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user            User?            @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([userId, createdAt])
   @@index([createdAt])
   @@map("audit_logs")
 }
 ```
+
+**Connection (Prisma 7):** the URL is not allowed in `schema.prisma`. The CLI reads it from `prisma.config.ts`, and the app passes it to the driver adapter.
+
+```typescript
+// prisma.config.ts
+import { existsSync } from 'node:fs'
+import { defineConfig, env } from 'prisma/config'
+
+// Prisma 7 does not load .env by itself
+if (existsSync('.env')) process.loadEnvFile('.env')
+
+export default defineConfig({
+  schema: 'prisma/schema.prisma',
+  migrations: { path: 'prisma/migrations' },
+  datasource: { url: env('DATABASE_URL') },
+})
+```
+
+```typescript
+// src/lib/db/index.ts (the singleton wrapper is omitted here)
+import { PrismaPg } from '@prisma/adapter-pg'
+import { PrismaClient } from '@/generated/prisma/client'
+import { env } from '@/lib/config/env'
+
+const adapter = new PrismaPg({ connectionString: env.DATABASE_URL })
+export const db = new PrismaClient({ adapter })
+```
+
+**Conventions:** all dates are `timestamptz`, stored in UTC. Tables and columns are snake_case in the database through `@@map` and `@map`.
 
 ### Database Constraints
 
@@ -306,7 +348,7 @@ CREATE TRIGGER prevent_audit_truncate
 INSERT INTO audit_logs (id, action, details, ip_address, created_at)
 VALUES (gen_random_uuid(), 'test', '{}', '127.0.0.1', NOW());
 
--- Should fail with exception
+-- Each should fail with an exception
 UPDATE audit_logs SET action = 'modified' WHERE action = 'test';
 DELETE FROM audit_logs WHERE action = 'test';
 TRUNCATE audit_logs;
@@ -329,10 +371,10 @@ CHECK (attempts <= 5);
 
 ```typescript
 // src/lib/auth/index.ts
-export { createSession, validateSession, deleteSession } from './session'
-export { hashPassword, verifyPassword } from './password'
-export { generateActivationCode, validateActivationCode } from './activation'
-export { checkRateLimit, recordAttempt } from './rate-limit'
+export { createSession, validateSession, deleteSession, deleteUserSessions } from './session'
+export { hashPassword, verifyPassword, runDummyPasswordCheck } from './password'
+export { issueActivationCode, checkActivationCode } from './activation'
+export { beginAttempt, failAttempt, succeedAttempt, clearPhoneIdFailures } from './rate-limit'
 export { requireAuth, requireRole } from './permissions'
 ```
 
@@ -340,18 +382,21 @@ export { requireAuth, requireRole } from './permissions'
 
 ```typescript
 // src/lib/auth/session.ts
+// Replaces any existing session for the user (Session.userId is unique)
 export async function createSession(
+  tx: Prisma.TransactionClient,
   userId: string,
-  ipAddress: string,
+  ipAddress: string | null,
   rememberMe: boolean
 ): Promise<{ token: string; expiresAt: Date }>
 
+// Returns null if the session is missing or expired, or if the user is deactivated
 export async function validateSession(
   token: string
 ): Promise<{ userId: string; role: Role } | null>
 
 export async function deleteSession(token: string): Promise<void>
-export async function deleteUserSessions(userId: string): Promise<void>
+export async function deleteUserSessions(tx: Prisma.TransactionClient, userId: string): Promise<void>
 
 // src/lib/auth/password.ts
 export async function hashPassword(password: string): Promise<string>
@@ -359,29 +404,22 @@ export async function verifyPassword(hash: string, password: string): Promise<bo
 export async function runDummyPasswordCheck(): Promise<void> // Constant-time dummy for timing attacks
 
 // src/lib/auth/activation.ts
-export async function generateActivationCode(userId: string): Promise<string>
-export async function validateActivationCode(
-  userId: string,
+// Sets cancelledAt on older unused codes, stores the new code's hash and returns the code
+export async function issueActivationCode(tx: Prisma.TransactionClient, userId: string): Promise<string>
+
+// Increases attempts atomically, then compares the code. With no user or no usable code,
+// it runs a dummy argon2id check and returns 'incorrect'.
+export async function checkActivationCode(
+  userId: string | null,
   code: string
-): Promise<{ valid: true } | { valid: false; reason: 'incorrect' | 'expired' | 'too-many-attempts' }>
+): Promise<{ valid: true; codeId: string } | { valid: false; reason: 'incorrect' | 'expired' }>
 
 // src/lib/auth/rate-limit.ts
-export async function checkRateLimit(
-  phoneNumber: string,
-  idNumberHmac: string,
-  ipAddress: string,
-  attemptType: 'login' | 'activation'
-): Promise<{ allowed: true } | { allowed: false; reason: string }>
-
-export async function recordAttempt(
-  phoneNumber: string,
-  idNumberHmac: string,
-  ipAddress: string,
-  successful: boolean,
-  attemptType: 'login' | 'activation'
-): Promise<void>
-
-export async function resetPhoneIdCounter(
+export async function beginAttempt(input: AttemptInput): Promise<Attempt | null> // null: blocked
+export async function failAttempt(attempt: Attempt, userId: string | null): Promise<void>
+export async function succeedAttempt(tx: Prisma.TransactionClient, attempt: Attempt): Promise<void>
+export async function clearPhoneIdFailures(
+  tx: Prisma.TransactionClient,
   phoneNumber: string,
   idNumberHmac: string
 ): Promise<void>
@@ -389,6 +427,7 @@ export async function resetPhoneIdCounter(
 // src/lib/auth/permissions.ts
 import { cookies } from 'next/headers'
 
+// Redirects to /login if there is no valid session or the user is deactivated
 export async function requireAuth(): Promise<{ user: User; session: Session }>
 
 export async function requireRole(
@@ -396,8 +435,7 @@ export async function requireRole(
   allowedRoles: Role[]
 ): Promise<void>
 
-// src/lib/security/ip.ts
-export function getTrustedIpAddress(request: Request): string
+```
 
 ### Security Module
 
@@ -460,11 +498,17 @@ export function normalizePhoneNumber(input: string): string | null {
 }
 
 // src/lib/security/ip.ts
-export function getTrustedIpAddress(headers: Headers): string {
+export function getTrustedIpAddress(headers: Headers): string | null {
   // Only trust the header set by the hosting proxy
   // e.g., 'x-real-ip' on Vercel, 'cf-connecting-ip' on Cloudflare
-  const trustedHeader = process.env.TRUSTED_IP_HEADER || 'x-real-ip'
-  return headers.get(trustedHeader) || '127.0.0.1'
+  const trustedHeader = env.TRUSTED_IP_HEADER
+  const ip = trustedHeader ? headers.get(trustedHeader) : null
+  if (ip) return ip
+  if (env.NODE_ENV !== 'production') return '127.0.0.1'
+
+  // Never use a shared fallback address: 50 failures would lock out everyone
+  console.error('Configuration error: trusted IP header is missing, IP rate limit skipped')
+  return null
 }
 ```
 
@@ -474,12 +518,15 @@ export function getTrustedIpAddress(headers: Headers): string {
 
 ```typescript
 export async function recordAuditLog(
+  tx: Prisma.TransactionClient,
   userId: string | null,
   action: string,
-  details: Record<string, any>,
-  ipAddress: string
+  details: Prisma.InputJsonObject,
+  ipAddress: string | null
 ): Promise<void>
 ```
+
+The first argument is always the transaction that makes the change, so the change and its audit entry are saved together or not at all.
 
 **Audit actions:**
 - `account_created`
@@ -514,43 +561,47 @@ Server:
 Step 1 - Validate password first (typing mistakes don't use attempts):
   Check password length >= 8
     → No: "كلمة المرور يجب أن تكون 8 أحرف على الأقل"
+  Check password length <= 128
+    → No: "كلمة المرور يجب ألا تزيد على 128 حرفًا"
   Check passwords match
     → No: "كلمات المرور غير متطابقة"
   ↓
-Step 2 - Normalize and check rate limit:
-  Normalize phone, compute ID HMAC
-  Check rate limit (phone+ID, phone, IP)
+Step 2 - Normalize and count the attempt:
+  Normalize phone, check ID is 9 digits, compute ID HMAC
+    → Invalid format: format message, not counted as an attempt
+  beginAttempt: check locks and count the attempt atomically (phone+ID, phone, IP)
     → Blocked: "بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة"
   ↓
 Step 3 - Lookup account:
   Lookup user by (phoneNumber, idNumberHmac)
-    → No match: "رمز التفعيل غير صحيح"
+    → No match: run dummy argon2 check, failAttempt, "رمز التفعيل غير صحيح"
   ↓
 Step 4 - Find and validate code:
-  Find unused activation code for user
-    → None: "رمز التفعيل غير صحيح"
-  Check attempts < 5
-    → Failed: "رمز التفعيل غير صحيح"
+  Find the user's code where usedAt and cancelledAt are null
+  Increase attempts in one UPDATE, only where attempts < 5
+    → No code, or no row updated: run dummy argon2 check, failAttempt, "رمز التفعيل غير صحيح"
   Verify code (argon2 compare)
-    → Incorrect: increment attempts, record failed attempt, "رمز التفعيل غير صحيح"
+    → Incorrect: failAttempt, "رمز التفعيل غير صحيح"
   ↓
 Step 5 - Check expiry:
   Check expiresAt > now
-    → Expired: "رمز التفعيل منتهي الصلاحية. اتصل بالإدارة"
+    → Expired: failAttempt, "رمز التفعيل منتهي الصلاحية. اتصل بالإدارة"
   ↓
 Step 6 - Check deactivation (only after code is correct):
   Check deactivatedAt
-    → Set: "الحساب غير نشط. اتصل بالإدارة"
+    → Set: failAttempt, "الحساب غير نشط. اتصل بالإدارة"
   ↓
 Step 7 - Save in one transaction:
+  Hash password (argon2id), before the transaction
   BEGIN TRANSACTION
-    Hash password (argon2id)
+    succeedAttempt: clear phone+ID failures and lock
+    Lock the user row and check again that the user is active
+    Mark activation code usedAt = now, only if usedAt and cancelledAt are still null
+      → No row updated: roll back, failAttempt, "رمز التفعيل غير صحيح"
     Update user.passwordHash
-    Mark activation code usedAt = now
-    Create session (24hr or 30-day)
+    Create session (24 hours)
+    Record audit log: password_set
   COMMIT
-  Record audit log: password_set
-  Record successful attempt
   ↓
 Redirect to dashboard based on role
 ```
@@ -570,32 +621,37 @@ Client: Convert Arabic digits, basic validation
   ↓
 Submit to Server Action: loginUser
   ↓
-Server: Normalize phone, compute ID HMAC
+Server: Normalize phone, check ID is 9 digits, compute ID HMAC
+  → Invalid format: format message, not counted as an attempt
   ↓
-Check rate limit (phone+ID, phone, IP)
+beginAttempt: check locks and count the attempt atomically (phone+ID, phone, IP)
   → Blocked: "بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة"
   ↓
 Lookup user by (phoneNumber, idNumberHmac)
-  → No match: run dummy argon2 check, record failed attempt, "بيانات الدخول غير صحيحة"
+  → No match: run dummy argon2 check, failAttempt, "بيانات الدخول غير صحيحة"
   ↓
-Check passwordHash exists
-  → Null: run dummy argon2 check, record failed attempt, "بيانات الدخول غير صحيحة"
+Check passwordHash exists and password length <= 128
+  → No: run dummy argon2 check, failAttempt, "بيانات الدخول غير صحيحة"
   ↓
 Verify password (argon2 compare)
-  → Incorrect: record failed attempt, "بيانات الدخول غير صحيحة"
+  → Incorrect: failAttempt, "بيانات الدخول غير صحيحة"
   ↓
 Check deactivatedAt
-  → Set: "الحساب غير نشط"
+  → Set: failAttempt, "الحساب غير نشط"
   ↓
-Delete old sessions for this user
-Create new session (24hr or 30-day based on remember me)
-Record successful attempt
-Reset phone+ID rate limit counter
+BEGIN TRANSACTION
+  succeedAttempt: clear phone+ID failures and lock
+  Lock the user row and check again that the user is active and passwordHash is unchanged
+    → Changed: roll back, failAttempt, "بيانات الدخول غير صحيحة"
+  Replace the user's session (24hr or 30-day based on remember me)
+COMMIT
   ↓
 Redirect to dashboard based on role
 ```
 
 ### Admin Account Management Flow
+
+Each flow below saves its changes and its audit entry in one transaction. Deactivate, reactivate and reset are buttons on the account list. Each opens a confirmation dialog, and only confirming it submits the Server Action. No page changes data when opened.
 
 **Create Account:**
 
@@ -609,7 +665,7 @@ Check uniqueness (idNumberHmac)
   → Duplicate: "رقم الهوية مستخدم بالفعل"
   ↓
 Create User (passwordHash null)
-Cancel older unused activation codes for this user
+Cancel older unused activation codes for this user (set cancelledAt)
 Generate new 6-digit code (expires 7 days)
 Hash code (argon2), store in activation_codes
 Record audit log: account_created
@@ -617,15 +673,36 @@ Record audit log: account_created
 Display code once: "رمز التفعيل (صالح لمدة 7 أيام): 123456"
 ```
 
+**Deactivate Account:**
+
+```
+Admin → /admin/accounts → select active user → "إلغاء التفعيل" → confirm in dialog
+  ↓
+Server Action: deactivateAccount
+BEGIN TRANSACTION
+  Lock all active admin rows, in id order
+  Check the acting admin is still active and is not the selected user
+    → Own account: "لا يمكنك إلغاء تفعيل حسابك"
+  Check at least one other active admin remains
+    → Last admin: "لا يمكن إلغاء تفعيل آخر مدير"
+  Set deactivatedAt = now
+  Delete all sessions for the user
+  Record audit log: account_deactivated
+COMMIT
+  ↓
+Refresh account list with success message
+```
+
 **Reactivate Account:**
 
 ```
-Admin → /admin/accounts → select deactivated user → "إعادة التفعيل"
+Admin → /admin/accounts → select deactivated user → "إعادة التفعيل" → confirm in dialog
   ↓
-Server: Set deactivatedAt = null
+Server Action: reactivateAccount
+Set deactivatedAt = null
 Record audit log: account_reactivated
   ↓
-Redirect to account list with success message
+Refresh account list with success message (password unchanged)
 ```
 
 **Edit Account:**
@@ -648,15 +725,17 @@ On submit:
 **Reset Password:**
 
 ```
-Admin → user → "إعادة تعيين كلمة المرور"
+Admin → user → "إعادة تعيين كلمة المرور" → confirm in dialog
   ↓
-Server: Set passwordHash = null
-Cancel older unused activation codes
+Server Action: resetLogin
+Clear all failures and the lock for the user's phone+ID
+Set passwordHash = null
+Cancel older unused activation codes (set cancelledAt)
 Generate new 6-digit code
 Delete all active sessions for user
 Record audit log: password_reset
   ↓
-Display code once: "رمز التفعيل الجديد (صالح لمدة 7 أيام): 789012"
+Display code once in the dialog: "رمز التفعيل الجديد (صالح لمدة 7 أيام): 789012"
 ```
 
 **Create Admin Command:**
@@ -698,7 +777,7 @@ Logout button
 
 - Phone format check (before submit)
 - ID number format: 9 digits (before submit)
-- Password length >= 8 characters
+- Password length 8 to 128 characters
 - Password confirmation match
 - Arabic digit conversion
 
@@ -709,182 +788,163 @@ Logout button
 ```typescript
 type ErrorResponse = {
   success: false
-  error: string  // Arabic error message
+  error: string  // Message key, e.g. 'auth.invalidCredentials'
   field?: string // Optional field identifier
 }
 ```
 
-**Error messages (all in Arabic):**
+**Error messages:** Server code returns the key. The UI shows the Arabic text from `src/lib/i18n/messages/ar.ts`. The Arabic text in the flows above means the message with that key.
 
-| Scenario | Message |
-|----------|---------|
-| Invalid phone format | صيغة رقم الهاتف غير صحيحة |
-| Duplicate ID number | رقم الهوية مستخدم بالفعل |
-| Invalid credentials | بيانات الدخول غير صحيحة |
-| Account deactivated | الحساب غير نشط |
-| Rate limited | بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة |
-| Wrong activation code | رمز التفعيل غير صحيح |
-| Expired activation code | رمز التفعيل منتهي الصلاحية. اتصل بالإدارة |
-| Activation for deactivated account | الحساب غير نشط. اتصل بالإدارة |
-| Password too short | كلمة المرور يجب أن تكون 8 أحرف على الأقل |
-| Passwords don't match | كلمات المرور غير متطابقة |
-| Session expired | انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى |
-| Unauthorized access | ليس لديك صلاحية للوصول إلى هذه الصفحة |
+| Scenario | Key | Message |
+|----------|-----|---------|
+| Invalid phone format | `account.phoneInvalid` | صيغة رقم الهاتف غير صحيحة |
+| Invalid ID number format | `account.idNumberInvalid` | رقم الهوية يجب أن يتكون من 9 أرقام |
+| Duplicate ID number | `account.idNumberTaken` | رقم الهوية مستخدم بالفعل |
+| Invalid credentials | `auth.invalidCredentials` | بيانات الدخول غير صحيحة |
+| Account deactivated | `auth.accountInactive` | الحساب غير نشط |
+| Rate limited (all three locks) | `auth.rateLimited` | بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة |
+| Wrong activation code | `activation.codeInvalid` | رمز التفعيل غير صحيح |
+| Expired activation code | `activation.codeExpired` | رمز التفعيل منتهي الصلاحية. اتصل بالإدارة |
+| Activation for deactivated account | `activation.accountInactive` | الحساب غير نشط. اتصل بالإدارة |
+| Password too short | `activation.passwordTooShort` | كلمة المرور يجب أن تكون 8 أحرف على الأقل |
+| Password too long | `activation.passwordTooLong` | كلمة المرور يجب ألا تزيد على 128 حرفًا |
+| Passwords don't match | `activation.passwordMismatch` | كلمات المرور غير متطابقة |
+| Session expired | `auth.sessionExpired` | انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى |
+| Unauthorized access | `auth.forbidden` | ليس لديك صلاحية للوصول إلى هذه الصفحة |
+| Deactivating own account | `account.cannotDeactivateSelf` | لا يمكنك إلغاء تفعيل حسابك |
+| Deactivating the last admin | `account.cannotDeactivateLastAdmin` | لا يمكن إلغاء تفعيل آخر مدير |
 
 ### Rate Limiting Behavior
 
 **Three-tier system with explicit locks:**
 
-1. **Phone + ID combination:** 5 failures within 15 minutes → lock for 15 minutes from 5th failure
-2. **Phone number (any ID):** 20 failures within 15 minutes → lock for 15 minutes from 20th failure
-3. **IP address:** 50 failures within 15 minutes → lock for 15 minutes from 50th failure
+1. **Phone + ID combination:** 5 failures within 15 minutes → lock created when the 5th failure is recorded, for 15 minutes
+2. **Phone number (any ID):** 20 failures within 15 minutes → lock created when the 20th failure is recorded, for 15 minutes
+3. **IP address:** 50 failures within 15 minutes → lock created when the 50th failure is recorded, for 15 minutes. Skipped if there is no trusted IP
 
 **Implementation with RateLimitLock table:**
 
+Every attempt has two steps. `beginAttempt` runs before the password or code is checked: it checks the locks and counts the attempt in one transaction. Then `failAttempt` or `succeedAttempt` records the result. Login and activation share the same counts. The code is shown in one piece for reading; in the project, its Prisma calls go in `src/lib/db/queries/rate-limits.ts`.
+
 ```typescript
-export async function checkRateLimit(
-  phoneNumber: string,
-  idNumberHmac: string,
-  ipAddress: string,
+// src/lib/auth/rate-limit.ts
+const WINDOW_MS = 15 * 60 * 1000
+
+export type AttemptInput = {
+  phoneNumber: string
+  idNumberHmac: string
+  ipAddress: string | null // null: no trusted IP, so the IP limit is skipped
   attemptType: 'login' | 'activation'
-): Promise<{ allowed: true } | { allowed: false; reason: string }> {
-  const now = new Date()
-  
-  // Check tier 1: phone + ID (identifier: "phone:ID:hmac")
-  const phoneIdLock = await db.rateLimitLock.findUnique({
-    where: { identifier: `${phoneNumber}:${idNumberHmac}` }
-  })
-  
-  if (phoneIdLock && phoneIdLock.lockedUntil > now) {
-    return { allowed: false, reason: 'phone_id_rate_limited' }
+}
+export type Attempt = AttemptInput & { id: string }
+
+const phoneIdKey = (phoneNumber: string, idNumberHmac: string) =>
+  `phone-id:${phoneNumber}:${idNumberHmac}`
+
+function tiersFor({ phoneNumber, idNumberHmac, ipAddress }: AttemptInput) {
+  const tiers: { name: string; key: string; limit: number; where: Prisma.LoginAttemptWhereInput }[] = [
+    { name: 'phone_id', key: phoneIdKey(phoneNumber, idNumberHmac), limit: 5, where: { phoneNumber, idNumberHmac } },
+    { name: 'phone', key: `phone:${phoneNumber}`, limit: 20, where: { phoneNumber } },
+  ]
+  if (ipAddress !== null) {
+    tiers.push({ name: 'ip', key: `ip:${ipAddress}`, limit: 50, where: { ipAddress } })
   }
-  
-  // Check tier 2: phone (identifier: "phone:number")
-  const phoneLock = await db.rateLimitLock.findUnique({
-    where: { identifier: `phone:${phoneNumber}` }
-  })
-  
-  if (phoneLock && phoneLock.lockedUntil > now) {
-    return { allowed: false, reason: 'phone_rate_limited' }
-  }
-  
-  // Check tier 3: IP (identifier: "ip:address")
-  const ipLock = await db.rateLimitLock.findUnique({
-    where: { identifier: `ip:${ipAddress}` }
-  })
-  
-  if (ipLock && ipLock.lockedUntil > now) {
-    return { allowed: false, reason: 'ip_rate_limited' }
-  }
-  
-  // Count recent failures (not locked, so check if should lock now)
-  const fifteenMinutesAgo = new Date(now.getTime() - 15 * 60 * 1000)
-  
-  // Tier 1: phone + ID
-  const phoneIdFailures = await db.loginAttempt.count({
-    where: {
-      phoneNumber,
-      idNumberHmac,
-      attemptType,
-      successful: false,
-      attemptedAt: { gte: fifteenMinutesAgo }
-    }
-  })
-  
-  if (phoneIdFailures >= 5) {
-    // Lock for 15 minutes from now
-    const lockUntil = new Date(now.getTime() + 15 * 60 * 1000)
-    await db.rateLimitLock.upsert({
-      where: { identifier: `${phoneNumber}:${idNumberHmac}` },
-      create: {
-        id: crypto.randomUUID(),
-        identifier: `${phoneNumber}:${idNumberHmac}`,
-        lockedUntil: lockUntil
-      },
-      update: {
-        lockedUntil: lockUntil
-      }
-    })
-    return { allowed: false, reason: 'phone_id_rate_limited' }
-  }
-  
-  // Tier 2: phone (any ID)
-  const phoneFailures = await db.loginAttempt.count({
-    where: {
-      phoneNumber,
-      attemptType,
-      successful: false,
-      attemptedAt: { gte: fifteenMinutesAgo }
-    }
-  })
-  
-  if (phoneFailures >= 20) {
-    const lockUntil = new Date(now.getTime() + 15 * 60 * 1000)
-    await db.rateLimitLock.upsert({
-      where: { identifier: `phone:${phoneNumber}` },
-      create: {
-        id: crypto.randomUUID(),
-        identifier: `phone:${phoneNumber}`,
-        lockedUntil: lockUntil
-      },
-      update: {
-        lockedUntil: lockUntil
-      }
-    })
-    return { allowed: false, reason: 'phone_rate_limited' }
-  }
-  
-  // Tier 3: IP
-  const ipFailures = await db.loginAttempt.count({
-    where: {
-      ipAddress,
-      attemptType,
-      successful: false,
-      attemptedAt: { gte: fifteenMinutesAgo }
-    }
-  })
-  
-  if (ipFailures >= 50) {
-    const lockUntil = new Date(now.getTime() + 15 * 60 * 1000)
-    await db.rateLimitLock.upsert({
-      where: { identifier: `ip:${ipAddress}` },
-      create: {
-        id: crypto.randomUUID(),
-        identifier: `ip:${ipAddress}`,
-        lockedUntil: lockUntil
-      },
-      update: {
-        lockedUntil: lockUntil
-      }
-    })
-    return { allowed: false, reason: 'ip_rate_limited' }
-  }
-  
-  return { allowed: true }
+  return tiers
 }
 
-export async function resetPhoneIdCounter(
+// Makes requests with the same key wait for each other until the transaction ends.
+async function serialize(tx: Prisma.TransactionClient, keys: string[]) {
+  for (const key of keys) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`
+  }
+}
+
+export async function beginAttempt(input: AttemptInput): Promise<Attempt | null> {
+  const tiers = tiersFor(input)
+  return db.$transaction(async (tx) => {
+    await serialize(tx, tiers.map((t) => t.key))
+    const now = new Date()
+
+    const lock = await tx.rateLimitLock.findFirst({
+      where: { identifier: { in: tiers.map((t) => t.key) }, lockedUntil: { gt: now } },
+    })
+    if (lock) return null // blocked: nothing is recorded
+
+    for (const tier of tiers) {
+      const used = await tx.loginAttempt.count({
+        where: {
+          ...tier.where,
+          attemptedAt: { gt: new Date(now.getTime() - WINDOW_MS) },
+          OR: [{ successful: false }, { successful: null }], // failed, or still being checked
+        },
+      })
+      if (used >= tier.limit) return null
+    }
+
+    const { id } = await tx.loginAttempt.create({ data: { ...input, attemptedAt: now, successful: null } })
+    return { ...input, id }
+  })
+}
+
+export async function failAttempt(attempt: Attempt, userId: string | null): Promise<void> {
+  const { attemptType, ipAddress } = attempt
+  const tiers = tiersFor(attempt)
+  await db.$transaction(async (tx) => {
+    await serialize(tx, tiers.map((t) => t.key))
+    const now = new Date()
+    await tx.loginAttempt.update({ where: { id: attempt.id }, data: { successful: false } })
+    await recordAuditLog(tx, userId, 'login_failed', { attemptType }, ipAddress)
+
+    for (const tier of tiers) {
+      const failures = await tx.loginAttempt.count({
+        where: {
+          ...tier.where,
+          attemptedAt: { gt: new Date(now.getTime() - WINDOW_MS) },
+          successful: false,
+        },
+      })
+      if (failures < tier.limit) continue
+
+      const active = await tx.rateLimitLock.findFirst({
+        where: { identifier: tier.key, lockedUntil: { gt: now } },
+      })
+      if (active) continue // one lock, one audit entry
+
+      const lockedUntil = new Date(now.getTime() + WINDOW_MS)
+      await tx.rateLimitLock.upsert({
+        where: { identifier: tier.key },
+        create: { identifier: tier.key, lockedUntil },
+        update: { lockedUntil },
+      })
+      await recordAuditLog(tx, userId, 'login_rate_limited', { tier: tier.name, attemptType }, ipAddress)
+    }
+  })
+}
+
+// Runs inside the login or activation transaction.
+export async function succeedAttempt(tx: Prisma.TransactionClient, attempt: Attempt): Promise<void> {
+  await clearPhoneIdFailures(tx, attempt.phoneNumber, attempt.idNumberHmac)
+  await tx.loginAttempt.update({ where: { id: attempt.id }, data: { successful: true } })
+}
+
+// Also used by the admin login reset, inside its transaction.
+export async function clearPhoneIdFailures(
+  tx: Prisma.TransactionClient,
   phoneNumber: string,
   idNumberHmac: string
 ): Promise<void> {
-  // On successful login, delete the phone+ID lock and old failures
-  await db.rateLimitLock.deleteMany({
-    where: { identifier: `${phoneNumber}:${idNumberHmac}` }
-  })
-  
-  const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000)
-  await db.loginAttempt.deleteMany({
-    where: {
-      phoneNumber,
-      idNumberHmac,
-      successful: false,
-      attemptedAt: { lt: fifteenMinutesAgo }
-    }
-  })
+  const key = phoneIdKey(phoneNumber, idNumberHmac)
+  await serialize(tx, [key])
+  await tx.loginAttempt.deleteMany({ where: { phoneNumber, idNumberHmac, successful: false } })
+  await tx.rateLimitLock.deleteMany({ where: { identifier: key } })
 }
 ```
 
-**Concurrent request safety:** The `upsert` operation with unique constraint on `identifier` handles race conditions. If two requests hit the limit simultaneously, one will create the lock and the other will update it (or fail unique constraint and retry).
+**Concurrent request safety:** The advisory locks make parallel requests for the same phone + ID, phone or IP run `beginAttempt` one at a time, and each one counts the attempts still being checked. So no more than 5, 20 or 50 passwords can be checked at once. If the server stops during a check, the attempt stays `null` and counts until it leaves the 15-minute window.
+
+**Lock order:** Always take the advisory locks first (phone + ID, then phone, then IP) and row locks after them. This prevents deadlocks.
+
+**Clearing:** The cleared failures also leave the phone and IP counts, because they are the same records. Phone and IP locks that already exist stay until they expire. The audit log keeps every `login_failed` entry.
 
 ## Security Decisions
 
@@ -933,6 +993,8 @@ export function generateSessionToken(): string {
 }
 ```
 
+**One session per user:** `Session.userId` is unique, so the database refuses a second session.
+
 **Token storage:**
 - Original token sent as HTTP-only cookie
 - Hash of token stored in database (SHA-256)
@@ -958,7 +1020,8 @@ export function generateSessionToken(): string {
 ```typescript
 import { randomInt } from 'crypto'
 
-export function generateActivationCode(): string {
+// Internal helper of issueActivationCode
+function randomActivationCode(): string {
   return randomInt(0, 1000000).toString().padStart(6, '0')
 }
 ```
@@ -969,7 +1032,7 @@ export function generateActivationCode(): string {
 - Expires after 7 days
 - Invalidated after 5 wrong attempts
 - Invalidated when password is successfully set
-- All older unused codes cancelled when new code is generated
+- All older unused codes get cancelledAt when a new code is generated; usedAt is set only by a successful activation
 
 ### Authorization Model
 
@@ -1011,7 +1074,7 @@ export async function editUserName(userId: string, newName: string) {
 - Password hashing/verification: 100%
 - HMAC computation: 100%
 - Phone normalization: 100%
-- Rate limiting logic: 100%
+- Rate limiting logic: 100% (integration tests, because it depends on database locks)
 - Activation code validation: 100%
 
 **Example tests:**
@@ -1065,8 +1128,9 @@ describe('normalizePhoneNumber', () => {
 
 **Test database setup:**
 - Separate PostgreSQL database for tests
-- Reset and seed before each test suite
-- Use transactions to isolate tests
+- The audit triggers block DELETE and TRUNCATE, so tests never clean tables
+- Migrate one template database once, then recreate the test database from it before each test file: `DROP DATABASE IF EXISTS ...; CREATE DATABASE ... TEMPLATE ...`
+- Tests in the same file use different phone and ID numbers
 
 **Key scenarios:**
 
@@ -1093,6 +1157,15 @@ describe('loginUser', () => {
     // Attempt 6th login with correct password
     // Verify rejection due to rate limit
   })
+})
+
+// tests/integration/rate-limit.test.ts
+describe('rate limiting', () => {
+  it('creates the lock and one audit entry when the 5th failure is recorded', async () => {})
+  it('checks at most 5 passwords when 20 requests arrive in parallel', async () => {})
+  it('counts login and activation failures together', async () => {})
+  it('clears failures and the phone+ID lock after success and after an admin reset', async () => {})
+  it('skips only the IP limit when there is no trusted IP', async () => {})
 })
 
 // tests/integration/activation.test.ts
@@ -1230,13 +1303,13 @@ describe('authorization enforcement', () => {
 
 ### Property 3: Rate Limiting Consistency
 
-**Statement:** For any phone + ID combination that has F failed attempts within 15 minutes where F >= 5, the next login/activation attempt is rejected until 15 minutes have passed since the 5th failure.
+**Statement:** For any phone + ID combination that has F failed attempts within 15 minutes where F >= 5, the next login/activation attempt is rejected until 15 minutes have passed since the 5th failure. This also holds for parallel requests.
 
-**Validates: Requirements 11.1, 11.2, 9.11**
+**Validates: Requirements 11.1, 11.2, 11.9, 9.11**
 
 **Test approach:**
 - Create sequence of failed attempts
-- Verify 5th and subsequent attempts are blocked
+- Verify the 5th failure creates the lock, and the 6th and subsequent attempts are blocked
 - Advance time by 15 minutes, verify unblocked
 - Test all three tiers (phone+ID, phone, IP)
 
@@ -1253,19 +1326,20 @@ describe('authorization enforcement', () => {
 
 ### Property 5: Audit Log Immutability
 
-**Statement:** Once an audit log entry is created, it can never be modified or deleted.
+**Statement:** Once an audit log entry is created, every UPDATE, DELETE or TRUNCATE on it fails with an error.
 
-**Validates: Requirements 10.6, 14.12**
+**Validates: Requirements 2.12, 14.12**
 
 **Test approach:**
 - Create audit log entry
 - Attempt UPDATE query on entry
 - Attempt DELETE query on entry
-- Verify both operations fail or are silently ignored
+- Attempt TRUNCATE on the table
+- Verify each one fails with an error and the entry is unchanged
 
 ### Property 6: Activation Code Invalidation
 
-**Statement:** When a new activation code is generated for user U, all previous unused activation codes for U are marked invalid (usedAt is NOT null or attempts >= 5).
+**Statement:** When a new activation code is generated for user U, all previous unused activation codes for U have cancelledAt set, and their usedAt stays null.
 
 **Validates: Requirements 4.2, 8.1**
 
@@ -1290,12 +1364,13 @@ describe('authorization enforcement', () => {
 
 **Statement:** When a user U is deactivated or their password is reset, all active sessions for U are deleted.
 
-**Validates: Requirements 5.2, 8.2**
+**Validates: Requirements 5.2, 8.2, 12.8**
 
 **Test approach:**
 - Create user with active session
 - Deactivate user
 - Verify session no longer valid
+- Verify requireAuth rejects a deactivated user even if a session record exists
 - Repeat for password reset
 
 ## Deployment Notes
@@ -1305,11 +1380,15 @@ describe('authorization enforcement', () => {
 **Required for production:**
 - `DATABASE_URL`: PostgreSQL connection string
 - `HMAC_SECRET`: 32+ character random string for ID number HMAC (MUST BE BACKED UP AND NEVER CHANGED)
-- `TRUSTED_IP_HEADER`: Header name set by hosting proxy for client IP (default: 'x-real-ip')
+- `TRUSTED_IP_HEADER`: Header name set by hosting proxy for client IP, e.g. 'x-real-ip'. No default: if it is missing, the IP limit is skipped and a configuration error is logged
+- `NODE_ENV`: "production"
+
+**Required only for the production seed script (the app starts without them):**
 - `ADMIN_NAME`: Full name for first admin account
 - `ADMIN_PHONE`: Phone number for first admin account
 - `ADMIN_ID_NUMBER`: ID number for first admin account
-- `NODE_ENV`: "production"
+
+**Startup check:** `src/instrumentation.ts` validates the environment when the server starts and calls `process.exit(1)` if it is invalid. Only throwing an error is not enough: Next.js keeps running and answers with status 500.
 
 **Generate secrets:**
 ```bash

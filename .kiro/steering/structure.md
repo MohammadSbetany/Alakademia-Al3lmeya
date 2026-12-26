@@ -11,7 +11,7 @@ inclusion: always
 - UI components render and handle user interaction
 - Server Actions orchestrate and validate
 - Business logic functions do calculations and decisions
-- Database queries stay in dedicated query modules
+- Database queries stay in `src/lib/db/queries/`, one file per subject
 
 ## Example
 
@@ -50,8 +50,10 @@ Each `lib/` domain exports a clear public API through `index.ts`. Internal helpe
 lib/grades/
 ├── index.ts              # Public API: calculateSemesterGrade, etc.
 ├── calculations.ts       # Core logic
-├── validation.ts         # Grade constraints
-└── queries.ts            # Database access
+└── validation.ts         # Grade constraints
+
+lib/db/queries/
+└── grades.ts             # Database access for grades
 ```
 
 Import from the domain, not internal files:
