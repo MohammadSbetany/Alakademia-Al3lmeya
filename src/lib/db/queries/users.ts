@@ -16,3 +16,15 @@ export async function lockUser(
     FROM users WHERE id = ${id}::uuid FOR NO KEY UPDATE`
   return rows[0] ?? null
 }
+
+/** Phones can be shared, but an ID number belongs to one person */
+export function findLoginUser(tx: Tx, phoneNumber: string, idNumberHmac: string) {
+  return tx.user.findUnique({
+    where: { idNumberHmac, phoneNumber },
+    select: { id: true, role: true, passwordHash: true, deactivatedAt: true },
+  })
+}
+
+export async function savePasswordHash(tx: Tx, id: string, passwordHash: string): Promise<void> {
+  await tx.user.update({ where: { id }, data: { passwordHash } })
+}

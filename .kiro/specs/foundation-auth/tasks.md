@@ -202,9 +202,9 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: 6 digits, stored only as a hash, valid for 7 days; a new code sets `cancelledAt` on older ones and leaves `usedAt` empty; the 5th wrong try ends the code, also with parallel requests; an expired code is reported only when the code is right; unknown users run the dummy check
   - _Requirements: 4.2, 8.1, 9.5, 9.6, 9.7_
 
-- [ ] 23. Build the activation Server Action
+- [x] 23. Build the activation Server Action
   - Follow the design's 7 steps. Password rules are checked first, so typing mistakes use no attempts.
-  - Files: `src/app/actions/auth.ts`, `src/lib/auth/activate-account.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/users.ts`, `tests/integration/activation.test.ts`
+  - Files: `src/app/actions/auth.ts`, `src/lib/auth/activate-account.ts`, `src/lib/auth/login-steps.ts`, `src/lib/auth/form-rules.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/users.ts`, `src/lib/security/log-error.ts`, `tests/integration/activation.test.ts`, `tests/integration/setup/people.ts`, `tests/unit/security/log-error.test.ts`
   - Integration tests on the real database:
     - success sets the password and `usedAt`, creates a 24-hour session, clears failures, writes `password_set` and redirects by role
     - a password typed with Arabic digits in one field and 0-9 in the other matches
