@@ -115,7 +115,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: the HTML has `dir="rtl"`, `lang="ar"` and the font preload; the preloaded font files exist; the built CSS contains logical properties
   - _Requirements: 1.7, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
 
-- [ ] 10. Create the messages file and date formatting
+- [x] 10. Create the messages file and date formatting
   - Add every key and text from the design's error table. Add a date helper that shows times in Asia/Hebron.
   - Files: `src/lib/i18n/messages/ar.ts`, `src/lib/i18n/index.ts`, `src/lib/i18n/format.ts`, `tests/unit/i18n/messages.test.ts`, `tests/unit/i18n/format.test.ts`
   - Tests: each error text matches the design exactly; no Arabic text exists in `src/` outside the messages file; a UTC time is shown correctly in Hebron for summer and winter

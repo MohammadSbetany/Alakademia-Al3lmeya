@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import RootLayout, { metadata, viewport } from '@/app/layout'
-import { messages } from '@/lib/i18n/messages/ar'
+import { messages } from '@/lib/i18n'
 
 const root = fileURLToPath(new URL('../../..', import.meta.url))
 const html = renderToStaticMarkup(
