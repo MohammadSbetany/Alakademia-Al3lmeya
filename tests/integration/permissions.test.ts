@@ -1,0 +1,124 @@
+import { clearCookies, redirectOf } from './setup/next-mocks'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { beforeEach, describe, expect, it } from 'vitest'
+import ForbiddenPage from '@/app/403/page'
+import LoginPage from '@/app/login/page'
+import type { Role } from '@/generated/prisma/client'
+import {
+  createSession,
+  dashboardPath,
+  deleteUserSessions,
+  requireAuth,
+  requireRole,
+  setSessionCookie,
+} from '@/lib/auth'
+import { db } from '@/lib/db'
+import { messages } from '@/lib/i18n'
+
+const ROLES: Role[] = ['ADMIN', 'TEACHER', 'STUDENT']
+const EXPIRED = '/login?expired=1'
+let count = 0
+
+/** Creates a user, and logs in with the cookie of the test browser */
+async function logInAs(role: Role) {
+  count += 1
+  const user = await db.user.create({
+    data: {
+      fullName: `مستخدم تجريبي ${count}`,
+      phoneNumber: '0599000000',
+      idNumberHmac: `hmac-${count}`,
+      idNumberLast4: '0000',
+      role,
+    },
+  })
+  const { token } = await db.$transaction((tx) => createSession(tx, user.id, null, false))
+  await setSessionCookie(token, false)
+  return user
+}
+
+beforeEach(clearCookies)
+
+describe('requireAuth', () => {
+  it('returns the user of the session, without private data', async () => {
+    const { id, fullName } = await logInAs('TEACHER')
+    expect(await requireAuth()).toEqual({ user: { id, fullName, role: 'TEACHER' } })
+  })
+
+  it('redirects to the login page without a cookie', async () => {
+    expect(await redirectOf(requireAuth)).toBe('/login')
+    await setSessionCookie('', false)
+    expect(await redirectOf(requireAuth)).toBe('/login')
+  })
+
+  it('redirects with the expired message for an unknown session', async () => {
+    await setSessionCookie('0'.repeat(64), false)
+    expect(await redirectOf(requireAuth)).toBe(EXPIRED)
+  })
+
+  it('redirects with the expired message after the session ends', async () => {
+    const { id } = await logInAs('ADMIN')
+    await db.session.update({ where: { userId: id }, data: { expiresAt: new Date(Date.now() + 60_000) } })
+    expect(await redirectOf(requireAuth)).toBeNull()
+    await db.session.update({ where: { userId: id }, data: { expiresAt: new Date(Date.now() - 1) } })
+    expect(await redirectOf(requireAuth)).toBe(EXPIRED)
+  })
+
+  it('redirects with the expired message after a login on another device, or a deleted session', async () => {
+    const { id } = await logInAs('STUDENT')
+    await db.$transaction((tx) => createSession(tx, id, null, false))
+    expect(await redirectOf(requireAuth)).toBe(EXPIRED)
+
+    const other = await logInAs('STUDENT')
+    await db.$transaction((tx) => deleteUserSessions(tx, other.id))
+    expect(await redirectOf(requireAuth)).toBe(EXPIRED)
+  })
+
+  it.each(ROLES)('refuses a deactivated %s on the next request', async (role) => {
+    const { id } = await logInAs(role)
+    expect(await redirectOf(requireAuth)).toBeNull()
+    await db.user.update({ where: { id }, data: { deactivatedAt: new Date() } })
+    expect(await redirectOf(requireAuth)).toBe(EXPIRED)
+  })
+})
+
+describe('requireRole', () => {
+  const lists: Role[][] = [[], ['ADMIN'], ['TEACHER'], ['STUDENT'], ['ADMIN', 'TEACHER'], ROLES]
+  const cases = lists.flatMap((allowed) => ROLES.map((role) => ({ role, allowed })))
+
+  it.each(cases)('$role where $allowed may enter', async ({ role, allowed }) => {
+    const user = { id: 'x', fullName: 'x', role }
+    expect(await redirectOf(() => requireRole(user, allowed))).toBe(allowed.includes(role) ? null : '/403')
+  })
+
+  it('uses the role from the database, also when it changes during the session', async () => {
+    const { id } = await logInAs('ADMIN')
+    await db.user.update({ where: { id }, data: { role: 'STUDENT' } })
+    const { user } = await requireAuth()
+    expect(await redirectOf(() => requireRole(user, ['ADMIN']))).toBe('/403')
+  })
+})
+
+describe('the 403 page', () => {
+  it.each(ROLES)('shows the message and a link to the dashboard of the %s', async (role) => {
+    await logInAs(role)
+    const html = renderToStaticMarkup(await ForbiddenPage())
+    expect(html).toContain(messages.auth.forbidden)
+    expect(html).toContain(`href="${dashboardPath(role)}"`)
+  })
+
+  it('needs a login', async () => {
+    expect(await redirectOf(ForbiddenPage)).toBe('/login')
+  })
+})
+
+describe('the login page', () => {
+  const render = async (query: { expired?: string }) =>
+    renderToStaticMarkup(await LoginPage({ searchParams: Promise.resolve(query) }))
+
+  it('shows the expired message only when it is asked to', async () => {
+    expect(await render({ expired: '1' })).toContain(messages.auth.sessionExpired)
+    const html = await render({})
+    expect(html).toContain(messages.login.title)
+    expect(html).not.toContain(messages.auth.sessionExpired)
+  })
+})

@@ -11,6 +11,13 @@ export const messages = {
     pending: 'جارٍ التنفيذ…',
     required: 'مطلوب',
   },
+  login: {
+    title: 'تسجيل الدخول',
+  },
+  forbidden: {
+    title: 'الوصول غير مسموح',
+    toDashboard: 'العودة إلى صفحتي الرئيسية',
+  },
   // Error texts, the same as the table in the design
   account: {
     phoneInvalid: 'صيغة رقم الهاتف غير صحيحة',

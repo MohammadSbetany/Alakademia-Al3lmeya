@@ -395,7 +395,7 @@ export {
 export { hashPassword, verifyPassword, runDummyPasswordCheck } from './password'
 export { issueActivationCode, checkActivationCode } from './activation'
 export { beginAttempt, failAttempt, succeedAttempt, clearPhoneIdFailures } from './rate-limit'
-export { requireAuth, requireRole } from './permissions'
+export { dashboardPath, requireAuth, requireRole } from './permissions'
 ```
 
 **Key functions:**
@@ -454,16 +454,14 @@ export async function clearPhoneIdFailures(
 ): Promise<void>
 
 // src/lib/auth/permissions.ts
-import { cookies } from 'next/headers'
+// No cookie: redirects to /login. A session that is unknown, expired, or of a deactivated
+// user: redirects to /login?expired=1, which shows the session expired message
+export async function requireAuth(): Promise<{ user: CurrentUser }>
 
-// Redirects to /login if there is no valid session or the user is deactivated
-export async function requireAuth(): Promise<{ user: User; session: Session }>
+// Redirects to /403. Not async: a forgotten `await` would let the page continue
+export function requireRole(user: CurrentUser, allowedRoles: Role[]): void
 
-export async function requireRole(
-  user: User,
-  allowedRoles: Role[]
-): Promise<void>
-
+export function dashboardPath(role: Role): string // For example /admin/dashboard
 ```
 
 ### Security Module
@@ -805,6 +803,7 @@ Authorization check fails
 Redirect to /403
   ↓
 Display: "ليس لديك صلاحية للوصول إلى هذه الصفحة"
+(Without a valid session, /403 itself redirects to /login)
 Link to appropriate dashboard based on current user role
 Logout button
 ```
@@ -1125,7 +1124,7 @@ function randomActivationCode(): string {
 // src/app/admin/accounts/page.tsx
 export default async function AccountsPage() {
   const { user } = await requireAuth()
-  await requireRole(user, ['ADMIN'])
+  requireRole(user, ['ADMIN'])
   
   // Page content
 }
@@ -1133,7 +1132,7 @@ export default async function AccountsPage() {
 // src/app/actions/account-management.ts
 export async function editUserName(userId: string, newName: string) {
   const { user } = await requireAuth()
-  await requireRole(user, ['ADMIN'])
+  requireRole(user, ['ADMIN'])
   
   // Business logic
 }

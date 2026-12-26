@@ -1,4 +1,5 @@
 export { hashPassword, runDummyPasswordCheck, verifyPassword } from './password'
+export { dashboardPath, requireAuth, requireRole } from './permissions'
 export {
   beginAttempt,
   clearPhoneIdFailures,

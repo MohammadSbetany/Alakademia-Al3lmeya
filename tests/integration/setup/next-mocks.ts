@@ -15,3 +15,15 @@ export function clearCookies(): void {
 export function setCookieHeader(): string | null {
   return jar.headers.get('set-cookie')
 }
+
+/** Runs a page or an action, and returns where it redirects to, or null. The real redirect() throws. */
+export async function redirectOf(run: () => unknown): Promise<string | null> {
+  try {
+    await run()
+    return null
+  } catch (error) {
+    const [name, , path] = String((error as { digest?: string }).digest).split(';')
+    if (name !== 'NEXT_REDIRECT') throw error
+    return path
+  }
+}
