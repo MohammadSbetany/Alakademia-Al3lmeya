@@ -301,7 +301,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Integration tests: creates one admin and prints the code to stdout only; refuses if any admin exists, also a deactivated one; missing or invalid `ADMIN_*` saves nothing; writes `system_initialized`
   - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 18.4_
 
-- [ ] 36. Add the development seed
+- [x] 36. Add the development seed
   - Files: `scripts/dev-seed.ts`, `package.json`, `tests/integration/seed-dev.test.ts`
   - Integration tests: creates one admin, two teachers and three students who can log in; running it twice does not fail or duplicate; refuses with the exact error when `NODE_ENV=production`
   - _Requirements: 15.6, 15.7_

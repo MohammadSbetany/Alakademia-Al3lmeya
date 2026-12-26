@@ -32,3 +32,7 @@ export async function insertUser(tx: Tx, data: Prisma.UserCreateInput): Promise<
   const { id } = await tx.user.create({ data, select: { id: true } })
   return id
 }
+
+export function findUserIdByHmac(tx: Tx, idNumberHmac: string): Promise<{ id: string } | null> {
+  return tx.user.findUnique({ where: { idNumberHmac }, select: { id: true } })
+}
