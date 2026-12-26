@@ -134,9 +134,9 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: every accepted phone format, with spaces, dashes and Arabic digits; invalid phones; normalizing twice gives the same result; ID with leading zeros, Arabic digits, 8 digits, 10 digits and letters
   - _Requirements: 4.7, 4.8, 4.9, 13.6, 21.1, 21.2, 21.3, 21.4, 21.5_
 
-- [ ] 13. Compute the ID number HMAC
+- [x] 13. Compute the ID number HMAC
   - Also document that `HMAC_SECRET` must be backed up and never changed.
-  - Files: `src/lib/security/hmac.ts`, `docs/deployment.md`, `tests/unit/security/hmac.test.ts`
+  - Files: `src/lib/security/hmac.ts`, `src/lib/security/index.ts`, `docs/deployment.md`, `tests/unit/security/hmac.test.ts`
   - Tests: matches a known HMAC-SHA256 value; same input gives the same result; a different secret gives a different result; last 4 digits keep zeros
   - _Requirements: 2.11, 13.4, 13.5, 13.7_
 

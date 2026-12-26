@@ -464,13 +464,12 @@ export function convertArabicDigits(input: string): string
 **HMAC implementation:**
 
 ```typescript
-import { createHmac } from 'crypto'
+import { createHmac } from 'node:crypto'
+import { env } from '@/lib/config/env'
 
 export function computeIdNumberHmac(idNumber: string): string {
-  const secret = process.env.HMAC_SECRET!
-  return createHmac('sha256', secret)
-    .update(idNumber)
-    .digest('hex')
+  // Not process.env: a missing secret must be an error
+  return createHmac('sha256', env.HMAC_SECRET).update(idNumber).digest('hex')
 }
 ```
 
