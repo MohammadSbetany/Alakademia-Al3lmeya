@@ -1,6 +1,15 @@
+import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { beginAttempt, failAttempt, type AttemptInput } from '@/lib/auth'
+import {
+  beginAttempt,
+  clearPhoneIdFailures,
+  failAttempt,
+  succeedAttempt,
+  type AttemptInput,
+} from '@/lib/auth'
+import { recordAuditLog } from '@/lib/audit'
 import { db } from '@/lib/db'
+import { waitForKeys } from '@/lib/db/queries/rate-limits'
 import { computeIdNumberHmac } from '@/lib/security'
 import { captureOutput, expectNoSecrets } from './setup/no-secrets'
 
@@ -32,6 +41,12 @@ async function begin(input: AttemptInput) {
 
 async function fail(input: AttemptInput, times = 1) {
   for (let i = 0; i < times; i++) await failAttempt(await begin(input), null)
+}
+
+async function succeed(input: AttemptInput) {
+  const attempt = await begin(input)
+  await db.$transaction((tx) => succeedAttempt(tx, attempt))
+  return attempt
 }
 
 const phoneIdKey = (input: AttemptInput) => `phone-id:${input.phoneNumber}:${input.idNumberHmac}`
@@ -274,6 +289,217 @@ describe('the 15 minutes', () => {
     setTime(start + LOCK)
     expect(await beginAttempt(samePhone())).not.toBeNull()
     expect(await beginAttempt(sameIp())).not.toBeNull()
+  })
+})
+
+describe('clearing failures', () => {
+  it('happens after a success, only for that phone + ID', async () => {
+    const input = person()
+    const sibling = person({ phoneNumber: input.phoneNumber, ipAddress: input.ipAddress })
+    await fail(input, 4)
+    await fail(sibling, 4)
+
+    const { id } = await succeed(input)
+    expect(await db.loginAttempt.findUnique({ where: { id } })).toMatchObject({ successful: true })
+    expect(await countAttempts(input.phoneNumber)).toBe(5) // the success and 4 failures of the sibling
+
+    // Free again for 5 failures, but the next failure of the sibling is its 5th
+    await fail(input, 4)
+    expect(await findLock(phoneIdKey(input))).toBeNull()
+    await fail(sibling)
+    expect(await findLock(phoneIdKey(sibling))).not.toBeNull()
+    // The audit log keeps every failure
+    const where = { action: 'login_failed', ipAddress: input.ipAddress }
+    expect(await db.auditLog.count({ where })).toBe(13)
+  })
+
+  it('removes the lock of the phone + ID after an admin reset', async () => {
+    const input = person()
+    await fail(input, 5)
+    expect(await beginAttempt(input)).toBeNull()
+
+    await db.$transaction((tx) => clearPhoneIdFailures(tx, input.phoneNumber, input.idNumberHmac))
+    expect(await findLock(phoneIdKey(input))).toBeNull()
+    expect(await countAttempts(input.phoneNumber)).toBe(0)
+    expect(await beginAttempt(input)).not.toBeNull()
+  })
+
+  it('keeps existing locks of the phone and the IP, and attempts still being checked', async () => {
+    const input = person()
+    const pending = await begin(input)
+    const lockedUntil = new Date(Date.now() + LOCK)
+    const identifiers = [`phone:${input.phoneNumber}`, `ip:${input.ipAddress}`]
+    await db.rateLimitLock.createMany({ data: identifiers.map((identifier) => ({ identifier, lockedUntil })) })
+
+    await db.$transaction((tx) => clearPhoneIdFailures(tx, input.phoneNumber, input.idNumberHmac))
+    expect(await db.rateLimitLock.count({ where: { identifier: { in: identifiers } } })).toBe(2)
+    expect(await db.loginAttempt.count({ where: { id: pending.id, successful: null } })).toBe(1)
+    expect(await beginAttempt(input)).toBeNull()
+  })
+
+  it('is undone when the login transaction fails, and the attempt can still fail', async () => {
+    const input = person()
+    await fail(input, 4)
+    const attempt = await begin(input)
+    const login = db.$transaction(async (tx) => {
+      await succeedAttempt(tx, attempt)
+      throw new Error('the account was deactivated')
+    })
+    await expect(login).rejects.toThrow('the account was deactivated')
+    await failAttempt(attempt, null)
+    expect(await findLock(phoneIdKey(input))).not.toBeNull()
+  })
+
+  it('never changes a result that is already saved', async () => {
+    const failed = await begin(person())
+    await failAttempt(failed, null)
+    const late = db.$transaction((tx) => succeedAttempt(tx, failed))
+    await expect(late).rejects.toMatchObject({ code: 'P2025' })
+    await expect(failAttempt(await succeed(person()), null)).rejects.toMatchObject({ code: 'P2025' })
+  })
+})
+
+describe('parallel requests', () => {
+  // Every request is a wrong password whose check takes a while, and all start together
+  async function countChecks(inputs: AttemptInput[]) {
+    let checks = 0
+    const results = await Promise.all(
+      inputs.map(async (input) => {
+        const attempt = await beginAttempt(input)
+        if (!attempt) return 'blocked'
+        checks += 1
+        await sleep(100)
+        await failAttempt(attempt, null)
+        return 'checked'
+      })
+    )
+    expect(results.filter((result) => result === 'checked')).toHaveLength(checks)
+    return checks
+  }
+
+  const repeat = (times: number, make: () => AttemptInput) => Array.from({ length: times }, make)
+
+  it.each([
+    ['5 of 20 for one phone + ID', 5, 20, 'phone_id', () => person()],
+    ['20 of 40 for one phone', 20, 40, 'phone', ({ phoneNumber }) => person({ phoneNumber })],
+    ['50 of 80 for one IP', 50, 80, 'ip', ({ ipAddress }) => person({ ipAddress })],
+  ] as [string, number, number, string, (shared: AttemptInput) => AttemptInput][])(
+    'check exactly %s, with one lock',
+    async (_case, max, requests, tier, make) => {
+      const shared = person()
+      const same = make(shared)
+      const inputs = repeat(requests, () => (tier === 'phone_id' ? same : make(shared)))
+      expect(await countChecks(inputs)).toBe(max)
+
+      const phones = [...new Set(inputs.map((input) => input.phoneNumber))]
+      const attempts = await db.loginAttempt.findMany({ where: { phoneNumber: { in: phones } } })
+      expect(attempts).toHaveLength(max)
+      expect(attempts.every((attempt) => attempt.successful === false)).toBe(true)
+
+      const ips = [...new Set(inputs.map((input) => input.ipAddress!))]
+      const where = { ipAddress: { in: ips }, action: 'login_rate_limited' }
+      expect(await db.auditLog.findMany({ where })).toMatchObject([{ details: { tier } }])
+      expect(await countChecks(inputs)).toBe(0)
+    }
+  )
+
+  it('are blocked by a lock that is created while they wait', async () => {
+    const input = person()
+    const identifier = `phone:${input.phoneNumber}`
+    let waiting!: ReturnType<typeof beginAttempt>
+    await db.$transaction(async (tx) => {
+      await waitForKeys(tx, [identifier])
+      waiting = beginAttempt(input)
+      await sleep(50)
+      await tx.rateLimitLock.create({ data: { identifier, lockedUntil: new Date(Date.now() + LOCK) } })
+    })
+    expect(await waiting).toBeNull()
+    expect(await countAttempts(input.phoneNumber)).toBe(0)
+  })
+
+  it('never deadlock when phones, IDs, IPs and results are mixed', async () => {
+    const people = await Promise.all(
+      Array.from({ length: 6 }, async (_, i) => {
+        // 2 phones, 2 IPs and 6 users, shared in different combinations
+        const input = person({ phoneNumber: `059900100${i % 2}`, ipAddress: `10.9.9.${i % 3 % 2}` })
+        const { id } = await db.user.create({
+          data: {
+            fullName: 'مستخدم تجريبي',
+            phoneNumber: input.phoneNumber,
+            idNumberHmac: input.idNumberHmac,
+            idNumberLast4: '0000',
+            role: 'STUDENT',
+          },
+        })
+        return { input, id }
+      })
+    )
+    const changeUser = (id: string) => ({ where: { id }, data: { fullName: 'مستخدم آخر' } })
+
+    let done = 0
+    await Promise.all(
+      Array.from({ length: 120 }, async (_, i) => {
+        const { input, id } = people[i % 6]
+        const admin = people[(i + 1) % 6]
+        if (i % 4 === 3) {
+          // A login reset by an admin
+          await db.$transaction(async (tx) => {
+            await clearPhoneIdFailures(tx, input.phoneNumber, input.idNumberHmac)
+            await tx.user.update(changeUser(id))
+            await recordAuditLog(tx, admin.id, 'password_reset', {}, admin.input.ipAddress)
+          })
+        } else {
+          const attempt = await beginAttempt(input)
+          if (attempt && i % 4 === 0) {
+            await db.$transaction(async (tx) => {
+              await succeedAttempt(tx, attempt)
+              await tx.user.update(changeUser(id))
+            })
+          } else if (attempt) {
+            await failAttempt(attempt, id)
+          }
+        }
+        done += 1
+      })
+    )
+    expect(done).toBe(120)
+    const phones = people.map(({ input }) => input.phoneNumber)
+    const where = { phoneNumber: { in: phones }, successful: null }
+    expect(await db.loginAttempt.count({ where })).toBe(0)
+  })
+})
+
+describe('when the database cannot answer', () => {
+  it('refuses the attempt, also when all connections are waiting', async () => {
+    const { phoneNumber } = person()
+    const stuck = Array.from({ length: 14 }, () => person({ phoneNumber }))
+    const start = performance.now()
+
+    // One transaction keeps the key of the phone, as if its server had stopped responding
+    const results = await db.$transaction(async (tx) => {
+      await waitForKeys(tx, [`phone:${phoneNumber}`])
+      return Promise.allSettled(stuck.map((input) => beginAttempt(input)))
+    })
+    expect(results.map((result) => result.status)).toEqual(stuck.map(() => 'rejected'))
+    expect(performance.now() - start).toBeLessThan(9_000)
+    output.push(...results)
+
+    expect(await countAttempts(phoneNumber)).toBe(0)
+    expect(await beginAttempt(stuck[0])).not.toBeNull()
+  }, 15_000)
+
+  it('refuses the attempt when there is no connection', async () => {
+    const { db: current } = globalThis as { db?: unknown }
+    vi.resetModules()
+    vi.stubEnv('DATABASE_URL', 'postgresql://localhost:1/alakademia_test')
+    Object.assign(globalThis, { db: undefined })
+    try {
+      const offline = await import('@/lib/auth')
+      await expect(offline.beginAttempt(person())).rejects.toThrow()
+    } finally {
+      Object.assign(globalThis, { db: current })
+      vi.unstubAllEnvs()
+    }
   })
 })
 

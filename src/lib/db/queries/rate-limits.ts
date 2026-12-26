@@ -56,3 +56,12 @@ export async function createAttempt(
 export async function finishAttempt(tx: Tx, id: string, successful: boolean): Promise<void> {
   await tx.loginAttempt.update({ where: { id, successful: null }, data: { successful } })
 }
+
+/** Deletes only failures. Attempts that are still being checked keep counting. */
+export async function deleteFailures(tx: Tx, phoneNumber: string, idNumberHmac: string): Promise<void> {
+  await tx.loginAttempt.deleteMany({ where: { phoneNumber, idNumberHmac, successful: false } })
+}
+
+export async function deleteLock(tx: Tx, identifier: string): Promise<void> {
+  await tx.rateLimitLock.deleteMany({ where: { identifier } })
+}

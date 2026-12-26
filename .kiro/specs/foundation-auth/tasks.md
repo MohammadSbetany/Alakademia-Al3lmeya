@@ -166,7 +166,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: locks are created when the 5th, 20th and 50th failures are recorded; login and activation count together; blocked requests are not counted; one `login_rate_limited` entry per lock; attempts resume after 15 minutes; without a trusted IP only the IP limit is skipped
   - _Requirements: 9.11, 10.9, 11.1, 11.2, 11.4, 11.5, 11.6, 11.7, 11.10, 14.10, 14.11_
 
-- [ ] 18. Clear failures and block parallel requests
+- [x] 18. Clear failures and block parallel requests
   - Build `succeedAttempt` and `clearPhoneIdFailures`.
   - Files: `src/lib/auth/rate-limit.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/rate-limits.ts`, `tests/integration/rate-limit.test.ts`
   - Tests: success clears the phone + ID failures and lock, and nothing for other IDs; 20 parallel requests check at most 5 passwords for one phone + ID, 40 check at most 20 for one phone, and 80 check at most 50 for one IP

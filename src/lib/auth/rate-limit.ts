@@ -5,6 +5,8 @@ import {
   countFailures,
   countFailuresAndPending,
   createAttempt,
+  deleteFailures,
+  deleteLock,
   finishAttempt,
   hasActiveLock,
   saveLock,
@@ -90,4 +92,28 @@ export async function failAttempt(attempt: Attempt, userId: string | null): Prom
       await recordAuditLog(tx, userId, 'login_rate_limited', { tier, attemptType }, ipAddress)
     }
   }, TRANSACTION)
+}
+
+/**
+ * Records a correct password or code, inside the login or activation transaction.
+ * Call it first there, before any row is locked: another order could deadlock with failAttempt.
+ */
+export async function succeedAttempt(tx: Prisma.TransactionClient, attempt: Attempt): Promise<void> {
+  await clearPhoneIdFailures(tx, attempt.phoneNumber, attempt.idNumberHmac)
+  await finishAttempt(tx, attempt.id, true)
+}
+
+/**
+ * Clears the failures and the lock of one phone + ID. Locks of the phone or the IP stay.
+ * Also for the login reset by an admin. Call it first in the transaction, like succeedAttempt.
+ */
+export async function clearPhoneIdFailures(
+  tx: Prisma.TransactionClient,
+  phoneNumber: string,
+  idNumberHmac: string
+): Promise<void> {
+  const key = phoneIdKey(phoneNumber, idNumberHmac)
+  await waitForKeys(tx, [key])
+  await deleteFailures(tx, phoneNumber, idNumberHmac)
+  await deleteLock(tx, key)
 }
