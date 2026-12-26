@@ -45,7 +45,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Still open: the check of `prisma migrate status` on `alakademia_dev`. The project manager applies the migrations there after the merge. The builder checked it only on an own test database
   - _Requirements: 2.2, 5.8, 5.9, 6.2, 10.1, 14.2, 16.16, 21.9_
 
-- [ ] 2. Add the constraints, triggers and Arabic sorting
+- [x] 2. Add the constraints, triggers and Arabic sorting
   - Copy the SQL of §2.3 into its own migration. From `world.ts` take only the helpers that create rows; the others need `change.ts` and follow in task 5.
   - Prototype: `prisma/migrations/20270101000100_academic_structure_rules/`, `tests/constraints.test.ts`, `tests/world.ts`
   - Files: `prisma/migrations/<timestamp>_academic_structure_rules/migration.sql`, `tests/integration/academics/world.ts`, `tests/integration/academics/constraints.test.ts`
