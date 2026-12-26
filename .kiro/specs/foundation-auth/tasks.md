@@ -291,7 +291,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 11: Admin command and seeds
 
-- [ ] 34. Add the create-admin command
+- [x] 34. Add the create-admin command
   - Files: `scripts/create-admin.ts`, `src/lib/accounts/create-admin.ts`, `src/lib/accounts/index.ts`, `package.json`, `package-lock.json`, `tests/integration/create-admin.test.ts`
   - Integration tests: the script runs as a separate process, creates an admin and prints the code once; the code works in the activation flow; missing or invalid arguments and a duplicate ID exit with an error and save nothing; `admin_created` has no secrets
   - _Requirements: 13.3, 16.1, 16.2, 16.3, 16.4_

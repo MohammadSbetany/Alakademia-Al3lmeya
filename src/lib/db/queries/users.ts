@@ -16,3 +16,19 @@ export async function lockUser(
     FROM users WHERE id = ${id}::uuid FOR NO KEY UPDATE`
   return rows[0] ?? null
 }
+
+/** Makes admin creations wait for each other until the transaction ends */
+export async function lockAdminCreation(tx: Tx): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('create-admin'))`
+}
+
+/** Deactivated admins count too */
+export function countAdmins(tx: Tx): Promise<number> {
+  return tx.user.count({ where: { role: 'ADMIN' } })
+}
+
+/** Returns the ID of the new user */
+export async function insertUser(tx: Tx, data: Prisma.UserCreateInput): Promise<string> {
+  const { id } = await tx.user.create({ data, select: { id: true } })
+  return id
+}

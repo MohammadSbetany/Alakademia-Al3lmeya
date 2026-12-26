@@ -35,3 +35,15 @@ The only fix is to enter every ID number again by hand.
 ### If someone else has seen it
 
 Ask the developer before you do anything. A new secret breaks every login until every ID number is entered again, so it needs a plan.
+
+## Add another admin
+
+Admins are never created on the website. Run this on the server:
+
+```bash
+npm run create-admin --logs-max=0 -- --name="Full name" --phone="0599000000" --id="123456789"
+```
+
+- `--logs-max=0` matters: without it, npm saves the command, with the ID number, in its log folder.
+- The terminal history also keeps the command. Delete that line after you run it.
+- The activation code is shown once. Give it to that person only. It is valid for 7 days.
