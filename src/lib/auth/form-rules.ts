@@ -16,8 +16,13 @@ export const MAX_PASSWORD_LENGTH = 128
 export function checkIdentity(form: { phoneNumber: string; idNumber: string }): FieldErrors {
   const errors: FieldErrors = {}
   if (normalizePhoneNumber(form.phoneNumber) === null) errors.phoneNumber = 'account.phoneInvalid'
-  if (normalizeIdNumber(form.idNumber) === null) errors.idNumber = 'account.idNumberInvalid'
+  if (normalizeIdNumber(form.idNumber.trim()) === null) errors.idNumber = 'account.idNumberInvalid'
   return errors
+}
+
+/** Only in the browser, before sending. The server counts every other text as a wrong code. */
+export function checkCode(code: string): FieldErrors {
+  return /^\d{6}$/.test(convertArabicDigits(code.trim())) ? {} : { code: 'activation.codeInvalid' }
 }
 
 export function checkNewPassword(form: { password: string; passwordConfirmation: string }): FieldErrors {

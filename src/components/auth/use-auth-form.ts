@@ -1,0 +1,45 @@
+import { useActionState, useEffect, useRef, useState, type FormEvent } from 'react'
+import type { AuthError, FieldErrors } from '@/lib/auth/form-rules'
+
+export type AuthAction = (previous: AuthError | null, form: FormData) => Promise<AuthError>
+
+// Filled in again after an error. Never add a password or a code here.
+type Kept = { phoneNumber?: string; idNumber?: string; rememberMe?: boolean }
+
+export const textOf = (form: FormData, name: string) => String(form.get(name) ?? '')
+
+/** Checks the form in the browser, sends it, and shows the mistakes that either side finds */
+export function useAuthForm(action: AuthAction, findMistakes: (form: FormData) => FieldErrors) {
+  const formRef = useRef<HTMLFormElement>(null)
+  const [answer, formAction] = useActionState(action, null)
+  // An answer is old as soon as the form is submitted again
+  const [oldAnswer, setOldAnswer] = useState<AuthError | null>(null)
+  const [mistakes, setMistakes] = useState<FieldErrors>({})
+  const [kept, setKept] = useState<Kept>({})
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    const form = new FormData(event.currentTarget)
+    const found = findMistakes(form)
+    setOldAnswer(answer)
+    setMistakes(found)
+    setKept({
+      phoneNumber: textOf(form, 'phoneNumber'),
+      idNumber: textOf(form, 'idNumber'),
+      rememberMe: form.has('rememberMe'),
+    })
+    // Not sent, so React does not empty the form
+    if (Object.keys(found).length > 0) event.preventDefault()
+  }
+
+  useEffect(() => {
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  }, [answer, mistakes])
+
+  const error = answer === oldAnswer ? null : answer
+  return {
+    form: { ref: formRef, action: formAction, onSubmit },
+    kept,
+    fieldErrors: error?.field ? { [error.field]: error.error } : mistakes,
+    formError: error?.field ? undefined : error?.error,
+  } as const
+}

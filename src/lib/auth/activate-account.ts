@@ -41,7 +41,7 @@ export async function activateWithCode(input: ActivationInput): Promise<LoginRes
     return error
   }
 
-  const check = await checkActivationCode(user?.id ?? null, input.code)
+  const check = await checkActivationCode(user?.id ?? null, input.code.trim())
   if (!check.valid) return refuse(check.reason === 'expired' ? CODE_EXPIRED : CODE_INVALID)
   if (!user) return refuse(CODE_INVALID)
   // Only someone with the right code learns this
