@@ -136,7 +136,7 @@ After the first student starts, exam content is locked. Editing a bank question 
 
 After submitting, a student sees only a confirmation. Students cannot see grades or correct answers, including in API responses, until the results are released: after the exam end date and after the last makeup exam ends, at the same time for everyone. Admin and the offering's teachers can see the correct answers earlier, because they write the exam.
 
-No submission means zero. Admin can grant individual makeup exams. Students request makeup exams with a reason; admin approves or rejects. Makeup exams must end before the next semester starts. Results are published only after all makeup exams end. When admin gives a makeup exam after the results are already visible, admin gets a warning, and the results stay visible to the other students.
+No submission means zero. Admin can grant individual makeup exams. Students request makeup exams with a reason; admin approves or rejects. A request is possible until 24 hours after the exam ends, and results wait for this time and for every undecided request. For a demo exam, a request is possible until it ends. Makeup exams must end before the next semester starts. Results are published only after all makeup exams end. When admin gives a makeup exam after the results are already visible, admin gets a warning, and the results stay visible to the other students.
 
 ## Exams and percentages
 
@@ -236,7 +236,7 @@ The student picks a current or past subject and the number of questions, from 5 
 
 Questions are displayed with their multiple-choice options. After submission, students see their score and the correct answers. There are no answer explanations in the app.
 
-While a student has an open exam, the student cannot generate practice exams until that exam closes.
+While a student has an open exam, the student cannot generate practice exams in the subject of that exam until it closes. Other subjects stay available.
 
 Practice results never affect grades.
 
