@@ -5,7 +5,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 ## Now
 
 - Spec 1, `foundation-auth`: phases 1 to 7 done and reviewed. Current: phases 8 and 9 (tasks 22 to 27), activation and login. After them, a separate security review.
-- Waiting for the project owner: nothing.
+- Waiting for the project owner: questions 31 to 38 in [open-questions.md](open-questions.md). Work goes on with the recommended answers.
 
 ## Specs
 
@@ -15,12 +15,12 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building starts when spec 1 is finished. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
 | 3 | books-library | Requirements approved (128 criteria). Design in progress |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
-| 5 | lectures-attendance | Requirements approved (123 criteria). Design not started |
-| 6 | question-bank-exams | Not started |
-| 7 | exam-taking | Not started |
-| 8 | grades | Not started |
-| 9 | results-publishing | Not started |
-| 10 | practice-exams-ai | Not started. Questions come from the bank, without AI |
+| 5 | lectures-attendance | Requirements approved (123 criteria). Design in progress |
+| 6 | question-bank-exams | Requirements approved (138 criteria, 5 open points). Design in progress |
+| 7 | exam-taking | Requirements in progress |
+| 8 | grades | Requirements approved (141 criteria, 3 open points). Design after spec 6 |
+| 9 | results-publishing | Requirements in progress |
+| 10 | practice-exams | Requirements in progress. Questions come from the bank, without AI |
 
 Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. Open now: the app sends no security headers yet (given to the security tester of spec 1).
 
@@ -68,6 +68,8 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 ## To decide in later specs
 
 - Specs 6 to 8: "Admin freedom" also covers the exam lock after the first start and the makeup deadline, so these become warnings for admin. Percentages that do not total 100% give a wrong grade: admin may release anyway after a warning and a confirmation (answer 27).
+
+- Spec 2 needs two changes for `grades`: AS 8.11 must accept the result of a subject-only membership before the semester ends (`grades` 10.11), and the automatic move also waits for subjects with other classes (`grades` 10.1). Decide them in the design of `grades`, before spec 2 builds placement.
 
 ## To check before hosting
 
