@@ -10,16 +10,20 @@ export const messages = {
     close: 'إغلاق',
     pending: 'جارٍ التنفيذ…',
     required: 'مطلوب',
+    fieldRequired: 'هذا الحقل مطلوب',
   },
   fields: {
     phoneNumber: 'رقم الهاتف',
     idNumber: 'رقم الهوية',
     code: 'رمز التفعيل',
+    password: 'كلمة المرور',
     newPassword: 'كلمة المرور الجديدة',
     passwordConfirmation: 'تأكيد كلمة المرور',
   },
   login: {
     title: 'تسجيل الدخول',
+    rememberMe: 'تذكرني',
+    submit: 'تسجيل الدخول',
     firstTime: 'أول مرة تدخل الموقع؟',
   },
   activate: {
