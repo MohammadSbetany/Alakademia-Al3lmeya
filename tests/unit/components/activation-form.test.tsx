@@ -88,7 +88,8 @@ describe('the activation form', () => {
     submit()
     await waitFor(() => expect(describedBy(label)).toBe(getMessage(error)))
     expect(alerts()).toEqual([getMessage(error)])
-    expect(document.activeElement).toBe(input(label))
+    // React shows the error first, and moves the focus a moment later
+    await waitFor(() => expect(document.activeElement).toBe(input(label)))
     await waitFor(() => expect(values()).toEqual([GOOD[0], GOOD[1], '', '', '']))
   })
 
