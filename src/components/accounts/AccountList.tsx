@@ -23,10 +23,10 @@ export function AccountList({ accounts }: { accounts: Account[] }) {
           </div>
           <dl className="grid gap-x-8 gap-y-1 sm:grid-cols-3">
             <Detail name={texts.role}>{messages.roles[account.role]}</Detail>
-            <Detail name={texts.phoneNumber}>
+            <Detail name={messages.fields.phoneNumber}>
               <bdi dir="ltr">{account.phoneNumber}</bdi>
             </Detail>
-            <Detail name={texts.idNumber}>
+            <Detail name={messages.fields.idNumber}>
               <bdi dir="ltr">{account.maskedIdNumber}</bdi>
             </Detail>
           </dl>

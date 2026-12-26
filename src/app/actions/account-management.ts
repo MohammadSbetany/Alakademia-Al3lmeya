@@ -1,9 +1,13 @@
 'use server'
 
+import { refresh } from 'next/cache'
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
-import { accountListPath, readListView, saveAccountSearch } from '@/lib/accounts'
+import * as accounts from '@/lib/accounts'
+import type { AccountResult, ActingAdmin, CreatedAccount } from '@/lib/accounts'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { getTrustedIpAddress, logUnexpectedError } from '@/lib/security'
 
 // A field that is missing, or that is a file, counts as empty
 const text = z.string().catch('')
@@ -13,8 +17,39 @@ export async function searchAccounts(form: FormData): Promise<void> {
   requireRole(user, ['ADMIN'])
 
   const showAll = form.has('all')
-  await saveAccountSearch(showAll ? '' : text.parse(form.get('search')))
+  await accounts.saveAccountSearch(showAll ? '' : text.parse(form.get('search')))
   // A new search starts on the first page
-  const { role, status } = readListView(showAll ? {} : Object.fromEntries(form))
-  redirect(accountListPath({ role, status }))
+  const { role, status } = accounts.readListView(showAll ? {} : Object.fromEntries(form))
+  redirect(accounts.accountListPath({ role, status }))
+}
+
+const newAccountForm = z.object({ fullName: text, phoneNumber: text, idNumber: text, role: text })
+
+/** The answer holds the activation code. It is only for the page that asked, and is never saved or logged. */
+export async function createAccount(
+  _previous: AccountResult<CreatedAccount> | null,
+  form: FormData
+): Promise<AccountResult<CreatedAccount>> {
+  const { user } = await requireAuth()
+  requireRole(user, ['ADMIN'])
+
+  const input = newAccountForm.parse(Object.fromEntries(form))
+  return run('Creating an account failed:', user.id, (admin) => accounts.createAccount(admin, input))
+}
+
+// When the database fails or is too slow, nothing is saved, and the page stays usable
+async function run<T>(
+  what: string,
+  adminId: string,
+  change: (admin: ActingAdmin) => Promise<AccountResult<T>>
+): Promise<AccountResult<T>> {
+  const ipAddress = getTrustedIpAddress(await headers())
+  try {
+    const result = await change({ id: adminId, ipAddress })
+    if (result.success) refresh()
+    return result
+  } catch (error) {
+    logUnexpectedError(what, error)
+    return { success: false, error: 'auth.busy' }
+  }
 }

@@ -83,3 +83,31 @@ export function findAccounts(tx: Tx, filter: AccountFilter, { skip, take }: { sk
     take,
   })
 }
+
+/** Returns the ID of the new user */
+export async function insertUser(tx: Tx, data: Prisma.UserCreateInput): Promise<string> {
+  const { id } = await tx.user.create({ data, select: { id: true } })
+  return id
+}
+
+export type LockedAccount = {
+  id: string
+  fullName: string
+  phoneNumber: string
+  idNumberHmac: string
+  role: Role
+  active: boolean
+}
+
+/**
+ * Locks these users until the transaction ends, and with `allAdmins` also every active admin.
+ * One statement, always in the order of the IDs, so two admins who change each other cannot deadlock.
+ */
+export function lockAccounts(tx: Tx, ids: string[], { allAdmins = false } = {}): Promise<LockedAccount[]> {
+  return tx.$queryRaw<LockedAccount[]>`
+    SELECT id, full_name AS "fullName", phone_number AS "phoneNumber", id_number_hmac AS "idNumberHmac",
+      role, deactivated_at IS NULL AS "active"
+    FROM users
+    WHERE id = ANY(${ids}::uuid[]) OR (${allAdmins} AND role = 'ADMIN' AND deactivated_at IS NULL)
+    ORDER BY id FOR NO KEY UPDATE`
+}

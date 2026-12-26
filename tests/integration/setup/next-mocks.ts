@@ -13,6 +13,9 @@ vi.mock('next/headers', () => ({
   headers: async () => request.headers,
 }))
 
+// It works only inside a request too
+vi.mock('next/cache', () => ({ refresh: vi.fn() }))
+
 /** Call it before each test */
 export function clearCookies(): void {
   jar.headers = new Headers()

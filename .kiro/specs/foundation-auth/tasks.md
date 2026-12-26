@@ -258,14 +258,14 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Integration tests: 20 per page; sort order; search by part of a name or phone, also with Arabic digits; role and status filters, alone and together; deactivated accounts are marked; only `****1234` is returned, never the HMAC; teachers and students are refused
   - _Requirements: 5.6, 13.1, 13.2, 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 20.4_
 
-- [ ] 29. Build the create account Server Action
-  - Files: `src/app/actions/account-management.ts`, `src/lib/accounts/create-account.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `tests/integration/account-create.test.ts`
+- [x] 29. Build the create account Server Action
+  - Files: `src/app/actions/account-management.ts`, `src/lib/accounts/create-account.ts`, `src/lib/accounts/change.ts`, `src/lib/accounts/form-rules.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `tests/integration/account-create.test.ts`
   - Integration tests on the real database:
     - creates a teacher and a student without a password, with a code that then works in the activation flow
     - duplicate ID, also with two parallel requests; invalid phone and ID; a shared phone is accepted
     - role ADMIN is refused even if the request is changed by hand
     - teachers, students and visitors are refused
-    - `account_created` has only name and role; the user, code and audit entry are saved together or not at all
+    - `account_created` has only the account's ID, name and role; the user, code and audit entry are saved together or not at all
   - _Requirements: 4.2, 4.3, 4.4, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11, 13.3, 13.6, 14.2, 14.16, 16.5, 17.6_
 
 - [ ] 30. Build the create account page

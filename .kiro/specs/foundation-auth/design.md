@@ -724,7 +724,24 @@ Redirect to dashboard based on role
 
 ### Admin Account Management Flow
 
-Each flow below saves its changes and its audit entry in one transaction. Deactivate, reactivate and reset are buttons on the account list. Each opens a confirmation dialog, and only confirming it submits the Server Action. No page changes data when opened.
+Each flow below saves its changes and its audit entry in one transaction, through `changeAccount()` in `src/lib/accounts/change.ts`.
+
+**Lock order of all account changes:**
+
+1. Only the login reset: the advisory lock of the phone + ID, through `clearPhoneIdFailures`.
+2. One `SELECT ... ORDER BY id FOR NO KEY UPDATE` for all rows that the change needs: the acting admin and the selected user, and for a deactivation also every active admin. Never one row after the other: two admins who change each other would deadlock.
+
+After the lock, each flow checks again that the acting admin is an active admin. If not, nothing is saved and the answer is `auth.sessionExpired`. `NO KEY` lets new sessions, audit entries and the enrollments of `academic-structure` point to the user while the row is locked.
+
+**Audit entries:** `userId` is the acting admin. `details` has `accountId`, the ID of the changed account, because names are not unique, and besides it only:
+
+| Action | Details |
+|--------|---------|
+| `account_created` | name, role |
+| `account_name_updated` | old name, new name |
+| `account_phone_updated`, `account_id_updated`, `account_deactivated`, `account_reactivated`, `password_reset` | nothing |
+
+ Deactivate, reactivate and reset are buttons on the account list. Each opens a confirmation dialog, and only confirming it submits the Server Action. No page changes data when opened.
 
 **Create Account:**
 
@@ -875,6 +892,8 @@ type ErrorResponse = {
 |----------|-----|---------|
 | Invalid phone format | `account.phoneInvalid` | صيغة رقم الهاتف غير صحيحة |
 | Invalid ID number format | `account.idNumberInvalid` | رقم الهوية يجب أن يتكون من 9 أرقام |
+| Name without letters, or longer than 100 characters | `account.nameInvalid` | اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف |
+| Role other than teacher or student | `account.roleInvalid` | اختر الدور: معلم أو طالب |
 | Duplicate ID number | `account.idNumberTaken` | رقم الهوية مستخدم بالفعل |
 | Invalid credentials | `auth.invalidCredentials` | بيانات الدخول غير صحيحة |
 | Account deactivated | `auth.accountInactive` | الحساب غير نشط |

@@ -122,7 +122,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 4.5 WHEN admin creates an account, THE system SHALL display the activation code once with message "رمز التفعيل (صالح لمدة 7 أيام): [code]"
 
-4.6 WHEN admin creates an account, THE system SHALL record an audit log entry with action "account_created" including name and role (excluding ID number, phone, activation code)
+4.6 WHEN admin creates an account, THE system SHALL record an audit log entry with action "account_created" including the internal account ID, name and role (excluding ID number, phone, activation code)
 
 4.7 THE system SHALL normalize phone numbers to format 05XXXXXXXX before storing
 

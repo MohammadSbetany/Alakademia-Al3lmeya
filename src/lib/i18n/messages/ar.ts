@@ -58,8 +58,6 @@ export const messages = {
   accounts: {
     title: 'الحسابات',
     fullName: 'الاسم الكامل',
-    phoneNumber: 'رقم الهاتف',
-    idNumber: 'رقم الهوية',
     role: 'الدور',
     status: 'الحالة',
     active: 'نشط',
@@ -75,6 +73,8 @@ export const messages = {
   },
   // Error texts, the same as the table in the design
   account: {
+    nameInvalid: 'اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف',
+    roleInvalid: 'اختر الدور: معلم أو طالب',
     phoneInvalid: 'صيغة رقم الهاتف غير صحيحة',
     idNumberInvalid: 'رقم الهوية يجب أن يتكون من 9 أرقام',
     idNumberTaken: 'رقم الهوية مستخدم بالفعل',
