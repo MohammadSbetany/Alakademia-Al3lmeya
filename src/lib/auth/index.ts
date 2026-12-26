@@ -8,3 +8,13 @@ export {
   type AttemptInput,
   type BeginResult,
 } from './rate-limit'
+export {
+  clearSessionCookie,
+  createSession,
+  deleteSession,
+  deleteUserSessions,
+  readSessionCookie,
+  setSessionCookie,
+  validateSession,
+  type CurrentUser,
+} from './session'

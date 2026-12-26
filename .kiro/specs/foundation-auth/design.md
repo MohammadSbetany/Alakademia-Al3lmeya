@@ -388,7 +388,10 @@ CHECK (attempts <= 5);
 
 ```typescript
 // src/lib/auth/index.ts
-export { createSession, validateSession, deleteSession, deleteUserSessions } from './session'
+export {
+  createSession, validateSession, deleteSession, deleteUserSessions,
+  readSessionCookie, setSessionCookie, clearSessionCookie,
+} from './session'
 export { hashPassword, verifyPassword, runDummyPasswordCheck } from './password'
 export { issueActivationCode, checkActivationCode } from './activation'
 export { beginAttempt, failAttempt, succeedAttempt, clearPhoneIdFailures } from './rate-limit'
@@ -407,13 +410,18 @@ export async function createSession(
   rememberMe: boolean
 ): Promise<{ token: string; expiresAt: Date }>
 
-// Returns null if the session is missing or expired, or if the user is deactivated
-export async function validateSession(
-  token: string
-): Promise<{ userId: string; role: Role } | null>
+// Returns null if the session is missing or expired, or if the user is deactivated.
+// Only what pages need: never the phone number, the HMAC or the password hash
+export type CurrentUser = { id: string; fullName: string; role: Role }
+export async function validateSession(token: string): Promise<CurrentUser | null>
 
 export async function deleteSession(token: string): Promise<void>
 export async function deleteUserSessions(tx: Prisma.TransactionClient, userId: string): Promise<void>
+
+// The cookie. Setting and clearing work only in a Server Action or an API route
+export async function readSessionCookie(): Promise<string | undefined>
+export async function setSessionCookie(token: string, rememberMe: boolean): Promise<void>
+export async function clearSessionCookie(): Promise<void>
 
 // src/lib/auth/password.ts
 // Both change Arabic and Persian digits to 0-9 first, so a password works on every keyboard
@@ -1058,7 +1066,7 @@ export function generateSessionToken(): string {
 }
 ```
 
-**One session per user:** `Session.userId` is unique, so the database refuses a second session.
+**One session per user:** `Session.userId` is unique, so the database refuses a second session. `createSession` replaces the old one in a single statement (`INSERT ... ON CONFLICT DO UPDATE`), so parallel logins cannot fail, and the last one wins.
 
 **Token storage:**
 - Original token sent as HTTP-only cookie

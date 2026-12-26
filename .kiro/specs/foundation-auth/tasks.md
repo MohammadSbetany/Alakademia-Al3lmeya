@@ -178,14 +178,14 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 7: Sessions and permissions
 
-- [ ] 19. Create and validate sessions
-  - Files: `src/lib/auth/session.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/sessions.ts`, `tests/integration/session.test.ts`
+- [x] 19. Create and validate sessions
+  - Files: `src/lib/auth/session.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/sessions.ts`, `tests/integration/setup/next-mocks.ts`, `tests/integration/session.test.ts`
   - Tests: 24-hour and 30-day expiry that does not move with use; only the token hash is stored; a new session replaces the old one, also with parallel logins; expired, unknown and deactivated users' sessions are rejected; cookie is HTTP-only, SameSite=Lax, and Secure in production
   - _Requirements: 2.5, 10.3, 10.4, 10.11, 10.12, 10.13, 12.1, 12.4, 12.5, 12.6, 12.8_
 
 - [ ] 20. Add `requireAuth`, `requireRole` and the 403 page
   - Create `/login` with only a title and the session expired message. Task 26 adds the form.
-  - Files: `src/lib/auth/permissions.ts`, `src/lib/auth/index.ts`, `src/app/403/page.tsx`, `src/app/login/page.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/integration/setup/next-mocks.ts`, `tests/integration/permissions.test.ts`
+  - Files: `src/lib/auth/permissions.ts`, `src/lib/auth/index.ts`, `src/app/403/page.tsx`, `src/app/login/page.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/integration/permissions.test.ts`
   - Tests: no cookie redirects to `/login`; an expired or invalid session redirects with the expired message; a deactivated user is rejected; every role against every allowed role
   - _Requirements: 12.1, 12.2, 12.8, 17.1, 17.2, 17.3, 17.4_
 
