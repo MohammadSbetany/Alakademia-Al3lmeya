@@ -37,6 +37,24 @@ describe('parseEnv', () => {
     )
   })
 
+  // Every query would fail, with status 500 on every page. A password with # or / needs %23 or %2F
+  it.each(['postgresql://', 'postgresql://someone:db#password@localhost/x', 'postgresql://localhost:port/x'])(
+    'refuses a DATABASE_URL that is not a valid URL (%#)',
+    (value) => {
+      const error = errorFor({ ...valid, DATABASE_URL: value })
+      expect(error).toContain('DATABASE_URL')
+      expect(error).not.toContain('someone')
+    }
+  )
+
+  // Reading such a header throws, so nobody could log in
+  it.each(['x real ip', 'x-real-ip:', 'x-real-ip, cf-connecting-ip', 'عنوان'])(
+    'refuses a TRUSTED_IP_HEADER that cannot be the name of a header (%s)',
+    (value) => {
+      expect(errorFor({ ...valid, TRUSTED_IP_HEADER: value })).toContain('TRUSTED_IP_HEADER must be')
+    }
+  )
+
   it('names every bad variable at once', () => {
     const error = errorFor({})
     expect(error).toContain('DATABASE_URL')
