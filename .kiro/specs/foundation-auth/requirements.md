@@ -452,7 +452,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 17.14 THE code sent to the browser SHALL NOT contain secrets, HMAC values, database code or other server-only code
 
-17.15 WHEN a page does not exist, THE system SHALL show the message "الصفحة غير موجودة" with a link to the start page
+17.15 WHEN a page does not exist, THE system SHALL show the message "الصفحة غير موجودة" with a link to the start page; WHEN a page fails, it SHALL show "تعذر فتح الصفحة" with a button to try again, and no details of the error
 
 ### Requirement 18: Environment Configuration
 

@@ -366,9 +366,9 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: all unit, integration and end-to-end tests, and the production build
   - _Requirements: all_
 
-- [ ] 43. Send security headers
+- [x] 43. Send security headers
   - Added by the security review. Built before task 28, but numbered last so the other numbers stay.
-  - Files: `src/proxy.ts`, `next.config.ts`, `src/app/not-found.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/integration/built-server.test.ts`
+  - Files: `src/proxy.ts`, `next.config.ts`, `src/app/not-found.tsx`, `src/app/error.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/integration/built-server.test.ts`, `tests/integration/setup/built-server.ts`, `tests/unit/components/error-page.test.tsx`
   - Tests, on the built server: the headers of a public page, a private page, a redirect, a missing page, a failed page and a file; a new nonce for each request on every script; a Server Action with a foreign Origin; no secrets or server code in the browser files
   - _Requirements: 17.8, 17.9, 17.10, 17.11, 17.12, 17.13, 17.14, 17.15_
 
