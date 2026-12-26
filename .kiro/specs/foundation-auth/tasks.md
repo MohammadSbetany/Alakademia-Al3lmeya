@@ -102,7 +102,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: the harness refuses `alakademia_dev`; every table, column, index and unique constraint exists; date columns are `timestamptz`; names are snake_case; duplicate `idNumberHmac` and a second session for one user are refused; two users can share a phone; dates are stored in UTC when the server uses another time zone
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.13, 2.14, 4.10, 12.4_
 
-- [ ] 8. Add the audit triggers and the activation attempts limit
+- [x] 8. Add the audit triggers and the activation attempts limit
   - Files: `prisma/migrations/<timestamp>_audit_triggers/migration.sql`, `tests/integration/audit-log.test.ts`
   - Tests: INSERT works; UPDATE, DELETE and TRUNCATE each fail with an error and the entry is unchanged; `attempts` above 5 is refused
   - _Requirements: 2.4, 2.12, 14.12_
