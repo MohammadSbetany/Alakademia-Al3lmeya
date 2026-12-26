@@ -4,14 +4,14 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 ## Now
 
-- Spec 1, `foundation-auth`: phases 1 and 2 done. Current: phase 3 (tasks 6 to 8).
+- Spec 1, `foundation-auth`: phases 1 to 3 done. Current: phase 4 (tasks 9 to 11).
 - Waiting for the project owner: answers in [open-questions.md](open-questions.md). They do not block spec 1.
 
 ## Specs
 
 | # | Spec | Status |
 |---|------|--------|
-| 1 | foundation-auth | Building, tasks 1 to 5 of 42 done |
+| 1 | foundation-auth | Building, tasks 1 to 8 of 42 done |
 | 2 | academic-structure | Not started, needs answers 8 and 9 |
 | 3 | books-library | Not started, needs a sample book (14) |
 | 4 | book-text-extraction | Not started, needs answer 7 |
@@ -43,3 +43,15 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 
 - 2026-12-26: Stay on Prisma 7.10.1, as approved. Version 8 is out, but changing now has no benefit for this project.
 - 2026-12-26: Tests connect with the local database login from `.env.example`, so they never need `.env`.
+- 2026-12-26: `overrides` in package.json pins patched `effect` and `mysql2`, because Prisma 7.10.1 uses versions with known security holes.
+- 2026-12-26: The database connection always uses UTC. The Prisma adapter drops the time zone, so another zone would save wrong times.
+
+## Running checks faster
+
+`npm run check` runs everything in order. To save time, run `npm run prisma:generate` first, then these two groups at the same time: (1) `typecheck`, `build`, then `test:unit`, because one unit test starts the built server; (2) `test:integration`. Two integration runs at the same time need different `TEST_DATABASE_URL` names.
+
+## To check before hosting
+
+- The connection pooler must accept the `-c TimeZone=UTC` startup option.
+- Use a database role for the app that does not own `audit_logs`, so it cannot disable the triggers.
+- `postinstall` runs the Prisma CLI, which is a dev dependency.

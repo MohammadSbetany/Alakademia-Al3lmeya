@@ -51,7 +51,7 @@ Authentication is separated into two flows: account activation (first login or a
 
 **Version selection rationale:**
 - Next.js 16.5.3: Latest stable patch (avoids critical vulnerability in 15.x)
-- Prisma 7.10.1: Newest version published for the client, CLI and adapter together
+- Prisma 7.10.1: Approved 7.x version, the same for the client, CLI and adapter. `overrides` in package.json pins patched versions of two packages the CLI uses, `effect` 3.22.6 and `mysql2` 3.27.0. Remove them when a newer Prisma no longer needs them
 - TypeScript 7.1.2: Latest stable with full Next.js 16 support
 - Tailwind 4.3.5: Native RTL support, improved logical properties; configured in `globals.css`, so no `tailwind.config.ts`
 - argon2: Recommended by OWASP for password storage (over bcrypt or scrypt)
