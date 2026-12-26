@@ -94,7 +94,7 @@ When a student reports a question:
 - Flag for admin review
 - Remove from rotation until resolved
 - Track report reason and frequency
-- Admin can edit or delete question
+- Admin can edit or hide the question. Questions are never deleted
 - Audit all question corrections
 
 ## AI Prompting (Future Use)

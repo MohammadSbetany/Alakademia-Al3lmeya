@@ -225,7 +225,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 9: Login and logout
 
-- [ ] 25. Build the login Server Action
+- [x] 25. Build the login Server Action
   - Files: `src/app/actions/auth.ts`, `src/lib/auth/login-user.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/users.ts`, `tests/integration/login.test.ts`
   - Integration tests on the real database:
     - each role logs in and is sent to its dashboard; 24-hour session, or 30 days with "تذكرني"
@@ -234,7 +234,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
     - deactivated account message only after a correct password; this is also recorded
     - blocked after 5 failures even with the right password; the lockout message is the same for unknown accounts
     - success clears failures; a second login ends the first session
-    - a password reset during login does not create a session
+    - a password reset or a deactivation during login does not create a session, and never deadlocks
     - 20 parallel wrong passwords: at most 5 are checked; no secrets in audit entries or logs
     - the busy message is the same for unknown accounts
     - a password works with Arabic digits and with 0-9

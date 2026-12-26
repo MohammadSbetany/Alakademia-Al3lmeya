@@ -86,6 +86,7 @@ Log these security-relevant events with timestamp, user ID, and IP:
 - Student enrollment, leaving, removal and transfer, in classes and offerings
 - Teacher assignment and removal
 - Year results (passed or failed)
+- Question changes and imports, exam changes, publishing, corrections and makeup exams (only IDs, never the text or answers)
 - Actions where admin continues after a rule warning
 
 **Never log**: ID numbers or exam answers
