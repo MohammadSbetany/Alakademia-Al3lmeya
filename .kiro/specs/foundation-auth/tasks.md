@@ -140,9 +140,9 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: matches a known HMAC-SHA256 value; same input gives the same result; a different secret gives a different result; last 4 digits keep zeros
   - _Requirements: 2.11, 13.4, 13.5, 13.7_
 
-- [ ] 14. Hash and verify passwords
+- [x] 14. Hash and verify passwords
   - Use argon2id with the design's parameters, and add the dummy check.
-  - Files: `src/lib/auth/password.ts`, `src/lib/auth/index.ts`, `tests/unit/auth/password.test.ts`
+  - Files: `src/lib/auth/password.ts`, `src/lib/auth/index.ts`, `package.json`, `package-lock.json`, `tests/unit/auth/password.test.ts`
   - Tests: the hash is argon2id with the right parameters; the right password passes and a wrong one fails; the same password gives different hashes; the dummy check uses the same parameters
   - _Requirements: 9.8, 10.6_
 
