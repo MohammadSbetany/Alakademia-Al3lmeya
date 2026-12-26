@@ -22,6 +22,8 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | 9 | results-publishing | Not started |
 | 10 | practice-exams-ai | Not started. Questions come from the bank, without AI |
 
+Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. Open now: the app sends no security headers yet (given to the security tester of spec 1).
+
 After all specs: full journeys as admin, teacher, student and repeating student, a final security review, backups, a deployment guide, a short Arabic user guide, then hosting.
 
 ## How we work

@@ -3,13 +3,24 @@ import { vi } from 'vitest'
 
 // Next.js gives cookies() only inside a request, so the tests bring their own browser cookies.
 // The real class of Next.js writes the Set-Cookie header.
-const { jar } = vi.hoisted(() => ({ jar: { headers: new Headers() } }))
+const { jar, request } = vi.hoisted(() => ({
+  jar: { headers: new Headers() },
+  request: { headers: new Headers() },
+}))
 
-vi.mock('next/headers', () => ({ cookies: async () => new ResponseCookies(jar.headers) }))
+vi.mock('next/headers', () => ({
+  cookies: async () => new ResponseCookies(jar.headers),
+  headers: async () => request.headers,
+}))
 
 /** Call it before each test */
 export function clearCookies(): void {
   jar.headers = new Headers()
+}
+
+/** The headers of the next requests, for example the IP address */
+export function setRequestHeaders(headers: Record<string, string>): void {
+  request.headers = new Headers(headers)
 }
 
 export function setCookieHeader(): string | null {

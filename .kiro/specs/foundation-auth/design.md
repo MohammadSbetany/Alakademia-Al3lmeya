@@ -96,6 +96,9 @@ alakademia-al3lmeya/
 │   │   │   ├── session.ts      # Session management
 │   │   │   ├── password.ts     # Password hashing/verification
 │   │   │   ├── activation.ts   # Activation code generation/validation
+│   │   │   ├── activate-account.ts # The activation flow
+│   │   │   ├── login-steps.ts  # What login and activation share: read phone + ID, save the login
+│   │   │   ├── form-rules.ts   # Rules of the form fields, for the browser and the server
 │   │   │   ├── rate-limit.ts   # Rate limiting logic
 │   │   │   └── permissions.ts  # Authorization helpers
 │   │   ├── db/
@@ -110,7 +113,8 @@ alakademia-al3lmeya/
 │   │   │   ├── index.ts        # Public API
 │   │   │   ├── hmac.ts         # ID number HMAC computation
 │   │   │   ├── normalize.ts    # Phone and ID number normalization
-│   │   │   └── ip.ts           # Trusted client IP address
+│   │   │   ├── ip.ts           # Trusted client IP address
+│   │   │   └── log-error.ts    # Logs unexpected errors without their message
 │   │   ├── audit/
 │   │   │   └── index.ts        # Audit logging
 │   │   ├── config/
@@ -395,6 +399,7 @@ export {
 } from './session'
 export { hashPassword, verifyPassword, runDummyPasswordCheck } from './password'
 export { issueActivationCode, checkActivationCode } from './activation'
+export { activateWithCode } from './activate-account'
 export { beginAttempt, failAttempt, succeedAttempt, clearPhoneIdFailures } from './rate-limit'
 export { dashboardPath, requireAuth, requireRole } from './permissions'
 ```
@@ -441,6 +446,17 @@ export async function checkActivationCode(
   userId: string | null,
   code: string
 ): Promise<{ valid: true; codeId: string } | { valid: false; reason: 'incorrect' | 'expired' }>
+
+// src/lib/auth/activate-account.ts
+// The whole activation flow, without the cookie and the redirect, which the Server Action does
+export async function activateWithCode(input: ActivationInput): Promise<LoginResult>
+type LoginResult = { success: true; data: { token: string; role: Role } } | ErrorResponse
+
+// src/lib/auth/login-steps.ts (internal)
+export function readIdentity(form): { success: true; data: { phoneNumber; idNumberHmac } } | ErrorResponse
+// One transaction: succeedAttempt, lock the user row, confirm(), new session.
+// Returns null and saves nothing if the user was deactivated or confirm() returns false
+export async function saveLogin(attempt, userId, rememberMe, confirm): Promise<string | null>
 
 // src/lib/auth/rate-limit.ts
 // Not started: the password or code must not be checked. The error is the message to show.
@@ -632,7 +648,8 @@ Step 7 - Save in one transaction:
   Hash password (argon2id), before the transaction
   BEGIN TRANSACTION
     succeedAttempt: clear phone+ID failures and lock
-    Lock the user row and check again that the user is active
+    Lock the user row (FOR NO KEY UPDATE) and check again that the user is active
+      → Deactivated: roll back, failAttempt, "رمز التفعيل غير صحيح"
     Mark activation code usedAt = now, only if usedAt and cancelledAt are still null
       → No row updated: roll back, failAttempt, "رمز التفعيل غير صحيح"
     Update user.passwordHash
@@ -679,7 +696,7 @@ Check deactivatedAt
   ↓
 BEGIN TRANSACTION
   succeedAttempt: clear phone+ID failures and lock
-  Lock the user row and check again that the user is active and passwordHash is unchanged
+  Lock the user row (FOR NO KEY UPDATE) and check again that the user is active and passwordHash is unchanged
     → Changed: roll back, failAttempt, "بيانات الدخول غير صحيحة"
   Replace the user's session (24hr or 30-day based on remember me)
 COMMIT
@@ -853,6 +870,8 @@ type ErrorResponse = {
 | Unauthorized access | `auth.forbidden` | ليس لديك صلاحية للوصول إلى هذه الصفحة |
 | Deactivating own account | `account.cannotDeactivateSelf` | لا يمكنك إلغاء تفعيل حسابك |
 | Deactivating the last admin | `account.cannotDeactivateLastAdmin` | لا يمكن إلغاء تفعيل آخر مدير |
+
+**Unexpected errors:** When the database fails or is too slow during a login or an activation, nobody is logged in, nothing is saved, and the form shows `auth.busy`. The server logs the name, the code and the place of the error, but never its message, because an error of Prisma can contain the values of the query.
 
 ### Rate Limiting Behavior
 
