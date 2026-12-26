@@ -18,6 +18,16 @@ export const messages = {
     title: 'الوصول غير مسموح',
     toDashboard: 'العودة إلى صفحتي الرئيسية',
   },
+  navigation: {
+    label: 'القائمة الرئيسية',
+    dashboard: 'الرئيسية',
+  },
+  dashboard: {
+    welcome: 'مرحباً',
+    adminSoon: 'ستظهر هنا أدوات إدارة الأكاديمية.',
+    teacherSoon: 'ستظهر هنا موادك ومحاضراتك وامتحاناتك.',
+    studentSoon: 'ستظهر هنا موادك ومحاضراتك وامتحاناتك ودرجاتك.',
+  },
   // Error texts, the same as the table in the design
   account: {
     phoneInvalid: 'صيغة رقم الهاتف غير صحيحة',

@@ -129,6 +129,7 @@ alakademia-al3lmeya/
 │   │   │   └── AccountActions.tsx # Deactivate, reactivate and reset buttons
 │   │   └── layout/
 │   │       ├── Navigation.tsx
+│   │       ├── NavLink.tsx     # Marks the current page
 │   │       └── LogoutButton.tsx
 │   │
 │   ├── generated/prisma/       # Generated Prisma client (not committed)

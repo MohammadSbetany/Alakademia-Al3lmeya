@@ -1,8 +1,13 @@
 import { clearCookies, redirectOf } from './setup/next-mocks'
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it } from 'vitest'
 import ForbiddenPage from '@/app/403/page'
+import AdminDashboardPage from '@/app/admin/dashboard/page'
 import LoginPage from '@/app/login/page'
+import HomePage from '@/app/page'
+import StudentDashboardPage from '@/app/student/dashboard/page'
+import TeacherDashboardPage from '@/app/teacher/dashboard/page'
 import type { Role } from '@/generated/prisma/client'
 import {
   createSession,
@@ -95,6 +100,46 @@ describe('requireRole', () => {
     await db.user.update({ where: { id }, data: { role: 'STUDENT' } })
     const { user } = await requireAuth()
     expect(await redirectOf(() => requireRole(user, ['ADMIN']))).toBe('/403')
+  })
+})
+
+describe('the dashboards', () => {
+  const pages: [Role, () => Promise<ReactNode>][] = [
+    ['ADMIN', AdminDashboardPage],
+    ['TEACHER', TeacherDashboardPage],
+    ['STUDENT', StudentDashboardPage],
+  ]
+  const cases = pages.flatMap(([owner, page]) => ROLES.map((role) => ({ owner, page, role })))
+
+  it.each(cases)('the page of the $owner for the $role', async ({ owner, page, role }) => {
+    const user = await logInAs(role)
+    if (role !== owner) {
+      expect(await redirectOf(page)).toBe('/403')
+      return
+    }
+    const html = renderToStaticMarkup(await page())
+    expect(html).toContain(`${messages.dashboard.welcome} ${user.fullName}`)
+    expect(html).toContain(`<nav aria-label="${messages.navigation.label}"`)
+    expect(html).toContain(`href="${dashboardPath(role)}"`)
+    expect(html).not.toContain(user.phoneNumber)
+    expect(html).not.toContain(user.idNumberHmac)
+  })
+
+  it.each(pages)('the page of the %s needs a valid session', async (_owner, page) => {
+    expect(await redirectOf(page)).toBe('/login')
+    await setSessionCookie('0'.repeat(64), false)
+    expect(await redirectOf(page)).toBe(EXPIRED)
+  })
+})
+
+describe('the start page', () => {
+  it.each(ROLES)('sends the %s to their dashboard', async (role) => {
+    await logInAs(role)
+    expect(await redirectOf(HomePage)).toBe(dashboardPath(role))
+  })
+
+  it('sends visitors to the login page', async () => {
+    expect(await redirectOf(HomePage)).toBe('/login')
   })
 })
 

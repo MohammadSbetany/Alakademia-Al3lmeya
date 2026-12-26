@@ -189,9 +189,9 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: no cookie redirects to `/login`; an expired or invalid session redirects with the expired message; a deactivated user is rejected; every role against every allowed role
   - _Requirements: 12.1, 12.2, 12.8, 17.1, 17.2, 17.3, 17.4_
 
-- [ ] 21. Add the three dashboards
+- [x] 21. Add the three dashboards
   - Add the navigation and simple placeholder content. `/` sends users to their dashboard or to `/login`. Task 27 adds the logout button.
-  - Files: `src/app/page.tsx`, `src/app/admin/dashboard/page.tsx`, `src/app/teacher/dashboard/page.tsx`, `src/app/student/dashboard/page.tsx`, `src/components/layout/Navigation.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/integration/permissions.test.ts`, `tests/unit/auth/authorization-coverage.test.ts`
+  - Files: `src/app/page.tsx`, `src/app/admin/dashboard/page.tsx`, `src/app/teacher/dashboard/page.tsx`, `src/app/student/dashboard/page.tsx`, `src/components/layout/Navigation.tsx`, `src/components/layout/NavLink.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/integration/permissions.test.ts`, `tests/unit/auth/authorization-coverage.test.ts`
   - Tests: each dashboard accepts only its role; a scan of `src/app/` fails if a page, Server Action or API route has no permission check and is not on the short public list
   - _Requirements: 17.5, 17.6, 17.7, 20.4, 20.5, 20.6, 20.7_
 
@@ -253,9 +253,10 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 ### Phase 10: Admin account pages
 
 - [ ] 28. Build the account list
+  - Add the link to it in the navigation of admins. Before this task, the page does not exist.
   - Files: `src/app/admin/accounts/page.tsx`, `src/components/accounts/AccountList.tsx`, `src/components/layout/Navigation.tsx`, `src/lib/db/queries/users.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-list.test.ts`
   - Integration tests: 20 per page; sort order; search by part of a name or phone, also with Arabic digits; role and status filters, alone and together; deactivated accounts are marked; only `****1234` is returned, never the HMAC; teachers and students are refused
-  - _Requirements: 5.6, 13.1, 13.2, 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8_
+  - _Requirements: 5.6, 13.1, 13.2, 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 20.4_
 
 - [ ] 29. Build the create account Server Action
   - Files: `src/app/actions/account-management.ts`, `src/lib/accounts/create-account.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `tests/integration/account-create.test.ts`
@@ -390,7 +391,7 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 17. Authorization Enforcement | 17.1 → 20; 17.2 → 20; 17.3 → 20, 40; 17.4 → 20, 40; 17.5 → 21, 40; 17.6 → 21, 29; 17.7 → 21 |
 | 18. Environment Configuration | 18.1 → 3; 18.2 → 3, 5; 18.3 → 3, 5; 18.4 → 3, 35; 18.5 → 3; 18.6 → 3; 18.7 → 3; 18.8 → 6, 10; 18.9 → 3, 15 |
 | 19. Account Listing and Search | 19.1 → 28; 19.2 → 28; 19.3 → 28, 39; 19.4 → 28, 39; 19.5 → 28, 39; 19.6 → 28, 40; 19.7 → 28; 19.8 → 28, 39 |
-| 20. Role Dashboards | 20.1 → 25; 20.2 → 25; 20.3 → 25; 20.4 → 21, 27; 20.5 → 21, 27; 20.6 → 21, 27; 20.7 → 21, 40 |
+| 20. Role Dashboards | 20.1 → 25; 20.2 → 25; 20.3 → 25; 20.4 → 21, 27, 28; 20.5 → 21, 27; 20.6 → 21, 27; 20.7 → 21, 40 |
 | 21. Phone Number Formats | 21.1 → 12; 21.2 → 12; 21.3 → 12; 21.4 → 12; 21.5 → 12 |
 
 **Total:** 181 of 181 criteria in 21 requirements are covered by at least one task.
