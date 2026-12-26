@@ -90,10 +90,10 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 3: Schema and triggers
 
-- [ ] 6. Create the Prisma schema and the first migration
+- [x] 6. Create the Prisma schema and the first migration
   - Copy the schema, `prisma.config.ts` and database client from the design. Add scripts to generate the client and run migrations. If Prisma ever asks to reset a database, stop and ask.
-  - Files: `prisma.config.ts`, `prisma/schema.prisma`, `prisma/migrations/<timestamp>_init/migration.sql`, `src/lib/db/index.ts`, `package.json`, `package-lock.json`
-  - Tests: `prisma validate`; `prisma migrate dev` on `alakademia_dev`; `prisma migrate status` reports it up to date
+  - Files: `prisma.config.ts`, `prisma/schema.prisma`, `prisma/migrations/<timestamp>_init/migration.sql`, `src/lib/db/index.ts`, `package.json`, `package-lock.json`, `vitest.config.ts`, `tests/unit/db/client.test.ts`
+  - Tests: `prisma validate`; `prisma migrate dev` on `alakademia_dev`; `prisma migrate status` reports it up to date; the client is imported without environment variables and is kept across hot reloads
   - _Requirements: 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.13, 2.14, 18.8_
 
 - [ ] 7. Set up integration tests on a real database

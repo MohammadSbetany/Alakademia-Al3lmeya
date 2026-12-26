@@ -288,15 +288,16 @@ model AuditLog {
 ```typescript
 // prisma.config.ts
 import { existsSync } from 'node:fs'
-import { defineConfig, env } from 'prisma/config'
+import { defineConfig } from 'prisma/config'
 
-// Prisma 7 does not load .env by itself
-if (existsSync('.env')) process.loadEnvFile('.env')
+// Prisma 7 does not load .env by itself. A DATABASE_URL that is already set always wins.
+if (!process.env.DATABASE_URL && existsSync('.env')) process.loadEnvFile('.env')
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: { path: 'prisma/migrations' },
-  datasource: { url: env('DATABASE_URL') },
+  // Not env('DATABASE_URL'): it throws when the variable is missing, and `prisma generate` runs without it
+  datasource: { url: process.env.DATABASE_URL },
 })
 ```
 
@@ -306,7 +307,12 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '@/generated/prisma/client'
 import { env } from '@/lib/config/env'
 
-const adapter = new PrismaPg({ connectionString: env.DATABASE_URL })
+const adapter = new PrismaPg({
+  // Read on the first query, not on import, so the build does not need the variable
+  get connectionString() {
+    return env.DATABASE_URL
+  },
+})
 export const db = new PrismaClient({ adapter })
 ```
 

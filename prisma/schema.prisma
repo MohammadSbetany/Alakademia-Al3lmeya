@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+model User {
+  id              String           @id @default(uuid()) @db.Uuid
+  fullName        String           @map("full_name")
+  phoneNumber     String           @map("phone_number") // Normalized to 05XXXXXXXX
+  idNumberHmac    String           @map("id_number_hmac") @unique
+  idNumberLast4   String           @map("id_number_last4") // For display only
+  passwordHash    String?          @map("password_hash") // Null until first activation
+  role            Role
+  createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @map("updated_at") @updatedAt @db.Timestamptz(3)
+  deactivatedAt   DateTime?        @map("deactivated_at") @db.Timestamptz(3)
+
+  session         Session?
+  activationCodes ActivationCode[]
+  auditLogs       AuditLog[]
+
+  @@index([phoneNumber, idNumberHmac]) // Compound index for login lookup
+  @@map("users")
+}
+
+model ActivationCode {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  codeHash        String           @map("code_hash") // 6-digit code, hashed with argon2
+  expiresAt       DateTime         @map("expires_at") @db.Timestamptz(3)
+  usedAt          DateTime?        @map("used_at") @db.Timestamptz(3)
+  cancelledAt     DateTime?        @map("cancelled_at") @db.Timestamptz(3) // Set when a newer code replaces this one
+  attempts        Int              @default(0) // Track failed attempts
+  createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("activation_codes")
+}
+
+model Session {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @map("user_id") @unique @db.Uuid // One session per user
+  tokenHash       String           @map("token_hash") @unique
+  ipAddress       String?          @map("ip_address") // Null when there is no trusted IP
+  expiresAt       DateTime         @map("expires_at") @db.Timestamptz(3)
+  rememberMe      Boolean          @map("remember_me") @default(false)
+  createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model LoginAttempt {
+  id              String           @id @default(uuid()) @db.Uuid
+  phoneNumber     String           @map("phone_number")
+  idNumberHmac    String           @map("id_number_hmac") // Always stored, even when no account matches
+  ipAddress       String?          @map("ip_address") // Null when there is no trusted IP
+  attemptedAt     DateTime         @map("attempted_at") @default(now()) @db.Timestamptz(3)
+  successful      Boolean? // Null while the attempt is being checked
+  attemptType     String           @map("attempt_type") // "login" or "activation"
+
+  @@index([phoneNumber, idNumberHmac, attemptedAt])
+  @@index([phoneNumber, attemptedAt])
+  @@index([ipAddress, attemptedAt])
+  @@map("login_attempts")
+}
+
+model RateLimitLock {
+  id              String           @id @default(uuid()) @db.Uuid
+  identifier      String           @unique // "phone-id:<phone>:<hmac>", "phone:<phone>" or "ip:<address>"
+  lockedUntil     DateTime         @map("locked_until") @db.Timestamptz(3)
+  createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
+
+  @@map("rate_limit_locks")
+}
+
+model AuditLog {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String?          @map("user_id") @db.Uuid // Nullable for pre-auth events
+  action          String
+  details         Json
+  ipAddress       String?          @map("ip_address") // Null when there is no trusted IP
+  createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
+
+  user            User?            @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
