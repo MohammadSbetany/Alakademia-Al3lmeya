@@ -1,0 +1,37 @@
+// The only file in src/ with Arabic text
+export const messages = {
+  app: {
+    name: 'الأكاديمية العلمية للعلوم الشرعية',
+  },
+  ui: {
+    confirm: 'تأكيد',
+    // Not 'إلغاء', which is easy to confuse with the action 'إلغاء التفعيل'
+    cancel: 'رجوع',
+    close: 'إغلاق',
+    pending: 'جارٍ التنفيذ…',
+    required: 'مطلوب',
+  },
+  // Error texts, the same as the table in the design
+  account: {
+    phoneInvalid: 'صيغة رقم الهاتف غير صحيحة',
+    idNumberInvalid: 'رقم الهوية يجب أن يتكون من 9 أرقام',
+    idNumberTaken: 'رقم الهوية مستخدم بالفعل',
+    cannotDeactivateSelf: 'لا يمكنك إلغاء تفعيل حسابك',
+    cannotDeactivateLastAdmin: 'لا يمكن إلغاء تفعيل آخر مدير',
+  },
+  auth: {
+    invalidCredentials: 'بيانات الدخول غير صحيحة',
+    accountInactive: 'الحساب غير نشط',
+    rateLimited: 'بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة',
+    sessionExpired: 'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى',
+    forbidden: 'ليس لديك صلاحية للوصول إلى هذه الصفحة',
+  },
+  activation: {
+    codeInvalid: 'رمز التفعيل غير صحيح',
+    codeExpired: 'رمز التفعيل منتهي الصلاحية. اتصل بالإدارة',
+    accountInactive: 'الحساب غير نشط. اتصل بالإدارة',
+    passwordTooShort: 'كلمة المرور يجب أن تكون 8 أحرف على الأقل',
+    passwordTooLong: 'كلمة المرور يجب ألا تزيد على 128 حرفًا',
+    passwordMismatch: 'كلمات المرور غير متطابقة',
+  },
+} as const

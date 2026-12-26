@@ -1,0 +1,1605 @@
+# Design Document
+
+**Status:** approved by the project manager, 2026-12-26. Requirements: [requirements.md](requirements.md) (251 criteria). All suggestions of §16 are accepted. Builds on [foundation-auth](../foundation-auth/design.md).
+
+Numbers such as 13.3 are criteria of the requirements. "§6" is a section of this document. Code blocks were type-checked and run on PostgreSQL 16 with Prisma 7.10.1, except where a block is marked as a sketch or as signatures.
+
+## 1. Overview and key decisions
+
+Admin changes the structure through Server Actions. Each action calls one operation in `src/lib/academics/`. Each operation runs in one transaction: take the lock, load the state, check with pure functions, compare the warnings, save, write the audit entries.
+
+| # | Decision | Reason |
+|---|----------|--------|
+| D1 | One lock for all changes of this spec, `pg_advisory_xact_lock('academic-structure')` | A few admins work here, and 100 students are added in about 0.15 s. With one lock there is no lock order to get wrong. Finer locks would add risk and save nothing |
+| D2 | The rules are pure functions on a loaded `StudentState` | One definition for pages, previews, warnings and saving. Easy to test without a database |
+| D3 | The database stores only facts: who, when, ended, result, mistake. Every status is calculated | Semesters end because time passes. A stored status would need a nightly job and could be wrong |
+| D4 | The two semesters are columns of `academic_years`, not a table | "Exactly two" (2.2) holds by construction, and plain check constraints cover 2.6 to 2.8 |
+| D5 | Calendar days are `date` columns, not `timestamptz` | "June 30" is a day, not a moment. A `date` has no summer time problem (§2.2) |
+| D6 | A table `student_actions`: one row per action and student. Rows point to the action that started or ended them | An undo knows exactly what belongs together, and the reason is stored once |
+| D7 | "أُضيف بالخطأ" is a mark on top of the membership, not a way to end it | Undoing the mark gives back exactly what was there before: open, left or with a result |
+| D8 | An enrollment that continues in another class stays the same row; `enrollment_moves` keeps the old class | 13.3: no break, so later attendance and exams stay on one enrollment |
+| D9 | Adding, transfer and placement share one planner, `planMain()` | All three open a main membership. Three copies of the rules would drift apart |
+| D10 | A confirmation is a plain hash of the warnings, without a secret | Only an admin can send it, and an admin may confirm anything. The server calculates the warnings again and writes its own result to the audit log (§5) |
+| D11 | Partial unique indexes for every exact duplicate, besides the lock | They also hold for code that forgets the lock |
+| D12 | No new package | Nothing here needs one |
+
+**Files**
+
+```
+src/lib/academics/
+├── index.ts             # Public API
+├── calendar.ts          # Days in Asia/Hebron
+├── change.ts            # runChange: transaction, lock, actor, retry
+├── warnings.ts          # Warning types, fingerprints, confirmation
+├── rules.ts             # Status, repeats, left-out subjects, counted year, limit of 3
+├── main-membership.ts   # planMain, addStudents, transferStudent, placeStudent(s)
+├── single-subjects.ts   # enrollInSubject, replaceSubject, changeCountedYear, endEnrollment, undoEnrollment
+├── corrections.ts       # endMembership, markAddedByMistake, planUndo, undoMembership
+├── year-results.ts      # recordYearResult, withdrawYearResult
+├── structure.ts         # Years, subjects, classes, class subjects, assignments
+├── recitations.ts       # Year 3 recitation
+├── access.ts            # Functions for later specs (§9)
+├── views.ts             # What a teacher or student may see
+└── later-specs.ts       # hasAcademicRecords (21.12)
+src/lib/db/queries/
+├── academic-state.ts    # loadStudents, loadClasses
+├── academic-changes.ts  # Writes shared by the operations
+└── academic-lists.ts    # Pages of 20, search, waiting list
+src/app/actions/         # academic-years, subjects, classes, offerings, class-students, student-record, recitations
+```
+
+`warnings.ts` imports `node:crypto`. Client components import only its types.
+
+## 2. Data model
+
+### 2.1 Prisma schema additions
+
+New fields in `User`:
+
+```prisma
+  memberships         ClassMembership[]
+  studentActions      StudentAction[]         @relation("ActionStudent")
+  recordedActions     StudentAction[]         @relation("ActionRecorder")
+  assignments         TeacherAssignment[]     @relation("AssignmentTeacher")
+  startedAssignments  TeacherAssignment[]     @relation("AssignmentStarter")
+  endedAssignments    TeacherAssignment[]     @relation("AssignmentEnder")
+  recitations         Year3Recitation[]       @relation("RecitationStudent")
+  recordedRecitations Year3Recitation[]       @relation("RecitationRecorder")
+  recitationChanges   Year3RecitationChange[]
+```
+
+New enums and models:
+
+```prisma
+enum Semester {
+  FIRST
+  SECOND
+}
+
+enum MembershipKind {
+  MAIN
+  SUBJECT_ONLY
+}
+
+enum EndKind {
+  LEFT // مغادرة
+  REMOVED // إزالة
+  TRANSFERRED // نقل
+  SUBJECT_REMOVED // أزيلت المادة من الصف
+  MISTAKE // أُضيف بالخطأ. Only on enrollments; a membership has mistakeActionId
+}
+
+enum YearResult {
+  PASSED // ناجح
+  STAYED // لم ينجح
+}
+
+// Which rule gave the counted study year (10.2 to 10.6)
+enum CountedYearSource {
+  REPEAT
+  LEFT_OUT
+  CLASS
+  ADMIN
+}
+
+enum RecitationResult {
+  PASSED
+  NOT_PASSED
+}
+
+// The two semesters are columns, so a year always has exactly two
+model AcademicYear {
+  id             String   @id @default(uuid()) @db.Uuid
+  startDate      DateTime @map("start_date") @db.Date
+  endDate        DateTime @map("end_date") @db.Date
+  semester1Start DateTime @map("semester1_start") @db.Date
+  semester1End   DateTime @map("semester1_end") @db.Date
+  semester2Start DateTime @map("semester2_start") @db.Date
+  semester2End   DateTime @map("semester2_end") @db.Date
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  classes   Class[]
+  offerings Offering[]
+
+  @@map("academic_years")
+}
+
+model Subject {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @unique // Trimmed, with single spaces
+  stoppedAt DateTime? @map("stopped_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  offerings Offering[]
+
+  @@map("subjects")
+}
+
+model Class {
+  id             String   @id @default(uuid()) @db.Uuid
+  name           String // Trimmed, with single spaces
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  studyYear      Int      @map("study_year") @db.SmallInt // 1 to 4
+  nextClassId    String?  @map("next_class_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  academicYear    AcademicYear      @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  nextClass       Class?            @relation("NextClass", fields: [nextClassId], references: [id], onDelete: Restrict)
+  previousClasses Class[]           @relation("NextClass")
+  subjects        ClassSubject[]
+  memberships     ClassMembership[]
+
+  @@unique([academicYearId, studyYear, name])
+  @@index([nextClassId])
+  @@map("classes")
+}
+
+// Subject and semester never change. Only the academic year can (4.10)
+model Offering {
+  id             String   @id @default(uuid()) @db.Uuid
+  subjectId      String   @map("subject_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  semester       Semester
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subject       Subject             @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  academicYear  AcademicYear        @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  classSubjects ClassSubject[]
+  assignments   TeacherAssignment[]
+  enrollments   Enrollment[]
+
+  @@unique([id, subjectId, semester]) // Target of the foreign key of class_subjects
+  @@index([academicYearId, semester, subjectId])
+  @@index([subjectId])
+  @@map("offerings")
+}
+
+// A row is never deleted. A subject that is added again gets a new row
+model ClassSubject {
+  id         String    @id @default(uuid()) @db.Uuid
+  classId    String    @map("class_id") @db.Uuid
+  offeringId String    @map("offering_id") @db.Uuid
+  subjectId  String    @map("subject_id") @db.Uuid // Same as in the offering, kept so by the foreign key
+  semester   Semester
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  removedAt  DateTime? @map("removed_at") @db.Timestamptz(3)
+
+  class    Class    @relation(fields: [classId], references: [id], onDelete: Restrict)
+  offering Offering @relation(fields: [offeringId, subjectId, semester], references: [id, subjectId, semester], onDelete: Restrict)
+
+  @@index([classId])
+  @@index([offeringId])
+  @@map("class_subjects")
+}
+
+model TeacherAssignment {
+  id          String    @id @default(uuid()) @db.Uuid
+  offeringId  String    @map("offering_id") @db.Uuid
+  teacherId   String    @map("teacher_id") @db.Uuid
+  startedOn   DateTime  @map("started_on") @db.Date
+  startedById String    @map("started_by_id") @db.Uuid
+  endedOn     DateTime? @map("ended_on") @db.Date
+  endedById   String?   @map("ended_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  offering  Offering @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  teacher   User     @relation("AssignmentTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
+  startedBy User     @relation("AssignmentStarter", fields: [startedById], references: [id], onDelete: Restrict)
+  endedBy   User?    @relation("AssignmentEnder", fields: [endedById], references: [id], onDelete: Restrict)
+
+  @@index([offeringId])
+  @@index([teacherId])
+  @@map("teacher_assignments")
+}
+
+// One action for one student. Every row that the action starts, ends or moves points here,
+// so an undo knows what belongs together. Never changed or deleted
+model StudentAction {
+  id           String   @id @default(uuid()) @db.Uuid
+  studentId    String   @map("student_id") @db.Uuid
+  reason       String? // Written by admin. Never sent to students or teachers
+  recordedById String?  @map("recorded_by_id") @db.Uuid // Null: automatic change
+  createdAt    DateTime @map("created_at") @db.Timestamptz(3)
+
+  student            User              @relation("ActionStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  recordedBy         User?             @relation("ActionRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  startedMemberships ClassMembership[] @relation("MembershipStart")
+  endedMemberships   ClassMembership[] @relation("MembershipEnd")
+  mistakes           ClassMembership[] @relation("MembershipMistake")
+  results            ClassMembership[] @relation("MembershipResult")
+  startedEnrollments Enrollment[]      @relation("EnrollmentStart")
+  endedEnrollments   Enrollment[]      @relation("EnrollmentEnd")
+  moves              EnrollmentMove[]
+
+  @@index([studentId, createdAt])
+  @@map("student_actions")
+}
+
+model ClassMembership {
+  id              String         @id @default(uuid()) @db.Uuid
+  studentId       String         @map("student_id") @db.Uuid
+  classId         String         @map("class_id") @db.Uuid
+  kind            MembershipKind
+  startedOn       DateTime       @map("started_on") @db.Date
+  startActionId   String         @map("start_action_id") @db.Uuid
+  openedAt        DateTime       @map("opened_at") @db.Timestamptz(3) // Set again when it is reopened. Decides which one is the latest
+  // Ended early
+  endedOn         DateTime?      @map("ended_on") @db.Date
+  endKind         EndKind?       @map("end_kind")
+  endActionId     String?        @map("end_action_id") @db.Uuid
+  // Year result
+  result          YearResult?
+  resultOn        DateTime?      @map("result_on") @db.Date
+  resultActionId  String?        @map("result_action_id") @db.Uuid
+  // The mark "أُضيف بالخطأ", on top of whatever was there before
+  mistakeActionId String?        @map("mistake_action_id") @db.Uuid
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  student       User             @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  class         Class            @relation(fields: [classId], references: [id], onDelete: Restrict)
+  startAction   StudentAction    @relation("MembershipStart", fields: [startActionId], references: [id], onDelete: Restrict)
+  endAction     StudentAction?   @relation("MembershipEnd", fields: [endActionId], references: [id], onDelete: Restrict)
+  resultAction  StudentAction?   @relation("MembershipResult", fields: [resultActionId], references: [id], onDelete: Restrict)
+  mistakeAction StudentAction?   @relation("MembershipMistake", fields: [mistakeActionId], references: [id], onDelete: Restrict)
+  enrollments   Enrollment[]
+  movesFrom     EnrollmentMove[] @relation("MoveFrom")
+  movesTo       EnrollmentMove[] @relation("MoveTo")
+
+  @@unique([id, studentId]) // Target of the foreign key of enrollments
+  @@index([studentId, openedAt])
+  @@index([classId])
+  @@map("class_memberships")
+}
+
+model Enrollment {
+  id                String            @id @default(uuid()) @db.Uuid
+  studentId         String            @map("student_id") @db.Uuid
+  membershipId      String            @map("membership_id") @db.Uuid // The class the student takes it with now
+  offeringId        String            @map("offering_id") @db.Uuid
+  countedStudyYear  Int               @map("counted_study_year") @db.SmallInt // 1 to 4
+  countedYearSource CountedYearSource @map("counted_year_source")
+  startedOn         DateTime          @map("started_on") @db.Date
+  startActionId     String            @map("start_action_id") @db.Uuid
+  transferredFromId String?           @map("transferred_from_id") @db.Uuid // 13.4
+  endedOn           DateTime?         @map("ended_on") @db.Date // Null: active or completed
+  endKind           EndKind?          @map("end_kind")
+  endActionId       String?           @map("end_action_id") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  membership      ClassMembership  @relation(fields: [membershipId, studentId], references: [id, studentId], onDelete: Restrict)
+  offering        Offering         @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  startAction     StudentAction    @relation("EnrollmentStart", fields: [startActionId], references: [id], onDelete: Restrict)
+  endAction       StudentAction?   @relation("EnrollmentEnd", fields: [endActionId], references: [id], onDelete: Restrict)
+  transferredFrom Enrollment?      @relation("Transferred", fields: [transferredFromId], references: [id], onDelete: Restrict)
+  transferredTo   Enrollment[]     @relation("Transferred")
+  moves           EnrollmentMove[]
+
+  @@index([studentId])
+  @@index([membershipId])
+  @@index([offeringId])
+  @@index([transferredFromId])
+  @@map("enrollments")
+}
+
+// The same enrollment continues with another class (13.3). Never changed or deleted
+model EnrollmentMove {
+  id               String   @id @default(uuid()) @db.Uuid
+  enrollmentId     String   @map("enrollment_id") @db.Uuid
+  fromMembershipId String   @map("from_membership_id") @db.Uuid
+  toMembershipId   String   @map("to_membership_id") @db.Uuid
+  movedOn          DateTime @map("moved_on") @db.Date
+  actionId         String   @map("action_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  enrollment     Enrollment      @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  fromMembership ClassMembership @relation("MoveFrom", fields: [fromMembershipId], references: [id], onDelete: Restrict)
+  toMembership   ClassMembership @relation("MoveTo", fields: [toMembershipId], references: [id], onDelete: Restrict)
+  action         StudentAction   @relation(fields: [actionId], references: [id], onDelete: Restrict)
+
+  @@index([enrollmentId])
+  @@index([fromMembershipId])
+  @@index([toMembershipId])
+  @@map("enrollment_moves")
+}
+
+model Year3Recitation {
+  id           String           @id @db.Uuid // From the form, so sending it twice saves it once
+  studentId    String           @map("student_id") @db.Uuid
+  result       RecitationResult
+  recitedOn    DateTime         @map("recited_on") @db.Date
+  recordedById String           @map("recorded_by_id") @db.Uuid
+  createdAt    DateTime         @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  cancelledAt  DateTime?        @map("cancelled_at") @db.Timestamptz(3)
+
+  student    User                    @relation("RecitationStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  recordedBy User                    @relation("RecitationRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  changes    Year3RecitationChange[]
+
+  @@index([studentId, recitedOn])
+  @@map("year3_recitations")
+}
+
+// The values before each change or cancellation. Never changed or deleted
+model Year3RecitationChange {
+  id           String           @id @default(uuid()) @db.Uuid
+  recitationId String           @map("recitation_id") @db.Uuid
+  oldResult    RecitationResult @map("old_result")
+  oldRecitedOn DateTime         @map("old_recited_on") @db.Date
+  cancelled    Boolean // True: this change cancelled the entry
+  changedById  String           @map("changed_by_id") @db.Uuid
+  createdAt    DateTime         @map("created_at") @db.Timestamptz(3)
+
+  recitation Year3Recitation @relation(fields: [recitationId], references: [id], onDelete: Restrict)
+  changedBy  User            @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([recitationId])
+  @@map("year3_recitation_changes")
+}
+```
+
+**Delete rules:** `Restrict` everywhere. Nothing here is ever deleted, and a user with academic history cannot be deleted.
+
+**Indexes:** each index serves a real query: the history of a student, the students of a class or offering, the offerings of a year, the open offerings of a teacher. Foreign keys to `student_actions` have no index: the rows are never deleted, and no page searches by action.
+
+**One exception to `database.md`:** calendar days are `@db.Date`. All moments stay `@db.Timestamptz(3)`.
+
+### 2.2 Calendar days
+
+- In TypeScript a day is the text `YYYY-MM-DD` (`type Day = string`). Two days compare correctly as text. JavaScript `Date` is used only for moments.
+- "Today" is the day in Asia/Hebron. A semester has ended when `today > endDate`, so the end date itself still belongs to it (2.5).
+- Prisma returns a `date` as midnight UTC. Only the query files convert, with `toColumn` and `fromColumn`.
+- Later specs compare a day with a moment through `startOfDay(day)`. A period ends at `startOfDay` of the day after its end date.
+
+```typescript
+/** A full day in Asia/Hebron, written YYYY-MM-DD. Two of them compare correctly as text. */
+export type Day = string
+
+const PARTS = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Hebron', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit',
+})
+
+function hebronClock(instant: Date): { day: Day; asUtc: number } {
+  const p = Object.fromEntries(PARTS.formatToParts(instant).map((x) => [x.type, x.value]))
+  const day = `${p.year}-${p.month}-${p.day}`
+  return { day, asUtc: Date.parse(`${day}T${p.hour}:${p.minute}:${p.second}Z`) }
+}
+
+export const hebronDay = (instant: Date): Day => hebronClock(instant).day
+
+/** The moment the day starts in Hebron, in summer and winter time. For lectures and exams (specs 5 to 7) */
+export function startOfDay(day: Day): Date {
+  const midnight = Date.parse(`${day}T00:00:00Z`)
+  let start = midnight
+  // The second round corrects the offset on the days when the clock changes
+  for (let i = 0; i < 2; i++) start = midnight - (hebronClock(new Date(start)).asUtc - start)
+  return new Date(start)
+}
+
+// Prisma gives a DATE column as midnight UTC. Only the query files use these two
+export const toColumn = (day: Day): Date => new Date(`${day}T00:00:00Z`)
+export const fromColumn = (value: Date): Day => value.toISOString().slice(0, 10)
+```
+
+Tested: `startOfDay` gives the same moment as PostgreSQL for all 4,383 days from 2024 to 2035, including every day when the clock changes.
+
+**Start and transfer dates.** For adding a student, assigning a teacher and a transfer, admin may choose the date. Today is always allowed. An earlier day must be inside the academic year:
+
+```typescript
+export const startDayAllowed = (day: Day, yearStart: Day, today: Day) =>
+  day === today || (day < today && day >= yearStart)
+```
+
+"Not before the year starts" cannot be a strict rule for today: classes are filled in August, before September 1. A transfer date must also not be before the start of the old membership. Placement, single subjects, subjects added to a class, undo and all automatic changes use today.
+
+### 2.3 Raw SQL
+
+A second migration, directly after the generated one:
+
+```sql
+-- 1. Duplicates that must be impossible, also for parallel requests
+
+-- One open main membership per student
+CREATE UNIQUE INDEX class_memberships_one_open_main
+  ON class_memberships (student_id)
+  WHERE kind = 'MAIN' AND ended_on IS NULL AND result IS NULL AND mistake_action_id IS NULL;
+
+-- One open subject-only membership per student and class
+CREATE UNIQUE INDEX class_memberships_one_open_subject_only
+  ON class_memberships (student_id, class_id)
+  WHERE kind = 'SUBJECT_ONLY' AND ended_on IS NULL AND result IS NULL AND mistake_action_id IS NULL;
+
+-- One active or completed enrollment per student and offering
+CREATE UNIQUE INDEX enrollments_one_per_offering
+  ON enrollments (student_id, offering_id) WHERE ended_on IS NULL;
+
+-- One open assignment per teacher and offering
+CREATE UNIQUE INDEX teacher_assignments_one_open
+  ON teacher_assignments (offering_id, teacher_id) WHERE ended_on IS NULL;
+
+-- A class has a subject once per semester
+CREATE UNIQUE INDEX class_subjects_one_open
+  ON class_subjects (class_id, subject_id, semester) WHERE removed_at IS NULL;
+
+-- 2. Dates of a year and its semesters. The end date belongs to the period, so '[]'
+ALTER TABLE academic_years
+  ADD CONSTRAINT academic_years_dates CHECK (
+    end_date > start_date AND semester1_end > semester1_start AND semester2_end > semester2_start
+  ),
+  ADD CONSTRAINT academic_years_semesters_inside CHECK (
+    semester1_start >= start_date AND semester2_end <= end_date
+  ),
+  ADD CONSTRAINT academic_years_semesters_in_order CHECK (semester2_start > semester1_end),
+  ADD CONSTRAINT academic_years_no_overlap
+    EXCLUDE USING gist (daterange(start_date, end_date, '[]') WITH &&);
+
+-- 3. Values
+ALTER TABLE subjects ADD CONSTRAINT subjects_name CHECK (name <> '' AND name = btrim(name));
+ALTER TABLE classes
+  ADD CONSTRAINT classes_name CHECK (name <> '' AND name = btrim(name)),
+  ADD CONSTRAINT classes_study_year CHECK (study_year BETWEEN 1 AND 4),
+  ADD CONSTRAINT classes_next_is_another CHECK (next_class_id <> id);
+ALTER TABLE teacher_assignments
+  ADD CONSTRAINT teacher_assignments_end CHECK (
+    num_nonnulls(ended_on, ended_by_id) IN (0, 2) AND ended_on >= started_on
+  );
+ALTER TABLE class_memberships
+  ADD CONSTRAINT class_memberships_end CHECK (
+    num_nonnulls(ended_on, end_kind, end_action_id) IN (0, 3) AND ended_on >= started_on
+    AND end_kind <> 'MISTAKE'
+  ),
+  ADD CONSTRAINT class_memberships_result CHECK (
+    num_nonnulls(result, result_on, result_action_id) IN (0, 3) AND result_on >= started_on
+  );
+ALTER TABLE enrollments
+  ADD CONSTRAINT enrollments_study_year CHECK (counted_study_year BETWEEN 1 AND 4),
+  ADD CONSTRAINT enrollments_end CHECK (
+    num_nonnulls(ended_on, end_kind, end_action_id) IN (0, 3) AND ended_on >= started_on
+  ),
+  ADD CONSTRAINT enrollments_not_from_itself CHECK (transferred_from_id <> id);
+ALTER TABLE enrollment_moves
+  ADD CONSTRAINT enrollment_moves_two_classes CHECK (from_membership_id <> to_membership_id);
+
+-- 4. History is never deleted, and some of it never changes
+CREATE FUNCTION refuse_history_change() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION 'History cannot be deleted or rewritten: % on %', TG_OP, TG_TABLE_NAME;
+END;
+$$ LANGUAGE plpgsql;
+
+DO $$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'academic_years', 'subjects', 'classes', 'offerings', 'class_subjects', 'teacher_assignments',
+    'student_actions', 'class_memberships', 'enrollments', 'enrollment_moves',
+    'year3_recitations', 'year3_recitation_changes'
+  ] LOOP
+    EXECUTE format('CREATE TRIGGER refuse_delete BEFORE DELETE ON %I
+      FOR EACH ROW EXECUTE FUNCTION refuse_history_change()', t);
+    EXECUTE format('CREATE TRIGGER refuse_truncate BEFORE TRUNCATE ON %I
+      FOR EACH STATEMENT EXECUTE FUNCTION refuse_history_change()', t);
+  END LOOP;
+  FOREACH t IN ARRAY ARRAY['student_actions', 'enrollment_moves', 'year3_recitation_changes'] LOOP
+    EXECUTE format('CREATE TRIGGER refuse_update BEFORE UPDATE ON %I
+      FOR EACH ROW EXECUTE FUNCTION refuse_history_change()', t);
+  END LOOP;
+END;
+$$;
+
+-- 5. Arabic alphabetical order. The default order puts أحمد before إبراهيم and depends on the server.
+-- Equality and uniqueness stay exact
+ALTER TABLE users ALTER COLUMN full_name TYPE text COLLATE "ar-x-icu";
+ALTER TABLE subjects ALTER COLUMN name TYPE text COLLATE "ar-x-icu";
+ALTER TABLE classes ALTER COLUMN name TYPE text COLLATE "ar-x-icu";
+```
+
+**Prisma and this SQL:** Prisma 7.10.1 ignores partial indexes, check and exclusion constraints, triggers and collations when it compares schemas. `migrate diff` reports no difference after both migrations, so a later `migrate dev` does not drop them.
+
+**What only the code checks, under the lock:** a class and its offering are in the same academic year (5.10), the role of an account, the limit of 3, and the validity of the next class.
+
+**Test databases:** nothing changes. `global-setup.ts` runs all migrations on the template, and `CREATE DATABASE ... TEMPLATE` copies tables, constraints and triggers. Tests never delete rows; each file starts with a new copy. The existing test "refuses TRUNCATE, also through the users table" still gets the message of the audit log.
+
+**Production:** the triggers stop mistakes in code. They do not stop a database owner, so the note in `docs/progress.md` about a database role that does not own the tables applies here too.
+
+## 3. Unused on purpose
+
+- No `status`, `is_repeat`, `is_left_out` or `subject_count` column (§4).
+- No table for the reasons on the waiting list. They are calculated.
+- No "added by mistake" mark for teacher assignments. Assignments are kept forever with their dates, so a teacher keeps the books of every subject they taught. An assignment made by mistake looks like any other ended assignment. If the owner wants a difference, one nullable column is enough.
+
+## 4. Status: stored facts and calculated values
+
+| Stored | Calculated |
+|--------|------------|
+| `ended_on`, `end_kind`, `end_action_id` | Label and status of a membership |
+| `result`, `result_on`, `result_action_id` | Active or completed enrollment |
+| `mistake_action_id` | Repeat, earlier enrollments |
+| `counted_study_year` and the rule that gave it | Left-out subjects, unfinished study year |
+| Dates of years and semesters | Current year, ended semester, waiting list and its reasons |
+
+```typescript
+export type MembershipStatus = 'MISTAKE' | 'PASSED' | 'STAYED' | 'LEFT' | 'CURRENT'
+export function membershipStatus(m: Pick<MembershipState, 'mistakeActionId' | 'result' | 'endedOn'>): MembershipStatus {
+  if (m.mistakeActionId) return 'MISTAKE'
+  if (m.result) return m.result
+  return m.endedOn ? 'LEFT' : 'CURRENT'
+}
+export const isOpen = (m: MembershipState) => membershipStatus(m) === 'CURRENT'
+
+export const semesterEnded = (o: OfferingState, today: Day) => today > o.year.semesterEnd[o.semester]
+
+export type EnrollmentStatus = 'ENDED' | 'COMPLETED' | 'ACTIVE'
+export function enrollmentStatus(s: StudentState, e: EnrollmentState, today: Day): EnrollmentStatus {
+  if (e.endedOn) return 'ENDED'
+  const membership = s.memberships.find((m) => m.id === e.membershipId)!
+  return membership.result || semesterEnded(e.offering, today) ? 'COMPLETED' : 'ACTIVE'
+}
+
+export const openMain = (s: StudentState) => s.memberships.find((m) => m.kind === 'MAIN' && isOpen(m))
+export const latestMain = (s: StudentState): MembershipState | undefined =>
+  s.memberships.filter((m) => m.kind === 'MAIN' && !m.mistakeActionId)
+    .sort((a, b) => b.openedAt.getTime() - a.openedAt.getTime())[0]
+```
+
+Notes:
+
+- **"Counts for the limit of 3" is simply `ended_on IS NULL`** (9.1), because active and completed both count.
+- **A date change moves no data** (2.11). If admin moves the end of a semester to a later day, its completed enrollments are active again. That is correct: the semester is running again.
+- **A result with a leaving** (14.8): both facts stay. The label comes from the result, and access follows the leaving (§9).
+- **Withdrawing a result** clears the three result columns, and the old status is back by itself (14.12).
+- **Latest main membership:** the highest `opened_at`. It is set when a membership is created or opened again, not when dates or results are corrected. So a chosen earlier start date, or an old result corrected a year later, does not change which class is the latest.
+- **Label per class for the student** (17.2): an open membership first, then the highest `opened_at`. See P5 in §16.
+
+## 5. Warnings
+
+### 5.1 The reusable piece
+
+```typescript
+import { createHash } from 'node:crypto'
+
+type None = Record<string, never>
+
+/** The parameters are exactly the numbers and names that the text shows. A later spec adds its codes here. */
+export type WarningParams = {
+  W1: { count: number; semester: string; subjects: string[] }
+  W2: { count: number }
+  W3: None
+  W4: { subject: string }
+  W5: { count: number }
+  W6: None
+  W7: { count: number }
+  W8: { subject: string }
+  W9: None
+  W10: { class: string }
+  W11: None
+  W12: None
+  W13: None
+  W14: { label: 'PASSED' | 'STAYED' }
+  W15: { studyYear: number }
+  W16: None
+  W17: { class: string }
+  W18: { studyYear: number }
+}
+export type WarningCode = keyof WarningParams
+export type Warning = { [C in WarningCode]: { code: C; params: WarningParams[C] } }[WarningCode]
+
+/** An automatic change goes on in these cases, and stops for every other code (1.11). Spec 5 adds W24 */
+const AUTOMATIC_GOES_ON: WarningCode[] = ['W13']
+
+export type WarningGroup = {
+  /** Null: about the whole action, not one student */
+  student: { id: string; name: string } | null
+  warnings: Warning[]
+  /** Sent back unchanged when admin confirms */
+  fingerprint: string
+}
+
+export function groupWarnings(student: WarningGroup['student'], warnings: Warning[]): WarningGroup[] {
+  if (warnings.length === 0) return []
+  const lines = warnings.map((w) => JSON.stringify([w.code, Object.entries(w.params).sort()])).sort()
+  const text = JSON.stringify([student?.id ?? null, lines])
+  return [{ student, warnings, fingerprint: createHash('sha256').update(text).digest('hex') }]
+}
+
+/** Null: go on. Otherwise the action stops and saves nothing. */
+export function unconfirmed(
+  groups: WarningGroup[], confirmed: string[], automatic: boolean
+): WarningGroup[] | null {
+  if (groups.length === 0) return null // Also when admin confirmed warnings that are gone now
+  if (automatic) {
+    const stops = groups.filter((g) => g.warnings.some((w) => !AUTOMATIC_GOES_ON.includes(w.code)))
+    return stops.length > 0 ? stops : null
+  }
+  const now = groups.map((g) => g.fingerprint).sort()
+  const seen = [...new Set(confirmed)].sort()
+  return now.length === seen.length && now.every((f, i) => f === seen[i]) ? null : groups
+}
+```
+
+### 5.2 How it works
+
+1. The client sends the input with `confirmed: []`.
+2. The operation calculates all warnings inside the transaction. If there are any, it saves nothing and returns `{ success: false, warnings: WarningGroup[] }`.
+3. The dialog shows the groups: first the general one, then one per student with the name (1.5, 1.6).
+4. "متابعة" sends the same input again with the fingerprints of the groups that are still shown.
+5. The operation starts from the beginning: new transaction, new lock, new state, new warnings. It saves only if both sets of fingerprints are equal. Otherwise the client gets the new groups (1.8).
+6. "رجوع" closes the dialog. Nothing was sent, and the form keeps its values (1.4).
+
+**Several students:** each student has an own group and fingerprint. When admin takes a student out, the client removes the ID from the input and the group from the list. The other fingerprints stay valid. A student who has a new warning since then changes the set, so the dialog opens again.
+
+**Refused is not a warning:** errors for data protection return `{ success: false, error }`. The dialog shows them without "متابعة" (1.10). When several students are added, refused students come back in `data.refused`, and the others are saved (7.12).
+
+**Audit:** the entry stores `warnings: [{ code, params }]` as the server calculated them, never what the client sent (1.9).
+
+**Why no signature:** a signature would prove that the server once showed this list. It would protect nothing: only an admin passes the role check, and an admin may confirm every warning. The one risk is a stale number, and step 5 covers it.
+
+**Automatic changes:** the actor is `'automatic'`. `confirmed` is not read. Every code outside `AUTOMATIC_GOES_ON` stops the change, and the caller gets the groups as the reasons (1.11, 21.11). A new code stops automatic changes by default, which is the safe side.
+
+### 5.3 Adding a warning in a later spec
+
+1. Add the code and its parameters to `WarningParams`.
+2. Add its text to `messages.warning`. Without it, `warningText()` does not compile.
+3. If automatic changes should ignore it, add it to `AUTOMATIC_GOES_ON`.
+
+**Room for W24 of spec 5:** each operation that creates, reopens or moves an enrollment, or creates an assignment, collects its warnings in one place, directly before `groupWarnings()`, where `c.tx` and the affected student or teacher and offerings are known. Spec 5 adds one call there. Nothing is built for it now. The places are `addStudents`, `transferStudent`, `placeStudent(s)`, `enrollInSubject`, `replaceSubject`, `addClassSubject`, `updateClass`, `undoMembership`, `undoEnrollment`, `withdrawYearResult` and `assignTeacher`.
+
+## 6. Concurrency
+
+### 6.1 The rules
+
+1. Every change of this spec goes through `runChange()`.
+2. **Lock order:** (1) the advisory lock `academic-structure`, (2) the row of the acting user `FOR SHARE`, (3) everything else.
+3. No code that holds a user row or a lock of `foundation-auth` may call `runChange()`. A later spec that needs its own locks takes them after (2).
+4. Isolation level: `READ COMMITTED`, set explicitly.
+5. No side effects inside `work`, because it can run again.
+
+```typescript
+import { Prisma } from '@/generated/prisma/client'
+import type { Role } from '@/generated/prisma/enums'
+import { db } from '@/lib/db'
+import { hebronDay, type Day } from './calendar'
+import type { WarningGroup } from './warnings'
+
+export type Outcome<T> =
+  | { success: true; data: T }
+  | { success: false; error: string; field?: string; params?: Record<string, string> }
+  | { success: false; warnings: WarningGroup[] }
+
+export type Actor = { id: string; role: Role } | 'automatic'
+export type ChangeContext = { actor: Actor; ipAddress: string | null; clock: () => Date }
+
+export type Change = {
+  tx: Prisma.TransactionClient
+  now: Date
+  today: Day
+  /** Null for an automatic change */
+  actorId: string | null
+  automatic: boolean
+  ipAddress: string | null
+}
+
+export const fail = (error: string, field?: string) => ({ success: false as const, error, field })
+
+class Rollback extends Error {
+  constructor(readonly outcome: Outcome<never>) { super('rollback') }
+}
+
+type AdapterCause = { kind?: string; originalCode?: string }
+
+/** A raw query, such as the lock itself, gives P2010 with the cause inside. Other queries give P2034 */
+function findCause(error: unknown): 'deadlock' | 'busy' | 'duplicate' | null {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return null
+  const { cause } = (error.meta?.driverAdapterError ?? {}) as { cause?: AdapterCause }
+  if (error.code === 'P2034' || cause?.kind === 'TransactionWriteConflict') return 'deadlock'
+  if (cause?.originalCode === '55P03') return 'busy' // Waited longer than lock_timeout
+  return error.code === 'P2002' ? 'duplicate' : null
+}
+
+const LOCK = 'academic-structure'
+const TRIES = 3
+
+/** Every change of this spec runs in here, one at a time. */
+export async function runChange<T>(
+  ctx: ChangeContext, work: (change: Change) => Promise<Outcome<T>>
+): Promise<Outcome<T>> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await db.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${LOCK}, 0))`
+        const { actor } = ctx
+        if (actor !== 'automatic') {
+          // Also the first row lock, before any foreign key locks a user row
+          const rows = await tx.$queryRaw<unknown[]>`
+            SELECT 1 FROM users WHERE id = ${actor.id}::uuid AND role = ${actor.role}::"Role"
+              AND deactivated_at IS NULL FOR SHARE`
+          if (rows.length === 0) throw new Rollback(fail('auth.actionForbidden'))
+        }
+        const now = ctx.clock() // After the wait, so the order of changes and of times is the same
+        const outcome = await work({
+          tx, now, today: hebronDay(now), ipAddress: ctx.ipAddress,
+          actorId: actor === 'automatic' ? null : actor.id, automatic: actor === 'automatic',
+        })
+        if (!outcome.success) throw new Rollback(outcome)
+        return outcome
+      }, { isolationLevel: 'ReadCommitted' })
+    } catch (error) {
+      if (error instanceof Rollback) return error.outcome
+      const cause = findCause(error)
+      if (cause === 'deadlock' && attempt < TRIES) continue // Everything was rolled back
+      if (cause === 'duplicate') return fail('academics.staleData') // A unique index caught it
+      if (cause === 'busy') return fail('auth.busy')
+      throw error
+    }
+  }
+}
+```
+
+### 6.2 Why this is enough
+
+| Case | With the lock |
+|------|---------------|
+| Limit of 3, parallel requests (9.4) | The second request counts after the first one was saved. A confirmation for "4" does not fit "5" |
+| Two main memberships (20.11) | The second request sees the first membership and returns W10 |
+| Transfer, placement, undo | Each one sees a finished state and is saved completely or not at all |
+| Class subject removed while a student is added | Either the student is enrolled first and the removal ends it, or the subject is gone and the answer is `staleData` |
+| Shared offerings, year change of a class | "Serves another class" cannot change between check and save |
+
+**With `foundation-auth`:** deactivating an account locks all admin rows and then the selected user. An operation of this spec needs share locks on users for its foreign keys. Without rule 2 both could wait for each other: the test produced a deadlock in 5 of 5 rounds. With rule 2 there were none in 60 mixed rounds, measured with PostgreSQL's own counter. The `FOR SHARE` also means that an admin or teacher who was just deactivated changes nothing.
+
+**Why `READ COMMITTED`:** with `REPEATABLE READ`, PostgreSQL takes the snapshot before the wait for the lock. The waiting transaction would then not see what the one before it saved. The test shows it: the third transaction saw 0 earlier rows instead of 2.
+
+**Repeating:** a deadlock rolls everything back, so `runChange` tries up to 3 times. It should never happen; the retry is for mistakes in later specs. A deadlock in a raw query arrives as `P2010`, not `P2034`, so both are checked.
+
+**Waiting:** `lock_timeout` is 5 seconds in the shared database client. After that admin sees `auth.busy`, "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات".
+
+**Reading pages** takes no lock. A page can be old by the time admin clicks, and the operation checks again.
+
+**When to change this:** only if changes of this spec really wait for each other. Then lock per student, in ID order. The operations stay the same.
+
+### 6.3 The same request twice (20.9)
+
+Most operations are safe by themselves: the second request finds the student in the class, the name taken, or the membership ended. Saving the same result again changes nothing and writes no audit entry. The exception is the recitation, where two equal entries are allowed (16.7). There, the page creates the `id` of the entry. The second insert finds this `id` and returns success without saving, if student, result and date are the same.
+
+## 7. Operations
+
+### 7.1 Signatures
+
+`Outcome<T>` extends the `Result<T>` of `structure.md` with the warnings. The comments name the possible warnings. These are declarations, type-checked against the real types; §14 says which operations were run.
+
+```typescript
+import type { ChangeContext, Outcome } from './change'
+import type { Day } from './calendar'
+
+type Semester = 'FIRST' | 'SECOND'
+type StudyYear = 1 | 2 | 3 | 4
+type Confirmed = { confirmed: string[] } // Fingerprints of the warnings that admin saw; [] on the first try
+type Op<I, T = null> = (ctx: ChangeContext, input: I) => Promise<Outcome<T>>
+type Refused = { studentId: string; name: string; error: string }
+type YearDates = {
+  startDate: Day; endDate: Day; semester1Start: Day; semester1End: Day; semester2Start: Day; semester2End: Day
+}
+type NewClassSubject = { semester: Semester; subjectId: string; offeringId: string | null } // null: new offering
+type Single = { classId: string; offeringId: string; countedStudyYear?: StudyYear }
+
+// Requirement 2
+export const createAcademicYear: Op<YearDates, { id: string }>
+export const updateAcademicYear: Op<YearDates & { id: string } & Confirmed> // W7
+// Requirement 3
+export const createSubject: Op<{ name: string }, { id: string }>
+export const updateSubject: Op<{ id: string; name?: string; stopped?: boolean }>
+// Requirements 4 and 5
+export const createClass: Op<
+  { name: string; academicYearId: string; studyYear: StudyYear; subjects: NewClassSubject[] } & Confirmed, // W2 W3 W4
+  { id: string }>
+export const updateClass: Op<
+  { id: string; name: string; academicYearId: string; studyYear: StudyYear } & Confirmed> // W6, W1 W8 per student
+export const setNextClass: Op<{ id: string; nextClassId: string | null }>
+export const addClassSubject: Op<
+  { classId: string; studentIds: string[] } & NewClassSubject & Confirmed, { refused: Refused[] }> // W2 W3 W4, W1 W8 W9
+export const removeClassSubject: Op<{ classSubjectId: string } & Confirmed> // W4 W5
+// Requirement 6
+export const assignTeacher: Op<{ offeringId: string; teacherId: string; startedOn: Day } & Confirmed, { id: string }> // W9
+export const endAssignment: Op<{ assignmentId: string }>
+// Requirements 7, 13 and 15: one planner, planMain()
+export const addStudents: Op<
+  { classId: string; studentIds: string[]; offeringIds: string[]; startedOn: Day } & Confirmed, // W1 W4 W8 to W12
+  { added: string[]; refused: Refused[] }>
+export const transferStudent: Op<
+  { membershipId: string; classId: string; offeringIds: string[]; date: Day } & Confirmed, // W1 W4 W8 W9 W11 W12
+  { membershipId: string }>
+export const placeStudent: Op<
+  { membershipId: string; classId: string; offeringIds: string[]; singles: Single[] } & Confirmed, // and W10 W15 W18
+  { membershipId: string }>
+export const placeStudents: Op<{ membershipIds: string[]; classId: string } & Confirmed, { refused: Refused[] }>
+// Requirements 8 to 10
+export const enrollInSubject: Op<{ studentId: string } & Single & Confirmed, { enrollmentId: string }> // W1 W4 W8 W9 W18
+export const replaceSubject: Op<
+  { enrollmentId: string; reason: string } & Single & Confirmed, { enrollmentId: string }>
+export const changeCountedYear: Op<{ enrollmentId: string; countedStudyYear: StudyYear } & Confirmed> // W18
+// Requirements 11 and 12
+type Ending = { kind: 'LEFT' | 'REMOVED'; reason: string; endedOn: Day }
+export const endMembership: Op<{ membershipId: string } & Ending>
+export const endEnrollment: Op<{ enrollmentId: string } & Ending & Confirmed> // W4
+export const undoMembership: Op<{ membershipId: string } & Confirmed, { gone: string[] }> // W1 W8 to W11
+export const undoEnrollment: Op<{ enrollmentId: string } & Confirmed> // W1 W8 W9
+export const markAddedByMistake: Op<{ membershipId: string } & Confirmed> // W16
+// Requirement 14
+export const recordYearResult: Op<{ membershipIds: string[]; result: 'PASSED' | 'STAYED' } & Confirmed> // W13 W14 W17
+export const withdrawYearResult: Op<{ membershipId: string } & Confirmed> // W9 W10 W11
+// Requirement 16
+type Recitation = { result: 'PASSED' | 'NOT_PASSED'; recitedOn: Day }
+export const recordRecitation: Op<{ id: string; studentId: string } & Recitation> // id from the form (20.9)
+export const changeRecitation: Op<{ id: string } & Recitation>
+export const cancelRecitation: Op<{ id: string }>
+```
+
+**Common to all:** unknown IDs, or a state in which the action is no longer possible, return `academics.staleData` (20.10). Names are trimmed and inner spaces are reduced to one before checking (3.3). If nothing changes, nothing is saved.
+
+### 7.2 Years and subjects
+
+| Operation | Checks and steps |
+|-----------|------------------|
+| `createAcademicYear` | `endBeforeStart` for each of the three periods, `semesterOutsideYear`, `semestersOverlap`, `yearsOverlap`. The name "2026-2027" comes from the two dates and is not stored |
+| `updateAcademicYear` | Same checks. W7 with the number of different students who have an enrollment with `ended_on IS NULL` in a changed semester. A change of the year's own start or end affects both semesters. Changes no other table |
+| `createSubject`, `updateSubject` | `subjectNameRequired`, `subjectNameTaken`. Stopping sets `stopped_at`, which only hides the subject from the list for picking |
+
+The form for a new year fills in September 1 to June 30. If a year exists, it starts after the latest one; otherwise it is the year that contains today or starts next.
+
+### 7.3 Classes, class subjects, offerings
+
+**`createClass`**: `classNameRequired`, `classNameTaken`. For each subject: the same checks as `addClassSubject`, without students. W2, W3 and W4 are shown together. The class and all its subjects are saved together. There is no limit on the number of classes or on the time of creation, and study year 1 is possible in every academic year (2.12, 4.2, 4.3).
+
+**`addClassSubject`**
+
+1. The subject must be available, or the chosen offering must belong to it. An existing offering must fit in academic year, semester and subject: `offeringDoesNotFit`.
+2. The class already has the subject in this semester: `subjectAlreadyInClass`. In the other semester: W3. More than 3: W2. Semester ended: W4.
+3. For each selected student with an open main membership: enroll through that membership, with the counted year of §8. W1, W8 and W9 per student. A student who is already in the offering is refused with `alreadyInOffering`.
+4. The page selects by default all students with fewer than 3 subjects in this semester.
+
+**`removeClassSubject`**
+
+1. Active enrollments through this class, from main and subject-only memberships: W5 with the number of students. Semester ended and the class has enrollments: W4.
+2. Set `removed_at` to `c.now`. End the active enrollments with the kind `SUBJECT_REMOVED`, one `student_actions` row per student with the same time.
+3. End subject-only memberships that are now empty (8.10).
+4. The offering, its teachers and the enrollments through other classes stay (5.15, 5.16).
+
+**`updateClass`** with a new study year or academic year
+
+1. W6 if the class has, or ever had, a subject or student. `classNameTaken` in the new year.
+2. New study year: `UPDATE enrollments SET counted_study_year` where `counted_year_source = 'CLASS'` and the membership belongs to this class (4.9). Repeats, left-out subjects and choices of admin stay.
+3. New academic year: every offering that the class has now must be used only by this class. "Used" means an open link to another class, or an enrollment that counts through another class. Otherwise `sharedOfferings`.
+4. Move these offerings: `UPDATE offerings SET academic_year_id`. Offerings that were removed from the class earlier move too if no other class uses them, and stay otherwise. Enrollments and assignments follow, because they point to the offering.
+5. The enrollments are now in another semester, so W1 and W8 are checked for each affected student (9.3).
+
+**`setNextClass`**: the next class must be of the next study year and a later academic year. If one of the classes changes later, an unfitting next class counts as not set. Audit: `class_updated`.
+
+### 7.4 Teacher assignments
+
+`assignTeacher`: `notTeacher`, `teacherAlreadyAssigned`, `startDateInvalid`, W9. `endAssignment` sets `ended_on` to today; the row stays forever. Access looks only at `ended_on IS NULL`, never at the start date, so it ends with the next request (6.8). Deactivation changes no assignment (6.10, 6.12). The notes "لا يوجد معلم" and "لا يوجد معلم نشط" are calculated on the page.
+
+### 7.5 The planner: `planMain(student, targetClass, offeringIds, today, { date, singles })`
+
+A pure function. It returns an error, or a plan: which membership closes, and which enrollments move, end and start. The pages show the plan before the dialog (13.8, 15.7), and the operation calculates it again before saving.
+
+1. Not a student: `notStudent`. Open main membership in the target class: `alreadyInClass`.
+2. An open main membership in another class will close as a transfer. `date` before its start: `transferDateInvalid`.
+3. For each **active** enrollment of the closing membership:
+
+   | The target class has | Then |
+   |----------------------|------|
+   | the same offering | **moves**: same row, new `membership_id`, plus a row in `enrollment_moves` (13.3) |
+   | the same subject and semester in another offering | **ends** as نقل, and a new one **starts** there with `transferred_from_id` (13.4) |
+   | neither | **ends** as نقل (13.5) |
+
+   Completed enrollments stay with the old class (13.7).
+4. For each selected offering of the target class where the student has no counting enrollment yet: a new one starts (13.6, 7.14).
+5. For each single subject: a new enrollment through a subject-only membership of its own class (§7.7).
+6. Counted study year: §8. A moved enrollment with the source `CLASS` takes the study year of the new class. A linked one (13.4) keeps a year from another source.
+7. Warnings from the enrollments before and after: W1, W8, and W9, W11, W12, W18.
+
+**Saving a plan**, in this order because of the unique indexes: action rows, end the old membership and enrollments, create memberships, create enrollments, move enrollments, audit. New rows are written with `createMany`, so 100 students need the same number of queries as one.
+
+| Operation | Around the planner |
+|-----------|--------------------|
+| `addStudents` | `startDateInvalid`. Refused students are listed, the others are saved. W10 if a main membership closes, W4 once for each ended subject. If all are refused, the first error is returned |
+| `transferStudent` | `membershipId` must be the open main membership, otherwise `staleData`. `transferDateInvalid`. No W10, because the transfer is the wish of admin |
+| `placeStudent` | `membershipId` must be the latest main membership with a result, not ناجح in year 4. W15 if the class is not of the expected study year in a later academic year. W10 if a main membership is open |
+| `placeStudents` | All subjects of the class, no singles. A student who took one of them before is refused with `needsOwnPlacement` (15.12) |
+
+Selected by default: subjects whose semester has not ended (7.2, 13.6). A student can start directly in any study year; nothing asks for earlier years, and years without a membership in the site are never shown as unfinished (7.4, 7.5).
+
+### 7.6 Leaving, mistake and undo
+
+**`endMembership`**: `reasonRequired`; `endDateInvalid` if in the future or before the start. Ends the active enrollments of this membership with the same action and date (11.5). An enrollment that started after the chosen date ends on its own start date. Completed enrollments and other classes stay. The dialog lists the active enrollments through other classes (11.7).
+
+**`markAddedByMistake`**: works for every membership without the mark. W16 from `hasAcademicRecords()`. Sets `mistake_action_id` and ends all its enrollments that have not ended yet, completed ones too, with the kind `MISTAKE`. An earlier leaving or result stays stored below the mark.
+
+**How an undo finds its records.** The undone action is `mistake_action_id`, or else `end_action_id`.
+
+- Enrollments that it **ended**: `end_action_id = action` and `membership_id = this membership`.
+- Enrollments that it **moved away**: rows of `enrollment_moves` with `action_id = action` and `from_membership_id = this membership`.
+
+**`undoMembership`**, pure part `planUndo()`:
+
+1. No action to undo: `staleData`. This is also the answer to the second of two equal requests.
+2. Decide whether the membership is open afterwards. It is not if it has a result, or if the mark is removed from a membership that had left before.
+3. **Reopen** the ended enrollments. Exception (12.5): the subject was removed from the class at the same time as the enrollment ended, or later, and is not in the class now. Such a subject is returned in `gone`.
+4. **Move back** the moved enrollments that still count, or that ended only because the newer class was marked "أُضيف بالخطأ". Exception: the class does not have the offering any more. Then it is in `gone` too.
+5. If the membership will be open: another open main membership closes as a transfer (W10). Its active enrollments move to this class if this class has the offering, and end otherwise. An open membership in the same class: `alreadyInClass`.
+6. If the student would now count twice in one offering: `alreadyInOffering`, and nothing is saved (12.4).
+7. Warnings: W1, W8, W9, W10, W11. For W11 the reopened membership does not count as an earlier one.
+8. Save: end the other class first, then clear the end or the mark, reopen, move. If it is open, set `opened_at`. Audit `class_student_restored` with the old values and, if a class closed, `class_student_transferred`.
+
+A subject-only membership is not opened if none of its enrollments can be opened. The answer is the text of 12.5 as an error.
+
+**`undoEnrollment`**: the membership must not have ended early, otherwise `staleData`; the page offers the undo on the membership then. The offering must still be in the class (12.5). W1, W8, W9.
+
+### 7.7 Single subjects
+
+**`enrollInSubject`**
+
+1. `notStudent`. The offering must be an open subject of the chosen class: `classRequired`. Already counting in this offering: `alreadyInOffering`.
+2. Membership: the open main membership in this class, else the open subject-only one, else a new subject-only one.
+3. Counted year from §8. If there is no rule and no choice: `studyYearRequired`. A choice that differs from the rule: W18.
+4. W1, W4, W8, W9. The page shows "درس الطالب هذه المادة من قبل" with class and year for a repeat (8.7).
+
+**`endEnrollment`**: like `endMembership`, for one enrollment. It also works for a completed one, with W4, because otherwise a subject added to a past semester by mistake could never be corrected. If it was the last active enrollment of a subject-only membership without a completed one, the membership ends too, in the same action (8.10).
+
+**`replaceSubject`** (9.5): `endEnrollment` as إزالة with today, and `enrollInSubject`, in one transaction. W1 uses the final count, so replacing one of 3 subjects gives no warning.
+
+**`changeCountedYear`** (10.6): the expected year is calculated without this enrollment. Different: W18 and source `ADMIN`. Equal: the source of the rule.
+
+### 7.8 Year result
+
+**`recordYearResult`**, for one or several memberships
+
+1. Not for a membership marked as a mistake. A subject-only membership needs no active and at least one completed enrollment (8.11). Otherwise `staleData`.
+2. Same result as before: nothing to do.
+3. W13: first result of a main membership, and semester 2 has not ended. W14: first result of a membership that ended early. W17: the result changes and there is a later main membership.
+4. Set `result`, `result_action_id` and, only the first time, `result_on`. Enrollments are not touched (§4).
+5. One action and one audit entry per student. The page shows the left-out subjects before saving (14.10).
+
+**`withdrawYearResult`**: clears the result. If the membership is open again, steps 5 to 8 of the undo apply: another open main membership closes with W10 (14.14). W9 and W11 are checked too. No enrollment is opened, so W1 and W8 cannot happen.
+
+### 7.9 Year 3 recitation
+
+The result in use is the entry with the latest `recited_on`, then the latest `created_at`, without cancelled ones.
+
+**`recordRecitation`**, admin and teacher: `recitationResultRequired`, `recitationDateInvalid`. For a teacher, inside the transaction: `teachesStudent()` must be true, otherwise `auth.actionForbidden`, the same answer as for an unknown ID (16.6). Then, if the result in use is اجتاز: `recitationAlreadyPassed`. The role check comes first, so a teacher learns nothing about other students.
+
+**`changeRecitation`, `cancelRecitation`**, admin: write the old values to `year3_recitation_changes`, then change the entry or set `cancelled_at`. `created_at` stays, so a corrected entry keeps its place (16.8). No membership changes (16.15).
+
+## 8. Counted study year, repeats and left-out subjects
+
+### 8.1 The rules
+
+An enrollment **counts** when `ended_on` is empty. Since "أُضيف بالخطأ" ends all enrollments, mistakes are ignored everywhere (12.12).
+
+- **Repeat:** the student has a completed enrollment in the same subject in an earlier semester. "Earlier" compares the start of the academic year, then the semester. The links of 10.7 are these enrollments. They are not stored, because student and subject already connect them, and a stored link would be wrong after a correction.
+- **Left out:** an open subject of a main class, where the membership has not ended early and is not a mistake, and the student has no counting enrollment in this subject in any class.
+- **Counted year:** repeat → the year of the first completed enrollment; else left out in **another** class → the study year of that class; else main membership → the study year of the class; else admin chooses.
+
+```typescript
+const semesterKey = (o: OfferingState) => `${o.year.startDate} ${o.semester === 'FIRST' ? 1 : 2}`
+
+/** The completed enrollments in this subject from earlier semesters, first one first */
+export function earlierEnrollments(s: StudentState, offering: OfferingState, today: Day): EnrollmentState[] {
+  return s.enrollments
+    .filter((e) => e.offering.subjectId === offering.subjectId
+      && semesterKey(e.offering) < semesterKey(offering)
+      && enrollmentStatus(s, e, today) === 'COMPLETED')
+    .sort((a, b) => semesterKey(a.offering).localeCompare(semesterKey(b.offering)))
+}
+
+export type LeftOut = { subjectId: string; subject: string; studyYear: number; classId: string; className: string }
+
+/** Once per subject, from the first class where it was left out */
+export function leftOutSubjects(s: StudentState, exceptEnrollmentId?: string): LeftOut[] {
+  const taken = new Set(s.enrollments
+    .filter((e) => !e.endedOn && e.id !== exceptEnrollmentId).map((e) => e.offering.subjectId))
+  const found = new Map<string, LeftOut>()
+  const mains = s.memberships
+    .filter((m) => m.kind === 'MAIN' && !m.endedOn && !m.mistakeActionId)
+    .sort((a, b) => a.class.year.startDate.localeCompare(b.class.year.startDate)
+      || a.openedAt.getTime() - b.openedAt.getTime())
+  for (const { class: c } of mains) {
+    for (const { offering: o, removedAt } of c.links) {
+      if (removedAt || taken.has(o.subjectId) || found.has(o.subjectId)) continue
+      found.set(o.subjectId, {
+        subjectId: o.subjectId, subject: o.subject, studyYear: c.studyYear, classId: c.id, className: c.name,
+      })
+    }
+  }
+  return [...found.values()]
+}
+
+export type CountedYear = { year: number; source: CountedYearSource }
+
+/** 10.2, then 10.3, then 10.4. Null: admin must choose (10.5) */
+export function countedYear(
+  s: StudentState, offering: OfferingState,
+  via: { classId: string; studyYear: number; kind: MembershipKind }, today: Day, exceptEnrollmentId?: string
+): CountedYear | null {
+  const first = earlierEnrollments(s, offering, today).find((e) => e.id !== exceptEnrollmentId)
+  if (first) return { year: first.countedStudyYear, source: 'REPEAT' }
+  // The class of the enrollment itself is the normal case 10.4, not a left-out subject
+  const missed = leftOutSubjects(s, exceptEnrollmentId)
+    .find((l) => l.subjectId === offering.subjectId && l.classId !== via.classId)
+  if (missed) return { year: missed.studyYear, source: 'LEFT_OUT' }
+  return via.kind === 'MAIN' ? { year: via.studyYear, source: 'CLASS' } : null
+}
+```
+
+`counted_year_source` is stored, because 4.9 must know which enrollments took the year from the class.
+
+### 8.2 Worked examples (all run as tests)
+
+**A. Repeats a year, and takes a left-out subject two years later**
+
+| When | What | Result |
+|------|------|--------|
+| 2030 | Class A, year 1, has فقه, تفسير, حديث. Student takes فقه and حديث | تفسير is left out: year 1, class A. Year 1 is "غير مكتملة" |
+| 2031 | Result لم ينجح. Placed in class B, year 1, only فقه | فقه: `REPEAT`, year 1. حديث keeps counting from 2030 and is not left out (15.11). تفسير is still left out, from class A |
+| 2032 | Result ناجح. Placed in a year 2 class with 3 subjects, plus تفسير with a new year 1 class | The 3 subjects: `CLASS`, year 2. تفسير: `LEFT_OUT`, year 1, without a choice by admin. Nothing is left out any more |
+
+Labels at the end: class A لم ينجح, class B ناجح, year 2 class حالي.
+
+**B. Transfer from a year 1 class to a year 2 class in November**
+
+| Old class | New class | What happens | Counted year |
+|-----------|-----------|--------------|--------------|
+| فقه, offering X | فقه, offering X | Moves, same row | 1 → 2 |
+| تفسير, offering Y | تفسير, offering Z | Old ends as نقل, new one is linked | 2 |
+| حديث, عقيدة | - | End as نقل | stay 1 |
+| - | نحو, سيرة | New | 2 |
+
+After "تراجع" two days later, the counting enrollments are exactly the same as before the transfer, also the year of فقه.
+
+**C. Transfer, then the new class is marked "أُضيف بالخطأ", then "تراجع" on the old class.** فقه moved to the new class and ended there with the mark. The undo brings it back, because it ended only through the mark.
+
+## 9. Access functions for later specs
+
+```typescript
+// Signatures. Implemented and tested in the experiments, except the last four
+type Access = { status: 'CURRENT' | 'FINISHED' | 'NONE' } | { status: 'LEFT'; endedOn: Day }
+
+classAccess(tx, studentId, classId): Promise<Access>
+offeringAccess(tx, studentId, offeringId): Promise<Access>
+taughtOffering(tx, teacherId, offeringId): Promise<Offering | null> // Only with an open assignment
+teachesStudent(tx, teacherId, studentId): Promise<boolean>          // 16.5
+subjectsByClass(state, moves): { classId; subjectId; enrolled }[]   // 21.8, for the books
+taughtSubjects(tx, teacherId): Promise<{ subjectId; academicYearId }[]> // Open and ended assignments, for the books
+hasAcademicRecords(tx, studentId, membershipId): Promise<boolean>   // 21.12, false until specs 5, 7 and 8
+year3Result(tx, studentId): Promise<'PASSED' | 'NOT_PASSED' | null>
+waitingReasons(state, nextClass): WaitingReason[]                   // 15.2
+```
+
+| 21.7 | `status` |
+|------|----------|
+| Current | `CURRENT` |
+| Passed or failed | `FINISHED` |
+| Ended by leaving, removal or transfer, also with a later result | `LEFT` with `endedOn`: nothing that is added after this day |
+| Mistake, or never a member | `NONE` |
+
+- Several memberships in one class: the best status wins, in the order of the table. For `LEFT` the latest day.
+- `offeringAccess` follows the enrollment, then its membership. The time with an earlier class counts as `LEFT` if the later class was a mistake.
+- `subjectsByClass` gives every subject the student ever took with the class, and for a main membership also the class subjects that were in the class during the membership. A subject added after the membership ended is not included.
+- The status is not a permission. Callers still take the student or teacher from the session (20.8).
+
+**For spec 8**
+
+1. It calls `recordYearResult` and `placeStudent` with `actor: 'automatic'` and `ipAddress: null`, one student per call. The checks, warnings and audit entries are the same as for admin (21.10). The audit entry has `automatic: true` and no user.
+2. If `placeStudent` returns `warnings`, the student stays on the waiting list with these reasons (21.11). The result stays, because it was saved in its own transaction.
+3. The target is the valid next class of the old class, with all its subjects.
+4. To try again after a recitation, spec 8 calls `placeStudent` again. A second call after a success returns `staleData`, so it is safe.
+5. For the grades of a transferred subject it follows `transferred_from_id` from the new enrollment to the old one. A moved enrollment needs nothing.
+6. Specs 5, 7 and 8 add one query each to `hasAcademicRecords`.
+
+## 10. Pages, actions and components
+
+### 10.1 Admin
+
+| URL | Content |
+|-----|---------|
+| `/admin/academic-years` | List with dates, form for a new year |
+| `/admin/academic-years/[id]` | Edit dates, notes of 2.13 and 2.14, link to its classes |
+| `/admin/subjects` | List, add, rename, stop, make available again |
+| `/admin/classes?year=&studyYear=&page=` | Classes, 20 per page. Default: the year that contains today, else the next one, else the latest |
+| `/admin/classes/create` | Name, years, subjects for each semester with new or existing offering |
+| `/admin/classes/[id]?q=&page=` | Subjects by semester with teachers, students, next class |
+| `/admin/classes/[id]/edit` | Name, study year, academic year |
+| `/admin/classes/[id]/subjects/add?subject=&semester=` | Existing offerings with classes and teachers, students to enroll |
+| `/admin/classes/[id]/students/add?q=&page=` | Student picker, subjects, start date |
+| `/admin/classes/[id]/results?page=` | Select students, record one result, left-out subjects beside each name |
+| `/admin/offerings/[id]?page=` | Subject, semester, classes, open and ended assignments, students with class |
+| `/admin/students/[id]` | Academic record (18.5) and its actions |
+| `/admin/students/[id]/transfer?class=` | Choose a class, then the plan: تبقى, تنتقل, تنتهي, جديدة |
+| `/admin/students/[id]/place?class=` | New subjects, subjects taken before, repeats |
+| `/admin/students/[id]/subjects/add?subject=` | Single subject, or replacing one with `&replace=` |
+| `/admin/waiting?page=&inactive=1` | Waiting list, with placement of several students |
+
+Details:
+
+- Wherever admin chooses a class, it is shown as name, study year, academic year (4.6). Deactivated people have "غير نشط" beside the name (6.10, 7.15).
+- **Class page:** each offering with its teachers and the notes of 6.3 and 6.11; each student with label, membership type and number of subjects (18.3).
+- **Year page:** "لا يوجد صف للسنة الأولى في هذا العام" while there is none (2.13). After the end date, the number of open main memberships (2.14).
+- **Academic record:** all memberships, newest first, with label, dates, exact action, reason and who recorded it (11.10); enrollments with counted year, repeats and earlier classes; left-out subjects with year and class, and "غير مكتملة" beside that study year (10.10, 10.11); all recitation entries with their old values (16.11). A membership marked as a mistake stays visible with its mark (12.11). It is linked from the account list (18.6).
+- **Adding a student who is in another class** (7.6): the dialog with W10 has a link "سجّل نتيجة السنة أولًا" to the results page of the old class.
+- **Subject-only membership** without active subjects: buttons for the result, with the note of 8.11.
+- **Placement page:** first the classes of the expected study year in a later academic year, then all others (15.4, 15.5). For ناجح the valid next class is selected; for لم ينجح none. If no such class exists: "لا يوجد صف مناسب في العام الجديد" (15.13). The student can take all, some or none of the subjects again (15.10).
+- **Waiting list:** old class, result, left-out subjects and all reasons of 15.2. Deactivated students are hidden until admin shows them (15.14).
+
+### 10.2 Teacher and student
+
+| URL | Content |
+|-----|---------|
+| `/teacher/offerings?page=` | مقرراتي |
+| `/teacher/offerings/[id]?q=&class=&page=` | Names and classes of the students |
+| `/teacher/offerings/[id]/students/[studentId]/recitation` | Result in use, form for a new entry |
+| `/student/classes` | صفوفي, newest academic year first |
+| `/student/classes/[id]` | Label, subjects the student took or takes there |
+| `/student/subjects` | موادي الحالية by semester, مواد مؤجلة, year 3 recitation |
+
+The empty lists show the texts of 19.2, 19.12 and 19.13. A class with a subject-only membership shows the names of its subjects in the list of classes too (17.4). A teacher sees only the recitation result in use and its date (19.4). A student sees it without the name of the person who entered it (19.11).
+
+### 10.3 Server Actions
+
+One thin action per operation. Example:
+
+```typescript
+'use server'
+
+import { refresh } from 'next/cache'
+import { z } from 'zod'
+import { fail, type Outcome } from '@/lib/academics/change'
+import { addStudents, type AddResult } from '@/lib/academics/main-membership'
+import { authorizeChange } from '@/lib/academics/server-context'
+
+const input = z.strictObject({
+  classId: z.uuid(),
+  studentIds: z.array(z.uuid()).min(1).max(100),
+  offeringIds: z.array(z.uuid()).max(20),
+  startedOn: z.iso.date(),
+  confirmed: z.array(z.string().length(64)).max(101),
+})
+
+export async function addStudentsAction(raw: unknown): Promise<Outcome<AddResult>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  const parsed = input.safeParse(raw)
+  if (!parsed.success) return fail('academics.staleData')
+  const outcome = await addStudents(ctx, parsed.data)
+  if (outcome.success) refresh()
+  return outcome
+}
+```
+
+`authorizeChange(roles)` calls `requireAuth()`, which sends visitors to `/login` (20.3). For a wrong role it returns null instead of a redirect, because 20.2 wants a message. It also builds the context:
+
+```typescript
+/** Visitors are redirected to /login by requireAuth(). Null: this role may not run the action (20.2) */
+export async function authorizeChange(roles: Role[]): Promise<ChangeContext | null> {
+  const { user } = await requireAuth()
+  if (!roles.includes(user.role)) return null
+  return {
+    actor: { id: user.id, role: user.role },
+    ipAddress: getTrustedIpAddress(await headers()),
+    clock: () => new Date(),
+  }
+}
+```
+
+If the check of a field fails, the action returns the message of this field, for example `recitationResultRequired`; the example has only fields that the page fills in, so it returns `staleData`.
+
+`strictObject` refuses unknown fields, so a client cannot send a role, an actor or `automatic`. Create actions redirect to the new page. The others call `refresh()`; the pages read cookies, so they are never cached. The scan test of `foundation-auth` task 21 must accept `authorizeChange` as a permission check.
+
+No operation runs when a page opens (11.12). Previews on pages use only the pure functions.
+
+### 10.4 Components
+
+Reused: `Button`, `Input`, `ErrorMessage`, `ConfirmDialog`, `Navigation`.
+
+| Component | Purpose |
+|-----------|---------|
+| `useChange` | Sends an action, keeps the warnings, sends the confirmation |
+| `WarningDialog` | `ConfirmDialog` with the title "تنبيه", the groups, and "إزالة من القائمة" beside each student of a multiple action |
+| `EndDialog` | مغادرة or إزالة with reason and date |
+| `StudentPicker` | Search and select students |
+| `Pagination`, `Select`, `StatusBadge` | New shared parts in `components/ui/`. The badge always has text (17.5) |
+
+`ConfirmDialog` needs one change: an optional `children` between the description and the error.
+
+```typescript
+'use client'
+
+import { useState, useTransition } from 'react'
+import type { Outcome } from '@/lib/academics/change'
+import type { WarningGroup } from '@/lib/academics/warnings'
+
+type Confirmed = { confirmed: string[] }
+
+/** Sends an input, keeps the warnings that come back, and sends the same input again with the confirmation */
+export function useChange<I extends object, T>(
+  action: (input: I & Confirmed) => Promise<Outcome<T>>, onSaved: (data: T) => void
+) {
+  const [pending, startTransition] = useTransition()
+  const [waiting, setWaiting] = useState<{ input: I; groups: WarningGroup[] } | null>(null)
+  const [error, setError] = useState<{ error: string; field?: string } | null>(null)
+
+  function send(input: I, confirmed: string[] = []) {
+    startTransition(async () => {
+      const outcome = await action({ ...input, confirmed })
+      setError(!outcome.success && 'error' in outcome ? outcome : null)
+      setWaiting(!outcome.success && 'warnings' in outcome ? { input, groups: outcome.warnings } : null)
+      if (outcome.success) onSaved(outcome.data)
+    })
+  }
+
+  return {
+    pending, error, groups: waiting?.groups ?? [],
+    submit: (input: I) => send(input),
+    confirm: () => waiting && send(waiting.input, waiting.groups.map((g) => g.fingerprint)),
+    /** The form keeps its values: nothing was sent or saved */
+    back: () => setWaiting(null),
+    /** 1.6: takes a student and their warnings out. `without` removes the student from the input */
+    drop: (studentId: string, without: (input: I) => I) => setWaiting((w) => w && {
+      input: without(w.input), groups: w.groups.filter((g) => g.student?.id !== studentId),
+    }),
+  }
+}
+```
+
+### 10.5 The student picker
+
+- A search field for name or phone (with ٠١٢٣ too), 20 results per page, each with a checkbox, `****1234` and "غير نشط" if needed.
+- The search is in the URL (`?q=&page=`), and the server renders the results. The page component stays mounted, so the client keeps the selected students while admin searches and turns pages. No API route is needed.
+- Selected students are shown above the results with their number and can be removed there. At most 100 per action.
+- Students who are already in the class are shown but cannot be selected.
+- Without a search it lists all active students by name, so it is useful with 10 students and with 1,000.
+- The query is the one of the account list (foundation task 28) with the role `STUDENT`. The phone number is used for searching and is not returned.
+
+### 10.6 Phone layout (360px)
+
+- Lists are cards, not tables: name and label on the first line, details below, one button "إجراءات" that opens the actions.
+- Bottom navigation: admin الرئيسية, الحسابات, الصفوف, طلاب بانتظار صف جديد; teacher الرئيسية, مقرراتي; student الرئيسية, صفوفي, موادي الحالية. The dashboard links all pages.
+- Forms with many choices are one column with the submit button at the end. In a long dialog only the list scrolls, so "متابعة" and "رجوع" stay visible.
+- `not-found.tsx` shows "الصفحة غير موجودة" (18.11).
+
+## 11. Permissions
+
+A = allowed, F = "ليس لديك صلاحية…", L = redirect to `/login`.
+
+| Page or action | Admin | Teacher | Student | Visitor | Deactivated |
+|----------------|:-----:|:-------:|:-------:|:-------:|:-----------:|
+| All pages below `/admin` | A | F | F | L | L |
+| All operations of §7.1 except `recordRecitation` | A | F | F | L | L |
+| `recordRecitation` | A | A if `teachesStudent` | F | L | L |
+| `/teacher/offerings` | F | A, own open assignments | F | L | L |
+| `/teacher/offerings/[id]` | F | A with an open assignment | F | L | L |
+| `/teacher/.../recitation` | F | A if `taughtOffering` and the student counts in this offering | F | L | L |
+| `/student/classes`, `/student/subjects` | F | F | A, own data | L | L |
+| `/student/classes/[id]` | F | F | A with a membership that is not a mistake | L | L |
+
+F is the page `/403` for pages (20.4) and the message of 20.2 for actions. A deactivated user has no session, so `requireAuth()` treats them as a visitor. `runChange` checks the account again inside the transaction.
+
+**Wrong ID and forbidden ID.** For teachers and students there is no query "find by ID" followed by a check. The permission is part of the query, for example `findFirst({ where: { id, assignments: { some: { teacherId, endedOn: null } } } })`. Both cases give null and take the same path to `/403`. A text that is not a UUID goes the same way. For admin, all three give "الصفحة غير موجودة".
+
+**What leaves the server.** `StudentState` never goes to a client component or to a teacher or student page. `views.ts` builds small objects with only these fields:
+
+| View | Fields |
+|------|--------|
+| Teacher, student of an offering | student ID, full name, class name |
+| Teacher, recitation | full name, result in use, date |
+| Student, class | class name, study year, academic year, label, subjects |
+| Student, subject | subject, class, semester and dates, "إعادة" and counted year |
+
+So the action, reason, recorder and phone number cannot leak (11.11, 19.5). A test compares the exact keys.
+
+## 12. Messages
+
+`fillText('… {count} …', { count })` fills the parameters. The keys below join `src/lib/i18n/messages/ar.ts`. A script compared them with the requirements: all 81 quoted texts are present; "رجوع" and the text of 20.4 exist already as `ui.cancel` and `auth.forbidden`.
+
+```typescript
+export const academicsMessages = {
+  // Joins the existing groups `ui` and `auth`
+  ui: { notFound: 'الصفحة غير موجودة' },
+  auth: { actionForbidden: 'ليس لديك صلاحية لتنفيذ هذا الإجراء' },
+  warning: {
+    title: 'تنبيه',
+    question: 'هل تريد المتابعة؟',
+    continue: 'متابعة',
+    W1: 'سيصبح لدى الطالب {count} مواد في هذا الفصل، والحد المعتاد 3 مواد.',
+    W2: 'سيصبح لدى الصف {count} مواد في هذا الفصل، والحد المعتاد 3 مواد.',
+    W3: 'هذه المادة موجودة في الفصل الآخر لهذا الصف.',
+    W4: 'انتهى هذا الفصل الدراسي.',
+    W5: 'سينتهي تسجيل طلاب الصف في هذه المادة. عدد الطلاب: {count}.',
+    W6: 'لهذا الصف مواد أو طلاب، وسيشملهم هذا التغيير.',
+    W7: 'يوجد طلاب مسجلون في هذه الفترة. عدد الطلاب: {count}.',
+    W8: 'الطالب مسجل في هذه المادة في مقرر آخر في الفصل نفسه.',
+    W9: 'هذا الحساب غير نشط، ولا يستطيع صاحبه الدخول إلى الموقع.',
+    W10: 'الطالب مسجل في صف آخر: {class}. سيُنقل منه، وستظهر له عبارة "غادر الصف" على ذلك الصف.',
+    W11: 'لم يُسجَّل اجتياز الطالب لتسميع السنة الثالثة (جزءان في جلسة واحدة).',
+    W12: 'الصف الجديد في عام أكاديمي آخر.',
+    W13: 'لم ينتهِ الفصل الثاني بعد.',
+    W14: 'غادر الطالب هذا الصف. ستصبح العبارة الظاهرة له "{label}" بدلًا من "غادر الصف".',
+    W15: 'حسب نتيجة الطالب، الصف المتوقع في {studyYear} في عام أكاديمي لاحق.',
+    W16: 'للطالب حضور أو امتحانات أو علامات في هذا الصف، ولن يراها بعد هذا التغيير.',
+    W17: 'للطالب صف أحدث: {class}. لن يتغير تسجيله فيه.',
+    W18: 'تُحتسب هذه المادة عادةً في {studyYear}.',
+  },
+  academics: {
+    // Errors: refused for data protection, without a way to continue
+    endBeforeStart: 'تاريخ النهاية يجب أن يكون بعد تاريخ البداية',
+    semesterOutsideYear: 'يجب أن تكون تواريخ الفصل ضمن العام الأكاديمي',
+    semestersOverlap: 'يجب أن يبدأ الفصل الثاني بعد نهاية الفصل الأول',
+    yearsOverlap: 'تتداخل التواريخ مع عام أكاديمي آخر',
+    subjectNameRequired: 'اسم المادة مطلوب',
+    subjectNameTaken: 'اسم المادة مستخدم بالفعل',
+    classNameRequired: 'اسم الصف مطلوب',
+    classNameTaken: 'يوجد صف بهذا الاسم في السنة نفسها',
+    sharedOfferings: 'بعض مقررات الصف مشتركة مع صف آخر. أزل المواد المشتركة أولًا',
+    subjectAlreadyInClass: 'المادة مضافة إلى هذا الفصل بالفعل',
+    offeringDoesNotFit: 'المقرر لا يناسب هذا الصف',
+    teacherAlreadyAssigned: 'المعلم مسند إلى هذا المقرر بالفعل',
+    notTeacher: 'الحساب المختار ليس حساب معلم',
+    alreadyInClass: 'الطالب موجود في هذا الصف بالفعل',
+    notStudent: 'الحساب المختار ليس حساب طالب',
+    classRequired: 'اختر الصف الذي يدرس معه الطالب',
+    alreadyInOffering: 'الطالب مسجل في هذا المقرر بالفعل',
+    studyYearRequired: 'اختر السنة التي تُحتسب لها المادة',
+    reasonRequired: 'السبب مطلوب',
+    endDateInvalid: 'تاريخ المغادرة غير صحيح',
+    recitationResultRequired: 'اختر نتيجة التسميع',
+    recitationDateInvalid: 'تاريخ التسميع غير صحيح',
+    recitationAlreadyPassed: 'سُجّل اجتياز الطالب من قبل. التعديل للإدارة فقط',
+    staleData: 'تغيّرت البيانات. حدّث الصفحة وحاول مرة أخرى',
+    // Labels
+    semester: { FIRST: 'الفصل الأول', SECOND: 'الفصل الثاني' },
+    studyYear: { 1: 'السنة الأولى', 2: 'السنة الثانية', 3: 'السنة الثالثة', 4: 'السنة الرابعة' },
+    status: { CURRENT: 'حالي', PASSED: 'ناجح', STAYED: 'لم ينجح', LEFT: 'غادر الصف', MISTAKE: 'أُضيف بالخطأ' },
+    kind: { MAIN: 'طالب في الصف', SUBJECT_ONLY: 'مواد محددة' },
+    endKind: {
+      LEFT: 'مغادرة', REMOVED: 'إزالة', TRANSFERRED: 'نقل',
+      SUBJECT_REMOVED: 'أزيلت المادة من الصف', MISTAKE: 'أُضيف بالخطأ',
+    },
+    recitation: {
+      title: 'تسميع السنة الثالثة: جزءان (40 صفحة) في جلسة واحدة',
+      PASSED: 'اجتاز', NOT_PASSED: 'لم يجتز',
+    },
+    result: { PASSED: 'ناجح: ينتقل إلى السنة التالية', STAYED: 'لم ينجح: يبقى في السنة نفسها' },
+    repeat: 'إعادة',
+    leftOut: 'مواد مؤجلة',
+    incompleteYear: 'غير مكتملة',
+    inactive: 'غير نشط',
+    action: {
+      stopSubject: 'إيقاف المادة', resumeSubject: 'إعادة المادة إلى القائمة',
+      left: 'تسجيل مغادرة', removed: 'إزالة', undo: 'تراجع', mistake: 'أُضيف بالخطأ',
+      withdrawResult: 'إلغاء النتيجة', nextClass: 'الصف التالي',
+    },
+    page: {
+      waiting: 'طلاب بانتظار صف جديد', myOfferings: 'مقرراتي', myClasses: 'صفوفي', mySubjects: 'موادي الحالية',
+    },
+    // Notes and empty lists
+    note: {
+      noFirstYearClass: 'لا يوجد صف للسنة الأولى في هذا العام',
+      yearEndedWithoutResults: 'انتهى العام الأكاديمي ويوجد طلاب بلا نتيجة. عددهم: {count}',
+      noTeacher: 'لا يوجد معلم',
+      noActiveTeacher: 'لا يوجد معلم نشط',
+      takenBefore: 'درس الطالب هذه المادة من قبل',
+      subjectOnlyResult: 'ناجح فقط إذا نجح الطالب في كل المواد التي أخذها مع هذا الصف',
+      subjectGone: 'لم تعد هذه المادة ضمن مواد الصف: {subject}',
+      noFittingClass: 'لا يوجد صف مناسب في العام الجديد',
+      noStudentsInClass: 'لا يوجد طلاب في هذا الصف',
+      noAssignments: 'لا توجد مقررات مسندة إليك حاليًا',
+      noCurrentSubjects: 'لا توجد مواد حالية',
+      noClasses: 'لم تُسجَّل في أي صف بعد',
+    },
+    waiting: {
+      recitation: 'بانتظار اجتياز تسميع السنة الثالثة',
+      nextClass: 'لم يُحدَّد الصف التالي',
+      inactive: 'الحساب غير نشط',
+      chooseClass: 'بانتظار اختيار الصف',
+    },
+    // NEW TEXTS: not in the requirements, for the project owner to review
+    startDateInvalid: 'تاريخ البداية غير صحيح',
+    transferDateInvalid: 'تاريخ النقل غير صحيح',
+    needsOwnPlacement: 'لهذا الطالب مواد درسها من قبل. اختر مواده وحده',
+    new: {
+      academicYears: 'الأعوام الأكاديمية', subjects: 'المواد', classes: 'الصفوف',
+      academicRecord: 'السجل الأكاديمي', transfer: 'نقل إلى صف آخر', place: 'تسكين في صف',
+      addStudents: 'إضافة طلاب', addSubject: 'إضافة مادة', replaceSubject: 'استبدال المادة',
+      assignTeacher: 'إسناد معلم', recordResult: 'تسجيل نتيجة السنة', chooseResultFirst: 'سجّل نتيجة السنة أولًا',
+      newOffering: 'مقرر جديد', existingOffering: 'مقرر موجود', takeOut: 'إزالة من القائمة',
+      startDate: 'تاريخ البداية', endDate: 'تاريخ النهاية', transferDate: 'تاريخ النقل', reason: 'السبب',
+      countedYear: 'السنة المحتسبة', selected: 'المختارون: {count}',
+      searchStudent: 'ابحث بالاسم أو رقم الهاتف', showInactive: 'إظهار الحسابات غير النشطة',
+      stays: 'تبقى', moves: 'تنتقل', ends: 'تنتهي', starts: 'جديدة',
+      notAdded: 'لم يُضف: {name}', saved: 'تم الحفظ', nothingFound: 'لا توجد نتائج',
+      noSubjects: 'لا توجد مواد', noClassesYet: 'لا توجد صفوف', noYears: 'لا توجد أعوام أكاديمية',
+      noStudentsInOffering: 'لا يوجد طلاب في هذا المقرر', noWaiting: 'لا يوجد طلاب بانتظار صف جديد',
+      noRecitation: 'لم يُسجَّل تسميع السنة الثالثة',
+    },
+  },
+} as const
+```
+
+Everything after "NEW TEXTS" is not in the requirements and needs the review of the project owner.
+
+## 13. Audit entries
+
+The actions of 21.1 join the type `AuditAction`. A new `recordAuditLogs(tx, entries)` writes many entries with one `createMany`; `recordAuditLog` stays.
+
+Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
+
+| Actions | Fields besides `warnings`, and `automatic: true` if automatic |
+|---------|--------|
+| `academic_year_*`, `subject_*`, `class_created`, `class_updated` | ID, `old`, `new` with only the changed fields. For a moved class also the offerings |
+| `class_subject_added`, `class_subject_removed` | class, offering, subject, semester |
+| `teacher_assigned`, `teacher_unassigned` | assignment, teacher, offering, date |
+| `class_student_added` | action, student, class, membership, date, `enrolled` |
+| `class_student_transferred` | the same, `fromClassId`, `moved`, `ended` |
+| `class_student_left`, `class_student_removed` | action, student, class, membership, reason, date, `ended` |
+| `class_student_added_by_mistake` | action, student, class, membership, date |
+| `class_student_restored` | the same, `undoneActionId`, `old`, `restored`, `movedBack`, `notRestored` |
+| `enrollment_*` | action, student, class, offering, enrollment, counted year (`old`, `new`), reason, date |
+| `year_result_*` | action, student, class, membership, `old`, `new` |
+| `year3_recitation_*` | entry, student, `old`, `new` with result and date |
+
+- One entry per student (21.3). A class subject that is added or removed writes one entry for the class and one `enrollment_created` or `enrollment_ended` per student.
+- Everything is written in the same transaction, so a failed entry undoes the change (21.4).
+- **Nothing sensitive:** IDs, dates, names of classes and subjects. No phone or ID number (21.5). The reason is free text, so in the audit entry every run of 7 or more digits (0123 or ٠١٢٣) becomes "…". Admin still sees the full reason in the academic record.
+
+## 14. Testing
+
+**How "now" reaches the code.** Operations get `clock: () => Date` in their context, and pure functions and page queries get `today`. The Server Action passes `() => new Date()`. Tests pass their own clock. There is no test switch in production code. Tests of Server Actions use `vi.useFakeTimers({ toFake: ['Date'] })`. End-to-end tests create years relative to the real date.
+
+| Level | Scenarios |
+|-------|-----------|
+| Unit | `rules.ts`: status table, last day of a semester and the day after, repeats, left-out subjects, all four sources of the counted year, W1 when the count stays the same or falls, W11 |
+| Unit | `planMain`: the table of §7.5, repeats, singles, W10 with W12. `planUndo`: each step of §7.6 |
+| Unit | Warnings: same and different numbers, a student taken out, warnings that are gone, automatic. Days in summer, winter and on change days |
+| Unit | Messages: exact texts. Dialog: "رجوع" keeps the form values |
+| Integration | Catalog test of `foundation-auth` with the new tables, partial indexes, checks and triggers |
+| Integration | Each constraint refuses bad data; DELETE and TRUNCATE fail on all 12 tables, UPDATE on the 3 unchangeable ones |
+| Integration | Each operation: success, each error, each warning with and without confirmation, exact audit entry, rollback when the audit entry fails |
+| Integration | Examples A, B and C of §8.2; class moved to another year; all orders of leaving, result, mistake and undo |
+| Integration, parallel | The tests of the table below |
+| Integration | Permission matrix of §11; exact keys of the views; same answer for wrong and forbidden IDs; no secrets in audit entries |
+| End-to-end, 360px | Create a year and class, add students, transfer, undo, record results, place; teacher and student pages; no horizontal scrolling |
+
+**Property tests with random actions** (integration, a few hundred steps with a fixed seed): after each step a student has at most one open main membership, and an action followed by its undo gives back the same counting enrollments.
+
+**Already tried on PostgreSQL 16.16**, 23 tests with the prototype:
+
+| Test | Result |
+|------|--------|
+| 8 parallel requests, student with 2 subjects | 1 saved, 7 W1 with "4" |
+| The 7 confirm "4" at the same time | 1 saved, 6 get new warnings |
+| 20 rounds of two main memberships at once | 20 saved, 20 W10, never two open |
+| 4 parallel inserts without the lock | 1 saved, 3 refused by the index |
+| 20 opposite transfers with a shared offering | 20 saved in 0.12 s, no deadlock |
+| One student transferred to two classes at once | 1 saved, 1 `staleData` |
+| 60 rounds together with account deactivation | No deadlock |
+| Same without rule 2 of §6.1 | Deadlock in 5 of 5 rounds |
+| Lock held for 6 seconds by another transaction | `auth.busy` after 5 seconds |
+| 100 students with 6 subjects, 800 students and 19,000 enrollments in the database | about 0.15 s |
+
+When the lock is removed from the prototype, the tests of the limit and of the two main memberships fail.
+
+The prototype covers `addStudents`, `transferStudent`, `placeStudent`, `enrollInSubject`, `endMembership`, `markAddedByMistake`, `undoMembership`, `recordYearResult` (one membership), the access functions and the waiting list. The other operations of §7 are designed but were not run. The dialog and the Server Action were only type-checked, not opened in a browser.
+
+## 15. Requirements coverage
+
+Each entry: criterion → section. A script checked that all 246 criteria appear once and that every section exists.
+
+| Requirement | Criterion → section |
+|---|---|
+| 1. Rule Warnings | 1.1 → 5.2, 10.4, 12; 1.2 → 5.1, 7, 12; 1.3 → 5.2; 1.4 to 1.8 → 5.2; 1.9 → 5.2, 13; 1.10 → 5.2; 1.11 → 5.2; 1.12 → 5.2, 11 |
+| 2. Academic Years | 2.1 → 7.2; 2.2 → 2.1, D4; 2.3 → 2.1, 7.2; 2.4 → 7.2; 2.5 → 2.2; 2.6 to 2.9 → 2.3, 7.2; 2.10 → 7.2; 2.11 → 4, 7.2; 2.12 → 7.3; 2.13 to 2.14 → 10.1, 12 |
+| 3. Subject List | 3.1 to 3.3 → 2.3, 7.2; 3.4 → 2.1, 7.2; 3.5 to 3.6 → 7.2; 3.7 → 2.3 |
+| 4. Classes | 4.1 to 4.3 → 7.3; 4.4 to 4.5 → 2.3, 7.3; 4.6 → 10.1; 4.7 to 4.11 → 7.3; 4.12 → 2.3 |
+| 5. Class Subjects | 5.1 to 5.3 → 7.3; 5.4 → 2.3, 7.3; 5.5 to 5.6 → 7.3; 5.7 → 10.1; 5.8 to 5.9 → 2.1; 5.10 to 5.16 → 7.3 |
+| 6. Teacher Assignment | 6.1 → 2.2, 7.4; 6.2 to 6.3 → 2.1, 7.4; 6.4 → 2.3, 7.4; 6.5 to 6.12 → 7.4 |
+| 7. Adding Students | 7.1 → 2.2, 7.5; 7.2 to 7.3 → 7.5; 7.4 → 7.5; 7.5 → 2.1, 8.1; 7.6 to 7.7 → 7.5; 7.8 → 2.3, 7.5; 7.9 to 7.12 → 7.5; 7.13 → 2.1, 7.5; 7.14 → 7.5; 7.15 → 4, 10.5 |
+| 8. Single Subjects | 8.1 to 8.4 → 7.7; 8.5 → 2.3, 7.7; 8.6 to 8.9 → 7.7; 8.10 → 7.7; 8.11 → 7.8 |
+| 9. Limit of 3 | 9.1 → 4; 9.2 → 5.1, 7.5; 9.3 → 7.3, 7.5, 7.6, 7.7; 9.4 → 6.2; 9.5 → 7.7 |
+| 10. Counted Study Year | 10.1 → 2.1, 8.1; 10.2 to 10.4 → 8.1; 10.5 → 7.7, 8.1; 10.6 → 7.7; 10.7 to 10.11 → 8.1 |
+| 11. Leaving and Removal | 11.1 → 7.6, 7.7; 11.2 to 11.7 → 7.6; 11.8 → 7.7; 11.9 → 2.3; 11.10 → 2.1, 10.1; 11.11 → 11; 11.12 → 10.3 |
+| 12. Correcting Mistakes | 12.1 → 7.6; 12.2 → 7.6; 12.3 to 12.5 → 7.6; 12.6 → 13; 12.7 to 12.8 → 7.6; 12.9 → 7.6, 9; 12.10 → 9, 11; 12.11 → 4, 10.1; 12.12 → 8.1 |
+| 13. Transfer | 13.1 → 2.2, 7.5; 13.2 to 13.7 → 7.5; 13.8 → 7.5, 10.1; 13.9 to 13.10 → 7.5 |
+| 14. Year Result | 14.1 → 7.8; 14.2 → 2.1; 14.3 to 14.4 → 4, 7.8; 14.5 → 4; 14.6 to 14.7 → 7.8; 14.8 → 4, 7.8; 14.9 to 14.11 → 7.8; 14.12 → 4, 7.8; 14.13 to 14.14 → 7.8 |
+| 15. Moving to the New Year | 15.1 to 15.2 → 9, 10.1; 15.3 → 7.3; 15.4 to 15.5 → 7.5, 10.1; 15.6 → 7.5; 15.7 → 7.5, 10.1; 15.8 to 15.10 → 7.5; 15.11 → 8.1, 8.2; 15.12 → 7.5; 15.13 → 10.1, 12; 15.14 → 10.1 |
+| 16. Year 3 Recitation | 16.1 → 10.2, 12; 16.2 to 16.6 → 7.9; 16.7 → 6.3, 7.9; 16.8 to 16.11 → 7.9; 16.12 to 16.14 → 7.5, 7.6; 16.15 → 7.9; 16.16 → 2.1 |
+| 17. Class Labels | 17.1 to 17.2 → 4; 17.3 → 8.2; 17.4 → 10.2, 11; 17.5 → 10.4 |
+| 18. Admin Pages | 18.1 to 18.5 → 10.1; 18.6 → 10.1; 18.7 → 10.1; 18.8 → 10.5; 18.9 → 10.6; 18.10 → 12; 18.11 → 10.6, 11 |
+| 19. Teacher and Student Pages | 19.1 to 19.4 → 10.2, 11; 19.5 → 11; 19.6 to 19.8 → 10.2; 19.9 → 11; 19.10 to 19.11 → 10.2; 19.12 to 19.13 → 10.2, 12; 19.14 → 11 |
+| 20. Permissions | 20.1 to 20.2 → 10.3, 11; 20.3 → 10.3, 11; 20.4 to 20.7 → 11; 20.8 → 9, 10.3, 11; 20.9 → 6.3; 20.10 → 7.1; 20.11 → 2.3, 6.2 |
+| 21. Audit and Later Specs | 21.1 to 21.6 → 13; 21.7 → 9; 21.8 → 9; 21.9 → 2.1; 21.10 to 21.12 → 9 |
+
+## 16. Points in the requirements to decide
+
+The design follows the text of the requirements, except where the table says "extended".
+
+| # | Criterion | Point | Suggestion |
+|---|-----------|-------|------------|
+| P1 | 11.3, 11.6, 13.7 | "Completed" is judged today. If admin records in February that a student left in December, semester 1 has ended, so its subjects stay completed although the student left before its end | Judge it on the chosen date: a semester that ended on or before this date is completed, all others end. One changed argument in the code. **I recommend it** |
+| P2 | 12.1, W10 | After undoing a transfer, the student sees "غادر الصف" on the wrong class forever | The page offers "أُضيف بالخطأ" for that class directly after the undo. No new rule needed |
+| P3 | 10.8, 10.9 | A subject added to a class after a student's membership ended with a result appears as left out for that student | Add to 10.9: not left out if it was added after the membership ended |
+| P4 | 4.10, 4.11 | Moving a class also moves enrollments, so the limit of 3 can break. An offering can also have history of a class it no longer serves | Extended: W1 and W8 per student. An offering with counting enrollments through another class also counts as shared |
+| P5 | 17.2 | A student left the main class but still takes a single subject there. "Latest" would show "غادر الصف" | Extended: an open membership comes first |
+| P6 | 12.1, 12.7 | Undoing "أُضيف بالخطأ" on a class that the student had already left | Extended: it returns to "left", not to open |
+| P7 | 12.1, 12.5 | Undo of a subject-only membership whose only subject was removed from the class would open an empty membership | Extended: refused with the text of 12.5 |
+| P8 | 11.1 | A subject added to a past semester by mistake is completed at once | Extended: a completed single enrollment can be ended, with W4 |
+| P9 | 21.2, 21.5 | The reason is free text and could contain a phone or ID number | Extended: long numbers are hidden in the audit entry |
+| P10 | 2.11 | Moving the end of a semester to a later day makes its subjects active again | Keep. It is correct, and W7 is shown |
+
+**Changed criteria for the start and transfer dates**, approved by the project manager. Proposed texts:
+
+- 6.1 WHEN admin assigns a teacher to an offering, THE system SHALL record the assignment with its start date; it SHALL fill in today, and allow admin to choose an earlier date
+- 6.13 (new) WHEN this start date is in the future, or is before today and before the start of the academic year of the offering, THE system SHALL reject the request with error message "تاريخ البداية غير صحيح"
+- 7.1 WHEN admin adds a student to a class, THE system SHALL create a main membership with its start date and enroll the student in the class subjects that admin selected; it SHALL fill in today as the start date, and allow admin to choose an earlier date
+- 7.16 (new) WHEN this start date is in the future, or is before today and before the start of the academic year of the class, THE system SHALL reject the request with error message "تاريخ البداية غير صحيح"
+- 7.17 (new) WHEN admin confirms W10, THE system SHALL use this start date as the transfer date, and refuse a student whose other main membership started after it with error message "تاريخ النقل غير صحيح"
+- 13.1 WHEN admin transfers a student with an open main membership to another class, THE system SHALL end the old membership with the action نقل and open a main membership in the new class, with the same transfer date; it SHALL fill in today, and allow admin to choose an earlier date
+- 13.11 (new) WHEN the transfer date is in the future, is before the start of the old membership, or is before today and before the start of the academic year of the new class, THE system SHALL reject the request with error message "تاريخ النقل غير صحيح"
+- 21.13 (new) WHEN a change is automatic, THE system SHALL use today as its date
+
+## 17. Changes to `foundation-auth` and risks
+
+**Changes to existing files**
+
+- `AuditAction`, `recordAuditLogs`, `ConfirmDialog` with `children`, `Navigation`, the scan test for permission checks.
+- `tests/integration/schema.test.ts`: new tables, indexes, foreign keys and enums. "Every date and time is `timestamptz(3)`" gets the exception for `date`. Its index query leaves out partial indexes, so these need their own test.
+- `users.full_name` gets the Arabic collation, so the account list is sorted correctly too. The default order puts أحمد before إبراهيم. It needs PostgreSQL with ICU: check this with the hosting provider.
+- `.kiro/steering/database.md`: the exception for calendar days.
+
+**Risks**
+
+| Risk | Answer |
+|------|--------|
+| Undo has many combinations | `planUndo` is pure. Property tests with random actions |
+| Someone writes to these tables outside `runChange` | Unique indexes and checks still hold. A test searches `src/` for writes to these tables outside `academics/` and `db/queries/` |
+| Node.js and PostgreSQL know different clock rules after a change by law | Only Node.js calculates days. The test against PostgreSQL shows a difference early |
+| Prisma 7.10.1 prints a deprecation warning of `pg` when it loads relations inside a transaction | Harmless with the pinned versions. Check it when `pg` 9 comes |
+
+**Build order for the tasks**
+
+1. Schema, raw SQL, constraint tests
+2. `calendar.ts`, `warnings.ts`, `change.ts` with the parallel tests
+3. `rules.ts` and the loaders
+4. Years, subjects, classes, class subjects, assignments with their pages
+5. `planMain` and `addStudents`, the student picker, the class page
+6. Leaving, mistake, undo
+7. Transfer, single subjects, counted year
+8. Year result, waiting list, placement
+9. Recitation, teacher and student pages, access functions
+10. End-to-end tests and the check of all criteria

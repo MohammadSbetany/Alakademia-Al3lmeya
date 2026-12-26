@@ -1,6 +1,6 @@
 # Requirements Document
 
-**Status:** approved by the project manager, 2026-12-26, with the project owner's answers 14 to 22 in `docs/open-questions.md`.
+**Status:** approved by the project manager, 2026-12-26, with the project owner's answers 14 to 22 in `docs/open-questions.md`. Corrected on the same day while designing: start and transfer dates, late recording, left-out subjects.
 
 ## Introduction
 
@@ -170,9 +170,9 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 4.9 WHEN the study year of a class changes, THE system SHALL change the counted study year of the enrollments that took it from this class (10.4)
 
-4.10 WHEN the academic year of a class changes, THE system SHALL move its offerings to the same semester of the new academic year, together with their enrollments and assignments
+4.10 WHEN the academic year of a class changes, THE system SHALL move its offerings to the same semester of the new academic year, together with their enrollments and assignments, and show warnings W1 and W8 for each student they concern
 
-4.11 WHEN the academic year of a class changes and one of its offerings also serves another class, THE system SHALL reject the request with error message "بعض مقررات الصف مشتركة مع صف آخر. أزل المواد المشتركة أولًا"
+4.11 WHEN the academic year of a class changes and one of its offerings also serves another class, or has active or completed enrollments through another class, THE system SHALL reject the request with error message "بعض مقررات الصف مشتركة مع صف آخر. أزل المواد المشتركة أولًا"
 
 4.12 THE system SHALL NOT provide a way to delete a class
 
@@ -220,7 +220,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 #### Acceptance Criteria
 
-6.1 WHEN admin assigns a teacher to an offering, THE system SHALL record the assignment with its start date
+6.1 WHEN admin assigns a teacher to an offering, THE system SHALL record the assignment with its start date; it SHALL fill in today, and allow admin to choose an earlier date
 
 6.2 THE system SHALL allow several teachers on one offering, all with the same rights
 
@@ -244,13 +244,15 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 6.12 WHEN a deactivated teacher is reactivated, THE system SHALL give access again to the offerings whose assignments are still open
 
+6.13 WHEN this start date is in the future, or is before today and before the start of the academic year of the offering, THE system SHALL reject the request with error message "تاريخ البداية غير صحيح"
+
 ### Requirement 7: Adding Students to a Class
 
 **User Story:** As an admin, I need to add students to a class and its subjects in one step so that enrollment is fast and complete.
 
 #### Acceptance Criteria
 
-7.1 WHEN admin adds a student to a class, THE system SHALL create a main membership with its start date and enroll the student in the class subjects that admin selected
+7.1 WHEN admin adds a student to a class, THE system SHALL create a main membership with its start date and enroll the student in the class subjects that admin selected; it SHALL fill in today as the start date, and allow admin to choose an earlier date
 
 7.2 THE system SHALL select by default all subjects of the class whose semester has not ended
 
@@ -279,6 +281,10 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 7.14 WHEN a student with a subject-only membership in a class gets a main membership in the same class, THE system SHALL keep the existing enrollments
 
 7.15 WHEN a student's account is deactivated, THE system SHALL keep the student's memberships and enrollments unchanged and show "غير نشط" beside the name to admin
+
+7.16 WHEN this start date is in the future, or is before today and before the start of the academic year of the class, THE system SHALL reject the request with error message "تاريخ البداية غير صحيح"
+
+7.17 WHEN admin confirms W10, THE system SHALL use this start date as the transfer date, and refuse a student whose other main membership started after it with error message "تاريخ النقل غير صحيح"
 
 ### Requirement 8: Single Subjects
 
@@ -346,7 +352,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 10.8 THE system SHALL treat a subject of the student's main class as left out while the student has no active or completed enrollment in that subject
 
-10.9 THE system SHALL NOT treat a subject as left out when it was removed from the class, or when the student's membership in that class ended early
+10.9 THE system SHALL NOT treat a subject as left out when it was removed from the class, or when the student's membership in that class ended early, or when it was added to the class after the membership had ended or got a year result
 
 10.10 THE system SHALL list the left-out subjects of each student once per subject, with the study year and class where they were left out
 
@@ -368,7 +374,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 11.5 WHEN admin ends a membership, THE system SHALL end all its active enrollments, including those of a semester that has not started, with the same date and reason
 
-11.6 WHEN admin ends a membership, THE system SHALL keep its completed enrollments as completed
+11.6 WHEN admin ends a membership, THE system SHALL keep the enrollments whose semester ended on or before the chosen end date as completed, also when admin records the leaving later
 
 11.7 WHEN admin ends a membership and the student has active enrollments through other classes, THE system SHALL keep them and list them in the confirmation dialog
 
@@ -400,7 +406,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 12.6 THE system SHALL keep the original action and the undo in the audit log
 
-12.7 THE system SHALL offer admin the action "أُضيف بالخطأ" with a confirmation dialog for every membership, open or ended
+12.7 THE system SHALL offer admin the action "أُضيف بالخطأ" with a confirmation dialog for every membership, open or ended; WHEN admin undoes it, THE system SHALL give back the status from before the mark
 
 12.8 WHEN admin confirms "أُضيف بالخطأ", THE system SHALL end the membership and all its enrollments early, without asking for a written reason
 
@@ -418,7 +424,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 #### Acceptance Criteria
 
-13.1 WHEN admin transfers a student with an open main membership to another class, THE system SHALL end the old membership with the action نقل and open a main membership in the new class, with the same date
+13.1 WHEN admin transfers a student with an open main membership to another class, THE system SHALL end the old membership with the action نقل and open a main membership in the new class, with the same transfer date; it SHALL fill in today, and allow admin to choose an earlier date
 
 13.2 WHEN the new class is in another academic year, THE system SHALL show warning W12
 
@@ -430,13 +436,15 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 13.6 WHEN the new class has a subject that the old class does not have, THE system SHALL select it by default if its semester has not ended
 
-13.7 THE system SHALL keep completed enrollments of the old class as completed
+13.7 THE system SHALL keep the enrollments of the old class whose semester ended on or before the transfer date as completed
 
 13.8 THE system SHALL show admin both classes with their study years, and what happens to each subject (stays, moves, ends, new), before admin confirms
 
 13.9 WHEN the transfer breaks another rule, THE system SHALL show the matching warning: W1, W4, W8, W9 or W11
 
 13.10 THE system SHALL save the whole transfer or nothing
+
+13.11 WHEN the transfer date is in the future, is before the start of the old membership, or is before today and before the start of the academic year of the new class, THE system SHALL reject the request with error message "تاريخ النقل غير صحيح"
 
 ### Requirement 14: Year Result
 
@@ -566,7 +574,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 | Left, removed or transferred, without a result | غادر الصف |
 | Result: stays, or a single subject not passed | لم ينجح |
 
-17.2 WHEN a student had several memberships in the same class, THE system SHALL show the student the class once with the label of the latest membership, and show admin all of them with their dates
+17.2 WHEN a student had several memberships in the same class, THE system SHALL show the student the class once with the label of an open membership, or else of the latest one, and show admin all of them with their dates
 
 17.3 WHEN a student repeats a year or a subject with another class, THE system SHALL show both the old and the new class, each with its own label
 
@@ -689,7 +697,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 21.4 WHEN the audit entry cannot be saved, THE system SHALL save no part of the change
 
-21.5 THE system SHALL NOT write phone numbers or any part of ID numbers in these entries
+21.5 THE system SHALL NOT write phone numbers or any part of ID numbers in these entries. In a reason written by admin, every number of 7 or more digits SHALL be hidden in the audit entry
 
 21.6 WHEN a change is automatic, THE system SHALL mark its audit entry as automatic
 
@@ -711,6 +719,8 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 21.11 WHEN one of these operations runs as an automatic change and 1.11 stops it, THE system SHALL return the reasons and leave the student without a new class
 
 21.12 THE system SHALL have one single check for "attendance, an exam or a grade in this class" (12.9), which finds nothing until specs 5, 7 and 8 add their data to it
+
+21.13 WHEN a change is automatic, THE system SHALL use today as its date
 
 **Where later specs connect**
 

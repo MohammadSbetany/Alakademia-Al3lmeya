@@ -12,8 +12,8 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Building, tasks 1 to 18 of 42 done |
-| 2 | academic-structure | Requirements approved (246 criteria). Design in progress |
-| 3 | books-library | Requirements approved (128 criteria). Design not started |
+| 2 | academic-structure | Requirements (251 criteria) and design approved. Tasks in progress. `prototype/` in the spec folder is the tested start for the code; delete it when the spec is built |
+| 3 | books-library | Requirements approved (128 criteria). Design in progress |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements approved (123 criteria). Design not started |
 | 6 | question-bank-exams | Not started |
@@ -57,7 +57,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 - `CLAUDE.md` gives every Claude chat and subagent the project rules from `.kiro/steering/`.
 - Skills are in `.kiro/skills/`, and `.claude/skills/` links to them. Added on 2026-12-26: `ui-ux-pro-max` (UI/UX Pro Max), `systematic-debugging` (Superpowers) and `supabase-postgres-best-practices` (Supabase). Taste was not added: it is for marketing pages, and one design skill is enough.
 - `.claude/settings.json` blocks reading and changing `.env`, and asks before a push or a database reset. `.kiro/hooks/` does the same in Kiro, and checks the types after each spec task.
-- MCP servers: Playwright and Context7 in both tools, and Fetch in Kiro. GitHub in both, read-only. Its token is in the Mac Keychain as `github-mcp-token`, and `~/.zshrc` puts it in `GITHUB_PAT`. The project owner still has to do this step, then restart Kiro when no subagent is running.
+- MCP servers: Playwright and Context7 in both tools, and Fetch in Kiro. GitHub in both, read-only. Its token is in the Mac Keychain as `github-mcp-token`, and `~/.zshrc` puts it in `GITHUB_PAT`. The token works (tested 2026-12-26). It expires after about 90 days. Restart Kiro once, when no subagent is running.
 
 ## Running checks faster
 
