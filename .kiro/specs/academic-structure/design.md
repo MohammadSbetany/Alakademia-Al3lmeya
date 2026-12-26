@@ -71,7 +71,7 @@ New fields in `User`:
   recitationChanges   Year3RecitationChange[]
 ```
 
-New enums and models:
+New enums and models. In `schema.prisma` the comments are in English: the generated client in `src/` contains the schema, and `ar.ts` must stay the only file there with Arabic text.
 
 ```prisma
 enum Semester {

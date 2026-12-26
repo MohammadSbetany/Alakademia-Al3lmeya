@@ -37,11 +37,12 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §2, §5, §6, §12, §13.
 
-- [ ] 1. Add the tables of the academic structure
+- [x] 1. Add the tables of the academic structure
   - Copy the schema of §2.1 and create the migration. Also write the exception for calendar days in `database.md`. If Prisma asks to reset `alakademia_dev`, stop and ask.
   - Prototype: `prisma/schema.prisma`, `prisma/migrations/20270101000000_academic_structure/`. In both, `result_on` becomes `result_at`
   - Files: `prisma/schema.prisma`, `prisma/migrations/<timestamp>_academic_structure/migration.sql`, `.kiro/steering/database.md`, `tests/integration/schema.test.ts`
   - Tests: the catalog has exactly the designed tables, columns, indexes, foreign keys and enums; every moment is `timestamptz(3)`, and only the calendar days are `date`; `prisma migrate status` is up to date on `alakademia_dev`; the old tests still pass
+  - Still open: the check of `prisma migrate status` on `alakademia_dev`. The project manager applies the migrations there after the merge. The builder checked it only on an own test database
   - _Requirements: 2.2, 5.8, 5.9, 6.2, 10.1, 14.2, 16.16, 21.9_
 
 - [ ] 2. Add the constraints, triggers and Arabic sorting

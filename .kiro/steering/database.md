@@ -11,7 +11,7 @@ Use Prisma schema with these principles:
 
 - **Soft deletes**: add `deactivatedAt DateTime?` for accounts, never hard delete
 - **Audit trails**: include `createdAt`, `updatedAt` on all models
-- **Dates**: use `@db.Timestamptz(3)` for every `DateTime`, stored in UTC
+- **Dates**: use `@db.Timestamptz(3)` for every moment, stored in UTC. The exception is a calendar day in Asia/Hebron, such as the start of an academic year: use `@db.Date`, and convert it only in the query files with `toColumn` and `fromColumn` from `src/lib/academics/calendar.ts`
 - **Names**: snake_case tables and columns in the database, through `@@map` and `@map`
 - **History preservation**: never delete grades, attendance, or enrollments
 - Explicit foreign keys with `onDelete` behavior:

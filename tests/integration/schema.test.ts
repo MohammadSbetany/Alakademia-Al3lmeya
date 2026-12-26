@@ -59,32 +59,251 @@ const EXPECTED_COLUMNS = {
     'ip_address: text, nullable',
     `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
   ],
+  academic_years: [
+    'id: uuid',
+    'start_date: date',
+    'end_date: date',
+    'semester1_start: date',
+    'semester1_end: date',
+    'semester2_start: date',
+    'semester2_end: date',
+    `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
+    `updated_at: ${TIMESTAMP}`,
+  ],
+  class_memberships: [
+    'id: uuid',
+    'student_id: uuid',
+    'class_id: uuid',
+    'kind: "MembershipKind"',
+    'started_on: date',
+    'start_action_id: uuid',
+    `opened_at: ${TIMESTAMP}`,
+    'ended_on: date, nullable',
+    'end_kind: "EndKind", nullable',
+    'end_action_id: uuid, nullable',
+    'result: "YearResult", nullable',
+    `result_at: ${TIMESTAMP}, nullable`,
+    'result_action_id: uuid, nullable',
+    'mistake_action_id: uuid, nullable',
+    `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
+    `updated_at: ${TIMESTAMP}`,
+  ],
+  class_subjects: [
+    'id: uuid',
+    'class_id: uuid',
+    'offering_id: uuid',
+    'subject_id: uuid',
+    'semester: "Semester"',
+    `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
+    `removed_at: ${TIMESTAMP}, nullable`,
+  ],
+  classes: [
+    'id: uuid',
+    'name: text',
+    'academic_year_id: uuid',
+    'study_year: smallint',
+    'next_class_id: uuid, nullable',
+    `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
+    `updated_at: ${TIMESTAMP}`,
+  ],
+  enrollment_moves: [
+    'id: uuid',
+    'enrollment_id: uuid',
+    'from_membership_id: uuid',
+    'to_membership_id: uuid',
+    'moved_on: date',
+    'action_id: uuid',
+    `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
+  ],
+  enrollments: [
+    'id: uuid',
+    'student_id: uuid',
+    'membership_id: uuid',
+    'offering_id: uuid',
+    'counted_study_year: smallint',
+    'counted_year_source: "CountedYearSource"',
+    'started_on: date',
+    'start_action_id: uuid',
+    'transferred_from_id: uuid, nullable',
+    'ended_on: date, nullable',
+    'end_kind: "EndKind", nullable',
+    'end_action_id: uuid, nullable',
+    `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
+    `updated_at: ${TIMESTAMP}`,
+  ],
+  offerings: [
+    'id: uuid',
+    'subject_id: uuid',
+    'academic_year_id: uuid',
+    'semester: "Semester"',
+    `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
+    `updated_at: ${TIMESTAMP}`,
+  ],
+  student_actions: [
+    'id: uuid',
+    'student_id: uuid',
+    'reason: text, nullable',
+    'recorded_by_id: uuid, nullable',
+    `created_at: ${TIMESTAMP}`,
+  ],
+  subjects: [
+    'id: uuid',
+    'name: text',
+    `stopped_at: ${TIMESTAMP}, nullable`,
+    `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
+    `updated_at: ${TIMESTAMP}`,
+  ],
+  teacher_assignments: [
+    'id: uuid',
+    'offering_id: uuid',
+    'teacher_id: uuid',
+    'started_on: date',
+    'started_by_id: uuid',
+    'ended_on: date, nullable',
+    'ended_by_id: uuid, nullable',
+    `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
+    `updated_at: ${TIMESTAMP}`,
+  ],
+  year3_recitation_changes: [
+    'id: uuid',
+    'recitation_id: uuid',
+    'old_result: "RecitationResult"',
+    'old_recited_on: date',
+    'cancelled: boolean',
+    'changed_by_id: uuid',
+    `created_at: ${TIMESTAMP}`,
+  ],
+  year3_recitations: [
+    'id: uuid',
+    'student_id: uuid',
+    'result: "RecitationResult"',
+    'recited_on: date',
+    'recorded_by_id: uuid',
+    `created_at: ${TIMESTAMP}`,
+    `updated_at: ${TIMESTAMP}`,
+    `cancelled_at: ${TIMESTAMP}, nullable`,
+  ],
 }
 
 const EXPECTED_INDEXES = [
+  'academic_years (id) primary key',
   'activation_codes (id) primary key',
   'activation_codes (user_id, created_at)',
   'audit_logs (created_at)',
   'audit_logs (id) primary key',
   'audit_logs (user_id, created_at)',
+  'class_memberships (class_id)',
+  'class_memberships (id) primary key',
+  'class_memberships (id, student_id) unique',
+  'class_memberships (student_id, opened_at)',
+  'class_subjects (class_id)',
+  'class_subjects (id) primary key',
+  'class_subjects (offering_id)',
+  'classes (academic_year_id, study_year, name) unique',
+  'classes (id) primary key',
+  'classes (next_class_id)',
+  'enrollment_moves (enrollment_id)',
+  'enrollment_moves (from_membership_id)',
+  'enrollment_moves (id) primary key',
+  'enrollment_moves (to_membership_id)',
+  'enrollments (id) primary key',
+  'enrollments (membership_id)',
+  'enrollments (offering_id)',
+  'enrollments (student_id)',
+  'enrollments (transferred_from_id)',
   'login_attempts (id) primary key',
   'login_attempts (ip_address, attempted_at)',
   'login_attempts (phone_number, attempted_at)',
   'login_attempts (phone_number, id_number_hmac, attempted_at)',
+  'offerings (academic_year_id, semester, subject_id)',
+  'offerings (id) primary key',
+  'offerings (id, subject_id, semester) unique',
+  'offerings (subject_id)',
   'rate_limit_locks (id) primary key',
   'rate_limit_locks (identifier) unique',
   'sessions (id) primary key',
   'sessions (token_hash) unique',
   'sessions (user_id) unique',
+  'student_actions (id) primary key',
+  'student_actions (student_id, created_at)',
+  'subjects (id) primary key',
+  'subjects (name) unique',
+  'teacher_assignments (id) primary key',
+  'teacher_assignments (offering_id)',
+  'teacher_assignments (teacher_id)',
   'users (id) primary key',
   'users (id_number_hmac) unique',
   'users (phone_number, id_number_hmac)',
+  'year3_recitation_changes (id) primary key',
+  'year3_recitation_changes (recitation_id)',
+  'year3_recitations (id) primary key',
+  'year3_recitations (student_id, recited_on)',
 ]
 
 const EXPECTED_FOREIGN_KEYS = [
   'activation_codes: FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE',
   'audit_logs: FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'class_memberships: FOREIGN KEY (class_id) REFERENCES classes(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'class_memberships: FOREIGN KEY (end_action_id) REFERENCES student_actions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'class_memberships: FOREIGN KEY (mistake_action_id) REFERENCES student_actions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'class_memberships: FOREIGN KEY (result_action_id) REFERENCES student_actions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'class_memberships: FOREIGN KEY (start_action_id) REFERENCES student_actions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'class_memberships: FOREIGN KEY (student_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'class_subjects: FOREIGN KEY (class_id) REFERENCES classes(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'class_subjects: FOREIGN KEY (offering_id, subject_id, semester) REFERENCES offerings(id, subject_id, semester) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'classes: FOREIGN KEY (academic_year_id) REFERENCES academic_years(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'classes: FOREIGN KEY (next_class_id) REFERENCES classes(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'enrollment_moves: FOREIGN KEY (action_id) REFERENCES student_actions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'enrollment_moves: FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'enrollment_moves: FOREIGN KEY (from_membership_id) REFERENCES class_memberships(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'enrollment_moves: FOREIGN KEY (to_membership_id) REFERENCES class_memberships(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'enrollments: FOREIGN KEY (end_action_id) REFERENCES student_actions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'enrollments: FOREIGN KEY (membership_id, student_id) REFERENCES class_memberships(id, student_id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'enrollments: FOREIGN KEY (offering_id) REFERENCES offerings(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'enrollments: FOREIGN KEY (start_action_id) REFERENCES student_actions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'enrollments: FOREIGN KEY (transferred_from_id) REFERENCES enrollments(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'offerings: FOREIGN KEY (academic_year_id) REFERENCES academic_years(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'offerings: FOREIGN KEY (subject_id) REFERENCES subjects(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'sessions: FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE',
+  'student_actions: FOREIGN KEY (recorded_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'student_actions: FOREIGN KEY (student_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'teacher_assignments: FOREIGN KEY (ended_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'teacher_assignments: FOREIGN KEY (offering_id) REFERENCES offerings(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'teacher_assignments: FOREIGN KEY (started_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'teacher_assignments: FOREIGN KEY (teacher_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'year3_recitation_changes: FOREIGN KEY (changed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'year3_recitation_changes: FOREIGN KEY (recitation_id) REFERENCES year3_recitations(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'year3_recitations: FOREIGN KEY (recorded_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'year3_recitations: FOREIGN KEY (student_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+]
+
+const EXPECTED_ENUMS = [
+  'CountedYearSource: REPEAT, LEFT_OUT, CLASS, ADMIN',
+  'EndKind: LEFT, REMOVED, TRANSFERRED, SUBJECT_REMOVED, MISTAKE',
+  'MembershipKind: MAIN, SUBJECT_ONLY',
+  'RecitationResult: PASSED, NOT_PASSED',
+  'Role: ADMIN, TEACHER, STUDENT',
+  'Semester: FIRST, SECOND',
+  'YearResult: PASSED, STAYED',
+]
+
+// Full days in Asia/Hebron. Everything else is a moment
+const CALENDAR_DAYS = [
+  'academic_years.end_date',
+  'academic_years.semester1_end',
+  'academic_years.semester1_start',
+  'academic_years.semester2_end',
+  'academic_years.semester2_start',
+  'academic_years.start_date',
+  'class_memberships.ended_on',
+  'class_memberships.started_on',
+  'enrollment_moves.moved_on',
+  'enrollments.ended_on',
+  'enrollments.started_on',
+  'teacher_assignments.ended_on',
+  'teacher_assignments.started_on',
+  'year3_recitation_changes.old_recited_on',
+  'year3_recitations.recited_on',
 ]
 
 type Column = {
@@ -144,16 +363,19 @@ describe('the schema in the PostgreSQL catalog', () => {
     expect(actual).toEqual(EXPECTED_COLUMNS)
   })
 
-  it('stores every date and time as timestamptz(3)', async () => {
+  it('stores every moment as timestamptz(3), and only the calendar days as date', async () => {
     const dates = (await readColumns()).filter((row) => /date|time/.test(row.type))
-    expect(dates).toHaveLength(13)
-    expect(new Set(dates.map((row) => row.type))).toEqual(new Set([TIMESTAMP]))
+    const days = dates.filter((row) => row.type === 'date').map((row) => `${row.table}.${row.column}`)
+    expect(days.sort()).toEqual(CALENDAR_DAYS)
+    const moments = dates.filter((row) => row.type !== 'date')
+    expect(moments).toHaveLength(38)
+    expect(new Set(moments.map((row) => row.type))).toEqual(new Set([TIMESTAMP]))
   })
 
   it('uses snake_case for every table and column', async () => {
     for (const { table, column } of await readColumns()) {
-      expect(table).toMatch(/^[a-z]+(_[a-z0-9]+)*$/)
-      expect(column).toMatch(/^[a-z]+(_[a-z0-9]+)*$/)
+      expect(table).toMatch(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/)
+      expect(column).toMatch(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/)
     }
   })
 
@@ -180,13 +402,13 @@ describe('the schema in the PostgreSQL catalog', () => {
     expect(actual.sort()).toEqual(EXPECTED_FOREIGN_KEYS)
   })
 
-  it('has one enum, Role, with the three roles', async () => {
+  it('has exactly the designed enums, with their values in order', async () => {
     const actual = await readLines(db.$queryRaw`
       SELECT format('%s: %s', t.typname, string_agg(e.enumlabel, ', ' ORDER BY e.enumsortorder)) AS "line"
       FROM pg_type t JOIN pg_enum e ON e.enumtypid = t.oid
       WHERE t.typnamespace = 'public'::regnamespace
       GROUP BY t.typname`)
-    expect(actual).toEqual(['Role: ADMIN, TEACHER, STUDENT'])
+    expect(actual.sort()).toEqual(EXPECTED_ENUMS)
   })
 })
 
