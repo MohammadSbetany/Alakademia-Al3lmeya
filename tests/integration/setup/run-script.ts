@@ -8,13 +8,19 @@ const ENV_FILE = '--env-file-if-exists=.env'
 
 export type ScriptResult = { status: number; stdout: string; stderr: string }
 
-type Options = { args?: string[]; env?: Record<string, string | undefined>; cwd?: string }
+type Options = {
+  args?: string[]
+  env?: Record<string, string | undefined>
+  cwd?: string
+  /** What the script reads from stdin. Null leaves stdin open, without data. */
+  input?: string | null
+}
 
 /**
  * Runs a script of package.json as its own process, but without .env. It gets only the variables
  * listed here, and the database is always the checked test database.
  */
-export function runScript(name: string, { args = [], env = {}, cwd = root }: Options = {}) {
+export function runScript(name: string, { args = [], env = {}, cwd = root, input = '' }: Options = {}) {
   const command: string = JSON.parse(readFileSync(`${root}/package.json`, 'utf8')).scripts[name]
   const [program, ...parts] = command.split(' ')
   if (program !== 'node' || !parts.includes(ENV_FILE)) throw new Error(`Unexpected script: ${name}`)
@@ -33,8 +39,9 @@ export function runScript(name: string, { args = [], env = {}, cwd = root }: Opt
       HMAC_SECRET: process.env.HMAC_SECRET,
       ...env,
     }
-    execFile(process.execPath, [...nodeArgs, ...args], { cwd, env: childEnv as NodeJS.ProcessEnv }, (error, stdout, stderr) => {
+    const child = execFile(process.execPath, [...nodeArgs, ...args], { cwd, env: childEnv as NodeJS.ProcessEnv }, (error, stdout, stderr) => {
       resolve({ status: error ? Number(error.code) : 0, stdout, stderr })
     })
+    if (input !== null) child.stdin!.end(input)
   })
 }

@@ -54,12 +54,14 @@ The command does nothing when an admin already exists, also a deactivated one.
 
 ## Add another admin
 
-Admins are never created on the website. Run this on the server:
+Admins are never created on the website. Run this on the server, in a terminal:
 
 ```bash
-npm run create-admin --logs-max=0 -- --name="Full name" --phone="0599000000" --id="123456789"
+npm run create-admin
 ```
 
-- `--logs-max=0` matters: without it, npm saves the command, with the ID number, in its log folder.
-- The terminal history also keeps the command. Delete that line after you run it.
-- The activation code is shown once. Give it to that person only. It is valid for 7 days.
+It asks for the full name, the phone number and the ID number. The ID number is not shown while you type it.
+
+The activation code is shown once. Give it to that person only. It is valid for 7 days.
+
+Only for scripts: the values can also be given as `--name`, `--phone` and `--id`. Do not type an ID number like this: npm logs, the terminal history and the list of running processes can keep or show it.

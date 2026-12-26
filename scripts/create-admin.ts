@@ -1,25 +1,36 @@
 import { parseArgs } from 'node:util'
-import { createAdmin } from '@/lib/accounts'
+import { createAdmin, type NewAdmin } from '@/lib/accounts'
 import { printResult } from './admin-output'
+import { askValues } from './ask-values'
 import { runScript } from './run-script'
 
 const USAGE =
-  'Usage: npm run create-admin --logs-max=0 -- --name="Name" --phone="05XXXXXXXX" --id="9 digits"'
+  'Usage: npm run create-admin (it asks for the values). For scripts: -- --name=... --phone=... --id=...'
+
+const QUESTIONS = [
+  { field: 'fullName', option: 'name', prompt: 'Full name: ' },
+  { field: 'phoneNumber', option: 'phone', prompt: 'Phone number (05XXXXXXXX): ' },
+  { field: 'idNumber', option: 'id', prompt: 'ID number (9 digits, hidden on a terminal): ', secret: true },
+] as const
 
 await runScript(async () => {
-  const args = readArguments()
-  if (!args) return USAGE
-  return printResult(await createAdmin(args))
+  const given = readArguments()
+  if (!given) return USAGE
+
+  const missing = QUESTIONS.filter(({ option }) => given[option] === undefined)
+  const answers = missing.length > 0 ? await askValues(missing) : []
+  if (!answers) return 'The input ended before all values were given. Nothing was saved.'
+
+  const admin = {} as NewAdmin
+  for (const { field, option } of QUESTIONS) admin[field] = given[option] ?? answers.shift()!
+  return printResult(await createAdmin(admin))
 })
 
 function readArguments() {
   try {
-    const { values } = parseArgs({
+    return parseArgs({
       options: { name: { type: 'string' }, phone: { type: 'string' }, id: { type: 'string' } },
-    })
-    const { name, phone, id } = values
-    if (name === undefined || phone === undefined || id === undefined) return null
-    return { fullName: name, phoneNumber: phone, idNumber: id }
+    }).values
   } catch {
     // The error of parseArgs repeats what was typed, which can be an ID number
     return null

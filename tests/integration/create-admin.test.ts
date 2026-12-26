@@ -27,8 +27,6 @@ async function savedRows() {
 
 describe('create-admin', () => {
   it.each([
-    ['no arguments', [], 'Usage:'],
-    ['a missing name', args({ phone: '0599000001', id: ID }), 'Usage:'],
     ['an unknown argument', [...args(VALID), '--role=ADMIN'], 'Usage:'],
     ['a value without its name', [ID], 'Usage:'],
     ['an empty name', args({ ...VALID, name: '   ' }), 'name'],
@@ -43,6 +41,37 @@ describe('create-admin', () => {
     expect(result.stderr).not.toContain('12345678')
     expect(await savedRows()).toEqual([0, 0, 0])
   })
+
+  it.each([
+    ['no input', ''],
+    ['input that ends after the name', 'مدير\n'],
+    ['input that ends before the ID number', 'مدير\n0599000001\n'],
+  ])('asks for the values, and saves nothing with %s', async (_case, input) => {
+    const result = await runScript('create-admin', { input })
+    expect(result).toMatchObject({ status: 1, stdout: '' })
+    expect(result.stderr).toContain('The input ended before all values were given')
+    expect(await savedRows()).toEqual([0, 0, 0])
+  })
+
+  it.each([
+    ['name', '\n0599000001\n123456789\n'],
+    ['phone', 'مدير\n12345\n123456789\n'],
+    ['ID number', 'مدير\n0599000001\n87654321\n'],
+    ['ID number', 'مدير\n0599000001\n1234567890\n'],
+  ])('refuses an invalid %s from stdin without repeating it', async (message, input) => {
+    const result = await runScript('create-admin', { input })
+    expect(result).toMatchObject({ status: 1, stdout: '' })
+    expect(result.stderr).toContain(message)
+    expect(result.stderr).not.toMatch(/12345|87654321|0599000001/)
+    expect(await savedRows()).toEqual([0, 0, 0])
+  })
+
+  it('does not wait for ever when stdin stays open', async () => {
+    const result = await runScript('create-admin', { input: null })
+    expect(result).toMatchObject({ status: 1, stdout: '' })
+    expect(result.stderr).toContain('The input ended')
+    expect(await savedRows()).toEqual([0, 0, 0])
+  }, 15_000)
 
   it('does not read a .env file', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'alakademia-env-'))
@@ -105,6 +134,19 @@ describe('create-admin', () => {
     const password = 'admin password 2026'
     const form = formData({ ...person, code, password, passwordConfirmation: password })
     expect(await redirectOf(() => activateAccount(null, form))).toBe('/admin/dashboard')
+  })
+
+  it.each([
+    ['all values', [], 'مدير\n0599000004\n523456789\n', '523456789'],
+    ['the ID number only', args({ name: 'مدير', phone: '0599000004' }), '623456789\n', '623456789'],
+  ])('reads %s from stdin and never shows the ID number', async (_case, typed, input, id) => {
+    const result = await runScript('create-admin', { args: typed, input })
+    expect(result.status).toBe(0)
+    expect(result.stdout).toMatch(CODE_LINE)
+    expect(result.stdout + result.stderr).not.toContain(id)
+    expect(result.stderr.includes('Full name:')).toBe(typed.length === 0)
+    const user = await db.user.findUniqueOrThrow({ where: { idNumberHmac: computeIdNumberHmac(id) } })
+    expect(user).toMatchObject({ role: 'ADMIN', phoneNumber: '0599000004' })
   })
 
   it('refuses a duplicate ID number, also in Arabic digits', async () => {
