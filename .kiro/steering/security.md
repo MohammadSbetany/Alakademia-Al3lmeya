@@ -62,7 +62,7 @@ Before any query for student data, verify the requesting user is that student or
 - **Login and activation attempts**, counted together within 15 minutes. Each lock lasts 15 minutes and shows the same message:
   - 5 failures for a phone + ID combination → lock that combination
   - 20 failures for a phone number → lock that phone
-  - 50 failures from an IP → lock that IP
+  - 200 failures from an IP → lock that IP
 - **Practice exam generation**: 50 per student per day (configurable)
 - **API endpoints**: general rate limit per IP and per user
 

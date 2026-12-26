@@ -18,7 +18,7 @@ Login uses phone number + ID number to identify the account, then the user enter
 
 ID numbers are unique per person; phone numbers may be shared.
 
-Rate-limit and lock repeated failed logins: 5 failures for a phone + ID combination within 15 minutes locks that combination for 15 minutes; 20 failures for any phone number locks that phone; 50 failures from an IP locks that IP. All use the same error message to prevent account enumeration.
+Rate-limit and lock repeated failed logins: 5 failures for a phone + ID combination within 15 minutes locks that combination for 15 minutes; 20 failures for any phone number locks that phone; 200 failures from an IP locks that IP (many students can share one). All use the same error message to prevent account enumeration.
 
 ID numbers are stored as HMAC-SHA256 for lookup and uniqueness, plus the last 4 digits separately for display. ID numbers, passwords, and activation codes are masked in the UI and never logged.
 

@@ -281,3 +281,5 @@ For example a room, a title or a link to an online meeting.
 Many students can share one address, for example on the Wi-Fi of the academy or with the same phone company. After 50 wrong tries in 15 minutes, all of them are blocked for 15 minutes.
 
 **Recommendation:** Raise it to 200. The limits of 5 tries per student and 20 per phone number stay, and they protect each account.
+
+**Decision (2026-12-26):** 200, as recommended. The project owner was told and did not object. It can be changed at any time.
