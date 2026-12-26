@@ -532,7 +532,7 @@ export function getTrustedIpAddress(headers: Headers): string | null {
 export async function recordAuditLog(
   tx: Prisma.TransactionClient,
   userId: string | null,
-  action: string,
+  action: AuditAction, // One of the actions below, so a typing mistake is a type error
   details: Prisma.InputJsonObject,
   ipAddress: string | null
 ): Promise<void>

@@ -151,7 +151,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: reads only the configured header; ignores other IP headers; returns `127.0.0.1` in development; in production, a missing setting or header, or a value that is not one valid IP address, returns null and logs a configuration error
   - _Requirements: 11.10, 14.13, 18.9_
 
-- [ ] 16. Write audit log entries
+- [x] 16. Write audit log entries
   - Add a test helper that searches audit entries and captured logs for ID numbers, passwords, codes and HMAC values. Later flow tests reuse it.
   - Files: `src/lib/audit/index.ts`, `src/lib/db/queries/audit-logs.ts`, `tests/integration/audit-log.test.ts`, `tests/integration/setup/no-secrets.ts`
   - Tests: an entry is saved with the transaction; a rolled back transaction leaves no entry; `userId` and `ipAddress` can be null
