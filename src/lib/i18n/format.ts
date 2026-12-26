@@ -1,7 +1,7 @@
 // Times are stored in UTC and shown in Hebron time
 const TIME_ZONE = 'Asia/Hebron'
 
-// Western digits (0123); 'arab' shows Arabic-Indic ones. Not confirmed yet: docs/open-questions.md, question 13
+// Western digits (0123), the answer to question 13 in docs/open-questions.md
 const DIGITS = 'latn'
 
 function formatter(options: Intl.DateTimeFormatOptions) {
