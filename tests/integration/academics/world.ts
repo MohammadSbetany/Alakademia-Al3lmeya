@@ -1,4 +1,5 @@
 import type { Role, Semester } from '@/generated/prisma/client'
+import type { ChangeContext, Outcome } from '@/lib/academics'
 import { db } from '@/lib/db'
 
 // Creates rows directly, without the operations. Every test file has its own empty database.
@@ -71,4 +72,38 @@ export async function klass(
     await db.classSubject.create({ data: { classId: id, offeringId: o[key], subjectId, semester } })
   }
   return { id, name, o, all: Object.values(o) }
+}
+
+/** An admin, or the system, who works on this day. Each look at the clock is a millisecond later */
+export function at(actor: string | 'automatic', day: string): ChangeContext {
+  let time = Date.parse(`${day}T09:00:00Z`)
+  return {
+    actor: actor === 'automatic' ? actor : { id: actor, role: 'ADMIN' },
+    ipAddress: null,
+    clock: () => new Date(time++),
+  }
+}
+
+/** 'saved', the error, or the codes of the warnings, for example 'W1 W8' */
+export function codes(outcome: Outcome<unknown>): string {
+  if (outcome.success) return 'saved'
+  if ('error' in outcome) return outcome.error
+  return outcome.warnings
+    .flatMap((group) => group.warnings.map(({ code }) => code))
+    .sort()
+    .join(' ')
+}
+
+/** Checks which warnings come back, and then confirms exactly these */
+export async function confirm<T>(
+  expected: string,
+  run: (confirmed: string[]) => Promise<Outcome<T>>
+): Promise<T> {
+  let outcome = await run([])
+  if (codes(outcome) !== expected) throw new Error(`expected ${expected}, got ${codes(outcome)}`)
+  if (!outcome.success && 'warnings' in outcome) {
+    outcome = await run(outcome.warnings.map((group) => group.fingerprint))
+  }
+  if (!outcome.success) throw new Error(`not saved: ${codes(outcome)}`)
+  return outcome.data
 }

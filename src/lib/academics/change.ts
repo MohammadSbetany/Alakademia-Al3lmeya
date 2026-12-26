@@ -1,0 +1,121 @@
+import { Prisma, type Role } from '@/generated/prisma/client'
+import { recordAuditLogs, type AuditAction } from '@/lib/audit'
+import { db } from '@/lib/db'
+import { lockActor } from '@/lib/db/queries/academic-changes'
+import { waitForKeys } from '@/lib/db/queries/rate-limits'
+import type { MessageKey } from '@/lib/i18n'
+import { hebronDay, type Day } from './calendar'
+import type { WarningGroup } from './warnings'
+
+export type Outcome<T> =
+  | { success: true; data: T }
+  | { success: false; error: MessageKey; field?: string; params?: Record<string, string> }
+  | { success: false; warnings: WarningGroup[] }
+
+export type Actor = { id: string; role: Role } | 'automatic'
+export type ChangeContext = { actor: Actor; ipAddress: string | null; clock: () => Date }
+
+export type Change = {
+  tx: Prisma.TransactionClient
+  now: Date
+  today: Day
+  /** Null for an automatic change */
+  actorId: string | null
+  automatic: boolean
+  ipAddress: string | null
+}
+
+export const fail = (error: MessageKey, field?: string) => ({ success: false as const, error, field })
+
+/** Undoes the transaction, and carries the answer out of it */
+class Rollback extends Error {
+  constructor(readonly outcome: Outcome<never>) {
+    super('rollback')
+  }
+}
+
+type AdapterCause = { kind?: string; originalCode?: string }
+
+/** A raw query, such as the lock itself, gives P2010 with the cause inside. Other queries give P2034 */
+function findCause(error: unknown): 'deadlock' | 'busy' | 'duplicate' | null {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return null
+  const { cause } = (error.meta?.driverAdapterError ?? {}) as { cause?: AdapterCause }
+  if (error.code === 'P2034' || cause?.kind === 'TransactionWriteConflict') return 'deadlock'
+  if (cause?.originalCode === '55P03') return 'busy' // Waited longer than lock_timeout
+  // Other changes that wait used up all connections
+  if (error.code === 'P2028' && error.message.includes('Unable to start a transaction')) return 'busy'
+  return error.code === 'P2002' ? 'duplicate' : null
+}
+
+const LOCK = 'academic-structure'
+const TRIES = 3
+
+/**
+ * Every change of the academic structure runs in here, one at a time. Lock order: the advisory lock,
+ * the row of the acting user, everything else. Never call it while holding a user row or a login lock.
+ * `work` can run again after a deadlock, so it changes nothing outside its transaction.
+ */
+export async function runChange<T>(
+  ctx: ChangeContext,
+  work: (change: Change) => Promise<Outcome<T>>
+): Promise<Outcome<T>> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      // READ COMMITTED: a transaction that waited must see what the one before it saved
+      return await db.$transaction((tx) => runOnce(tx, ctx, work), { isolationLevel: 'ReadCommitted' })
+    } catch (error) {
+      if (error instanceof Rollback) return error.outcome
+      const cause = findCause(error)
+      if (cause === 'deadlock' && attempt < TRIES) continue // Everything was rolled back
+      if (cause === 'duplicate') return fail('academics.staleData') // A unique index caught it
+      if (cause === 'busy') return fail('auth.busy')
+      throw error
+    }
+  }
+}
+
+async function runOnce<T>(
+  tx: Prisma.TransactionClient,
+  { actor, ipAddress, clock }: ChangeContext,
+  work: (change: Change) => Promise<Outcome<T>>
+): Promise<Outcome<T>> {
+  await waitForKeys(tx, [LOCK])
+  const automatic = actor === 'automatic'
+  // Before any foreign key locks a user row. Otherwise the deactivation of an account could deadlock with it
+  if (!automatic && !(await lockActor(tx, actor))) throw new Rollback(fail('auth.actionForbidden'))
+
+  const now = clock() // After the wait, so the order of changes and of times is the same
+  const outcome = await work({
+    tx,
+    now,
+    today: hebronDay(now),
+    actorId: automatic ? null : actor.id,
+    automatic,
+    ipAddress,
+  })
+  if (!outcome.success) throw new Rollback(outcome)
+  return outcome
+}
+
+/** Writes the audit entries of a change, in its transaction. `reason` is free text, so long numbers are hidden. */
+export async function recordChange(
+  { tx, actorId, automatic, ipAddress }: Change,
+  entries: { action: AuditAction; details: Prisma.InputJsonObject }[]
+): Promise<void> {
+  await recordAuditLogs(
+    tx,
+    entries.map(({ action, details }) => ({
+      userId: actorId,
+      action,
+      ipAddress,
+      details: {
+        ...details,
+        ...(typeof details.reason === 'string' && { reason: hideLongNumbers(details.reason) }),
+        ...(automatic && { automatic }),
+      },
+    }))
+  )
+}
+
+/** 7 or more digits can be a phone or ID number, in the digits of any keyboard (21.5) */
+const hideLongNumbers = (text: string) => text.replace(/\p{Nd}{7,}/gu, '…')

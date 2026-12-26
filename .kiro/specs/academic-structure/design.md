@@ -752,6 +752,8 @@ function findCause(error: unknown): 'deadlock' | 'busy' | 'duplicate' | null {
   const { cause } = (error.meta?.driverAdapterError ?? {}) as { cause?: AdapterCause }
   if (error.code === 'P2034' || cause?.kind === 'TransactionWriteConflict') return 'deadlock'
   if (cause?.originalCode === '55P03') return 'busy' // Waited longer than lock_timeout
+  // Other changes that wait used up all connections
+  if (error.code === 'P2028' && error.message.includes('Unable to start a transaction')) return 'busy'
   return error.code === 'P2002' ? 'duplicate' : null
 }
 
@@ -812,7 +814,7 @@ export async function runChange<T>(
 
 **Repeating:** a deadlock rolls everything back, so `runChange` tries up to 3 times. It should never happen; the retry is for mistakes in later specs. A deadlock in a raw query arrives as `P2010`, not `P2034`, so both are checked.
 
-**Waiting:** `lock_timeout` is 5 seconds in the shared database client. After that admin sees `auth.busy`, "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات".
+**Waiting:** `lock_timeout` is 5 seconds in the shared database client. After that admin sees `auth.busy`, "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات". The same happens when waiting changes used up all connections and no new transaction can start for 5 seconds.
 
 **Reading pages** takes no lock. A page can be old by the time admin clicks, and the operation checks again.
 
@@ -1543,6 +1545,8 @@ export const academicsMessages = {
 Everything after "NEW TEXTS" is not in the requirements and needs the review of the project owner.
 
 ## 13. Audit entries
+
+The operations write their entries with `recordChange(change, entries)` in `change.ts`. It adds the user, the IP address and `automatic`, and hides long numbers in `reason`.
 
 The actions of 21.1 join the type `AuditAction`. A new `recordAuditLogs(tx, entries)` writes many entries with one `createMany`, through a new `createAuditLogs` in `src/lib/db/queries/audit-logs.ts`; `recordAuditLog` stays.
 

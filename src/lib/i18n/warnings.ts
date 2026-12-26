@@ -1,4 +1,4 @@
-import type { Warning } from '@/lib/academics/warnings'
+import type { Warning } from '@/lib/academics'
 import { messages } from './messages/ar'
 
 /** Replaces {name} in a message text */

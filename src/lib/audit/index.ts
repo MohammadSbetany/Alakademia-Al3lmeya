@@ -1,5 +1,5 @@
 import type { Prisma } from '@/generated/prisma/client'
-import { createAuditLog } from '@/lib/db/queries/audit-logs'
+import { createAuditLog, createAuditLogs } from '@/lib/db/queries/audit-logs'
 
 export type AuditAction =
   | 'account_created'
@@ -14,6 +14,33 @@ export type AuditAction =
   | 'login_rate_limited'
   | 'login_failed'
   | 'system_initialized'
+  // Academic structure
+  | 'academic_year_created'
+  | 'academic_year_updated'
+  | 'subject_created'
+  | 'subject_updated'
+  | 'class_created'
+  | 'class_updated'
+  | 'class_subject_added'
+  | 'class_subject_removed'
+  | 'teacher_assigned'
+  | 'teacher_unassigned'
+  | 'class_student_added'
+  | 'class_student_left'
+  | 'class_student_removed'
+  | 'class_student_added_by_mistake'
+  | 'class_student_restored'
+  | 'class_student_transferred'
+  | 'enrollment_created'
+  | 'enrollment_ended'
+  | 'enrollment_restored'
+  | 'enrollment_study_year_changed'
+  | 'year_result_recorded'
+  | 'year_result_changed'
+  | 'year_result_withdrawn'
+  | 'year3_recitation_recorded'
+  | 'year3_recitation_changed'
+  | 'year3_recitation_cancelled'
 
 /**
  * `tx` is the transaction that makes the change, so both are saved or neither is.
@@ -28,4 +55,16 @@ export async function recordAuditLog(
   ipAddress: string | null
 ): Promise<void> {
   await createAuditLog(tx, { userId, action, details, ipAddress })
+}
+
+export type AuditEntry = {
+  userId: string | null
+  action: AuditAction
+  details: Prisma.InputJsonObject
+  ipAddress: string | null
+}
+
+/** Many entries with one query, for example one for each student. The rules of recordAuditLog apply. */
+export async function recordAuditLogs(tx: Prisma.TransactionClient, entries: AuditEntry[]): Promise<void> {
+  await createAuditLogs(tx, entries)
 }
