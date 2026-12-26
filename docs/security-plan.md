@@ -1,0 +1,50 @@
+# Security plan
+
+The project owner wants excellent security: nobody breaks in, and no data leaks. This file says what we protect, how, and when it is tested. The rules for code are in `.kiro/steering/security.md`.
+
+## What we protect
+
+1. ID numbers, phone numbers, passwords, activation codes and sessions
+2. Exam questions and correct answers before the results are released
+3. Grades, attendance and other data of each student
+4. The history and the audit log
+5. Book files
+
+## Threats and protection
+
+| Threat | Protection | Spec |
+|--------|------------|------|
+| Guessing passwords or codes | Rate limits, argon2id, same message for every failure | 1 |
+| Stolen database | ID numbers only as HMAC, passwords only as hash; keys are outside the database | 1 |
+| Stolen or fixed session | Secure cookies, new session at login, ended at logout, reset and deactivation | 1 |
+| Script injection, clickjacking, wrong file types | Security headers with a content security policy, no raw HTML | 1, then all |
+| Requests from another site (CSRF) | SameSite cookies, origin check of Server Actions and of every route handler | 1, then all |
+| SQL injection | Prisma or parameters only; the "Unsafe" raw functions are forbidden | all |
+| Changing an ID in a request to see other data | Permission check on the server in every page, action and route, tested with the IDs of others | all |
+| Too much data in a response | Select only the needed fields; check the real response, not only the screen | all |
+| Book links that are shared | Private storage, short links, permission check for each request | 3 |
+| Dangerous uploads | Check size, type and real content; limits for unpacked Word files; no external content | 3, 6 |
+| Seeing answers early | Correct answers never leave the server before release | 6, 7, 9, 10 |
+| Submitting late, changing time | Only server time counts | 5, 7 |
+| Two requests at once | Locks and database constraints, tested in parallel | all |
+| Leaks in logs, errors, URLs, caches | No personal data there; private pages are not cached | all |
+| Unsafe packages | `npm audit` for each check, few packages, fixed versions | all |
+
+## When it is tested
+
+1. **During each spec:** the builder writes tests for wrong roles and the IDs of other people. The `permission-review` skill is used for each action.
+2. **After each spec:** a separate security tester, who did not write the code, attacks it on a local server. Each problem gets a failing test, then a fix. The spec is not finished while a serious or medium problem is open.
+3. **After all specs:** a full attack test as visitor, student, teacher and deactivated user: see data of other students, see answers early, submit after the deadline, become admin, read private files, find secrets in responses, logs and browser code.
+4. **Before hosting:** the list below.
+
+## Before hosting
+
+- HTTPS only, with HSTS. The trusted IP header is replaced by the proxy
+- New keys for production, never the ones from development; kept in the secret store of the host
+- The database is not open to the internet, and the app uses a role that cannot change `audit_logs` or the tables
+- Storage bucket is private
+- Encrypted backups in another place, with a tested restore
+- Alerts for many failed logins and for server errors
+- Admins use long passwords and lock their phones. Decide about a second login step for admins
+- A short plan for an incident: end all sessions, change the keys, read the audit log, restore, inform the academy
+- Security updates of packages every month
