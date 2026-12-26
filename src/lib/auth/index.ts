@@ -1,4 +1,7 @@
+export { activateWithCode, type ActivationInput } from './activate-account'
 export { checkActivationCode, issueActivationCode, type CodeCheck } from './activation'
+export type { AuthError } from './form-rules'
+export type { LoginResult } from './login-steps'
 export { hashPassword, runDummyPasswordCheck, verifyPassword } from './password'
 export { dashboardPath, requireAuth, requireRole } from './permissions'
 export {
