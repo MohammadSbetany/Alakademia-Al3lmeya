@@ -52,7 +52,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: each constraint and partial unique index refuses bad data; parallel inserts without the lock save only one row; DELETE and TRUNCATE fail on all 12 tables, UPDATE on the 3 unchangeable ones; a user with history cannot be deleted; أحمد and إبراهيم are sorted correctly; `prisma migrate diff` finds no difference
   - _Requirements: 2.6, 2.7, 2.8, 2.9, 3.3, 3.7, 4.5, 4.12, 5.4, 6.4, 7.8, 8.5, 11.9, 20.11_
 
-- [ ] 3. Add calendar days and the warning logic
+- [x] 3. Add calendar days and the warning logic
   - Prototype: `src/lib/academics/calendar.ts`, `src/lib/academics/warnings.ts`, the first test of `tests/scenarios.test.ts`
   - Files: `src/lib/academics/calendar.ts`, `src/lib/academics/warnings.ts`, `tests/unit/academics/calendar.test.ts`, `tests/unit/academics/warnings.test.ts`, `tests/integration/academics/calendar.test.ts`
   - Tests: the day in Hebron just before and after midnight, in summer, in winter and when the clock changes; `startOfDay` is equal to PostgreSQL for all days from 2024 to 2035; the same warnings are accepted, other numbers or names are not; a student taken out; warnings that are gone; an automatic change goes on only with W13
