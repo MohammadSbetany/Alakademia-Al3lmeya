@@ -366,6 +366,12 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: all unit, integration and end-to-end tests, and the production build
   - _Requirements: all_
 
+- [ ] 43. Send security headers
+  - Added by the security review. Built before task 28, but numbered last so the other numbers stay.
+  - Files: `src/proxy.ts`, `next.config.ts`, `src/app/not-found.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/integration/built-server.test.ts`
+  - Tests, on the built server: the headers of a public page, a private page, a redirect, a missing page, a failed page and a file; a new nonce for each request on every script; a Server Action with a foreign Origin; no secrets or server code in the browser files
+  - _Requirements: 17.8, 17.9, 17.10, 17.11, 17.12, 17.13, 17.14, 17.15_
+
 ## Requirements Coverage
 
 Each entry shows a requirement criterion and the tasks that build or test it. Task 42 checks all of them again and is not counted here.
@@ -388,10 +394,10 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 14. Audit Log Foundation | 14.1 → 16; 14.2 → 29; 14.3 → 32; 14.4 → 32; 14.5 → 31; 14.6 → 31; 14.7 → 31; 14.8 → 33; 14.9 → 23; 14.10 → 17; 14.11 → 17, 25; 14.12 → 8; 14.13 → 15, 16; 14.14 → 16; 14.15 → 16; 14.16 → 16, 23, 29, 31, 32, 33 |
 | 15. Database Seed Data | 15.1 → 35, 37; 15.2 → 35; 15.3 → 35; 15.4 → 35; 15.5 → 35; 15.6 → 36, 37; 15.7 → 36 |
 | 16. Admin Creation Command | 16.1 → 34; 16.2 → 34; 16.3 → 34; 16.4 → 34; 16.5 → 29 |
-| 17. Authorization Enforcement | 17.1 → 20; 17.2 → 20; 17.3 → 20, 40; 17.4 → 20, 40; 17.5 → 21, 40; 17.6 → 21, 29; 17.7 → 21 |
+| 17. Authorization Enforcement | 17.1 → 20; 17.2 → 20; 17.3 → 20, 40; 17.4 → 20, 40; 17.5 → 21, 40; 17.6 → 21, 29; 17.7 → 21; 17.8 → 43; 17.9 → 43; 17.10 → 43; 17.11 → 43; 17.12 → 43; 17.13 → 43; 17.14 → 43; 17.15 → 43 |
 | 18. Environment Configuration | 18.1 → 3; 18.2 → 3, 5; 18.3 → 3, 5; 18.4 → 3, 35; 18.5 → 3; 18.6 → 3; 18.7 → 3; 18.8 → 6, 10; 18.9 → 3, 15 |
 | 19. Account Listing and Search | 19.1 → 28; 19.2 → 28; 19.3 → 28, 39; 19.4 → 28, 39; 19.5 → 28, 39; 19.6 → 28, 40; 19.7 → 28; 19.8 → 28, 39 |
 | 20. Role Dashboards | 20.1 → 25; 20.2 → 25; 20.3 → 25; 20.4 → 21, 27, 28; 20.5 → 21, 27; 20.6 → 21, 27; 20.7 → 21, 40 |
 | 21. Phone Number Formats | 21.1 → 12; 21.2 → 12; 21.3 → 12; 21.4 → 12; 21.5 → 12 |
 
-**Total:** 181 of 181 criteria in 21 requirements are covered by at least one task.
+**Total:** 189 of 189 criteria in 21 requirements are covered by at least one task.
