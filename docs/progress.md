@@ -5,6 +5,8 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 ## Now
 
 - Spec 1, `foundation-auth`: phases 1 to 6 done and reviewed. Current: phase 7 (tasks 19 to 21) and small corrections to the login limits.
+- Paused by the project owner on 2026-12-26: start no new work until they say so. Three subagents were still running and may finish: phase 7 of spec 1 (changes the project), the design of spec 3 and the tasks of spec 2. The last two write to `/private/tmp/claude-501/s/129028838289/scratchpad/specs/`, so copy their results into `.kiro/specs/` before a restart of the Mac.
+- Next, after the pause: review the login-limit corrections and phase 7, then phase 8 (activation). Review the spec 2 tasks and the spec 3 design.
 - Waiting for the project owner: question 30 in [open-questions.md](open-questions.md). It stops nothing now. Without an answer, the recommendation is used.
 
 ## Specs
