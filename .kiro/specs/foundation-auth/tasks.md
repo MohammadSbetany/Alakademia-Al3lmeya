@@ -240,8 +240,8 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
     - a password works with Arabic digits and with 0-9
   - _Requirements: 5.3, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 10.14, 11.1, 11.3, 11.8, 11.9, 11.11, 12.5, 13.3, 13.6, 14.11, 20.1, 20.2, 20.3_
 
-- [ ] 26. Build the login form
-  - Files: `src/app/login/page.tsx`, `src/components/auth/LoginForm.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/login-form.test.tsx`
+- [x] 26. Build the login form
+  - Files: `src/app/login/page.tsx`, `src/components/auth/LoginForm.tsx`, `src/components/auth/use-auth-form.ts`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/login-form.test.tsx`
   - Tests: all fields, "تذكرني" and the "تفعيل الحساب" link are shown; the password is not filled back in after an error; the session expired message is shown when needed; review with the `arabic-rtl-review` skill
   - _Requirements: 9.1, 10.1, 12.2_
 
