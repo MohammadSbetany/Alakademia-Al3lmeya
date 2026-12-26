@@ -5,7 +5,8 @@ export const messages = {
   },
   ui: {
     confirm: 'تأكيد',
-    cancel: 'إلغاء',
+    // Not 'إلغاء', which is easy to confuse with the action 'إلغاء التفعيل'
+    cancel: 'رجوع',
     close: 'إغلاق',
     pending: 'جارٍ التنفيذ…',
     required: 'مطلوب',

@@ -4,14 +4,14 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 ## Now
 
-- Spec 1, `foundation-auth`: phases 1 to 3 done. Current: phase 4 (tasks 9 to 11).
+- Spec 1, `foundation-auth`: phases 1 to 4 done. Current: phases 5 and 6 (tasks 12 to 18).
 - Waiting for the project owner: answers in [open-questions.md](open-questions.md). They do not block spec 1.
 
 ## Specs
 
 | # | Spec | Status |
 |---|------|--------|
-| 1 | foundation-auth | Building, tasks 1 to 8 of 42 done |
+| 1 | foundation-auth | Building, tasks 1 to 11 of 42 done |
 | 2 | academic-structure | Not started, needs answers 16 and 17 |
 | 3 | books-library | Not started, needs a sample book (14) |
 | 4 | book-text-extraction | On hold, question 15 suggests removing it |
@@ -46,6 +46,8 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 - 2026-12-26: `overrides` in package.json pins patched `effect` and `mysql2`, because Prisma 7.10.1 uses versions with known security holes.
 - 2026-12-26: The database connection always uses UTC. The Prisma adapter drops the time zone, so another zone would save wrong times.
 - 2026-12-26: The project owner answered questions 1 to 13. The brief, steering files and skills are updated to match.
+- 2026-12-26: The cancel button of dialogs says "رجوع", because "إلغاء" is easy to confuse with "إلغاء التفعيل".
+- 2026-12-26: A dialog that shows a one-time code closes only with its button, not with Escape.
 
 ## Running checks faster
 
@@ -55,4 +57,5 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 
 - The connection pooler must accept the `-c TimeZone=UTC` startup option.
 - Use a database role for the app that does not own `audit_logs`, so it cannot disable the triggers.
+- Tests need Node.js 24.15 or newer, because of `jsdom`.
 - `postinstall` runs the Prisma CLI, which is a dev dependency.
