@@ -54,7 +54,7 @@ When reviewing grade calculation code:
    - Correct answers hidden from students until the results are released
    - Wait for all makeups before showing results
    - Activities editable before subject release, audited after
-   - Cannot release subject grade until percentages total 100%
+   - Percentages that do not total 100%: admin can release the subject grade only after a warning and a confirmation
 
 7. **Precision**
    - Keep full precision in calculations

@@ -97,6 +97,7 @@ alakademia-al3lmeya/
 │   │   │   ├── password.ts     # Password hashing/verification
 │   │   │   ├── activation.ts   # Activation code generation/validation
 │   │   │   ├── activate-account.ts # The activation flow
+│   │   │   ├── login-user.ts   # The login flow
 │   │   │   ├── login-steps.ts  # What login and activation share: read phone + ID, save the login
 │   │   │   ├── form-rules.ts   # Rules of the form fields, for the browser and the server
 │   │   │   ├── rate-limit.ts   # Rate limiting logic
@@ -407,6 +408,7 @@ export {
 export { hashPassword, verifyPassword, runDummyPasswordCheck } from './password'
 export { issueActivationCode, checkActivationCode } from './activation'
 export { activateWithCode } from './activate-account'
+export { loginWithPassword } from './login-user'
 export { beginAttempt, failAttempt, succeedAttempt, clearPhoneIdFailures } from './rate-limit'
 export { dashboardPath, redirectLoggedIn, requireAuth, requireRole } from './permissions'
 ```
@@ -454,9 +456,10 @@ export async function checkActivationCode(
   code: string
 ): Promise<{ valid: true; codeId: string } | { valid: false; reason: 'incorrect' | 'expired' }>
 
-// src/lib/auth/activate-account.ts
-// The whole activation flow, without the cookie and the redirect, which the Server Action does
+// src/lib/auth/activate-account.ts and login-user.ts
+// The whole flows, without the cookie and the redirect, which the Server Actions do
 export async function activateWithCode(input: ActivationInput): Promise<LoginResult>
+export async function loginWithPassword(input: LoginInput): Promise<LoginResult>
 type LoginResult = { success: true; data: { token: string; role: Role } } | ErrorResponse
 
 // src/lib/auth/login-steps.ts (internal)
