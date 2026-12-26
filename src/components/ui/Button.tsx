@@ -3,12 +3,7 @@
 import type { ButtonHTMLAttributes, MouseEvent, Ref } from 'react'
 import { useFormStatus } from 'react-dom'
 import { messages } from '@/lib/i18n'
-
-const VARIANTS = {
-  primary: 'border-primary bg-primary text-on-primary hover:bg-primary-strong',
-  secondary: 'border-field-border bg-surface text-ink hover:bg-tint',
-  danger: 'border-danger bg-danger text-on-primary hover:bg-danger-strong',
-}
+import { BUTTON, VARIANTS } from './button-style'
 
 const INACTIVE = 'cursor-not-allowed border-disabled bg-disabled text-on-disabled'
 
@@ -47,7 +42,7 @@ export function Button({
         aria-disabled={busy || undefined}
         aria-busy={busy || undefined}
         onClick={handleClick}
-        className={`inline-flex select-none min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-5 py-2 text-base font-bold ${
+        className={`${BUTTON} ${
           busy || disabled ? INACTIVE : `cursor-pointer ${VARIANTS[variant]}`
         } ${className}`}
       >

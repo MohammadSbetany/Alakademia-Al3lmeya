@@ -70,6 +70,18 @@ export const messages = {
       count: 'عدد الحسابات:',
       empty: 'لا توجد حسابات مطابقة',
     },
+    toList: 'العودة إلى الحسابات',
+    create: {
+      title: 'إنشاء حساب',
+      chooseRole: 'اختر الدور',
+      done: 'تم إنشاء حساب',
+      another: 'إنشاء حساب آخر',
+    },
+    code: {
+      first: 'رمز التفعيل (صالح لمدة 7 أيام):',
+      renewed: 'رمز التفعيل الجديد (صالح لمدة 7 أيام):',
+      once: 'انسخ الرمز الآن وأعطه لصاحب الحساب. لن يظهر مرة أخرى.',
+    },
   },
   // Error texts, the same as the table in the design
   account: {

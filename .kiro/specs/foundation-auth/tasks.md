@@ -268,9 +268,9 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
     - `account_created` has only the account's ID, name and role; the user, code and audit entry are saved together or not at all
   - _Requirements: 4.2, 4.3, 4.4, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11, 13.3, 13.6, 14.2, 14.16, 16.5, 17.6_
 
-- [ ] 30. Build the create account page
+- [x] 30. Build the create account page
   - Show the code once, and never in the URL.
-  - Files: `src/app/admin/accounts/create/page.tsx`, `src/components/accounts/CreateAccountForm.tsx`, `src/components/accounts/ActivationCodeNotice.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/create-account-form.test.tsx`
+  - Files: `src/app/admin/accounts/create/page.tsx`, `src/components/accounts/CreateAccountForm.tsx`, `src/components/accounts/ActivationCodeNotice.tsx`, `src/components/accounts/use-account-form.ts`, `src/components/ui/ButtonLink.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/create-account-form.test.tsx`
   - Tests: the role list has only teacher and student; the code message matches the requirement; review with the `arabic-rtl-review` skill
   - _Requirements: 4.1, 4.5, 4.11_
 

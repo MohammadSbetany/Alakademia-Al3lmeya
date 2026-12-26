@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { AccountFilters } from '@/components/accounts/AccountFilters'
 import { AccountList } from '@/components/accounts/AccountList'
 import { Navigation } from '@/components/layout/Navigation'
+import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Pagination } from '@/components/ui/Pagination'
 import { accountListPath, listAccounts, readAccountSearch, readListView } from '@/lib/accounts'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -24,7 +25,10 @@ export default async function AccountsPage({ searchParams }: Props) {
     <>
       <Navigation user={user} />
       <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
-        <h1 className="text-2xl font-bold">{messages.accounts.title}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold">{messages.accounts.title}</h1>
+          <ButtonLink href="/admin/accounts/create">{messages.accounts.create.title}</ButtonLink>
+        </div>
         <AccountFilters search={search} view={view} />
         <p className="text-muted">
           {messages.accounts.list.count} {total}

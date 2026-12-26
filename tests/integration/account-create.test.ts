@@ -2,6 +2,7 @@ import { clearCookies, redirectOf } from './setup/next-mocks'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAccount } from '@/app/actions/account-management'
 import { activateAccount } from '@/app/actions/auth'
+import CreateAccountPage from '@/app/admin/accounts/create/page'
 import { recordAuditLog } from '@/lib/audit'
 import { verifyPassword } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -194,6 +195,8 @@ describe('creating an account', () => {
     )
   })
 })
+
+describe('the page', () => itIsOnlyForAdmins(CreateAccountPage))
 
 // Last, so it searches everything that the tests above wrote
 it('leaves no secrets in the output and the audit log', async () => {
