@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { recordAuditLog } from '@/lib/audit'
 import { issueActivationCode } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -9,7 +10,13 @@ import {
   normalizePhoneNumber,
 } from '@/lib/security'
 
-const MAX_NAME_LENGTH = 100
+// normalizePhoneNumber and normalizeIdNumber return null for a value that is not accepted
+const adminSchema = z.object({
+  fullName: z.string().trim().min(1).max(100),
+  phoneNumber: z.string().transform(normalizePhoneNumber).pipe(z.string()),
+  idNumber: z.string().transform(normalizeIdNumber).pipe(z.string()),
+})
+const FIELD_ERRORS = { fullName: 'name', phoneNumber: 'phone', idNumber: 'id' } as const
 
 export type NewAdmin = { fullName: string; phoneNumber: string; idNumber: string }
 
@@ -31,12 +38,12 @@ async function save(
   input: NewAdmin,
   action: 'admin_created' | 'system_initialized'
 ): Promise<CreateAdminResult> {
-  const fullName = input.fullName.trim()
-  if (!fullName || fullName.length > MAX_NAME_LENGTH) return { success: false, error: 'name' }
-  const phoneNumber = normalizePhoneNumber(input.phoneNumber)
-  if (!phoneNumber) return { success: false, error: 'phone' }
-  const idNumber = normalizeIdNumber(input.idNumber)
-  if (!idNumber) return { success: false, error: 'id' }
+  const parsed = adminSchema.safeParse(input)
+  if (!parsed.success) {
+    const field = parsed.error.issues[0].path[0] as keyof NewAdmin
+    return { success: false, error: FIELD_ERRORS[field] }
+  }
+  const { fullName, phoneNumber, idNumber } = parsed.data
 
   try {
     return await db.$transaction(async (tx) => {
