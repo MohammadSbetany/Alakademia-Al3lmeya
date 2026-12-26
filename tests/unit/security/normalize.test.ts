@@ -6,7 +6,14 @@ const PHONE = '0599123456'
 describe('convertArabicDigits', () => {
   it('converts every digit and keeps the rest', () => {
     expect(convertArabicDigits('٠١٢٣٤٥٦٧٨٩')).toBe('0123456789')
+    expect(convertArabicDigits('۰۱۲۳۴۵۶۷۸۹')).toBe('0123456789')
     expect(convertArabicDigits('+٩٧٠ 59-أ')).toBe('+970 59-أ')
+  })
+
+  it('changes nothing next to the digits in Unicode, and keeps the length', () => {
+    const others = '\u065f\u066a\u066b\u066c\u06ef\u06fa१२３'
+    expect(convertArabicDigits(others)).toBe(others)
+    expect(convertArabicDigits('٠a۹ب').length).toBe(4)
   })
 })
 
@@ -31,10 +38,12 @@ describe('normalizePhoneNumber', () => {
     expect(normalizePhoneNumber(` ${input} `)).toBe(PHONE)
   })
 
-  it.each(accepted)('accepts %s in Arabic digits', (input) => {
-    const arabic = input.replace(/\d/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)])
-    expect(arabic).not.toBe(input)
-    expect(normalizePhoneNumber(arabic)).toBe(PHONE)
+  it.each(accepted)('accepts %s in Arabic and Persian digits', (input) => {
+    for (const digits of ['٠١٢٣٤٥٦٧٨٩', '۰۱۲۳۴۵۶۷۸۹']) {
+      const typed = input.replace(/\d/g, (digit) => digits[Number(digit)])
+      expect(typed).not.toBe(input)
+      expect(normalizePhoneNumber(typed)).toBe(PHONE)
+    }
   })
 
   it.each([
@@ -71,6 +80,7 @@ describe('normalizeIdNumber', () => {
     ['000000001', '000000001'],
     ['٠١٢٣٤٥٦٧٨', '012345678'],
     ['٠12345٦٧٨', '012345678'],
+    ['۰۱۲۳۴۵۶۷۸', '012345678'],
   ])('changes %s to %s', (input, expected) => {
     expect(normalizeIdNumber(input)).toBe(expected)
   })

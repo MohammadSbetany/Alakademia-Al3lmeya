@@ -126,7 +126,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 4.7 THE system SHALL normalize phone numbers to format 05XXXXXXXX before storing
 
-4.8 THE system SHALL accept Arabic digits (٠-٩) in phone and ID inputs and convert to Western digits (0-9)
+4.8 THE system SHALL accept Arabic digits (٠-٩) and Persian digits (۰-۹) in phone and ID inputs and convert to Western digits (0-9)
 
 4.9 THE system SHALL preserve leading zeros in ID numbers
 
@@ -267,6 +267,8 @@ This spec excludes class management, exam systems, grade calculations, and book 
 10.12 THE system SHALL hash session tokens before storing in the database
 
 10.13 THE system SHALL validate session expiry on every authenticated request
+
+10.14 THE system SHALL convert Arabic digits (٠-٩) and Persian digits (۰-۹) in a password to 0-9 before hashing it and before checking it, so that a password works on every keyboard; nothing else in a password SHALL change
 
 ### Requirement 11: Login Rate Limiting
 
@@ -510,7 +512,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 21.2 THE system SHALL normalize all accepted formats to 05XXXXXXXX before storing by removing spaces/dashes and converting country codes
 
-21.3 THE system SHALL accept Arabic digits (٠-٩) in input and convert them to Western digits (0-9) before processing
+21.3 THE system SHALL accept Arabic digits (٠-٩) and Persian digits (۰-۹) in input and convert them to Western digits (0-9) before processing
 
 21.4 THE system SHALL validate that the normalized phone number is exactly 10 digits starting with 05
 

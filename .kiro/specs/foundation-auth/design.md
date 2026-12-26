@@ -416,6 +416,7 @@ export async function deleteSession(token: string): Promise<void>
 export async function deleteUserSessions(tx: Prisma.TransactionClient, userId: string): Promise<void>
 
 // src/lib/auth/password.ts
+// Both change Arabic and Persian digits to 0-9 first, so a password works on every keyboard
 export async function hashPassword(password: string): Promise<string>
 export async function verifyPassword(hash: string, password: string): Promise<boolean>
 export async function runDummyPasswordCheck(): Promise<void> // Constant-time dummy for timing attacks
@@ -469,7 +470,7 @@ export function extractLast4Digits(idNumber: string): string
 // src/lib/security/normalize.ts
 export function normalizePhoneNumber(input: string): string | null
 export function normalizeIdNumber(input: string): string | null // Exactly 9 digits, otherwise null
-export function convertArabicDigits(input: string): string
+export function convertArabicDigits(input: string): string // ٠-٩ and ۰-۹ to 0-9
 ```
 
 **HMAC implementation:**
@@ -590,7 +591,7 @@ Step 1 - Validate password first (typing mistakes don't use attempts):
     → No: "كلمة المرور يجب أن تكون 8 أحرف على الأقل"
   Check password length <= 128
     → No: "كلمة المرور يجب ألا تزيد على 128 حرفًا"
-  Check passwords match
+  Check passwords match, after converting Arabic digits in both
     → No: "كلمات المرور غير متطابقة"
   ↓
 Step 2 - Normalize and count the attempt:
@@ -1025,6 +1026,8 @@ export async function clearPhoneIdFailures(
 - Recommended by OWASP over bcrypt and scrypt
 - Native Rust implementation for Node.js (faster than pure JS)
 
+**Digits:** `hashPassword` and `verifyPassword` change ٠-٩ and ۰-۹ to 0-9, and nothing else. This is the only place, so callers pass the password as it was typed. The number of characters stays the same, so the length rules do not change. Changing this later breaks saved passwords.
+
 ### ID Number Protection
 
 **HMAC-SHA256 for deterministic hashing:**
@@ -1379,9 +1382,9 @@ describe('authorization enforcement', () => {
 
 ### Property 4: Password Verification Inverse
 
-**Statement:** For any password P and its hash H = hashPassword(P), verifyPassword(H, P) = true, and for any password Q where Q ≠ P, verifyPassword(H, Q) = false with overwhelming probability.
+**Statement:** For any password P and its hash H = hashPassword(P), verifyPassword(H, P) = true, and for any password Q that is different from P after both have their Arabic digits converted, verifyPassword(H, Q) = false with overwhelming probability.
 
-**Validates: Requirements 9.8, 10.6**
+**Validates: Requirements 9.8, 10.6, 10.14**
 
 **Test approach:**
 - Property-based test with random passwords

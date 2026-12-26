@@ -131,7 +131,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 - [x] 12. Normalize phone and ID numbers
   - Files: `src/lib/security/normalize.ts`, `src/lib/security/index.ts`, `tests/unit/security/normalize.test.ts`
-  - Tests: every accepted phone format, with spaces, dashes and Arabic digits; invalid phones; normalizing twice gives the same result; ID with leading zeros, Arabic digits, 8 digits, 10 digits and letters
+  - Tests: every accepted phone format, with spaces, dashes, Arabic and Persian digits; invalid phones; normalizing twice gives the same result; ID with leading zeros, Arabic and Persian digits, 8 digits, 10 digits and letters
   - _Requirements: 4.7, 4.8, 4.9, 13.6, 21.1, 21.2, 21.3, 21.4, 21.5_
 
 - [x] 13. Compute the ID number HMAC
@@ -144,7 +144,8 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Use argon2id with the design's parameters, and add the dummy check.
   - Files: `src/lib/auth/password.ts`, `src/lib/auth/index.ts`, `package.json`, `package-lock.json`, `tests/unit/auth/password.test.ts`
   - Tests: the hash is argon2id with the right parameters; the right password passes and a wrong one fails; the same password gives different hashes; the dummy check uses the same parameters
-  - _Requirements: 9.8, 10.6_
+  - Added later: a password with 0123, ٠١٢٣ or ۰۱۲۳ is the same password
+  - _Requirements: 9.8, 10.6, 10.14_
 
 - [x] 15. Read the trusted client IP address
   - Files: `src/lib/security/ip.ts`, `src/lib/security/index.ts`, `tests/unit/security/ip.test.ts`
@@ -206,6 +207,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Files: `src/app/actions/auth.ts`, `src/lib/auth/activate-account.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/users.ts`, `tests/integration/activation.test.ts`
   - Integration tests on the real database:
     - success sets the password and `usedAt`, creates a 24-hour session, clears failures, writes `password_set` and redirects by role
+    - a password typed with Arabic digits in one field and 0-9 in the other matches
     - passwords that do not match, 7 characters and 129 characters; 8 and 128 are accepted
     - invalid phone or ID format is not counted as an attempt
     - unknown phone + ID, wrong code, cancelled code and used code all give the same message and are recorded
@@ -213,7 +215,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
     - blocked after 5 failures, including failures made on the login page
     - two parallel submissions of one code: only one succeeds
     - an error inside the transaction leaves nothing saved; no secrets in audit entries or logs
-  - _Requirements: 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 9.13, 13.3, 13.6, 14.9, 14.16_
+  - _Requirements: 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 9.13, 10.14, 13.3, 13.6, 14.9, 14.16_
 
 - [ ] 24. Build the activation page
   - Add a link to it on the login page.
@@ -235,7 +237,8 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
     - a password reset during login does not create a session
     - 20 parallel wrong passwords: at most 5 are checked; no secrets in audit entries or logs
     - the busy message is the same for unknown accounts
-  - _Requirements: 5.3, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 11.1, 11.3, 11.8, 11.9, 11.11, 12.5, 13.3, 13.6, 14.11, 20.1, 20.2, 20.3_
+    - a password works with Arabic digits and with 0-9
+  - _Requirements: 5.3, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 10.14, 11.1, 11.3, 11.8, 11.9, 11.11, 12.5, 13.3, 13.6, 14.11, 20.1, 20.2, 20.3_
 
 - [ ] 26. Build the login form
   - Files: `src/app/login/page.tsx`, `src/components/auth/LoginForm.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/login-form.test.tsx`
@@ -377,7 +380,7 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 7. Account Editing | 7.1 → 31; 7.2 → 31; 7.3 → 31; 7.4 → 31 |
 | 8. Password Reset | 8.1 → 22, 33; 8.2 → 33; 8.3 → 33, 39; 8.4 → 33; 8.5 → 33; 8.6 → 33, 39 |
 | 9. First Login and Password Setup | 9.1 → 24, 26, 39; 9.2 → 23, 24; 9.3 → 23; 9.4 → 23; 9.5 → 22, 23; 9.6 → 22, 23; 9.7 → 22, 23; 9.8 → 14, 23; 9.9 → 23; 9.10 → 23; 9.11 → 17, 23; 9.12 → 23; 9.13 → 23 |
-| 10. User Authentication | 10.1 → 26, 38, 41; 10.2 → 25; 10.3 → 19, 25; 10.4 → 19, 25; 10.5 → 25; 10.6 → 14, 25; 10.7 → 25; 10.8 → 18, 25; 10.9 → 17, 25; 10.10 → 25, 38; 10.11 → 19; 10.12 → 19; 10.13 → 19 |
+| 10. User Authentication | 10.1 → 26, 38, 41; 10.2 → 25; 10.3 → 19, 25; 10.4 → 19, 25; 10.5 → 25; 10.6 → 14, 25; 10.7 → 25; 10.8 → 18, 25; 10.9 → 17, 25; 10.10 → 25, 38; 10.11 → 19; 10.12 → 19; 10.13 → 19; 10.14 → 14, 23, 25 |
 | 11. Login Rate Limiting | 11.1 → 17, 25, 38; 11.2 → 17; 11.3 → 18, 25; 11.4 → 17; 11.5 → 17; 11.6 → 17; 11.7 → 17, 18; 11.8 → 25; 11.9 → 18, 25; 11.10 → 15, 17; 11.11 → 18, 25; 11.12 → 15, 17 |
 | 12. Session Management | 12.1 → 19, 20; 12.2 → 20, 26, 38; 12.3 → 27, 38; 12.4 → 7, 19; 12.5 → 19, 25; 12.6 → 19; 12.7 → 27, 38; 12.8 → 19, 20 |
 | 13. ID Number Security | 13.1 → 28, 31, 40; 13.2 → 28, 40; 13.3 → 16, 23, 25, 29, 31, 33, 34; 13.4 → 13; 13.5 → 13; 13.6 → 12, 23, 25, 29; 13.7 → 13 |
@@ -390,4 +393,4 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 20. Role Dashboards | 20.1 → 25; 20.2 → 25; 20.3 → 25; 20.4 → 21, 27; 20.5 → 21, 27; 20.6 → 21, 27; 20.7 → 21, 40 |
 | 21. Phone Number Formats | 21.1 → 12; 21.2 → 12; 21.3 → 12; 21.4 → 12; 21.5 → 12 |
 
-**Total:** 180 of 180 criteria in 21 requirements are covered by at least one task.
+**Total:** 181 of 181 criteria in 21 requirements are covered by at least one task.

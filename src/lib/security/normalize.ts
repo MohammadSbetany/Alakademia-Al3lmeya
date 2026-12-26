@@ -1,8 +1,7 @@
-const ARABIC_ZERO = 0x0660
-
-/** Changes Arabic digits to 0-9 and leaves everything else as it is */
+/** Changes Arabic digits (\u0660-\u0669) and Persian digits (\u06f0-\u06f9) to 0-9, and nothing else */
 export function convertArabicDigits(input: string): string {
-  return input.replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - ARABIC_ZERO))
+  // The last 4 bits of these characters are the digit itself
+  return input.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) & 0xf))
 }
 
 /** Returns 05XXXXXXXX, or null if the input is not an accepted phone number */

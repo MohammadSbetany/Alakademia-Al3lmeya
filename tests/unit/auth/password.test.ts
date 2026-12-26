@@ -37,6 +37,28 @@ describe('verifyPassword', () => {
     expect(await verifyPassword(await hashPassword(password), password)).toBe(true)
   })
 
+  it.each(['pass 0123456789', 'pass ٠١٢٣٤٥٦٧٨٩', 'pass ۰۱۲۳۴۵۶۷۸۹', 'pass 01٢٣۴۵67٨۹'])(
+    'takes digits of every keyboard as the same password (%s)',
+    async (password) => {
+      const hash = await hashPassword(password)
+      for (const typed of ['pass 0123456789', 'pass ٠١٢٣٤٥٦٧٨٩', 'pass ۰۱۲۳۴۵۶۷۸۹']) {
+        expect(await verifyPassword(hash, typed)).toBe(true)
+      }
+      expect(await verifyPassword(hash, 'pass ٠١٢٣٤٥٦٧٨٨')).toBe(false)
+    }
+  )
+
+  // Only digits are converted: other characters that look alike stay different
+  it.each([
+    ['كلمة السر', 'كلمه السر'],
+    ['علي 12345', 'على 12345'],
+    ['password', 'passwörd'],
+    ['two  spaces', 'two spaces'],
+    ['Password', 'password'],
+  ])('keeps %j and %j different', async (password, other) => {
+    expect(await verifyPassword(await hashPassword(password), other)).toBe(false)
+  })
+
   it.each(['', 'correct horse batterY', `${PASSWORD} `, PASSWORD.slice(0, -1)])(
     'refuses %j for another password',
     async (wrong) => {
@@ -49,7 +71,9 @@ describe('verifyPassword', () => {
   //   -kdfopt lanes:1 -kdfopt threads:1 -kdfopt iter:2 -kdfopt memcost:19456 ARGON2ID
   it.each([
     [PASSWORD, 'quyusfeeuAGbpiw09i+j4VKJ+I/5h3mugd4HghmS/x8'],
-    ['كلمة مرور ١٢٣', 'fQm5QufoMJOT4CmJYnRb7lVsLs1+gDUSBIkVFj+BVAg'],
+    ['كلمة مرور 123', 'xZmoKe4VuKUqcts99vItlSXosFmkPDAEyPwbN31l8vc'],
+    // Converted to 123 before the check
+    ['كلمة مرور ١٢٣', 'xZmoKe4VuKUqcts99vItlSXosFmkPDAEyPwbN31l8vc'],
   ])('accepts the hash that OpenSSL makes for %j', async (password, output) => {
     const hash = `$argon2id$v=19$m=19456,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$${output}`
     expect(await verifyPassword(hash, password)).toBe(true)
