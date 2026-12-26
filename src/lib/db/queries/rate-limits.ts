@@ -29,15 +29,21 @@ export function countFailures(tx: Tx, where: Prisma.LoginAttemptWhereInput, sinc
   return tx.loginAttempt.count({ where: { ...where, attemptedAt: { gt: since }, successful: false } })
 }
 
-/** Attempts after `since`: those that failed, and those that are still being checked */
+/** Attempts that failed, and attempts that are still being checked, each with its own start time */
 export async function countFailedAndPending(
   tx: Tx,
   where: Prisma.LoginAttemptWhereInput,
-  since: Date
+  { failedSince, pendingSince }: { failedSince: Date; pendingSince: Date }
 ): Promise<{ failed: number; pending: number }> {
   const groups = await tx.loginAttempt.groupBy({
     by: 'successful',
-    where: { ...where, attemptedAt: { gt: since } },
+    where: {
+      ...where,
+      OR: [
+        { successful: false, attemptedAt: { gt: failedSince } },
+        { successful: null, attemptedAt: { gt: pendingSince } },
+      ],
+    },
     _count: true,
   })
   const count = (successful: boolean | null) =>

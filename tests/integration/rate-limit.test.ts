@@ -236,12 +236,36 @@ describe('what is counted', () => {
     expect(await findLock(phoneIdKey(input))).toBeNull()
     expect(await lockEntries(input.ipAddress)).toEqual([])
 
-    // If the server stopped during these checks, they count until 15 minutes have passed
-    setTime(start + LOCK - 1)
+    // If the server stopped during these checks, they count for only 1 minute
+    setTime(start + MINUTE - 1)
     expect(await beginAttempt(input)).toEqual(BUSY)
-    setTime(start + LOCK)
-    expect(await beginAttempt(input)).toMatchObject(STARTED)
+    setTime(start + MINUTE)
+    // The 2 failures still count, so the third one from now is the fifth
+    await fail(input, 2)
+    expect(await findLock(phoneIdKey(input))).toBeNull()
+    await fail(input)
+    expect(await beginAttempt(input)).toEqual(LOCKED)
   }, 15_000)
+
+  it('counts a result that comes after more than 1 minute like any other', async () => {
+    const [failing, succeeding] = [person(), person()]
+    const start = Date.now()
+    setTime(start)
+    const slowFailures = await Promise.all(Array.from({ length: 5 }, () => begin(failing)))
+    const slowSuccess = await begin(succeeding)
+
+    setTime(start + 2 * MINUTE)
+    for (const attempt of slowFailures.slice(1)) await failAttempt(attempt, null)
+    expect(await findLock(phoneIdKey(failing))).toBeNull()
+    await failAttempt(slowFailures[0], null)
+    expect((await findLock(phoneIdKey(failing)))?.lockedUntil).toEqual(new Date(start + 2 * MINUTE + LOCK))
+    expect(await beginAttempt(failing)).toEqual(LOCKED)
+
+    await fail(succeeding, 4)
+    await db.$transaction((tx) => succeedAttempt(tx, slowSuccess))
+    await fail(succeeding, 4)
+    expect(await findLock(phoneIdKey(succeeding))).toBeNull()
+  })
 
   it('writes one audit entry for each lock, also when a slow check fails during the lock', async () => {
     const input = person()

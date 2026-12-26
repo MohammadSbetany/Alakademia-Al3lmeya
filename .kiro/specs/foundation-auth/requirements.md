@@ -288,7 +288,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 11.6 WHEN a lock is created, THE system SHALL record one audit log entry with action "login_rate_limited"; requests blocked by an existing lock SHALL NOT add entries
 
-11.7 THE system SHALL count only failed attempts, and attempts still being checked, within the 15-minute window for each rate limit type; blocked requests SHALL NOT be counted
+11.7 THE system SHALL count only failed attempts from the last 15 minutes, and attempts still being checked that started in the last minute, for each rate limit type; blocked requests SHALL NOT be counted. WHEN an older attempt gets its result later, that result SHALL count like any other
 
 11.8 THE system SHALL use one message for wrong credentials and one message for all three lock types, each the same whether or not the account exists, to prevent account enumeration
 

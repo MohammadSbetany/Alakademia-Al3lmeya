@@ -17,6 +17,9 @@ import { getIpNetwork } from '@/lib/security'
 
 const WINDOW_MS = 15 * 60 * 1000
 
+// An attempt without a result after this time belongs to a server that stopped during the check
+const PENDING_MS = 60 * 1000
+
 // High, because many students can share one address, for example the Wi-Fi of the academy
 const MAX_IP_FAILURES = 200
 
@@ -103,10 +106,11 @@ async function findRefusal(
 ): Promise<Refusal | null> {
   if (await hasActiveLock(tx, limits.map((limit) => limit.key), now)) return 'auth.rateLimited'
 
-  const since = new Date(now.getTime() - WINDOW_MS)
+  const failedSince = new Date(now.getTime() - WINDOW_MS)
+  const pendingSince = new Date(now.getTime() - PENDING_MS)
   let refusal: Refusal | null = null
   for (const { where, max } of limits) {
-    const { failed, pending } = await countFailedAndPending(tx, where, since)
+    const { failed, pending } = await countFailedAndPending(tx, where, { failedSince, pendingSince })
     if (failed >= max) return 'auth.rateLimited'
     // An attempt still being checked may fail too, so it holds a place until its result is known
     if (failed + pending >= max) refusal = 'auth.busy'

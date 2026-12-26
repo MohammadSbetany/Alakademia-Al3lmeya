@@ -868,6 +868,7 @@ Every attempt has two steps. `beginAttempt` runs before the password or code is 
 ```typescript
 // src/lib/auth/rate-limit.ts
 const WINDOW_MS = 15 * 60 * 1000
+const PENDING_MS = 60 * 1000 // An older attempt without a result belongs to a server that stopped
 
 export type AttemptInput = {
   phoneNumber: string
@@ -909,8 +910,11 @@ async function findRefusal(tx: Prisma.TransactionClient, tiers: Tier[], now: Dat
 
   let refusal: Refusal | null = null
   for (const tier of tiers) {
-    // failed: successful = false; pending: successful = null; both within the 15 minutes
-    const { failed, pending } = await countAttempts(tx, tier.where, new Date(now.getTime() - WINDOW_MS))
+    // failed: successful = false, from the last 15 minutes; pending: successful = null, from the last minute
+    const { failed, pending } = await countAttempts(tx, tier.where, {
+      failedSince: new Date(now.getTime() - WINDOW_MS),
+      pendingSince: new Date(now.getTime() - PENDING_MS),
+    })
     if (failed >= tier.limit) return 'auth.rateLimited'
     if (failed + pending >= tier.limit) refusal = 'auth.busy'
   }
@@ -1005,13 +1009,13 @@ export async function clearPhoneIdFailures(
 }
 ```
 
-**Concurrent request safety:** The advisory locks make parallel requests for the same phone + ID, phone or IP run `beginAttempt` one at a time, and each one counts the attempts still being checked. So no more than 5, 20 or 200 passwords can be checked at once. If the server stops during a check, the attempt stays `null` and counts until it leaves the 15-minute window.
+**Concurrent request safety:** The advisory locks make parallel requests for the same phone + ID, phone or IP run `beginAttempt` one at a time, and each one counts the attempts still being checked. So no more than 5, 20 or 200 passwords can be checked at once. If the server stops during a check, the attempt stays `null` and holds its place for only 1 minute, so nobody sees the busy message for long. A check takes less than a second, and the time limits of the database end a stuck one long before that. If an older attempt gets its result anyway, `failAttempt` and `succeedAttempt` work as always: a failure counts from the start of its attempt, for 15 minutes.
 
 **Busy is not locked:** Attempts still being checked hold a place, because each of them may fail. When they fill a limit that the failures alone do not reach, a new attempt waits up to 3 seconds for a free place, so that many correct logins at the same moment from one IP all succeed. If there is still no place, the answer is `auth.busy` and nothing is recorded. It depends only on the attempts, never on the account, so it does not show whether an account exists.
 
 **Isolation:** These transactions always use `ReadCommitted`, so a transaction that waited sees what the one before it saved.
 
-**When the database fails or is too slow:** `beginAttempt` throws, and the password or code must not be checked. If `failAttempt` throws, the attempt stays `null` and still counts.
+**When the database fails or is too slow:** `beginAttempt` throws, and the password or code must not be checked. If `failAttempt` throws, the attempt stays `null` and still counts for 1 minute.
 
 **Lock order:** Always take the advisory locks first (phone + ID, then phone, then IP) and row locks after them. This prevents deadlocks.
 

@@ -173,7 +173,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Build `succeedAttempt` and `clearPhoneIdFailures`.
   - Files: `src/lib/auth/rate-limit.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/rate-limits.ts`, `tests/integration/rate-limit.test.ts`
   - Tests: success clears the phone + ID failures and lock, and nothing for other IDs; 20 parallel requests check at most 5 passwords for one phone + ID, 40 check at most 20 for one phone, and 260 check at most 200 for one IP
-  - Added later: 100 correct logins at the same moment from one IP all succeed; attempts still being checked give the busy message, not the lockout message
+  - Added later: 100 correct logins at the same moment from one IP all succeed; attempts still being checked give the busy message, not the lockout message; an attempt whose check never finished counts for only 1 minute
   - _Requirements: 10.8, 11.3, 11.7, 11.9, 11.11_
 
 ### Phase 7: Sessions and permissions
