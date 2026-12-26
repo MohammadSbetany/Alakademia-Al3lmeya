@@ -8,9 +8,13 @@ A responsive web app for an Islamic studies academy. The entire UI is in Arabic,
 
 No public sign-up. Registration happens offline; an admin creates every account.
 
-Login uses phone number + ID number. ID numbers are unique per person; phone numbers may be shared.
+Login uses phone number + ID number to identify the account, then the user enters their password. For the first login and after a password reset, admin gives the user a one-time activation code (valid 7 days); the user enters it and sets their password (minimum 8 characters, hashed with argon2id).
 
-Rate-limit and lock repeated failed logins. ID numbers are masked in the UI and never logged.
+ID numbers are unique per person; phone numbers may be shared.
+
+Rate-limit and lock repeated failed logins: 5 failures for a phone + ID combination within 15 minutes locks that combination for 15 minutes; 20 failures for any phone number locks that phone; 50 failures from an IP locks that IP. All use the same error message to prevent account enumeration.
+
+ID numbers are stored as HMAC-SHA256 for lookup and uniqueness, plus the last 4 digits separately for display. ID numbers, passwords, and activation codes are masked in the UI and never logged.
 
 Removing a person deactivates them; academic history is never deleted.
 
@@ -34,11 +38,33 @@ Repeated subjects count toward their original study year only and do not affect 
 
 Admin adds/removes students in classes and offerings, and adds/removes teachers. Admin can create classes any time.
 
+**Class enrollment history:**
+
+A student permanently keeps every class they were ever enrolled in. Leaving, being removed, passing or failing never hides the class or its books.
+
+Each class on the student's page shows a status label: "حالي" (current), "ناجح" (passed), "غادر الصف" (left, or removed by admin), "لم ينجح" (failed).
+
+"غادر الصف" is used for both leaving and removal, so students see a neutral word. Admin sees the exact reason and date.
+
+A student repeating a year or subject sees both the old and the new class, each with its own label.
+
+Removing a student from a class only ends the enrollment. Never delete the record.
+
 ## Books
 
 Students and teachers can read a subject's book online or download it.
 
-Students access books of their enrolled subjects and the subjects they already did (all previous classes are saved so student of four year can see all the classes that he was in). Admin uploads the PDFs.
+Admin uploads the PDFs.
+
+**Student book access:**
+
+For any past class (regardless of status: passed, failed, or left), the student can read and download its books, and see their own attendance and grades from that time.
+
+If the student left or was removed, they cannot see lectures or official exams added after that date, and cannot take that class's official exams [DEFAULT].
+
+Students can use the AI practice exams for subjects of past classes too [DEFAULT].
+
+A deactivated account cannot log in, so it has no access at all.
 
 ## Book text extraction
 
