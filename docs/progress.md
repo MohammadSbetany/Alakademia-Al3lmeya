@@ -5,6 +5,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 ## Now
 
 - Spec 1, `foundation-auth`: phases 1 to 7 done and reviewed. Current: phases 8 and 9 (tasks 22 to 27), activation and login. After them, a separate security review.
+- 2026-12-27: the project owner is near the usage limit. Start no new subagents until they say so. Next to start then: requirements of spec 7, requirements of specs 9 and 10, design of spec 6.
 - Waiting for the project owner: questions 31 to 38 in [open-questions.md](open-questions.md). Work goes on with the recommended answers.
 
 ## Specs
@@ -16,11 +17,11 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | 3 | books-library | Requirements approved (128 criteria). Design in progress |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements approved (123 criteria). Design in progress |
-| 6 | question-bank-exams | Requirements approved (138 criteria, 5 open points). Design in progress |
-| 7 | exam-taking | Requirements in progress |
+| 6 | question-bank-exams | Requirements approved (138 criteria, 5 open points). Design not started |
+| 7 | exam-taking | Not started |
 | 8 | grades | Requirements approved (141 criteria, 3 open points). Design after spec 6 |
-| 9 | results-publishing | Requirements in progress |
-| 10 | practice-exams | Requirements in progress. Questions come from the bank, without AI |
+| 9 | results-publishing | Not started |
+| 10 | practice-exams | Not started. Questions come from the bank, without AI |
 
 Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. Open now: the app sends no security headers yet (given to the security tester of spec 1).
 
