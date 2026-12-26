@@ -20,6 +20,9 @@ These specs do not exist yet, so the spec names below are proposed names.
 | 12 | Until when can a teacher change attendance? | `lectures-attendance` |
 | 13 | Which digits does the site show? | all pages |
 | 14 | Sample files | `books-library`, `book-text-extraction`, `question-bank-exams` |
+| 15 | Is the extracted book text still needed? | `book-text-extraction` |
+| 16 | Can admin move a student to year 3 with a failed recitation? | `academic-structure`, `grades` |
+| 17 | Which label does the old class get when a student has a failed subject? | `academic-structure` |
 
 ## 1. One question bank, or separate ones?
 
@@ -32,7 +35,7 @@ Practice exams show correct answers after submission. With one shared bank, a st
 
 **Recommendation:** Two separate pools per book: official and practice. Admin chooses the pool when importing. A question in the official pool never appears in practice exams.
 
-**Answer:**
+**Answer (2026-12-26):** One bank per book, with hundreds of questions that cover the whole book. Practice exams and official exams both use it. Teachers see the whole bank and can also write their own questions. (Together with the rule that exam questions must not leak: a question in an official exam is left out of practice until its results are released.)
 
 ## 2. When do students see results if there are makeup exams?
 
@@ -45,7 +48,7 @@ If results appear at the end date, a student with a later makeup exam could lear
 
 **Recommendation:** Everyone sees results at the same time: after the end date and after the last makeup exam ends.
 
-**Answer:**
+**Answer (2026-12-26):** As recommended.
 
 ## 3. Who can see correct answers before the end date?
 
@@ -56,7 +59,7 @@ If results appear at the end date, a student with a later makeup exam could lear
 
 **Recommendation:** Admin and the teachers of that offering can see them, because they write the questions. Students never see them before the results are released.
 
-**Answer:**
+**Answer (2026-12-26):** As recommended.
 
 ## 4. How exactly do practice exams work?
 
@@ -68,7 +71,7 @@ If results appear at the end date, a student with a later makeup exam could lear
 
 **Recommendation:** AI prepares practice questions from the approved book text in batches, admin approves them, and practice exams pick randomly from the approved ones. The student chooses 5 to 30 questions, for current and past subjects.
 
-**Answer:**
+**Answer (2026-12-26):** Practice questions come only from the question bank. It is prepared outside the app and imported. No AI. The student chooses 5 to 30 questions, for current and past subjects.
 
 ## 5. Where do answer explanations come from?
 
@@ -79,7 +82,7 @@ If results appear at the end date, a student with a later makeup exam could lear
 
 **Recommendation:** Optional. AI questions include an explanation, and Word files may include one. If there is none, show only the correct answer.
 
-**Answer:**
+**Answer (2026-12-26):** There are no answer explanations in the app.
 
 ## 6. Is there a daily limit on practice exams?
 
@@ -90,7 +93,7 @@ If results appear at the end date, a student with a later makeup exam could lear
 
 **Recommendation:** Keep 50 per student per day.
 
-**Answer:**
+**Answer (2026-12-26):** As recommended.
 
 ## 7. Does the app extract book text with AI?
 
@@ -99,7 +102,7 @@ If results appear at the end date, a student with a later makeup exam could lear
 
 **Recommendation:** Yes, add AI extraction, and keep ready text and manual entry too. The price is checked and approved by the project owner first.
 
-**Answer:**
+**Answer (2026-12-26):** Accepted as recommended, but answer 4 removes the reason for the text. See question 15.
 
 ## 8. How does a student repeat a subject with a limit of 3 subjects?
 
@@ -108,7 +111,7 @@ If results appear at the end date, a student with a later makeup exam could lear
 
 **Recommendation:** 3 normal subjects plus at most 1 repeated subject in a semester.
 
-**Answer:**
+**Answer (2026-12-26):** Always at most 3 subjects per semester, because there are only 3 time slots. When a student repeats a subject, admin chooses which subjects of the new semester to keep.
 
 ## 9. When does a student move to the next year?
 
@@ -116,7 +119,7 @@ The brief gives the pass mark (60) and the recitation rule for year 3, but not h
 
 **Recommendation:** No failed subject: "ناجح". One failed subject: "ناجح", moves up and repeats that subject. Two or more: "لم ينجح", repeats the year. The site suggests the label and admin confirms it.
 
-**Answer:**
+**Answer (2026-12-26):** No failed subject: moves automatically. With failed subjects: admin chooses to move or keep the student. Admin can give any student any subject from any year.
 
 ## 10. Can teachers add exams with a percentage?
 
@@ -125,7 +128,7 @@ The brief gives the pass mark (60) and the recitation rule for year 3, but not h
 
 **Recommendation:** Only admin adds exams with a percentage. Teachers can add 0% demo exams, and add the questions to all exams of their offerings.
 
-**Answer:**
+**Answer (2026-12-26):** No. Only admin adds exams with a percentage.
 
 ## 11. Which teacher enters the recitation result?
 
@@ -133,7 +136,7 @@ Recitation belongs to a semester, not to a subject, so it has no clear teacher.
 
 **Recommendation:** Admin, or any teacher who teaches that student in that semester.
 
-**Answer:**
+**Answer (2026-12-26):** As recommended.
 
 ## 12. Until when can a teacher change attendance?
 
@@ -141,7 +144,7 @@ The brief says admin can correct attendance. It does not say whether the teacher
 
 **Recommendation:** The teacher can change it until the end of the same day. After that, only admin. Every change is audited.
 
-**Answer:**
+**Answer (2026-12-26):** As recommended.
 
 ## 13. Which digits does the site show?
 
@@ -149,12 +152,35 @@ arabic-ui.md allows both 0123 and ٠١٢٣.
 
 **Recommendation:** 0123 everywhere. Users can still type both.
 
-**Answer:**
+**Answer (2026-12-26):** As recommended.
 
 ## 14. Sample files
 
 **Needed:** one real Word file of questions, to see how the correct answer is marked, and one scanned book PDF.
 
 **Recommendation:** Put them in a `samples/` folder in the project. It is ignored by Git.
+
+**Answer:**
+
+## 15. Is the extracted book text still needed?
+
+The text was only for generating questions with AI. Now the questions are prepared outside the app, so nothing uses the text.
+
+**Recommendation:** Remove spec 4, `book-text-extraction`, from version 1. It saves work and AI costs. Students still read and download the scanned books.
+
+**Answer:**
+
+## 16. Can admin move a student to year 3 with a failed recitation?
+
+- Brief, "Grades": all 4 recitations of years 1 and 2 must be passed before enrolling in year 3.
+- Answer 9: students with no failed subject move automatically, and admin can give any student any subject.
+
+**Recommendation:** The move to year 3 stays blocked until all 4 are passed, also for admin. Admin can still give the student single subjects.
+
+**Answer:**
+
+## 17. Which label does the old class get when a student has a failed subject?
+
+**Recommendation:** It follows admin's choice. Moved up: "ناجح". Kept in the same year: "لم ينجح".
 
 **Answer:**

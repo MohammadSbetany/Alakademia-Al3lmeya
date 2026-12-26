@@ -47,7 +47,7 @@ Never hardcode Arabic strings directly in components. Use message keys.
 
 ## Numbers and Dates
 
-- Display numbers in Arabic-Indic numerals (٠١٢٣٤) or Western (0123) based on locale preference - make it configurable
+- Display numbers as 0123. Accept both 0123 and ٠١٢٣ in inputs
 - Format dates with `Intl.DateTimeFormat('ar-PS')` for Palestine locale
 - Display times in 12-hour format with Arabic AM/PM (ص/م)
 

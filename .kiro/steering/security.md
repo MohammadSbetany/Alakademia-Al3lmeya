@@ -43,11 +43,11 @@ Before any query for student data, verify the requesting user is that student or
 - Never include the HMAC in logs, API responses or reports
 
 ### Exam Content Secrecy
-- **No API endpoint** that returns correct answers before exam end date
+- **No API endpoint** that returns correct answers to students before the results are released (after the end date and the last makeup exam). Admin and the offering's teachers can see them
 - **No preview** of questions for students before exam starts
-- After exam starts, questions visible but correct answers hidden until end date
+- After exam starts, questions visible but correct answers hidden until the results are released
 - After submission, show only confirmation - no immediate score or feedback
-- Official question bank and practice question bank must be separate databases/tables
+- Official and practice exams share one question bank per book. A question in an official or demo exam is left out of practice exams until that exam's results are released
 
 ### Book Extracted Text
 - **Never expose** in any student or teacher API

@@ -12,15 +12,15 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Building, tasks 1 to 8 of 42 done |
-| 2 | academic-structure | Not started, needs answers 8 and 9 |
+| 2 | academic-structure | Not started, needs answers 16 and 17 |
 | 3 | books-library | Not started, needs a sample book (14) |
-| 4 | book-text-extraction | Not started, needs answer 7 |
-| 5 | lectures-attendance | Not started, needs answer 12 |
-| 6 | question-bank-exams | Not started, needs answers 1, 3, 5, 10 and 14 |
-| 7 | exam-taking | Not started, needs answer 2 |
-| 8 | grades | Not started, needs answers 2, 8, 9 and 11 |
-| 9 | results-publishing | Not started, needs answer 2 |
-| 10 | practice-exams-ai | Not started, needs answers 1, 4, 5 and 6 |
+| 4 | book-text-extraction | On hold, question 15 suggests removing it |
+| 5 | lectures-attendance | Not started |
+| 6 | question-bank-exams | Not started, needs a sample question file (14) |
+| 7 | exam-taking | Not started |
+| 8 | grades | Not started, needs answer 16 |
+| 9 | results-publishing | Not started |
+| 10 | practice-exams-ai | Not started. Questions come from the bank, without AI |
 
 After all specs: full journeys as admin, teacher, student and repeating student, a final security review, backups, a deployment guide, a short Arabic user guide, then hosting.
 
@@ -45,6 +45,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 - 2026-12-26: Tests connect with the local database login from `.env.example`, so they never need `.env`.
 - 2026-12-26: `overrides` in package.json pins patched `effect` and `mysql2`, because Prisma 7.10.1 uses versions with known security holes.
 - 2026-12-26: The database connection always uses UTC. The Prisma adapter drops the time zone, so another zone would save wrong times.
+- 2026-12-26: The project owner answered questions 1 to 13. The brief, steering files and skills are updated to match.
 
 ## Running checks faster
 

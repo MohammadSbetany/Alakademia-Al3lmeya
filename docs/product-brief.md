@@ -32,7 +32,9 @@ Each subject has a book. When creating a class, admin picks its subjects from th
 
 A "subject offering" is a subject taught in a specific semester by assigned teacher(s). One offering can serve students from several classes. Multiple teachers assigned to one offering all have equal access to grade entry, attendance, and exam creation.
 
-Students belong to a class and are enrolled per subject offering. A student may repeat a whole year, or repeat failed subjects. A student can take a maximum of 3 subjects in a semester.
+Students belong to a class and are enrolled per subject offering. A student may repeat a whole year, or repeat failed subjects. A student can take a maximum of 3 subjects in a semester, repeated subjects included, because there are only 3 time slots. When a student repeats a subject, admin chooses which of the new semester's subjects the student keeps. A subject left out is taken later, and its study year stays unfinished until then.
+
+Moving to the next year: a student with no failed subject moves automatically. For a student with failed subjects, admin chooses to move them or keep them in the same year. Admin can give any student any subject, e.g. a first-year subject to a fourth-year student.
 
 Repeated subjects count toward their original study year only and do not affect current year grades.
 
@@ -62,7 +64,7 @@ For any past class (regardless of status: passed, failed, or left), the student 
 
 If the student left or was removed, they cannot see lectures or official exams added after that date, and cannot take that class's official exams [DEFAULT].
 
-Students can use the AI practice exams for subjects of past classes too [DEFAULT].
+Students can use the practice exams for subjects of past classes too.
 
 A deactivated account cannot log in, so it has no access at all.
 
@@ -96,21 +98,21 @@ The teacher records present/absent for each lecture.
 
 Students see upcoming lectures and the days they attended or missed.
 
-Admin can correct attendance; changes are audited.
+The teacher can change attendance until the end of the same day. After that, only admin can correct it. All changes are audited.
 
 Attendance is informational only and tracked for academic records. It does not affect grades or passing status.
 
 ## Question bank and official exams
 
-Every offering starts with two official exams: midterm and final. Admin and teachers can create additional official exams or demo exams (0%).
+Every offering starts with two official exams: midterm and final. Only admin can add more exams with a percentage. Admin and teachers can create demo exams (0%).
 
 All questions are multiple choice with exactly one correct answer.
 
-Each book has a question bank containing hundreds of questions covering all material at easy, hard, and medium difficulty levels. Admin imports questions from Word files containing the question text and multiple-choice options (one correct, rest false).
+Each book has one question bank containing hundreds of questions covering all material at easy, hard, and medium difficulty levels. The questions are prepared outside the app. Admin imports them from Word files containing the question text and multiple-choice options (one correct, rest false).
 
-Teachers create official exams by selecting questions from the bank or writing new ones. Teachers set points per question (default 1).
+Teachers create official exams by viewing the whole bank and selecting questions from it, or by writing their own. Teachers set points per question (default 1).
 
-Students can generate practice (demo) exams that randomly select questions from the bank. Students can generate a maximum of 30 questions per practice exam.
+Students' practice exams use the same bank. To keep official exams secret, a question that is in an official or demo exam is left out of practice exams until that exam's results are released.
 
 An exam has a start and end date.
 
@@ -118,7 +120,7 @@ It also has a duration in minutes, one attempt, autosave, auto-submit when time 
 
 After the first student starts, exam content is locked. Editing a bank question never changes past exams.
 
-After submitting, a student sees only a confirmation. Grades and correct answers stay hidden until the exam END DATE, including in API responses.
+After submitting, a student sees only a confirmation. Students cannot see grades or correct answers, including in API responses, until the results are released: after the exam end date and after the last makeup exam ends, at the same time for everyone. Admin and the offering's teachers can see the correct answers earlier, because they write the exam.
 
 No submission means zero. Admin can grant individual makeup exams. Students request makeup exams with a reason; admin approves or rejects. Makeup exams must end before the next semester starts. Results are published only after all makeup exams end.
 
@@ -142,13 +144,13 @@ The full-marks message and answers PDF are prepared only for the midterm and fin
 
 Exam points are scaled to their configured percentage weight.
 
-Exam grades are filled automatically after the exam end date.
+Exam grades are filled automatically when the results are released.
 
 Until all parts exist, students see a partial grade clearly labelled as partial, e.g. "34 of 40 so far".
 
 Teachers can enter/edit activities grades any time before the subject grade is released to students. After release, changes require admin confirmation and are audited.
 
-Teacher and admin can enter the recitation grade.
+Admin, or any teacher who teaches the student in that semester, can enter the recitation grade.
 
 تسميع الحزب is pass/fail and separate from the 100 points. Admin chooses which hizb number(s) are required for each study year.
 
@@ -214,9 +216,9 @@ The full-marks messages and answers PDFs are prepared only for midterm and final
 
 Available to students at any time.
 
-The student picks an enrolled subject and the system generates a practice exam with 30 questions randomly selected from that subject's question bank.
+The student picks a current or past subject and the number of questions, from 5 to 30. The system selects them randomly from that subject's question bank. The limit is 50 practice exams per student per day.
 
-Questions are displayed with their multiple-choice options. After submission, students see their score, correct answers, and explanations.
+Questions are displayed with their multiple-choice options. After submission, students see their score and the correct answers. There are no answer explanations in the app.
 
 Practice results never affect grades.
 
@@ -227,6 +229,8 @@ Students can report incorrect questions. Admin reviews and corrects them in the 
 Enforce permissions on the server for every request.
 
 Store times in UTC, display in Asia/Hebron [DEFAULT].
+
+Show digits as 0123. Users can type both 0123 and ٠١٢٣.
 
 Automatic backups, and audit logs for grades, attendance and enrollment.
 

@@ -32,7 +32,7 @@ When reviewing an endpoint or data access function:
    - Attendance corrections (admin-only, audited)
    - Account creation/deactivation (admin-only)
    - Exam percentage changes after release (admin-only, requires confirmation)
-   - Viewing exam answers before end date (nobody, including admin)
+   - Viewing exam answers before the results are released (admin and the offering's teachers only, never students)
    - Access to extracted book text (admin-only)
 
 5. **Testing Scenarios**
