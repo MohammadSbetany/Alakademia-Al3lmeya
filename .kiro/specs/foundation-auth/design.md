@@ -431,11 +431,12 @@ export async function verifyPassword(hash: string, password: string): Promise<bo
 export async function runDummyPasswordCheck(): Promise<void> // Constant-time dummy for timing attacks
 
 // src/lib/auth/activation.ts
-// Sets cancelledAt on older unused codes, stores the new code's hash and returns the code
+// Sets cancelledAt on older unused codes, stores the new code's hash and returns the code.
+// Locks the user row first, so two codes made at the same moment cannot both stay open
 export async function issueActivationCode(tx: Prisma.TransactionClient, userId: string): Promise<string>
 
 // Increases attempts atomically, then compares the code. With no user or no usable code,
-// it runs a dummy argon2id check and returns 'incorrect'.
+// it runs a dummy argon2id check and returns 'incorrect'. Every try counts, also a correct one.
 export async function checkActivationCode(
   userId: string | null,
   code: string

@@ -197,8 +197,8 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 8: Activation
 
-- [ ] 22. Issue and check activation codes
-  - Files: `src/lib/auth/activation.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/activation-codes.ts`, `tests/integration/activation-code.test.ts`
+- [x] 22. Issue and check activation codes
+  - Files: `src/lib/auth/activation.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/activation-codes.ts`, `src/lib/db/queries/users.ts`, `tests/integration/activation-code.test.ts`
   - Tests: 6 digits, stored only as a hash, valid for 7 days; a new code sets `cancelledAt` on older ones and leaves `usedAt` empty; the 5th wrong try ends the code, also with parallel requests; an expired code is reported only when the code is right; unknown users run the dummy check
   - _Requirements: 4.2, 8.1, 9.5, 9.6, 9.7_
 
