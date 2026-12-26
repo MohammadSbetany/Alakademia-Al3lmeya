@@ -25,7 +25,7 @@ Use these English code names consistently:
 | عام أكاديمي | academic-year | September to June period, e.g. 2024-2025 |
 | فصل دراسي | semester | Half of a study year (2 per year) |
 | مادة | subject | A course with a book, e.g. Fiqh, Tafseer |
-| شعبة | class | A group of students in the same study year |
+| الصف | class | A group of students in the same study year |
 | مقرر | offering | A subject taught in a specific semester |
 | كتاب | book | The textbook PDF for a subject |
 | محاضرة | lecture | A scheduled class session |

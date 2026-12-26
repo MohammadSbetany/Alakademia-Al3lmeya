@@ -23,6 +23,11 @@ These specs do not exist yet, so the spec names below are proposed names.
 | 15 | Is the extracted book text still needed? | `book-text-extraction` |
 | 16 | Can admin move a student to year 3 with a failed recitation? | `academic-structure`, `grades` |
 | 17 | Which label does the old class get when a student has a failed subject? | `academic-structure` |
+| 18 | Which class of the new year does an automatically moved student join? | `academic-structure` |
+| 19 | A student was added to a wrong class by mistake. Do they see it forever? | `academic-structure` |
+| 20 | How do students who are already in years 2 to 4 start? | `academic-structure`, `grades` |
+| 21 | What happens to grades when a student changes class in the middle of a semester? | `grades` |
+| 22 | Do teachers see the phone numbers of their students? | `academic-structure` |
 
 ## 1. One question bank, or separate ones?
 
@@ -182,5 +187,41 @@ The text was only for generating questions with AI. Now the questions are prepar
 ## 17. Which label does the old class get when a student has a failed subject?
 
 **Recommendation:** It follows admin's choice. Moved up: "ناجح". Kept in the same year: "لم ينجح".
+
+**Answer:**
+
+## 18. Which class of the new year does an automatically moved student join?
+
+There can be several classes in each study year, for example men, women morning and women evening.
+
+**Recommendation:** Admin sets a "next class" once for each class. Without it, the student waits on a list until admin chooses.
+
+**Answer:**
+
+## 19. A student was added to a wrong class by mistake. Do they see it forever?
+
+The brief says a student permanently keeps every class they were ever enrolled in.
+
+**Recommendation:** No. Admin can mark it "أُضيف بالخطأ", only while the student has no attendance, exam or grade there. The student then does not see the class, and admin still sees the record.
+
+**Answer:**
+
+## 20. How do students who are already in years 2 to 4 start?
+
+Their old results and recitations are not in the site.
+
+**Recommendation:** Admin adds them directly to their class and confirms their old recitations by hand. Old grades are not entered, so the overall grade counts only years studied in the site.
+
+**Answer:**
+
+## 21. What happens to grades when a student changes class in the middle of a semester?
+
+**Recommendation:** The grades of the same subject move with the student, and admin can correct them.
+
+**Answer:**
+
+## 22. Do teachers see the phone numbers of their students?
+
+**Recommendation:** No, only the name and class.
 
 **Answer:**

@@ -45,8 +45,8 @@ When reviewing grade calculation code:
    - Verify this blocking happens even if academic grades pass
 
 6. **Release Timing**
-   - Exam grades auto-filled after end date
-   - Correct answers hidden until end date
+   - Exam grades auto-filled when the results are released (after the end date and the last makeup exam)
+   - Correct answers hidden from students until the results are released
    - Wait for all makeups before showing results
    - Activities editable before subject release, audited after
    - Cannot release subject grade until percentages total 100%

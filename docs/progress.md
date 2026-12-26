@@ -12,13 +12,13 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Building, tasks 1 to 11 of 42 done |
-| 2 | academic-structure | Not started, needs answers 16 and 17 |
+| 2 | academic-structure | Requirements drafted, waiting for answers 16 to 20 and 22 |
 | 3 | books-library | Not started, needs a sample book (14) |
 | 4 | book-text-extraction | On hold, question 15 suggests removing it |
 | 5 | lectures-attendance | Not started |
 | 6 | question-bank-exams | Not started, needs a sample question file (14) |
 | 7 | exam-taking | Not started |
-| 8 | grades | Not started, needs answer 16 |
+| 8 | grades | Not started, needs answers 16, 20 and 21 |
 | 9 | results-publishing | Not started |
 | 10 | practice-exams-ai | Not started. Questions come from the bank, without AI |
 
@@ -47,6 +47,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 - 2026-12-26: The database connection always uses UTC. The Prisma adapter drops the time zone, so another zone would save wrong times.
 - 2026-12-26: The project owner answered questions 1 to 13. The brief, steering files and skills are updated to match.
 - 2026-12-26: The cancel button of dialogs says "رجوع", because "إلغاء" is easy to confuse with "إلغاء التفعيل".
+- 2026-12-26: Spec 2: a student has one main class at a time, plus single subjects with other classes. The UI word for a class is "الصف". A class where a student takes single subjects gets "ناجح" only when all of them are passed.
 - 2026-12-26: A dialog that shows a one-time code closes only with its button, not with Escape.
 
 ## Running checks faster

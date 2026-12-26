@@ -32,7 +32,7 @@ export async function getStudentGrades(studentId: string) {
 
 Before any query that filters by offering, verify teacher assignment.
 
-Before any query for student data, verify the requesting user is that student or an admin.
+Before any query for student data, verify the requesting user is that student or an admin. A teacher may see the name and class of the students in their assigned offerings, and their data in those offerings only.
 
 ## Sensitive Data Protection
 
@@ -86,7 +86,9 @@ Log these security-relevant events with timestamp, user ID, and IP:
 - Grade changes after release
 - Attendance corrections
 - Exam percentage changes after grade release
-- Student enrollment/removal from offerings
+- Student enrollment, leaving, removal and transfer, in classes and offerings
+- Teacher assignment and removal
+- Year results (passed or failed)
 - Extracted text edits
 
 **Never log**: ID numbers, exam answers, or extracted book text content
