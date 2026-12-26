@@ -8,13 +8,11 @@ import { getTrustedIpAddress, logUnexpectedError } from '@/lib/security'
 
 // A field that is missing, or that is a file, counts as empty
 const text = z.string().catch('')
-const trimmed = z.string().trim().catch('')
 
 const activationForm = z.object({
-  phoneNumber: trimmed,
-  idNumber: trimmed,
-  code: trimmed,
-  // Exactly as typed: a space can be part of a password
+  phoneNumber: text,
+  idNumber: text,
+  code: text,
   password: text,
   passwordConfirmation: text,
 })

@@ -18,7 +18,7 @@ export function readIdentity(form: {
   idNumber: string
 }): { success: true; data: Identity } | AuthError {
   const phoneNumber = normalizePhoneNumber(form.phoneNumber)
-  const idNumber = normalizeIdNumber(form.idNumber)
+  const idNumber = normalizeIdNumber(form.idNumber.trim())
   if (phoneNumber === null || idNumber === null) return firstError(checkIdentity(form))!
   return { success: true, data: { phoneNumber, idNumberHmac: computeIdNumberHmac(idNumber) } }
 }

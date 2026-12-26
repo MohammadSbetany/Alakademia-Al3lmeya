@@ -110,6 +110,15 @@ describe('Input', () => {
     expect(input.getAttribute('aria-describedby')).toBe(alert.id)
   })
 
+  it('links a hint to the input, also together with an error', () => {
+    const { rerender } = render(<Input label="name" hint="short" />)
+    const described = () =>
+      screen.getByLabelText('name').getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)!.textContent)
+    expect(described()).toEqual(['short'])
+    rerender(<Input label="name" hint="short" error="wrong" />)
+    expect(described()).toEqual(['short', 'wrong'])
+  })
+
   it('has no error attributes without an error', () => {
     render(<Input label="name" />)
     const input = screen.getByLabelText('name')
