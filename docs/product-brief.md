@@ -106,6 +106,20 @@ All questions are multiple choice with exactly one correct answer.
 
 Each book has one question bank containing hundreds of questions covering all material at easy, hard, and medium difficulty levels. The questions are prepared outside the app. Admin imports them from Word files containing the question text and multiple-choice options (one correct, rest false).
 
+**Question file format:** a Word file (.docx) in the Aiken format in Arabic, with an extra line for difficulty. Always 4 options and one correct answer, and an empty line between questions:
+
+```text
+ما حكم النية في الوضوء عند جمهور الفقهاء؟
+أ) سنة
+ب) فرض
+ج) مكروهة
+د) مباحة
+الإجابة: ب
+الصعوبة: سهل
+```
+
+The difficulty is سهل, متوسط or صعب. Without this line, it is متوسط. Before saving, the site shows admin all questions and marks those with mistakes, e.g. a missing answer.
+
 Teachers create official exams by viewing the whole bank and selecting questions from it, or by writing their own. Teachers set points per question (default 1).
 
 Students' practice exams use the same bank. To keep official exams secret, a question that is in an official or demo exam is left out of practice exams until that exam's results are released.

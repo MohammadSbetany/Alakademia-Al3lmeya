@@ -165,7 +165,7 @@ arabic-ui.md allows both 0123 and ٠١٢٣.
 
 **Recommendation:** Put them in a `samples/` folder in the project. It is ignored by Git.
 
-**Answer (2026-12-26):** The project manager proposes a known format as an example, and the project owner approves it. Proposed: the Aiken format in Arabic (question, options, then a line with the correct answer). A sample book is no longer needed.
+**Answer (2026-12-26):** Approved: the Aiken format in Arabic with a difficulty line and always 4 options. See the example in the brief, "Question bank and official exams". A sample book is no longer needed.
 
 ## 15. Is the extracted book text still needed?
 

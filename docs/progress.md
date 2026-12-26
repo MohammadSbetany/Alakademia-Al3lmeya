@@ -5,7 +5,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 ## Now
 
 - Spec 1, `foundation-auth`: phases 1 to 4 done. Current: phases 5 and 6 (tasks 12 to 18).
-- Waiting for the project owner: approval of the question file format, question 14 in [open-questions.md](open-questions.md). It is needed before spec 6.
+- Waiting for the project owner: nothing. All questions in [open-questions.md](open-questions.md) are answered.
 
 ## Specs
 
@@ -16,7 +16,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | 3 | books-library | Not started |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Not started |
-| 6 | question-bank-exams | Not started, needs approval of the question file format (14) |
+| 6 | question-bank-exams | Not started |
 | 7 | exam-taking | Not started |
 | 8 | grades | Not started |
 | 9 | results-publishing | Not started |
