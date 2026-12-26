@@ -13,8 +13,12 @@ import {
   saveLock,
   waitForKeys,
 } from '@/lib/db/queries/rate-limits'
+import { getIpNetwork } from '@/lib/security'
 
 const WINDOW_MS = 15 * 60 * 1000
+
+// May change: question 30 in docs/open-questions.md
+const MAX_IP_FAILURES = 50
 
 // How long an attempt waits when other attempts, still being checked, fill a limit.
 // Without waiting, many correct logins at the same moment from one IP would be refused.
@@ -51,7 +55,8 @@ function limitsFor({ phoneNumber, idNumberHmac, ipAddress }: AttemptInput) {
     { tier: 'phone', key: `phone:${phoneNumber}`, max: 20, where: { phoneNumber } },
   ]
   if (ipAddress !== null) {
-    limits.push({ tier: 'ip', key: `ip:${ipAddress}`, max: 50, where: { ipAddress } })
+    const network = getIpNetwork(ipAddress)
+    limits.push({ tier: 'ip', key: `ip:${network}`, max: MAX_IP_FAILURES, where: { ipAddress: network } })
   }
   return limits
 }
@@ -84,7 +89,9 @@ function tryToBegin(input: AttemptInput, limits: Limit[]): Promise<Attempt | Ref
     const refusal = await findRefusal(tx, limits, now)
     if (refusal) return refusal
 
-    const id = await createAttempt(tx, { ...input, attemptedAt: now })
+    // Only the network is stored to count by. The attempt keeps the full address for the audit log.
+    const ipAddress = input.ipAddress && getIpNetwork(input.ipAddress)
+    const id = await createAttempt(tx, { ...input, ipAddress, attemptedAt: now })
     return { ...input, id }
   }, TRANSACTION)
 }

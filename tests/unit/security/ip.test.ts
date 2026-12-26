@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getTrustedIpAddress } from '@/lib/security'
+import { getIpNetwork, getTrustedIpAddress } from '@/lib/security'
 
 let logged: ReturnType<typeof vi.spyOn>
 
@@ -82,5 +82,35 @@ describe('getTrustedIpAddress', () => {
     configure('production', 'x-real-ip')
     for (const form of forms) expect(read({ 'x-real-ip': form })).toBe(expected)
     expect(logged).not.toHaveBeenCalled()
+  })
+})
+
+describe('getIpNetwork', () => {
+  it.each(['203.0.113.5', '127.0.0.1'])('keeps the IPv4 address %s', (ip) => {
+    expect(getIpNetwork(ip)).toBe(ip)
+  })
+
+  it.each([
+    ['2001:db8:1:2:a:b:c:d', '2001:db8:1:2::/64'],
+    ['2001:db8:1:2::', '2001:db8:1:2::/64'],
+    ['2001:db8:1:2::1', '2001:db8:1:2::/64'],
+    ['2001:db8:1:3::1', '2001:db8:1:3::/64'],
+    ['2001:db8::1', '2001:db8:0:0::/64'],
+    ['2001:db8::2:a:b:c:d', '2001:db8:0:2::/64'],
+    ['2001:0:0:2::1', '2001:0:0:2::/64'],
+    ['::1', '0:0:0:0::/64'],
+    ['64:ff9b::1.2.3.4', '64:ff9b:0:0::/64'],
+    ['1:2:3:4:5:6:1.2.3.4', '1:2:3:4::/64'],
+  ])('changes %s to %s', (ip, network) => {
+    expect(getIpNetwork(ip)).toBe(network)
+  })
+
+  it('gives one network for every way to write an address', () => {
+    configure('production', 'x-real-ip')
+    const forms = ['2001:db8:0:5::1', '2001:DB8:0:5:0:0:0:1', '2001:0db8:0000:0005:ffff:ffff:ffff:ffff', '2001:db8:0:5:0::9']
+    const networks = forms.map((form) => getIpNetwork(read({ 'x-real-ip': form })!))
+    expect(new Set(networks)).toEqual(new Set(['2001:db8:0:5::/64']))
+    // An IPv4 address written as IPv6 is counted as the IPv4 address
+    expect(getIpNetwork(read({ 'x-real-ip': '::ffff:203.0.113.5' })!)).toBe('203.0.113.5')
   })
 })

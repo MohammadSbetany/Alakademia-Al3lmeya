@@ -68,7 +68,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 2.5 THE system SHALL define a Session table with fields: id (UUID), userId (FK to User, unique), tokenHash (string, unique), ipAddress (string nullable), expiresAt (DateTime), createdAt, rememberMe (boolean)
 
-2.6 THE system SHALL define a LoginAttempt table with fields: id (UUID), phoneNumber (string), idNumberHmac (string), ipAddress (string nullable), attemptedAt (DateTime), successful (boolean nullable, null while the attempt is still being checked), attemptType (string: "login" or "activation")
+2.6 THE system SHALL define a LoginAttempt table with fields: id (UUID), phoneNumber (string), idNumberHmac (string), ipAddress (string nullable, the /64 network for IPv6), attemptedAt (DateTime), successful (boolean nullable, null while the attempt is still being checked), attemptType (string: "login" or "activation")
 
 2.7 THE system SHALL define an AuditLog table with fields: id (UUID), userId (FK to User, nullable), action (string), details (JSON), ipAddress (string nullable), createdAt (DateTime)
 
@@ -82,7 +82,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 2.12 THE system SHALL block UPDATE, DELETE and TRUNCATE operations on the AuditLog table using database triggers that raise an error
 
-2.13 THE system SHALL define a RateLimitLock table with fields: id (UUID), identifier (string, unique; a phone + ID combination, a phone number or an IP address), lockedUntil (DateTime), createdAt
+2.13 THE system SHALL define a RateLimitLock table with fields: id (UUID), identifier (string, unique; a phone + ID combination, a phone number, or an IPv4 address or IPv6 /64 network), lockedUntil (DateTime), createdAt
 
 2.14 THE system SHALL name database tables and columns in snake_case, mapped from the Prisma names with @@map and @map
 
@@ -295,6 +295,8 @@ This spec excludes class management, exam systems, grade calculations, and book 
 11.10 WHEN the trusted IP address is missing or is not one valid IP address in production, THE system SHALL skip only the IP limit, keep the phone + ID and phone limits, and log a configuration error
 
 11.11 WHEN no lock exists and the failed attempts are below every limit, but failed attempts and attempts still being checked together reach one, THE system SHALL wait up to 3 seconds for a free place, without holding a database connection, and then reject the attempt with error message "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات", the same whether or not the account exists; the password or code SHALL NOT be checked, and nothing SHALL be recorded
+
+11.12 THE system SHALL count and lock IPv6 addresses by their /64 network, because one visitor owns a whole /64; IPv4 addresses, and IPv4 addresses written as IPv6, SHALL be counted one by one, and the audit log SHALL keep the full address
 
 ### Requirement 12: Session Management
 

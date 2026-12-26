@@ -248,7 +248,7 @@ model LoginAttempt {
   id              String           @id @default(uuid()) @db.Uuid
   phoneNumber     String           @map("phone_number")
   idNumberHmac    String           @map("id_number_hmac") // Always stored, even when no account matches
-  ipAddress       String?          @map("ip_address") // Null when there is no trusted IP
+  ipAddress       String?          @map("ip_address") // The /64 network for IPv6. Null when there is no trusted IP
   attemptedAt     DateTime         @map("attempted_at") @default(now()) @db.Timestamptz(3)
   successful      Boolean? // Null while the attempt is being checked
   attemptType     String           @map("attempt_type") // "login" or "activation"
@@ -261,7 +261,7 @@ model LoginAttempt {
 
 model RateLimitLock {
   id              String           @id @default(uuid()) @db.Uuid
-  identifier      String           @unique // "phone-id:<phone>:<hmac>", "phone:<phone>" or "ip:<address>"
+  identifier      String           @unique // "phone-id:<phone>:<hmac>", "phone:<phone>", "ip:<IPv4 address>" or "ip:<IPv6 network>/64"
   lockedUntil     DateTime         @map("locked_until") @db.Timestamptz(3)
   createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
 
@@ -533,6 +533,10 @@ export function getTrustedIpAddress(headers: Headers): string | null {
   console.error('Configuration error: trusted IP header is missing or invalid, IP rate limit skipped')
   return null
 }
+
+// What the IP limit counts by. Takes an address from getTrustedIpAddress.
+// 203.0.113.5 stays the same, 2001:db8:1:2:a:b:c:d becomes 2001:db8:1:2::/64
+export function getIpNetwork(ip: string): string
 ```
 
 ### Audit Logging
@@ -846,7 +850,7 @@ type ErrorResponse = {
 
 1. **Phone + ID combination:** 5 failures within 15 minutes → lock created when the 5th failure is recorded, for 15 minutes
 2. **Phone number (any ID):** 20 failures within 15 minutes → lock created when the 20th failure is recorded, for 15 minutes
-3. **IP address:** 50 failures within 15 minutes → lock created when the 50th failure is recorded, for 15 minutes. Skipped if there is no trusted IP
+3. **IP address:** 50 failures within 15 minutes → lock created when the 50th failure is recorded, for 15 minutes. Skipped if there is no trusted IP. IPv6 is counted by its /64 network, because one visitor owns a whole /64 and could use a new address for each attempt. The audit log keeps the full address
 
 **Implementation with RateLimitLock table:**
 
@@ -873,7 +877,8 @@ function tiersFor({ phoneNumber, idNumberHmac, ipAddress }: AttemptInput) {
     { name: 'phone', key: `phone:${phoneNumber}`, limit: 20, where: { phoneNumber } },
   ]
   if (ipAddress !== null) {
-    tiers.push({ name: 'ip', key: `ip:${ipAddress}`, limit: 50, where: { ipAddress } })
+    const network = getIpNetwork(ipAddress)
+    tiers.push({ name: 'ip', key: `ip:${network}`, limit: 50, where: { ipAddress: network } })
   }
   return tiers
 }
@@ -927,7 +932,11 @@ function tryToBegin(input: AttemptInput, tiers: Tier[]): Promise<Attempt | Refus
     const refusal = await findRefusal(tx, tiers, now)
     if (refusal) return refusal // nothing is recorded
 
-    const { id } = await tx.loginAttempt.create({ data: { ...input, attemptedAt: now, successful: null } })
+    // The attempt keeps the full address for the audit log, but only the network is stored to count by
+    const ipAddress = input.ipAddress && getIpNetwork(input.ipAddress)
+    const { id } = await tx.loginAttempt.create({
+      data: { ...input, ipAddress, attemptedAt: now, successful: null },
+    })
     return { ...input, id }
   })
 }

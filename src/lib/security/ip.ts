@@ -21,6 +21,21 @@ export function getTrustedIpAddress(headers: Headers): string | null {
   return null
 }
 
+/**
+ * What the IP limit counts by, for an address from getTrustedIpAddress. IPv4 stays the same.
+ * IPv6 becomes its /64 network: one visitor owns all of it, and could use a new address each time.
+ */
+export function getIpNetwork(ip: string): string {
+  if (isIP(ip) !== 6) return ip
+
+  // `::` stands for all the missing groups, for example 2001:db8::1
+  const [start, end] = ip.split('::').map((part) => part.split(':').filter(Boolean))
+  // An IPv4 address at the end takes the place of two groups
+  const known = [...start, ...(end ?? [])].reduce((sum, group) => sum + (group.includes('.') ? 2 : 1), 0)
+  const groups = [...start, ...Array(8 - known).fill('0'), ...(end ?? [])]
+  return `${groups.slice(0, 4).join(':')}::/64`
+}
+
 // One address must always give the same text, because the IP limit counts by this text
 function canonicalIp(value: string): string | null {
   // A zone name such as fe80::1%abc can be any text

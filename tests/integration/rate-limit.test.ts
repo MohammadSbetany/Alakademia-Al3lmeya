@@ -172,6 +172,21 @@ describe('the three limits', () => {
     expect(await beginAttempt(person())).toMatchObject(STARTED)
   })
 
+  it('counts and locks IPv6 by its /64 network, and the audit log keeps the full address', async () => {
+    const last = '2001:db8:1:2:ffff::50'
+    for (let i = 1; i < 50; i++) await fail(person({ ipAddress: `2001:db8:1:2::${i}` }))
+    expect(await findLock('ip:2001:db8:1:2::/64')).toBeNull()
+
+    await fail(person({ ipAddress: last }))
+    expect(await findLock('ip:2001:db8:1:2::/64')).not.toBeNull()
+    expect(await lockEntries(last)).toMatchObject([{ details: { tier: 'ip' } }])
+    expect(await db.auditLog.count({ where: { action: 'login_failed', ipAddress: last } })).toBe(1)
+    expect(await db.loginAttempt.count({ where: { ipAddress: '2001:db8:1:2::/64' } })).toBe(50)
+
+    expect(await beginAttempt(person({ ipAddress: '2001:db8:1:2:a:b:c:d' }))).toEqual(LOCKED)
+    expect(await beginAttempt(person({ ipAddress: '2001:db8:1:3::1' }))).toMatchObject(STARTED)
+  })
+
   it('counts login and activation together', async () => {
     const input = person()
     await fail(input, 3)
