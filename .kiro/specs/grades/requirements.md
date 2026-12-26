@@ -108,7 +108,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 3.2 THE system SHALL use order 4 only for a student whose enrollment started on or before the day the exam ended and did not end early before that day; any other student without a submission SHALL have no grade
 
-3.3 WHILE the results of an exam are not released, also when spec 6 hides them again because of a makeup exam, THE system SHALL NOT use order 2 or 4 for this exam; a final grade SHALL stay as it was and visible to the student
+3.3 WHILE the results of an exam are not released, or not yet visible to this student because of an own makeup exam (`question-bank-exams` 12.3), THE system SHALL NOT use order 2 or 4 for this exam; a final grade SHALL stay as it was and visible to the student
 
 3.4 THE system SHALL never treat a missing activities grade as 0
 

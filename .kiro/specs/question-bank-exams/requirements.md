@@ -58,7 +58,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 | W27 | The start or end of an exam is outside the dates of its semester | موعد الامتحان خارج تواريخ الفصل الدراسي: [date]. |
 | W28 | The content changes after the first start | بدأ طلاب هذا الامتحان، وسيشملهم هذا التغيير. من سلّم إجاباته لن يستطيع الإجابة مرة أخرى. |
 | W29 | The dates or duration of an exam or a makeup exam change after a student started it | بدأ طلاب هذا الامتحان، وقد يتغير الوقت المتاح لهم. |
-| W30 | A change hides results that are already released | ظهرت نتائج هذا الامتحان للطلاب. ستُخفى النتائج والإجابات مرة أخرى حتى [date]، [time]، وقد يعرف بعض الطلاب الأسئلة. |
+| W30 | A makeup exam is given, or a date changes, after the results were released | ظهرت نتائج هذا الامتحان وإجاباته للطلاب، ولن تُخفى مرة أخرى. قد يعرف الطالب الإجابات. |
 | W31 | An exam is cancelled after the first start | بدأ طلاب هذا الامتحان. بعد إلغائه لن يُحتسب ولن تظهر نتيجته لهم. |
 | W32 | A makeup exam does not end before the next semester starts | لا ينتهي الامتحان التعويضي قبل بداية الفصل التالي: [date]. |
 | W33 | A makeup exam is given to a student who already started the exam | بدأ الطالب هذا الامتحان من قبل. إذا بدأ الامتحان التعويضي فستُحتسب محاولته الجديدة فقط. |
@@ -419,17 +419,17 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 #### Acceptance Criteria
 
-12.1 THE system SHALL treat an exam as released only WHILE all of these are true: it is published and not cancelled; its end has passed, for exams with a percentage by at least 24 hours [OPEN 3]; every makeup exam that was not withdrawn has ended; no request of 11.6 is undecided
+12.1 THE system SHALL release an exam at the first moment when all of these are true: it is published and not cancelled; its end has passed, for exams with a percentage by at least 24 hours [OPEN 3]; every makeup exam that was not withdrawn has ended; no request of 11.6 is undecided. From then on it SHALL stay released, except WHILE it is cancelled or a draft
 
 12.2 THE system SHALL decide 12.1 by the server time of each request, for all students at the same moment, without an action by admin, and with one single check that specs 7 to 10 also use
 
-12.3 WHEN a change makes a released exam not released, THE system SHALL show warning W30 and, after the confirmation, hide the results and correct answers from students from the next request until the exam is released again; a final subject grade SHALL stay visible (`grades` 3.3) [OPEN 4]
+12.3 WHEN admin gives a makeup exam or changes a date after the release, THE system SHALL show warning W30 and keep the results and correct answers visible to the other students; the student with the makeup exam SHALL see them, and get the new result, only after the own makeup exam has ended or was withdrawn
 
 12.4 UNTIL an exam is released, THE exam page SHALL show admin and the teachers of the offering "تظهر النتائج للطلاب في [date]، [time]", or "النتائج متوقفة حتى يُبت في طلبات التعويض. عددها: [count]" while a request is undecided
 
 12.5 THE system SHALL NOT send a student any question of an exam before the student starts it, or, before the exam is released, the correct answers, the difficulty or whether an answer is right; this SHALL apply to pages, actions, routes, error messages, file names and addresses
 
-12.6 THE system SHALL leave out of practice exams every hidden question, and every question that is in an exam that is neither cancelled nor released, also in a draft or a demo exam, until all exams with this question are released; a draft SHALL count until its semester ends, or until its own end if this is later
+12.6 THE system SHALL leave out of practice exams every hidden question, and every question that is in an exam that is neither cancelled nor released, also in a draft or a demo exam, until all exams with this question are released; a draft SHALL count until its semester ends, or until its own end if this is later; for a student with a makeup exam that has not ended, the questions of that exam SHALL stay out too
 
 12.7 THE system SHALL NOT write question texts, options or correct answers in application logs or audit entries
 
@@ -528,5 +528,5 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 | 1 | Who sets the date and time of the midterm, the final and other exams with a percentage? | Only admin sets the dates. Teachers choose the questions, points and duration, and publish the exam |
 | 2 | A teacher writes a new question for an exam. Does it also go into the question bank of the subject? | Yes. Other teachers can then use it, and practice exams can use it after the results are released |
 | 3 | A student is ill on the last day of an exam. How long can the student still ask for a makeup exam? The results must wait during this time, because they show the answers | 24 hours after the exam ends. Results also wait while a request has no decision. Demo exams do not wait 24 hours |
-| 4 | The results are already visible, and admin then gives a student a makeup exam. Do we hide the results and answers from all students again until it ends? | Yes, after a clear warning to admin |
+| 4 | The results are already visible, and admin then gives a student a makeup exam. Do we hide the results and answers from all students again until it ends? | **Answered 2026-12-27: no.** They stay visible (12.1, 12.3) |
 | 5 | Admin gives a makeup exam to a student who already started the exam, for example because the internet stopped. Which attempt counts? | The new one, if the student starts it. The old one stays in the history |
