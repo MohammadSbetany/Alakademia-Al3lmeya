@@ -1,3 +1,8 @@
+---
+name: grade-rules-check
+description: "Checks grade code of this site against the rules for percentages, partial grades, averages, repeated subjects, recitation and release. Use when writing or reviewing anything about grades or results."
+---
+
 # Grade Rules Check
 
 ## Description

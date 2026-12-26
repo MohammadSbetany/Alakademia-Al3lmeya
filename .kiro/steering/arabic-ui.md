@@ -1,9 +1,18 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: "**/(app|components)/**/*.{ts,tsx}"
+fileMatchPattern: ["src/app/**/*", "src/components/**/*", "src/lib/i18n/**/*"]
 ---
 
 # Arabic UI Guidelines
+
+## Design Skill
+
+Use the `ui-ux-pro-max` skill when designing a new page or checking its usability. The rules of this project win over its suggestions:
+
+- Keep the colors in `src/app/globals.css` and the IBM Plex Sans Arabic font. Light theme only
+- No new UI, icon or animation library, and no fonts or images loaded from other sites
+- Buttons, inputs and dialogs come from `src/components/ui/`
+- Search it in English, with `--rtl` for styles, and never put project data in a search
 
 ## RTL Layout
 

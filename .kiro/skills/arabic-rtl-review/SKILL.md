@@ -1,3 +1,8 @@
+---
+name: arabic-rtl-review
+description: "Reviews a screen or component of this site for right-to-left layout, Arabic text, phone layout and accessibility. Use after creating or changing any page or component."
+---
+
 # Arabic RTL Review
 
 ## Description

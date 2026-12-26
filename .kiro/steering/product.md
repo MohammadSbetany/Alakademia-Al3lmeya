@@ -32,7 +32,7 @@ Use these English code names consistently:
 | امتحان | exam | Midterm, final, or additional assessment |
 | امتحان تجريبي | demo-exam | 0% weight practice exam set by teachers |
 | اختبار تدريبي | practice-exam | Student-generated random questions |
-| بنك الأسئلة | question-bank | Repository of questions per book |
+| بنك الأسئلة | question-bank | Repository of questions per subject |
 | أنشطة | activities | Non-exam grade component (20% default) |
 | تسميع الحزب | recitation | Pass/fail Quran hizb memorization check |
 | حزب | hizb | One of 60 divisions of the Quran |

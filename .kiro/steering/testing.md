@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: "**/tests/**/*.{ts,tsx,test.ts,test.tsx,spec.ts,spec.tsx}"
+fileMatchPattern: ["tests/**/*"]
 ---
 
 # Testing Guidelines

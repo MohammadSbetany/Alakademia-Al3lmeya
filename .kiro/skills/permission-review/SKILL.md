@@ -1,3 +1,8 @@
+---
+name: permission-review
+description: "Reviews Server Actions, routes and database queries of this site for missing role checks and leaks of other people's data. Use after creating or changing anything that reads or changes data."
+---
+
 # Permission Review
 
 ## Description
@@ -29,7 +34,7 @@ When reviewing an endpoint or data access function:
 
 4. **Sensitive Operations**
    - Grade modifications after release (admin-only, audited)
-   - Attendance corrections (admin-only, audited)
+   - Attendance (the offering's teachers until the end of the lecture day, then admin only; every change audited)
    - Account creation/deactivation (admin-only)
    - Exam percentage changes after release (admin-only, requires confirmation)
    - Viewing exam answers before the results are released (admin and the offering's teachers only, never students)

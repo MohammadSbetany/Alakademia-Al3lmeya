@@ -27,7 +27,7 @@ export async function getStudentGrades(studentId: string) {
 ## Role-Based Access
 
 - **Admin**: full access. Academic rules warn admin but never block them; the change is audited. Data protection still applies: no deleting of history or the audit log
-- **Teacher**: only their assigned offerings
+- **Teacher**: only their assigned offerings. Books are the exception: a teacher keeps the books of every subject they ever taught, also after being removed from it
 - **Student**: only their own data (grades, attendance, enrolled subjects)
 
 Before any query that filters by offering, verify teacher assignment.
@@ -47,7 +47,7 @@ Before any query for student data, verify the requesting user is that student or
 - **No preview** of questions for students before exam starts
 - After exam starts, questions visible but correct answers hidden until the results are released
 - After submission, show only confirmation - no immediate score or feedback
-- Official and practice exams share one question bank per book. A question in an official or demo exam is left out of practice exams until that exam's results are released
+- Official and practice exams share one question bank per subject. It stays the same when the book gets a new edition. A question in an official or demo exam is left out of practice exams until that exam's results are released
 
 
 ## Secrets Management
@@ -79,7 +79,9 @@ Log these security-relevant events with timestamp, user ID, and IP:
 - Failed login attempts
 - Account deactivation
 - Grade changes after release
-- Attendance corrections
+- All attendance changes
+- Lecture changes
+- Book uploads, replacements and changes
 - Exam percentage changes after grade release
 - Student enrollment, leaving, removal and transfer, in classes and offerings
 - Teacher assignment and removal

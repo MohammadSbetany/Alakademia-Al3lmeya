@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Edit(./.env)",
+      "Read(./.env.local)",
+      "Edit(./.env.local)",
+      "Read(./.env.production)",
+      "Edit(./.env.production)",
+      "Bash(pkill *)",
+      "Bash(killall *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git push)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(git rebase *)",
+      "Bash(git filter-branch *)",
+      "Bash(npx prisma migrate reset *)",
+      "Bash(npx prisma migrate reset)",
+      "Bash(npm run prisma:migrate -- reset *)",
+      "Bash(npm run prisma:migrate -- reset)",
+      "Bash(dropdb alakademia_dev*)"
+    ]
+  }
+}

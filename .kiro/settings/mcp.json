@@ -2,13 +2,27 @@
   "mcpServers": {
     "fetch": {
       "command": "uvx",
-      "args": ["mcp-server-fetch@2026.12.18"],
+      "args": [
+        "mcp-server-fetch@2026.12.18"
+      ],
       "disabled": false,
       "autoApprove": []
     },
     "playwright": {
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@0.0.88"],
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.88"
+      ],
+      "disabled": false,
+      "autoApprove": []
+    },
+    "context7": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@upstash/context7-mcp@4.9.20"
+      ],
       "disabled": false,
       "autoApprove": []
     }

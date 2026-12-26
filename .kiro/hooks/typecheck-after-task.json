@@ -1,0 +1,11 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Check types after each spec task",
+      "trigger": "PostTaskExec",
+      "action": { "type": "command", "command": "npm run typecheck" },
+      "timeout": 120
+    }
+  ]
+}

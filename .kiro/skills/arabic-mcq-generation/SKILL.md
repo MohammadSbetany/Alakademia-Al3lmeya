@@ -1,3 +1,8 @@
+---
+name: arabic-mcq-generation
+description: "Quality rules for Arabic multiple-choice questions. Use only when writing or checking questions for the question bank. The site itself never generates questions."
+---
+
 # Arabic MCQ Generation
 
 ## Description

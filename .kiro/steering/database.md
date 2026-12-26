@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: "**/prisma/**/*.{prisma,ts}"
+fileMatchPattern: ["prisma/**/*", "src/lib/db/**/*"]
 ---
 
 # Database Guidelines
