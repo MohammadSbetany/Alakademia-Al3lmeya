@@ -36,6 +36,22 @@ The only fix is to enter every ID number again by hand.
 
 Ask the developer before you do anything. A new secret breaks every login until every ID number is entered again, so it needs a plan.
 
+## The first admin
+
+Run this once, after the database is migrated and before anyone else has an admin account.
+
+1. Set `ADMIN_NAME`, `ADMIN_PHONE` and `ADMIN_ID_NUMBER` in the environment variables (on your own computer: in `.env`).
+2. Run:
+
+   ```bash
+   npm run seed:prod
+   ```
+
+3. The terminal shows the activation code once. It is valid for 7 days. Open `/activate` and use it.
+4. Delete the three `ADMIN_*` values. The site does not need them.
+
+The command does nothing when an admin already exists, also a deactivated one.
+
 ## Add another admin
 
 Admins are never created on the website. Run this on the server:

@@ -296,7 +296,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Integration tests: the script runs as a separate process, creates an admin and prints the code once; the code works in the activation flow; missing or invalid arguments and a duplicate ID exit with an error and save nothing; `admin_created` has no secrets
   - _Requirements: 13.3, 16.1, 16.2, 16.3, 16.4_
 
-- [ ] 35. Add the production seed
+- [x] 35. Add the production seed
   - Files: `prisma/seed.ts`, `package.json`, `docs/deployment.md`, `tests/integration/seed-prod.test.ts`
   - Integration tests: creates one admin and prints the code to stdout only; refuses if any admin exists, also a deactivated one; missing or invalid `ADMIN_*` saves nothing; writes `system_initialized`
   - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 18.4_

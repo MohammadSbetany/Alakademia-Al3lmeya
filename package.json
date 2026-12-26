@@ -18,7 +18,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate",
     "check": "npm run prisma:generate && npm run typecheck && npm run build && npm test",
-    "create-admin": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/create-admin.ts"
+    "create-admin": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/create-admin.ts",
+    "seed:prod": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs prisma/seed.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",
