@@ -15,6 +15,16 @@ Every subagent reads this file first. It starts without memory of the project.
 - If you need newer work from `master`, merge `master` into your branch. Never commit to `master`, never rebase, never push. The project manager merges your branch.
 - Shared files (`ar.ts`, `users.ts`, `index.ts` files, `Navigation.tsx`, `tasks.md`) are changed by several agents: keep your changes there small and together.
 
+## Security comes first
+
+Read `docs/security-plan.md` and `.kiro/steering/security.md`. For every page, action and route you write:
+
+- Check login, role and ownership on the server first, and test it with a wrong role and with the ID of another person.
+- Return only the fields that are needed, and check the real response, not only the screen.
+- Validate all input with Zod, also IDs and URL parameters. Never use raw HTML, `$queryRawUnsafe` or `$executeRawUnsafe`.
+- Test two requests at once where data can change.
+- If you see a security problem outside your task, report it, even if you are not sure.
+
 ## Work
 
 - One task after the other, one commit per finished task, named like the earlier ones. Commit soon: a usage limit can stop you at any time. End each commit message with: `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`
