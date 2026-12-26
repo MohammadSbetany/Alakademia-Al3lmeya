@@ -4,18 +4,18 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 ## Now
 
-- Spec 1, `foundation-auth`: phases 1 to 4 done. Current: phases 5 and 6 (tasks 12 to 18).
-- Waiting for the project owner: questions 23 to 27 in [open-questions.md](open-questions.md). They block the design of spec 3 and parts of specs 6 and 8, nothing in spec 1 or 2.
+- Spec 1, `foundation-auth`: phases 1 to 6 done and reviewed. Current: phase 7 (tasks 19 to 21) and small corrections to the login limits.
+- Waiting for the project owner: questions 28 to 30 in [open-questions.md](open-questions.md). They stop nothing now. Without an answer, the recommendation is used.
 
 ## Specs
 
 | # | Spec | Status |
 |---|------|--------|
-| 1 | foundation-auth | Building, tasks 1 to 11 of 42 done |
+| 1 | foundation-auth | Building, tasks 1 to 18 of 42 done |
 | 2 | academic-structure | Requirements approved (246 criteria). Design in progress |
-| 3 | books-library | Requirements drafted (128 criteria), waiting for answers 23 to 25 |
+| 3 | books-library | Requirements approved (128 criteria). Design not started |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
-| 5 | lectures-attendance | Requirements in progress |
+| 5 | lectures-attendance | Requirements drafted (123 criteria), waiting for answers 28 and 29 |
 | 6 | question-bank-exams | Not started |
 | 7 | exam-taking | Not started |
 | 8 | grades | Not started |
@@ -52,17 +52,26 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 - 2026-12-26: Admin is never blocked by an academic rule: warn, confirm, audit. Data protection stays (history, audit log, last admin).
 - 2026-12-26: A dialog that shows a one-time code closes only with its button, not with Escape.
 
+## Tools for Claude and Kiro
+
+- `CLAUDE.md` gives every Claude chat and subagent the project rules from `.kiro/steering/`.
+- Skills are in `.kiro/skills/`, and `.claude/skills/` links to them. Added on 2026-12-26: `ui-ux-pro-max` (UI/UX Pro Max), `systematic-debugging` (Superpowers) and `supabase-postgres-best-practices` (Supabase). Taste was not added: it is for marketing pages, and one design skill is enough.
+- `.claude/settings.json` blocks reading and changing `.env`, and asks before a push or a database reset. `.kiro/hooks/` does the same in Kiro, and checks the types after each spec task.
+- MCP servers: Playwright and Context7 in both tools, and Fetch in Kiro.
+
 ## Running checks faster
 
 `npm run check` runs everything in order. To save time, run `npm run prisma:generate` first, then these two groups at the same time: (1) `typecheck`, `build`, then `test:unit`, because one unit test starts the built server; (2) `test:integration`. Two integration runs at the same time need different `TEST_DATABASE_URL` names.
 
 ## To decide in later specs
 
-- Specs 6 to 8: "Admin freedom" also covers the exam lock after the first start and the makeup deadline, so these become warnings for admin. Percentages that do not total 100% give a wrong grade: ask the project owner whether admin may release anyway.
+- Specs 6 to 8: "Admin freedom" also covers the exam lock after the first start and the makeup deadline, so these become warnings for admin. Percentages that do not total 100% give a wrong grade: admin may release anyway after a warning and a confirmation (answer 27).
 
 ## To check before hosting
 
-- The connection pooler must accept the `-c TimeZone=UTC` startup option.
+- The connection pooler must accept the startup options `TimeZone`, `lock_timeout` and `idle_in_transaction_session_timeout`.
+- The proxy must replace the trusted IP header, not add to it.
+- `login_attempts` and `rate_limit_locks` grow forever: add a cleanup job.
 - Use a database role for the app that does not own `audit_logs`, so it cannot disable the triggers.
 - User guide: if the site starts in the middle of a year, do not add the first-semester subjects to the classes, or they show as "مؤجلة".
 - Tests need Node.js 24.15 or newer, because of `jsdom`.

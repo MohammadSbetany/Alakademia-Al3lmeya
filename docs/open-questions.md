@@ -230,15 +230,21 @@ Their old results and recitations are not in the site.
 
 **Recommendation:** The one they studied. Admin chooses the academic year the new book starts from, and older classes keep the old book. A better scan of the same book replaces the file for everyone.
 
+**Answer (2026-12-26):** As recommended.
+
 ## 24. Which books may a teacher read?
 
 The brief says only that teachers can read "a subject's book".
 
 **Recommendation:** The books of all subjects they teach or taught. When admin removes a teacher from a subject, they can no longer open its book.
 
+**Answer (2026-12-26):** A teacher keeps the books of every subject they ever taught, also after being removed. The same for students.
+
 ## 25. How large is the largest scanned book file?
 
 **Recommendation:** A limit of 500 MB per book.
+
+**Answer (2026-12-26):** As recommended. The size of the largest file is not known yet.
 
 ## 26. When a book is replaced by a new one, does the question bank change?
 
@@ -246,8 +252,28 @@ The brief says each book has one question bank.
 
 **Recommendation:** No. The bank belongs to the subject and stays the same. Admin and teachers can still edit the questions.
 
+**Answer (2026-12-26):** As recommended.
+
 ## 27. May admin release grades when the percentages of a subject do not total 100%?
 
 The final grade would then be wrong, for example at most 90 instead of 100.
 
 **Recommendation:** Yes, after a clear warning and a confirmation, like the other rules for admin.
+
+**Answer (2026-12-26):** As recommended.
+
+## 28. Does a lecture need more than a date and times?
+
+For example a room, a title or a link to an online meeting.
+
+**Recommendation:** No, not in version 1. If some classes meet online, one optional field "المكان أو الرابط" is easy to add.
+
+## 29. A student changes class in the middle of a semester. Does the attendance move with the grades?
+
+**Recommendation:** No. It stays with the lectures of the old class, because the student attended them there. The student and admin still see it.
+
+## 30. Is a limit of 50 wrong logins from one internet address too low?
+
+Many students can share one address, for example on the Wi-Fi of the academy or with the same phone company. After 50 wrong tries in 15 minutes, all of them are blocked for 15 minutes.
+
+**Recommendation:** Raise it to 200. The limits of 5 tries per student and 20 per phone number stay, and they protect each account.

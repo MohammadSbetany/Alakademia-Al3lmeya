@@ -1,6 +1,6 @@
 # Requirements Document
 
-**Status:** draft for review by the project manager, 2026-12-26.
+**Status:** approved, 2026-12-26. The project owner decided the points under "Decisions".
 
 ## Introduction
 
@@ -17,14 +17,12 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 
 **What the system cannot control:** a downloaded file stays on the device, also after logout or deactivation.
 
-**Mark used in this document:** [OPEN n] depends on point n in "Open Points". The criterion describes the recommended answer.
-
 ## Glossary
 
 | Term | Arabic in the UI | Definition |
 |------|------------------|------------|
 | Book | الكتاب | The scanned book of one subject. It has one or more editions |
-| Edition | الطبعة | The version of the book that classes use from one academic year on [OPEN 1] |
+| Edition | الطبعة | The version of the book that classes use from one academic year on |
 | Edition of a class | - | The edition with the latest start year that is not after the academic year of the class. The first edition has no start year and covers all classes before the second edition |
 | File | ملف الكتاب | The PDF of an edition. An edition has one current file, and may have older files that only admin sees |
 | Reader | - | The page of the site that shows a book online |
@@ -53,7 +51,7 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 
 1.7 WHEN admin opens the book of one subject, THE system SHALL show all its editions with their start year, and all files of each edition with original file name, number of pages, size, upload date and the name of the admin who uploaded it
 
-1.8 THE system SHALL let admin enter and change an optional book title ("اسم الكتاب") for each edition, and show "كتاب [subject]" where it is empty [OPEN 6]
+1.8 THE system SHALL let admin enter and change an optional book title ("اسم الكتاب") for each edition, and show "كتاب [subject]" where it is empty
 
 1.9 WHEN admin stops a subject, THE system SHALL NOT change who may read its book
 
@@ -93,7 +91,7 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 
 #### Acceptance Criteria
 
-3.1 WHEN the selected file is larger than 500 MB, THE system SHALL reject it before the upload starts with error message "حجم الملف أكبر من الحد المسموح (500 ميغابايت)" [OPEN 3]
+3.1 WHEN the selected file is larger than 500 MB, THE system SHALL reject it before the upload starts with error message "حجم الملف أكبر من الحد المسموح (500 ميغابايت)"
 
 3.2 WHEN the selected file does not have a PDF name, THE system SHALL reject it before the upload starts with error message "الملف ليس بصيغة PDF"
 
@@ -115,15 +113,15 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 
 #### Acceptance Criteria
 
-4.1 WHEN a subject already has a book, THE system SHALL offer admin two actions with these explanations: "استبدال الملف" (نسخة أصح أو أوضح من الطبعة نفسها، لجميع الصفوف التي تستخدمها) and "إضافة طبعة جديدة" (كتاب مختلف يبدأ من عام أكاديمي محدد) [OPEN 1]
+4.1 WHEN a subject already has a book, THE system SHALL offer admin two actions with these explanations: "استبدال الملف" (نسخة أصح أو أوضح من الطبعة نفسها، لجميع الصفوف التي تستخدمها) and "إضافة طبعة جديدة" (كتاب مختلف يبدأ من عام أكاديمي محدد)
 
 4.2 THE system SHALL apply Requirements 2 and 3 to both actions
 
 4.3 WHEN admin publishes a replacement file, THE system SHALL use it for every class of that edition, including past classes
 
-4.4 WHEN admin adds a new edition, THE system SHALL require the academic year from which it is used [OPEN 1]
+4.4 WHEN admin adds a new edition, THE system SHALL require the academic year from which it is used
 
-4.5 WHEN admin publishes a new edition, THE system SHALL use it for classes of the chosen academic year and later, until the start year of the next edition, and keep the earlier edition for classes of earlier years [OPEN 1]
+4.5 WHEN admin publishes a new edition, THE system SHALL use it for classes of the chosen academic year and later, until the start year of the next edition, and keep the earlier edition for classes of earlier years
 
 4.6 WHEN the subject already has an edition that starts in the chosen year, THE system SHALL reject the request with error message "توجد طبعة تبدأ من هذا العام. استبدل ملفها بدلًا من ذلك"
 
@@ -137,7 +135,7 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 
 4.11 THE system SHALL let admin view and download older files, and use one again as the current file with "إعادة استخدام هذا الملف" after confirmation
 
-4.12 THE system SHALL let admin hide an edition with "إخفاء الطبعة" and show it again with "إظهار الطبعة", both after confirmation [OPEN 5]
+4.12 THE system SHALL let admin hide an edition with "إخفاء الطبعة" and show it again with "إظهار الطبعة", both after confirmation
 
 4.13 WHILE an edition is hidden, THE system SHALL refuse it to teachers and students with the message "هذا الكتاب غير متاح حاليًا", and SHALL NOT show them another edition instead
 
@@ -151,7 +149,7 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 
 5.1 THE system SHALL allow a student to read and download the books of every class they were ever in, whether its label is حالي, ناجح, لم ينجح or غادر الصف
 
-5.2 WHEN the student has or had a main membership in a class, THE system SHALL give access to the books of all subjects of that class in both semesters, including a subject the student postponed [OPEN 4]
+5.2 WHEN the student has or had a main membership in a class, THE system SHALL give access to the books of all subjects of that class in both semesters, including a subject the student postponed
 
 5.3 WHEN a subject was added to a class after the student's main membership ended, THE system SHALL NOT give the student access to its book through that membership
 
@@ -173,15 +171,15 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 
 ### Requirement 6: Books a Teacher or Admin May Use
 
-**User Story:** As a teacher, I need the books of the subjects I teach so that I can prepare my lectures and exams.
+**User Story:** As a teacher, I need the books of the subjects I teach also of those I taught before, so that I can prepare my lectures and exams and return to them later.
 
 #### Acceptance Criteria
 
-6.1 THE system SHALL allow a teacher to read and download the book of every offering with an open assignment of that teacher, including offerings of past and future semesters [OPEN 2]
+6.1 THE system SHALL allow a teacher to read and download the book of every offering the teacher is or ever was assigned to, in any semester
 
 6.2 THE system SHALL give the teacher the edition used in the academic year of the offering
 
-6.3 WHEN admin ends a teacher's assignment, THE system SHALL refuse the book from the next request, unless another open assignment of the teacher gives access to it [OPEN 2]
+6.3 WHEN admin ends a teacher's assignment, THE system SHALL keep the teacher's access to the book
 
 6.4 THE system SHALL refuse a teacher every other book
 
@@ -259,7 +257,7 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 
 9.6 WHILE the first page is shown, THE reader SHALL disable "الصفحة السابقة"; WHILE the last page is shown, it SHALL disable "الصفحة التالية"
 
-9.7 THE reader SHALL show the text "صفحة [number] من [count]", counted from the first page of the file [OPEN 7]
+9.7 THE reader SHALL show the text "صفحة [number] من [count]", counted from the first page of the file
 
 9.8 WHEN the user enters a page number in "الانتقال إلى صفحة", in digits 0123 or ٠١٢٣, THE reader SHALL open that page
 
@@ -376,18 +374,15 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 
 13.7 WHEN 13.6 happens after a file was uploaded, THE system SHALL let admin publish that file after the refresh without uploading it again, within the 24 hours of 2.12
 
-## Open Points
+## Decisions
 
-Each point needs an answer from the project owner. The recommended answers are used above where marked.
-
-| # | Question | Recommended answer |
-|---|----------|--------------------|
-| 1 | A subject gets a new edition of its book. Which one do students of past classes see? | The one they studied. For a new edition, admin chooses the academic year it starts from, and older classes keep the old edition. For a better scan of the same book, admin replaces the file and everyone gets the new one. |
-| 2 | Which books may a teacher read? The brief says only "a subject's book". | The books of all offerings assigned to the teacher, also from past years. When admin removes the teacher from an offering, access to its book ends too. |
-| 3 | How large is the largest scanned book? | A limit of 500 MB per book. With 24 subjects this is at most 12 GB for one edition of each. Please check the size of your largest file. |
-| 4 | May a student read the books of all subjects of their class, also a postponed subject and semester 2 before it starts? | Yes. The brief gives the student the books of the class. A student who takes only one subject with a class sees only that book. |
-| 5 | May admin hide a book, for example when a wrong file was published and the right one is not ready? | Yes, for as long as admin wants. Nothing is deleted. |
-| 6 | Does a book have its own title beside the subject name? | Yes, optional, for example the subject "الفقه" with its book's title. |
-| 7 | The printed page number can differ from the page number in the file, because of the cover and first pages. Should the site match the printed number? | Not in version 1. The site shows the page number of the file. |
-
-**For spec 6 (question bank):** the brief gives each book one question bank. Recommended: the bank belongs to the subject and stays the same when a file is replaced or a new edition is added. This needs a decision before spec 6, not now.
+| # | Point | Decision |
+|---|-------|----------|
+| 1 | New edition | Past classes keep the edition they studied. Admin chooses the academic year a new edition starts from. A better scan of the same edition replaces the file for everyone |
+| 2 | Teachers | A teacher keeps the books of every subject they ever taught, also after being removed. The same is true for students and their classes |
+| 3 | Size limit | 500 MB per book |
+| 4 | Class members | All books of the class, also of a postponed subject and of semester 2 before it starts. A student who takes only one subject with a class gets only that book |
+| 5 | Hiding a book | Admin may hide an edition and show it again. Nothing is deleted |
+| 6 | Book title | Optional |
+| 7 | Page numbers | The page number of the file, not the printed one |
+| 8 | Question bank (spec 6) | It belongs to the subject and does not change with a new file or edition |

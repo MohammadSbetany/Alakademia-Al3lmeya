@@ -70,7 +70,9 @@ Exception: when admin added a student to a class by mistake, admin can mark it "
 
 Students and teachers can read a subject's book online or download it.
 
-Admin uploads the PDFs.
+Admin uploads the PDFs, up to 500 MB each. When a subject gets a new book, admin chooses the academic year it starts from, and classes of earlier years keep the book they studied. A better scan of the same book replaces the file for everyone.
+
+**Teacher book access:** a teacher can always read and download the books of every subject they teach or ever taught, also after admin removed them from it.
 
 **Student book access:**
 
@@ -104,7 +106,7 @@ Every offering starts with two official exams: midterm and final. Only admin can
 
 All questions are multiple choice with exactly one correct answer.
 
-Each book has one question bank containing hundreds of questions covering all material at easy, hard, and medium difficulty levels. The questions are prepared outside the app. Admin imports them from Word files containing the question text and multiple-choice options (one correct, rest false).
+Each subject has one question bank, which stays the same when the subject gets a new book. It contains hundreds of questions covering all material at easy, hard, and medium difficulty levels. The questions are prepared outside the app. Admin imports them from Word files containing the question text and multiple-choice options (one correct, rest false).
 
 **Question file format:** a Word file (.docx) in the Aiken format in Arabic, with an extra line for difficulty. Always 4 options and one correct answer, and an empty line between questions:
 
@@ -140,7 +142,7 @@ Every offering starts with a midterm (40%), a final (40%) and activities (20%).
 
 Admin can add more official exams to an offering, each with a name, dates and a percentage. Teachers add the questions, as for other exams.
 
-Percentages apply to one subject in one semester. Admin can edit them, and they must total exactly 100%. Show the current total and block releasing the final subject grade until it is 100%.
+Percentages apply to one subject in one semester. Admin can edit them, and they must total exactly 100%. Show the current total. While it is not 100%, admin can release the final subject grade only after a clear warning and a confirmation.
 
 An exam can be 0%: a demo exam ("امتحان تجريبي"). Demo exams work like official exams and show results after the end date, but never affect grades. Label them clearly. Teachers can create demo exams for their offerings.
 
