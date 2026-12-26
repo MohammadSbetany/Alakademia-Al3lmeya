@@ -4,7 +4,9 @@ import {
   beginAttempt,
   clearPhoneIdFailures,
   failAttempt,
+  hashPassword,
   succeedAttempt,
+  verifyPassword,
   type AttemptInput,
 } from '@/lib/auth'
 import { recordAuditLog } from '@/lib/audit'
@@ -15,6 +17,10 @@ import { captureOutput, expectNoSecrets } from './setup/no-secrets'
 
 const MINUTE = 60_000
 const LOCK = 15 * MINUTE
+
+const STARTED = { success: true }
+const LOCKED = { success: false, error: 'auth.rateLimited' }
+const BUSY = { success: false, error: 'auth.busy' }
 
 const idNumbers: string[] = []
 let count = 0
@@ -34,9 +40,9 @@ function person(overrides: Partial<AttemptInput> = {}): AttemptInput {
 }
 
 async function begin(input: AttemptInput) {
-  const attempt = await beginAttempt(input)
-  if (!attempt) throw new Error('the attempt was blocked')
-  return attempt
+  const result = await beginAttempt(input)
+  if (!result.success) throw new Error(`the attempt was refused: ${result.error}`)
+  return result.data
 }
 
 async function fail(input: AttemptInput, times = 1) {
@@ -114,7 +120,7 @@ describe('recording a failure', () => {
     await fail(input, 4)
     const noSuchUser = '00000000-0000-4000-8000-000000000000'
     await expect(failAttempt(await begin(input), noSuchUser)).rejects.toMatchObject({ code: 'P2003' })
-    expect(await beginAttempt(input)).toBeNull()
+    expect(await beginAttempt(input)).toEqual(BUSY)
   })
 })
 
@@ -131,14 +137,14 @@ describe('the three limits', () => {
     await failAttempt(fifth, null)
     // 15 minutes after the failure, not after the start of the attempt
     expect((await findLock(phoneIdKey(input)))?.lockedUntil).toEqual(new Date(start + 2 * MINUTE + LOCK))
-    expect(await beginAttempt(input)).toBeNull()
+    expect(await beginAttempt(input)).toEqual(LOCKED)
     expect(await lockEntries(input.ipAddress)).toMatchObject([
       { userId: null, details: { tier: 'phone_id', attemptType: 'login' } },
     ])
 
     // Another ID with the same phone, and the same ID with another phone, are not locked
-    expect(await beginAttempt(person({ phoneNumber: input.phoneNumber }))).not.toBeNull()
-    expect(await beginAttempt(person({ idNumberHmac: input.idNumberHmac }))).not.toBeNull()
+    expect(await beginAttempt(person({ phoneNumber: input.phoneNumber }))).toMatchObject(STARTED)
+    expect(await beginAttempt(person({ idNumberHmac: input.idNumberHmac }))).toMatchObject(STARTED)
   })
 
   it('locks the phone when the 20th failure is recorded, with any ID and IP', async () => {
@@ -150,8 +156,8 @@ describe('the three limits', () => {
     await fail(last)
     expect(await findLock(`phone:${phoneNumber}`)).not.toBeNull()
     expect(await lockEntries(last.ipAddress)).toMatchObject([{ details: { tier: 'phone' } }])
-    expect(await beginAttempt(person({ phoneNumber }))).toBeNull()
-    expect(await beginAttempt(person())).not.toBeNull()
+    expect(await beginAttempt(person({ phoneNumber }))).toEqual(LOCKED)
+    expect(await beginAttempt(person())).toMatchObject(STARTED)
   })
 
   it('locks the IP when the 50th failure is recorded, with any phone and ID', async () => {
@@ -162,30 +168,30 @@ describe('the three limits', () => {
     await fail(person({ ipAddress }))
     expect(await findLock(`ip:${ipAddress}`)).not.toBeNull()
     expect(await lockEntries(ipAddress)).toMatchObject([{ details: { tier: 'ip' } }])
-    expect(await beginAttempt(person({ ipAddress }))).toBeNull()
-    expect(await beginAttempt(person())).not.toBeNull()
+    expect(await beginAttempt(person({ ipAddress }))).toEqual(LOCKED)
+    expect(await beginAttempt(person())).toMatchObject(STARTED)
   })
 
   it('counts login and activation together', async () => {
     const input = person()
     await fail(input, 3)
     await fail({ ...input, attemptType: 'activation' }, 2)
-    expect(await beginAttempt(input)).toBeNull()
-    expect(await beginAttempt({ ...input, attemptType: 'activation' })).toBeNull()
+    expect(await beginAttempt(input)).toEqual(LOCKED)
+    expect(await beginAttempt({ ...input, attemptType: 'activation' })).toEqual(LOCKED)
   })
 
   it('skips only the IP limit when there is no trusted IP', async () => {
     for (let i = 0; i < 51; i++) await fail(person({ ipAddress: null }))
-    expect(await beginAttempt(person({ ipAddress: null }))).not.toBeNull()
+    expect(await beginAttempt(person({ ipAddress: null }))).toMatchObject(STARTED)
     expect(await db.rateLimitLock.count({ where: { identifier: { startsWith: 'ip:null' } } })).toBe(0)
 
     const input = person({ ipAddress: null })
     await fail(input, 5)
-    expect(await beginAttempt(input)).toBeNull()
+    expect(await beginAttempt(input)).toEqual(LOCKED)
 
     const { phoneNumber } = person()
     for (let i = 0; i < 20; i++) await fail(person({ phoneNumber, ipAddress: null }))
-    expect(await beginAttempt(person({ phoneNumber, ipAddress: null }))).toBeNull()
+    expect(await beginAttempt(person({ phoneNumber, ipAddress: null }))).toEqual(LOCKED)
   })
 })
 
@@ -196,12 +202,12 @@ describe('what is counted', () => {
     const lock = await findLock(phoneIdKey(input))
     const entries = await db.auditLog.count()
 
-    for (let i = 0; i < 20; i++) expect(await beginAttempt(input)).toBeNull()
+    for (let i = 0; i < 20; i++) expect(await beginAttempt(input)).toEqual(LOCKED)
     expect(await countAttempts(input.phoneNumber)).toBe(5)
     expect(await db.auditLog.count()).toBe(entries)
     expect(await findLock(phoneIdKey(input))).toEqual(lock)
     // 25 requests, but only 5 count for the phone
-    expect(await beginAttempt(person({ phoneNumber: input.phoneNumber }))).not.toBeNull()
+    expect(await beginAttempt(person({ phoneNumber: input.phoneNumber }))).toMatchObject(STARTED)
   })
 
   it('counts attempts that are still being checked, without a lock or an audit entry', async () => {
@@ -210,16 +216,17 @@ describe('what is counted', () => {
     setTime(start)
     await fail(input, 2)
     for (let i = 0; i < 3; i++) await begin(input)
-    expect(await beginAttempt(input)).toBeNull()
+    expect(await beginAttempt(input)).toEqual(BUSY)
+    expect(await countAttempts(input.phoneNumber)).toBe(5)
     expect(await findLock(phoneIdKey(input))).toBeNull()
     expect(await lockEntries(input.ipAddress)).toEqual([])
 
     // If the server stopped during these checks, they count until 15 minutes have passed
     setTime(start + LOCK - 1)
-    expect(await beginAttempt(input)).toBeNull()
+    expect(await beginAttempt(input)).toEqual(BUSY)
     setTime(start + LOCK)
-    expect(await beginAttempt(input)).not.toBeNull()
-  })
+    expect(await beginAttempt(input)).toMatchObject(STARTED)
+  }, 15_000)
 
   it('writes one audit entry for each lock, also when a slow check fails during the lock', async () => {
     const input = person()
@@ -247,12 +254,12 @@ describe('the 15 minutes', () => {
 
     setTime(start + LOCK - 1)
     await fail(before)
-    expect(await beginAttempt(before)).toBeNull()
+    expect(await beginAttempt(before)).toEqual(LOCKED)
 
     setTime(start + LOCK)
     await fail(after)
     expect(await findLock(phoneIdKey(after))).toBeNull()
-    expect(await beginAttempt(after)).not.toBeNull()
+    expect(await beginAttempt(after)).toMatchObject(STARTED)
   })
 
   it('end the lock exactly 15 minutes after the failure that created it', async () => {
@@ -262,7 +269,7 @@ describe('the 15 minutes', () => {
     await fail(input, 5)
 
     setTime(start + LOCK - 1)
-    expect(await beginAttempt(input)).toBeNull()
+    expect(await beginAttempt(input)).toEqual(LOCKED)
 
     // All 5 attempts are free again, and the next lock has its own audit entry
     setTime(start + LOCK)
@@ -271,7 +278,7 @@ describe('the 15 minutes', () => {
     await fail(input)
     expect((await findLock(phoneIdKey(input)))?.lockedUntil).toEqual(new Date(start + 2 * LOCK))
     expect(await lockEntries(input.ipAddress)).toHaveLength(2)
-    expect(await beginAttempt(input)).toBeNull()
+    expect(await beginAttempt(input)).toEqual(LOCKED)
   })
 
   it('also work for the phone and the IP', async () => {
@@ -284,11 +291,11 @@ describe('the 15 minutes', () => {
     for (let i = 0; i < 50; i++) await fail(sameIp())
 
     setTime(start + LOCK - 1)
-    expect(await beginAttempt(samePhone())).toBeNull()
-    expect(await beginAttempt(sameIp())).toBeNull()
+    expect(await beginAttempt(samePhone())).toEqual(LOCKED)
+    expect(await beginAttempt(sameIp())).toEqual(LOCKED)
     setTime(start + LOCK)
-    expect(await beginAttempt(samePhone())).not.toBeNull()
-    expect(await beginAttempt(sameIp())).not.toBeNull()
+    expect(await beginAttempt(samePhone())).toMatchObject(STARTED)
+    expect(await beginAttempt(sameIp())).toMatchObject(STARTED)
   })
 })
 
@@ -316,12 +323,12 @@ describe('clearing failures', () => {
   it('removes the lock of the phone + ID after an admin reset', async () => {
     const input = person()
     await fail(input, 5)
-    expect(await beginAttempt(input)).toBeNull()
+    expect(await beginAttempt(input)).toEqual(LOCKED)
 
     await db.$transaction((tx) => clearPhoneIdFailures(tx, input.phoneNumber, input.idNumberHmac))
     expect(await findLock(phoneIdKey(input))).toBeNull()
     expect(await countAttempts(input.phoneNumber)).toBe(0)
-    expect(await beginAttempt(input)).not.toBeNull()
+    expect(await beginAttempt(input)).toMatchObject(STARTED)
   })
 
   it('keeps existing locks of the phone and the IP, and attempts still being checked', async () => {
@@ -334,7 +341,7 @@ describe('clearing failures', () => {
     await db.$transaction((tx) => clearPhoneIdFailures(tx, input.phoneNumber, input.idNumberHmac))
     expect(await db.rateLimitLock.count({ where: { identifier: { in: identifiers } } })).toBe(2)
     expect(await db.loginAttempt.count({ where: { id: pending.id, successful: null } })).toBe(1)
-    expect(await beginAttempt(input)).toBeNull()
+    expect(await beginAttempt(input)).toEqual(LOCKED)
   })
 
   it('is undone when the login transaction fails, and the attempt can still fail', async () => {
@@ -365,14 +372,16 @@ describe('parallel requests', () => {
     let checks = 0
     const results = await Promise.all(
       inputs.map(async (input) => {
-        const attempt = await beginAttempt(input)
-        if (!attempt) return 'blocked'
+        const result = await beginAttempt(input)
+        if (!result.success) return result.error
         checks += 1
         await sleep(100)
-        await failAttempt(attempt, null)
+        await failAttempt(result.data, null)
         return 'checked'
       })
     )
+    // The others waited, and then saw the lock
+    expect(results.filter((result) => result === 'auth.busy')).toEqual([])
     expect(results.filter((result) => result === 'checked')).toHaveLength(checks)
     return checks
   }
@@ -413,7 +422,7 @@ describe('parallel requests', () => {
       await sleep(50)
       await tx.rateLimitLock.create({ data: { identifier, lockedUntil: new Date(Date.now() + LOCK) } })
     })
-    expect(await waiting).toBeNull()
+    expect(await waiting).toEqual(LOCKED)
     expect(await countAttempts(input.phoneNumber)).toBe(0)
   })
 
@@ -449,7 +458,8 @@ describe('parallel requests', () => {
             await recordAuditLog(tx, admin.id, 'password_reset', {}, admin.input.ipAddress)
           })
         } else {
-          const attempt = await beginAttempt(input)
+          const result = await beginAttempt(input)
+          const attempt = result.success ? result.data : null
           if (attempt && i % 4 === 0) {
             await db.$transaction(async (tx) => {
               await succeedAttempt(tx, attempt)
@@ -469,6 +479,68 @@ describe('parallel requests', () => {
   })
 })
 
+describe('attempts still being checked', () => {
+  it('let 100 correct logins from one IP in at the same moment', async () => {
+    const { ipAddress } = person()
+    const hash = await hashPassword('the right password')
+    const logins = Array.from({ length: 100 }, async () => {
+      const attempt = await begin(person({ ipAddress }))
+      expect(await verifyPassword(hash, 'the right password')).toBe(true)
+      await db.$transaction((tx) => succeedAttempt(tx, attempt))
+    })
+    await Promise.all(logins)
+    expect(await db.loginAttempt.count({ where: { ipAddress, successful: true } })).toBe(100)
+    expect(await findLock(`ip:${ipAddress}`)).toBeNull()
+  }, 15_000)
+
+  it('give busy for the phone and the IP too, also with some failures', async () => {
+    const { phoneNumber, ipAddress } = person()
+    for (let i = 0; i < 9; i++) await fail(person({ phoneNumber }))
+    for (let i = 0; i < 11; i++) await begin(person({ phoneNumber }))
+    for (let i = 0; i < 49; i++) await fail(person({ ipAddress }))
+    await begin(person({ ipAddress }))
+
+    const waiting = [person({ phoneNumber }), person({ ipAddress })]
+    expect(await Promise.all(waiting.map((input) => beginAttempt(input)))).toEqual([BUSY, BUSY])
+    expect(await db.loginAttempt.count({ where: { phoneNumber: waiting[1].phoneNumber } })).toBe(0)
+    expect(await countAttempts(phoneNumber)).toBe(20)
+    expect(await findLock(`phone:${phoneNumber}`)).toBeNull()
+    expect(await findLock(`ip:${ipAddress}`)).toBeNull()
+  }, 15_000)
+
+  it('give their place to a waiting attempt as soon as one succeeds', async () => {
+    const input = person()
+    await fail(input, 4)
+    const checking = await begin(input)
+    const waiting = beginAttempt(input)
+    await sleep(200)
+    await db.$transaction((tx) => succeedAttempt(tx, checking))
+    expect(await waiting).toMatchObject(STARTED)
+  })
+
+  it('give the lockout answer to a waiting attempt when one fails', async () => {
+    const input = person()
+    await fail(input, 4)
+    const checking = await begin(input)
+    const waiting = beginAttempt(input)
+    await sleep(200)
+    await failAttempt(checking, null)
+    expect(await waiting).toEqual(LOCKED)
+  })
+
+  it('keep no database connection while others wait for them', async () => {
+    const input = person()
+    for (let i = 0; i < 5; i++) await begin(input)
+    // More than the 10 connections of the pool
+    const waiting = Promise.all(Array.from({ length: 30 }, () => beginAttempt(input)))
+    await sleep(1_000)
+    const start = performance.now()
+    await db.user.count()
+    expect(performance.now() - start).toBeLessThan(500)
+    expect(new Set((await waiting).map((result) => !result.success && result.error))).toEqual(new Set(['auth.busy']))
+  }, 15_000)
+})
+
 describe('when the database cannot answer', () => {
   it('refuses the attempt, also when all connections are waiting', async () => {
     const { phoneNumber } = person()
@@ -485,7 +557,7 @@ describe('when the database cannot answer', () => {
     output.push(...results)
 
     expect(await countAttempts(phoneNumber)).toBe(0)
-    expect(await beginAttempt(stuck[0])).not.toBeNull()
+    expect(await beginAttempt(stuck[0])).toMatchObject(STARTED)
   }, 15_000)
 
   it('refuses the attempt when there is no connection', async () => {

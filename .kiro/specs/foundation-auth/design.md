@@ -432,7 +432,10 @@ export async function checkActivationCode(
 ): Promise<{ valid: true; codeId: string } | { valid: false; reason: 'incorrect' | 'expired' }>
 
 // src/lib/auth/rate-limit.ts
-export async function beginAttempt(input: AttemptInput): Promise<Attempt | null> // null: blocked
+// Not started: the password or code must not be checked. The error is the message to show.
+export async function beginAttempt(
+  input: AttemptInput
+): Promise<{ success: true; data: Attempt } | { success: false; error: 'auth.rateLimited' | 'auth.busy' }>
 export async function failAttempt(attempt: Attempt, userId: string | null): Promise<void>
 export async function succeedAttempt(tx: Prisma.TransactionClient, attempt: Attempt): Promise<void>
 export async function clearPhoneIdFailures(
@@ -590,7 +593,8 @@ Step 2 - Normalize and count the attempt:
   Normalize phone, check ID is 9 digits, compute ID HMAC
     → Invalid format: format message, not counted as an attempt
   beginAttempt: check locks and count the attempt atomically (phone+ID, phone, IP)
-    → Blocked: "بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة"
+    → Locked: "بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة"
+    → Still no free place after 3 seconds: "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات"
   ↓
 Step 3 - Lookup account:
   Lookup user by (phoneNumber, idNumberHmac)
@@ -645,7 +649,8 @@ Server: Normalize phone, check ID is 9 digits, compute ID HMAC
   → Invalid format: format message, not counted as an attempt
   ↓
 beginAttempt: check locks and count the attempt atomically (phone+ID, phone, IP)
-  → Blocked: "بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة"
+  → Locked: "بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة"
+  → Still no free place after 3 seconds: "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات"
   ↓
 Lookup user by (phoneNumber, idNumberHmac)
   → No match: run dummy argon2 check, failAttempt, "بيانات الدخول غير صحيحة"
@@ -823,6 +828,7 @@ type ErrorResponse = {
 | Invalid credentials | `auth.invalidCredentials` | بيانات الدخول غير صحيحة |
 | Account deactivated | `auth.accountInactive` | الحساب غير نشط |
 | Rate limited (all three locks) | `auth.rateLimited` | بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة |
+| Too many attempts being checked at once | `auth.busy` | الموقع مشغول الآن. حاول مرة أخرى بعد لحظات |
 | Wrong activation code | `activation.codeInvalid` | رمز التفعيل غير صحيح |
 | Expired activation code | `activation.codeExpired` | رمز التفعيل منتهي الصلاحية. اتصل بالإدارة |
 | Activation for deactivated account | `activation.accountInactive` | الحساب غير نشط. اتصل بالإدارة |
@@ -862,7 +868,7 @@ const phoneIdKey = (phoneNumber: string, idNumberHmac: string) =>
   `phone-id:${phoneNumber}:${idNumberHmac}`
 
 function tiersFor({ phoneNumber, idNumberHmac, ipAddress }: AttemptInput) {
-  const tiers: { name: string; key: string; limit: number; where: Prisma.LoginAttemptWhereInput }[] = [
+  const tiers: Tier[] = [ // { name, key, limit, where }
     { name: 'phone_id', key: phoneIdKey(phoneNumber, idNumberHmac), limit: 5, where: { phoneNumber, idNumberHmac } },
     { name: 'phone', key: `phone:${phoneNumber}`, limit: 20, where: { phoneNumber } },
   ]
@@ -879,31 +885,47 @@ async function serialize(tx: Prisma.TransactionClient, keys: string[]) {
   }
 }
 
-export async function beginAttempt(input: AttemptInput): Promise<Attempt | null> {
-  const tiers = tiersFor(input)
-  // Not needed for safety: blocked requests end here, without waiting for each other
-  // and without using up the database connections
-  if (await hasActiveLock(tiers.map((t) => t.key))) return null
+type Refusal = 'auth.rateLimited' | 'auth.busy'
 
+async function findRefusal(tx: Prisma.TransactionClient, tiers: Tier[], now: Date): Promise<Refusal | null> {
+  const lock = await tx.rateLimitLock.findFirst({
+    where: { identifier: { in: tiers.map((t) => t.key) }, lockedUntil: { gt: now } },
+  })
+  if (lock) return 'auth.rateLimited'
+
+  let refusal: Refusal | null = null
+  for (const tier of tiers) {
+    // failed: successful = false; pending: successful = null; both within the 15 minutes
+    const { failed, pending } = await countAttempts(tx, tier.where, new Date(now.getTime() - WINDOW_MS))
+    if (failed >= tier.limit) return 'auth.rateLimited'
+    if (failed + pending >= tier.limit) refusal = 'auth.busy'
+  }
+  return refusal
+}
+
+export async function beginAttempt(input: AttemptInput): Promise<BeginResult> {
+  const tiers = tiersFor(input)
+  const waitUntil = performance.now() + MAX_WAIT_MS // 3 seconds
+
+  for (let delay = 100; ; delay *= 2) {
+    // The check outside the transaction is not needed for safety: refused requests end here,
+    // without waiting for each other and without using up the database connections
+    const result = (await findRefusal(db, tiers, new Date())) ?? (await tryToBegin(input, tiers))
+    if (typeof result !== 'string') return { success: true, data: result }
+
+    const timeLeft = waitUntil - performance.now()
+    if (result === 'auth.rateLimited' || timeLeft <= 0) return { success: false, error: result }
+    // Attempts being checked usually end soon. No connection is used while waiting.
+    await sleep(Math.min(delay * (0.5 + Math.random()), timeLeft))
+  }
+}
+
+function tryToBegin(input: AttemptInput, tiers: Tier[]): Promise<Attempt | Refusal> {
   return db.$transaction(async (tx) => {
     await serialize(tx, tiers.map((t) => t.key))
     const now = new Date()
-
-    const lock = await tx.rateLimitLock.findFirst({
-      where: { identifier: { in: tiers.map((t) => t.key) }, lockedUntil: { gt: now } },
-    })
-    if (lock) return null // blocked: nothing is recorded
-
-    for (const tier of tiers) {
-      const used = await tx.loginAttempt.count({
-        where: {
-          ...tier.where,
-          attemptedAt: { gt: new Date(now.getTime() - WINDOW_MS) },
-          OR: [{ successful: false }, { successful: null }], // failed, or still being checked
-        },
-      })
-      if (used >= tier.limit) return null
-    }
+    const refusal = await findRefusal(tx, tiers, now)
+    if (refusal) return refusal // nothing is recorded
 
     const { id } = await tx.loginAttempt.create({ data: { ...input, attemptedAt: now, successful: null } })
     return { ...input, id }
@@ -966,6 +988,8 @@ export async function clearPhoneIdFailures(
 ```
 
 **Concurrent request safety:** The advisory locks make parallel requests for the same phone + ID, phone or IP run `beginAttempt` one at a time, and each one counts the attempts still being checked. So no more than 5, 20 or 50 passwords can be checked at once. If the server stops during a check, the attempt stays `null` and counts until it leaves the 15-minute window.
+
+**Busy is not locked:** Attempts still being checked hold a place, because each of them may fail. When they fill a limit that the failures alone do not reach, a new attempt waits up to 3 seconds for a free place, so that many correct logins at the same moment from one IP all succeed. If there is still no place, the answer is `auth.busy` and nothing is recorded. It depends only on the attempts, never on the account, so it does not show whether an account exists.
 
 **Isolation:** These transactions always use `ReadCommitted`, so a transaction that waited sees what the one before it saved.
 
@@ -1192,6 +1216,8 @@ describe('loginUser', () => {
 describe('rate limiting', () => {
   it('creates the lock and one audit entry when the 5th failure is recorded', async () => {})
   it('checks at most 5 passwords when 20 requests arrive in parallel', async () => {})
+  it('lets 100 correct logins from one IP in at the same moment', async () => {})
+  it('answers busy, not locked, while attempts still being checked fill a limit', async () => {})
   it('counts login and activation failures together', async () => {})
   it('clears failures and the phone+ID lock after success and after an admin reset', async () => {})
   it('skips only the IP limit when there is no trusted IP', async () => {})

@@ -1,9 +1,10 @@
+import { setTimeout as sleep } from 'node:timers/promises'
 import type { Prisma } from '@/generated/prisma/client'
 import { recordAuditLog } from '@/lib/audit'
 import { db } from '@/lib/db'
 import {
+  countFailedAndPending,
   countFailures,
-  countFailuresAndPending,
   createAttempt,
   deleteFailures,
   deleteLock,
@@ -14,6 +15,11 @@ import {
 } from '@/lib/db/queries/rate-limits'
 
 const WINDOW_MS = 15 * 60 * 1000
+
+// How long an attempt waits when other attempts, still being checked, fill a limit.
+// Without waiting, many correct logins at the same moment from one IP would be refused.
+const MAX_WAIT_MS = 3_000
+const FIRST_DELAY_MS = 100
 
 // A waiting transaction must see what the one before it saved, also if the database has another default
 const TRANSACTION = { isolationLevel: 'ReadCommitted' } as const
@@ -26,12 +32,16 @@ export type AttemptInput = {
 }
 export type Attempt = AttemptInput & { id: string }
 
+type Refusal = 'auth.rateLimited' | 'auth.busy'
+export type BeginResult = { success: true; data: Attempt } | { success: false; error: Refusal }
+type Limit = { tier: string; key: string; max: number; where: Prisma.LoginAttemptWhereInput }
+
 const phoneIdKey = (phoneNumber: string, idNumberHmac: string) =>
   `phone-id:${phoneNumber}:${idNumberHmac}`
 
 // Always in this order: phone + ID, phone, IP. Keys taken in another order could deadlock.
 function limitsFor({ phoneNumber, idNumberHmac, ipAddress }: AttemptInput) {
-  const limits: { tier: string; key: string; max: number; where: Prisma.LoginAttemptWhereInput }[] = [
+  const limits: Limit[] = [
     {
       tier: 'phone_id',
       key: phoneIdKey(phoneNumber, idNumberHmac),
@@ -48,28 +58,53 @@ function limitsFor({ phoneNumber, idNumberHmac, ipAddress }: AttemptInput) {
 
 /**
  * Checks the locks and counts the attempt in one step. Call it before checking a password or code.
- * Returns null if the attempt is blocked. If it throws, the password must not be checked either.
+ * If it gives an error or throws, the password must not be checked. The error is the message to show.
  */
-export async function beginAttempt(input: AttemptInput): Promise<Attempt | null> {
+export async function beginAttempt(input: AttemptInput): Promise<BeginResult> {
   const limits = limitsFor(input)
-  const keys = limits.map((limit) => limit.key)
+  const waitUntil = performance.now() + MAX_WAIT_MS
 
-  // Not needed for safety. It keeps many blocked requests from waiting for each other
-  // and using up the database connections that everyone else needs.
-  if (await hasActiveLock(db, keys, new Date())) return null
+  for (let delay = FIRST_DELAY_MS; ; delay *= 2) {
+    // The first check is not needed for safety. It keeps many refused requests from waiting for
+    // each other and using up the database connections that everyone else needs.
+    const result = (await findRefusal(db, limits, new Date())) ?? (await tryToBegin(input, limits))
+    if (typeof result !== 'string') return { success: true, data: result }
 
+    const timeLeft = waitUntil - performance.now()
+    if (result === 'auth.rateLimited' || timeLeft <= 0) return { success: false, error: result }
+    // The random part keeps waiting requests from coming back all at once
+    await sleep(Math.min(delay * (0.5 + Math.random()), timeLeft))
+  }
+}
+
+function tryToBegin(input: AttemptInput, limits: Limit[]): Promise<Attempt | Refusal> {
   return db.$transaction(async (tx) => {
-    await waitForKeys(tx, keys)
+    await waitForKeys(tx, limits.map((limit) => limit.key))
     const now = new Date()
-    if (await hasActiveLock(tx, keys, now)) return null
+    const refusal = await findRefusal(tx, limits, now)
+    if (refusal) return refusal
 
-    const since = new Date(now.getTime() - WINDOW_MS)
-    for (const { where, max } of limits) {
-      if ((await countFailuresAndPending(tx, where, since)) >= max) return null
-    }
     const id = await createAttempt(tx, { ...input, attemptedAt: now })
     return { ...input, id }
   }, TRANSACTION)
+}
+
+async function findRefusal(
+  tx: Prisma.TransactionClient,
+  limits: Limit[],
+  now: Date
+): Promise<Refusal | null> {
+  if (await hasActiveLock(tx, limits.map((limit) => limit.key), now)) return 'auth.rateLimited'
+
+  const since = new Date(now.getTime() - WINDOW_MS)
+  let refusal: Refusal | null = null
+  for (const { where, max } of limits) {
+    const { failed, pending } = await countFailedAndPending(tx, where, since)
+    if (failed >= max) return 'auth.rateLimited'
+    // An attempt still being checked may fail too, so it holds a place until its result is known
+    if (failed + pending >= max) refusal = 'auth.busy'
+  }
+  return refusal
 }
 
 /** Records a wrong password or code, and creates a lock when a limit is reached */

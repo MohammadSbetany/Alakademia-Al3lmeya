@@ -6,4 +6,5 @@ export {
   succeedAttempt,
   type Attempt,
   type AttemptInput,
+  type BeginResult,
 } from './rate-limit'

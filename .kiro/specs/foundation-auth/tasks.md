@@ -170,7 +170,8 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Build `succeedAttempt` and `clearPhoneIdFailures`.
   - Files: `src/lib/auth/rate-limit.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/rate-limits.ts`, `tests/integration/rate-limit.test.ts`
   - Tests: success clears the phone + ID failures and lock, and nothing for other IDs; 20 parallel requests check at most 5 passwords for one phone + ID, 40 check at most 20 for one phone, and 80 check at most 50 for one IP
-  - _Requirements: 10.8, 11.3, 11.7, 11.9_
+  - Added later: 100 correct logins at the same moment from one IP all succeed; attempts still being checked give the busy message, not the lockout message
+  - _Requirements: 10.8, 11.3, 11.7, 11.9, 11.11_
 
 ### Phase 7: Sessions and permissions
 
@@ -231,7 +232,8 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
     - success clears failures; a second login ends the first session
     - a password reset during login does not create a session
     - 20 parallel wrong passwords: at most 5 are checked; no secrets in audit entries or logs
-  - _Requirements: 5.3, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 11.1, 11.3, 11.8, 11.9, 12.5, 13.3, 13.6, 14.11, 20.1, 20.2, 20.3_
+    - the busy message is the same for unknown accounts
+  - _Requirements: 5.3, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 11.1, 11.3, 11.8, 11.9, 11.11, 12.5, 13.3, 13.6, 14.11, 20.1, 20.2, 20.3_
 
 - [ ] 26. Build the login form
   - Files: `src/app/login/page.tsx`, `src/components/auth/LoginForm.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/login-form.test.tsx`
@@ -374,7 +376,7 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 8. Password Reset | 8.1 → 22, 33; 8.2 → 33; 8.3 → 33, 39; 8.4 → 33; 8.5 → 33; 8.6 → 33, 39 |
 | 9. First Login and Password Setup | 9.1 → 24, 26, 39; 9.2 → 23, 24; 9.3 → 23; 9.4 → 23; 9.5 → 22, 23; 9.6 → 22, 23; 9.7 → 22, 23; 9.8 → 14, 23; 9.9 → 23; 9.10 → 23; 9.11 → 17, 23; 9.12 → 23; 9.13 → 23 |
 | 10. User Authentication | 10.1 → 26, 38, 41; 10.2 → 25; 10.3 → 19, 25; 10.4 → 19, 25; 10.5 → 25; 10.6 → 14, 25; 10.7 → 25; 10.8 → 18, 25; 10.9 → 17, 25; 10.10 → 25, 38; 10.11 → 19; 10.12 → 19; 10.13 → 19 |
-| 11. Login Rate Limiting | 11.1 → 17, 25, 38; 11.2 → 17; 11.3 → 18, 25; 11.4 → 17; 11.5 → 17; 11.6 → 17; 11.7 → 17, 18; 11.8 → 25; 11.9 → 18, 25; 11.10 → 15, 17 |
+| 11. Login Rate Limiting | 11.1 → 17, 25, 38; 11.2 → 17; 11.3 → 18, 25; 11.4 → 17; 11.5 → 17; 11.6 → 17; 11.7 → 17, 18; 11.8 → 25; 11.9 → 18, 25; 11.10 → 15, 17; 11.11 → 18, 25 |
 | 12. Session Management | 12.1 → 19, 20; 12.2 → 20, 26, 38; 12.3 → 27, 38; 12.4 → 7, 19; 12.5 → 19, 25; 12.6 → 19; 12.7 → 27, 38; 12.8 → 19, 20 |
 | 13. ID Number Security | 13.1 → 28, 31, 40; 13.2 → 28, 40; 13.3 → 16, 23, 25, 29, 31, 33, 34; 13.4 → 13; 13.5 → 13; 13.6 → 12, 23, 25, 29; 13.7 → 13 |
 | 14. Audit Log Foundation | 14.1 → 16; 14.2 → 29; 14.3 → 32; 14.4 → 32; 14.5 → 31; 14.6 → 31; 14.7 → 31; 14.8 → 33; 14.9 → 23; 14.10 → 17; 14.11 → 17, 25; 14.12 → 8; 14.13 → 15, 16; 14.14 → 16; 14.15 → 16; 14.16 → 16, 23, 29, 31, 32, 33 |
@@ -386,4 +388,4 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 20. Role Dashboards | 20.1 → 25; 20.2 → 25; 20.3 → 25; 20.4 → 21, 27; 20.5 → 21, 27; 20.6 → 21, 27; 20.7 → 21, 40 |
 | 21. Phone Number Formats | 21.1 → 12; 21.2 → 12; 21.3 → 12; 21.4 → 12; 21.5 → 12 |
 
-**Total:** 178 of 178 criteria in 21 requirements are covered by at least one task.
+**Total:** 179 of 179 criteria in 21 requirements are covered by at least one task.
