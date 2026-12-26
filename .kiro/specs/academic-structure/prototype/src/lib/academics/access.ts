@@ -66,10 +66,10 @@ export function subjectsByClass(
       found.set(`${row.classId} ${row.subjectId}`, row)
     }
     if (m.kind !== 'MAIN') continue
-    const until = m.endedOn ?? m.resultOn
     for (const l of m.class.links) {
       const key = `${m.class.id} ${l.offering.subjectId}`
-      const inTime = (!until || hebronDay(l.addedAt) <= until) && (!l.removedAt || l.removedAt > m.createdAt)
+      const inTime = (m.endedOn ? hebronDay(l.addedAt) <= m.endedOn : !m.resultAt || l.addedAt <= m.resultAt)
+        && (!l.removedAt || l.removedAt > m.createdAt)
       if (inTime && !found.has(key)) found.set(key, { classId: m.class.id, subjectId: l.offering.subjectId, enrolled: false })
     }
   }

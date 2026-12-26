@@ -295,7 +295,7 @@ model ClassMembership {
   endActionId     String?        @map("end_action_id") @db.Uuid
   // Year result
   result          YearResult?
-  resultOn        DateTime?      @map("result_on") @db.Date
+  resultAt        DateTime?      @map("result_at") @db.Timestamptz(3) // Of the first result. A correction does not move it
   resultActionId  String?        @map("result_action_id") @db.Uuid
   // The mark "أُضيف بالخطأ", on top of whatever was there before
   mistakeActionId String?        @map("mistake_action_id") @db.Uuid

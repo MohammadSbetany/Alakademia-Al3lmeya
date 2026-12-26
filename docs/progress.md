@@ -12,7 +12,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Building, tasks 1 to 21 of 42 done |
-| 2 | academic-structure | Requirements (251 criteria) and design approved. Tasks in progress. `prototype/` in the spec folder is the tested start for the code; delete it when the spec is built |
+| 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building starts when spec 1 is finished. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
 | 3 | books-library | Requirements approved (128 criteria). Design in progress |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements approved (123 criteria). Design not started |

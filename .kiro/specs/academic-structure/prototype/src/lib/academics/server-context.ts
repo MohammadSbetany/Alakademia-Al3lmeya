@@ -1,6 +1,6 @@
 import { headers } from 'next/headers'
 import type { Role } from '@/generated/prisma/enums'
-import { requireAuth } from '@/lib/auth/authorize-stub'
+import { requireAuth } from '@/lib/auth'
 import { getTrustedIpAddress } from '@/lib/security'
 import type { ChangeContext } from './change'
 

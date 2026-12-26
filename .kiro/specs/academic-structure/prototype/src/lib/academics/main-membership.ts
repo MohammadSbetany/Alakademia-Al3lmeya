@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import type { Prisma } from '@/generated/prisma/client'
 import type { CountedYearSource, MembershipKind } from '@/generated/prisma/enums'
+import type { MessageKey } from '@/lib/i18n'
 import { toColumn } from './calendar'
 import { fail, runChange, type Change, type ChangeContext, type Outcome } from './change'
 import {
-  countedYear, enrollmentStatus, isOpen, latestMain, needsYear3Recitation, openMain, semesterEnded, startDayAllowed,
+  countedYear, endingWith, isOpen, latestMain, needsYear3Recitation, openMain, semesterEnded, startDayAllowed,
   subjectWarnings,
 } from './rules'
 import {
@@ -35,7 +36,7 @@ export type MainPlan = {
 export function planMain(
   student: StudentState, target: ClassState, offeringIds: string[], today: string,
   { date = today, singles = [] }: { date?: string; singles?: Single[] } = {}
-): MainPlan | { error: string } {
+): MainPlan | { error: MessageKey } {
   if (student.role !== 'STUDENT') return { error: 'academics.notStudent' }
   const closes = openMain(student)
   if (closes?.class.id === target.id) return { error: 'academics.alreadyInClass' }
@@ -47,9 +48,8 @@ export function planMain(
   const moves: EnrollmentState[] = []
   const ends: EnrollmentState[] = []
   const pairs: { offering: OfferingState; from: EnrollmentState }[] = []
-  for (const e of counted) {
-    // Completed enrollments stay with the old class (13.7)
-    if (e.membershipId !== closes?.id || enrollmentStatus(student, e, today) !== 'ACTIVE') continue
+  // Judged on the transfer date. What was completed by then stays with the old class (13.7)
+  for (const e of closes ? endingWith(student, closes.id, date) : []) {
     if (targetSubjects.some((o) => o.id === e.offering.id)) { moves.push(e); continue } // 13.3
     ends.push(e) // 13.4, 13.5
     const twin = targetSubjects.find((o) =>
@@ -59,10 +59,20 @@ export function planMain(
   const kept = counted.filter((e) => !ends.includes(e)).map((e) => e.offering)
   const has = new Set(kept.map((o) => o.id))
 
-  // The old main class ends, so its subjects are not left out any more
-  const later: StudentState = closes
-    ? { ...student, memberships: student.memberships.map((m) => (m === closes ? { ...m, endedOn: today } : m)) }
-    : student
+  // 13.3: a moved enrollment that took its year from the class takes it from the new one
+  const movedYear = (e: EnrollmentState) => (e.countedYearSource === 'CLASS' ? target.studyYear : e.countedStudyYear)
+  // The student after the old class has ended: its subjects are not left out any more, and what ended is no repeat.
+  // The new membership is without its subjects, because this plan still decides which of them the student takes
+  const later: StudentState = closes ? {
+    ...student,
+    memberships: [
+      ...student.memberships.map((m) => (m === closes ? { ...m, endedOn: date } : m)),
+      { ...closes, id: 'new', class: { ...target, links: [] } },
+    ],
+    enrollments: student.enrollments.map((e) =>
+      ends.includes(e) ? { ...e, endedOn: date }
+        : moves.includes(e) ? { ...e, membershipId: 'new', countedStudyYear: movedYear(e) } : e),
+  } : student
   const main = { classId: target.id, studyYear: target.studyYear, kind: 'MAIN' as const }
   const creates: NewEnrollment[] = []
   const add = (offering: OfferingState, from?: EnrollmentState) => {
@@ -101,9 +111,7 @@ export function planMain(
   if (closes && closes.class.year.id !== target.year.id) warnings.push({ code: 'W12', params: {} })
   return {
     student, target, closes, ends, creates, warnings,
-    moves: moves.map((e) => ({
-      enrollment: e, year: e.countedYearSource === 'CLASS' ? target.studyYear : e.countedStudyYear,
-    })),
+    moves: moves.map((e) => ({ enrollment: e, year: movedYear(e) })),
   }
 }
 
@@ -211,7 +219,7 @@ function endedSemesterWarnings(offerings: OfferingState[], today: string): Warni
   return offerings.filter((o) => semesterEnded(o, today)).map((o) => ({ code: 'W4', params: { subject: o.subject } }))
 }
 
-export type AddResult = { added: string[]; refused: { studentId: string; name: string; error: string }[] }
+export type AddResult = { added: string[]; refused: { studentId: string; name: string; error: MessageKey }[] }
 
 /** 7.1 to 7.14 */
 export function addStudents(

@@ -119,7 +119,7 @@ CREATE TABLE "class_memberships" (
     "end_kind" "EndKind",
     "end_action_id" UUID,
     "result" "YearResult",
-    "result_on" DATE,
+    "result_at" TIMESTAMPTZ(3),
     "result_action_id" UUID,
     "mistake_action_id" UUID,
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

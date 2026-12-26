@@ -28,8 +28,8 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 | Subject-only membership | مواد محددة | The student takes only one or more single subjects with the class, for example a repeated subject |
 | Enrollment | التسجيل في المقرر | A student takes an offering, through one class |
 | Ended early | - | A membership or enrollment ended by leaving, removal, transfer, the mark "أُضيف بالخطأ", or removal of the subject from the class |
-| Active enrollment | - | Not ended early, and its semester has not ended |
-| Completed enrollment | - | Not ended early, and its semester has ended or the year result is recorded. It does not mean "passed" |
+| Active enrollment | - | Not ended early, and not completed |
+| Completed enrollment | - | Not ended early, and its semester has ended, the year result is recorded, or its membership ended early on or after the last day of the semester. It does not mean "passed" |
 | Counted study year | السنة المحتسبة | The study year that an enrollment counts for |
 | Repeat | إعادة | An enrollment in a subject that the student already completed before |
 | Left-out subject | مادة مؤجلة | A subject of the student's main class that the student has not taken and must take later |
@@ -394,7 +394,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 #### Acceptance Criteria
 
-12.1 WHEN admin chooses "تراجع" on a membership that ended early and confirms, THE system SHALL open the same membership again, together with its enrollments that ended or moved to another class in the same action
+12.1 WHEN admin chooses "تراجع" on a membership that ended early and confirms, THE system SHALL open the same membership again, together with its enrollments that ended or moved to another class in the same action; WHEN the undone action was a transfer, THE system SHALL also end the enrollments that this transfer started in the other class, also completed ones
 
 12.2 WHEN admin chooses "تراجع" on a single enrollment that ended early in a membership that has not ended early, THE system SHALL open that enrollment again
 
@@ -402,7 +402,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 12.4 WHEN an undo would create an exact duplicate (7.8 or 8.5), THE system SHALL reject the whole undo with the error message of that rule
 
-12.5 WHEN a class subject was removed from the class after the enrollment ended, THE system SHALL leave that enrollment ended and tell admin "لم تعد هذه المادة ضمن مواد الصف: [subject]"
+12.5 WHEN a class subject was removed from the class after admin recorded the end of the enrollment, THE system SHALL leave that enrollment ended and tell admin "لم تعد هذه المادة ضمن مواد الصف: [subject]"
 
 12.6 THE system SHALL keep the original action and the undo in the audit log
 

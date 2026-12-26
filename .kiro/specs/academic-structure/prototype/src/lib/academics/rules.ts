@@ -21,8 +21,14 @@ export type EnrollmentStatus = 'ENDED' | 'COMPLETED' | 'ACTIVE'
 export function enrollmentStatus(s: StudentState, e: EnrollmentState, today: Day): EnrollmentStatus {
   if (e.endedOn) return 'ENDED'
   const membership = s.memberships.find((m) => m.id === e.membershipId)!
-  return membership.result || semesterEnded(e.offering, today) ? 'COMPLETED' : 'ACTIVE'
+  // When a membership ends early, everything that was not completed by then ends with it
+  return membership.result || membership.endedOn || semesterEnded(e.offering, today) ? 'COMPLETED' : 'ACTIVE'
 }
+
+/** 11.6 and 13.7: the enrollments that end with this membership when it ends on `day`, which may be in the past */
+export const endingWith = (s: StudentState, membershipId: string, day: Day): EnrollmentState[] =>
+  s.enrollments.filter((e) => e.membershipId === membershipId && !e.endedOn
+    && e.offering.year.semesterEnd[e.offering.semester] > day)
 
 export const openMain = (s: StudentState) => s.memberships.find((m) => m.kind === 'MAIN' && isOpen(m))
 export const latestMain = (s: StudentState): MembershipState | undefined =>
@@ -53,8 +59,9 @@ export function leftOutSubjects(s: StudentState, exceptEnrollmentId?: string): L
     .filter((m) => m.kind === 'MAIN' && !m.endedOn && !m.mistakeActionId)
     .sort((a, b) => a.class.year.startDate.localeCompare(b.class.year.startDate)
       || a.openedAt.getTime() - b.openedAt.getTime())
-  for (const { class: c } of mains) {
-    for (const { offering: o, removedAt } of c.links) {
+  for (const { class: c, resultAt } of mains) {
+    for (const { offering: o, addedAt, removedAt } of c.links) {
+      if (resultAt && addedAt > resultAt) continue // 10.9: added after the year result
       if (removedAt || taken.has(o.subjectId) || found.has(o.subjectId)) continue
       found.set(o.subjectId, {
         subjectId: o.subjectId, subject: o.subject, studyYear: c.studyYear, classId: c.id, className: c.name,

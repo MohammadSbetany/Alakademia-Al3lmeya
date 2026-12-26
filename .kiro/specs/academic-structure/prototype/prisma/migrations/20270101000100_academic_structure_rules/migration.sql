@@ -50,7 +50,7 @@ ALTER TABLE class_memberships
     AND end_kind <> 'MISTAKE'
   ),
   ADD CONSTRAINT class_memberships_result CHECK (
-    num_nonnulls(result, result_on, result_action_id) IN (0, 3) AND result_on >= started_on
+    num_nonnulls(result, result_at, result_action_id) IN (0, 3)
   );
 ALTER TABLE enrollments
   ADD CONSTRAINT enrollments_study_year CHECK (counted_study_year BETWEEN 1 AND 4),

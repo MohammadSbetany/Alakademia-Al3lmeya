@@ -1,12 +1,14 @@
 import { Prisma } from '@/generated/prisma/client'
 import type { Role } from '@/generated/prisma/enums'
 import { db } from '@/lib/db'
+import { waitForKeys } from '@/lib/db/queries/rate-limits'
+import type { MessageKey } from '@/lib/i18n'
 import { hebronDay, type Day } from './calendar'
 import type { WarningGroup } from './warnings'
 
 export type Outcome<T> =
   | { success: true; data: T }
-  | { success: false; error: string; field?: string; params?: Record<string, string> }
+  | { success: false; error: MessageKey; field?: string; params?: Record<string, string> }
   | { success: false; warnings: WarningGroup[] }
 
 export type Actor = { id: string; role: Role } | 'automatic'
@@ -22,7 +24,7 @@ export type Change = {
   ipAddress: string | null
 }
 
-export const fail = (error: string, field?: string) => ({ success: false as const, error, field })
+export const fail = (error: MessageKey, field?: string) => ({ success: false as const, error, field })
 
 class Rollback extends Error {
   constructor(readonly outcome: Outcome<never>) { super('rollback') }
@@ -49,7 +51,7 @@ export async function runChange<T>(
   for (let attempt = 1; ; attempt++) {
     try {
       return await db.$transaction(async (tx) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${LOCK}, 0))`
+        await waitForKeys(tx, [LOCK])
         const { actor } = ctx
         if (actor !== 'automatic') {
           // Also the first row lock, before any foreign key locks a user row

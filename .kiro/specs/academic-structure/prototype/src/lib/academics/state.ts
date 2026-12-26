@@ -13,12 +13,14 @@ export type ClassState = { id: string; name: string; studyYear: number; year: Ye
 export type MembershipState = {
   id: string; kind: MembershipKind; class: ClassState; startedOn: Day; openedAt: Date; createdAt: Date
   endedOn: Day | null; endKind: EndKind | null; endActionId: string | null
-  result: YearResult | null; resultOn: Day | null; mistakeActionId: string | null
+  result: YearResult | null; resultAt: Date | null; mistakeActionId: string | null
 }
 export type EnrollmentState = {
   id: string; membershipId: string; offering: OfferingState
   countedStudyYear: number; countedYearSource: CountedYearSource
-  startedOn: Day; endedOn: Day | null; endActionId: string | null; endedAt: Date | null
+  startedOn: Day; startActionId: string
+  /** `endedOn` is the day that admin chose, `endedAt` the moment when it was recorded */
+  endedOn: Day | null; endActionId: string | null; endedAt: Date | null
 }
 export type StudentState = {
   id: string; name: string; role: Role; active: boolean; year3Passed: boolean
@@ -71,13 +73,13 @@ export async function loadStudents(tx: Prisma.TransactionClient, ids: string[]):
     year3Passed: recitations.some((r) => r.studentId === u.id && r.result === 'PASSED'),
     memberships: memberships.filter((m) => m.studentId === u.id).map((m) => ({
       id: m.id, kind: m.kind, class: classes.get(m.classId)!, startedOn: fromColumn(m.startedOn),
-      openedAt: m.openedAt, createdAt: m.createdAt, resultOn: day(m.resultOn), endedOn: day(m.endedOn), endKind: m.endKind, endActionId: m.endActionId,
+      openedAt: m.openedAt, createdAt: m.createdAt, resultAt: m.resultAt, endedOn: day(m.endedOn), endKind: m.endKind, endActionId: m.endActionId,
       result: m.result, mistakeActionId: m.mistakeActionId,
     })),
     enrollments: enrollments.filter((e) => e.studentId === u.id).map((e) => ({
       id: e.id, membershipId: e.membershipId, offering: toOffering(e.offering),
       countedStudyYear: e.countedStudyYear, countedYearSource: e.countedYearSource,
-      startedOn: fromColumn(e.startedOn), endedOn: day(e.endedOn), endActionId: e.endActionId,
+      startedOn: fromColumn(e.startedOn), startActionId: e.startActionId, endedOn: day(e.endedOn), endActionId: e.endActionId,
       endedAt: e.endAction?.createdAt ?? null,
     })),
   }]))

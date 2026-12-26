@@ -192,7 +192,7 @@ describe('parallel requests', () => {
     const old = await klass(y, 1, ['م1@1', 'م2@1', 'م3@1', 'م4@2', 'م5@2', 'م6@2'])
     await db.$executeRawUnsafe(`INSERT INTO users (id, full_name, phone_number, id_number_hmac, id_number_last4, role, updated_at) SELECT gen_random_uuid(), 'طالب ' || i, '0599000000', 'bulk' || i, '0000', 'STUDENT', now() FROM generate_series(1, 800) i`)
     await db.$executeRawUnsafe(`INSERT INTO student_actions (id, student_id, created_at) SELECT gen_random_uuid(), id, now() FROM users WHERE id_number_hmac LIKE 'bulk%'`)
-    await db.$executeRawUnsafe(`INSERT INTO class_memberships (id, student_id, class_id, kind, started_on, start_action_id, opened_at, result, result_on, result_action_id, updated_at)
+    await db.$executeRawUnsafe(`INSERT INTO class_memberships (id, student_id, class_id, kind, started_on, start_action_id, opened_at, result, result_at, result_action_id, updated_at)
       SELECT gen_random_uuid(), a.student_id, '${old.id}', 'MAIN', '2030-09-01', a.id, now() - (4 - k) * interval '1 year', 'PASSED', '2031-06-30', a.id, now() FROM student_actions a JOIN users u ON u.id = a.student_id, generate_series(1, 4) k WHERE u.id_number_hmac LIKE 'bulk%'`)
     await db.$executeRawUnsafe(`INSERT INTO enrollments (id, student_id, membership_id, offering_id, counted_study_year, counted_year_source, started_on, start_action_id, ended_on, end_kind, end_action_id, updated_at)
       SELECT gen_random_uuid(), m.student_id, m.id, o.id, 1, 'CLASS', '2030-09-01', m.start_action_id, '2030-10-01', 'LEFT', m.start_action_id, now() FROM class_memberships m, offerings o WHERE m.class_id = '${old.id}' AND o.id = ANY('{${old.all.join()}}')`)

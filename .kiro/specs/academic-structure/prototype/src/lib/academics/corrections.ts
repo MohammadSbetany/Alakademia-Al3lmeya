@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { toColumn } from './calendar'
 import { fail, runChange, type Change, type ChangeContext, type Outcome } from './change'
 import { audit, endRows, moveEnrollment } from './main-membership'
-import { enrollmentStatus, isOpen, needsYear3Recitation, openMain, subjectWarnings } from './rules'
+import type { MessageKey } from '@/lib/i18n'
+import { endingWith, isOpen, needsYear3Recitation, openMain, subjectWarnings } from './rules'
 import { loadStudents, type EnrollmentState, type MembershipState, type StudentState } from './state'
 import { groupWarnings, unconfirmed, type Warning } from './warnings'
 
@@ -32,8 +32,7 @@ export function endMembership(
     if (!found || !isOpen(found.membership)) return fail('academics.staleData')
     const { student, membership } = found
     if (input.endedOn > c.today || input.endedOn < membership.startedOn) return fail('academics.endDateInvalid', 'endedOn')
-    const ends = student.enrollments
-      .filter((e) => e.membershipId === membership.id && enrollmentStatus(student, e, c.today) === 'ACTIVE')
+    const ends = endingWith(student, membership.id, input.endedOn) // Judged on the chosen day, not today (11.6)
     const actionId = await newAction(c, student.id, reason)
     await endRows(c, actionId, input.kind, input.endedOn, [membership.id], ends)
     await audit(c, [{
@@ -69,7 +68,7 @@ export function markAddedByMistake(
 }
 
 export type UndoPlan = {
-  /** What the membership is after the undo: open, or as it was before the mark "أُضيف بالخطأ" */
+  /** What the membership is after the undo: open, or as it was before the mark "added by mistake" */
   opens: boolean
   reopen: EnrollmentState[]
   moveBack: EnrollmentState[]
@@ -84,7 +83,7 @@ export type UndoPlan = {
 /** Pure. `movedIds` are the enrollments that the undone action moved away from this membership. */
 export function planUndo(
   s: StudentState, m: MembershipState, movedIds: Set<string>, today: string
-): UndoPlan | { error: string } {
+): UndoPlan | { error: MessageKey } {
   const actionId = m.mistakeActionId ?? m.endActionId
   if (!actionId) return { error: 'academics.staleData' }
   const opens = !m.result && (m.mistakeActionId ? !m.endedOn : true)
@@ -100,7 +99,7 @@ export function planUndo(
   const moved = s.enrollments.filter((e) => {
     if (!movedIds.has(e.id) || e.membershipId === m.id) return false
     const holder = s.memberships.find((x) => x.id === e.membershipId)!
-    // Not ended, or ended only because the other class was marked "أُضيف بالخطأ"
+    // Not ended, or ended only because the other class was marked "added by mistake"
     return !e.endedOn || (holder.mistakeActionId !== null && e.endActionId === holder.mistakeActionId)
   })
   const moveBack = moved.filter(inClass)
@@ -110,11 +109,13 @@ export function planUndo(
     && (m.kind === 'MAIN' || x.class.id === m.class.id)) : undefined
   if (open && open.class.id === m.class.id) return { error: 'academics.alreadyInClass' } // 7.8
   const back = [...reopen, ...moveBack]
-  const active = open ? s.enrollments.filter((e) =>
-    e.membershipId === open.id && !moveBack.includes(e) && enrollmentStatus(s, e, today) === 'ACTIVE') : []
+  const inOpen = open ? s.enrollments.filter((e) => e.membershipId === open.id && !e.endedOn && !moveBack.includes(e)) : []
+  // What the undone transfer itself started goes away with it, also when its semester has ended
+  const started = inOpen.filter((e) => e.startActionId === actionId)
+  const active = open ? endingWith(s, open.id, today).filter((e) => inOpen.includes(e) && !started.includes(e)) : []
   const backIds = new Set(back.map((e) => e.offering.id))
   const closeMoves = active.filter((e) => inClass(e) && !backIds.has(e.offering.id)) // 13.3
-  const closeEnds = active.filter((e) => !closeMoves.includes(e))
+  const closeEnds = [...started, ...active.filter((e) => !closeMoves.includes(e))]
 
   const before = s.enrollments.filter((e) => !e.endedOn)
   const after = [...before.filter((e) => !closeEnds.includes(e) && !moveBack.includes(e)), ...back].map((e) => e.offering)
@@ -208,7 +209,7 @@ export function recordYearResult(
     const actionId = await newAction(c, student.id)
     await c.tx.classMembership.update({
       where: { id: m.id },
-      data: { result: input.result, resultActionId: actionId, ...(!m.result && { resultOn: toColumn(c.today) }) },
+      data: { result: input.result, resultActionId: actionId, ...(!m.result && { resultAt: c.now }) },
     })
     await audit(c, [{
       action: m.result ? 'year_result_changed' : 'year_result_recorded',
