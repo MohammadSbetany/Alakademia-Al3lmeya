@@ -15,7 +15,7 @@ Use Prisma schema with these principles:
 - **Names**: snake_case tables and columns in the database, through `@@map` and `@map`
 - **History preservation**: never delete grades, attendance, or enrollments
 - Explicit foreign keys with `onDelete` behavior:
-  - `Cascade` only for true ownership (e.g. exam → questions)
+  - `Cascade` only for data without a history of its own (e.g. user → sessions). Never for exams, questions, grades or attendance
   - `Restrict` for referenced data (e.g. student → grades)
   - `SetNull` for optional relations
 
@@ -71,15 +71,7 @@ model Grade {
 
 ## Precision for Grades
 
-Use `Decimal` type for grade values to avoid floating-point errors:
-
-```prisma
-model Grade {
-  value Decimal @db.Decimal(5, 2)  // 0.00 to 100.00
-}
-```
-
-Perform calculations in TypeScript with libraries like `decimal.js` or keep full precision until display.
+Store what people enter and what exams produce: points, entered grades and percentages, as `Decimal`. Calculate grades from them as exact fractions, and round only for display. Never store a rounded calculated grade and use it later: with 2 decimals, a student with exactly 60 could get 59.99 and fail.
 
 ## Enum Types
 

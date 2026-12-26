@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 const PUBLIC = [
   'src/app/login/page.tsx',
   'src/app/activate/page.tsx',
+  'src/app/actions/auth.ts#loginUser',
   'src/app/actions/auth.ts#activateAccount',
 ]
 
@@ -72,6 +73,7 @@ describe('every page, API route and Server Action', () => {
         'src/app/admin/dashboard/page.tsx',
         'src/app/teacher/dashboard/page.tsx',
         'src/app/student/dashboard/page.tsx',
+        'src/app/actions/auth.ts#loginUser',
         'src/app/actions/auth.ts#activateAccount',
       ])
     )
