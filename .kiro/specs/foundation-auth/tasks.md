@@ -245,9 +245,9 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: all fields, "تذكرني" and the "تفعيل الحساب" link are shown; the password is not filled back in after an error; the session expired message is shown when needed; review with the `arabic-rtl-review` skill
   - _Requirements: 9.1, 10.1, 12.2_
 
-- [ ] 27. Add logout
+- [x] 27. Add logout
   - Files: `src/app/actions/auth.ts`, `src/components/layout/LogoutButton.tsx`, `src/components/layout/Navigation.tsx`, `src/app/403/page.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/integration/logout.test.ts`
-  - Tests: logout deletes the session, clears the cookie and redirects to `/login`; the old token no longer works; the button is on every page that needs a login
+  - Tests: logout deletes the session, clears the cookie and redirects to `/login`; the old token no longer works; it also works with an expired session, and clears the cookie when the database fails; the button is on every page that needs a login
   - _Requirements: 12.3, 12.7, 20.4, 20.5, 20.6_
 
 ### Phase 10: Admin account pages
