@@ -12,15 +12,18 @@ const KINDS = {
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   label: string
+  /** A short rule that is shown before there is an error */
+  hint?: string
   error?: string
   kind?: keyof typeof KINDS
 }
 
-export function Input({ label, error, kind, id, required, className = '', ...props }: Props) {
+export function Input({ label, hint, error, kind, id, required, className = '', ...props }: Props) {
   const generatedId = useId()
   const inputId = id ?? generatedId
+  const hintId = `${inputId}-hint`
   const errorId = `${inputId}-error`
-  const describedBy = [props['aria-describedby'], error && errorId].filter(Boolean).join(' ')
+  const describedBy = [props['aria-describedby'], hint && hintId, error && errorId].filter(Boolean).join(' ')
 
   return (
     <div className="flex flex-col gap-1">
@@ -28,6 +31,11 @@ export function Input({ label, error, kind, id, required, className = '', ...pro
         {label}
         {required && <span className="text-sm font-normal text-muted"> ({messages.ui.required})</span>}
       </label>
+      {hint && (
+        <p id={hintId} className="text-sm text-muted">
+          {hint}
+        </p>
+      )}
       {/* aria-required, not `required`: the browser's own popup may not be in Arabic */}
       <input
         {...(kind && { dir: 'ltr', ...KINDS[kind] })}

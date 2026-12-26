@@ -270,6 +270,8 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 10.14 THE system SHALL convert Arabic digits (٠-٩) and Persian digits (۰-۹) in a password to 0-9 before hashing it and before checking it, so that a password works on every keyboard; nothing else in a password SHALL change
 
+10.15 WHEN a user with a valid session opens the login page or the activation page, THE system SHALL redirect to the dashboard of their role
+
 ### Requirement 11: Login Rate Limiting
 
 **User Story:** As the system, I need to protect accounts from brute-force attacks so that unauthorized users cannot guess passwords or ID numbers.

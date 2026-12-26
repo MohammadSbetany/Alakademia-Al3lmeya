@@ -131,7 +131,13 @@ alakademia-al3lmeya/
 │   │   │   ├── Button.tsx
 │   │   │   ├── Input.tsx
 │   │   │   ├── ErrorMessage.tsx
+│   │   │   ├── TextLink.tsx
 │   │   │   └── ConfirmDialog.tsx
+│   │   ├── auth/
+│   │   │   ├── AuthPage.tsx    # Frame of the login and activation pages
+│   │   │   ├── ActivationForm.tsx
+│   │   │   ├── LoginForm.tsx
+│   │   │   └── use-auth-form.ts # Browser checks, errors and focus of both forms
 │   │   ├── accounts/
 │   │   │   └── AccountActions.tsx # Deactivate, reactivate and reset buttons
 │   │   └── layout/
@@ -404,7 +410,7 @@ export { hashPassword, verifyPassword, runDummyPasswordCheck } from './password'
 export { issueActivationCode, checkActivationCode } from './activation'
 export { activateWithCode } from './activate-account'
 export { beginAttempt, failAttempt, succeedAttempt, clearPhoneIdFailures } from './rate-limit'
-export { dashboardPath, requireAuth, requireRole } from './permissions'
+export { dashboardPath, redirectLoggedIn, requireAuth, requireRole } from './permissions'
 ```
 
 **Key functions:**
@@ -481,6 +487,9 @@ export async function requireAuth(): Promise<{ user: CurrentUser }>
 
 // Redirects to /403. Not async: a forgotten `await` would let the page continue
 export function requireRole(user: CurrentUser, allowedRoles: Role[]): void
+
+// For /login and /activate: a user with a valid session goes to their dashboard
+export async function redirectLoggedIn(): Promise<void>
 
 export function dashboardPath(role: Role): string // For example /admin/dashboard
 ```
@@ -605,6 +614,7 @@ The first argument is always the transaction that makes the change, so the chang
 
 ```
 User visits /activate
+  → Already logged in: redirect to the dashboard
   ↓
 Enter: phone, ID, activation code, password, password confirmation
   ↓
@@ -669,6 +679,7 @@ Redirect to dashboard based on role
 
 ```
 User visits /login
+  → Already logged in: redirect to the dashboard
   ↓
 Enter: phone, ID, password
 Check "تذكرني" for 30-day session
@@ -839,6 +850,8 @@ Logout button
 - Password length 8 to 128 characters
 - Password confirmation match
 - Arabic digit conversion
+
+The browser and the server use the same rules, in `src/lib/auth/form-rules.ts`. A form with a mistake is not sent, and nothing that was typed is lost. After an error from the server, only the phone and the ID number stay filled in: they are kept in the browser and are never part of the answer.
 
 ### Server-Side Errors
 

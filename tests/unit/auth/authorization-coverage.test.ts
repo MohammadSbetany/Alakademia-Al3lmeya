@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest'
 
 // Everything a visitor may use without a login. Keep it short.
 // A Server Action is written as 'src/app/actions/auth.ts#loginUser'.
-const PUBLIC = ['src/app/login/page.tsx', 'src/app/actions/auth.ts#activateAccount']
+const PUBLIC = [
+  'src/app/login/page.tsx',
+  'src/app/activate/page.tsx',
+  'src/app/actions/auth.ts#activateAccount',
+]
 
 // Needs a login, but no special role
 const ANY_ROLE = ['src/app/page.tsx', 'src/app/403/page.tsx']
