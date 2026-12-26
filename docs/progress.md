@@ -33,7 +33,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 - Check package names and versions on npm. Test on a real PostgreSQL database.
 - Ask the project owner first for: anything that costs money or needs an account or key, pushing or deploying, deleting files, rewriting Git history, resetting `alakademia_dev`, new product decisions, and phone tests.
 - Never open, print or change `.env`. Databases that start with `alakademia_test` may be recreated freely.
-- Run `say "Claude needs you"` just before a question that blocks the work, or when the project owner must do something.
+- Run `say "Claude needs you"` just before a question, or when the project owner must do something. No sound when a subagent or a step finishes.
 - Use simple English with the project owner, and send a short report after each spec.
 
 ## Read first
