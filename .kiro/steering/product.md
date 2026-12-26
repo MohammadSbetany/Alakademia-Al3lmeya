@@ -41,9 +41,9 @@ Use these English code names consistently:
 ## Key Rules
 
 - No public registration; admin creates all accounts offline
-- Students max 3 subjects per semester
+- Students max 3 subjects per semester (admin can continue after a warning)
 - Repeated subjects count toward original study year
 - Recitation is separate from grade averages
-- Must pass all year 1-2 recitations to enter year 3
-- Extracted book text is internal (admin-only)
+- Moving to year 3 needs the year 3 recitation: 2 juz' (40 pages) in one session, pass or fail. Semester recitations are recorded but do not block
+- Academic rules warn admin but never block them
 - Full-marks messages only for midterm and final

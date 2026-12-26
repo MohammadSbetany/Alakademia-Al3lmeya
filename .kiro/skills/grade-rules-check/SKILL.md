@@ -41,7 +41,7 @@ When reviewing grade calculation code:
    - Pass/fail, NOT part of numeric grade averages
    - Recorded once per semester (2 per year)
    - Failing recitation shown separately, doesn't fail subject
-   - **Blocking rule**: must pass ALL 4 recitations (years 1-2) before enrolling in year 3
+   - **Year 3 rule**: a separate pass/fail recitation of 2 juz' (40 pages) in one session is needed to move to year 3. Semester recitations do not block
    - Verify this blocking happens even if academic grades pass
 
 6. **Release Timing**
@@ -75,8 +75,9 @@ Provide and verify these scenarios:
 
 **Example C: Recitation blocking**
 - Student passed all Year 1 and Year 2 academic subjects (grades 60+)
-- Failed recitation in Year 1 Semester 2
-- Cannot enroll in Year 3 classes until passing that recitation
+- Did not pass the year 3 recitation (2 juz' in one session)
+- Does not move to Year 3 automatically; admin gets a warning and can continue
+- With a passed year 3 recitation, a failed semester recitation does not stop the move
 
 ## Example Usage
 

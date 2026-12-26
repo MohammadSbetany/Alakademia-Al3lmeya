@@ -165,7 +165,7 @@ arabic-ui.md allows both 0123 and ٠١٢٣.
 
 **Recommendation:** Put them in a `samples/` folder in the project. It is ignored by Git.
 
-**Answer:**
+**Answer (2026-12-26):** The project manager proposes a known format as an example, and the project owner approves it. Proposed: the Aiken format in Arabic (question, options, then a line with the correct answer). A sample book is no longer needed.
 
 ## 15. Is the extracted book text still needed?
 
@@ -173,7 +173,7 @@ The text was only for generating questions with AI. Now the questions are prepar
 
 **Recommendation:** Remove spec 4, `book-text-extraction`, from version 1. It saves work and AI costs. Students still read and download the scanned books.
 
-**Answer:**
+**Answer (2026-12-26):** As recommended. Spec 4 is removed.
 
 ## 16. Can admin move a student to year 3 with a failed recitation?
 
@@ -182,13 +182,13 @@ The text was only for generating questions with AI. Now the questions are prepar
 
 **Recommendation:** The move to year 3 stays blocked until all 4 are passed, also for admin. Admin can still give the student single subjects.
 
-**Answer:**
+**Answer (2026-12-26):** Changed. To move to year 3, a student must recite 2 juz' (40 Quran pages) in one session, pass or fail. If they pass they can move up, if not they do not. Admin and teachers enter the result, and admin can change it. The semester recitations are still recorded as before. General rule: admin can do anything in the app, so rules warn admin but do not block them.
 
 ## 17. Which label does the old class get when a student has a failed subject?
 
 **Recommendation:** It follows admin's choice. Moved up: "ناجح". Kept in the same year: "لم ينجح".
 
-**Answer:**
+**Answer (2026-12-26):** As recommended.
 
 ## 18. Which class of the new year does an automatically moved student join?
 
@@ -196,7 +196,7 @@ There can be several classes in each study year, for example men, women morning 
 
 **Recommendation:** Admin sets a "next class" once for each class. Without it, the student waits on a list until admin chooses.
 
-**Answer:**
+**Answer (2026-12-26):** As recommended.
 
 ## 19. A student was added to a wrong class by mistake. Do they see it forever?
 
@@ -204,7 +204,7 @@ The brief says a student permanently keeps every class they were ever enrolled i
 
 **Recommendation:** No. Admin can mark it "أُضيف بالخطأ", only while the student has no attendance, exam or grade there. The student then does not see the class, and admin still sees the record.
 
-**Answer:**
+**Answer (2026-12-26):** As recommended.
 
 ## 20. How do students who are already in years 2 to 4 start?
 
@@ -212,16 +212,16 @@ Their old results and recitations are not in the site.
 
 **Recommendation:** Admin adds them directly to their class and confirms their old recitations by hand. Old grades are not entered, so the overall grade counts only years studied in the site.
 
-**Answer:**
+**Answer (2026-12-26):** As recommended.
 
 ## 21. What happens to grades when a student changes class in the middle of a semester?
 
 **Recommendation:** The grades of the same subject move with the student, and admin can correct them.
 
-**Answer:**
+**Answer (2026-12-26):** As recommended.
 
 ## 22. Do teachers see the phone numbers of their students?
 
 **Recommendation:** No, only the name and class.
 
-**Answer:**
+**Answer (2026-12-26):** As recommended.

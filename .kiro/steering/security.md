@@ -26,7 +26,7 @@ export async function getStudentGrades(studentId: string) {
 
 ## Role-Based Access
 
-- **Admin**: full access, no restrictions
+- **Admin**: full access. Academic rules warn admin but never block them; the change is audited. Data protection still applies: no deleting of history or the audit log
 - **Teacher**: only their assigned offerings
 - **Student**: only their own data (grades, attendance, enrolled subjects)
 
@@ -49,11 +49,6 @@ Before any query for student data, verify the requesting user is that student or
 - After submission, show only confirmation - no immediate score or feedback
 - Official and practice exams share one question bank per book. A question in an official or demo exam is left out of practice exams until that exam's results are released
 
-### Book Extracted Text
-- **Never expose** in any student or teacher API
-- No search endpoints that return extracted text
-- Admin-only access through dedicated approval UI
-- Audit all edits to extracted text
 
 ## Secrets Management
 
@@ -75,7 +70,7 @@ Before any query for student data, verify the requesting user is that student or
 
 - **All inputs** validated with Zod before business logic
 - Sanitize file names for S3 uploads
-- Validate file types (only PDF for books, only DOCX/TXT for extracted text, only specific Word formats for question imports)
+- Validate file types (only PDF for books, only DOCX for question imports)
 - Check file sizes before accepting uploads
 
 ## Audit Logging
@@ -89,6 +84,6 @@ Log these security-relevant events with timestamp, user ID, and IP:
 - Student enrollment, leaving, removal and transfer, in classes and offerings
 - Teacher assignment and removal
 - Year results (passed or failed)
-- Extracted text edits
+- Actions where admin continues after a rule warning
 
-**Never log**: ID numbers, exam answers, or extracted book text content
+**Never log**: ID numbers or exam answers

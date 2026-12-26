@@ -10,7 +10,7 @@ fileMatchPattern: "**/tests/**/*.{ts,tsx,test.ts,test.tsx,spec.ts,spec.tsx}"
 1. **Security**: Authorization checks for every role and data access path
 2. **Grade calculations**: Subject, semester, year, overall averages with repeated subjects
 3. **Exam timing**: Start dates, end dates, makeup exams, answer visibility
-4. **Recitation blocking**: Cannot enroll in year 3 without passing years 1-2 recitations
+4. **Year 3 recitation**: No automatic move to year 3 without the 2 juz' recitation; admin gets a warning and can continue
 5. **Data integrity**: Soft deletes preserve history, audit logs capture changes
 
 ## Unit Tests (Vitest)

@@ -4,6 +4,12 @@
 
 A responsive web app for an Islamic studies academy. The entire UI is in Arabic, RTL, and mobile-first. Roles: admin, teacher, student.
 
+## Admin freedom
+
+Academic rules never block admin. When an action breaks a rule, e.g. a fourth subject in a semester or year 3 without the recitation, the site shows a warning, admin can confirm and continue, and the change is audited. Admin can also change any result.
+
+This does not remove the protection of the data itself: the audit log and history cannot be deleted, exact duplicates and impossible dates are refused, admin cannot deactivate their own account or the last admin, and new admin accounts are created only with the server command.
+
 ## Accounts
 
 No public sign-up. Registration happens offline; an admin creates every account.
@@ -32,9 +38,15 @@ Each subject has a book. When creating a class, admin picks its subjects from th
 
 A "subject offering" is a subject taught in a specific semester by assigned teacher(s). One offering can serve students from several classes. Multiple teachers assigned to one offering all have equal access to grade entry, attendance, and exam creation.
 
-Students belong to a class and are enrolled per subject offering. A student may repeat a whole year, or repeat failed subjects. A student can take a maximum of 3 subjects in a semester, repeated subjects included, because there are only 3 time slots. When a student repeats a subject, admin chooses which of the new semester's subjects the student keeps. A subject left out is taken later, and its study year stays unfinished until then.
+Students belong to a class and are enrolled per subject offering. A student may repeat a whole year, or repeat failed subjects. A student normally takes a maximum of 3 subjects in a semester, repeated subjects included, because there are only 3 time slots. Admin gets a warning above 3 and can continue. When a student repeats a subject, admin chooses which of the new semester's subjects the student keeps. A subject left out is taken later, and its study year stays unfinished until then.
 
-Moving to the next year: a student with no failed subject moves automatically. For a student with failed subjects, admin chooses to move them or keep them in the same year. Admin can give any student any subject, e.g. a first-year subject to a fourth-year student.
+Moving to the next year: a student with no failed subject moves automatically (to year 3 only with the 2 juz' recitation, see "Grades"). Admin sets a "next class" for each class; without it, the student waits on a list until admin chooses. For a student with failed subjects, admin chooses to move them or keep them in the same year. Admin can give any student any subject, e.g. a first-year subject to a fourth-year student. The label of the old class follows admin's choice: moved up is "ناجح", kept is "لم ينجح".
+
+Students who are already in years 2 to 4 when the site starts are added directly to their class. Their old grades are not entered, so the overall grade counts only years studied in the site.
+
+When a student changes class in the middle of a semester, the grades of the same subject move with them, and admin can correct them.
+
+Teachers see only the name and class of their students, not the phone number.
 
 Repeated subjects count toward their original study year only and do not affect current year grades.
 
@@ -51,6 +63,8 @@ Each class on the student's page shows a status label: "حالي" (current), "ن
 A student repeating a year or subject sees both the old and the new class, each with its own label.
 
 Removing a student from a class only ends the enrollment. Never delete the record.
+
+Exception: when admin added a student to a class by mistake, admin can mark it "أُضيف بالخطأ". The student then does not see that class, and admin still sees the record. This is meant for a student with no attendance, exam or grade there.
 
 ## Books
 
@@ -70,25 +84,7 @@ A deactivated account cannot log in, so it has no access at all.
 
 ## Book text extraction
 
-All books are scanned PDFs. Every book needs an extracted Arabic text version for the question bank.
-
-When adding a book, admin uploads the scanned PDF and optionally uploads a file with already extracted text (DOCX or TXT recommended).
-
-If text is provided, match it to the original pages. If that is impossible, warn admin that questions cannot show a source page.
-
-If no text is provided, admin can extract it later through manual entry or external OCR tools.
-
-Review screen: original page beside editable text, with page status (needs review / approved). Highlight Quran verses and hadith for careful checking.
-
-Only admin can upload, edit or approve text. Audit all edits.
-
-The extracted text is internal. Students and teachers can never see or download it, including through the API.
-
-Store the text in the database page by page, linked to the original page number.
-
-Only admin can see it, in the review and approval screen.
-
-Students and teachers read and download only the original scanned book.
+Removed from version 1. The questions are prepared outside the app and imported, so nothing needs the text of the books. All books are scanned PDFs, and students and teachers read and download the scan.
 
 ## Lectures and attendance
 
@@ -156,7 +152,9 @@ Admin, or any teacher who teaches the student in that semester, can enter the re
 
 Recitation is recorded once at the end of each semester (2 per year). Each recording is for that semester's required hizb.
 
-The pass mark is 60, configurable. Failing recitation is shown separately and does not fail a subject. Students still pass the semester and year, but students must have passing recitation grades for all 4 semesters of years 1 and 2 before they can enroll in year 3, even if their academic grades are passing.
+The pass mark is 60, configurable. Failing recitation is shown separately and does not fail a subject. Students still pass the semester and year, and a failed semester recitation does not stop them from moving up.
+
+**Recitation for year 3:** to move from year 2 to year 3, a student must recite 2 juz' (40 Quran pages) in one session. The result is pass or fail. A student who passes can move up. A student who does not pass does not move up, even with passing academic grades. Admin and the student's teachers enter the result, and admin can change it or move the student anyway.
 
 Teachers see only their own offerings. Admin sees everything. Every manual grade change is audited.
 
