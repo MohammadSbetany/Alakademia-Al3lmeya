@@ -312,6 +312,8 @@ const adapter = new PrismaPg({
   get connectionString() {
     return env.DATABASE_URL
   },
+  // The adapter sends and reads dates without their offset, so the connection must use UTC
+  options: '-c TimeZone=UTC',
 })
 export const db = new PrismaClient({ adapter })
 ```

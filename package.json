@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
-    "test:integration": "vitest run --project integration --passWithNoTests",
+    "test:integration": "vitest run --project integration",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate",
     "check": "npm run prisma:generate && npm run typecheck && npm run build && npm test"
