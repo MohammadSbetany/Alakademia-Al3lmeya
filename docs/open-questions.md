@@ -268,9 +268,13 @@ For example a room, a title or a link to an online meeting.
 
 **Recommendation:** No, not in version 1. If some classes meet online, one optional field "المكان أو الرابط" is easy to add.
 
+**Answer (2026-12-26):** No.
+
 ## 29. A student changes class in the middle of a semester. Does the attendance move with the grades?
 
 **Recommendation:** No. It stays with the lectures of the old class, because the student attended them there. The student and admin still see it.
+
+**Answer (2026-12-26):** No, it stays with the old class. Admin can see it and change it.
 
 ## 30. Is a limit of 50 wrong logins from one internet address too low?
 

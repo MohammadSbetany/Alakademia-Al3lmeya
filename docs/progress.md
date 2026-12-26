@@ -5,7 +5,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 ## Now
 
 - Spec 1, `foundation-auth`: phases 1 to 6 done and reviewed. Current: phase 7 (tasks 19 to 21) and small corrections to the login limits.
-- Waiting for the project owner: questions 28 to 30 in [open-questions.md](open-questions.md). They stop nothing now. Without an answer, the recommendation is used.
+- Waiting for the project owner: question 30 in [open-questions.md](open-questions.md). It stops nothing now. Without an answer, the recommendation is used.
 
 ## Specs
 
@@ -15,7 +15,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | 2 | academic-structure | Requirements approved (246 criteria). Design in progress |
 | 3 | books-library | Requirements approved (128 criteria). Design not started |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
-| 5 | lectures-attendance | Requirements drafted (123 criteria), waiting for answers 28 and 29 |
+| 5 | lectures-attendance | Requirements approved (123 criteria). Design not started |
 | 6 | question-bank-exams | Not started |
 | 7 | exam-taking | Not started |
 | 8 | grades | Not started |

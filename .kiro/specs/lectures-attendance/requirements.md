@@ -1,6 +1,6 @@
 # Requirements Document
 
-**Status:** draft for review by the project manager, 2026-12-26.
+**Status:** approved, 2026-12-26. The project owner decided the points under "Decisions".
 
 ## Introduction
 
@@ -15,8 +15,6 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 - Recitations, activities and grades. Attendance never affects them.
 - Notifications and reminders. The site never sends messages, so students and teachers see a changed or cancelled lecture only on their pages.
 - Live video, statuses other than present and absent, and printed or exported attendance reports.
-
-**Mark used in this document:** [OPEN n] depends on point n in "Open Points". The criterion describes the recommended answer.
 
 ## Glossary
 
@@ -72,7 +70,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 #### Acceptance Criteria
 
-2.1 WHEN admin chooses "إضافة محاضرة" on an offering, THE system SHALL ask for the date, the start time and the end time, and for nothing else [OPEN 1]
+2.1 WHEN admin chooses "إضافة محاضرة" on an offering, THE system SHALL ask for the date, the start time and the end time, and for nothing else
 
 2.2 THE system SHALL read the entered times as Asia/Hebron times, and show the same times also after the clocks change to summer or winter time
 
@@ -168,7 +166,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 5.10 THE system SHALL show admin, below the list, the other students who have or had an enrollment in the offering, under the title "طلاب لم يكونوا مسجلين في هذا التاريخ", without those of 5.7; WHEN admin records attendance for one of them, THE system SHALL show warning W26 and then add the student to the list
 
-5.11 WHEN a student moves to another offering of the same subject (AS 13.4), THE system SHALL keep the earlier attendance with the lectures of the old class, show it there to the student and admin, and not show it to the new teacher [OPEN 2]
+5.11 WHEN a student moves to another offering of the same subject (AS 13.4), THE system SHALL keep the earlier attendance with the lectures of the old class, show it there to the student and admin, let admin change it (6.7), and not show it to the new teacher
 
 5.12 WHEN the list is empty, THE system SHALL show "لا يوجد طلاب في هذه المحاضرة"
 
@@ -385,11 +383,9 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 12.11 THE development seed SHALL add past, current and upcoming lectures with all three statuses
 
-## Open Points
+## Decisions
 
-Each point needs an answer from the project owner. The recommended answers are used above where marked.
-
-| # | Question | Recommended answer |
-|---|----------|--------------------|
-| 1 | Does a lecture need more than a date and times, for example a room, a title or a link to an online meeting? | No, not in version 1. If some classes meet online, tell us now: one optional field "المكان أو الرابط" is easy to add. |
-| 2 | A student changes class in the middle of a semester. Grades of the same subject move with the student. Does attendance move too? | No. It stays with the lectures of the old class, because the student attended them there. The student and admin still see it. The new teacher sees only the new lectures. |
+| # | Point | Decision |
+|---|-------|----------|
+| 1 | Room, title or online link | Not in version 1. A lecture has only a date and times |
+| 2 | Attendance after a change of class in the middle of a semester | It stays with the lectures of the old class. The student and admin see it, and admin can change it |

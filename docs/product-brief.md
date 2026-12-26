@@ -98,6 +98,8 @@ Students see upcoming lectures and the days they attended or missed.
 
 The teacher can change attendance until the end of the same day. After that, only admin can correct it. All changes are audited.
 
+When a student changes class in the middle of a semester, the attendance stays with the lectures of the old class. The student and admin still see it, and admin can change it.
+
 Attendance is informational only and tracked for academic records. It does not affect grades or passing status.
 
 ## Question bank and official exams
