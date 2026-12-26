@@ -32,7 +32,7 @@ export async function getStudentGrades(studentId: string) {
 
 Before any query that filters by offering, verify teacher assignment.
 
-Before any query for student data, verify the requesting user is that student or an admin. A teacher may see the name and class of the students in their assigned offerings, and their data in those offerings only.
+Before any query for student data, verify the requesting user is that student or an admin. A teacher may see the name and class of the students in their assigned offerings, and their data in those offerings only, plus the year 3 recitation result of these students.
 
 ## Sensitive Data Protection
 

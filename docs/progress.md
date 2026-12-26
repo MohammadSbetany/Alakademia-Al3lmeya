@@ -12,8 +12,8 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Building, tasks 1 to 11 of 42 done |
-| 2 | academic-structure | Requirements drafted. Being updated with answers 16 to 22 |
-| 3 | books-library | Not started |
+| 2 | academic-structure | Requirements approved (246 criteria). Design in progress |
+| 3 | books-library | Requirements in progress |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Not started |
 | 6 | question-bank-exams | Not started |
@@ -56,9 +56,14 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 
 `npm run check` runs everything in order. To save time, run `npm run prisma:generate` first, then these two groups at the same time: (1) `typecheck`, `build`, then `test:unit`, because one unit test starts the built server; (2) `test:integration`. Two integration runs at the same time need different `TEST_DATABASE_URL` names.
 
+## To decide in later specs
+
+- Specs 6 to 8: "Admin freedom" also covers the exam lock after the first start and the makeup deadline, so these become warnings for admin. Percentages that do not total 100% give a wrong grade: ask the project owner whether admin may release anyway.
+
 ## To check before hosting
 
 - The connection pooler must accept the `-c TimeZone=UTC` startup option.
 - Use a database role for the app that does not own `audit_logs`, so it cannot disable the triggers.
+- User guide: if the site starts in the middle of a year, do not add the first-semester subjects to the classes, or they show as "مؤجلة".
 - Tests need Node.js 24.15 or newer, because of `jsdom`.
 - `postinstall` runs the Prisma CLI, which is a dev dependency.

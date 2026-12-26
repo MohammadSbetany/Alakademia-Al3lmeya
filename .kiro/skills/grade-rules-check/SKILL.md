@@ -30,7 +30,7 @@ When reviewing grade calculation code:
    - Verify partial display logic at each hierarchy level
 
 4. **Repeated Subjects**
-   - Student max 3 subjects per semester
+   - Student max 3 subjects per semester (admin can continue after a warning)
    - Latest result replaces old one in averages
    - Repeated subject counts toward **original** study year only
    - Old result preserved in history, not deleted
@@ -73,7 +73,7 @@ Provide and verify these scenarios:
 - Year 1 Semester 1 average recalculates using 75, not 50
 - Year 2 calculations don't include Fiqh (counted in original year)
 
-**Example C: Recitation blocking**
+**Example C: Year 3 recitation**
 - Student passed all Year 1 and Year 2 academic subjects (grades 60+)
 - Did not pass the year 3 recitation (2 juz' in one session)
 - Does not move to Year 3 automatically; admin gets a warning and can continue
@@ -83,4 +83,4 @@ Provide and verify these scenarios:
 
 "Check the grade calculation module for correctness"
 "Verify the repeated subject logic with worked examples"
-"Test the recitation blocking rule implementation"
+"Test the year 3 recitation rule"
