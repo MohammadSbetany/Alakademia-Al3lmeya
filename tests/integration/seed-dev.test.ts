@@ -1,6 +1,9 @@
+import { redirectOf } from './setup/next-mocks'
 import { describe, expect, it } from 'vitest'
-import { verifyPassword } from '@/lib/auth'
+import { loginUser } from '@/app/actions/auth'
+import { dashboardPath, verifyPassword } from '@/lib/auth'
 import { db } from '@/lib/db'
+import { comeFrom, formData } from './setup/people'
 import { runScript } from './setup/run-script'
 
 const PRODUCTION_ERROR = 'Development seed cannot run in production\n'
@@ -49,6 +52,21 @@ describe('the development seed', () => {
       expect(await verifyPassword(user.passwordHash!, password)).toBe(true)
       expect(result.stdout).toContain(user.phoneNumber)
     }
+  })
+
+  it('lets all six log in with the phone, ID number and password that it prints', async () => {
+    const { stdout } = await seed()
+    const password = stdout.match(/Password of every account that was created: (\S+)/)![1]
+    const printed = [...stdout.matchAll(/(ADMIN|TEACHER|STUDENT)\s+phone (\d+)\s+ID (\d+)/g)]
+    expect(printed).toHaveLength(6)
+
+    comeFrom('10.0.0.1')
+    for (const [, role, phoneNumber, idNumber] of printed) {
+      const form = formData({ phoneNumber, idNumber, password })
+      const path = await redirectOf(() => loginUser(null, form))
+      expect(path).toBe(dashboardPath(role as 'ADMIN' | 'TEACHER' | 'STUDENT'))
+    }
+    expect(await db.session.count()).toBe(6)
   })
 
   it('changes and duplicates nothing when it runs again', async () => {
