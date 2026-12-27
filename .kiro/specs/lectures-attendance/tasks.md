@@ -134,7 +134,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: own, foreign, missing and broken origin, forwarded host; wrong content type, no length, more than 256 KB, broken JSON, extra fields; status 403 only for `auth.actionForbidden`; `no-store`
   - _Requirements: 11.10_
 
-- [ ] 11. Add the hook and `post()`
+- [x] 11. Add the hook and `post()`
   - Prototype: `src/components/bulk-save/use-bulk-save.ts`, `post.ts`. Missing: `post()` must give null for every 5xx, also with JSON; the hook must expose the saved value and take new rows
   - Files: `src/components/bulk-save/use-bulk-save.ts`, `post.ts`, `tests/unit/components/bulk-save.test.tsx`
   - Tests: a second tap before the next render sends once; no "saved" after offline, 20 seconds, 5xx or a broken answer; the choices stay; warnings, "back", take out one row, confirm; a redirect opens `/login?expired=1`
