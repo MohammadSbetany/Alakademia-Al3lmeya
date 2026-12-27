@@ -80,6 +80,14 @@ const appEnvSchema = z.object({
   ),
   S3_ACCESS_KEY_ID: z.preprocess(emptyAsUnset, s3Key.optional()),
   S3_SECRET_ACCESS_KEY: z.preprocess(emptyAsUnset, s3Key.optional()),
+  PRACTICE_EXAMS_PER_DAY: z.preprocess(
+    emptyAsUnset,
+    z
+      .string()
+      .regex(/^([1-9]\d{0,2}|1000)$/, { error: 'must be a whole number from 1 to 1000' })
+      .transform(Number)
+      .default(50)
+  ),
 })
 
 const S3_VALUES = ['S3_ENDPOINT', 'S3_REGION', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const
@@ -152,5 +160,8 @@ export const env: Readonly<AppEnv> = {
   },
   get S3_SECRET_ACCESS_KEY() {
     return loadEnv().S3_SECRET_ACCESS_KEY
+  },
+  get PRACTICE_EXAMS_PER_DAY() {
+    return loadEnv().PRACTICE_EXAMS_PER_DAY
   },
 }

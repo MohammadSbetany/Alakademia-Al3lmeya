@@ -51,7 +51,7 @@ This plan builds `practice-exams` (spec 10) from [requirements.md](requirements.
   - Tests: the catalog; no DELETE or TRUNCATE; no change after submitted or replaced; a second unfinished one and a second report refused
   - _Requirements: 1.11, 5.4, 6.8_
 
-- [ ] 2. Add the texts, audit actions, limits and the setting
+- [x] 2. Add the texts, audit actions, limits and the setting
   - §10 into `ar.ts`, also "تعديل السؤال" (C5). The three actions of §11. `rules.ts`. `PRACTICE_EXAMS_PER_DAY` (1 to 1000, default 50).
   - Design: §1, §10, §11. Prototype: `src/lib/i18n/messages/practice.ts`, `src/lib/practice/rules.ts`. Missing: C5, the setting
   - Files: `src/lib/i18n/messages/ar.ts`, `src/lib/audit/index.ts`, `src/lib/practice/rules.ts`, `src/lib/config/env.ts`, `.env.example`, `tests/unit/practice/rules.test.ts`, `tests/unit/i18n/messages.test.ts`, `tests/unit/config/env.test.ts`

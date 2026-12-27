@@ -212,6 +212,29 @@ it('every audit action of question-bank-exams is known (15.1, 16.9)', () => {
   expect(actions.filter((action) => !audit.includes(`| '${action}'`))).toEqual([])
 })
 
+describe('the texts of practice-exams', () => {
+  const text = readFileSync(join(root, '.kiro/specs/practice-exams/requirements.md'), 'utf8')
+  // The question view and the dialog of exam-taking. The spec that builds them adds them
+  const OF_EXAM_TAKING = ['إرسال الإجابات', 'إجابتك', 'الإجابة الصحيحة', 'إجابة صحيحة', 'إجابة خاطئة', 'بلا إجابة', 'جارٍ الحفظ…']
+  const collect = (value: unknown): string[] =>
+    typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
+  const withoutNames = (part: string) => part.replace(/\[[^\]]+\]|\{\w+\}/g, '{}')
+
+  it('has every quoted text, exactly', () => {
+    const all = [...collect(messages), ...OF_EXAM_TAKING].map(withoutNames)
+    const quoted = [...text.matchAll(/"([^"\n]+)"/g)].map(([, part]) => part).filter((part) => /\p{Script=Arabic}/u.test(part))
+    expect(new Set(quoted).size).toBeGreaterThan(40)
+    expect(quoted.filter((part) => !all.includes(withoutNames(part)))).toEqual([])
+  })
+
+  it('has every audit action of 8.1', () => {
+    const actions = [...text.matchAll(/^\|[^|]+\| `(\w+)` \|$/gm)].map(([, action]) => action)
+    expect(actions).toHaveLength(3)
+    const audit = readFileSync(join(root, 'src/lib/audit/index.ts'), 'utf8')
+    expect(actions.filter((action) => !audit.includes(`| '${action}'`))).toEqual([])
+  })
+})
+
 describe('Arabic text', () => {
   const arabic = /\p{Script_Extensions=Arabic}/u
   const src = join(root, 'src')

@@ -834,7 +834,7 @@ model AttendanceValue {
   @@map("attendance_values")
 }
 
-// "اختبار تدريبي". Never a grade. The rows are never deleted: they are the count of the day and the list of scores
+// A practice exam is never a grade. The rows are never deleted: they are the count of the day and the list of scores
 model PracticeExam {
   id            String    @id @db.Uuid // From the form, so sending it twice creates it once
   studentId     String    @map("student_id") @db.Uuid

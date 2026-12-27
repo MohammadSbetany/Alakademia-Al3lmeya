@@ -46,7 +46,7 @@ No new package. New variable `PRACTICE_EXAMS_PER_DAY` in `env.ts` and `.env.exam
 ### 2.1 Prisma schema additions
 
 ```prisma
-// "اختبار تدريبي". Never a grade. The rows are never deleted: they are the count of the day and the list of scores
+// A practice exam is never a grade. The rows are never deleted: they are the count of the day and the list of scores
 model PracticeExam {
   id            String    @id @db.Uuid // From the form, so sending it twice creates it once
   studentId     String    @map("student_id") @db.Uuid
@@ -412,7 +412,7 @@ export const practiceMessages = {
     edited: 'عُدّل السؤال بعد هذا الإبلاغ',
     empty: 'لا توجد إبلاغات',
     state: { OPEN: 'مفتوحة', CLOSED: 'تمت مراجعتها' },
-    action: { report: 'الإبلاغ عن خطأ', close: 'تمت المراجعة' },
+    action: { report: 'الإبلاغ عن خطأ', close: 'تمت المراجعة', edit: 'تعديل السؤال' },
   },
   // NEW TEXTS: not in the requirements, for the project owner to review
   practiceNew: {
