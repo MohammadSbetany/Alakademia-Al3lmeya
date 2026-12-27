@@ -74,11 +74,15 @@ describe('starting an upload', () => {
       expect(row!.originalName).toBe(`${'😀'.repeat(196)}.pdf`)
     })
 
-    it('leaves a row for the cleanup when the storage fails', async () => {
+    it('leaves a row for the cleanup when the storage fails, and says so', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
       const before = await db.bookUpload.count()
       breakStorage({ startUpload: () => Promise.reject(new StorageError('DOWN')) })
-      await expect(start()).rejects.toThrow('DOWN')
+      await expect(start()).rejects.toThrow('books.saveFailed')
       expect(await db.bookUpload.count()).toBe(before + 1)
+      expect(log.mock.calls.join()).toContain('StorageError DOWN')
+      expect(log.mock.calls.join()).not.toContain('book.pdf')
+      log.mockRestore()
     })
   })
 })

@@ -150,7 +150,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: cancel leaves no row and no file; 23 and 25 hours; activity delays the removal; a failed removal is finished by the next run; one failing row and the others are removed; two cleanups at once; a published book is never touched
   - _Requirements: 2.4, 2.12, 3.7, 12.5_
 
-- [ ] 11. Add the route for one part and the actions to start and cancel
+- [x] 11. Add the route for one part and the actions to start and cancel
   - `hasOwnOrigin`, the parts route and `startBookUpload`, `cancelBookUpload`. Check role and origin before the body is read. A storage failure answers `books.saveFailed` (not the general busy text of `runAction`) and is logged with the ID only. Change the scan test so a route may start with `authorizeChange` when the next line returns the 403 answer; keep all its old cases.
   - Prototype: `src/lib/security/origin.ts`, `src/app/api/books/uploads/[uploadId]/parts/[part]/route.ts`
   - Files: `src/lib/security/origin.ts`, `src/app/api/books/uploads/[uploadId]/parts/[part]/route.ts`, `src/app/actions/books.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/books/upload-routes.test.ts`

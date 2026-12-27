@@ -64,8 +64,20 @@ const AUTHORIZE_CHANGE = new RegExp(
     `\\s*if \\(!\\1\\) return fail\\('auth\\.actionForbidden'\\)`
 )
 
+// A route that changes data answers a wrong role and another site with the status 403, before it reads the body
+const AUTHORIZE_ROUTE = new RegExp(
+  `^async function (?:POST|PUT|PATCH|DELETE)${PARAMETERS} \\{\\s*const (\\w+) = await authorizeChange\\(\\[[^\\]]+\\]\\);?` +
+    `\\s*if \\(!\\1 \\|\\| !hasOwnOrigin\\(request\\.headers\\)\\) \\{?\\s*` +
+    `return Response\\.json\\(fail\\('auth\\.actionForbidden'\\), \\{ status: 403 \\}\\)`
+)
+
 function findProblem(file: string, part: string, isAction: boolean): string | null {
   if (isAction && AUTHORIZE_CHANGE.test(part)) return null
+  if (!isAction && AUTHORIZE_ROUTE.test(part)) return null
+  // Next.js checks the origin only for Server Actions
+  if (/^async function (POST|PUT|PATCH|DELETE)\b/.test(part) && !/\bhasOwnOrigin\(request\.headers\)/.test(part)) {
+    return 'a route that changes data must call `hasOwnOrigin(request.headers)`'
+  }
   const rest = part.match(FIRST)?.[1]
   if (rest === undefined) return 'must be an async function that starts with `const { user } = await requireAuth()`'
   if (!ANY_ROLE.includes(file) && !/^\s*requireRole\(user, \[/.test(rest)) return 'must call `requireRole(user, [...])` next'
@@ -150,6 +162,29 @@ describe('the scan', () => {
   it('refuses authorizeChange() in pages and routes, which must redirect', () => {
     expect(bad(page, `export default async function X() {\n${CHANGE}${STOP}}\n`)).toEqual([page])
     expect(bad(route, action('GET', CHANGE + STOP))).toEqual([`${route}#GET`])
+  })
+
+  const FORBIDDEN = `return Response.json(fail('auth.actionForbidden'), { status: 403 })\n`
+  const ROUTE_STOP = `  if (!ctx || !hasOwnOrigin(request.headers)) ${FORBIDDEN}`
+
+  it('accepts a route that starts with authorizeChange() and the origin, and answers 403', () => {
+    expect(bad(route, action('PUT', CHANGE + ROUTE_STOP))).toEqual([])
+    const block = `  if (!ctx || !hasOwnOrigin(request.headers)) {\n    ${FORBIDDEN}  }\n`
+    expect(bad(route, action('POST', `${CHANGE}${block}  await save(ctx)\n`))).toEqual([])
+  })
+
+  it.each([
+    ['without an answer', 'PUT', CHANGE],
+    ['without a look at the origin', 'PUT', `${CHANGE}  if (!ctx) ${FORBIDDEN}`],
+    ['with a login and a role, but without the origin', 'POST', BOTH],
+    ['that reads the body first', 'PUT', `  const body = await request.json()\n${CHANGE}${ROUTE_STOP}`],
+    ['that reads the body before the answer', 'PUT', `${CHANGE}  const body = await request.json()\n${ROUTE_STOP}`],
+    ['that refuses only when both are wrong', 'PUT', `${CHANGE}${ROUTE_STOP.replace('||', '&&')}`],
+    ['that goes on after a refusal', 'PUT', `${CHANGE}  if (!ctx || !hasOwnOrigin(request.headers)) console.log('no')\n`],
+    ['with another status', 'PUT', `${CHANGE}${ROUTE_STOP.replace('403', '200')}`],
+    ['that only reads', 'GET', CHANGE + ROUTE_STOP],
+  ])('refuses a route %s', (_case, method, body) => {
+    expect(bad(route, action(method, body))).toEqual([`${route}#${method}`])
   })
 
   it.each([

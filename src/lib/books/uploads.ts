@@ -44,7 +44,13 @@ export async function startUpload(
   // The row first: whatever fails after it, the cleanup finds it
   const id = randomUUID()
   await createUpload(db, { id, subjectId, uploadedById: userId, originalName, sizeBytes, lastActivityAt: new Date() })
-  const storageUploadId = await bookStorage().startUpload(originalKey(id))
+  let storageUploadId: string
+  try {
+    storageUploadId = await bookStorage().startUpload(originalKey(id))
+  } catch (error) {
+    logUnexpectedError(`Book storage, starting upload ${id}`, error)
+    return fail('books.saveFailed')
+  }
   if (!(await saveUpload(db, id, new Date(), { storageUploadId }))) return stale
   return { success: true, data: { uploadId: id, partBytes: PART_BYTES } }
 }
