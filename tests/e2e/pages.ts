@@ -86,6 +86,12 @@ export const PAGES: PageRow[] = [
     path: ({ klass }) => `/admin/classes/${klass}/students/add`,
     heading: messages.academics.new.addStudents,
   },
+  {
+    folder: 'admin/students/[id]',
+    allow: 'ADMIN',
+    path: ({ student }) => `/admin/students/${student}`,
+    heading: ({ studentName }) => studentName,
+  },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },
 ]

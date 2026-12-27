@@ -213,7 +213,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: label, membership type and number of subjects; all memberships of a student who came back, with dates; search by name; 20 per page in Arabic order; "غير نشط"; the empty text
   - _Requirements: 7.15, 12.11, 17.2, 18.3, 18.7, 18.10_
 
-- [ ] 26. Build the academic record of a student
+- [x] 26. Build the academic record of a student
   - Link it from the account list.
   - Files: `src/app/admin/students/[id]/page.tsx`, `src/components/academics/AcademicRecord.tsx`, `src/components/accounts/AccountList.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-student-record.test.ts`
   - Tests: all memberships and enrollments with dates, labels, exact action, reason and who recorded it; counted years, repeats with the earlier class; left-out subjects with year and class, and "غير مكتملة"; a class marked by mistake; an unknown ID and the ID of a teacher; no full ID number
@@ -273,7 +273,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: only classes that the offering serves; the note about an earlier class for a repeat; the counted year has no value when no rule gives one, and shows the year of the rule otherwise
   - _Requirements: 8.2, 8.7, 9.5, 10.5_
 
-- [ ] 35. Add the actions for one enrollment to the academic record
+- [x] 35. Add the actions for one enrollment to the academic record
   - End, undo, replace, change the counted year.
   - Files: `src/components/academics/EnrollmentActions.tsx`, `src/components/academics/AcademicRecord.tsx`, `src/components/academics/EndDialog.tsx`, `tests/unit/components/enrollment-actions.test.tsx`
   - Tests: only actions that are possible are shown; undo is offered on the membership when the whole class has ended; the record shows the change after saving

@@ -1,0 +1,100 @@
+import { clearCookies } from '../setup/next-mocks'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { undoMembershipAction } from '@/app/actions/class-students'
+import { undoEnrollmentAction } from '@/app/actions/student-record'
+import StudentRecordPage from '@/app/admin/students/[id]/page'
+import { endMembership, getStudentRecord } from '@/lib/academics'
+import { db } from '@/lib/db'
+import { messages } from '@/lib/i18n'
+import { itIsOnlyForAdmins, logInAs } from '../setup/log-in'
+import { findSecrets } from '../setup/no-secrets'
+import { klass, member, passed, saved, user, year, type TestClass } from './world'
+
+const texts = messages.academics
+const run = (id: string) => () => StudentRecordPage({ params: Promise.resolve({ id }) })
+
+beforeEach(clearCookies)
+
+let student: string
+let first: TestClass
+let left: TestClass
+let mistake: TestClass
+
+beforeAll(async () => {
+  left = await klass(await year(2022), 1, [])
+  mistake = await klass(await year(2023), 1, [])
+  first = await klass(await year(2024), 1, ['فقه@1', 'نحو@1'])
+  const second = await klass(await year(2025), 2, ['فقه@1'])
+  student = await user('STUDENT', 'طالبة السجل')
+  const admin = await user('ADMIN', 'مديرة')
+
+  const gone = await member(student, left, [], '2022-09-01')
+  await saved(
+    endMembership(
+      { actor: { id: admin, role: 'ADMIN' }, ipAddress: null, clock: () => new Date('2023-03-01T10:00:00Z') },
+      { membershipId: gone.id, kind: 'LEFT', reason: 'سبب مكتوب', endedOn: '2023-02-01' }
+    )
+  )
+  const wrong = await member(student, mistake, [], '2023-09-01', { leftOn: '2023-10-01' })
+  const action = await db.studentAction.create({ data: { studentId: student, createdAt: new Date() } })
+  await db.classMembership.update({ where: { id: wrong.id }, data: { mistakeActionId: action.id } })
+  // Takes only one of the two subjects, so the other is left out
+  await passed(student, (await member(student, first, [first.o['فقه@1']], '2024-09-01')).id)
+  await member(student, second, [second.o['فقه@1']], '2025-09-01')
+})
+
+describe('the academic record', () => {
+  itIsOnlyForAdmins(() => run(student)())
+
+  it('has every membership with its history, the newest first', async () => {
+    const record = (await getStudentRecord(student))!
+    expect(record.memberships.map((m) => [m.class.name, m.controls.status])).toEqual([
+      [expect.any(String), 'CURRENT'],
+      [first.name, 'PASSED'],
+      [mistake.name, 'MISTAKE'],
+      [left.name, 'LEFT'],
+    ])
+    expect(record.memberships[3].history).toEqual([
+      { kind: 'LEFT', day: '2023-02-01', by: expect.stringContaining('مديرة'), reason: 'سبب مكتوب' },
+    ])
+    expect(record.memberships[2].history).toMatchObject([{ kind: 'LEFT' }, { kind: 'MISTAKE', by: null }])
+    // فقه was completed the year before, so this one is a repeat
+    expect(record.memberships[0].enrollments[0]).toMatchObject({ earlier: [first.name], canUndo: false })
+    expect(findSecrets(record)).toEqual([])
+  })
+
+  it('shows it with the left-out subjects and no full ID number', async () => {
+    expect((await getStudentRecord(student))!.leftOut).toMatchObject([{ subject: 'نحو', studyYear: 1 }])
+    await logInAs('ADMIN')
+    const html = renderToStaticMarkup(await run(student)())
+    for (const text of [
+      texts.leftOut, texts.pages.yearIncomplete.replace('{studyYear}', texts.studyYear[1]),
+      texts.repeat, texts.endKind.MISTAKE, 'نحو',
+    ]) {
+      expect(html).toContain(text)
+    }
+  })
+
+  it.each(['x', '00000000-0000-4000-8000-000000000000', 'teacher'])('shows "not found" for %s', async (id) => {
+    const asked = id === 'teacher' ? await user('TEACHER') : id
+    await logInAs('ADMIN')
+    await expect(run(asked)()).rejects.toMatchObject({ digest: expect.stringContaining('404') })
+  })
+})
+
+describe('the undo from an old page', () => {
+  it('is refused when the action is not the one that the page showed', async () => {
+    const other = await user('STUDENT')
+    const room = await klass(await year(2026), 1, ['فقه@1'])
+    const added = await member(other, room, [room.o['فقه@1']], '2026-09-01', { leftOn: '2026-10-01' })
+    await logInAs('ADMIN')
+    const stale = { success: false, error: 'academics.staleData' }
+    const undoes = '00000000-0000-4000-8000-000000000000'
+    expect(await undoMembershipAction({ membershipId: added.id, undoes, confirmed: [] })).toEqual(stale)
+    const enrollmentId = added.enrollments[room.o['فقه@1']]
+    await db.classMembership.update({ where: { id: added.id }, data: { endedOn: null, endKind: null, endActionId: null } })
+    expect(await undoEnrollmentAction({ enrollmentId, undoes, confirmed: [] })).toEqual(stale)
+    expect(await db.enrollment.count({ where: { id: enrollmentId, endedOn: null } })).toBe(0)
+  })
+})

@@ -1,0 +1,116 @@
+import { ButtonLink } from '@/components/ui/ButtonLink'
+import type { getStudentRecord, Recorded, RecordMembership } from '@/lib/academics'
+import { fillText, messages } from '@/lib/i18n'
+import { ClassName } from './ClassName'
+import { dayText } from './DateRange'
+import { EnrollmentActions } from './EnrollmentActions'
+import { MembershipActions } from './MembershipActions'
+import { MembershipPeriod, StatusLabel } from './MembershipStatus'
+
+const texts = messages.academics
+
+type Props = { record: NonNullable<Awaited<ReturnType<typeof getStudentRecord>>>; today: string }
+
+/** Everything about one student, for admin only (18.5) */
+export function AcademicRecord({ record: { student, memberships, leftOut }, today }: Props) {
+  const incomplete = [...new Set(leftOut.map((subject) => subject.studyYear))].sort()
+
+  return (
+    <>
+      <div>
+        <ButtonLink href={`/admin/students/${student.id}/subjects/add`} variant="secondary">
+          {texts.new.addSubject}
+        </ButtonLink>
+      </div>
+      {leftOut.length > 0 && (
+        <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
+          <h2 className="text-xl font-bold">{texts.leftOut}</h2>
+          {incomplete.map((year) => (
+            <p key={year} className="font-bold text-danger">
+              {fillText(texts.pages.yearIncomplete, { studyYear: texts.studyYear[year] })}
+            </p>
+          ))}
+          <ul className="flex flex-col gap-1">
+            {leftOut.map((subject) => (
+              <li key={subject.subjectId}>
+                {subject.subject} · {texts.studyYear[subject.studyYear]} · {subject.className}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-bold">{texts.pages.memberships}</h2>
+        {memberships.length === 0 && <p className="text-muted">{texts.note.noClasses}</p>}
+        {memberships.map((membership) => (
+          <Membership key={membership.controls.id} membership={membership} today={today} />
+        ))}
+      </section>
+    </>
+  )
+}
+
+function Membership({ membership, today }: { membership: RecordMembership; today: string }) {
+  const { controls, enrollments, history } = membership
+
+  return (
+    <article className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="min-w-0">
+          <ClassName of={membership.class} />
+        </h3>
+        <StatusLabel status={controls.status} />
+      </div>
+      <p className="text-sm">
+        {texts.kind[controls.kind]} · <MembershipPeriod {...controls} />
+      </p>
+      {history.map((entry) => (
+        <History key={entry.kind} entry={entry} />
+      ))}
+      <MembershipActions membership={controls} today={today} />
+      {controls.kind === 'SUBJECT_ONLY' && controls.status === 'CURRENT' && (
+        <p className="text-sm text-muted">{texts.note.subjectOnlyResult}</p>
+      )}
+      <ul className="flex flex-col gap-3 border-t border-line pt-3">
+        {enrollments.length === 0 && <li className="text-muted">{texts.new.noSubjects}</li>}
+        {enrollments.map((enrollment) => (
+          <li key={enrollment.id} className="flex flex-col gap-1">
+            <p>
+              <span className="font-bold">{enrollment.subject}</span>{' '}
+              {enrollment.earlier.length > 0 && <span className="text-sm font-bold">({texts.repeat})</span>}
+            </p>
+            <p className="text-sm">
+              {texts.semester[enrollment.semester]} · {texts.pages.enrollmentStatus[enrollment.status]} ·{' '}
+              {fillText(texts.pages.counted, { studyYear: texts.studyYear[enrollment.countedStudyYear] })} ·{' '}
+              {fillText(texts.pages.fromDay, { from: dayText(enrollment.startedOn) })}
+            </p>
+            {enrollment.earlier.length > 0 && (
+              <p className="text-sm text-muted">
+                {fillText(texts.pages.earlier, { names: enrollment.earlier.join(messages.ui.listSeparator) })}
+              </p>
+            )}
+            {enrollment.ended && <History entry={enrollment.ended} />}
+            <EnrollmentActions
+              enrollment={enrollment}
+              startedOn={enrollment.startedOn > controls.startedOn ? enrollment.startedOn : controls.startedOn}
+              today={today}
+            />
+          </li>
+        ))}
+      </ul>
+    </article>
+  )
+}
+
+/** 11.10: the exact action, the day, who recorded it and why. Only admin sees this */
+function History({ entry: { kind, day, by, reason } }: { entry: Recorded }) {
+  return (
+    <p className="rounded-lg bg-tint px-3 py-2 text-sm">
+      <span className="block font-bold">
+        {fillText(texts.pages.endedBy, { what: texts.endKind[kind], date: dayText(day) })}
+      </span>
+      <span className="block">{by ? fillText(texts.pages.recordedBy, { name: by }) : texts.pages.automatic}</span>
+      {reason && <span className="block">{fillText(texts.pages.reasonShown, { reason })}</span>}
+    </p>
+  )
+}
