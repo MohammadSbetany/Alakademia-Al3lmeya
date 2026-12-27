@@ -888,6 +888,10 @@ export const messages = {
     notReady: 'غير جاهز. ينقص: {parts}', // N
     confirmRelease: 'ستصدر علامات {count} من الطلاب في {subject}، وستظهر لهم مباشرة.', // N
     releaseDone: 'تم إصدار العلامات', // N
+    readyStudents: 'الطلاب الجاهزون', // N
+    notReadyStudents: 'الطلاب غير الجاهزين', // N
+    chooseAll: 'اختيار الكل', // N
+    chosenOfferings: 'المقررات المختارة: {count}', // N
     fillZero: 'احتساب الناقص صفرًا',
     confirmZero: 'سيُحفظ صفر من الإدارة لكل جزء ناقص. عدد الطلاب: {count}.', // N
     endRelease: 'إلغاء الإصدار', nothingReady: 'لا توجد علامات مكتملة لإصدارها',

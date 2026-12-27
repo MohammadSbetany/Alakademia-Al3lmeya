@@ -6,13 +6,14 @@ import { ExamActions } from '@/components/exams/ExamActions'
 import { EndRelease } from '@/components/grades/EndRelease'
 import { PartActions } from '@/components/grades/PartActions'
 import { PercentagesForm } from '@/components/grades/PercentagesForm'
+import { ReleaseList } from '@/components/grades/ReleaseList'
 import { db } from '@/lib/db'
-import { enrollmentPage, percentagesPage } from '@/lib/db/queries/grade-pages'
+import { enrollmentPage, percentagesPage, releasePage } from '@/lib/db/queries/grade-pages'
 import { ACTIVITIES } from '@/lib/grades'
 import { fillText, messages } from '@/lib/i18n'
 import { logIn } from '../setup/log-in'
 import { comeFrom, newPerson } from '../setup/people'
-import { enter, fill, gradeSchool, past, release, type School } from './world'
+import { enter, fill, gradeSchool, gradeStudent, past, release, sit, type School } from './world'
 
 // The forms with their real Server Actions: each one sends exactly the fields that the strict schema takes
 
@@ -158,5 +159,59 @@ describe('the forms on the page of one student', () => {
     goOn()
     await noDialog()
     expect(await isFinal()).toBe(false)
+  })
+})
+
+describe('the list of the release page', () => {
+  const offerings = async (s: School) => (await releasePage(db, { academicYearId: s.yearId, classId: s.c.id, ready: false, page: 1 }, new Date())).offerings
+  const releases = (s: School) => db.gradeRelease.findMany({ where: { enrollmentId: { in: s.students.map((x) => x.e[KEY]) } } })
+  const inDialog = (name: string) => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }))
+
+  it('releases the chosen offering, without the students that admin takes out, after its warnings (6.1, 6.4)', async () => {
+    const s = await gradeSchool(3)
+    await past(s)
+    const [one, out] = s.students
+    for (const student of [one, out]) await fill(s, student, KEY, 10, 20, '15')
+    await logIn(s.admin)
+    const list = await offerings(s)
+    const view = render(<ReleaseList offerings={list} />)
+
+    fireEvent.click(button(texts.release))
+    expect((await screen.findByRole('alert', {}, wait)).textContent).toBe(texts.nothingReady)
+
+    fireEvent.click(screen.getByRole('checkbox', { name: new RegExp(list[0].subject) }))
+    const { fullName } = await db.user.findUniqueOrThrow({ where: { id: out.id } })
+    fireEvent.click(screen.getByRole('checkbox', { name: new RegExp(fullName) }))
+    // The choice stays when the filter shows other offerings
+    view.rerender(<ReleaseList offerings={[]} />)
+    screen.getByText(fillText(texts.chosenOfferings, { count: 1 }))
+    fireEvent.click(button(texts.release))
+    expect(screen.getByRole('dialog').textContent).toContain(fillText(texts.confirmRelease, { count: 1, subject: list[0].subject }))
+    inDialog(texts.release)
+    await screen.findByText(fillText(messages.warning.W47, { count: 1 }), {}, wait)
+    expect(await releases(s)).toEqual([])
+    goOn()
+    await screen.findByText(texts.releaseDone, {}, wait)
+    expect((await releases(s)).map((r) => r.enrollmentId)).toEqual([one.e[KEY]])
+  })
+
+  it('counts the missing parts as zero, with W49 when the student sees it at once (6.6, 1.3)', async () => {
+    const s = await gradeSchool(0)
+    await past(s)
+    // Joined after the midterm, whose results are out
+    const late = await gradeStudent(s, [KEY], '2026-12-01')
+    await sit(late.id, s.exams[KEY].final, 20)
+    await enter(s, late.e[KEY], ACTIVITIES, '20')
+    await logIn(s.admin)
+    render(<ReleaseList offerings={await offerings(s)} />)
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(texts.chooseAll) }))
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(texts.fillZero) }))
+    expect(screen.getByRole('dialog').textContent).toContain(fillText(texts.confirmZero, { count: 1 }))
+    inDialog(texts.fillZero)
+    await screen.findByText(fillText(messages.warning.W49, { count: 1 }), {}, wait)
+    expect(await db.enteredGrade.count({ where: { examId: s.exams[KEY].midterm } })).toBe(0)
+    goOn()
+    await screen.findByText(texts.saved, {}, wait)
+    expect((await offerings(s))[0]).toMatchObject({ notReady: [], ready: [{ enrollmentId: late.e[KEY] }] })
   })
 })
