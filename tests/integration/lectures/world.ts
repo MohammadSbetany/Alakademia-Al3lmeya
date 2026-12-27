@@ -16,7 +16,8 @@ export function slot(text: string): Slot {
   return { day, start, end }
 }
 
-export type TestLecture = Slot & { id: string; offeringId: string }
+/** With everything that a page shows, so it can be sent back to an operation */
+export type TestLecture = Slot & { id: string; offeringId: string; status: LectureStatus }
 
 export async function lecture(
   offeringId: string,
@@ -30,7 +31,7 @@ export async function lecture(
       createdAt: new Date(`${created}T08:00:00Z`),
     },
   })
-  return { id, offeringId, day, start, end }
+  return { id, offeringId, day, start, end, status }
 }
 
 /** One lecture on each day, from 10:00 to 11:00 */

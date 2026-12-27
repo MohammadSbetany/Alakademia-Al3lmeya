@@ -34,6 +34,10 @@ export async function loadOfferings(tx: Tx, ids: string[]): Promise<Map<string, 
   )
 }
 
+/** Locks them in the order of their IDs, against other changes and against saving attendance */
+export const lockLectures = (tx: Tx, ids: string[]) => tx.$queryRaw<LectureRow[]>`
+  SELECT ${LECTURE} FROM lectures l WHERE l.id = ANY(${ids}::uuid[]) ORDER BY l.id FOR NO KEY UPDATE`
+
 export const scheduledSlots = (tx: Tx, offeringIds: string[]) => tx.$queryRaw<LectureRow[]>`
   SELECT ${LECTURE} FROM lectures l WHERE l.offering_id = ANY(${offeringIds}::uuid[]) AND l.status = 'SCHEDULED'
   ORDER BY l.day, l.start_time`
@@ -49,6 +53,28 @@ export async function insertLectures(tx: Tx, lectures: Planned[], now: Date): Pr
     })),
   })
 }
+
+/** Without `day`, each lecture keeps its own */
+export async function setTimes(
+  tx: Tx,
+  ids: string[],
+  { day, start, end }: { day?: string; start: Time; end: Time }
+): Promise<void> {
+  await tx.lecture.updateMany({
+    where: { id: { in: ids } },
+    data: { day: day && toColumn(day), startTime: toTimeColumn(start), endTime: toTimeColumn(end) },
+  })
+}
+
+export async function setStatus(tx: Tx, ids: string[], status: LectureStatus): Promise<void> {
+  await tx.lecture.updateMany({ where: { id: { in: ids } }, data: { status } })
+}
+
+/** W25: the students with recorded attendance, for each of these lectures */
+export const recordedStudents = (tx: Tx, lectureIds: string[]) =>
+  tx.$queryRaw<{ lectureId: string; studentId: string }[]>`
+    SELECT lecture_id::text AS "lectureId", student_id::text AS "studentId" FROM attendance
+    WHERE lecture_id = ANY(${lectureIds}::uuid[]) AND status IS NOT NULL`
 
 /** The slot is the one of the other lecture, `id` the planned one */
 export type Clash = Slot & {

@@ -102,7 +102,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: each lecture has its codes; existing ones are listed apart; 198 lectures against a full schedule; the preview saves nothing; a preview that is old saves nothing wrong when sent to `createLectures`
   - _Requirements: 3.3, 3.4, 3.5, 3.7, 3.8, 12.7_
 
-- [ ] 7. Change, cancel, mark and restore lectures
+- [x] 7. Change, cancel, mark and restore lectures
   - `updateLectures`, `closeLectures`, `restoreLecture` with their actions. `Shown` also carries the status, so a lecture that was cancelled or restored after the page was opened gives the text of AS 20.10.
   - Prototype: the rest of `lectures.ts`, `lockLectures`, `setTimes`, `setStatus`, `recordedStudents`. Missing: the status in `Shown`; the actions; at most 200
   - Files: `src/lib/lectures/lectures.ts`, `src/lib/lectures/index.ts`, `src/lib/db/queries/lectures.ts`, `src/app/actions/lectures.ts`, `tests/integration/lectures/change.test.ts`

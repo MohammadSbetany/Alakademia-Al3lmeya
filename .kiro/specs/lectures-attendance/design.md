@@ -367,12 +367,12 @@ The dashboard number covers all years, so it is loaded inside `<Suspense>`: the 
 
 ```typescript
 // Signatures. All use runChange with the lock of AS, and all take `confirmed`
-type Shown = Slot & { id: string }  // As the page showed it. Different now: academics.staleData (12.8)
+type ShownLecture = Slot & { id: string; status: LectureStatus }  // As the page showed it, also its status. Different now: academics.staleData (12.8)
 
 createLectures(ctx, { offeringId, lectures: Slot[], confirmed }): Promise<Outcome<{ ids: string[] }>>
-updateLectures(ctx, { lectures: Shown[], day?, start, end, confirmed }): Promise<Outcome<null>>
-closeLectures(ctx, { lectures: Shown[], status: 'CANCELLED' | 'MISTAKE', confirmed }): Promise<Outcome<null>>
-restoreLecture(ctx, { lecture: Shown, confirmed }): Promise<Outcome<null>>
+updateLectures(ctx, { lectures: ShownLecture[], day?, start, end, confirmed }): Promise<Outcome<null>>
+closeLectures(ctx, { lectures: ShownLecture[], status: 'CANCELLED' | 'MISTAKE', confirmed }): Promise<Outcome<null>>
+restoreLecture(ctx, { lecture: ShownLecture, confirmed }): Promise<Outcome<null>>
 
 // Reads only
 previewWeekly(tx, { offeringId, times, from, to }, now):
@@ -382,7 +382,7 @@ previewWeekly(tx, { offeringId, times, from, to }, now):
 | Operation | Steps after the lock |
 |-----------|----------------------|
 | `createLectures` | Offering exists; end after start (2.4); no equal start, also inside the input (2.5); W19 to W23; insert all; one entry per lecture. One statement for all, so all or none (3.9) |
-| `updateLectures` | Lock the rows; compare with `Shown`; a new date only for a single lecture; already as wanted: success without an entry (12.8); refused ones (below); W25, W19 to W23; update; entries |
+| `updateLectures` | Lock the rows; compare with `ShownLecture`; a new date only for a single lecture; already as wanted: success without an entry (12.8); refused ones (below); W25, W19 to W23; update; entries |
 | `closeLectures` | Lock; compare; already so: success without an entry; W25; update; entries. A cancelled lecture can become a mistake, not the other way round |
 | `restoreLecture` | Lock; compare; 2.5; W19, W21 to W23 (not W20: it is no new time); update; entry |
 
