@@ -9,6 +9,11 @@ export async function waitForKeys(tx: Tx, keys: string[]): Promise<void> {
   }
 }
 
+/** These do not wait for each other, only for waitForKeys() with the same key, also when that is still waiting */
+export async function shareKey(tx: Tx, key: string): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended(${key}, 0))`
+}
+
 export async function hasActiveLock(tx: Tx, identifiers: string[], now: Date): Promise<boolean> {
   const lock = await tx.rateLimitLock.findFirst({
     where: { identifier: { in: identifiers }, lockedUntil: { gt: now } },

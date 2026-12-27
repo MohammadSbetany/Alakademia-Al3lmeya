@@ -688,6 +688,7 @@ export async function lockBank(c: Change, subjectId: string): Promise<boolean> {
 
 /** Also writes down the release (exam-release.ts), so no change can forget it */
 export async function lockExam(c: Change, examId: string) {
+  await waitForKeys(c.tx, [`exam:${examId}`]) // The queue, see below
   await c.tx.$queryRaw`SELECT 1 FROM exams WHERE id = ${examId}::uuid FOR NO KEY UPDATE`
   readClock(c)
   await writeDownRelease(c.tx, examId, c.now)
@@ -697,6 +698,7 @@ export type LockedExam = Awaited<ReturnType<typeof lockExam>>
 
 /** For the start of an exam (spec 7): starts do not wait for each other, only for changes, and changes for them */
 export async function shareExam(c: Change, examId: string): Promise<void> {
+  await shareKey(c.tx, `exam:${examId}`)
   await c.tx.$queryRaw`SELECT 1 FROM exams WHERE id = ${examId}::uuid FOR SHARE`
   readClock(c)
 }
@@ -711,10 +713,11 @@ function readClock(c: Change) {
 |-----|-------|-----------|
 | Every change by admin or a teacher | User row `FOR SHARE` (AS), subject `FOR NO KEY UPDATE`, exam `FOR NO KEY UPDATE` | Other changes in this bank and its exams |
 | Request of a student (11.6) | Exam `FOR NO KEY UPDATE` | Changes of this exam |
-| Start, answer, submission (spec 7) | Exam `FOR SHARE` | Only a change of this exam, never another student |
+| Start, answer, submission (spec 7) | Exam `FOR SHARE` | Only a change of this exam, also one that is still waiting. Never another student |
 | Pages | Nothing | Nobody |
 
 - **Order:** always user, subject, exam, everything else. So there is no deadlock.
+- **The queue of an exam:** PostgreSQL lets a new `FOR SHARE` pass a change that waits for the row. With 500 starts at once, a correction waited 5 seconds, until the last start. So both first take the advisory lock `exam:<id>` (starts, saves and submissions the shared one), which is first come, first served. The row lock stays, for everything that does not know the queue.
 - **After each wait the clock is read again.** The order of the changes and the order of their times are the same.
 - **The lock `academic-structure`** is not used, with one exception: creating the midterm and the final happens inside the operation of AS that creates the offering, which holds it already. Ending an enrollment or an assignment at the same moment as a change here has no bad result: the teacher's right is read inside the transaction, and the next request is refused (14.4).
 - Prisma waits at most 5 seconds for a lock; then the user sees `auth.busy`.
@@ -724,14 +727,16 @@ function readClock(c: Change) {
 | Situation | Result |
 |-----------|--------|
 | First start against a change of the content (10.2) | One waits for the other. Either every student has the new content, or the change sees the start and needs W28. 40 rounds with 5 starts each, both orders happened, never a mixture |
-| 500 starts at once, with a correction in between | All done in 0.5 s, the slowest after 0.18 s. The correction waited less than 0.2 s |
+| 500 starts at once, with a correction in between | Nobody is refused, and the correction is saved long before the last start (0.6 s of 3.2 s on a busy computer, with the real start) |
 | A start while another start is not finished | Does not wait |
 | Equal or similar questions sent by several people | One is saved; the others see it (3.7, 3.8). 30 rounds with 4 requests |
 | Two editors of one question | The second gets the message of AS 20.10 with the saved version and keeps the own text (4.8) |
 | Two people add or remove different questions | Both stay (8.12). Adding one that is already there changes nothing |
 | Two people change the same points, place or setting | The second gets `academics.staleData`. Different settings are both saved |
 | More than 200 questions by two requests | The second is refused |
-| 1,200 mixed changes, starts, requests and practice exams by 30 people | 2 s, no deadlock, no published exam without a question |
+| 1,200 mixed changes, starts, saves, requests and practice exams by 30 people | No deadlock, nobody gets `auth.busy`, no published exam without a question |
+| Cancelling and publishing | The exam is always cancelled |
+| New questions before the exam and a start | The student answered the old ones, which stay, or gets `academics.staleData` |
 | A date is changed in the same millisecond in which the exam is released | The change that has the lock first decides. A student who loaded the page in this moment may have seen the result once |
 
 ### 6.3 The same request twice, and old pages
