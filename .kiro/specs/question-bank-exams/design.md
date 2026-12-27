@@ -554,7 +554,7 @@ A line has its text and what the parser must know: automatic Arabic letter or nu
 | A line that people mean as an answer or a difficulty, but that is not in 5.2, such as "الجواب: ب", "الصعوبة سهل" or "سهل" | Error "الإجابة غير موجودة" or the one of a wrong difficulty. Otherwise it would become a part of the next question |
 | Old presentation letters, as copied from a PDF | Recognized as letters in the parts of 5.2. The text keeps them |
 | An empty line with an automatic letter before other options | Counts as an empty option, because Word gives the next letter to the next line |
-| An automatic number or bullet on a later line of a text | It is not in the text and would be lost: the note "يوجد نص قريب من السؤال لن يُستورد" |
+| A later line of the text begins with a typed or automatic number, or an option has more than one line | The note `extraLine`. Not split at the number, because a question can contain its own list "1. … 2. …" |
 | A line through words, color behind words, small raised or lowered signs | The same note as for underlined words |
 | Fractions and signs as a field (`EQ`, `SYMBOL`), a file inside the file | Errors of 5.11 |
 | A page break inside a paragraph | A new line, but never an empty one |
@@ -1221,6 +1221,7 @@ export const examsMessages = {
     note: {
       similar: 'يشبه سؤالًا آخر', marked: 'لن يظهر الخط تحت الكلمات أو لونها',
       sideText: 'يوجد نص قريب من السؤال لن يُستورد',
+      extraLine: 'راجع النص: قد يكون فيه سطر ليس من السؤال',
     },
     totals: 'صالحة: {valid}، فيها أخطاء: {errors}، مكررة: {duplicates}، عليها ملاحظات: {notes}',
     fixInWord: 'صحّح هذه الأسئلة في ملف Word وارفعه مرة أخرى. الأسئلة المستوردة لن تتكرر',

@@ -193,6 +193,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Changed on 2026-12-27: the academy has no real files. The owner chose the plain format of 5.1; for rare variants of Word a clear error is enough. Tested instead: the six made-up samples in `samples/` of the main folder (ignored by Git, read by their full path) and made-up variants of Word, Google Docs and WPS. Each fault has a small test.
   - Still never tested: a file saved by Word, Google Docs or WPS itself. The first real import by admin is the test: compare its preview with the file.
   - Verses and hadiths in tests have full tashkeel and are never fill-in questions.
+  - Added after the review (2026-12-27): the note `extraLine` of 5.12, for a title above a numbered question and for a line behind an option.
   - Design: §19 (risks), §15
   - Files: `src/lib/question-import/read-docx.ts`, `parse-questions.ts`, `tests/unit/question-import/word-habits.test.ts`
   - Tests: files 1 to 6 give 10, 7, 7, 6, 6 and 8 questions, only file 6 has errors, in 6 questions. `git status` shows nothing from `samples/`

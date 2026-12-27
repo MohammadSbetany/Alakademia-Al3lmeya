@@ -8,7 +8,7 @@ export type FileProblem =
   | { code: 'noText' | 'notFourOptions' | 'equalOptions' | 'noAnswer' | 'answerNotOneLetter' | 'severalAnswers'
       | 'badDifficulty' | 'tooLong' | 'object' | 'unreadable' }
   | { code: 'letterTwice' | 'optionEmpty'; letter: Letter }
-export type FileNote = 'similar' | 'marked' | 'sideText'
+export type FileNote = 'similar' | 'marked' | 'sideText' | 'extraLine'
 
 export type FileQuestion = {
   kind: 'question'
@@ -117,10 +117,11 @@ export const breathe = () => new Promise<void>((resolve) => setImmediate(resolve
 type Draft = {
   text: string[]; options: { letter: Letter | null; lines: string[] }[]
   answers: string[]; difficulties: string[]
-  object: boolean; unreadable: boolean; marked: boolean; sideText: boolean
+  object: boolean; unreadable: boolean; marked: boolean; sideText: boolean; extraLine: boolean
 }
 const newDraft = (): Draft => ({
   text: [], options: [], answers: [], difficulties: [], object: false, unreadable: false, marked: false, sideText: false,
+  extraLine: false,
 })
 
 export async function parseQuestions(lines: Line[]): Promise<FileItem[]> {
@@ -202,8 +203,6 @@ export async function parseQuestions(lines: Line[]): Promise<FileItem[]> {
     if (line.unreadable) current.unreadable = true
     if (line.marked) current.marked = true
     if (line.sideText) current.sideText = true
-    // An automatic number inside a text is not in the text, so it would be lost
-    if (part.kind === 'text' && line.auto === 'number' && current.text.length + current.options.length > 0) current.sideText = true
     blank = false
     objectBefore = false
 
@@ -218,8 +217,14 @@ export async function parseQuestions(lines: Line[]): Promise<FileItem[]> {
       }
       const place = current.options.length
       current.options.push({ letter: place < 4 ? (place as Letter) : null, lines: [part.text] })
-    } else if (current.options.length > 0) current.options.at(-1)!.lines.push(line.text)
-    else current.text.push(current.text.length === 0 ? withoutNumber(line.text) : line.text)
+    } else if (current.options.length > 0) {
+      current.options.at(-1)!.lines.push(line.text)
+      current.extraLine = true
+    } else {
+      // Perhaps a title stands above the question. But the text can also have its own list, so nothing is split
+      if (current.text.length > 0 && (line.auto === 'number' || withoutNumber(line.text) !== line.text)) current.extraLine = true
+      current.text.push(current.text.length === 0 ? withoutNumber(line.text) : line.text)
+    }
   }
   finish()
   return items
@@ -269,6 +274,7 @@ function toQuestion(d: Draft, number: number): FileQuestion {
   const notes: FileNote[] = []
   if (d.marked) notes.push('marked')
   if (d.sideText) notes.push('sideText')
+  if (d.extraLine) notes.push('extraLine')
   // The order in the bank is always أ, ب, ج, د
   options.sort((a, b) => (a.letter ?? 9) - (b.letter ?? 9))
   return {

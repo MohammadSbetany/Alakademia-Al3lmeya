@@ -89,12 +89,26 @@ describe('automatic numbering', () => {
     const deleted = `<w:p><w:pPr>${num(2)}<w:rPr><w:del w:id="1"/></w:rPr></w:pPr><w:del w:id="2"><w:r><w:delText>قديم</w:delText></w:r></w:del></w:p>`
     expect((await questions(lines(Q) + deleted + lines(Q))).map(show)).toEqual([GOOD, GOOD])
   })
-  it('numbers inside the text would be lost: a note', async () => {
+  it('a number of Word inside the text would be lost: a note', async () => {
     const list = p(r('الوضوء'), num(1)) + p(r('الغسل'), num(1))
-    expect(await one(t('أي مما يأتي عبادة؟') + list + rest)).toBe(`${GOOD.replace(TEXT, 'أي مما يأتي عبادة؟\nالوضوء\nالغسل')}|sideText`)
+    expect(await one(t('أي مما يأتي عبادة؟') + list + rest)).toBe(`${GOOD.replace(TEXT, 'أي مما يأتي عبادة؟\nالوضوء\nالغسل')}|extraLine`)
     expect(await one(p(r(TEXT), num(1)) + REST.map((x) => p(r(x), num(1))).join(''))).toBe(GOOD) // Every line has a number
   })
   it('Latin letters of Google Docs', async () => expect(await one(t(TEXT) + lettered(OPTIONS, 3) + END)).toContain('notFourOptions'))
+})
+
+describe('a line that is perhaps not part of the question', () => {
+  const NOTE = '|extraLine'
+  it('a title above a typed or automatic number', async () => {
+    expect(await one(lines(`كتاب الطهارة\n1. ${Q}`))).toBe(`كتاب الطهارة\n1. ${GOOD}${NOTE}`)
+    expect(await one(t('كتاب الطهارة') + p(r(TEXT), num(1)) + rest)).toBe(`كتاب الطهارة\n${GOOD}${NOTE}`)
+  })
+  it('a source behind the answer goes into the next question', async () =>
+    expect((await questions(lines(`1. ${Q}\nالمرجع: ص 12\n٢. ${Q}`))).map(show)).toEqual([GOOD, `المرجع: ص 12\n٢. ${GOOD}${NOTE}`]))
+  it('a line behind an option', async () =>
+    expect(await one(lines(Q.replace('مباحة', 'مباحة\nالمرجع: ص 12')))).toBe(`${GOOD.replace('مباحة', 'مباحة\nالمرجع: ص 12')}${NOTE}`))
+  it('nothing for a text of several lines without numbers', async () =>
+    expect(await one(lines(Q.replace(TEXT, `اقرأ ثم أجب:\n${TEXT}`)))).toBe(`اقرأ ثم أجب:\n${GOOD}`))
 })
 
 describe('looks that change the meaning', () => {

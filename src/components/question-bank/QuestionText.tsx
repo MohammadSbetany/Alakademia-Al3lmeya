@@ -1,4 +1,4 @@
-/** Quran marks and signs, the verse number, ﴿ ﴾ and ﷻ. The normal font lacks them or draws them wrongly */
+/** Quran marks and signs, the verse number, the brackets of a verse and the sign for "his majesty". The normal font lacks them or draws them wrongly */
 const QURAN_SIGNS = /[\u06D6-\u06ED\u08A0-\u08FF\uFD3E\uFD3F\uFDFB]/
 
 type Props = {
