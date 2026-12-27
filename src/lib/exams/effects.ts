@@ -14,6 +14,8 @@ type Options = {
    * nothing is compared. This is most of the work on exams, and other changes of the subject wait for it
    */
   released?: boolean
+  /** Final grades stay as they are (grades 3.3, 3.7): the change only hides the result of a student for some time */
+  keepsFinal?: boolean
 }
 
 /**
@@ -24,14 +26,14 @@ type Options = {
 export async function withExamEffects<T, Other extends { success: false } = never>(
   c: Change,
   exam: { id: string; offeringId: string; type: string },
-  { groups = [], confirmed, released = true }: Options,
+  { groups = [], confirmed, released = true, keepsFinal = false }: Options,
   change: () => Promise<Outcome<T> | Other>,
   /** Writes the audit entry of the exam. It gets the confirmed warnings about the whole action, those of one student are in their entry */
   log: (groups: WarningGroup[], saved: T) => Promise<void>
 ): Promise<Outcome<T> | Other> {
   if (c.role === 'ADMIN' && exam.type !== 'DEMO' && released) {
     const general = (all: WarningGroup[], saved: T) => log(all.filter(({ student }) => student === null), saved)
-    const options = { groups, confirmed, refresh: [exam.id], recalculated: true, log: general }
+    const options = { groups, confirmed, refresh: keepsFinal ? [] : [exam.id], recalculated: true, log: general }
     return withGradeEffects<T, Other>(c, { offeringId: exam.offeringId }, options, change)
   }
   const stop = stopFor(c, groups, confirmed)

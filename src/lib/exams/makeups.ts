@@ -8,11 +8,13 @@ import { nextSemesterStart } from '@/lib/db/queries/exam-changes'
 import {
   acceptRequest, findMakeup, findRequest, findStudents, insertMakeup, saveMakeup, saveRejection, withOpenMakeup,
 } from '@/lib/db/queries/makeups'
-import { logExam, openExam, stopFor, type OpenExam } from './access'
+import { logExam, openExam, type OpenExam } from './access'
+import { withExamEffects } from './effects'
 import { checkNote } from './note'
 import { checkDates, reachesNextSemester } from './rules'
 
 // Makeup exams. Only admin may call these. The request of a student is in request-makeup.ts
+// After the release a makeup exam hides the result of its student (12.3), so each of these changes a grade that the student sees
 
 type Period = { startsAt: Date; endsAt: Date }
 const same = (a: Period, b: Period) => a.startsAt.getTime() === b.startsAt.getTime() && a.endsAt.getTime() === b.endsAt.getTime()
@@ -63,18 +65,24 @@ export const giveMakeups: Op<{ examId: string; studentIds: string[] } & Period &
     if (given.length === 0) {
       return { ...fail(refused[0].error), refused: refused.map(({ studentId, error }) => ({ id: studentId, error })) }
     }
-    const stop = stopFor(c, groups, input.confirmed)
-    if (stop) return stop
-
     const by = c.actorId! // openExam() let only an admin through
     const { startsAt, endsAt } = input
-    for (const studentId of given) {
-      const makeupId = await insertMakeup(c.tx, { examId: exam.id, studentId, startsAt, endsAt, createdById: by, createdAt: c.now })
-      const request = await acceptRequest(c.tx, { examId: exam.id, studentId, makeupId, by, now: c.now })
-      const own = groups.filter((group) => group.student === null || group.student.id === studentId)
-      await logExam(c, 'makeup_granted', exam, { makeupId, studentId, ...shown(input), request }, own)
-    }
-    return { success: true, data: { given, refused } }
+    const made: { makeupId: string; studentId: string; request: boolean }[] = []
+    const options = { groups, confirmed: input.confirmed, released: opened.x.released, keepsFinal: true }
+    return withExamEffects<Given>(c, exam, options, async () => {
+      for (const studentId of given) {
+        const makeupId = await insertMakeup(c.tx, { examId: exam.id, studentId, startsAt, endsAt, createdById: by, createdAt: c.now })
+        const request = await acceptRequest(c.tx, { examId: exam.id, studentId, makeupId, by, now: c.now })
+        made.push({ makeupId, studentId, request })
+      }
+      return { success: true, data: { given, refused } }
+    }, async (all) => {
+      const general = all.filter(({ student }) => student === null)
+      for (const { makeupId, studentId, request } of made) {
+        const own = groups.filter(({ student }) => student?.id === studentId)
+        await logExam(c, 'makeup_granted', exam, { makeupId, studentId, ...shown(input), request }, [...general, ...own])
+      }
+    })
   }, null)
 
 type OpenMakeup = OpenExam & { makeup: NonNullable<Awaited<ReturnType<typeof findMakeup>>>; started: boolean }
@@ -106,14 +114,15 @@ export const changeMakeup: Op<{ makeupId: string; seen: Period } & Period & Conf
     if ((await withOpenMakeup(c.tx, exam.id, c.now, makeup.id)).has(makeup.studentId)) return fail('makeups.stillOpen')
     const warnings = await dateWarnings(c, opened.x, input.endsAt)
     const groups = groupWarnings(null, started ? [{ code: 'W29', params: {} }, ...warnings] : warnings)
-    const stop = stopFor(c, groups, input.confirmed)
-    if (stop) return stop
-
-    await saveMakeup(c.tx, makeup.id, { startsAt: input.startsAt, endsAt: input.endsAt })
-    await moveDeadlines(c.tx, exam.id, c.now)
-    const details = { makeupId: makeup.id, studentId: makeup.studentId, old: shown(makeup), new: shown(input) }
-    await logExam(c, 'makeup_updated', exam, details, groups)
-    return DONE
+    const options = { groups, confirmed: input.confirmed, released: opened.x.released, keepsFinal: true }
+    return withExamEffects<null>(c, exam, options, async () => {
+      await saveMakeup(c.tx, makeup.id, { startsAt: input.startsAt, endsAt: input.endsAt })
+      await moveDeadlines(c.tx, exam.id, c.now)
+      return DONE
+    }, (all) => {
+      const details = { makeupId: makeup.id, studentId: makeup.studentId, old: shown(makeup), new: shown(input) }
+      return logExam(c, 'makeup_updated', exam, details, all)
+    })
   }, null)
 
 /** 11.12 */
@@ -124,12 +133,12 @@ export const withdrawMakeup: Op<{ makeupId: string } & Confirmed> = (ctx, { make
     const { exam, makeup, started } = opened.x
     if (makeup.withdrawnAt) return DONE
     const groups = groupWarnings(null, started ? [{ code: 'W36', params: {} }] : [])
-    const stop = stopFor(c, groups, confirmed)
-    if (stop) return stop
-    await saveMakeup(c.tx, makeup.id, { withdrawnAt: c.now })
-    await endWithdrawn(c.tx, makeup.id, c.now)
-    await logExam(c, 'makeup_withdrawn', exam, { makeupId, studentId: makeup.studentId }, groups)
-    return DONE
+    // A final grade with this attempt keeps it, and the result that counts now waits for admin. Without one the release ends (7.3)
+    return withExamEffects<null>(c, exam, { groups, confirmed, released: opened.x.released }, async () => {
+      await saveMakeup(c.tx, makeup.id, { withdrawnAt: c.now })
+      await endWithdrawn(c.tx, makeup.id, c.now)
+      return DONE
+    }, (all) => logExam(c, 'makeup_withdrawn', exam, { makeupId, studentId: makeup.studentId }, all))
   }, null)
 
 /** 11.10. The note is for the student, and optional */

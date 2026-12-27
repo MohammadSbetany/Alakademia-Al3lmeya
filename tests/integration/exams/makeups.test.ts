@@ -80,9 +80,9 @@ describe('giveMakeups (11.2 to 11.5)', () => {
     expect(result(await unchanged(() => give(s, [stranger, s.students[0]])))).toMatch(/^makeups\./)
     // After its end, and after a withdrawal, another one is possible
     expect(result(await give(s, [s.students[0]], { ...LATER, now: new Date(DATES.endsAt.getTime() - 1) }))).toBe('makeups.stillOpen')
-    await confirm('W30', (confirmed) => give(s, [s.students[0]], { ...LATER, now: DATES.endsAt, confirmed }))
+    await confirm('W30 W49', (confirmed) => give(s, [s.students[0]], { ...LATER, now: DATES.endsAt, confirmed }))
     await newMakeup(s, s.students[1], DATES.startsAt, DATES.endsAt, { withdrawnAt: NOW })
-    expect(result(await give(s, [s.students[1]]))).toBe('W30') // Not refused
+    expect(result(await give(s, [s.students[1]]))).toBe('W30 W49') // Not refused
     expect((await makeupsOf(s.midterm)).filter((m) => !m.withdrawnAt)).toHaveLength(2)
   })
 
@@ -117,7 +117,7 @@ describe('giveMakeups (11.2 to 11.5)', () => {
 
   it('W30 after the release, and the results stay visible', async () => {
     const s = await ready()
-    await confirm('W30', (confirmed) => give(s, [s.students[0]], { now: RELEASED, confirmed }))
+    await confirm('W30 W49', (confirmed) => give(s, [s.students[0]], { now: RELEASED, confirmed }))
     expect((await db.exam.findUniqueOrThrow({ where: { id: s.midterm } })).releasedAt).toEqual(T('11-11T12:00'))
   })
 

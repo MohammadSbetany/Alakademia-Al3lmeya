@@ -597,6 +597,7 @@ W49 to W51 count students, not enrollments. The dialog, the fingerprints and the
 | `saveAdminGrade`, `decideResult` | this exam | - |
 | `endRelease`, without W49 (6.10) | - | `subject_grade_release_ended` |
 | Spec 6: `createExam`, `addQuestions`, `copyQuestions`, `addNewQuestion`, `removeQuestion`, `setPoints`, `correctQuestion`, `cancelExam`, `restoreExam`, `unpublishExam`, `updateExam` | this exam | `subject_grade_recalculated` |
+| Spec 6: `giveMakeups`, `changeMakeup`, `withdrawMakeup` | the first two none, `withdrawMakeup` this exam | `subject_grade_recalculated` |
 
 Every operation that makes a final grade partial also writes `subject_grade_release_ended`, also for the open release of a student who left.
 
@@ -608,7 +609,7 @@ A teacher never comes into the frame. For a teacher `withExamEffects()` does wha
 
 ```typescript
 export async function withExamEffects<T, Other extends { success: false } = never>(
-  c: Change, exam: { id: string; offeringId: string; type: string }, options: { groups?: WarningGroup[]; confirmed: string[]; released?: boolean },
+  c: Change, exam: { id: string; offeringId: string; type: string }, options: { groups?: WarningGroup[]; confirmed: string[]; released?: boolean; keepsFinal?: boolean },
   change: () => Promise<Outcome<T> | Other>, log: (groups: WarningGroup[], saved: T) => Promise<void>
 ): Promise<Outcome<T> | Other>
 ```
@@ -619,7 +620,9 @@ export async function withExamEffects<T, Other extends { success: false } = neve
 
 `updateExam` was missing here, and it can change a grade: when admin moves the end of a released exam, a student who came after the old end gets a 0 (3.2). It has W30 and now W49 too.
 
-These operations of spec 6 have no frame: `publishExam` (its end is still to come), `moveQuestion` and `refreshQuestion` (only before the first start). A test (`tests/unit/grades/writes.test.ts`) finds a new operation that writes without the frame.
+The three operations of makeup exams were missing too. After the release of the results, a makeup exam hides the grade of its student until it ends (QE 12.3), and withdrawing it brings another result back. The student sees this in a partial grade, so admin gets W49 with both grades (1.2, 1.3). A final grade stays (3.3, 3.7): `keepsFinal` refreshes nothing. After a withdrawal the result that counts now waits on the list of 7.5; only when there is none, the part has no grade and the release ends with W51 (7.3). In the new class of a transfer, a moved grade follows at once, as after a correction, with W49 to W52.
+
+These operations of spec 6 have no frame: `publishExam` (its end is still to come), `moveQuestion` and `refreshQuestion` (only before the first start), and `rejectRequest`: it changes no grade, but when it was the last thing that the exam waited for, the results come out, as they do by time. The same is true for a makeup exam that is withdrawn before the release of the results. A test (`tests/unit/grades/writes.test.ts`) finds a new operation that writes without the frame.
 
 ## 6. Concurrency
 
