@@ -1,11 +1,11 @@
 import { randomInt, randomUUID } from 'node:crypto'
-import { env } from '@/lib/config/env'
+import { env, type StorageEnv } from '@/lib/config/env'
 import { db } from '@/lib/db'
 import {
   countUsersByHmac, findAttemptAddress, findLastBackup, readDatabaseState, readSecretCheck, readServerState,
 } from '@/lib/db/queries/operations'
 import { computeIdNumberHmac } from '@/lib/security'
-import { bookStorage, checkAddOnlyStorage, checkStorage, type BookStorage } from '@/lib/storage'
+import { bookStorage, checkAddOnlyStorage, checkStorage, createStorage } from '@/lib/storage'
 import { isInFuture } from './alarms'
 import { errorCode } from './deploy-database'
 import { secretCheckValue } from './secret-check'
@@ -21,7 +21,7 @@ const wrong = (text: string): Finding => ({ isGood: false, text })
 const goodUnless = (problems: string[]): Finding => (problems.length === 0 ? good() : wrong(problems.join('; ')))
 
 type Options = {
-  backupStorage: () => BookStorage
+  backupEnv: () => Readonly<StorageEnv>
   /** The accounts of the development seed, which everybody can read in the code */
   seedIdNumbers: string[]
   now?: Date
@@ -41,7 +41,7 @@ export function readSiteAddress(text: string): URL | null {
 }
 
 /** One line for each point of security-operations 8.1. A check that cannot run is a wrong line, and the others go on */
-export async function checkDeployment(site: URL, { backupStorage, seedIdNumbers, now = new Date() }: Options): Promise<Line[]> {
+export async function checkDeployment(site: URL, { backupEnv, seedIdNumbers, now = new Date() }: Options): Promise<Line[]> {
   const loginPages = once(() => readLoginPages(site))
   const checks: [string, () => Promise<Finding>][] = [
     ['Database role', checkRole],
@@ -49,7 +49,7 @@ export async function checkDeployment(site: URL, { backupStorage, seedIdNumbers,
     ['Connection to the database', checkConnection],
     ['Log of the database', checkVerbosity],
     ['Storage of the books', async () => storageFinding(await checkStorage(bookStorage))],
-    ['Storage of the backups', async () => storageFinding(await checkAddOnlyStorage(backupStorage))],
+    ['Storage of the backups', () => checkBackupStorage(backupEnv)],
     ['Last backup', () => checkLastBackup(now)],
     ['Development accounts', () => checkSeedAccounts(seedIdNumbers)],
     ['http', () => checkRedirect(site)],
@@ -98,6 +98,20 @@ async function checkVerbosity(): Promise<Finding> {
 }
 
 const storageFinding = (problem: string | null): Finding => (problem === null ? good() : wrong(`failed while ${problem}`))
+
+async function checkBackupStorage(backupEnv: Options['backupEnv']): Promise<Finding> {
+  let isFolder = false
+  const { problem, canDelete } = await checkAddOnlyStorage(() => {
+    const settings = backupEnv()
+    isFolder = settings.STORAGE_DRIVER === 'local'
+    return createStorage(settings)
+  })
+  if (problem) return storageFinding(problem)
+  // A folder has no keys
+  if (isFolder) return good('good. It is a folder, so who gets into this computer can delete the backups')
+  if (canDelete) return wrong('the key can delete files, so who gets into this server can delete all backups. Give it only the right to add')
+  return good('good. This does not show whether the key can replace a file: the storage must keep old versions or lock them')
+}
 
 async function checkLastBackup(now: Date): Promise<Finding> {
   const last = await findLastBackup(db)

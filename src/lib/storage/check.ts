@@ -29,18 +29,23 @@ export async function checkStorage(open: () => BookStorage): Promise<string | nu
 }
 
 /**
- * Only writes: the key of the server for the backups may add files and nothing else (security-operations 6.4).
- * A file that stays is in `hourly/`, which the storage empties by itself
+ * Writes a test file and tries to remove it: the key of the server for the backups may add files and nothing else
+ * (security-operations 6.4). A file that stays is in `hourly/`, which the storage empties by itself
  */
-export async function checkAddOnlyStorage(open: () => BookStorage): Promise<string | null> {
+export async function checkAddOnlyStorage(open: () => BookStorage): Promise<{ problem: string | null; canDelete: boolean }> {
   const key = `hourly/storage-check-${randomUUID()}.txt`
+  let step = 'writing the test file'
   try {
     const storage = open()
     await storage.put(key, new TextEncoder().encode('storage check'))
-    await storage.remove(key).catch(() => {})
-    return null
+    step = 'removing the test file, which must be refused'
+    await storage.remove(key)
+    return { problem: null, canDelete: true }
   } catch (error) {
-    return `writing the test file: ${codeOf(error)}`
+    const code = codeOf(error)
+    // The storage refused it because of the rights of the key
+    if (/^DELETE_40[13]_/.test(code)) return { problem: null, canDelete: false }
+    return { problem: `${step}: ${code}`, canDelete: false }
   }
 }
 

@@ -200,7 +200,7 @@ Built in task 20 with 13 lines, `ok` or `WRONG`. What was decided or found:
 - The origin has a third request: another origin together with the same false `X-Forwarded-Host`. It shows whether a visitor can choose the host name.
 - The phone number of the wrong login is a new one each time and starts with 05000, the ID number with 000, so no real person gets a failure and no lock grows.
 - A database on another computer also needs `sslmode=verify-full` in `DATABASE_URL`. Without it a later version of `pg` may not check the certificate.
-- The test file for the backups goes into `hourly/`, which the storage empties by itself. The command does not read it, because the key may only add.
+- The test file for the backups goes into `hourly/`, which the storage empties by itself. The command does not read it, because the key may only add. It tries to delete it: a key of S3 that can is `WRONG` (requirement 6.4). Whether the key can replace a file cannot be seen from outside.
 - A private address is "good" with a note: on the server itself it can be right. Then the command should run once from another place too.
 - The secret is only compared. When the database has no check value yet, the line says to start the site once.
 
