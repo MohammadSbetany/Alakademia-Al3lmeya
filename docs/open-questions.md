@@ -314,7 +314,7 @@ Many students can share one address, for example on the Wi-Fi of the academy or 
 | # | Question | Recommended answer | Spec |
 |---|----------|--------------------|------|
 | 42 | Is the text of the full-marks message right for the WhatsApp groups, also for women's classes? | Yes, see `results-publishing` 3.1 | `results-publishing`, open 1 |
-| 43 | Does an open demo exam (0%) also stop practice exams in its subject? | No. It can stay open for weeks, and its questions are left out of practice anyway | `practice-exams`, open 1 |
+| 43 | Does an open demo exam (0%) also stop practice exams in its subject? | No. It can stay open for weeks (its questions may be in practice, see 48) | `practice-exams`, open 1 |
 | 44 | How long can a student open the questions and answers of an old practice exam? | 24 hours, then only the score. Otherwise a question that disappears shows that it is in the next exam | `practice-exams`, open 2 |
 
 ## 45. New wishes of the project owner (2026-12-27)
@@ -333,3 +333,9 @@ Many students can share one address, for example on the Wi-Fi of the academy or 
 - The first sample file (the plain format of `question-bank-exams` 5.1) is right. It is the format that the site shows and that the guides explain. The other accepted forms of 5.2 stay, because they help when a file was typed a little differently.
 - Verses and hadiths get tashkeel, and there are no fill-in questions about them.
 - Main color blue, but not too much: `.kiro/steering/arabic-ui.md`.
+
+## 48. Practice questions and logins during an exam (2026-12-27)
+
+- **Practice:** "the bank will have all the questions, the practice exams can have exams questions, if the real exam start, then a student can not do practice exam until the exam end". This replaces the second part of answer 1 and the reason in 43: no question is left out of practice because of an exam. Only hidden questions are left out.
+- What this means: before the exam, a student can meet questions of the exam in practice, with their correct answers. The site does not say which ones they are.
+- **Another login during an exam:** no extra entry, no list for admin and no message for the student (P1 to P3 of the design of `exam-taking`).

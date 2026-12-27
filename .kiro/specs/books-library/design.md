@@ -289,7 +289,7 @@ Order of the answers in `fileAccess`: unknown or not allowed → `forbidden`; hi
 | Page `/books/problem` | `requireAuth`. Shows one of three fixed messages, no data | `/login` |
 | `GET …/pages/[page]` | `requireAuth`, `fileAccess` | Redirect to `/login`; 403, 409 or 503 as JSON `{ reason }`, so the reader shows the right message |
 | `GET …/download` | `validateSession(request.cookies.session)`, `fileAccess` | Redirect to `/login?expired=1`, `/403` or `/books/problem`. With a `Range` header: only the status 401, 403, 409 or 503, so that no web page is written into a PDF |
-| `PUT …/parts/[part]`, `POST …/check` | `authorizeChange(['ADMIN'])`, `hasOwnOrigin`, before the body is read | Redirect to `/login`; 403 with `auth.actionForbidden` |
+| `PUT …/parts/[part]`, `POST …/check` | `hasOwnOrigin`, `authorizeChange(['ADMIN'])`, before the body is read, with the answers of `src/lib/http/save-route.ts` | 403 with `auth.actionForbidden`; redirect to `/login`. Another refusal has the status 200 and `success: false`, a failure of the storage 503 |
 | `PUT …/position` | `requireAuth`, `hasOwnOrigin`, `allowedEdition`, not hidden | Redirect to `/login`; 403 |
 | Server Actions of `books.ts` | `authorizeChange(['ADMIN'])`, and the role again inside the transaction | `/login`; `auth.actionForbidden` |
 

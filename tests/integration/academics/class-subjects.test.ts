@@ -9,7 +9,7 @@ import { loadClasses } from '@/lib/db/queries/academic-state'
 import { logInAs } from '../setup/log-in'
 import { itIsAnAdminAction } from './action-checks'
 import {
-  at, codes, confirm, entriesOf, failsWithItsAuditEntry, klass, member, subject, unchanged, user, year,
+  at, codes, confirm, entriesOf, examEntriesOf, failsWithItsAuditEntry, klass, member, subject, unchanged, user, year,
   type TestClass,
 } from './world'
 
@@ -77,7 +77,10 @@ describe('addClassSubject', () => {
     const { subjectId, id: offeringId } = offering
     const link = await db.classSubject.findFirstOrThrow({ where: { offeringId } })
     expect(link.createdAt.toISOString().slice(0, 10)).toBe(TODAY)
-    expect(entries).toHaveLength(3)
+    const exams = await examEntriesOf(offeringId, admin)
+    expect(exams).toHaveLength(2)
+    expect(entries).toHaveLength(5)
+    expect(entries).toEqual(expect.arrayContaining(exams))
     expect(entries).toContainEqual({
       userId: admin, action: 'class_subject_added',
       details: { classId: c.id, offeringId, subjectId, semester: 'FIRST', warnings: [] },
@@ -161,7 +164,9 @@ describe('addClassSubject', () => {
     expect(byStudent(await unchanged(() => run([])))).toEqual(expected)
 
     const { entries } = await entriesOf(() => confirm('W1 W2 W4 W8 W9', run))
-    const saved = entries as { action: string; details: { studentId?: string; warnings: unknown } }[]
+    const all = entries as { action: string; details: { studentId?: string; warnings: unknown } }[]
+    const saved = all.filter(({ action }) => action !== 'exam_created') // The exams of the new offering have no warnings
+    expect(all).toHaveLength(saved.length + 2)
     expect(Object.fromEntries(saved.map(({ details }) => [details.studentId ?? '', details.warnings]))).toEqual({
       ...expected, [none]: [],
     })

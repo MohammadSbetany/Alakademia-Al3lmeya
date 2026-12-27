@@ -1,6 +1,6 @@
 // Browser code imports only types from here, because the rest needs the database
-export { taughtSubjects } from './access'
-export { hebronDay, hebronNow, startOfDay, type Day, type Now, type Time } from './calendar'
+export { offeringAccess, taughtOffering, taughtSubjects, type Access } from './access'
+export { hebronDay, hebronMoment, hebronNow, startOfDay, type Day, type Now, type Time } from './calendar'
 export {
   fail, type ChangeContext, type Outcome, type RefusedRecord, type RefusedStudent, type UserContext,
 } from './change'
@@ -12,7 +12,8 @@ export { addStudents, planMain, transferStudent, type AddResult, type MainPlan, 
 export { fitsAsNextClass, newYearDates, yearName } from './rules'
 export { authorizeChange, runAction } from './server-context'
 export {
-  endEnrollment, enrollInSubject, planSingle, undoEnrollment, type SinglePlan, type SingleSubject,
+  changeCountedYear, endEnrollment, enrollInSubject, planSingle, replaceSubject, undoEnrollment, type SinglePlan,
+  type SingleSubject,
 } from './single-subjects'
 export type { StudyYear, YearDates } from './state'
 export {
@@ -21,3 +22,4 @@ export {
 } from './structure'
 export type { Warning, WarningCode, WarningGroup } from './warnings'
 export * from './views'
+export * from './student-views'

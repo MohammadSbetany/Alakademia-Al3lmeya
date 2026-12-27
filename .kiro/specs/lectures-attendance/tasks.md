@@ -120,34 +120,34 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus. **Design:** §7.1, §7.3, §7.4. **Needs from AS:** nothing. No file of this phase knows attendance, lectures or students. Its tests use numbers or plain words as values.
 
-- [ ] 9. Add the two pure parts
+- [x] 9. Add the two pure parts
   - `planBulk`, `reduce`, `unsaved`. Add an event that takes in rows which appear after the page was loaded, and give the saved value of a row, not only the choice.
   - Prototype: `src/lib/bulk-save/`, `tests/bulk.test.ts`. Missing: the new rows and the saved value
   - Files: `src/lib/bulk-save/plan.ts`, `state.ts`, `index.ts`, `tests/unit/bulk-save/plan.test.ts`, `state.test.ts`
   - Tests: each row of the table of §7.1; lost answer, then back to the old value; a choice made during a request; random stories of two pages (5,000): never "saved" without being saved, never another value overwritten without a conflict; values as numbers and as strings
   - _Requirements: 7.11, 7.13, 7.14, 7.15_
 
-- [ ] 10. Add the origin check and the route helpers
+- [x] 10. Add the origin check and the route helpers
   - One shared origin function for this spec and `books-library`: `hasOwnOrigin(headers: Headers)` in `src/lib/security/origin.ts`. If the books spec built it already, use it and do not add `isSameOrigin`.
   - Prototype: `src/lib/http/save-route.ts`, `tests/http.test.ts`; `books-library/prototype/src/lib/security/origin.ts`. Missing: `isSameOrigin` is replaced
   - Files: `src/lib/security/origin.ts`, `src/lib/security/index.ts`, `src/lib/http/save-route.ts`, `tests/unit/security/origin.test.ts`, `tests/unit/http/save-route.test.ts`
   - Tests: own, foreign, missing and broken origin, forwarded host; wrong content type, no length, more than 256 KB, broken JSON, extra fields; status 403 only for `auth.actionForbidden`; `no-store`
   - _Requirements: 11.10_
 
-- [ ] 11. Add the hook and `post()`
+- [x] 11. Add the hook and `post()`
   - Prototype: `src/components/bulk-save/use-bulk-save.ts`, `post.ts`. Missing: `post()` must give null for every 5xx, also with JSON; the hook must expose the saved value and take new rows
   - Files: `src/components/bulk-save/use-bulk-save.ts`, `post.ts`, `tests/unit/components/bulk-save.test.tsx`
   - Tests: a second tap before the next render sends once; no "saved" after offline, 20 seconds, 5xx or a broken answer; the choices stay; warnings, "back", take out one row, confirm; a redirect opens `/login?expired=1`
   - _Requirements: 7.7, 7.9, 7.10, 7.11, 11.8_
 
-- [ ] 12. Add the leave guard
+- [x] 12. Add the leave guard
   - Prototype: `use-leave-guard.ts`
   - Files: `src/components/bulk-save/use-leave-guard.ts`, `tests/unit/components/leave-guard.test.tsx`
   - Tests: reload, a link, a form such as logout and the back button ask; a link with a modifier key or `target` does not; nothing asks without unsaved choices; listeners are removed
   - _Requirements: 7.12_
 
-- [ ] 13. Add the bar that stays on the screen
-  - `bottom` comes from a CSS variable for the height of the bottom navigation, 0 until task 34.
+- [x] 13. Add the bar that stays on the screen
+  - `bottom` comes from the CSS variable `--bottom-nav-height` in `globals.css`, 0 without a navigation at the bottom.
   - Prototype: `SaveBar.tsx`. Missing: the variable
   - Files: `src/components/bulk-save/SaveBar.tsx`, `src/app/globals.css`, `tests/unit/components/save-bar.test.tsx`
   - Tests: totals, messages in a `role="status"` area, pending text "جارٍ التنفيذ…", long messages scroll
@@ -157,21 +157,21 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus. **Design:** §6, §7.2, §7.3, §9, §11. **Needs from AS:** nothing.
 
-- [ ] 14. Save the choices of one lecture
+- [x] 14. Save the choices of one lecture
   - `saveAttendance` with `lockForRecording`, `loadRecordable`, `saveValues`. No global lock.
   - Prototype: `src/lib/lectures/attendance.ts`, `src/lib/db/queries/attendance.ts`, `tests/saving.test.ts`. Missing: `recordChange`; leaving is made by rows, not by `endMembership`
   - Files: those two, `src/lib/lectures/index.ts`, `tests/integration/lectures/saving.test.ts`
   - Tests: standard; before the start; teacher after the day, admin at any time, a past semester and an offering without a teacher; time of arrival decides; other teacher's records can be changed; back to "not recorded"; moved, cancelled and mistake; conflict, then save again; students not on the list are only counted; W26 per student and only for admin; one entry per student with the class, none when unchanged; every value in the history; the answer has only students of the page; the permission is answered before any time rule
   - _Requirements: 1.2, 5.10, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 7.7, 7.11, 7.13, 7.14, 7.15, 7.16, 11.2, 11.3, 11.5, 11.6, 11.7, 11.9, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.9_
 
-- [ ] 15. Add the route and let the scan accept it
+- [x] 15. Add the route and let the scan accept it
   - `POST /api/lectures/[id]/attendance` of §7.3. The scan test refuses `authorizeChange` in routes today. Accept exactly this start: optional `const arrivedAt = new Date()`, optional `if (!hasOwnOrigin(request.headers)) return forbidden()`, `authorizeChange`, `if (!ctx) return forbidden()`. Pages stay refused. Every route that changes data must call `hasOwnOrigin`. Keep it usable for `books-library`.
   - Prototype: `src/app/api/lectures/[id]/attendance/route.ts`. Missing: the scan
   - Files: that route, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/lectures/route.test.ts`
   - Tests: foreign and missing origin, no session, ended session, deactivated, student, other teacher, claimed role in the body, wrong ID, text that is no UUID, other content type, extra fields, same student twice, 300 KB; a teacher whose assignment just ended; the full response has no other data; the scan refuses a route without the origin check or without the stop
   - _Requirements: 6.5, 11.2, 11.3, 11.5, 11.6, 11.8, 11.10, 12.7_
 
-- [ ] 16. Test saving at the same time
+- [x] 16. Test saving at the same time
   - Prototype: the parallel tests in `saving.test.ts`
   - Files: `tests/integration/lectures/parallel.test.ts`
   - Tests, 30 rounds each: two people save different students; the same students, one wins and the other is asked; save against move, cancel and mistake, never both; save against deactivation of a student and of the teacher, and against the end of the assignment; no deadlock; 60 lectures at once while 190 lectures are added. The rounds against leaving and transfer are in task 30
@@ -181,20 +181,20 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus. **Design:** §4.2, §4.3, §8, §9. The permission is part of each query. **Needs from AS:** nothing.
 
-- [ ] 17. Add the lists of lectures, the states and the missing attendance
+- [x] 17. Add the lists of lectures, the states and the missing attendance
   - Prototype: `lecturePage`, `countMissing` in `src/lib/db/queries/lecture-pages.ts`, `tests/pages.test.ts`, `tests/speed.test.ts`. Missing: the conditions for period, class, subject, teacher and state; a page number after the last page
   - Files: `src/lib/db/queries/lecture-pages.ts`, `tests/integration/lectures/pages-queries.test.ts`, `tests/integration/lectures/speed.test.ts`
   - Tests: each of the 7 states; each filter and all together; newest first; 20 per page with and without a state filter; "outside the semester" after a change of dates, and no lecture changes; teacher sections today, next, past; `taughtBy` hides mistakes, foreign offerings and ended assignments; lectures from before the assignment; speed of §4.4 with limits that are safe on a busy computer
   - _Requirements: 4.11, 8.1, 8.2, 8.3, 8.8, 9.1, 9.6, 11.4, 11.5, 11.7_
 
-- [ ] 18. Add the totals, the student lists and the admin data
+- [x] 18. Add the totals, the student lists and the admin data
   - Also the query that §8.1 needs and the prototype does not have: the numbers per enrollment of one student, and the lectures of one enrollment in pages of 20.
   - Prototype: `countsByStudent`, `studentLectures`, `studentInOffering`, `attendanceForAdmin`, `savedValues`
   - Files: `src/lib/db/queries/lecture-pages.ts`, `tests/integration/lectures/totals-queries.test.ts`
   - Tests: only started lectures that take place count; next and ended lists; 10.6 with a lecture added before and after the last day; a recorded lecture stays visible; hidden by mistake; repeats apart; totals of the whole subject on page 2; earlier attendance after a transfer to the same subject; admin sees what 5.7 hides, per enrollment; all saved values with name and time
   - _Requirements: 5.7, 5.11, 8.5, 8.6, 8.7, 8.8, 9.5, 10.1, 10.2, 10.3, 10.4, 10.6, 10.7, 10.8_
 
-- [ ] 19. Add the views for teachers and students
+- [x] 19. Add the views for teachers and students
   - `views.ts` returns only the fields of the table in §9. The prototype has no `views.ts`.
   - Files: `src/lib/lectures/views.ts`, `src/lib/lectures/index.ts`, `tests/integration/lectures/views.test.ts`
   - Tests: the exact keys of each view; no `listed`, lecture ID for a student, state or number of students for a student, no names of others, no who or when; a wrong ID, a foreign one and a mistake give the same answer; the student comes only from the session, and a foreign `class` or `offering` gives an empty list
@@ -298,7 +298,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - _Requirements: 10.5_
 
 - [ ] 34. Add the navigation links (needs AS 16, 48, 49, 50)
-  - Teacher: الرئيسية، محاضراتي، مقرراتي. Student: الرئيسية، محاضراتي، صفوفي، موادي الحالية. Set the height variable of task 13.
+  - Teacher: الرئيسية، محاضراتي، مقرراتي. Student: الرئيسية، محاضراتي، صفوفي، موادي الحالية. Check that `--bottom-nav-height` of task 13 still fits.
   - Files: `src/components/layout/Navigation.tsx`, `src/app/layout.tsx`, `src/app/globals.css`, `tests/unit/layout/navigation.test.tsx`
   - Tests: links per role; the open page is marked; the save bar is above the navigation at 360px (checked in a real browser); no horizontal scrolling with four links
   - _Requirements: 7.6, 8.1, 9.1, 10.1_

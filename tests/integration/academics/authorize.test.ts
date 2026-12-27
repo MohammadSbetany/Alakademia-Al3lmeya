@@ -2,12 +2,17 @@ import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { refresh } from 'next/cache'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Role } from '@/generated/prisma/client'
+import { createSubjectAction } from '@/app/actions/subjects'
 import { authorizeChange, type ChangeContext } from '@/lib/academics'
 import { runChange } from '@/lib/academics/change'
+import { editAccount } from '@/lib/accounts'
 import { setSessionCookie } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { logInAs } from '../setup/log-in'
-import { codes } from './world'
+import { waitForKeys } from '@/lib/db/queries/rate-limits'
+import { waitingForLocks } from '../setup/locks'
+import { logIn, logInAs } from '../setup/log-in'
+import { newPerson } from '../setup/people'
+import { codes, user } from './world'
 
 const ROLES: Role[] = ['ADMIN', 'TEACHER', 'STUDENT']
 
@@ -33,7 +38,7 @@ describe('authorizeChange', () => {
       expect(ctx).toBeNull()
       return
     }
-    expect(ctx).toEqual({ actor: { id, role }, ipAddress, clock: expect.any(Function) })
+    expect(ctx).toEqual({ actor: { id, role, fromSession: true }, ipAddress, clock: expect.any(Function) })
     // Compiles only while the type says that this is a user, never 'automatic'
     const { id: actorId, role: actorRole }: { id: string; role: Role } = ctx!.actor
     expect([actorId, actorRole]).toEqual([id, role])
@@ -73,6 +78,30 @@ describe('authorizeChange', () => {
     expect(codes(await change(ctx))).toBe('auth.actionForbidden')
     await db.user.update({ where: { id }, data: { role: 'ADMIN', deactivatedAt: new Date() } })
     expect(codes(await change(ctx))).toBe('auth.actionForbidden')
+  })
+
+  // Someone uses the login of an admin, and sends one request after the other to keep it (20.12)
+  it('gives a context that saves nothing when the sessions end while the change waits', async () => {
+    const stolen = await logInAs('ADMIN')
+    const real = { id: await user('ADMIN'), ipAddress: null }
+    const name = `مادة ${stolen.id}`
+    let answer!: Promise<unknown>
+    await db.$transaction(async (tx) => {
+      await waitForKeys(tx, ['academic-structure'])
+      answer = createSubjectAction({ name })
+      await waitingForLocks(1)
+      const numbers = { phoneNumber: newPerson().phoneNumber, idNumber: '' }
+      expect((await editAccount(real, { id: stolen.id, fullName: 'مدير', ...numbers })).success).toBe(true)
+    })
+    expect(await answer).toEqual({ success: false, error: 'auth.sessionExpired' })
+    expect(await db.subject.count({ where: { name } })).toBe(0)
+  })
+
+  it('gives a context that still works after a newer login', async () => {
+    const { id } = await logInAs('ADMIN')
+    const ctx = (await authorizeChange(['ADMIN']))!
+    await logIn(id)
+    expect(codes(await change(ctx))).toBe('saved')
   })
 })
 

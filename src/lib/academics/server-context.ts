@@ -15,7 +15,7 @@ export async function authorizeChange(allowedRoles: Role[]): Promise<UserContext
   const { user } = await requireAuth()
   if (!allowedRoles.includes(user.role)) return null
   return {
-    actor: { id: user.id, role: user.role },
+    actor: { id: user.id, role: user.role, fromSession: true },
     ipAddress: getTrustedIpAddress(await headers()),
     clock: () => new Date(),
   }
@@ -24,18 +24,19 @@ export async function authorizeChange(allowedRoles: Role[]): Promise<UserContext
 /**
  * The rest of every Server Action: checks the input, runs the operation, and shows the new data on the page.
  * `then` replaces the last step, for example with a redirect to a new page.
+ * An operation can have more answers than an Outcome, for example SaveOutcome of the question bank.
  */
-export async function runAction<S extends z.ZodType, T>(
+export async function runAction<S extends z.ZodType, A extends Outcome<unknown> | { success: false }>(
   ctx: UserContext,
   schema: S,
   raw: unknown,
-  operation: (ctx: UserContext, input: z.output<S>) => Promise<Outcome<T>>,
-  then: (data: T) => void = () => refresh()
-): Promise<Outcome<T>> {
+  operation: (ctx: UserContext, input: z.output<S>) => Promise<A>,
+  then: (data: Extract<A, { success: true }>['data']) => void = () => refresh()
+): Promise<A | ReturnType<typeof fail>> {
   const input = schema.safeParse(raw)
   // The forms of the site send only what these schemas allow
   if (!input.success) return fail('academics.staleData')
-  let outcome: Outcome<T>
+  let outcome: A
   try {
     outcome = await operation(ctx, input.data)
   } catch (error) {

@@ -1,7 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import {
-  fail, hideLongNumbers, recordChange, runChange, type Change, type ChangeContext, type Outcome,
-} from '@/lib/academics/change'
+import { DONE, fail, recordChange, runChange, type Change, type ChangeContext, type Outcome } from '@/lib/academics/change'
 import type { AuditAction } from '@/lib/audit'
 import { db } from '@/lib/db'
 import {
@@ -22,7 +20,6 @@ export type Target =
   | { kind: 'replace'; editionId: string }
   | { kind: 'edition'; startYearId: string; title: string | null }
 
-const DONE = { success: true as const, data: null }
 const stale = fail('academics.staleData')
 
 /** Null: another admin changed the book since the page was opened (13.6) */
@@ -42,8 +39,7 @@ type FileFacts = { id: string; originalName: string; sizeBytes: number; pageCoun
 type Values = Record<string, string | number | boolean | null>
 
 const fileValues = ({ id, originalName, sizeBytes, pageCount }: FileFacts): Values =>
-  ({ id, name: hideLongNumbers(originalName), sizeBytes, pageCount })
-const titleValue = (title: string | null) => ({ title: title && hideLongNumbers(title) })
+  ({ id, name: originalName, sizeBytes, pageCount })
 
 const record = (
   c: Change, action: AuditAction, subjectId: string, editionId: string, change: { old: Values | null; new: Values }
@@ -84,7 +80,7 @@ export function publishUpload(
       const id = randomUUID()
       await addEdition(c.tx, { id, subjectId, startYearId, title }, file)
       await record(c, isFirst ? 'book_published' : 'book_edition_added', subjectId, id, {
-        old: null, new: { ...fileValues(file), startYearId, ...titleValue(title) },
+        old: null, new: { ...fileValues(file), startYearId, title },
       })
     }
     await deletePublishedUpload(c.tx, uploadId)
@@ -125,7 +121,7 @@ export function updateEdition(
     }
     await changeEdition(c.tx, edition.id, { title, startYearId })
     await record(c, 'book_edition_updated', input.subjectId, edition.id, {
-      old: { ...titleValue(old.title), startYearId: old.startYearId }, new: { ...titleValue(title), startYearId },
+      old, new: { title, startYearId },
     })
     return DONE
   })

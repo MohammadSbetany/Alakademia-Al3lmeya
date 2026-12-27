@@ -59,6 +59,6 @@ describe.each(['local', 's3'])('on the built site with the driver %s', (driver) 
     ['damaged', cutPdf(testPdf({ pages: 12 }))],
     ['password', testPdf({ pages: 12, lock: { password: 'x' } })],
   ])('a file is refused: %s', async (error, pdf) => {
-    expect(await check(pdf)).toMatchObject({ status: 409, answer: { error: `books.${error}` }, lastPage: null })
+    expect(await check(pdf)).toMatchObject({ status: 200, answer: { error: `books.${error}` }, lastPage: null })
   })
 })

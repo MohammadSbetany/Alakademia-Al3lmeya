@@ -1,21 +1,21 @@
 # Design Document
 
-**Status:** draft, 2026-12-27, for review. Requirements: [requirements.md](requirements.md) (68 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [lectures-attendance](../lectures-attendance/design.md) (LA), [question-bank-exams](../question-bank-exams/design.md) (QE) and `exam-taking` (ET).
+**Status:** approved, 2026-12-27, and changed on the same day after the owner decided that practice exams may contain questions of exams (§16). Requirements: [requirements.md](requirements.md) (68 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [lectures-attendance](../lectures-attendance/design.md) (LA), [question-bank-exams](../question-bank-exams/design.md) (QE) and `exam-taking` (ET).
 
-Numbers such as 3.7 are criteria of the requirements. "§3" is a section of this document, "QE §7" one of that design. Code blocks come from `prototype/`, where they were type-checked and run on PostgreSQL 16 with Prisma 7.10.1. §12 says what was tested and what was not. The design of `exam-taking` was not finished on this day; the prototype ran with a copy of its unfinished code, and §15 lists what this spec expects from it.
+Numbers such as 3.7 are criteria of the requirements. "§3" is a section of this document, "QE §7" one of that design. Code blocks come from `prototype/`, where they were type-checked and run on PostgreSQL 16 with Prisma 7.10.1. §12 says what was tested and what was not. The prototype ran with a copy of the code of ET, when that was not finished. §15 lists what this spec uses from it.
 
 ## 1. Overview and key decisions
 
-A practice exam is one row with 5 to 30 rows of questions. One function decides at every request what the student may do with it. Nothing about "ended" or "no longer available" is ever saved, so no job is needed and no page changes data.
+A practice exam is one row with 5 to 30 rows of questions. One function decides at every request what the student may do with it. That the time is over or an exam is open is never saved, so no job is needed and no page changes data.
 
 | # | Decision | Reason |
 |---|----------|--------|
-| D1 | `practiceState()` is the one decision for pages, the route and the operations: not allowed, closed by an open exam, over, open, submitted with or without details | 3.6, 3.7, 4.3 to 4.6 and 7.7 cannot differ between two places |
+| D1 | `practiceState()` is the one decision for pages, the route and the operations: not allowed, closed by an open exam, over, open, submitted with or without details | 2.5, 3.6, 4.3 and 7.7 cannot differ between two places |
 | D2 | All requests of one student wait for each other, with the advisory lock `practice:<student>`. It is the third parameter of `runChange()` | The limits of 50 and 20, "one unfinished", "submitted once" and "the last answer" are then simple checks. Unique indexes protect them a second time |
-| D3 | Creating and submitting hold the bank with `shareBank()` | 7.8. Students do not wait for each other, only for a change of this bank |
-| D4 | The check answers only yes or no for the whole practice exam | No caller can say, log or count which question is missing |
-| D5 | The check also compares the **version that the student saw** with the exams | Gap in QE §7.2: see §3.2 |
-| D6 | A question is called by its place, 1 to 30. The browser never gets an ID of the bank, also not after the submission | 7.5, 7.6. Otherwise a student could follow one question through many practice exams |
+| D3 | An open exam is asked first and beats everything, also a submitted practice exam and a second sending. From its start the scores of the subject are hidden too, until it ends | 7.8: "no question, answer or score is shown". One rule without exceptions is easy to test |
+| D4 | No code of this spec looks at the questions of an exam. `hidden_at` is read only when questions are picked, and for admin | 4.4, 7.6: a response cannot say what the code does not know |
+| D5 | Nothing of the bank or of an exam is locked | Questions of an exam do not matter any more. The time read after the lock decides (§4) |
+| D6 | A question is called by its place, 1 to 30. The browser never gets an ID of the bank, also not after the submission | 7.5 forbids it before the submission. Afterwards nothing needs it: a report also sends the place |
 | D7 | The score is saved with the submission. The answer to a submission has no score; the result page shows it | The list (4.7) needs no correct answers. Versions never change, so the score stays right |
 | D8 | Saving and submitting use a route, everything else Server Actions | Server Actions of one page wait for each other: one lost request would stop all later ones (3.3). ET and LA do the same |
 | D9 | Practice exams are never deleted | They are the count of the day and the list of scores. 570,000 questions with answers need 106 MB |
@@ -28,7 +28,7 @@ src/lib/practice/
 ├── rules.ts            # Limits and the 24 hours. Pure
 └── operations.ts       # createPractice, savePractice, reportQuestion, setReportsClosed
 src/lib/db/queries/
-├── practice-questions.ts   # Of QE: pickForPractice, shareBank. allAllowed() replaces stillAllowed() (§3.2)
+├── practice-questions.ts   # Of QE: pickForPractice
 ├── practice-exams.ts       # practiceSubjects, practiceState, page and list. Never reads answer_keys
 ├── practice-results.ts     # Score and result page. Reads answer_keys
 └── question-reports.ts     # Admin only. Reads answer_keys
@@ -57,7 +57,7 @@ model PracticeExam {
   createdAt     DateTime  @map("created_at") @db.Timestamptz(3)
   submittedAt   DateTime? @map("submitted_at") @db.Timestamptz(3)
   correct       Int?      @db.SmallInt // The score, written with the submission
-  replacedAt    DateTime? @map("replaced_at") @db.Timestamptz(3) // Ended for good by a newer one. The ends of 3.6 and 3.7 are never written
+  replacedAt    DateTime? @map("replaced_at") @db.Timestamptz(3) // Ended for good by a newer one. The end of 3.6 is never written
 
   student   User               @relation(fields: [studentId], references: [id], onDelete: Restrict)
   subject   Subject            @relation(fields: [subjectId], references: [id], onDelete: Restrict)
@@ -172,7 +172,7 @@ CREATE TRIGGER refuse_new_content BEFORE UPDATE OF id, student_id, question_id, 
 ### 2.3 Notes
 
 - `day` is the day in Asia/Hebron by the server clock, from `hebronDay()` of AS. The unique `(student_id, day, day_number)` makes two exams with the same number impossible.
-- `replaced_at` is the only end that is saved: "for good" of 1.11. An exam that is over by time or by 3.7 keeps its row unchanged until the student creates a new one in this subject.
+- `replaced_at` is the only end that is saved: "for good" of 1.11. A practice exam whose 24 hours are over keeps its row unchanged until the student creates a new one in this subject.
 - `practice_questions` has no index on the question: nothing searches it, and questions are never deleted.
 - A report belongs to the question and the version, not to a practice exam. So admin never sees from which practice exam it came (4.9).
 
@@ -182,97 +182,78 @@ CREATE TRIGGER refuse_new_content BEFORE UPDATE OF id, student_id, question_id, 
 
 ```typescript
 export type PracticeState =
+  | { state: 'CLOSED'; exam: OpenExamInfo }
   | { state: 'OPEN' | 'OVER'; row: Row }
-  | { state: 'CLOSED'; exam: OpenExamInfo; row: Row }
-  /** `details`: whether the questions and answers may be shown now (4.3, 4.4, 2.5) */
-  | { state: 'SUBMITTED'; details: 'SHOWN' | 'GONE' | OpenExamInfo; row: Row }
+  /** `details`: the questions and answers may still be shown (4.3) */
+  | { state: 'SUBMITTED'; details: boolean; row: Row }
 
 /**
- * The one decision about a practice exam, for pages and operations (3.6, 3.7, 4.3 to 4.6, 7.7). It changes nothing (8.4).
+ * The one decision about a practice exam, for pages and operations (2.5, 3.6, 4.3, 4.6, 7.7). It changes nothing (8.4).
  * Null: of another student, of a subject that is not allowed, or an ID that does not exist. All look the same (7.3).
- * An open exam is asked first: while it is open, nothing says whether the questions are still allowed.
+ * An open exam comes first: from its start, every practice exam of the subject gives only its text, also a submitted one (7.8).
+ * It never looks at exam questions or at `hidden_at`, so no answer can depend on them (4.4, 7.6).
  */
 export async function practiceState(tx: Tx, studentId: string, id: string, now: Date): Promise<PracticeState | null> {
   const row = await tx.practiceExam.findFirst({ where: { id, studentId }, select: fields })
   if (!row || (await practiceSubjects(tx, studentId, row.subjectId)).length === 0) return null
   const [exam] = await closingExams(tx, studentId, now, row.subjectId)
-  const allowed = () => allAllowed(tx, row.subjectId, studentId, row.questions as Shown[], now, hebronDay(now))
-  if (row.submittedAt) {
-    if (exam) return { state: 'SUBMITTED', details: exam, row }
-    return { state: 'SUBMITTED', details: !timeIsOver(row.submittedAt, now) && await allowed() ? 'SHOWN' : 'GONE', row }
-  }
-  if (row.replacedAt) return { state: 'OVER', row }
-  if (exam) return { state: 'CLOSED', exam, row }
-  return { state: !timeIsOver(row.createdAt, now) && await allowed() ? 'OPEN' : 'OVER', row }
+  if (exam) return { state: 'CLOSED', exam }
+  if (row.submittedAt) return { state: 'SUBMITTED', details: !timeIsOver(row.submittedAt, now), row }
+  return { state: row.replacedAt || timeIsOver(row.createdAt, now) ? 'OVER' : 'OPEN', row }
 }
 ```
 
-- **The order matters.** An open exam is asked before the questions. While it is open, every practice exam of the subject gives the same text (2.5), whatever its questions are.
+- **The order matters.** An open exam is asked first. While it is open, every practice exam of the subject gives the same text (2.5), whether it is unfinished, over or submitted.
 - `practiceSubjects()` is the rule of `offeringAccess()` of AS for whole subjects: every enrollment, also ended, completed or before a change of class, but not a membership "أُضيف بالخطأ" (1.2).
-- Pages call it in one `REPEATABLE READ` transaction, together with the query of the texts. So the check and the texts are of the same moment, without a lock.
-- WHILE in 3.7 and 4.4 is taken literally: a teacher who takes the question out of a draft gives the practice exam back, if its 24 hours are not over. Nobody loses work because of a mistake of a teacher.
+- Pages need no transaction and no lock: the versions of the questions never change, and the next request decides again (2.8).
 
-### 3.2 Also the text that the student saw
+### 3.2 What a practice exam keeps
 
-`stillAllowed()` of QE compares only the present bank version. A case that it misses: a practice exam shows the text T. Then the question is edited to another text, and a teacher writes T again as a new exam question. The edited question is allowed, so the old practice exam would show T with its correct answer before the exam. `allAllowed()` replaces it and also compares the stored version. The `allowed` part of QE §7.2 stays as it is.
-
-```typescript
-export type Shown = { questionId: string; version: number }
-/**
- * May this student still see all of these questions (practice-exams 3.7, 4.4, 7.7)? Only yes or no, so no caller can say which one is missing.
- * It also compares the version that the student saw: after an edit in the bank, only that old text can be the same as a new exam question.
- */
-export async function allAllowed(tx: Tx, subjectId: string, studentId: string, shown: Shown[], now: Date, today: Day): Promise<boolean> {
-  const [{ count }] = await tx.$queryRaw<{ count: number }[]>`${allowed(subjectId, studentId, now, today)}
-    SELECT count(*)::int AS count FROM unnest(${shown.map((q) => q.questionId)}::uuid[], ${shown.map((q) => q.version)}::int[]) n (id, version)
-    JOIN allowed a ON a.id = n.id JOIN question_versions v ON v.question_id = n.id AND v.number = n.version
-    WHERE NOT EXISTS (SELECT 1 FROM secret s WHERE s.similar_key = v.similar_key)
-      AND NOT EXISTS (SELECT 1 FROM secret s WHERE s.bank_key = v.similar_key)`
-  return count === shown.length
-}
-```
-
-This is stricter than the glossary ("whatever its version"), and it closes a practice exam only when a real exam question has this text. An edit alone still closes nothing (3.8).
+The rows of `practice_questions` point to the version from the creation. So a question that is hidden, edited or put into an exam later changes nothing: text, options, answer and score stay (3.7, 3.8). Only new practice exams leave hidden questions out, in `pickForPractice()` of QE §7.2. After an edit, the result shows the note of 4.2, because the present version of the bank is another one. A correction for one exam only (QE §5) changes no version of the bank, so it gives no note.
 
 ### 3.3 What a student can and cannot find out
 
 | Question | Answer |
 |----------|--------|
-| Is a missing question hidden, or in an exam? | Not visible. The test does the same steps in both worlds and compares all responses, byte for byte |
-| Which question of a closed practice exam is it? | Not said, no number, no place |
-| "المتاح الآن [count]" (1.6) | Only in a small bank, with at most 29 allowed questions. It changes when an exam gets questions, so it shows **how many**, never which. 1.6 asks for this number |
-| The list | An unfinished practice exam of 3.7 is missing from the list, like one after 24 hours. While an exam is open it stays in the list, because its absence would answer the question |
-| A submitted one whose details are closed | The list does not say it. The result page shows the same text for 4.3 and 4.4 |
+| Is a question of my practice exam in an exam? | Not said, also not by a difference: all responses are equal, byte for byte, before and after the question enters a draft, a demo exam and a published exam |
+| Is it hidden? | Not said (4.4). The same test |
+| "المتاح الآن [count]" (1.6) | The number of questions in the bank that are not hidden. It says nothing about exams |
 | Correct answers before the submission | They are in `answer_keys`, which `practice-exams.ts` never reads. The route reads it only inside a submission that passed all checks |
+| Anything from the start of an open exam | Only the text of 2.5. The list still has the names, dates and numbers of questions, and how many are answered, but no score and no question |
 
-**What this design cannot prevent.** A student who writes down the questions can compare two days: the questions that never come again are hidden or in the next exam, and the answers are known from the first day. In a bank of 300 questions with 30 in the exam, after 50 practice exams of 30 questions a question that is still allowed is missing with a chance of only 0.3%; after 10 practice exams with 31%. So 100 practice exams in two days show the exam almost exactly. No text of the site can hide this, because it follows from one shared bank (QE 12.6). A lower limit makes it slower but not impossible. Only questions that never were in practice are safe: those written new inside the exam (QE 8.5). See §16, question 1.
+**What the owner accepted** (requirements, decision 3): before the exam, a student can meet its questions in practice, with the correct answers after the submission. This follows from it too, and is not a fault:
 
-Two more ways, both by QE 12.6 and not changed here: a question that is first imported and only days later put into an exam was in practice meanwhile, and the questions of a **cancelled** exam return to practice at once, also when admin restores the exam later. Both belong in the user guide.
+- Between the end of the exam and the release of its results practice is open again (2.4), so a student can meet its questions with the answers before the release.
+- While the exam is open for one student, other students who do not have it can practice the same subject (2.6), and could help.
+- What is already on a screen, or was photographed, stays there. From the next request the site gives nothing.
+
+A teacher who wants to be sure writes new questions directly in the exam shortly before it starts (QE 8.5). From this moment they are in the bank too.
 
 ### 3.4 Tests that find a mistake by themselves
 
+- **Main test 1: no response says that a question is in an exam or hidden.** It asks for all responses, puts the questions into a draft, a demo exam and a published exam, hides one, and compares after each step.
+- **Main test 2: nothing is saved or shown from the start of an open exam.** At the first millisecond, in the middle and at the last millisecond it calls every page and operation. All give the text of 2.5, no response contains a text of a question, the scores are empty, and the rows in the database are the same as before. It also has requests that arrived before the start and got the lock after it.
 - The test of QE §9 gets every student page, the route and all actions of this spec: change only the correct answers and difficulties, ask again, compare. The result page is in the test as the case that must differ.
 - `answer-secrecy.test.ts` (QE): `practice-results.ts` and `question-reports.ts` join the list of files that read `answer_keys`. The page `/student/practice/[id]` and `practice-exams.ts` must not reach them; the result page and the route may.
-- Every student response is searched for the IDs of all questions of the bank.
+- Student responses are searched for the IDs of all questions of the bank.
 
 ## 4. Concurrency
 
 | Who | Takes, in this order | Waits for |
 |-----|-----|-----------|
-| Create, submit | `practice:<student>`, own user row `FOR SHARE`, subject `FOR SHARE` | Own other requests; a change of this bank |
-| Save, report | `practice:<student>`, own user row `FOR SHARE` | Own other requests |
+| Create, save, submit, report | `practice:<student>`, own user row `FOR SHARE` | Own other requests |
 | Close or open reports | Own user row `FOR SHARE`, the reports in the order of their IDs | Another admin with the same reports |
 | Pages | Nothing | Nobody |
 
-- **Order:** advisory lock, user, subject, as in AS and QE. Only a student takes this advisory lock, always first and only the own one, so there is no deadlock. No exam row is locked: every change of an exam holds the subject row (QE §6.1).
-- **The clock is read again** after the wait for the bank. Before that moment no exam can get a question any more, after it the check is made.
-- An import of 5,000 questions holds the bank for up to 2.6 s (QE §4.5). A creation in this moment waits. After 5 s the student sees `auth.busy`.
+- **Order:** advisory lock, then user, as in AS. Only a student takes this advisory lock, always first and only the own one, so there is no deadlock. No row of a subject, question or exam is locked, so an import or a change of an exam never stops practice.
+- **The time after the locks decides** (7.8). `runChange()` reads the clock when it has both locks. With this time the operation asks for an open exam, and this time is saved as `created_at` or `submitted_at`. So no row has a time inside an open exam, also when the request had arrived before its start.
+- When admin publishes or moves an exam in the same moment, the rule counts from the next request (2.8).
 
 | At the same moment | Result |
 |--------------------|--------|
 | 21 creations with 3 left on this day | Exactly 3 saved, day total 50 |
 | The same creation three times | One practice exam |
-| A question enters an exam while a practice exam with it is created or submitted | Either the request was first: the exam exists or the score is saved, and the questions are closed from the next request. Or the change was first: "لا توجد أسئلة كافية…" or the text of 3.6, no score. 24 rounds, all four results happened |
+| An exam starts while a request waits for the lock | Refused with the text of 2.5, nothing saved |
 | Two submissions and five single answers | One score, equal to the saved answers. Later answers change nothing |
 | The same report three times; two requests close them at once | One report; one audit entry |
 
@@ -288,29 +269,26 @@ export type Created = { id: string } | { ask: 'FEWER'; count: number } | { ask: 
 export const createPractice = (ctx: ChangeContext, limit: number, input: { id: string; subjectId: string; count: number; ends: string | null }) =>
   byStudent<Created>(ctx, async (c, studentId) => {
     if ((await practiceSubjects(c.tx, studentId, input.subjectId)).length === 0) return fail('auth.actionForbidden')
-    const same = await c.tx.practiceExam.findUnique({ where: { id: input.id }, select: { studentId: true } })
-    if (same) return same.studentId === studentId ? { success: true, data: { id: input.id } } : fail('auth.actionForbidden')
-    await holdBank(c, input.subjectId)
     const [exam] = await closingExams(c.tx, studentId, c.now, input.subjectId)
     if (exam) return closedBy(exam)
+    const same = await c.tx.practiceExam.findUnique({ where: { id: input.id }, select: { studentId: true } })
+    if (same) return same.studentId === studentId ? { success: true, data: { id: input.id } } : fail('auth.actionForbidden')
 
     const day = toColumn(c.today)
     const { _max } = await c.tx.practiceExam.aggregate({ where: { studentId, day }, _max: { dayNumber: true } })
     const before = _max.dayNumber ?? 0
     if (before >= limit) return { ...fail('practice.dayLimit'), params: { count: String(limit) } }
 
-    const picked = await pickForPractice(c.tx, input.subjectId, studentId, input.count, c.now, c.today)
+    const picked = await pickForPractice(c.tx, input.subjectId, input.count)
     if (picked.length < MIN_QUESTIONS) return fail('practice.notEnough')
     if (picked.length < input.count) return { success: true, data: { ask: 'FEWER', count: picked.length } }
 
     const old = await c.tx.practiceExam.findFirst({
       where: { studentId, subjectId: input.subjectId, submittedAt: null, replacedAt: null },
-      select: { id: true, createdAt: true, questions: { select: { questionId: true, version: true } } },
+      select: { id: true, createdAt: true },
     })
     if (old) {
-      const ended = timeIsOver(old.createdAt, c.now)
-        || !(await allAllowed(c.tx, input.subjectId, studentId, old.questions as Shown[], c.now, c.today))
-      if (!ended && old.id !== input.ends) return { success: true, data: { ask: 'UNFINISHED', unfinishedId: old.id } }
+      if (!timeIsOver(old.createdAt, c.now) && old.id !== input.ends) return { success: true, data: { ask: 'UNFINISHED', unfinishedId: old.id } }
       await c.tx.practiceExam.update({ where: { id: old.id }, data: { replacedAt: c.now } })
     }
     await c.tx.practiceExam.create({ data: {
@@ -322,8 +300,8 @@ export const createPractice = (ctx: ChangeContext, limit: number, input: { id: s
 ```
 
 - **The questions of the site** (1.6, 1.11) are answers of the operation that save nothing. The student confirms the first by sending the number that was shown, and the second by sending the ID of the practice exam that ends. If the number or the exam changed meanwhile, the site asks again.
-- The order of the checks: subject, sent twice, open exam, limit, enough questions, unfinished one. So a refusal by the limit says nothing about the bank.
-- `pickForPractice()` orders all allowed questions with `random()`. Each has the same chance (1.5), and the order of the selection is `place` (3.1).
+- The order of the checks: subject, open exam, sent twice, limit, enough questions, unfinished one.
+- `pickForPractice()` orders all questions that are not hidden with `random()`, also those of exams. Each has the same chance (1.5), and the order of the selection is `place` (3.1).
 - The number arrives as text. The action changes the digits with `convertArabicDigits()`, accepts only a whole number from 5 to 30, and otherwise answers `practice.countInvalid` (1.4).
 
 ## 6. Answering and submitting
@@ -344,7 +322,7 @@ export const createPractice = (ctx: ChangeContext, limit: number, input: { id: s
 
 **Two devices.** The last answer to a question wins. A submission sends only the choices of its own page, so it does not overwrite newer answers of the other device to other questions.
 
-**An exam gets one of the questions while the page is open.** The student still sees the texts, but no answer. The next save removes them. The site cannot take back what is already on a screen.
+**The exam starts while the page is open** (2.7). The next save is refused and removes the questions from the page. Answers that were saved before stay, and the student continues after the exam, if the 24 hours are not over. A submission whose answer was lost and that is sent again after the start also gets the text of 2.5; the result is there after the exam.
 
 An option is saved with its key, as in ET. The key belongs to the version of the practice exam and says nothing about the place or the correct answer (QE D4). The save reads no correct answer, so right and wrong take the same way (7.5).
 
@@ -360,9 +338,9 @@ An option is saved with its key, as in ET. The key belongs to the version of the
 
 | Page | Content |
 |------|---------|
-| `/student/practice` | One card for each subject, active ones first, with "اختبار جديد", or the text of 2.5 in its place. An unfinished practice exam stands above the cards with "متابعة الاختبار" and "أُجيب عن 3 من 10". Below, the submitted ones in pages of 20, each a link to its result |
-| `/student/practice/[id]` | The questions. When over or closed only the text and a link back. Submitted: redirect to the result |
-| `/student/practice/[id]/result` | Score, then the questions with the words of 4.1, "الإبلاغ عن خطأ", and the note of 4.2. Or the score with the text of 4.5 or 2.5. Not submitted: redirect to the questions |
+| `/student/practice` | One card for each subject, active ones first, with "اختبار جديد", or the text of 2.5 in its place. An unfinished practice exam stands above the cards with "متابعة الاختبار" and "أُجيب عن 3 من 10"; while an exam is open, with the text of 2.5 in place of the button. After 24 hours it is no longer there. Below, the submitted ones in pages of 20, each a link to its result; while an exam is open without the score |
+| `/student/practice/[id]` | The questions. When over or closed by an exam only the text and a link back. Submitted: redirect to the result |
+| `/student/practice/[id]/result` | Score, then the questions with the words of 4.1, "الإبلاغ عن خطأ", and the note of 4.2. After 24 hours the score with the text of 4.5. While an exam is open only the text of 2.5. Not submitted: redirect to the questions |
 | `/admin/question-reports` | Filters by subject and state in the URL (IDs only), cards of 6.2 to 6.6 |
 
 Links: student dashboard; admin dashboard with `openReportCount()`.
@@ -462,18 +440,18 @@ Written with `recordChange()` in the same transaction. Never the text of a repor
 
 The project owner asked on 2026-12-27 for few tests. The prototype therefore proves only the risky parts, each once.
 
-**Proved on PostgreSQL 16** (`prototype/tests/practice/`, 10 tests and one measurement)
+**Proved on PostgreSQL 16** (`prototype/tests/practice/`, 7 tests and one measurement). The tests ran once more after the change of the owner.
 
 | Part | Result |
 |------|--------|
 | Schema and raw SQL behind all migrations of specs 1, 2 and 6 and the unfinished ones of ET | Valid, no difference |
-| Secrecy | The table of §3.3: a hidden question and an exam question give equal responses; the old text of §3.2; near-copies; 15 practice exams without any of the 10 secret questions; the correct answers change no response before the submission |
+| Secrecy | Main tests 1 and 2 of §3.4; the correct answers change no response before the submission |
 | Same moment | The table of §4 |
-| Open exam | Closes only its subject and its students; unfinished work comes back after it; a demo exam closes nothing |
+| Open exam | Closes only its subject and its students; unfinished work and scores come back at its end; a demo exam closes nothing |
 | Permissions | One answer for foreign, unknown and "by mistake"; roles |
 | Constraints | 7 forbidden writes refused |
 
-**Speed**, with 5,000 questions, 60 unreleased exams with 100 questions each, and 300,000 older practice exams of 60 students, on the shared computer:
+**Speed**, with 5,000 questions, 60 unreleased exams with 100 questions each, and 300,000 older practice exams of 60 students, on the shared computer. Measured with the older code, which also compared every question with the exams; the present code does less, and was not measured again:
 
 | Request on the server | Median | Slowest |
 |---|---|---|
@@ -484,11 +462,9 @@ The project owner asked on 2026-12-27 for few tests. The prototype therefore pro
 | Save one answer | 35 ms | 104 ms |
 | Submit | 36 ms | 74 ms |
 
-A real subject has 2 to 6 unreleased exams, not 60.
-
 **Not proved:** the route over HTTP, the Server Actions, every page and component, the lost connection in a browser, the back button, the makeup exam and the running attempt of 2.2 and 2.3 (they are inside `openExams()` of ET), a list with many reports, and the limit of 20 reports (the same code pattern as the limit of 50).
 
-**The builder adds:** the matrix of §9 through the real actions and the route; 1.4 to 1.7 at their limits; 24 hours and one millisecond beside it; the 20 reports; a rollback when the audit entry fails; one browser test at 360 px with a lost connection, submission, result, report and closing by admin.
+**The builder adds:** the matrix of §9 through the real actions and the route; 1.4 to 1.7 at their limits; 24 hours and one millisecond beside it, for 3.6 and 4.3; the 20 reports; a rollback when the audit entry fails; one browser test at 360 px with a lost connection, submission, result, report and closing by admin.
 
 **Seed** (8.5): a submitted and an unfinished practice exam, an open and a closed report, and a subject whose running midterm closes practice, relative to the real date.
 
@@ -499,9 +475,9 @@ Each entry: criterion → section. A script checked that all 68 criteria appear 
 | Requirement | Criterion → section |
 |---|---|
 | 1. Creating | 1.1 → 3.1, 8; 1.2 → 3.1; 1.3 → 10; 1.4 → 5, 8; 1.5 to 1.7 → 5; 1.8 → 1, 2.3; 1.9 → 4, 5; 1.10 → 5, 10; 1.11 → 2.2, 5; 1.12 → 12 |
-| 2. Open exam | 2.1 → 3.1, 15; 2.2 to 2.4 → 15; 2.5 → 3.1, 6, 8; 2.6 → 3.1, 12; 2.7 → 3.1, 12; 2.8 → 3.1, 4 |
-| 3. Answering | 3.1 → 5, 8; 3.2 → 6; 3.3 → 6; 3.4 → 6, 15; 3.5 → 4, 6; 3.6 → 3.1; 3.7 → 3.1, 3.3; 3.8 → 2.1, 3.2; 3.9 → 3.3, 8 |
-| 4. Result | 4.1 to 4.2 → 8, 9; 4.3 to 4.6 → 3.1, 3.3; 4.7 → 8; 4.8 to 4.9 → 9 |
+| 2. Open exam | 2.1 → 3.1, 15; 2.2 to 2.4 → 15; 2.5 → 3.1, 6, 8; 2.6 → 3.1, 12; 2.7 → 3.1, 6; 2.8 → 3.1, 4 |
+| 3. Answering | 3.1 → 5, 8; 3.2 → 6; 3.3 → 6; 3.4 → 6, 15; 3.5 → 4, 6; 3.6 → 3.1; 3.7 → 3.2; 3.8 → 2.1, 3.2; 3.9 → 8 |
+| 4. Result | 4.1 → 8, 9; 4.2 → 3.2, 8; 4.3 → 3.1; 4.4 → 3.2, 3.3; 4.5 → 8, 10; 4.6 → 3.1, 3.4; 4.7 → 8; 4.8 to 4.9 → 9 |
 | 5. Reporting | 5.1 → 7, 8; 5.2 to 5.6 → 7, 10; 5.7 → 7, 9 |
 | 6. Reviewing | 6.1 → 7, 8; 6.2 to 6.6 → 7; 6.7 → 10; 6.8 → 2.2, 8 |
 | 7. Secrecy | 7.1 to 7.4 → 9; 7.5 to 7.6 → 3.3, 3.4, 9; 7.7 → 3.1; 7.8 → 4; 7.9 → 8, 9, 11; 7.10 → 8 |
@@ -511,10 +487,10 @@ Each entry: criterion → section. A script checked that all 68 criteria appear 
 
 | Risk | Answer |
 |------|--------|
-| Comparing two days shows the next exam | §3.3 and §16. Not solvable in this spec |
+| Students learn questions of an exam in practice | Accepted by the owner. §3.3 says how a teacher can avoid it |
 | One student sends very many requests: each waits with a connection to the database | Each takes about 50 ms. The shared limit for all routes is planned for the final security phase (`docs/progress.md`) |
-| Somebody uses `stillAllowed()` again | It no longer exists |
-| 500 practising students, one answer each 10 seconds | About 50 checks a second. With a normal number of unreleased exams much less than the 35 ms above. Measure again in the final speed test |
+| Somebody adds the exams to a query of this spec later, for example to be helpful | Main test 1 of §3.4 finds every difference in a response |
+| 500 practising students, one answer each 10 seconds | About 50 saves a second, each below the 35 ms above. Measure again in the final speed test |
 | The tables grow | §1, D9. If it ever matters, the questions of practice exams older than 24 hours are no longer shown to anybody and could be deleted after a decision of the owner |
 
 ## 15. Changes to other specs and build order
@@ -523,19 +499,19 @@ Each entry: criterion → section. A script checked that all 68 criteria appear 
 
 | Where | Change |
 |-------|--------|
-| §7.2, task 8 | `allAllowed()` in place of `stillAllowed()` (§3.2). Its secrecy test calls it instead |
+| §7.2, task 8 | Already changed: `pickForPractice(tx, subjectId, count)` leaves out only hidden questions |
 | §9 | Two more files may read `answer_keys` |
 | Question page | Reachable from a report; nothing to change |
 
-**`exam-taking`**, expected and not yet approved there:
+**`exam-taking`** (ET §3 and §10 already have these)
 
 | What | Why |
 |------|-----|
-| `openExams(tx, studentId, now, subjectId?)` with `examId`, `type`, **`name`**, `subjectId`, `endsAt`, the latest end first. `name` is missing in its present code | The one check of ET 10.8 (2.1 to 2.4). This spec leaves out `DEMO` |
-| The question view (one question, "السابق", "التالي", "كل الأسئلة") as a component without its own saving, with points and time optional, and a question ID that is any text. The place is used as the ID | 3.1 |
-| The dialog of ET 7.1 and 7.2, and one question of the result view, with points optional and a place below it for a button | 3.4, 4.1 |
+| `openExams(tx, studentId, now, subjectId?)` with `examId`, `type`, `name` (null for the midterm and the final), `subjectId`, `endsAt`, the latest end first | The one check of ET 10.8 (2.1 to 2.4). This spec leaves out `DEMO` |
+| `usePager` with `QuestionPager`: one question, "السابق", "التالي", "كل الأسئلة", with points optional and an ID that is any text. The place is used as the ID | 3.1 |
+| `SubmitDialog`, and `ResultItem` with points optional and a place below it for a button | 3.4, 4.1 |
 
-If ET builds its screen too closely around the timer, this spec builds a small own view; no other part changes.
+If one of them does not fit in the browser, this spec builds a small own view; no other part changes.
 
 **`foundation-auth`:** three names in `AuditAction`; `PRACTICE_EXAMS_PER_DAY`; the scan test accepts the new route; links on two dashboards; seed. **`academic-structure`:** nothing.
 
@@ -543,7 +519,7 @@ If ET builds its screen too closely around the timer, this spec builds a small o
 
 **Build order**
 
-1. Schema, raw SQL, constraint tests, `allAllowed()`
+1. Schema, raw SQL, constraint tests
 2. `practice-exams.ts`, `practice-results.ts`, operations, parallel and secrecy tests
 3. Route, actions, permission matrix
 4. Student pages, after the question view of ET
@@ -552,20 +528,13 @@ If ET builds its screen too closely around the timer, this spec builds a small o
 
 Steps 1 to 3 need specs 6 (phases 1 to 9) and the queries of ET.
 
-## 16. Open points
+## 16. Decisions
 
-**Decided here, the safest way**
+**The question to the project owner is answered** (2026-12-27): "the bank will have all the questions, the practice exams can have exams questions, if the real exam start, then a student can not do practice exam until the exam end". So no question is left out of practice because of an exam, and the earlier check of the questions, its lock on the bank and the state "over because of a question" are gone.
 
 | # | Point | Decision |
 |---|-------|----------|
-| 1 | Glossary: allowed "whatever its version". But an old text can be the text of a new exam question | Stricter: also the version that the student saw (§3.2) |
-| 2 | 3.9 wants unfinished practice exams in the list, 3.7 treats some as ended, 4.7 hides ended ones | Not in the list. While an exam is open it stays in the list, so that the list says nothing about its questions |
-| 3 | 4.5 gives one text for closed details, 2.5 another one while an exam is open | While an exam is open always the text of 2.5, for every practice exam of the subject |
-| 4 | "WHILE" in 3.7 and 4.4: can it come back? | Yes, within the 24 hours |
-| 5 | "تراجع" (6.6) for which reports? | For those that were closed together |
-
-**For the project owner**
-
-| # | Question | Recommended answer |
-|---|----------|--------------------|
-| 1 | A student who writes down the questions of many practice exams can see after some days which questions no longer come. They are probably in the next exam. The site cannot hide this while both use one bank. What do we do? | Keep the rules and the limit of 50. Teachers write a part of each midterm and final as new questions directly in the exam, and the user guide says so. A lower limit would only make it slower |
+| 1 | 4.5 gives a text for details after 24 hours, 2.5 another one while an exam is open | While an exam is open always the text of 2.5, for every practice exam of the subject |
+| 2 | 7.8 says that no score is shown from the start of an exam, 4.3 and 4.7 always show old scores | The strict way: while an exam is open, the scores of its subject are hidden in the list and on the result page. They come back at its end |
+| 3 | 3.5 shows the result when a submission is sent twice. And if an exam started between the two? | The text of 2.5. The first submission is kept, its result is there after the exam |
+| 4 | "تراجع" (6.6) for which reports? | For those that were closed together |

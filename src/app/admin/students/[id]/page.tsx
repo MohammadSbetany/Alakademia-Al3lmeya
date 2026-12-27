@@ -1,0 +1,39 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { AcademicRecord } from '@/components/academics/AcademicRecord'
+import { Navigation } from '@/components/layout/Navigation'
+import { StatusBadge } from '@/components/ui/StatusBadge'
+import { TextLink } from '@/components/ui/TextLink'
+import { getStudentRecord, hebronDay } from '@/lib/academics'
+import { requireAuth, requireRole } from '@/lib/auth'
+import { messages } from '@/lib/i18n'
+
+export const metadata: Metadata = { title: messages.academics.pages.record }
+
+export default async function StudentRecordPage({ params }: { params: Promise<{ id: string }> }) {
+  const { user } = await requireAuth()
+  requireRole(user, ['ADMIN'])
+
+  const record = await getStudentRecord((await params).id)
+  if (!record) notFound()
+  const texts = messages.academics
+
+  return (
+    <>
+      <Navigation user={user} />
+      <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
+        <div>
+          <div className="-ms-3">
+            <TextLink href="/admin/accounts">{messages.accounts.title}</TextLink>
+          </div>
+          <h1 className="text-2xl font-bold">{record.student.name}</h1>
+          <p className="flex flex-wrap items-center gap-2 text-muted">
+            {texts.pages.record}
+            {!record.student.active && <StatusBadge tone="neutral">{texts.inactive}</StatusBadge>}
+          </p>
+        </div>
+        <AcademicRecord record={record} today={hebronDay(new Date())} />
+      </main>
+    </>
+  )
+}

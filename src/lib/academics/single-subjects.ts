@@ -4,7 +4,7 @@ import { loadByEnrollment, loadClasses, loadStudents } from '@/lib/db/queries/ac
 import type { MessageKey } from '@/lib/i18n'
 import type { Day } from './calendar'
 import { DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op } from './change'
-import { subjectGone, type Ending } from './corrections'
+import { removedSince, subjectGone, type Ending } from './corrections'
 import {
   chooseYear, countedYear, countingOfferings, endsWithItsLast, hasOffering, isOpen, semesterEnded, subjectWarnings,
 } from './rules'
@@ -31,12 +31,16 @@ export type SinglePlan = {
   warnings: Warning[]
 }
 
-/** 8.1 to 8.9 and 10.2 to 10.6. The pages show it before the dialog, and the operation calculates it again */
+/**
+ * 8.1 to 8.9 and 10.2 to 10.6. The pages show it before the dialog, and the operation calculates it again.
+ * `replaces` is an enrollment that ends today in the same action (9.5).
+ */
 export function planSingle(
   student: StudentState,
   target: ClassState,
   { offeringId, countedStudyYear }: Pick<SingleSubject, 'offeringId' | 'countedStudyYear'>,
-  today: Day
+  today: Day,
+  replaces?: EnrollmentState
 ): SinglePlan | { error: MessageKey; field?: string } {
   if (student.role !== 'STUDENT') return { error: 'academics.notStudent' }
   const offering = target.links.find((link) => link.offering.id === offeringId)?.offering
@@ -44,13 +48,18 @@ export function planSingle(
   const before = countingOfferings(student)
   if (before.some((o) => o.id === offeringId)) return { error: 'academics.alreadyInOffering' }
 
+  const later: StudentState = {
+    ...student,
+    enrollments: student.enrollments.map((e) => (e === replaces ? { ...e, endedOn: today } : e)),
+  }
   const open = student.memberships.filter((m) => m.class.id === target.id && isOpen(m))
   const membership = open.find((m) => m.kind === 'MAIN') ?? open[0]
   const via = { classId: target.id, studyYear: target.studyYear, kind: membership?.kind ?? 'SUBJECT_ONLY' }
-  const chosen = chooseYear(countedYear(student, offering, via, today), countedStudyYear)
+  const chosen = chooseYear(countedYear(later, offering, via, today), countedStudyYear)
   if ('error' in chosen) return { ...chosen, field: 'countedStudyYear' }
 
-  const warnings = [...chosen.warnings, ...subjectWarnings(before, [...before, offering], [offering])]
+  const after = [...countingOfferings(later), offering]
+  const warnings = [...chosen.warnings, ...subjectWarnings(before, after, [offering])]
   if (semesterEnded(offering, today)) warnings.push({ code: 'W4', params: { subject: offering.subject } })
   if (!student.active) warnings.push({ code: 'W9', params: {} })
   return { offering, class: target, membership, year: chosen.year, source: chosen.source, warnings }
@@ -156,14 +165,20 @@ export const endEnrollment: Op<{ enrollmentId: string } & Ending & Confirmed> = 
   })
 
 /** 12.2 to 12.5. In a class that ended early or was a mistake, the page offers the undo of the membership */
-export const undoEnrollment: Op<{ enrollmentId: string } & Confirmed> = (ctx, { enrollmentId, confirmed }) =>
+export const undoEnrollment: Op<{ enrollmentId: string; undoes?: string } & Confirmed> = (
+  ctx,
+  { enrollmentId, confirmed, undoes }
+) =>
   runChange(ctx, async (c) => {
     const found = await loadByEnrollment(c.tx, enrollmentId)
     if (!found?.enrollment.endedOn) return fail('academics.staleData')
+    if (undoes && undoes !== found.enrollment.endActionId) return fail('academics.staleData')
     const { student, enrollment, membership } = found
     if (membership.endedOn || membership.mistakeActionId) return fail('academics.staleData')
     const { offering } = enrollment
-    if (!hasOffering(membership.class, offering.id)) return { success: false, ...subjectGone([enrollment]) }
+    if (removedSince(membership.class, enrollment, enrollment.endedAt)) {
+      return { success: false, ...subjectGone([enrollment]) }
+    }
     const before = countingOfferings(student)
     if (before.some((o) => o.id === offering.id)) return fail('academics.alreadyInOffering')
     const warnings = subjectWarnings(before, [...before, offering], [offering])
@@ -181,6 +196,75 @@ export const undoEnrollment: Op<{ enrollmentId: string } & Confirmed> = (ctx, { 
         details: {
           actionId, undoneActionId: enrollment.endActionId, studentId: student.id, classId: membership.class.id,
           offeringId: offering.id, enrollmentId, date: c.today, old: { endedOn: enrollment.endedOn },
+          warnings: warningsFor(groups, student.id),
+        },
+      },
+    ])
+    return DONE
+  })
+
+type Replacement = { enrollmentId: string; reason: string } & SingleSubject
+
+/** 9.5: ends one subject today and starts another one, both or neither. W1 looks at the final count */
+export const replaceSubject: Op<Replacement & Confirmed, { enrollmentId: string }> = (
+  ctx,
+  { enrollmentId, classId, confirmed, ...input }
+) =>
+  runChange(ctx, async (c) => {
+    const reason = input.reason.trim()
+    if (!reason) return fail('academics.reasonRequired', 'reason')
+    if (classId === null) return fail('academics.classRequired', 'classId')
+    const found = await loadByEnrollment(c.tx, enrollmentId)
+    const target = (await loadClasses(c.tx, [classId])).get(classId)
+    if (!found || found.enrollment.endedOn || !target) return fail('academics.staleData')
+    const { student, enrollment, membership } = found
+    const plan = planSingle(student, target, input, c.today, enrollment)
+    if ('error' in plan) return fail(plan.error, plan.field)
+    const endWarnings = endedWarnings(enrollment, c.today)
+    const groups = groupWarnings(student, [...endWarnings, ...plan.warnings])
+    const stop = unconfirmed(groups, confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+
+    // A subject-only membership goes on when the new subject is with the same class
+    const endsMembership = endsWithItsLast(student, membership, [enrollment]) && plan.membership !== membership
+    await saveEnd(c, found, { kind: 'REMOVED', reason, endedOn: c.today }, endsMembership, endWarnings)
+    return { success: true, data: { enrollmentId: await saveSingle(c, student.id, plan, plan.warnings) } }
+  })
+
+/** 10.6, for every enrollment, also an ended one. The year of the rule gets the source of the rule back */
+export const changeCountedYear: Op<
+  { enrollmentId: string; countedStudyYear: StudyYear; was?: StudyYear } & Confirmed
+> = (ctx, { enrollmentId, countedStudyYear, confirmed, was }) =>
+  runChange(ctx, async (c) => {
+    const found = await loadByEnrollment(c.tx, enrollmentId)
+    if (!found) return fail('academics.staleData')
+    const { student, enrollment, membership } = found
+    // The page showed another year: someone has changed it since then
+    if (was && was !== enrollment.countedStudyYear && countedStudyYear !== enrollment.countedStudyYear) {
+      return fail('academics.staleData')
+    }
+    const { class: from, kind } = membership
+    const via = { classId: from.id, studyYear: from.studyYear, kind }
+    const rule = countedYear(student, enrollment.offering, via, c.today, enrollmentId)
+    const chosen = chooseYear(rule, countedStudyYear)
+    if ('error' in chosen) return fail(chosen.error)
+    const { year, source } = chosen
+    const old = { countedStudyYear: enrollment.countedStudyYear, countedYearSource: enrollment.countedYearSource }
+    // The same year again. Only a rule that agrees with it now can still take the place of admin's choice
+    if (year === old.countedStudyYear && (source === 'ADMIN' || source === old.countedYearSource)) return DONE
+    const groups = groupWarnings(student, chosen.warnings)
+    const stop = unconfirmed(groups, confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+
+    const actionId = randomUUID()
+    await rows.insertActions(c.tx, [{ id: actionId, studentId: student.id }], c)
+    await rows.saveCountedYear(c.tx, enrollmentId, year, source)
+    await recordChange(c, [
+      {
+        action: 'enrollment_study_year_changed',
+        details: {
+          actionId, studentId: student.id, classId: from.id, offeringId: enrollment.offering.id, enrollmentId, old,
+          new: { countedStudyYear: year, countedYearSource: source }, date: c.today,
           warnings: warningsFor(groups, student.id),
         },
       },

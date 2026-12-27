@@ -331,12 +331,15 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 |------------------------|-----|
 | `loadRecordable(tx, lectureId, withOthers)` | Recording page, lecture page and saving. For admin also the students of 5.10 |
 | `findClashes(tx, planned)` | W21 to W23. A new lecture has its UUID already, so it is asked like a saved one |
-| `lecturePage(tx, { where, states?, order, page }, now)` | Every list of lectures, with the state of 8.2 |
+| `lecturePage(tx, { where, states?, order, page }, now)` | Every list of lectures, with the state of 8.2. A page number after the last page gives the last page |
+| `lecturesWith(filter)`, `taughtBy(teacherId)`, `SECTIONS`, `endedLectures(now)` | The conditions for `where`, joined with `allOf()`: the filters of 8.1, the permission of a teacher, today, next and past, and 8.3 |
 | `countMissing(tx, now)` | Number on the dashboard |
-| `countsByStudent(tx, offeringId, studentIds, now)` | 8.5, 9.5 |
+| `countsByStudent(tx, { offeringId, studentIds, teacherId }, now)` | 8.5 with `teacherId: null`, 9.5 |
 | `studentLectures(tx, studentId, { part, page, classId?, offeringId? }, now)` | Requirement 10 |
-| `studentInOffering(tx, offeringId, studentId, page, now)` | 9.5, one student for the teacher |
-| `attendanceForAdmin(tx, studentId, now)` | 8.7, also what 5.7 hides |
+| `findTaughtStudent(tx, …)`, `studentInOffering(tx, { offeringId, studentId, teacherId, page }, now)` | 9.5, one student for the teacher. Both need an open assignment and an enrollment that did not end early (AS 19.3) |
+| `countsByEnrollment(tx, studentId, now)` | 8.7: the numbers of each enrollment. What 5.7 hides is in a row of its own with `mistake: true` |
+| `enrollmentLectures(tx, { studentId, enrollmentId, page }, now)` | 8.7: the lectures of one enrollment in pages of 20. A lecture that is a mistake is there only with a recorded status |
+| `savedValues(tx, lectureId)` | 8.6: every value with name and time |
 
 **Later specs** use `withAttendanceList` for lectures only. Attendance never affects grades (6.10): `lib/grades` must not import it, and the final check searches for that.
 
@@ -345,6 +348,7 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 - The state is calculated in the query, in the order of the table of 8.2: cancelled, mistake, not started, no students, nobody, some, all. Nothing is stored, so a new student on the list turns "سُجّل الحضور" into "الحضور ناقص" by itself.
 - `lecturePage` without a filter by state chooses the 20 lectures first and counts only these. With this filter it counts every matching lecture.
 - "محاضرات ينقصها الحضور" is `lecturePage` with ended, scheduled lectures and the two states of 8.3. While the lecture day has not ended, the text of 8.4 is beside it.
+- The filters by class and teacher find what the page shows: subjects that are still in the class, and open assignments.
 - Totals per student count only lectures that have started and take place. A future lecture is not "لم يُسجَّل".
 
 ### 4.4 Speed
@@ -520,14 +524,21 @@ One case stays open: a request without an answer hangs in the network, the user 
 export type Status = AttendanceStatus | null
 export type SaveResult =
   | { saved: false; conflicts: Conflict<Status>[] }
+  /** `values`: what is saved now for the students of the page. `notInList`: refused students, without names (7.15) */
   | { saved: true; notInList: number; values: Record<string, Status> }
+
+const actionOf = (old: Status, status: Status): AuditAction => {
+  if (status === null) return 'attendance_cleared'
+  return old === null ? 'attendance_recorded' : 'attendance_changed'
+}
 
 /**
  * Saves the choices of one page together. `arrivedAt` is taken before anything else, so waiting does not count (6.5).
  * It does not take the lock of academic-structure: only the lecture is locked.
  */
 export function saveAttendance(
-  ctx: ChangeContext, arrivedAt: Date,
+  ctx: ChangeContext,
+  arrivedAt: Date,
   input: { lecture: Slot & { id: string }; choices: Choice<Status>[]; confirmed: string[] }
 ): Promise<Outcome<SaveResult>> {
   if (ctx.actor === 'automatic' || ctx.actor.role === 'STUDENT') return Promise.resolve(fail('auth.actionForbidden'))
@@ -541,39 +552,42 @@ export function saveAttendance(
     if (refused) return fail(refused)
 
     const rows = await loadRecordable(c.tx, lecture.id, role === 'ADMIN')
-    const byStudent = new Map(rows.map((r) => [r.studentId, r]))
-    const plan = planBulk(new Map(rows.map((r) => [r.studentId, r.status])), input.choices)
+    const byStudent = new Map(rows.map((row) => [row.studentId, row]))
+    const plan = planBulk(new Map(rows.map((row) => [row.studentId, row.status])), input.choices)
     if (plan.conflicts.length > 0) return { success: true, data: { saved: false, conflicts: plan.conflicts } } // 7.14
-    const save = plan.save.map(({ id, value }) => ({ row: byStudent.get(id)!, status: value }))
 
-    const groups: WarningGroup[] = save.filter(({ row }) => !row.shown)
-      .flatMap(({ row }) => groupWarnings({ id: row.studentId, name: row.name }, [{ code: 'W26', params: {} }]))
-    const stop = unconfirmed(groups, input.confirmed, c.automatic)
+    const changes = plan.save.map(({ id, old, value }) => {
+      const row = byStudent.get(id)!
+      const student = { id, name: row.name }
+      return { row, old, status: value, groups: row.shown ? [] : groupWarnings(student, [{ code: 'W26', params: {} }]) }
+    })
+    const stop = unconfirmed(changes.flatMap(({ groups }) => groups), input.confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
 
-    if (save.length > 0) {
-      const toSave: ValueToSave[] = save.map(({ row, status }) => ({ ...row, status }))
-      await saveValues(c.tx, lecture.id, toSave, actorId, c.now)
-      const { day, start, end } = lecture
-      await audit(c, save.map(({ row, status }) => ({
-        action: status === null ? 'attendance_cleared' : row.status === null ? 'attendance_recorded' : 'attendance_changed',
+    if (changes.length > 0) {
+      await saveValues(c.tx, lecture.id, changes.map(({ row, status }) => ({ ...row, status })), actorId, c.now)
+      await recordChange(c, changes.map(({ row, old, status, groups }) => ({
+        action: actionOf(old, status),
         details: {
-          lectureId: lecture.id, offeringId: lecture.offeringId, day, start, end, studentId: row.studentId,
-          classId: row.classId, old: row.status, new: status,
-          warnings: groups.find((g) => g.student!.id === row.studentId)?.warnings ?? [],
+          lectureId: lecture.id, offeringId: lecture.offeringId, ...slotOf(lecture),
+          studentId: row.studentId, classId: row.classId, old, new: status,
+          warnings: groups.flatMap(({ warnings }) => warnings),
         },
       })))
     }
-    const saved = new Map(save.map(({ row, status }) => [row.studentId, status]))
-    // Only students of the page: a teacher must not learn more than the page shows (11.10)
-    const values = Object.fromEntries(rows.filter((r) => input.choices.some((x) => x.id === r.studentId) || r.shown)
-      .map((r) => [r.studentId, saved.has(r.studentId) ? saved.get(r.studentId)! : r.status]))
-    return { success: true, data: { saved: true, notInList: plan.unknown.length, values } }
+
+    // Only students of the page: the others of 5.10 are not in the answer unless they were sent (11.10)
+    const sent = new Set(input.choices.map(({ id }) => id))
+    const values = new Map(rows.filter((row) => row.shown || sent.has(row.studentId)).map((row) => [row.studentId, row.status]))
+    for (const { row, status } of changes) values.set(row.studentId, status)
+    return { success: true, data: { saved: true, notInList: plan.unknown.length, values: Object.fromEntries(values) } }
   }, null)
 }
 ```
 
 The order is fixed: permission, moved or cancelled, time, conflict, W26, save (11.9). A teacher without an assignment, a wrong ID and a lecture marked as a mistake give the same answer (11.5).
+
+A student whose attendance in this lecture is hidden by 5.7 is not one of the other students of 5.10, also with another enrollment on other days. So the hidden status is never overwritten; it comes back when the mark is undone.
 
 ### 7.3 The route handler
 
@@ -581,42 +595,41 @@ The order is fixed: permission, moved or cancelled, time, conflict, W26, save (1
 import { z } from 'zod'
 import { fail } from '@/lib/academics/change'
 import { authorizeChange } from '@/lib/academics/server-context'
-import { answer, forbidden, isSameOrigin, readInput } from '@/lib/http/save-route'
-import { saveAttendance } from '@/lib/lectures'
+import { answer, answerTo, forbidden, readInput } from '@/lib/http/save-route'
+import { saveAttendance, timeInput } from '@/lib/lectures'
+import { hasOwnOrigin } from '@/lib/security'
 
 const status = z.enum(['PRESENT', 'ABSENT']).nullable()
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+const choice = z.strictObject({ id: z.uuid(), value: status, seen: z.array(status).min(1).max(3) })
 const input = z.strictObject({
-  lecture: z.strictObject({ day: z.iso.date(), start: time, end: time }),
-  choices: z.array(z.strictObject({ id: z.uuid(), value: status, seen: z.array(status).min(1).max(3) })).min(1).max(1000)
-    .refine((all) => new Set(all.map((c) => c.id)).size === all.length),
+  lecture: z.strictObject({ day: z.iso.date(), start: timeInput, end: timeInput }),
+  choices: z.array(choice).min(1).max(1000).refine((all) => new Set(all.map(({ id }) => id)).size === all.length),
   confirmed: z.array(z.string().length(64)).max(1000),
 })
 
+/** Saves the attendance of one lecture. A route and not a Server Action, because actions of one page wait for each other */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const arrivedAt = new Date() // Before anything that can wait (6.5)
-  if (!isSameOrigin(request)) return forbidden()
+  if (!hasOwnOrigin(request.headers)) return forbidden()
   const ctx = await authorizeChange(['ADMIN', 'TEACHER'])
   if (!ctx) return forbidden()
+
   const id = z.uuid().safeParse((await params).id)
+  // Like an ID that does not exist
   if (!id.success) return answer(fail(ctx.actor.role === 'ADMIN' ? 'academics.staleData' : 'auth.actionForbidden'))
-  const parsed = await readInput(request, input)
-  if (!parsed) return answer(fail('academics.staleData'))
-  return answer(await saveAttendance(ctx, arrivedAt, { ...parsed, lecture: { id: id.data, ...parsed.lecture } }))
+  const body = await readInput(request, input)
+  if (!body) return answer(fail('academics.staleData'))
+  return answerTo('Saving attendance failed:', () =>
+    saveAttendance(ctx, arrivedAt, { ...body, lecture: { id: id.data, ...body.lecture } }))
 }
 ```
 
 ```typescript
 const MAX_BYTES = 256 * 1024
 
-/** Next.js checks this for Server Actions only. A browser always sends Origin with a POST request */
-export function isSameOrigin(request: Request): boolean {
-  const origin = request.headers.get('origin')
-  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host')
-  return origin !== null && URL.canParse(origin) && new URL(origin).host === host
-}
-
+/** The input of a request with JSON. Null: another type, too large, broken, or not as the schema wants it */
 export async function readInput<T>(request: Request, schema: z.ZodType<T>): Promise<T | null> {
+  // An HTML form of another site cannot send this type
   if (request.headers.get('content-type') !== 'application/json') return null
   const length = request.headers.get('content-length') // Missing: a stream without a known size
   if (length === null || !(Number(length) <= MAX_BYTES)) return null
@@ -629,11 +642,21 @@ export const answer = (outcome: Outcome<unknown>) => Response.json(outcome, {
   headers: { 'Cache-Control': 'no-store' },
 })
 export const forbidden = () => answer(fail('auth.actionForbidden'))
+
+/** Runs the operation. After an unexpected error the page must not think that it knows the result, so there is no JSON */
+export async function answerTo(failure: string, operation: () => Promise<Outcome<unknown>>): Promise<Response> {
+  try {
+    return answer(await operation())
+  } catch (error) {
+    logUnexpectedError(failure, error)
+    return new Response(null, { status: 500 })
+  }
+}
 ```
 
-- **Origin check:** Next.js checks the origin of Server Actions, not of route handlers. Together with `SameSite=Lax` and the JSON content type, another site cannot send this request.
+- **Origin check:** `hasOwnOrigin()` in `src/lib/security/origin.ts`, shared with `books-library`. Next.js checks the origin of Server Actions, not of route handlers. Together with `SameSite=Lax` and the JSON content type, another site cannot send this request.
 - **No session:** `requireAuth()` redirects. `fetch` runs with `redirect: 'manual'`, and the page opens `/login?expired=1` (11.8).
-- An unexpected error is logged with `logUnexpectedError()` and gives 500. The page then shows the text of 7.10.
+- An unexpected error is logged with `logUnexpectedError()` and gives 500 without content. The page then shows the text of 7.10.
 - The answer has the statuses of the students on the page and nothing else (11.10).
 - `authorizeChange()` now has a typed `actor` with `id` and `role`.
 
@@ -645,6 +668,8 @@ export const forbidden = () => answer(fail('auth.actionForbidden'))
 type Item<V> = { saved: V; choice: V; seen: V[] }
 export type BulkState<V> = { items: Record<string, Item<V>>; sent: Record<string, V> }
 export type BulkEvent<V> =
+  /** Rows that appear after the page was loaded. Known rows stay as they are */
+  | { type: 'rows'; values: Record<string, V> }
   | { type: 'choose'; values: Record<string, V> }
   | { type: 'reset'; id: string }
   | { type: 'send' }
@@ -655,8 +680,10 @@ export type BulkEvent<V> =
   | { type: 'refused' }
   | { type: 'noAnswer' }
 
+const shown = <V>(value: V): Item<V> => ({ saved: value, choice: value, seen: [value] })
+
 export const start = <V>(values: Record<string, V>): BulkState<V> => ({
-  sent: {}, items: Object.fromEntries(Object.entries(values).map(([id, v]) => [id, { saved: v, choice: v, seen: [v] }])),
+  sent: {}, items: Object.fromEntries(Object.entries(values).map(([id, value]) => [id, shown(value)])),
 })
 
 /** What the next request must contain. Also a choice that is back at the shown value, when another one may be saved */
@@ -668,6 +695,9 @@ export const unsaved = <V>({ items }: BulkState<V>): Choice<V>[] => Object.entri
 export function reduce<V>(state: BulkState<V>, event: BulkEvent<V>): BulkState<V> {
   const items = { ...state.items }
   switch (event.type) {
+    case 'rows':
+      for (const [id, value] of Object.entries(event.values)) items[id] ??= shown(value)
+      return { ...state, items }
     case 'choose':
       for (const [id, choice] of Object.entries(event.values)) items[id] = { ...items[id], choice }
       return { ...state, items }
@@ -700,13 +730,14 @@ export function reduce<V>(state: BulkState<V>, event: BulkEvent<V>): BulkState<V
 
 | Part | Does |
 |------|------|
-| `useBulkSave<V, Extra>(initial, send)` | Keeps the state above. `save()`, `choose()`, `valueOf()`, `pending`, `notice` (saved, conflict, error), warnings with `confirm()`, `back()` and `drop()` |
+| `useBulkSave<V, Extra>(initial, send)` | Keeps the state above. `save()`, `choose()`, `valueOf()`, `savedOf()` for the status that is really saved, `pending`, `notice` (saved, conflict, error), warnings with `confirm()`, `back()` and `drop()` |
 | `post(url, body)` | `fetch` with the limit of 20 seconds. Null means "nobody knows" (offline, time over, 5xx, broken answer) |
 | `useLeaveGuard(active)` | Asks before leaving (7.12) |
 | `SaveBar` | Totals, messages and the button, always on the screen (7.6) |
 
 - `pending` is a normal state, not `useTransition`: an open async transition holds back every click on a link. A `ref` stops a second tap that comes before the next render (7.9).
 - A choice made while the request runs is kept and is unsaved afterwards.
+- When the server sends new rows, for example after `refresh()`, the hook takes in only rows that it does not know. A known row changes only with the answer of a save.
 - The page never shows "تم حفظ الحضور" without an answer from the server that says so (7.10).
 - `useLeaveGuard` has four listeners: `beforeunload` for closing and reloading; clicks on links, caught before `next/link` sees them; other forms, for logging out; and the Navigation API for the back button, in browsers that have it. No link needs to know about it.
 
@@ -761,7 +792,7 @@ Tried in Chromium at 360×640 with 40 students: 5 taps for 3 absent students (7.
 
 | URL | Content |
 |-----|---------|
-| `/teacher/lectures?next=&past=` | "محاضراتي": اليوم, القادمة, السابقة. Each part has its own pages |
+| `/teacher/lectures?today=&next=&past=` | "محاضراتي": اليوم, القادمة, السابقة. Each part has its own pages |
 | `/teacher/lectures/[id]` | Recording form, or the list to read |
 | `/teacher/offerings/[id]?lectures=` | Existing page: gets the lectures, and three numbers beside each student (9.5) |
 | `/teacher/offerings/[id]/students/[studentId]/attendance?page=` | One student in this offering |
@@ -793,7 +824,7 @@ Tried in Chromium at 360×640 with 40 students: 5 taps for 3 absent students (7.
 
 - Lectures are cards: subject and state on the first line, weekday, date and times on the second, classes and teachers below, then the button.
 - Bottom navigation of AS §10.6: teacher الرئيسية, محاضراتي, مقرراتي; student الرئيسية, محاضراتي, صفوفي, موادي الحالية. Admin gets "المحاضرات" on the dashboard, because four links are already there.
-- `SaveBar` must be above the bottom navigation. The layout sets the height of the navigation as a CSS variable, and the bar uses it for `bottom`.
+- `SaveBar` must be above the bottom navigation. `globals.css` has the height of the navigation as `--bottom-nav-height` (0 without a navigation at the bottom), and the bar uses it for `bottom`. If the labels of the links ever need two lines, this height must change too.
 
 ## 9. Permissions
 
@@ -817,10 +848,14 @@ There is no student page for a single lecture, so there is nothing to guess (11.
 
 | View | Fields |
 |------|--------|
-| Teacher, lecture | ID, subject, semester, classes, day, start, end, state |
-| Teacher, row of the form | student ID, full name, class, status |
-| Teacher, student | three numbers; lectures with day, times and status |
-| Student, lecture | day, start, end, cancelled, status, subject, semester, class, academic year, two totals |
+| `getTeacherLectures`, `getTeacherOfferingLectures`: lecture | ID, subject, semester, classes, day, start, end, state |
+| `getTeacherLecture`: the form | The lecture as above, the reason why the teacher cannot record now (or null), and the rows: student ID, full name, class, status. No rows while it is cancelled (4.7) |
+| `getTeacherOfferingLectures`, `getTeacherStudent`: numbers | Three numbers for each student of the page |
+| `getTeacherStudent` | Name, class, subject and semester for the title; lectures with day, times and status |
+| `getStudentLectures` | day, start, end, cancelled, status, subject, semester, class, academic year; and once the day of today |
+| `getStudentAttendance` | The same, grouped: subject, semester, class, academic year and two totals once, then the lectures |
+
+A view for a teacher gives null for a wrong ID, a foreign one, a mistake and an ended assignment, and the page then answers `/403`. The first argument of every view is the ID of the user from the session.
 
 The student gets no lecture ID, no state of 8.2 (it tells whether others are recorded) and no number of students (10.9). `listed` goes only to admin, because it tells that a student left (9.4). The teachers' names are only on admin pages.
 
@@ -993,7 +1028,7 @@ Each entry: criterion → section. A script checked that all 123 criteria appear
 | `transferStudent`, `undoMembership`, everything that writes `enrollment_moves` | Set `created_at` to `c.now`, because D10 depends on it. The default of Prisma is right too (the time of the call, tested), but a raw INSERT would get the start of the transaction, before the wait for the lock |
 | `later-specs.ts` | The query of §11 |
 
-**`foundation-auth`:** eight names in `AuditAction`; `formatDay`, `formatWeekday`, `formatSlot`; the scan test accepts `authorizeChange` in route handlers too, and requires `isSameOrigin(request)` in every handler that changes data; the seed; navigation links and the height variable; the schema test gets the exception for `time`.
+**`foundation-auth`:** eight names in `AuditAction`; `formatDay`, `formatWeekday`, `formatSlot`; the scan test accepts `authorizeChange` in route handlers too, and requires `hasOwnOrigin(request.headers)` in every handler that changes data; the seed; navigation links and the height variable; the schema test gets the exception for `time`.
 
 **`grades`:** uses §7.4. Its design must not copy the form.
 

@@ -2,8 +2,8 @@
 
 import { z } from 'zod'
 import {
-  authorizeChange, changeInput, endEnrollment, enrollInSubject, fail, runAction, transferStudent, undoEnrollment,
-  type Outcome,
+  authorizeChange, changeCountedYear, changeInput, endEnrollment, enrollInSubject, fail, replaceSubject, runAction,
+  transferStudent, undoEnrollment, type Outcome,
 } from '@/lib/academics'
 
 const { id, day, reason, studyYear, confirmed } = changeInput
@@ -53,10 +53,29 @@ export async function endEnrollmentAction(raw: unknown): Promise<Outcome<null>> 
   return runAction(ctx, ending, raw, endEnrollment)
 }
 
-const oneEnrollment = z.strictObject({ enrollmentId: id, confirmed })
+// `undoes`: the action that the page showed. An old page must not undo a newer one
+const oneEnrollment = z.strictObject({ enrollmentId: id, undoes: id.optional(), confirmed })
 
 export async function undoEnrollmentAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, oneEnrollment, raw, undoEnrollment)
+}
+
+const replacement = z.strictObject({ enrollmentId: id, reason, ...singleSubject, confirmed })
+
+/** Ends one subject today and starts another one. The result has the new enrollment */
+export async function replaceSubjectAction(raw: unknown): Promise<Outcome<{ enrollmentId: string }>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, replacement, raw, replaceSubject)
+}
+
+// `was`: the year that the page showed, so an old page does not write over a newer choice
+const countedYear = z.strictObject({ enrollmentId: id, countedStudyYear: studyYear, was: studyYear.optional(), confirmed })
+
+export async function changeCountedYearAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, countedYear, raw, changeCountedYear)
 }

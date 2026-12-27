@@ -46,7 +46,7 @@ function check(file: string, source: string): Entry[] {
     // Next.js calls generateMetadata() on its own, so the check of the page does not protect it
     if (isPage && !/^(default|\W)/.test(part) && !name.startsWith('generate')) continue
     if (isRoute && /^\w+$/.test(name) && !HTTP_METHODS.includes(name)) continue
-    entries.push({ id: isPage && part.startsWith('default') ? file : `${file}#${name}`, problem: findProblem(file, part, isActions) })
+    entries.push({ id: isPage && part.startsWith('default') ? file : `${file}#${name}`, problem: findProblem(file, part, { isActions, isRoute }) })
   }
   if (entries.length === before) entries.push({ id: file, problem: 'no export was found' })
   return entries
@@ -59,24 +59,45 @@ const FIRST = new RegExp(`^(?:default )?async function \\w+${PARAMETERS} \\{\\s*
 
 // An action of the academic structure answers a wrong role with a message instead of a redirect (its 20.2).
 // The answer must follow at once, because authorizeChange() only returns null then.
-const AUTHORIZE_CHANGE = new RegExp(
+const authorizeChangeThen = (stop: string) => new RegExp(
   `^async function \\w+${PARAMETERS} \\{\\s*const (\\w+) = await authorizeChange\\(\\[[^\\]]+\\]\\);?` +
-    `\\s*if \\(!\\1\\) return fail\\('auth\\.actionForbidden'\\)`
+    `\\s*if \\(!\\1\\) return ${stop}`
+)
+const AUTHORIZE_CHANGE = authorizeChangeThen("fail\\('auth\\.actionForbidden'\\)")
+const AUTHORIZE_CHANGE_IN_ROUTE = authorizeChangeThen('forbidden\\(\\)')
+
+// A route that changes data checks the origin first, because Next.js does this only for actions.
+// Before it, a route may note when the request arrived. After it come the checks of a page or of an action.
+const CHANGES_DATA = /^async function (POST|PUT|PATCH|DELETE)\b/
+const BEFORE_LOGIN = new RegExp(
+  `^(async function \\w+${PARAMETERS} \\{)(?:\\s*const arrivedAt = new Date\\(\\);?)?` +
+    `(\\s*if \\(!hasOwnOrigin\\(request\\.headers\\)\\) return forbidden\\(\\);?(?=\\s))?`
 )
 
-// A route that changes data answers a wrong role and another site with the status 403, before it reads the body
-const AUTHORIZE_ROUTE = new RegExp(
-  `^async function (?:POST|PUT|PATCH|DELETE)${PARAMETERS} \\{\\s*const (\\w+) = await authorizeChange\\(\\[[^\\]]+\\]\\);?` +
-    `\\s*if \\(!\\1 \\|\\| !hasOwnOrigin\\(request\\.headers\\)\\) \\{?\\s*` +
-    `return Response\\.json\\(fail\\('auth\\.actionForbidden'\\), \\{ status: 403 \\}\\)`
-)
+// The two pages of an exam read the ID first, so the login returns to the exam (exam-taking 17.4).
+// Only this form, so nothing about the exam can be read before the check.
+const EXAM_PAGE = 'src/app/exams/[id]/page.tsx'
+const ATTEMPT_PAGE = 'src/app/exams/[id]/attempt/page.tsx'
+const EXAM_FIRST =
+  `^default async function \\w+${PARAMETERS} \\{\\s*const examId = readExamId\\(\\(await params\\)\\.id\\);?` +
+  `\\s*const \\{ user \\} = await requireAuth\\(examId\\);?\\s*`
+const EXAM_FORMS: Record<string, RegExp> = {
+  // Every role may open the link. Staff go on to their own page at once, which checks their rights (17.8).
+  [EXAM_PAGE]: new RegExp(
+    `${EXAM_FIRST}if \\(!examId\\) redirect\\('/403'\\);?` +
+      `\\s*if \\(user\\.role !== 'STUDENT'\\) redirect\\([^()\\n]+\\);?[^\\S\\n]*\\n`
+  ),
+  [ATTEMPT_PAGE]: new RegExp(`${EXAM_FIRST}requireRole\\(user, \\['STUDENT'\\]\\)`),
+}
 
-function findProblem(file: string, part: string, isAction: boolean): string | null {
-  if (isAction && AUTHORIZE_CHANGE.test(part)) return null
-  if (!isAction && AUTHORIZE_ROUTE.test(part)) return null
-  // Next.js checks the origin only for Server Actions
-  if (/^async function (POST|PUT|PATCH|DELETE)\b/.test(part) && !/\bhasOwnOrigin\(request\.headers\)/.test(part)) {
-    return 'a route that changes data must call `hasOwnOrigin(request.headers)`'
+function findProblem(file: string, part: string, { isActions, isRoute }: { isActions: boolean; isRoute: boolean }): string | null {
+  if (isActions && AUTHORIZE_CHANGE.test(part)) return null
+  if (EXAM_FORMS[file]?.test(part)) return null
+  if (isRoute) {
+    const [, , origin] = part.match(BEFORE_LOGIN) ?? []
+    if (CHANGES_DATA.test(part) && !origin) return 'must start with `if (!hasOwnOrigin(request.headers)) return forbidden()`'
+    part = part.replace(BEFORE_LOGIN, '$1')
+    if (AUTHORIZE_CHANGE_IN_ROUTE.test(part)) return null
   }
   const rest = part.match(FIRST)?.[1]
   if (rest === undefined) return 'must be an async function that starts with `const { user } = await requireAuth()`'
@@ -104,6 +125,7 @@ describe('every page, API route and Server Action', () => {
         'src/app/student/dashboard/page.tsx',
         'src/app/actions/auth.ts#loginUser',
         'src/app/actions/auth.ts#logoutUser',
+        'src/app/api/lectures/[id]/attendance/route.ts#POST',
       ])
     )
   })
@@ -159,32 +181,88 @@ describe('the scan', () => {
     expect(bad(actions, `'use server'\n${action('a', body)}`)).toEqual([`${actions}#a`])
   })
 
-  it('refuses authorizeChange() in pages and routes, which must redirect', () => {
+  it('refuses authorizeChange() in pages, which must redirect, and the answer of an action in a route', () => {
     expect(bad(page, `export default async function X() {\n${CHANGE}${STOP}}\n`)).toEqual([page])
+    expect(bad(page, `export default async function X() {\n${CHANGE}${STOP_ROUTE}}\n`)).toEqual([page])
     expect(bad(route, action('GET', CHANGE + STOP))).toEqual([`${route}#GET`])
   })
 
-  const FORBIDDEN = `return Response.json(fail('auth.actionForbidden'), { status: 403 })\n`
-  const ROUTE_STOP = `  if (!ctx || !hasOwnOrigin(request.headers)) ${FORBIDDEN}`
+  const ARRIVED = '  const arrivedAt = new Date() // Before anything that can wait\n'
+  const ORIGIN = '  if (!hasOwnOrigin(request.headers)) return forbidden()\n'
+  const STOP_ROUTE = '  if (!ctx) return forbidden()\n'
+  const handler = (method: string, body: string) =>
+    `export async function ${method}(request: Request, { params }: { params: Promise<{ id: string }> }) {\n${body}}\n`
 
-  it('accepts a route that starts with authorizeChange() and the origin, and answers 403', () => {
-    expect(bad(route, action('PUT', CHANGE + ROUTE_STOP))).toEqual([])
-    const block = `  if (!ctx || !hasOwnOrigin(request.headers)) {\n    ${FORBIDDEN}  }\n`
-    expect(bad(route, action('POST', `${CHANGE}${block}  await save(ctx)\n`))).toEqual([])
+  it('accepts a route that checks its origin, and then the login like a page or an action', () => {
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+      expect(bad(route, handler(method, ORIGIN + CHANGE + STOP_ROUTE))).toEqual([])
+      expect(bad(route, handler(method, ARRIVED + ORIGIN + CHANGE + STOP_ROUTE))).toEqual([])
+      expect(bad(route, handler(method, ORIGIN + BOTH))).toEqual([])
+    }
+    // It only reads, so no origin is needed
+    expect(bad(route, handler('GET', CHANGE + STOP_ROUTE))).toEqual([])
+    expect(bad(route, handler('GET', ARRIVED + BOTH))).toEqual([])
   })
 
   it.each([
-    ['without an answer', 'PUT', CHANGE],
-    ['without a look at the origin', 'PUT', `${CHANGE}  if (!ctx) ${FORBIDDEN}`],
-    ['with a login and a role, but without the origin', 'POST', BOTH],
-    ['that reads the body first', 'PUT', `  const body = await request.json()\n${CHANGE}${ROUTE_STOP}`],
-    ['that reads the body before the answer', 'PUT', `${CHANGE}  const body = await request.json()\n${ROUTE_STOP}`],
-    ['that refuses only when both are wrong', 'PUT', `${CHANGE}${ROUTE_STOP.replace('||', '&&')}`],
-    ['that goes on after a refusal', 'PUT', `${CHANGE}  if (!ctx || !hasOwnOrigin(request.headers)) console.log('no')\n`],
-    ['with another status', 'PUT', `${CHANGE}${ROUTE_STOP.replace('403', '200')}`],
-    ['that only reads', 'GET', CHANGE + ROUTE_STOP],
-  ])('refuses a route %s', (_case, method, body) => {
-    expect(bad(route, action(method, body))).toEqual([`${route}#${method}`])
+    ['without the origin check', ARRIVED + CHANGE + STOP_ROUTE],
+    ['without the origin check, with the checks of a page', BOTH],
+    ['with the origin check in a comment', `  // ${ORIGIN}${CHANGE}${STOP_ROUTE}`],
+    ['that goes on after a foreign origin', `  if (!hasOwnOrigin(request.headers)) console.log('no')\n${CHANGE}${STOP_ROUTE}`],
+    ['that calls the origin check without using it', `  hasOwnOrigin(request.headers)\n${CHANGE}${STOP_ROUTE}`],
+    ['that turns the origin check around', `  if (hasOwnOrigin(request.headers)) return forbidden()\n${CHANGE}${STOP_ROUTE}`],
+    ['that checks the origin of something else', `  if (!hasOwnOrigin(other.headers)) return forbidden()\n${CHANGE}${STOP_ROUTE}`],
+    ['that checks the origin after the login', CHANGE + STOP_ROUTE + ORIGIN],
+    ['without a login', ARRIVED + ORIGIN],
+    ['without the answer for a wrong role', ORIGIN + CHANGE],
+    ['with the answer of an action', ORIGIN + CHANGE + STOP],
+    ['that looks at another variable', `${ORIGIN}${CHANGE}  if (!raw) return forbidden()\n`],
+    ['that answers too late', `${ORIGIN}${CHANGE}  await save(ctx)\n${STOP_ROUTE}`],
+    ['that reads the input before the origin check', `  const input = await request.arrayBuffer()\n${ORIGIN}${CHANGE}${STOP_ROUTE}`],
+    ['that reads the input first', `${ORIGIN}  const input = await request.json()\n${CHANGE}${STOP_ROUTE}`],
+    ['that does more than note the time', `  const arrivedAt = new Date(await now())\n${ORIGIN}${CHANGE}${STOP_ROUTE}`],
+    ['without a role', `${ORIGIN}  const ctx = await authorizeChange([])\n${STOP_ROUTE}`],
+    ['without waiting for the check', `${ORIGIN}  const ctx = authorizeChange(['ADMIN'])\n${STOP_ROUTE}`],
+    ['with a check only for the login', ORIGIN + AUTH],
+  ])('refuses a route %s', (_case, body) => {
+    expect(bad(route, handler('POST', body))).toEqual([`${route}#POST`])
+  })
+
+  it('refuses the origin check as the only check of an action or a page', () => {
+    expect(bad(actions, `'use server'\n${action('a', ORIGIN + CHANGE + STOP)}`)).toEqual([`${actions}#a`])
+    expect(bad(page, `export default async function X() {\n${ORIGIN}${BOTH}}\n`)).toEqual([page])
+  })
+
+  const READ = '  const examId = readExamId((await params).id)\n'
+  const EXAM_AUTH = '  const { user } = await requireAuth(examId)\n'
+  const NO_ID = "  if (!examId) redirect('/403')\n"
+  const STAFF = "  if (user.role !== 'STUDENT') redirect(`/${user.role === 'ADMIN' ? 'admin' : 'teacher'}/exams/${examId}`)\n"
+  const STUDENT = "  requireRole(user, ['STUDENT'])\n"
+  const DATA = '  const exam = await ownExam(db, user.id, examId)\n'
+  const examPage = (body: string) =>
+    `export default async function X({ params }: { params: Promise<{ id: string }> }) {\n${body}}\n`
+
+  it('accepts the two exam pages, which read the ID first', () => {
+    expect(bad(EXAM_PAGE, examPage(READ + EXAM_AUTH + NO_ID + STAFF + DATA))).toEqual([])
+    expect(bad(ATTEMPT_PAGE, examPage(READ + EXAM_AUTH + STUDENT + DATA))).toEqual([])
+  })
+
+  it.each([
+    ['the form of the exam page in another page', page, READ + EXAM_AUTH + NO_ID + STAFF],
+    ['the form of the attempt page in another page', page, READ + EXAM_AUTH + STUDENT],
+    ['an ID that is not checked', ATTEMPT_PAGE, `  const examId = (await params).id\n${EXAM_AUTH}${STUDENT}`],
+    ['an unchecked value for the login', ATTEMPT_PAGE, `${READ}  const { user } = await requireAuth((await params).id)\n${STUDENT}`],
+    ['data of the exam before the login', EXAM_PAGE, `${READ}  const exam = await findExam(examId)\n${EXAM_AUTH}${NO_ID}${STAFF}`],
+    ['data of the exam before staff leave', EXAM_PAGE, READ + EXAM_AUTH + NO_ID + DATA + STAFF],
+    ['an exam page without the check of the ID', EXAM_PAGE, READ + EXAM_AUTH + STAFF],
+    ['an exam page on which staff stay', EXAM_PAGE, READ + EXAM_AUTH + NO_ID + DATA],
+    ['an exam page on which only one role leaves', EXAM_PAGE, `${READ}${EXAM_AUTH}${NO_ID}  if (user.role === 'ADMIN') redirect('/admin')\n`],
+    ['staff who leave only sometimes', EXAM_PAGE, READ + EXAM_AUTH + NO_ID + STAFF.replace("'STUDENT')", "'STUDENT' && x)")],
+    ['an attempt page without a role', ATTEMPT_PAGE, READ + EXAM_AUTH + DATA],
+    ['an attempt page for every role', ATTEMPT_PAGE, `${READ}${EXAM_AUTH}  requireRole(user, ['STUDENT', 'TEACHER'])\n`],
+    ['an attempt page with the check in a comment', ATTEMPT_PAGE, `${READ}${EXAM_AUTH}  // ${STUDENT}${DATA}`],
+  ])('refuses %s', (_case, file, body) => {
+    expect(bad(file, examPage(body))).toEqual([file])
   })
 
   it.each([

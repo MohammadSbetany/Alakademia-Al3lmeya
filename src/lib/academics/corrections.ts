@@ -9,7 +9,7 @@ import { notBeforeStart } from './main-membership'
 import {
   countingOfferings, endingWith, hasOffering, isOpen, needsYear3Recitation, subjectWarnings, yearWithClass,
 } from './rules'
-import type { EnrollmentState, MembershipState, StudentState } from './state'
+import type { ClassState, EnrollmentState, MembershipState, StudentState } from './state'
 import { groupWarnings, unconfirmed, warningsFor, type Warning } from './warnings'
 
 // Leaving, removal, "added by mistake" and undo of a membership (Requirements 11 and 12).
@@ -91,6 +91,14 @@ export type UndoPlan = {
   warnings: Warning[]
 }
 
+/**
+ * 12.5: the subject is not in the class, and was removed from it in the action that is undone, or after admin
+ * recorded that action. A completed subject that was removed before can still come back.
+ */
+export const removedSince = (c: ClassState, { offering }: EnrollmentState, recorded: Date | null): boolean =>
+  !hasOffering(c, offering.id) &&
+  c.links.some(({ offering: { id }, removedAt }) => id === offering.id && removedAt && recorded && removedAt >= recorded)
+
 /** 12.5 as an error, when nothing at all can be opened again */
 export const subjectGone = (gone: EnrollmentState[]) => ({
   error: 'academics.note.subjectGone' as const,
@@ -101,13 +109,13 @@ export const subjectGone = (gone: EnrollmentState[]) => ({
 const lastAction = (m: MembershipState) => m.mistakeActionId ?? m.endActionId
 
 /**
- * What the undo of the last action on this membership does. `movedAway` are the enrollments that this action
- * moved to another class. The pages show the plan before the dialog, and the operation calculates it again.
+ * What the undo of the last action on this membership does. `movedAway` has the enrollments that this action
+ * moved to another class, with the moment of the change. The pages show the plan before the dialog, and the operation calculates it again.
  */
 export function planUndo(
   s: StudentState,
   m: MembershipState,
-  movedAway: Set<string>,
+  movedAway: Map<string, Date>,
   today: Day
 ): UndoPlan | { error: MessageKey; params?: Record<string, string> } {
   const actionId = lastAction(m)
@@ -116,12 +124,6 @@ export function planUndo(
 
   // 1. What comes back
   const inClass = (e: EnrollmentState) => hasOffering(m.class, e.offering.id)
-  /** Removed from the class in the same action, or after admin recorded the end */
-  const removedSince = (e: EnrollmentState) =>
-    !inClass(e) &&
-    m.class.links.some(
-      (link) => link.offering.id === e.offering.id && link.removedAt && e.endedAt && link.removedAt >= e.endedAt
-    )
   const ended = s.enrollments.filter((e) => e.membershipId === m.id && e.endActionId === actionId)
   const moved = s.enrollments.filter((e) => {
     if (!movedAway.has(e.id) || e.membershipId === m.id) return false
@@ -129,14 +131,13 @@ export function planUndo(
     // It still counts, or it ended only because the other class was marked "added by mistake"
     return !e.endedOn || (mistakeActionId !== null && e.endActionId === mistakeActionId)
   })
-  const reopens = ended.filter((e) => !removedSince(e))
-  const movesBack = moved.filter(inClass)
-  const gone = [...ended.filter(removedSince), ...moved.filter((e) => !inClass(e))]
+  const isGone = (e: EnrollmentState) => removedSince(m.class, e, movedAway.get(e.id) ?? e.endedAt)
+  const reopens = ended.filter((e) => !isGone(e))
+  const movesBack = moved.filter((e) => !isGone(e))
+  const gone = [...ended, ...moved].filter(isGone)
   const back = [...reopens, ...movesBack]
   const isEmpty = back.length === 0 && !s.enrollments.some((e) => e.membershipId === m.id && !e.endedOn)
-  if (opens && m.kind === 'SUBJECT_ONLY' && isEmpty) {
-    return subjectGone(gone)
-  }
+  if (opens && m.kind === 'SUBJECT_ONLY' && isEmpty) return subjectGone(gone)
 
   // 2. A student is in one main class, and once in the same class
   const open = s.memberships.filter((other) => opens && other.id !== m.id && other.kind === m.kind && isOpen(other))
@@ -169,14 +170,15 @@ export function planUndo(
 const offeringIds = (enrollments: EnrollmentState[]) => enrollments.map((e) => e.offering.id)
 
 /** 12.1 to 12.7. `gone` has the names of the subjects that did not come back */
-export const undoMembership: Op<{ membershipId: string } & Confirmed, { gone: string[] }> = (
+export const undoMembership: Op<{ membershipId: string; undoes?: string } & Confirmed, { gone: string[] }> = (
   ctx,
-  { membershipId, confirmed }
+  { membershipId, confirmed, undoes }
 ) =>
   runChange(ctx, async (c) => {
     const found = await loadByMembership(c.tx, membershipId)
     const undoneActionId = found && lastAction(found.membership)
-    if (!undoneActionId) return fail('academics.staleData')
+    // The page showed another last action: someone has changed the membership since then
+    if (!undoneActionId || (undoes && undoes !== undoneActionId)) return fail('academics.staleData')
     const { student, membership: m } = found
     const movedAway = await rows.findMovedAway(c.tx, undoneActionId, membershipId)
     const plan = planUndo(student, m, movedAway, c.today)

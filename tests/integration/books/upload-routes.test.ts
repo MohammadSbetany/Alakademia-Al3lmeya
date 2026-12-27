@@ -113,7 +113,7 @@ withEachStorage((files) => {
         const id = await waiting()
         await logInAs('ADMIN')
         const { status, answer, read } = await send(id, '1', { 'content-length': length })
-        expect([status, codes(answer)]).toEqual([409, 'academics.staleData'])
+        expect([status, codes(answer)]).toEqual([200, 'academics.staleData'])
         expect(read).not.toHaveBeenCalled()
       }
     )
@@ -123,7 +123,7 @@ withEachStorage((files) => {
       async (id, part) => {
         const upload = await waiting()
         await logInAs('ADMIN')
-        expect(await send(id ?? upload, part)).toMatchObject({ status: 409, answer: { error: 'academics.staleData' } })
+        expect(await send(id ?? upload, part)).toMatchObject({ status: 200, answer: { error: 'academics.staleData' } })
         expect(await partsOf(upload)).toBe(0)
       }
     )
@@ -132,7 +132,7 @@ withEachStorage((files) => {
       const id = await waiting()
       await logInAs('ADMIN')
       const wrong = new Uint8Array(bytes.length)
-      expect(await send(id, '1', {}, wrong)).toMatchObject({ status: 409, answer: { error: 'books.notPdf' } })
+      expect(await send(id, '1', {}, wrong)).toMatchObject({ status: 200, answer: { error: 'books.notPdf' } })
       expect((await files()).filter((key) => key.includes(id))).toEqual([])
     })
 
@@ -174,7 +174,7 @@ withEachStorage((files) => {
     it('says that a file is damaged', async () => {
       const id = await sent(new Uint8Array(cutPdf(Buffer.from(good))))
       await logInAs('ADMIN')
-      expect(await sendCheck(id)).toMatchObject({ status: 409, answer: { success: false, error: 'books.damaged' } })
+      expect(await sendCheck(id)).toMatchObject({ status: 200, answer: { success: false, error: 'books.damaged' } })
       expect((await files()).filter((key) => key.includes(id))).toEqual([])
     })
 
@@ -200,7 +200,7 @@ withEachStorage((files) => {
       const id = await waiting()
       await logInAs('ADMIN')
       for (const wrong of ['x', '', '../../x', randomUUID(), id]) {
-        expect(await sendCheck(wrong)).toMatchObject({ status: 409, answer: { error: 'academics.staleData' } })
+        expect(await sendCheck(wrong)).toMatchObject({ status: 200, answer: { error: 'academics.staleData' } })
       }
     })
 
@@ -322,7 +322,8 @@ describe('on the built site', () => {
 
   it('refuses a larger part, a visitor and another site', async () => {
     const id = await startWithServerStorage(2 * PART_BYTES)
-    expect((await put(id, 1, new Uint8Array(PART_BYTES + 1))).status).toBe(409)
+    const larger = await put(id, 1, new Uint8Array(PART_BYTES + 1))
+    expect(await larger.json()).toMatchObject({ success: false, error: 'academics.staleData' })
     expect((await put(id, 1, bytes, { origin: 'https://evil.example' })).status).toBe(403)
     const visitor = await put(id, 1, bytes, { cookie: '' })
     expect([visitor.status, visitor.headers.get('location')]).toEqual([307, '/login'])

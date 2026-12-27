@@ -202,24 +202,24 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §10.1, §10.4, §10.5, §10.6, and the page rules of phase 4.
 
-- [ ] 24. Build the student picker and the page for adding students
+- [x] 24. Build the student picker and the page for adding students
   - The search uses the query of the account list with the role STUDENT. It does not return the phone number.
   - Files: `src/app/admin/classes/[id]/students/add/page.tsx`, `src/components/academics/StudentPicker.tsx`, `src/components/academics/AddStudentsForm.tsx`, `src/lib/db/queries/users.ts`, `tests/integration/academics/student-search.test.ts`, `tests/unit/components/student-picker.test.tsx`
   - Tests: search by part of a name or phone, also with ٠١٢٣; `****1234` tells equal names apart; the selection stays while searching and turning pages; at most 100; students of the class cannot be selected; subjects whose semester has not ended are selected; refused students are shown with their error; W10 links to the results page once task 41 has built it
   - _Requirements: 1.6, 7.1, 7.2, 7.11, 7.12, 18.7, 18.8_
 
-- [ ] 25. Add the students to the class page
+- [x] 25. Add the students to the class page
   - Files: `src/app/admin/classes/[id]/page.tsx`, `src/components/academics/ClassStudents.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-classes.test.ts`
   - Tests: label, membership type and number of subjects; all memberships of a student who came back, with dates; search by name; 20 per page in Arabic order; "غير نشط"; the empty text
   - _Requirements: 7.15, 12.11, 17.2, 18.3, 18.7, 18.10_
 
-- [ ] 26. Build the academic record of a student
+- [x] 26. Build the academic record of a student
   - Link it from the account list.
   - Files: `src/app/admin/students/[id]/page.tsx`, `src/components/academics/AcademicRecord.tsx`, `src/components/accounts/AccountList.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-student-record.test.ts`
   - Tests: all memberships and enrollments with dates, labels, exact action, reason and who recorded it; counted years, repeats with the earlier class; left-out subjects with year and class, and "غير مكتملة"; a class marked by mistake; an unknown ID and the ID of a teacher; no full ID number
   - _Requirements: 10.10, 10.11, 11.10, 12.11, 18.1, 18.5, 18.6, 18.11_
 
-- [ ] 27. Add leaving, removal, mistake and undo to the pages
+- [x] 27. Add leaving, removal, mistake and undo to the pages
   - Files: `src/components/academics/EndDialog.tsx`, `src/components/academics/MembershipActions.tsx`, `src/components/academics/AcademicRecord.tsx`, `src/components/academics/ClassStudents.tsx`, `tests/unit/components/membership-actions.test.tsx`
   - Tests: today is filled in as the end date; the active subjects with other classes are listed; opening a page or a dialog changes nothing; after the undo, subjects that are gone are named; after the undo of a transfer, the page offers "أُضيف بالخطأ" for the other class
   - _Requirements: 11.1, 11.3, 11.7, 11.12, 12.1, 12.5, 12.7_
@@ -246,12 +246,12 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: recorded late, with W4; a subject added to a past semester by mistake; a moved enrollment does not end before its membership started; the main membership and its other subjects stay; the last subject ends a subject-only membership, but not while a completed one is left; the undo gives the same back; no undo in a class that has ended; W1, W8 and W9
   - _Requirements: 8.10, 11.1, 11.2, 11.4, 11.8, 12.2, 12.3, 12.4, 12.5_
 
-- [ ] 31. Replace a subject and change the counted year
+- [x] 31. Replace a subject and change the counted year
   - Files: `src/lib/academics/single-subjects.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/single-subjects.test.ts`
   - Tests: replacing one of 3 subjects gives no W1; an error in the second half saves nothing; the counted year with and without W18; going back to the year of the rule also restores its source
   - _Requirements: 9.5, 10.6, 21.1_
 
-- [ ] 32. Test random actions
+- [x] 32. Test random actions
   - A fixed seed, a few hundred steps per run, with dates up to 120 days in the past. The three rules of §14 are checked after each step. The number of seeds can be set for task 57.
   - Files: `tests/integration/academics/random-actions.test.ts`
   - Tests: all operations of phases 5 and 7; the test prints how often each one was saved, refused and undone; it fails when `endingWith` uses today instead of the chosen date (try it once, show the output, then change it back)
@@ -261,19 +261,19 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §7.5, §10.1, and the page rules of phase 4.
 
-- [ ] 33. Build the transfer page
+- [x] 33. Build the transfer page
   - The transfer date is in the URL, because the plan depends on it. The plan comes from `planMain`.
   - Files: `src/app/admin/students/[id]/transfer/page.tsx`, `src/components/academics/TransferForm.tsx`, `src/components/academics/PlanList.tsx`, `src/components/academics/MembershipActions.tsx`, `tests/integration/academics/pages-transfer.test.ts`
   - Tests: both classes with their study years; what stays, moves, ends and is new, today and with a date in the past semester; new subjects are selected if their semester has not ended; no internal data in the page response
   - _Requirements: 4.6, 13.1, 13.6, 13.8_
 
-- [ ] 34. Build the page for a single subject
+- [x] 34. Build the page for a single subject
   - Also used for replacing a subject.
   - Files: `src/app/admin/students/[id]/subjects/add/page.tsx`, `src/components/academics/SingleSubjectForm.tsx`, `tests/integration/academics/pages-single-subject.test.ts`
   - Tests: only classes that the offering serves; the note about an earlier class for a repeat; the counted year has no value when no rule gives one, and shows the year of the rule otherwise
   - _Requirements: 8.2, 8.7, 9.5, 10.5_
 
-- [ ] 35. Add the actions for one enrollment to the academic record
+- [x] 35. Add the actions for one enrollment to the academic record
   - End, undo, replace, change the counted year.
   - Files: `src/components/academics/EnrollmentActions.tsx`, `src/components/academics/AcademicRecord.tsx`, `src/components/academics/EndDialog.tsx`, `tests/unit/components/enrollment-actions.test.tsx`
   - Tests: only actions that are possible are shown; undo is offered on the membership when the whole class has ended; the record shows the change after saving
@@ -288,6 +288,18 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Files: fixes with a test for each problem, and `tests/integration/academics/admin-permissions.test.ts`
   - Tests: a table with every Server Action and admin page of this spec so far, against all five kinds of visitors of §11; a new action without a row in the table makes the test fail; nothing is saved when an action is refused; no phone or ID number in audit entries and logs
   - _Requirements: 1.12, 11.11, 11.12, 20.1, 20.2, 20.3, 20.4, 20.8, 20.9, 20.10, 21.5_
+
+- [x] 59. End waiting changes when the sessions of the user end
+  - Found by the security review of the login. After the wait for the lock, `runChange()` looks for a session of the acting user again, for every context of `authorizeChange()`. Automatic changes, seeds and tests with their own context work without a session.
+  - Files: `src/lib/academics/change.ts`, `src/lib/academics/server-context.ts`, `tests/integration/academics/authorize.test.ts`, `tests/unit/academics/writes.test.ts`
+  - Tests: an action that waits while another admin changes the phone number of its user saves nothing; a newer login does not stop a change; a file in `src/app/` that makes its own context is refused
+  - _Requirements: 20.12_
+
+- [x] 60. Refuse old pages of an academic year and a class
+  - Found by the security review of phases 3 and 4. The forms send all their fields, so an old page brought back the study year, class or dates that another admin had changed. The page now also sends what it showed.
+  - Files: `src/lib/academics/structure.ts`, `src/app/actions/academic-years.ts`, `src/app/actions/classes.ts`, `src/components/academics/AcademicYearForm.tsx`, `src/components/academics/ClassForm.tsx`, `tests/integration/academics/class-changes.test.ts`, `tests/integration/academics/years-subjects.test.ts`
+  - Tests: an old page saves nothing; the same request twice is no mistake; the actions refuse input without `shown`
+  - _Requirements: 20.13_
 
 ### Phase 10: Year result and placement
 
@@ -438,7 +450,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 - [ ] 57. Check every requirement
   - Run `npm run check`, all end-to-end tests, and the random actions with 40 seeds. Review with the `permission-review` and `arabic-rtl-review` skills.
-  - Go through all 251 criteria in `requirements.md` and show in the chat the test or file that proves each one. Report anything missing instead of marking it done.
+  - Go through all 253 criteria in `requirements.md` and show in the chat the test or file that proves each one. Report anything missing instead of marking it done.
   - Files: `.kiro/specs/academic-structure/tasks.md`, plus fixes if a check fails
   - Tests: all unit, integration and end-to-end tests, and the production build
   - _Requirements: all_
@@ -474,7 +486,7 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 17. Class Labels | 17.1 → 4, 7, 49, 54; 17.2 → 7, 25, 46; 17.3 → 39, 49; 17.4 → 49; 17.5 → 15, 49 |
 | 18. Admin Pages | 18.1 → 16, 17, 26, 42, 55; 18.2 → 17; 18.3 → 18, 25; 18.4 → 19; 18.5 → 26, 35, 47; 18.6 → 26; 18.7 → 17, 19, 24, 25; 18.8 → 24; 18.9 → 48, 49, 50, 55, 56; 18.10 → 4, 16, 25, 42, 56; 18.11 → 16, 26, 55 |
 | 19. Teacher and Student Pages | 19.1 → 46, 48; 19.2 → 48; 19.3 → 46, 48, 55; 19.4 → 48; 19.5 → 46, 48, 51; 19.6 → 46, 49, 55; 19.7 → 49; 19.8 → 46, 50, 55; 19.9 → 50; 19.10 → 50; 19.11 → 50; 19.12 → 50; 19.13 → 49; 19.14 → 46, 49, 51 |
-| 20. Permissions and Safe Changes | 20.1 → 9, 36, 51; 20.2 → 9, 36, 51; 20.3 → 9, 36, 51, 55; 20.4 → 36, 51, 55; 20.5 → 46, 51; 20.6 → 46, 51; 20.7 → 46, 51; 20.8 → 9, 36, 46, 51; 20.9 → 21, 36, 45; 20.10 → 5, 23, 36; 20.11 → 2, 5, 14, 21, 28, 32, 39 |
+| 20. Permissions and Safe Changes | 20.1 → 9, 36, 51; 20.2 → 9, 36, 51; 20.3 → 9, 36, 51, 55; 20.4 → 36, 51, 55; 20.5 → 46, 51; 20.6 → 46, 51; 20.7 → 46, 51; 20.8 → 9, 36, 46, 51; 20.9 → 21, 36, 45; 20.10 → 5, 23, 36; 20.11 → 2, 5, 14, 21, 28, 32, 39; 20.12 → 59; 20.13 → 60 |
 | 21. Audit and Data for Later Specs | 21.1 → 5, 10, 31, 52; 21.2 → 10, 22; 21.3 → 12, 21; 21.4 → 5; 21.5 → 5, 36; 21.6 → 5, 40; 21.7 → 44; 21.8 → 12, 44; 21.9 → 1, 6, 44; 21.10 → 37, 40; 21.11 → 40; 21.12 → 22, 44; 21.13 → 5, 40 |
 
-**Total:** 251 of 251 criteria in 21 requirements are covered by at least one task.
+**Total:** 253 of 253 criteria in 21 requirements are covered by at least one task.

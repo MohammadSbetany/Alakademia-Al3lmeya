@@ -1,10 +1,9 @@
 /**
- * For every API route that changes data. Next.js checks this only for Server Actions. Browsers send Origin with
- * every PUT and POST, so a request without it does not come from a page of this site.
+ * For API routes that change data: Next.js checks the origin only for Server Actions.
+ * A browser always sends Origin with POST and PUT, so a missing one is refused.
  */
 export function hasOwnOrigin(headers: Headers): boolean {
-  const origin = URL.parse(headers.get('origin') ?? '')
-  // The proxy of the host puts the address of the site into the first one, as Next.js expects it too
+  const origin = headers.get('origin')
   const host = headers.get('x-forwarded-host') ?? headers.get('host')
-  return origin !== null && origin.host !== '' && origin.host === host
+  return origin !== null && URL.parse(origin)?.host === host
 }

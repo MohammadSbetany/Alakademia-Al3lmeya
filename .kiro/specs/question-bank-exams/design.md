@@ -30,6 +30,8 @@ src/lib/question-bank/
 ├── index.ts            # Public API
 ├── text.ts             # Cleaning, search text, keys for duplicates, limits. Pure
 ├── content.ts          # Checks of 3.3, option keys. Pure
+├── locks.ts            # lockBank, mayUseBank. Not in index.ts, because browser code may import that
+├── outcome.ts          # SaveOutcome, the third answer of §8.1. Only types
 └── operations.ts       # createQuestion, editQuestion, setHidden
 src/lib/question-import/
 ├── index.ts
@@ -38,13 +40,14 @@ src/lib/question-import/
 └── operations.ts       # prepareImport, importQuestions, hideImport, deleteOldPreviews
 src/lib/exams/
 ├── index.ts
-├── access.ts           # Locks, rights and the common beginning of every operation
+├── access.ts           # Lock of an exam, rights and the common beginning of every operation
 ├── rules.ts            # States, dates, what is missing, merging of settings. Pure
 ├── operations.ts       # Exams and their questions
 ├── makeups.ts          # Makeup exams and requests
 ├── intro.ts            # Questions before the exam
 └── started.ts          # 10.12 and 16.7: spec 7 fills it
 src/lib/db/queries/
+├── exam-changes.ts         # The reads and writes of the operations, also the locks
 ├── exam-release.ts         # The one definition of "released" (§7). Also for specs 7 to 10
 ├── practice-questions.ts   # 12.6. For spec 10
 ├── exam-view.ts            # Questions as a student may see them
@@ -56,7 +59,7 @@ src/components/question-bank/   # QuestionText, QuestionCard, QuestionForm, Bank
 src/components/exams/           # ExamCard, ExamSettings, ExamQuestions, QuestionPicker, IntroForm, MakeupForm, MakeupRequest
 ```
 
-`lib/exams` imports `lib/question-bank` and `lib/academics`, never the other way round.
+`lib/exams` imports `lib/question-bank` and `lib/academics`, never the other way round. `createOfficialExams` is in `lib/academics/official-exams.ts` (§8.4).
 
 **New packages**
 
@@ -139,7 +142,7 @@ model QuestionVersion {
   options       String[] // Four texts in the order أ, ب, ج, د
   optionKeys    Int[]      @map("option_keys") @db.SmallInt // The key of each option. An answer of a student stores the key
   exactKey      String     @map("exact_key") // 5.11 also finds earlier versions
-  similarKey    String     @map("similar_key") // 12.6 needs the key of the version in the exam
+  similarKey    String     @map("similar_key")
   onlyForExamId String?    @map("only_for_exam_id") @db.Uuid // A correction that was not made in the bank (10.4)
   savedById     String     @map("saved_by_id") @db.Uuid
   createdAt     DateTime   @map("created_at") @db.Timestamptz(3)
@@ -341,7 +344,9 @@ CREATE UNIQUE INDEX exam_intro_questions_one_current ON exam_intro_questions (se
 CREATE INDEX exam_makeups_valid ON exam_makeups (exam_id, ends_at) WHERE withdrawn_at IS NULL;
 CREATE INDEX makeup_requests_undecided ON makeup_requests (exam_id) WHERE decision IS NULL;
 
--- 4. Values
+-- 4. Values. Prisma leaves its lists nullable, and a check accepts NULL
+ALTER TABLE question_versions ALTER options SET NOT NULL, ALTER option_keys SET NOT NULL;
+ALTER TABLE exam_intro_questions ALTER boxes SET NOT NULL;
 ALTER TABLE question_versions
   ADD CONSTRAINT question_versions_text CHECK (text <> '' AND char_length(text) <= 2000),
   ADD CONSTRAINT question_versions_options CHECK (
@@ -373,7 +378,7 @@ ALTER TABLE makeup_requests
   ADD CONSTRAINT makeup_requests_decision CHECK (
     num_nonnulls(decision, decided_at, decided_by_id) IN (0, 3)
     AND (makeup_id IS NOT NULL) = (decision IS NOT DISTINCT FROM 'ACCEPTED')
-    AND (note IS NULL OR decision = 'REJECTED')
+    AND (note IS NULL OR decision IS NOT DISTINCT FROM 'REJECTED')
   );
 ALTER TABLE exam_intro_questions
   ADD CONSTRAINT exam_intro_questions_text CHECK (text <> '' AND char_length(text) <= 2000),
@@ -425,7 +430,7 @@ ALTER TABLE question_versions ALTER text SET STATISTICS 0, ALTER options SET STA
 ### 2.3 Notes
 
 - **Nothing in the exam tables is ever deleted** (4.7, 10.11). Only two tables allow it: `import_previews` (6.12) and `exam_intro_questions` without answers (16.7).
-- `exam_questions.state`: `DROPPED` was taken out before the first start and counts nowhere. If the question is added again, the row is used again, with a new version, place and 1 point. `REMOVED` was taken out by a correction: the students saw it, so it stays with their answers, can come back with "تراجع", and stays out of practice.
+- `exam_questions.state`: `DROPPED` was taken out before the first start and counts nowhere. If the question is added again, the row is used again, with a new version, place and 1 point. `REMOVED` was taken out by a correction: the students saw it, so it stays with their answers, and can come back with "تراجع".
 - `position` has no unique index: two rows change places in two updates. The order is `position, id`.
 - `corrected_at` of the exam is the time of the last `exam_corrected`, for RP 5.5. `text_corrected_at` of the exam question changes only when a text changes, for ET 8.2 and 8.5.
 - The midterm and the final have no name. Their name is the text of their type, so it can never be different (7.4, 7.6). Another exam cannot take one of these two names.
@@ -499,8 +504,8 @@ export const MAX_OPTION = 500
 ```
 
 - `exact_key` belongs to 3.7: text plus the four options in any order. The unique index makes a second one impossible, also for two requests at the same moment.
-- `similar_key` belongs to 3.8 and 12.6: only the text, without spaces, tashkeel, tatweel and forms of hamza.
-- A version keeps both keys: 5.11 also finds earlier versions, and 12.6 needs the key of the version in the exam.
+- `similar_key` belongs to 3.8: only the text, without spaces, tashkeel, tatweel and forms of hamza.
+- A version keeps both keys: 5.11 also finds earlier versions.
 - Changing this function later needs a script that calculates the columns of `questions` again. Versions never change, so the script must allow it for this one update.
 
 ### 3.3 Search
@@ -636,7 +641,9 @@ If the bank already has exactly the corrected content, the exam gets that versio
 ### 6.1 The locks
 
 ```typescript
-// Lock order: subject (its bank), exam, everything else. All changes of staff go through these functions
+// Lock order: subject (its bank), exam, everything else. All changes of staff go through these functions.
+// lockBank and mayUseBank are in lib/question-bank/locks.ts, so lib/question-bank never imports lib/exams.
+// The rest is in lib/exams/access.ts, readClock in lib/academics/change.ts, the queries in queries/exam-changes.ts
 
 /** Waits for other changes of this bank and its exams, and reads the clock again after the wait */
 export async function lockBank(c: Change, subjectId: string): Promise<boolean> {
@@ -671,7 +678,6 @@ function readClock(c: Change) {
 | Every change by admin or a teacher | User row `FOR SHARE` (AS), subject `FOR NO KEY UPDATE`, exam `FOR NO KEY UPDATE` | Other changes in this bank and its exams |
 | Request of a student (11.6) | Exam `FOR NO KEY UPDATE` | Changes of this exam |
 | Start, answer, submission (spec 7) | Exam `FOR SHARE` | Only a change of this exam, never another student |
-| Creating or submitting a practice exam (spec 10) | Subject `FOR SHARE` | Only a change of this bank |
 | Pages | Nothing | Nobody |
 
 - **Order:** always user, subject, exam, everything else. So there is no deadlock.
@@ -721,8 +727,7 @@ const conditions = (now: Date) => Prisma.sql`(
 
 /** The latest moment that 12.1 waits for, as far as the exam and its makeup exams say now. It can be in the future */
 const moment = Prisma.sql`GREATEST(e.published_at, e.ends_at + ${requestTime},
-  (SELECT max(m.ends_at) FROM exam_makeups m WHERE m.exam_id = e.id AND m.withdrawn_at IS NULL),
-  (SELECT max(LEAST(m.ends_at, m.withdrawn_at)) FROM exam_makeups m WHERE m.exam_id = e.id AND m.withdrawn_at IS NOT NULL),
+  (SELECT max(LEAST(m.ends_at, m.withdrawn_at)) FROM exam_makeups m WHERE m.exam_id = e.id), -- LEAST skips an empty value
   (SELECT max(r.decided_at) FROM makeup_requests r WHERE r.exam_id = e.id))`
 
 /** 12.1: once released, an exam stays released, except while it is cancelled or a draft */
@@ -739,7 +744,7 @@ export const isVisibleTo = (studentId: string, now: Date) => Prisma.sql`(${isRel
  * If the exam is released at this moment, it writes this down, and no later change can take it back.
  */
 export async function writeDownRelease(tx: Tx, examId: string, now: Date): Promise<void> {
-  await tx.$executeRaw`UPDATE exams e SET released_at = ${moment}
+  await tx.$executeRaw`UPDATE exams e SET released_at = ${moment}, updated_at = now()
     WHERE e.id = ${examId}::uuid AND e.released_at IS NULL AND ${conditions(now)}`
 }
 
@@ -791,66 +796,14 @@ export async function resultsVisible(tx: Tx, examId: string, studentId: string, 
 ### 7.2 Questions for practice
 
 ```typescript
-type Tx = Prisma.TransactionClient
-
-/**
- * 12.6: the questions of a subject that this student may practice now, with `q` as the row of the question.
- * `secret`: every question of an exam that is not over, in the bank version and in the version of the exam
- */
-const allowed = (subjectId: string, studentId: string, now: Date, today: Day) => Prisma.sql`
-  WITH secret AS MATERIALIZED (
-    SELECT DISTINCT eq.question_id, v.similar_key, sq.similar_key AS bank_key
-    FROM exams e
-    JOIN offerings o ON o.id = e.offering_id AND o.subject_id = ${subjectId}::uuid
-    JOIN academic_years y ON y.id = o.academic_year_id
-    JOIN exam_questions eq ON eq.exam_id = e.id AND eq.state <> 'DROPPED'
-    JOIN question_versions v ON v.question_id = eq.question_id AND v.number = eq.version
-    JOIN questions sq ON sq.id = eq.question_id
-    WHERE e.cancelled_at IS NULL AND (
-      CASE WHEN e.published_at IS NULL
-        THEN ${today}::date <= CASE o.semester WHEN 'FIRST' THEN y.semester1_end ELSE y.semester2_end END
-          OR e.ends_at > ${now}::timestamptz
-        ELSE NOT ${isReleased(now)} END
-      OR EXISTS (SELECT 1 FROM exam_makeups m WHERE m.exam_id = e.id AND m.student_id = ${studentId}::uuid
-        AND m.withdrawn_at IS NULL AND m.ends_at > ${now}::timestamptz))
-  ), allowed AS (
-    SELECT q.id, q.version FROM questions q
-    WHERE q.subject_id = ${subjectId}::uuid AND q.hidden_at IS NULL
-      AND NOT EXISTS (SELECT 1 FROM secret s WHERE s.question_id = q.id)
-      AND NOT EXISTS (SELECT 1 FROM secret s WHERE s.similar_key = q.similar_key)
-      AND NOT EXISTS (SELECT 1 FROM secret s WHERE s.bank_key = q.similar_key)
-  )`
-
-/** `count` random questions, each with the same chance (practice-exams 1.5) */
-export const pickForPractice = (tx: Tx, subjectId: string, studentId: string, count: number, now: Date, today: Day) =>
-  tx.$queryRaw<{ id: string; version: number }[]>`${allowed(subjectId, studentId, now, today)}
-    SELECT id, version FROM allowed ORDER BY random() LIMIT ${count}`
-
-export type Shown = { questionId: string; version: number }
-/**
- * May this student still see all of these questions (practice-exams 3.7, 4.4, 7.7)? Only yes or no, so no caller can say which one is missing.
- * It also compares the version that the student saw: after an edit in the bank, only that old text can be the same as a new exam question.
- */
-export async function allAllowed(tx: Tx, subjectId: string, studentId: string, shown: Shown[], now: Date, today: Day): Promise<boolean> {
-  const [{ count }] = await tx.$queryRaw<{ count: number }[]>`${allowed(subjectId, studentId, now, today)}
-    SELECT count(*)::int AS count FROM unnest(${shown.map((q) => q.questionId)}::uuid[], ${shown.map((q) => q.version)}::int[]) n (id, version)
-    JOIN allowed a ON a.id = n.id JOIN question_versions v ON v.question_id = n.id AND v.number = n.version
-    WHERE NOT EXISTS (SELECT 1 FROM secret s WHERE s.similar_key = v.similar_key)
-      AND NOT EXISTS (SELECT 1 FROM secret s WHERE s.bank_key = v.similar_key)`
-  return count === shown.length
-}
-
-/** For practice-exams 7.8: many practice exams at once, but not during a change of the bank or of an exam of this subject */
-export async function shareBank(tx: Tx, subjectId: string): Promise<void> {
-  await tx.$queryRaw`SELECT 1 FROM subjects WHERE id = ${subjectId}::uuid FOR SHARE`
-}
+/** `count` random questions of the subject that are not hidden (12.6), each with the same chance (practice-exams 1.5) */
+export const pickForPractice = (tx: Prisma.TransactionClient, subjectId: string, count: number) =>
+  tx.$queryRaw<{ id: string; version: number }[]>`
+    SELECT id, version FROM questions WHERE subject_id = ${subjectId}::uuid AND hidden_at IS NULL
+    ORDER BY random() LIMIT ${count}`
 ```
 
-- `secret` are the questions of all exams of this subject that are not over: drafts until their semester ends, published ones until the release, exams with an open makeup exam of this student. Removed questions count too, because students saw them.
-- A question is left out when it is secret, or when its bank version has the similar key of a secret question, in the version of the exam or of the bank (12.6).
-- `MATERIALIZED` and three separate `NOT EXISTS` let PostgreSQL use hash joins. One condition with `OR` would compare each question with each secret one.
-- Every question has the same chance (PE 1.5). `allAllowed` is the check of PE 3.7, 4.4 and 7.7. It also compares the version that the student saw: after an edit in the bank, that old text can be the same as a new exam question (PE design §3.2). Together with `shareBank` it fulfils PE 7.8.
-- 60 exams with 100 questions each, 5,000 questions, 300 similar pairs: 17 to 30 ms for 50 random questions, the slowest 40 ms. The result was equal to a simple second calculation: 148 questions were left out only because they are similar.
+The project owner decided on 2026-12-27 that practice exams may contain questions of exams. So nothing is compared with the exams, and creating a practice exam locks nothing here. The prototype still has the older, stricter filter: do not use it.
 
 ## 8. Operations
 
@@ -926,7 +879,7 @@ Then come the checks of the values, then the warnings, then the change and its a
 
 ### 8.4 Exams
 
-- **`createOfficialExams(c, offeringId)`** creates midterm and final with 40% and two audit entries (7.1). The one function of AS that inserts offerings calls it, for `createClass` and `addClassSubject`. A scan test refuses `offering.create` anywhere else. The migration does the same for existing offerings, with `automatic: true`.
+- **`createOfficialExams(c, offeringId)`** creates midterm and final with 40% and two audit entries (7.1). It is in `lib/academics/official-exams.ts`, so `lib/academics` never imports `lib/exams`. The one function of AS that inserts offerings, `insertOfferings()` in `structure.ts`, calls it, for `createClass` and `addClassSubject`. A scan test refuses `offering.create` anywhere else. The migration does the same for existing offerings, with `automatic: true`.
 - **`createExam`**: name (7.5), percentage as text with at most 2 decimals. A teacher can only create a demo exam (7.3).
 - **`updateExam`**: `mergeSettings` finds the changed fields. A teacher may not change start or end of an exam with a percentage (9.2). Then the checks of 9.3; "the end has passed" only for a new end. A published exam must stay complete (9.6). After the first start, a start in the future is refused (10.7). Changing the shuffling is a change of the content.
 - **`publishExam`**: 9.6 with the list of what is missing. An exam whose end has passed is refused with "موعد نهاية الامتحان مضى" (P2 in §18).
@@ -992,6 +945,8 @@ export async function studentQuestions(tx: Prisma.TransactionClient, examId: str
 ```
 
 **The test that finds a mistake by itself.** It asks for a response of a student, changes only the correct answers and difficulties in the database, and asks again. The two responses must be equal, byte for byte. So it does not matter under which name, in which order or in which address an answer escapes. The prototype runs it for the preview, the release check, the practice check, a refused action and a request. Then five mistakes were built in on purpose: the query of the teachers, a harmless field name, only the order of the options, only an address, only "right or wrong". It found all five.
+
+The comparison is in `tests/integration/exams/secrets.ts`: `hidesAnswers()` for every response before the results, and `hidesQuestions()`, which changes the texts, options and points, also for every response before the start. The list of files is in `tests/unit/answer-secrecy.test.ts`. A page of a student imports `lib/exams/rules.ts` and not `lib/exams`, as soon as `index.ts` exports operations that read `answer_keys`.
 
 Spec 7 adds each of its pages, actions and routes to the list of this test, and a second change for ET 13.4: the original order of questions and options. Rules for the student side:
 
@@ -1354,7 +1309,7 @@ Each entry: criterion → section. A script checked that all 147 criteria appear
 | 7 | The class of a student comes from the saved enrollment, never from the address or a form (7.7) |
 | 8 `grades` | `exams.percentage`, `points`, `state`, `examReleases()`, `isVisibleTo()`. One call for W49 to W52 at the places of §8.7. The activities of 20% next to `createOfficialExams()` |
 | 9 `results-publishing` | `examReleases()`: `released` and `at`. `corrected_at`. `loadVersion()` with the correct answer, only after the release |
-| 10 `practice-exams` | `pickForPractice()`, `allAllowed()`, `shareBank()`. Two more files may read `answer_keys`: `practice-results.ts`, `question-reports.ts`. A practice question stores question and version. Editing and hiding a reported question are the operations of §8.3 |
+| 10 `practice-exams` | `pickForPractice()`. Two more files may read `answer_keys`: `practice-results.ts`, `question-reports.ts`. A practice question stores question and version. Editing and hiding a reported question are the operations of §8.3 |
 
 500 students can start in the same second (§6.2). Spec 7 must keep it so: no lock on the subject, no `FOR UPDATE` on the exam, and no update of the exam row in a start.
 
@@ -1376,7 +1331,7 @@ P1 is one line in `unpublishExam`: `releasedAt: null`.
 | Where | Change |
 |-------|--------|
 | The one place that inserts an offering | Calls `createOfficialExams(c, offeringId)` in the same transaction. The tasks for `createClass` and `addClassSubject` are still open on `master` (2026-12-27), so they can build one common function for it from the start |
-| `change.ts` | `Change` gets `clock` and `role`; the warnings of `Outcome` get `adminOnly?: true`. The third parameter `lock` of `runChange` and `refused` are those of LA §15; here `lock` is `null`. The audit entries go through `recordChange()` of `master` |
+| `change.ts` | `Change` gets `clock` and `role`; the warnings of `Outcome` get `adminOnly?: true`; `readClock(change)` for later locks; `runAction` passes on every answer of an operation. The third parameter `lock` of `runChange` and `refused` are those of LA §15; here `lock` is `null`. The audit entries go through `recordChange()` of `master` |
 | `calendar.ts` | `hebronMoment(day, time)`, beside `hebronNow()` of LA (§11.5) |
 | `warnings.ts`, texts | W27 to W36, behind W19 to W26 of LA |
 | `updateAcademicYear` | Nothing. The exam pages show "خارج تواريخ الفصل" (LA 4.11) |
