@@ -4,6 +4,15 @@ export function convertArabicDigits(input: string): string {
   return input.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) & 0xf))
 }
 
+/** One space between the words, and none of the invisible signs that come with text from other apps */
+export function normalizeName(input: string): string {
+  return input
+    .normalize('NFC')
+    .replace(/[\u061c\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+    .replace(/[\s\p{Cc}]+/gu, ' ')
+    .trim()
+}
+
 /** Returns 05XXXXXXXX, or null if the input is not an accepted phone number */
 export function normalizePhoneNumber(input: string): string | null {
   const phone = convertArabicDigits(input)

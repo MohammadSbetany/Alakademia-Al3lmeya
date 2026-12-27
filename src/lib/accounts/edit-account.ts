@@ -1,0 +1,48 @@
+import { recordAuditLog } from '@/lib/audit'
+import { updateUser, type UserChanges } from '@/lib/db/queries/users'
+import {
+  computeIdNumberHmac,
+  extractLast4Digits,
+  normalizeIdNumber,
+  normalizeName,
+  normalizePhoneNumber,
+} from '@/lib/security'
+import { changeAccount, lockForChange, type ActingAdmin } from './change'
+import { checkAccountChanges, firstMistake, type AccountResult } from './form-rules'
+
+/** An empty ID number stays as it is. There is no role: it cannot be changed. */
+export type AccountChanges = { id: string; fullName: string; phoneNumber: string; idNumber: string }
+
+/** Saves what is different, with one audit entry for each changed field */
+export async function editAccount(admin: ActingAdmin, input: AccountChanges): Promise<AccountResult<null>> {
+  const mistake = firstMistake(checkAccountChanges(input))
+  const phoneNumber = normalizePhoneNumber(input.phoneNumber)
+  if (mistake || !phoneNumber) return mistake!
+  const fullName = normalizeName(input.fullName)
+  const idNumber = normalizeIdNumber(input.idNumber.trim())
+  const accountId = input.id
+
+  return changeAccount(async (tx) => {
+    const old = await lockForChange(tx, admin, accountId)
+    const changes: UserChanges = {}
+    if (fullName !== old.fullName) changes.fullName = fullName
+    if (phoneNumber !== old.phoneNumber) changes.phoneNumber = phoneNumber
+    const idNumberHmac = idNumber && computeIdNumberHmac(idNumber)
+    if (idNumber && idNumberHmac && idNumberHmac !== old.idNumberHmac) {
+      changes.idNumberHmac = idNumberHmac
+      changes.idNumberLast4 = extractLast4Digits(idNumber)
+    }
+    if (Object.keys(changes).length === 0) return null
+
+    await updateUser(tx, accountId, changes)
+    const { id, ipAddress } = admin
+    if (changes.fullName) {
+      const names = { oldName: old.fullName, newName: fullName }
+      await recordAuditLog(tx, id, 'account_name_updated', { accountId, ...names }, ipAddress)
+    }
+    // Only that they changed: an audit entry can never be deleted
+    if (changes.phoneNumber) await recordAuditLog(tx, id, 'account_phone_updated', { accountId }, ipAddress)
+    if (changes.idNumberHmac) await recordAuditLog(tx, id, 'account_id_updated', { accountId }, ipAddress)
+    return null
+  })
+}

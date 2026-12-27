@@ -9,12 +9,20 @@ const appEnvSchema = z.object({
     z
       .string({ error: 'is missing' })
       .regex(/^postgres(ql)?:\/\//, { error: 'must start with postgresql://' })
+      // Without this check, the site starts and then fails on every page
+      .refine((value) => URL.parse(value)?.hostname, {
+        error: 'is not a valid URL. In the password, write special characters as %23 for #, %2F for / and %40 for @',
+      })
   ),
   HMAC_SECRET: z.preprocess(
     emptyAsUnset,
     z.string({ error: 'is missing' }).min(32, { error: 'must be at least 32 characters' })
   ),
-  TRUSTED_IP_HEADER: z.preprocess(emptyAsUnset, z.string().optional()),
+  TRUSTED_IP_HEADER: z.preprocess(
+    emptyAsUnset,
+    // Reading a header with any other character throws, so nobody could log in
+    z.string().regex(/^[\w-]+$/, { error: 'must be the name of one header, for example x-real-ip' }).optional()
+  ),
   NODE_ENV: z.preprocess(
     emptyAsUnset,
     z

@@ -13,10 +13,13 @@ vi.mock('next/headers', () => ({
   headers: async () => request.headers,
 }))
 
-// The real refresh() works only inside a Server Action. Import it from 'next/cache' to check the calls.
-vi.mock('next/cache', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/cache')>()),
-  refresh: vi.fn(),
+// It works only inside a request too
+vi.mock('next/cache', () => ({ refresh: vi.fn() }))
+
+// Pages are rendered without the router of the browser. Everything else, such as redirect(), is real.
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ refresh: vi.fn() }),
 }))
 
 /** Call it before each test */

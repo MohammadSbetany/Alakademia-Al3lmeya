@@ -306,3 +306,11 @@ Many students can share one address, for example on the Wi-Fi of the academy or 
 |---|----------|--------------------|------|
 | 40 | The internet of a student stops during the exam. Does the time continue, and do answers that arrive after the end count? | The time continues and late answers do not count. Everything that arrived before counts. The student can ask for a makeup exam | `exam-taking`, open 1 |
 | 41 | May teachers and admin see answers and points of finished students before the release? | Yes, to find wrong questions early | `exam-taking`, open 2 |
+
+## 42 to 44. Results and practice exams (waiting for the project owner)
+
+| # | Question | Recommended answer | Spec |
+|---|----------|--------------------|------|
+| 42 | Is the text of the full-marks message right for the WhatsApp groups, also for women's classes? | Yes, see `results-publishing` 3.1 | `results-publishing`, open 1 |
+| 43 | Does an open demo exam (0%) also stop practice exams in its subject? | No. It can stay open for weeks, and its questions are left out of practice anyway | `practice-exams`, open 1 |
+| 44 | How long can a student open the questions and answers of an old practice exam? | 24 hours, then only the score. Otherwise a question that disappears shows that it is in the next exam | `practice-exams`, open 2 |

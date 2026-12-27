@@ -252,39 +252,39 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 10: Admin account pages
 
-- [ ] 28. Build the account list
+- [x] 28. Build the account list
   - Add the link to it in the navigation of admins. Before this task, the page does not exist.
-  - Files: `src/app/admin/accounts/page.tsx`, `src/components/accounts/AccountList.tsx`, `src/components/layout/Navigation.tsx`, `src/lib/db/queries/users.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-list.test.ts`
+  - Files: `src/app/admin/accounts/page.tsx`, `src/components/accounts/AccountList.tsx`, `src/components/accounts/AccountFilters.tsx`, `src/components/ui/Select.tsx`, `src/components/ui/Pagination.tsx`, `src/components/ui/StatusBadge.tsx`, `src/components/layout/Navigation.tsx`, `src/app/actions/account-management.ts`, `src/lib/accounts/`, `src/lib/db/queries/users.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-list.test.ts`
   - Integration tests: 20 per page; sort order; search by part of a name or phone, also with Arabic digits; role and status filters, alone and together; deactivated accounts are marked; only `****1234` is returned, never the HMAC; teachers and students are refused
   - _Requirements: 5.6, 13.1, 13.2, 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 20.4_
 
-- [ ] 29. Build the create account Server Action
-  - Files: `src/app/actions/account-management.ts`, `src/lib/accounts/create-account.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `tests/integration/account-create.test.ts`
+- [x] 29. Build the create account Server Action
+  - Files: `src/app/actions/account-management.ts`, `src/lib/accounts/create-account.ts`, `src/lib/accounts/change.ts`, `src/lib/accounts/form-rules.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `tests/integration/account-create.test.ts`
   - Integration tests on the real database:
     - creates a teacher and a student without a password, with a code that then works in the activation flow
     - duplicate ID, also with two parallel requests; invalid phone and ID; a shared phone is accepted
     - role ADMIN is refused even if the request is changed by hand
     - teachers, students and visitors are refused
-    - `account_created` has only name and role; the user, code and audit entry are saved together or not at all
+    - `account_created` has only the account's ID, name and role; the user, code and audit entry are saved together or not at all
   - _Requirements: 4.2, 4.3, 4.4, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11, 13.3, 13.6, 14.2, 14.16, 16.5, 17.6_
 
-- [ ] 30. Build the create account page
+- [x] 30. Build the create account page
   - Show the code once, and never in the URL.
-  - Files: `src/app/admin/accounts/create/page.tsx`, `src/components/accounts/CreateAccountForm.tsx`, `src/components/accounts/ActivationCodeNotice.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/create-account-form.test.tsx`
+  - Files: `src/app/admin/accounts/create/page.tsx`, `src/components/accounts/CreateAccountForm.tsx`, `src/components/accounts/ActivationCodeNotice.tsx`, `src/components/accounts/use-account-form.ts`, `src/components/ui/ButtonLink.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/create-account-form.test.tsx`
   - Tests: the role list has only teacher and student; the code message matches the requirement; review with the `arabic-rtl-review` skill
   - _Requirements: 4.1, 4.5, 4.11_
 
-- [ ] 31. Edit accounts
+- [x] 31. Edit accounts
   - Files: `src/app/admin/accounts/[id]/edit/page.tsx`, `src/components/accounts/EditAccountForm.tsx`, `src/app/actions/account-management.ts`, `src/lib/accounts/edit-account.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-edit.test.ts`
   - Integration tests on the real database: name, phone and ID changes each write their own audit entry; unchanged fields write none; the user can log in with the new phone or ID and not the old one; duplicate ID and invalid formats change nothing; a role sent by hand is ignored; the page shows only the masked ID; other roles are refused
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 13.1, 13.3, 14.5, 14.6, 14.7, 14.16_
 
-- [ ] 32. Deactivate and reactivate accounts
+- [x] 32. Deactivate and reactivate accounts
   - Files: `src/components/accounts/AccountActions.tsx`, `src/components/accounts/AccountList.tsx`, `src/app/actions/account-management.ts`, `src/lib/accounts/account-status.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-status.test.ts`
   - Integration tests on the real database: deactivation ends the session at once, blocks login, deletes no other records and writes its audit entry; admins cannot deactivate themselves; two admins deactivating each other at the same time leave one active; reactivation restores login with the old password; opening pages changes nothing; other roles are refused
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 5.8, 5.9, 6.1, 6.2, 6.3, 6.4, 14.3, 14.4, 14.16_
 
-- [ ] 33. Reset a user's login
+- [x] 33. Reset a user's login
   - Files: `src/components/accounts/AccountActions.tsx`, `src/app/actions/account-management.ts`, `src/lib/accounts/reset-login.ts`, `src/lib/accounts/index.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-reset.test.ts`
   - Integration tests on the real database: the old password, old session and old code stop working; the new code works; failures and the phone + ID lock are cleared; the code is shown once in the dialog; `password_reset` is written without secrets; other roles are refused; then review all account actions with the `permission-review` skill
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 13.3, 14.8, 14.16_
@@ -366,6 +366,18 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: all unit, integration and end-to-end tests, and the production build
   - _Requirements: all_
 
+- [x] 43. Send security headers
+  - Added by the security review. Built before task 28, but numbered last so the other numbers stay.
+  - Files: `src/proxy.ts`, `next.config.ts`, `src/app/not-found.tsx`, `src/app/error.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/integration/built-server.test.ts`, `tests/integration/setup/built-server.ts`, `tests/unit/components/error-page.test.tsx`
+  - Tests, on the built server: the headers of a public page, a private page, a redirect, a missing page, a failed page and a file; a new nonce for each request on every script; a Server Action with a foreign Origin; no secrets or server code in the browser files
+  - _Requirements: 17.8, 17.9, 17.10, 17.11, 17.12, 17.13, 17.14, 17.15_
+
+- [x] 44. Keep the details of errors out of the log and the pages
+  - Added by the security review. Built before task 28.
+  - Files: `src/lib/security/log-error.ts`, `src/instrumentation.ts`, `src/instrumentation-node.ts`, `src/app/global-error.tsx`, `tests/integration/built-server.test.ts`, `tests/unit/security/log-error.test.ts`, `tests/integration/log-error.test.ts`, `tests/unit/components/error-page.test.tsx`
+  - Tests: the log of the built server after a failed page has the name, the code and the route, but no message; a real error of Prisma with values; the error page for a failed layout
+  - _Requirements: 17.15, 17.16_
+
 ## Requirements Coverage
 
 Each entry shows a requirement criterion and the tasks that build or test it. Task 42 checks all of them again and is not counted here.
@@ -388,10 +400,10 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 14. Audit Log Foundation | 14.1 → 16; 14.2 → 29; 14.3 → 32; 14.4 → 32; 14.5 → 31; 14.6 → 31; 14.7 → 31; 14.8 → 33; 14.9 → 23; 14.10 → 17; 14.11 → 17, 25; 14.12 → 8; 14.13 → 15, 16; 14.14 → 16; 14.15 → 16; 14.16 → 16, 23, 29, 31, 32, 33 |
 | 15. Database Seed Data | 15.1 → 35, 37; 15.2 → 35; 15.3 → 35; 15.4 → 35; 15.5 → 35; 15.6 → 36, 37; 15.7 → 36 |
 | 16. Admin Creation Command | 16.1 → 34; 16.2 → 34; 16.3 → 34; 16.4 → 34; 16.5 → 29 |
-| 17. Authorization Enforcement | 17.1 → 20; 17.2 → 20; 17.3 → 20, 40; 17.4 → 20, 40; 17.5 → 21, 40; 17.6 → 21, 29; 17.7 → 21 |
+| 17. Authorization Enforcement | 17.1 → 20; 17.2 → 20; 17.3 → 20, 40; 17.4 → 20, 40; 17.5 → 21, 40; 17.6 → 21, 29; 17.7 → 21; 17.8 → 43; 17.9 → 43; 17.10 → 43; 17.11 → 43; 17.12 → 43; 17.13 → 43; 17.14 → 43; 17.15 → 43, 44; 17.16 → 44 |
 | 18. Environment Configuration | 18.1 → 3; 18.2 → 3, 5; 18.3 → 3, 5; 18.4 → 3, 35; 18.5 → 3; 18.6 → 3; 18.7 → 3; 18.8 → 6, 10; 18.9 → 3, 15 |
 | 19. Account Listing and Search | 19.1 → 28; 19.2 → 28; 19.3 → 28, 39; 19.4 → 28, 39; 19.5 → 28, 39; 19.6 → 28, 40; 19.7 → 28; 19.8 → 28, 39 |
 | 20. Role Dashboards | 20.1 → 25; 20.2 → 25; 20.3 → 25; 20.4 → 21, 27, 28; 20.5 → 21, 27; 20.6 → 21, 27; 20.7 → 21, 40 |
 | 21. Phone Number Formats | 21.1 → 12; 21.2 → 12; 21.3 → 12; 21.4 → 12; 21.5 → 12 |
 
-**Total:** 182 of 182 criteria in 21 requirements are covered by at least one task.
+**Total:** 191 of 191 criteria in 21 requirements are covered by at least one task.

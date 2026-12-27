@@ -41,10 +41,14 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 
 - HTTPS only, with HSTS. The trusted IP header is replaced by the proxy
 - New keys for production, never the ones from development; kept in the secret store of the host
-- The database is not open to the internet, and the app uses a role that cannot change `audit_logs` or the tables
+- `HMAC_SECRET` has a separate safe backup: without it nobody can log in, and with it and the database someone could find ID numbers
+- No development accounts on the real site, and no real data in test databases
+- The database is not open to the internet, the connection to it is encrypted, and the app uses a role that cannot change `audit_logs` or the tables
 - Storage bucket is private
 - Encrypted backups in another place, with a tested restore
 - Alerts for many failed logins and for server errors
 - Admins use long passwords and lock their phones. Decide about a second login step for admins
 - A short plan for an incident: end all sessions, change the keys, read the audit log, restore, inform the academy
-- Security updates of packages every month
+- Limits against floods of requests, also for logged-in users, and a cleanup of `login_attempts`
+- `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` if the site runs on several servers
+- Critical security fixes of Next.js at once, other updates of packages every month

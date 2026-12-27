@@ -302,7 +302,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 10.7 THE system SHALL connect each attempt to the enrollment through which the student started it (AS 21.9), or, for a makeup exam of a student without an open enrollment, to the latest one in the offering, and report it to the check of AS 21.12, so that warning W16 appears
 
-10.8 THE system SHALL have one single check for "this student has an open exam in this subject": an own exam (1.2) whose own period has started and not ended, also after the student submitted it
+10.8 THE system SHALL have one single check for "this student has an open exam in this subject": an own exam (1.2) whose own period has started and not ended, also after the student submitted it, or in which the student has a running attempt; after the release only an own makeup exam or a running attempt SHALL count. The check SHALL also return the exam, its type and the latest end
 
 10.9 THE system SHALL give exactly the results of these examples:
 

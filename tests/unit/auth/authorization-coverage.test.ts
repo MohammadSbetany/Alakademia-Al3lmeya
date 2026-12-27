@@ -23,12 +23,16 @@ type Entry = { id: string; problem: string | null }
 /** Finds every page, API route and Server Action in one file, and what is wrong with each */
 function check(file: string, source: string): Entry[] {
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
-  const isPage = /^src\/app\/(.*\/)?page\.[jt]sx?$/.test(file)
+  // An async layout can read data too, and it is shown around pages of every role
+  const isPage =
+    /^src\/app\/(.*\/)?(page|default)\.[jt]sx?$/.test(file) ||
+    (/^src\/app\/(.*\/)?(layout|template)\.[jt]sx?$/.test(file) && /\b(async|await)\b/.test(code))
   const isRoute = /^src\/app\/(.*\/)?route\.[jt]sx?$/.test(file)
   const directives = code.match(/['"`]use server['"`]/g)?.length ?? 0
   const isActions = /^\s*['"]use server['"]/.test(code)
 
   const entries: Entry[] = []
+  if (/^src\/pages\//.test(file)) return [{ id: file, problem: 'pages and API routes belong in src/app' }]
   // A hidden action inside another function is easy to forget
   if (directives > (isActions ? 1 : 0)) {
     entries.push({ id: `${file}#inline`, problem: "'use server' must be the first line of its file" })
@@ -41,26 +45,32 @@ function check(file: string, source: string): Entry[] {
   for (const part of parts) {
     if (/^(type|interface)\b/.test(part)) continue
     const name = part.match(/^(?:default\s+)?(?:async\s+)?(?:function|const|let|var)?\s*(\w+)/)?.[1] ?? part.split('\n')[0]
-    if (isPage && !part.startsWith('default')) continue
+    // Next.js calls generateMetadata() on its own, so the check of the page does not protect it
+    if (isPage && !/^(default|\W)/.test(part) && !name.startsWith('generate')) continue
     if (isRoute && /^\w+$/.test(name) && !HTTP_METHODS.includes(name)) continue
-    entries.push({ id: isPage ? file : `${file}#${name}`, problem: findProblem(file, part, isActions) })
+    entries.push({ id: isPage && part.startsWith('default') ? file : `${file}#${name}`, problem: findProblem(file, part, isActions) })
   }
   if (entries.length === before) entries.push({ id: file, problem: 'no export was found' })
   return entries
 }
 
-// The first statement of the action, and right after it the answer for a wrong role. It returns null then,
-// because an action answers with a message instead of a redirect (academic-structure 20.2).
-const AUTHORIZE_CHANGE =
-  /^\S.*\{\n {2}const (\w+) = await authorizeChange\(\[[^\]]+\]\)\n {2}if \(!\1\) return fail\('auth\.actionForbidden'\)$/m
+// The checks are the first two statements, so nothing is read or changed before them,
+// and no condition or try/catch is around them
+const PARAMETERS = /\((?:[^()]|\([^()]*\))*\)(?:: Promise<[^()]*?>)?/.source
+const FIRST = new RegExp(`^(?:default )?async function \\w+${PARAMETERS} \\{\\s*const \\{ user \\} = await requireAuth\\(\\);?(.*)`, 's')
+
+// An action of the academic structure answers a wrong role with a message instead of a redirect (its 20.2).
+// The answer must follow at once, because authorizeChange() only returns null then.
+const AUTHORIZE_CHANGE = new RegExp(
+  `^async function \\w+${PARAMETERS} \\{\\s*const (\\w+) = await authorizeChange\\(\\[[^\\]]+\\]\\);?` +
+    `\\s*if \\(!\\1\\) return fail\\('auth\\.actionForbidden'\\)`
+)
 
 function findProblem(file: string, part: string, isAction: boolean): string | null {
-  const start = part.match(AUTHORIZE_CHANGE)
-  // No other body was opened before it, so nothing runs before the check
-  if (isAction && start && !part.slice(0, start.index).includes('{\n')) return null
-  // First, so nothing is read or changed before the check
-  if (part.match(/\bawait\s+(\w+)/)?.[1] !== 'requireAuth') return 'must start with `await requireAuth()`'
-  if (!ANY_ROLE.includes(file) && !/\brequireRole\(user, \[/.test(part)) return 'must call `requireRole(user, [...])`'
+  if (isAction && AUTHORIZE_CHANGE.test(part)) return null
+  const rest = part.match(FIRST)?.[1]
+  if (rest === undefined) return 'must be an async function that starts with `const { user } = await requireAuth()`'
+  if (!ANY_ROLE.includes(file) && !/^\s*requireRole\(user, \[/.test(rest)) return 'must call `requireRole(user, [...])` next'
   return null
 }
 
@@ -109,6 +119,10 @@ describe('the scan', () => {
     expect(bad(page, `export default async function X({\n  params,\n}: Props) {\n${BOTH}}\n`)).toEqual([])
     expect(bad(route, `export const dynamic = 'auto'\n${action('GET', BOTH)}`)).toEqual([])
     expect(bad(actions, `'use server'\nexport type A = 1\n${action('a', BOTH)}${action('b', BOTH)}`)).toEqual([])
+    const metadata = `export async function generateMetadata({ params }: Props): Promise<Metadata> {\n${BOTH}}\n`
+    expect(bad(page, `${metadata}export default async function X() {\n${BOTH}}\n`)).toEqual([])
+    expect(bad(actions, `'use server'\nexport async function a(\n  _: E | null,\n  form: FormData\n): Promise<Result<{ id: string }>> {\n${BOTH}}\n`)).toEqual([])
+    expect(check('src/app/x/layout.tsx', 'export default function X({ children }) {\n}\n')).toEqual([])
     expect(check('src/lib/x.ts', action('a', ''))).toEqual([])
   })
 
@@ -154,6 +168,15 @@ describe('the scan', () => {
     ['an action file in another folder', 'src/lib/x.ts', `'use server'\n${action('a', '')}`, 'src/lib/x.ts#a'],
     ['one of two route methods', route, `${action('GET', BOTH)}${action('POST', '')}`, `${route}#POST`],
     ['a route exported from another file', route, `export { GET } from './other'\n`, `${route}#{ GET } from './other'`],
+    ['a check that catches its own redirect', page, `export default async function X() {\n  try {\n${BOTH}  } catch {}\n}\n`, page],
+    ['a check that runs only sometimes', page, `export default async function X({ a }) {\n  if (a) {\n${BOTH}  }\n}\n`, page],
+    ['data that is read before the check, without await', page, `export default async function X() {\n  const rows = db.user.findMany()\n${BOTH}}\n`, page],
+    ['a change between the two checks', actions, `'use server'\n${action('a', `${AUTH}  await db.user.deleteMany()\n  requireRole(user, ['ADMIN'])\n`)}`, `${actions}#a`],
+    ['a role check that runs only sometimes', actions, `'use server'\n${action('a', `${AUTH}  if (x) requireRole(user, ['ADMIN'])\n`)}`, `${actions}#a`],
+    ['a page title that is made from data', page, `${action('generateMetadata', '')}export default async function X() {\n${BOTH}}\n`, `${page}#generateMetadata`],
+    ['a layout that reads data', 'src/app/x/layout.tsx', `export default async function X() {\n  await db.user.count()\n}\n`, 'src/app/x/layout.tsx'],
+    ['the default part of a parallel route', 'src/app/x/@a/default.tsx', `export default function X() {\n}\n`, 'src/app/x/@a/default.tsx'],
+    ['a page or API outside src/app', 'src/pages/api/x.ts', `export default function X() {\n}\n`, 'src/pages/api/x.ts'],
     ['an action inside a component', 'src/components/x.tsx', `<form action={async () => { 'use server' }} />`, 'src/components/x.tsx#inline'],
   ])('refuses %s', (_case, file, source, id) => {
     expect(bad(file, source)).toEqual([id])

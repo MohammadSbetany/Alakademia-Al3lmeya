@@ -1,0 +1,96 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { createAccount } from '@/app/actions/account-management'
+import { Button } from '@/components/ui/Button'
+import { ButtonLink } from '@/components/ui/ButtonLink'
+import { ErrorMessage } from '@/components/ui/ErrorMessage'
+import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
+import { checkNewAccount, NEW_ACCOUNT_ROLES } from '@/lib/accounts/form-rules'
+import { messages } from '@/lib/i18n'
+import { ActivationCodeNotice } from './ActivationCodeNotice'
+import { useAccountForm } from './use-account-form'
+
+const texts = messages.accounts
+// The role cannot be changed later, so admin must choose it
+const ROLES = [
+  { value: '', label: texts.create.chooseRole },
+  ...NEW_ACCOUNT_ROLES.map((role) => ({ value: role, label: messages.roles[role] })),
+]
+
+export function CreateAccountForm() {
+  const [round, setRound] = useState(0)
+  // A new key gives an empty form, and forgets the code
+  return <Form key={round} onAnother={() => setRound(round + 1)} />
+}
+
+function Form({ onAnother }: { onAnother: () => void }) {
+  const { form, kept, errorOf, formError, saved } = useAccountForm(createAccount, checkNewAccount)
+  if (saved) return <Created {...saved} onAnother={onAnother} />
+
+  return (
+    <form {...form} className="flex flex-col gap-5">
+      <Input
+        name="fullName"
+        label={texts.fullName}
+        required
+        autoComplete="off"
+        defaultValue={kept?.fullName}
+        error={errorOf('fullName')}
+      />
+      <Input
+        name="phoneNumber"
+        kind="phone"
+        autoComplete="off"
+        label={messages.fields.phoneNumber}
+        required
+        defaultValue={kept?.phoneNumber}
+        error={errorOf('phoneNumber')}
+      />
+      <Input
+        name="idNumber"
+        kind="idNumber"
+        label={messages.fields.idNumber}
+        required
+        defaultValue={kept?.idNumber}
+        error={errorOf('idNumber')}
+      />
+      <Select
+        // A <select> does not follow a new defaultValue
+        key={kept?.role}
+        name="role"
+        label={texts.role}
+        required
+        options={ROLES}
+        defaultValue={kept?.role}
+        error={errorOf('role')}
+      />
+      <ErrorMessage>{formError}</ErrorMessage>
+      <Button type="submit">{texts.create.title}</Button>
+    </form>
+  )
+}
+
+function Created({ fullName, code, onAnother }: { fullName: string; code: string; onAnother: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  // The form is gone, so move to what replaced it. A screen reader reads it then.
+  useEffect(() => ref.current?.focus(), [])
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div ref={ref} tabIndex={-1} className="flex flex-col gap-2 rounded-xl border border-primary bg-tint p-5">
+        <h2 className="text-lg font-bold">
+          {texts.create.done} {fullName}
+        </h2>
+        <ActivationCodeNotice label={texts.code.first} code={code} />
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <Button onClick={onAnother}>{texts.create.another}</Button>
+        <ButtonLink href="/admin/accounts" variant="secondary">
+          {texts.toList}
+        </ButtonLink>
+      </div>
+    </div>
+  )
+}

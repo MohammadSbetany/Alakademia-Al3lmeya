@@ -87,8 +87,12 @@ alakademia-al3lmeya/
 │   │   ├── student/
 │   │   │   └── dashboard/
 │   │   │       └── page.tsx
+│   │   ├── not-found.tsx       # The 404 page
+│   │   ├── error.tsx           # Shown when a page fails
 │   │   ├── globals.css         # Tailwind import and theme
 │   │   └── layout.tsx          # Root layout with RTL setup
+│   │
+│   ├── proxy.ts                # Content-Security-Policy with a nonce for each request
 │   │
 │   ├── lib/
 │   │   ├── auth/
@@ -115,7 +119,8 @@ alakademia-al3lmeya/
 │   │   │   ├── hmac.ts         # ID number HMAC computation
 │   │   │   ├── normalize.ts    # Phone and ID number normalization
 │   │   │   ├── ip.ts           # Trusted client IP address
-│   │   │   └── log-error.ts    # Logs unexpected errors without their message
+│   │   │   └── log-error.ts    # Keeps the details of errors out of the log
+│   │   ├── accounts/           # Account list, create, edit, deactivate, reactivate, reset
 │   │   ├── audit/
 │   │   │   └── index.ts        # Audit logging
 │   │   ├── config/
@@ -130,6 +135,8 @@ alakademia-al3lmeya/
 │   │   │   ├── Input.tsx
 │   │   │   ├── ErrorMessage.tsx
 │   │   │   ├── TextLink.tsx
+│   │   │   ├── ButtonLink.tsx
+│   │   │   ├── Select.tsx, Pagination.tsx, StatusBadge.tsx
 │   │   │   └── ConfirmDialog.tsx
 │   │   ├── auth/
 │   │   │   ├── AuthPage.tsx    # Frame of the login and activation pages
@@ -137,7 +144,13 @@ alakademia-al3lmeya/
 │   │   │   ├── LoginForm.tsx
 │   │   │   └── use-auth-form.ts # Browser checks, errors and focus of both forms
 │   │   ├── accounts/
-│   │   │   └── AccountActions.tsx # Deactivate, reactivate and reset buttons
+│   │   │   ├── AccountFilters.tsx
+│   │   │   ├── AccountList.tsx
+│   │   │   ├── AccountActions.tsx # Deactivate, reactivate and reset buttons
+│   │   │   ├── CreateAccountForm.tsx, EditAccountForm.tsx
+│   │   │   ├── ActivationCodeNotice.tsx # Shows a code once, after creating and after a reset
+│   │   │   ├── use-account-form.ts # Browser checks, errors and focus of both forms
+│   │   │   └── send.ts         # A lost connection gives an error message, not a crash
 │   │   └── layout/
 │   │       ├── Navigation.tsx
 │   │       ├── NavLink.tsx     # Marks the current page
@@ -734,9 +747,32 @@ Redirect to /login
 
 Login, activation and logout replace the page in the browser history. The browser keeps no private page, so the back button shows the login page after a logout.
 
+### Account List
+
+`/admin/accounts` is rendered on the server, 20 accounts per page. The role, the status and the page number are in the URL. The search text is a name or a phone number, so it is not in the URL, where logs and the browser history would keep it: the form sends it with a Server Action, which saves it for one hour in an HTTP-only cookie that only this page gets.
+
+`accountsMatching()` in `queries/users.ts` builds the filter, and `PERSON` is what a list may show of a person: without the phone number. The student picker of `academic-structure` uses both.
+
 ### Admin Account Management Flow
 
-Each flow below saves its changes and its audit entry in one transaction. Deactivate, reactivate and reset are buttons on the account list. Each opens a confirmation dialog, and only confirming it submits the Server Action. No page changes data when opened.
+Each flow below saves its changes and its audit entry in one transaction, through `changeAccount()` in `src/lib/accounts/change.ts`.
+
+**Lock order of all account changes:**
+
+1. Only the login reset: the advisory lock of the phone + ID, through `clearPhoneIdFailures`.
+2. One `SELECT ... ORDER BY id FOR NO KEY UPDATE` for all rows that the change needs: the acting admin and the selected user, and for a deactivation also every active admin. Never one row after the other: two admins who change each other would deadlock.
+
+After the lock, each flow checks again that the acting admin is an active admin. If not, nothing is saved and the answer is `auth.sessionExpired`. `NO KEY` lets new sessions, audit entries and the enrollments of `academic-structure` point to the user while the row is locked.
+
+**Audit entries:** `userId` is the acting admin. `details` has `accountId`, the ID of the changed account, because names are not unique, and besides it only:
+
+| Action | Details |
+|--------|---------|
+| `account_created` | name, role |
+| `account_name_updated` | old name, new name |
+| `account_phone_updated`, `account_id_updated`, `account_deactivated`, `account_reactivated`, `password_reset` | nothing |
+
+ Deactivate, reactivate and reset are buttons on the account list. Each opens a confirmation dialog, and only confirming it submits the Server Action. No page changes data when opened.
 
 **Create Account:**
 
@@ -765,11 +801,14 @@ Admin → /admin/accounts → select active user → "إلغاء التفعيل"
   ↓
 Server Action: deactivateAccount
 BEGIN TRANSACTION
-  Lock all active admin rows, in id order
-  Check the acting admin is still active and is not the selected user
+  Lock the selected user, the acting admin and all active admins with one statement, in id order
+    → Unknown user: "تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى"
+  Check the selected user is not the acting admin
     → Own account: "لا يمكنك إلغاء تفعيل حسابك"
   Check at least one other active admin remains
     → Last admin: "لا يمكن إلغاء تفعيل آخر مدير"
+  Check the acting admin is still active
+  Already deactivated: end here with success. The first date stays, and there is no second audit entry
   Set deactivatedAt = now
   Delete all sessions for the user
   Record audit log: account_deactivated
@@ -784,6 +823,7 @@ Refresh account list with success message
 Admin → /admin/accounts → select deactivated user → "إعادة التفعيل" → confirm in dialog
   ↓
 Server Action: reactivateAccount
+Already active: end here with success, without an audit entry
 Set deactivatedAt = null
 Record audit log: account_reactivated
   ↓
@@ -813,14 +853,23 @@ On submit:
 Admin → user → "إعادة تعيين كلمة المرور" → confirm in dialog
   ↓
 Server Action: resetLogin
+Read the phone and the ID HMAC of the user
+BEGIN TRANSACTION
 Clear all failures and the lock for the user's phone+ID
+Lock the acting admin and the user
+  → Phone or ID changed meanwhile: "تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى"
+  → Deactivated, so a code would not work: "الحساب غير نشط"
 Set passwordHash = null
 Cancel older unused activation codes (set cancelledAt)
 Generate new 6-digit code
 Delete all active sessions for user
 Record audit log: password_reset
+COMMIT
   ↓
 Display code once in the dialog: "رمز التفعيل الجديد (صالح لمدة 7 أيام): 789012"
+  ↓
+An admin may reset their own login, because the site has no other way to change a password.
+The dialog warns about it. The page is refreshed only when the dialog with the code is closed.
 ```
 
 **Create Admin Command:**
@@ -893,6 +942,8 @@ type ErrorResponse = {
 |----------|-----|---------|
 | Invalid phone format | `account.phoneInvalid` | صيغة رقم الهاتف غير صحيحة |
 | Invalid ID number format | `account.idNumberInvalid` | رقم الهوية يجب أن يتكون من 9 أرقام |
+| Name without letters, or longer than 100 characters | `account.nameInvalid` | اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف |
+| Role other than teacher or student | `account.roleInvalid` | اختر الدور: معلم أو طالب |
 | Duplicate ID number | `account.idNumberTaken` | رقم الهوية مستخدم بالفعل |
 | Invalid credentials | `auth.invalidCredentials` | بيانات الدخول غير صحيحة |
 | Account deactivated | `auth.accountInactive` | الحساب غير نشط |
@@ -907,10 +958,13 @@ type ErrorResponse = {
 | Session expired | `auth.sessionExpired` | انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى |
 | Unauthorized access | `auth.forbidden` | ليس لديك صلاحية للوصول إلى هذه الصفحة |
 | Unauthorized action (from spec 2) | `auth.actionForbidden` | ليس لديك صلاحية لتنفيذ هذا الإجراء |
+| Account that does not exist, or that changed during the request | `account.staleData` | تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى |
 | Deactivating own account | `account.cannotDeactivateSelf` | لا يمكنك إلغاء تفعيل حسابك |
 | Deactivating the last admin | `account.cannotDeactivateLastAdmin` | لا يمكن إلغاء تفعيل آخر مدير |
 
 **Unexpected errors:** When the database fails or is too slow during a login or an activation, nobody is logged in, nothing is saved, and the form shows `auth.busy`. The server logs the name, the code and the place of the error, but never its message, because an error of Prisma can contain the values of the query.
+
+**Unexpected errors everywhere else:** Next.js prints the whole error of a page, an action or a route with `console.error`, with its message and all its properties, before it calls `onRequestError`. It has no setting against this. So `register()` in `src/instrumentation.ts` replaces the functions of `console` on the production server: every `Error` is printed as its name, code and place (`hideErrorDetails` in `log-error.ts`). This also covers errors that no code catches. Text is printed unchanged, so our own code must never put a value or a message of an error into a text for the log. `onRequestError` then adds the route, as its pattern and without the values in the address. In development the whole error is printed, because there is no real data.
 
 ### Rate Limiting Behavior
 
@@ -1201,6 +1255,36 @@ export async function editUserName(userId: string, newName: string) {
   // Business logic
 }
 ```
+
+### Security Headers
+
+Two places, because only one of the headers changes with each request:
+
+| Header | Value | Set in |
+|--------|-------|--------|
+| Content-Security-Policy | See below | `src/proxy.ts` |
+| Cache-Control | `private, no-store`, the default for everything the server makes. Pages of Next.js send their own, which also has `no-store` | `src/proxy.ts` |
+| X-Content-Type-Options | `nosniff` | `next.config.ts` |
+| Referrer-Policy | `same-origin`: other sites never see an address of this site. Not `no-referrer`, which removes the Origin that the check of Server Actions needs | `next.config.ts` |
+| Permissions-Policy | `camera=(), microphone=(), geolocation=(), payment=()` | `next.config.ts` |
+| Strict-Transport-Security | `max-age=31536000`, only in production. Without `includeSubDomains` and `preload`, because other sites of the academy may use the same domain | `next.config.ts` |
+
+`poweredByHeader: false` removes X-Powered-By.
+
+**Content-Security-Policy:**
+
+```
+default-src 'self'; script-src 'self' 'nonce-<random>' 'strict-dynamic'; style-src 'self' 'nonce-<random>';
+object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+```
+
+- **Nonces, not `'unsafe-inline'`:** Next.js puts inline scripts in every page. Without a nonce the policy would have to allow every inline script, also one that an attacker adds. The usual price of nonces is that no page can be static. Here every page reads the session or the address anyway, so they cost nothing. Next.js reads the nonce from the request header and adds it to its own scripts.
+- **Consequences:** a static page would not work, so every page must be dynamic (`await connection()` if nothing else makes it so). That is why there are own pages `src/app/not-found.tsx` and `src/app/error.tsx`: those of Next.js are static or use inline styles, and are in English. `src/app/global-error.tsx` replaces the whole document when the layout fails. Its button is a plain form, which loads the address again. Only an error outside the rendering, for example in the proxy, still gives the fixed 500 page of Next.js. It is in English and without its styles, but has no details, and the App Router has no way to replace it. `style` attributes in the HTML are blocked: use Tailwind classes. A `<script>` of our own needs the nonce, but there should be none.
+- **Development** also needs `'unsafe-eval'` for React and `'unsafe-inline'` for styles.
+- **Another origin**, such as the storage of the book files, is added only to the directive that needs it (`connect-src`, `frame-src` or `img-src`), in the list in `src/proxy.ts`. A plain download link needs nothing.
+- The proxy runs for every request except the built files and the fonts, also for prefetches: a page without the policy could otherwise be opened from the prefetch cache. It makes no permission decisions; those stay in the page, action or route.
+
+**Requests from other sites (CSRF):** the session cookie is SameSite=Lax, and Next.js refuses a Server Action when the Origin header is not the host of the site. Every browser sends Origin with a POST. A request without it does not come from a browser form of another site, and runs without the protection of the Origin check, but it has no cookie of a victim either. API route handlers have no such check: each one that changes data must compare Origin itself.
 
 ## Testing Strategy
 

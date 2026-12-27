@@ -122,7 +122,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 4.5 WHEN admin creates an account, THE system SHALL display the activation code once with message "رمز التفعيل (صالح لمدة 7 أيام): [code]"
 
-4.6 WHEN admin creates an account, THE system SHALL record an audit log entry with action "account_created" including name and role (excluding ID number, phone, activation code)
+4.6 WHEN admin creates an account, THE system SHALL record an audit log entry with action "account_created" including the internal account ID, name and role (excluding ID number, phone, activation code)
 
 4.7 THE system SHALL normalize phone numbers to format 05XXXXXXXX before storing
 
@@ -400,7 +400,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 15.6 THE system SHALL provide a separate development seed script that creates test accounts: one admin, two teachers, and three students with known credentials
 
-15.7 WHEN the development seed script runs in a production environment (NODE_ENV=production), THE system SHALL refuse to execute and show error "Development seed cannot run in production"
+15.7 WHEN the development seed script runs in a production environment (NODE_ENV=production), THE system SHALL refuse to execute and show error "Development seed cannot run in production"; it SHALL also refuse a database on another computer, and every database except alakademia_dev and those whose names start with alakademia_test
 
 ### Requirement 16: Admin Creation Command
 
@@ -437,6 +437,24 @@ This spec excludes class management, exam systems, grade calculations, and book 
 17.6 THE system SHALL check authorization in every Server Action before executing business logic
 
 17.7 THE system SHALL check authorization in every API route handler before processing the request
+
+17.8 THE system SHALL send a Content-Security-Policy with every page, redirect and error page, with at least: default-src 'self', object-src 'none', base-uri 'self', form-action 'self' and frame-ancestors 'none'
+
+17.9 THE Content-Security-Policy SHALL allow only scripts with a random nonce that is new for each request; in production it SHALL NOT contain 'unsafe-inline' or 'unsafe-eval'
+
+17.10 THE system SHALL send with every response, also of files: X-Content-Type-Options: nosniff, Referrer-Policy: same-origin, and a Permissions-Policy that turns off camera, microphone, location and payment; it SHALL NOT send X-Powered-By
+
+17.11 WHEN the site runs in production, THE system SHALL send Strict-Transport-Security with a max-age of one year; in development it SHALL NOT send it
+
+17.12 THE system SHALL send Cache-Control: no-store with every page, redirect, error page, Server Action answer and API route answer, so that no cache keeps personal data
+
+17.13 WHEN a Server Action is called with an Origin header of another site, THE system SHALL refuse the request before the action runs
+
+17.14 THE code sent to the browser SHALL NOT contain secrets, HMAC values, database code or other server-only code
+
+17.15 WHEN a page does not exist, THE system SHALL show the message "الصفحة غير موجودة" with a link to the start page; WHEN a page fails, it SHALL show "تعذر فتح الصفحة" with a button to try again, and no details of the error, also when the layout itself fails
+
+17.16 WHEN an unexpected error happens in a page, a Server Action, an API route or any other code of the production server, THE server log SHALL contain its name, its code, where it happened in the code and the route, and SHALL NOT contain its message or its other properties, because they can contain values of a query
 
 ### Requirement 18: Environment Configuration
 
