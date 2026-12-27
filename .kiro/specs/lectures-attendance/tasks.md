@@ -32,12 +32,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 4. If the design or a requirement is wrong, correct it first and say so. Never weaken a test. Adding the new tables, columns or rows to an exact list in an old test is not weakening.
 5. All Arabic texts are in `src/lib/i18n/messages/ar.ts`. A text that is not in the requirements goes into a `new` group and is listed for the owner.
 
-**The prototype:** `prototype/` is the start for the code, not the finish. "Prototype:" names the files; "Missing:" says what it does not have. Always different:
-
-- It uses `audit()` of the AS prototype and the type `Refused`. The project has `recordChange()` and `RefusedRecord`.
-- Some Prisma calls and raw queries are outside `src/lib/db/queries/`. Move them there.
-- Its `change.ts`, `calendar.ts`, `warnings.ts`, `server-context.ts` and `later-specs.ts` are old copies. Change the project files; do not copy over them.
-- `measure/` is not copied. Test helpers come from `tests/integration/academics/world.ts`; lecture helpers go into `tests/integration/lectures/world.ts` (from `lecture-world.ts`). A prototype test that needs an AS operation which is not built creates rows directly.
+**The prototype** was deleted with task 41; Git keeps it. "Prototype:" in a task below names the files that the task started from, and "Missing:" what they did not have.
 
 **Tests:** integration tests run on a real PostgreSQL database whose name starts with `alakademia_test`, with their own `clock`. "Standard tests" of an operation: success; each error; each warning without a confirmation (nothing saved), with the right one and with an old one; exact audit entries; nothing saved when the audit entry fails; teachers, students and visitors refused through the action or route; the same request twice.
 
@@ -370,7 +365,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: all unit, integration and end-to-end tests, and the production build
   - _Requirements: all_
 
-- [ ] 41. Delete the prototype and update the documents
+- [x] 41. Delete the prototype and update the documents
   - Last task. First check that nothing outside the folder uses it and that each of its tests has an equal test in the project. Git keeps the old files.
   - Files: `.kiro/specs/lectures-attendance/prototype/` (deleted), `.kiro/specs/lectures-attendance/design.md`, `docs/progress.md` (by the project manager)
   - Tests: `npm run check` passes without the folder; no file mentions it any more, except this plan
