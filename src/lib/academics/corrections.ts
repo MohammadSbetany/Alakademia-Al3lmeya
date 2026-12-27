@@ -6,7 +6,6 @@ import { hebronNow, type Day } from './calendar'
 import { DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op } from './change'
 import { clashWarnings, offeringsTaken, type Taken } from './lecture-clashes'
 import { notBeforeStart } from './main-membership'
-import { hasAcademicRecords } from './records'
 import {
   countingOfferings, endingWith, hasOffering, isOpen, needsYear3Recitation, overlapWarnings,
   subjectWarnings, yearWithClass,
@@ -14,7 +13,7 @@ import {
 import type { ClassState, EnrollmentState, MembershipState, StudentState } from './state'
 import { groupWarnings, unconfirmed, warningsFor, type Warning } from './warnings'
 
-// Leaving, removal, "added by mistake" and undo of a membership (Requirements 11 and 12).
+// Leaving, removal and undo of a membership (Requirements 11 and 12). The mark "added by mistake" is in ./mistakes
 
 export type Ending = { kind: 'LEFT' | 'REMOVED'; reason: string; endedOn: Day }
 
@@ -48,34 +47,6 @@ export const endMembership: Op<{ membershipId: string } & Ending> = (ctx, { memb
     return DONE
   })
 
-/** 12.7 to 12.9, for every membership without the mark. Completed subjects end too, so they count nowhere (12.12) */
-export const markAddedByMistake: Op<{ membershipId: string } & Confirmed> = (ctx, { membershipId, confirmed }) =>
-  runChange(ctx, async (c) => {
-    const found = await loadByMembership(c.tx, membershipId)
-    if (!found || found.membership.mistakeActionId) return fail('academics.staleData')
-    const { student, membership } = found
-    const hasRecords = await hasAcademicRecords(c.tx, student.id, membershipId)
-    const groups = groupWarnings(student, hasRecords ? [{ code: 'W16', params: {} }] : [])
-    const stop = unconfirmed(groups, confirmed, c.automatic)
-    if (stop) return { success: false, warnings: stop }
-
-    const actionId = randomUUID()
-    const ends = student.enrollments.filter((e) => e.membershipId === membershipId && !e.endedOn)
-    await rows.insertActions(c.tx, [{ id: actionId, studentId: student.id }], c)
-    await rows.saveMistake(c.tx, membershipId, actionId)
-    await rows.endEnrollments(c.tx, 'MISTAKE', ends.map((e) => ({ id: e.id, endedOn: c.today, actionId })))
-    await recordChange(c, [
-      {
-        action: 'class_student_added_by_mistake',
-        details: {
-          actionId, studentId: student.id, classId: membership.class.id, membershipId, date: c.today,
-          warnings: warningsFor(groups, student.id),
-        },
-      },
-    ])
-    return DONE
-  })
-
 // ---- Undo ----
 
 /** What happens to the other open main membership when one is opened again. It ends as a transfer today */
@@ -102,7 +73,9 @@ export function planClosing(
   if (!closes) return NOTHING_CLOSES
   const inOther = s.enrollments.filter((e) => e.membershipId === closes.id && !e.endedOn && !movesBack.includes(e))
   // What the undone transfer itself started goes away with it, also when its semester has ended
-  const started = inOther.filter((e) => e.startActionId === undoneActionId)
+  const started = inOther.filter(
+    (e) => e.startActionId === undoneActionId || back.some((b) => b.transferredFromId === e.id) // The undone transfer applies again
+  )
   const active = endingWith(s, closes.id, today).filter((e) => inOther.includes(e) && !started.includes(e))
   const isBack = (e: EnrollmentState) => back.some((other) => other.offering.id === e.offering.id)
   const closeMoves = active.filter((e) => hasOffering(m.class, e.offering.id) && !isBack(e)) // 13.3
@@ -256,6 +229,7 @@ export const undoMembership: Op<{ membershipId: string; undoes?: string } & Conf
       openedAt: opens ? c.now : undefined,
     })
     await rows.reopenEnrollments(c.tx, [...reopens, ...movesBack].map((e) => e.id))
+    await rows.renewTransfers(c.tx, reopens.map((e) => e.id))
     await rows.moveEnrollments(c.tx, movesTo(m, movesBack, c.today, actionId), c.now)
     await recordChange(c, [
       {

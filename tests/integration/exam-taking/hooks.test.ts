@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { markAddedByMistake } from '@/lib/academics'
+import { markAddedByMistake } from '@/lib/academics/placing'
 import type { Outcome } from '@/lib/academics/change'
 import { db } from '@/lib/db'
 import { answeredIntro, startedStudents } from '@/lib/db/queries/exam-attempts'

@@ -1,7 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { markAddedByMistake } from '@/lib/academics'
 import {
-  cancelRecitation, changeRecitation, recordRecitation, setNextClass, withdrawYearResult,
+  cancelRecitation, changeRecitation, markAddedByMistake, recordRecitation, setNextClass, withdrawYearResult,
 } from '@/lib/academics/placing'
 import { runChange, type ChangeContext } from '@/lib/academics/change'
 import { placeAfter, resultWarnings } from '@/lib/academics/later-specs'

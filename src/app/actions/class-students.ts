@@ -3,10 +3,10 @@
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import {
-  addStudents, authorizeChange, changeInput, endMembership, fail, markAddedByMistake, runAction, undoMembership,
+  addStudents, authorizeChange, changeInput, endMembership, fail, runAction, undoMembership,
   type AddResult, type Outcome,
 } from '@/lib/academics'
-import { recordYearResult, withdrawYearResult } from '@/lib/academics/placing'
+import { markAddedByMistake, recordYearResult, withdrawYearResult } from '@/lib/academics/placing'
 import { saveClassSearch, saveStudentSearch } from '@/lib/accounts'
 import { requireAuth, requireRole } from '@/lib/auth'
 

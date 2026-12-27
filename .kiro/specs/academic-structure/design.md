@@ -38,7 +38,8 @@ src/lib/academics/
 ├── rules.ts             # Status, what ends on a chosen day, repeats, left-out subjects, counted year, limit of 3
 ├── main-membership.ts   # planMain, addStudents, transferStudent, placeStudent(s)
 ├── single-subjects.ts   # enrollInSubject, replaceSubject, changeCountedYear, endEnrollment, undoEnrollment
-├── corrections.ts       # endMembership, markAddedByMistake, planUndo, undoMembership
+├── corrections.ts       # endMembership, planUndo, undoMembership
+├── mistakes.ts          # markAddedByMistake; reaches the grades, so it is exported from placing.ts
 ├── year-results.ts      # recordYearResult, withdrawYearResult
 ├── next-class.ts        # setNextClass
 ├── structure.ts         # Years, subjects, classes, class subjects, assignments
@@ -1064,7 +1065,7 @@ Selected by default: subjects whose semester has not ended (7.2, 13.6). A studen
 
 **`endMembership`**: `reasonRequired`; `endDateInvalid` if in the future or before the start. Ends the enrollments of `endingWith(student, membership.id, endedOn)` with the same action and date (11.5, 11.6): what was completed on the chosen day stays, everything else ends, also if its semester has ended since then. An enrollment that started after the chosen date ends on its own start date. Other classes stay. The dialog lists the active enrollments through other classes (11.7).
 
-**`markAddedByMistake`**: works for every membership without the mark. W16 from `hasAcademicRecords()`. Sets `mistake_action_id` and ends all its enrollments that have not ended yet, completed ones too, with the kind `MISTAKE`. An earlier leaving or result stays stored below the mark.
+**`markAddedByMistake`**: works for every membership without the mark. W16 from `hasAcademicRecords()`. Sets `mistake_action_id` and ends all its enrollments that have not ended yet, completed ones too, with the kind `MISTAKE`. An earlier leaving or result stays stored below the mark. After a transfer, the class of today loses the grades that came from this membership (grades 8.10), so the mark runs in the frame of the grades: W49 to W52, and a final grade that loses its activities is not released any more (grades 7.3).
 
 **How an undo finds its records.** The undone action is `mistake_action_id`, or else `end_action_id`.
 
@@ -1080,14 +1081,14 @@ Selected by default: subjects whose semester has not ended (7.2, 13.6). A studen
 5. If the membership will be open: another open main membership closes as a transfer (W10). The transfer date is today. First, every enrollment there that the undone action itself started ends, also a completed one: after a transfer that was recorded late, these can be subjects of a past semester, and they would count twice. Then the usual rule: what is not completed today moves to this class if this class has the offering, and ends otherwise. An open membership in the same class: `alreadyInClass`.
 6. If the student would now count twice in one offering: `alreadyInOffering`, and nothing is saved (12.4).
 7. Warnings: W1, W8, W9, W10, W11. For W11 the reopened membership does not count as an earlier one.
-8. Save: end the other class first, then clear the end or the mark, reopen, move. If it is open, set `opened_at`. Audit `class_student_restored` with the old values and, if a class closed, `class_student_transferred`.
+8. Save: end the other class first, then clear the end or the mark, reopen, move. When the undo of a transfer is undone, the enrollment in the old class ends too, also a completed one, and the reopened enrollment gets the action that ended it as its start action. So the transfer applies again: its grades move (grades 8.1), and the next undo finds both. If it is open, set `opened_at`. Audit `class_student_restored` with the old values and, if a class closed, `class_student_transferred`.
 
 Step 5 in code. `actionId` is the undone action, and `open` the other open membership:
 
 ```typescript
   const inOpen = open ? s.enrollments.filter((e) => e.membershipId === open.id && !e.endedOn && !moveBack.includes(e)) : []
   // What the undone transfer itself started goes away with it, also when its semester has ended
-  const started = inOpen.filter((e) => e.startActionId === actionId)
+  const started = inOpen.filter((e) => e.startActionId === actionId || back.some((b) => b.transferredFromId === e.id))
   const active = open ? endingWith(s, open.id, today).filter((e) => inOpen.includes(e) && !started.includes(e)) : []
   const backIds = new Set(back.map((e) => e.offering.id))
   const closeMoves = active.filter((e) => inClass(e) && !backIds.has(e.offering.id)) // 13.3

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { endMembership, markAddedByMistake } from '@/lib/academics'
+import { endMembership } from '@/lib/academics'
+import { markAddedByMistake } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { gradesOfStudent } from '@/lib/db/queries/student-grades'
 import { ACTIVITIES, exactText, hundredths, pendingResults, subjectGrade } from '@/lib/grades'

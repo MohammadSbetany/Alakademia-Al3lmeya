@@ -3,9 +3,9 @@ import { refresh } from 'next/cache'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordYearResultAction, withdrawYearResultAction } from '@/app/actions/class-students'
 import {
-  addStudents, endMembership, getStudentClasses, markAddedByMistake, undoMembership, type Outcome,
+  addStudents, endMembership, getStudentClasses, undoMembership, type Outcome,
 } from '@/lib/academics'
-import { recordYearResult, withdrawYearResult } from '@/lib/academics/placing'
+import { markAddedByMistake, recordYearResult, withdrawYearResult } from '@/lib/academics/placing'
 import { enrollmentStatus, leftOutSubjects } from '@/lib/academics/rules'
 import { db } from '@/lib/db'
 import { loadStudents } from '@/lib/db/queries/academic-state'

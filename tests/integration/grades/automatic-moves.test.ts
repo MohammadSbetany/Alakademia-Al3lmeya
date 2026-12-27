@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { markAddedByMistake } from '@/lib/academics'
-import { recordRecitation, recordYearResult, setNextClass } from '@/lib/academics/placing'
+import { markAddedByMistake, recordRecitation, recordYearResult, setNextClass } from '@/lib/academics/placing'
 import { deactivateAccount, reactivateAccount } from '@/lib/accounts'
 import { db } from '@/lib/db'
 import { findWaiting } from '@/lib/db/queries/academic-lists'
