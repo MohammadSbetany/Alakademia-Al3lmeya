@@ -295,6 +295,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - _Requirements: 15.3_
 
 - [ ] 29. 👤 **YOU** test on two real phones
+  - **One session for all phone tests:** `docs/phone-test.md`, steps 28 and 45–56. It covers this task.
   - **Before (Sonnet):** run the site for phones (`PHONE_HOST`), add made-up demo exams of 30 minutes and of 3 minutes, and two student accounts, one for each phone. Give the owner the steps below. Do all of them on the **iPhone (Safari)** and on the **Android phone (Chrome)**.
   - **Lost connection**
     1. Start the long exam. Answer question 1. Wait for "تم الحفظ".

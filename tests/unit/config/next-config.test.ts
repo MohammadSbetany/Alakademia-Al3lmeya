@@ -38,6 +38,15 @@ describe('PHONE_HOST', () => {
   })
 })
 
+describe('the button of the development server', () => {
+  it.each([['192.168.1.20', false], [undefined, undefined]])('with PHONE_HOST %j is %j', async (host, expected) => {
+    vi.resetModules()
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.stubEnv('PHONE_HOST', host)
+    expect((await import('../../../next.config')).default.devIndicators).toBe(expected)
+  })
+})
+
 describe('Strict-Transport-Security (17.11)', () => {
   it.each([['production', 'max-age=31536000'], ['development', undefined], ['test', undefined]])('in %s is %j', async (nodeEnv, expected) => {
     vi.resetModules()

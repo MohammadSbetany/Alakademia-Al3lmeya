@@ -414,6 +414,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - _Requirements: 9.1, 10.7_
 
 - [ ] 45. 👤 **YOU**: Test books on real phones
+  - **One session for all phone tests:** `docs/phone-test.md`, steps 12–15 and 39–44. It covers this task.
   - You need: your Mac, an iPhone, an Android phone, and if you can a Windows computer. All on the same Wi-Fi that you trust. Do not change `.env`.
 
   1. On the Mac, open Terminal and run these lines, one after the other:
