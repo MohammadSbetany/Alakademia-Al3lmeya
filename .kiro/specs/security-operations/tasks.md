@@ -173,7 +173,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 
 **Model:** Opus.
 
-- [ ] 18. Add the extra secrets and `npm run add-secret`
+- [x] 18. Add the extra secrets and `npm run add-secret`
   - `HMAC_SECRET_EXTRA` in one function for all uses of the secret, and the command.
   - Design: §7.2. Prototype: `add-secret.mjs`, `experiments/secret.sh`. Missing: the list, the check value, the audit entry, parts for many attempts
   - Files: `src/lib/security/hmac.ts`, `session-token.ts`, `src/lib/operations/add-secret.ts`, `src/lib/db/queries/operations.ts`, `src/lib/config/env.ts`, `scripts/add-secret.ts`, `src/lib/audit/index.ts`, `package.json`, `.env.example`, `tests/unit/security/hmac.test.ts`, `tests/integration/operations/add-secret.test.ts`

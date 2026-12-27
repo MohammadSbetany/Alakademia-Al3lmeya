@@ -7,6 +7,7 @@ const useSecret = (secret: string) => vi.stubEnv('HMAC_SECRET', secret)
 beforeEach(() => {
   vi.stubEnv('DATABASE_URL', 'postgresql://localhost/alakademia_test')
   useSecret('x'.repeat(32))
+  vi.stubEnv('HMAC_SECRET_EXTRA', undefined)
 })
 afterEach(() => vi.unstubAllEnvs())
 
@@ -45,6 +46,25 @@ it('refuses a token that was made with another secret', () => {
   const token = newToken()
   useSecret('y'.repeat(32))
   expect(isOwnToken(token)).toBe(false)
+})
+
+it('still knows the tokens from before the extra secrets', () => {
+  useSecret('known-value-key-0123456789-abcdefghij')
+  // Made by newToken() of the version without HMAC_SECRET_EXTRA
+  for (const token of [
+    '8c8bcd301371d5be44b71bfade0883f2c6e78807e111a0f3462800cc153038ec',
+    'ac87ca9032a94564c54f77a32de52b63d5d7cda1ea3542cea7ea413cc1632291',
+  ]) expect(isOwnToken(token)).toBe(true)
+})
+
+it('uses the newest secret, so who saw only the older ones cannot make a token', () => {
+  const [first, second] = ['a'.repeat(32), 'b'.repeat(32)]
+  const old = newToken()
+  vi.stubEnv('HMAC_SECRET_EXTRA', first)
+  const newer = newToken()
+  expect([old, newer].map(isOwnToken)).toEqual([false, true])
+  vi.stubEnv('HMAC_SECRET_EXTRA', `${first},${second}`)
+  expect([old, newer, newToken()].map(isOwnToken)).toEqual([false, false, true])
 })
 
 it('has another key than the ID numbers, so no token tells the HMAC of a person', () => {

@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { PrismaPg } from '@prisma/adapter-pg'
+import { errorCode } from './error-code'
 import { PrismaClient } from '@/generated/prisma/client'
 import {
   readConnection, readDatabaseState, readMigrations, readSavedSettings, roleExists, saveSessionSettings, setSiteRights,
@@ -135,15 +136,4 @@ async function migrate(url: string, env: Env, project: string): Promise<void> {
     const what = [text.match(/\bP\d{4}\b/)?.[0], name, text.match(/(?<=Database error code: )\w{5}\b/)?.[0]].filter(Boolean).join(', ')
     throw new Refusal(`${what || 'prisma migrate deploy did not work'}. The rights were not changed, but a part of this migration can be saved`)
   }
-}
-
-/** The code of PostgreSQL, of Prisma or of the network. Never the message */
-function errorCode(error: unknown): string {
-  const { name, code, meta } = (error ?? {}) as {
-    name?: string
-    code?: string
-    meta?: { driverAdapterError?: { cause?: { originalCode?: string; kind?: string } } }
-  }
-  const cause = meta?.driverAdapterError?.cause
-  return cause?.originalCode ?? cause?.kind ?? code ?? name ?? 'unknown error'
 }

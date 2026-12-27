@@ -1,4 +1,4 @@
-import type { Prisma } from '@/generated/prisma/client'
+import type { Prisma, Role } from '@/generated/prisma/client'
 import { SESSION_SETTINGS, type SessionSetting } from '../session-settings'
 
 type Tx = Prisma.TransactionClient
@@ -130,4 +130,75 @@ export async function saveSiteTime(tx: Tx, name: 'cleanup', now: Date): Promise<
     INSERT INTO site_state (name, value, updated_at) VALUES (${name}, ${now.toISOString()}, ${now}::timestamptz)
     ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at
     WHERE site_state.updated_at < EXCLUDED.updated_at`
+}
+
+// ---- The keys and the sessions (add-secret and end-sessions) ----
+
+export async function readDatabaseName(tx: Tx): Promise<string> {
+  const [{ name }] = await tx.$queryRaw<{ name: string }[]>`SELECT current_database()::text AS name`
+  return name
+}
+
+/** Everything that login reads or writes, and the check value: a site that starts now waits, and then finds the new one */
+export async function lockLoginTables(tx: Tx): Promise<void> {
+  await tx.$executeRaw`LOCK TABLE users, login_attempts, rate_limit_locks, sessions, site_state IN ACCESS EXCLUSIVE MODE`
+}
+
+/** Other connections of this role to this database, for example of the running site */
+export async function countOtherConnections(tx: Tx): Promise<number> {
+  // In one transaction PostgreSQL gives the first answer again and again, without this
+  await tx.$queryRaw`SELECT pg_stat_clear_snapshot()::text`
+  const [{ count }] = await tx.$queryRaw<{ count: number }[]>`
+    SELECT count(*)::int AS count FROM pg_stat_activity
+    WHERE usename = current_user AND datname = current_database() AND pid <> pg_backend_pid()`
+  return count
+}
+
+export async function readSecretCheck(tx: Tx): Promise<string | null> {
+  const row = await tx.siteState.findUnique({ where: { name: 'secret_check' }, select: { value: true } })
+  return row?.value ?? null
+}
+
+export async function replaceSecretCheck(tx: Tx, value: string, now: Date): Promise<void> {
+  await tx.siteState.update({ where: { name: 'secret_check' }, data: { value, updatedAt: now } })
+}
+
+const HMAC_ROWS = 5_000
+type HmacRow = { id: string; hmac: string }
+
+/** Changes the value of the ID number of every account and login attempt, in parts. Returns the number of accounts */
+export async function changeIdNumberHmacs(tx: Tx, change: (hmac: string) => string): Promise<number> {
+  const all = async (read: (after: string | null) => Promise<HmacRow[]>, save: (ids: string[], hmacs: string[]) => Promise<number>) => {
+    let total = 0
+    for (let after: string | null = null; ; ) {
+      const rows = await read(after)
+      if (rows.length === 0) return total
+      total += await save(rows.map(({ id }) => id), rows.map(({ hmac }) => change(hmac)))
+      after = rows.at(-1)!.id
+    }
+  }
+  const accounts = await all(
+    (after) => tx.$queryRaw`
+      SELECT id, id_number_hmac AS hmac FROM users WHERE ${after}::uuid IS NULL OR id > ${after}::uuid ORDER BY id LIMIT ${HMAC_ROWS}`,
+    (ids, hmacs) => tx.$executeRaw`
+      UPDATE users SET id_number_hmac = new.hmac FROM unnest(${ids}::uuid[], ${hmacs}::text[]) AS new (id, hmac) WHERE users.id = new.id`
+  )
+  await all(
+    (after) => tx.$queryRaw`
+      SELECT id, id_number_hmac AS hmac FROM login_attempts
+      WHERE ${after}::uuid IS NULL OR id > ${after}::uuid ORDER BY id LIMIT ${HMAC_ROWS}`,
+    (ids, hmacs) => tx.$executeRaw`
+      UPDATE login_attempts a SET id_number_hmac = new.hmac FROM unnest(${ids}::uuid[], ${hmacs}::text[]) AS new (id, hmac) WHERE a.id = new.id`
+  )
+  return accounts
+}
+
+/** The names of the locks have the values of ID numbers */
+export async function deleteAllLocks(tx: Tx): Promise<void> {
+  await tx.rateLimitLock.deleteMany()
+}
+
+/** Without a role: all sessions. Returns how many */
+export async function deleteSessionsOfRole(tx: Tx, role?: Role): Promise<number> {
+  return (await tx.session.deleteMany({ where: role && { user: { role } } })).count
 }

@@ -1,13 +1,13 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { env } from '@/lib/config/env'
+import { siteSecrets } from './hmac'
 
 /** Here, so that the proxy knows it without the code of the database */
 export const SESSION_COOKIE = 'session'
 const HALF = 32
 
-// Another key than the one of the ID numbers, made from the same secret
+// Another key than the one of the ID numbers, made from the newest secret: who saw only an older one cannot make a token
 const mark = (random: string) =>
-  createHmac('sha256', createHmac('sha256', env.HMAC_SECRET).update('session token').digest())
+  createHmac('sha256', createHmac('sha256', siteSecrets().at(-1)!).update('session token').digest())
     .update(random)
     .digest('hex')
     .slice(0, HALF)

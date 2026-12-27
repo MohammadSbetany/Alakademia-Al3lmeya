@@ -1,7 +1,7 @@
 // Server code imports from here. Browser code imports './normalize' directly,
 // because the other files of this folder need Node.js and the secrets.
 export { busyAnswer } from './busy-answer'
-export { computeIdNumberHmac, extractLast4Digits, maskIdNumber } from './hmac'
+export { computeIdNumberHmac, extractLast4Digits, hmacWithSecrets, maskIdNumber, siteSecrets, wrapHmac } from './hmac'
 export { getIpNetwork, getTrustedIpAddress, lastMissingAddress } from './ip'
 export { hideErrorDetails, logUnexpectedError } from './log-error'
 export { convertArabicDigits, normalizeIdNumber, normalizeName, normalizePhoneNumber } from './normalize'

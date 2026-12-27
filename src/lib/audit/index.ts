@@ -101,6 +101,9 @@ export type AuditAction =
   | 'semester_recitation_recorded'
   | 'semester_recitation_changed'
   | 'semester_recitation_cancelled'
+  // Commands of the operator, without a user and an address
+  | 'login_secret_changed'
+  | 'all_sessions_ended'
 
 /**
  * `tx` is the transaction that makes the change, so both are saved or neither is.

@@ -32,6 +32,32 @@ describe('parseEnv', () => {
     expect(errorFor({ ...valid, HMAC_SECRET: value })).toContain('HMAC_SECRET is missing')
   })
 
+  it.each([
+    [undefined, []],
+    ['', []],
+    ['a'.repeat(32), ['a'.repeat(32)]],
+    [`${'a'.repeat(32)},${'b'.repeat(40)}`, ['a'.repeat(32), 'b'.repeat(40)]],
+  ])('reads HMAC_SECRET_EXTRA %j', (HMAC_SECRET_EXTRA, list) => {
+    const result = parseEnv({ ...valid, HMAC_SECRET_EXTRA })
+    expect(result.success && result.data.HMAC_SECRET_EXTRA).toEqual(list)
+  })
+
+  it.each([
+    ['a'.repeat(31)], // Too short
+    [`${'a'.repeat(32)},short`],
+    [`${'a'.repeat(32)},`],
+    [`,${'a'.repeat(32)}`],
+    [`${'a'.repeat(32)},,${'b'.repeat(32)}`],
+    [`${'a'.repeat(32)}, ${'b'.repeat(32)}`], // A space
+    [`${'a'.repeat(32)}\n`],
+    [HMAC_SECRET], // The same secret again
+    [`${'a'.repeat(32)},${'a'.repeat(32)}`],
+  ])('refuses the HMAC_SECRET_EXTRA %j without showing it', (HMAC_SECRET_EXTRA) => {
+    const error = errorFor({ ...valid, HMAC_SECRET_EXTRA })
+    expect(error).toContain('HMAC_SECRET_EXTRA must')
+    expect(error).not.toMatch(/aaa|bbb|xxx|short/)
+  })
+
   it('refuses an HMAC_SECRET of 31 characters', () => {
     expect(errorFor({ ...valid, HMAC_SECRET: 'x'.repeat(31) })).toContain(
       'HMAC_SECRET must be at least 32 characters'

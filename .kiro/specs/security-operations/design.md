@@ -259,7 +259,7 @@ Sessions end because the backup may contain a session that was ended after it, f
 
 1. The site is stopped. The command refuses when another connection of the app role is open.
 2. The new secret is already the last entry of `HMAC_SECRET_EXTRA`. The check value must fit the list without it.
-3. One transaction as the app role: lock `users`, `login_attempts`, `rate_limit_locks` and `sessions`, write the new values into `users` and `login_attempts`, delete locks and sessions, save the check value and the audit entry `login_secret_changed`.
+3. One transaction as the app role: lock `users`, `login_attempts`, `rate_limit_locks`, `sessions` and `site_state`, write the new values into `users` and `login_attempts`, delete locks and sessions, save the check value and the audit entry `login_secret_changed`.
 
 | Lab | Result |
 |-----|--------|
@@ -267,6 +267,14 @@ Sessions end because the backup may contain a session that was ended after it, f
 | Connection cut before the end | Nothing changed |
 | Login with both secrets | Works |
 | Login with only the old one | Refused |
+
+What task 18 found:
+
+- **An idle site has no connection.** The pool closes each one after 10 seconds, so the check of step 1 can miss a site that runs but is not used. The command therefore also says that the site must be stopped. If somebody forgets it, no data becomes wrong: all sessions are ended and nobody can log in with the old secrets, so nobody can add an account.
+- The check runs after the locks. A site that starts in the middle waits at `site_state` and then finds the new check value.
+- The command never needs the text of the check value: the saved one with the new secret around it must be the one of the whole list.
+- When the connection breaks, the command cannot always know whether the change was saved. A second run says so and changes nothing.
+- 200,000 attempts take about half a minute on a busy computer.
 
 **When it helps:** somebody saw the secret, but not the database. Then a later theft of the database is harmless again. **When it does not help:** somebody has the old secret and an old copy of the database. That person can find the ID numbers, whatever is changed later. Then the phone numbers of the admins are changed first, because login needs both numbers. The incident plan says this.
 
