@@ -110,7 +110,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Needs from other specs:** nothing.
 
-- [ ] 6. Show the text of a question
+- [x] 6. Show the text of a question
   - `QuestionText`: the only place that shows a text of a question or option. Add Scheherazade New 4.500 (one `.woff2` and its `OFL.txt`, from the official SIL release) for texts with Quran signs.
   - Design: §3.4, §11.5. Prototype: none
   - Files: `src/components/question-bank/QuestionText.tsx`, `public/fonts/ScheherazadeNew-Regular.woff2`, `public/fonts/OFL-Scheherazade.txt`, `src/app/globals.css`, `tests/unit/components/question-text.test.tsx`
