@@ -79,7 +79,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: the catalog; the function refuses equal roles
   - _Requirements: 2.8, 3.3, 3.4, 3.5_
 
-- [ ] 6. Add a test cluster with three roles, and the exact list of rights
+- [x] 6. Add a test cluster with three roles, and the exact list of rights
   - A helper starts an own PostgreSQL with `initdb` in a temporary folder (1.4 s) and stops it. So no right on the computer of the owner is needed, and no database there changes.
   - Design: §4.1, §11. Prototype: `experiments/cluster.sh`
   - Files: `tests/integration/setup/cluster.ts`, `tests/integration/operations/rights.test.ts`
