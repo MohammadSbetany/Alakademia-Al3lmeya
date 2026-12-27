@@ -332,7 +332,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: running twice adds nothing; it still refuses production; the teacher sees both subjects in "كتبي"
   - _Requirements: 12.9_
 
-- [ ] 34. Write the deployment notes and the storage check command
+- [x] 34. Write the deployment notes and the storage check command
   - §14 of the design: private bucket, a key for this bucket only, no public access, lifecycle rule, host and proxy limits, traffic, **backup of the book files together with the database** (12.10), and one command that writes, reads and removes a test file.
   - Files: `docs/deployment.md`, `scripts/check-storage.ts`, `package.json`, `tests/integration/books/check-storage.test.ts`
   - Tests: the command with both drivers; a failure names the code, never a key or an address
