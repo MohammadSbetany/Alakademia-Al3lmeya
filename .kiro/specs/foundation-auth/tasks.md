@@ -393,7 +393,7 @@ The project owner decided that the phone number and the ID number are the whole 
 - [x] 51. Fix what the security review of the new login found
   - Files: `src/lib/accounts/`, `src/app/actions/`, `src/components/accounts/EditAccountForm.tsx`, `src/lib/db/queries/sessions.ts`
   - Tests: in `account-edit.test.ts`, `account-create.test.ts`, `create-admin.test.ts` and `logout.test.ts`; each failed before the fix
-  - _Requirements: 7.7, 7.8, 13.8_
+  - _Requirements: 7.7, 7.8, 12.9, 13.8_
 
 ## Requirements Coverage
 
@@ -412,7 +412,7 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 9. First Login and Password Setup | removed on 2026-12-27 |
 | 10. User Authentication | 10.1 → 26, 38, 41, 47; 10.2 → 25, 47; 10.3 → 19, 25, 47; 10.4 → 19, 25, 47; 10.5 → 25, 47; 10.6 removed; 10.7 → 25, 47; 10.8 → 18, 25; 10.9 → 17, 25, 47; 10.10 → 25, 38; 10.11 → 19; 10.12 → 19; 10.13 → 19; 10.14 removed; 10.15 → 47 |
 | 11. Login Rate Limiting | 11.1 → 17, 25, 38; 11.2 → 17; 11.3 → 18, 25, 47; 11.4 → 17; 11.5 → 17; 11.6 → 17, 46; 11.7 → 17, 18, 46; 11.8 → 25, 46, 47; 11.9 → 18, 25, 46, 47; 11.10 → 15, 17; 11.11 → 18, 25, 47; 11.12 → 15, 17; 11.13 → 46 |
-| 12. Session Management | 12.1 → 19, 20; 12.2 → 20, 26, 38; 12.3 → 27, 38; 12.4 → 7, 19; 12.5 → 19, 25; 12.6 → 19; 12.7 → 27, 38; 12.8 → 19, 20 |
+| 12. Session Management | 12.1 → 19, 20; 12.2 → 20, 26, 38; 12.3 → 27, 38; 12.4 → 7, 19; 12.5 → 19, 25; 12.6 → 19; 12.7 → 27, 38; 12.8 → 19, 20; 12.9 → 51 |
 | 13. ID Number Security | 13.1 → 28, 31, 40; 13.2 → 28, 40; 13.3 → 16, 25, 29, 31, 34, 47; 13.4 → 13; 13.5 → 13; 13.6 → 12, 25, 29; 13.7 → 13; 13.8 → 51 |
 | 14. Audit Log Foundation | 14.1 → 16; 14.2 → 29; 14.3 → 32; 14.4 → 32; 14.5 → 31; 14.6 → 31; 14.7 → 31; 14.8 removed; 14.9 removed; 14.10 → 17; 14.11 → 17, 25, 47; 14.12 → 8; 14.13 → 15, 16; 14.14 → 16; 14.15 → 16, 46, 47; 14.16 → 16, 29, 31, 32 |
 | 15. Database Seed Data | 15.1 → 35, 37, 50; 15.2 removed; 15.3 → 35; 15.4 → 35; 15.5 → 35; 15.6 → 36, 37; 15.7 → 36 |
@@ -423,4 +423,4 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 20. Role Dashboards | 20.1 → 25; 20.2 → 25; 20.3 → 25; 20.4 → 21, 27, 28; 20.5 → 21, 27; 20.6 → 21, 27; 20.7 → 21, 40 |
 | 21. Phone Number Formats | 21.1 → 12; 21.2 → 12; 21.3 → 12; 21.4 → 12; 21.5 → 12 |
 
-**Total:** 173 of 173 criteria in 19 requirements are covered by at least one task. Requirements 8 and 9 and the criteria 10.6, 10.14, 14.8, 14.9, 15.2 are removed.
+**Total:** 174 of 174 criteria in 19 requirements are covered by at least one task. Requirements 8 and 9 and the criteria 10.6, 10.14, 14.8, 14.9, 15.2 are removed.

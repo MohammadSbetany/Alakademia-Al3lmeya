@@ -290,6 +290,8 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 12.8 THE system SHALL reject the session of a deactivated user on every authenticated request
 
+12.9 WHEN a user logs out, THE system SHALL also delete the saved search text of the accounts page from the browser, because it can be a phone number
+
 ### Requirement 13: ID Number Security
 
 **User Story:** As the system, I need to protect ID numbers from exposure so that user privacy is maintained.

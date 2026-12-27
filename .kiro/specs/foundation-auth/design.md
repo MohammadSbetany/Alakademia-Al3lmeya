@@ -598,7 +598,7 @@ Server Action: logoutUser (public, so it also works with an expired session)
   ↓
 Delete the session of this browser's token
   → The database fails: log it without its message, and continue
-Clear the cookie
+Clear the cookie, and the cookie with the search text of the accounts page
   ↓
 Redirect to /login
 ```
