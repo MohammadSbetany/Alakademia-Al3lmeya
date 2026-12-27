@@ -397,7 +397,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: button, reason, "تم إرسال الطلب", each refusal, three states and "سُحب الامتحان التعويضي"; a lost connection keeps the reason
   - _Requirements: 11.6, 11.7, 11.8_
 
-- [ ] 42. Build the form of the questions before the exam
+- [x] 42. Build the form of the questions before the exam
   - Files: `src/components/exams/IntroForm.tsx`, `src/app/admin/exams/[id]/page.tsx`, `src/app/teacher/exams/[id]/page.tsx`, `tests/unit/components/intro-form.test.tsx`, `tests/integration/exams/pages-intro.test.ts`
   - Tests: both types, "مطلوب", order, remove; errors beside the question; "نسخ من امتحان آخر" only fills the form; teacher sees text only
   - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5_
