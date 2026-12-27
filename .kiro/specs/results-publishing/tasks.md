@@ -59,7 +59,7 @@ All code that phases 1 to 4 need is in `lane/review-auth` (checked at `8556ea3`)
 
 **Model:** Opus. Skill `grade-rules-check` before each commit.
 
-- [ ] 4. Add the queries
+- [x] 4. Add the queries
   - Everything of §3, IDs with `changeInput.id`. The only condition for "released" is `isReleased(now)`. The file joins `READERS`.
   - Design: §3, §5. Prototype: `lib/db/queries/ready-results.ts`
   - Files: `src/lib/db/queries/ready-results.ts`, `tests/unit/answer-secrecy.test.ts`, `tests/integration/ready-results/queries.test.ts`
