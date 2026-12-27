@@ -25,7 +25,7 @@ export default async function EditClassPage({ params }: { params: Promise<{ id: 
       <main className="mx-auto flex max-w-xl flex-col gap-5 px-4 py-6">
         <div>
           <div className="-ms-3">
-            <TextLink href="/admin/classes">{texts.pages.toClasses}</TextLink>
+            <TextLink href={`/admin/classes/${id}`}>{texts.pages.toClass}</TextLink>
           </div>
           <h1 className="text-2xl font-bold">{texts.pages.editClass}</h1>
         </div>

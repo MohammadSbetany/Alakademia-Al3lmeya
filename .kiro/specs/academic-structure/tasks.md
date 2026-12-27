@@ -156,7 +156,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: the current year by default, else the next one; filters by academic year and study year; 20 per page; a class is always shown with study year and academic year; subjects for both semesters in the form
   - _Requirements: 4.6, 4.7, 5.1, 18.1, 18.2, 18.7_
 
-- [ ] 18. Build the class page with its subjects
+- [x] 18. Build the class page with its subjects
   - Subjects by semester, adding and removing a subject, the next class. Task 25 adds the students.
   - Files: `src/app/admin/classes/[id]/page.tsx`, `src/app/admin/classes/[id]/subjects/add/page.tsx`, `src/components/academics/ClassSubjects.tsx`, `src/components/academics/AddSubjectForm.tsx`, `src/components/academics/NextClassForm.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-classes.test.ts`
   - Tests: existing offerings with their classes and teachers are shown before a new one; students with fewer than 3 subjects are selected; only fitting classes are offered as the next class

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { db } from '@/lib/db'
 import * as lists from '@/lib/db/queries/academic-lists'
 import { fromColumn, hebronDay } from './calendar'
-import { newYearDates, yearName } from './rules'
+import { MAX_SUBJECTS_PER_SEMESTER, newYearDates, yearName } from './rules'
 import type { StudyYear, YearDates } from './state'
 
 // What the admin pages show. The caller has checked that the user is an admin. Nothing here changes data.
@@ -106,6 +106,11 @@ export type OfferingChoiceData = {
   teachers: { name: string; active: boolean }[]
 }
 
+const toTeacherName = ({ teacher }: { teacher: { fullName: string; deactivatedAt: Date | null } }) => ({
+  name: teacher.fullName,
+  active: !teacher.deactivatedAt,
+})
+
 /** What the forms for classes and their subjects choose from */
 export async function getClassFormData() {
   const today = hebronDay(new Date())
@@ -114,7 +119,7 @@ export async function getClassFormData() {
     ({ classSubjects, assignments, ...offering }) => ({
       ...offering,
       classes: classSubjects.map((link) => toClass(link.class)),
-      teachers: assignments.map(({ teacher }) => ({ name: teacher.fullName, active: !teacher.deactivatedAt })),
+      teachers: assignments.map(toTeacherName),
     })
   )
   return {
@@ -123,5 +128,73 @@ export async function getClassFormData() {
     // A stopped subject is not picked for a class (3.5)
     subjects: (await getSubjects()).filter((subject) => !subject.stopped),
     offerings,
+  }
+}
+
+export type ClassSubjectRow = {
+  id: string
+  semester: 'FIRST' | 'SECOND'
+  subjectId: string
+  subject: string
+  offeringId: string
+  teachers: { name: string; active: boolean }[]
+}
+
+export async function getClassPage(id: string) {
+  const row = isId(id) ? await lists.findClass(db, id) : null
+  if (!row) return null
+  const subjects: ClassSubjectRow[] = (await lists.findClassSubjects(db, id)).map(
+    ({ offering, ...link }) => ({
+      ...link,
+      subject: offering.subject.name,
+      teachers: offering.assignments.map(toTeacherName),
+    })
+  )
+  // Nobody continues after the fourth year
+  const later =
+    row.studyYear < 4 ? await lists.findLaterClasses(db, row.studyYear + 1, row.academicYear.startDate) : []
+  const nextClasses = later.map(toClass)
+  // A next class that does not fit any more counts as not set
+  const nextClassId = nextClasses.find((next) => next.id === row.nextClassId)?.id ?? null
+  return { class: toClass(row), subjects, nextClasses, nextClassId }
+}
+
+export type StudentChoice = {
+  id: string
+  name: string
+  active: boolean
+  /** Only when another student of the list has the same name */
+  idLast4?: string
+  /** The semesters in which the student has fewer subjects than usual: there they are chosen at first */
+  room: ('FIRST' | 'SECOND')[]
+}
+
+export async function getAddSubjectData(classId: string) {
+  const found = await getClassPage(classId)
+  if (!found) return null
+  const { year } = found.class
+  const students = await lists.findClassStudents(db, classId)
+  const counting = await lists.findCountingEnrollments(db, students.map((s) => s.id), year.id)
+  const { subjects, offerings } = await getClassFormData()
+
+  const choices: StudentChoice[] = students.map((student) => ({
+    id: student.id,
+    name: student.fullName,
+    active: !student.deactivatedAt,
+    idLast4: students.some((other) => other.id !== student.id && other.fullName === student.fullName)
+      ? student.idNumberLast4
+      : undefined,
+    room: (['FIRST', 'SECOND'] as const).filter(
+      (semester) =>
+        counting.filter((e) => e.studentId === student.id && e.offering.semester === semester).length <
+        MAX_SUBJECTS_PER_SEMESTER
+    ),
+  }))
+  return {
+    class: found.class,
+    taken: found.subjects.map(({ semester, subjectId }) => ({ semester, subjectId })),
+    subjects,
+    offerings: offerings.filter((offering) => offering.academicYearId === year.id),
+    students: choices,
   }
 }

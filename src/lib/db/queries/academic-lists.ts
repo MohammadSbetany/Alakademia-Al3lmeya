@@ -77,3 +77,50 @@ export function findOfferingChoices(tx: Tx) {
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   })
 }
+
+/** The subjects that the class has now, each with the current teachers of its offering */
+export function findClassSubjects(tx: Tx, classId: string) {
+  return tx.classSubject.findMany({
+    where: { classId, removedAt: null },
+    select: {
+      id: true,
+      semester: true,
+      subjectId: true,
+      offeringId: true,
+      offering: {
+        select: {
+          subject: { select: { name: true } },
+          assignments: { where: { endedOn: null }, select: { teacher: TEACHER_NAME }, orderBy: { startedOn: 'asc' } },
+        },
+      },
+    },
+    orderBy: { offering: { subject: { name: 'asc' } } },
+  })
+}
+
+/** The classes of this study year in years that start later (15.3) */
+export function findLaterClasses(tx: Tx, studyYear: number, after: Date) {
+  return tx.class.findMany({
+    where: { studyYear, academicYear: { startDate: { gt: after } } },
+    select: CLASS,
+    orderBy: [{ academicYear: { startDate: 'asc' } }, { name: 'asc' }, { id: 'asc' }],
+  })
+}
+
+/** The students with an open main membership in the class. Only what is needed to choose them */
+export async function findClassStudents(tx: Tx, classId: string) {
+  const memberships = await tx.classMembership.findMany({
+    where: { classId, kind: 'MAIN', endedOn: null, result: null, mistakeActionId: null },
+    select: { student: { select: { id: true, fullName: true, idNumberLast4: true, deactivatedAt: true } } },
+    orderBy: [{ student: { fullName: 'asc' } }, { studentId: 'asc' }],
+  })
+  return memberships.map((membership) => membership.student)
+}
+
+/** The semester of every enrollment of these students in the year that did not end early (9.1) */
+export function findCountingEnrollments(tx: Tx, studentIds: string[], academicYearId: string) {
+  return tx.enrollment.findMany({
+    where: { studentId: { in: studentIds }, endedOn: null, offering: { academicYearId } },
+    select: { studentId: true, offering: { select: { semester: true } } },
+  })
+}

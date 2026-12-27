@@ -2,20 +2,28 @@ import { clearCookies } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import EditClassPage from '@/app/admin/classes/[id]/edit/page'
+import ClassPage from '@/app/admin/classes/[id]/page'
+import AddSubjectPage from '@/app/admin/classes/[id]/subjects/add/page'
 import CreateClassPage from '@/app/admin/classes/create/page'
 import ClassesPage from '@/app/admin/classes/page'
-import { defaultYear, getClassFormData, getClassList } from '@/lib/academics'
+import { defaultYear, getAddSubjectData, getClassFormData, getClassList, getClassPage } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { messages } from '@/lib/i18n'
 import { itIsOnlyForAdmins, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
-import { klass, subject, user, year } from './world'
+import { klass, member, subject, user, year } from './world'
 
 const texts = messages.academics
 const params = (id: string) => ({ params: Promise.resolve({ id }) })
 const openList = async (query: Record<string, string> = {}) =>
   renderToStaticMarkup(await ClassesPage({ searchParams: Promise.resolve(query) }))
 const openEdit = async (id: string) => renderToStaticMarkup(await EditClassPage(params(id)))
+const addParams = (id: string, query: Record<string, string> = {}) => ({
+  ...params(id),
+  searchParams: Promise.resolve(query),
+})
+const openClass = async (id: string) => renderToStaticMarkup(await ClassPage(params(id)))
+const openAdd = async (id: string) => renderToStaticMarkup(await AddSubjectPage(addParams(id)))
 
 beforeEach(clearCookies)
 
@@ -23,6 +31,8 @@ describe.each([
   ['the class list', () => ClassesPage({ searchParams: Promise.resolve({}) })],
   ['the form for a new class', () => CreateClassPage()],
   ['the form to edit a class', () => EditClassPage(params('x'))],
+  ['the class page', () => ClassPage(params('x'))],
+  ['the form to add a subject', () => AddSubjectPage(addParams('x'))],
 ])('%s', (_name, run) => {
   itIsOnlyForAdmins(run)
 })
@@ -107,5 +117,77 @@ describe('the classes', () => {
   it.each(['x', '00000000-0000-4000-8000-000000000000'])('shows "not found" for %s', async (id) => {
     await logInAs('ADMIN')
     await expect(openEdit(id)).rejects.toMatchObject({ digest: expect.stringContaining('404') })
+  })
+})
+
+describe('the page of a class', () => {
+  let current: string
+  let later: string
+
+  beforeAll(async () => {
+    current = await year(2095)
+    later = await year(2096)
+  })
+
+  it('shows the subjects of each semester with their teachers, and notes a missing one', async () => {
+    await logInAs('ADMIN')
+    const room = await klass(current, 2, ['تفسير@1', 'حديث@2'])
+    const teacher = await user('TEACHER', 'معلم متوقف')
+    await db.teacherAssignment.create({
+      data: { offeringId: room.o['تفسير@1'], teacherId: teacher, startedOn: new Date('2026-01-01'), startedById: teacher },
+    })
+    await db.user.update({ where: { id: teacher }, data: { deactivatedAt: new Date() } })
+    const html = await openClass(room.id)
+    for (const text of ['تفسير', 'حديث', 'معلم متوقف', texts.note.noTeacher, texts.note.noActiveTeacher]) {
+      expect(html).toContain(text)
+    }
+    expect(findSecrets(await getClassPage(room.id))).toEqual([])
+  })
+
+  it('offers as next class only the classes of the next study year in a later year', async () => {
+    const room = await klass(current, 1, [])
+    const fits = await klass(later, 2, [])
+    await klass(later, 3, [])
+    const sameYear = await klass(current, 2, [])
+    const found = await getClassPage(room.id)
+    expect(found!.nextClasses.map((c) => c.id)).toContain(fits.id)
+    expect(found!.nextClasses.every((c) => c.studyYear === 2 && c.year.id === later)).toBe(true)
+    // One that does not fit any more counts as not set
+    await db.class.update({ where: { id: room.id }, data: { nextClassId: sameYear.id } })
+    expect((await getClassPage(room.id))!.nextClassId).toBeNull()
+  })
+
+  it('has no next class in the fourth year', async () => {
+    await logInAs('ADMIN')
+    const room = await klass(current, 4, [])
+    expect(await openClass(room.id)).not.toContain(texts.action.nextClass)
+  })
+
+  it('chooses at first only the students with fewer than 3 subjects in the semester', async () => {
+    await logInAs('ADMIN')
+    const room = await klass(current, 3, ['أ@1', 'ب@1', 'ج@1', 'د@2'])
+    const full = await user('STUDENT', 'طالب مكتمل')
+    const free = await user('STUDENT', 'طالب آخر')
+    await member(full, room, [room.o['أ@1'], room.o['ب@1'], room.o['ج@1']], '2095-09-01')
+    await member(free, room, [room.o['أ@1']], '2095-09-01')
+    const data = await getAddSubjectData(room.id)
+    expect(data!.students.map((s) => [s.id, s.room])).toEqual([
+      [free, ['FIRST', 'SECOND']],
+      [full, ['SECOND']],
+    ])
+    // The end of the ID number is there only to tell equal names apart
+    expect(data!.students.every((s) => s.idLast4 === undefined)).toBe(true)
+    expect(findSecrets(data)).toEqual([])
+    expect(data!.taken).toHaveLength(4)
+    const html = await openAdd(room.id)
+    expect(html).toContain('طالب مكتمل')
+    expect(html).toContain(texts.new.selected.replace('{count}', '1'))
+  })
+
+  it.each(['x', '00000000-0000-4000-8000-000000000000'])('shows "not found" for %s', async (id) => {
+    await logInAs('ADMIN')
+    for (const open of [openClass, openAdd]) {
+      await expect(open(id)).rejects.toMatchObject({ digest: expect.stringContaining('404') })
+    }
   })
 })

@@ -248,6 +248,13 @@ export const messages = {
       offeringClasses: 'الصفوف: {names}',
       offeringNoClass: 'لا يدرسه أي صف',
       offeringTeachers: 'المعلمون: {names}',
+      teachers: 'المعلمون: {names}',
+      removeSubject: 'إزالة المادة',
+      removeSubjectText: 'ستُزال مادة {subject} من الصف، وينتهي تسجيل الطلاب الحالي فيها مع هذا الصف.',
+      noNextClass: 'غير محدد',
+      students: 'الطلاب',
+      semester: 'الفصل',
+      toClass: 'العودة إلى الصف',
     },
     // Not in the requirements: for the project owner to review
     needsOwnPlacement: 'لهذا الطالب مواد درسها من قبل. اختر مواده وحده',

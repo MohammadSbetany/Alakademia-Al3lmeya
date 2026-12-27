@@ -73,7 +73,7 @@ export default async function ClassesPage({ searchParams }: Props) {
           {classes.map((row) => (
             <li key={row.id}>
               <Link
-                href={`/admin/classes/${row.id}/edit`}
+                href={`/admin/classes/${row.id}`}
                 className="flex min-h-11 rounded-xl border border-line bg-surface p-4 hover:bg-tint"
               >
                 <ClassName of={row} />
