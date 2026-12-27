@@ -88,7 +88,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus. **Design:** §5, §6, §8.4, §11. Standard tests for each operation. **Needs from AS:** nothing (AS 12 and 14 are built).
 
-- [ ] 5. Add one lecture or many, with W19 to W23
+- [x] 5. Add one lecture or many, with W19 to W23
   - `createLectures` and `createLecturesAction`.
   - Prototype: `createLectures` in `src/lib/lectures/lectures.ts`, `checks.ts`, `insertLectures`, `scheduledSlots` and `findClashes` in `src/lib/db/queries/lectures.ts`. Missing: `loadOfferings` belongs in the query file; the Server Action with its Zod schema (1 to 200, `lectures.timesRequired` for an empty field)
   - Files: `src/lib/lectures/checks.ts`, `src/lib/lectures/lectures.ts`, `src/lib/lectures/index.ts`, `src/lib/db/queries/lectures.ts`, `src/app/actions/lectures.ts`, `tests/unit/lectures/checks.test.ts`, `tests/integration/lectures/create.test.ts`

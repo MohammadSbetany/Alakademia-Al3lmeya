@@ -786,7 +786,7 @@ Tried in Chromium at 360×640 with 40 students: 5 taps for 3 absent students (7.
 
 ### 8.4 Server Actions
 
-`createLecturesAction`, `updateLecturesAction`, `closeLecturesAction`, `restoreLectureAction`, in the form of AS §10.3: `authorizeChange(['ADMIN'])`, Zod with `strictObject`, one operation, `refresh()`. Times are checked with `/^([01]\d|2[0-3]):[0-5]\d$/`, dates with `z.iso.date()`, lists with 1 to 200 entries. An empty field gives `lectures.timesRequired` (2.3, 3.6).
+`createLecturesAction`, `updateLecturesAction`, `closeLecturesAction`, `restoreLectureAction`, in the form of AS §10.3: `authorizeChange(['ADMIN'])`, Zod with `strictObject`, one operation, `refresh()`. Times are checked with `/^([01]\d|2[0-3]):[0-5]\d$/`, dates with `changeInput.day` of AS, lists with 1 to 200 entries. An empty field gives `lectures.timesRequired` (2.3, 3.6). `createLecturesAction` also accepts an empty list: when admin has taken out every lecture of the preview, the answer is the text of 3.7.
 
 ### 8.5 Phone layout and navigation
 
