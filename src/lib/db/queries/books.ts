@@ -77,6 +77,26 @@ export async function classesWithSubject(tx: Tx, subjectId: string) {
   }))
 }
 
+export async function subjectOfEdition(tx: Tx, editionId: string): Promise<string | null> {
+  const edition = await tx.bookEdition.findUnique({ where: { id: editionId }, select: { subjectId: true } })
+  return edition && edition.subjectId
+}
+
+// ---- The last page. Only for the user of the session (9.14) ----
+
+export async function findPosition(tx: Tx, userId: string, editionId: string): Promise<number | null> {
+  const position = await tx.readingPosition.findUnique({
+    where: { userId_editionId: { userId, editionId } }, select: { page: true },
+  })
+  return position && position.page
+}
+
+export async function savePosition(tx: Tx, { userId, editionId, page }: { userId: string; editionId: string; page: number }) {
+  await tx.readingPosition.upsert({
+    where: { userId_editionId: { userId, editionId } }, create: { userId, editionId, page }, update: { page },
+  })
+}
+
 // ---- Uploads that are not published yet ----
 
 /** Null: nobody can use it any more, because it was published, cancelled, refused or cleaned up */

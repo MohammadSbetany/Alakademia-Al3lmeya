@@ -14,8 +14,9 @@ const PUBLIC = [
 const ANY_ROLE = [
   'src/app/page.tsx',
   'src/app/403/page.tsx',
-  // Everyone may have books. fileAccess() decides about each one
+  // Everyone may have books. fileAccess() and allowedEdition() decide about each one
   'src/app/api/books/files/[fileId]/pages/[page]/route.ts',
+  'src/app/api/books/editions/[editionId]/position/route.ts',
 ]
 
 const root = join(import.meta.dirname, '../../..')

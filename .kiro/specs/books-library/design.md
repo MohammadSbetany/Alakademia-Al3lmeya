@@ -286,11 +286,11 @@ Order of the answers in `fileAccess`: unknown or not allowed → `forbidden`; hi
 | Pages `/admin/books/**` | `requireAuth`, `requireRole(['ADMIN'])` | `/login`, `/403` |
 | Page `/books` | `requireAuth`, `requireRole(['STUDENT', 'TEACHER'])` | `/login`, `/403` |
 | Page `/books/[editionId]` | `requireAuth`, `allowedEdition` | `/login`; `/403` for not allowed, unknown and invalid IDs; the message of 4.13 for a hidden edition |
-| Page `/books/problem` | `requireAuth`. Shows one of three fixed messages, no data | `/login` |
-| `GET …/pages/[page]` | `requireAuth`, `fileAccess` | Redirect to `/login`; 403, 409 or 503 as JSON `{ reason }`, so the reader shows the right message |
+| Page `/books/problem?reason=` `hidden`, `updated` or `storage` | `requireAuth`. Shows one of three fixed messages, no data | `/login` |
+| `GET` and `HEAD` `…/pages/[page]` | `requireAuth`, `fileAccess` | Redirect to `/login`; 403, 409 or 503 as JSON `{ reason }`, so the reader shows the right message |
 | `GET …/download` | `validateSession(request.cookies.session)`, `fileAccess` | Redirect to `/login?expired=1`, `/403` or `/books/problem`. With a `Range` header: only the status 401, 403, 409 or 503, so that no web page is written into a PDF |
 | `PUT …/parts/[part]`, `POST …/check` | `hasOwnOrigin`, `authorizeChange(['ADMIN'])`, before the body is read, with the answers of `src/lib/http/save-route.ts` | 403 with `auth.actionForbidden`; redirect to `/login`. Another refusal has the status 200 and `success: false`, a failure of the storage 503 |
-| `PUT …/position` | `requireAuth`, `hasOwnOrigin`, `allowedEdition`, not hidden | Redirect to `/login`; 403 |
+| `PUT …/position` | `hasOwnOrigin`, `requireAuth`, `allowedEdition`, not hidden | 403; redirect to `/login`. An old file or a page that does not exist: status 200 with `success: false` |
 | Server Actions of `books.ts` | `authorizeChange(['ADMIN'])`, and the role again inside the transaction | `/login`; `auth.actionForbidden` |
 
 `validateSession()` returns null for a deactivated user, so 7.6 holds from the next request on. `requireAuth()` does not work in the Pages Router, so the download calls `validateSession()` itself.

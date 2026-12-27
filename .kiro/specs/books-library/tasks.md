@@ -224,10 +224,10 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests **on the built site**, with both drivers: the bytes are equal to the upload; `Content-Length`; each row of §9; `Range` with a changed session gives only 401; after a replacement 409 and no byte; each role; refusals redirect to `/login?expired=1`, `/403` or `/books/problem`; the Arabic name in the header; storage off; the reader is gone after a cancelled download (no open file)
   - _Requirements: 4.11, 7.1, 7.2, 7.3, 7.6, 11.1, 11.2, 11.4, 11.5, 11.6, 12.6_
 
-- [ ] 20. Save and read the last page
+- [x] 20. Save and read the last page
   - The position route with `hasOwnOrigin`. Saved only for the user of the session, only for the current file and an existing page.
   - Missing: all of it.
-  - Files: `src/app/api/books/editions/[editionId]/position/route.ts`, `src/lib/db/queries/books.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/books/position.test.ts`
+  - Files: `src/lib/books/position.ts`, `src/app/api/books/editions/[editionId]/position/route.ts`, `src/lib/db/queries/books.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/books/position.test.ts`
   - Tests: save and read; two users; no route or query returns the position of another user, also to admin; hidden or not allowed gives 403; old file ID and page past the end save nothing; other origin; two saves at once
   - _Requirements: 9.12, 9.14_
 

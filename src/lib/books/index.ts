@@ -8,6 +8,7 @@ export {
 export { attachment, downloadName, parseRange } from './delivery'
 export { bookVersion, editionFor, type Edition } from './editions'
 export { originalKey, pageKey } from './keys'
+export { saveLastPage, startPage } from './position'
 export { PRIVATE_HEADERS, problem, PROBLEM_STATUS, type Problem } from './responses'
 export {
   checkUpload, finishUpload, removeExpiredUploads, removeUpload, savePart, startUpload, UPLOAD_LIFETIME_MS,
