@@ -12,7 +12,8 @@ const t = messages.examTaking
 /** 1.6. `left`: seconds from `now`, the time of the server. The clock of the device can be wrong */
 export function RunningExam({ title, href, left, now }: { title: string; href: string; left: number; now: string }) {
   const router = useRouter()
-  useFreshPage(now)
+  // With the exam: a second one on the same page is not a page that comes back, and would load it again without end
+  useFreshPage(`${now} ${href}`)
   const [passed, setPassed] = useState(0)
   useEffect(() => {
     const start = Date.now()
