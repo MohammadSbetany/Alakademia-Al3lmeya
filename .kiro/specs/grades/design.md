@@ -2,7 +2,7 @@
 
 **Status:** approved, 2026-12-27. Requirements: [requirements.md](requirements.md) (141 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [lectures-attendance](../lectures-attendance/design.md) (LA), [question-bank-exams](../question-bank-exams/design.md) (QE) and [exam-taking](../exam-taking/design.md) (ET).
 
-Numbers such as 7.5 are criteria of the requirements. "§7" is a section of this document, "AS §7" one of that design. Code blocks come from `prototype/`, where they were type-checked and run on PostgreSQL 16 with Prisma 7.10.1. §15 says what was tested and what was not. The changes for spec 2 are in [spec2-changes.md](spec2-changes.md).
+Numbers such as 7.5 are criteria of the requirements. "§7" is a section of this document, "AS §7" one of that design. Code blocks were type-checked and run on PostgreSQL 16 with Prisma 7.10.1. §15 says what was tested and what was not. The changes for spec 2 are in [spec2-changes.md](spec2-changes.md).
 
 ## 1. Overview and key decisions
 
@@ -47,7 +47,7 @@ src/lib/db/queries/
 ├── grade-changes.ts    # The locks and every write of the grade tables
 ├── student-grades.ts   # The two pages of the student. Student pages import only this one
 ├── grade-lists.ts      # Lists of admin and dashboard numbers
-└── grade-pages.ts      # History, release page, recitation pages (not in the prototype)
+└── grade-pages.ts      # History, release page, recitation pages
 src/app/api/offerings/[id]/activities/route.ts
 src/app/api/classes/[id]/semester-recitations/route.ts
 src/app/actions/{grades,grade-release,semester-recitations}.ts
@@ -60,7 +60,7 @@ src/components/grades/  # GradeCard, PartsList, GradesTable, PercentagesForm, Ac
 
 ### 2.1 Prisma schema
 
-Changed models. The back relations are in `prototype/prisma/schema.prisma`.
+Changed models. The back relations are in `prisma/schema.prisma`.
 
 ```prisma
 model AcademicYear {
@@ -211,7 +211,7 @@ model SemesterRecitationChange {
 
 ### 2.2 Raw SQL
 
-The generated migration `20261227160000_grades` creates the tables. The second one, `20261227160100_grades_rules`, adds what Prisma cannot say (the dates of the prototype are not used):
+The generated migration `20261227160000_grades` creates the tables. The second one, `20261227160100_grades_rules`, adds what Prisma cannot say:
 
 ```sql
 -- 1. Duplicates that must be impossible, also for parallel requests
@@ -571,7 +571,7 @@ Every change of a grade after the locks (§6) runs in `withGradeEffects(c, scope
 1. Load the facts of the scope: every enrollment of the offering, or of the academic year for a new pass mark, or one enrollment, and always the enrollments that a transfer took from them.
 2. Make the change.
 3. Load the facts again, with the same moment as in step 1. Otherwise an exam whose results come out in between looks like an effect of this change.
-4. For released enrollments, old ones before those that take from them: write new `USED` points for the exams in `refresh`, that is the exam that this change is about. Other exams keep theirs (3.7). More rules, which the prototype did not have:
+4. For released enrollments, old ones before those that take from them: write new `USED` points for the exams in `refresh`, that is the exam that this change is about. Other exams keep theirs (3.7). More rules:
    - With `recalculated` (percentages, corrected exams), another attempt or a moved grade than the one in `USED` is not taken: it goes on waiting on the list of 7.5 until admin decides (7.6). Only when the moved grade in use is gone, for example because the exam of the old class was cancelled, the next source counts.
    - A moved grade that follows its old exam stays the moved grade, also when an own result waits.
    - A part that had 0% or was cancelled, and counts now, takes the present result. An old `USED` row can be from an earlier release.
@@ -1110,7 +1110,7 @@ The 16 action names of 15.1 join `AuditAction`. Entries are written with `record
 | Integration, parallel | The table of §6.2 |
 | End-to-end, 360 px | Teacher enters activities, a conflict, lost connection; admin releases with W47; student sees the grade; correction with the dialog of 1.3; student moves up |
 
-**Already tried** with the prototype on PostgreSQL 16:
+**Already tried** with a trial version of the code on PostgreSQL 16:
 
 | Test | Result |
 |------|--------|
@@ -1180,7 +1180,7 @@ None of them needs a decision before the tasks. C4 to C6 are the ones that admin
 
 ## 19. Changes to earlier specs, risks, build order
 
-All changes that were run are in `prototype/earlier-specs.patch`, 9 files. Its audit action `exam_attempt_continued` is left out: the owner refused it (ET §17).
+The changes to earlier specs are listed here. An audit action `exam_attempt_continued` is not one of them: the owner refused it (ET §17).
 
 **`academic-structure`:** [spec2-changes.md](spec2-changes.md), W46 to W54 in `WarningParams` and in the texts.
 

@@ -2,7 +2,7 @@
 
 **Status:** approved by the project manager, 2026-12-26. Requirements: [requirements.md](requirements.md) (254 criteria). Builds on [foundation-auth](../foundation-auth/design.md). Corrected on the same day after the decisions of §16, and compared with the code of `foundation-auth` after its task 21. §17 lists what that spec has not built yet.
 
-Numbers such as 13.3 are criteria of the requirements. "§6" is a section of this document. Code blocks were type-checked and run on PostgreSQL 16 with Prisma 7.10.1, except where a block is marked as a sketch or as signatures. The files in `prototype/` include the corrections of §16 (P1, P3). Where they differ, this document is right.
+Numbers such as 13.3 are criteria of the requirements. "§6" is a section of this document. Code blocks were type-checked and run on PostgreSQL 16 with Prisma 7.10.1, except where a block is marked as a sketch or as signatures.
 
 ## 1. Overview and key decisions
 
@@ -1665,7 +1665,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 - what still counts in a class that ended was completed by the end date of that class
 - a leaving, a transfer or a mark that is undone directly gives back the same counting enrollments
 
-**Already tried on PostgreSQL 16.16**, 48 tests with the prototype and the corrections of this document. Each correction was also removed once, and tests failed every time:
+**Already tried on PostgreSQL 16.16**, 48 tests with a trial version of the code and the corrections of this document. Each correction was also removed once, and tests failed every time:
 
 | Test | Result |
 |------|--------|
@@ -1683,9 +1683,9 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 | A subject added after the year result, also on the same day | Not left out, until the result is withdrawn |
 | 40 seeds of random actions with late dates, 455 of them undone directly | No rule broken |
 
-When the lock is removed from the prototype, the tests of the limit and of the two main memberships fail.
+When the lock is removed from that code, the tests of the limit and of the two main memberships fail.
 
-The prototype covers `addStudents`, `transferStudent`, `placeStudent`, `enrollInSubject`, `endMembership`, `markAddedByMistake`, `undoMembership`, `recordYearResult` (one membership), the access functions and the waiting list. `endEnrollment` and `undoEnrollment` were written and run for the check of the late recording, and are not in the folder. The other operations of §7 are designed but were not run. The dialog and the Server Action were only type-checked, not opened in a browser.
+The trial covered `addStudents`, `transferStudent`, `placeStudent`, `enrollInSubject`, `endMembership`, `markAddedByMistake`, `undoMembership`, `recordYearResult` (one membership), the access functions and the waiting list. `endEnrollment` and `undoEnrollment` were written and run for the check of the late recording. The other operations of §7 were designed but not run then. The dialog and the Server Action were only type-checked.
 
 ## 15. Requirements coverage
 

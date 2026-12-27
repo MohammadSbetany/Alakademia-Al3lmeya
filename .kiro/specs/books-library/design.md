@@ -2,7 +2,7 @@
 
 **Status:** approved, 2026-12-27. Requirements: [requirements.md](requirements.md) (128 criteria). Builds on [foundation-auth](../foundation-auth/design.md) and [academic-structure](../academic-structure/design.md).
 
-Numbers such as 7.3 are criteria of the requirements. "§4" is a section of this document. The Prisma schema, the SQL, the server code and the delivery were run on PostgreSQL 16, Prisma 7.10.1 and a production build of Next.js 16.5.3, with a local folder and with an S3 server as storage. What was not run is marked "not tested". The tested code is in `prototype/`; its `index.ts` of the storage still reads `process.env`. Where it differs, this document is right.
+Numbers such as 7.3 are criteria of the requirements. "§4" is a section of this document. The Prisma schema, the SQL, the server code and the delivery were run on PostgreSQL 16, Prisma 7.10.1 and a production build of Next.js 16.5.3, with a local folder and with an S3 server as storage. What was not run is marked "not tested".
 
 ## 1. Overview and key decisions
 

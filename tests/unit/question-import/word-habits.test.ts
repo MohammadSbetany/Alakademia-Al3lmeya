@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { documentXml, docxParts, level, lines, NS, num, NUMBERING, p, Q, r, STYLES, t, types, zip } from './make-docx'
 import { GOOD, one, questions, read, show } from './read-file'
@@ -157,4 +161,22 @@ it('Word Online: parts with a number in their name', async () => {
   const result = await readDocx(file)
   if (!result.success) throw new Error(result.error)
   expect(await parseQuestions(result.data)).toMatchObject([{ problems: [], correct: 1 }])
+})
+
+// A file that another program made, not our own builder. textutil is only on macOS
+it.runIf(process.platform === 'darwin')('a file of macOS textutil, and its old .doc', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'docx-'))
+  try {
+    const paragraphs = `${Q}\n${Q.replace('النية', 'إِنَّمَا ﷺ')}`.split('\n').map((l) => `<p>${l}</p>`).join('')
+    writeFileSync(path.join(dir, 'a.html'), `<html><head><meta charset="utf-8"></head><body dir="rtl">${paragraphs}</body></html>`)
+    for (const format of ['docx', 'doc']) execFileSync('textutil', ['-convert', format, 'a.html'], { cwd: dir })
+    const result = await readDocx(readFileSync(path.join(dir, 'a.docx')))
+    if (!result.success) throw new Error(result.error)
+    const items = await parseQuestions(result.data)
+    expect(items.map((i) => (i.kind === 'question' ? [i.text, i.problems.length, i.correct] : i)))
+      .toEqual([['ما حكم النية؟', 0, 1], ['ما حكم إِنَّمَا ﷺ؟', 0, 1]])
+    expect(await readDocx(readFileSync(path.join(dir, 'a.doc')))).toEqual({ success: false, error: expect.stringContaining('notDocx') })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

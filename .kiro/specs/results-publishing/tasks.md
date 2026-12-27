@@ -26,7 +26,7 @@ All code that phases 1 to 4 need is in `lane/review-auth` (checked at `8556ea3`)
 5. Queries are in `src/lib/db/queries/`. All Arabic texts are in `src/lib/i18n/messages/ar.ts`.
 6. This spec changes no data: no migration, no audit action, no write (5.7).
 
-**The prototype:** `prototype/` is the start for the code. It was type-checked, tested and built inside the joined code. "Missing:" says what it does not have. Leave out: `lib/i18n/messages/ready-results.ts` (its texts go into `ar.ts`), `vitest.ready.config.ts`, `live.sh`, `live-seed.ts`, `measured.txt`. Its tests use `tests/grades/school.ts` of the `grades` prototype: change them to `tests/integration/grades/world.ts` and `helpers/`. Code lines there are long: format them like the rest of the site.
+**The prototype** was deleted with task 22; Git keeps it. "Prototype:" in a task below names the files that the task started from, and "Missing:" what they did not have.
 
 **Marks:** 👤 **YOU** is a step for the project owner.
 
@@ -196,7 +196,7 @@ Skill `arabic-rtl-review` before each commit. Look at each page at 360 px and at
   - Tests: everything
   - _Requirements: all_
 
-- [ ] 22. Delete the prototype (Sonnet)
+- [x] 22. Delete the prototype (Sonnet)
   - First check that each of its tests has an equal one in the project.
   - Files: `.kiro/specs/results-publishing/prototype/` (deleted), `design.md`
   - _Requirements: none, cleaning up_

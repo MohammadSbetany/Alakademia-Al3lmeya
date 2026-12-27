@@ -74,6 +74,8 @@ describe('createQuestion', () => {
       [{ options: ['1', ' 1\u200F', '3', '4'], text: 'ا'.repeat(2001) }, 'questionBank.equalOptions'],
       [{ text: 'ا'.repeat(2001) }, 'questionBank.tooLong'],
       [{ text: 'a\0b' }, 'academics.staleData'],
+      // Half of a character, which PostgreSQL would change
+      [{ text: 'a\ud800b' }, 'academics.staleData'],
     ]
     await bankUnchanged(async () => {
       for (const [change, error] of wrong) expect(resultOf(await create(teacher(s), s, { ...c, ...change }))).toBe(error)

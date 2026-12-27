@@ -2,7 +2,7 @@
 
 **Status:** approved, 2026-12-27. Requirements: [requirements.md](requirements.md) (123 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA) and [academic-structure](../academic-structure/design.md) (AS).
 
-Numbers such as 7.13 are criteria of the requirements. "§6" is a section of this document, "AS §6" one of that design. Code blocks come from `prototype/`, where they were type-checked and run on PostgreSQL 16.16 with Prisma 7.10.1 and Next.js 16.5.3, except blocks marked as signatures. §12 says what was tested and what was not.
+Numbers such as 7.13 are criteria of the requirements. "§6" is a section of this document, "AS §6" one of that design. Code blocks were type-checked and run on PostgreSQL 16.16 with Prisma 7.10.1 and Next.js 16.5.3, except blocks marked as signatures. §12 says what was tested and what was not.
 
 ## 1. Overview and key decisions
 
@@ -970,7 +970,7 @@ The eight actions of 12.1 join `AuditAction`. One entry per lecture, and for att
 | End-to-end, 360px | Admin adds weekly lectures; teacher records; offline, lost answer, 20 seconds, two people; student sees the status; leaving with unsaved choices |
 | Final check | Search in `src/`: no import of attendance in `lib/grades`; no writes to the 3 tables outside `queries/` |
 
-**Already tried** with the prototype, on PostgreSQL 16.16:
+**Already tried** with a trial version of the code, on PostgreSQL 16.16:
 
 | Test | Result |
 |------|--------|
@@ -984,7 +984,7 @@ The eight actions of 12.1 join `AuditAction`. One entry per lecture, and for att
 | Browser (Chromium, production build) | 27 checks: 5 taps, offline, lost answer, 20 seconds without an answer, second try in 0.1 s, two fast taps, conflict, leaving by link, back button, form and reload, a link during a hanging save, ended session |
 | Route | Foreign and missing origin, no session, student, other teacher, claimed role, wrong ID, other content type, broken JSON, extra fields, same student twice, 300 KB: all refused |
 
-**Not tried:** the pages of §8 except the recording page, the second list for admin and the dialog of W26 in the browser, the four Server Actions, the list of dates in `warningText()`, W24 in the operations of AS that its prototype does not have, Safari and Firefox, screen readers, and the bar together with the bottom navigation.
+**Not tried:** the pages of §8 except the recording page, the second list for admin and the dialog of W26 in the browser, the four Server Actions, the list of dates in `warningText()`, W24 in the operations of AS that did not exist then, Safari and Firefox, screen readers, and the bar together with the bottom navigation.
 
 **Seed (12.11):** lectures of the last weeks, today and the next weeks for two offerings, relative to the real date, with present, absent and not recorded, one cancelled, one mistake and one with missing attendance.
 
