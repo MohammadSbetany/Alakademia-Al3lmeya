@@ -3,7 +3,8 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, write
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { deployDatabase } from '@/lib/operations/deploy-database'
+import { BACKUP_TOO_STRONG, deployDatabase } from '@/lib/operations/deploy-database'
+import { PROBLEMS } from '@/lib/operations/start-checks'
 import { execute, ROLES, startCluster, withClient, type Cluster, type RoleName } from '../setup/cluster'
 import { runScript } from '../setup/run-script'
 
@@ -194,9 +195,57 @@ describe('npm run db:deploy', () => {
 
     await execute(cluster.url('boss', 'postgres'), `GRANT ${ROLES.owner} TO ${ROLES.app}`)
     try {
-      expect((await deploy()).problem).toContain('the app role owns tables, or belongs to the role that owns them; the app role can change the audit log')
+      expect((await deploy()).problem).toContain(`${PROBLEMS.ownsTables}; ${PROBLEMS.auditLog}`)
     } finally {
       await execute(cluster.url('boss', 'postgres'), `REVOKE ${ROLES.owner} FROM ${ROLES.app}`)
+    }
+  })
+
+  // The owner of a database also owns its schema `public`, and can drop every table and trigger in it. Many hosts make a
+  // database together with its first role
+  it.each([
+    ['owns the database', () => `ALTER DATABASE ${database} OWNER TO ${ROLES.app}`, () => `ALTER DATABASE ${database} OWNER TO ${ROLES.owner}`],
+    ['owns the schema', () => `ALTER SCHEMA public OWNER TO ${ROLES.app}`, () => 'ALTER SCHEMA public OWNER TO pg_database_owner'],
+    ['owns the function of a trigger', () => `ALTER FUNCTION prevent_audit_modifications() OWNER TO ${ROLES.app}`,
+      () => `ALTER FUNCTION prevent_audit_modifications() OWNER TO ${ROLES.owner}`],
+  ])('refuses an app role that %s, because it could remove the audit log', async (_name, give, takeBack) => {
+    expect((await deploy()).problem).toBeNull()
+    await execute(cluster.url('boss', database), give())
+    try {
+      expect((await deploy()).problem).toBe(`Failed in step "5. Check as the app role": ${PROBLEMS.ownsTables}`)
+      // The danger is real
+      await expect(execute(cluster.url('app', database), 'DROP FUNCTION prevent_audit_modifications() CASCADE')).resolves.toBeDefined()
+    } finally {
+      await execute(cluster.url('boss', database), takeBack()).catch(() => {}) // The function is gone
+    }
+  })
+
+  it.each(['CREATEROLE', 'REPLICATION', 'pg_execute_server_program', 'pg_write_server_files', 'pg_read_server_files'])(
+    'refuses an app role and a backup role with %s', async (power) => {
+      const change = (role: string, on: boolean) => execute(cluster.url('boss', 'postgres'), power.startsWith('pg_')
+        ? `${on ? 'GRANT' : 'REVOKE'} ${power} ${on ? 'TO' : 'FROM'} ${role}`
+        : `ALTER ROLE ${role} ${on ? '' : 'NO'}${power}`)
+      expect((await deploy()).problem).toBeNull()
+      for (const [role, problem] of [
+        [ROLES.app, `"5. Check as the app role": ${PROBLEMS.superuser}`], [ROLES.backup, `"6. Check of the backup role": ${BACKUP_TOO_STRONG}`],
+      ]) {
+        await change(role, true)
+        try {
+          expect((await deploy()).problem).toBe(`Failed in step ${problem}`)
+        } finally {
+          await change(role, false)
+        }
+      }
+    })
+
+  it('refuses a backup role that belongs to the owner or the app', async () => {
+    for (const other of [ROLES.owner, ROLES.app]) {
+      await execute(cluster.url('boss', 'postgres'), `GRANT ${other} TO ${ROLES.backup}`)
+      try {
+        expect((await deploy()).problem).toBe(`Failed in step "6. Check of the backup role": ${BACKUP_TOO_STRONG}`)
+      } finally {
+        await execute(cluster.url('boss', 'postgres'), `REVOKE ${other} FROM ${ROLES.backup}`)
+      }
     }
   })
 

@@ -8,8 +8,8 @@ export type DatabaseProblem = 'timeZone' | 'superuser' | 'ownsTables' | 'auditLo
 /** For the log of the site and the output of `npm run db:deploy`. No role, address or name */
 export const PROBLEMS: Record<DatabaseProblem, string> = {
   timeZone: 'another time zone than UTC is saved for the app role in this database',
-  superuser: 'the app role is a superuser',
-  ownsTables: 'the app role owns tables, or belongs to the role that owns them',
+  superuser: 'the app role is a superuser, or can make roles or use the files and programs of the database server',
+  ownsTables: 'the app role owns the database or something in it, or belongs to the role that does',
   auditLog: 'the app role can change the audit log',
   timeLimits: 'a time limit of the app role is 0 in this database',
 }

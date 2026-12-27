@@ -185,7 +185,7 @@ describe('npm run check:deployment', () => {
     await asOwner(async (db) => { await db.siteState.deleteMany(); await db.backupNote.deleteMany() })
     const { wrong } = await check({}, {}, 'owner')
     expect(wrong).toEqual({
-      'Database role': expect.stringContaining('the app role owns tables'),
+      'Database role': expect.stringContaining('the app role owns the database or something in it'),
       HMAC_SECRET: expect.stringContaining('Start the site once'),
       'Last backup': expect.stringContaining('there is none'),
     })

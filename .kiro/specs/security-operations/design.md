@@ -156,6 +156,7 @@ What task 8 found:
 
 - **Prisma 7 saves each statement of a migration for itself.** When one fails, the ones before it stay. A migration with several statements needs its own `BEGIN;` and `COMMIT;`. Then all of it is undone, and `prisma migrate resolve --rolled-back <name>` is enough before the next try. Prisma then names only the migration, and the log of PostgreSQL has the reason.
 - Step 1 also connects as the owner and as the app. So a wrong password, two servers with a database of the same name, or a role with another name in the database are found before anything changes.
+- **Who owns the database can drop everything in it** (task 24): it also owns the schema `public`, and with it every table and trigger, also those of another role. Many hosts make a database together with its first role. So the check looks at the owner of the database, the schema and each function too. Step 6 looks at the backup role in the same way, because its password is on the same server.
 - Step 5 looks at the settings that are saved at the role, because a pooler can still have an older connection. A setting for "this role in this database" wins over the one of the role, so it is checked too.
 
 The three roles are created once, by the steps in the deployment guide, because each host has its own way.
@@ -170,7 +171,7 @@ The three roles are created once, by the steps in the deployment guide, because 
 |-------|------------|
 | `SHOW TimeZone` is UTC | Stop |
 | Check value of the secret (§7.1) | Stop |
-| Not superuser, owns no table, cannot UPDATE or DELETE `audit_logs` | Alarm |
+| Not superuser and nothing that leads to it (making roles, replication, files or programs of the server), owns nothing (database, schema, tables, functions), cannot UPDATE or DELETE `audit_logs` | Alarm |
 | Both time limits are above 0 | Alarm |
 
 Only the built site checks. On the computer of a developer the site owns the tables, and nothing is checked there.
