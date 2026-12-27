@@ -342,6 +342,8 @@ export type EnrollmentFact = {
   entered: Map<string, Entered>
   used: Map<string, Decision>; kept: Map<string, Decision>
   results: Map<string, ResultFact>
+  /** The exams in which the student has a makeup exam that has not ended */
+  openMakeups: string[]
   releasedAt: Date | null
 }
 ```
@@ -373,6 +375,7 @@ export function resultNow(e: EnrollmentFact, part: Part): PartGrade | null {
   const moved = movedGrade(e, part)
   if (moved) return moved
   const endDay = part.exam?.endDay
+  if (movedIsAwaited(e, part)) return null
   if (usable && r.kind === 'NO_SUBMISSION' && endDay && e.startedOn <= endDay && !(e.endedOn && e.endedOn < endDay)) {
     return { source: 'ZERO', points: ZERO, total: r.total, attemptId: null, movedFromId: null, missing: true, shown: true }
   }
@@ -408,6 +411,7 @@ export const worth = (g: Pick<PartGrade, 'points' | 'total'>, percentage: Fracti
 ```
 
 - `RUNNING`, not released, or hidden by an own makeup exam: `visible` is false, and orders 2 and 4 give nothing (3.3).
+- `movedIsAwaited()`: the student submitted the exam in the old class and may not see the result yet, or still has a makeup exam there. Then the exam of the new class gives no 0 (3.3). Before this rule, a transferred student saw a wrong 0 until the old class got its results, and a correction of the old exam in that time took the moved grade out of a final grade and put the 0 in its place.
 - The first grade that exists wins (3.1). A missing activities grade gives null, never 0 (3.4).
 - A transfer can follow a transfer: `movedGrade()` asks `gradeInUse()` of the old enrollment, and that one its own old enrollment (8.1). A moved 0 counts only when the exam of the new offering ended before the transfer (8.2). Additional exams do not move (8.3), and nothing comes from a membership marked as a mistake (8.10).
 - An undone transfer reopens the old enrollment, which still has its own rows. The rows of the new one stay as history (8.7). Its link stays in the database, but `transferredFrom` is null, because the two enrollments do not share the action of the transfer any more. Otherwise the class of the undone transfer, which the student has left, would show the moved activities by 8.9 while they are still hidden in the old class. A shared offering keeps the enrollment and so all grades (8.6).
@@ -531,12 +535,14 @@ export function gradeText(grade: Fraction, max: Fraction, passMark: number | nul
 **The list of 7.5** is calculated:
 
 ```typescript
+/** The grades of an old class still count in the new one (8.1), so its results still need a decision */
+export const countsNowhere = (e: EnrollmentFact) => e.mistake || (e.endedOn !== null && !e.transferredTo)
 /** 7.5: a result that arrived or changed beside an admin grade or a final grade, and that admin has not decided about */
 export type PendingResult = { enrollment: EnrollmentFact; part: Part; inUse: PartGrade | null; result: PartGrade }
 export function pendingResults(e: EnrollmentFact): PendingResult[] {
-  if (e.endedOn || e.mistake) return []
+  if (countsNowhere(e)) return []
   return partsOf(e.offering).flatMap((part) => {
-    if (!part.exam) return []
+    if (!part.exam || (e.endedOn && part.type === 'ADDITIONAL')) return [] // 8.3
     const admin = own(e, part), result = resultNow(e, part)
     if (!result || (!admin && (!e.releasedAt || !counts(part)))) return []
     if (admin ? result.missing : samePoints(e.used.get(part.key), result)) return []
@@ -549,6 +555,7 @@ export const samePoints = (a: Pick<PartGrade, 'points' | 'total' | 'attemptId' |
 ```
 
 - An admin grade over a result that is already visible writes a `KEPT` row for it: admin saw that result on the page, so it is no news. A later correction of the exam brings it to the list.
+- After a transfer, a result of the old class waits there: its final grade or admin grade is what the new class takes (8.1). So the old enrollment stays on the list, with its old class. A decision changes the moved grade too, with W49 to W52. An additional exam does not move (8.3), so it is not on it.
 - A missing submission beside an admin grade is not on the list, because it is no result.
 - `waitingResults()` lets SQL find the candidates: another attempt than in the last decision, a correction after it, another total, or a transfer. So every correction after the start must set `exams.corrected_at`.
 - An exam that is not a part any more (0%) is on the list only when it has an admin grade.
@@ -573,7 +580,7 @@ Every change of a grade after the locks (§6) runs in `withGradeEffects(c, scope
 7. Write the audit entries, the `USED` rows and the ended releases.
 8. After the commit, check Requirement 10 for students whose grade became final or partial, or whose result changed between ناجح and لم ينجح (7.9).
 
-For a student with an own makeup exam that is still open, the live result is hidden, and step 4 keeps the old points: "a final grade SHALL stay as it was" (3.3).
+For a student with an own makeup exam that is still open, the live result is hidden, and step 4 keeps the old points: "a final grade SHALL stay as it was" (3.3). The same holds for a moved grade while a makeup exam hides it in the old class.
 
 ### 5.2 The warnings
 
@@ -595,8 +602,10 @@ W49 to W51 count students, not enrollments. The dialog, the fingerprints and the
 | `changePercentages` | - | `subject_grade_recalculated` |
 | `changePassMark` | - | -, only `pass_mark_changed` |
 | `saveAdminGrade`, `decideResult` | this exam | - |
+| `fillWithZero`, only W49 | - | - |
 | `endRelease`, without W49 (6.10) | - | `subject_grade_release_ended` |
 | Spec 6: `createExam`, `addQuestions`, `copyQuestions`, `addNewQuestion`, `removeQuestion`, `setPoints`, `correctQuestion`, `cancelExam`, `restoreExam`, `unpublishExam`, `updateExam` | this exam | `subject_grade_recalculated` |
+| Spec 6: `giveMakeups`, `changeMakeup`, `withdrawMakeup` | the first two none, `withdrawMakeup` this exam | `subject_grade_recalculated` |
 
 Every operation that makes a final grade partial also writes `subject_grade_release_ended`, also for the open release of a student who left.
 
@@ -608,7 +617,7 @@ A teacher never comes into the frame. For a teacher `withExamEffects()` does wha
 
 ```typescript
 export async function withExamEffects<T, Other extends { success: false } = never>(
-  c: Change, exam: { id: string; offeringId: string; type: string }, options: { groups?: WarningGroup[]; confirmed: string[]; released?: boolean },
+  c: Change, exam: { id: string; offeringId: string; type: string }, options: { groups?: WarningGroup[]; confirmed: string[]; released?: boolean; keepsFinal?: boolean },
   change: () => Promise<Outcome<T> | Other>, log: (groups: WarningGroup[], saved: T) => Promise<void>
 ): Promise<Outcome<T> | Other>
 ```
@@ -619,7 +628,9 @@ export async function withExamEffects<T, Other extends { success: false } = neve
 
 `updateExam` was missing here, and it can change a grade: when admin moves the end of a released exam, a student who came after the old end gets a 0 (3.2). It has W30 and now W49 too.
 
-These operations of spec 6 have no frame: `publishExam` (its end is still to come), `moveQuestion` and `refreshQuestion` (only before the first start). A test (`tests/unit/grades/writes.test.ts`) finds a new operation that writes without the frame.
+The three operations of makeup exams were missing too. After the release of the results, a makeup exam hides the grade of its student until it ends (QE 12.3), and withdrawing it brings another result back. The student sees this in a partial grade, so admin gets W49 with both grades (1.2, 1.3). A final grade stays (3.3, 3.7): `keepsFinal` refreshes nothing. After a withdrawal the result that counts now waits on the list of 7.5; only when there is none, the part has no grade and the release ends with W51 (7.3). In the new class of a transfer, a moved grade follows at once, as after a correction, with W49 to W52.
+
+These operations of spec 6 have no frame: `publishExam` (its end is still to come), `moveQuestion` and `refreshQuestion` (only before the first start), and `rejectRequest`: it changes no grade, but when it was the last thing that the exam waited for, the results come out, as they do by time. The same is true for a makeup exam that is withdrawn before the release of the results. A test (`tests/unit/grades/writes.test.ts`) finds a new operation that writes without the frame.
 
 ## 6. Concurrency
 
@@ -637,6 +648,7 @@ These operations of spec 6 have no frame: `publishExam` (its end is still to com
 `lockSubjects(c, where)` in `locks.ts` locks the subjects of offerings or of an academic year, and reads the time again. `lockSubjectsOf(c, studentId)` locks the subjects of one student, `FOR SHARE`.
 
 - The time is read again after the lock, so a release that waited uses the present state of the exams.
+- `saveActivities`, `openExam()` and `createExam` check the assignment of the teacher before the lock and again after it: it can end during the wait (14.4).
 - **No circle:** nothing that holds a subject row asks for `academic-structure`. This is why automatic results run after the commit and not inside the change.
 - `FOR SHARE`: two students of one subject do not wait for each other, only for a change of a grade.
 - A change of AS takes no subject lock. A student who leaves in the same second as a release has an open release on an ended enrollment. This is harmless: "final" also needs that the enrollment did not end (8.8).
@@ -651,9 +663,11 @@ These operations of spec 6 have no frame: `publishExam` (its end is still to com
 | Two teachers, same student (4.9) | The second one gets the conflict with the saved grade |
 | Two teachers record the same recitation (11.8) | One is saved, the other one gets the name in `refused`. Their other students are saved |
 | Two admins release the same offering | One release. The second one saves nothing |
+| Release and a new makeup exam | Release second: the result is hidden, so the student is not ready (`staleData`). Makeup exam second: the final grade stays (3.3) |
+| A result of the list is used, and its makeup exam is withdrawn | Withdrawn first: `staleData`. Used first: the grade stays, and the result that counts now goes to the list |
 | Leaving, release, percentages, corrections, cancelling and restoring mixed | 200 random changes by 8 at once: no deadlock, and every stored grade fitted afterwards |
 
-Without `lockSubjects()` the test for the first two rows fails. The random test alone did not notice it, so both are kept.
+Without `lockSubjects()` the tests that hold the row of the subject (`parallel.test.ts`) fail. The random test alone did not notice it, so both are kept.
 
 ### 6.3 Sent twice, and old pages
 
@@ -673,7 +687,7 @@ type Confirmed = { confirmed: string[] }
 changePercentages: Op<{ offeringId; seen: Shares; wanted: Shares } & Confirmed>          // Shares = { activities: string; exams: Record<examId, string> }
 changePassMark:    Op<{ academicYearId; seen: number; passMark: string } & Confirmed>
 saveAdminGrade:    Op<{ enrollmentId; part: string; seen: string; seenResult: string | null; value: string } & Confirmed>   // part: exam ID or 'activities'. Empty value: remove. seen, seenResult: `entry` and `result` of AdminPart
-fillWithZero:      Op<{ offeringId; missing: Record<enrollmentId, string[]> }, { students: number }>
+fillWithZero:      Op<{ offeringId; missing: Record<enrollmentId, string[]> } & Confirmed, { students: number }>
 releaseGrades:     Op<{ offerings: { offeringId; ready: string[] }[] } & Confirmed, { released: number }>
 endRelease:        Op<{ enrollmentIds: string[] } & Confirmed>
 decideResult:      Op<{ enrollmentId; examId; use: boolean; result: string } & Confirmed>   // result: resultKey() of the list
@@ -733,7 +747,7 @@ All run in `runChange(ctx, work, null)`: no lock `academic-structure`. The first
 - The group of W46 to W48 has the name of the subject. When two offerings of one release have the same subject, the names of their classes follow it.
 - Each release writes the `USED` points, the release and one entry per student with the final grade.
 - Later students use the same action; the others are not touched (6.9). There is no check of dates (6.11).
-- `fillWithZero` saves an admin grade of 0 for each missing part. It sends the missing parts that the page showed; others now: `staleData`. No warning is needed, because a grade that is not ready is not final. The student sees nothing of it before the release, except where 12.3 shows the exam already. A student who left cannot be filled.
+- `fillWithZero` saves an admin grade of 0 for each missing part. It sends the missing parts that the page showed; others now: `staleData`. It needs no W50 to W52, because a grade that is not ready is not final. A student sees nothing of it before the release, except where 12.3 shows the exam already: for these students W49 comes (7.2), as for `saveAdminGrade`. A student who left cannot be filled.
 - `endRelease` leaves W49 out only for the grades whose release it ends (6.10).
 
 ### 7.6 Waiting results
@@ -932,7 +946,7 @@ Lists in pages of 20, "لا توجد نتائج", and "الصفحة غير مو�
 
 ### 11.4 Actions and routes
 
-One thin Server Action for each operation of §7.1, in the form of AS §10.3: `authorizeChange([...])`, Zod with `strictObject`, one operation, `refresh()`. Limits in Zod: texts of numbers 10 characters, 60 offerings and 1,000 students in one release, 500 students in one form, 60 hizb numbers. A form with `useChange()` always sends `confirmed`, so the schemas of `fillWithZero` and the other actions without warnings accept it too.
+One thin Server Action for each operation of §7.1, in the form of AS §10.3: `authorizeChange([...])`, Zod with `strictObject`, one operation, `refresh()`. Limits in Zod: texts of numbers 10 characters, 60 offerings and 1,000 students in one release, 500 students in one form, 60 hizb numbers. A form with `useChange()` always sends `confirmed`, so the schemas of the actions without warnings accept it too.
 
 Two route handlers, `POST /api/offerings/[id]/activities` and `POST /api/classes/[id]/semester-recitations`, for the forms of LA §7.4: `hasOwnOrigin(request.headers)`, `authorizeChange`, `readInput`, the operation, `answer`. A route does not reload the page, so typed values stay.
 

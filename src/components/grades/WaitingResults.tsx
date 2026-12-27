@@ -57,6 +57,7 @@ function Result({ row, onDecided }: { row: WaitingResult; onDecided: (saved: boo
         <h2 className="font-bold break-words">{row.name}</h2>
         {!row.active && <StatusBadge tone="neutral">{messages.academics.inactive}</StatusBadge>}
         <p className="text-sm break-words text-muted">{row.className}</p>
+        {row.oldClass && <p className="my-1 rounded-lg bg-tint px-3 py-1 text-sm font-bold">{texts.oldClassResult}</p>}
         <p className="break-words">
           {row.subject} · {row.exam}
         </p>

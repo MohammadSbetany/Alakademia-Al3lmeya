@@ -45,9 +45,10 @@ export type ActivitiesSaved =
 
 export const saveActivities: Op<ActivitiesInput, ActivitiesSaved> = (ctx, { offeringId, percentage: shown, grades }) =>
   runChange<ActivitiesSaved>(ctx, async (c) => {
-    const allowed = c.role === 'ADMIN' || (c.role === 'TEACHER' && (await taughtOffering(c.tx, c.actorId!, offeringId)))
-    if (!allowed) return fail('auth.actionForbidden')
+    const isAllowed = async () => c.role === 'ADMIN' || (c.role === 'TEACHER' && (await taughtOffering(c.tx, c.actorId!, offeringId)) !== null)
+    if (!(await isAllowed())) return fail('auth.actionForbidden')
     await lockSubjects(c, { offeringIds: [offeringId] })
+    if (!(await isAllowed())) return fail('auth.actionForbidden') // The assignment ended during the wait
     const max = (await rows.percentagesOf(c.tx, offeringId))?.get(ACTIVITIES)
     if (max === undefined || hundredths(decimal(max)) !== shown) return fail('academics.staleData')
     if (compare(decimal(max), ZERO) === 0) return fail('grades.noActivities')

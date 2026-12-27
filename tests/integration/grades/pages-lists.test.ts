@@ -17,7 +17,7 @@ import { klass, membershipsOf } from '../academics/world'
 import { itIsOnlyForAdmins, logIn } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { comeFrom, newPerson } from '../setup/people'
-import { enter, fill, gradeSchool, past, release, type School } from './world'
+import { enter, fill, gradeSchool, past, release, sit, transfer, type School } from './world'
 
 // The two lists of decisions, with their real Server Actions
 
@@ -86,11 +86,28 @@ describe('the results that wait', () => {
     expect(await html(resultsPage)).toContain(messages.academics.new.nothingFound)
   })
 
+  it('names the old class of a result that waits there after a transfer (7.5, 8.1)', async () => {
+    const s = await gradeSchool(1)
+    await past(s)
+    const [student] = s.students
+    await sit(student.id, s.exams[KEY].midterm, 10)
+    await enter(s, student.e[KEY], s.exams[KEY].midterm, '31')
+    const to = await gradeSchool(0, [KEY], s)
+    await past(to)
+    await transfer(s, student, to, '2027-01-12')
+    const rows = (await rowsOf()).filter((r) => r.enrollmentId === student.e[KEY])
+    expect(rows.map((r) => [r.className, r.oldClass])).toEqual([[s.c.name, true]])
+    render(createElement(WaitingResults, { rows, page: 1, pages: 1 }))
+    expect(screen.getByText(texts.oldClassResult)).toBeTruthy()
+    expect(screen.getByText(s.c.name)).toBeTruthy()
+  })
+
   it('has pages of 20 (13.7)', async () => {
     const s = await waiting(21)
-    await logIn(s.admin)
+    expect((await rowsOf()).length).toBe(20)
+    // Also the one of the old class of the test before
     const data = await waitingResultsPage(db, 9, new Date())
-    expect([data.page, data.pages, data.rows.length]).toEqual([2, 2, 1])
+    expect([data.page, data.pages, data.rows.length]).toEqual([2, 2, 2])
   })
 })
 

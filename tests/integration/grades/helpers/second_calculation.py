@@ -22,6 +22,8 @@ exams = {e['id']: e for e in table('exams')}
 classes = {c['id']: c for c in table('classes')}
 memberships = {m['id']: m for m in table('class_memberships')}
 enrollments = {e['id']: e for e in table('enrollments')}
+mine_of = defaultdict(list)
+for e in enrollments.values(): mine_of[e['student_id']].append(e)
 links = defaultdict(list)
 for l in table('class_subjects'): links[l['class_id']].append(l)
 exams_of = defaultdict(list)
@@ -84,9 +86,24 @@ def without_admin(en, exam):
             if not exam or old_exam:
                 g = in_use(old, old_exam)
                 if g and (not g[6] or (ends and ends < en['started_on'])): return ('MOVED', g[1], g[2], None, old['id'], g[5], g[6])
+    if exam and old_grade_comes(en, exam): return None
     if visible and full and not mine and en['started_on'] <= ends and not (en['ended_on'] and en['ended_on'] < ends):
         return ('ZERO', F(0), full, None, None, True, True)
     return None
+
+def old_grade_comes(en, exam):
+    """The student took this exam in the old class or still has a makeup exam there, and may not see the result yet"""
+    if not en['transferred_from_id'] or exam['type'] == 'ADDITIONAL': return False
+    old = enrollments[en['transferred_from_id']]
+    if bad(old) or old['end_action_id'] != en['start_action_id']: return False
+    for x in exams_of[old['offering_id']]:
+        if x['type'] != exam['type']: continue
+        took, waits = attempts[(x['id'], old['student_id'])], own_makeup_open(x, old['student_id'])
+        runs = any(when(a['ends_at']) > NOW for a in took)
+        return waits or (bool(took) and (runs or not results_out(x))) or old_grade_comes(old, x)
+    return False
+
+def went_on(en): return any(n['transferred_from_id'] == en['id'] and n['start_action_id'] == en['end_action_id'] and not bad(n) for n in mine_of[en['student_id']])
 
 def show(value, maximum, pass_mark):
     if value == maximum: return trim(maximum)
@@ -109,7 +126,8 @@ def subject(en):
             total += share
             if g: value += g[1] / g[2] * share; of += share
             else: complete = False
-        if exam and not en['ended_on'] and not bad(en):
+        # The grades of an old class still count after a transfer (8.1), without the additional exams (8.3)
+        if exam and not bad(en) and (not en['ended_on'] or (went_on(en) and exam['type'] != 'ADDITIONAL')):
             admin = g is not None and g[0] == 'ADMIN'
             live = without_admin(en, exam)
             if live and (admin or (en['id'] in released and share > 0)):

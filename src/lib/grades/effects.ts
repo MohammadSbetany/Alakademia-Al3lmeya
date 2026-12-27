@@ -10,7 +10,7 @@ import { hundredths } from './display'
 import { compare, equal, ZERO } from './fraction'
 import { partialText, studentSubject, totalText } from './student-view'
 import {
-  movedGrade, partsOf, resultNow, samePoints, subjectGrade, type EnrollmentFact, type Part, type PartGrade, type SubjectGrade,
+  movedGrade, movedIsAwaited, partsOf, resultNow, samePoints, subjectGrade, type EnrollmentFact, type Part, type PartGrade, type SubjectGrade,
 } from './subject'
 
 export type Options<T> = {
@@ -111,13 +111,14 @@ function refreshUsed(
       const moved = had?.movedFromId ? movedGrade(e, p) : null
       const live = (!direct && moved) || resultNow(e, p)
       if (!live) {
-        // 3.3: only an own makeup exam hides the result, so the final grade stays as it was
-        if (!had || !p.exam.released || e.results.get(p.key)?.visible !== false) e.used.delete(p.key)
+        // 3.3: only an own makeup exam hides the result, here or in the old class, so the final grade stays as it was
+        const isHidden = (p.exam.released && e.results.get(p.key)?.visible === false) || (!had?.attemptId && movedIsAwaited(e, p))
+        if (!isHidden) e.used.delete(p.key)
         continue
       }
       // Another attempt arrived after the release. It waits for a decision, and a correction is none
       const isOther = had && (had.attemptId !== live.attemptId || had.movedFromId !== live.movedFromId)
-      const isGone = had?.movedFromId && !moved // For example the exam of the old class was cancelled
+      const isGone = had?.movedFromId && !moved && !movedIsAwaited(e, p) // For example the exam of the old class was cancelled
       if (recalculated && isOther && !isGone) continue
       if (!samePoints(had, live)) decisions.push(toDecision(e, p.key, live))
       e.used.set(p.key, { ...live, kind: 'USED', number: 0 })

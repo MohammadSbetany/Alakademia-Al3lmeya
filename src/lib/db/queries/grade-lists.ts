@@ -6,7 +6,7 @@ import {
 import { loadStudents } from './academic-state'
 import { countingAttempts, TOTAL } from './exam-points'
 import { resultsByHand } from './grade-changes'
-import { loadFacts, loadStudentFacts } from './grade-facts'
+import { isTransferredTo, loadFacts, loadStudentFacts } from './grade-facts'
 
 // The lists of admin (13.6). SQL finds a small number of candidates and never leaves one out. The pure functions decide,
 // so each rule of a grade is written once. They hold hidden results too: only for pages of admin
@@ -41,7 +41,7 @@ export async function readyEnrollments(tx: Tx, now: Date): Promise<EnrollmentFac
 /**
  * 7.5: results of exams that wait for a decision of admin. A result has the points of the last decision about it, unless the student has another
  * attempt now, or the exam was corrected afterwards or has other points in total. Those are the candidates.
- * A moved grade can change with the old class, so it always is one
+ * A moved grade can change with the old class, so it always is one. The old enrollment of a transfer still has its own results
  */
 export async function waitingResults(tx: Tx, now: Date): Promise<PendingResult[]> {
   const rows = await tx.$queryRaw<{ id: string }[]>`
@@ -58,7 +58,7 @@ export async function waitingResults(tx: Tx, now: Date): Promise<PendingResult[]
         x.id AS exam_id, x.corrected_at, x.total
       FROM enrollments e JOIN class_memberships m ON m.id = e.membership_id JOIN ex x ON x.offering_id = e.offering_id
       LEFT JOIN last l ON l.enrollment_id = e.id AND l.exam_id = x.id
-      WHERE e.ended_on IS NULL AND m.mistake_action_id IS NULL AND (
+      WHERE (e.ended_on IS NULL OR ${isTransferredTo}) AND m.mistake_action_id IS NULL AND (
         l.value IS NOT NULL OR EXISTS (SELECT 1 FROM grade_releases r WHERE r.enrollment_id = e.id AND r.ended_at IS NULL)
       )
     ),

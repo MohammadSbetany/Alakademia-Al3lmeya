@@ -12,7 +12,7 @@ import { lockSubjects } from './locks'
 import { entryKey, resultKey, resultKeyOf } from './staff-view'
 import { partName } from './student-view'
 import {
-  ACTIVITIES, gradeInUse, isReady, partsOf, pendingResults, resultNow, samePoints, subjectGrade, worth, type EnrollmentFact,
+  ACTIVITIES, countsNowhere, gradeInUse, isReady, partsOf, pendingResults, resultNow, samePoints, subjectGrade, worth, type EnrollmentFact,
 } from './subject'
 
 // The changes of admin. The lock order is in question-bank/locks.ts
@@ -140,11 +140,11 @@ export const saveAdminGrade: Op<
   }, null)
 
 /** 6.6: counts what is missing as 0. `missing`: the parts that the page showed, by enrollment */
-export const fillWithZero: Op<{ offeringId: string; missing: Record<string, string[]> }, { students: number }> = (ctx, input) =>
+export const fillWithZero: Op<{ offeringId: string; missing: Record<string, string[]> } & Confirmed, { students: number }> = (ctx, input) =>
   runChange<{ students: number }>(ctx, async (c) => {
     const refused = adminOnly(c)
     if (refused) return refused
-    const { offeringId } = input
+    const { offeringId, confirmed } = input
     const ids = Object.keys(input.missing)
     if (ids.length === 0 || ids.length > MAX_STUDENTS) return fail('academics.staleData')
     await lockSubjects(c, { offeringIds: [offeringId] })
@@ -164,12 +164,22 @@ export const fillWithZero: Op<{ offeringId: string; missing: Record<string, stri
         } })
       }
     }
-    await rows.insertEntries(c.tx, filled.map(({ entry }) => entry), { by: c.actorId!, now: c.now })
-    await recordChange(c, filled.map(({ e, part, entry }) => ({
-      action: 'admin_grade_saved',
-      details: { ...placeOf(e), part, old: null, oldOutOf: null, new: '0', outOf: entry.outOf, missing: true },
-    })))
-    return { success: true, data: { students: ids.length } }
+    const done = { success: true, data: { students: ids.length } } as const
+    if (filled.length === 0) return done
+    // No grade is final here, but a student sees the 0 at once when the results of the exam are out (7.2, 12.3)
+    return withGradeEffects<{ students: number }>(c, { enrollmentIds: [...new Set(filled.map(({ e }) => e.id))] }, {
+      confirmed,
+      log: (groups) => recordChange(c, filled.map(({ e, part, entry }) => ({
+        action: 'admin_grade_saved',
+        details: {
+          ...placeOf(e), part, old: null, oldOutOf: null, new: '0', outOf: entry.outOf, missing: true,
+          warnings: confirmedFor(groups, e.studentId),
+        },
+      }))),
+    }, async () => {
+      await rows.insertEntries(c.tx, filled.map(({ entry }) => entry), { by: c.actorId!, now: c.now })
+      return done
+    })
   }, null)
 
 // ---- Release of the subject grades (Requirement 6) ----
@@ -279,7 +289,7 @@ export const decideResult: Op<{ enrollmentId: string; examId: string; use: boole
       // Sent twice: the same decision is saved already
       const decided = use ? gradeInUse(e, part) : e.kept.get(examId)
       const isSaved = decided && !(use && e.entered.get(examId)?.value) && resultKey(decided) === input.result
-      return isSaved && !e.endedOn && !e.mistake ? DONE : fail('academics.staleData')
+      return isSaved && !countsNowhere(e) ? DONE : fail('academics.staleData')
     }
     const { result, inUse } = waiting
     if (resultKey(result) !== input.result) return fail('academics.staleData')

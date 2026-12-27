@@ -446,6 +446,8 @@ const averageText = (x: Fraction | null) => x && gradeText(x, whole(100))
 export type ShownResult = { grade: string; max: string; points: string; source: Source }
 export type WaitingResult = {
   enrollmentId: string; examId: string; name: string; active: boolean; className: string
+  /** The enrollment ended with a transfer: the result is from the old class, and counts in the new one (8.1) */
+  oldClass: boolean
   subject: string; semester: Semester; year: string; exam: string
   inUse: ShownResult | null; result: ShownResult
   /** `result` of decideResult(): what this page showed */
@@ -463,7 +465,7 @@ export async function waitingResultsPage(tx: Tx, page: number, now: Date) {
     })
     const person = people.get(e.studentId)!
     return {
-      enrollmentId: e.id, examId: part.key, name: person.fullName, active: !person.deactivatedAt, className: e.className,
+      enrollmentId: e.id, examId: part.key, name: person.fullName, active: !person.deactivatedAt, className: e.className, oldClass: e.endedOn !== null,
       subject: e.offering.subject, semester: e.offering.semester, year: e.offering.yearName, exam: partName(part),
       inUse: inUse && shown(inUse), result: shown(result), key: resultKey(result),
     }
