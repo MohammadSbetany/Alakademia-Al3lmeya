@@ -266,14 +266,14 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | صادرة | State: released (teachers and students see it too) |  |
 | جاهز: {ready} · غير جاهز: {notReady} · صادرة: {released} | Counts of ready, not ready and released |  |
 | غير جاهز. ينقص: {parts} | Why an offering is not ready |  |
-| ستصدر علامات {count} من الطلاب في {subject}، وستظهر لهم مباشرة. | Confirm text before release |  |
+| ستصدر علامات 5 طلاب في {subject}، وسيرى كل طالب علامته مباشرة. | Confirm text before release |  |
 | تم إصدار العلامات | Message after release |  |
 | الطلاب الجاهزون | Heading: ready students |  |
 | الطلاب غير الجاهزين | Heading: students who are not ready |  |
 | اختيار الكل | Checkbox: choose all |  |
 | المقررات المختارة: {count} | Number of chosen offerings |  |
-| الحد الأقصى في المرة الواحدة: {count} مقررًا. أصدر علامات المختارة أولًا، ثم اختر غيرها | Limit of offerings in one release |  |
-| الحد الأقصى في المرة الواحدة: {count} طالب. أزل بعض المقررات وأصدر علاماتها بعد ذلك | Limit of students in one release |  |
+| الحد الأقصى في المرة الواحدة: 60 مقررًا. أصدر علامات المختارة أولًا، ثم اختر غيرها | Limit of offerings in one release |  |
+| الحد الأقصى في المرة الواحدة: 1000 طالب. أزل بعض المقررات وأصدر علاماتها بعد ذلك | Limit of students in one release |  |
 | مقررات جاهزة للإصدار: {count} | Dashboard: offerings ready for release |  |
 | نتائج بانتظار القرار: {count} | Dashboard: results that wait for a decision |  |
 | طلاب بانتظار القرار: {count} | Dashboard: students who wait for a decision |  |
@@ -423,7 +423,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | حاول مرة أخرى | Button: try again |  |
 | فهمت | Button that closes a notice |  |
 | الوقت المتبقي | Label of the timer |  |
-| {count} دقيقة | Length in minutes |  |
+| دقيقة واحدة، دقيقتان، 5 دقائق، 60 دقيقة | Length in minutes |  |
 | النقاط: {points} | Points of a question |  |
 | اذهب إلى أول سؤال بلا إجابة | Button: go to the first question without an answer |  |
 | انقطع الاتصال. كل إجاباتك محفوظة في الموقع، ويمكنك المتابعة. | Connection lost, all answers are saved |  |

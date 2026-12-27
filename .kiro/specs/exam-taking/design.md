@@ -600,7 +600,7 @@ export const examTakingMessages = {
     runningNow: 'لديك امتحان جارٍ', resume: 'متابعة الامتحان',
     start: 'بدء الامتحان', back: 'رجوع',
     rules: 'لك محاولة واحدة. يستمر الوقت حتى لو أغلقت الصفحة أو انقطع الاتصال.',
-    lessTime: 'ينتهي الامتحان في {time}، والوقت المتاح لك {minutes} دقيقة فقط.',
+    lessTime: 'ينتهي الامتحان في {time}، والوقت المتاح لك {minutes:minute} فقط.',
     confirmStart: 'هل تريد بدء الامتحان الآن؟', onlyNewCounts: 'ستُحتسب محاولتك الجديدة فقط.',
     notStarted: 'لم يبدأ الامتحان بعد. يبدأ في {date}، {time}',
     over: 'انتهى هذا الامتحان', alreadySent: 'أرسلت إجابات هذا الامتحان من قبل',
@@ -641,7 +641,7 @@ export const examTakingMessages = {
   // NEW TEXTS: not in the requirements, for the project owner to review
   examTakingNew: {
     timeLeft: 'الوقت المتبقي', loading: 'جارٍ فتح الامتحان…', startsAt: 'البداية', endsAt: 'النهاية', duration: 'المدة',
-    minutes: '{count} دقيقة', questionCount: 'عدد الأسئلة', totalPoints: 'مجموع النقاط', questionPoints: 'النقاط: {points}',
+    minutes: '{count:minute}', questionCount: 'عدد الأسئلة', totalPoints: 'مجموع النقاط', questionPoints: 'النقاط: {points}',
     firstMissing: 'اذهب إلى أول سؤال بلا إجابة', openFailed: 'تعذّر فتح الامتحان. تحقق من الاتصال وحاول مرة أخرى', retry: 'حاول مرة أخرى',
     toExam: 'العودة إلى صفحة الامتحان', submittedAt: 'وقت الإرسال: {time}',
     startedAt: 'بدأ في', endedAt: 'انتهى في', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',

@@ -1,10 +1,18 @@
 import type { Warning } from '@/lib/academics'
+import { counted } from './counted'
 import { formatDay, formatSlot } from './format'
 import { messages } from './messages/ar'
 
-/** Replaces {name} in a message text */
+/**
+ * Replaces {name} in a message text. {count:minute} becomes the number with this noun of messages.nouns,
+ * and {count:student:genitive} the same after a preposition or as the second part of a genitive.
+ */
 export function fillText(text: string, params: Record<string, string | number>): string {
-  return text.replace(/\{(\w+)\}/g, (whole, name: string) => String(params[name] ?? whole))
+  return text.replace(/\{(\w+)(?::(\w+))?(:genitive)?\}/g, (whole, name: string, noun?: string, genitive?: string) => {
+    const value = params[name]
+    if (value === undefined) return whole
+    return noun ? counted(noun as keyof typeof messages.nouns, Number(value), genitive !== undefined) : String(value)
+  })
 }
 
 /** The Arabic text of a warning. A new code without a text does not compile. */

@@ -93,7 +93,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 2.2 WHILE the student can start, THE exam page SHALL show the button "بدء الامتحان" and the text "لك محاولة واحدة. يستمر الوقت حتى لو أغلقت الصفحة أو انقطع الاتصال."
 
-2.3 WHEN the time until the end of the own period is shorter than the duration, THE exam page SHALL also show "ينتهي الامتحان في [time]، والوقت المتاح لك [minutes] دقيقة فقط."
+2.3 WHEN the time until the end of the own period is shorter than the duration, THE exam page SHALL also show "ينتهي الامتحان في [time]، والوقت المتاح لك [minutes:minute] فقط.", where [minutes:minute] is the number together with the right form of its noun (أقل من دقيقة, دقيقة واحدة, دقيقتان, 5 دقائق, 11 دقيقة)
 
 2.4 WHEN the student chooses "بدء الامتحان", THE system SHALL ask "هل تريد بدء الامتحان الآن؟" with the buttons "بدء الامتحان" and "رجوع", and create the attempt only after the confirmation; opening, reloading or preloading a page SHALL never start an attempt
 

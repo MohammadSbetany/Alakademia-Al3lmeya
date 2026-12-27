@@ -49,12 +49,12 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 1.1 WHEN an admin action meets a situation of the table in 1.2, THE system SHALL save nothing and show a dialog with the title "تنبيه", the warning text, the question "هل تريد المتابعة؟" and the buttons "متابعة" and "رجوع"
 
-1.2 THE system SHALL use these warnings and texts:
+1.2 THE system SHALL use these warnings and texts. [count:subject] is the number together with the right form of its noun: مادة واحدة, مادتان, 5 مواد, 11 مادة:
 
 | Code | Situation | Text |
 |------|-----------|------|
-| W1 | The student gets more than 3 subjects in a semester | سيصبح لدى الطالب [count] مواد في هذا الفصل، والحد المعتاد 3 مواد. |
-| W2 | The class gets more than 3 subjects in a semester | سيصبح لدى الصف [count] مواد في [semester]، والحد المعتاد 3 مواد. |
+| W1 | The student gets more than 3 subjects in a semester | سيصبح لدى الطالب [count:subject] في هذا الفصل، والحد المعتاد 3 مواد. |
+| W2 | The class gets more than 3 subjects in a semester | سيصبح لدى الصف [count:subject] في [semester]، والحد المعتاد 3 مواد. |
 | W3 | The class already has the subject in its other semester | مادة [subject] موجودة في الفصل الآخر لهذا الصف. |
 | W4 | The semester of the subject has ended | انتهى هذا الفصل الدراسي. |
 | W5 | A class subject with active enrollments is removed | سينتهي تسجيل طلاب الصف في هذه المادة. عدد الطلاب: [count]. |

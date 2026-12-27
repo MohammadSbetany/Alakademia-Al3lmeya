@@ -45,7 +45,7 @@ const lectureRequirements = readFileSync(join(root, '.kiro/specs/lectures-attend
 /** W19 to W26, as the messages write them */
 const LECTURE_WARNINGS = Object.fromEntries(
   [...lectureRequirements.matchAll(/^\| (W\d+) \| .+ \| (.+) \|$/gm)].map(([, code, text]) => [
-    code, text.replace('[other subject]', '{other}').replace(/\[(\w+)\]/g, '{$1}'),
+    code, text.replace('[other subject]', '{other}').replace(/\[([\w:]+)\]/g, '{$1}'),
   ])
 )
 
@@ -54,7 +54,7 @@ describe('the texts of academic-structure', () => {
   const lines = requirements.split('\n')
   const ARABIC = /\p{Script=Arabic}/u
   /** [study year] in the requirements is {studyYear} in the messages */
-  const toMessage = (text: string) => text.replace('[study year]', '{studyYear}').replace(/\[(\w+)\]/g, '{$1}')
+  const toMessage = (text: string) => text.replace('[study year]', '{studyYear}').replace(/\[([\w:]+)\]/g, '{$1}')
   const collect = (value: unknown): string[] =>
     typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
   const all = collect(messages)
@@ -103,7 +103,7 @@ describe('the texts of books-library', () => {
   const collect = (value: object): void =>
     Object.values(value).forEach((text) => (typeof text === 'string' ? all.push(text) : collect(text)))
   collect(messages)
-  const toMessage = (text: string) => text.replace(/\[(\w+)\]/g, '{$1}')
+  const toMessage = (text: string) => text.replace(/\[([\w:]+)\]/g, '{$1}')
 
   it('has every quoted text, exactly', () => {
     const quoted = [...requirements.matchAll(/"([^"\n]+)"/g)]
@@ -135,7 +135,7 @@ describe('the texts of lectures-attendance', () => {
   const collect = (value: unknown): string[] =>
     typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
   // One text can have [count] three times, so its names differ from the messages
-  const withoutNames = (text: string) => text.replace(/\[[^\]]+\]|\{\w+\}/g, '{}')
+  const withoutNames = (text: string) => text.replace(/\[[^\]:]+(:[^\]]+)?\]|\{\w+(:[\w:]+)?\}/g, '{$1$2}')
   /** The Arabic cells in the last column of the table after a criterion */
   const table = (criterion: string) => {
     const first = lines.findIndex((line, i) => line.startsWith('|') && i > lines.findIndex((l) => l.startsWith(`${criterion} `)))
@@ -169,7 +169,7 @@ describe('the texts of question-bank-exams', () => {
   const collect = (value: unknown): string[] =>
     typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
   // One text can have [count] three times, so its names differ from the messages
-  const withoutNames = (text: string) => text.replace(/\[[^\]]+\]|\{\w+\}/g, '{}')
+  const withoutNames = (text: string) => text.replace(/\[[^\]:]+(:[^\]]+)?\]|\{\w+(:[\w:]+)?\}/g, '{$1$2}')
   const all = collect(messages).map(withoutNames)
   const missing = (texts: string[]) => texts.filter((text) => !all.includes(withoutNames(text)))
   /** The Arabic cells in the last column of the table after a criterion */
@@ -228,7 +228,7 @@ describe('the texts of practice-exams', () => {
   const text = readFileSync(join(root, '.kiro/specs/practice-exams/requirements.md'), 'utf8')
   const collect = (value: unknown): string[] =>
     typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
-  const withoutNames = (part: string) => part.replace(/\[[^\]]+\]|\{\w+\}/g, '{}')
+  const withoutNames = (part: string) => part.replace(/\[[^\]:]+(:[^\]]+)?\]|\{\w+(:[\w:]+)?\}/g, '{$1$2}')
 
   it('has every quoted text, exactly', () => {
     const all = collect(messages).map(withoutNames)
@@ -250,7 +250,7 @@ describe('the texts of exam-taking', () => {
   const requirements = text.slice(0, text.indexOf('## Decisions'))
   const collect = (value: unknown): string[] =>
     typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
-  const withoutNames = (value: string) => value.replace(/\[[^\]]+\]|\{\w+\}/g, '{}')
+  const withoutNames = (value: string) => value.replace(/\[[^\]:]+(:[^\]]+)?\]|\{\w+(:[\w:]+)?\}/g, '{$1$2}')
   const all = collect(messages).map(withoutNames)
   /** The Arabic cells in the last column of the table after a criterion */
   const table = (criterion: string) => {
@@ -289,7 +289,7 @@ describe('the texts of grades', () => {
   const requirements = text.slice(0, text.indexOf('## Decisions'))
   const collect = (value: unknown): string[] =>
     typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
-  const withoutNames = (value: string) => value.replace(/\[[^\]]+\]|\{\w+\}/g, '{}')
+  const withoutNames = (value: string) => value.replace(/\[[^\]:]+(:[^\]]+)?\]|\{\w+(:[\w:]+)?\}/g, '{$1$2}')
   const all = collect(messages).map(withoutNames)
   // An example of {grade} من {max} (4.1), and the decimal sign that a person types (4.3)
   const EXAMPLES = ['17 من 20', '\u066B']
@@ -306,7 +306,7 @@ describe('the texts of grades', () => {
     const rows = [...requirements.matchAll(/^\| (W\d+) \| .+ \| (.+) \|$/gm)]
     expect(rows.map(([, code]) => code)).toEqual(['W46', 'W47', 'W48', 'W49', 'W50', 'W51', 'W52', 'W53', 'W54'])
     expect(messages.warning).toMatchObject(
-      Object.fromEntries(rows.map(([, code, value]) => [code, value.replace(/\[(\w+)\]/g, '{$1}')]))
+      Object.fromEntries(rows.map(([, code, value]) => [code, value.replace(/\[([\w:]+)\]/g, '{$1}')]))
     )
   })
 
@@ -326,7 +326,7 @@ describe('the texts of results-publishing', () => {
   const ARABIC = /\p{Script=Arabic}/u
   const collect = (value: unknown): string[] =>
     typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
-  const toMessage = (part: string) => part.replace(/\[(\w+)\]/g, '{$1}')
+  const toMessage = (part: string) => part.replace(/\[([\w:]+)\]/g, '{$1}')
   const { pdf, message } = messages.readyResults
 
   it('has every quoted text, exactly', () => {
