@@ -30,7 +30,8 @@ src/lib/academics/
 ├── index.ts             # Public API
 ├── calendar.ts          # Days in Asia/Hebron
 ├── state.ts             # Types of the loaded students and classes
-├── server-context.ts    # authorizeChange for Server Actions
+├── server-context.ts    # authorizeChange and runAction for Server Actions
+├── input.ts             # Zod parts of the Server Actions
 ├── change.ts            # runChange: transaction, lock, actor, retry
 ├── warnings.ts          # Warning types, fingerprints, confirmation
 ├── rules.ts             # Status, what ends on a chosen day, repeats, left-out subjects, counted year, limit of 3
@@ -923,7 +924,7 @@ export const cancelRecitation: Op<{ id: string }>
 | `updateAcademicYear` | Same checks. W7 with the number of different students who have an enrollment with `ended_on IS NULL` in a changed semester. A change of the year's own start or end affects both semesters. Changes no other table |
 | `createSubject`, `updateSubject` | `subjectNameRequired`, `subjectNameTaken`. Stopping sets `stopped_at`, which only hides the subject from the list for picking |
 
-The form for a new year fills in September 1 to June 30. If a year exists, it starts after the latest one; otherwise it is the year that contains today or starts next.
+The form for a new year fills in September 1 to June 30 with `newYearDates(existing, today)`. If a year exists, it starts after the latest one; otherwise it is the year that contains today or starts next. The end of semester 1 and the start of semester 2 stay empty. `yearName(year)` gives the name.
 
 ### 7.3 Classes, class subjects, offerings
 
@@ -1276,28 +1277,28 @@ One thin action per operation. Example:
 ```typescript
 'use server'
 
-import { refresh } from 'next/cache'
 import { z } from 'zod'
-import { addStudents, authorizeChange, fail, type AddResult, type Outcome } from '@/lib/academics'
+import { addStudents, authorizeChange, changeInput, fail, runAction, type AddResult, type Outcome } from '@/lib/academics'
 
-const input = z.strictObject({
-  classId: z.uuid(),
-  studentIds: z.array(z.uuid()).min(1).max(100),
-  offeringIds: z.array(z.uuid()).max(20),
-  startedOn: z.iso.date(),
-  confirmed: z.array(z.string().length(64)).max(101),
+const { id, day, confirmed } = changeInput
+
+const newStudents = z.strictObject({
+  classId: id,
+  studentIds: z.array(id).min(1).max(100),
+  offeringIds: z.array(id).max(20),
+  startedOn: day,
+  confirmed,
 })
 
 export async function addStudentsAction(raw: unknown): Promise<Outcome<AddResult>> {
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
-  const parsed = input.safeParse(raw)
-  if (!parsed.success) return fail('academics.staleData')
-  const outcome = await addStudents(ctx, parsed.data)
-  if (outcome.success) refresh()
-  return outcome
+  return runAction(ctx, newStudents, raw, addStudents)
 }
 ```
+
+- `changeInput` in `input.ts` has the parts that many actions share: `id`, `day` (2000 to 2100), `name` (at most 100 characters), `studyYear`, `semester` and `confirmed`.
+- `runAction()` in `server-context.ts` checks the input, runs the operation and calls `refresh()` after a success. A fifth parameter replaces the refresh, for example with a redirect to the new page. After an unexpected error it logs only the safe part of the error and returns `auth.busy`, like the actions of the accounts.
 
 `authorizeChange(roles)` calls `requireAuth()`, which sends visitors to `/login` (20.3). For a wrong role it returns null instead of a redirect, because 20.2 wants a message. It also builds the context. Its type `UserContext` says that the actor is a user with `id` and `role`, never `'automatic'`:
 
@@ -1314,9 +1315,9 @@ export async function authorizeChange(roles: Role[]): Promise<UserContext | null
 }
 ```
 
-If the check of a field fails, the action returns the message of this field, for example `recitationResultRequired`; the example has only fields that the page fills in, so it returns `staleData`.
+If the input does not fit the schema, the action returns `staleData`: the forms send only valid values, with `required` on dates and `maxlength` on names. A field that admin can leave empty, such as a name or a reason, passes the schema, and the operation returns its own message, for example `recitationResultRequired`.
 
-`strictObject` refuses unknown fields, so a client cannot send a role, an actor or `automatic`. Create actions redirect to the new page. The others call `refresh()`; the pages read cookies, so they are never cached.
+`strictObject` refuses unknown fields, so a client cannot send a role, an actor or `automatic`. The actions for a new year and a new class redirect to the new page. The others call `refresh()`; the pages read cookies, so they are never cached.
 
 The scan test `tests/unit/auth/authorization-coverage.test.ts` accepts only `await requireAuth()` followed by `requireRole(user, [...])`. It must also accept an action that starts with these two lines: `const ctx = await authorizeChange([...])` and `if (!ctx) return fail('auth.actionForbidden')`. Pages and routes keep the first form. Another scan test, `tests/unit/academics/writes.test.ts`, refuses writes to the new tables outside the operations and query files, and raw SQL without parameters.
 

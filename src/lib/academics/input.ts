@@ -1,0 +1,14 @@
+import { z } from 'zod'
+
+/** The parts of the input of the Server Actions. Use them in a z.strictObject(), which refuses unknown fields. */
+export const changeInput = {
+  id: z.uuid(),
+  // A typing mistake such as the year 0202 must not become an academic year
+  day: z.iso.date().refine((day) => day >= '2000-01-01' && day <= '2100-12-31'),
+  /** Spaces are cleaned up later. An empty name gets its own message from the operation */
+  name: z.string().max(100),
+  studyYear: z.literal([1, 2, 3, 4]),
+  semester: z.enum(['FIRST', 'SECOND']),
+  /** The fingerprints of the warnings that admin saw: one group per student, and one for the whole action */
+  confirmed: z.array(z.string().length(64)).max(1_001),
+}

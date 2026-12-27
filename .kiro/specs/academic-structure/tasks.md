@@ -106,7 +106,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §7.1 to §7.4. Operations and thin Server Actions, without pages. Standard tests for each operation. Tests create students directly through `world.ts`.
 
-- [ ] 10. Academic years and subjects
+- [x] 10. Academic years and subjects
   - Files: `src/lib/academics/structure.ts`, `src/lib/academics/index.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/academic-years.ts`, `src/app/actions/subjects.ts`, `tests/integration/academics/years-subjects.test.ts`
   - Tests: the filled-in dates of a new year, with and without an earlier year; the name "2026-2027"; each date error, also for a year that shares only one day with another; W7 counts each student once; a date change ends no membership, enrollment or assignment; subject names with extra spaces; a renamed subject has the new name in past classes; stopping and making available again
   - _Requirements: 2.1, 2.3, 2.4, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 21.1, 21.2_

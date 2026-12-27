@@ -1,4 +1,5 @@
-import type { Role, Semester } from '@/generated/prisma/client'
+import type { CountedYearSource, MembershipKind, Role, Semester } from '@/generated/prisma/client'
+import { expect } from 'vitest'
 import type { ChangeContext, Outcome } from '@/lib/academics'
 import { db } from '@/lib/db'
 
@@ -74,6 +75,38 @@ export async function klass(
   return { id, name, o, all: Object.values(o) }
 }
 
+type MemberOptions = {
+  kind?: MembershipKind
+  /** The membership and its enrollments end on this day */
+  leftOn?: string
+  source?: CountedYearSource
+  /** Without it, the study year of the class */
+  studyYear?: number
+}
+
+/** Puts a student into a class with these offerings. The result has the enrollments by their offering */
+export async function member(
+  studentId: string,
+  { id: classId }: TestClass,
+  offeringIds: string[],
+  startedOn: string,
+  { kind = 'MAIN', leftOn, source = 'CLASS', studyYear }: MemberOptions = {}
+): Promise<{ id: string; enrollments: Record<string, string> }> {
+  const action = () => db.studentAction.create({ data: { studentId, createdAt: date(startedOn) } })
+  const start = { studentId, startedOn: date(startedOn), startActionId: (await action()).id }
+  const end = leftOn ? { endedOn: date(leftOn), endKind: 'LEFT' as const, endActionId: (await action()).id } : {}
+  const { id } = await db.classMembership.create({
+    data: { ...start, ...end, classId, kind, openedAt: date(startedOn) },
+  })
+  const countedStudyYear = studyYear ?? (await db.class.findUniqueOrThrow({ where: { id: classId } })).studyYear
+  const enrollments: Record<string, string> = {}
+  for (const offeringId of offeringIds) {
+    const data = { ...start, ...end, membershipId: id, offeringId, countedStudyYear, countedYearSource: source }
+    enrollments[offeringId] = (await db.enrollment.create({ data })).id
+  }
+  return { id, enrollments }
+}
+
 /** An admin, or the system, who works on this day. Each look at the clock is a millisecond later */
 export function at(actor: string | 'automatic', day: string): ChangeContext {
   let time = Date.parse(`${day}T09:00:00Z`)
@@ -94,15 +127,60 @@ export function codes(outcome: Outcome<unknown>): string {
     .join(' ')
 }
 
-/** Checks which warnings come back, and then confirms exactly these */
+/** All rows that the operations can change, to show that nothing was saved */
+export const everything = async () => ({
+  years: await db.academicYear.findMany({ orderBy: { id: 'asc' } }),
+  subjects: await db.subject.findMany({ orderBy: { id: 'asc' } }),
+  classes: await db.class.findMany({ orderBy: { id: 'asc' } }),
+  offerings: await db.offering.findMany({ orderBy: { id: 'asc' } }),
+  classSubjects: await db.classSubject.findMany({ orderBy: { id: 'asc' } }),
+  assignments: await db.teacherAssignment.findMany({ orderBy: { id: 'asc' } }),
+  actions: await db.studentAction.findMany({ orderBy: { id: 'asc' } }),
+  memberships: await db.classMembership.findMany({ orderBy: { id: 'asc' } }),
+  enrollments: await db.enrollment.findMany({ orderBy: { id: 'asc' } }),
+  audit: await db.auditLog.findMany({ orderBy: { id: 'asc' } }),
+})
+
+/** Runs something that must change nothing, and returns its answer */
+export async function unchanged<T>(run: () => Promise<T>): Promise<T> {
+  const before = await everything()
+  const answer = await run()
+  expect(await everything()).toEqual(before)
+  return answer
+}
+
+/** The audit entry of the change cannot be saved, so nothing of the change may be saved (21.4) */
+export async function failsWithItsAuditEntry(
+  ctx: ChangeContext,
+  run: (ctx: ChangeContext) => Promise<unknown>
+): Promise<void> {
+  // PostgreSQL cannot store this character
+  await unchanged(() => expect(run({ ...ctx, ipAddress: '\u0000' })).rejects.toThrow())
+}
+
+/** The audit entries that `run` writes, without the fields that every entry has */
+export async function entriesOf<T>(run: () => Promise<T>): Promise<{ data: T; entries: unknown[] }> {
+  const known = new Set((await db.auditLog.findMany({ select: { id: true } })).map(({ id }) => id))
+  const data = await run()
+  const rows = await db.auditLog.findMany({ orderBy: { id: 'asc' } })
+  const added = rows.filter(({ id }) => !known.has(id))
+  return { data, entries: added.map(({ userId, action, details }) => ({ userId, action, details })) }
+}
+
+/**
+ * Checks which warnings come back, and that nothing is saved without a confirmation or with a wrong one.
+ * Then it confirms exactly these.
+ */
 export async function confirm<T>(
   expected: string,
   run: (confirmed: string[]) => Promise<Outcome<T>>
 ): Promise<T> {
-  let outcome = await run([])
-  if (codes(outcome) !== expected) throw new Error(`expected ${expected}, got ${codes(outcome)}`)
+  let outcome = await unchanged(() => run([]))
+  expect(codes(outcome)).toBe(expected)
   if (!outcome.success && 'warnings' in outcome) {
-    outcome = await run(outcome.warnings.map((group) => group.fingerprint))
+    const { warnings } = outcome
+    expect(await unchanged(() => run(['0'.repeat(64)]))).toEqual(outcome)
+    outcome = await run(warnings.map((group) => group.fingerprint))
   }
   if (!outcome.success) throw new Error(`not saved: ${codes(outcome)}`)
   return outcome.data

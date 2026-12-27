@@ -1,11 +1,57 @@
-import type { CountedYearSource, MembershipKind } from '@/generated/prisma/client'
+import type { CountedYearSource, MembershipKind, Semester } from '@/generated/prisma/client'
+import type { MessageKey } from '@/lib/i18n'
 import type { Day } from './calendar'
-import type { EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear } from './state'
+import type { EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear, YearDates } from './state'
 import type { Warning } from './warnings'
 
 // Pure functions: the pages, the previews and the operations use the same rules.
 
 export const MAX_SUBJECTS_PER_SEMESTER = 3
+
+// ---- Academic years (Requirement 2) ----
+
+/** For example "2026-2027" (2.4) */
+export const yearName = (y: Pick<YearDates, 'startDate' | 'endDate'>): string =>
+  `${y.startDate.slice(0, 4)}-${y.endDate.slice(0, 4)}`
+
+/**
+ * What the form for a new year fills in: September 1 to June 30 (2.1). It follows the latest year, or without
+ * one it is the year that contains today or starts next. Admin enters the two dates in the middle (2.3).
+ */
+export function newYearDates(
+  existing: Pick<YearDates, 'endDate'>[],
+  today: Day
+): Pick<YearDates, 'startDate' | 'endDate' | 'semester1Start' | 'semester2End'> {
+  const last = existing.map((y) => y.endDate).sort().at(-1)
+  const [from, day] = [last ?? today, (last ?? today).slice(5)]
+  let start = Number(from.slice(0, 4))
+  if (last && day >= '09-01') start += 1
+  if (!last && day <= '06-30') start -= 1
+  const [startDate, endDate] = [`${start}-09-01`, `${start + 1}-06-30`]
+  return { startDate, endDate, semester1Start: startDate, semester2End: endDate }
+}
+
+/** 2.6 to 2.8. Null: the dates fit together */
+export function yearDatesError(d: YearDates): { error: MessageKey; field: keyof YearDates } | null {
+  if (d.endDate <= d.startDate) return { error: 'academics.endBeforeStart', field: 'endDate' }
+  if (d.semester1End <= d.semester1Start) return { error: 'academics.endBeforeStart', field: 'semester1End' }
+  if (d.semester2End <= d.semester2Start) return { error: 'academics.endBeforeStart', field: 'semester2End' }
+  const inSemesters = ['semester1Start', 'semester1End', 'semester2Start', 'semester2End'] as const
+  const outside = inSemesters.find((field) => d[field] < d.startDate || d[field] > d.endDate)
+  if (outside) return { error: 'academics.semesterOutsideYear', field: outside }
+  if (d.semester2Start <= d.semester1End) return { error: 'academics.semestersOverlap', field: 'semester2Start' }
+  return null
+}
+
+/** The semesters whose period changes. The start and end of the year itself concern both (2.10) */
+export function changedSemesters(before: YearDates, after: YearDates): Semester[] {
+  const differ = (...fields: (keyof YearDates)[]) => fields.some((field) => before[field] !== after[field])
+  if (differ('startDate', 'endDate')) return ['FIRST', 'SECOND']
+  const changed: Semester[] = []
+  if (differ('semester1Start', 'semester1End')) changed.push('FIRST')
+  if (differ('semester2Start', 'semester2End')) changed.push('SECOND')
+  return changed
+}
 
 // ---- Status: calculated, never stored ----
 

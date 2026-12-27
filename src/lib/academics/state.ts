@@ -15,6 +15,15 @@ export type StudyYear = 1 | 2 | 3 | 4
 
 export type YearState = { id: string; startDate: Day; semesterEnd: Record<Semester, Day> }
 
+export type YearDates = {
+  startDate: Day
+  endDate: Day
+  semester1Start: Day
+  semester1End: Day
+  semester2Start: Day
+  semester2End: Day
+}
+
 export type OfferingState = {
   id: string
   subjectId: string

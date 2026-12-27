@@ -1,0 +1,25 @@
+'use server'
+
+import { z } from 'zod'
+import {
+  authorizeChange, changeInput, createSubject, fail, runAction, updateSubject, type Outcome,
+} from '@/lib/academics'
+
+const { id, name } = changeInput
+
+const newSubject = z.strictObject({ name })
+
+export async function createSubjectAction(raw: unknown): Promise<Outcome<{ id: string }>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, newSubject, raw, createSubject)
+}
+
+const changedSubject = z.strictObject({ id, name: name.optional(), stopped: z.boolean().optional() })
+
+/** A new name, `stopped`, or both. A field that is not sent stays as it is */
+export async function updateSubjectAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, changedSubject, raw, updateSubject)
+}
