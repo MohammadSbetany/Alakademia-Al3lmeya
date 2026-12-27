@@ -342,7 +342,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
     1. Open Terminal on the Mac. Run:
 
        ```bash
-       cd "/Users/mohammadsbetany/GitHub Projects/Alakademia-Al3lmeya"
+       cd "/Users/mohammadsbetany/GitHub-Projects/Alakademia-Al3lmeya"
        npm run seed:dev
        export PHONE_HOST=$(ipconfig getifaddr en0)
        echo "Open on the phone: http://$PHONE_HOST:3000/login"

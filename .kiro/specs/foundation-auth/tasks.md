@@ -73,7 +73,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Run in Terminal. The second line stops without changes if `.env` already exists; if it does, do not run the rest.
 
     ```bash
-    cd "/Users/mohammadsbetany/GitHub Projects/Alakademia-Al3lmeya"
+    cd "/Users/mohammadsbetany/GitHub-Projects/Alakademia-Al3lmeya"
     test ! -e .env && cp .env.example .env && echo "created"
     ```
 
@@ -284,7 +284,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Run the production seed first, because it refuses to run when an admin already exists:
 
     ```bash
-    cd "/Users/mohammadsbetany/GitHub Projects/Alakademia-Al3lmeya"
+    cd "/Users/mohammadsbetany/GitHub-Projects/Alakademia-Al3lmeya"
     npm run seed:prod
     ```
 
@@ -323,7 +323,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Connect the phones and the Mac to the same trusted Wi-Fi. The numbers of the test accounts are public and are enough to log in, so stop the server with Control + C when you finish.
 
     ```bash
-    cd "/Users/mohammadsbetany/GitHub Projects/Alakademia-Al3lmeya"
+    cd "/Users/mohammadsbetany/GitHub-Projects/Alakademia-Al3lmeya"
     export PHONE_HOST=$(ipconfig getifaddr en0)
     echo "Open on the phone: http://$PHONE_HOST:3000/login"
     npm run dev -- -H 0.0.0.0

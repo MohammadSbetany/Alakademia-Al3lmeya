@@ -444,7 +444,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Fill the local database with test data, then start the site for the phones as in `foundation-auth` task 41. Stop the server with Control + C when you finish.
 
     ```bash
-    cd "/Users/mohammadsbetany/GitHub Projects/Alakademia-Al3lmeya"
+    cd "/Users/mohammadsbetany/GitHub-Projects/Alakademia-Al3lmeya"
     npm run seed:dev
     export PHONE_HOST=$(ipconfig getifaddr en0)
     echo "Open on the phone: http://$PHONE_HOST:3000/login"
