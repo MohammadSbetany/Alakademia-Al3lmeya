@@ -1,18 +1,19 @@
 import '../setup/next-mocks'
 import { refresh } from 'next/cache'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { recordYearResultAction } from '@/app/actions/class-students'
+import { recordYearResultAction, withdrawYearResultAction } from '@/app/actions/class-students'
 import {
-  endMembership, getStudentClasses, markAddedByMistake, recordYearResult,
+  addStudents, endMembership, getStudentClasses, markAddedByMistake, recordYearResult, undoMembership,
+  withdrawYearResult, type Outcome,
 } from '@/lib/academics'
-import { enrollmentStatus } from '@/lib/academics/rules'
+import { enrollmentStatus, leftOutSubjects } from '@/lib/academics/rules'
 import { db } from '@/lib/db'
 import { loadStudents } from '@/lib/db/queries/academic-state'
 import { logInAs } from '../setup/log-in'
 import { itIsAnAdminAction } from './action-checks'
 import {
-  at, codes, confirm, enrollmentsOf, entriesOf, failsWithItsAuditEntry, insist, klass, member,
-  membershipsOf, saved, tally, unchanged, user, year, type TestClass,
+  at, codes, confirm, countingOf, enrollmentsOf, entriesOf, failsWithItsAuditEntry, insist, klass, member,
+  membershipsOf, saved, subject, tally, unchanged, user, year, type TestClass,
 } from './world'
 
 const NOBODY = '00000000-0000-4000-8000-000000000000'
@@ -40,6 +41,8 @@ const inClass = async (target = c, startedOn = START, offeringIds = target.all) 
 }
 const record = (ids: string[], result: 'PASSED' | 'STAYED' = 'PASSED', today = JULY, confirmed: string[] = []) =>
   recordYearResult(at(admin, today), { membershipIds: ids, result, confirmed })
+const withdraw = (membershipId: string, today = JULY, confirmed: string[] = []) =>
+  withdrawYearResult(at(admin, today), { membershipId, confirmed })
 const leave = (membershipId: string, today = FEBRUARY) =>
   endMembership(at(admin, today), { membershipId, kind: 'LEFT', reason: 'سفر', endedOn: today })
 const rowOf = (id: string) => db.classMembership.findUniqueOrThrow({ where: { id } })
@@ -196,6 +199,162 @@ describe('recordYearResult', () => {
   })
 })
 
+describe('withdrawYearResult', () => {
+  it('opens the membership again, with its active subjects', async () => {
+    const { s, id } = await inClass(c, START, [c.o[FIQH]])
+    await saved(insist((confirmed) => record([id], 'PASSED', FEBRUARY, confirmed)))
+    const { openedAt } = await rowOf(id)
+    const { data, entries } = await entriesOf(() => withdraw(id, FEBRUARY))
+    expect(data).toEqual({ success: true, data: null })
+    const details = { studentId: s, classId: c.id, membershipId: id, old: 'PASSED', warnings: [] }
+    expect(entries).toEqual([
+      { userId: admin, action: 'year_result_withdrawn', details: { ...details, actionId: expect.any(String) } },
+    ])
+    const row = await rowOf(id)
+    expect(row).toMatchObject({ result: null, resultAt: null, resultActionId: null })
+    expect(row.openedAt > openedAt).toBe(true)
+    expect(await membershipsOf(s)).toEqual([`${c.name} MAIN ${START}`])
+    expect(leftOutSubjects((await loadStudents(db, [s])).get(s)!).map((x) => x.subject)).toEqual(['حديث'])
+    expect(codes(await unchanged(() => withdraw(id, FEBRUARY)))).toBe('academics.staleData')
+  })
+
+  it('W10: closes the newer class, and takes a shared subject along', async () => {
+    const { s, id } = await inClass()
+    await saved(insist((confirmed) => record([id], 'PASSED', FEBRUARY, confirmed)))
+    const b = await klass(thisYear, 2, ['نحو@1', 'نحو@2', 'صرف@2'])
+    // The first class got the subject after its result
+    const added = { classId: c.id, offeringId: b.o['نحو@2'], subjectId: await subject('نحو'), semester: 'SECOND' } as const
+    await db.classSubject.create({ data: added })
+    const newer = await member(s, b, b.all, '2031-02-11')
+    const { entries } = await entriesOf(() => confirm('W10', (confirmed) => withdraw(id, '2031-02-20', confirmed)))
+    expect(await membershipsOf(s)).toEqual([
+      `${c.name} MAIN ${START}`, `${b.name} MAIN 2031-02-11 TRANSFERRED 2031-02-20`,
+    ])
+    expect(await enrollmentsOf(s)).toEqual(
+      [
+        `${c.name} ${FIQH} y1:CLASS counts`, `${c.name} ${HADITH} y1:CLASS counts`,
+        `${c.name} نحو@2 y1:CLASS counts`, // Moved, and counts for the year of this class now
+        `${b.name} نحو@1 y2:CLASS counts`, // Completed there
+        `${b.name} صرف@2 y2:CLASS TRANSFERRED 2031-02-20`,
+      ].sort()
+    )
+    // The entries of one change come in any order
+    expect(entries.find((e) => (e as { action: string }).action === 'year_result_withdrawn')).toMatchObject({
+      details: { warnings: [{ code: 'W10', params: { class: b.name } }] },
+    })
+    expect(entries.find((e) => (e as { action: string }).action === 'class_student_transferred')).toMatchObject({
+      details: { fromClassId: b.id, classId: c.id, moved: [b.o['نحو@2']], ended: [b.o['صرف@2']], enrolled: [] },
+    })
+    expect(entries).toHaveLength(2)
+    expect(codes(await undoMembership(at(admin, '2031-02-21'), { membershipId: newer.id, confirmed: [] }))).toBe('W10')
+  })
+
+  it('W9 and W11, and an open membership in the same class', async () => {
+    const third = await klass(thisYear, 3, [HADITH])
+    const { s, id } = await inClass(third)
+    await saved(record([id]))
+    await db.user.update({ where: { id: s }, data: { deactivatedAt: new Date() } })
+    await confirm('W11 W9', (confirmed) => withdraw(id, JULY, confirmed))
+
+    const other = await inClass()
+    await saved(record([other.id]))
+    await member(other.s, c, [], '2031-07-01')
+    expect(codes(await unchanged(() => withdraw(other.id)))).toBe('academics.alreadyInClass')
+  })
+
+  it('a student who left before is "left" again, and a newer class stays', async () => {
+    const { s, id } = await inClass()
+    await saved(leave(id))
+    const [before, enrollments] = [await rowOf(id), await enrollmentsOf(s)]
+    await saved(insist((confirmed) => record([id], 'PASSED', FEBRUARY, confirmed)))
+    const b = await klass(thisYear, 1, [])
+    await member(s, b, [], '2031-02-11')
+    expect(codes(await withdraw(id, '2031-02-12'))).toBe('saved')
+    expect(await rowOf(id)).toEqual({ ...before, updatedAt: expect.any(Date) })
+    expect(await enrollmentsOf(s)).toEqual(enrollments)
+    expect((await membershipsOf(s)).at(-1)).toBe(`${b.name} MAIN 2031-02-11`)
+  })
+
+  it('refuses a membership without a result, a mistake on top of it, and an unknown one', async () => {
+    const [open, marked] = [await inClass(), await inClass()]
+    await saved(record([marked.id]))
+    await saved(markAddedByMistake(at(admin, JULY), { membershipId: marked.id, confirmed: [] }))
+    for (const id of [open.id, marked.id, NOBODY]) {
+      expect(codes(await unchanged(() => withdraw(id)))).toBe('academics.staleData')
+    }
+  })
+
+  it('two requests at the same time: one withdraws. And with a new class at the same time: one main class', async () => {
+    const { s, id } = await inClass()
+    await saved(record([id]))
+    expect(tally(await Promise.all([withdraw(id), withdraw(id)]))).toEqual({ saved: 1, 'academics.staleData': 1 })
+    await saved(record([id]))
+    const b = await klass(thisYear, 1, [])
+    const add = { classId: b.id, studentIds: [s], offeringIds: [], startedOn: JULY, confirmed: [] }
+    await Promise.all([withdraw(id), addStudents(at(admin, JULY), add)])
+    const open = await db.classMembership.count({
+      where: { studentId: s, kind: 'MAIN', endedOn: null, result: null, mistakeActionId: null },
+    })
+    expect(open).toBe(1)
+  })
+
+  it('saves nothing without its audit entry', async () => {
+    const { id } = await inClass()
+    await saved(record([id]))
+    await failsWithItsAuditEntry(at(admin, JULY), (ctx) => withdrawYearResult(ctx, { membershipId: id, confirmed: [] }))
+  })
+})
+
+it('all orders of leaving, result, mistake, withdrawal and undo', async () => {
+  type Flags = { left: boolean; result: boolean; mistake: boolean }
+  const steps: Record<string, { run: (id: string) => Promise<Outcome<unknown>>; next: (f: Flags) => Flags | null }> = {
+    leave: {
+      run: (id) => leave(id),
+      next: (f) => (f.left || f.result || f.mistake ? null : { ...f, left: true }),
+    },
+    result: {
+      run: (id) => insist((confirmed) => record([id], 'PASSED', FEBRUARY, confirmed)),
+      next: (f) => (f.mistake ? null : { ...f, result: true }),
+    },
+    mistake: {
+      run: (id) => markAddedByMistake(at(admin, FEBRUARY), { membershipId: id, confirmed: [] }),
+      next: (f) => (f.mistake ? null : { ...f, mistake: true }),
+    },
+    withdraw: {
+      run: (id) => insist((confirmed) => withdraw(id, FEBRUARY, confirmed)),
+      next: (f) => (f.result && !f.mistake ? { ...f, result: false } : null),
+    },
+    undo: {
+      run: (id) => insist((confirmed) => undoMembership(at(admin, FEBRUARY), { membershipId: id, confirmed })),
+      next: (f) => (f.mistake ? { ...f, mistake: false } : f.left ? { ...f, left: false } : null),
+    },
+  }
+  const orders = (names: string[]): string[][] =>
+    names.length === 0 ? [[]] : names.flatMap((name) => orders(names.filter((x) => x !== name)).map((o) => [name, ...o]))
+
+  for (const order of orders(Object.keys(steps))) {
+    const { s, id } = await inClass()
+    let flags: Flags = { left: false, result: false, mistake: false }
+    // Twice, so each step also comes after each other one with more behind it
+    for (const name of [...order, ...order]) {
+      const next = steps[name].next(flags)
+      const outcome = await steps[name].run(id)
+      const at = `${order.join(' ')}: ${name}`
+      expect([at, codes(outcome)]).toEqual([at, next ? 'saved' : 'academics.staleData'])
+      flags = next ?? flags
+      const row = await rowOf(id)
+      const now = { left: !!row.endedOn, result: !!row.result, mistake: !!row.mistakeActionId }
+      expect([at, now]).toEqual([at, flags])
+      // Semester 1 was completed before. The subject of semester 2 ends with the leaving
+      const counting = [
+        ...(flags.mistake ? [] : [`${c.name} ${FIQH} y1:CLASS counts`]),
+        ...(flags.mistake || flags.left ? [] : [`${c.name} ${HADITH} y1:CLASS counts`]),
+      ]
+      expect([at, await countingOf(s)]).toEqual([at, counting.sort()])
+    }
+  }
+}, 180_000)
+
 describe('Server Actions', () => {
   describe('recordYearResultAction', () => {
     const valid = () => ({ membershipIds: [NOBODY], result: 'PASSED', confirmed: [] })
@@ -204,12 +363,20 @@ describe('Server Actions', () => {
       { confirmed: undefined }, { automatic: true },
     ])
   })
+  describe('withdrawYearResultAction', () => {
+    itIsAnAdminAction(withdrawYearResultAction, () => ({ membershipId: NOBODY, confirmed: [] }), [
+      { membershipId: 'x' }, { confirmed: ['x'] },
+    ])
+  })
+
   it('save and refresh the page', async () => {
     await logInAs('ADMIN')
     const { s, id } = await inClass()
     const run = (confirmed: string[]) => recordYearResultAction({ membershipIds: [id], result: 'STAYED', confirmed })
     expect(codes(await insist(run))).toBe('saved')
     expect(await membershipsOf(s)).toEqual([`${c.name} MAIN ${START} STAYED`])
+    expect(codes(await insist((confirmed) => withdrawYearResultAction({ membershipId: id, confirmed })))).toBe('saved')
+    expect(await membershipsOf(s)).toEqual([`${c.name} MAIN ${START}`])
     expect(refresh).toHaveBeenCalled()
   })
 })

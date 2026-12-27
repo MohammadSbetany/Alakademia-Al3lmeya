@@ -312,7 +312,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: both results; the enrollments of an open membership are completed; W13, W14 and W17; a result for a student who left keeps the end date, the reason and the ended enrollments; a subject-only membership with an active subject, and with only completed ones; several students with one warning each; the same result again saves nothing; changing it does not move `result_at`
   - _Requirements: 8.11, 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.9, 14.11, 14.13, 21.10_
 
-- [ ] 38. Withdraw a result
+- [x] 38. Withdraw a result
   - Files: `src/lib/academics/year-results.ts`, `src/app/actions/class-students.ts`, `tests/integration/academics/year-results.test.ts`
   - Tests: back to open, and back to "left"; another open main membership closes with W10; W9 and W11; all orders of leaving, result, mistake, withdrawal and undo
   - _Requirements: 14.12, 14.14, 16.13_

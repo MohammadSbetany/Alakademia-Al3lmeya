@@ -26,4 +26,4 @@ export {
 } from './structure'
 export type { Warning, WarningCode, WarningGroup } from './warnings'
 export * from './views'
-export { recordYearResult } from './year-results'
+export { recordYearResult, withdrawYearResult } from './year-results'

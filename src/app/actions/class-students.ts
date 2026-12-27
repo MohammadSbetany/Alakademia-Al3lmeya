@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import {
   addStudents, authorizeChange, changeInput, endMembership, fail, markAddedByMistake, recordYearResult, runAction,
-  undoMembership, type AddResult, type Outcome,
+  undoMembership, withdrawYearResult, type AddResult, type Outcome,
 } from '@/lib/academics'
 
 const { id, day, reason, confirmed } = changeInput
@@ -63,4 +63,10 @@ export async function recordYearResultAction(raw: unknown): Promise<Outcome<null
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, yearResult, raw, recordYearResult)
+}
+
+export async function withdrawYearResultAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, oneMembership, raw, withdrawYearResult)
 }

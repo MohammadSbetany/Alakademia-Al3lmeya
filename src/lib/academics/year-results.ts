@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import type { YearResult } from '@/generated/prisma/client'
 import * as rows from '@/lib/db/queries/academic-changes'
-import { loadByMemberships } from '@/lib/db/queries/academic-state'
+import { loadByMembership, loadByMemberships } from '@/lib/db/queries/academic-state'
 import type { Day } from './calendar'
 import { DONE, fail, recordChange, runChange, type Confirmed, type Op } from './change'
+import { planClosing, reopenWarnings, saveClosing } from './corrections'
 import { enrollmentStatus, latestMain } from './rules'
 import type { MembershipState, StudentState } from './state'
 import { groupWarnings, unconfirmed, warningsFor, type Warning } from './warnings'
@@ -73,5 +74,38 @@ export const recordYearResult: Op<{ membershipIds: string[]; result: YearResult 
         },
       }))
     )
+    return DONE
+  })
+
+/**
+ * 14.12, 14.14: back to what it was before the result: open, or left. No enrollment is opened, because a
+ * result ended none.
+ */
+export const withdrawYearResult: Op<{ membershipId: string } & Confirmed> = (ctx, { membershipId, confirmed }) =>
+  runChange(ctx, async (c) => {
+    const found = await loadByMembership(c.tx, membershipId)
+    if (!found?.membership.result || found.membership.mistakeActionId) return fail('academics.staleData')
+    const { student, membership: m } = found
+    const opens = !m.endedOn
+    const closing = opens ? planClosing(student, m, c.today) : { closeMoves: [], closeEnds: [] }
+    if ('error' in closing) return fail(closing.error)
+    const groups = groupWarnings(student, reopenWarnings(student, m, opens, closing.closes))
+    const stop = unconfirmed(groups, confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+
+    const actionId = randomUUID()
+    await rows.insertActions(c.tx, [{ id: actionId, studentId: student.id }], c)
+    const transferred = await saveClosing(c, student, m, closing, actionId)
+    await rows.clearResult(c.tx, membershipId, opens ? c.now : undefined)
+    await recordChange(c, [
+      {
+        action: 'year_result_withdrawn',
+        details: {
+          actionId, studentId: student.id, classId: m.class.id, membershipId, old: m.result,
+          warnings: warningsFor(groups, student.id),
+        },
+      },
+      ...transferred,
+    ])
     return DONE
   })
