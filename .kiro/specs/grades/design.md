@@ -816,7 +816,7 @@ It returns null (placed, or nothing to place) or `Stopped`. It reads no grade, b
 | `WARNINGS` | The reasons of AS 15.2 and the text of each warning, for example W9 for a missing year 3 recitation |
 | `OWN_PLACEMENT` | "لهذا الطالب مواد من الصف التالي درسها من قبل. اختر مواده وحده" |
 | `MISTAKE` | "سبق أن أُضيف الطالب إلى الصف التالي بالخطأ" (10.5) |
-| `BY_HAND` | Nothing: this student waits for admin as in AS (10.5) |
+| `BY_HAND` | "سجّلت الإدارة نتيجة هذا الطالب، فاختر صفه بنفسك", without "إعادة المحاولة": this student waits for admin as in AS (10.5) |
 | `ERROR` | "تعذّر النقل التلقائي" |
 
 `OWN_PLACEMENT` follows AS 15.12, where a student who took one of the subjects before is not placed together with others. "With all its subjects" (10.2) would make the student repeat a subject without anybody deciding it.

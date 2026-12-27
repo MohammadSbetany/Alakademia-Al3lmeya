@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { tryAgainAction } from '@/app/actions/grades'
 import { useChange } from '@/components/academics/use-change'
 import { Button } from '@/components/ui/Button'
@@ -39,8 +40,13 @@ export function TryAgain({ studentId, name, onTried }: Props) {
 
 /** Above the list, because a student who was moved is not on it any more */
 export function TriedMessage({ tried, waitingLink = false }: { tried: Tried | null; waitingLink?: boolean }) {
+  const box = useRef<HTMLDivElement>(null)
+  // The button can be far down the list, and the reason must be seen
+  useEffect(() => {
+    if (tried) box.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [tried])
   return (
-    <div role="status" className="empty:hidden">
+    <div ref={box} role="status" className="scroll-my-24 empty:hidden">
       {tried && (
         <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
           <p className="font-bold break-words">{fillText(tried.stopped ? texts.stillWaits : texts.triedAgain, { name: tried.name })}</p>

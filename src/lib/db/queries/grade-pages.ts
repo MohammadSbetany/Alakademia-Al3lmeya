@@ -5,12 +5,12 @@ import { isId } from '@/lib/academics/input'
 import { yearName } from '@/lib/academics/rules'
 import { pageOf } from '@/lib/academics/views'
 import {
-  ACTIVITIES, compare, equal, gradeText, hundredths, isReady, partsOf, resultNow, studentGrades, subjectGrade, sum, whole,
-  ZERO, type Fraction, type OfferingFact, type PartGrade, type Source,
+  ACTIVITIES, compare, equal, failedSubjects, gradeText, hundredths, isReady, partsOf, resultNow, studentGrades, subjectGrade, sum, whole,
+  ZERO, type EnrollmentFact, type Fraction, type OfferingFact, type PartGrade, type Source,
 } from '@/lib/grades'
 import { activitiesField } from '@/lib/grades/activities'
 import { adminRow, resultKey, teacherRow, type AdminPart, type AdminRow, type TeacherRow } from '@/lib/grades/staff-view'
-import { partName, partText, totalText } from '@/lib/grades/student-view'
+import { partialText, partName, partText, totalText } from '@/lib/grades/student-view'
 import { fillText, messages } from '@/lib/i18n'
 import { loadStudents } from './academic-state'
 import { loadFacts, loadOfferings, loadStudentFacts } from './grade-facts'
@@ -497,4 +497,46 @@ const collator = new Intl.Collator('ar')
 async function peopleOf(tx: Tx, ids: string[]) {
   const rows = await tx.user.findMany({ where: { id: { in: ids } }, select: { id: true, fullName: true, deactivatedAt: true } })
   return new Map(rows.map((row) => [row.id, row]))
+}
+
+// ---- The grades beside each student on the results page of a class (10.10) ----
+
+export type ResultSubject = {
+  enrollmentId: string; subject: string; semester: Semester; year: string
+  grade: string | null; passed: boolean | null; released: boolean
+}
+export type ResultGrades = {
+  /** Of the academic year of the class. A single-subject membership: only its own ones */
+  subjects: ResultSubject[]
+  /** Failed subjects of other years: they stop the move too (10.1) */
+  failedBefore: ResultSubject[]
+}
+
+const toResultSubject = (e: EnrollmentFact): ResultSubject => {
+  const g = subjectGrade(e)
+  return {
+    enrollmentId: e.id, subject: e.offering.subject, semester: e.offering.semester, year: e.offering.yearName,
+    grade: g.final ? totalText(g, e.offering.passMark) : partialText(g.parts), passed: g.passed, released: g.final,
+  }
+}
+
+/** By membership ID, for the students that the page shows */
+export async function resultGrades(
+  tx: Tx, rows: { membershipId: string; studentId: string }[], now: Date
+): Promise<Record<string, ResultGrades>> {
+  const ids = [...new Set(rows.map((r) => r.studentId))]
+  const states = await loadStudents(tx, ids)
+  const facts = Map.groupBy(await loadStudentFacts(tx, ids, now), (f) => f.studentId)
+  return Object.fromEntries(rows.map(({ membershipId, studentId }) => {
+    const [s, own] = [states.get(studentId)!, facts.get(studentId) ?? []]
+    const m = s.memberships.find((x) => x.id === membershipId)!
+    const isMain = m.kind === 'MAIN'
+    const subjects = own
+      .filter((f) => !f.endedOn && !f.mistake && (isMain ? f.offering.yearId === m.class.year.id : f.membershipId === m.id))
+      .sort((a, b) => a.offering.semester.localeCompare(b.offering.semester) || collator.compare(a.offering.subject, b.offering.subject))
+    const failedBefore = isMain
+      ? failedSubjects(s, own, hebronDay(now)).filter(({ fact }) => fact.offering.yearId !== m.class.year.id).map(({ fact }) => fact)
+      : []
+    return [membershipId, { subjects: subjects.map(toResultSubject), failedBefore: failedBefore.map(toResultSubject) }]
+  }))
 }

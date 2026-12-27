@@ -1,16 +1,25 @@
 // @vitest-environment jsdom
 import { clearCookies } from '../setup/next-mocks'
+import { randomUUID } from 'node:crypto'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { decideResultAction } from '@/app/actions/grades'
+import { decideResultAction, tryAgainAction } from '@/app/actions/grades'
+import ClassResultsPage from '@/app/admin/classes/[id]/results/page'
+import WaitingPage from '@/app/admin/waiting/page'
 import DecisionsPage from '@/app/admin/grades/decisions/page'
 import ResultsListPage from '@/app/admin/grades/results/page'
+import { ResultsForm } from '@/components/academics/ResultsForm'
+import { WaitingList } from '@/components/academics/WaitingList'
 import { Decisions } from '@/components/grades/Decisions'
+import { ResultSubjects } from '@/components/grades/ResultSubjects'
+import { StoppedReason } from '@/components/grades/StoppedReason'
 import { WaitingResults } from '@/components/grades/WaitingResults'
+import { getResultsPage, getWaitingPage, hebronDay } from '@/lib/academics'
 import { db } from '@/lib/db'
-import { decisionsPage, waitingResultsPage } from '@/lib/db/queries/grade-pages'
+import { decisionsPage, resultGrades, waitingResultsPage } from '@/lib/db/queries/grade-pages'
+import { stoppedMoves, type Stopped } from '@/lib/grades/automatic'
 import { fillText, messages } from '@/lib/i18n'
 import { itIsAnAdminAction } from '../academics/action-checks'
 import { klass, membershipsOf } from '../academics/world'
@@ -168,5 +177,74 @@ describe('the students who wait for a decision', () => {
     fireEvent.click(screen.getByRole('button', { name: new RegExp(texts.tryAgain) }))
     await screen.findByText(fillText(texts.triedAgain, { name: await nameOf(moved.id) }), {}, wait)
     await waitFor(async () => expect((await membershipsOf(moved.id)).length).toBe(2), wait)
+  })
+})
+
+describe('the results page of a class', () => {
+  it('shows the grades beside each student, and W53 and W54 in the dialog (10.10)', async () => {
+    const s = await gradeSchool(1, ['a@1', 'b@2'])
+    await past(s)
+    const [student] = s.students
+    await fill(s, student, 'a@1', 20, 20, '20')
+    await release(s, student.e['a@1'], new Date())
+    await logIn(s.admin)
+    const page = await html(() => ClassResultsPage({ params: Promise.resolve({ id: s.c.id }), searchParams: Promise.resolve({}) }))
+    for (const text of [`${s.tag}a`, `${s.tag}b`, texts.passed, texts.released, texts.noGrade]) expect(page).toContain(text)
+    expect(findSecrets(page)).toEqual([])
+
+    const data = (await getResultsPage(s.c.id, {}))!
+    const grades = await resultGrades(db, data.rows, new Date())
+    const below = Object.fromEntries(data.rows.map((r) => [r.membershipId, createElement(ResultSubjects, { of: grades[r.membershipId] })]))
+    render(createElement(ResultsForm, { classId: s.c.id, rows: data.rows, page: 1, pages: 1, below }))
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('radio', { name: messages.academics.result.STAYED }))
+    fireEvent.click(screen.getByRole('button', { name: messages.academics.new.recordResult }))
+    const dialog = await screen.findByRole('dialog', {}, wait)
+    expect(dialog.textContent).toContain(fillText(messages.warning.W53, { subjects: `${s.tag}b` }))
+    expect(dialog.textContent).toContain(messages.warning.W54)
+    fireEvent.click(within(dialog).getByRole('button', { name: messages.warning.continue }))
+    await screen.findByText(messages.academics.new.saved, {}, wait)
+    expect(await membershipsOf(student.id)).toEqual([`${s.c.name} MAIN 2026-09-01 STAYED`])
+  })
+})
+
+describe('the waiting list', () => {
+  const waitingPage = () => WaitingPage({ searchParams: Promise.resolve({}) })
+
+  it('gives each reason of a stopped move its text (10.3)', () => {
+    const text = (stopped: Stopped) => renderToStaticMarkup(createElement(StoppedReason, { stopped }))
+    expect(text({ reason: 'NO_CLASS' })).toContain(messages.academics.waiting.nextClass)
+    expect(text({ reason: 'OWN_PLACEMENT' })).toContain(texts.tookSubjects)
+    expect(text({ reason: 'MISTAKE' })).toContain(texts.placedByMistake)
+    expect(text({ reason: 'BY_HAND' })).toContain(texts.movedByHand)
+    expect(text({ reason: 'ERROR' })).toContain(texts.automaticFailed)
+    expect(text({ reason: 'ERROR', error: 'auth.busy' })).toContain(messages.auth.busy)
+    expect(text({ reason: 'WARNINGS', warnings: [{ student: { id: 'x', name: 'x' }, fingerprint: 'x', warnings: [{ code: 'W54', params: {} }] }] })).toContain(messages.warning.W54)
+  })
+
+  it('shows the warnings that stopped a move, and "try again" moves the student once they are gone (10.3, 10.4)', async () => {
+    const s = await gradeSchool(1, ['b@2'], { studyYear: 2 })
+    await past(s)
+    const next = await klass((await gradeSchool(0, [], { start: 2027 })).yearId, 3, [`${s.tag}n@1`])
+    await db.class.update({ where: { id: s.c.id }, data: { nextClassId: next.id } })
+    const [student] = s.students
+    await fill(s, student, 'b@2', 20, 20, '20')
+    await release(s, student.e['b@2'], new Date())
+    await logIn(s.admin)
+    expect(await tryAgainAction({ studentId: student.id, confirmed: [] })).toMatchObject({ success: true, data: { reason: 'WARNINGS' } })
+
+    const stopped = (await stoppedMoves(db, [student.id], hebronDay(new Date()))).get(student.id)!
+    expect(stopped.reason).toBe('WARNINGS')
+    const warningText = renderToStaticMarkup(createElement(StoppedReason, { stopped })).replace(/<[^>]*>/g, '')
+    const page = (await html(waitingPage)).replace(/<[^>]*>/g, '')
+    for (const text of [messages.academics.waiting.recitation, warningText, texts.tryAgain]) expect(page).toContain(text)
+
+    await db.year3Recitation.create({ data: { id: randomUUID(), studentId: student.id, result: 'PASSED', recitedOn: new Date('2026-12-01'), recordedById: s.admin, createdAt: new Date() } })
+    const data = await getWaitingPage({})
+    const students = data.students.filter((x) => x.studentId === student.id)
+    render(createElement(WaitingList, { ...data, students, stopped: { [student.id]: stopped } }))
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(texts.tryAgain) }))
+    await screen.findByText(fillText(texts.triedAgain, { name: students[0].name }), {}, wait)
+    expect(await membershipsOf(student.id)).toHaveLength(2)
   })
 })
