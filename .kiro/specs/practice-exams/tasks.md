@@ -142,7 +142,7 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
   - Tests: empty, 501, U+0000; three equal reports give one; the 20th and 21st; refused after 24 hours and while an exam is open; close keeps a later report; twice gives one entry; reopen; entry without text; failed entry saves nothing; 25 reported questions give pages of 20, oldest first (not proved by the design)
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 6.1, 6.2, 6.3, 6.5, 6.6, 6.8, 7.1, 8.1, 8.2, 8.4_
 
-- [ ] 13. Build the report button and the admin page (Sonnet)
+- [x] 13. Build the report button and the admin page (Sonnet)
   - `ReportQuestion` on the result page; "الإبلاغات عن الأسئلة" with filters and the dashboard number. "تعديل السؤال" links to the question page of QE, "إخفاء السؤال" uses `setHidden`.
   - Design: §7, §8. Prototype: none
   - Files: `src/components/practice/ReportQuestion.tsx`, `PracticeResult.tsx`, `ReportEntry.tsx`, `src/app/admin/question-reports/page.tsx`, `src/app/admin/dashboard/page.tsx`, `tests/unit/components/report-question.test.tsx`, `tests/integration/practice/pages-reports.test.ts`

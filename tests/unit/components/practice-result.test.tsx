@@ -14,7 +14,7 @@ const question = (place: number, chosen: number | null, edited = false) =>
   ({ place, text: `سؤال ${place}`, options, chosen, correct: 2, edited, reported: false })
 
 it('says "right", "wrong" and "no answer" as words, beside the options they belong to', () => {
-  render(<PracticeResult questions={[question(1, 2), question(2, 3, true), question(3, null)]} />)
+  render(<PracticeResult practiceExamId="p" questions={[question(1, 2), question(2, 3, true), question(3, null)]} />)
   const [right, wrong, none] = screen.getAllByRole('article').map((article) => within(article))
   expect(right.getByText(t.right)).toBeTruthy()
   expect(wrong.getByText(t.wrong)).toBeTruthy()

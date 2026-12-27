@@ -766,5 +766,8 @@ export const messages = {
     reportedText: 'النص الذي رآه الطالب',
     closedBy: 'راجعها {name} بتاريخ {date}',
     send: 'إرسال الإبلاغ',
+    openCount: 'الإبلاغات المفتوحة: {count}',
+    subject: 'المادة',
+    state: 'الحالة',
   },
 } as const

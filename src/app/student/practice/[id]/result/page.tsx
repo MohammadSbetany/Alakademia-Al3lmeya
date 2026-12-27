@@ -48,7 +48,7 @@ export default async function PracticeResultPage({ params }: Props) {
               {fillText(t.score, { correct: found.score, total: found.total })}
             </p>
             {found.questions ? (
-              <PracticeResult questions={found.questions} />
+              <PracticeResult practiceExamId={id!} questions={found.questions} />
             ) : (
               <p className="rounded-xl border border-line bg-surface p-5">{t.detailsGone}</p>
             )}
