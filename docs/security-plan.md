@@ -23,7 +23,7 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 | SQL injection | Prisma or parameters only; the "Unsafe" raw functions are forbidden | all |
 | Changing an ID in a request to see other data | Permission check on the server in every page, action and route, tested with the IDs of others | all |
 | Too much data in a response | Select only the needed fields; check the real response, not only the screen | all |
-| Book links that are shared | Private storage, short links, permission check for each request | 3 |
+| Book links that are shared | Private storage without links for browsers: every address belongs to the site and checks the session and the permission on each request | 3 |
 | Dangerous uploads | Check size, type and real content; limits for unpacked Word files; no external content | 3, 6 |
 | Seeing answers early | Correct answers never leave the server before release | 6, 7, 9, 10 |
 | Submitting late, changing time | Only server time counts | 5, 7 |
