@@ -8,6 +8,7 @@ export const metadata: Metadata = { title: messages.navigation.dashboard }
 
 const PAGES = [
   { href: '/admin/accounts', label: messages.navigation.accounts },
+  { href: '/admin/classes', label: messages.academics.new.classes },
   { href: '/admin/academic-years', label: messages.academics.new.academicYears },
   { href: '/admin/subjects', label: messages.academics.new.subjects },
 ]

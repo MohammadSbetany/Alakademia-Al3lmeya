@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AcademicYearForm } from '@/components/academics/AcademicYearForm'
 import { Navigation } from '@/components/layout/Navigation'
+import { ButtonLink } from '@/components/ui/ButtonLink'
 import { TextLink } from '@/components/ui/TextLink'
 import { getAcademicYear } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -38,6 +39,11 @@ export default async function AcademicYearPage({ params }: { params: Promise<{ i
             {fillText(texts.note.yearEndedWithoutResults, { count: withoutResult })}
           </p>
         )}
+        <div>
+          <ButtonLink href={`/admin/classes?year=${year.id}`} variant="secondary">
+            {texts.pages.yearClasses}
+          </ButtonLink>
+        </div>
         <AcademicYearForm id={year.id} initial={year} />
       </main>
     </>

@@ -33,3 +33,47 @@ export function countOpenMainMemberships(tx: Tx, academicYearId: string): Promis
 export function findSubjects(tx: Tx): Promise<{ id: string; name: string; stoppedAt: Date | null }[]> {
   return tx.subject.findMany({ select: { id: true, name: true, stoppedAt: true }, orderBy: { name: 'asc' } })
 }
+
+const CLASS = {
+  id: true,
+  name: true,
+  studyYear: true,
+  nextClassId: true,
+  academicYear: { select: { id: true, startDate: true, endDate: true } },
+} satisfies Prisma.ClassSelect
+
+type ClassFilter = { academicYearId: string; studyYear?: number }
+
+export function countClasses(tx: Tx, where: ClassFilter): Promise<number> {
+  return tx.class.count({ where })
+}
+
+/** By study year, then by name. The ID makes the order complete */
+export function findClasses(tx: Tx, where: ClassFilter, page: { skip: number; take: number }) {
+  return tx.class.findMany({ where, select: CLASS, orderBy: [{ studyYear: 'asc' }, { name: 'asc' }, { id: 'asc' }], ...page })
+}
+
+export function findClass(tx: Tx, id: string) {
+  return tx.class.findUnique({ where: { id }, select: CLASS })
+}
+
+const TEACHER_NAME = { select: { fullName: true, deactivatedAt: true } } as const
+
+/** What admin sees of an offering before choosing it: its classes and its teachers (5.7) */
+export function findOfferingChoices(tx: Tx) {
+  return tx.offering.findMany({
+    select: {
+      id: true,
+      subjectId: true,
+      academicYearId: true,
+      semester: true,
+      classSubjects: {
+        where: { removedAt: null },
+        select: { class: { select: CLASS } },
+        orderBy: { class: { name: 'asc' } },
+      },
+      assignments: { where: { endedOn: null }, select: { teacher: TEACHER_NAME }, orderBy: { startedOn: 'asc' } },
+    },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  })
+}

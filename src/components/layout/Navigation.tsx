@@ -20,9 +20,14 @@ export function Navigation({ user }: { user: CurrentUser }) {
               <NavLink href={dashboardPath(user.role)}>{messages.navigation.dashboard}</NavLink>
             </li>
             {user.role === 'ADMIN' && (
-              <li>
-                <NavLink href="/admin/accounts">{messages.navigation.accounts}</NavLink>
-              </li>
+              <>
+                <li>
+                  <NavLink href="/admin/accounts">{messages.navigation.accounts}</NavLink>
+                </li>
+                <li>
+                  <NavLink href="/admin/classes">{messages.academics.new.classes}</NavLink>
+                </li>
+              </>
             )}
           </ul>
         </nav>

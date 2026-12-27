@@ -151,7 +151,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: the form is filled in and two dates are empty; the note without a first-year class; the number of students without a result after the year has ended; the link of the open page is marked, also on pages below it
   - _Requirements: 2.1, 2.3, 2.13, 2.14, 3.1, 3.5, 3.6, 18.1, 18.10, 18.11_
 
-- [ ] 17. Build the class list and the class forms
+- [x] 17. Build the class list and the class forms
   - Files: `src/app/admin/classes/page.tsx`, `src/app/admin/classes/create/page.tsx`, `src/app/admin/classes/[id]/edit/page.tsx`, `src/components/academics/ClassForm.tsx`, `src/components/academics/ClassName.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-classes.test.ts`
   - Tests: the current year by default, else the next one; filters by academic year and study year; 20 per page; a class is always shown with study year and academic year; subjects for both semesters in the form
   - _Requirements: 4.6, 4.7, 5.1, 18.1, 18.2, 18.7_
