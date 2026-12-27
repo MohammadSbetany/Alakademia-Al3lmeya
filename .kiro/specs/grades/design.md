@@ -342,6 +342,8 @@ export type EnrollmentFact = {
   entered: Map<string, Entered>
   used: Map<string, Decision>; kept: Map<string, Decision>
   results: Map<string, ResultFact>
+  /** The exams in which the student has a makeup exam that has not ended */
+  openMakeups: string[]
   releasedAt: Date | null
 }
 ```
@@ -373,6 +375,7 @@ export function resultNow(e: EnrollmentFact, part: Part): PartGrade | null {
   const moved = movedGrade(e, part)
   if (moved) return moved
   const endDay = part.exam?.endDay
+  if (movedIsAwaited(e, part)) return null
   if (usable && r.kind === 'NO_SUBMISSION' && endDay && e.startedOn <= endDay && !(e.endedOn && e.endedOn < endDay)) {
     return { source: 'ZERO', points: ZERO, total: r.total, attemptId: null, movedFromId: null, missing: true, shown: true }
   }
@@ -408,6 +411,7 @@ export const worth = (g: Pick<PartGrade, 'points' | 'total'>, percentage: Fracti
 ```
 
 - `RUNNING`, not released, or hidden by an own makeup exam: `visible` is false, and orders 2 and 4 give nothing (3.3).
+- `movedIsAwaited()`: the student submitted the exam in the old class and may not see the result yet, or still has a makeup exam there. Then the exam of the new class gives no 0 (3.3). Before this rule, a transferred student saw a wrong 0 until the old class got its results, and a correction of the old exam in that time took the moved grade out of a final grade and put the 0 in its place.
 - The first grade that exists wins (3.1). A missing activities grade gives null, never 0 (3.4).
 - A transfer can follow a transfer: `movedGrade()` asks `gradeInUse()` of the old enrollment, and that one its own old enrollment (8.1). A moved 0 counts only when the exam of the new offering ended before the transfer (8.2). Additional exams do not move (8.3), and nothing comes from a membership marked as a mistake (8.10).
 - An undone transfer reopens the old enrollment, which still has its own rows. The rows of the new one stay as history (8.7). Its link stays in the database, but `transferredFrom` is null, because the two enrollments do not share the action of the transfer any more. Otherwise the class of the undone transfer, which the student has left, would show the moved activities by 8.9 while they are still hidden in the old class. A shared offering keeps the enrollment and so all grades (8.6).
@@ -573,7 +577,7 @@ Every change of a grade after the locks (§6) runs in `withGradeEffects(c, scope
 7. Write the audit entries, the `USED` rows and the ended releases.
 8. After the commit, check Requirement 10 for students whose grade became final or partial, or whose result changed between ناجح and لم ينجح (7.9).
 
-For a student with an own makeup exam that is still open, the live result is hidden, and step 4 keeps the old points: "a final grade SHALL stay as it was" (3.3).
+For a student with an own makeup exam that is still open, the live result is hidden, and step 4 keeps the old points: "a final grade SHALL stay as it was" (3.3). The same holds for a moved grade while a makeup exam hides it in the old class.
 
 ### 5.2 The warnings
 

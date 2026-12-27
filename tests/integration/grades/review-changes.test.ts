@@ -3,14 +3,15 @@ import type { Outcome } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { waitingResults } from '@/lib/db/queries/grade-lists'
 import { gradesInClass } from '@/lib/db/queries/student-grades'
-import { changeMakeup, giveMakeups, withdrawMakeup } from '@/lib/exams'
+import { changeMakeup, giveMakeups, setPoints, withdrawMakeup } from '@/lib/exams'
 import { ACTIVITIES, hundredths, subjectGrade } from '@/lib/grades'
 import { decideResult } from '@/lib/grades/operations'
 import { resultKey } from '@/lib/grades/staff-view'
 import { totalText } from '@/lib/grades/student-view'
 import { confirm, entriesOf, insist, saved } from '../academics/world'
 import {
-  asAdmin, enter, factOf, fill, gradeSchool, gradeStudent, newMakeup, NOW, parts, release, sit, type School, type Student,
+  asAdmin, enter, factOf, fill, gradeSchool, gradeStudent, newMakeup, NOW, parts, release, sit, transfer,
+  type School, type Student,
 } from './world'
 
 // The independent review of tasks 14, 15, 17 and 18
@@ -101,5 +102,49 @@ describe('a makeup exam after the results are out (1.2, 1.3, 3.3, 3.7)', () => {
     expect([...actions.keys()].sort()).toEqual(['makeup_withdrawn', 'subject_grade_release_ended'])
     expect(actions.get('subject_grade_release_ended')).toMatchObject({ enrollmentId: late.e[A], old: '100' })
     expect(await parts(late.e[A], AFTER)).toBe('NO GRADE, RESULT 20/20, ACTIVITIES 20/20')
+  })
+})
+
+describe('a makeup exam in the old class of a transfer (8.1)', () => {
+  async function moved(isFinalBefore: boolean) {
+    const first = await gradeSchool(1)
+    const second = await gradeSchool(0, [A], first)
+    const [student] = first.students
+    await fill(first, student, A, 10, 20, '15')
+    if (isFinalBefore) await release(first, student.e[A])
+    const next = await transfer(first, student, second, '2027-01-08') // Before the final of the new class ended
+    return { first, second, old: student, next, id: next.e[A] }
+  }
+
+  it('hides the moved grade. A correction meanwhile must not take it out of the final grade (3.3)', async () => {
+    const { first, second, next, id } = await moved(false)
+    await release(second, id)
+    expect(await parts(id)).toBe('MOVED 10/20, MOVED 20/20, MOVED 15/20')
+    const { final } = first.exams[A]
+    await stayReleased(final)
+    await newMakeup(first, next.id, final, DAY.startsAt.toISOString(), DAY.endsAt.toISOString())
+    const row = await db.examQuestion.findFirstOrThrow({ where: { examId: final, position: 1 } })
+    const change: Run = (confirmed) => setPoints(asAdmin(first.admin), { examId: final, seen: { [row.id]: '10' }, points: '30', confirmed })
+    await saved(insist(change))
+    expect([await parts(id), await grade(id)]).toEqual(['MOVED 10/20, MOVED 20/20, MOVED 15/20', ['75', true]])
+    // And nobody is asked about a 0 that is only there until the makeup exam ends
+    expect(await waiting(id, NOW)).toEqual([])
+  })
+
+  it('gives no 0 in the new class while the grade can still come (3.3)', async () => {
+    const first = await gradeSchool(2)
+    const second = await gradeSchool(0, [A], first)
+    const { midterm, final } = first.exams[A]
+    const ids: string[] = []
+    for (const [i, student] of first.students.entries()) {
+      await sit(student.id, midterm, 10)
+      if (i === 0) await sit(student.id, final, 20)
+      await newMakeup(first, student.id, final, DAY.startsAt.toISOString(), DAY.endsAt.toISOString())
+      ids.push((await transfer(first, student, second, '2027-01-08')).e[A])
+    }
+    // The old final waits for both makeup exams. The new one is over, and its results are out
+    for (const id of ids) expect(await parts(id)).toBe('MOVED 10/20, NO GRADE, NO GRADE')
+    expect(await parts(ids[0], AFTER)).toBe('MOVED 10/20, MOVED 20/20, NO GRADE')
+    expect(await parts(ids[1], AFTER)).toBe('MOVED 10/20, ZERO 0/20, NO GRADE')
   })
 })

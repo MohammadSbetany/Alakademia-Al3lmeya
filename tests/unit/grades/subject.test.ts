@@ -126,6 +126,21 @@ describe('a moved grade (8.1 to 8.4, 8.10)', () => {
     expect(part(now(old({ exams: [{ result: 0 }] }), { result: 0, endDay: '2026-12-10' }))).toEqual(['ZERO', '0/1', true])
   })
 
+  it.each<[string, Case, boolean]>([
+    ['submitted, and the results are not out', { exams: [{ result: ['17', '20'], released: false }] }, true],
+    ['submitted, and an own makeup exam hides it', { exams: [{ result: ['17', '20'], visible: false }] }, true],
+    ['still running', { exams: [{ result: 'RUNNING' }] }, true],
+    ['nothing submitted, and an own makeup exam is open', { exams: [{ released: false }], openMakeups: ['MIDTERM'] }, true],
+    ['nothing submitted, and the results are not out', { exams: [{ released: false }] }, false],
+    ['a mistake', { exams: [{ result: ['17', '20'], released: false }], mistake: true }, false],
+  ])('the new exam gives no 0 while the grade of the old class is awaited (3.3, 8.1): %s', (_name, c, waits) => {
+    const zero = { result: 0, endDay: '2026-12-10' } as const
+    const wanted = waits ? null : ['ZERO', '0/1', true]
+    expect(part(now(old(c), zero))).toEqual(wanted)
+    expect(part(now({ ...now(old(c)), endedOn: START }, zero))).toEqual(wanted) // After a second transfer
+    expect(part(now(old(c), { result: ['5', '20'], endDay: '2026-12-10' }))).toEqual(['RESULT', '15/2', false]) // 8.4
+  })
+
   it('an additional exam does not move (8.3)', () => {
     const x: ExamCase = { type: 'ADDITIONAL', result: ['5', '5'] }
     const e = now(old({ exams: [x] }), { type: 'ADDITIONAL', result: 0 })

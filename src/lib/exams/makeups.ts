@@ -2,7 +2,7 @@ import { offeringAccess } from '@/lib/academics/access'
 import {
   DONE, fail, runChange, type Change, type Confirmed, type Op, type Outcome, type RefusedStudent,
 } from '@/lib/academics/change'
-import { groupWarnings, type Warning, type WarningGroup } from '@/lib/academics/warnings'
+import { groupWarnings, type Warning } from '@/lib/academics/warnings'
 import { endWithdrawn, moveDeadlines } from '@/lib/db/queries/exam-attempts'
 import { nextSemesterStart } from '@/lib/db/queries/exam-changes'
 import {

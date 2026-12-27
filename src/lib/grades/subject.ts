@@ -32,6 +32,8 @@ export type EnrollmentFact = {
   entered: Map<string, Entered>
   used: Map<string, Decision>; kept: Map<string, Decision>
   results: Map<string, ResultFact>
+  /** The exams in which the student has a makeup exam that has not ended */
+  openMakeups: string[]
   releasedAt: Date | null
 }
 export const ACTIVITIES = 'activities'
@@ -73,6 +75,7 @@ export function resultNow(e: EnrollmentFact, part: Part, of = gradeInUse): PartG
   const moved = movedGrade(e, part, of)
   if (moved) return moved
   const endDay = part.exam?.endDay
+  if (movedIsAwaited(e, part)) return null
   if (usable && r.kind === 'NO_SUBMISSION' && endDay && e.startedOn <= endDay && !(e.endedOn && e.endedOn < endDay)) {
     return { source: 'ZERO', points: ZERO, total: r.total, attemptId: null, movedFromId: null, missing: true, shown: true }
   }
@@ -88,6 +91,17 @@ export function movedGrade(e: EnrollmentFact, part: Part, of = gradeInUse): Part
   if (!grade) return null
   if (grade.missing && !(part.exam?.endDay && part.exam.endDay < e.startedOn)) return null // 8.2
   return { ...grade, source: 'MOVED', attemptId: null, movedFromId: old.id }
+}
+
+/** 8.1: the student submitted this exam in the old class, or still can, and the result is not out yet. So a 0 here would be wrong */
+export function movedIsAwaited(e: EnrollmentFact, part: Part): boolean {
+  const old = e.transferredFrom
+  if (!old || old.mistake || part.type === 'ADDITIONAL') return false
+  const oldPart = partsOf(old.offering).find((p) => p.type === part.type)
+  if (!oldPart) return false
+  const r = old.results.get(oldPart.key)
+  const isHidden = r?.kind === 'RUNNING' || (r?.kind === 'RESULT' && !r.visible)
+  return isHidden || old.openMakeups.includes(oldPart.key) || movedIsAwaited(old, oldPart)
 }
 
 /** 3.1. While the release is open, an exam counts with the points that were written down (3.7) */

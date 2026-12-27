@@ -84,9 +84,22 @@ def without_admin(en, exam):
             if not exam or old_exam:
                 g = in_use(old, old_exam)
                 if g and (not g[6] or (ends and ends < en['started_on'])): return ('MOVED', g[1], g[2], None, old['id'], g[5], g[6])
+    if exam and old_grade_comes(en, exam): return None
     if visible and full and not mine and en['started_on'] <= ends and not (en['ended_on'] and en['ended_on'] < ends):
         return ('ZERO', F(0), full, None, None, True, True)
     return None
+
+def old_grade_comes(en, exam):
+    """The student took this exam in the old class or still has a makeup exam there, and may not see the result yet"""
+    if not en['transferred_from_id'] or exam['type'] == 'ADDITIONAL': return False
+    old = enrollments[en['transferred_from_id']]
+    if bad(old) or old['end_action_id'] != en['start_action_id']: return False
+    for x in exams_of[old['offering_id']]:
+        if x['type'] != exam['type']: continue
+        took, waits = attempts[(x['id'], old['student_id'])], own_makeup_open(x, old['student_id'])
+        runs = any(when(a['ends_at']) > NOW for a in took)
+        return waits or (bool(took) and (runs or not results_out(x))) or old_grade_comes(old, x)
+    return False
 
 def show(value, maximum, pass_mark):
     if value == maximum: return trim(maximum)
