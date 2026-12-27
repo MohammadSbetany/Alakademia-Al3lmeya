@@ -129,6 +129,14 @@ export const endingWith = (s: StudentState, membershipId: string, day: Day): Enr
 export const countingOfferings = (s: StudentState): OfferingState[] =>
   s.enrollments.filter((e) => !e.endedOn).map((e) => e.offering)
 
+/** The class has this subject now. One that was removed can come back */
+export const hasOffering = (c: ClassState, offeringId: string): boolean =>
+  c.links.some((link) => !link.removedAt && link.offering.id === offeringId)
+
+/** The study year of an enrollment that goes on with another class (13.3) */
+export const yearWithClass = (e: EnrollmentState, c: ClassState): StudyYear =>
+  e.countedYearSource === 'CLASS' ? c.studyYear : e.countedStudyYear
+
 /** 8.10: a subject-only membership ends together with its last enrollment. A completed one keeps it open */
 export const endsWithItsLast = (s: StudentState, m: MembershipState, ending: EnrollmentState[]): boolean =>
   m.kind === 'SUBJECT_ONLY' &&

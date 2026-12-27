@@ -4,7 +4,9 @@ export { hebronDay, hebronNow, startOfDay, type Day } from './calendar'
 export {
   fail, type ChangeContext, type Outcome, type RefusedRecord, type RefusedStudent, type UserContext,
 } from './change'
-export { endMembership, markAddedByMistake, type Ending } from './corrections'
+export {
+  endMembership, markAddedByMistake, planUndo, undoMembership, type Ending, type UndoPlan,
+} from './corrections'
 export { changeInput } from './input'
 export { addStudents, planMain, type AddResult, type MainPlan, type Single } from './main-membership'
 export { fitsAsNextClass, newYearDates, yearName } from './rules'

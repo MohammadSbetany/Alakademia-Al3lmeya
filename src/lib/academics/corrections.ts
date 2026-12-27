@@ -1,12 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import * as rows from '@/lib/db/queries/academic-changes'
 import { loadByMembership } from '@/lib/db/queries/academic-state'
+import type { MessageKey } from '@/lib/i18n'
 import type { Day } from './calendar'
 import { DONE, fail, recordChange, runChange, type Confirmed, type Op } from './change'
 import { hasAcademicRecords } from './later-specs'
 import { notBeforeStart } from './main-membership'
-import { endingWith, isOpen } from './rules'
-import { groupWarnings, unconfirmed, warningsFor } from './warnings'
+import {
+  countingOfferings, endingWith, hasOffering, isOpen, needsYear3Recitation, subjectWarnings, yearWithClass,
+} from './rules'
+import type { EnrollmentState, MembershipState, StudentState } from './state'
+import { groupWarnings, unconfirmed, warningsFor, type Warning } from './warnings'
 
 // Leaving, removal, "added by mistake" and undo of a membership (Requirements 11 and 12).
 
@@ -68,4 +72,156 @@ export const markAddedByMistake: Op<{ membershipId: string } & Confirmed> = (ctx
       },
     ])
     return DONE
+  })
+
+// ---- Undo ----
+
+export type UndoPlan = {
+  /** Open afterwards. Otherwise it is as it was before the mark: left, or with its result */
+  opens: boolean
+  reopens: EnrollmentState[]
+  /** Those that the undone action moved to another class */
+  movesBack: EnrollmentState[]
+  /** Not in the class any more, so they stay as they are (12.5) */
+  gone: EnrollmentState[]
+  /** The other open main membership. It ends as a transfer today */
+  closes?: MembershipState
+  closeMoves: EnrollmentState[]
+  closeEnds: EnrollmentState[]
+  warnings: Warning[]
+}
+
+/** The mark lies on top, so it is undone first */
+const lastAction = (m: MembershipState) => m.mistakeActionId ?? m.endActionId
+
+/**
+ * What the undo of the last action on this membership does. `movedAway` are the enrollments that this action
+ * moved to another class. The pages show the plan before the dialog, and the operation calculates it again.
+ */
+export function planUndo(
+  s: StudentState,
+  m: MembershipState,
+  movedAway: Set<string>,
+  today: Day
+): UndoPlan | { error: MessageKey; params?: Record<string, string> } {
+  const actionId = lastAction(m)
+  if (!actionId) return { error: 'academics.staleData' }
+  const opens = !m.result && !(m.mistakeActionId && m.endedOn)
+
+  // 1. What comes back
+  const inClass = (e: EnrollmentState) => hasOffering(m.class, e.offering.id)
+  /** Removed from the class in the same action, or after admin recorded the end */
+  const removedSince = (e: EnrollmentState) =>
+    !inClass(e) &&
+    m.class.links.some(
+      (link) => link.offering.id === e.offering.id && link.removedAt && e.endedAt && link.removedAt >= e.endedAt
+    )
+  const ended = s.enrollments.filter((e) => e.membershipId === m.id && e.endActionId === actionId)
+  const moved = s.enrollments.filter((e) => {
+    if (!movedAway.has(e.id) || e.membershipId === m.id) return false
+    const { mistakeActionId } = s.memberships.find((other) => other.id === e.membershipId)!
+    // It still counts, or it ended only because the other class was marked "added by mistake"
+    return !e.endedOn || (mistakeActionId !== null && e.endActionId === mistakeActionId)
+  })
+  const reopens = ended.filter((e) => !removedSince(e))
+  const movesBack = moved.filter(inClass)
+  const gone = [...ended.filter(removedSince), ...moved.filter((e) => !inClass(e))]
+  const back = [...reopens, ...movesBack]
+  const isEmpty = back.length === 0 && !s.enrollments.some((e) => e.membershipId === m.id && !e.endedOn)
+  if (opens && m.kind === 'SUBJECT_ONLY' && isEmpty) {
+    const subjects = gone.map((e) => e.offering.subject)
+    return { error: 'academics.note.subjectGone', params: { subject: new Intl.ListFormat('ar').format(subjects) } }
+  }
+
+  // 2. A student is in one main class, and once in the same class
+  const open = s.memberships.filter((other) => opens && other.id !== m.id && other.kind === m.kind && isOpen(other))
+  if (open.some((other) => other.class.id === m.class.id)) return { error: 'academics.alreadyInClass' }
+  const closes = m.kind === 'MAIN' ? open[0] : undefined
+  const inOther = s.enrollments.filter(
+    (e) => closes && e.membershipId === closes.id && !e.endedOn && !movesBack.includes(e)
+  )
+  // What the undone transfer itself started goes away with it, also when its semester has ended
+  const started = inOther.filter((e) => e.startActionId === actionId)
+  const active = closes ? endingWith(s, closes.id, today).filter((e) => inOther.includes(e) && !started.includes(e)) : []
+  const isBack = (e: EnrollmentState) => back.some((other) => other.offering.id === e.offering.id)
+  const closeMoves = active.filter((e) => inClass(e) && !isBack(e)) // 13.3
+  const closeEnds = [...started, ...active.filter((e) => !closeMoves.includes(e))]
+
+  // 3. The rules, from the enrollments before and after
+  const stays = s.enrollments.filter((e) => !e.endedOn && !closeEnds.includes(e) && !movesBack.includes(e))
+  const after = [...stays, ...back].map((e) => e.offering)
+  if (new Set(after.map((o) => o.id)).size < after.length) return { error: 'academics.alreadyInOffering' } // 12.4
+  const added = back.filter((e) => e.endedOn).map((e) => e.offering)
+  const warnings = subjectWarnings(countingOfferings(s), after, added)
+  if (!s.active) warnings.push({ code: 'W9', params: {} })
+  if (closes) warnings.push({ code: 'W10', params: { class: closes.class.name } })
+  if (opens && m.kind === 'MAIN' && needsYear3Recitation(s, m.class.studyYear, m.id)) {
+    warnings.push({ code: 'W11', params: {} })
+  }
+  return { opens, reopens, movesBack, gone, closes, closeMoves, closeEnds, warnings }
+}
+
+const offeringIds = (enrollments: EnrollmentState[]) => enrollments.map((e) => e.offering.id)
+
+/** 12.1 to 12.7. `gone` has the names of the subjects that did not come back */
+export const undoMembership: Op<{ membershipId: string } & Confirmed, { gone: string[] }> = (
+  ctx,
+  { membershipId, confirmed }
+) =>
+  runChange(ctx, async (c) => {
+    const found = await loadByMembership(c.tx, membershipId)
+    const undoneActionId = found && lastAction(found.membership)
+    if (!undoneActionId) return fail('academics.staleData')
+    const { student, membership: m } = found
+    const movedAway = await rows.findMovedAway(c.tx, undoneActionId, membershipId)
+    const plan = planUndo(student, m, movedAway, c.today)
+    if ('error' in plan) return { success: false, ...plan }
+    const { opens, reopens, movesBack, gone, closes, closeMoves, closeEnds } = plan
+    const groups = groupWarnings(student, plan.warnings)
+    const stop = unconfirmed(groups, confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+
+    const actionId = randomUUID()
+    const end = (id: string) => ({ id, endedOn: c.today, actionId })
+    await rows.insertActions(c.tx, [{ id: actionId, studentId: student.id }], c)
+    // The other class first, because of the unique indexes
+    if (closes) await rows.endMemberships(c.tx, 'TRANSFERRED', [end(closes.id)])
+    await rows.endEnrollments(c.tx, 'TRANSFERRED', closeEnds.map((e) => end(e.id)))
+    await rows.reopenMembership(c.tx, membershipId, {
+      undo: m.mistakeActionId ? 'MISTAKE' : 'END',
+      openedAt: opens ? c.now : undefined,
+    })
+    await rows.reopenEnrollments(c.tx, [...reopens, ...movesBack].map((e) => e.id))
+    await rows.moveEnrollments(
+      c.tx,
+      [...movesBack, ...closeMoves].map((e) => ({
+        enrollmentId: e.id, fromMembershipId: e.membershipId, toMembershipId: membershipId,
+        countedStudyYear: yearWithClass(e, m.class), movedOn: c.today, actionId,
+      })),
+      c.now
+    )
+    const common = { actionId, studentId: student.id, classId: m.class.id, membershipId, date: c.today }
+    await recordChange(c, [
+      {
+        action: 'class_student_restored',
+        details: {
+          ...common, undoneActionId,
+          old: { endedOn: m.endedOn, endKind: m.endKind, mistake: m.mistakeActionId !== null },
+          restored: offeringIds(reopens), movedBack: offeringIds(movesBack), notRestored: offeringIds(gone),
+          warnings: warningsFor(groups, student.id),
+        },
+      },
+      ...(closes
+        ? [
+            {
+              action: 'class_student_transferred' as const,
+              details: {
+                ...common, enrolled: [], fromClassId: closes.class.id, moved: offeringIds(closeMoves),
+                ended: offeringIds(closeEnds),
+              },
+            },
+          ]
+        : []),
+    ])
+    return { success: true, data: { gone: [...new Set(gone.map((e) => e.offering.subject))] } }
   })

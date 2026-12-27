@@ -1055,7 +1055,7 @@ So a leaving, a transfer or a mark that is undone directly gives back the same c
 
 **After the undo of a transfer** the student sees "غادر الصف" on the wrong class. The page offers "أُضيف بالخطأ" for that class directly after the undo. This is the normal action of 12.7, not a new rule.
 
-A subject-only membership is not opened if none of its enrollments can be opened. The answer is the text of 12.5 as an error.
+A subject-only membership that would be empty is not opened: none of its enrollments can be opened, and it has no completed one. The answer is the text of 12.5 as an error, `academics.note.subjectGone` with `params.subject`. Removing the mark from one that had left before still works, because nothing is opened.
 
 **`undoEnrollment`**: the membership must not have ended early, otherwise `staleData`; the page offers the undo on the membership then. The offering must still be in the class (12.5). W1, W8, W9.
 
@@ -1575,7 +1575,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 | `class_student_transferred` | the same, `fromClassId`, `moved`, `ended` |
 | `class_student_left`, `class_student_removed` | action, student, class, membership, reason, date, `ended` |
 | `class_student_added_by_mistake` | action, student, class, membership, date |
-| `class_student_restored` | the same, `undoneActionId`, `old`, `restored`, `movedBack`, `notRestored` |
+| `class_student_restored` | the same, `undoneActionId`, `old`, `restored`, `movedBack`, `notRestored`. If another class closed, also one `class_student_transferred` with the same action, without `warnings` |
 | `enrollment_*` | action, student, class, offering, enrollment, counted year (`old`, `new`), reason, date |
 | `year_result_*` | action, student, class, membership, `old`, `new` |
 | `year3_recitation_*` | entry, student, `old`, `new` with result and date |

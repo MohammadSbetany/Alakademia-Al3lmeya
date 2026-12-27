@@ -192,7 +192,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: the table "Recording a leaving late" of §4, row by row; left on the last day of a semester and recorded on that day; semester dates changed afterwards; an enrollment that started after the chosen day; the semester that has not started ends too; other classes stay; empty reason; a future date and one before the start; a mark on an open class, on one that was left, and on one with a result; W16
   - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.9, 12.7, 12.8, 12.9, 21.2, 21.12_
 
-- [ ] 23. Undo a leaving, a transfer or a mark
+- [x] 23. Undo a leaving, a transfer or a mark
   - Prototype: `planUndo` and `undoMembership` in `src/lib/academics/corrections.ts`, and the undo tests of `tests/scenarios.test.ts`. Replace step 5 with the code of §7.6
   - Files: `src/lib/academics/corrections.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/class-students.ts`, `tests/unit/academics/plan-undo.test.ts`, `tests/integration/academics/undo.test.ts`
   - Tests: each step of §7.6; the undo gives back the same counting enrollments for a leaving, a mark and a transfer through W10, recorded on the same day and late; examples B and C of §8.2; what the undone transfer started ends, also completed subjects; a subject removed from the class before and after the recording; an empty subject-only membership is not opened; a mark on a class that was left gives back "left"; W1, W8, W9, W10 and W11; two undo requests at the same time

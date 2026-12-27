@@ -6,8 +6,8 @@ import type { MessageKey } from '@/lib/i18n'
 import type { Day } from './calendar'
 import { fail, recordChange, runChange, type Change, type Confirmed, type Op, type RefusedStudent } from './change'
 import {
-  chooseYear, countedYear, countingOfferings, endingWith, isOpen, needsYear3Recitation, openMain, semesterEnded,
-  startDayAllowed, subjectWarnings,
+  chooseYear, countedYear, countingOfferings, endingWith, hasOffering, isOpen, needsYear3Recitation, openMain,
+  semesterEnded, startDayAllowed, subjectWarnings, yearWithClass,
 } from './rules'
 import type { ClassState, EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear } from './state'
 import { groupWarnings, unconfirmed, warningsFor, type Warning, type WarningGroup } from './warnings'
@@ -78,8 +78,6 @@ export function planMain(
 
   // 2. The student after the old class has ended: its subjects are not left out, and what ended is no repeat.
   // The new membership is without its subjects, because this plan still decides which of them the student takes
-  const movedYear = (e: EnrollmentState) =>
-    e.countedYearSource === 'CLASS' ? target.studyYear : e.countedStudyYear
   const later: StudentState = closes
     ? {
         ...student,
@@ -89,7 +87,7 @@ export function planMain(
         ],
         enrollments: student.enrollments.map((e) => {
           if (ends.includes(e)) return { ...e, endedOn: date }
-          return moves.includes(e) ? { ...e, membershipId: 'new', countedStudyYear: movedYear(e) } : e
+          return moves.includes(e) ? { ...e, membershipId: 'new', countedStudyYear: yearWithClass(e, target) } : e
         }),
       }
     : student
@@ -118,9 +116,7 @@ export function planMain(
 
   const warnings: Warning[] = []
   for (const { class: c, offering, countedStudyYear } of singles) {
-    if (!c.links.some((link) => !link.removedAt && link.offering.id === offering.id)) {
-      return { error: 'academics.classRequired' }
-    }
+    if (!hasOffering(c, offering.id)) return { error: 'academics.classRequired' }
     if (taken.has(offering.id)) return { error: 'academics.alreadyInOffering' }
     // With the new class itself, it belongs to the main membership
     const kind = c.id === target.id ? 'MAIN' : 'SUBJECT_ONLY'
@@ -142,7 +138,7 @@ export function planMain(
     student,
     target,
     closes,
-    moves: moves.map((enrollment) => ({ enrollment, year: movedYear(enrollment) })),
+    moves: moves.map((enrollment) => ({ enrollment, year: yearWithClass(enrollment, target) })),
     ends,
     creates,
     warnings,

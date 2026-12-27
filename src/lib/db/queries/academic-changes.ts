@@ -294,6 +294,24 @@ export async function saveMistake(tx: Tx, membershipId: string, mistakeActionId:
   await tx.classMembership.update({ where: { id: membershipId }, data: { mistakeActionId } })
 }
 
+/** Undoes the mark, or without one the leaving. `openedAt` only when the membership is open afterwards (4) */
+export async function reopenMembership(
+  tx: Tx,
+  id: string,
+  { undo, openedAt }: { undo: 'MISTAKE' | 'END'; openedAt?: Date }
+): Promise<void> {
+  const cleared = undo === 'MISTAKE' ? { mistakeActionId: null } : { endedOn: null, endKind: null, endActionId: null }
+  await tx.classMembership.update({ where: { id }, data: { ...cleared, openedAt } })
+}
+
+export async function reopenEnrollments(tx: Tx, ids: string[]): Promise<void> {
+  if (ids.length === 0) return
+  await tx.enrollment.updateMany({
+    where: { id: { in: ids } },
+    data: { endedOn: null, endKind: null, endActionId: null },
+  })
+}
+
 const endingRows = (endings: Ending[]) => Prisma.sql`
   unnest(
     ${endings.map((e) => e.id)}::uuid[], ${endings.map((e) => e.endedOn)}::date[],
@@ -307,6 +325,15 @@ export type Move = {
   countedStudyYear: number
   movedOn: Day
   actionId: string
+}
+
+/** The enrollments that this action moved from this membership to another one */
+export async function findMovedAway(tx: Tx, actionId: string, fromMembershipId: string): Promise<Set<string>> {
+  const moves = await tx.enrollmentMove.findMany({
+    where: { actionId, fromMembershipId },
+    select: { enrollmentId: true },
+  })
+  return new Set(moves.map((move) => move.enrollmentId))
 }
 
 /** The same enrollments, with another class from `movedOn` on (13.3) */

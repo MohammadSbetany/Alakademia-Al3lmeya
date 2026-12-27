@@ -2,8 +2,8 @@
 
 import { z } from 'zod'
 import {
-  addStudents, authorizeChange, changeInput, endMembership, fail, markAddedByMistake, runAction, type AddResult,
-  type Outcome,
+  addStudents, authorizeChange, changeInput, endMembership, fail, markAddedByMistake, runAction, undoMembership,
+  type AddResult, type Outcome,
 } from '@/lib/academics'
 
 const { id, day, reason, confirmed } = changeInput
@@ -43,4 +43,11 @@ export async function markAddedByMistakeAction(raw: unknown): Promise<Outcome<nu
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, oneMembership, raw, markAddedByMistake)
+}
+
+/** The result names the subjects that did not come back, because the class does not have them any more */
+export async function undoMembershipAction(raw: unknown): Promise<Outcome<{ gone: string[] }>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, oneMembership, raw, undoMembership)
 }

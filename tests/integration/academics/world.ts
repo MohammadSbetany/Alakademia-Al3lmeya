@@ -138,6 +138,19 @@ export function tally(outcomes: Outcome<unknown>[]): Record<string, number> {
 export const fingerprints = (outcome: Outcome<unknown>): string[] =>
   !outcome.success && 'warnings' in outcome ? outcome.warnings.map((group) => group.fingerprint) : []
 
+/** Sends the request again with the warnings that came back, like an admin who confirms at once */
+export async function insist<T>(run: (confirmed: string[]) => Promise<Outcome<T>>): Promise<Outcome<T>> {
+  const first = await run([])
+  return !first.success && 'warnings' in first ? run(fingerprints(first)) : first
+}
+
+/** The data of an outcome that must be saved */
+export async function saved<T>(run: Promise<Outcome<T>>): Promise<T> {
+  const outcome = await run
+  if (!outcome.success) throw new Error(`not saved: ${codes(outcome)}`)
+  return outcome.data
+}
+
 const dayOf = (value: Date) => value.toISOString().slice(0, 10)
 
 /**

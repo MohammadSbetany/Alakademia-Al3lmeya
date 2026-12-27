@@ -2,7 +2,7 @@ import { Client } from 'pg' // Comes with @prisma/adapter-pg. Only to count the 
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { addStudents, removeClassSubject, type Outcome } from '@/lib/academics'
 import { db } from '@/lib/db'
-import { at, codes, fingerprints, klass, tally, user, year, type TestClass } from './world'
+import { at, codes, fingerprints, insist, klass, tally, user, year, type TestClass } from './world'
 
 // Two admins who work at the same moment
 
@@ -19,12 +19,6 @@ beforeAll(async () => {
 const students = (count: number) => Promise.all(Array.from({ length: count }, () => user('STUDENT')))
 const add = (admin: string, c: TestClass, studentIds: string[], confirmed: string[] = [], today = START) =>
   addStudents(at(admin, today), { classId: c.id, studentIds, offeringIds: c.all, startedOn: today, confirmed })
-
-/** Sends the request again with the warnings that came back, like an admin who confirms at once */
-async function insist<T>(run: (confirmed: string[]) => Promise<Outcome<T>>): Promise<Outcome<T>> {
-  const first = await run([])
-  return !first.success && 'warnings' in first ? run(fingerprints(first)) : first
-}
 
 describe('a student who is added to two classes at once', () => {
   it('gets one main membership in each of 20 rounds, and the other admin sees W10', async () => {
