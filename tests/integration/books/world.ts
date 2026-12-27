@@ -90,7 +90,7 @@ export async function logInAsStudentOf({ group }: { group: TestClass }) {
 
 export const reader = async (role: Role): Promise<Reader> => ({ id: await user(role), role })
 
-export type TestEdition = Awaited<ReturnType<typeof newEdition>>
+export type TestEdition = { id: string; fileId: string; subjectId: string }
 
 /** What the user gets for the current file of the edition. All three functions of access.ts must agree */
 export async function bookAnswer(who: Reader, edition: TestEdition): Promise<'reads' | 'hidden' | 'forbidden'> {

@@ -375,7 +375,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: one table of students against editions for each of 5.1 to 5.11, also every label, "أُضيف بالخطأ" and its undo, transfer and its undo, a subject-only membership, a subject added after leaving or a result, two editions, deactivation and reactivation; the three functions agree; random students against a second calculation; page, download and last page as another student
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11, 7.6_
 
-- [ ] 40. Show the books of a student in "كتبي" (**Model:** Sonnet)
+- [x] 40. Show the books of a student in "كتبي" (**Model:** Sonnet)
   - `studentBooks`, grouped by class with `classLabel`: current first, then the newest year.
   - Files: `src/lib/books/lists.ts`, `src/app/books/page.tsx`, `tests/integration/books/pages-my-books.test.ts`
   - Tests: order, name, year and label; a class marked by mistake is not there; no subject and never in a class; hidden and missing books; no data of other students in the response; the list shows exactly what the reader allows
