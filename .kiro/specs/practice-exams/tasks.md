@@ -83,7 +83,7 @@ This plan builds `practice-exams` (spec 10) from [requirements.md](requirements.
   - Tests: score with missing answers; a question that was edited or hidden after the creation keeps text, answer and score, and only the edited one has the note; second submission keeps the first; save after it; submit against single saves at the same time; details at 24 hours; list order, 20 per page, over ones missing
   - _Requirements: 2.7, 3.2, 3.4, 3.5, 3.7, 3.8, 3.9, 4.1, 4.2, 4.3, 4.4, 4.5, 4.7, 4.9, 7.5_
 
-- [ ] 6. Prove the two main secrecy tests
+- [x] 6. Prove the two main secrecy tests
   - (1) No response says that a practice question is in an exam or hidden. (2) From the start of an open exam nothing is saved or shown in its subject. Each later page, action and route of this spec joins both tests.
   - Also in the secrecy tests of QE: `practice-results.ts` and `question-reports.ts` may read `answer_keys`; the list page, the page `[id]` and `practice-exams.ts` never reach them.
   - Design: §3.3, §3.4, §4. Prototype: `tests/practice/practice.test.ts` has both. Missing: the lists of the QE test

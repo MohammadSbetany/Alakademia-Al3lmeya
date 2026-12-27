@@ -9,6 +9,7 @@ import { hidesAnswers, hidesQuestions } from './secrets'
 import { as, published, school, T, type School } from './world'
 
 // Every task that adds a response to a student about an exam adds it here: pages, actions, routes and errors.
+// Practice exams have their own file: tests/integration/practice/secrecy.test.ts
 
 const DURING = T('11-10T10:00')
 let s: School
