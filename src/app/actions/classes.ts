@@ -70,9 +70,11 @@ export async function setNextClassAction(raw: unknown): Promise<Outcome<null>> {
 }
 
 /** Reads only: the form for a new class asks for the offerings of another year */
-export async function offeringChoicesAction(raw: unknown): Promise<OfferingChoiceData[]> {
+export async function offeringChoicesAction(raw: unknown): Promise<Outcome<OfferingChoiceData[]>> {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN'])
 
-  return getOfferingChoices(id.parse(raw))
+  const academicYearId = id.safeParse(raw)
+  if (!academicYearId.success) return fail('academics.staleData')
+  return { success: true, data: await getOfferingChoices(academicYearId.data) }
 }

@@ -210,7 +210,11 @@ const ACTIONS: Record<string, Record<string, Row>> = {
   subjects: {
     createSubjectAction: { make: async () => ({ name: unique('مادة') }), entries: ['subject_created'] },
     updateSubjectAction: {
-      make: async () => ({ id: await subject(unique('مادة')), name: unique('اسم') }), entries: ['subject_updated'],
+      make: async () => {
+        const name = unique('مادة')
+        return { id: await subject(name), name: unique('اسم'), shown: { name, stopped: false } }
+      },
+      entries: ['subject_updated'],
     },
   },
   classes: {
@@ -512,8 +516,12 @@ describe('Server Actions', () => {
       if (name === 'offeringChoicesAction') expect(text).toContain(c.all[0])
     }
     for (const wrong of ['x', randomUUID(), null, {}]) {
-      const { text } = await unchanged(() => send('offeringChoicesAction', wrong, admins[0]))
-      expect(text).not.toMatch(/prisma|zod|select/i)
+      const answer = await unchanged(() => send('offeringChoicesAction', wrong, admins[0]))
+      expect(answer.status).toBe(200)
+      expect(answer.outcome).toEqual(
+        typeof wrong === 'string' && wrong !== 'x' ? { success: true, data: [] } : { success: false, error: 'academics.staleData' }
+      )
+      expect(answer.text).not.toMatch(/prisma|zod|select/i)
     }
   })
 })
@@ -763,7 +771,5 @@ it('no phone or ID number is in the audit log or in the log of the server, which
   await expectNoSecrets([log], { idNumbers })
   const audit = JSON.stringify(await db.auditLog.findMany({ select: { details: true } }))
   for (const text of [log, audit]) expect(text.replace(UUID, '')).not.toMatch(/(?<!\d)05\d{8}(?!\d)/)
-  // Only the three wrong IDs that this file sent to offeringChoicesAction
-  const errors = log.match(/^.*(⨯|failed:).*$/gm) ?? []
-  expect(errors.map((line) => line.trim())).toEqual(Array(3).fill('⨯ ZodError'))
+  expect(log.match(/^.*(⨯|failed:).*$/gm) ?? []).toEqual([])
 })
