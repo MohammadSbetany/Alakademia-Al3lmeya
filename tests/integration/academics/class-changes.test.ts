@@ -2,7 +2,7 @@ import '../setup/next-mocks'
 import { refresh } from 'next/cache'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { updateClassAction } from '@/app/actions/classes'
-import { addClassSubject, removeClassSubject, updateClass, type StudyYear } from '@/lib/academics'
+import { addClassSubject, createClass, removeClassSubject, updateClass, type StudyYear } from '@/lib/academics'
 import { enrollmentStatus } from '@/lib/academics/rules'
 import { db } from '@/lib/db'
 import { loadStudents } from '@/lib/db/queries/academic-state'
@@ -326,6 +326,14 @@ it('saves nothing without its audit entries', async () => {
   if (seen.success || !('warnings' in seen)) throw new Error('no warning')
   const confirmed = seen.warnings.map((g) => g.fingerprint)
   await failsWithItsAuditEntry(at(admin, TODAY), (ctx) => updateClass(ctx, { ...form, confirmed }))
+})
+
+it('a class needs a name that can be read', async () => {
+  const c = await klass(thisYear, 1, [])
+  const required = { success: false, error: 'academics.classNameRequired', field: 'name' }
+  expect(await unchanged(() => update(c, { name: '\u200c' }))).toEqual(required)
+  const form = { name: '\u200c', academicYearId: thisYear, studyYear: 1 as const, subjects: [], confirmed: [] }
+  expect(await unchanged(() => createClass(at(admin, TODAY), form))).toEqual(required)
 })
 
 // Two admins have the same page open (20.13)

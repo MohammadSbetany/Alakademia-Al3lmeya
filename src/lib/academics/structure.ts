@@ -22,6 +22,9 @@ type Confirmed = { confirmed: string[] }
 /** A student whom the action leaves out, while it is saved for the others (7.12) */
 export type RefusedStudent = { studentId: string; name: string; error: MessageKey }
 
+/** Also a name with only invisible or other signs: nobody could read or open it on the pages */
+const isEmptyName = (name: string) => !/[\p{L}\p{N}]/u.test(name)
+
 const DONE = { success: true as const, data: null }
 
 /** Only the fields that change, for the audit entry. Null: nothing changes, so nothing is saved */
@@ -89,7 +92,7 @@ export const updateAcademicYear: Op<YearDates & { id: string; shown?: YearDates 
 export const createSubject: Op<{ name: string }, { id: string }> = (ctx, input) =>
   runChange(ctx, async (c) => {
     const name = normalizeName(input.name)
-    if (!name) return fail('academics.subjectNameRequired', 'name')
+    if (isEmptyName(name)) return fail('academics.subjectNameRequired', 'name')
     if (await rows.subjectNameTaken(c.tx, name)) return fail('academics.subjectNameTaken', 'name')
     const id = await rows.insertSubject(c.tx, name)
     await recordChange(c, [{ action: 'subject_created', details: { subjectId: id, new: { name } } }])
@@ -106,7 +109,7 @@ export const updateSubject: Op<{ id: string; name?: string; stopped?: boolean }>
       name: input.name === undefined ? before.name : normalizeName(input.name),
       stopped: input.stopped ?? before.stopped,
     }
-    if (!after.name) return fail('academics.subjectNameRequired', 'name')
+    if (isEmptyName(after.name)) return fail('academics.subjectNameRequired', 'name')
     if (await rows.subjectNameTaken(c.tx, after.name, input.id)) return fail('academics.subjectNameTaken', 'name')
     const changed = changes(before, after)
     if (!changed) return DONE
@@ -152,7 +155,7 @@ export const createClass: Op<NewClass & Confirmed, { id: string }> = (ctx, input
   runChange(ctx, async (c) => {
     const { academicYearId, studyYear } = input
     const name = normalizeName(input.name)
-    if (!name) return fail('academics.classNameRequired', 'name')
+    if (isEmptyName(name)) return fail('academics.classNameRequired', 'name')
     const year = await loadYear(c.tx, academicYearId)
     if (!year) return fail('academics.staleData')
     const values = { name, academicYearId, studyYear }
@@ -311,7 +314,7 @@ export const updateClass: Op<{ id: string; shown?: ClassValues } & ClassValues &
     const after: ClassValues = {
       name: normalizeName(input.name), academicYearId: year.id, studyYear: input.studyYear,
     }
-    if (!after.name) return fail('academics.classNameRequired', 'name')
+    if (isEmptyName(after.name)) return fail('academics.classNameRequired', 'name')
     const changed = changes(before, after)
     if (!changed) return DONE
     if (isOldPage(changed, shown)) return fail('academics.staleData')

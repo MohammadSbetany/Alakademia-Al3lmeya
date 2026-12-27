@@ -133,6 +133,14 @@ describe('createAcademicYear', () => {
     failsWithItsAuditEntry(today(), (ctx) => createAcademicYear(ctx, datesOf(2048))))
 })
 
+// A zero-width sign or only signs would look like an empty name on every page
+it.each(['\u200c', '\u200d \u2060', '\u00ad', '. -'])('a subject needs a name that can be read: %j', async (name) => {
+  const required = { success: false, error: 'academics.subjectNameRequired', field: 'name' }
+  expect(await unchanged(() => createSubject(today(), { name }))).toEqual(required)
+  const { id } = await db.subject.create({ data: { name: `مادة ${JSON.stringify(name)}` } })
+  expect(await unchanged(() => updateSubject(today(), { id, name }))).toEqual(required)
+})
+
 describe('updateAcademicYear', () => {
   // Two admins have the same page open (20.13)
   it('saves nothing when another admin has changed the dates since the page was opened', async () => {

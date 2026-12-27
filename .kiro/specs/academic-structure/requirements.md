@@ -134,7 +134,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 3.1 WHEN admin submits a new subject with a name, THE system SHALL add it to the subject list
 
-3.2 WHEN the subject name is empty, THE system SHALL reject the request with error message "اسم المادة مطلوب"
+3.2 WHEN the subject name is empty or has no letter or digit, THE system SHALL reject the request with error message "اسم المادة مطلوب"
 
 3.3 WHEN the subject name already exists, ignoring extra spaces, THE system SHALL reject the request with error message "اسم المادة مستخدم بالفعل"
 
@@ -158,7 +158,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 4.3 THE system SHALL allow admin to create a class at any time, including in the middle of an academic year
 
-4.4 WHEN the class name is empty, THE system SHALL reject the request with error message "اسم الصف مطلوب"
+4.4 WHEN the class name is empty or has no letter or digit, THE system SHALL reject the request with error message "اسم الصف مطلوب"
 
 4.5 WHEN a class with the same name exists in the same academic year and study year, THE system SHALL reject the request with error message "يوجد صف بهذا الاسم في السنة نفسها"
 
