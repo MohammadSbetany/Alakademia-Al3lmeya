@@ -424,3 +424,67 @@ export async function insertCourse(testInfo: TestInfo, group: number, number: nu
     lecture: (on = today(), start = '00:00', end = '23:59') => insertLecture(offering, on, start, end),
   }
 }
+
+// ---- The academic structure (spec 2) ----
+
+const DAY_MS = 86_400_000
+export const daysFromToday = (days: number) => new Date(Date.parse(`${today()}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
+
+/**
+ * The academic year that holds today, for the tests that need a current one, whatever the day of the run.
+ * No other test uses these years
+ */
+export async function currentYear() {
+  const day = (days: number) => new Date(`${daysFromToday(days)}T00:00:00Z`)
+  const found = await db.academicYear.findFirst({ where: { startDate: { lte: day(0) }, endDate: { gte: day(0) } } })
+  return found ?? db.academicYear.create({
+    data: {
+      startDate: day(-120), endDate: day(200), semester1Start: day(-120), semester1End: day(60),
+      semester2Start: day(61), semester2End: day(200),
+    },
+  })
+}
+
+/** An academic year from September of `start` */
+export const pastOrFutureYear = (start: number) => yearFrom(start)
+
+type NewSubjectOfClass = { name: string; semester?: 'FIRST' | 'SECOND'; offeringId?: string }
+
+/** A class with a new subject and offering for each name. With `offeringId` it shares that offering of another class */
+export async function insertStructureClass(
+  yearId: string, name: string, studyYear: 1 | 2 | 3 | 4 = 1, subjects: NewSubjectOfClass[] = []
+) {
+  const { id } = await db.class.create({ data: { name, academicYearId: yearId, studyYear } })
+  const offerings: { id: string; subjectId: string; name: string }[] = []
+  for (const subject of subjects) {
+    const semester = subject.semester ?? 'FIRST'
+    const shared = subject.offeringId
+      ? await db.offering.findUniqueOrThrow({ where: { id: subject.offeringId }, include: { subject: true } })
+      : null
+    const subjectId = shared?.subjectId ?? (await db.subject.create({ data: { name: subject.name } })).id
+    const offeringId =
+      shared?.id ?? (await db.offering.create({ data: { subjectId, academicYearId: yearId, semester } })).id
+    await db.classSubject.create({ data: { classId: id, offeringId, subjectId, semester, createdAt: new Date() } })
+    offerings.push({ id: offeringId, subjectId, name: shared?.subject.name ?? subject.name })
+  }
+  return { id, name, offerings }
+}
+
+/** A student of a class as a main member with these offerings, since `startedOn` */
+export async function insertMember(
+  studentId: string, classId: string, offeringIds: string[], startedOn = daysFromToday(-30), countedStudyYear: 1 | 2 | 3 | 4 = 1
+) {
+  const day = new Date(`${startedOn}T00:00:00Z`)
+  const startActionId = (await db.studentAction.create({ data: { studentId, createdAt: new Date() } })).id
+  const { id: membershipId } = await db.classMembership.create({
+    data: { studentId, classId, kind: 'MAIN', startedOn: day, startActionId, openedAt: new Date() },
+  })
+  for (const offeringId of offeringIds) {
+    await db.enrollment.create({
+      data: {
+        studentId, membershipId, offeringId, countedStudyYear, countedYearSource: 'CLASS', startedOn: day, startActionId,
+      },
+    })
+  }
+  return membershipId
+}
