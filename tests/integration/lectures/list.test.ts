@@ -1,10 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { EndKind } from '@/generated/prisma/client'
 import {
-  addStudents, endEnrollment as endSubject, endMembership, markAddedByMistake, removeClassSubject, transferStudent,
-  undoEnrollment, undoMembership,
+  addStudents, endEnrollment as endSubject, endMembership, removeClassSubject, transferStudent, undoEnrollment,
 } from '@/lib/academics'
-import { recordYearResult } from '@/lib/academics/placing'
+import { markAddedByMistake, recordYearResult, undoMembership } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { at, insist, klass, member, saved, user, year, type TestClass } from '../academics/world'
 import {

@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, expect, it } from 'vitest'
-import { endMembership, undoMembership, type ChangeContext, type Outcome } from '@/lib/academics'
+import { endMembership, type ChangeContext, type Outcome } from '@/lib/academics'
+import { undoMembership } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { loadFacts } from '@/lib/db/queries/grade-facts'
 import { waitingResults } from '@/lib/db/queries/grade-lists'

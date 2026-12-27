@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { Prisma } from '@/generated/prisma/client'
 import type { Semester } from '@/generated/prisma/enums'
 import { changeInput, hebronDay, yearName, type ClassSummary } from '@/lib/academics'
-import { db } from '@/lib/db'
+import { oneState } from '@/lib/db/one-state'
 import { loadFacts } from '@/lib/db/queries/grade-facts'
 import {
   answerVersions, changesOfMovedGrades, countReady, findAnswers, findReady, findReadyClasses, findReadyStudents, gradeKey, isMidtermOrFinal,
@@ -39,13 +39,6 @@ export type ExamView = {
   /** Changes with everything that the page shows about this exam (5.3) */
   mark: string
 }
-
-/** One state of the data for everything (5.2), also while grades are being changed. The database itself refuses a change (5.7) */
-const oneState = <T>(read: (tx: Tx) => Promise<T>): Promise<T> =>
-  db.$transaction(async (tx) => {
-    await tx.$executeRaw`SET TRANSACTION READ ONLY`
-    return read(tx)
-  }, { isolationLevel: 'RepeatableRead', timeout: 20_000 })
 
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('base64url').slice(0, 22)
 const arabic = new Intl.Collator('ar')

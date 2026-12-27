@@ -8,7 +8,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextLink } from '@/components/ui/TextLink'
 import { getStudentRecord, hebronDay } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
-import { db } from '@/lib/db'
+import { oneState } from '@/lib/db/one-state'
 import { recordGrades } from '@/lib/db/queries/grade-pages'
 import { getRecordAttempts } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
@@ -25,7 +25,7 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
   const attendance = await getRecordAttendance(record.student.id)
   const attempts = await getRecordAttempts({ id: user.id, role: 'ADMIN' }, record.student.id)
   // getStudentRecord() gave null for the ID of a teacher or admin, so this is a student
-  const grades = (await recordGrades(db, record.student.id, new Date()))!
+  const grades = (await oneState((tx) => recordGrades(tx, record.student.id, new Date())))!
   const places = Object.fromEntries(
     record.memberships.flatMap((m) => m.enrollments.map((e) => [e.id, { subject: e.subject, className: m.class.name }]))
   )

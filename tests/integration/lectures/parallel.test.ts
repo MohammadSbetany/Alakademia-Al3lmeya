@@ -4,6 +4,7 @@ import { deactivateAccount } from '@/lib/accounts'
 import { db } from '@/lib/db'
 import { closeLectures, createLectures, updateLectures, type SaveResult } from '@/lib/lectures'
 import { at, codes, insist, klass, member, tally, user, year } from '../academics/world'
+import { duringTheWait } from '../setup/locks'
 import { lecture, list, mark, save, teach, type Recorder, type TestLecture } from './world'
 
 // Requests that arrive at the same moment
@@ -244,4 +245,17 @@ describe('the end of an hour', () => {
       SELECT deadlocks::int FROM pg_stat_database WHERE datname = current_database()`
     expect(deadlocks).toBe(0)
   })
+})
+
+it('a teacher records nothing when the assignment ends while the request waits for the lecture', async () => {
+  const { offeringId, ids, next } = await room(1, t1)
+  const l = await next()
+  const { id: assignmentId } = await db.teacherAssignment.findFirstOrThrow({ where: { offeringId } })
+  const answer = await duringTheWait(
+    (tx) => tx.$queryRaw`SELECT 1 FROM lectures WHERE id = ${l.id}::uuid FOR UPDATE`,
+    () => save(l, t1, [mark(ids[0], 'PRESENT')]),
+    () => endAssignment(at(admin, DAY), { assignmentId })
+  )
+  expect(codes(answer)).toBe('auth.actionForbidden')
+  expect(await stored(l)).toEqual({})
 })

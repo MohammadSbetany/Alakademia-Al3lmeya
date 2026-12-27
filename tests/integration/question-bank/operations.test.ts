@@ -9,6 +9,7 @@ import { loadVersion } from '@/lib/db/queries/question-versions'
 import { createQuestion, editQuestion, setHidden, type ContentInput, type SaveOutcome } from '@/lib/question-bank'
 import { entriesOf, user } from '../academics/world'
 import { as, content, newQuestion, newVersion, published, school, T, type School } from '../exams/world'
+import { duringTheWait } from '../setup/locks'
 import { logIn, logInAs } from '../setup/log-in'
 import { ownerDb } from '../setup/owner-db'
 import { bankUnchanged, dataOf, resultOf } from './bank'
@@ -396,4 +397,18 @@ describe('the actions', () => {
     expect(log.mock.calls.join()).not.toContain('نصسريجدا')
     vi.restoreAllMocks()
   })
+})
+
+it.each(['create', 'edit', 'hide'])('a teacher cannot %s a question when the assignment ends while the request waits', async (action) => {
+  const s = await school(0)
+  const id = await newQuestion(s)
+  await db.question.update({ where: { id }, data: { addedById: s.teacher } })
+  const answer = await duringTheWait(
+    (tx) => tx.$queryRaw`SELECT 1 FROM subjects WHERE id = ${s.subjectId}::uuid FOR UPDATE`,
+    async () => action === 'create' ? create(teacher(s), s, content())
+      : action === 'edit' ? edit(teacher(s), id, 1, content()) : setHidden(teacher(s), { id, hidden: true }),
+    () => db.teacherAssignment.updateMany({ where: { teacherId: s.teacher }, data: { endedOn: new Date('2026-11-20'), endedById: s.admin } })
+  )
+  expect(resultOf(answer as SaveOutcome<unknown>)).toBe('auth.actionForbidden')
+  expect(await db.question.findMany({ where: { subjectId: s.subjectId } })).toMatchObject([{ id, version: 1, hiddenAt: null }])
 })

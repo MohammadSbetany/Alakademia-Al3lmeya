@@ -3,9 +3,9 @@ import { refresh } from 'next/cache'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { placeStudentAction, placeStudentsAction } from '@/app/actions/student-record'
 import {
-  getStudentClasses, markAddedByMistake, placeStudent, placeStudents, waitingReasons, type Placement,
+  getStudentClasses, placeStudent, placeStudents, waitingReasons, type Placement,
 } from '@/lib/academics'
-import { recordRecitation, recordYearResult, setNextClass, withdrawYearResult } from '@/lib/academics/placing'
+import { markAddedByMistake, recordRecitation, recordYearResult, setNextClass, withdrawYearResult } from '@/lib/academics/placing'
 import { leftOutSubjects } from '@/lib/academics/rules'
 import { db } from '@/lib/db'
 import { countWaiting, findWaiting } from '@/lib/db/queries/academic-lists'

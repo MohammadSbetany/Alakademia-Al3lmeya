@@ -115,6 +115,7 @@ export async function loadStudents(tx: Tx, ids: string[]): Promise<Map<string, S
           countedYearSource: row.countedYearSource,
           startedOn: fromColumn(row.startedOn),
           startActionId: row.startActionId,
+          transferredFromId: row.transferredFromId,
           endedOn: day(row.endedOn),
           endedAt: row.endAction?.createdAt ?? null,
           endActionId: row.endActionId,

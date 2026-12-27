@@ -3,7 +3,7 @@ import { WaitingResults } from '@/components/grades/WaitingResults'
 import { Navigation } from '@/components/layout/Navigation'
 import { pageNumber } from '@/lib/academics/views'
 import { requireAuth, requireRole } from '@/lib/auth'
-import { db } from '@/lib/db'
+import { oneState } from '@/lib/db/one-state'
 import { waitingResultsPage } from '@/lib/db/queries/grade-pages'
 import { messages } from '@/lib/i18n'
 
@@ -16,7 +16,8 @@ export default async function WaitingResultsPage({ searchParams }: Props) {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN'])
 
-  const data = await waitingResultsPage(db, pageNumber.parse((await searchParams).page), new Date())
+  const page = pageNumber.parse((await searchParams).page)
+  const data = await oneState((tx) => waitingResultsPage(tx, page, new Date()))
 
   return (
     <>

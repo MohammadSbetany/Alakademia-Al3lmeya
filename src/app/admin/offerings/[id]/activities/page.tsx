@@ -4,7 +4,7 @@ import { ActivitiesForm } from '@/components/grades/ActivitiesForm'
 import { Navigation } from '@/components/layout/Navigation'
 import { TextLink } from '@/components/ui/TextLink'
 import { requireAuth, requireRole } from '@/lib/auth'
-import { db } from '@/lib/db'
+import { oneState } from '@/lib/db/one-state'
 import { activitiesPage } from '@/lib/db/queries/grade-pages'
 import { messages } from '@/lib/i18n'
 
@@ -16,7 +16,8 @@ export default async function AdminActivitiesPage({ params }: Props) {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN'])
 
-  const found = await activitiesPage(db, { id: user.id, role: 'ADMIN' }, (await params).id, new Date())
+  const { id } = await params
+  const found = await oneState((tx) => activitiesPage(tx, { id: user.id, role: 'ADMIN' }, id, new Date()))
   // 13.7
   if (!found) notFound()
   const { offering, percentage, rows } = found

@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
+import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -50,27 +51,38 @@ export async function startBuiltServer(env: Record<string, string> = {}) {
 type Login = { cookie: string; sent: number; open: number; renewed?: Promise<void> }
 const logins = new Map<string, Login>()
 
-async function renew(login: Login): Promise<void> {
+/** False when the session has ended: it must stay so */
+async function renew(login: Login): Promise<boolean> {
   const tokenHash = createHash('sha256').update(login.cookie.replace('session=', '')).digest('hex')
   const session = await db.session.findUnique({ where: { tokenHash } })
-  if (!session) return // It has ended, and must stay so
+  if (!session) return false
   const { token } = await db.$transaction((tx) => createSession(tx, session.userId, null, false))
   login.cookie = `session=${token}`
+  return true
+}
+
+const TEN_SECONDS = 10_000
+
+async function startAgain(login: Login): Promise<void> {
+  // The new session ends the old one, so the open requests come first
+  while (login.open > 0) await wait(5)
+  // Without a new session, the next ten seconds give new requests
+  if (!(await renew(login))) await wait(TEN_SECONDS - (Date.now() % TEN_SECONDS) + 50)
+  login.sent = 0
 }
 
 /**
  * fetch() for tests that send more requests with one login than the site answers (120 in 10 seconds, src/proxy.ts).
- * The person logs in again before that, but never while one of the own requests is open: the new session ends the old one.
+ * The person logs in again before that, also when the test sends hundreds of requests at once.
  * `cookie` is always the first one of the person.
  */
 export async function fetchMany(address: string, cookie: string, init: RequestInit = {}): Promise<Response> {
   const login = logins.get(cookie) ?? { cookie, sent: 0, open: 0 }
   logins.set(cookie, login)
-  if (cookie && login.sent >= 100 && login.open === 0 && !login.renewed) {
-    login.sent = 0
-    login.renewed = renew(login).finally(() => { login.renewed = undefined })
+  while (cookie && login.sent >= 100) {
+    login.renewed ??= startAgain(login).finally(() => { login.renewed = undefined })
+    await login.renewed
   }
-  await login.renewed
   login.sent++
   login.open++
   try {

@@ -362,6 +362,18 @@ export async function reopenEnrollments(tx: Tx, ids: string[]): Promise<void> {
   })
 }
 
+/**
+ * A transfer was undone, and now the undo is undone: these enrollments are open again, and the old ones have ended with a new
+ * action. With the same action on both sides the transfer applies again (grades 8.1), and the next undo finds what belongs together
+ */
+export async function renewTransfers(tx: Tx, ids: string[]): Promise<void> {
+  await tx.$executeRaw`
+    UPDATE enrollments SET start_action_id = o.end_action_id, updated_at = now()
+    FROM enrollments o
+    WHERE enrollments.id = ANY(${ids}::uuid[]) AND o.id = enrollments.transferred_from_id AND o.end_action_id IS NOT NULL
+      AND o.end_action_id <> enrollments.start_action_id`
+}
+
 const endingRows = (endings: Ending[]) => Prisma.sql`
   unnest(
     ${endings.map((e) => e.id)}::uuid[], ${endings.map((e) => e.endedOn)}::date[],

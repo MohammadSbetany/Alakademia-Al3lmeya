@@ -47,10 +47,9 @@ export const recordRecitations: Op<RecitationsInput, RecitationsSaved> = (ctx, i
     const ids = [...new Set(results.map((r) => r.studentId))]
     const place = await rows.findClassSemester(c.tx, classId, semester)
     // First, so a teacher learns nothing about others, not even which IDs exist (14.2). One other student refuses all
-    if (role === 'TEACHER') {
-      const taught = place ? await rows.taughtInSemester(c.tx, actorId, ids, { ...place, semester }) : new Set()
-      if (ids.length === 0 || taught.size !== ids.length) return fail('auth.actionForbidden')
-    }
+    const isAllowed = async () => role === 'ADMIN'
+      || (place !== null && ids.length > 0 && (await rows.taughtInSemester(c.tx, actorId, ids, { ...place, semester })).size === ids.length)
+    if (!(await isAllowed())) return fail('auth.actionForbidden')
     if (!place || ids.length !== results.length || place.startsOn > c.today) return fail('academics.staleData')
     if (recitedOn > c.today) return fail('academics.recitationDateInvalid', 'recitedOn')
     const period = { academicYearId: place.academicYearId, semester }
@@ -65,6 +64,8 @@ export const recordRecitations: Op<RecitationsInput, RecitationsSaved> = (ctx, i
     const added = await rows.insertRecitations(
       c.tx, { ...period, classId, studyYear: place.studyYear, hizbNumbers: numbers, recitedOn, recordedById: actorId, rows: all }, c.now
     )
+    // It waits for another request with the same student. The assignment can end during the wait, and then nothing is saved
+    if (!(await isAllowed())) return fail('auth.actionForbidden')
     await recordChange(c, all.filter((r) => added.has(r.id)).map(({ id, studentId, result }) => ({
       action: 'semester_recitation_recorded',
       details: { recitationId: id, studentId, classId, ...period, hizb: numbers, date: recitedOn, result },

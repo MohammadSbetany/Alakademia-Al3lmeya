@@ -7,7 +7,7 @@ import { Navigation } from '@/components/layout/Navigation'
 import { TextLink } from '@/components/ui/TextLink'
 import { getResultsPage } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
-import { db } from '@/lib/db'
+import { oneState } from '@/lib/db/one-state'
 import { resultGrades } from '@/lib/db/queries/grade-pages'
 import { messages } from '@/lib/i18n'
 
@@ -27,7 +27,7 @@ export default async function ResultsPage({ params, searchParams }: Props) {
   const { class: of, rows, page, pages } = found
   const texts = messages.academics
   // 10.10: what admin decides from
-  const grades = await resultGrades(db, rows, new Date())
+  const grades = await oneState((tx) => resultGrades(tx, rows, new Date()))
 
   return (
     <>

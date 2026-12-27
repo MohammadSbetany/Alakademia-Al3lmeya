@@ -11,7 +11,7 @@ import { TextLink } from '@/components/ui/TextLink'
 import { getTeacherOffering } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { bookFinder } from '@/lib/books'
-import { db } from '@/lib/db'
+import { oneState } from '@/lib/db/one-state'
 import { teacherGrades } from '@/lib/db/queries/grade-pages'
 import { getOfferingExams } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
@@ -38,7 +38,7 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
   const found = await getTeacherOfferingLectures(user.id, offering.id, studentIds, query)
   if (!found) redirect('/403')
   const { lectures, counts } = found
-  const grades = await teacherGrades(db, user.id, offering.id, studentIds, new Date())
+  const grades = await oneState((tx) => teacherGrades(tx, user.id, offering.id, studentIds, new Date()))
   const exams = await getOfferingExams({ id: user.id, role: 'TEACHER' }, offering.id, query)
   // The address of each list keeps what the list of students shows, and the page of the other list
   const href = (ofLectures: number, ofExams: number) =>
