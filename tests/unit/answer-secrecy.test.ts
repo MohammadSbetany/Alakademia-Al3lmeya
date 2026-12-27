@@ -15,11 +15,12 @@ const READERS: string[] = [
   'lib/db/queries/question-versions.ts',
 ]
 
-/** What student pages use: queries, actions and operations. All files in app/student/ are added below */
+/** What student pages use: queries, actions, routes and operations. All files in app/student/ are added below */
 const STUDENT_FILES = [
-  'app/actions/makeup-request.ts', 'lib/db/queries/exam-intro.ts', 'lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts',
-  'lib/db/queries/makeups.ts', 'lib/db/queries/practice-questions.ts', 'lib/exams/intro-rules.ts', 'lib/exams/request-makeup.ts',
-  'lib/exams/rules.ts',
+  'app/actions/makeup-request.ts', 'app/api/attempts/[id]/answers/route.ts', 'app/api/attempts/[id]/page/route.ts',
+  'app/api/exams/[id]/attempt/route.ts', 'lib/db/queries/exam-intro.ts', 'lib/db/queries/exam-release.ts',
+  'lib/db/queries/exam-view.ts', 'lib/db/queries/makeups.ts', 'lib/db/queries/own-exams.ts',
+  'lib/db/queries/practice-questions.ts', 'lib/exams/intro-rules.ts', 'lib/exams/request-makeup.ts', 'lib/exams/rules.ts',
 ]
 
 const readsAnswers = (source: string) => /answer_?keys?\b|import_?previews?\b/i.test(source)
