@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { Navigation } from '@/components/layout/Navigation'
 import { FreshOnReturn } from '@/components/practice/FreshOnReturn'
 import { openExamText } from '@/components/practice/open-exam-text'
+import { PracticeEnd } from '@/components/practice/PracticeEnd'
 import { PracticeScreen } from '@/components/practice/PracticeScreen'
 import { TextLink } from '@/components/ui/TextLink'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -42,9 +43,8 @@ export default async function PracticeExamPage({ params }: Props) {
         {found.state === 'OPEN' ? (
           <PracticeScreen key={id} id={id} questions={found.questions} />
         ) : (
-          <p role="alert" className="rounded-xl border border-line bg-surface p-5 text-lg font-bold">
-            {found.state === 'CLOSED' ? openExamText(found.exam) : messages.practice.over}
-          </p>
+          // The same notice as the one of PracticeScreen, which this page replaces: so the focus stays on it
+          <PracticeEnd id={id} text={found.state === 'CLOSED' ? openExamText(found.exam) : messages.practice.over} />
         )}
       </main>
     </>

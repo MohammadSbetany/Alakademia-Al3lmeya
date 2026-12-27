@@ -1,8 +1,9 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { ADMIN, logIn, messages } from './accounts'
 import { db, insertCourse, insertQuestion } from './db'
 import { expectNoSidewaysScroll, ready, refreshed } from './lecture-checks'
 import { watchResponses } from './secrets'
+import { test } from './test'
 
 // One practice exam from the start to the report that admin closes (practice-exams task 16). The mobile project is
 // 360 × 640
@@ -159,8 +160,14 @@ test('practice closes while an exam of the subject is open, also for a page that
   const { id } = await db.exam.create({ data: { offeringId: course.offering, type: 'FINAL', percentage: 40, createdAt: now(-60) } })
   await db.exam.update({ where: { id }, data: { startsAt: now(-1), endsAt: now(60), durationMinutes: 30, publishedAt: now(-10) } })
 
+  const fromServer = refreshed(page)
   await page.getByRole('radio').first().check()
   const closed = page.getByRole('alert').filter({ hasText: `لديك امتحان مفتوح في هذه المادة` })
+  await expect(closed).toBeFocused()
+  // Also after the page of the server came, which has no question any more
+  await fromServer
+  await expect(page.getByRole('button', { name: exam.submit })).toHaveCount(0)
+  await page.waitForTimeout(500)
   await expect(closed).toBeFocused()
   await expect(page.getByRole('radio')).toHaveCount(0)
   await expectNoSidewaysScroll(page)
