@@ -280,7 +280,7 @@ What task 18 found:
 
 ### 7.3 Ending sessions
 
-`npm run end-sessions`, or `-- --role=STUDENT`. One transaction with the audit entry `all_sessions_ended` and `{ role, count }`. A student in a running exam must log in again; the answers and the time of the attempt stay (ET).
+`npm run end-sessions`, or `-- --role=STUDENT`. One transaction with the audit entry `all_sessions_ended` and `{ role, count }`. A student in a running exam must log in again; the answers and the time of the attempt stay (ET). The site can go on running. The command first locks `sessions` against new rows, so a login that is not saved yet is ended too, and the next one works. Without the first `--`, npm keeps `--role` for itself; the command sees this and refuses, instead of ending all sessions.
 
 ### 7.4 Documents
 

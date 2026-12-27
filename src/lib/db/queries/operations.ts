@@ -198,6 +198,11 @@ export async function deleteAllLocks(tx: Tx): Promise<void> {
   await tx.rateLimitLock.deleteMany()
 }
 
+/** Waits for every login that is not saved yet, so its session is seen too. Pages go on reading sessions */
+export async function stopNewSessions(tx: Tx): Promise<void> {
+  await tx.$executeRaw`LOCK TABLE sessions IN SHARE ROW EXCLUSIVE MODE`
+}
+
 /** Without a role: all sessions. Returns how many */
 export async function deleteSessionsOfRole(tx: Tx, role?: Role): Promise<number> {
   return (await tx.session.deleteMany({ where: role && { user: { role } } })).count

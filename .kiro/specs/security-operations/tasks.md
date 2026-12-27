@@ -180,7 +180,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: without an extra secret every value is as before; login after one and after two changes; the connection breaks: nothing changed; another connection of the site: refused; the wrong old secret, the same secret again or a short one: refused; a new account and a second one with the same ID number
   - _Requirements: 7.4, 7.6, 7.7, 7.8_
 
-- [ ] 19. Add `npm run end-sessions`
+- [x] 19. Add `npm run end-sessions`
   - Design: §7.3
   - Files: `src/lib/operations/end-sessions.ts`, `scripts/end-sessions.ts`, `src/lib/audit/index.ts`, `package.json`, `tests/integration/operations/end-sessions.test.ts`
   - Tests: all, and one role; a wrong role name and a wrong database name; no change when the audit entry fails; a login at the same moment; a running attempt continues after the new login
