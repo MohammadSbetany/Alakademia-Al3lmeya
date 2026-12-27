@@ -1169,7 +1169,7 @@ All changes that were run are in `prototype/earlier-specs.patch`, 9 files. Its a
 | Test "cancelled and restored" | Expects W31 and W49 when students already saw a 0 |
 | `createOfficialExams` | Nothing, the 20% is a column default |
 
-**`exam-taking`:** `examResultsOf(tx, pairs, now)` beside `examResults()`: the same rows for a list of pairs of exam and student, from the same SQL. If ET keeps one function, `examResults` can call it. Every correction after the start must set `exams.corrected_at`; it does today, and the list of 7.5 depends on it.
+**`exam-taking`:** `examResultsOf(tx, pairs, now)` in its own file `lib/db/queries/exam-points.ts`, with the SQL of the points: one row for each pair of exam and student, with points, total and `visible`, never a key. `examResults()` in `exam-results.ts` calls it. The file is one of the `READERS` of `tests/unit/answer-secrecy.test.ts`: of the student side only the exam page (through `exam-results.ts`) and the two grade pages may reach it, and the grade pages never reach `exam-results.ts`. Its test is in `tests/integration/exam-taking/results.test.ts`. Every correction after the start must set `exams.corrected_at`; it does today, and the list of 7.5 depends on it.
 
 **`lectures-attendance`:** nothing. `planBulk` and the form are used as they are.
 

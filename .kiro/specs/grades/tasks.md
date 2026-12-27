@@ -92,7 +92,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: the examples of 5.11, exact text; every limit of rounding and input and one step beside it; the order of 3.1 with 0% parts; each rule of a moved grade; a scan test: no rounding outside `display.ts`
   - _Requirements: 3.1, 3.2, 3.4, 3.6, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.11, 6.3, 8.2, 8.3, 8.4_
 
-- [ ] 5. Add `examResultsOf()` for a list of students and exams
+- [x] 5. Add `examResultsOf()` for a list of students and exams
   - In its own file (C2), from the same SQL as `examResults()`, which calls it.
   - Design: §19 (`exam-taking`). Prototype: the `exam-results.ts` part of `earlier-specs.patch`
   - Files: `src/lib/db/queries/exam-points.ts`, `src/lib/db/queries/exam-results.ts`, `tests/unit/answer-secrecy.test.ts`, `tests/integration/grades/exam-points.test.ts`
