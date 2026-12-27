@@ -4,9 +4,10 @@ import {
   addQuestions, cancelExam, createExam, giveMakeups, publishExam, saveIntro, updateExam, type IntroInput,
 } from '@/lib/exams'
 import { requestMakeup } from '@/lib/exams/request-makeup'
+import { sit } from './attempts'
 import type { Person } from './people'
 import { someQuestions } from './questions'
-import { addDays, as, done, fullHour, hoursAfter, pastMoment, seedId, together, type World } from './tools'
+import { addDays, as, done, fullHour, hoursAfter, minutesAfter, pastMoment, seedId, together, type World } from './tools'
 
 // One function for each exam, with everything that happened in it. Together they are in all six states
 
@@ -57,6 +58,8 @@ async function runningMidterm(world: World): Promise<void> {
     questions: await someQuestions(fiqh.subjectId, 0, 10),
   })
   await done(() => saveIntro(as(people.admin, preparedAt(world)), { examId, seen: [], questions: INTRO }))
+  await sit(people.third, examId, { startsAt: minutesAfter(now, -150), answered: 10, right: 8, submittedAfter: 30 })
+  await sit(people.second, examId, { startsAt: minutesAfter(now, -5), answered: 4, right: 3 })
 }
 
 /** Published, and starts in ten days */
@@ -84,9 +87,15 @@ async function releasedMidterm(world: World): Promise<void> {
     startsAt: at(-16, '10:00'), endsAt: at(-14, '12:00'), durationMinutes: 60,
     questions: await someQuestions(tafsir.subjectId, 0, 10),
   })
+  await sit(people.first, examId, { startsAt: at(-16, '10:05'), answered: 10, right: 9, submittedAfter: 35 })
+  await sit(people.second, examId, { startsAt: at(-16, '11:00'), answered: 10, right: 10, submittedAfter: 28 })
+  await sit(people.fourth, examId, { startsAt: at(-15, '18:00'), answered: 6, right: 5 })
+  await sit(people.fifth, examId, { startsAt: at(-15, '20:00'), answered: 0, right: 0 })
+  await sit(people.sixth, examId, { startsAt: at(-14, '09:00'), answered: 3, right: 2, submittedAfter: 12 })
   await done(() => requestMakeup(as(people.sixth, at(-14, '16:00')), { examId, reason: 'انقطع الإنترنت أثناء الامتحان' }))
   const makeup = { examId, studentIds: [people.sixth.id], startsAt: at(-12, '10:00'), endsAt: at(-11, '12:00') }
   await done((confirmed) => giveMakeups(as(people.admin, at(-13, '09:00')), { ...makeup, confirmed }))
+  await sit(people.sixth, examId, { startsAt: at(-12, '16:00'), answered: 10, right: 8, submittedAfter: 40 })
 }
 
 /** A draft: it has questions, and no dates */
@@ -108,6 +117,7 @@ async function endedMidterm(world: World): Promise<void> {
   await publish(world, people.otherTeacher, examId, {
     startsAt: hoursAfter(endsAt, -24), endsAt, durationMinutes: 60, questions: await someQuestions(tafsir.subjectId, 18, 10),
   })
+  await sit(people.transferred, examId, { startsAt: hoursAfter(endsAt, -3), answered: 10, right: 6, submittedAfter: 45 })
   await done(() => requestMakeup(as(people.third, hoursAfter(endsAt, 1)), { examId, reason: 'كنت مريضًا يوم الامتحان' }))
 }
 

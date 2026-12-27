@@ -5,7 +5,8 @@ import {
 } from '@/lib/academics'
 import { myBooks } from '@/lib/books'
 import { db } from '@/lib/db'
-import { getExamPage, getRequestCount } from '@/lib/exams'
+import { studentResult } from '@/lib/db/queries/exam-results'
+import { getAttemptList, getExamPage, getRequestCount } from '@/lib/exams'
 import { getMissingLectures, getStudentAttendance } from '@/lib/lectures'
 import { getBanks, type Viewer } from '@/lib/question-bank'
 import { MORE_STUDENTS, seedPeople } from '../../scripts/dev-seed/people'
@@ -200,6 +201,35 @@ describe('the data of the development seed', { timeout: 120_000 }, () => {
     const request = await db.makeupRequest.findFirstOrThrow({ where: { decision: null }, include: { exam: true } })
     expect(request).toMatchObject({ studentId: people.third.id, exam: { offeringId: tafsir.eveningOfferingId } })
     expect(NOW.getTime() - request.exam.endsAt!.getTime()).toBeLessThan(24 * 3_600_000)
+  })
+
+  it('has attempts of every kind, and a released exam with results', async () => {
+    const { people, fiqh, tafsir } = await seed(NOW)
+    const admin = people.admin as Viewer
+    const midterm = async (offeringId: string) =>
+      (await db.exam.findFirstOrThrow({ where: { offeringId, type: 'MIDTERM' } })).id
+    const running = await midterm(fiqh.offeringId)
+    const states = async (examId: string) => (await getAttemptList(admin, examId, {})).list.totals
+    // The first student has not started it, so the project owner can take it
+    expect(await states(running)).toMatchObject({ RUNNING: 1, SUBMITTED: 1, TIME: 0, MISSED: 0 })
+    expect(await db.examAttempt.count({ where: { studentId: people.first.id, examId: running } })).toBe(0)
+    const { left } = (await db.$queryRaw<{ left: number }[]>`
+      SELECT extract(epoch FROM ends_at - ${NOW})::float / 3600 AS left FROM exam_attempts
+      WHERE exam_id = ${running}::uuid AND student_id = ${people.second.id}::uuid`)[0]
+    expect(left).toBeGreaterThan(9)
+    // Both questions before the exam, from both students
+    expect(await db.examIntroAnswer.count()).toBe(4)
+
+    const released = await midterm(tafsir.offeringId)
+    expect(await states(released)).toMatchObject({ RUNNING: 0, SUBMITTED: 3, TIME: 2 })
+    const points = async (name: 'first' | 'second' | 'fourth' | 'fifth' | 'sixth') =>
+      Number((await studentResult(db, released, people[name].id, NOW))!.points)
+    expect([await points('first'), await points('second'), await points('fourth'), await points('fifth')]).toEqual([9, 10, 5, 0])
+    // The makeup exam replaced the first attempt, which had two right answers
+    expect(await points('sixth')).toBe(8)
+    expect(await db.examAttempt.count({ where: { examId: released, studentId: people.sixth.id } })).toBe(2)
+    const empty = { examId: released, studentId: people.fifth.id }
+    expect(await db.examAttempt.findFirst({ where: empty, include: { answers: true } })).toMatchObject({ endKind: null, answers: [] })
   })
 
   it('has questions with one right answer', () => {
