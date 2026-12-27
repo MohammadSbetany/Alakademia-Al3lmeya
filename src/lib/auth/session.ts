@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { cookies } from 'next/headers'
 import type { Prisma, Role } from '@/generated/prisma/client'
 import { env } from '@/lib/config/env'
@@ -10,6 +10,7 @@ import {
   findSessionUser,
   replaceSession,
 } from '@/lib/db/queries/sessions'
+import { newToken } from '@/lib/security'
 
 /** requireAuth() reads it. Only a route of the Pages Router, where that does not work, needs the name */
 export const SESSION_COOKIE = 'session'
@@ -30,7 +31,7 @@ export async function createSession(
   ipAddress: string | null,
   rememberMe: boolean
 ): Promise<{ token: string; expiresAt: Date }> {
-  const token = randomBytes(32).toString('hex')
+  const token = newToken()
   const createdAt = new Date()
   const expiresAt = new Date(createdAt.getTime() + secondsFor(rememberMe) * 1000)
   await replaceSession(tx, {

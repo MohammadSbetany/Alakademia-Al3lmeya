@@ -40,7 +40,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 
 **Model:** Opus.
 
-- [ ] 1. Add the mark to the session token
+- [x] 1. Add the mark to the session token
   - `newToken()` and `isOwnToken()`, and `createSession()` uses the first. Still 64 hex characters.
   - Design: §2.2. Prototype: `session-token.ts.txt`, `proxy-and-session.patch`. Missing: the key from the last extra secret (task 18)
   - Files: `src/lib/security/session-token.ts`, `src/lib/security/index.ts`, `src/lib/auth/session.ts`, `tests/unit/security/session-token.test.ts`
