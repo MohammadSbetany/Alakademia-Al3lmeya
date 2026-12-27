@@ -43,3 +43,34 @@ export async function insertAccount(person: Account, role: Role = 'STUDENT'): Pr
   })
   return id
 }
+
+/** One academic year with a class and a subject, for the addresses of the admin pages */
+export async function insertClass(testInfo: TestInfo, group: number) {
+  const viewport = testInfo.project.name === 'mobile' ? 0 : 1
+  // Years must not overlap, so each spec file, viewport and repeated run has its own
+  const start = 2060 + viewport + group * 2 + testInfo.repeatEachIndex * 10 + testInfo.workerIndex * 100
+  const code = `${group}-${viewport}-${testInfo.repeatEachIndex}-${testInfo.workerIndex}`
+  const day = (year: number, month: string) => new Date(`${year}-${month}T00:00:00Z`)
+
+  const { id: year } = await db.academicYear.create({
+    data: {
+      startDate: day(start, '09-01'),
+      endDate: day(start + 1, '06-30'),
+      semester1Start: day(start, '09-01'),
+      semester1End: day(start + 1, '01-15'),
+      semester2Start: day(start + 1, '02-01'),
+      semester2End: day(start + 1, '06-30'),
+    },
+  })
+  const subjectName = `مادة فحص ${code}`
+  const { id: subjectId } = await db.subject.create({ data: { name: subjectName } })
+  const className = `صف فحص ${code}`
+  const { id: klass } = await db.class.create({ data: { name: className, academicYearId: year, studyYear: 1 } })
+  const { id: offering } = await db.offering.create({
+    data: { subjectId, academicYearId: year, semester: 'FIRST' },
+  })
+  await db.classSubject.create({
+    data: { classId: klass, offeringId: offering, subjectId, semester: 'FIRST', createdAt: new Date() },
+  })
+  return { year, klass, offering, className, subjectName }
+}

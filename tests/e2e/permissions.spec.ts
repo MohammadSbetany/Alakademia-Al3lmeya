@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { logIn, messages } from './accounts'
-import { db, insertAccount, newPerson } from './db'
+import { db, insertAccount, insertClass, newPerson } from './db'
 import { destination, PAGES, pathOf, USERS, type Ids, type Who } from './pages'
 import { watchResponses } from './secrets'
 
@@ -13,7 +13,7 @@ let phoneNumbers: string[]
 
 test.beforeAll(async ({}, testInfo) => {
   other = newPerson(testInfo, 2, testInfo.workerIndex, 'TEACHER')
-  ids = { account: await insertAccount(other, 'TEACHER') }
+  ids = { account: await insertAccount(other, 'TEACHER'), ...(await insertClass(testInfo, 2)) }
   phoneNumbers = (await db.user.findMany({ select: { phoneNumber: true } })).map((user) => user.phoneNumber)
 })
 
@@ -44,8 +44,9 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
 
         const allowed = end === path
         const heading = page.getByRole('heading', { level: 1 })
-        if (row.heading) {
-          await expect(heading.filter({ hasText: row.heading })).toHaveCount(allowed ? 1 : 0)
+        const title = typeof row.heading === 'function' ? row.heading(ids) : row.heading
+        if (title) {
+          await expect(heading.filter({ hasText: title })).toHaveCount(allowed ? 1 : 0)
         }
         if (end === '/403') await expect(page.getByText(messages.auth.forbidden)).toBeVisible()
 
@@ -55,7 +56,7 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
           const response = await page.request.get(path, { headers: extra })
           const body = await response.text()
           if (who !== 'ADMIN') {
-            const leaked = [other.fullName, ...phoneNumbers].filter((value) => body.includes(value))
+            const leaked = [other.fullName, ids.className, ids.subjectName, ...phoneNumbers].filter((value) => body.includes(value))
             expect(leaked, 'data that only admin may see').toEqual([])
           }
           const hmacs = await db.user.findMany({ select: { idNumberHmac: true } })
