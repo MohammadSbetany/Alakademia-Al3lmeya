@@ -138,7 +138,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §10.1, §10.4, §10.6. Every page: first `requireAuth()` and `requireRole()`, works at 360px, has an empty text and "الصفحة غير موجودة" for a wrong ID, and links only to pages that exist already.
 
-- [ ] 15. Build the warning dialog and the shared parts
+- [x] 15. Build the warning dialog and the shared parts
   - `ConfirmDialog` gets `children`. Add `useChange`, `WarningDialog`, `Select`, `Pagination` and `StatusBadge`. Reuse a part from the account list if it exists.
   - Prototype: `src/components/academics/use-change.ts`
   - Files: `src/components/ui/ConfirmDialog.tsx`, `src/components/ui/Select.tsx`, `src/components/ui/Pagination.tsx`, `src/components/ui/StatusBadge.tsx`, `src/components/academics/use-change.ts`, `src/components/academics/WarningDialog.tsx`, `tests/unit/components/warning-dialog.test.tsx`, `tests/unit/components/ui.test.tsx`

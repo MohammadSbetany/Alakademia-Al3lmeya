@@ -10,6 +10,7 @@ export const messages = {
     pending: 'جارٍ التنفيذ…',
     required: 'مطلوب',
     notFound: 'الصفحة غير موجودة',
+    listSeparator: '، ',
   },
   fields: {
     phoneNumber: 'رقم الهاتف',
