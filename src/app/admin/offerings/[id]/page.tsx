@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { ClassName } from '@/components/academics/ClassName'
 import { OfferingTeachers } from '@/components/academics/OfferingTeachers'
 import { Navigation } from '@/components/layout/Navigation'
+import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Pagination } from '@/components/ui/Pagination'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextLink } from '@/components/ui/TextLink'
@@ -41,6 +42,11 @@ export default async function OfferingPage({ params, searchParams }: Props) {
           <p className="text-muted">
             {texts.semester[semester]} · <bdi dir="ltr">{year}</bdi>
           </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink href={`/admin/offerings/${id}/lectures/add`} variant="secondary">
+            {messages.lectures.action.add}
+          </ButtonLink>
         </div>
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold">{texts.new.classes}</h2>

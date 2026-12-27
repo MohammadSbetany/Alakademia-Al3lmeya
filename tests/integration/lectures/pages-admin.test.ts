@@ -1,10 +1,13 @@
-import { clearCookies, redirectOf } from '../setup/next-mocks'
+import { clearCookies } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import EditLecturePage from '@/app/admin/lectures/[id]/edit/page'
 import AdminLecturePage from '@/app/admin/lectures/[id]/page'
+import AddLecturePage from '@/app/admin/offerings/[id]/lectures/add/page'
 import { messages } from '@/lib/i18n'
 import { klass, member, unchanged, user, year } from '../academics/world'
 import { itIsOnlyForAdmins, logInAs } from '../setup/log-in'
+import { redirectOf } from '../setup/next-mocks'
 import { findSecrets } from '../setup/no-secrets'
 import { lecture, markAsMistake, record, teach, type TestLecture } from './world'
 
@@ -93,3 +96,25 @@ describe('the lecture page of admin', () => {
   })
 })
 
+
+describe('the pages to add and to change a lecture', () => {
+  itIsOnlyForAdmins(() => AddLecturePage(params(NOBODY)))
+  itIsOnlyForAdmins(() => EditLecturePage(params(NOBODY)))
+
+  it('ask only for date and times, and a cancelled lecture has no edit page', async () => {
+    await logInAs('ADMIN')
+    const add = renderToStaticMarkup(await AddLecturePage(params(offeringId)))
+    expect(add.match(/<input/g)).toHaveLength(3)
+    expect(add).toContain('فقه')
+    const edit = renderToStaticMarkup(await EditLecturePage(params(l.past.id)))
+    expect(edit).toContain('value="2021-01-03"')
+    for (const row of [l.cancelled, l.mistake]) {
+      expect(await redirectOf(() => EditLecturePage(params(row.id)))).toBe(`/admin/lectures/${row.id}`)
+    }
+    for (const id of [NOBODY, 'x']) {
+      for (const page of [AddLecturePage, EditLecturePage]) {
+        await expect(page(params(id))).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
+      }
+    }
+  })
+})

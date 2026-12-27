@@ -360,3 +360,13 @@ export const savedValues = (tx: Tx, lectureId: string) => tx.$queryRaw<SavedValu
   JOIN users u ON u.id = v.saved_by_id
   WHERE v.lecture_id = ${lectureId}::uuid
   ORDER BY s.full_name, v.student_id, v.saved_at DESC, v.id`
+
+/** The title of the pages that add lectures. Classes as in the list of lectures */
+export const findLectureOffering = (tx: Tx, id: string) =>
+  tx.offering.findUnique({
+    where: { id },
+    select: {
+      id: true, semester: true, subjectId: true, subject: { select: { name: true } },
+      classSubjects: { where: { removedAt: null }, select: { class: { select: { name: true } } }, orderBy: { class: { name: 'asc' } } },
+    },
+  })

@@ -232,7 +232,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: a saved student of the second list moves up, and down again when cleared; W26 lets admin take a student out; new rows after a reload do not break the form; no buttons on cancelled and mistake; history newest first; "أُضيف بالخطأ" mark; a wrong ID is "الصفحة غير موجودة"
   - _Requirements: 1.1, 4.4, 4.5, 4.6, 4.7, 4.8, 5.7, 5.10, 6.7, 8.6, 8.9_
 
-- [ ] 24. Build the pages to add and to change one lecture
+- [x] 24. Build the pages to add and to change one lecture
   - Files: `src/app/admin/offerings/[id]/lectures/add/page.tsx`, `src/app/admin/lectures/[id]/edit/page.tsx`, `src/components/lectures/LectureForm.tsx`, `tests/unit/components/lecture-form.test.tsx`, `tests/integration/lectures/pages-admin.test.ts`
   - Tests: only date, start and end; each error beside the form; warnings, "رجوع" keeps the values, "متابعة" saves; a double click saves one; a cancelled lecture has no edit page
   - _Requirements: 1.1, 2.1, 2.3, 2.4, 2.5, 2.6, 4.1, 4.2, 4.3_

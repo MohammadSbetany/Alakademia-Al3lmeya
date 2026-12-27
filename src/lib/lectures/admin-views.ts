@@ -1,7 +1,7 @@
 import { hebronNow, type Now } from '@/lib/academics/calendar'
 import { db } from '@/lib/db'
 import { loadRecordable } from '@/lib/db/queries/attendance'
-import { lecturePage, lecturesWith, savedValues } from '@/lib/db/queries/lecture-pages'
+import { findLectureOffering, lecturePage, lecturesWith, savedValues } from '@/lib/db/queries/lecture-pages'
 import { z } from 'zod'
 import type { Status } from './attendance'
 import { recordingRefused } from './time'
@@ -10,6 +10,15 @@ import { recordingRefused } from './time'
 
 const clock = () => hebronNow(new Date())
 const isId = (id: string) => z.uuid().safeParse(id).success
+
+/** Null: no offering with this ID */
+export async function getAdminOffering(id: string) {
+  if (!isId(id)) return null
+  const found = await findLectureOffering(db, id)
+  if (!found) return null
+  const { semester, subjectId, subject, classSubjects } = found
+  return { id, semester, subjectId, subject: subject.name, classes: classSubjects.map((row) => row.class.name) }
+}
 
 export type SavedEntry = { status: Status; savedBy: string; savedAt: Date }
 export type History = { studentId: string; name: string; mistake: boolean; values: SavedEntry[] }
