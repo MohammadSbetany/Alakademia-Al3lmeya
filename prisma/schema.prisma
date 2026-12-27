@@ -52,6 +52,15 @@ model User {
   savedAttendance     AttendanceValue[]
   examAttempts        ExamAttempt[]
 
+  savedGrades                 EnteredGrade[]
+  examResultDecisions         ExamResultDecision[]
+  releasedGrades              GradeRelease[]             @relation("ReleaseAdmin")
+  endedGradeReleases          GradeRelease[]             @relation("ReleaseEnder")
+  requiredHizb                RequiredHizb[]
+  semesterRecitations         SemesterRecitation[]       @relation("SemesterRecitationStudent")
+  recordedSemesterRecitations SemesterRecitation[]       @relation("SemesterRecitationRecorder")
+  semesterRecitationChanges   SemesterRecitationChange[]
+
   @@index([phoneNumber, idNumberHmac]) // Compound index for login lookup
   @@map("users")
 }
@@ -156,12 +165,14 @@ model AcademicYear {
   semester1End   DateTime @map("semester1_end") @db.Date
   semester2Start DateTime @map("semester2_start") @db.Date
   semester2End   DateTime @map("semester2_end") @db.Date
+  passMark       Int      @default(60) @map("pass_mark") @db.SmallInt // 1 to 100. A new year copies it from the year before (spec 8, 5.8)
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  classes      Class[]
-  offerings    Offering[]
-  bookEditions BookEdition[]
+  classes             Class[]
+  offerings           Offering[]
+  bookEditions        BookEdition[]
+  semesterRecitations SemesterRecitation[]
 
   @@map("academic_years")
 }
@@ -192,11 +203,12 @@ model Class {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  academicYear    AcademicYear      @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
-  nextClass       Class?            @relation("NextClass", fields: [nextClassId], references: [id], onDelete: Restrict)
-  previousClasses Class[]           @relation("NextClass")
-  subjects        ClassSubject[]
-  memberships     ClassMembership[]
+  academicYear        AcademicYear         @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  nextClass           Class?               @relation("NextClass", fields: [nextClassId], references: [id], onDelete: Restrict)
+  previousClasses     Class[]              @relation("NextClass")
+  subjects            ClassSubject[]
+  memberships         ClassMembership[]
+  semesterRecitations SemesterRecitation[]
 
   @@unique([academicYearId, studyYear, name])
   @@index([nextClassId])
@@ -205,20 +217,23 @@ model Class {
 
 // Subject and semester never change. Only the academic year can (4.10)
 model Offering {
-  id             String   @id @default(uuid()) @db.Uuid
-  subjectId      String   @map("subject_id") @db.Uuid
-  academicYearId String   @map("academic_year_id") @db.Uuid
-  semester       Semester
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                   String   @id @default(uuid()) @db.Uuid
+  subjectId            String   @map("subject_id") @db.Uuid
+  academicYearId       String   @map("academic_year_id") @db.Uuid
+  semester             Semester
+  activitiesPercentage Decimal  @default(20) @map("activities_percentage") @db.Decimal(5, 2) // 0 to 100
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  subject       Subject             @relation(fields: [subjectId], references: [id], onDelete: Restrict)
-  academicYear  AcademicYear        @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  subject       Subject              @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  academicYear  AcademicYear         @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
   classSubjects ClassSubject[]
   assignments   TeacherAssignment[]
   enrollments   Enrollment[]
   exams         Exam[]
   lectures      Lecture[]
+  enteredGrades EnteredGrade[]
+  decisions     ExamResultDecision[]
 
   @@unique([id, subjectId, semester]) // Target of the foreign key of class_subjects
   @@index([academicYearId, semester, subjectId])
@@ -342,16 +357,21 @@ model Enrollment {
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  membership      ClassMembership  @relation(fields: [membershipId, studentId], references: [id, studentId], onDelete: Restrict)
-  offering        Offering         @relation(fields: [offeringId], references: [id], onDelete: Restrict)
-  startAction     StudentAction    @relation("EnrollmentStart", fields: [startActionId], references: [id], onDelete: Restrict)
-  endAction       StudentAction?   @relation("EnrollmentEnd", fields: [endActionId], references: [id], onDelete: Restrict)
-  transferredFrom Enrollment?      @relation("Transferred", fields: [transferredFromId], references: [id], onDelete: Restrict)
-  transferredTo   Enrollment[]     @relation("Transferred")
+  membership      ClassMembership      @relation(fields: [membershipId, studentId], references: [id, studentId], onDelete: Restrict)
+  offering        Offering             @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  startAction     StudentAction        @relation("EnrollmentStart", fields: [startActionId], references: [id], onDelete: Restrict)
+  endAction       StudentAction?       @relation("EnrollmentEnd", fields: [endActionId], references: [id], onDelete: Restrict)
+  transferredFrom Enrollment?          @relation("Transferred", fields: [transferredFromId], references: [id], onDelete: Restrict)
+  transferredTo   Enrollment[]         @relation("Transferred")
   moves           EnrollmentMove[]
   attendance      Attendance[]
   examAttempts    ExamAttempt[]
+  enteredGrades   EnteredGrade[]
+  decisions       ExamResultDecision[] @relation("DecisionEnrollment")
+  movedDecisions  ExamResultDecision[] @relation("DecisionMovedFrom")
+  gradeReleases   GradeRelease[]
 
+  @@unique([id, offeringId]) // Target for the grades: an exam always belongs to the offering of the enrollment
   @@index([studentId])
   @@index([membershipId])
   @@index([offeringId])
@@ -566,15 +586,18 @@ model Exam {
   createdAt        DateTime  @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  offering       Offering            @relation(fields: [offeringId], references: [id], onDelete: Restrict)
-  createdBy      User?               @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  offering       Offering             @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  createdBy      User?                @relation(fields: [createdById], references: [id], onDelete: Restrict)
   questions      ExamQuestion[]
   makeups        ExamMakeup[]
   requests       MakeupRequest[]
   introQuestions ExamIntroQuestion[]
   corrections    QuestionVersion[]
   attempts       ExamAttempt[]
+  enteredGrades  EnteredGrade[]
+  decisions      ExamResultDecision[]
 
+  @@unique([id, offeringId]) // Target for the grades
   @@index([offeringId])
   @@index([startsAt])
   @@map("exams")
@@ -857,14 +880,15 @@ model ExamAttempt {
   optionSeed    String?     @map("option_seed") @db.Uuid // Null: the options are not shuffled. Never sent to the browser
   pageNumber    Int         @default(0) @map("page_number") // The page in use: the one that was opened last (6.7)
 
-  exam         Exam              @relation(fields: [examId], references: [id], onDelete: Restrict)
-  student      User              @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  makeup       ExamMakeup?       @relation(fields: [makeupId, examId, studentId], references: [id, examId, studentId], onDelete: Restrict)
-  enrollment   Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  exam         Exam                 @relation(fields: [examId], references: [id], onDelete: Restrict)
+  student      User                 @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  makeup       ExamMakeup?          @relation(fields: [makeupId, examId, studentId], references: [id, examId, studentId], onDelete: Restrict)
+  enrollment   Enrollment           @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
   answers      ExamAnswer[]
   introAnswers ExamIntroAnswer[]
+  decisions    ExamResultDecision[]
 
-  @@unique([id, examId]) // Target for the answers
+  @@unique([id, examId]) // Target for the answers and the decisions about results
   @@index([examId, studentId, startedAt])
   @@index([studentId, endsAt])
   @@index([enrollmentId])
@@ -901,4 +925,134 @@ model ExamIntroAnswer {
   @@id([attemptId, questionId])
   @@index([questionId])
   @@map("exam_intro_answers")
+}
+
+// ---- Grades ----
+
+// Only facts are stored. Every grade, average and result is calculated from them
+
+// An activities grade (exam_id is null), or an admin grade of an exam. Never updated: a change is a new row, so the table is also the history
+model EnteredGrade {
+  id           String   @id @default(uuid()) @db.Uuid
+  enrollmentId String   @map("enrollment_id") @db.Uuid
+  offeringId   String   @map("offering_id") @db.Uuid
+  examId       String?  @map("exam_id") @db.Uuid
+  number       Int // 1, 2, 3… for this part. The highest one counts
+  value        Decimal? @db.Decimal(5, 2) // Null: cleared or removed
+  outOf        Decimal  @map("out_of") @db.Decimal(5, 2) // The percentage at the time of entry (5.2)
+  savedById    String   @map("saved_by_id") @db.Uuid
+  savedAt      DateTime @map("saved_at") @db.Timestamptz(3)
+
+  enrollment Enrollment @relation(fields: [enrollmentId, offeringId], references: [id, offeringId], onDelete: Restrict)
+  offering   Offering   @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  exam       Exam?      @relation(fields: [examId, offeringId], references: [id, offeringId], onDelete: Restrict)
+  savedBy    User       @relation(fields: [savedById], references: [id], onDelete: Restrict)
+
+  @@unique([enrollmentId, examId, number]) // The activities have their own index in SQL
+  @@index([examId])
+  @@map("entered_grades")
+}
+
+enum ExamDecision {
+  USED // A final grade uses exactly these points, whatever the attempt gives later (3.7)
+  KEPT // Admin saw this result and did not use it (7.6)
+}
+
+// Never updated. The points are stored exactly, not rounded
+model ExamResultDecision {
+  id           String       @id @default(uuid()) @db.Uuid
+  enrollmentId String       @map("enrollment_id") @db.Uuid
+  offeringId   String       @map("offering_id") @db.Uuid
+  examId       String       @map("exam_id") @db.Uuid
+  number       Int
+  kind         ExamDecision
+  attemptId    String?      @map("attempt_id") @db.Uuid // Null: nothing submitted, or moved
+  movedFromId  String?      @map("moved_from_id") @db.Uuid // The old enrollment, for a moved grade (8.1)
+  points       Decimal      @db.Decimal(7, 2) // For a moved admin grade: its value
+  total        Decimal      @db.Decimal(7, 2) // and its percentage at the time of entry
+  decidedById  String       @map("decided_by_id") @db.Uuid
+  decidedAt    DateTime     @map("decided_at") @db.Timestamptz(3)
+
+  enrollment Enrollment   @relation("DecisionEnrollment", fields: [enrollmentId, offeringId], references: [id, offeringId], onDelete: Restrict)
+  offering   Offering     @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  exam       Exam         @relation(fields: [examId, offeringId], references: [id, offeringId], onDelete: Restrict)
+  attempt    ExamAttempt? @relation(fields: [attemptId, examId], references: [id, examId], onDelete: Restrict)
+  movedFrom  Enrollment?  @relation("DecisionMovedFrom", fields: [movedFromId], references: [id], onDelete: Restrict)
+  decidedBy  User         @relation(fields: [decidedById], references: [id], onDelete: Restrict)
+
+  @@unique([enrollmentId, examId, number])
+  @@index([examId])
+  @@map("exam_result_decisions")
+}
+
+model GradeRelease {
+  id           String    @id @default(uuid()) @db.Uuid
+  enrollmentId String    @map("enrollment_id") @db.Uuid
+  releasedAt   DateTime  @map("released_at") @db.Timestamptz(3)
+  releasedById String    @map("released_by_id") @db.Uuid
+  endedAt      DateTime? @map("ended_at") @db.Timestamptz(3)
+  endedById    String?   @map("ended_by_id") @db.Uuid
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  releasedBy User       @relation("ReleaseAdmin", fields: [releasedById], references: [id], onDelete: Restrict)
+  endedBy    User?      @relation("ReleaseEnder", fields: [endedById], references: [id], onDelete: Restrict)
+
+  @@index([enrollmentId])
+  @@map("grade_releases")
+}
+
+model RequiredHizb {
+  studyYear   Int      @map("study_year") @db.SmallInt
+  semester    Semester
+  numbers     Int[]    @db.SmallInt // Sorted, 1 to 60
+  updatedById String   @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @map("updated_at") @db.Timestamptz(3)
+
+  updatedBy User @relation(fields: [updatedById], references: [id], onDelete: Restrict)
+
+  @@id([studyYear, semester])
+  @@map("required_hizb")
+}
+
+// تسميع الحزب. Never used in a grade or a move (11.11)
+model SemesterRecitation {
+  id             String           @id @default(uuid()) @db.Uuid
+  studentId      String           @map("student_id") @db.Uuid
+  academicYearId String           @map("academic_year_id") @db.Uuid
+  semester       Semester
+  classId        String           @map("class_id") @db.Uuid // The main class in that semester
+  studyYear      Int              @map("study_year") @db.SmallInt
+  hizbNumbers    Int[]            @map("hizb_numbers") @db.SmallInt // Copied from required_hizb (11.4)
+  result         RecitationResult
+  recitedOn      DateTime         @map("recited_on") @db.Date
+  recordedById   String           @map("recorded_by_id") @db.Uuid
+  createdAt      DateTime         @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  cancelledAt    DateTime?        @map("cancelled_at") @db.Timestamptz(3)
+
+  student      User                       @relation("SemesterRecitationStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear               @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  class        Class                      @relation(fields: [classId], references: [id], onDelete: Restrict)
+  recordedBy   User                       @relation("SemesterRecitationRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  changes      SemesterRecitationChange[]
+
+  @@index([studentId])
+  @@index([classId])
+  @@map("semester_recitations")
+}
+
+model SemesterRecitationChange {
+  id           String           @id @default(uuid()) @db.Uuid
+  recitationId String           @map("recitation_id") @db.Uuid
+  oldResult    RecitationResult @map("old_result")
+  oldRecitedOn DateTime         @map("old_recited_on") @db.Date
+  cancelled    Boolean
+  changedById  String           @map("changed_by_id") @db.Uuid
+  createdAt    DateTime         @map("created_at") @db.Timestamptz(3)
+
+  recitation SemesterRecitation @relation(fields: [recitationId], references: [id], onDelete: Restrict)
+  changedBy  User               @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([recitationId])
+  @@map("semester_recitation_changes")
 }

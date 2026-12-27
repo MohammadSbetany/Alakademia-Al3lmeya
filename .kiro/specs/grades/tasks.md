@@ -60,7 +60,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Opus. **Needs:** tasks 1 and 2: ET 1 on `master`, because a decision points to `exam_attempts`. Task 3: nothing, it can start now.
 
-- [ ] 1. Add the tables, the two migrations and the constraint tests
+- [x] 1. Add the tables, the two migrations and the constraint tests
   - `pass_mark`, `activities_percentage` (default 20), the two new unique keys, the six new models, then the raw SQL (checks, partial indexes, triggers). Load the skill `supabase-postgres-best-practices` first.
   - Design: §2.1, §2.2, §2.3. Prototype: `prisma/schema.prisma`, `prisma/migrations/`, `tests/grades/constraints.sql`. Missing: the run behind the newest `master`
   - Files: `prisma/schema.prisma`, `prisma/migrations/20261227160000_grades/`, `prisma/migrations/20261227160100_grades_rules/`, `tests/integration/grades/constraints.test.ts`
