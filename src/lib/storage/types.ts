@@ -51,3 +51,7 @@ export function checkPart(part: number, bytes: Uint8Array): void {
     throw new StorageError('BAD_PART')
   }
 }
+
+export function checkRange({ start, end }: ByteRange): void {
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start > end) throw new StorageError('BAD_RANGE')
+}

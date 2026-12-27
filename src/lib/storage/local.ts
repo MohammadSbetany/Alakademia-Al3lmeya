@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, open, rename, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Readable } from 'node:stream'
-import { checkKey, checkPart, checkParts, PART_BYTES, StorageError, type BookStorage, type StoredFile } from './types'
+import { checkKey, checkPart, checkParts, checkRange, PART_BYTES, StorageError, type BookStorage, type StoredFile } from './types'
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const etagOf = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
@@ -93,11 +93,12 @@ export function createLocalStorage(root: string): BookStorage {
 
     open: (key, range) =>
       safely(async (): Promise<StoredFile> => {
+        if (range) checkRange(range)
         // The open file stays complete, also when it is removed or replaced now
         const file = await open(at(key), 'r')
         try {
           const { size } = await file.stat()
-          if (range && (range.start < 0 || range.start > range.end || range.start >= size)) throw new StorageError('BAD_RANGE')
+          if (range && range.start >= size) throw new StorageError('BAD_RANGE')
           const stream = file.createReadStream(range)
           return { body: Readable.toWeb(stream) as StoredFile['body'], size }
         } catch (error) {

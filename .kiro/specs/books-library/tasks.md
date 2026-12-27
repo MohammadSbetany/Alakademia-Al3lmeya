@@ -81,7 +81,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests (one shared set, used again in task 3): parts in any order, repeated and missing; join twice; `put`, `open` with a range, `size`, `remove` of a missing key; a key that leads outside the folder is refused; the folder is not under `public/`
   - _Requirements: 12.1, 12.4_
 
-- [ ] 3. Add the S3 driver and a small S3 server for tests
+- [x] 3. Add the S3 driver and a small S3 server for tests
   - Add `aws4fetch` 1.0.20 with an exact version (check name, version and licence on npm first). Use `AwsV4Signer` with `fetch(url, { headers, body })`, never `AwsClient.fetch()` (§6.1).
   - Write an S3 server on `127.0.0.1` for tests: the 8 calls of the driver, it checks the signature, refuses a request without it, refuses a body without `Content-Length`, and can be told to fail, to answer slowly, or to lose an answer.
   - Prototype: `src/lib/storage/s3.ts`. Missing: the test server.
