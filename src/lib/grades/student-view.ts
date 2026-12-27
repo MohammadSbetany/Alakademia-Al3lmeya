@@ -57,6 +57,10 @@ export type StudentSubject =
       parts: StudentPart[]
     }
 
+/** An exam that ended after the student left, and that the student did not take. It is no own exam (exam-taking 1.2) */
+const isLater = (e: EnrollmentFact, { exam, grade }: GradedPart) =>
+  e.endedOn !== null && !grade && e.results.get(exam!.id)?.kind === 'NO_SUBMISSION' && !(exam!.endDay && exam!.endDay <= e.endedOn)
+
 /** Null: the student sees nothing of this enrollment (8.10) */
 export function studentSubject(e: EnrollmentFact, g = subjectGrade(e)): StudentSubject | null {
   if (e.mistake) return null
@@ -68,10 +72,9 @@ export function studentSubject(e: EnrollmentFact, g = subjectGrade(e)): StudentS
     // 8.9: only what the student submitted. A missing submission of a student who left is not shown as 0
     return e.endedOn && shown.grade?.missing ? without(p) : shown
   }
-  const parts = g.parts
+  const parts = g.parts.map(seen)
     // A draft is not mentioned (QE 9.7), unless it is a part of the final grade
-    .filter((p) => p.type !== 'ADDITIONAL' || p.exam!.published || (g.final && counts(p)))
-    .map(seen)
+    .filter((p) => p.type !== 'ADDITIONAL' || (p.exam!.published && !isLater(e, p)) || (g.final && counts(p)))
   return {
     state: g.final ? 'FINAL' : 'PARTIAL',
     grade: g.final ? totalText(g, e.offering.passMark) : partialText(parts),

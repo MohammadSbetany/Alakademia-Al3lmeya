@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { endMembership } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { gradesInClass, gradesOfStudent } from '@/lib/db/queries/student-grades'
 import { changePassMark, changePercentages, saveAdminGrade } from '@/lib/grades/operations'
@@ -6,7 +7,7 @@ import { recordRecitations, setRequiredHizb } from '@/lib/grades/recitations'
 import { adminRow, teacherRow } from '@/lib/grades/staff-view'
 import { ACTIVITIES } from '@/lib/grades'
 import { at, codes, insist, member, passed, saved, unchanged } from '../academics/world'
-import { asAdmin, enter, factOf, fill, gradeSchool, NOW, parts, release, sit, transfer, undoTransfer, type School } from './world'
+import { asAdmin, enter, factOf, fill, gradeExam, gradeSchool, NOW, parts, release, sit, transfer, undoTransfer, type School } from './world'
 
 // The independent review of tasks 1 to 13 and 23. The expected numbers were calculated by hand from the requirements
 
@@ -38,6 +39,25 @@ describe('a hidden admin grade leaves no sign (12.3, 12.7, 14.5, 13.3)', () => {
     expect(await parts(last.e['a@1'])).toContain('MOVED 33/40')
     expect(JSON.stringify([await page(student.id), teacherRow(await factOf(last.e['a@1']))])).toContain('"grade":"20"')
     expect(JSON.stringify([await page(student.id), teacherRow(await factOf(last.e['a@1']))])).not.toContain('"grade":"33"')
+  })
+})
+
+describe('a student who left', () => {
+  it('sees no exam that came after that day, like in the list of own exams (brief, exam-taking 1.2)', async () => {
+    const s = await gradeSchool()
+    const [student] = s.students
+    const exam = { admin: s.admin, offeringId: s.c.o['a@1'] }
+    const early = await gradeExam(exam, 'ADDITIONAL', '5', '2026-10-10')
+    const sat = await gradeExam(exam, 'ADDITIONAL', '5', '2026-12-01')
+    await sit(student.id, sat, 10)
+    await saved(endMembership(at(s.admin, '2026-11-20'), { membershipId: student.membershipId, kind: 'LEFT', reason: 'x', endedOn: '2026-11-20' }))
+    const late = await gradeExam(exam, 'ADDITIONAL', '7.5', '2026-12-20')
+    for (const [id, name] of [[early, 'مبكر'], [sat, 'مقدَّم'], [late, 'متأخر']]) await db.exam.update({ where: { id }, data: { name } })
+    const text = JSON.stringify(await inClass(student.id, s))
+    expect(text).toContain('مبكر')
+    expect(text).toContain('مقدَّم')
+    expect(text).not.toContain('متأخر')
+    expect(text).not.toContain('7.5')
   })
 })
 
