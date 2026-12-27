@@ -650,9 +650,11 @@ These operations of spec 6 have no frame: `publishExam` (its end is still to com
 | Two teachers, same student (4.9) | The second one gets the conflict with the saved grade |
 | Two teachers record the same recitation (11.8) | One is saved, the other one gets the name in `refused`. Their other students are saved |
 | Two admins release the same offering | One release. The second one saves nothing |
+| Release and a new makeup exam | Release second: the result is hidden, so the student is not ready (`staleData`). Makeup exam second: the final grade stays (3.3) |
+| A result of the list is used, and its makeup exam is withdrawn | Withdrawn first: `staleData`. Used first: the grade stays, and the result that counts now goes to the list |
 | Leaving, release, percentages, corrections, cancelling and restoring mixed | 200 random changes by 8 at once: no deadlock, and every stored grade fitted afterwards |
 
-Without `lockSubjects()` the test for the first two rows fails. The random test alone did not notice it, so both are kept.
+Without `lockSubjects()` the tests that hold the row of the subject (`parallel.test.ts`) fail. The random test alone did not notice it, so both are kept.
 
 ### 6.3 Sent twice, and old pages
 
