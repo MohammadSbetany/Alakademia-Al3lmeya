@@ -12,6 +12,7 @@ export type AuditAction =
   | 'login_rate_limited'
   | 'login_failed'
   | 'system_initialized'
+  | 'database_restored' // From the terminal, without a user
   // Academic structure
   | 'academic_year_created'
   | 'academic_year_updated'

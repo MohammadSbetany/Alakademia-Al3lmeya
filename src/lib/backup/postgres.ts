@@ -93,6 +93,6 @@ function describe(program: string, end: string, said: string): string {
   // Names of tables, never the values that follow them
   const denied = /permission denied for (table|sequence|schema|view) (\w+)/.exec(said)
   if (denied) return `${program} has no right for the ${denied[1]} ${denied[2]}. Run npm run db:deploy`
-  const entry = /from TOC entry \d+; \d+ \d+ ([A-Z ]+ \w+)/.exec(said)
-  return `${program} ended with ${end}${entry ? ` at ${entry[1]}` : ''}`
+  const place = /Command was: ([A-Z]+(?: [A-Z]+)* [\w."]+)/.exec(said)?.[1] ?? /COPY failed for table "(\w+)"/.exec(said)?.[1]
+  return `${program} ended with ${end}${place ? ` at ${place}` : ''}`
 }

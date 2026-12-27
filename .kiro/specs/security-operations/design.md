@@ -237,14 +237,18 @@ The backup has its own settings (`src/lib/backup/env.ts`): `BACKUP_DATABASE_URL`
 
 ### 6.4 `npm run restore`
 
-`prototype/restore.mjs`, with a downloaded file, the private key from a file, and `OWNER_DATABASE_URL`:
+`npm run restore -- <file.dump.age> <file with the private key>`, on the computer of the operator, because the private key is never on the server. `OWNER_DATABASE_URL` names the new empty database. From `DATABASE_URL` and `BACKUP_DATABASE_URL` it takes only the roles, so in a rehearsal they can still name the real site.
 
-1. Show the name of the database and ask to type it. Refuse when `public` has a table.
-2. Decrypt and send to `pg_restore` (the prototype still gives it the address as an argument: use the environment as in §6.3): `pg_restore --single-transaction --exit-on-error --no-owner --no-privileges`. When the decryption fails, `pg_restore` is stopped before it saves, so nothing is left.
-3. Compare the row counts, call `set_site_rights()`, delete all sessions, save the audit entry.
-4. Say what differs, and that work after the time of the backup is lost: submitted exams, attendance, grades.
+1. Check the settings and the roles. Read the whole file once and decrypt it, without using it: a wrong key, a damaged or a cut file is refused before anything else happens. `pg_restore` alone would notice a missing end only after most of the work.
+2. Refuse when `public` has a table, a view or a sequence. Show the name of the database, ask to type it, and look again.
+3. Decrypt again and send to `pg_restore --single-transaction --exit-on-error --no-owner --no-privileges`. The address goes through the environment, as in §6.3. When something fails, `pg_restore` is stopped before it saves, so nothing is left.
+4. Compare the row counts with `<name>.json`. In one transaction: `set_site_rights()`, delete all sessions, save the audit entry `database_restored` with the name of the backup and the number of tables that differ.
+5. Say what differs, and that work after the time of the backup is lost: submitted exams, attendance, grades. A difference, or a missing `.json`, gives exit code 1, but the database is restored.
+6. The guide then runs `npm run db:deploy`: it applies newer migrations and saves the settings of the app role, which belong to the server and not to the database.
 
 Sessions end because the backup may contain a session that was ended after it, for example of a deactivated user.
+
+**What it cannot know:** the public key is on the server, so a thief of the server can make a false backup that opens. After a break-in, the operator uses a backup from before it, by the time that the storage shows and not by the name of the file.
 
 `npm run restore:books` opens the book files into the book storage and makes the page files again with `splitPages()` of BL. Until this is done, the reader shows its message for a storage problem, and everything else works.
 

@@ -23,6 +23,7 @@
     "check": "npm run prisma:generate && npm run typecheck && npm run build && npm test",
     "db:deploy": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/deploy-database.ts",
     "backup": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/backup.ts",
+    "restore": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/restore.ts",
     "create-admin": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/create-admin.ts",
     "seed:prod": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs prisma/seed.ts",
     "seed:dev": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/dev-seed.ts",

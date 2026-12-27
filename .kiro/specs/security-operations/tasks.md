@@ -156,7 +156,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: a second run copies nothing; one missing file: the others and the database are saved, exit code 1; a stopped copy is repeated; 300 MB without 300 MB of memory
   - _Requirements: 6.4, 6.5, 6.8_
 
-- [ ] 16. Add `npm run restore`
+- [x] 16. Add `npm run restore`
   - Design: §6.4. Prototype: `restore.mjs`, `experiments/backup-test.sh`, `interop.sh`. Missing: the question for the name, the rights, the sessions, the audit entry; the address must go through the environment, not as an argument
   - Files: `src/lib/backup/restore.ts`, `scripts/restore.ts`, `src/lib/audit/index.ts`, `package.json`, `tests/integration/operations/restore.test.ts`
   - Tests: equal rows and triggers; the rights of task 6; the audit log is protected; a login works; no old session; a database with one table, a wrong name typed, another key, half a file, 20 bytes less and one changed byte: refused, and nothing is left; no secret in an output

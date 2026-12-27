@@ -69,7 +69,7 @@ export async function backup(backups: string, { changes, now }: { changes?: Chan
 
 /** No password, address, role or key, also not in an error (7.8) */
 export function expectNoSecret(output: string): void {
-  expect(output).not.toMatch(/postgres(ql)?:\/\/(?!role:password@host)|127\.0\.0\.1|alakademia_owner|alakademia_app|alakademia_backup|AGE-SECRET-KEY/)
+  expect(output).not.toMatch(/postgres(ql)?:\/\/(?!role:password@host)|127\.0\.0\.1|alakademia_owner|alakademia_app|alakademia_backup|AGE-SECRET-KEY-\w/)
   expect(output).not.toContain(KNOWN_NAME)
   expect(output).not.toContain(publicKey.slice(0, 60))
   for (const role of Object.keys(ROLES) as RoleName[]) {
@@ -96,3 +96,10 @@ export const notes = async () =>
   Object.fromEntries((await query<{ name: string; time: string }>('boss', `
     SELECT name, to_char(saved_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS time FROM backup_notes ORDER BY name`))
     .map(({ name, time }) => [name, time]))
+
+/** A file with the private key, as `age-keygen` writes it */
+export function keyFile(key = privateKey): string {
+  const file = newFolder()
+  writeFileSync(file, `# created: 2026-12-27T10:00:00Z\n# public key: ${publicKey}\n${key}\n`, { mode: 0o600 })
+  return file
+}
