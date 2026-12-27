@@ -295,7 +295,7 @@ The site sends no message by itself. Create a free account at a watch service, a
 
 The admins see the reason on the page "حالة الموقع" (`/admin/site-status`), and the log has `Alarm started: …`.
 
-Then make the first [rehearsal of a restore](#rehearsal-before-going-live-and-every-3-months) **before students use the site**.
+Then make the first [rehearsal of a restore](#rehearsal-before-going-live-and-every-3-months) **before students use the site**, and measure [the speed of an exam](#the-speed-of-an-exam) **before the first real exam**.
 
 ## A new version
 
@@ -338,6 +338,60 @@ Keep `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` always the same, so a form that is ope
 - A critical security fix of Next.js: at once. Other packages: every month.
 - Each time run `npm audit`.
 - Change versions on your own computer, run `npm run check`, commit, and then follow "A new version". The backup before each migration is the second step above.
+
+## The speed of an exam
+
+**Before the first real exam, and after a change of the host.** The command plays 500 students who take an exam at the same time, and says whether the server is fast enough. It takes about 6 minutes. It never uses the real database: it needs an own one whose name starts with `alakademia_test_`, and refuses every other name.
+
+Run it on the server, in the folder of the site, when nobody uses the site (it needs the whole processor). The real site can go on running.
+
+1. Create the empty database (it asks for the password of the owner role):
+
+   ```bash
+   psql -h localhost -U alakademia_owner -d postgres -c 'CREATE DATABASE alakademia_test_speed'
+   ```
+
+2. **Copy the `read` line alone**, press Enter, paste the **owner** address with the name `alakademia_test_speed` at the end, press Enter. Nothing is shown.
+
+   ```bash
+   read -rs MEASURE_DATABASE_URL
+   ```
+
+3. Measure:
+
+   ```bash
+   export MEASURE_DATABASE_URL
+   npm run measure:exam
+   ```
+
+4. Delete the database, also after a failure. For another try start again with step 1:
+
+   ```bash
+   unset MEASURE_DATABASE_URL
+   psql -h localhost -U alakademia_owner -d postgres -c 'DROP DATABASE alakademia_test_speed'
+   ```
+
+**How to read it.** Each line starts with `ok` or `WRONG`. "95% in 1.80 s" means: 95 of 100 students waited 1.80 seconds or less. At the end you should see `Everything is good.` Part 1 has students at home, each with an own address. Part 2 has all of them in one school, with one address.
+
+| You see | What to do |
+| --- | --- |
+| `NOTE: the computer was busy` | Something else was running. Measure again later |
+| `WRONG` only at "all at the same moment" | It is the hardest moment, and rare: real students need some seconds to press the button. Who gets "حاول مرة أخرى" presses again. Better: a server with a faster processor. One fast core helps more than many slow ones, because the site uses one core |
+| `WRONG` at "Save an answer" | Do not hold an exam with so many students on this server. Try fewer: `npm run measure:exam -- --students=200` |
+| `failed: … auth.busy` or `the site was too busy` | The server is too slow for so many at once: the same two answers |
+| `failed: … refused by the request limit` | Look at `LIMIT_SESSION_PER_MINUTE` and `LIMIT_VISITORS_PER_MINUTE` in `.env`: leave them away |
+| `WRONG` at "In the database" or "A correction" | Ask the developer. No exam before it is clear |
+
+It does not measure the internet, the proxy or the phones of the students.
+
+### Many students in one place
+
+In a school or on the Wi-Fi of the academy, all students have one address. Measured with 500 students, one address and the normal limits, on a developer's computer: all could log in within 45 seconds, start, save and submit. The site counts a student who is logged in alone, not with the address. Two things can still stop them:
+
+- **Wrong logins.** After 200 wrong logins from one address within 15 minutes, nobody there can log in for 15 minutes. With 225 wrong tries, 56 of 500 students stayed outside. Who is logged in already is not affected. So **let the students log in the day before**, with "تذكرني" (the login then lasts 30 days, otherwise 24 hours), and correct wrong numbers then.
+- **The proxy.** Its limit of open requests for one address must be much higher than the number of students: see [The proxy](#the-proxy).
+
+Leave `LIMIT_VISITORS_PER_MINUTE` away for up to about 900 students who log in within one minute (3 requests for each, 3,000 allowed). For more, let them log in earlier, or set 4 for each student.
 
 ## Backup and restore
 
@@ -514,7 +568,8 @@ It asks for the full name, the phone number and the ID number. The ID number is 
 - It passes on the headers of the site as they are, and caches no answer.
 - It refuses the method `TRACE` and the path `*` (nginx should do both by itself: check it as in step 9). The site answers them with an error 500 before its own limit, so they are not counted, and each one costs work.
 - It accepts bodies of 11 MB, collects no answer before it sends it, and ends no answer before 60 minutes.
-- It protects the memory of the site: the site keeps up to 11 MB of every unfinished request, and 100 of them used about 700 MB. So the proxy collects the whole request first (nginx: leave `proxy_request_buffering on`), refuses bodies over 11 MB (`client_max_body_size 11m`), ends a request that sends nothing for 30 seconds (`client_body_timeout 30s`), and allows about 20 open requests for each address (`limit_conn`). Many students can share one address, so no very small number.
+- It protects the memory of the site: the site keeps up to 11 MB of every unfinished request, and 100 of them used about 700 MB. So the proxy collects the whole request first (nginx: leave `proxy_request_buffering on`), refuses bodies over 11 MB (`client_max_body_size 11m`), and ends a request that sends nothing for 30 seconds (`client_body_timeout 30s`).
+- It limits the open requests of one address (`limit_conn`), but **a whole school can share one address**, and 500 students who start an exam together have 500 requests open at the same moment. So **not tested, set it with the host**: 1000 for each address, with bodies of at most 1 MB (`client_max_body_size 1m`). Only the two paths for large files, `/api/books/uploads/` and `/api/subjects/`, get 11 MB, and there 20 open requests for each address are enough. A limit of 20 for everything would refuse most students of a school.
 - The site itself listens only on the server (`127.0.0.1`), so nobody can go around the proxy.
 
 Books pass through the site. 100 downloads of a book of 150 MB are 15 GB in each direction: check what the host charges. A book needs about twice its size in the storage, and one upload at most about 2.5 GB.

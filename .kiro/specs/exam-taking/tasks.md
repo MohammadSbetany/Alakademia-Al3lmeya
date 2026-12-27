@@ -37,7 +37,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 5. Queries are in `src/lib/db/queries/`. All Arabic texts are in `src/lib/i18n/messages/ar.ts`.
 6. Student-side code imports the exact file, never `@/lib/exams` or `@/lib/question-bank` (C2). `import type` is fine.
 
-**The prototype:** `prototype/` is the start for the code, not the finish. "Missing:" says what it does not have. "Leave out:" says what must not be copied. `attempts.ts` reads and writes with Prisma in `lib/exams`: move this to `src/lib/db/queries/exam-attempts.ts`. Its message file goes into `ar.ts`.
+**The prototype** was deleted with task 31; Git keeps it. "Prototype:" in a task below names the files that the task started from. "Missing:" says what they did not have. "Leave out:" says what must not be copied. `attempts.ts` reads and writes with Prisma in `lib/exams`: move this to `src/lib/db/queries/exam-attempts.ts`. Its message file goes into `ar.ts`.
 
 **Refused by the owner (§17, P1 to P3):** no record, list or message about another login during an exam. No `login_at`, no `loginAt`, no `exam_attempt_continued`, no table "الدخول أثناء الامتحان", no `otherLogin` text. Never propose it again. The prototype on `master` no longer has them: do not bring them back from an older commit.
 
@@ -271,10 +271,11 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: the six cases of 16.7; twice does not duplicate; refuses production
   - _Requirements: 16.7_
 
-- [ ] 26. Measure the speed with 500 students (Opus)
+- [x] 26. Measure the speed with 500 students (Opus)
   - Keep the script outside the prototype: it runs again on the hosting before the first real exam (§14). Production build, own database.
   - Design: §14, §18. Prototype: `live/speed.mjs`, `seed.ts`, `run.sh`. Missing (§14 "Not proved"): a correction of admin while the 500 requests run; more than two rounds of saves; a network (note in the report that the hosting is not measured)
-  - Files: `scripts/measure-exam.ts`, `scripts/measure-exam-data.ts` (refuses every database whose name does not start with `alakademia_test_`), `design.md` (§14 numbers)
+  - Files: `scripts/measure-exam.ts`, `scripts/measure-exam-site.ts` (the server and the requests), `scripts/measure-exam-data.ts` (refuses every database whose name does not start with `alakademia_test_`), `design.md` (§14 numbers), `docs/deployment.md` ("The speed of an exam"), `tests/unit/seed/measure-exam.test.ts`
+  - Measured on one computer. The owner runs it again on the hosting
   - Tests: starts 95% under 3 s and all under 10 s; saves every 10 s for 3 minutes, 95% under 1 s, none failed; a correction in between reaches the pages
   - _Requirements: 2.11, 5.7_
 
@@ -330,7 +331,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: the full run
   - _Requirements: all of 1 to 18_
 
-- [ ] 31. Delete the prototype
+- [x] 31. Delete the prototype
   - Only after task 30, when `scripts/measure-exam.ts` works without it.
   - Design: §18
   - Files: `.kiro/specs/exam-taking/prototype/` (deleted), `design.md` (no links to it); `docs/progress.md` by the project manager
