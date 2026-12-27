@@ -456,3 +456,6 @@ export function destination(row: PageRow, who: Who, ids: Ids): string {
   const allowed = row.allow === 'any' || (Array.isArray(row.allow) ? row.allow.some((role) => role === who) : row.allow === who)
   return allowed ? path : '/403'
 }
+
+/** Tells every role only their own account ID. tests/integration/logout.test.ts calls it as every role */
+export const SESSION_ROUTE = 'api/session'

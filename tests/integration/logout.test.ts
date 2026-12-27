@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ForbiddenPage from '@/app/403/page'
 import { logoutUser } from '@/app/actions/auth'
+import { GET as askSession } from '@/app/api/session/route'
 import AdminDashboardPage from '@/app/admin/dashboard/page'
 import StudentDashboardPage from '@/app/student/dashboard/page'
 import TeacherDashboardPage from '@/app/teacher/dashboard/page'
@@ -32,6 +33,28 @@ beforeEach(clearCookies)
 
 afterEach(() => {
   vi.restoreAllMocks()
+})
+
+describe('the question of an open page', () => {
+  it('gives every role their own account ID, and nothing else', async () => {
+    for (const role of ['ADMIN', 'TEACHER', 'STUDENT'] as const) {
+      const { user } = await logIn(role)
+      expect(await (await askSession()).json()).toEqual({ user: user.id })
+    }
+  })
+
+  it('is sent to the login without a session, after a logout and after a deactivation', async () => {
+    expect(await redirectOf(askSession)).toBe('/login')
+    const { user, token } = await logIn()
+    await redirectOf(logoutUser)
+    expect(await redirectOf(askSession)).toBe('/login')
+    await setSessionCookie(token, false)
+    expect(await redirectOf(askSession)).toBe('/login?expired=1')
+    const { user: gone } = await logIn()
+    await db.user.update({ where: { id: gone.id }, data: { deactivatedAt: new Date() } })
+    expect(await redirectOf(askSession)).toBe('/login?expired=1')
+    expect(gone.id).not.toBe(user.id)
+  })
 })
 
 describe('logout', () => {

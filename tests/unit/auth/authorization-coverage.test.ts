@@ -15,6 +15,8 @@ const PUBLIC = [
 const ANY_ROLE = [
   'src/app/page.tsx',
   'src/app/403/page.tsx',
+  // Answers only with the account ID of the person who asks
+  'src/app/api/session/route.ts',
   // Everyone may have books. fileAccess() and allowedEdition() decide about each one
   'src/app/api/books/files/[fileId]/pages/[page]/route.ts',
   'src/app/api/books/editions/[editionId]/position/route.ts',
