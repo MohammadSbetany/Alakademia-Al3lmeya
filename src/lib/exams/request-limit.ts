@@ -5,7 +5,10 @@ type Counter = { minute: number; counts: Map<string, number> }
 // One counter for all routes, however they are built
 const shared = globalThis as typeof globalThis & { examRequests?: Counter }
 
-/** 5.8: for each student. In the memory of this server, because it protects the database and nothing depends on it exactly */
+/**
+ * 5.8: for each student, over the three routes of an attempt and the makeup request. In the memory of this server,
+ * because it protects the database and nothing depends on it exactly
+ */
 export function mayAsk(studentId: string, now: number): boolean {
   const minute = Math.floor(now / MINUTE)
   // Checking the session can take a request over the edge of a minute. It counts in the new one, and does not empty it.
