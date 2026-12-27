@@ -120,7 +120,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus. **Design:** §7.1, §7.3, §7.4. **Needs from AS:** nothing. No file of this phase knows attendance, lectures or students. Its tests use numbers or plain words as values.
 
-- [ ] 9. Add the two pure parts
+- [x] 9. Add the two pure parts
   - `planBulk`, `reduce`, `unsaved`. Add an event that takes in rows which appear after the page was loaded, and give the saved value of a row, not only the choice.
   - Prototype: `src/lib/bulk-save/`, `tests/bulk.test.ts`. Missing: the new rows and the saved value
   - Files: `src/lib/bulk-save/plan.ts`, `state.ts`, `index.ts`, `tests/unit/bulk-save/plan.test.ts`, `state.test.ts`

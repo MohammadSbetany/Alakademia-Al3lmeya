@@ -645,6 +645,8 @@ export const forbidden = () => answer(fail('auth.actionForbidden'))
 type Item<V> = { saved: V; choice: V; seen: V[] }
 export type BulkState<V> = { items: Record<string, Item<V>>; sent: Record<string, V> }
 export type BulkEvent<V> =
+  /** Rows that appear after the page was loaded. Known rows stay as they are */
+  | { type: 'rows'; values: Record<string, V> }
   | { type: 'choose'; values: Record<string, V> }
   | { type: 'reset'; id: string }
   | { type: 'send' }
@@ -655,8 +657,10 @@ export type BulkEvent<V> =
   | { type: 'refused' }
   | { type: 'noAnswer' }
 
+const shown = <V>(value: V): Item<V> => ({ saved: value, choice: value, seen: [value] })
+
 export const start = <V>(values: Record<string, V>): BulkState<V> => ({
-  sent: {}, items: Object.fromEntries(Object.entries(values).map(([id, v]) => [id, { saved: v, choice: v, seen: [v] }])),
+  sent: {}, items: Object.fromEntries(Object.entries(values).map(([id, value]) => [id, shown(value)])),
 })
 
 /** What the next request must contain. Also a choice that is back at the shown value, when another one may be saved */
@@ -668,6 +672,9 @@ export const unsaved = <V>({ items }: BulkState<V>): Choice<V>[] => Object.entri
 export function reduce<V>(state: BulkState<V>, event: BulkEvent<V>): BulkState<V> {
   const items = { ...state.items }
   switch (event.type) {
+    case 'rows':
+      for (const [id, value] of Object.entries(event.values)) items[id] ??= shown(value)
+      return { ...state, items }
     case 'choose':
       for (const [id, choice] of Object.entries(event.values)) items[id] = { ...items[id], choice }
       return { ...state, items }
@@ -700,13 +707,14 @@ export function reduce<V>(state: BulkState<V>, event: BulkEvent<V>): BulkState<V
 
 | Part | Does |
 |------|------|
-| `useBulkSave<V, Extra>(initial, send)` | Keeps the state above. `save()`, `choose()`, `valueOf()`, `pending`, `notice` (saved, conflict, error), warnings with `confirm()`, `back()` and `drop()` |
+| `useBulkSave<V, Extra>(initial, send)` | Keeps the state above. `save()`, `choose()`, `valueOf()`, `savedOf()` for the status that is really saved, `pending`, `notice` (saved, conflict, error), warnings with `confirm()`, `back()` and `drop()` |
 | `post(url, body)` | `fetch` with the limit of 20 seconds. Null means "nobody knows" (offline, time over, 5xx, broken answer) |
 | `useLeaveGuard(active)` | Asks before leaving (7.12) |
 | `SaveBar` | Totals, messages and the button, always on the screen (7.6) |
 
 - `pending` is a normal state, not `useTransition`: an open async transition holds back every click on a link. A `ref` stops a second tap that comes before the next render (7.9).
 - A choice made while the request runs is kept and is unsaved afterwards.
+- When the server sends new rows, for example after `refresh()`, the hook takes in only rows that it does not know. A known row changes only with the answer of a save.
 - The page never shows "تم حفظ الحضور" without an answer from the server that says so (7.10).
 - `useLeaveGuard` has four listeners: `beforeunload` for closing and reloading; clicks on links, caught before `next/link` sees them; other forms, for logging out; and the Navigation API for the back button, in browsers that have it. No link needs to know about it.
 
