@@ -32,7 +32,7 @@ export type AttemptState =
 
 type Locked = {
   id: string; examId: string; offeringId: string; makeupId: string | null; startedAt: Date; endsAt: Date
-  endKind: 'SUBMITTED' | 'REPLACED' | 'WITHDRAWN' | null; pageNumber: number; loginAt: Date | null
+  endKind: 'SUBMITTED' | 'REPLACED' | 'WITHDRAWN' | null; pageNumber: number
   questionOrder: string[]; optionSeed: string | null; cancelled: boolean; allowed: boolean
 }
 const ids = (a: { id: string; examId: string; offeringId: string; makeupId: string | null }) =>
@@ -41,7 +41,7 @@ const ids = (a: { id: string; examId: string; offeringId: string; makeupId: stri
 // ---------------------------------------------------------------- Starting (Requirements 2, 9 and 18)
 
 export const startAttempt = (ctx: ChangeContext, input: {
-  examId: string; arrivedAt: Date; loginAt: Date | null; intro: IntroAnswerInput[]
+  examId: string; arrivedAt: Date; intro: IntroAnswerInput[]
 }) => runChange<{ attemptId: string }>(ctx, async (c) => {
   if (c.role !== 'STUDENT') return fail('auth.actionForbidden')
   const studentId = c.actorId!
@@ -96,7 +96,7 @@ async function enter(c: Change, attemptId: string, arrivedAt: Date): Promise<
   await shareExam(c, found.examId)
   const [a] = await c.tx.$queryRaw<Locked[]>`
     SELECT a.id, a.exam_id AS "examId", e.offering_id AS "offeringId", a.makeup_id AS "makeupId", a.started_at AS "startedAt", a.ends_at AS "endsAt",
-      a.end_kind AS "endKind", a.page_number AS "pageNumber", a.login_at AS "loginAt", a.question_order AS "questionOrder", a.option_seed AS "optionSeed",
+      a.end_kind AS "endKind", a.page_number AS "pageNumber", a.question_order AS "questionOrder", a.option_seed AS "optionSeed",
       e.cancelled_at IS NOT NULL AS cancelled, ${inOffering(c.actorId!, Prisma.sql`e.offering_id`)} AS allowed
     FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE a.id = ${attemptId}::uuid FOR NO KEY UPDATE OF a`
   if (!a.allowed) return { stop: fail('auth.forbidden') } // 8.9
@@ -120,17 +120,14 @@ async function running(c: Change, a: Locked, arrivedAt: Date, seenTag: string | 
 // ---------------------------------------------------------------- The page in use (6.5, 6.7)
 
 /** Makes this page the one that may save, and gives it everything it needs to work without a connection (4.1) */
-export const openAttempt = (ctx: ChangeContext, input: { attemptId: string; arrivedAt: Date; loginAt: Date | null }) =>
+export const openAttempt = (ctx: ChangeContext, input: { attemptId: string; arrivedAt: Date }) =>
   runChange<AttemptState>(ctx, async (c) => {
     const entered = await enter(c, input.attemptId, input.arrivedAt)
     if (entered.stop) return entered.stop
     const { a, over } = entered
     if (over) return { success: true, data: over }
     const page = a.pageNumber + 1
-    await c.tx.examAttempt.update({ where: { id: a.id }, data: { pageNumber: page, loginAt: input.loginAt } })
-    if (a.loginAt && input.loginAt && a.loginAt.getTime() !== input.loginAt.getTime()) { // P1
-      await recordChange(c, [{ action: 'exam_attempt_continued', details: ids(a) }])
-    }
+    await c.tx.examAttempt.update({ where: { id: a.id }, data: { pageNumber: page } })
     const answers = await c.tx.examAnswer.findMany({ where: { attemptId: a.id } })
     return { success: true, data: {
       ...await running(c, a, input.arrivedAt, null), page, answers: answers.map((x): Choice => [x.questionId, x.optionKey, x.page, x.place]),

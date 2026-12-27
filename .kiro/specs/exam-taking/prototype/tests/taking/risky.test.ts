@@ -98,7 +98,7 @@ describe('secrecy (Requirement 13)', () => {
     const { addQuestions } = await import('@/lib/exams/operations')
     await yes((confirmed) => addQuestions(admin(s, at('09:04')), { examId: s.midterm, questionIds: more, confirmed }))
     // The page number goes up with each opening. It is no part of the content
-    const open = async () => { const r = ok(await openAttempt(now, { attemptId: x.attemptId, arrivedAt: at('09:05'), loginAt: null })); return { ...r, page: 0 } }
+    const open = async () => { const r = ok(await openAttempt(now, { attemptId: x.attemptId, arrivedAt: at('09:05') })); return { ...r, page: 0 } }
     const save = async (submit: boolean) => { const p = await attempt(x.attemptId); return saveAnswers(now, { attemptId: x.attemptId, arrivedAt: at('09:05'), page: p.pageNumber, tag: 'old', choices, submit }) }
     const responses: Record<string, () => Promise<unknown>> = {
       list: async () => [await ownExamPage(db, a, 'NOW', 1, at('09:05')), await ownExamPage(db, b, 'PAST', 1, at('09:05')), await ownExamPage(db, c, 'NEXT', 1, at('08:00'))],
