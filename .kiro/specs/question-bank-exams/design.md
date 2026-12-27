@@ -58,7 +58,7 @@ src/lib/db/queries/
 ├── question-versions.ts    # The questions and versions that the operations read and write. Reads answer_keys: staff only
 ├── question-imports.ts     # Previews and imports. With the correct answers: admin only
 ├── question-bank.ts        # Bank pages, random selection. Reads answer_keys: staff only
-└── exam-pages.ts           # Exam lists and exam page. Reads answer_keys: staff only
+└── exam-pages.ts           # Exam lists, exam page, requests for admin. Reads answer_keys: staff only
 src/app/api/subjects/[id]/question-imports/route.ts
 src/app/actions/{question-bank,question-import,exams,makeups,exam-intro}.ts
 src/components/question-bank/   # QuestionText, QuestionCard, QuestionForm, BankFilters, ImportPreview
@@ -1013,6 +1013,13 @@ The current semester of 13.1 is the one that contains today, or the next one, or
 
 The same components below `/teacher/question-bank` (only banks of 2.3) and `/teacher/exams` (13.3), without import, versions, cancelling an exam with a percentage, and makeup actions. The exam page shows start and end as text for exams with a percentage, the questions of Requirement 16 as text, and of makeup exams only name, class and dates (11.11). The page of the offering (AS 19.3) shows its exams. After the first start the buttons for the content are missing and "بدأ طلاب هذا الامتحان" stands there; a request from an old page gets the text of 1.3.
 
+**The queries** of both areas are in `exam-pages.ts`. Each takes the `Viewer` from the session and has the rights in its SQL.
+
+- `findExams`, `findExamPage` and `copySources` give admin and teachers the same fields. For a teacher `requests` is empty, `makeups[].admin` is null, and removed questions and withdrawn makeup exams are left out.
+- `makeupStudents`, `makeupRequests` and `countRequests` give a teacher nothing.
+- The class of a student is the class of the enrollment now, or the last one, with the same times as `offeringAccess()` (7.7).
+- The requests of a cancelled exam are not in the list and not in the number (10.9). The page of that exam still shows them.
+
 ### 11.3 Student
 
 This spec has no student page. It gives spec 7 the component `MakeupRequest` with the button, the reason, the state and the note (11.6 to 11.8), and its query, which filters by the user of the session. A makeup exam that was withdrawn after the acceptance shows "سُحب الامتحان التعويضي".
@@ -1255,7 +1262,7 @@ No text, option, correct answer, reason or note (12.7, 15.2). One entry per make
 | Operations, release, parallel, secrecy, database, clock, upload route | 51 tests; the numbers are in §3 to §11 |
 | Texts, body size | In Chromium with a production build (§3.1, §11.4) |
 
-**Not tried:** files made by Word itself. The owner has none: there are six made-up samples and made-up variants (`tests/unit/question-import/word-habits.test.ts`). The pages and Server Actions of §11, Safari and Firefox, the second font on real phones, `exam-pages.ts`, and everything of spec 7 except a replacement for its attempts.
+**Not tried:** files made by Word itself. The owner has none: there are six made-up samples and made-up variants (`tests/unit/question-import/word-habits.test.ts`). The pages and Server Actions of §11, Safari and Firefox, the second font on real phones, and everything of spec 7 except a replacement for its attempts.
 
 **Seed** (15.6): 60 generated questions of all difficulties in two banks, one hidden, one import, exams in each of the six states relative to the real date, one with questions before the exam, one makeup exam, one undecided request.
 

@@ -286,10 +286,10 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: each filter and state; 7 days to the edge; 20 per page; teacher: only open assignments, also past semesters; nothing of others
   - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 14.3, 14.5_
 
-- [ ] 26. Add the queries of one exam and of the requests
+- [x] 26. Add the queries of one exam and of the requests
   - The exam page (questions, total, "في امتحان آخر", newer bank version, release line, makeup exams, intro questions), other exams to copy from, students for a makeup exam, the requests of admin and their number.
   - Design: §11.1, §11.2, §12. Prototype: none
-  - Files: `src/lib/db/queries/exam-pages.ts`, `makeups.ts`, `tests/integration/exams/exam-page.test.ts`, `tests/unit/answer-secrecy.test.ts`
+  - Files: `src/lib/db/queries/exam-pages.ts` (also the makeup exams and requests: student code uses `makeups.ts`), `tests/integration/exams/exam-page.test.ts`, `tests/unit/answer-secrecy.test.ts`
   - Tests: admin and teacher get only the fields of §12; teacher sees of makeup exams name, class and dates only; class from the saved enrollment; removed questions only for admin; requests undecided first and oldest first, cancelled exams out, "started" mark
   - _Requirements: 2.7, 4.6, 7.7, 8.8, 8.9, 11.9, 11.11, 12.4, 14.3, 14.7_
 

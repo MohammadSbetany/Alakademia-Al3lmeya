@@ -1,15 +1,18 @@
 import { Prisma } from '@/generated/prisma/client'
-import type { ExamType, Semester } from '@/generated/prisma/enums'
+import type { ExamType, IntroType, MakeupDecision, Semester } from '@/generated/prisma/enums'
 import { hebronDay } from '@/lib/academics/calendar'
+import { isId } from '@/lib/academics/input'
 import { yearName } from '@/lib/academics/rules'
 import { currentSemester, type ExamFilter } from '@/lib/exams/filter'
 import { missingFor, type ExamState, type Missing } from '@/lib/exams/rules'
+import { startedStudents } from '@/lib/exams/started'
+import type { Difficulty } from '@/lib/question-bank/content'
 import { findYears } from './academic-lists'
-import { stateOf } from './exam-release'
-import { mayOpen, PAGE_SIZE, withYear, type RawYear, type Viewer } from './question-bank'
+import { examReleases, stateOf } from './exam-release'
+import { mayOpen, PAGE_SIZE, usesOf, withYear, type ExamUse, type RawYear, type Viewer } from './question-bank'
 
 // What admin and teachers see of exams. The rights of a teacher are part of each query (14.3).
-// No file for students may import this one
+// This file reads answer_keys. No file for students may import it
 
 type Tx = Prisma.TransactionClient
 
@@ -36,6 +39,13 @@ export type ExamRow = {
 export type ExamPage = { rows: ExamRow[]; total: number; page: number; pages: number }
 
 const and = (conditions: Prisma.Sql[]) => Prisma.join(conditions, ' AND ')
+/** After the last page comes the last page */
+function pageOf(page: number, total: number) {
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const shown = Math.min(page, pages)
+  return { page: shown, pages, limit: Prisma.sql`LIMIT ${PAGE_SIZE} OFFSET ${(shown - 1) * PAGE_SIZE}` }
+}
+
 const EXAMS = Prisma.sql`exams e JOIN offerings o ON o.id = e.offering_id
   JOIN subjects s ON s.id = o.subject_id JOIN academic_years y ON y.id = o.academic_year_id`
 
@@ -79,18 +89,16 @@ async function findRows(tx: Tx, where: Prisma.Sql, now: Date, limit = Prisma.emp
 }
 
 /**
- * 13.1 to 13.6: the latest semester first, in it the exams without a date and then by their start. After the last
- * page comes the last page. The IDs of the filter are UUIDs (readExamsView()).
+ * 13.1 to 13.6: the latest semester first, in it the exams without a date and then by their start.
+ * The IDs of the filter are UUIDs (readExamsView()).
  */
 export async function findExams(
   tx: Tx, v: Viewer, filter: ExamFilter, { page, now }: { page: number; now: Date }
 ): Promise<ExamPage> {
   const where = conditions(v, filter, now)
   const [{ total }] = await tx.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM ${EXAMS} WHERE ${where}`
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const shown = Math.min(page, pages)
-  const limit = Prisma.sql`LIMIT ${PAGE_SIZE} OFFSET ${(shown - 1) * PAGE_SIZE}`
-  return { rows: await findRows(tx, where, now, limit), total, page: shown, pages }
+  const { limit, ...shown } = pageOf(page, total)
+  return { rows: await findRows(tx, where, now, limit), total, ...shown }
 }
 
 /**
@@ -128,4 +136,287 @@ export async function examChoices(
     }),
     subjects,
   }
+}
+
+// ---- One exam ----
+
+/** For the pages below an exam. Null: a wrong ID, or an exam that this teacher may not open, which looks the same */
+export async function findExam(tx: Tx, v: Viewer, id: string, now: Date): Promise<ExamRow | null> {
+  if (!isId(id)) return null
+  const [exam] = await findRows(tx, and([mayOpen(v), Prisma.sql`e.id = ${id}::uuid`]), now)
+  return exam ?? null
+}
+
+export type ExamPageQuestion = {
+  /** The question in this exam. `questionId` is the one in the bank */
+  id: string
+  questionId: string
+  version: number
+  /** 8.9: the newer version in the bank. Null: there is none, or a student has started */
+  newerVersion: number | null
+  points: string
+  text: string
+  options: string[]
+  optionKeys: number[]
+  correctKey: number
+  difficulty: Difficulty
+  /** 4.6 */
+  hidden: boolean
+  /** 10.5: taken out by a correction. It does not count, and only admin gets it */
+  removed: boolean
+  /** 2.7: other exams that the viewer may open */
+  uses: ExamUse[]
+  /** 2.7: in a released exam of another teacher, without details */
+  usedElsewhere: boolean
+}
+
+async function questionsOf(tx: Tx, v: Viewer, examId: string, started: boolean, now: Date): Promise<ExamPageQuestion[]> {
+  const rows = await tx.$queryRaw<(Omit<ExamPageQuestion, 'uses'> & { uses: RawYear<ExamUse>[] })[]>`
+    SELECT i.id, i.question_id AS "questionId", i.version,
+      CASE WHEN q.version > i.version AND NOT ${started} THEN q.version END AS "newerVersion",
+      trim_scale(i.points)::text AS points, x.text, x.options, x.option_keys AS "optionKeys",
+      k.correct_key AS "correctKey", k.difficulty::text, q.hidden_at IS NOT NULL AS hidden, i.state = 'REMOVED' AS removed,
+      ${usesOf(v, examId, now)}
+    FROM exam_questions i
+    JOIN exams e ON e.id = i.exam_id
+    JOIN questions q ON q.id = i.question_id
+    JOIN question_versions x ON x.question_id = i.question_id AND x.number = i.version
+    JOIN answer_keys k ON k.question_id = i.question_id AND k.number = i.version
+    WHERE i.exam_id = ${examId}::uuid AND ${mayOpen(v)}
+      AND ${v.role === 'ADMIN' ? Prisma.sql`i.state <> 'DROPPED'` : Prisma.sql`i.state = 'IN'`}
+    ORDER BY i.position, i.id`
+  return rows.map(({ uses, ...row }) => ({ ...row, uses: uses.map(withYear) }))
+}
+
+/**
+ * 7.7: where the student `student` takes the offering `offering`, from the saved enrollment: the class now, or the
+ * last one. The same times as offeringAccess(), so nothing for a student who was only there by mistake.
+ */
+const placeOf = (student: Prisma.Sql, offering: Prisma.Sql) => Prisma.sql`LATERAL (
+  SELECT c.name AS class_name, COALESCE(t.ended_on, m.ended_on) AS ended_on
+  FROM (
+    SELECT n.membership_id, n.ended_on, n.created_at FROM enrollments n
+    WHERE n.student_id = ${student} AND n.offering_id = ${offering}
+    UNION ALL
+    SELECT v.from_membership_id, v.moved_on, v.created_at FROM enrollment_moves v JOIN enrollments n ON n.id = v.enrollment_id
+    WHERE n.student_id = ${student} AND n.offering_id = ${offering}
+  ) t
+  JOIN class_memberships m ON m.id = t.membership_id AND m.mistake_action_id IS NULL
+  JOIN classes c ON c.id = m.class_id
+  ORDER BY COALESCE(t.ended_on, m.ended_on) DESC NULLS FIRST, t.created_at DESC, m.id LIMIT 1
+) place`
+
+/** 11.11: what the teachers of the offering see. `className` is null when the enrollment was a mistake after all */
+type MakeupDates = { name: string; className: string | null; startsAt: Date; endsAt: Date }
+export type ExamPageMakeup = MakeupDates & {
+  /** Null for a teacher */
+  admin: { id: string; studentId: string; withdrawnAt: Date | null; started: boolean } | null
+}
+
+async function makeupsOf(tx: Tx, v: Viewer, examId: string, started: Set<string | null>): Promise<ExamPageMakeup[]> {
+  const isAdmin = v.role === 'ADMIN'
+  const rows = await tx.$queryRaw<(MakeupDates & { id: string; studentId: string; withdrawnAt: Date | null })[]>`
+    SELECT m.id, m.student_id AS "studentId", u.full_name AS name, place.class_name AS "className",
+      m.starts_at AS "startsAt", m.ends_at AS "endsAt", m.withdrawn_at AS "withdrawnAt"
+    FROM exam_makeups m
+    JOIN exams e ON e.id = m.exam_id
+    JOIN users u ON u.id = m.student_id
+    LEFT JOIN ${placeOf(Prisma.sql`m.student_id`, Prisma.sql`e.offering_id`)} ON true
+    WHERE m.exam_id = ${examId}::uuid AND ${mayOpen(v)} ${isAdmin ? Prisma.empty : Prisma.sql`AND m.withdrawn_at IS NULL`}
+    ORDER BY m.starts_at, u.full_name, m.id`
+  return rows.map(({ id, studentId, withdrawnAt, name, className, startsAt, endsAt }) => ({
+    name, className, startsAt, endsAt,
+    admin: isAdmin ? { id, studentId, withdrawnAt, started: started.has(id) } : null,
+  }))
+}
+
+export type ExamIntro = { id: string; type: IntroType; text: string; boxes: string[]; required: boolean }
+
+export type ExamDetails = ExamRow & {
+  percentage: string
+  shuffleQuestions: boolean
+  shuffleOptions: boolean
+  /** A student started the exam or a makeup exam of it (10.12) */
+  started: boolean
+  questions: ExamPageQuestion[]
+  /** Without the removed questions */
+  totalPoints: string
+  /** 12.4. Null: a draft, cancelled, or released already */
+  release: { at: Date; undecided: number } | null
+  makeups: ExamPageMakeup[]
+  /** Empty for a teacher (11.11) */
+  requests: MakeupRequestRow[]
+  /** The questions before the exam (16.1) */
+  intro: ExamIntro[]
+}
+
+/** The page of an exam. Null as in findExam() */
+export async function findExamPage(tx: Tx, v: Viewer, id: string, now: Date): Promise<ExamDetails | null> {
+  const exam = await findExam(tx, v, id, now)
+  if (!exam) return null
+  const { percentage, shuffleQuestions, shuffleOptions } = await tx.exam.findUniqueOrThrow({
+    where: { id }, select: { percentage: true, shuffleQuestions: true, shuffleOptions: true },
+  })
+  const attempts = await startedStudents(tx, id)
+  const started = attempts.length > 0
+  const questions = await questionsOf(tx, v, id, started, now)
+  const release = (await examReleases(tx, [id], now)).get(id)
+  const waits = exam.state === 'PUBLISHED' || exam.state === 'RUNNING' || exam.state === 'ENDED'
+  return {
+    ...exam,
+    percentage: percentage.toString(), shuffleQuestions, shuffleOptions, started, questions,
+    totalPoints: questions.reduce((sum, q) => (q.removed ? sum : sum.add(q.points)), new Prisma.Decimal(0)).toString(),
+    release: waits && release?.at ? { at: release.at, undecided: release.undecided } : null,
+    makeups: await makeupsOf(tx, v, id, new Set(attempts.map((attempt) => attempt.makeupId))),
+    requests: await findRequests(tx, v, Prisma.sql`r.exam_id = ${id}::uuid`),
+    intro: await tx.examIntroQuestion.findMany({
+      where: { examId: id, retiredAt: null },
+      select: { id: true, type: true, text: true, boxes: true, required: true },
+      orderBy: [{ position: 'asc' }, { id: 'asc' }],
+    }),
+  }
+}
+
+export type CopySource = {
+  id: string
+  type: ExamType
+  name: string | null
+  semester: Semester
+  year: string
+  /** How many questions copyQuestions() would add: without hidden ones and those of this exam, also removed ones */
+  available: number
+  questionCount: number
+}
+
+/** 8.6: the other exams of the same subject that have questions and that the viewer may open, newest first */
+export async function copySources(tx: Tx, v: Viewer, examId: string): Promise<CopySource[]> {
+  if (!isId(examId)) return []
+  const rows = await tx.$queryRaw<RawYear<CopySource>[]>`
+    WITH target AS (
+      SELECT e.id, o.subject_id FROM exams e JOIN offerings o ON o.id = e.offering_id WHERE e.id = ${examId}::uuid AND ${mayOpen(v)}
+    )
+    SELECT e.id, e.type::text, e.name, o.semester::text, y.start_date::text AS "startDate", y.end_date::text AS "endDate",
+      count(*)::int AS "questionCount",
+      (count(*) FILTER (WHERE q.hidden_at IS NULL AND NOT EXISTS (
+        SELECT 1 FROM exam_questions mine WHERE mine.exam_id = target.id AND mine.question_id = q.id AND mine.state <> 'DROPPED'
+      )))::int AS available
+    FROM target
+    JOIN offerings o ON o.subject_id = target.subject_id
+    JOIN academic_years y ON y.id = o.academic_year_id
+    JOIN exams e ON e.offering_id = o.id AND e.id <> target.id
+    JOIN exam_questions i ON i.exam_id = e.id AND i.state = 'IN'
+    JOIN questions q ON q.id = i.question_id
+    WHERE ${mayOpen(v)}
+    GROUP BY e.id, o.id, y.id, target.id
+    ORDER BY y.start_date DESC, o.semester DESC, e.created_at DESC, e.id`
+  return rows.map(withYear)
+}
+
+// ---- Makeup exams: only for admin ----
+
+export type MakeupStudent = {
+  id: string
+  name: string
+  className: string
+  /** The enrollment ended early (W34) */
+  left: boolean
+  /** W9 */
+  deactivated: boolean
+  /** Has a makeup exam of this exam that has not ended, so another one is refused (11.5) */
+  waiting: boolean
+  /** Only when another student of the list has the same name */
+  idLast4: string | null
+}
+
+/** 11.2: everyone who was ever in the offering, except by mistake. By class and name */
+export async function makeupStudents(tx: Tx, v: Viewer, examId: string, now: Date): Promise<MakeupStudent[]> {
+  if (v.role !== 'ADMIN' || !isId(examId)) return []
+  return tx.$queryRaw<MakeupStudent[]>`
+    SELECT u.id, u.full_name AS name, place.class_name AS "className", place.ended_on IS NOT NULL AS left,
+      u.deactivated_at IS NOT NULL AS deactivated,
+      EXISTS (SELECT 1 FROM exam_makeups m WHERE m.exam_id = e.id AND m.student_id = u.id
+        AND m.withdrawn_at IS NULL AND m.ends_at > ${now}::timestamptz) AS waiting,
+      CASE WHEN count(*) OVER (PARTITION BY u.full_name) > 1 THEN u.id_number_last4 END AS "idLast4"
+    FROM exams e
+    JOIN users u ON u.id IN (SELECT n.student_id FROM enrollments n WHERE n.offering_id = e.offering_id)
+    JOIN ${placeOf(Prisma.sql`u.id`, Prisma.sql`e.offering_id`)} ON true
+    WHERE e.id = ${examId}::uuid
+    ORDER BY place.class_name, u.full_name, u.id`
+}
+
+/** 11.9 */
+export type MakeupRequestRow = {
+  id: string
+  examId: string
+  type: ExamType
+  examName: string | null
+  subject: string
+  semester: Semester
+  year: string
+  studentId: string
+  name: string
+  className: string | null
+  reason: string
+  sentAt: Date
+  /** The student started the exam, or a makeup exam of it */
+  started: boolean
+  /** Null: undecided */
+  decision: MakeupDecision | null
+  note: string | null
+  /** The makeup exam of an accepted request */
+  makeup: { startsAt: Date; endsAt: Date; withdrawn: boolean } | null
+}
+
+/** 10.9: a cancelled exam asks for no decision */
+const OPEN_REQUESTS = Prisma.sql`r.decision IS NULL AND e.cancelled_at IS NULL`
+const REQUESTS = Prisma.sql`makeup_requests r JOIN exams e ON e.id = r.exam_id`
+
+/** Undecided ones first, then the oldest first. Nothing for a teacher */
+async function findRequests(tx: Tx, v: Viewer, where: Prisma.Sql, limit = Prisma.empty): Promise<MakeupRequestRow[]> {
+  if (v.role !== 'ADMIN') return []
+  type Raw = RawYear<Omit<MakeupRequestRow, 'started' | 'makeup'>> & {
+    startsAt: Date | null; endsAt: Date | null; withdrawn: boolean
+  }
+  const rows = await tx.$queryRaw<Raw[]>`
+    SELECT r.id, e.id AS "examId", e.type::text, e.name AS "examName", s.name AS subject, o.semester::text,
+      y.start_date::text AS "startDate", y.end_date::text AS "endDate", r.student_id AS "studentId", u.full_name AS name,
+      place.class_name AS "className", r.reason, r.created_at AS "sentAt", r.decision::text, r.note,
+      m.starts_at AS "startsAt", m.ends_at AS "endsAt", m.withdrawn_at IS NOT NULL AS withdrawn
+    FROM ${REQUESTS}
+    JOIN offerings o ON o.id = e.offering_id
+    JOIN subjects s ON s.id = o.subject_id
+    JOIN academic_years y ON y.id = o.academic_year_id
+    JOIN users u ON u.id = r.student_id
+    LEFT JOIN exam_makeups m ON m.id = r.makeup_id
+    LEFT JOIN ${placeOf(Prisma.sql`r.student_id`, Prisma.sql`e.offering_id`)} ON true
+    WHERE ${where}
+    ORDER BY r.decision IS NOT NULL, r.created_at, r.id ${limit}`
+  const started = new Set<string>()
+  for (const examId of new Set(rows.map((row) => row.examId))) {
+    for (const { studentId } of await startedStudents(tx, examId)) started.add(`${examId} ${studentId}`)
+  }
+  return rows.map(({ startsAt, endsAt, withdrawn, ...row }) => ({
+    ...withYear(row),
+    started: started.has(`${row.examId} ${row.studentId}`),
+    makeup: startsAt && endsAt && { startsAt, endsAt, withdrawn },
+  }))
+}
+
+export type RequestPage = { rows: MakeupRequestRow[]; total: number; page: number; pages: number }
+
+/** 11.9: the requests of all exams that are not cancelled */
+export async function makeupRequests(tx: Tx, v: Viewer, page: number): Promise<RequestPage> {
+  if (v.role !== 'ADMIN') return { rows: [], total: 0, page: 1, pages: 1 }
+  const where = Prisma.sql`e.cancelled_at IS NULL`
+  const [{ total }] = await tx.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM ${REQUESTS} WHERE ${where}`
+  const { limit, ...shown } = pageOf(page, total)
+  return { rows: await findRequests(tx, v, where, limit), total, ...shown }
+}
+
+/** 11.9: the number for the dashboard of admin */
+export async function countRequests(tx: Tx, v: Viewer): Promise<number> {
+  if (v.role !== 'ADMIN') return 0
+  const [{ total }] = await tx.$queryRaw<{ total: number }[]>`
+    SELECT count(*)::int AS total FROM ${REQUESTS} WHERE ${OPEN_REQUESTS}`
+  return total
 }
