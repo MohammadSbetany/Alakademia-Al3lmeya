@@ -258,7 +258,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus. **Design:** §5.3, §11, §15. **Needs from AS:** the tasks named in each task.
 
-- [ ] 28. Call W24 in the other operations of AS (needs AS 21, 23, 28 to 31, 38 to 40)
+- [x] 28. Call W24 in the other operations of AS (needs AS 21, 23, 28 to 31, 38 to 40)
   - One `clashWarnings()` call in `addStudents`, `transferStudent`, `placeStudent`, `placeStudents`, `enrollInSubject`, `replaceSubject`, `undoMembership`, `undoEnrollment`, `withdrawYearResult`. Every write to `enrollment_moves` sets `created_at` to `c.now` (D10). Each operation can be done as soon as its AS task is built.
   - Files: `src/lib/academics/main-membership.ts`, `single-subjects.ts`, `corrections.ts`, `year-results.ts`, `src/lib/db/queries/academic-changes.ts`, `tests/integration/lectures/clashes-operations.test.ts`
   - Tests: each operation with a clash stops and saves after the confirmation, one dialog; an automatic placement and result go on; the statement count does not grow with the students; `created_at` of a move is the time of the change

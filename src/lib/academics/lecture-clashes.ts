@@ -1,10 +1,17 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { findOfferingClashes } from '@/lib/db/queries/lectures'
 import type { Now } from './calendar'
+import type { OfferingState } from './state'
 import type { Warning } from './warnings'
 
 /** The offerings that the action gives, reopens or moves, and every other one that the person has afterwards */
 export type Taken = { touched: string[]; others: string[] }
+
+/** `counting` are the offerings that count for the student after the action, also the touched ones */
+export const offeringsTaken = (touched: OfferingState[], counting: OfferingState[]): Taken => ({
+  touched: touched.map((o) => o.id),
+  others: counting.map((o) => o.id),
+})
 
 /**
  * W24, also for many people with one query. The result has the same order as `people`.

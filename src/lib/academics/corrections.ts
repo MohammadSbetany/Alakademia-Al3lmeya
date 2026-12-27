@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto'
 import * as rows from '@/lib/db/queries/academic-changes'
 import { loadByMembership } from '@/lib/db/queries/academic-state'
 import type { MessageKey } from '@/lib/i18n'
-import type { Day } from './calendar'
+import { hebronNow, type Day } from './calendar'
 import { DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op } from './change'
 import { hasAcademicRecords } from './later-specs'
+import { clashWarnings, offeringsTaken, type Taken } from './lecture-clashes'
 import { notBeforeStart } from './main-membership'
 import {
   countingOfferings, endingWith, hasOffering, isOpen, needsYear3Recitation, overlapWarnings,
@@ -154,6 +155,8 @@ export type UndoPlan = Closing & {
   movesBack: EnrollmentState[]
   /** Not in the class any more, so they stay as they are (12.5) */
   gone: EnrollmentState[]
+  /** For W24, which needs the database, so it is not in `warnings` yet */
+  takes: Taken
   warnings: Warning[]
 }
 
@@ -209,7 +212,7 @@ export function planUndo(
   // 2. A student is in one main class, and once in the same class
   const closing = opens ? planClosing(s, m, today, { back, movesBack, undoneActionId: actionId }) : NOTHING_CLOSES
   if ('error' in closing) return closing
-  const { closeEnds } = closing
+  const { closeMoves, closeEnds } = closing
 
   // 3. The rules, from the enrollments before and after
   const stays = s.enrollments.filter((e) => !e.endedOn && !closeEnds.includes(e) && !movesBack.includes(e))
@@ -219,7 +222,8 @@ export function planUndo(
   const warnings = [
     ...subjectWarnings(countingOfferings(s), counting, added), ...reopenWarnings(s, after, today, closing.closes),
   ]
-  return { opens, reopens, movesBack, gone, ...closing, warnings }
+  const takes = offeringsTaken([...back, ...closeMoves].map((e) => e.offering), counting)
+  return { opens, reopens, movesBack, gone, ...closing, takes, warnings }
 }
 
 const offeringIds = (enrollments: EnrollmentState[]) => enrollments.map((e) => e.offering.id)
@@ -239,7 +243,8 @@ export const undoMembership: Op<{ membershipId: string; undoes?: string } & Conf
     const plan = planUndo(student, m, movedAway, c.today)
     if ('error' in plan) return { success: false, ...plan }
     const { opens, reopens, movesBack, gone } = plan
-    const groups = groupWarnings(student, plan.warnings)
+    const [clashes] = await clashWarnings(c.tx, [plan.takes], hebronNow(c.now))
+    const groups = groupWarnings(student, [...plan.warnings, ...clashes])
     const stop = unconfirmed(groups, confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
 
