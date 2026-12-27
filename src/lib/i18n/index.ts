@@ -13,6 +13,6 @@ export function getMessage(key: MessageKey): string {
   return value as string
 }
 
-export { formatDate, formatDateTime, formatTime } from './format'
+export { formatDate, formatDateTime, formatDay, formatSlot, formatTime, formatWeekday } from './format'
 export { fillText, warningText } from './warnings'
 export { messages }

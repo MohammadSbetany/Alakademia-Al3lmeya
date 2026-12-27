@@ -164,19 +164,16 @@ CREATE TRIGGER refuse_update BEFORE UPDATE ON attendance_values
 
 Every comparison uses text: `YYYY-MM-DD` and `HH:MM` sort correctly. Raw queries return days and times as text, so no `Date` object can shift them.
 
-`calendar.ts` of AS gets one function:
+`calendar.ts` of AS gets one function, and the types `Time` and `Now`, so `lib/academics` never imports `lib/lectures`:
 
 ```typescript
 /** What the clock in Hebron shows at this moment, for example { day: '2026-10-05', time: '09:30' } */
-export function hebronNow(instant: Date): { day: Day; time: string }
+export type Now = { day: Day; time: Time }
+export function hebronNow(instant: Date): Now
 ```
 
 ```typescript
-/** What the clock in Hebron shows, written HH:MM. Two of them compare correctly as text. */
-export type Time = string
 export type Slot = { day: Day; start: Time; end: Time }
-/** From hebronNow() */
-export type Now = { day: Day; time: Time }
 
 const reached = (day: Day, time: Time, now: Now) => now.day > day || (now.day === day && now.time >= time)
 
@@ -195,20 +192,29 @@ export function recordingRefused(s: Slot, role: 'ADMIN' | 'TEACHER', now: Now): 
   return null
 }
 
+/** First and last day */
+export type Period = { start: Day; end: Day }
+/** 3.2: the semester, or the rest of it while it runs */
+export const defaultPeriod = (semester: Period, today: Day): Period =>
+  semester.start < today && today <= semester.end ? { start: today, end: semester.end } : { ...semester }
+
 export type WeeklyTime = { weekday: number; start: Time; end: Time } // 0 is Sunday
 export const MAX_LECTURES = 200
 
 /** 3.1 to 3.8. `existing` has the scheduled lectures of the offering. Pure calendar days, so no clock change matters */
 export function weeklySlots(
-  times: WeeklyTime[], from: Day, to: Day, existing: Slot[]
+  times: WeeklyTime[], { start: first, end: last }: Period, existing: Slot[]
 ): { create: Slot[]; exists: Slot[] } | { error: MessageKey } {
+  if (times.length === 0) return { error: 'lectures.timesRequired' }
   if (times.some((t) => t.end <= t.start)) return { error: 'lectures.endBeforeStart' }
-  if (to < from) return { error: 'academics.endBeforeStart' }
+  // Two lectures of one offering cannot start together (2.5)
+  if (new Set(times.map((t) => `${t.weekday} ${t.start}`)).size < times.length) return { error: 'lectures.alreadyExists' }
+  if (last < first) return { error: 'academics.endBeforeStart' }
   const starts = new Set(existing.map((s) => `${s.day} ${s.start}`))
   const create: Slot[] = []
   const exists: Slot[] = []
   const inOrder = [...times].sort((a, b) => a.start.localeCompare(b.start))
-  for (let day = from; day <= to; day = nextDay(day)) {
+  for (let day = first; day <= last; day = nextDay(day)) {
     const weekday = new Date(`${day}T00:00:00Z`).getUTCDay()
     for (const { start, end } of inOrder.filter((t) => t.weekday === weekday)) {
       (starts.has(`${day} ${start}`) ? exists : create).push({ day, start, end })
@@ -226,7 +232,7 @@ const nextDay = (day: Day): Day => new Date(Date.parse(`${day}T00:00:00Z`) + 86_
 - **The nights of the clock change** (28 March and 24 October 2026) were tested minute by minute. In October one hour comes twice. A lecture at 01:30 would start twice; nothing breaks.
 - **The end of the day** (6.3, 6.4) is the first moment of the next date in Hebron. A lecture ends on its own date (2.4), so 23:59 is the latest end.
 - **Server time** (6.5): `arrivedAt` is the first statement of the route handler. Waiting for the session, the database or a lock does not count. `saved_at` in the history is taken after the lock.
-- **Showing times:** `format.ts` gets `formatDay(day)`, `formatWeekday(day)` and `formatSlot(slot)`. They read the text as UTC and format it with `timeZone: 'UTC'`, 0123 digits and 12 hours with ص and م, as the other times of the site. Numbers inside an Arabic line get `<bdi>`.
+- **Showing times:** `format.ts` gets `formatDay(day)`, `formatWeekday(day)` and `formatSlot(slot)`. They read the text as UTC and format it with `timeZone: 'UTC'`, 0123 digits and 12 hours with ص and م, as the other times of the site. `formatSlot` gives both times without the day: "10:00 ص – 11:30 ص". Numbers inside an Arabic line get `<bdi>`.
 - **Entering times:** `<input type="date">` and `<input type="time">`. They give exactly this text, on every device.
 
 ## 4. The attendance list

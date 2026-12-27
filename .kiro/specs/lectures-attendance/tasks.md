@@ -58,7 +58,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: the exact catalog; `end_time` not after `start_time` and `24:00` refused; two scheduled lectures of one offering with the same day and start refused, also in parallel, allowed when one is cancelled; one `attendance` row per lecture and student; DELETE and TRUNCATE refused on 3 tables, UPDATE on `attendance_values`; `prisma migrate diff` finds no difference; a write to the 3 tables outside `src/lib/db/queries/` makes the scan fail
   - _Requirements: 2.4, 2.5, 4.12, 6.1, 6.9, 12.9_
 
-- [ ] 2. Add the time rules and the formats
+- [x] 2. Add the time rules and the formats
   - `time.ts` of §3 and `weeklySlots`. Add `defaultPeriod(semester, today)` for 3.2. Put the type of "now" (the result of `hebronNow`) in `calendar.ts`, so `lib/academics` never imports `lib/lectures`. Add `formatDay`, `formatWeekday`, `formatSlot`.
   - Prototype: `src/lib/lectures/time.ts`, `index.ts`, `tests/clock.test.ts`. Missing: `defaultPeriod`, the formats
   - Files: `src/lib/lectures/time.ts`, `src/lib/lectures/index.ts`, `src/lib/academics/calendar.ts`, `src/lib/i18n/format.ts`, `tests/unit/lectures/time.test.ts`, `tests/unit/i18n/format.test.ts`
