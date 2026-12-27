@@ -51,21 +51,21 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus. **Design:** §2, §3, §5.3, §10, §11, §15. **Needs from AS:** nothing.
 
-- [ ] 1. Add the tables, constraints and triggers
+- [x] 1. Add the tables, constraints and triggers
   - Copy the schema of §2.1 with the new relation fields, and the raw SQL of §2.2 as a second migration. Never touch `alakademia_dev`; the project manager migrates it after the merge. Add the exception for `date` and `time` columns to `database.md`.
   - Prototype: `prisma/schema-fragment.prisma`, `prisma/migrations/20270201000000_lectures_attendance/`, `…000100_lectures_attendance_rules/`. Missing: the old schema test expects no `time` columns, 34 moments and no new tables; the scan for writes does not know the three tables
   - Files: `prisma/schema.prisma`, two new folders in `prisma/migrations/`, `.kiro/steering/database.md`, `tests/integration/schema.test.ts`, `tests/unit/academics/writes.test.ts`, `tests/integration/lectures/constraints.test.ts`
   - Tests: the exact catalog; `end_time` not after `start_time` and `24:00` refused; two scheduled lectures of one offering with the same day and start refused, also in parallel, allowed when one is cancelled; one `attendance` row per lecture and student; DELETE and TRUNCATE refused on 3 tables, UPDATE on `attendance_values`; `prisma migrate diff` finds no difference; a write to the 3 tables outside `src/lib/db/queries/` makes the scan fail
   - _Requirements: 2.4, 2.5, 4.12, 6.1, 6.9, 12.9_
 
-- [ ] 2. Add the time rules and the formats
+- [x] 2. Add the time rules and the formats
   - `time.ts` of §3 and `weeklySlots`. Add `defaultPeriod(semester, today)` for 3.2. Put the type of "now" (the result of `hebronNow`) in `calendar.ts`, so `lib/academics` never imports `lib/lectures`. Add `formatDay`, `formatWeekday`, `formatSlot`.
   - Prototype: `src/lib/lectures/time.ts`, `index.ts`, `tests/clock.test.ts`. Missing: `defaultPeriod`, the formats
   - Files: `src/lib/lectures/time.ts`, `src/lib/lectures/index.ts`, `src/lib/academics/calendar.ts`, `src/lib/i18n/format.ts`, `tests/unit/lectures/time.test.ts`, `tests/unit/i18n/format.test.ts`
   - Tests: edges of 6.2 to 6.5 and 6.8; both nights of the clock change; a new clock rule moves a stored UTC moment but not a stored day and time; a lecture that starts when another ends is no overlap; weekly slots with 200 and 201, holidays, existing ones, wrong end, last date before first; the default period before, during and after a semester; formats give 0123 digits and ص / م, the same with another computer time zone
   - _Requirements: 1.3, 2.2, 3.2, 3.6, 3.7, 3.8, 6.2, 6.3, 6.4, 6.5, 6.8_
 
-- [ ] 3. Add the texts, the warning codes and the audit actions
+- [x] 3. Add the texts, the warning codes and the audit actions
   - `lecturesMessages` of §10 into `ar.ts`; W19 to W26 into `WarningParams`; `W24` into `AUTOMATIC_GOES_ON`; the eight actions of §11 into `AuditAction`. Add a function beside `warningText()` that gives the lines of dates of a warning. With one date the text holds it. With several the text keeps the subject, the teacher and the count, and the dates are a list below; W25 lists its subject and dates too.
   - Also add the new texts that §10 does not have: short warning names for the weekly preview, the title and question of each confirmation (cancel, mistake, restore), "كل المواد", "كل المعلمين", and the button that takes a refused lecture out.
   - Prototype: `src/lib/i18n/messages/lectures.ts`. Missing: all of the above except the texts
@@ -77,7 +77,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus. **Design:** §4. **Needs from AS:** nothing.
 
-- [ ] 4. Add the one definition of the attendance list
+- [x] 4. Add the one definition of the attendance list
   - `withAttendanceList` of §4.1. The random comparison with a second implementation is task 30, because it needs the AS operations.
   - Prototype: `src/lib/db/queries/attendance-list.ts`, `tests/list.test.ts`. Missing: the tests create memberships, moves and results with AS operations; here they insert rows
   - Files: `src/lib/db/queries/attendance-list.ts`, `tests/integration/lectures/world.ts`, `tests/integration/lectures/list.test.ts`
@@ -88,28 +88,28 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus. **Design:** §5, §6, §8.4, §11. Standard tests for each operation. **Needs from AS:** nothing (AS 12 and 14 are built).
 
-- [ ] 5. Add one lecture or many, with W19 to W23
+- [x] 5. Add one lecture or many, with W19 to W23
   - `createLectures` and `createLecturesAction`.
   - Prototype: `createLectures` in `src/lib/lectures/lectures.ts`, `checks.ts`, `insertLectures`, `scheduledSlots` and `findClashes` in `src/lib/db/queries/lectures.ts`. Missing: `loadOfferings` belongs in the query file; the Server Action with its Zod schema (1 to 200, `lectures.timesRequired` for an empty field)
   - Files: `src/lib/lectures/checks.ts`, `src/lib/lectures/lectures.ts`, `src/lib/lectures/index.ts`, `src/lib/db/queries/lectures.ts`, `src/app/actions/lectures.ts`, `tests/unit/lectures/checks.test.ts`, `tests/integration/lectures/create.test.ts`
   - Tests: standard; each of W19 to W23, several at once, each text once with all dates; W22 only for open assignments to both, W23 only students on both lists; offerings without teacher, class or student, of an old and a future semester; equal starts inside the input and with a saved one; two equal requests at the same time save one; one failed entry saves no lecture
   - _Requirements: 1.3, 1.4, 1.5, 2.1, 2.3, 2.4, 2.5, 2.6, 2.7, 3.8, 3.9, 3.10, 11.1, 11.3, 12.1, 12.2, 12.3, 12.5, 12.6_
 
-- [ ] 6. Preview the weekly lectures
+- [x] 6. Preview the weekly lectures
   - `previewWeekly`: reads only.
   - Prototype: `previewWeekly` and `findProblems`
   - Files: `src/lib/lectures/lectures.ts`, `src/lib/lectures/checks.ts`, `tests/integration/lectures/preview.test.ts`
   - Tests: each lecture has its codes; existing ones are listed apart; 198 lectures against a full schedule; the preview saves nothing; a preview that is old saves nothing wrong when sent to `createLectures`
   - _Requirements: 3.3, 3.4, 3.5, 3.7, 3.8, 12.7_
 
-- [ ] 7. Change, cancel, mark and restore lectures
+- [x] 7. Change, cancel, mark and restore lectures
   - `updateLectures`, `closeLectures`, `restoreLecture` with their actions. `Shown` also carries the status, so a lecture that was cancelled or restored after the page was opened gives the text of AS 20.10.
   - Prototype: the rest of `lectures.ts`, `lockLectures`, `setTimes`, `setStatus`, `recordedStudents`. Missing: the status in `Shown`; the actions; at most 200
   - Files: `src/lib/lectures/lectures.ts`, `src/lib/lectures/index.ts`, `src/lib/db/queries/lectures.ts`, `src/app/actions/lectures.ts`, `tests/integration/lectures/change.test.ts`
   - Tests: standard; W25 with the count, once per subject, attendance stays; a recorded lecture cannot move to the future; cancelled and mistake refuse new times; restore checks 2.5, gives no W20, brings the attendance back; several lectures of several offerings, all `refused` ones named and nothing saved; a cancelled one can become a mistake, not the other way round; a lecture changed meanwhile
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 11.1, 11.3, 11.5, 12.1, 12.2, 12.3, 12.5, 12.8_
 
-- [ ] 8. Add W24 and use it in the two AS operations that are built
+- [x] 8. Add W24 and use it in the two AS operations that are built
   - `clashWarnings()`, one query for many people; one call in `addClassSubject` and `assignTeacher`. Its query goes to `queries/`.
   - Prototype: `src/lib/academics/lecture-clashes.ts`, the W24 test in `tests/lectures.test.ts`. Missing: it imports `Now` from `lib/lectures` (use the type in `calendar.ts`); the calls
   - Files: `src/lib/academics/lecture-clashes.ts`, `src/lib/db/queries/lectures.ts`, `src/lib/academics/structure.ts`, `tests/integration/lectures/clashes.test.ts`
