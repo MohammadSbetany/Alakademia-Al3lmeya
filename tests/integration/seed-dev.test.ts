@@ -1,17 +1,29 @@
 import { redirectOf } from './setup/next-mocks'
-import { describe, expect, it } from 'vitest'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loginUser } from '@/app/actions/auth'
 import { dashboardPath } from '@/lib/auth'
+import { myBooks } from '@/lib/books'
 import { db } from '@/lib/db'
+import { createLocalStorage } from '@/lib/storage/local'
 import { comeFrom, formData } from './setup/people'
 import { runScript } from './setup/run-script'
 
 const PRODUCTION_ERROR = 'Development seed cannot run in production\n'
 
-const seed = (env: Record<string, string | undefined> = {}) => runScript('seed:dev', { env })
+// The sample book goes into its own folder, not into .storage of the project
+let folder: string
+beforeAll(async () => void (folder = await mkdtemp(join(tmpdir(), 'seed-dev-'))))
+afterAll(() => rm(folder, { recursive: true, force: true }))
+
+const seed = (env: Record<string, string | undefined> = {}) =>
+  runScript('seed:dev', { env: { STORAGE_LOCAL_DIR: folder, ...env } })
 const users = () => db.user.findMany({ orderBy: { phoneNumber: 'asc' } })
 
-describe('the development seed', () => {
+// Each run is a new process that also publishes a book, so a busy computer needs more than 5 s
+describe('the development seed', { timeout: 60_000 }, () => {
   it('refuses production with the exact error, before it looks at the database', async () => {
     for (const env of [{}, { DATABASE_URL: undefined, HMAC_SECRET: undefined }]) {
       expect(await seed({ ...env, NODE_ENV: 'production' })).toEqual({
@@ -89,5 +101,29 @@ describe('the development seed', () => {
     await db.user.delete({ where: { id: last.id } })
     expect(await seed()).toMatchObject({ status: 0 })
     expect(await db.user.count()).toBe(6)
+  })
+
+  it('gives the first teacher a subject with a book of 12 pages and one without a book', async () => {
+    const teacher = (await users())[1]
+    const books = await myBooks({ id: teacher.id, role: 'TEACHER' })
+    expect(books).toEqual([
+      expect.objectContaining({ subject: 'التفسير (تجريبي)', state: 'missing' }),
+      expect.objectContaining({ subject: 'الفقه (تجريبي)', state: 'ready', pageCount: 12 }),
+    ])
+    const file = await db.bookFile.findFirstOrThrow()
+    expect(await createLocalStorage(folder).size(`books/${file.id}/original.pdf`)).toBe(Number(file.sizeBytes))
+  })
+
+  it('adds no year, subject, class, assignment or book when it runs again', async () => {
+    const counts = () =>
+      Promise.all([
+        db.academicYear.count(), db.subject.count(), db.class.count(), db.offering.count(),
+        db.classSubject.count(), db.teacherAssignment.count(), db.bookEdition.count(), db.bookFile.count(),
+        db.bookUpload.count(), db.auditLog.count(),
+      ])
+    const before = await counts()
+    expect(before.slice(0, 9)).toEqual([1, 2, 1, 2, 2, 2, 1, 1, 0])
+    expect(await seed()).toMatchObject({ status: 0, stderr: '' })
+    expect(await counts()).toEqual(before)
   })
 })

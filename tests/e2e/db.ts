@@ -1,13 +1,19 @@
 import { createHmac, randomUUID } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import type { TestInfo } from '@playwright/test'
 import { PrismaClient, type Role } from '../../src/generated/prisma/client'
+import { testPdf } from '../../scripts/test-pdf'
 import { questionKeys } from '../../src/lib/question-bank/text'
-import { STUDENT, TEACHER, type Account } from './accounts'
+import { ADMIN, STUDENT, TEACHER, type Account } from './accounts'
 import { e2eDatabase, e2eEnv } from './env'
 
 /** To prepare accounts, and to read what the pages must never show */
-export const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: e2eDatabase().url }) })
+export const db = new PrismaClient({
+  // UTC like the site. Otherwise a moment is saved some hours wrong
+  adapter: new PrismaPg({ connectionString: e2eDatabase().url, options: '-c TimeZone=UTC' }),
+})
 
 const HOMES: Record<Role, string> = {
   ADMIN: '/admin/dashboard',
@@ -108,10 +114,43 @@ export async function insertClass(testInfo: TestInfo, group: number) {
   const foreignLecture = await insertLecture(offering, '2026-10-04', '10:00', '11:00')
   const questionText = `سؤال فحص ${code}`
   const question = await insertQuestion(subjectId, student, questionText)
+  // A book of the subject, for the reader pages. Its page files are real, so the reader shows them
+  const [edition, file] = [randomUUID(), randomUUID()]
+  const uploadedById = (await db.user.findFirstOrThrow({ where: { role: 'ADMIN' }, select: { id: true } })).id
+  await db.$transaction([
+    db.bookEdition.create({ data: { id: edition, subjectId, currentFileId: file } }),
+    db.bookFile.create({
+      data: {
+        id: file, editionId: edition, originalName: 'book.pdf', sizeBytes: 1000, pageCount: 3, contentHash: 'hash',
+        uploadedById, uploadedAt: new Date(),
+      },
+    }),
+  ])
+  const pages = join(e2eEnv().STORAGE_LOCAL_DIR, 'books', file, 'pages')
+  mkdirSync(pages, { recursive: true })
+  // Without its table of places, which pdfjs rebuilds: its zeros look like the ID numbers of the seed
+  const pdf = testPdf({ pages: 1 })
+  const bytes = Buffer.concat([pdf.subarray(0, pdf.lastIndexOf('\nxref\n')), Buffer.from('\ntrailer\n<</Root 1 0 R>>\n')])
+  for (const page of [1, 2, 3]) writeFileSync(join(pages, `${page}.pdf`), bytes)
   return {
-    year, klass, offering, student, className, subjectName, studentName: person.fullName,
+    year, klass, offering, student, className, subjectName, studentName: person.fullName, edition, file,
+    preview: await insertPreview(subjectId),
     foreignLecture, subject: subjectId, question, questionText, own: await insertOwnClass(year, code),
   }
+}
+
+/** A preview with one question and one title, as a Word file leaves it */
+async function insertPreview(subjectId: string): Promise<string> {
+  const { id: createdById } = await db.user.findFirstOrThrow({ where: { phoneNumber: ADMIN.phoneNumber } })
+  const items = [
+    { kind: 'other', text: 'عنوان في الملف', object: false },
+    {
+      kind: 'question', number: 1, text: 'سؤال من ملف Word', correct: 1, difficulty: 'MEDIUM', problems: [], notes: ['marked'],
+      options: ['أول', 'ثان', 'ثالث', 'رابع'].map((text, letter) => ({ letter, text })),
+    },
+  ]
+  const data = { subjectId, createdById, fileName: 'questions.docx', fileHash: '0'.repeat(64), items, createdAt: new Date() }
+  return (await db.importPreview.create({ data, select: { id: true } })).id
 }
 
 async function insertLecture(offeringId: string, on: string, start: string, end: string): Promise<string> {
@@ -171,8 +210,73 @@ async function insertOwnClass(year: string, code: string) {
   })
   const questionText = `سؤال المعلم ${code}`
   const question = await insertQuestion(subjectId, teacherId, questionText)
+  const runningExam = await insertRunningExam({ offeringId, studentId, enrollmentId, questionId: question })
+  // Published, with the question, for the pages of one exam
+  const examName = `تجريبي ${code}`
+  const { id: exam } = await db.exam.create({
+    data: {
+      offeringId, type: 'DEMO', name: examName, percentage: 0, createdAt: now, publishedAt: now,
+      startsAt: new Date('2091-01-05T08:00:00Z'), endsAt: new Date('2091-01-05T10:00:00Z'), durationMinutes: 60,
+    },
+  })
+  await db.examQuestion.create({ data: { examId: exam, questionId: question, version: 1, position: 1, points: 1, addedAt: now } })
+  // Practice is closed in the subject of the running exam, so the practice exams are in one more subject
+  const practiceSubject = `مادة تدريب ${code}`
+  const { id: practiceSubjectId } = await db.subject.create({ data: { name: practiceSubject } })
+  const { id: other } = await db.offering.create({ data: { subjectId: practiceSubjectId, academicYearId: year, semester: 'FIRST' } })
+  await db.classSubject.create({
+    data: { classId, offeringId: other, subjectId: practiceSubjectId, semester: 'FIRST', createdAt: new Date() },
+  })
+  await db.enrollment.create({
+    data: { studentId, membershipId, offeringId: other, countedStudyYear: 1, countedYearSource: 'CLASS', startedOn, startActionId },
+  })
+  const practice = await insertPractice(studentId, practiceSubjectId, year, code)
   return {
+    exam, examName,
     klass: classId, offering: offeringId, student: studentId, className, subjectName,
-    subject: subjectId, question, questionText, lecture, earlierLecture: earlier,
+    subject: subjectId, question, questionText, lecture, earlierLecture: earlier, runningExam, practiceSubject, ...practice,
   }
+}
+
+type Taking = { offeringId: string; studentId: string; enrollmentId: string; questionId: string }
+
+/** The student started this final exam now, and has an hour */
+async function insertRunningExam({ offeringId, studentId, enrollmentId, questionId }: Taking): Promise<string> {
+  const now = new Date()
+  const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000)
+  const { id: examId } = await db.exam.create({ data: { offeringId, type: 'FINAL', percentage: 40, createdAt: now } })
+  const { id } = await db.examQuestion.create({ data: { examId, questionId, version: 1, position: 1, points: 1, addedAt: now } })
+  await db.exam.update({
+    where: { id: examId }, data: { startsAt: later(-5), endsAt: later(120), durationMinutes: 60, publishedAt: later(-10) },
+  })
+  await db.examAttempt.create({
+    data: { examId, studentId, enrollmentId, startedAt: now, endsSetAt: now, endsAt: later(60), questionOrder: [id] },
+  })
+  return examId
+}
+
+/** An unfinished practice exam of this subject, a submitted one, and a report about its first question */
+async function insertPractice(studentId: string, subjectId: string, academicYearId: string, code: string) {
+  const questions: string[] = []
+  for (let i = 1; i <= 5; i++) questions.push(await insertQuestion(subjectId, studentId, `سؤال تدريب ${i} ${code}`))
+  // Numbers count over one day of a student, so each call has its own day
+  const { startDate: day } = await db.academicYear.findUniqueOrThrow({ where: { id: academicYearId } })
+  const insert = async (dayNumber: number) => {
+    const id = randomUUID()
+    await db.practiceExam.create({
+      data: { id, studentId, subjectId, day, dayNumber, questionCount: questions.length, createdAt: new Date() },
+    })
+    await db.practiceQuestion.createMany({
+      data: questions.map((questionId, i) => ({ practiceExamId: id, place: i + 1, questionId, version: 1 })),
+    })
+    return id
+  }
+  // Submitted first: a subject has at most one unfinished one
+  const practiceDone = await insert(1)
+  await db.practiceExam.update({ where: { id: practiceDone }, data: { submittedAt: new Date(), score: 0 } })
+  const practice = await insert(2)
+  await db.questionReport.create({
+    data: { studentId, questionId: questions[0], version: 1, day, text: 'الإجابة غير صحيحة', createdAt: new Date() },
+  })
+  return { practice, practiceDone }
 }

@@ -249,7 +249,8 @@ function toQuestion(d: Draft, number: number): FileQuestion {
   for (const letter of twice) problems.push({ code: 'letterTwice', letter })
   const fifthBehind = FIFTH_BEHIND.test(headOf(options.at(-1)?.text ?? '').plain)
   if (twice.size === 0 && (options.length !== 4 || seen.size !== 4 || fifthBehind)) problems.push({ code: 'notFourOptions' })
-  for (const o of options) if (o.letter !== null && isBlank(o.text)) problems.push({ code: 'optionEmpty', letter: o.letter })
+  const empty = new Set(options.filter((o) => isBlank(o.text)).map((o) => o.letter))
+  for (const letter of empty) if (letter !== null) problems.push({ code: 'optionEmpty', letter })
   const filled = options.map((o) => o.text).filter((t) => !isBlank(t))
   if (hasEqualOptions(filled)) problems.push({ code: 'equalOptions' })
 

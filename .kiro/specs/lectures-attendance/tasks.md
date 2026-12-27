@@ -281,23 +281,23 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §8. **Needs from AS:** named in each task.
 
-- [ ] 31. Add lectures to the two offering pages (needs AS 19 and 48)
+- [x] 31. Add lectures to the two offering pages (needs AS 19 and 48)
   - Also the page of one student for the teacher.
   - Files: `src/app/admin/offerings/[id]/page.tsx`, `src/app/teacher/offerings/[id]/page.tsx`, `src/components/academics/OfferingStudents.tsx`, `src/app/teacher/offerings/[id]/students/[studentId]/attendance/page.tsx`, `src/lib/lectures/views.ts`, `tests/integration/lectures/pages-offering.test.ts`
   - Tests: lectures in pages of 20 and links to add one or weekly; three numbers beside each student; the teacher sees one student's statuses in this offering only; a student who is not shown, a foreign and a wrong ID give the same answer
   - _Requirements: 3.1, 8.5, 9.5, 9.7, 9.8, 11.4, 11.7_
 
-- [ ] 32. Add attendance to the academic record (needs AS 26, 27, 35)
+- [x] 32. Add attendance to the academic record (needs AS 26, 27, 35)
   - Files: `src/app/admin/students/[id]/page.tsx`, `src/components/academics/AcademicRecord.tsx`, `src/app/admin/students/[id]/attendance/page.tsx`, `tests/integration/lectures/pages-record.test.ts`
   - Tests: numbers for every enrollment, also ended and "أُضيف بالخطأ"; the list in pages of 20; a foreign `enrollment` shows nothing
   - _Requirements: 5.11, 8.7_
 
-- [ ] 33. Link the subjects of the student's class page (needs AS 49)
+- [x] 33. Link the subjects of the student's class page (needs AS 49)
   - Files: `src/app/student/classes/[id]/page.tsx`, `tests/integration/lectures/pages-student.test.ts`
   - Tests: current and past classes with every label; the link shows only this class and subject
   - _Requirements: 10.5_
 
-- [ ] 34. Add the navigation links (needs AS 16, 48, 49, 50)
+- [x] 34. Add the navigation links (needs AS 16, 48, 49, 50)
   - Teacher: الرئيسية، محاضراتي، مقرراتي. Student: الرئيسية، محاضراتي، صفوفي، موادي الحالية. Check that `--bottom-nav-height` of task 13 still fits.
   - Files: `src/components/layout/Navigation.tsx`, `src/app/layout.tsx`, `src/app/globals.css`, `tests/unit/layout/navigation.test.tsx`
   - Tests: links per role; the open page is marked; the save bar is above the navigation at 360px (checked in a real browser); no horizontal scrolling with four links

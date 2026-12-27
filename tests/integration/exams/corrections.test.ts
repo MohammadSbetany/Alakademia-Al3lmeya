@@ -10,7 +10,7 @@ import { editQuestion, type Content, type SaveOutcome } from '@/lib/question-ban
 import { entriesOf, failsWithItsAuditEntry, unchanged } from '../academics/world'
 import { itIsAnExamAction } from './action-checks'
 import {
-  as, content, newExam, newQuestion, newVersion, published, putIn, result, school, starts, T, type School,
+  as, content, newExam, newQuestion, newQuestions, newVersion, published, putIn, result, school, starts, T, type School,
 } from './world'
 
 const NOW = T('11-01T08:00')
@@ -87,7 +87,7 @@ describe('addNewQuestion (8.5)', () => {
     const text = content()
     await confirm('W28 W35', (confirmed) => add(admin(s, RELEASED), s, id, text, confirmed))
     const full = await school()
-    for (let i = 0; i < 200; i++) await putIn(full.midterm, await newQuestion(full))
+    await addQuestions(admin(full), { examId: full.midterm, questionIds: await newQuestions(full, 200), confirmed: [] })
     expect(result(await unchanged(() => add(admin(full), full, randomUUID(), content())))).toBe('exams.tooManyQuestions')
   })
 })

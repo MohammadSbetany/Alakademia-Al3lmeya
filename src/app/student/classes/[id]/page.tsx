@@ -1,11 +1,14 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ClassPeriod } from '@/components/academics/ClassName'
 import { StatusLabel } from '@/components/academics/MembershipStatus'
+import { BookButtons } from '@/components/books/BookButtons'
 import { Navigation } from '@/components/layout/Navigation'
 import { TextLink } from '@/components/ui/TextLink'
-import { getStudentClass } from '@/lib/academics'
+import { getStudentClass, getStudentClassOfferings } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { bookFinder } from '@/lib/books'
 import { messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.academics.page.myClasses }
@@ -21,6 +24,10 @@ export default async function StudentClassPage({ params }: Props) {
   const found = await getStudentClass(user.id, (await params).id)
   // A wrong ID and the class of another student give the same answer (20.4)
   if (!found) redirect('/403')
+  const offerings = await getStudentClassOfferings(user.id, found.id)
+  // The semester only tells apart a subject that the class has in both
+  const twice = (subject: string) => offerings.filter((row) => row.subject === subject).length > 1
+  const bookOf = await bookFinder(user)
 
   return (
     <>
@@ -40,11 +47,21 @@ export default async function StudentClassPage({ params }: Props) {
         </div>
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold">{texts.pages.subjects}</h2>
-          {found.subjects.length === 0 && <p className="text-muted">{texts.new.noSubjects}</p>}
+          {offerings.length === 0 && <p className="text-muted">{texts.new.noSubjects}</p>}
           <ul className="flex flex-col gap-2">
-            {found.subjects.map((subject) => (
-              <li key={subject} className="rounded-xl border border-line bg-surface p-4">
-                {subject}
+            {offerings.map(({ offeringId, subject, semester }) => (
+              <li key={offeringId} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
+                <Link
+                  href={`/student/attendance?class=${found.id}&offering=${offeringId}`}
+                  className="-m-2 flex min-h-11 flex-col rounded-xl p-2 hover:bg-tint"
+                >
+                  <span className="font-bold">
+                    {subject}
+                    {twice(subject) && ` · ${texts.semester[semester]}`}
+                  </span>
+                  <span className="text-sm font-bold text-primary">{messages.lectures.page.attendance}</span>
+                </Link>
+                <BookButtons book={bookOf(subject, found.year)} />
               </li>
             ))}
           </ul>

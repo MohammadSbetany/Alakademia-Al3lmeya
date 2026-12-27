@@ -544,7 +544,7 @@ The font files of the project (IBM Plex Sans Arabic 1.1.0) have every character 
 
 **Second font: Scheherazade New 4.500** of SIL, OFL 1.1, released 2026-04. One file, `ScheherazadeNew-Regular.woff2` (122 KB), unchanged from the official release, with its `OFL.txt`, into `public/fonts/`. It has all these characters and draws ۝ and ﷻ correctly. Amiri and Noto Naskh Arabic place some marks far above the line.
 
-`QuestionText` uses it for the whole question, its text and its options, when one of them contains a character of `/[\u06D6-\u06ED\u08A0-\u08FF\uFD3E\uFD3F\uFDFB]/`. One question never mixes two fonts, so the component gets all texts of the question: `<QuestionText text={option} question={[text, ...options]} />`. Its letters are smaller than those of the normal font, so the CSS enlarges them to 118%. The browser loads the file only for a page with such a question, and it is not preloaded. The owner should see it once on a real page before the bank is finished.
+`QuestionText` uses it for the whole question, its text and its options, when one of them contains a character of `/[\u06D6-\u06ED\u08A0-\u08FF\uFD3E\uFD3F\uFDFB]/`, or a hadith: a part between « » with tashkeel on at least 2 words (owner: verses and hadiths in this font). One question never mixes two fonts, so the component gets all texts of the question: `<QuestionText text={option} question={[text, ...options]} />`. Its letters are smaller than those of the normal font, so the CSS enlarges them to 118%. The browser loads the file only for a page with such a question, and it is not preloaded. The owner should see it once on a real page before the bank is finished.
 
 ## 4. Word files
 
@@ -590,7 +590,7 @@ The file is never written to the disk or the database.
 
 ### 4.3 Preview
 
-`prepareImport` reads the file, compares it with the bank and saves one row in `import_previews`. The page shows 20 questions of it.
+`prepareImport` reads the file, compares it with the bank and saves one row in `import_previews`. The page shows 20 questions of it, and at most 100 rows with the texts between them.
 
 - "In the bank" (5.11) also finds earlier versions. "Similar" (5.12) compares with what the bank has now, and with earlier questions of the file that have no error.
 - Totals (6.5): "مكررة" are the questions with the errors "موجود في البنك", "موجود في البنك ومخفي" and "مكرر في الملف". "فيها أخطاء" are those with another error. "صالحة" have no error, "عليها ملاحظات" have a note; the same question can be in both.
@@ -688,6 +688,7 @@ export async function lockBank(c: Change, subjectId: string): Promise<boolean> {
 
 /** Also writes down the release (exam-release.ts), so no change can forget it */
 export async function lockExam(c: Change, examId: string) {
+  await waitForKeys(c.tx, [`exam:${examId}`]) // The queue, see below
   await c.tx.$queryRaw`SELECT 1 FROM exams WHERE id = ${examId}::uuid FOR NO KEY UPDATE`
   readClock(c)
   await writeDownRelease(c.tx, examId, c.now)
@@ -697,6 +698,7 @@ export type LockedExam = Awaited<ReturnType<typeof lockExam>>
 
 /** For the start of an exam (spec 7): starts do not wait for each other, only for changes, and changes for them */
 export async function shareExam(c: Change, examId: string): Promise<void> {
+  await shareKey(c.tx, `exam:${examId}`)
   await c.tx.$queryRaw`SELECT 1 FROM exams WHERE id = ${examId}::uuid FOR SHARE`
   readClock(c)
 }
@@ -711,10 +713,11 @@ function readClock(c: Change) {
 |-----|-------|-----------|
 | Every change by admin or a teacher | User row `FOR SHARE` (AS), subject `FOR NO KEY UPDATE`, exam `FOR NO KEY UPDATE` | Other changes in this bank and its exams |
 | Request of a student (11.6) | Exam `FOR NO KEY UPDATE` | Changes of this exam |
-| Start, answer, submission (spec 7) | Exam `FOR SHARE` | Only a change of this exam, never another student |
+| Start, answer, submission (spec 7) | Exam `FOR SHARE` | Only a change of this exam, also one that is still waiting. Never another student |
 | Pages | Nothing | Nobody |
 
 - **Order:** always user, subject, exam, everything else. So there is no deadlock.
+- **The queue of an exam:** PostgreSQL lets a new `FOR SHARE` pass a change that waits for the row. With 500 starts at once, a correction waited 5 seconds, until the last start. So both first take the advisory lock `exam:<id>` (starts, saves and submissions the shared one), which is first come, first served. The row lock stays, for everything that does not know the queue.
 - **After each wait the clock is read again.** The order of the changes and the order of their times are the same.
 - **The lock `academic-structure`** is not used, with one exception: creating the midterm and the final happens inside the operation of AS that creates the offering, which holds it already. Ending an enrollment or an assignment at the same moment as a change here has no bad result: the teacher's right is read inside the transaction, and the next request is refused (14.4).
 - Prisma waits at most 5 seconds for a lock; then the user sees `auth.busy`.
@@ -724,14 +727,16 @@ function readClock(c: Change) {
 | Situation | Result |
 |-----------|--------|
 | First start against a change of the content (10.2) | One waits for the other. Either every student has the new content, or the change sees the start and needs W28. 40 rounds with 5 starts each, both orders happened, never a mixture |
-| 500 starts at once, with a correction in between | All done in 0.5 s, the slowest after 0.18 s. The correction waited less than 0.2 s |
+| 500 starts at once, with a correction in between | Nobody is refused, and the correction is saved long before the last start (0.6 s of 3.2 s on a busy computer, with the real start) |
 | A start while another start is not finished | Does not wait |
 | Equal or similar questions sent by several people | One is saved; the others see it (3.7, 3.8). 30 rounds with 4 requests |
 | Two editors of one question | The second gets the message of AS 20.10 with the saved version and keeps the own text (4.8) |
 | Two people add or remove different questions | Both stay (8.12). Adding one that is already there changes nothing |
 | Two people change the same points, place or setting | The second gets `academics.staleData`. Different settings are both saved |
 | More than 200 questions by two requests | The second is refused |
-| 1,200 mixed changes, starts, requests and practice exams by 30 people | 2 s, no deadlock, no published exam without a question |
+| 1,200 mixed changes, starts, saves, requests and practice exams by 30 people | No deadlock, nobody gets `auth.busy`, no published exam without a question |
+| Cancelling and publishing | The exam is always cancelled |
+| New questions before the exam and a start | The student answered the old ones, which stay, or gets `academics.staleData` |
 | A date is changed in the same millisecond in which the exam is released | The change that has the lock first decides. A student who loaded the page in this moment may have seen the result once |
 
 ### 6.3 The same request twice, and old pages
@@ -1358,7 +1363,7 @@ P1 is `releasedAt: null` in `unpublishExam`, and in `restoreExam` when it gives 
 | Somebody adds a student page that reads the wrong query | The three tests of §9 |
 | A correction puts another meaning into an option | §5: the dialog shows both texts |
 | Law changes the summer time | D11: a note in the guide for admin |
-| Uploads of several admins at once | Up to about 130 MB of memory each. Only admins can upload |
+| Uploads of several admins at once | Up to about 130 MB of memory each. Only admins can upload, and each one at most 3 files at the same time: the next one gets `auth.busy` |
 
 **Build order for the tasks**
 

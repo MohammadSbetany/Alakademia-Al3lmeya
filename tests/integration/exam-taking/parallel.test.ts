@@ -2,13 +2,15 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, expect, it } from 'vitest'
 import type { ChangeContext, Outcome } from '@/lib/academics/change'
 import { db } from '@/lib/db'
+import { lockAttempt, writeAnswers } from '@/lib/db/queries/exam-attempts'
 import {
   cancelExam, correctQuestion, removeQuestion, restoreExam, unpublishExam, updateExam, withdrawMakeup, type Settings,
 } from '@/lib/exams'
 import { openAttempt, saveAnswers, startAttempt, type AttemptState, type Choice } from '@/lib/exams/attempts'
 import { insist, saved } from '../academics/world'
 import { content, newMakeup, NOVEMBER, published, result, school, type School } from '../exams/world'
-import { admin, answersOf, at, attempt, begin, openPage, running, student } from './world'
+import { waitingForLocks } from '../setup/locks'
+import { admin, answersOf, at, attempt, begin, changeExam, openPage, running, student } from './world'
 
 // Requests that arrive at the same moment (§5 of the design), with the real operations of admin
 
@@ -86,6 +88,44 @@ describe('starts', () => {
   })
 })
 
+// The rounds above need luck to hit the right moment. These wait until the other request really waits.
+describe('the locks', () => {
+  it('a start, an opening and a save wait for a change of the exam, and see it (2.9)', async () => {
+    const x = await exam(2)
+    const [a, b] = x.students
+    const { attemptId, page } = await begin(b, x.midterm, at('09:00'))
+    const now = (id: string) => student(id, at('09:10'))
+    let requests: Promise<unknown[]> | undefined
+    await changeExam(admin(x, '09:10'), x.midterm, async (c) => {
+      requests = Promise.all([
+        start(now(a), x.midterm), saved(openAttempt(now(b), { attemptId, arrivedAt: at('09:10') })), page.save(now(b), [page.choice(page.ids[0], 1)]),
+      ])
+      await waitingForLocks(3)
+      await c.tx.exam.update({ where: { id: x.midterm }, data: { cancelledAt: c.now } })
+    })
+    expect(await requests).toEqual([{ success: false, error: 'auth.forbidden' }, { state: 'CANCELLED' }, { state: 'CANCELLED' }])
+    expect([await db.examAttempt.count({ where: { examId: x.midterm } }), await answersOf(attemptId)]).toEqual([1, {}])
+  })
+
+  it('the start of a makeup exam waits for a save, and ends the first attempt after it (9.3)', async () => {
+    const x = await exam()
+    const { attemptId, page } = await begin(x.a, x.midterm, at('09:00'))
+    await newMakeup(x, x.a, at('09:10'), at('12:00'))
+    let time = at('09:20')
+    let started: Promise<unknown> | undefined
+    await db.$transaction(async (tx) => {
+      await lockAttempt(tx, attemptId, x.a)
+      started = saved(start({ ...student(x.a, time), clock: () => time }, x.midterm))
+      await waitingForLocks(1)
+      time = at('09:22')
+      await writeAnswers(tx, { id: attemptId, examId: x.midterm }, [page.choice(page.ids[0], 2)], at('09:21'))
+    }, { timeout: 15_000 })
+    await started
+    expect(await attempt(attemptId)).toMatchObject({ endKind: 'REPLACED', endsAt: at('09:22') })
+    expect(await answersOf(attemptId)).toEqual({ [page.ids[0]]: 2 })
+  })
+})
+
 describe('one attempt', () => {
   it('two pages that open together get two numbers, and only the last one saves (6.7)', async () => {
     const x = await exam()
@@ -121,10 +161,9 @@ const deadlocks = async () => {
 
 it('a storm: no confirmed choice is lost, nothing is accepted after the end, and no deadlock (3.2, 5.4, 16.6)', async () => {
   const x = await exam(24, 6)
-  // A minute of the exam takes 50 ms, so the deadline, the changes of admin and the saves fall together
-  const began = performance.now()
-  const clock = () => new Date(at('09:00').getTime() + (performance.now() - began) * 1200)
-  const minutes = (n: number) => sleep(n * 50)
+  // Every look at the clock takes two seconds of the exam, so the deadline, the changes of admin and the saves fall together
+  let time = at('09:00').getTime()
+  const clock = () => new Date((time += 2000))
   const before = await deadlocks()
   const office = { ...admin(x, '09:00'), clock }
 
@@ -135,7 +174,7 @@ it('a storm: no confirmed choice is lost, nothing is accepted after the end, and
     const [ids, confirmed, lost, ends] = [page.questions!.map((q) => q.id), [] as Choice[], [] as Choice[], new Set<string>()]
     let place = 0
     await Promise.all(Array.from({ length: 30 }, async (_, i) => {
-      await minutes(Math.random() * 45)
+      await sleep(Math.random() * 2000)
       if (i % 10 === 9) {
         const state = await saved(openAttempt(ctx, { attemptId, arrivedAt: clock() }))
         if (state.state === 'RUNNING' && state.page! > page.page!) page = state
@@ -155,14 +194,19 @@ it('a storm: no confirmed choice is lost, nothing is accepted after the end, and
 
   const staff = async () => {
     let seen = settings
-    // The end comes soon, but not before the duration fits, and not in the past on a slow computer
-    const soon = () => new Date(Math.max(clock().getTime() + 10 * 60_000, at('09:41').getTime()))
-    const steps = [() => ({ durationMinutes: 25 }), () => ({ durationMinutes: 40 }), () => ({ endsAt: soon() }), () => ({ durationMinutes: 30 })]
-    for (const step of steps) {
-      await minutes(5)
-      const changes = step()
-      expect(result(await insist((confirmed) => update(office, x.midterm, seen, changes, confirmed)))).toBe('saved')
-      seen = { ...seen, ...changes }
+    const change = async (next: () => Partial<Settings>) => {
+      const changes = next()
+      const answer = result(await insist((confirmed) => update(office, x.midterm, seen, changes, confirmed)))
+      if (answer === 'saved') seen = { ...seen, ...changes }
+      return answer
+    }
+    // Soon, but not before the duration fits. It is refused when this moment is over before admin gets the lock
+    const endSoon = () => ({ endsAt: new Date(Math.max(clock().getTime() + 10 * 60_000, at('09:41').getTime())) })
+    for (const next of [() => ({ durationMinutes: 25 }), () => ({ durationMinutes: 40 }), endSoon, () => ({ durationMinutes: 30 })]) {
+      await sleep(250)
+      let answer = await change(next)
+      while (next === endSoon && answer === 'exams.endPassed') answer = await change(next)
+      expect(answer).toBe('saved')
     }
     const [row] = await db.examQuestion.findMany({ where: { examId: x.midterm } })
     const fix = (confirmed: string[]) => correctQuestion(office, {
@@ -171,10 +215,10 @@ it('a storm: no confirmed choice is lost, nothing is accepted after the end, and
     const fixed = content()
     expect(result(await insist(fix))).toBe('saved')
     await saved(insist((confirmed) => cancelExam(office, { examId: x.midterm, confirmed })))
-    await minutes(1)
+    await sleep(50)
     await saved(restoreExam(office, { examId: x.midterm }))
-    await minutes(8)
-    expect(result(await insist((confirmed) => update(office, x.midterm, seen, { endsAt: at('12:00') }, confirmed)))).toBe('saved')
+    await sleep(400)
+    expect(await change(() => ({ endsAt: at('12:00') }))).toBe('saved')
   }
   const [students] = await Promise.all([Promise.all(people), staff()])
 

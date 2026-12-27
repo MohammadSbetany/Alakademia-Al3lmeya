@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { BookButtons } from '@/components/books/BookButtons'
 import { Navigation } from '@/components/layout/Navigation'
 import { Pagination } from '@/components/ui/Pagination'
 import { getTeacherOfferings } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { bookFinder } from '@/lib/books'
 import { fillText, messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.academics.page.myOfferings }
@@ -17,6 +19,7 @@ export default async function TeacherOfferingsPage({ searchParams }: Props) {
   requireRole(user, ['TEACHER'])
 
   const { offerings, page, pages } = await getTeacherOfferings(user.id, await searchParams)
+  const bookOf = await bookFinder(user)
 
   return (
     <>
@@ -28,11 +31,8 @@ export default async function TeacherOfferingsPage({ searchParams }: Props) {
         )}
         <ul className="grid gap-3 sm:grid-cols-2">
           {offerings.map((offering) => (
-            <li key={offering.id}>
-              <Link
-                href={`/teacher/offerings/${offering.id}`}
-                className="flex h-full flex-col gap-1 rounded-xl border border-line bg-surface p-4 hover:bg-tint"
-              >
+            <li key={offering.id} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
+              <Link href={`/teacher/offerings/${offering.id}`} className="flex grow flex-col gap-1 p-4 hover:bg-tint">
                 <span className="font-bold">{offering.subject}</span>
                 <span className="text-sm text-muted">
                   {texts.semester[offering.semester]} · <bdi dir="ltr">{offering.year}</bdi>
@@ -44,6 +44,9 @@ export default async function TeacherOfferingsPage({ searchParams }: Props) {
                 ))}
                 <span className="text-sm">{fillText(texts.pages.studentCount, { count: offering.students })}</span>
               </Link>
+              <div className="border-t border-line p-4">
+                <BookButtons book={bookOf(offering.subject, offering.year)} />
+              </div>
             </li>
           ))}
         </ul>

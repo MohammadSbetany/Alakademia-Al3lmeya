@@ -173,13 +173,15 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
     if (who !== 'visitor') await logIn(page, USERS[who])
     // Each page once, with a role that may open it
     const rows = PAGES.filter((row) => {
-      const first = row.allow === 'public' ? 'visitor' : row.allow === 'any' ? 'STUDENT' : row.allow
+      const first = row.allow === 'public' ? 'visitor' : row.allow === 'any' ? 'STUDENT' : Array.isArray(row.allow) ? row.allow[0] : row.allow
       return first === who && destination(row, who, ids) === pathOf(row, ids)
     })
     for (const row of rows) {
       await test.step(pathOf(row, ids), async () => {
         await page.goto(pathOf(row, ids))
+        await expect(page).toHaveURL(pathOf(row, ids))
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await expect(page.getByText(messages.examTakingNew.loading)).toHaveCount(0)
         await expectAccessible(page)
       })
     }

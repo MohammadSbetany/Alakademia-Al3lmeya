@@ -1,5 +1,6 @@
 import type { ExamType, Prisma } from '@/generated/prisma/client'
 import { fromColumn, type Day } from '@/lib/academics/calendar'
+import { shareKey, waitForKeys } from './rate-limits'
 
 type Tx = Prisma.TransactionClient
 
@@ -11,11 +12,17 @@ export async function lockSubject(tx: Tx, id: string): Promise<boolean> {
   return rows.length === 1
 }
 
+// PostgreSQL lets a new FOR SHARE pass a change that waits for the row. With many students at once the change would wait
+// until the last one of them. So both first take a lock that has a queue.
+const queueOf = (examId: string) => `exam:${examId}`
+
 export async function lockExamRow(tx: Tx, id: string): Promise<void> {
+  await waitForKeys(tx, [queueOf(id)])
   await tx.$queryRaw`SELECT 1 FROM exams WHERE id = ${id}::uuid FOR NO KEY UPDATE`
 }
 
 export async function shareExamRow(tx: Tx, id: string): Promise<void> {
+  await shareKey(tx, queueOf(id))
   await tx.$queryRaw`SELECT 1 FROM exams WHERE id = ${id}::uuid FOR SHARE`
 }
 

@@ -406,3 +406,23 @@ export function findStudentRecitations(tx: Tx, studentId: string) {
     },
   })
 }
+
+/** Who recorded or last changed each year result, and when. Only for admin. Null: an automatic change */
+export function findResultRecords(tx: Tx, membershipIds: string[]) {
+  return tx.classMembership.findMany({
+    where: { id: { in: membershipIds }, result: { not: null } },
+    select: { id: true, resultAction: { select: { createdAt: true, recordedBy: { select: { fullName: true } } } } },
+  })
+}
+
+/** For each of these students: the class of an open main membership, when it is not `classId` */
+export async function findOpenMainClasses(tx: Tx, classId: string, studentIds: string[]): Promise<Map<string, string>> {
+  const rows = await tx.classMembership.findMany({
+    where: {
+      studentId: { in: studentIds }, classId: { not: classId }, kind: 'MAIN', endedOn: null, result: null,
+      mistakeActionId: null,
+    },
+    select: { studentId: true, classId: true },
+  })
+  return new Map(rows.map((row) => [row.studentId, row.classId]))
+}

@@ -293,7 +293,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: admin and teacher get only the fields of §12; teacher sees of makeup exams name, class and dates only; class from the saved enrollment; removed questions only for admin; requests undecided first and oldest first, cancelled exams out, "started" mark
   - _Requirements: 2.7, 4.6, 7.7, 8.8, 8.9, 11.9, 11.11, 12.4, 14.3, 14.7_
 
-- [ ] 27. Test changes at the same time
+- [x] 27. Test changes at the same time
   - All rows of §6.2.
   - Design: §6. Prototype: `tests/exams/parallel.test.ts`. Missing: the project world
   - Files: `tests/integration/exams/parallel.test.ts`
@@ -333,13 +333,13 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §4.3, §11. **Needs:** AS 15, AS 16; task 15 done before task 33 is finished.
 
-- [ ] 32. Build the upload page
+- [x] 32. Build the upload page
   - Format example of 5.1, one file, size checked before sending, the subject name on each step.
   - Files: `src/app/admin/question-bank/[subjectId]/import/page.tsx`, `src/app/admin/question-bank/[subjectId]/page.tsx`, `tests/unit/components/import-upload.test.tsx`, `tests/integration/question-import/pages.test.ts`
   - Tests: each error text of 6.2; "جارٍ قراءة الملف…"; no answer shows the connection text; a double tap sends once; teacher refused
   - _Requirements: 5.1, 6.1, 6.2_
 
-- [ ] 33. Build the preview and the list of imports
+- [x] 33. Build the preview and the list of imports
   - Files: `src/app/admin/question-bank/[subjectId]/import/[previewId]/page.tsx`, `src/app/admin/question-bank/[subjectId]/imports/page.tsx`, `src/components/question-bank/ImportPreview.tsx`, `tests/unit/components/import-preview.test.tsx`, `tests/integration/question-import/pages.test.ts`
   - Tests: 20 per page in file order with number, errors, notes and "other text"; totals and filters; selection stays between pages; no box on errors; texts of 6.8, 6.9, 6.10; no button when all are in the bank; leaving saves nothing; list with hide and confirmation
   - _Requirements: 5.10, 5.12, 6.1, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.12, 6.13_
@@ -348,35 +348,35 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §11. **Needs:** AS 15, AS 16.
 
-- [ ] 34. Build the exam lists and the dashboard links
+- [x] 34. Build the exam lists and the dashboard links
   - Files: `src/app/admin/exams/page.tsx`, `src/app/teacher/exams/page.tsx`, `src/app/admin/dashboard/page.tsx`, `src/app/teacher/dashboard/page.tsx`, `src/components/exams/ExamCard.tsx`, `tests/integration/exams/pages-lists.test.ts`
   - Tests: all fields of 13.4; type and state as text; filters; follow-up and its number; empty text; 20 per page
   - _Requirements: 7.4, 9.9, 13.1, 13.2, 13.3, 13.4, 13.6, 13.8_
 
-- [ ] 35. Build the exam page: settings, publish, cancel
+- [x] 35. Build the exam page: settings, publish, cancel
   - Also the forms "إضافة امتحان" and "إضافة امتحان تجريبي" as a component that task 43 puts on the offering page.
   - Files: `src/app/admin/exams/[id]/page.tsx`, `src/app/teacher/exams/[id]/page.tsx`, `src/components/exams/ExamSettings.tsx`, `tests/unit/components/exam-settings.test.tsx`, `tests/integration/exams/pages-exam.test.ts`
   - Tests: date and time as two fields, shown in Hebron time; teacher sees official dates as text; publish dialog with all of 9.5, number of intro questions and "سيبدأ الامتحان فورًا"; return to draft, cancel, restore; release line; cancelled is read-only; errors and lost connection keep the values; wrong ID
   - _Requirements: 3.9, 7.2, 7.3, 9.1, 9.2, 9.4, 9.5, 9.6, 9.8, 10.7, 10.8, 10.10, 12.4, 13.7, 16.8_
 
-- [ ] 36. Add the questions section of the exam page
+- [x] 36. Add the questions section of the exam page
   - Order with up and down, points for one and all, remove and "تراجع", "تحديث السؤال".
   - Files: `src/components/exams/ExamQuestions.tsx`, both exam pages, `tests/unit/components/exam-questions.test.tsx`, `tests/integration/exams/pages-exam.test.ts`
   - Tests: correct answer as words; count and total; "مخفي في البنك", "سبق استخدامه", "تغيّر هذا السؤال في البنك"; no content buttons for a teacher after a start
   - _Requirements: 2.7, 4.6, 8.7, 8.8, 8.9, 13.8_
 
-- [ ] 37. Build the page that adds questions
+- [x] 37. Build the page that adds questions
   - From the bank (`QuestionPicker`), at random, from another exam, or a new one.
   - Files: `src/app/admin/exams/[id]/questions/add/page.tsx`, `src/app/teacher/exams/[id]/questions/add/page.tsx`, `src/components/exams/QuestionPicker.tsx`, `tests/unit/components/question-picker.test.tsx`, `tests/integration/exams/pages-add.test.ts`
   - Tests: selection stays through search, filters and pages; "موجود في الامتحان"; no hidden ones; random shows them first, both texts of 8.4, the box for other exams; copy offers only exams the user may open; new question with twin; W28 dialog
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6_
 
-- [ ] 38. Add the correction of a question
+- [x] 38. Add the correction of a question
   - Files: `src/components/exams/ExamQuestions.tsx`, `src/components/question-bank/QuestionForm.tsx`, both exam pages, `tests/unit/components/exam-questions.test.tsx`
   - Tests: before a start "edit" saves into the bank; after it "تصحيح السؤال" with the box chosen only when the bank still has this version; old and new option side by side in the dialog; W28, W35; a teacher from an old page gets the text of 1.3
   - _Requirements: 1.3, 8.10, 10.1, 10.4, 10.5_
 
-- [ ] 39. Build the preview
+- [x] 39. Build the preview
   - A student-style view from `studentQuestions()`; spec 7 will reuse it. Intro questions first. Says when an order will be shuffled.
   - Files: `src/app/admin/exams/[id]/preview/page.tsx`, `src/app/teacher/exams/[id]/preview/page.tsx`, `tests/integration/exams/pages-preview.test.ts`, `tests/integration/exams/secrecy.test.ts`, `tests/unit/answer-secrecy.test.ts`
   - Tests: the full response does not change when the answers change; the component imports no file that reads answers; no attempt is created; teacher of another offering refused
@@ -386,12 +386,12 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §10, §11. **Needs:** AS 15.
 
-- [ ] 40. Add makeup exams to the exam page and build the requests page
+- [x] 40. Add makeup exams to the exam page and build the requests page
   - Files: `src/components/exams/MakeupForm.tsx`, `src/app/admin/exams/[id]/page.tsx`, `src/app/teacher/exams/[id]/page.tsx`, `src/app/admin/makeup-requests/page.tsx`, `src/app/admin/dashboard/page.tsx`, `tests/unit/components/makeup-form.test.tsx`, `tests/integration/exams/pages-makeups.test.ts`
   - Tests: several students; refused ones named; warnings per student, one can be taken out; change and withdraw; accept with dates, reject with note; number on the dashboard; "لا توجد طلبات"; teacher sees names, classes and dates only
   - _Requirements: 11.2, 11.3, 11.9, 11.10, 11.11, 11.12_
 
-- [ ] 41. Build the request component for spec 7
+- [x] 41. Build the request component for spec 7
   - No student page in this spec, so it is tested alone.
   - Files: `src/components/exams/MakeupRequest.tsx`, `tests/unit/components/makeup-request.test.tsx`
   - Tests: button, reason, "تم إرسال الطلب", each refusal, three states and "سُحب الامتحان التعويضي"; a lost connection keeps the reason

@@ -2,8 +2,8 @@
 
 import { z } from 'zod'
 import {
-  authorizeChange, changeCountedYear, changeInput, endEnrollment, enrollInSubject, fail, placeStudent, replaceSubject, runAction,
-  transferStudent, undoEnrollment, type Outcome,
+  authorizeChange, changeCountedYear, changeInput, endEnrollment, enrollInSubject, fail, placeStudent, placeStudents, replaceSubject,
+  runAction, transferStudent, undoEnrollment, type Outcome, type RefusedStudent,
 } from '@/lib/academics'
 
 const { id, day, reason, studyYear, confirmed } = changeInput
@@ -44,6 +44,15 @@ export async function placeStudentAction(raw: unknown): Promise<Outcome<{ member
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, placement, raw, placeStudent)
+}
+
+const placements = z.strictObject({ membershipIds: z.array(id).min(1).max(100), classId: id, confirmed })
+
+/** Several students of the waiting list, each with all subjects of the class. The result names who was left out */
+export async function placeStudentsAction(raw: unknown): Promise<Outcome<{ refused: RefusedStudent[] }>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, placements, raw, placeStudents)
 }
 
 /** One subject, also of another class or study year */

@@ -4,19 +4,30 @@ import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import type { getTeacherOffering } from '@/lib/academics'
-import { messages } from '@/lib/i18n'
+import { fillText, messages } from '@/lib/i18n'
+import type { getTeacherOfferingLectures } from '@/lib/lectures'
 
 const texts = messages.academics
 
-type Props = { offering: NonNullable<Awaited<ReturnType<typeof getTeacherOffering>>> }
+type Props = {
+  offering: NonNullable<Awaited<ReturnType<typeof getTeacherOffering>>>
+  /** The attendance numbers of the students that the page shows */
+  counts: NonNullable<Awaited<ReturnType<typeof getTeacherOfferingLectures>>>['counts']
+  /** The open page of the lectures, which the pages of students keep */
+  lecturePage: number
+}
+
+const LINK = 'inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4'
 
 /** The students of an offering as its teacher sees them: name and class only (19.3, 19.5) */
-export function OfferingStudents({ offering: { id, search, classId, classes, students, page, pages } }: Props) {
+export function OfferingStudents({ offering, counts, lecturePage }: Props) {
+  const { id, search, classId, classes, students, page, pages } = offering
   const href = (number: number) =>
     `/teacher/offerings/${id}?${new URLSearchParams({
       ...(search && { q: search }),
       ...(classId && { class: classId }),
       page: String(number),
+      ...(lecturePage > 1 && { lectures: String(lecturePage) }),
     })}`
 
   return (
@@ -46,15 +57,26 @@ export function OfferingStudents({ offering: { id, search, classId, classes, stu
       )}
       <ul className="grid gap-3 sm:grid-cols-2">
         {students.map((student) => (
-          <li key={student.id}>
-            <Link
-              href={`/teacher/offerings/${id}/students/${student.id}/recitation`}
-              className="flex h-full flex-col rounded-xl border border-line bg-surface p-4 hover:bg-tint"
-            >
-              <span className="font-bold">{student.name}</span>
-              <span className="text-sm text-muted">{student.className}</span>
-              <span className="text-sm font-bold text-primary">{texts.pages.recitationLink}</span>
-            </Link>
+          <li key={student.id} className="flex flex-col rounded-xl border border-line bg-surface p-4">
+            <span className="font-bold">{student.name}</span>
+            <span className="text-sm text-muted">{student.className}</span>
+            <span className="text-sm">{fillText(messages.lectures.totals, counts[student.id])}</span>
+            <span className="flex flex-wrap gap-x-5">
+              <Link
+                href={`/teacher/offerings/${id}/students/${student.id}/attendance`}
+                aria-label={`${messages.lectures.page.attendance}: ${student.name}`}
+                className={LINK}
+              >
+                {messages.lectures.page.attendance}
+              </Link>
+              <Link
+                href={`/teacher/offerings/${id}/students/${student.id}/recitation`}
+                aria-label={`${texts.pages.recitationLink}: ${student.name}`}
+                className={LINK}
+              >
+                {texts.pages.recitationLink}
+              </Link>
+            </span>
           </li>
         ))}
       </ul>

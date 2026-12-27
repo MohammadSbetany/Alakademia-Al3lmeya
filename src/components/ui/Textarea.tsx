@@ -1,8 +1,8 @@
-import { useId, type TextareaHTMLAttributes } from 'react'
+import { useId, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { messages } from '@/lib/i18n'
 import { ErrorMessage } from './ErrorMessage'
 
-type Props = TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string }
+type Props = TextareaHTMLAttributes<HTMLTextAreaElement> & { label: ReactNode; error?: string }
 
 /** A field for a text with line breaks. It grows with what is typed, where the browser can do that */
 export function Textarea({ label, error, id, required, className = '', ...props }: Props) {
@@ -21,7 +21,7 @@ export function Textarea({ label, error, id, required, className = '', ...props 
         {...props}
         id={fieldId}
         aria-required={required || undefined}
-        aria-invalid={error ? true : undefined}
+        aria-invalid={error ? true : props['aria-invalid']}
         aria-describedby={error ? errorId : undefined}
         className={`field-sizing-content min-h-20 w-full min-w-0 rounded-lg border bg-surface px-3 py-2 text-base ${
           error ? 'border-2 border-danger' : 'border-field-border'

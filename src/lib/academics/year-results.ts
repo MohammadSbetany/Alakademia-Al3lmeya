@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { YearResult } from '@/generated/prisma/client'
 import * as rows from '@/lib/db/queries/academic-changes'
 import { loadByMembership, loadByMemberships } from '@/lib/db/queries/academic-state'
+import type { Day } from './calendar'
 import {
   DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op, type Outcome,
 } from './change'
@@ -13,7 +14,7 @@ import { groupWarnings, unconfirmed, warningsFor, type Warning } from './warning
 
 // The result of a year (Requirement 14). It has no grade: until spec 8, admin decides it by hand.
 
-type Found = { student: StudentState; membership: MembershipState }
+export type Found = { student: StudentState; membership: MembershipState }
 
 /**
  * No class and no place depends on the result of single subjects. So an automatic change may record, change and
@@ -22,12 +23,15 @@ type Found = { student: StudentState; membership: MembershipState }
 const followsGrades = (c: Change, m: MembershipState) => c.automatic && m.kind === 'SUBJECT_ONLY'
 
 /** 8.11: single subjects get a result when all of them are completed */
-function canHaveResult(c: Change, { student, membership: m }: Found): boolean {
+export function canHaveResult({ student, membership: m }: Found, today: Day): boolean {
   if (m.mistakeActionId) return false
-  if (m.kind === 'MAIN' || followsGrades(c, m)) return true
-  const statuses = student.enrollments.filter((e) => e.membershipId === m.id).map((e) => enrollmentStatus(student, e, c.today))
+  if (m.kind === 'MAIN') return true
+  const statuses = student.enrollments.filter((e) => e.membershipId === m.id).map((e) => enrollmentStatus(student, e, today))
   return statuses.includes('COMPLETED') && !statuses.includes('ACTIVE')
 }
+
+const mayRecord = (c: Change, found: Found) =>
+  canHaveResult(found, c.today) || (!found.membership.mistakeActionId && followsGrades(c, found.membership))
 
 function warningsOf(c: Change, { student, membership: m }: Found, result: YearResult): Warning[] {
   const warnings: Warning[] = []
@@ -64,7 +68,7 @@ export const recordYearResult: Op<Results> = (ctx, input) => runChange(ctx, (c) 
 async function record(c: Change, { memberships, result, confirmed }: Results): Promise<Outcome<null>> {
   const ids = [...new Set(memberships.map((m) => m.id))]
   const all = await loadByMemberships(c.tx, ids)
-  if (all.length < ids.length || !all.every((found) => canHaveResult(c, found))) {
+  if (all.length < ids.length || !all.every((found) => mayRecord(c, found))) {
     return fail('academics.staleData')
   }
   const changes = all.filter((found) => found.membership.result !== result)

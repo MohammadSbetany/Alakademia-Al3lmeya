@@ -1,0 +1,81 @@
+'use client'
+
+// What the reader does beside showing pages: it asks whether the book may still be seen, and saves the last page
+import { useEffect, useRef } from 'react'
+import { failureOf, pageAddress, type PageFailure } from './page-store'
+
+export const SAVE_AFTER_MS = 2000
+// The other tab needs a moment to end the session
+const AFTER_LOGOUT_MS = 1000
+/** LogoutButton and the reader talk on this channel */
+export const SESSION_CHANNEL = 'session'
+
+/** A refusal that ends the reading. A lost connection or a storage that fails does not */
+export type End = Exclude<PageFailure, 'network' | 'storage'>
+export const isEnd = (failure: PageFailure): failure is End => failure !== 'network' && failure !== 'storage'
+
+/** Null: the user may still see the page, or nobody can tell now */
+async function checkAccess(fileId: string, page: number): Promise<End | null> {
+  const ask = async (method: 'HEAD' | 'GET') => {
+    const response = await fetch(pageAddress(fileId, page), { method, cache: 'no-store' })
+    return failureOf(response)
+  }
+  try {
+    let failure = await ask('HEAD')
+    // HEAD has no text that says why. A refused GET has only the reason, and no page
+    if (failure === 'forbidden') failure = await ask('GET')
+    return failure && isEnd(failure) ? failure : null
+  } catch {
+    return null
+  }
+}
+
+/** Asks again when the reader may show a page that the user may not see any more (design 8.4) */
+export function useAccessCheck(fileId: string, page: number, onEnd: (end: End) => void) {
+  const latest = useRef({ page, onEnd })
+  useEffect(() => {
+    latest.current = { page, onEnd }
+  })
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const check = () => void checkAccess(fileId, latest.current.page).then((end) => end && latest.current.onEnd(end))
+    // Back from the memory of the browser
+    const shown = (event: PageTransitionEvent) => event.persisted && check()
+    const visible = () => document.visibilityState === 'visible' && check()
+    const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(SESSION_CHANNEL)
+    if (channel) channel.onmessage = () => (timer = setTimeout(check, AFTER_LOGOUT_MS))
+    window.addEventListener('pageshow', shown)
+    document.addEventListener('visibilitychange', visible)
+    return () => {
+      clearTimeout(timer)
+      channel?.close()
+      window.removeEventListener('pageshow', shown)
+      document.removeEventListener('visibilitychange', visible)
+    }
+  }, [fileId])
+}
+
+/** Two seconds after a page is shown, and when the page of the site is left. A failure is silent (design 8.3) */
+export function useSavedPosition(editionId: string | undefined, fileId: string, page: number | null) {
+  useEffect(() => {
+    if (!editionId || page === null) return
+    let sent = false
+    const send = () => {
+      if (sent) return
+      sent = true
+      void fetch(`/api/books/editions/${editionId}/position`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileId, page }),
+        keepalive: true,
+      }).catch(() => {})
+    }
+    const timer = setTimeout(send, SAVE_AFTER_MS)
+    window.addEventListener('pagehide', send)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('pagehide', send)
+    }
+  }, [editionId, fileId, page])
+}

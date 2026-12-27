@@ -1,16 +1,40 @@
 # Progress
 
-A new chat can continue from this file. Read it first, then the files under "Read first".
+A new chat can continue from this file. **Then read [project-manager.md](project-manager.md) completely: it has all rules and instructions of the owner.** After that, the files under "Read first".
 
 ## Now
 
-- **Login (2026-12-27, owner):** only phone number + ID number, no password, no activation code, for every role. Built (tasks 45 to 50), on `master`, and the migration is applied to `alakademia_dev`. A separate security reviewer attacked it and the account pages: 1 serious, 1 medium and 2 low problems, all fixed and merged (task 51).
-- Spec 1, `foundation-auth`: open are only tasks 37 and 41 (with the project owner) and 42 (final check).
-- `lane/review-auth` is the joined branch: the finished work of all lanes is merged there first, tested, and then merged into `master`. In it and in a full test run since 08:50: spec 2 tasks 37, 38, 44 to 50, spec 3 tasks 9 to 21, spec 5 tasks 20 to 27, spec 6 tasks 6, 11 to 20, 22 to 26 and 28 to 31.
-- 14 subagents work now (2026-12-27, 08:55), each in its worktree in the scratchpad (`wt/<lane>`): `academics` (changes for grades, tasks 39, 40, then the small spec "security-operations"), `people` (result pages 41 to 43, spec 2), `books` (admin pages 23 to 26), `reader` (tasks 29 to 31), `review-exams` (security review of the book server), `lectures` (tasks 31 to 34, spec 5), `exams` (task 21), `word` (exam pages 34 to 39), `bank` (import pages 32, 33), `review-word` (security review of bank, import and exams), `accounts` (server of spec 7), `exam-screen` (tasks 15 to 17 of spec 7), and two without a lane: the tasks of spec 8 and the design of spec 9.
-- `lane/practice` (server of spec 10, tasks 1 to 8 and 12) is finished and reviewed by the main chat. It is merged after the full run. Then its pages.
-- Next for documents: tasks of spec 8, design and tasks of spec 9. The design of spec 8 is approved; its changes for spec 2 are in `.kiro/specs/grades/spec2-changes.md`.
-- The logo is in the site (login page, top of each page, browser tab, phone home screen). Main color: a quiet blue (owner, 2026-12-27). The plain Word format (sample 1) is approved. Every section of a dashboard is a card with an icon (owner, 2026-12-27).
+**Stopped on 2026-12-27 about 09:35, because the computer was turned off.** No subagent runs. All work is in local Git branches, nothing is pushed.
+
+The worktrees were in `/private/tmp/...` and may be gone after a restart. The branches stay. Make a worktree again with `git worktree prune` and `git worktree add <folder> <branch>`, then `npm install` and `npm run prisma:generate` in it.
+
+**Before books go live:** finish the open medium problems of `lane/review-exams` below.
+
+**First step: finish the joining.** `lane/review-auth` is the joined branch. Its last commit is `b5d1bc7`: all of `master` plus bank, exams (task 21), lectures, people, reader, academics and accounts. Type check and the changed exam tests pass. No full run and no browser run yet. Merge into it, in this order: `lane/books`, `lane/word`, `lane/practice`, `lane/review-word`, `lane/exam-screen`, `lane/exams`, `lane/review-exams`, `lane/student-books`, `lane/grades`, the newer commits of `lane/accounts` and `lane/academics`. Then one full run, then into `master`. After that, in the main folder: `npm install`, `npm run prisma:generate`, `npx prisma migrate deploy`, and the owner restarts `npm run dev`.
+
+| Branch | Finished | Open |
+|---|---|---|
+| `lane/books` | Spec 3 tasks 23 to 26, 32, 33, 34, 41 | Nothing |
+| `lane/word` | Spec 6 tasks 34 to 40 | 43 is built, but 13 of 957 tests failed in its last run and are not examined. 42 and 43 need the type check and a look at 360 px before they are ticked |
+| `lane/practice` | Spec 10 tasks 1 to 13 | 15 to 19 |
+| `lane/review-practice` | Nothing yet | Spec 10 task 14: the attacks are written in `tests/integration/zz/probe.test.ts` but not run. Correct `OUT` in it, run, fix, delete it. Known low problem: `setReportsClosed()` writes an ID in capital letters to the audit log |
+| `lane/review-word` | Security review of bank, import and exams: 3 medium and 2 low problems fixed | Nothing |
+| `lane/grades` | Spec 8 tasks 1 to 8 and 23 | Next is task 9, then 10 to 13. Task 9 uses `transferredTo` of `grade-facts.ts` |
+| `lane/academics` | Spec 2 tasks 39, 40, 61 and warning W55 | `security-operations`: only notes and experiments, no requirements and design yet |
+| `lane/accounts` | Spec 7 server, tasks 1 to 12 (`7d148f9`) | An independent review (task 24). The prototype of spec 8 still adds `exam_attempt_continued`: do not copy it, the owner refused it |
+| `lane/exam-screen` | Spec 7 tasks 13 to 17, 19, 23. Also a fix: `MakeupRequest` could not save | The last clean commit is `e42861e`. Before merging the WIP commit: run `zz-look`, `permissions` and `accessibility`, look at the result page, delete `tests/e2e/zz-look.spec.ts` |
+| `lane/student-books` | Spec 3 task 39, code and 69 tests | The random comparison takes 56 s and must also find a wrong result date. Then tick the task |
+| `lane/review-exams` | Security review of the book server (spec 3, task 22). Fixed: a 100 KB PDF could stop the whole site (serious), many uploads at once (medium) | **Medium, open:** limit of 10,000 pages (written, its test fails); a picture shared by all pages makes 630 MB of 31 MB (plan: column `pages_bytes`, limit 2 GB). Low: file left after a cancelled upload start, null character in a title, cached 404 under `/pdfjs/`. Not attacked yet: roles, origins, IDs of others, endless bodies, storage failures, headers on the built site. Delete `tests/attack-wip/` at the end |
+| `lane/exams` | Spec 6 tasks 21 and 27, and a queue lock per exam (`4a45eec`): code that locks an exam must use `lockExam()` or `shareExam()` | The tests of spec 7 were not all run with the new lock |
+
+**Next work after the joining:** spec 2 tasks 42, 43, 36, 51 to 58; spec 3 tasks 35 to 38 (WebKit), 40, 42 to 49; spec 5 tasks 28 to 30, 35 to 41; spec 6 tasks 44 to 51; spec 7 tasks 18, 20 to 22, 24 to 31; spec 9: review the draft design, then tasks.
+
+- Run `tests/integration/.../rate-limit.test.ts` ("exactly 200 of 260 for one IP") again on a quiet computer: it failed once at a very high load.
+- New Arabic texts wait for the owner at the text tasks of the specs. No question to the owner is open.
+- **Login (owner, final):** only phone number + ID number, no password, no activation code, for every role.
+- Spec 1: open are only tasks 37 and 41 (with the owner) and 42 (final check).
+- Main color: a quiet blue. The plain Word format (sample 1) is approved. Every section of a dashboard is a card with an icon. A click on the logo opens the main page.
+- Two classes of one student in the same time: admin gets a warning (W55) and may continue (owner, 2026-12-27).
 
 ## Specs
 
@@ -23,8 +47,8 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | 5 | lectures-attendance | Requirements (123 criteria) and design and tasks (41 in 13 phases) approved. Phases 1 to 6 (tasks 1 to 19) are on `master`; the pages (phases 7 and 8) are being built in `lane/lectures`. Phases 1 to 7 need nothing open from spec 2. `prototype/` in the spec folder is the tested start for the code |
 | 6 | question-bank-exams | Requirements (147 criteria), design and tasks (51 in 18 phases) approved. Phases 1 to 10 need nothing open from other specs. Phases 1, 3 and 4 are on `master`. Phases 8 and 9 are being built in `lane/exams`, tasks 6, 11 to 17 in `lane/word`, the bank pages in `lane/bank`. The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
 | 7 | exam-taking | Requirements (149 criteria) design and tasks (31 in 12 phases) approved. Task 12 (login that returns to the exam) is on `master`. The server is being built in `lane/accounts`, the exam screen in `lane/exam-screen`. `prototype/` in the spec folder is the tested start for the code |
-| 8 | grades | Requirements (141 criteria) and design approved. Tasks are being written. `prototype/` in the spec folder is the tested start for the code |
-| 9 | results-publishing | Requirements approved (61 criteria) |
+| 8 | grades | Requirements (141 criteria), design and tasks (41 in 14 phases) approved. Being built in `lane/grades`. `prototype/` in the spec folder is the tested start for the code |
+| 9 | results-publishing | Requirements approved (61 criteria). `design.md` is a draft that is not reviewed yet; its `prototype/` was run. It needs one new package, Typst (Apache-2.0) |
 | 10 | practice-exams | Requirements (68 criteria) design and tasks (19 in 7 phases) approved, also after answer 48. Questions come from the bank, without AI. The server is being built in `lane/practice`. `prototype/` in the spec folder is the tested start for the code |
 
 Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. The reviews of spec 1 (login, sessions, account pages) are done (2026-12-27).
@@ -45,7 +69,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 
 ## Read first
 
-`docs/product-brief.md`, `docs/open-questions.md`, `.kiro/steering/`, `.kiro/skills/`, and the current spec in `.kiro/specs/`.
+`docs/project-manager.md`, `docs/product-brief.md`, `docs/open-questions.md`, `.kiro/steering/`, `.kiro/skills/`, and the current spec in `.kiro/specs/`.
 
 ## Decisions
 

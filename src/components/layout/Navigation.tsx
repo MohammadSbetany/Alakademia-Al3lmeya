@@ -26,6 +26,13 @@ export function Navigation({ user }: { user: CurrentUser }) {
             <li>
               <NavLink href={dashboardPath(user.role)}>{messages.navigation.dashboard}</NavLink>
             </li>
+            {(user.role === 'TEACHER' || user.role === 'STUDENT') && (
+              <li>
+                <NavLink href={`/${user.role === 'TEACHER' ? 'teacher' : 'student'}/lectures`}>
+                  {messages.lectures.page.mine}
+                </NavLink>
+              </li>
+            )}
             {user.role === 'TEACHER' && (
               <li>
                 <NavLink href="/teacher/offerings">{messages.academics.page.myOfferings}</NavLink>
@@ -38,6 +45,10 @@ export function Navigation({ user }: { user: CurrentUser }) {
                 </li>
                 <li>
                   <NavLink href="/student/subjects">{messages.academics.page.mySubjects}</NavLink>
+                </li>
+                <li>
+                  {/* The page of one exam has the address of its link (exam-taking 17.1) */}
+                  <NavLink href="/student/exams" also={['/exams']}>{messages.examTaking.listTitle}</NavLink>
                 </li>
               </>
             )}

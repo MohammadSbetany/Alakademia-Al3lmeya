@@ -167,14 +167,15 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Sonnet. **Needs:** QE 41. **All pages of phases 7 to 10:** 360 px without sideways scrolling, targets of 44 px, question texts through `QuestionText`, checked in a real browser.
 
-- [ ] 13. Build the exam page and the start
+- [x] 13. Build the exam page and the start
   - `/exams/[id]` with data, state, `MakeupRequest`, the questions before the exam and the confirmation. Admin and teachers go to their own page. C1 if QE 23 did not do it.
+  - From task 17: show `EndedHere` there when `lastId` is set and nothing runs, with `by={lastEndKind ?? 'TIME'}`, `at={lastEndsAt}` and `onlyLost={state !== 'ENDED'}` (C4). A row in `PAGES` of `tests/e2e/pages.ts`: `Ids.exam` has a running attempt.
   - Design: §10, §9. Prototype: `src/app/exams/[id]/page.tsx`, `StartExam.tsx`, `Dialog.tsx`. Missing: `MakeupRequest`, "لا يُحتسب"/makeup labels check, `QuestionText`, component tests
   - Files: `src/app/exams/[id]/page.tsx`, `src/components/exam-taking/StartExam.tsx`, `Dialog.tsx`, (C1: `lib/exams/request-makeup.ts`, `log.ts`, `app/actions/makeup-request.ts`, `MakeupRequest.tsx`), `tests/unit/components/start-exam.test.tsx`, `tests/integration/exam-taking/exam-page.test.ts`, `tests/unit/answer-secrecy.test.ts`
   - Tests: both texts of time and session; button appears at the start time; required answer marked, entries kept; no create before the confirmation; the page response holds no exam question; not own, unknown, draft answer the same
   - _Requirements: 1.5, 1.7, 2.2, 2.3, 2.4, 2.6, 2.10, 17.3, 17.7, 17.8, 17.9, 18.1, 18.2, 18.3, 18.4_
 
-- [ ] 14. Build "امتحاناتي" and the running exam on the dashboard
+- [x] 14. Build "امتحاناتي" and the running exam on the dashboard
   - The list with three groups, and on both pages "لديك امتحان جارٍ" with the remaining time and "متابعة الامتحان". Link from dashboard and navigation.
   - Design: §10, §3. Prototype: only `src/app/student/dashboard/page.tsx`. Missing: the whole list page; the remaining time of 1.6 on the dashboard
   - Files: `src/app/student/exams/page.tsx`, `src/app/student/dashboard/page.tsx`, `src/components/exam-taking/RunningExam.tsx`, `src/components/layout/Navigation.tsx`, `tests/integration/exam-taking/list-pages.test.ts`, `tests/unit/layout/navigation.test.tsx`
@@ -185,22 +186,22 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus for 15 to 17, Sonnet for 18. **Needs:** QE 6, LA 12 (`useLeaveGuard`).
 
-- [ ] 15. Build the shared question pager and submit dialog
+- [x] 15. Build the shared question pager and submit dialog
   - `usePager`, `QuestionPager`, `SubmitDialog`. They know nothing about saving, time or attempts; spec 10 uses them.
   - Design: §10. Prototype: `QuestionPager.tsx`, `SubmitDialog.tsx`. Missing: `QuestionText`; never tried without points; component tests
   - Files: `src/components/exam-taking/QuestionPager.tsx`, `SubmitDialog.tsx`, `tests/unit/components/question-pager.test.tsx`
   - Tests: with and without points; opens the first unanswered; "كل الأسئلة"; focus moves to the opened question and not on another change; removed current question; missing number and link
   - _Requirements: 4.2, 4.4, 4.5, 4.8, 7.1, 7.2, 15.2, 15.5, 15.7_
 
-- [ ] 16. Build `attempt-client.ts`
+- [x] 16. Build `attempt-client.ts`
   - The class of §4.5, with C4 (`open()`) and C5.
   - Design: §4.5. Prototype: `attempt-client.ts`. Missing: C4, C5, any unit test
   - Files: `src/components/exam-taking/attempt-client.ts`, `tests/unit/exam-taking/attempt-client.test.ts` (fake `fetch`, timers and storage)
   - Tests: saves within 1 s, one request at a time; 10 s without answer; retry and `online`; storage holds only IDs and numbers and may throw; `auth.busy` on open and on save; redirect to login keeps choices; time 0; ended with kept choices asks for the lost number first; deadline not moved by a slow answer
   - _Requirements: 3.3, 5.1, 5.3, 6.1, 6.2, 6.3, 6.4, 6.10, 7.4, 7.6, 7.7_
 
-- [ ] 17. Build the exam screen
-  - `ExamScreen`, the page `/exams/[id]/attempt`, `EndedHere` on the exam page also when the state is not "تم إرسال الإجابات" (C4; there it shows only the number of lost answers).
+- [x] 17. Build the exam screen
+  - `ExamScreen`, the page `/exams/[id]/attempt`, `EndedHere` for the exam page (task 13 builds that page and places it there), also when the state is not "تم إرسال الإجابات" (C4; there it shows only the number of lost answers).
   - Design: §10, §6, §4.5. Prototype: `ExamScreen.tsx`, `EndedHere.tsx`, `attempt/page.tsx`, the use of `use-leave-guard.ts`. Missing: `QuestionText`; C4; component tests
   - Files: `src/components/exam-taking/ExamScreen.tsx`, `EndedHere.tsx`, `src/app/exams/[id]/attempt/page.tsx`, `src/app/exams/[id]/page.tsx`, `tests/unit/components/exam-screen.test.tsx`, `tests/unit/answer-secrecy.test.ts`
   - Tests: each phase and its text; corrected, removed, added, new time; spoken only at 10, 5, 1 minutes and on lost or returned connection; `pagehide` empties the page; lost number on a released demo exam
@@ -217,7 +218,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 6.
 
-- [ ] 19. Show the results to the student
+- [x] 19. Show the results to the student
   - `ResultView` and the shared `ResultItem` (points optional, `children` below; spec 10 uses it).
   - Design: §10, §8. Prototype: `ResultView.tsx`. Missing: never seen in a browser, also not without points; `QuestionText`
   - Files: `src/components/exam-taking/ResultView.tsx`, `src/app/exams/[id]/page.tsx`, `tests/unit/components/result-view.test.tsx`, `tests/integration/exam-taking/exam-page.test.ts`
@@ -247,7 +248,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: by question, class filter, page 2; plain text with HTML in it; teacher and student refused
   - _Requirements: 18.8, 18.9_
 
-- [ ] 23. Build the exam link
+- [x] 23. Build the exam link
   - "مشاركة في واتساب" and "نسخ الرابط" while the exam runs. The message is short, so only the `wa.me` link of RP 3.6 is needed, with RP 3.9 to 3.11. If spec 9 built share functions, use them.
   - Design: §9. Prototype: none
   - Files: `src/components/exams/ExamLink.tsx`, both exam pages of staff, `tests/unit/components/exam-link.test.tsx`

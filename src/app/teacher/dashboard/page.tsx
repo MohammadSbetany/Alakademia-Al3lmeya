@@ -10,6 +10,8 @@ const SECTIONS = [
   { href: '/teacher/offerings', label: messages.academics.page.myOfferings, icon: 'subjects' as const },
   { href: '/teacher/lectures', label: messages.lectures.page.mine, icon: 'lectures' as const },
   { href: '/teacher/question-bank', label: messages.questionBank.title, icon: 'questions' as const },
+  { href: '/teacher/exams', label: messages.exams.title, icon: 'exams' as const },
+  { href: '/books', label: messages.books.myBooks, icon: 'books' as const },
 ]
 
 export default async function TeacherDashboardPage() {

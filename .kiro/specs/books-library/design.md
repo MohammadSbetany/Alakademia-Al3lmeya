@@ -12,7 +12,7 @@ Admin uploads a PDF in parts of 5 MiB through the site. The server joins the par
 |---|----------|--------|
 | D1 | At upload, the server makes one small PDF per page. The reader loads only these. The original stays unchanged for the download | Reading the original in pieces took 105 s to the first page for an ordinary 150 MB file. Page files need 6 s, whatever program made the PDF (§2) |
 | D2 | Upload in parts of 5 MiB through the site, not directly to the storage | One way for development, tests and production. No storage address or key ever leaves the server, also not to admin. 5 MiB is the smallest part S3 accepts, and it is below the 11 MB that Next.js keeps of a body when `proxy.ts` exists |
-| D3 | The check runs in steps: one request, at most about 15 s or 64 MB, in a worker thread | A damaged PDF can neither stop the site nor keep it busy. Works on hosts with short time limits. Admin sees progress |
+| D3 | The check runs in steps: one request, at most about 15 s or 64 MB, in a process of its own | A damaged PDF can neither stop the site nor keep it busy. A worker thread was not enough: when V8 has no memory left in a thread, it ends the whole site. A file of 100 KB did this (task 22). Works on hosts with short time limits. Admin sees progress |
 | D4 | One small storage interface with two drivers: local folder and S3 | 12.1 and 12.2. The S3 driver needs 8 calls, so a signing library of 0 dependencies is enough |
 | D5 | The file ID is the ID of its upload. Storage keys and all addresses contain it | Publishing copies nothing. An address always means the same bytes, so pages of two files can never mix (10.10, 11.6) |
 | D6 | The rules about who may read are one function, `fileAccess()`, on top of the access functions of `academic-structure` | Pages, page files and downloads cannot disagree |
@@ -70,8 +70,8 @@ src/lib/books/
 ├── access.ts           # The rules of Requirements 5 and 6
 ├── changes.ts          # publishUpload, restoreFile, updateEdition, setEditionHidden, changedClasses
 ├── uploads.ts          # startUpload, savePart, checkUpload, removeUpload, removeExpiredUploads
-├── split.ts            # splitPages: runs the worker, limits its time
-├── split-worker.mjs    # Opens the PDF, returns one PDF per page. Knows nothing about storage
+├── split.ts            # splitPages: runs the process, limits its time
+├── split-process.mjs   # Opens the PDF, returns one PDF per page. Knows nothing about storage
 ├── delivery.ts         # parseRange, downloadName, attachment. Pure
 ├── form-rules.ts       # Limits and size in megabytes, safe for the browser
 ├── keys.ts             # originalKey, pageKey
@@ -84,6 +84,8 @@ src/lib/storage/
 └── s3.ts
 src/lib/security/origin.ts                        # hasOwnOrigin
 src/lib/db/queries/books.ts
+src/lib/db/queries/book-pages.ts                  # What the admin pages read
+src/lib/book-admin/                               # adminBooks, subjectBook
 src/app/actions/books.ts
 src/app/admin/books/page.tsx                      # List
 src/app/admin/books/[subjectId]/page.tsx          # Editions, files, upload
@@ -378,23 +380,23 @@ lockReadyUpload(tx, id, activeSince); claimRemoval(tx, id, now, idleSince?); sav
 `POST …/check` joins the parts once, then does one step. The browser repeats it until `pagesReady = pageCount`.
 
 1. Join: `finishUpload` in the storage, compare the stored size with the expected size, save the content hash. If the storage joined them already and the answer was lost, the size shows it.
-2. The worker opens the PDF. It imports `pdf.worker.mjs` itself. Without this import pdfjs looks for the file by its path and fails in the built site, and every good book looked damaged. It asks the main thread for the bytes it needs, 8 pieces at a time. The page count is saved before the first page file is written, so the cleanup always knows how many files may exist.
-3. The worker cuts out page after page with `extractPages`. The images are copied, not made again. At most 4 pages wait for the storage.
-4. After 64 MB or 15 s the step ends and saves `pages_ready`. If two steps overlap, both write the same bytes, and the higher number wins.
+2. The process opens the PDF. It imports `pdf.worker.mjs` itself. Without this import pdfjs looks for the file by its path and fails in the built site, and every good book looked damaged. It asks the site for the bytes it needs, 8 pieces of at most 4 MB at a time. The page count is saved before the first page file is written, so the cleanup always knows how many files may exist.
+3. The process cuts out page after page with `extractPages`. The images are copied, not made again. At most 4 pages wait for the storage.
+4. After 64 MB or 15 s the step ends and saves `pages_ready`. One server runs one step at a time, also for different uploads, so several bad files at once cannot fill its memory. The others wait. If two steps overlap on two servers, both write the same bytes, and the higher number wins.
 
 | What happens | Result |
 |--------------|--------|
 | No `%PDF-` | `books.notPdf`, upload removed |
 | pdfjs asks for a password | `books.password`, upload removed. A file with only an owner password opens without one and is accepted |
-| pdfjs cannot open it, 0 pages, a page cannot be cut out, 30 s of work without a result, or more than 1 GB for the objects of pdfjs | `books.damaged`, upload removed |
-| The worker fails before its message `started`, the storage gives fewer bytes than asked, or the storage or database fails | 503, `books.saveFailed`. The upload stays, and admin can repeat the check |
+| pdfjs cannot open it, 0 pages, more than 10,000 pages, a page cannot be cut out, 30 s of work without a result, or more than 1 GB for the objects of pdfjs or 1.5 GB for the whole process | `books.damaged`, upload removed |
+| The process fails before its message `started`, the storage gives fewer bytes than asked, or the storage or database fails | 503, `books.saveFailed`. The upload stays, and admin can repeat the check |
 | Cancelled during the step | The step deletes what it wrote, and answers `academics.staleData`. If the upload was published meanwhile, its files stay |
 
 The check opens every page but does not draw it. A damaged image inside a page is therefore not found; admin sees it in the preview (2.9).
 
-The worker gets no environment variables.
+The process gets no environment variables. A small thread inside it looks every 50 ms how much memory the process uses, because V8 does not limit unpacked bytes: 12 MB became 6 GB. A single page with a picture of about 200 MB or more passes this limit too and is refused. The same thread ends the process when the site is gone.
 
-The 30 s count only the work of the worker, not the waiting for storage. With 4 s for each storage request a good file still passed; a step then took up to 24 s.
+The 30 s count only the work of the process, not the waiting for storage. With 4 s for each storage request a good file still passed; a step then took up to 24 s.
 
 ### 7.4 Publish
 
@@ -450,7 +452,7 @@ A page number is bound to a file ID, never to an edition. Two files cannot mix.
 - `pdfjs-dist/legacy/build/pdf.min.mjs` and its worker, loaded only by the reader page: 156 + 394 KB compressed. The legacy build also runs in older phones and costs 0.2 s more. One browser worker for the whole visit. `wasm`, `cmaps`, `standard_fonts` and `iccs` come from `/pdfjs/`, only when a page needs them.
 - One canvas. A page change destroys the document of the last page. Bytes are kept for at most 3 pages: the shown one and 2 ahead (10.4). The pages ahead load one after another once the shown page is ready. A jump cancels them.
 - The canvas is as wide as the screen in real pixels. After zooming, the page is drawn again at the new size, up to 16 million pixels, the limit of iPhones. That is an A4 page with 400 dpi, so a normal scan keeps its full quality (9.10).
-- Zoom and moving are our own code with pointer events, 1 to 4 times, `touch-action: none` on the page. Not zoomed: a horizontal movement of at least 50 px, wider than high, turns the page. From left to right opens the next page.
+- Zoom and moving are our own code with pointer events, 1 to 4 times. The page has `touch-action: none` when zoomed, and `pan-y` when not: a page is often higher than the screen, and a finger on it must still scroll. The two page buttons stay at the bottom of the screen on phones, also sideways, not on large screens. Not zoomed: a horizontal movement of at least 50 px, wider than high, turns the page. From left to right opens the next page.
 - `isImageDecoderSupported` stays at the default and is one constant. The value `false` halves the memory (409 / 697 MB) but needs 269 instead of 37 ms per page in Chromium. Change it if the iPhone test of 500 pages fails.
 - One page at a time. "الصفحة التالية" is on the left and is disabled on the last page; "الصفحة السابقة" is on the right and is disabled on the first. The left arrow key opens the next page, the right one the previous. While a page loads, "جارٍ تحميل الصفحة…" stands in its place and the controls stay usable.
 - Controls: buttons of 44 px, `aria-label` in Arabic, page text in `aria-live="polite"`. `parseDigits` accepts 0123 and ٠١٢٣. The page itself has `role="img"` and the text "صفحة [n] من [count]". A scan has no text for a screen reader.
@@ -464,7 +466,7 @@ Two seconds after a page is shown, and when the page is hidden (`pagehide`, with
 ### 8.4 After logout
 
 - Pages and page files are `no-store`. After logout, the back button led to `/login` in both browsers, after a full page load and after a change of page inside the site.
-- One function in the reader, `checkAccess()`, asks for the headers of the current page file (`HEAD`). If the answer is a refusal, the canvas is cleared and the reader goes to `/login?expired=1` or shows the message. It runs when the page comes back from the memory of the browser (`pageshow` with `persisted`), when the tab becomes visible again, and one second after a message from `LogoutButton`.
+- One function in the reader, `checkAccess()`, asks for the headers of the current page file (`HEAD`). If the answer is a refusal, the canvas is cleared and the reader goes to `/login?expired=1` or shows the message. An answer to `HEAD` has no body, so after a 403 the reader asks once with `GET` for the reason. It runs when the page comes back from the memory of the browser (`pageshow` with `persisted`), when the tab becomes visible again, and one second after a message from `LogoutButton`.
 - `LogoutButton` sends this message with `BroadcastChannel('session')` when it is pressed, so a book in another tab disappears at once. This is a small change to `foundation-auth`.
 
 The first point is tested. `checkAccess()` is not; the experiment loaded the page again in its place.
@@ -520,7 +522,7 @@ Three rules follow from the policy:
 | "Short links" | Stronger: there are no links to the storage at all. Every address of the site works only with the session of a person who may read the book, also a second after it was copied |
 | Permission check for each request | §5. Tested with the IDs of others, unknown IDs and replaced files |
 | Requests from another site | `hasOwnOrigin()` in the three routes that change data: `Origin` must exist and have the host of the site. Tested: other origin 403, no origin 403 |
-| Dangerous uploads | Only admin. Size checked at the start and for every part. Real content checked by opening every page. The worker thread keeps a bad file away from the site, with a limit of 30 s. pdfjs runs no scripts of a PDF: the reader draws only the page image, without links, forms or annotations with actions |
+| Dangerous uploads | Only admin. Size checked at the start and for every part. Real content checked by opening every page. The separate process keeps a bad file away from the site, with a limit of 30 s. pdfjs runs no scripts of a PDF: the reader draws only the page image, without links, forms or annotations with actions |
 | Names of files | Never part of a storage key. Control and direction characters are removed. React escapes the name on pages |
 | Leaks in logs | `logUnexpectedError('Book storage, file <id>', error)` of `foundation-auth`: name, code and place, no message |
 | Caches | `no-store` on every answer with book content |
@@ -537,7 +539,7 @@ A downloaded original is the file that admin uploaded, with everything inside it
 
 ## 11. Pages, actions and messages
 
-**Admin list** `/admin/books`, linked from the dashboard: every subject, also stopped ones, with pages, size and date of the last upload, or "لا يوجد كتاب" with "رفع الكتاب"; search, filter "مواد بلا كتاب", pages of 20. A subject with several editions shows the numbers of its newest one. **Admin subject page:** editions, newest first, each with title, start year, state, files, and the buttons of 4.1, 4.8, 4.11 and 4.12; uploads of the last 24 hours that wait for publishing. **"كتبي":** groups of 8.2 and 8.3, each edition with subject, title, pages, "قراءة" and "تحميل ([size] ميغابايت)"; the texts of 8.5, 8.6 and 8.7 where there is no book, a hidden edition or no subject. The lists come from `bookPlaces`, so a list never shows a book that the reader refuses. `lists.ts`: `adminBooks({ search, missingOnly, page })`, `subjectBook(subjectId)`, `studentBooks(user)`, `teacherBooks(user)`. Class labels and their order come from `academic-structure`. The links of 8.8 go to `/books/[editionId]`; without a book, the text of 8.5 stands there.
+**Admin list** `/admin/books`, linked from the dashboard: every subject, also stopped ones, with pages, size and date of the last upload, or "لا يوجد كتاب" with "رفع الكتاب"; search, filter "مواد بلا كتاب", pages of 20. A subject with several editions shows the numbers of its newest one. **Admin subject page:** editions, newest first, each with title, start year, state, files, and the buttons of 4.1, 4.8, 4.11 and 4.12; uploads of the last 24 hours that wait for publishing. **"كتبي":** groups of 8.2 and 8.3, each edition with subject, title, pages, "قراءة" and "تحميل ([size] ميغابايت)"; the texts of 8.5, 8.6 and 8.7 where there is no book, a hidden edition or no subject. The lists come from `bookPlaces`, so a list never shows a book that the reader refuses. `src/lib/book-admin/`: `adminBooks({ search, missingOnly, page })`, `subjectBook(subjectId)`; `lists.ts`: `studentBooks(user)`, `teacherBooks(user)`. Class labels and their order come from `academic-structure`. The links of 8.8 go to `/books/[editionId]`; without a book, the text of 8.5 stands there.
 
 **Server Actions** in `src/app/actions/books.ts`, all for admin, all with Zod: `startBookUpload`, `cancelBookUpload`, `previewBookChange` (the classes for the dialog), `publishBook`, `restoreBookFile`, `updateBookEdition`, `setBookEditionHidden`. The last four are sent only from `ConfirmDialog` with the version of the page (13.4).
 
@@ -584,7 +586,7 @@ Actor, IP address and time come from `runChange`. `details` is `{ subjectId, edi
 | Database, parallel | 8 equal publish requests → 1 file, 1 entry; two admins → one succeeds, one gets `staleData`, and the second upload can still be published; publish against removal, 60 rounds; two cleanups at once |
 | Access | One table of users against editions for 5.1 to 5.11 and 6.1 to 6.5, also after "أُضيف بالخطأ", its undo, transfer, deactivation. Each test calls `bookPlaces`, `allowedEdition` and `fileAccess` and expects the same answer |
 | Storage | One set of tests for both drivers: parts in any order, repeated, missing; lost answer of the join; byte-identical original; removal. The S3 driver runs against a small S3 server written for the tests, without internet |
-| Files | Small generated PDFs: good, wrong `startxref`, owner password, password, not a PDF, empty, cut, no pages, one broken page. Slow storage. A worker that cannot start must not remove the upload |
+| Files | Small generated PDFs: good, wrong `startxref`, owner password, password, not a PDF, empty, cut, no pages, one broken page. Slow storage. A list of 100 million objects, 1.5 GB of unpacked spaces. A process that cannot start must not remove the upload |
 | Routes | Every route as visitor, wrong role, other student, deactivated user; IDs that are unknown or no UUID get the same answer as a book of others; headers; `Range`; storage off |
 | E2E, Chromium and WebKit at 360 px | On the built site, because two mistakes of the experiment (S3 upload, worker) appeared only there. Upload with lost connection → check → preview → publish → read → jump → zoom → replace while open → download with Arabic name → logout → back. S3 driver, policy active, no violation in the console. Wait for `domcontentloaded`: in WebKit the event `load` was sometimes missing after "back", also between pages without books |
 | By hand before the end of the spec | Test book of 10.2 at 1.6 Mbps; the 500-page book; §15 |

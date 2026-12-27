@@ -1,4 +1,4 @@
-import type { RecitationResult } from '@/generated/prisma/client'
+import type { RecitationResult, YearResult } from '@/generated/prisma/client'
 import * as lists from '@/lib/db/queries/academic-lists'
 import { loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
 import { db } from '@/lib/db'
@@ -8,9 +8,10 @@ import { isId } from './input'
 import { planMain } from './main-membership'
 import {
   countedYear, earlierEnrollments, enrollmentStatus, hasOffering, isOpen, leftOutSubjects, membershipStatus,
-  semesterEnded, yearName, type EnrollmentStatus, type MembershipStatus,
+  semesterEnded, shownMembership, yearName, type EnrollmentStatus, type MembershipStatus,
 } from './rules'
 import { planSingle } from './single-subjects'
+import { canHaveResult } from './year-results'
 import type { EnrollmentState, MembershipState, StudentState, StudyYear } from './state'
 import { getClassSummary, pageNumber, PAGE_SIZE, pageOf, toClass, type ClassSummary } from './views'
 
@@ -22,6 +23,8 @@ type Semester = 'FIRST' | 'SECOND'
 // ---- Adding students ----
 
 export type FoundStudent = {
+  /** The class of the open main membership, when it is another one. A warning about it links to its results */
+  otherClassId?: string
   id: string
   name: string
   active: boolean
@@ -43,6 +46,8 @@ export async function getAddStudentsPage(classId: string, query: Record<string, 
   const shared = await lists.findSharedNames(db, page.rows.map((s) => s.fullName))
   const inClass = await lists.findMainStudentIds(db, classId, page.rows.map((s) => s.id))
 
+  const others = await lists.findOpenMainClasses(db, classId, page.rows.map((s) => s.id))
+
   return {
     class: summary,
     today,
@@ -62,6 +67,7 @@ export async function getAddStudentsPage(classId: string, query: Record<string, 
         active: !s.deactivatedAt,
         idLast4: shared.has(s.fullName) ? s.idNumberLast4 : undefined,
         inClass: inClass.has(s.id),
+        otherClassId: others.get(s.id),
       })
     ),
     page: page.page,
@@ -74,6 +80,10 @@ export async function getAddStudentsPage(classId: string, query: Record<string, 
 /** What the buttons of one membership need */
 export type MembershipControls = {
   id: string
+  classId: string
+  /** 8.11, 14.11: the results page of the class can record or change the result of this membership */
+  canHaveResult: boolean
+  hasResult: boolean
   studentId: string
   studentName: string
   className: string
@@ -104,6 +114,9 @@ const controlsOf = (
   today: Day
 ): MembershipControls => ({
   id: m.id,
+  classId: m.class.id,
+  canHaveResult: canHaveResult({ student: s, membership: m }, today),
+  hasResult: m.result !== null,
   studentId: s.id,
   studentName: s.name,
   className: m.class.name,
@@ -199,10 +212,82 @@ export type RecordEnrollment = {
 }
 
 export type RecordMembership = {
+  result: (ResultRecord & { result: YearResult }) | null
   controls: MembershipControls
   class: ClassSummary
   history: Recorded[]
   enrollments: RecordEnrollment[]
+}
+
+/** Who recorded or last changed a year result. `by` is null for an automatic change */
+export type ResultRecord = { by: string | null; day: Day }
+
+async function resultsOf(membershipIds: string[]): Promise<Map<string, ResultRecord>> {
+  const rows = await lists.findResultRecords(db, membershipIds)
+  return new Map(
+    rows.map(({ id, resultAction }) => [
+      id,
+      { by: resultAction!.recordedBy?.fullName ?? null, day: hebronDay(resultAction!.createdAt) },
+    ])
+  )
+}
+
+export type ResultRow = {
+  membershipId: string
+  studentId: string
+  name: string
+  active: boolean
+  /** Only when another student of the list has the same name */
+  idLast4?: string
+  kind: 'MAIN' | 'SUBJECT_ONLY'
+  status: MembershipStatus
+  record: (ResultRecord & { result: YearResult }) | null
+  /** 14.10: shown before a result is saved */
+  leftOut: { subject: string; studyYear: StudyYear }[]
+}
+
+/**
+ * The results page of a class (14.1 to 14.12). A student is listed with the membership that can get a result now,
+ * and with every membership that has one, so it can be changed or withdrawn.
+ */
+export async function getResultsPage(classId: string, query: Record<string, unknown>) {
+  const summary = await getClassSummary(classId)
+  if (!summary) return null
+  const today = hebronDay(new Date())
+  const people = await lists.findClassPeople(db, classId, '')
+  const states = await loadStudents(db, people.map((p) => p.id))
+  const collator = new Intl.Collator('ar')
+  people.sort((a, b) => collator.compare(a.fullName, b.fullName) || a.id.localeCompare(b.id))
+
+  const all = people.flatMap((person) => {
+    const student = states.get(person.id)!
+    const current = shownMembership(student, classId)?.id
+    return student.memberships
+      .filter((m) => m.class.id === classId && !m.mistakeActionId)
+      .filter((m) => m.result || (m.id === current && canHaveResult({ student, membership: m }, today)))
+      .sort(newestFirst)
+      .map((membership) => ({ person, student, membership }))
+  })
+  const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE))
+  const page = Math.min(pageNumber.parse(query.page), pages)
+  const shown = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const results = await resultsOf(shown.map((row) => row.membership.id))
+  const names = new Map(all.map(({ person }) => [person.id, person.fullName]))
+
+  const rows = shown.map(({ person, student, membership: m }): ResultRow => ({
+    membershipId: m.id,
+    studentId: student.id,
+    name: student.name,
+    active: student.active,
+    idLast4: [...names].some(([id, name]) => id !== student.id && name === student.name)
+      ? person.idNumberLast4
+      : undefined,
+    kind: m.kind,
+    status: membershipStatus(m),
+    record: m.result ? { result: m.result, ...results.get(m.id)! } : null,
+    leftOut: leftOutSubjects(student).map(({ subject, studyYear }) => ({ subject, studyYear })),
+  }))
+  return { class: summary, rows, page, pages }
 }
 
 export type RecordRecitation = {
@@ -241,6 +326,7 @@ export async function getStudentRecord(id: string) {
   const endKinds = new Map((await lists.findEndKinds(db, id)).map((row) => [row.id, row.endKind!]))
   const classOf = (membershipId: string) => s.memberships.find((m) => m.id === membershipId)!.class
 
+  const results = await resultsOf(s.memberships.map((m) => m.id))
   const enrollment = (e: EnrollmentState, m: MembershipState): RecordEnrollment => ({
     id: e.id,
     subject: e.offering.subject,
@@ -259,6 +345,7 @@ export async function getStudentRecord(id: string) {
     (m): RecordMembership => ({
       controls: controlsOf(s, m, transfers, today),
       class: summaries.get(m.class.id)!,
+      result: m.result && !m.mistakeActionId ? { result: m.result, ...results.get(m.id)! } : null,
       history: [
         ...(m.endActionId ? [recorded(m.endActionId, m.endKind!, m.endedOn)] : []),
         ...(m.mistakeActionId ? [recorded(m.mistakeActionId, 'MISTAKE')] : []),

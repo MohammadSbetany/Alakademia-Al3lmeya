@@ -82,7 +82,7 @@ export async function getTeacherOfferingLectures(
 }
 
 /** A student without a started lecture is not in the result of the query */
-function withZeros(studentIds: string[], found: (Counts & { studentId: string })[]): Record<string, Counts> {
+export function withZeros(studentIds: string[], found: (Counts & { studentId: string })[]): Record<string, Counts> {
   const known = new Map(found.map((row) => [row.studentId, row]))
   return Object.fromEntries(studentIds.map((id) => {
     const { present = 0, absent = 0, notRecorded = 0 } = known.get(id) ?? {}

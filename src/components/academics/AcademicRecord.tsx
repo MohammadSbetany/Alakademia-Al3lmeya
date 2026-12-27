@@ -1,6 +1,8 @@
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import Link from 'next/link'
 import type { getStudentRecord, Recorded, RecordMembership } from '@/lib/academics'
 import { fillText, messages } from '@/lib/i18n'
+import type { EnrollmentTotals } from '@/lib/lectures'
 import { ClassName } from './ClassName'
 import { dayText } from './DateRange'
 import { EnrollmentActions } from './EnrollmentActions'
@@ -11,10 +13,16 @@ import { RecitationHistory } from './RecitationHistory'
 
 const texts = messages.academics
 
-type Props = { record: NonNullable<Awaited<ReturnType<typeof getStudentRecord>>>; today: string }
+type Attendance = Record<string, EnrollmentTotals>
+
+type Props = {
+  record: NonNullable<Awaited<ReturnType<typeof getStudentRecord>>>
+  attendance: Attendance
+  today: string
+}
 
 /** Everything about one student, for admin only (18.5) */
-export function AcademicRecord({ record: { student, memberships, leftOut, recitations }, today }: Props) {
+export function AcademicRecord({ record: { student, memberships, leftOut, recitations }, attendance, today }: Props) {
   const incomplete = [...new Set(leftOut.map((subject) => subject.studyYear))].sort()
 
   return (
@@ -45,7 +53,7 @@ export function AcademicRecord({ record: { student, memberships, leftOut, recita
         <h2 className="text-xl font-bold">{texts.pages.memberships}</h2>
         {memberships.length === 0 && <p className="text-muted">{texts.note.noClasses}</p>}
         {memberships.map((membership) => (
-          <Membership key={membership.controls.id} membership={membership} today={today} />
+          <Membership key={membership.controls.id} membership={membership} attendance={attendance} today={today} />
         ))}
       </section>
       <section className="flex flex-col gap-3">
@@ -57,8 +65,12 @@ export function AcademicRecord({ record: { student, memberships, leftOut, recita
   )
 }
 
-function Membership({ membership, today }: { membership: RecordMembership; today: string }) {
-  const { controls, enrollments, history } = membership
+function Membership({ membership, attendance, today }: {
+  membership: RecordMembership
+  attendance: Attendance
+  today: string
+}) {
+  const { controls, enrollments, history, result } = membership
 
   return (
     <article className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
@@ -71,6 +83,7 @@ function Membership({ membership, today }: { membership: RecordMembership; today
       <p className="text-sm">
         {texts.kind[controls.kind]} · <MembershipPeriod {...controls} />
       </p>
+      {result && <ResultLine record={result} />}
       {history.map((entry) => (
         <History key={entry.kind} entry={entry} />
       ))}
@@ -97,6 +110,11 @@ function Membership({ membership, today }: { membership: RecordMembership; today
               </p>
             )}
             {enrollment.ended && <History entry={enrollment.ended} />}
+            <AttendanceTotals
+              studentId={controls.studentId}
+              enrollment={enrollment}
+              totals={attendance[enrollment.id]}
+            />
             <EnrollmentActions
               studentId={controls.studentId}
               enrollment={enrollment}
@@ -107,6 +125,46 @@ function Membership({ membership, today }: { membership: RecordMembership; today
         ))}
       </ul>
     </article>
+  )
+}
+
+/** 8.7 of the lectures spec: the numbers of every enrollment, and the way to its lectures */
+function AttendanceTotals({ studentId, enrollment: { id, subject }, totals }: {
+  studentId: string
+  enrollment: { id: string; subject: string }
+  totals: EnrollmentTotals | undefined
+}) {
+  const { counts, mistake } = totals ?? { counts: null, mistake: null }
+  const lectures = messages.lectures
+  const none = { present: 0, absent: 0, notRecorded: 0 }
+  return (
+    <div>
+      {(counts || !mistake) && <p className="text-sm">{fillText(lectures.totals, counts ?? none)}</p>}
+      {mistake && (
+        <p className="text-sm">
+          {lectures.new.withMistake} · {fillText(lectures.totals, mistake)}
+        </p>
+      )}
+      <Link
+        href={`/admin/students/${studentId}/attendance?enrollment=${id}`}
+        aria-label={`${lectures.page.attendance}: ${subject}`}
+        className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4"
+      >
+        {lectures.page.attendance}
+      </Link>
+    </div>
+  )
+}
+
+/** 14.1: the result of the year, with who recorded it */
+export function ResultLine({ record: { result, by, day } }: { record: NonNullable<RecordMembership['result']> }) {
+  return (
+    <p className="rounded-lg bg-tint px-3 py-2 text-sm">
+      <span className="block font-bold">
+        {fillText(texts.pages.endedBy, { what: texts.status[result], date: dayText(day) })}
+      </span>
+      <span className="block">{by ? fillText(texts.pages.recordedBy, { name: by }) : texts.pages.automatic}</span>
+    </p>
   )
 }
 

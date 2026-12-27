@@ -25,8 +25,11 @@ export const PART_BYTES = 5 * 1024 * 1024
 /** `code` is safe for the log: never an address, a key or a path */
 export class StorageError extends Error {
   readonly name = 'StorageError'
-  constructor(readonly code: string) {
+  // Not `constructor(readonly code)`: Node.js runs the scripts, such as the storage check, without that syntax
+  readonly code: string
+  constructor(code: string) {
     super(code)
+    this.code = code
   }
 }
 

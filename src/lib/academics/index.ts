@@ -12,8 +12,8 @@ export {
 } from './corrections'
 export { changeInput, isId } from './input'
 export {
-  addStudents, placeStudent, planMain, planPlacement, transferStudent, type AddResult, type MainPlan, type Placement,
-  type Single,
+  addStudents, placeStudent, placeStudents, planMain, planPlacement, transferStudent, type AddResult, type MainPlan,
+  type Placement, type Single,
 } from './main-membership'
 export { cancelRecitation, changeRecitation, recordRecitation, type Recitation } from './recitations'
 export { fitsAsNextClass, newYearDates, yearName } from './rules'

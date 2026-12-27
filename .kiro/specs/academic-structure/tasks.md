@@ -324,14 +324,14 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: an automatic result of a subject-only membership with an active subject is saved, the same by admin is `staleData`; an automatic change of it with a later main class goes on, the same for a main class stops with W17; an automatic withdrawal for a subject-only membership, also of a deactivated student; an error in `afterCommit` leaves the saved change and the answer as they are; `afterCommit` runs once after a deadlock, and not after a refused change; the three calls of `placeAfter()`; the semester of a left-out subject
   - _Requirements: 8.11, 14.12, 14.13, 21.10_
 
-- [ ] 39. Place a student in the new year
-  - Also the waiting list query and its reasons. Split `placeStudentIn` into `planPlacement(tx, input)` and saving.
+- [x] 39. Place a student in the new year
+  - Also the waiting list query and its reasons. Split `placeStudentIn` into `planPlacement(tx, input, today)` and saving.
   - Prototype: `placeStudent` in `src/lib/academics/main-membership.ts`, `waitingStudents` in `src/lib/academics/access.ts`, example A and the automatic test in `tests/scenarios.test.ts`
   - Files: `src/lib/academics/main-membership.ts`, `src/lib/academics/access.ts`, `src/lib/db/queries/academic-lists.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/placement.test.ts`
   - Tests: example A of §8.2; every reason of 15.2, also several at once; ناجح in year 4 is not on the list; W1, W4, W8, W9, W10, W11, W15 and W18; an error in one single subject saves nothing; all, some and none of the subjects again; two placements at the same time
   - _Requirements: 15.1, 15.2, 15.6, 15.8, 15.9, 15.10, 15.11, 16.13, 17.3, 20.11_
 
-- [ ] 40. Place several students, and run as an automatic change
+- [x] 40. Place several students, and run as an automatic change
   - Files: `src/lib/academics/main-membership.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/placement.test.ts`, `tests/integration/academics/automatic.test.ts`, `tests/integration/academics/random-actions.test.ts`
   - Tests: a student who took one of the subjects before is refused and the others are placed; an automatic result goes on with W13; an automatic placement stops for each other warning, returns the reasons, and the student stays on the waiting list with the result; the second try works after a passed recitation (the test inserts the entry, because task 45 comes later); automatic changes use today and are marked in the audit entry; no Server Action can start an automatic change; the random actions include results, withdrawal and placement; `planPlacement` gives the same warnings as the stopped placement and changes nothing
   - _Requirements: 1.11, 15.12, 21.6, 21.10, 21.11, 21.13_
@@ -340,7 +340,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §10.1, and the page rules of phase 4.
 
-- [ ] 41. Build the results page of a class
+- [x] 41. Build the results page of a class
   - Files: `src/app/admin/classes/[id]/results/page.tsx`, `src/components/academics/ResultsForm.tsx`, `src/components/academics/MembershipActions.tsx`, `src/components/academics/AddStudentsForm.tsx`, `tests/integration/academics/pages-results.test.ts`
   - Tests: several students with one result; the left-out subjects are beside each name before saving; change and withdraw a result; the result of a subject-only membership with its note, only when no subject is active; the dialog with W10 links here
   - _Requirements: 7.6, 8.11, 14.1, 14.9, 14.10, 14.11, 14.12_

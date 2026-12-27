@@ -30,12 +30,20 @@ export function BankContent({ area, search, newId, data }: Props) {
         <h1 className="text-2xl font-bold">{texts.title}</h1>
         <p className="wrap-anywhere text-muted">{bank.name}</p>
       </div>
+      {area === 'admin' && (
+        <div className="flex flex-wrap items-center gap-3">
+          <ButtonLink href={`${base}/${bank.id}/import`} variant="secondary">
+            {messages.questionImport.action.open}
+          </ButtonLink>
+          <TextLink href={`${base}/${bank.id}/imports`}>{messages.examsNew.imports.title}</TextLink>
+        </div>
+      )}
       <AddQuestion key={bank.id} base={base} subjectId={bank.id} newId={newId} />
       {empty ? (
         <p className="rounded-xl border border-line bg-surface p-5">{texts.empty}</p>
       ) : (
         <>
-          <BankFilters subjectId={bank.id} search={search} view={view} />
+          <BankFilters fields={{ subjectId: bank.id }} search={search} view={view} />
           {total === 0 ? (
             <p role="status" className="rounded-xl border border-line bg-surface p-5">{texts.nothingFound}</p>
           ) : (

@@ -97,6 +97,13 @@
     scroll-padding-bottom: calc(6rem + var(--bottom-nav-height));
   }
 
+  /* The bar of a running exam, when it sticks to the top */
+  @media (height >= 30rem) {
+    html:has([data-exam-bar]) {
+      scroll-padding-top: 9rem;
+    }
+  }
+
   :focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 2px;

@@ -5,7 +5,7 @@ import type { Change } from './change'
 import type { MembershipState, StudentState } from './state'
 import type { Warning } from './warnings'
 
-// What the operations ask about parts of the site that do not exist yet
+// What the operations ask about parts of the site that later specs build
 
 /**
  * W16 (12.9): the student has attendance, an exam or a grade through this membership.
