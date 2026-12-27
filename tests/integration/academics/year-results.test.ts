@@ -40,7 +40,7 @@ const inClass = async (target = c, startedOn = START, offeringIds = target.all) 
   return { s, ...(await member(s, target, offeringIds, startedOn)) }
 }
 const record = (ids: string[], result: 'PASSED' | 'STAYED' = 'PASSED', today = JULY, confirmed: string[] = []) =>
-  recordYearResult(at(admin, today), { membershipIds: ids, result, confirmed })
+  recordYearResult(at(admin, today), { memberships: ids.map((id) => ({ id })), result, confirmed })
 const withdraw = (membershipId: string, today = JULY, confirmed: string[] = []) =>
   withdrawYearResult(at(admin, today), { membershipId, confirmed })
 const leave = (membershipId: string, today = FEBRUARY) =>
@@ -181,7 +181,7 @@ describe('recordYearResult', () => {
     const [a, left] = [await inClass(), await inClass()]
     await saved(leave(left.id))
     const automatic = (id: string, result: 'PASSED' | 'STAYED' = 'PASSED') =>
-      recordYearResult(at('automatic', FEBRUARY), { membershipIds: [id], result, confirmed: [] })
+      recordYearResult(at('automatic', FEBRUARY), { memberships: [{ id }], result, confirmed: [] })
     const { data, entries } = await entriesOf(() => automatic(a.id))
     expect(codes(data)).toBe('saved')
     expect(entries).toMatchObject([{ userId: null, details: { automatic: true, warnings: [{ code: 'W13' }] } }])
@@ -194,7 +194,7 @@ describe('recordYearResult', () => {
   it('saves nothing without its audit entry', async () => {
     const { id } = await inClass()
     await failsWithItsAuditEntry(at(admin, JULY), (ctx) =>
-      recordYearResult(ctx, { membershipIds: [id], result: 'PASSED', confirmed: [] })
+      recordYearResult(ctx, { memberships: [{ id }], result: 'PASSED', confirmed: [] })
     )
   })
 })
@@ -305,6 +305,41 @@ describe('withdrawYearResult', () => {
   })
 })
 
+describe('an old page (20.13)', () => {
+  type Shown = 'PASSED' | 'STAYED' | null
+  const recordShown = (result: 'PASSED' | 'STAYED', ...memberships: { id: string; shown: Shown }[]) =>
+    recordYearResult(at(admin, JULY), { memberships, result, confirmed: [] })
+  const withdrawShown = (membershipId: string, shown: 'PASSED' | 'STAYED') =>
+    withdrawYearResult(at(admin, JULY), { membershipId, shown, confirmed: [] })
+
+  it('does not replace a result that another admin recorded, for none of the students', async () => {
+    const [a, b] = [await inClass(), await inClass()]
+    expect(codes(await recordShown('PASSED', { id: a.id, shown: null }))).toBe('saved')
+    const both = () => recordShown('STAYED', { id: b.id, shown: null }, { id: a.id, shown: null })
+    expect(codes(await unchanged(both))).toBe('academics.staleData')
+    // The new page shows it, and then it can be changed
+    expect(codes(await recordShown('STAYED', { id: a.id, shown: 'PASSED' }, { id: b.id, shown: null }))).toBe('saved')
+    // The result was withdrawn since
+    await saved(withdraw(a.id))
+    expect(codes(await unchanged(() => recordShown('PASSED', { id: a.id, shown: 'STAYED' })))).toBe('academics.staleData')
+  })
+
+  it('two admins at the same time: the second one is told', async () => {
+    const { id } = await inClass()
+    const answers = [recordShown('PASSED', { id, shown: null }), recordShown('STAYED', { id, shown: null })]
+    expect(tally(await Promise.all(answers))).toEqual({ saved: 1, 'academics.staleData': 1 })
+  })
+
+  it('does not withdraw another result. The same request twice is saved', async () => {
+    const { id } = await inClass()
+    const send = () => recordShown('PASSED', { id, shown: null })
+    expect(tally(await Promise.all([send(), send()]))).toEqual({ saved: 2 })
+    expect(codes(await unchanged(() => withdrawShown(id, 'STAYED')))).toBe('academics.staleData')
+    expect(tally(await Promise.all([withdrawShown(id, 'PASSED'), withdrawShown(id, 'PASSED')]))).toEqual({ saved: 2 })
+    expect(await db.auditLog.count({ where: { action: 'year_result_withdrawn', details: { path: ['membershipId'], equals: id } } })).toBe(1)
+  })
+})
+
 it('all orders of leaving, result, mistake, withdrawal and undo', async () => {
   type Flags = { left: boolean; result: boolean; mistake: boolean }
   const steps: Record<string, { run: (id: string) => Promise<Outcome<unknown>>; next: (f: Flags) => Flags | null }> = {
@@ -357,25 +392,26 @@ it('all orders of leaving, result, mistake, withdrawal and undo', async () => {
 
 describe('Server Actions', () => {
   describe('recordYearResultAction', () => {
-    const valid = () => ({ membershipIds: [NOBODY], result: 'PASSED', confirmed: [] })
+    const valid = () => ({ memberships: [{ id: NOBODY, shown: null }], result: 'PASSED', confirmed: [] })
     itIsAnAdminAction(recordYearResultAction, valid, [
-      { membershipIds: [] }, { membershipIds: ['x'] }, { membershipIds: NOBODY }, { result: 'LEFT' }, { result: null },
+      { memberships: [] }, { memberships: [NOBODY] }, { memberships: [{ id: 'x', shown: null }] },
+      { memberships: [{ id: NOBODY }] }, { memberships: [{ id: NOBODY, shown: 'LEFT' }] }, { result: 'LEFT' }, { result: null },
       { confirmed: undefined }, { automatic: true },
     ])
   })
   describe('withdrawYearResultAction', () => {
-    itIsAnAdminAction(withdrawYearResultAction, () => ({ membershipId: NOBODY, confirmed: [] }), [
-      { membershipId: 'x' }, { confirmed: ['x'] },
+    itIsAnAdminAction(withdrawYearResultAction, () => ({ membershipId: NOBODY, shown: 'PASSED', confirmed: [] }), [
+      { membershipId: 'x' }, { shown: null }, { shown: undefined }, { confirmed: ['x'] },
     ])
   })
 
   it('save and refresh the page', async () => {
     await logInAs('ADMIN')
     const { s, id } = await inClass()
-    const run = (confirmed: string[]) => recordYearResultAction({ membershipIds: [id], result: 'STAYED', confirmed })
+    const run = (confirmed: string[]) => recordYearResultAction({ memberships: [{ id, shown: null }], result: 'STAYED', confirmed })
     expect(codes(await insist(run))).toBe('saved')
     expect(await membershipsOf(s)).toEqual([`${c.name} MAIN ${START} STAYED`])
-    expect(codes(await insist((confirmed) => withdrawYearResultAction({ membershipId: id, confirmed })))).toBe('saved')
+    expect(codes(await insist((confirmed) => withdrawYearResultAction({ membershipId: id, shown: 'STAYED', confirmed })))).toBe('saved')
     expect(await membershipsOf(s)).toEqual([`${c.name} MAIN ${START}`])
     expect(refresh).toHaveBeenCalled()
   })
