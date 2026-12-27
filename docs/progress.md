@@ -4,27 +4,27 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 
 ## Now
 
-**State on 2026-12-27, 14:00.** `master` is `04a2cca`. It has all lanes of the morning, the warnings for two lectures at the same time, the attendance records, the calculation and the changes of grades (spec 8 tasks 9 to 13, without pages) and the approved spec 11. On this version 88 browser tests and the unit tests passed. `alakademia_dev` has all 18 migrations.
+**State on 2026-12-27, 14:50.** `master` is `04a2cca`: all lanes of the morning, spec 8 tasks 9 to 13 without pages, and the approved spec 11. The next version is `lane/next-seed` (it contains `lane/next-pages`). It has the pages, the automatic year results and the reviews of the afternoon, and the seed for all specs.
 
 Worktrees are in `/private/tmp/claude-501/s/129028838289/scratchpad/wt/` and `/private/tmp/claude-501/s/600476015816/scratchpad/wt/`. If they are gone: `git worktree prune`, `git worktree add <folder> <branch>`, then `npm install` and `npm run prisma:generate` in it. If the project folder is renamed, Git stops working in all of them: run `git worktree repair <folders>` from the main folder.
 
-**Next round:** `lane/attendance` is the joined branch for the next merge. Since `master` it has the independent review of the grades (6 fixes), spec 8 tasks 15, 17, 18 and spec 9 tasks 1 to 6. Its grade, results and changed unit tests passed; browser tests are still needed before `master`.
+**Next round:** a full check runs on `lane/next-pages`. When it passes, `master` moves to it (`npm install`, because of the package for the PDF), then to `lane/next-seed`.
 
 | Branch | Work | State |
 |---|---|---|
-| `lane/grades` | Spec 8 tasks 20 to 22 (automatic year results) | Being built |
-| `lane/grades-exams` | Spec 8 task 14 | Being built |
-| `lane/grades-pages` | Spec 8 tasks 27, 28, 30 | Being built |
-| `lane/grades-student` | Spec 8 tasks 25, 26 | Being built |
-| `lane/results` | Spec 9 tasks 7 to 9 (answers PDF) | Being built |
+| `lane/grades-release` | Spec 8 tasks 31 and 33, the text for a 0% part (12.4), `loading.tsx` of the grade pages | Being built |
+| `lane/grades-lists` | Spec 8 task 32 | Being built |
 | `lane/request-limit` | Spec 11 phase 1: the request limit | Being built |
-| `lane/review-lectures`, `lane/review-academics`, `lane/review-exam-pages` | Security reviews: spec 5 task 35; spec 2 tasks 36 and 51; spec 6 task 44 and spec 7 task 24 | Running |
-| `lane/book-tests` | Spec 3 tasks 35 to 38 | Running |
+| `lane/academics-e2e` | Spec 2 tasks 53 to 55 (browser) | Running |
+| `lane/exams-e2e` | Spec 6 tasks 46 and 47, spec 10 task 16, spec 7 task 27 (browser) | Running |
+| `lane/review-results` | Spec 9 tasks 14 and 17 (permission table, security review) | Running |
 
-**Open work:** spec 2 tasks 36, 51 to 58; spec 3 tasks 35 to 38, 42 to 49; spec 5 tasks 35 to 41; spec 6 tasks 44 to 51; spec 7 tasks 24 (server done; screen, result and staff pages open) to 31; spec 8 tasks 14, 16, 19 to 22 and 24 to 41 (15, 17 and 18 still need an independent review, in task 34); spec 9 tasks 7 to 22; spec 10 tasks 15 to 19; spec 11 all tasks.
+**Open work:** spec 2 tasks 53 to 58; spec 3 tasks 42 to 49 (the seed part of 43 is done); spec 5 tasks 39 to 41; spec 6 tasks 46 to 51; spec 7 tasks 26 to 31; spec 8 tasks 31 to 41; spec 9 tasks 14 to 22; spec 10 tasks 16 to 19; spec 11 all tasks.
 
+- Spec 8 task 34 (security review) must also look at tasks 20 to 22, 24 to 30 and 16: they have had only the review of the project manager.
+- The PDF of the answers needs about 2 GB of free memory, the folder `src/lib/ready-results` on the server, and a host that allows native programs. Spec 11 and the deployment guide need this.
+- Two clarified grade rules (spec 8, 3.3 and 7.5), told to the owner: no 0 while the result of the old class can still come; a late result of the old class also comes to the list of admin.
 - **Before the site goes live (medium):** a general request limit. One user with 1,500 parallel requests slows the site for others by up to 10 s. It belongs to `security-operations`.
-- Spec 8 must show on the waiting list the warnings that stopped an automatic placement (spec 2, 15.2), with `planPlacement`.
 - Every lock has one fixed order: §6.1 of `academic-structure/design.md`. A new lock gets its place there first.
 - `useChange` adds `confirmed` to every input: a strict schema without it refuses the form. Test each form with its real action.
 - `entriesOf()` in the tests returns the audit entries of one change in random order.
@@ -40,15 +40,15 @@ Worktrees are in `/private/tmp/claude-501/s/129028838289/scratchpad/wt/` and `/p
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Built and reviewed. 37 and 41 (with the owner) and 42 are open |
-| 2 | academic-structure | Built: all code tasks are on `master`. Open: reviews (36, 51), seed, browser tests, final checks. Task 58 deletes `prototype/` |
-| 3 | books-library | Server, reader, upload and "كتبي" are built. The security review of the server is done (task 22). Open: 35 to 38, 42 to 49. Host must allow answers of up to 60 minutes, so not Vercel |
+| 2 | academic-structure | Built and reviewed (36, 51: four small problems, fixed), with the seed (52). Open: browser tests (53 to 55), final checks. Task 58 deletes `prototype/` |
+| 3 | books-library | Built. The security review of the server (22) and the browser tests (35 to 38) are done. Open: 42 to 49. Host must allow answers of up to 60 minutes, so not Vercel |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
-| 5 | lectures-attendance | Built: tasks 1 to 34. Open: security review (35), seed, browser tests, final checks |
-| 6 | question-bank-exams | Built: tasks 1 to 43. Open: security review (44), seed, browser tests, final checks. The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
-| 7 | exam-taking | Built: tasks 1 to 23. The security review of the server is done. Open: review of the screen, result and staff pages (24), 25 to 31 |
-| 8 | grades | Tasks 1 to 13, 15, 17, 18 and 23 are built; 1 to 13 and 23 are reviewed. The pages and the automatic year results are being built |
-| 9 | results-publishing | Requirements (61 criteria), design and tasks (22 in 6 phases) approved. Tasks 1 to 6 are built. The answers PDF is being built. One new package: `@myriaddreamin/typst-ts-node-compiler` 0.7.0 (Apache-2.0) |
-| 10 | practice-exams | Built and reviewed for security: tasks 1 to 14. Open: 15 to 19 |
+| 5 | lectures-attendance | Built, reviewed (35), with seed (36) and browser tests (37, 38). Open: 39 (owner), 40, 41 |
+| 6 | question-bank-exams | Built and reviewed (44), with seed (45). Open: browser tests (46, 47), 48 to 51. The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
+| 7 | exam-taking | Built and reviewed (24), with seed (25). Open: 26 to 31 |
+| 8 | grades | Tasks 1 to 30 are built. 1 to 19 and 23 are reviewed. Open: the last pages (31 to 33), then 34 to 41 |
+| 9 | results-publishing | Tasks 1 to 13 are built. Open: 14 to 22. One new package: `@myriaddreamin/typst-ts-node-compiler` 0.7.0 (Apache-2.0) |
+| 10 | practice-exams | Built and reviewed for security, with seed (15). Open: 16 to 19 |
 | 11 | security-operations | Requirements (84 criteria), design and tasks (27 in 7 phases) approved. Phase 1 is being built. Phase 2 (database rights) waits until all new tables of specs 8 and 9 are joined. One new package: `age-encryption` 0.4.0 (BSD-3-Clause) |
 
 Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. The reviews of spec 1 (login, sessions, account pages) are done (2026-12-27).
