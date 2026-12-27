@@ -33,22 +33,28 @@ function resultWarnings({ student, membership: m }: Found, result: YearResult, t
   return warnings
 }
 
+/** `shown`: the result that the page showed, null for none (20.13). An automatic change has no page */
+type ShownResult = { id: string; shown?: YearResult | null }
+
 /**
  * 14.1 to 14.11, for one or several memberships, also to change a result. The enrollments stay as they are:
  * a result completes the active ones (4). Spec 8 calls it as an automatic change (21.10).
  */
-export const recordYearResult: Op<{ membershipIds: string[]; result: YearResult } & Confirmed> = (
+export const recordYearResult: Op<{ memberships: ShownResult[]; result: YearResult } & Confirmed> = (
   ctx,
-  { membershipIds, result, confirmed }
+  { memberships, result, confirmed }
 ) =>
   runChange(ctx, async (c) => {
-    const ids = [...new Set(membershipIds)]
+    const ids = [...new Set(memberships.map((m) => m.id))]
     const all = await loadByMemberships(c.tx, ids)
     if (all.length < ids.length || !all.every((found) => canHaveResult(found, c.today))) {
       return fail('academics.staleData')
     }
     const changes = all.filter((found) => found.membership.result !== result)
-    if (changes.length === 0) return DONE
+    if (changes.length === 0) return DONE // Also the same request sent twice (20.9)
+    const isOld = ({ membership }: Found) =>
+      memberships.some(({ id, shown }) => id === membership.id && shown !== undefined && shown !== membership.result)
+    if (changes.some(isOld)) return fail('academics.staleData')
 
     // One group per student, also when two memberships of the same student are selected
     const groups = [...new Set(changes.map((found) => found.student))].flatMap((student) =>
@@ -81,15 +87,20 @@ export const recordYearResult: Op<{ membershipIds: string[]; result: YearResult 
  * 14.12, 14.14: back to what it was before the result: open, or left. No enrollment is opened, because a
  * result ended none.
  */
-export const withdrawYearResult: Op<{ membershipId: string } & Confirmed> = (ctx, { membershipId, confirmed }) =>
+export const withdrawYearResult: Op<{ membershipId: string; shown?: YearResult } & Confirmed> = (
+  ctx,
+  { membershipId, shown, confirmed }
+) =>
   runChange(ctx, async (c) => {
     const found = await loadByMembership(c.tx, membershipId)
-    if (!found?.membership.result || found.membership.mistakeActionId) return fail('academics.staleData')
+    if (!found || found.membership.mistakeActionId) return fail('academics.staleData')
     const { student, membership: m } = found
+    if (!m.result && shown) return DONE // Withdrawn since the page was opened, for example by the same request
+    if (!m.result || (shown && shown !== m.result)) return fail('academics.staleData')
     const opens = !m.endedOn
     const closing = opens ? planClosing(student, m, c.today) : { closeMoves: [], closeEnds: [] }
     if ('error' in closing) return fail(closing.error)
-    const groups = groupWarnings(student, reopenWarnings(student, m, opens, closing.closes))
+    const groups = groupWarnings(student, reopenWarnings(student, { ...m, result: null }, c.today, closing.closes))
     const stop = unconfirmed(groups, confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
 

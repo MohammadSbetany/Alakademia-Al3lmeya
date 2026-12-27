@@ -7,7 +7,8 @@ import { DONE, fail, recordChange, runChange, type Change, type Confirmed, type 
 import { hasAcademicRecords } from './later-specs'
 import { notBeforeStart } from './main-membership'
 import {
-  countingOfferings, endingWith, hasOffering, isOpen, needsYear3Recitation, subjectWarnings, yearWithClass,
+  countingOfferings, endingWith, hasOffering, isOpen, needsYear3Recitation, overlapWarnings,
+  subjectWarnings, yearWithClass,
 } from './rules'
 import type { ClassState, EnrollmentState, MembershipState, StudentState } from './state'
 import { groupWarnings, unconfirmed, warningsFor, type Warning } from './warnings'
@@ -107,15 +108,17 @@ export function planClosing(
   return { closes, closeMoves, closeEnds: [...started, ...active.filter((e) => !closeMoves.includes(e))] }
 }
 
-/** W9, W10 and W11, for an undo and for a withdrawn result */
-export function reopenWarnings(s: StudentState, m: MembershipState, opens: boolean, closes?: MembershipState): Warning[] {
+/** W9, W10, W11 and W55, for an undo and for a withdrawn result. `after` is the membership as it will be */
+export function reopenWarnings(s: StudentState, after: MembershipState, today: Day, closes?: MembershipState): Warning[] {
   const warnings: Warning[] = []
   if (!s.active) warnings.push({ code: 'W9', params: {} })
   if (closes) warnings.push({ code: 'W10', params: { class: closes.class.name } })
-  if (opens && m.kind === 'MAIN' && needsYear3Recitation(s, m.class.studyYear, m.id)) {
-    warnings.push({ code: 'W11', params: {} })
-  }
-  return warnings
+  if (after.kind !== 'MAIN') return warnings
+  if (isOpen(after) && needsYear3Recitation(s, after.class.studyYear, after.id)) warnings.push({ code: 'W11', params: {} })
+  const others = s.memberships
+    .filter((other) => other.id !== after.id)
+    .map((other) => (other === closes ? { ...other, endedOn: today, endKind: 'TRANSFERRED' as const } : other))
+  return [...warnings, ...overlapWarnings(after, others)]
 }
 
 /** Before `m` is opened again, because of the unique indexes. Returns the audit entry of the transfer */
@@ -183,7 +186,8 @@ export function planUndo(
 ): UndoPlan | { error: MessageKey; params?: Record<string, string> } {
   const actionId = lastAction(m)
   if (!actionId) return { error: 'academics.staleData' }
-  const opens = !m.result && !(m.mistakeActionId && m.endedOn)
+  const after = m.mistakeActionId ? { ...m, mistakeActionId: null } : { ...m, endedOn: null, endKind: null }
+  const opens = isOpen(after)
 
   // 1. What comes back
   const inClass = (e: EnrollmentState) => hasOffering(m.class, e.offering.id)
@@ -209,10 +213,12 @@ export function planUndo(
 
   // 3. The rules, from the enrollments before and after
   const stays = s.enrollments.filter((e) => !e.endedOn && !closeEnds.includes(e) && !movesBack.includes(e))
-  const after = [...stays, ...back].map((e) => e.offering)
-  if (new Set(after.map((o) => o.id)).size < after.length) return { error: 'academics.alreadyInOffering' } // 12.4
+  const counting = [...stays, ...back].map((e) => e.offering)
+  if (new Set(counting.map((o) => o.id)).size < counting.length) return { error: 'academics.alreadyInOffering' } // 12.4
   const added = back.filter((e) => e.endedOn).map((e) => e.offering)
-  const warnings = [...subjectWarnings(countingOfferings(s), after, added), ...reopenWarnings(s, m, opens, closing.closes)]
+  const warnings = [
+    ...subjectWarnings(countingOfferings(s), counting, added), ...reopenWarnings(s, after, today, closing.closes),
+  ]
   return { opens, reopens, movesBack, gone, ...closing, warnings }
 }
 
