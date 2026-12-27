@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { ChangeContext, Outcome } from '@/lib/academics/change'
 import { db } from '@/lib/db'
 import { lockAttempt, writeAnswers } from '@/lib/db/queries/exam-attempts'
+import { shareExamRow } from '@/lib/db/queries/exam-changes'
 import {
   cancelExam, correctQuestion, removeQuestion, restoreExam, unpublishExam, updateExam, withdrawMakeup, type Settings,
 } from '@/lib/exams'
@@ -105,6 +106,22 @@ describe('the locks', () => {
     })
     expect(await requests).toEqual([{ success: false, error: 'auth.forbidden' }, { state: 'CANCELLED' }, { state: 'CANCELLED' }])
     expect([await db.examAttempt.count({ where: { examId: x.midterm } }), await answersOf(attemptId)]).toEqual([1, {}])
+  })
+
+  it('no form of the ID lets a start pass a change that waits', async () => {
+    const x = await exam(2)
+    let starts: Promise<unknown> | undefined
+    let change: Promise<unknown> | undefined
+    await db.$transaction(async (tx) => {
+      await shareExamRow(tx, x.midterm) // A start that is under way
+      change = saved(insist((confirmed) => update(admin(x, '08:00'), x.midterm, settings, { durationMinutes: 70 }, confirmed)))
+      await waitingForLocks(1)
+      starts = Promise.all([x.midterm, x.midterm.toUpperCase()].map((id, i) => saved(start(student(x.students[i], at('09:00')), id))))
+      await waitingForLocks(3)
+    }, { timeout: 15_000 })
+    await Promise.all([change, starts])
+    const ends = await db.examAttempt.findMany({ where: { examId: x.midterm }, select: { endsAt: true } })
+    expect(ends).toEqual(Array(2).fill({ endsAt: at('10:10') }))
   })
 
   it('the start of a makeup exam waits for a save, and ends the first attempt after it (9.3)', async () => {
