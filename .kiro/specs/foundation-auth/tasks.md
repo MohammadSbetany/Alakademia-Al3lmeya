@@ -326,7 +326,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 12: End-to-end tests
 
-- [ ] 38. Set up Playwright and test login and RTL
+- [x] 38. Set up Playwright and test login and RTL
   - Run against the production build on port 3100 with its own `alakademia_test_e2e` database, never `alakademia_dev`. Test at 360×640 and 1280×720.
   - Files: `playwright.config.ts`, `tests/e2e/global-setup.ts`, `tests/e2e/login-flow.spec.ts`, `tests/e2e/arabic-rtl.spec.ts`, `package.json`, `.gitignore`
   - Tests: login and logout for each role; wrong password; lockout on the 6th try; expired session message; RTL, Arabic font, number fields left-to-right and no horizontal scrolling

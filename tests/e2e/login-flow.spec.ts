@@ -10,25 +10,67 @@ import {
   TEACHER,
 } from './accounts'
 
-// Next.js adds its own empty alert to every page
-const alert = (page: Page) => page.getByRole('alert').filter({ hasText: /./ })
+// Only in <main>: Next.js has its own alert outside it, which reads out the title of a new page
+const alert = (page: Page) => page.getByRole('main').getByRole('alert').filter({ hasText: /./ })
+
+const logoutButton = (page: Page) => page.getByRole('button', { name: messages.navigation.logout })
+const sessionCookie = async (page: Page) =>
+  (await page.context().cookies()).find(({ name }) => name === 'session')
 
 const sessionDays = async (page: Page) => {
-  const cookie = (await page.context().cookies()).find(({ name }) => name === 'session')!
+  const cookie = (await sessionCookie(page))!
   expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax' })
   return Math.round((cookie.expires - Date.now() / 1000) / (24 * 60 * 60))
 }
 
 for (const [role, who] of Object.entries({ admin: ADMIN, teacher: TEACHER, student: STUDENT })) {
-  test(`${role} logs in, stays logged in and reaches the dashboard`, async ({ page }) => {
+  test(`${role} logs in, reaches the dashboard and logs out`, async ({ page }) => {
     await logIn(page, who)
     await expect(page.getByRole('heading', { level: 1 })).toContainText(`${messages.dashboard.welcome} ${who.fullName}`)
     expect(await sessionDays(page)).toBe(1)
 
     await page.goto('/login')
     await expect(page).toHaveURL(who.home)
+
+    const old = (await sessionCookie(page))!
+    await logoutButton(page).click()
+    await expect(page).toHaveURL('/login')
+    expect(await sessionCookie(page)).toBeUndefined()
+    await expect(alert(page)).toHaveCount(0)
+
+    await page.goto(who.home)
+    await expect(page).toHaveURL('/login')
+
+    // The session is gone on the server, not only the cookie in the browser
+    await page.context().addCookies([old])
+    await page.goto(who.home)
+    await expect(page).toHaveURL('/login?expired=1')
   })
 }
+
+test('the Back button after logout does not show the dashboard again', async ({ page }) => {
+  await logIn(page, STUDENT)
+  // Gives the history an earlier page of the user to go back to
+  await page.goto('/403')
+  await page.goto(STUDENT.home)
+  await logoutButton(page).click()
+  await expect(page).toHaveURL('/login')
+
+  await page.goBack()
+  await expect(page).toHaveURL(/\/login/)
+  await expect(page.getByText(STUDENT.fullName)).toHaveCount(0)
+})
+
+test('the page for a role that is not allowed has a logout button too', async ({ page }) => {
+  await logIn(page, TEACHER)
+  await page.goto(ADMIN.home)
+  await expect(page).toHaveURL('/403')
+
+  await logoutButton(page).click()
+  await expect(page).toHaveURL('/login')
+  await page.goto(TEACHER.home)
+  await expect(page).toHaveURL('/login')
+})
 
 test('"remember me" keeps the session for 30 days', async ({ page }) => {
   await page.goto('/login')
