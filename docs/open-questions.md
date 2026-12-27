@@ -322,3 +322,8 @@ Many students can share one address, for example on the Wi-Fi of the academy or 
 - Admin and teachers can share the link of a running exam. After the login, the student reaches the exam: `exam-taking` Requirement 17.
 - One exam for several classes at the same time: they share one offering, `academic-structure` 5.8 and `question-bank-exams` 7.7. The class comes from the database.
 - Questions before the exam, open or checkboxes, required or not, only by admin: `question-bank-exams` Requirement 16 and `exam-taking` Requirement 18.
+
+## 46. Login (2026-12-27)
+
+- Login is only phone number + ID number, for every role. No password and no activation code: `foundation-auth` Requirement 10.
+- No extra login step for admins. The owner knows the risk: whoever knows both numbers of an admin can enter as that admin.

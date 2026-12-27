@@ -14,7 +14,7 @@ This does not remove the protection of the data itself: the audit log and histor
 
 No public sign-up. Registration happens offline; an admin creates every account.
 
-Login uses only the phone number + ID number, for every role. There is no password and no activation code: when both numbers belong to an active account, the user enters immediately, also the first time. (Decided by the owner on 2026-12-27; it replaces the older rule with passwords.)
+Login uses only the phone number + ID number, for every role. There is no password and no activation code: when both numbers belong to an active account, the user enters immediately, also the first time. Admins have no extra step. (Decided by the owner on 2026-12-27; it replaces the older rule with passwords.)
 
 ID numbers are unique per person; phone numbers may be shared.
 
