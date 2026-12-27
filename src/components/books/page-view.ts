@@ -57,7 +57,9 @@ export function showPage(
     const canvas = document.createElement('canvas')
     canvas.width = pixels.width
     canvas.height = pixels.height
-    canvas.className = 'absolute top-0 left-0 origin-top-left'
+    // The moves are counted from the left, so the start of the canvas is its left side
+    canvas.dir = 'ltr'
+    canvas.className = 'absolute top-0 start-0 origin-top-left'
     try {
       drawing = page.render(canvas, pixels.width / page.width)
       await drawing.done

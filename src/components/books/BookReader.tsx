@@ -226,7 +226,7 @@ function Reader({ fileId, pageCount, title, startPage, editionId }: Props) {
         aria-label={texts.readerExtra.pages}
         className="sticky bottom-(--bottom-nav-height) flex gap-2 bg-page py-2 [@media_(min-width:40rem)_and_(min-height:32rem)]:static"
       >
-        {/* In a right-to-left row the first button is on the right */}
+        {/* In an Arabic row the first button is on the right */}
         <Button ref={previousButton} variant="secondary" className="flex-1" disabled={page <= 1} onClick={() => press(-1)}>
           {texts.previousPage}
         </Button>
