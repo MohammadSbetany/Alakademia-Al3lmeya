@@ -171,7 +171,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: foreign and missing origin, no session, ended session, deactivated, student, other teacher, claimed role in the body, wrong ID, text that is no UUID, other content type, extra fields, same student twice, 300 KB; a teacher whose assignment just ended; the full response has no other data; the scan refuses a route without the origin check or without the stop
   - _Requirements: 6.5, 11.2, 11.3, 11.5, 11.6, 11.8, 11.10, 12.7_
 
-- [ ] 16. Test saving at the same time
+- [x] 16. Test saving at the same time
   - Prototype: the parallel tests in `saving.test.ts`
   - Files: `tests/integration/lectures/parallel.test.ts`
   - Tests, 30 rounds each: two people save different students; the same students, one wins and the other is asked; save against move, cancel and mistake, never both; save against deactivation of a student and of the teacher, and against the end of the assignment; no deadlock; 60 lectures at once while 190 lectures are added. The rounds against leaving and transfer are in task 30
