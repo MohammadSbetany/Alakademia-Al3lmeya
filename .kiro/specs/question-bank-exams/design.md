@@ -341,7 +341,9 @@ CREATE UNIQUE INDEX exam_intro_questions_one_current ON exam_intro_questions (se
 CREATE INDEX exam_makeups_valid ON exam_makeups (exam_id, ends_at) WHERE withdrawn_at IS NULL;
 CREATE INDEX makeup_requests_undecided ON makeup_requests (exam_id) WHERE decision IS NULL;
 
--- 4. Values
+-- 4. Values. Prisma leaves its lists nullable, and a check accepts NULL
+ALTER TABLE question_versions ALTER options SET NOT NULL, ALTER option_keys SET NOT NULL;
+ALTER TABLE exam_intro_questions ALTER boxes SET NOT NULL;
 ALTER TABLE question_versions
   ADD CONSTRAINT question_versions_text CHECK (text <> '' AND char_length(text) <= 2000),
   ADD CONSTRAINT question_versions_options CHECK (
@@ -373,7 +375,7 @@ ALTER TABLE makeup_requests
   ADD CONSTRAINT makeup_requests_decision CHECK (
     num_nonnulls(decision, decided_at, decided_by_id) IN (0, 3)
     AND (makeup_id IS NOT NULL) = (decision IS NOT DISTINCT FROM 'ACCEPTED')
-    AND (note IS NULL OR decision = 'REJECTED')
+    AND (note IS NULL OR decision IS NOT DISTINCT FROM 'REJECTED')
   );
 ALTER TABLE exam_intro_questions
   ADD CONSTRAINT exam_intro_questions_text CHECK (text <> '' AND char_length(text) <= 2000),

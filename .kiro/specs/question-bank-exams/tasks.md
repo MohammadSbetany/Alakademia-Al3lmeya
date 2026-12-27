@@ -71,7 +71,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. **Needs from other specs:** nothing.
 
-- [ ] 1. Add the tables, constraints, triggers and the backfill
+- [x] 1. Add the tables, constraints, triggers and the backfill
   - The schema of §2.1 with the new relation fields on `User`, `Subject` and `Offering`, and the raw SQL of §2.2 as a second migration, with step 7 (midterm and final for existing offerings, with audit entries). Name both folders after the newest migration on `master`, not with the dates of the prototype. Never touch `alakademia_dev`.
   - Design: §2. Prototype: `prisma/fragment.prisma`, `prisma/migrations/`, `tests/exams/database.test.ts`. Missing: the exact lists of the old schema test; the scan for writes to the new tables
   - Files: `prisma/schema.prisma`, two new folders in `prisma/migrations/`, `tests/integration/schema.test.ts`, `tests/integration/exams/constraints.test.ts`, `tests/integration/exams/backfill.test.ts`, `tests/unit/exams/writes.test.ts`
