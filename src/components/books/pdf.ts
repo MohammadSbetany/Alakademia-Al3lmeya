@@ -14,7 +14,14 @@ export type PdfPage = {
   height: number
   render(canvas: HTMLCanvasElement, scale: number): { done: Promise<void>; cancel(): void }
 }
-export type PdfFile = { page: Promise<PdfPage>; destroy(): void }
+export type PdfFile = {
+  /** The first page. A book is delivered in files of one page */
+  page: Promise<PdfPage>
+  /** For a file with several pages, as the answers of an exam */
+  count: Promise<number>
+  pageAt(number: number): Promise<PdfPage>
+  destroy(): void
+}
 export type PdfEngine = { open(bytes: Uint8Array): PdfFile; destroy(): void }
 
 /** One browser worker for all pages of a visit */
@@ -38,24 +45,29 @@ export async function createPdfEngine(): Promise<PdfEngine> {
         canvasMaxAreaInBytes: MAX_CANVAS_PIXELS * 4,
         enableXfa: false,
       })
-      const page = task.promise.then(async (document) => {
-        const first = await document.getPage(1)
-        const { width, height } = first.getViewport({ scale: 1 })
+      const pageAt = async (number: number): Promise<PdfPage> => {
+        const page = await (await task.promise).getPage(number)
+        const { width, height } = page.getViewport({ scale: 1 })
         return {
           width,
           height,
           render(canvas: HTMLCanvasElement, scale: number) {
             // Only the picture of the page: no links, forms or other annotations. pdfjs runs no scripts
-            const drawing = first.render({
+            const drawing = page.render({
               canvas,
-              viewport: first.getViewport({ scale }),
+              viewport: page.getViewport({ scale }),
               annotationMode: pdfjs.AnnotationMode.DISABLE,
             })
             return { done: drawing.promise, cancel: () => drawing.cancel() }
           },
         }
-      })
-      return { page, destroy: () => void task.destroy().catch(() => {}) }
+      }
+      const page = pageAt(1)
+      const count = task.promise.then((document) => document.numPages)
+      // Nobody asks for both, and a broken file must not be an error that nobody expects
+      page.catch(() => {})
+      count.catch(() => {})
+      return { page, count, pageAt, destroy: () => void task.destroy().catch(() => {}) }
     },
     destroy: () => worker.destroy(),
   }

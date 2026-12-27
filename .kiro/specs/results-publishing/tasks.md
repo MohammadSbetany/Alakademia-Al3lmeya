@@ -48,7 +48,7 @@ All code that phases 1 to 4 need is in `lane/review-auth` (checked at `8556ea3`)
   - Tests: 2,000 characters are a link, 2,001 are not; the link gives back the same text; share window closed, refused, missing; copy refused selects the whole text; no address of the page in the link or the shared text
   - _Requirements: 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 3.12, 4.14_
 
-- [ ] 3. Move the font rule, and prepare the changes in books (Opus)
+- [x] 3. Move the font rule, and prepare the changes in books (Opus)
   - `needsQuranFont()` out of `QuestionText.tsx` into `question-bank/font.ts`; `count` and `pageAt()` in `pdf.ts`; the simple name in `attachment()`.
   - Design: §4, §14. Prototype: `lib/question-bank/font.ts`, `earlier-specs.patch`. Missing: `QuestionText.tsx` still has its own copy of the rule
   - Files: `src/lib/question-bank/font.ts`, `src/components/question-bank/QuestionText.tsx`, `src/components/books/pdf.ts`, `src/lib/books/delivery.ts`, their tests

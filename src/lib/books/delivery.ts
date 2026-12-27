@@ -35,7 +35,7 @@ export function downloadName(title: string, years: string | null): string {
 }
 
 /** The header Content-Disposition of RFC 6266: the real name in UTF-8, and a simple one for very old programs */
-export function attachment(name: string): string {
+export function attachment(name: string, simpleName = 'book.pdf'): string {
   const encoded = encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
-  return `attachment; filename="book.pdf"; filename*=UTF-8''${encoded}`
+  return `attachment; filename="${simpleName}"; filename*=UTF-8''${encoded}`
 }
