@@ -261,7 +261,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §7.5, §10.1, and the page rules of phase 4.
 
-- [ ] 33. Build the transfer page
+- [x] 33. Build the transfer page
   - The transfer date is in the URL, because the plan depends on it. The plan comes from `planMain`.
   - Files: `src/app/admin/students/[id]/transfer/page.tsx`, `src/components/academics/TransferForm.tsx`, `src/components/academics/PlanList.tsx`, `src/components/academics/MembershipActions.tsx`, `tests/integration/academics/pages-transfer.test.ts`
   - Tests: both classes with their study years; what stays, moves, ends and is new, today and with a date in the past semester; new subjects are selected if their semester has not ended; no internal data in the page response
