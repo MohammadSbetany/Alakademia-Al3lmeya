@@ -1587,7 +1587,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 
 - One entry per student (21.3). A new study year of a class writes one `class_updated` and one `enrollment_study_year_changed` per student, with `enrollmentIds`. A new academic year of a class changes no row of a student, so it has only the entry of the class. A class subject that is added or removed writes one entry for the class and one `enrollment_created` or `enrollment_ended` per student. The entry of the class has the warnings about the class, and the entry of a student the warnings about this student. `enrollment_ended` has `kind: 'SUBJECT_REMOVED'` instead of a reason, and `membershipEnded` if an empty subject-only membership ended with it.
 - Everything is written in the same transaction, so a failed entry undoes the change (21.4).
-- **Nothing sensitive:** IDs, dates, names of classes and subjects. No phone or ID number (21.5). The reason is free text, so in the audit entry every run of 7 or more digits (0123 or ٠١٢٣) becomes "…". Admin still sees the full reason in the academic record.
+- **Nothing sensitive:** IDs, dates, names of classes and subjects. No phone or ID number (21.5). Reasons and names are free text, so in every text of the audit entry every run of 7 or more digits (0123 or ٠١٢٣) becomes "…". Admin still sees the full reason in the academic record.
 
 ## 14. Testing
 
@@ -1678,7 +1678,7 @@ All approved by the project manager on 2026-12-26. The requirements and this doc
 | P6 | 12.7 | Undoing "أُضيف بالخطأ" gives back the status from before the mark, also "left" | §7.6 |
 | P7 | 12.5 | An undo never opens an empty subject-only membership | §7.6 |
 | P8 | 11.1 | A completed single enrollment can be ended, with W4 | §7.7 |
-| P9 | 21.5 | Numbers of 7 or more digits in a reason are hidden in the audit entry | §13 |
+| P9 | 21.5 | Numbers of 7 or more digits in a reason or name are hidden in the audit entry | §13 |
 | P10 | 2.11 | Moving the end of a semester to a later day makes the subjects of open memberships active again. W7 is shown | §4 |
 | Dates | 6.1, 6.13, 7.1, 7.16, 7.17, 13.1, 13.11, 21.13 | Admin may choose an earlier start or transfer date inside the academic year. Automatic changes use today | §2.2 |
 

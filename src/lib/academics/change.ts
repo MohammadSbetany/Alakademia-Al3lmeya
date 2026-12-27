@@ -119,7 +119,7 @@ async function runOnce<T>(
   return outcome
 }
 
-/** Writes the audit entries of a change, in its transaction. `reason` is free text, so long numbers are hidden. */
+/** Writes the audit entries of a change, in its transaction. Reasons and names are free text, so long numbers are hidden. */
 export async function recordChange(
   { tx, actorId, automatic, ipAddress }: Change,
   entries: { action: AuditAction; details: Prisma.InputJsonObject }[]
@@ -130,11 +130,7 @@ export async function recordChange(
       userId: actorId,
       action,
       ipAddress,
-      details: {
-        ...details,
-        ...(typeof details.reason === 'string' && { reason: hideLongNumbers(details.reason) }),
-        ...(automatic && { automatic }),
-      },
+      details: { ...withoutLongNumbers(details), ...(automatic && { automatic }) },
     }))
   )
 }
@@ -144,4 +140,9 @@ export async function recordChange(
  * between them, it is a phone number if it starts with + or 0 (also \u0660 or \u06F0) and has 9 or more. A date has at most 8.
  */
 const LONG_NUMBER = /\p{Nd}{7,}|(?:\+[\s-]?\p{Nd}|[0\u0660\u06F0])(?:[\s-]?\p{Nd}){8,}/gu
-const hideLongNumbers = (text: string) => text.replace(LONG_NUMBER, '…')
+const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
+/** In every text of the entry, also inside `old`, `new` and the warnings */
+const withoutLongNumbers = (details: Prisma.InputJsonObject): Prisma.InputJsonObject =>
+  JSON.parse(JSON.stringify(details), (_key, value) =>
+    typeof value === 'string' && !ID.test(value) ? value.replace(LONG_NUMBER, '…') : value
+  )
