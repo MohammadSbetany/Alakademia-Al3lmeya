@@ -193,7 +193,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: standard tests; 8 equal requests give 1 file and 1 entry; two admins, and the second upload can still be published; publish against removal, 60 rounds; same file; year taken; an upload older than 24 hours; unchecked upload; the old file stays current until the publish; the exact `details`; publish beside a change of a class
   - _Requirements: 2.10, 4.3, 4.4, 4.5, 4.6, 4.9, 4.14, 13.1, 13.2, 13.3, 13.5, 13.6, 13.7_
 
-- [ ] 16. Change a published book
+- [x] 16. Change a published book
   - `restoreFile`, `updateEdition`, `setEditionHidden`, `changedClasses`.
   - Prototype: the rest of `src/lib/books/changes.ts`, `classesWithSubject`
   - Files: `src/lib/books/changes.ts`, `src/lib/db/queries/books.ts`, `tests/integration/books/changes.test.ts`

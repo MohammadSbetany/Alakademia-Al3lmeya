@@ -355,7 +355,7 @@ publishUpload(ctx, Base & { uploadId, target: { kind: 'first'; title } | { kind:
 restoreFile(ctx, Base & { fileId }): Promise<Outcome<null>>
 updateEdition(ctx, Base & { editionId, title, startYearId }): Promise<Outcome<null>>
 setEditionHidden(ctx, Base & { editionId, hidden }): Promise<Outcome<null>>
-changedClasses(tx, subjectId, preview): Promise<{ id; name; studyYear; yearStart; yearEnd }[]> // For the dialog of 4.7
+changedClasses(subjectId, change): Promise<Outcome<{ id; name; studyYear; yearStart; yearEnd }[]>> // For the dialog of 4.7. Also books.yearTaken
 
 editionsOf(tx, subjectIds); findFile(tx, id); classesWithSubject(tx, subjectId); yearStarts(tx, ids)
 lockReadyUpload(tx, id, activeSince); claimRemoval(tx, id, now, idleSince?); saveCheckProgress(tx, id, pageCount, pagesReady)

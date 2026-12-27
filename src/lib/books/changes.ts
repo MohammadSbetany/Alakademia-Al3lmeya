@@ -3,10 +3,11 @@ import {
   fail, hideLongNumbers, recordChange, runChange, type Change, type ChangeContext, type Outcome,
 } from '@/lib/academics/change'
 import type { AuditAction } from '@/lib/audit'
+import { db } from '@/lib/db'
 import {
-  addEdition, addFile, changeEdition, deletePublishedUpload, editionsOf, findFullFile, lockReadyUpload, yearStarts,
+  addEdition, addFile, changeEdition, classesWithSubject, deletePublishedUpload, editionsOf, findFullFile, lockReadyUpload, yearStarts,
 } from '@/lib/db/queries/books'
-import { bookVersion, type Edition } from './editions'
+import { bookVersion, editionFor, type Edition } from './editions'
 import { UPLOAD_LIFETIME_MS } from './uploads'
 
 // Every change of a published book. Only admin may call these. They never call the storage: the files of an
@@ -21,12 +22,20 @@ export type Target =
   | { kind: 'replace'; editionId: string }
   | { kind: 'edition'; startYearId: string; title: string | null }
 
+const DONE = { success: true as const, data: null }
 const stale = fail('academics.staleData')
 
 /** Null: another admin changed the book since the page was opened (13.6) */
 async function loadBook({ tx }: Change, { subjectId, version }: Base): Promise<Edition[] | null> {
   const editions = await editionsOf(tx, [subjectId])
   return bookVersion(editions) === version ? editions : null
+}
+
+/** The start of a new edition. Not possible when another edition starts in this year (4.6) */
+async function freeYear(tx: Change['tx'], editions: Edition[], yearId: string) {
+  if (editions.some(({ startYear }) => startYear?.id === yearId)) return fail('books.yearTaken', 'startYearId')
+  const startDate = (await yearStarts(tx, [yearId])).get(yearId)
+  return startDate === undefined ? stale : { startDate }
 }
 
 type FileFacts = { id: string; originalName: string; sizeBytes: number; pageCount: number }
@@ -69,10 +78,8 @@ export function publishUpload(
       const isFirst = target.kind === 'first'
       if (isFirst !== (editions.length === 0)) return stale
       const startYearId = isFirst ? null : target.startYearId
-      if (startYearId !== null) {
-        if (editions.some(({ startYear }) => startYear?.id === startYearId)) return fail('books.yearTaken', 'startYearId')
-        if (!(await yearStarts(c.tx, [startYearId])).size) return stale
-      }
+      const year = startYearId === null ? null : await freeYear(c.tx, editions, startYearId)
+      if (year && 'error' in year) return year
       const { title } = target
       const id = randomUUID()
       await addEdition(c.tx, { id, subjectId, startYearId, title }, file)
@@ -83,4 +90,83 @@ export function publishUpload(
     await deletePublishedUpload(c.tx, uploadId)
     return published
   })
+}
+
+/** An older file of an edition becomes its current file again (4.11) */
+export function restoreFile(ctx: ChangeContext, input: Base & { fileId: string }): Promise<Outcome<null>> {
+  return runChange(ctx, async (c) => {
+    const file = await findFullFile(c.tx, input.fileId)
+    const edition = (await loadBook(c, input))?.find(({ id }) => id === file?.editionId)
+    const old = edition && (await findFullFile(c.tx, edition.currentFileId))
+    if (!file || !old) return stale
+    if (old.id === file.id) return DONE
+    await changeEdition(c.tx, edition.id, { currentFileId: file.id })
+    await record(c, 'book_file_restored', input.subjectId, edition.id, { old: fileValues(old), new: fileValues(file) })
+    return DONE
+  })
+}
+
+/** The first edition has no start year and cannot get one, so only its title can change */
+export function updateEdition(
+  ctx: ChangeContext,
+  input: Base & { editionId: string; title: string | null; startYearId: string | null }
+): Promise<Outcome<null>> {
+  return runChange(ctx, async (c) => {
+    const { title, startYearId } = input
+    const editions = await loadBook(c, input)
+    const edition = editions?.find(({ id }) => id === input.editionId)
+    if (!editions || !edition) return stale
+    const old = { title: edition.title, startYearId: edition.startYear?.id ?? null }
+    if ((old.startYearId === null) !== (startYearId === null)) return stale
+    if (old.title === title && old.startYearId === startYearId) return DONE
+    if (startYearId !== null && startYearId !== old.startYearId) {
+      const year = await freeYear(c.tx, editions, startYearId)
+      if ('error' in year) return year
+    }
+    await changeEdition(c.tx, edition.id, { title, startYearId })
+    await record(c, 'book_edition_updated', input.subjectId, edition.id, {
+      old: { ...titleValue(old.title), startYearId: old.startYearId }, new: { ...titleValue(title), startYearId },
+    })
+    return DONE
+  })
+}
+
+export function setEditionHidden(
+  ctx: ChangeContext,
+  input: Base & { editionId: string; hidden: boolean }
+): Promise<Outcome<null>> {
+  return runChange(ctx, async (c) => {
+    const { hidden } = input
+    const edition = (await loadBook(c, input))?.find(({ id }) => id === input.editionId)
+    if (!edition) return stale
+    if ((edition.hiddenAt !== null) === hidden) return DONE
+    await changeEdition(c.tx, edition.id, { hiddenAt: hidden ? c.now : null })
+    const action = hidden ? 'book_edition_hidden' : 'book_edition_shown'
+    await record(c, action, input.subjectId, edition.id, { old: { hidden: !hidden }, new: { hidden } })
+    return DONE
+  })
+}
+
+/** A change that admin thinks about: a new file, a new edition, or another start year */
+export type PlannedChange =
+  | { kind: 'replace'; editionId: string }
+  | { kind: 'edition'; startYearId: string }
+  | { kind: 'move'; editionId: string; startYearId: string }
+export type ChangedClass = Awaited<ReturnType<typeof classesWithSubject>>[number]
+
+/** The classes whose book would change, for the confirmation dialog (4.7). Reads only */
+export async function changedClasses(subjectId: string, change: PlannedChange): Promise<Outcome<ChangedClass[]>> {
+  const editions = await editionsOf(db, [subjectId])
+  const edition = change.kind === 'edition' ? null : editions.find(({ id }) => id === change.editionId)
+  if (edition === undefined || editions.length === 0) return stale
+  const classes = await classesWithSubject(db, subjectId)
+  const now = (c: ChangedClass) => editionFor(editions, c.yearStart)?.id
+  if (change.kind === 'replace') return { success: true, data: classes.filter((c) => now(c) === change.editionId) }
+
+  if (edition && edition.startYear === null) return stale // The first edition cannot move
+  const others = editions.filter((other) => other !== edition)
+  const startYear = await freeYear(db, others, change.startYearId)
+  if ('error' in startYear) return startYear
+  const after = [...others, { id: edition?.id ?? 'new', startYear }]
+  return { success: true, data: classes.filter((c) => now(c) !== editionFor(after, c.yearStart)?.id) }
 }

@@ -49,6 +49,18 @@ export async function yearStarts(tx: Tx, ids: string[]): Promise<Map<string, Day
   return new Map(rows.map((year) => [year.id, fromColumn(year.startDate)]))
 }
 
+/** The classes that have this subject, the newest year first. `yearStart` is the first day of their year */
+export async function classesWithSubject(tx: Tx, subjectId: string) {
+  const rows = await tx.class.findMany({
+    where: { subjects: { some: { subjectId, removedAt: null } } },
+    select: { id: true, name: true, studyYear: true, academicYear: { select: { startDate: true, endDate: true } } },
+    orderBy: [{ academicYear: { startDate: 'desc' } }, { studyYear: 'asc' }, { name: 'asc' }],
+  })
+  return rows.map(({ academicYear, ...c }) => ({
+    ...c, yearStart: fromColumn(academicYear.startDate), yearEnd: fromColumn(academicYear.endDate),
+  }))
+}
+
 // ---- Uploads that are not published yet ----
 
 /** Null: nobody can use it any more, because it was published, cancelled, refused or cleaned up */
