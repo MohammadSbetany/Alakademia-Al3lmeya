@@ -197,7 +197,7 @@ export function WaitingList({ students, classes, withInactive, page, pages, stop
           error={missing.class ? messages.ui.fieldRequired : undefined}
         />
         <ErrorMessage>
-          {missing.students ? messages.ui.fieldRequired : chosen.length > LIMIT ? texts.pages.limit : change.error?.text}
+          {missing.students ? texts.pages.studentsRequired : chosen.length > LIMIT ? texts.pages.limit : change.error?.text}
         </ErrorMessage>
         <Button type="submit" pending={change.pending}>
           {texts.new.placeSelected}

@@ -590,6 +590,7 @@ export const messages = {
       yearResult: 'النتيجة',
       selectPage: 'اختيار كل من في هذه الصفحة',
       resultRequired: 'اختر النتيجة',
+      studentsRequired: 'اختر طالبًا واحدًا على الأقل', // New, for the project owner to review
       withdrawResultText: 'ستُلغى النتيجة، ويعود الطالب كما كان قبلها.',
       noResultStudents: 'لا يوجد طلاب يمكن تسجيل نتيجتهم',
     },
