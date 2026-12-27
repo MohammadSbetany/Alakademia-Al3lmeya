@@ -50,6 +50,9 @@ model User {
   readingPositions    ReadingPosition[]
   attendance          Attendance[]
   savedAttendance     AttendanceValue[]
+  practiceExams       PracticeExam[]
+  questionReports     QuestionReport[]        @relation("ReportStudent")
+  closedReports       QuestionReport[]        @relation("ReportAdmin")
 
   @@index([phoneNumber, idNumberHmac]) // Compound index for login lookup
   @@map("users")
@@ -178,6 +181,7 @@ model Subject {
   importPreviews  ImportPreview[]
   bookEditions    BookEdition[]
   bookUploads     BookUpload[]
+  practiceExams   PracticeExam[]
 
   @@map("subjects")
 }
@@ -486,12 +490,14 @@ model QuestionVersion {
   savedById     String   @map("saved_by_id") @db.Uuid
   createdAt     DateTime @map("created_at") @db.Timestamptz(3)
 
-  question      Question       @relation("AllVersions", fields: [questionId], references: [id], onDelete: Restrict)
-  currentOf     Question?      @relation("CurrentVersion")
-  onlyForExam   Exam?          @relation(fields: [onlyForExamId], references: [id], onDelete: Restrict)
-  savedBy       User           @relation("VersionAuthor", fields: [savedById], references: [id], onDelete: Restrict)
-  answerKey     AnswerKey?
-  examQuestions ExamQuestion[]
+  question          Question           @relation("AllVersions", fields: [questionId], references: [id], onDelete: Restrict)
+  currentOf         Question?          @relation("CurrentVersion")
+  onlyForExam       Exam?              @relation(fields: [onlyForExamId], references: [id], onDelete: Restrict)
+  savedBy           User               @relation("VersionAuthor", fields: [savedById], references: [id], onDelete: Restrict)
+  answerKey         AnswerKey?
+  examQuestions     ExamQuestion[]
+  practiceQuestions PracticeQuestion[]
+  reports           QuestionReport[]
 
   @@id([questionId, number])
   @@index([exactKey])
@@ -826,4 +832,63 @@ model AttendanceValue {
 
   @@index([lectureId, studentId, savedAt])
   @@map("attendance_values")
+}
+
+// "اختبار تدريبي". Never a grade. The rows are never deleted: they are the count of the day and the list of scores
+model PracticeExam {
+  id            String    @id @db.Uuid // From the form, so sending it twice creates it once
+  studentId     String    @map("student_id") @db.Uuid
+  subjectId     String    @map("subject_id") @db.Uuid
+  day           DateTime  @db.Date // Calendar day in Asia/Hebron
+  dayNumber     Int       @map("day_number") @db.SmallInt // 1, 2, 3 … of this student on this day, over all subjects
+  questionCount Int       @map("question_count") @db.SmallInt
+  createdAt     DateTime  @map("created_at") @db.Timestamptz(3)
+  submittedAt   DateTime? @map("submitted_at") @db.Timestamptz(3)
+  score         Int?      @db.SmallInt // How many answers were right. Written with the submission
+  replacedAt    DateTime? @map("replaced_at") @db.Timestamptz(3) // Ended for good by a newer one. The end of 3.6 is never written
+
+  student   User               @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  subject   Subject            @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  questions PracticeQuestion[]
+
+  @@unique([studentId, day, dayNumber])
+  @@index([studentId, submittedAt])
+  @@index([subjectId])
+  @@map("practice_exams")
+}
+
+model PracticeQuestion {
+  practiceExamId String @map("practice_exam_id") @db.Uuid
+  place          Int    @db.SmallInt // 1, 2, 3 … The only name of the question that the browser gets
+  questionId     String @map("question_id") @db.Uuid
+  version        Int
+  optionKey      Int?   @map("option_key") @db.SmallInt // The answer. Null: none
+
+  practiceExam    PracticeExam    @relation(fields: [practiceExamId], references: [id], onDelete: Restrict)
+  questionVersion QuestionVersion @relation(fields: [questionId, version], references: [questionId, number], onDelete: Restrict)
+
+  @@id([practiceExamId, place])
+  @@unique([practiceExamId, questionId])
+  @@map("practice_questions")
+}
+
+model QuestionReport {
+  id         String    @id @default(uuid()) @db.Uuid
+  studentId  String    @map("student_id") @db.Uuid
+  questionId String    @map("question_id") @db.Uuid
+  version    Int // The version that the student saw
+  day        DateTime  @db.Date // Calendar day in Asia/Hebron
+  text       String // Only for admin
+  createdAt  DateTime  @map("created_at") @db.Timestamptz(3)
+  closedAt   DateTime? @map("closed_at") @db.Timestamptz(3)
+  closedById String?   @map("closed_by_id") @db.Uuid
+
+  student         User            @relation("ReportStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  closedBy        User?           @relation("ReportAdmin", fields: [closedById], references: [id], onDelete: Restrict)
+  questionVersion QuestionVersion @relation(fields: [questionId, version], references: [questionId, number], onDelete: Restrict)
+
+  @@unique([studentId, questionId, version])
+  @@index([studentId, day])
+  @@index([questionId])
+  @@map("question_reports")
 }

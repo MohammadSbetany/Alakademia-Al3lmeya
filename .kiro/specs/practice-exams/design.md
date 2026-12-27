@@ -56,7 +56,7 @@ model PracticeExam {
   questionCount Int       @map("question_count") @db.SmallInt
   createdAt     DateTime  @map("created_at") @db.Timestamptz(3)
   submittedAt   DateTime? @map("submitted_at") @db.Timestamptz(3)
-  correct       Int?      @db.SmallInt // The score, written with the submission
+  score         Int?      @db.SmallInt // How many answers were right. Written with the submission
   replacedAt    DateTime? @map("replaced_at") @db.Timestamptz(3) // Ended for good by a newer one. The end of 3.6 is never written
 
   student   User               @relation(fields: [studentId], references: [id], onDelete: Restrict)
@@ -123,7 +123,7 @@ CREATE INDEX question_reports_open ON question_reports (question_id, created_at)
 -- 3. Values
 ALTER TABLE practice_exams
   ADD CONSTRAINT practice_exams_numbers CHECK (question_count BETWEEN 5 AND 30 AND day_number >= 1),
-  ADD CONSTRAINT practice_exams_score CHECK ((submitted_at IS NULL) = (correct IS NULL) AND correct BETWEEN 0 AND question_count),
+  ADD CONSTRAINT practice_exams_score CHECK ((submitted_at IS NULL) = (score IS NULL) AND score BETWEEN 0 AND question_count),
   ADD CONSTRAINT practice_exams_end CHECK (
     num_nonnulls(submitted_at, replaced_at) <= 1 AND replaced_at >= created_at
     AND submitted_at >= created_at AND submitted_at < created_at + interval '24 hours'
@@ -157,7 +157,7 @@ CREATE TRIGGER refuse_new_content BEFORE UPDATE OF practice_exam_id, place, ques
 CREATE FUNCTION refuse_late_practice_answer() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM practice_exams p WHERE p.id = NEW.practice_exam_id AND p.submitted_at IS NULL AND p.replaced_at IS NULL) THEN
-    RAISE EXCEPTION 'This practice exam has ended' USING ERRCODE = 'restrict_violation';
+    RAISE EXCEPTION 'This practice exam has ended';
   END IF;
   RETURN NEW;
 END;

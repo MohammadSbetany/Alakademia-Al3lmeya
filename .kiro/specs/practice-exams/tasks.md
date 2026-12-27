@@ -44,7 +44,7 @@ This plan builds `practice-exams` (spec 10) from [requirements.md](requirements.
 
 **Model:** Opus. **Needs:** QE 1, 2.
 
-- [ ] 1. Add the three tables, constraints and triggers
+- [x] 1. Add the three tables, constraints and triggers
   - The schema of §2.1 with the relations on `User`, `Subject` and `QuestionVersion`, and the raw SQL of §2.2 as a second migration. Name both folders after the newest migration on `master`. Never touch `alakademia_dev`.
   - Design: §2. Prototype: `prisma/fragment-practice.prisma`, `prisma/migrations/`. Missing: the exact lists of the schema test
   - Files: `prisma/schema.prisma`, two folders in `prisma/migrations/`, `tests/integration/schema.test.ts`, `tests/integration/practice/constraints.test.ts`
