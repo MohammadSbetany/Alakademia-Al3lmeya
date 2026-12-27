@@ -4,8 +4,8 @@ import { db } from '@/lib/db'
 import { loadRecordable } from '@/lib/db/queries/attendance'
 import { loadOfferings } from '@/lib/db/queries/lectures'
 import {
-  allOf, countMissing, countsByStudent, endedLectures, findFilterChoices, findLectureOffering, LECTURE_STATES, lecturePage, lecturesWith,
-  MISSING, savedValues, type LectureItem,
+  allOf, countMissing, countsByEnrollment, countsByStudent, endedLectures, enrollmentLectures, findStudentEnrollment, findFilterChoices, findLectureOffering, LECTURE_STATES, lecturePage, lecturesWith,
+  MISSING, savedValues, type Counts, type LectureItem,
 } from '@/lib/db/queries/lecture-pages'
 import { z } from 'zod'
 import type { Status } from './attendance'
@@ -87,6 +87,49 @@ export async function getAdminOfferingLectures(
   return {
     lectures: { items: found.items.map(toItem), page: found.page, pages: found.pages },
     counts: withZeros(studentIds, counts),
+  }
+}
+
+export type EnrollmentTotals = {
+  /** Null: everything was recorded with a class that is marked as a mistake */
+  counts: Counts | null
+  /** 5.7: recorded with such a class, so only admin sees it */
+  mistake: Counts | null
+}
+
+/** 8.7: for the academic record, by enrollment ID. An enrollment without a started lecture is not in the result */
+export async function getRecordAttendance(studentId: string, now: Now = clock()) {
+  const found: Record<string, EnrollmentTotals> = {}
+  for (const { enrollmentId, mistake, present, absent, notRecorded } of await countsByEnrollment(db, studentId, now)) {
+    const totals = (found[enrollmentId] ??= { counts: null, mistake: null })
+    totals[mistake ? 'mistake' : 'counts'] = { present, absent, notRecorded }
+  }
+  return found
+}
+
+/**
+ * 8.7: the lectures of one enrollment from the address (?enrollment=&page=). Null: no student with this ID.
+ * The enrollment of another student gives no subject and no lectures.
+ */
+export async function getEnrollmentAttendance(studentId: string, query: Record<string, unknown>, now: Now = clock()) {
+  if (!isId(studentId)) return null
+  const enrollmentId = id.parse(query.enrollment) || null
+  const found = await findStudentEnrollment(db, studentId, enrollmentId)
+  if (!found) return null
+  const { items, page, pages } = found.offering
+    ? await enrollmentLectures(db, { studentId, enrollmentId: enrollmentId!, page: pageNumber.parse(query.page) }, now)
+    : { items: [], page: 1, pages: 1 }
+  return {
+    name: found.name,
+    subject: found.offering?.subject.name ?? null,
+    semester: found.offering?.semester ?? null,
+    enrollmentId,
+    lectures: {
+      items: items.map(({ day, start, end, status, attendance, className, mistake }) =>
+        ({ day, start, end, lectureStatus: status, status: attendance, className, mistake })),
+      page,
+      pages,
+    },
   }
 }
 

@@ -287,7 +287,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: lectures in pages of 20 and links to add one or weekly; three numbers beside each student; the teacher sees one student's statuses in this offering only; a student who is not shown, a foreign and a wrong ID give the same answer
   - _Requirements: 3.1, 8.5, 9.5, 9.7, 9.8, 11.4, 11.7_
 
-- [ ] 32. Add attendance to the academic record (needs AS 26, 27, 35)
+- [x] 32. Add attendance to the academic record (needs AS 26, 27, 35)
   - Files: `src/app/admin/students/[id]/page.tsx`, `src/components/academics/AcademicRecord.tsx`, `src/app/admin/students/[id]/attendance/page.tsx`, `tests/integration/lectures/pages-record.test.ts`
   - Tests: numbers for every enrollment, also ended and "أُضيف بالخطأ"; the list in pages of 20; a foreign `enrollment` shows nothing
   - _Requirements: 5.11, 8.7_

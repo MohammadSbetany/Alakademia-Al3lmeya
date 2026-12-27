@@ -125,6 +125,12 @@ export const PAGES: PageRow[] = [
     heading: ({ studentName }) => studentName,
   },
   {
+    folder: 'admin/students/[id]/attendance',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/students/${own.student}/attendance`,
+    heading: STUDENT.fullName,
+  },
+  {
     folder: 'admin/students/[id]/transfer',
     allow: 'ADMIN',
     path: ({ student }) => `/admin/students/${student}/transfer`,

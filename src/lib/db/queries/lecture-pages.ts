@@ -361,6 +361,17 @@ export const savedValues = (tx: Tx, lectureId: string) => tx.$queryRaw<SavedValu
   WHERE v.lecture_id = ${lectureId}::uuid
   ORDER BY s.full_name, v.student_id, v.saved_at DESC, v.id`
 
+/** The title of the page of one enrollment. Null: no student with this ID. No subject: not an enrollment of theirs */
+export async function findStudentEnrollment(tx: Tx, studentId: string, enrollmentId: string | null) {
+  const student = await tx.user.findFirst({ where: { id: studentId, role: 'STUDENT' }, select: { fullName: true } })
+  if (!student) return null
+  const enrollment = enrollmentId === null ? null : await tx.enrollment.findFirst({
+    where: { id: enrollmentId, studentId },
+    select: { offering: { select: { semester: true, subject: { select: { name: true } } } } },
+  })
+  return { name: student.fullName, offering: enrollment?.offering }
+}
+
 /** The title of the pages that add lectures. Classes as in the list of lectures */
 export const findLectureOffering = (tx: Tx, id: string) =>
   tx.offering.findUnique({
