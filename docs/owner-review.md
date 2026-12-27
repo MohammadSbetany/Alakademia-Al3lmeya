@@ -27,9 +27,11 @@ Each has a recommendation. "Yes" to the recommendation is enough.
 | 7 | After a transfer, a student with a full mark from the old class can appear in the full-marks message of the new class before the old exam is released there. Admin sees the message before sharing it | Keep it, as designed |
 | 8 | Before admin changes a phone or ID number for somebody who calls: how does admin know who is calling? The guide says only: ask for the number, never read the saved one aloud | Add one sentence to the admin guide: change it only for a person you know, or face to face |
 | 9 | The guides speak in the plural (افتحوا), the site mostly in the singular (اختر) | Fine as it is: both are correct, and the guides read warmer |
+| 10 | Your rule locks an internet address for 15 minutes after 200 wrong logins. In a school, all students share one address. Measured with 500 students: 225 wrong tries kept 56 students outside. Who is logged in already is not affected | Keep the rule. Before an exam in one room, students log in the day before, with «تذكرني». The deployment guide says so; add one sentence to the admin guide. Change the number only if exams in one room become normal |
 
 ## 4. Later, before the real site
 
 - [ ] Choose the host. Then [deployment.md](deployment.md) (spec 11, task 27) and [incident-plan.md](incident-plan.md).
+- [ ] On the chosen server, before the first real exam: `npm run measure:exam` (6 minutes, [deployment.md](deployment.md), "The speed of an exam"). It plays 500 students and says if the server is fast enough.
 - [ ] Create your own admin account on the real site (spec 1, task 37).
 - [ ] Real scans of the academy's books, to try the upload with them (spec 3, task 47). Optional.
