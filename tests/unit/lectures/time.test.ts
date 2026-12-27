@@ -166,6 +166,9 @@ describe('weeklySlots', () => {
 
   it.each<[string, WeeklyTime[], string, string]>([
     ['no weekly time', [], '2030-10-13', 'lectures.timesRequired'],
+    ['a time without a start', [SUNDAY, { ...TUESDAY, start: '' }], '2030-10-13', 'lectures.timesRequired'],
+    ['a time without an end', [{ ...SUNDAY, end: '' }], '2030-10-13', 'lectures.timesRequired'],
+    ['no last date', [SUNDAY], '', 'lectures.timesRequired'],
     ['an end that is the start', [SUNDAY, { ...TUESDAY, end: '08:00' }], '2030-10-13', 'lectures.endBeforeStart'],
     ['an end before the start', [{ ...SUNDAY, end: '09:00' }], '2030-10-13', 'lectures.endBeforeStart'],
     ['two times with the same start', [SUNDAY, { ...SUNDAY, end: '12:00' }], '2030-10-13', 'lectures.alreadyExists'],

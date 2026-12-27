@@ -95,7 +95,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: standard; each of W19 to W23, several at once, each text once with all dates; W22 only for open assignments to both, W23 only students on both lists; offerings without teacher, class or student, of an old and a future semester; equal starts inside the input and with a saved one; two equal requests at the same time save one; one failed entry saves no lecture
   - _Requirements: 1.3, 1.4, 1.5, 2.1, 2.3, 2.4, 2.5, 2.6, 2.7, 3.8, 3.9, 3.10, 11.1, 11.3, 12.1, 12.2, 12.3, 12.5, 12.6_
 
-- [ ] 6. Preview the weekly lectures
+- [x] 6. Preview the weekly lectures
   - `previewWeekly`: reads only.
   - Prototype: `previewWeekly` and `findProblems`
   - Files: `src/lib/lectures/lectures.ts`, `src/lib/lectures/checks.ts`, `tests/integration/lectures/preview.test.ts`

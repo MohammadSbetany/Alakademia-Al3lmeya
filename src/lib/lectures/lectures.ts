@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto'
-import { hebronNow } from '@/lib/academics/calendar'
+import type { Prisma } from '@/generated/prisma/client'
+import { hebronNow, type Day, type Now } from '@/lib/academics/calendar'
 import { fail, recordChange, runChange, type ChangeContext, type Outcome } from '@/lib/academics/change'
-import { groupWarnings, unconfirmed } from '@/lib/academics/warnings'
-import { insertLectures, loadOfferings, scheduledSlots, type Planned } from '@/lib/db/queries/lectures'
-import { checkPlanned, slotOf } from './checks'
-import { MAX_LECTURES, type Slot } from './time'
+import { groupWarnings, unconfirmed, type WarningCode } from '@/lib/academics/warnings'
+import { findClashes, insertLectures, loadOfferings, scheduledSlots, type Planned } from '@/lib/db/queries/lectures'
+import type { MessageKey } from '@/lib/i18n'
+import { checkPlanned, findProblems, slotOf } from './checks'
+import { MAX_LECTURES, weeklySlots, type Slot, type WeeklyTime } from './time'
 
 // Adding and changing lectures (Requirements 2 to 4). Only admin may call these
 
@@ -47,4 +49,21 @@ export function createLectures(
     })))
     return { success: true, data: { ids: planned.map((p) => p.id) } }
   })
+}
+
+export type WeeklyPreview = { create: (Slot & { codes: WarningCode[] })[]; exists: Slot[] }
+
+/** 3.3 to 3.8. Reads only, for an admin page. `codes` are the warnings of each lecture */
+export async function previewWeekly(
+  tx: Prisma.TransactionClient,
+  { offeringId, times, from, to }: { offeringId: string; times: WeeklyTime[]; from: Day; to: Day },
+  now: Now
+): Promise<WeeklyPreview | { error: MessageKey }> {
+  const offerings = await loadOfferings(tx, [offeringId])
+  if (!offerings.has(offeringId)) return { error: 'academics.staleData' }
+  const slots = weeklySlots(times, { start: from, end: to }, await scheduledSlots(tx, [offeringId]))
+  if ('error' in slots) return slots
+  const planned: Planned[] = slots.create.map((s) => ({ ...s, id: randomUUID(), offeringId }))
+  const problems = findProblems(planned, offerings, await findClashes(tx, planned), now)
+  return { create: planned.map((p) => ({ ...slotOf(p), codes: [...problems.get(p.id)!] })), exists: slots.exists }
 }

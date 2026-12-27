@@ -205,7 +205,8 @@ export const MAX_LECTURES = 200
 export function weeklySlots(
   times: WeeklyTime[], { start: first, end: last }: Period, existing: Slot[]
 ): { create: Slot[]; exists: Slot[] } | { error: MessageKey } {
-  if (times.length === 0) return { error: 'lectures.timesRequired' }
+  const empty = times.length === 0 || times.some((t) => !t.start || !t.end) || !first || !last
+  if (empty) return { error: 'lectures.timesRequired' }
   if (times.some((t) => t.end <= t.start)) return { error: 'lectures.endBeforeStart' }
   // Two lectures of one offering cannot start together (2.5)
   if (new Set(times.map((t) => `${t.weekday} ${t.start}`)).size < times.length) return { error: 'lectures.alreadyExists' }
