@@ -73,7 +73,10 @@ describe('the makeup exams on the exam page', () => {
     await logIn(s.teacher)
     const html = renderToStaticMarkup(await TeacherExamPage(props(s.midterm)))
     expect(html).toContain(second)
-    expect(html).not.toContain(name) // Only a request
+    // Only a request. "محاولات الطلاب" names every student of the exam (exam-taking 12.1), so it is left out here
+    const rest = html.replace(/<section aria-labelledby="attempts".*?<\/section>/s, '')
+    expect(rest).not.toBe(html)
+    expect(rest).not.toContain(name)
     for (const part of ['مرض', labels.requests, labels.action.give, labels.action.change]) expect(html).not.toContain(part)
     expect(await redirectOf(() => requests())).toBe('/403')
   })
