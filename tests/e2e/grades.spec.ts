@@ -34,7 +34,8 @@ type Options = {
 async function school(testInfo: TestInfo, number: number, { students = 4, subjects = ['FIRST'], year: start }: Options = {}) {
   const viewport = projectNumber(testInfo)
   // Its own year, so its pass mark touches no other test
-  const year = await pastOrFutureYear(start ?? 1960 + testInfo.repeatEachIndex * 20 + number * 2 + Math.min(viewport, 1))
+  const own = viewport < 2 ? 1960 + testInfo.repeatEachIndex * 20 + number * 2 + viewport : 1959 - testInfo.repeatEachIndex * 10 - number
+  const year = await pastOrFutureYear(start ?? own)
   await db.academicYear.update({ where: { id: year.id }, data: { passMark: 60 } })
   const code = `${number}${viewport}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
   const klass = await insertStructureClass(

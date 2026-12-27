@@ -95,9 +95,9 @@ test('a teacher sees the own offering and its students, and nothing else', async
   await page.getByRole('combobox', { name: t.pages.classFilter }).selectOption('')
   await page.getByLabel(t.pages.nameSearch).fill(s.student.fullName)
   await page.getByRole('button', { name: t.pages.search }).click()
-  // One card was there before too, so the address tells that the new page came
-  await expect(page).toHaveURL((url) => url.searchParams.get('search') === s.student.fullName)
   await expect(cards).toHaveCount(1)
+  // One card was there before too, so its name tells that the new page came
+  await expect(page.getByText(s.student.fullName)).toBeVisible()
   await page.getByLabel(t.pages.nameSearch).fill('لا أحد بهذا الاسم')
   await page.getByRole('button', { name: t.pages.search }).click()
   await expect(page.getByText(t.new.nothingFound)).toBeVisible()
