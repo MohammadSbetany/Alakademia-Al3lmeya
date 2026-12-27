@@ -16,6 +16,8 @@ type Problem = {
   | { kind: 'slow'; ms: number }
   // The work is done, but the answer never arrives
   | { kind: 'lose' }
+  // The connection ends after some bytes of the file
+  | { kind: 'cut'; bytes: number }
   | { kind: 'answer'; status: number; headers?: Record<string, string>; body?: string }
 )
 type Upload = { key: string; parts: Map<number, { etag: string; bytes: Buffer }> }
@@ -158,6 +160,10 @@ export async function startS3Server() {
       if (problem?.kind === 'slow') await new Promise((resolve) => setTimeout(resolve, problem.ms))
       const answer = work(request, url, body, response)
       if (problem?.kind === 'lose') return void request.socket.destroy()
+      if (problem?.kind === 'cut') {
+        const { bytes } = problem
+        Object.assign(response, { end: (data: Buffer) => response.write(data.subarray(0, bytes), () => request.socket.destroy()) })
+      }
       answer()
     } catch (error) {
       if (!(error instanceof Refused)) return void response.destroy()
