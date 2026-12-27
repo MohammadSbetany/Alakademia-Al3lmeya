@@ -116,7 +116,7 @@ Skill `arabic-rtl-review` before each commit. Look at each page at 360 px and at
   - Tests: both empty texts; a chosen class shows only its message; no share or copy button without names; the list loads no PDF; page 2
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.8, 1.9, 3.4, 3.5, 4.11, 5.4, 5.5_
 
-- [ ] 11. Build the page of one exam with its file (Opus)
+- [x] 11. Build the page of one exam with its file (Opus)
   - Load once, share, save, try again. The preview draws only the pages near the screen; its canvas has `dir="ltr"`.
   - Design: §6.4, §7, §8. Prototype: `[examId]/page.tsx`, `AnswersFile.tsx`, `AnswersPages.tsx`
   - Files: `src/app/admin/ready-results/[examId]/page.tsx`, `src/components/ready-results/{AnswersFile,AnswersPages}.tsx`, `tests/unit/components/answers-file.test.tsx`, `tests/integration/ready-results/pages.test.ts`

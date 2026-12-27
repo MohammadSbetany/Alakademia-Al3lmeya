@@ -131,7 +131,8 @@ Browsers offer the share window only with HTTPS. In the local network without it
 ## 8. Pages
 
 - `/admin/ready-results`: three filters, 20 exams for each page, one card for each exam: notes, link "عرض ملف الإجابات", one message for each class inside `<details>`, open when a class is chosen.
-- `/admin/ready-results/[examId]?class=`: one card, with the PDF. Only here a PDF is loaded (4.11).
+- `/admin/ready-results/[examId]?class=`: one card, with the PDF. Only here a PDF is loaded (4.11). (Changed while building:) the messages are above the file and closed, because the preview can have 280 pages. The list gives the class of its filter to this address.
+- (Changed while building:) the buttons of a message are above its text: 60 names are several screens long on a phone.
 - Phone: one column, 360 px, targets of 44 px. Desktop: filters in three columns, list up to `max-w-5xl`, file up to `max-w-3xl`.
 - Dashboard of admin: link with the icon `results`.
 

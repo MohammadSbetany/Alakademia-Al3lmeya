@@ -1,12 +1,14 @@
 import { clearCookies } from '../setup/next-mocks'
+import { randomUUID } from 'node:crypto'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import ReadyExamPage, { metadata } from '@/app/admin/ready-results/[examId]/page'
 import ReadyResultsPage from '@/app/admin/ready-results/page'
 import { db } from '@/lib/db'
 import { messages } from '@/lib/i18n'
 import { getReadyExam } from '@/lib/ready-results'
 import { klass, member, user, type TestClass } from '../academics/world'
-import { enter, gradeSchool, newMakeup, NOW, sit, type School } from '../grades/world'
+import { enter, gradeExam, gradeSchool, newMakeup, NOW, sit, type School } from '../grades/world'
 import { itIsOnlyForAdmins, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { rename } from './helpers/read'
@@ -121,5 +123,55 @@ describe('the list of the ready results', () => {
     expect(count(last, '<article')).toBe(2)
     // A page that does not exist is the last one
     expect(count(await asAdmin({ class: many.c.id, page: '99' }), '<article')).toBe(2)
+  })
+})
+
+describe('the page of one exam', () => {
+  let s: School
+  beforeAll(async () => {
+    s = await gradeSchool(1)
+    await sit(s.students[0].id, s.exams['a@1'].midterm, 20)
+    await rename(s.students[0].id, 'هدى سالم')
+  })
+  const page = async (examId: string, query: Query = {}) =>
+    renderToStaticMarkup(await ReadyExamPage({ params: Promise.resolve({ examId }), searchParams: Promise.resolve(query) }))
+
+  itIsOnlyForAdmins(() => page(s.exams['a@1'].midterm))
+
+  it('has the message above the file, and no answer in the page itself (4.11, 4.15)', async () => {
+    await logInAs('ADMIN')
+    const { midterm } = s.exams['a@1']
+    const html = await page(midterm)
+    expect(html).toContain('<h1')
+    expect(html.indexOf('هدى سالم')).toBeGreaterThan(0)
+    expect(html.indexOf('هدى سالم')).toBeLessThan(html.indexOf(texts.answersLoading))
+    expect(html).not.toMatch(/أول سؤال|الإجابة الصحيحة/)
+    expect(await page(midterm.toUpperCase(), { class: s.c.id.toUpperCase() })).toContain('هدى سالم')
+  })
+
+  it('says that an exam is not ready, without its name (1.7, 6.5)', async () => {
+    await logInAs('ADMIN')
+    const { final } = s.exams['a@1']
+    const { subject } = await db.offering.findUniqueOrThrow({ where: { id: s.c.o['a@1'] }, select: { subject: true } })
+    expect(await page(final)).toContain(subject.name)
+    await db.exam.update({ where: { id: final }, data: { cancelledAt: NOW } })
+    const html = await page(final)
+    expect(html).toContain('نتائج هذا الامتحان غير جاهزة')
+    for (const part of [subject.name, s.c.name, messages.exams.type.FINAL, '<article']) expect(html).not.toContain(part)
+    expect(metadata.title).toBe('النتائج الجاهزة')
+  })
+
+  it('does not exist for a wrong ID, another kind of exam, or a class of another exam (6.5)', async () => {
+    await logInAs('ADMIN')
+    const { midterm } = s.exams['a@1']
+    const other = await gradeSchool(0)
+    const demo = await gradeExam({ admin: s.admin, offeringId: s.c.o['a@1'] }, 'DEMO', '0', '2026-11-10')
+    const cases: [string, Query][] = [
+      ['x', {}], [randomUUID(), {}], [demo, {}], [midterm, { class: other.c.id }], [midterm, { class: 'x' }], [midterm, { class: [s.c.id, s.c.id] }],
+    ]
+    for (const [id, query] of cases) {
+      const error = await page(id, query).catch((thrown: { digest?: string }) => thrown.digest)
+      expect(error).toBe('NEXT_HTTP_ERROR_FALLBACK;404')
+    }
   })
 })

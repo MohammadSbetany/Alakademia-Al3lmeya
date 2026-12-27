@@ -29,6 +29,8 @@ export async function createPdfEngine(): Promise<PdfEngine> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.min.mjs')
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString()
   const worker = new pdfjs.PDFWorker()
+  // Destroyed before it has started, when the page is left at once
+  worker.promise.catch(() => {})
   // Copied there by scripts/copy-pdfjs.ts. A page loads them only when it needs them
   const files = `/pdfjs/${pdfjs.version}/`
 
