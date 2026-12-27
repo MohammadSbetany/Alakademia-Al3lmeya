@@ -408,7 +408,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 #### Acceptance Criteria
 
-16.1 THE system SHALL provide a server-side command script (e.g., npm run create-admin) that accepts name, phone, and ID as arguments
+16.1 THE system SHALL provide a server-side command script (e.g., npm run create-admin) that accepts name, phone, and ID as arguments, and asks for every value that was not given as an argument. The documented way is `npm run create-admin` without arguments, because arguments stay in npm logs and the shell history and show in the process list; arguments are for scripts. WHEN the input ends before every value is given, or a value is invalid, THE system SHALL save nothing and exit with an error that does not repeat the value
 
 16.2 WHEN the create-admin command runs, THE system SHALL create an admin account with role ADMIN and generate an activation code
 

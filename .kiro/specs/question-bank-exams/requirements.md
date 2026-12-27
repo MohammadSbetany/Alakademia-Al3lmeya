@@ -344,10 +344,10 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 |-----------|-------|
 | Cancelled | ملغى |
 | Not published | مسودة |
+| Released (12.1), also with a later end | ظهرت النتائج |
 | The start has not come | منشور |
 | The end has not come | جارٍ |
-| Not released (12.1) | انتهى |
-| Released | ظهرت النتائج |
+| None of the above | انتهى |
 
 9.10 WHEN the user chooses "معاينة", THE system SHALL show the exam as students will see it, without correct answers and without creating an attempt
 
@@ -373,7 +373,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 10.8 THE system SHALL allow admin to cancel every exam with "إلغاء الامتحان", and the teachers of the offering to cancel a demo exam before the first start, after confirmation; after the first start it SHALL show warning W31
 
-10.9 WHILE an exam is cancelled, THE system SHALL hide it and its makeup exams from students, refuse changes to it, ask for no decision on its requests, and keep showing it to admin and the teachers of the offering
+10.9 WHILE an exam is cancelled, THE system SHALL hide it and its makeup exams from students, except the text of `exam-taking` 8.7 on an open exam page, refuse changes to it, ask for no decision on its requests, and keep showing it to admin and the teachers of the offering
 
 10.10 WHEN admin chooses "تراجع" on a cancelled exam and confirms, THE system SHALL restore it as a draft, or as published when a student had started it, after the name check of 7.5
 
@@ -389,7 +389,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 11.1 THE system SHALL give a makeup exam the same questions, points, duration and shuffling as its exam, and an own start and end for the student
 
-11.2 THE system SHALL allow only admin to give a makeup exam, for a published exam, to one or several students in one action, with the checks of 9.3 and, for a student who never had an enrollment in the offering, the error message "الطالب ليس مسجلًا في هذا المقرر"
+11.2 THE system SHALL allow only admin to give a makeup exam, for a published exam, to one or several students in one action, with the checks of 9.3 and, for a student who never had an enrollment in the offering, or only one marked "أُضيف بالخطأ", the error message "الطالب ليس مسجلًا في هذا المقرر"
 
 11.3 WHEN a makeup exam meets a situation of W30 or W32 to W34, or the student is deactivated (W9), THE system SHALL show the matching warnings
 
@@ -423,11 +423,11 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 12.2 THE system SHALL decide 12.1 by the server time of each request, for all students at the same moment, without an action by admin, and with one single check that specs 7 to 10 also use
 
-12.3 WHEN admin gives a makeup exam or changes a date after the release, THE system SHALL show warning W30 and keep the results and correct answers visible to the other students; the student with the makeup exam SHALL see them, and get the new result, only after the own makeup exam has ended or was withdrawn
+12.3 WHEN admin gives a makeup exam or changes a date after the release, THE system SHALL show warning W30 and keep the results and correct answers visible to the other students; the student with the makeup exam SHALL see them, and get the new result, only after the own makeup exam has ended or was withdrawn; a later end of the exam SHALL NOT let any student start it after the release, only a makeup exam does
 
 12.4 UNTIL an exam is released, THE exam page SHALL show admin and the teachers of the offering "تظهر النتائج للطلاب في [date]، [time]", or "النتائج متوقفة حتى يُبت في طلبات التعويض. عددها: [count]" while a request is undecided
 
-12.5 THE system SHALL NOT send a student any question of an exam before the student starts it, or, before the exam is released, the correct answers, the difficulty or whether an answer is right; this SHALL apply to pages, actions, routes, error messages, file names and addresses
+12.5 THE system SHALL NOT send a student any question of an exam before the student starts it, or, before the exam is released and visible to this student (12.3), the correct answers, the difficulty or whether an answer is right; this SHALL apply to pages, actions, routes, error messages, file names and addresses
 
 12.6 THE system SHALL leave out of practice exams every hidden question, and every question that is in an exam that is neither cancelled nor released, also in a draft or a demo exam, until all exams with this question are released; a draft SHALL count until its semester ends, or until its own end if this is later; for a student with a makeup exam that has not ended, the questions of that exam SHALL stay out too
 
