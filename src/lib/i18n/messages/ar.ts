@@ -51,7 +51,7 @@ export const messages = {
     welcome: 'مرحباً',
     adminSoon: 'ستظهر هنا أدوات إدارة الأكاديمية.',
     teacherSoon: 'ستظهر هنا موادك ومحاضراتك وامتحاناتك.',
-    studentSoon: 'ستظهر هنا موادك ومحاضراتك وامتحاناتك ودرجاتك.',
+    studentSoon: 'ستظهر هنا درجاتك.',
   },
   roles: {
     ADMIN: 'مدير',
@@ -298,6 +298,22 @@ export const messages = {
     reading: 'جارٍ قراءة الملف…', chooseFile: 'اختر ملف Word', correctAnswer: 'الإجابة الصحيحة', points: 'النقاط',
     includeUsed: 'مع أسئلة الامتحانات الأخرى لهذا المقرر', removed: 'حُذف من الامتحان',
     addIntro: 'إضافة سؤال قبل الامتحان', addBox: 'إضافة مربع', introCount: 'أسئلة قبل الامتحان. عددها: {count}',
+    // Lists
+    typeLabel: 'نوع الامتحان', allTypes: 'كل الأنواع', allYears: 'كل الأعوام', allSemesters: 'كل الفصول',
+    allExams: 'كل الامتحانات', missingLine: 'ينقصه: {list}', examCount: 'عدد الامتحانات: {count}',
+    // The page of an exam
+    settings: 'إعدادات الامتحان', totalPoints: 'مجموع النقاط: {points}', classes: 'الصفوف', saved: 'تم الحفظ',
+    // The questions of an exam
+    questionNumber: 'السؤال {number}', noExamQuestions: 'لا توجد أسئلة في هذا الامتحان',
+    // The page that adds questions
+    addQuestions: 'إضافة أسئلة', toExam: 'العودة إلى الامتحان', addSelected: 'إضافة الأسئلة المختارة',
+    addThese: 'إضافة هذه الأسئلة', clearSelection: 'إلغاء الاختيار', selected: 'الأسئلة المختارة: {count}',
+    choose: 'اختيار السؤال', added: 'تمت إضافة الأسئلة. عددها: {count}', pickAgain: 'اختيار أسئلة أخرى',
+    picked: 'الأسئلة التي ستُضاف', countOf: 'عدد الأسئلة: {level}', toAdd: 'ستُضاف: {count}',
+    noSources: 'لا يوجد امتحان آخر فيه أسئلة', sources: 'الامتحان المنسوخ منه', newQuestion: 'سؤال جديد',
+    // The preview
+    previewNote: 'هكذا سيرى الطلاب هذا الامتحان. لا يُحفظ شيء هنا.', openAnswer: 'إجابتك',
+    allPoints: 'النقاط لكل سؤال', savePoints: 'حفظ النقاط', setAll: 'تطبيق على كل الأسئلة',
     // Labels of the forms
     name: 'اسم الامتحان', percentage: 'النسبة', start: 'البداية', end: 'النهاية', day: 'التاريخ', time: 'الساعة',
     duration: 'المدة بالدقائق', questionText: 'نص السؤال', option: 'الخيار {letter}', difficulty: 'الصعوبة',
@@ -807,6 +823,11 @@ export const messages = {
     toExam: 'العودة إلى صفحة الامتحان', submittedAt: 'وقت الإرسال: {time}',
     startedAt: 'بدأ في', endedAt: 'انتهى في', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
     introAnswers: 'إجابات أسئلة ما قبل الامتحان', noAnswer: 'بلا إجابة', withdrawnExam: 'سُحب الامتحان التعويضي', replaced: 'بدأ امتحانًا تعويضيًا',
+    pageTitle: 'الامتحان', understood: 'فهمت',
+    offlineAllSaved: 'انقطع الاتصال. كل إجاباتك محفوظة في الموقع، ويمكنك المتابعة.',
+    waitingForLogin: 'إجابات لم تُحفظ في الموقع بعد. تبقى على هذا الجهاز وتُرسل بعد تسجيل الدخول ومتابعة الامتحان. عددها: {count}',
+    unknownAtEnd: 'إجابات لا نعرف بعد هل وصلت قبل نهاية الوقت. أبقِ هذه الصفحة مفتوحة حتى يعود الاتصال. عددها: {count}',
+    lostAfterSubmit: 'إجابات على هذا الجهاز لم تصل قبل الإرسال ولن تُحتسب. عددها: {count}',
   },
   // Pages that save many values together
   bulk: {

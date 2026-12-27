@@ -194,7 +194,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 #### Acceptance Criteria
 
-6.1 WHEN a choice is not confirmed within 10 seconds or the connection is lost, THE page SHALL show "انقطع الاتصال. إجاباتك على هذا الجهاز، وستُحفظ في الموقع عند عودته. عددها: [count]", and let the student continue
+6.1 WHEN a choice is not confirmed within 10 seconds or the connection is lost, THE page SHALL show "انقطع الاتصال. إجاباتك على هذا الجهاز، وستُحفظ في الموقع عند عودته. عددها: [count]", or "انقطع الاتصال. كل إجاباتك محفوظة في الموقع، ويمكنك المتابعة." when there is no such choice, and let the student continue
 
 6.2 THE page SHALL try again at least every 10 seconds and when the connection returns, and send all choices on the device together
 

@@ -1,8 +1,8 @@
-import { useId, type TextareaHTMLAttributes } from 'react'
+import { useId, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { messages } from '@/lib/i18n'
 import { ErrorMessage } from './ErrorMessage'
 
-type Props = TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string }
+type Props = TextareaHTMLAttributes<HTMLTextAreaElement> & { label: ReactNode; error?: string }
 
 /** A field for a text with line breaks. It grows with what is typed, where the browser can do that */
 export function Textarea({ label, error, id, required, className = '', ...props }: Props) {

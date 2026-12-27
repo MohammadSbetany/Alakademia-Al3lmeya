@@ -1,14 +1,16 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
+import { FollowUpCount } from '@/components/exams/FollowUpCount'
 import { DashboardLinks } from '@/components/layout/DashboardLinks'
 import { Navigation } from '@/components/layout/Navigation'
 import { MissingCount } from '@/components/lectures/MissingCount'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { examsPath } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.navigation.dashboard }
 
-const SECTIONS = [
+const sections = (adminId: string) => [
   { href: '/admin/accounts', label: messages.navigation.accounts, icon: 'accounts' as const },
   { href: '/admin/classes', label: messages.academics.new.classes, icon: 'classes' as const },
   { href: '/admin/academic-years', label: messages.academics.new.academicYears, icon: 'years' as const },
@@ -27,6 +29,17 @@ const SECTIONS = [
     ),
   },
   { href: '/admin/question-bank', label: messages.questionBank.title, icon: 'questions' as const },
+  { href: examsPath('admin'), label: messages.exams.title, icon: 'exams' as const },
+  {
+    href: examsPath('admin', { followUp: true }),
+    label: messages.exams.followUp,
+    icon: 'waiting' as const,
+    note: (
+      <Suspense>
+        <FollowUpCount adminId={adminId} />
+      </Suspense>
+    ),
+  },
 ]
 
 export default async function AdminDashboardPage() {
@@ -40,7 +53,7 @@ export default async function AdminDashboardPage() {
         <h1 className="text-2xl font-bold">
           {messages.dashboard.welcome} {user.fullName}
         </h1>
-        <DashboardLinks sections={SECTIONS} />
+        <DashboardLinks sections={sections(user.id)} />
       </main>
     </>
   )

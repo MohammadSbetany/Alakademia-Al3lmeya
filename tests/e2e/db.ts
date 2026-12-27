@@ -10,7 +10,10 @@ import { ADMIN, STUDENT, TEACHER, type Account } from './accounts'
 import { e2eDatabase, e2eEnv } from './env'
 
 /** To prepare accounts, and to read what the pages must never show */
-export const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: e2eDatabase().url }) })
+export const db = new PrismaClient({
+  // UTC like the site. Otherwise a moment is saved some hours wrong
+  adapter: new PrismaPg({ connectionString: e2eDatabase().url, options: '-c TimeZone=UTC' }),
+})
 
 const HOMES: Record<Role, string> = {
   ADMIN: '/admin/dashboard',
@@ -207,8 +210,36 @@ async function insertOwnClass(year: string, code: string) {
   })
   const questionText = `سؤال المعلم ${code}`
   const question = await insertQuestion(subjectId, teacherId, questionText)
+  const runningExam = await insertRunningExam({ offeringId, studentId, enrollmentId, questionId: question })
+  // Published, with the question, for the pages of one exam
+  const examName = `تجريبي ${code}`
+  const { id: exam } = await db.exam.create({
+    data: {
+      offeringId, type: 'DEMO', name: examName, percentage: 0, createdAt: now, publishedAt: now,
+      startsAt: new Date('2091-01-05T08:00:00Z'), endsAt: new Date('2091-01-05T10:00:00Z'), durationMinutes: 60,
+    },
+  })
+  await db.examQuestion.create({ data: { examId: exam, questionId: question, version: 1, position: 1, points: 1, addedAt: now } })
   return {
+    exam, examName,
     klass: classId, offering: offeringId, student: studentId, className, subjectName,
-    subject: subjectId, question, questionText, lecture, earlierLecture: earlier,
+    subject: subjectId, question, questionText, lecture, earlierLecture: earlier, runningExam,
   }
+}
+
+type Taking = { offeringId: string; studentId: string; enrollmentId: string; questionId: string }
+
+/** The student started this final exam now, and has an hour */
+async function insertRunningExam({ offeringId, studentId, enrollmentId, questionId }: Taking): Promise<string> {
+  const now = new Date()
+  const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000)
+  const { id: examId } = await db.exam.create({ data: { offeringId, type: 'FINAL', percentage: 40, createdAt: now } })
+  const { id } = await db.examQuestion.create({ data: { examId, questionId, version: 1, position: 1, points: 1, addedAt: now } })
+  await db.exam.update({
+    where: { id: examId }, data: { startsAt: later(-5), endsAt: later(120), durationMinutes: 60, publishedAt: later(-10) },
+  })
+  await db.examAttempt.create({
+    data: { examId, studentId, enrollmentId, startedAt: now, endsSetAt: now, endsAt: later(60), questionOrder: [id] },
+  })
+  return examId
 }

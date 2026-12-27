@@ -348,35 +348,35 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §11. **Needs:** AS 15, AS 16.
 
-- [ ] 34. Build the exam lists and the dashboard links
+- [x] 34. Build the exam lists and the dashboard links
   - Files: `src/app/admin/exams/page.tsx`, `src/app/teacher/exams/page.tsx`, `src/app/admin/dashboard/page.tsx`, `src/app/teacher/dashboard/page.tsx`, `src/components/exams/ExamCard.tsx`, `tests/integration/exams/pages-lists.test.ts`
   - Tests: all fields of 13.4; type and state as text; filters; follow-up and its number; empty text; 20 per page
   - _Requirements: 7.4, 9.9, 13.1, 13.2, 13.3, 13.4, 13.6, 13.8_
 
-- [ ] 35. Build the exam page: settings, publish, cancel
+- [x] 35. Build the exam page: settings, publish, cancel
   - Also the forms "إضافة امتحان" and "إضافة امتحان تجريبي" as a component that task 43 puts on the offering page.
   - Files: `src/app/admin/exams/[id]/page.tsx`, `src/app/teacher/exams/[id]/page.tsx`, `src/components/exams/ExamSettings.tsx`, `tests/unit/components/exam-settings.test.tsx`, `tests/integration/exams/pages-exam.test.ts`
   - Tests: date and time as two fields, shown in Hebron time; teacher sees official dates as text; publish dialog with all of 9.5, number of intro questions and "سيبدأ الامتحان فورًا"; return to draft, cancel, restore; release line; cancelled is read-only; errors and lost connection keep the values; wrong ID
   - _Requirements: 3.9, 7.2, 7.3, 9.1, 9.2, 9.4, 9.5, 9.6, 9.8, 10.7, 10.8, 10.10, 12.4, 13.7, 16.8_
 
-- [ ] 36. Add the questions section of the exam page
+- [x] 36. Add the questions section of the exam page
   - Order with up and down, points for one and all, remove and "تراجع", "تحديث السؤال".
   - Files: `src/components/exams/ExamQuestions.tsx`, both exam pages, `tests/unit/components/exam-questions.test.tsx`, `tests/integration/exams/pages-exam.test.ts`
   - Tests: correct answer as words; count and total; "مخفي في البنك", "سبق استخدامه", "تغيّر هذا السؤال في البنك"; no content buttons for a teacher after a start
   - _Requirements: 2.7, 4.6, 8.7, 8.8, 8.9, 13.8_
 
-- [ ] 37. Build the page that adds questions
+- [x] 37. Build the page that adds questions
   - From the bank (`QuestionPicker`), at random, from another exam, or a new one.
   - Files: `src/app/admin/exams/[id]/questions/add/page.tsx`, `src/app/teacher/exams/[id]/questions/add/page.tsx`, `src/components/exams/QuestionPicker.tsx`, `tests/unit/components/question-picker.test.tsx`, `tests/integration/exams/pages-add.test.ts`
   - Tests: selection stays through search, filters and pages; "موجود في الامتحان"; no hidden ones; random shows them first, both texts of 8.4, the box for other exams; copy offers only exams the user may open; new question with twin; W28 dialog
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6_
 
-- [ ] 38. Add the correction of a question
+- [x] 38. Add the correction of a question
   - Files: `src/components/exams/ExamQuestions.tsx`, `src/components/question-bank/QuestionForm.tsx`, both exam pages, `tests/unit/components/exam-questions.test.tsx`
   - Tests: before a start "edit" saves into the bank; after it "تصحيح السؤال" with the box chosen only when the bank still has this version; old and new option side by side in the dialog; W28, W35; a teacher from an old page gets the text of 1.3
   - _Requirements: 1.3, 8.10, 10.1, 10.4, 10.5_
 
-- [ ] 39. Build the preview
+- [x] 39. Build the preview
   - A student-style view from `studentQuestions()`; spec 7 will reuse it. Intro questions first. Says when an order will be shuffled.
   - Files: `src/app/admin/exams/[id]/preview/page.tsx`, `src/app/teacher/exams/[id]/preview/page.tsx`, `tests/integration/exams/pages-preview.test.ts`, `tests/integration/exams/secrecy.test.ts`, `tests/unit/answer-secrecy.test.ts`
   - Tests: the full response does not change when the answers change; the component imports no file that reads answers; no attempt is created; teacher of another offering refused

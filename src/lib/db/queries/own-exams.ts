@@ -40,6 +40,7 @@ const ownExams = (studentId: string, now: Date, only: Prisma.Sql) => Prisma.sql`
   SELECT e.id, e.offering_id, e.type, e.name, e.duration_minutes,
     m.id AS makeup_id, m.id IS NOT NULL AS is_makeup,
     COALESCE(m.starts_at, e.starts_at) AS starts_at, COALESCE(m.ends_at, e.ends_at) AS ends_at,
+    e.ends_at AS exam_ends_at,
     r.id AS running_id, r.ends_at AS running_ends_at, here.id AS here_id,
     last.id AS last_id, last.ends_at AS last_ends_at, last.end_kind AS last_end_kind,
     en.id AS enrollment_id, en.ended_on IS NULL AS enrolled,
@@ -105,6 +106,8 @@ export type OwnExam = {
   /** The own period: of the latest makeup exam that was not withdrawn, or of the exam */
   startsAt: Date
   endsAt: Date
+  /** The end of the exam itself, for the request of a makeup exam */
+  examEndsAt: Date
   makeupId: string | null
   state: OwnState
   released: boolean
@@ -125,7 +128,8 @@ export type OwnExam = {
 
 const own = (studentId: string, now: Date, only: Prisma.Sql) => Prisma.sql`
   SELECT o.id, o.offering_id AS "offeringId", o.type, o.name, s.name AS subject, o.duration_minutes AS "durationMinutes",
-    o.starts_at AS "startsAt", o.ends_at AS "endsAt", o.makeup_id AS "makeupId",
+    o.starts_at AS "startsAt", o.ends_at AS "endsAt", o.exam_ends_at AS "examEndsAt",
+    o.makeup_id AS "makeupId",
     ${state(now)} AS state, o.released, ${canStart(now)} AS "canStart",
     o.here_id AS "hereId", o.running_id AS "runningId", o.running_ends_at AS "runningEndsAt",
     o.last_id AS "lastId", o.last_ends_at AS "lastEndsAt", o.last_end_kind AS "lastEndKind",
@@ -137,6 +141,15 @@ const own = (studentId: string, now: Date, only: Prisma.Sql) => Prisma.sql`
 export async function ownExam(tx: Tx, studentId: string, examId: string, now: Date): Promise<OwnExam | null> {
   const [exam] = await tx.$queryRaw<OwnExam[]>`${own(studentId, now, Prisma.sql`e.id = ${examId}::uuid`)}`
   return exam ?? null
+}
+
+/** 1.6: the exams that the student takes now. Almost always none or one */
+export function runningExams(tx: Tx, studentId: string, now: Date): Promise<OwnExam[]> {
+  const only = Prisma.sql`e.id IN (
+    SELECT a.exam_id FROM exam_attempts a
+    WHERE a.student_id = ${studentId}::uuid AND a.end_kind IS NULL AND a.ends_at > ${now}::timestamptz
+  )`
+  return tx.$queryRaw<OwnExam[]>`${own(studentId, now, only)} ORDER BY o.running_ends_at, o.id`
 }
 
 export type ExamGroup = 'NOW' | 'NEXT' | 'PAST'

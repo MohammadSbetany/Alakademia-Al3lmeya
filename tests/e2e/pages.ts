@@ -13,6 +13,8 @@ export type PageRow = {
   path?: (ids: Ids) => string
   /** The <h1> of the page. Not for a page that only sends the user to another one. */
   heading?: string | ((ids: Ids) => string)
+  /** Where others end up, when it is not the login or /403 */
+  ends?: (ids: Ids) => Partial<Record<Who, string>>
 }
 
 /** Real records, for the addresses with an ID in them */
@@ -45,6 +47,11 @@ export type Ids = {
     /** All day today */
     lecture: string
     earlierLecture: string
+    /** The student takes it now, for an hour */
+    runningExam: string
+    /** A published demo exam of `offering` with `question` */
+    exam: string
+    examName: string
   }
   edition: string
   file: string
@@ -96,6 +103,25 @@ export const PAGES: PageRow[] = [
     allow: 'ADMIN',
     path: ({ subject, question }) => `/admin/question-bank/${subject}/questions/${question}`,
     heading: messages.questionBankNew.question,
+  },
+  { folder: 'admin/exams', allow: 'ADMIN', heading: messages.exams.title },
+  {
+    folder: 'admin/exams/[id]',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/exams/${own.exam}`,
+    heading: ({ own }) => `${messages.exams.type.DEMO}: ${own.examName}`,
+  },
+  {
+    folder: 'admin/exams/[id]/questions/add',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/exams/${own.exam}/questions/add`,
+    heading: messages.examsNew.addQuestions,
+  },
+  {
+    folder: 'admin/exams/[id]/preview',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/exams/${own.exam}/preview`,
+    heading: messages.exams.action.preview,
   },
   {
     folder: 'admin/question-bank/[subjectId]/import',
@@ -222,6 +248,25 @@ export const PAGES: PageRow[] = [
     path: ({ own }) => `/teacher/question-bank/${own.subject}/questions/${own.question}`,
     heading: messages.questionBankNew.question,
   },
+  { folder: 'teacher/exams', allow: 'TEACHER', heading: messages.exams.title },
+  {
+    folder: 'teacher/exams/[id]',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/exams/${own.exam}`,
+    heading: ({ own }) => `${messages.exams.type.DEMO}: ${own.examName}`,
+  },
+  {
+    folder: 'teacher/exams/[id]/questions/add',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/exams/${own.exam}/questions/add`,
+    heading: messages.examsNew.addQuestions,
+  },
+  {
+    folder: 'teacher/exams/[id]/preview',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/exams/${own.exam}/preview`,
+    heading: messages.exams.action.preview,
+  },
   { folder: 'teacher/lectures', allow: 'TEACHER', heading: messages.lectures.page.mine },
   {
     folder: 'teacher/lectures/[id]',
@@ -231,7 +276,25 @@ export const PAGES: PageRow[] = [
   },
   { folder: 'student/lectures', allow: 'STUDENT', heading: messages.lectures.page.mine },
   { folder: 'student/attendance', allow: 'STUDENT', heading: messages.lectures.page.attendance },
+  { folder: 'student/exams', allow: 'STUDENT', heading: messages.examTaking.listTitle },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },
+  {
+    folder: 'exams/[id]',
+    allow: 'STUDENT',
+    path: ({ own }) => `/exams/${own.runningExam}`,
+    heading: ({ own }) => own.subjectName,
+    // Staff see the exam in their own area
+    ends: ({ own }) => ({
+      visitor: `/login?exam=${own.runningExam}`, ADMIN: `/admin/exams/${own.runningExam}`, TEACHER: `/teacher/exams/${own.runningExam}`,
+    }),
+  },
+  {
+    folder: 'exams/[id]/attempt',
+    allow: 'STUDENT',
+    path: ({ own }) => `/exams/${own.runningExam}/attempt`,
+    heading: ({ own }) => own.subjectName,
+    ends: ({ own }) => ({ visitor: `/login?exam=${own.runningExam}` }),
+  },
   { folder: 'student/classes', allow: 'STUDENT', heading: messages.academics.page.myClasses },
   {
     folder: 'student/classes/[id]',
@@ -264,7 +327,16 @@ export const PAGES: PageRow[] = [
 export const pathOf = (row: PageRow, ids: Ids) => row.path?.(ids) ?? `/${row.folder}`
 
 /** The folders of route handlers that only change data. There is nothing to open, so they have their own test */
-export const CHANGE_ROUTES = ['api/lectures/[id]/attendance', 'api/subjects/[id]/question-imports']
+export const CHANGE_ROUTES: { folder: string; allow: 'ADMIN' | 'STUDENT'; wrong: 'ADMIN' | 'STUDENT'; method: 'POST' | 'PUT'; data: object }[] = [
+  { folder: 'api/lectures/[id]/attendance', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
+  { folder: 'api/subjects/[id]/question-imports', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
+  { folder: 'api/exams/[id]/attempt', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: { intro: [] } },
+  { folder: 'api/attempts/[id]/page', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: {} },
+  {
+    folder: 'api/attempts/[id]/answers', allow: 'STUDENT', wrong: 'ADMIN', method: 'PUT',
+    data: { page: 1, tag: '', submit: false, choices: [] },
+  },
+]
 
 /** The routes of the books send bytes and answer with a status of their own. tests/integration/books/ calls them as every role */
 export const BOOK_ROUTES = [
@@ -275,6 +347,8 @@ export const BOOK_ROUTES = [
 /** Where this visitor or user ends up when they open the page */
 export function destination(row: PageRow, who: Who, ids: Ids): string {
   const path = pathOf(row, ids)
+  const own = row.ends?.(ids)[who]
+  if (own) return own
   if (who === 'visitor') return row.allow === 'public' ? path : '/login'
   // The login page and the start page send a user to their own dashboard
   if (row.allow === 'public' || !row.folder) return USERS[who].home

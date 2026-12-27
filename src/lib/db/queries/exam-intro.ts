@@ -13,6 +13,14 @@ export const introQuestions = (tx: Tx, examId: string) =>
     select: { id: true, seriesId: true, position: true, type: true, text: true, boxes: true, required: true },
   })
 
+/** 18.1, for the page of the student: only what it shows */
+export const introForStudent = (tx: Tx, examId: string) =>
+  tx.examIntroQuestion.findMany({
+    where: { examId, retiredAt: null },
+    orderBy: [{ position: 'asc' }, { id: 'asc' }],
+    select: { id: true, type: true, text: true, boxes: true, required: true },
+  })
+
 /** 16.7: an answered one stays for its answers, the others go */
 export async function removeIntro(tx: Tx, ids: string[], answered: Set<string>, now: Date): Promise<void> {
   await tx.examIntroQuestion.updateMany({ where: { id: { in: ids.filter((id) => answered.has(id)) } }, data: { retiredAt: now } })

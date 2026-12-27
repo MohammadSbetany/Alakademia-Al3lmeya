@@ -18,13 +18,14 @@ const READERS: string[] = [
 
 /** The only files outside app/admin/ and app/teacher/ that may reach them: actions and routes for admin and teachers */
 const STAFF = [
-  'app/actions/exam-intro.ts', 'app/actions/exam-questions.ts', 'app/actions/exams.ts', 'app/actions/makeups.ts',
+  'app/actions/exam-intro.ts', 'app/actions/exam-picks.ts', 'app/actions/exam-questions.ts', 'app/actions/exams.ts', 'app/actions/makeups.ts',
   'app/actions/question-bank.ts', 'app/actions/question-import.ts',
   'app/api/subjects/[id]/question-imports/route.ts',
 ]
 
 /** What student pages use: queries and operations. All other files in app/ are added below, so no page, action or route is forgotten */
 const STUDENT_FILES = [
+  'components/exams/ExamPreview.tsx', // The preview, and later the exam screen of spec 7
   'components/exams/MakeupRequest.tsx',
   'lib/db/queries/exam-intro.ts', 'lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/makeups.ts',
   'lib/db/queries/own-exams.ts',
@@ -33,7 +34,9 @@ const STUDENT_FILES = [
 
 const readsAnswers = (source: string) => /answer_?keys?\b|import_?previews?\b/i.test(source)
 const isForStudents = (file: string) => /^app\/(?!admin\/|teacher\/)/.test(file) && !STAFF.includes(file)
-const studentFiles = [...sourceFiles.filter(isForStudents), ...STUDENT_FILES]
+const studentFiles = [
+  ...sourceFiles.filter((file) => isForStudents(file) || file.startsWith('components/exam-taking/')), ...STUDENT_FILES,
+]
 
 /** The files of `readers` that `file` reaches at runtime */
 const leaks = (file: string, readers: string[]) => reachedFrom(file, { values: true }).filter((found) => readers.includes(found))
@@ -77,8 +80,8 @@ describe('the search', () => {
   })
 
   it('follows the imports through other files', () => {
-    expect(leaks('app/student/dashboard/page.tsx', ['lib/db/index.ts'])).toEqual(['lib/db/index.ts'])
-    expect(importsOf('app/student/dashboard/page.tsx')).not.toContain('lib/db/index.ts')
+    expect(leaks('app/student/lectures/page.tsx', ['lib/db/index.ts'])).toEqual(['lib/db/index.ts'])
+    expect(importsOf('app/student/lectures/page.tsx')).not.toContain('lib/db/index.ts')
     expect(leaks('lib/exams/access.ts', ['lib/db/queries/rate-limits.ts'])).toHaveLength(1)
   })
 

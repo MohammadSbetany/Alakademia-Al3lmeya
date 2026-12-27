@@ -43,7 +43,7 @@ export function BankContent({ area, search, newId, data }: Props) {
         <p className="rounded-xl border border-line bg-surface p-5">{texts.empty}</p>
       ) : (
         <>
-          <BankFilters subjectId={bank.id} search={search} view={view} />
+          <BankFilters fields={{ subjectId: bank.id }} search={search} view={view} />
           {total === 0 ? (
             <p role="status" className="rounded-xl border border-line bg-surface p-5">{texts.nothingFound}</p>
           ) : (

@@ -46,6 +46,10 @@ export function Navigation({ user }: { user: CurrentUser }) {
                 <li>
                   <NavLink href="/student/subjects">{messages.academics.page.mySubjects}</NavLink>
                 </li>
+                <li>
+                  {/* The page of one exam has the address of its link (exam-taking 17.1) */}
+                  <NavLink href="/student/exams" also={['/exams']}>{messages.examTaking.listTitle}</NavLink>
+                </li>
               </>
             )}
             {user.role === 'ADMIN' && (
