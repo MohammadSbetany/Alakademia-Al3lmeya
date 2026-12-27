@@ -174,10 +174,20 @@ async function insertOwnClass(year: string, code: string) {
   })
   const questionText = `سؤال المعلم ${code}`
   const question = await insertQuestion(subjectId, teacherId, questionText)
-  const exam = await insertRunningExam({ offeringId, studentId, enrollmentId, questionId: question })
+  const runningExam = await insertRunningExam({ offeringId, studentId, enrollmentId, questionId: question })
+  // Published, with the question, for the pages of one exam
+  const examName = `تجريبي ${code}`
+  const { id: exam } = await db.exam.create({
+    data: {
+      offeringId, type: 'DEMO', name: examName, percentage: 0, createdAt: now, publishedAt: now,
+      startsAt: new Date('2091-01-05T08:00:00Z'), endsAt: new Date('2091-01-05T10:00:00Z'), durationMinutes: 60,
+    },
+  })
+  await db.examQuestion.create({ data: { examId: exam, questionId: question, version: 1, position: 1, points: 1, addedAt: now } })
   return {
+    exam, examName,
     klass: classId, offering: offeringId, student: studentId, className, subjectName,
-    subject: subjectId, question, questionText, lecture, earlierLecture: earlier, exam,
+    subject: subjectId, question, questionText, lecture, earlierLecture: earlier, runningExam,
   }
 }
 

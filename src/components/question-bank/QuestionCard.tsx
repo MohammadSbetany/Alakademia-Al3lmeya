@@ -24,6 +24,8 @@ type Props = {
   usedElsewhere?: boolean
   /** Makes each exam of `uses` a link */
   examHref?: (examId: string) => string
+  /** More badges beside the difficulty */
+  badges?: ReactNode
   children?: ReactNode
 }
 
@@ -34,7 +36,7 @@ export function examLabel({ type, name, semester, year }: ExamUse): string {
 }
 
 /** A question with its correct answer, so only for admin and the teachers of the subject */
-export function QuestionCard({ question, uses = [], usedElsewhere = false, examHref, children }: Props) {
+export function QuestionCard({ question, uses = [], usedElsewhere = false, examHref, badges, children }: Props) {
   const textId = useId()
   const { text, options, optionKeys, correctKey, difficulty, hidden } = question
   const all = [text, ...options]
@@ -45,6 +47,7 @@ export function QuestionCard({ question, uses = [], usedElsewhere = false, examH
         <StatusBadge tone="neutral">{texts.difficulty[difficulty]}</StatusBadge>
         {hidden && <StatusBadge tone="neutral">{texts.hidden}</StatusBadge>}
         {(uses.length > 0 || usedElsewhere) && <StatusBadge tone="neutral">{texts.used}</StatusBadge>}
+        {badges}
       </div>
       <p id={textId} className="text-lg font-bold">
         <QuestionText text={text} question={all} />

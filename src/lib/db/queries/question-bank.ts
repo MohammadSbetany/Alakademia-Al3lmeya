@@ -148,6 +148,23 @@ export async function bankPage(
   return { rows: rows.map(toRow), total, page: shown, pages }
 }
 
+/** The cards of these questions in this order, for the random selection that is shown before it is added (8.2) */
+export async function bankRows(
+  tx: Tx,
+  ids: string[],
+  v: Viewer,
+  { examId, now }: { examId: string; now: Date }
+): Promise<BankRow[]> {
+  const rows = await tx.$queryRaw<RawRow[]>`
+    WITH found AS (
+      SELECT q.id, chosen.n FROM unnest(${ids}::uuid[]) WITH ORDINALITY chosen(id, n)
+      JOIN questions q ON q.id = chosen.id WHERE ${mayUse(v, Prisma.sql`q.subject_id`)}
+    )
+    ${cards(v, examId, now)}
+    ORDER BY found.n`
+  return rows.map(toRow)
+}
+
 /** One question with its bank. Null: a wrong ID, or a bank that this teacher may not see, which looks the same */
 export async function findBankQuestion(
   tx: Tx,

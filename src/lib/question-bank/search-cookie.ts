@@ -5,6 +5,9 @@ import { env } from '@/lib/config/env'
 const COOKIES = {
   admin: { name: 'admin-question-search', path: '/admin/question-bank' },
   teacher: { name: 'teacher-question-search', path: '/teacher/question-bank' },
+  // The bank on the page that adds questions to an exam
+  adminExam: { name: 'admin-exam-search', path: '/admin/exams' },
+  teacherExam: { name: 'teacher-exam-search', path: '/teacher/exams' },
 }
 type Area = keyof typeof COOKIES
 
@@ -14,19 +17,19 @@ const HOUR_SECONDS = 60 * 60
 /** Whole characters, because half of one cannot be in a cookie */
 const clean = (search: string) => [...search.toWellFormed()].slice(0, MAX_LENGTH).join('').trim()
 
-/** The search in this bank. The search in another bank does not go on here */
-export async function readQuestionSearch(area: Area, subjectId: string): Promise<string> {
+/** `id`: the subject of the bank, or the exam. The search of another one does not go on here */
+export async function readQuestionSearch(area: Area, id: string): Promise<string> {
   const value = (await cookies()).get(COOKIES[area].name)?.value ?? ''
-  return value.startsWith(`${subjectId} `) ? clean(value.slice(subjectId.length + 1)) : ''
+  return value.startsWith(`${id} `) ? clean(value.slice(id.length + 1)) : ''
 }
 
 /** An empty text ends the search. Only in a Server Action */
-export async function saveQuestionSearch(area: Area, subjectId: string, search: string): Promise<void> {
+export async function saveQuestionSearch(area: Area, id: string, search: string): Promise<void> {
   const text = clean(search)
   if (!text) return deleteSearch(area)
   ;(await cookies()).set({
     ...COOKIES[area],
-    value: `${subjectId} ${text}`,
+    value: `${id} ${text}`,
     httpOnly: true,
     secure: env.NODE_ENV === 'production',
     sameSite: 'strict',
@@ -40,6 +43,5 @@ async function deleteSearch(area: Area): Promise<void> {
 
 /** At the logout (12.8). Only in a Server Action */
 export async function deleteQuestionSearches(): Promise<void> {
-  await deleteSearch('admin')
-  await deleteSearch('teacher')
+  for (const area of Object.keys(COOKIES) as Area[]) await deleteSearch(area)
 }

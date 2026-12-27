@@ -2,13 +2,13 @@ import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { randomUUID } from 'node:crypto'
 import { refresh } from 'next/cache'
 import { beforeEach, expect, it, vi } from 'vitest'
-import type { Outcome } from '@/lib/academics'
-import { fingerprints, unchanged } from '../academics/world'
+import type { SaveOutcome } from '@/lib/question-bank'
+import { unchanged } from '../academics/world'
 import { logIn, logInAs } from '../setup/log-in'
 import { comeFrom, newPerson } from '../setup/people'
 import { result, school, type School } from './world'
 
-type Action = (raw: unknown) => Promise<Outcome<unknown>>
+type Action = (raw: unknown) => Promise<SaveOutcome<unknown>>
 type Valid = Record<string, unknown>
 
 /**
@@ -68,7 +68,7 @@ export function itIsAnExamAction(
 
     if (teacher) await logIn(s.teacher)
     let outcome = await action(input)
-    if (!teacher && !outcome.success && 'warnings' in outcome) outcome = await action({ ...input, confirmed: fingerprints(outcome) })
+    if (!teacher && !outcome.success && 'warnings' in outcome) outcome = await action({ ...input, confirmed: outcome.warnings.map((group) => group.fingerprint) })
     expect(result(outcome)).toBe('saved')
     expect(refresh).toHaveBeenCalledTimes(1)
   })

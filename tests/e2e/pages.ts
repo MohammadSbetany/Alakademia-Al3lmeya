@@ -46,7 +46,10 @@ export type Ids = {
     lecture: string
     earlierLecture: string
     /** The student takes it now, for an hour */
+    runningExam: string
+    /** A published demo exam of `offering` with `question` */
     exam: string
+    examName: string
   }
 }
 
@@ -89,6 +92,25 @@ export const PAGES: PageRow[] = [
     allow: 'ADMIN',
     path: ({ subject, question }) => `/admin/question-bank/${subject}/questions/${question}`,
     heading: messages.questionBankNew.question,
+  },
+  { folder: 'admin/exams', allow: 'ADMIN', heading: messages.exams.title },
+  {
+    folder: 'admin/exams/[id]',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/exams/${own.exam}`,
+    heading: ({ own }) => `${messages.exams.type.DEMO}: ${own.examName}`,
+  },
+  {
+    folder: 'admin/exams/[id]/questions/add',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/exams/${own.exam}/questions/add`,
+    heading: messages.examsNew.addQuestions,
+  },
+  {
+    folder: 'admin/exams/[id]/preview',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/exams/${own.exam}/preview`,
+    heading: messages.exams.action.preview,
   },
   { folder: 'admin/classes', allow: 'ADMIN', heading: messages.academics.new.classes },
   { folder: 'admin/classes/create', allow: 'ADMIN', heading: messages.academics.pages.createClass },
@@ -181,6 +203,25 @@ export const PAGES: PageRow[] = [
     path: ({ own }) => `/teacher/question-bank/${own.subject}/questions/${own.question}`,
     heading: messages.questionBankNew.question,
   },
+  { folder: 'teacher/exams', allow: 'TEACHER', heading: messages.exams.title },
+  {
+    folder: 'teacher/exams/[id]',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/exams/${own.exam}`,
+    heading: ({ own }) => `${messages.exams.type.DEMO}: ${own.examName}`,
+  },
+  {
+    folder: 'teacher/exams/[id]/questions/add',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/exams/${own.exam}/questions/add`,
+    heading: messages.examsNew.addQuestions,
+  },
+  {
+    folder: 'teacher/exams/[id]/preview',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/exams/${own.exam}/preview`,
+    heading: messages.exams.action.preview,
+  },
   { folder: 'teacher/lectures', allow: 'TEACHER', heading: messages.lectures.page.mine },
   {
     folder: 'teacher/lectures/[id]',
@@ -195,19 +236,19 @@ export const PAGES: PageRow[] = [
   {
     folder: 'exams/[id]',
     allow: 'STUDENT',
-    path: ({ own }) => `/exams/${own.exam}`,
+    path: ({ own }) => `/exams/${own.runningExam}`,
     heading: ({ own }) => own.subjectName,
     // Staff see the exam in their own area
     ends: ({ own }) => ({
-      visitor: `/login?exam=${own.exam}`, ADMIN: `/admin/exams/${own.exam}`, TEACHER: `/teacher/exams/${own.exam}`,
+      visitor: `/login?exam=${own.runningExam}`, ADMIN: `/admin/exams/${own.runningExam}`, TEACHER: `/teacher/exams/${own.runningExam}`,
     }),
   },
   {
     folder: 'exams/[id]/attempt',
     allow: 'STUDENT',
-    path: ({ own }) => `/exams/${own.exam}/attempt`,
+    path: ({ own }) => `/exams/${own.runningExam}/attempt`,
     heading: ({ own }) => own.subjectName,
-    ends: ({ own }) => ({ visitor: `/login?exam=${own.exam}` }),
+    ends: ({ own }) => ({ visitor: `/login?exam=${own.runningExam}` }),
   },
   { folder: 'student/classes', allow: 'STUDENT', heading: messages.academics.page.myClasses },
   {
