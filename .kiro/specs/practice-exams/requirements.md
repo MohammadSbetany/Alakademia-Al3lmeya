@@ -17,16 +17,16 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 - Statistics, rankings, and a page with the practice results of students for teachers or admin.
 - New warnings. No admin action of this spec breaks an academic rule.
 
-**What the system cannot prevent:** students can photograph the questions, and with 50 practice exams of 30 questions a day a student can see most of a bank of some hundred questions. The limits only stop automatic mass requests. Official exams stay secret because their questions leave practice as soon as they are in an exam (QE 12.6), not because the bank is secret. A student may still know a question from an earlier practice exam. New questions written for an exam (QE 8.5) are the safest.
+**What the system cannot prevent:** students can photograph the questions, and with 50 practice exams of 30 questions a day a student can see most of a bank of some hundred questions. The limits only stop automatic mass requests. Practice exams may contain questions of a coming official exam, with their answers after the submission. The project owner decided this on 2026-12-27. Only the closing during an open exam (Requirement 2) separates practice from the exam.
 
 ## Glossary
 
 | Term | Arabic in the UI | Definition |
 |------|------------------|------------|
 | Practice exam | اختبار تدريبي | Questions of one subject, picked at random for one student. Never a grade |
-| Allowed question | - | A question of the subject that QE 12.6 lets this student practice at this moment, whatever its version |
+| Allowed question | - | A question of the subject that is not hidden (QE 12.6). It may also be in an official or demo exam |
 | Unfinished | لم يكتمل | Created, not submitted and not ended |
-| Ended without result | - | A practice exam that can no longer be submitted (3.6, 3.7, 4.6) |
+| Ended without result | - | A practice exam that can no longer be submitted (1.11, 3.6) |
 | Details | - | The questions, options, own answers and correct answers of a submitted practice exam |
 | Open exam | امتحان مفتوح | An official exam that closes practice in its subject for this student (Requirement 2) |
 | Report | إبلاغ | A student's message that a question is wrong |
@@ -60,7 +60,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 1.10 WHEN the limit is reached, THE system SHALL refuse with "وصلت إلى الحد اليومي: [count] اختبارًا تدريبيًا. يمكنك إنشاء اختبار جديد غدًا"; unfinished practice exams SHALL stay usable
 
-1.11 THE system SHALL keep at most one unfinished practice exam for each student and subject, also when two requests arrive at the same time; WHEN the student creates a new one, THE system SHALL first ask "لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا" and, after the confirmation, end the old one without result for good; one that has already ended by 3.6 or 3.7 SHALL need no question
+1.11 THE system SHALL keep at most one unfinished practice exam for each student and subject, also when two requests arrive at the same time; WHEN the student creates a new one, THE system SHALL first ask "لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا" and, after the confirmation, end the old one without result for good; one that has already ended by 3.6 SHALL need no question
 
 1.12 WHEN a bank has 5,000 questions, THE system SHALL create a practice exam within 2 seconds, measured on the server
 
@@ -104,7 +104,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 3.6 WHEN 24 hours have passed since the creation without a submission, THE system SHALL end the practice exam without result and answer a later request for it with "انتهى هذا الاختبار. أنشئ اختبارًا جديدًا"
 
-3.7 WHILE one of the questions of an unfinished practice exam is not allowed, because it was hidden or is now in an exam, THE system SHALL treat the practice exam as ended without result when the student opens, answers or submits it, show no score or answer and no question of it, and show the text of 3.6, without the reason and without naming the question
+3.7 WHEN a question is hidden after the creation, THE practice exam SHALL keep it, with its answer and score; hiding SHALL only keep it out of new practice exams
 
 3.8 WHEN a question is edited in the bank after the creation, THE practice exam SHALL keep the version from its creation for the text, the options and the score
 
@@ -122,11 +122,11 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 4.3 THE system SHALL show the student the details for 24 hours after the submission, and afterwards only the subject, date, number of questions and score
 
-4.4 WHILE one of the questions is not allowed, THE system SHALL refuse the details of the whole practice exam, without the reason and without naming the question
+4.4 WHEN a question was hidden after the creation, THE details SHALL still show it, without saying that it is hidden
 
-4.5 WHEN the details are closed by 4.3 or 4.4, THE system SHALL show "لم تعد أسئلة هذا الاختبار متاحة" in both cases, and keep the score
+4.5 WHEN the details are closed by 4.3, THE system SHALL show "لم تعد أسئلة هذا الاختبار متاحة" and keep the score
 
-4.6 WHEN a submission meets 3.7, THE system SHALL apply 3.7 and not show a score, because a score could confirm an answer of an official exam
+4.6 WHEN a submission arrives while an exam is open (2.5), THE system SHALL save nothing and show no score or answer, only the text of 2.5
 
 4.7 THE page SHALL list the submitted practice exams of all subjects of 1.1, newest first, in pages of 20, without an end of time, and "لا توجد اختبارات تدريبية بعد" when there are none; practice exams that ended without result SHALL NOT appear
 
@@ -148,7 +148,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 5.4 THE system SHALL accept one report for each student and version of a question, in whatever practice exam, also when two requests arrive at the same time, and answer another one with "أبلغت عن هذا السؤال من قبل"
 
-5.5 THE system SHALL accept a report only while the details are available to this student (4.3, 4.4, 2.5), and otherwise refuse with the text shown for the details
+5.5 THE system SHALL accept a report only while the details are available to this student (4.3, 2.5), and otherwise refuse with the text shown for the details
 
 5.6 THE system SHALL accept at most 20 reports for each student and day (1.8), and refuse more with "وصلت إلى الحد اليومي للإبلاغات. حاول غدًا"
 
@@ -178,7 +178,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 ### Requirement 7: Permissions and Secrecy
 
-**User Story:** As the academy, we need the server to protect answers and personal practice so that practice never helps in an official exam.
+**User Story:** As the academy, we need the server to protect answers and personal practice so that practice never helps during an official exam.
 
 #### Acceptance Criteria
 
@@ -192,11 +192,11 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 7.5 UNTIL the practice exam is submitted, THE system SHALL send the student for each question only the text, the options and the own answer, and SHALL NOT send, in any page, response, error or address, the correct answer, whether an answer is right, the difficulty, or the ID of the question in the bank; ET 13.3 SHALL apply to saving
 
-7.6 THE system SHALL never send a student the difficulty, who wrote a question, that it is or was in an exam, or why it is not allowed
+7.6 THE system SHALL never send a student the difficulty, who wrote a question, whether it is hidden, or that it is or was in an exam
 
-7.7 THE system SHALL check 1.2, 2.5 and the allowed questions on the server for every request that creates, opens, answers or submits a practice exam or shows details; the check of the questions SHALL use the one check of QE 12.6
+7.7 THE system SHALL check 1.2 and 2.5 on the server for every request that creates, opens, answers or submits a practice exam or shows details
 
-7.8 WHEN a question is added to an exam at the same time as a practice exam is created or submitted, THE system SHALL either finish the request before the change or treat the question as not allowed
+7.8 WHEN an exam opens at the same moment as a practice exam is created, answered or submitted, THE time of the server when it saves SHALL decide: from the start of the exam nothing is saved and no question, answer or score is shown
 
 7.9 THE system SHALL take the identity of the student from the session (AS 20.8), and apply QE 12.7 to logs, also for texts of reports, and QE 12.8 after logout
 
@@ -220,7 +220,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 8.3 THE system SHALL record no audit entry for creating, answering or submitting a practice exam; its own data keeps the times
 
-8.4 THE system SHALL change data only through a submitted request; opening a page SHALL never change data, so 3.6, 3.7, 4.3 and 4.4 SHALL be decided from the saved data at each request; it SHALL apply AS 20.9 to a request that is sent twice
+8.4 THE system SHALL change data only through a submitted request; opening a page SHALL never change data, so 2.5, 3.6 and 4.3 SHALL be decided from the saved data at each request; it SHALL apply AS 20.9 to a request that is sent twice
 
 8.5 THE development seed SHALL add a submitted and an unfinished practice exam, an open and a closed report, and a subject that is closed by an open exam
 
@@ -230,5 +230,6 @@ The project owner answered or accepted these on 2026-12-27.
 
 | # | Question | Decision |
 |---|----------|--------------------|
-| 1 | A teacher's demo exam (0%) can stay open for weeks. Does it also stop practice exams in its subject while it is open? | No. Only the midterm, the final and other exams with a percentage stop practice. The questions of the demo exam are left out of practice anyway |
-| 2 | How long can a student open the questions and answers of an old practice exam again? | 24 hours. After that only the score stays. If old questions stayed visible, a question that disappears would show the student that it is in the next official exam |
+| 1 | A teacher's demo exam (0%) can stay open for weeks. Does it also stop practice exams in its subject while it is open? | No. Only the midterm, the final and other exams with a percentage stop practice |
+| 2 | How long can a student open the questions and answers of an old practice exam again? | 24 hours. After that only the score stays |
+| 3 | Are questions of official exams left out of practice? | No. "The practice exams can have exams questions"; when the real exam starts, practice in its subject is closed until the exam ends. This changed 3.7, 4.4 to 4.6, 7.7 and 7.8 |

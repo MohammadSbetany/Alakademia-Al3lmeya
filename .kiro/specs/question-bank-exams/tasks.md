@@ -129,17 +129,17 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - _Requirements: 9.9, 12.1, 12.2, 12.3, 12.4_
 
 - [x] 8. Add the queries for students and for practice
-  - `studentQuestions()` and the practice filter of §7.2 with `shareBank()`.
-  - Design: §7.2, §9. Prototype: `src/lib/db/queries/exam-view.ts`, `practice-questions.ts`, there still with `stillAllowed()`: build `allAllowed()` of §7.2 instead (`.kiro/specs/practice-exams/prototype/`). Missing: tests with rows
+  - `studentQuestions()` and `pickForPractice()` of §7.2 (only without hidden questions).
+  - Design: §7.2, §9. Prototype: `src/lib/db/queries/exam-view.ts`, `practice-questions.ts` has an older, stricter filter: do not use it. Missing: tests with rows
   - Files: `src/lib/db/queries/exam-view.ts`, `practice-questions.ts`, `tests/integration/exams/practice.test.ts`
-  - Tests: no difficulty, correct answer, version, position or bank ID in a student question; hidden, draft, demo, published, released, cancelled, removed and dropped questions; a draft after its semester; a makeup exam of this student; similar questions both ways; equal to a second, simple calculation; `allAllowed()` is false when the old version that a student saw has the text of a secret question, and stays true after an edit alone
+  - Tests: no difficulty, correct answer, version, position or bank ID in a student question; practice: no hidden question, no question of another subject, questions of a draft and a published exam are possible, fewer than wanted
   - _Requirements: 12.5, 12.6_
 
 - [x] 9. Add the secrecy test
   - The two tests of §9. Behaviour: ask for a response of a student, change only the answer keys, ask again, compare. Files: only listed files read `answerKey`, `answer_keys` or the items of an import preview, and no import from a student query or page reaches them. **Every later task that adds a student response or a file that reads answers adds it here.**
   - Design: §9. Prototype: `tests/exams/secrecy.test.ts`. Missing: `ImportPreview` items (they hold the correct answers); the lists are for files that do not exist yet
   - Files: `tests/integration/exams/secrecy.test.ts`, `tests/unit/answer-secrecy.test.ts`
-  - Tests: preview, release check and practice check do not change; five mistakes built on purpose are all found
+  - Tests: preview and release check do not change; five mistakes built on purpose are all found
   - _Requirements: 12.5_
 
 ### Phase 4: Midterm and final with each offering

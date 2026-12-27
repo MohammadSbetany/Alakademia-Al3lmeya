@@ -24,7 +24,8 @@ export async function createAcademicYearAction(raw: unknown): Promise<Outcome<{ 
   return runAction(ctx, dates, raw, createAcademicYear, (year) => redirect(`/admin/academic-years/${year.id}`))
 }
 
-const changedDates = dates.extend({ id, confirmed })
+// `shown` is what the page showed when it was opened
+const changedDates = dates.extend({ id, shown: dates, confirmed })
 
 export async function updateAcademicYearAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])

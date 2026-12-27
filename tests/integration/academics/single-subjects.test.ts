@@ -1,14 +1,16 @@
 import '../setup/next-mocks'
 import { refresh } from 'next/cache'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { enrollInSubjectAction } from '@/app/actions/student-record'
-import { enrollInSubject, type SingleSubject } from '@/lib/academics'
+import { changeCountedYearAction, enrollInSubjectAction, replaceSubjectAction } from '@/app/actions/student-record'
+import {
+  changeCountedYear, enrollInSubject, replaceSubject, type SingleSubject, type StudyYear,
+} from '@/lib/academics'
 import { db } from '@/lib/db'
 import { logInAs } from '../setup/log-in'
 import { itIsAnAdminAction } from './action-checks'
 import {
   at, codes, confirm, countingOf, enrollmentsOf, entriesOf, failsWithItsAuditEntry, klass, member, membershipsOf,
-  saved, unchanged, user, year, type TestClass,
+  saved, tally, unchanged, user, year, type TestClass,
 } from './world'
 
 const NOBODY = '00000000-0000-4000-8000-000000000000'
@@ -185,6 +187,165 @@ describe('warnings', () => {
   })
 })
 
+describe('replaceSubject (9.5)', () => {
+  const setup = async () => {
+    const main = await klass(thisYear, 1, ['فقه@1', 'حديث@1', 'نحو@1', 'سيرة@1'])
+    const s = await user('STUDENT')
+    const { enrollments } = await member(s, main, main.all.slice(0, 3), START)
+    return { main, s, fiqh: enrollments[main.o['فقه@1']] }
+  }
+  const replace = (enrollmentId: string, c: TestClass, key: string, { today = TODAY, ...input }: Options & { reason?: string } = {}) =>
+    replaceSubject(at(admin, today), {
+      enrollmentId, reason: ' سبب ', classId: c.id, offeringId: c.o[key], confirmed: [], ...input,
+    })
+
+  it('saves both changes, without W1 for one of 3 subjects', async () => {
+    const { main, s, fiqh } = await setup()
+    const { data, entries } = await entriesOf(() => saved(replace(fiqh, main, 'سيرة@1')))
+    expect(await enrollmentsOf(s)).toEqual(
+      [
+        `${main.name} فقه@1 y1:CLASS REMOVED ${TODAY}`, `${main.name} حديث@1 y1:CLASS counts`,
+        `${main.name} نحو@1 y1:CLASS counts`, `${main.name} سيرة@1 y1:CLASS counts`,
+      ].sort()
+    )
+    const details = (rest: object) => expect.objectContaining({ studentId: s, classId: main.id, date: TODAY, ...rest })
+    expect(entries).toHaveLength(2)
+    expect(entries).toContainEqual({
+      userId: admin, action: 'enrollment_ended', details: details({ enrollmentId: fiqh, kind: 'REMOVED', reason: 'سبب' }),
+    })
+    expect(entries).toContainEqual({
+      userId: admin, action: 'enrollment_created', details: details({ enrollmentId: data.enrollmentId, warnings: [] }),
+    })
+  })
+
+  it('shows W1 only when the count of a semester rises', async () => {
+    const { main, s, fiqh } = await setup()
+    await member(s, await klass(thisYear, 2, []), [main.o['سيرة@1']], START, { kind: 'SUBJECT_ONLY' })
+    const other = await klass(thisYear, 2, ['أصول@1', 'أصول@2'])
+    // 4 subjects before and after
+    const { enrollmentId } = await saved(replace(fiqh, other, 'أصول@1', { countedStudyYear: 2 }))
+    // Semester 2 gets its first subject
+    const second = await saved(replace(enrollmentId, other, 'أصول@2', { countedStudyYear: 2 }))
+    await member(s, await klass(thisYear, 3, []), [other.o['أصول@1']], START, { leftOn: TODAY })
+    const more = await klass(thisYear, 2, ['عقيدة@1'])
+    expect(await countingOf(s)).toHaveLength(4)
+    const run = (confirmed: string[]) =>
+      replace(second.enrollmentId, more, 'عقيدة@1', { countedStudyYear: 2, confirmed })
+    await confirm('W1', run)
+  })
+
+  it('shows W4 for each ended semester', async () => {
+    const { main, fiqh } = await setup()
+    const run = (confirmed: string[]) => replace(fiqh, main, 'سيرة@1', { today: FEBRUARY, confirmed })
+    const { entries } = await entriesOf(() => confirm('W4 W4', run))
+    expect(entries).toContainEqual(
+      expect.objectContaining({
+        action: 'enrollment_ended',
+        details: expect.objectContaining({ warnings: [{ code: 'W4', params: { subject: 'فقه' } }] }),
+      })
+    )
+  })
+
+  it('keeps a subject-only membership with the same class, and ends an empty one', async () => {
+    const [c, other] = [await klass(thisYear, 1, ['فقه@1', 'حديث@1']), await klass(thisYear, 1, ['نحو@1'])]
+    const s = await user('STUDENT')
+    const { enrollmentId } = await saved(enroll(s, c, 'فقه@1', { countedStudyYear: 1 }))
+    const same = await saved(replace(enrollmentId, c, 'حديث@1', { countedStudyYear: 1 }))
+    expect(await membershipsOf(s)).toEqual([`${c.name} SUBJECT_ONLY ${TODAY}`])
+    await saved(replace(same.enrollmentId, other, 'نحو@1', { countedStudyYear: 1 }))
+    expect(await membershipsOf(s)).toEqual([
+      `${c.name} SUBJECT_ONLY ${TODAY} REMOVED ${TODAY}`, `${other.name} SUBJECT_ONLY ${TODAY}`,
+    ])
+  })
+
+  it('saves nothing when one of the two is not possible', async () => {
+    const { main, fiqh } = await setup()
+    const other = await klass(thisYear, 1, ['أصول@1'])
+    const answer = async (run: () => ReturnType<typeof replace>) => codes(await unchanged(run))
+    expect(await answer(() => replace(fiqh, other, 'أصول@1'))).toBe('academics.studyYearRequired')
+    expect(await answer(() => replace(fiqh, main, 'حديث@1'))).toBe('academics.alreadyInOffering')
+    expect(await answer(() => replace(fiqh, main, 'فقه@1'))).toBe('academics.alreadyInOffering')
+    expect(await answer(() => replace(fiqh, main, 'سيرة@1', { classId: null }))).toBe('academics.classRequired')
+    expect(await answer(() => replace(fiqh, main, 'سيرة@1', { classId: other.id }))).toBe('academics.classRequired')
+    expect(await answer(() => replace(fiqh, main, 'سيرة@1', { classId: NOBODY }))).toBe('academics.staleData')
+    expect(await answer(() => replace(fiqh, main, 'سيرة@1', { reason: ' ' }))).toBe('academics.reasonRequired')
+    expect(await answer(() => replace(NOBODY, main, 'سيرة@1'))).toBe('academics.staleData')
+    const input = { enrollmentId: fiqh, reason: 'x', classId: main.id, offeringId: main.o['سيرة@1'], confirmed: [] }
+    await failsWithItsAuditEntry(at(admin, TODAY), (ctx) => replaceSubject(ctx, input))
+  })
+
+  it('happens once with parallel requests', async () => {
+    const { main, s, fiqh } = await setup()
+    const answers = await Promise.all([1, 2, 3].map(() => replace(fiqh, main, 'سيرة@1')))
+    expect(tally(answers)).toEqual({ saved: 1, 'academics.staleData': 2 })
+    expect(await countingOf(s)).toHaveLength(3)
+  })
+})
+
+describe('changeCountedYear (10.6)', () => {
+  const change = (enrollmentId: string, countedStudyYear: StudyYear, confirmed: string[] = [], today = TODAY) =>
+    changeCountedYear(at(admin, today), { enrollmentId, countedStudyYear, confirmed })
+  const rowOf = async (id: string) => {
+    const row = await db.enrollment.findUniqueOrThrow({ where: { id } })
+    return `y${row.countedStudyYear}:${row.countedYearSource}`
+  }
+
+  it('warns with W18, and the year of the class gets its source back', async () => {
+    const c = await klass(thisYear, 2, ['فقه@1'])
+    const s = await user('STUDENT')
+    const id = (await member(s, c, c.all, START)).enrollments[c.o['فقه@1']]
+    const { entries } = await entriesOf(() => confirm('W18', (confirmed) => change(id, 1, confirmed)))
+    expect(await rowOf(id)).toBe('y1:ADMIN')
+    const { id: actionId } = await db.studentAction.findFirstOrThrow({
+      where: { studentId: s }, orderBy: { createdAt: 'desc' },
+    })
+    const details = {
+      actionId, studentId: s, classId: c.id, offeringId: c.o['فقه@1'], enrollmentId: id, date: TODAY,
+      old: { countedStudyYear: 2, countedYearSource: 'CLASS' }, new: { countedStudyYear: 1, countedYearSource: 'ADMIN' },
+      warnings: [{ code: 'W18', params: { studyYear: 2 } }],
+    }
+    expect(entries).toEqual([{ userId: admin, action: 'enrollment_study_year_changed', details }])
+    // The same request again changes nothing, and asks nothing
+    expect(codes(await unchanged(() => change(id, 1)))).toBe('saved')
+    expect(codes(await change(id, 2))).toBe('saved')
+    expect(await rowOf(id)).toBe('y2:CLASS')
+    expect(codes(await unchanged(() => change(id, 2)))).toBe('saved')
+  })
+
+  it('knows the rules for a repeat and for a subject left out, without the enrollment itself', async () => {
+    const first = await klass(thisYear, 1, ['فقه@1', 'حديث@1'])
+    const again = await klass(nextYear, 2, ['فقه@1', 'حديث@1'])
+    const s = await user('STUDENT')
+    await member(s, first, [first.o['فقه@1']], START)
+    const single = { kind: 'SUBJECT_ONLY', source: 'ADMIN', studyYear: 3 } as const
+    const { enrollments } = await member(s, again, again.all, '2031-09-01', single)
+    const today = '2031-09-10'
+    for (const [key, source] of [['فقه@1', 'REPEAT'], ['حديث@1', 'LEFT_OUT']]) {
+      const id = enrollments[again.o[key]]
+      expect(codes(await change(id, 2, [], today))).toBe('W18')
+      await saved(change(id, 1, [], today))
+      expect(await rowOf(id)).toBe(`y1:${source}`)
+    }
+  })
+
+  it('gives no warning where admin had to choose the year', async () => {
+    const c = await klass(thisYear, 1, ['فقه@1'])
+    const { enrollmentId } = await saved(enroll(await user('STUDENT'), c, 'فقه@1', { countedStudyYear: 1 }))
+    expect(codes(await change(enrollmentId, 4))).toBe('saved')
+    expect(await rowOf(enrollmentId)).toBe('y4:ADMIN')
+  })
+
+  it('works for an ended enrollment, but not for an unknown ID or without the audit entry', async () => {
+    const c = await klass(thisYear, 1, ['فقه@1'])
+    const { enrollments } = await member(await user('STUDENT'), c, c.all, START, { leftOn: TODAY, source: 'ADMIN' })
+    const [id] = Object.values(enrollments)
+    await confirm('W18', (confirmed) => change(id, 2, confirmed))
+    expect(codes(await unchanged(() => change(NOBODY, 2)))).toBe('academics.staleData')
+    const input = { enrollmentId: id, countedStudyYear: 1 as const, confirmed: [] }
+    await failsWithItsAuditEntry(at(admin, TODAY), (ctx) => changeCountedYear(ctx, input))
+  })
+})
+
 describe('enrollInSubjectAction', () => {
   let c: TestClass
   let s: string
@@ -206,5 +367,41 @@ describe('enrollInSubjectAction', () => {
     expect(refresh).not.toHaveBeenCalled()
     expect(codes(await enrollInSubjectAction(valid()))).toBe('saved')
     expect(refresh).toHaveBeenCalledOnce()
+  })
+})
+
+describe('the actions for one enrollment', () => {
+  let c: TestClass
+  let enrollmentId: string
+  beforeAll(async () => {
+    c = await klass(await year(2027), 1, ['فقه@2', 'حديث@2'])
+    const s = await user('STUDENT')
+    enrollmentId = (await member(s, c, [c.o['فقه@2']], '2026-09-01')).enrollments[c.o['فقه@2']]
+  })
+
+  describe('changeCountedYearAction', () => {
+    const valid = () => ({ enrollmentId, countedStudyYear: 1, confirmed: [] })
+    itIsAnAdminAction(changeCountedYearAction, valid, [
+      { enrollmentId: 'x' }, { countedStudyYear: 0 }, { countedStudyYear: null }, { source: 'CLASS' },
+    ])
+    it('saves', async () => {
+      await logInAs('ADMIN')
+      expect(codes(await changeCountedYearAction({ ...valid(), countedStudyYear: 2 }))).toBe('W18')
+      expect(codes(await changeCountedYearAction(valid()))).toBe('saved')
+      expect(refresh).toHaveBeenCalledOnce()
+    })
+  })
+
+  describe('replaceSubjectAction', () => {
+    const valid = () => ({ enrollmentId, reason: 'x', classId: c.id, offeringId: c.o['حديث@2'], confirmed: [] })
+    itIsAnAdminAction(replaceSubjectAction, valid, [
+      { enrollmentId: 'x' }, { reason: 'x'.repeat(501) }, { classId: 'x' }, { offeringId: '' }, { countedStudyYear: 5 },
+      { endedOn: '2026-10-01' },
+    ])
+    it('saves', async () => {
+      await logInAs('ADMIN')
+      expect(codes(await replaceSubjectAction(valid()))).toBe('saved')
+      expect(refresh).toHaveBeenCalledOnce()
+    })
   })
 })

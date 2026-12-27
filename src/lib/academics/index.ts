@@ -12,7 +12,8 @@ export { addStudents, planMain, transferStudent, type AddResult, type MainPlan, 
 export { fitsAsNextClass, newYearDates, yearName } from './rules'
 export { authorizeChange, runAction } from './server-context'
 export {
-  endEnrollment, enrollInSubject, planSingle, undoEnrollment, type SinglePlan, type SingleSubject,
+  changeCountedYear, endEnrollment, enrollInSubject, planSingle, replaceSubject, undoEnrollment, type SinglePlan,
+  type SingleSubject,
 } from './single-subjects'
 export type { StudyYear, YearDates } from './state'
 export {
