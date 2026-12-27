@@ -24,7 +24,7 @@ export default async function BooksPage({ searchParams }: Props) {
   requireRole(user, ['ADMIN'])
 
   const params = await searchParams
-  const search = typeof params.search === 'string' ? params.search.trim().slice(0, 100) : ''
+  const search = typeof params.search === 'string' ? params.search.replaceAll('\0', '').trim().slice(0, 100) : ''
   const missingOnly = params.missing === '1'
   const asked = typeof params.page === 'string' && /^[1-9]\d{0,5}$/.test(params.page) ? Number(params.page) : 1
   const { rows, total, page, pages } = await adminBooks({ search, missingOnly, page: asked })

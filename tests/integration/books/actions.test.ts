@@ -106,7 +106,16 @@ describe('an admin', () => {
       expect(entries).toMatchObject([{ userId: admin.id, action }])
       expect(refresh).toHaveBeenCalledTimes(1)
     }
-    const editions = await db.bookEdition.findMany({ where: { subjectId }, orderBy: { createdAt: 'asc' } })
-    expect(editions.map((edition) => edition.title)).toEqual(['ب'.repeat(100), null])
+    const titles = async () =>
+      (await db.bookEdition.findMany({ where: { subjectId }, orderBy: { createdAt: 'asc' } })).map((edition) => edition.title)
+    expect(await titles()).toEqual(['ب'.repeat(100), null])
+
+    // The database refuses the first two characters, and a line end could break the page and the file name
+    const rename = async (title: string) =>
+      updateBookEdition({ ...base, version: await versionOf(subjectId), editionId, title, startYearId: null })
+    expect(codes(await rename('\0 الفقه\ud800 \n'))).toBe('saved')
+    expect(await titles()).toEqual(['الفقه', null])
+    expect(codes(await rename('\0'))).toBe('saved')
+    expect(await titles()).toEqual([null, null])
   })
 })

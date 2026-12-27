@@ -60,6 +60,7 @@ describe('the list of books', () => {
     await logInAs('ADMIN')
     expect(names(await open({ missing: '1' }))).toEqual(['تفسير'])
     expect(names(await open({ search: ' قه ' }))).toEqual(['فقه'])
+    expect(names(await open({ search: '\0 قه\0' }))).toEqual(['فقه']) // The database refuses this character
     const none = await open({ search: 'قه', missing: '1' })
     expect(names(none)).toEqual([])
     expect(none).toContain(texts.noResults)
