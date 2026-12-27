@@ -1,51 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import type { Role } from '@/generated/prisma/client'
-import { allowedEdition, bookPlaces, editionFor, fileAccess, type Reader } from '@/lib/books'
+import { allowedEdition, bookPlaces, fileAccess, type Reader } from '@/lib/books'
 import { db } from '@/lib/db'
-import { editionsOf } from '@/lib/db/queries/books'
-import { klass, member, subject, user, year } from '../academics/world'
-import { newEdition, newUpload, replaceFile, teach, uploader } from './world'
+import { klass, subject, year } from '../academics/world'
+import {
+  bookAnswer, newEdition, newUpload, readable as readableOf, reader, replaceFile, teach, uploader, type TestEdition,
+} from './world'
 
-type TestEdition = Awaited<ReturnType<typeof newEdition>>
-
-const reader = async (role: Role): Promise<Reader> => ({ id: await user(role), role })
+// Teachers and admin. The students are in access-students.test.ts
 
 const editions: Record<string, TestEdition> = {}
-
-/** What the user gets for the current file of the edition. All three functions must agree */
-async function answer(who: Reader, edition: TestEdition): Promise<'reads' | 'hidden' | 'forbidden'> {
-  const { currentFileId, hiddenAt } = await db.bookEdition.findUniqueOrThrow({ where: { id: edition.id } })
-  const access = await fileAccess(who, currentFileId)
-  const result = access.ok ? 'reads' : access.reason
-  if (result === 'updated') throw new Error('the current file cannot be out of date')
-  if (access.ok) {
-    expect(access.file).toEqual({ id: currentFileId, sizeBytes: 1000, pageCount: 3, editionId: edition.id })
-  }
-
-  const allowed = await allowedEdition(who, edition)
-  expect(allowed?.id).toBe(result === 'forbidden' ? undefined : edition.id)
-  // The caller sees that it is hidden
-  expect(allowed?.hiddenAt ?? null).toEqual(allowed && hiddenAt)
-
-  const places = await bookPlaces(who)
-  if (who.role === 'ADMIN') {
-    expect(places).toEqual([])
-  } else {
-    const all = await editionsOf(db, [edition.subjectId])
-    const mine = places.filter((place) => place.subjectId === edition.subjectId)
-    const inPlaces = mine.some((place) => editionFor(all, place.yearStart)?.id === edition.id)
-    expect(inPlaces).toBe(result !== 'forbidden')
-  }
-  return result
-}
-
-/** The names of the editions that the user may read */
-async function readable(who: Reader): Promise<string[]> {
-  const names: string[] = []
-  for (const [name, edition] of Object.entries(editions)) if ((await answer(who, edition)) === 'reads') names.push(name)
-  return names
-}
+const readable = (who: Reader) => readableOf(who, editions)
 
 let admin: Reader
 let old: Awaited<ReturnType<typeof klass>>
@@ -105,7 +70,7 @@ describe('a teacher', () => {
       db.subject.update({ where: { id: editions.tafsir.subjectId }, data: { stoppedAt } })
     await stop(new Date())
     expect(await readable(teacher)).toEqual(['tafsir'])
-    expect(await answer(admin, editions.tafsir)).toBe('reads')
+    expect(await bookAnswer(admin, editions.tafsir)).toBe('reads')
     await stop(null)
   })
 
@@ -123,27 +88,14 @@ describe('a teacher', () => {
     const teacher = await reader('TEACHER')
     const late = await newEdition(await subject('سيرة'), { startYearId: await year(2033) })
     await teach(teacher.id, recent.o['سيرة@2'])
-    expect(await answer(teacher, late)).toBe('forbidden')
+    expect(await bookAnswer(teacher, late)).toBe('forbidden')
   })
 
   it('cannot get rights from a wrong role or an unknown person', async () => {
     const teacher = await reader('TEACHER')
     await teach(teacher.id, old.o['فقه@1'])
-    expect(await answer({ id: randomUUID(), role: 'TEACHER' }, editions.fiqhFirst)).toBe('forbidden')
-    expect(await answer({ id: teacher.id, role: 'STUDENT' }, editions.fiqhFirst)).toBe('forbidden')
-  })
-})
-
-describe('a student', () => {
-  it('without a class reads nothing (5.10)', async () => {
-    expect(await readable(await reader('STUDENT'))).toEqual([])
-  })
-
-  // Task 39 gives students their books. Until then the safe answer is no
-  it('in a class reads nothing yet', async () => {
-    const student = await reader('STUDENT')
-    await member(student.id, old, old.all, '2030-09-01')
-    expect(await readable(student)).toEqual([])
+    expect(await bookAnswer({ id: randomUUID(), role: 'TEACHER' }, editions.fiqhFirst)).toBe('forbidden')
+    expect(await bookAnswer({ id: teacher.id, role: 'STUDENT' }, editions.fiqhFirst)).toBe('forbidden')
   })
 })
 
@@ -198,9 +150,9 @@ describe('hidden editions and replaced files', () => {
     await db.bookEdition.update({ where: { id: edition.id }, data: { hiddenAt: new Date() } })
     expect(await everyone(edition.fileId)).toEqual(['hidden', 'forbidden', 'reads'])
     expect(await everyone(current)).toEqual(['hidden', 'forbidden', 'reads'])
-    expect(await answer(teacher, edition)).toBe('hidden')
-    expect(await answer(stranger, edition)).toBe('forbidden')
-    expect(await answer(admin, edition)).toBe('reads')
+    expect(await bookAnswer(teacher, edition)).toBe('hidden')
+    expect(await bookAnswer(stranger, edition)).toBe('forbidden')
+    expect(await bookAnswer(admin, edition)).toBe('reads')
   })
 
   // 4.13: the hidden edition is not replaced by an older one
@@ -212,8 +164,8 @@ describe('hidden editions and replaced files', () => {
     const hidden = await newEdition(subjectId, { startYearId: y2050, hiddenAt: new Date() })
     const teacher = await reader('TEACHER')
     await teach(teacher.id, o['تجويد@1'])
-    expect(await answer(teacher, hidden)).toBe('hidden')
-    expect(await answer(teacher, first)).toBe('forbidden')
+    expect(await bookAnswer(teacher, hidden)).toBe('hidden')
+    expect(await bookAnswer(teacher, first)).toBe('forbidden')
   })
 })
 

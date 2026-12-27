@@ -11,7 +11,7 @@ import { createLocalStorage } from '@/lib/storage/local'
 import { subject, year } from '../academics/world'
 import { startBuiltServer } from '../setup/built-server'
 import { logInAs } from '../setup/log-in'
-import { logInAsTeacherOf, newBook, newEdition, newUpload, replaceFile } from './world'
+import { logInAsStudentOf, logInAsTeacherOf, newBook, newEdition, newUpload, replaceFile } from './world'
 
 let yearId: string
 beforeAll(async () => {
@@ -41,10 +41,10 @@ withEachStorage(() => {
   }
   const FORBIDDEN = [403, { reason: 'forbidden' }]
 
-  it('gives an admin and a teacher the page', async () => {
+  it('gives an admin, a teacher and a student the page', async () => {
     const edition = await newBook(yearId)
     await store(edition.fileId)
-    for (const logIn of [() => logInAs('ADMIN'), () => logInAsTeacherOf(edition)]) {
+    for (const logIn of [() => logInAs('ADMIN'), () => logInAsTeacherOf(edition), () => logInAsStudentOf(edition)]) {
       await logIn()
       for (const page of [1, 3]) {
         const response = await get(edition.fileId, String(page))
@@ -64,6 +64,19 @@ withEachStorage(() => {
     breakStorage({ open: () => Promise.reject(new Error('opened')) })
     const response = await head(edition.fileId)
     expect([response.status, response.body, response.headers.get('cache-control')]).toEqual([200, null, 'private, no-store'])
+  })
+
+  it('refuses a student of another class, and one whose class was a mistake, from the next request on', async () => {
+    const [edition, other] = [await newBook(yearId), await newBook(yearId)]
+    await store(edition.fileId)
+    await logInAsStudentOf(other)
+    expect(await refusal(edition.fileId)).toEqual(FORBIDDEN)
+    const { id: studentId, membershipId } = await logInAsStudentOf(edition)
+    expect(await refusal(other.fileId)).toEqual(FORBIDDEN)
+    expect((await head(edition.fileId)).status).toBe(200)
+    const { id: mistakeActionId } = await db.studentAction.create({ data: { studentId, createdAt: new Date() } })
+    await db.classMembership.update({ where: { id: membershipId }, data: { mistakeActionId } })
+    expect(await refusal(edition.fileId)).toEqual(FORBIDDEN)
   })
 
   it('refuses another teacher, a student, an unknown file and pages that do not exist', async () => {
@@ -94,23 +107,29 @@ withEachStorage(() => {
     expect(await both()).toEqual(['/login?expired=1', '/login?expired=1'])
   })
 
-  it('tells a teacher of the book that it is hidden or has a new file. Admin still sees both', async () => {
+  it('tells the readers of the book that it is hidden or has a new file. Admin still sees both', async () => {
     const hidden = await newBook(yearId, { hiddenAt: new Date() })
-    await logInAsTeacherOf(hidden)
-    expect(await refusal(hidden.fileId)).toEqual([403, { reason: 'hidden' }])
+    for (const logIn of [logInAsTeacherOf, logInAsStudentOf]) {
+      await logIn(hidden)
+      expect(await refusal(hidden.fileId)).toEqual([403, { reason: 'hidden' }])
+    }
     const replaced = await newBook(yearId)
     const newId = await replaceFile(replaced.id)
-    await logInAsTeacherOf(replaced)
-    expect(await refusal(replaced.fileId)).toEqual([409, { reason: 'updated' }])
-    expect((await head(newId)).status).toBe(200)
+    for (const logIn of [logInAsTeacherOf, logInAsStudentOf]) {
+      await logIn(replaced)
+      expect(await refusal(replaced.fileId)).toEqual([409, { reason: 'updated' }])
+      expect((await head(newId)).status).toBe(200)
+    }
     await logInAs('ADMIN')
     for (const { fileId } of [hidden, replaced]) expect((await head(fileId)).status).toBe(200)
   })
 
   it('shows a checked upload only to admin', async () => {
     const { id } = await newUpload(await subject('فقه'), { pageCount: 2, pagesReady: 2, contentHash: 'x' })
-    await logInAsTeacherOf(await newBook(yearId))
-    expect(await refusal(id)).toEqual(FORBIDDEN)
+    for (const logIn of [logInAsTeacherOf, logInAsStudentOf]) {
+      await logIn(await newBook(yearId))
+      expect(await refusal(id)).toEqual(FORBIDDEN)
+    }
     await logInAs('ADMIN')
     expect((await head(id, '2')).status).toBe(200)
   })
