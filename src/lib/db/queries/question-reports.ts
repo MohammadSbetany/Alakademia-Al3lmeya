@@ -109,10 +109,10 @@ export const countReports = (tx: Tx, studentId: string, day: Date): Promise<numb
 export const insertReport = async (tx: Tx, data: Prisma.QuestionReportUncheckedCreateInput): Promise<string> =>
   (await tx.questionReport.create({ data, select: { id: true } })).id
 
-/** Those that belong to this question, locked, so two admins do not write two audit entries */
+/** Those that belong to this question, locked, so two admins do not write two audit entries. The IDs are as the database writes them */
 export const lockReports = (tx: Tx, questionId: string, ids: string[]) =>
-  tx.$queryRaw<{ id: string; closed: boolean; subjectId: string }[]>`
-    SELECT r.id, r.closed_at IS NOT NULL AS closed, q.subject_id AS "subjectId"
+  tx.$queryRaw<{ id: string; closed: boolean; questionId: string; subjectId: string }[]>`
+    SELECT r.id, r.closed_at IS NOT NULL AS closed, r.question_id AS "questionId", q.subject_id AS "subjectId"
     FROM question_reports r JOIN questions q ON q.id = r.question_id
     WHERE r.question_id = ${questionId}::uuid AND r.id = ANY(${ids}::uuid[]) ORDER BY r.id FOR NO KEY UPDATE OF r`
 
