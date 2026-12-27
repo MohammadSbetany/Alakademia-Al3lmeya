@@ -47,6 +47,10 @@ export type Ids = {
     earlierLecture: string
     /** The student takes it now, for an hour */
     exam: string
+    /** The student's practice subject, with an unfinished practice exam and a submitted one */
+    practiceSubject: string
+    practice: string
+    practiceDone: string
   }
 }
 
@@ -208,6 +212,20 @@ export const PAGES: PageRow[] = [
     heading: ({ own }) => own.subjectName,
     ends: ({ own }) => ({ visitor: `/login?exam=${own.exam}` }),
   },
+  { folder: 'student/practice', allow: 'STUDENT', heading: messages.practice.title },
+  {
+    folder: 'student/practice/[id]',
+    allow: 'STUDENT',
+    path: ({ own }) => `/student/practice/${own.practice}`,
+    heading: ({ own }) => own.practiceSubject,
+  },
+  {
+    folder: 'student/practice/[id]/result',
+    allow: 'STUDENT',
+    path: ({ own }) => `/student/practice/${own.practiceDone}/result`,
+    heading: ({ own }) => own.practiceSubject,
+  },
+  { folder: 'admin/question-reports', allow: 'ADMIN', heading: messages.questionReports.title },
   { folder: 'student/classes', allow: 'STUDENT', heading: messages.academics.page.myClasses },
   {
     folder: 'student/classes/[id]',
@@ -234,8 +252,12 @@ export const PAGES: PageRow[] = [
 export const pathOf = (row: PageRow, ids: Ids) => row.path?.(ids) ?? `/${row.folder}`
 
 /** The folders of route handlers that only change data. There is nothing to open, so they have their own test */
-export const CHANGE_ROUTES: { folder: string; allow: 'ADMIN' | 'STUDENT'; wrong: 'ADMIN' | 'STUDENT'; method: 'POST' | 'PUT'; data: object }[] = [
-  { folder: 'api/practice-exams/[id]/answers', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: { answers: [], submit: false } },
+export const CHANGE_ROUTES: { folder: string; allow: 'ADMIN' | 'STUDENT'; wrong: 'ADMIN' | 'STUDENT'; method: 'POST' | 'PUT'; data: object; id?: (ids: Ids) => string }[] = [
+  // `id`: the record of the address, where only its owner gets an answer
+  {
+    folder: 'api/practice-exams/[id]/answers', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: { answers: [], submit: false },
+    id: ({ own }) => own.practice,
+  },
   { folder: 'api/lectures/[id]/attendance', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
   { folder: 'api/subjects/[id]/question-imports', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
   { folder: 'api/exams/[id]/attempt', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: { intro: [] } },
