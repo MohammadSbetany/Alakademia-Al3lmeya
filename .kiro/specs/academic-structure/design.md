@@ -409,6 +409,12 @@ export function startOfDay(day: Day): Date {
   return new Date(start)
 }
 
+/** What the clock in Hebron shows at this moment, for example { day: '2026-10-05', time: '09:30' } */
+export function hebronNow(instant: Date): { day: Day; time: string } {
+  const { day, asUtc } = hebronClock(instant)
+  return { day, time: new Date(asUtc).toISOString().slice(11, 16) }
+}
+
 // Prisma gives a DATE column as midnight UTC. Only the query files use these two
 export const toColumn = (day: Day): Date => new Date(`${day}T00:00:00Z`)
 export const fromColumn = (value: Date): Day => value.toISOString().slice(0, 10)
@@ -699,14 +705,14 @@ export function unconfirmed(
 2. Add its text to `messages.warning`. Without it, `warningText()` does not compile.
 3. If automatic changes should ignore it, add it to `AUTOMATIC_GOES_ON`.
 
-**Room for W24 of spec 5:** each operation that creates, reopens or moves an enrollment, or creates an assignment, collects its warnings in one place, directly before `groupWarnings()`, where `c.tx` and the affected student or teacher and offerings are known. Spec 5 adds one call there. Nothing is built for it now. The places are `addStudents`, `transferStudent`, `placeStudent(s)`, `enrollInSubject`, `replaceSubject`, `addClassSubject`, `updateClass`, `undoMembership`, `undoEnrollment`, `withdrawYearResult` and `assignTeacher`.
+**Room for W24 of spec 5:** each operation that creates, reopens or moves an enrollment, or creates an assignment, collects its warnings in one place, directly before `groupWarnings()`, where `c.tx` and the affected student or teacher and offerings are known. Spec 5 adds one call there. Nothing is built for it now. The places are `addStudents`, `transferStudent`, `placeStudent(s)`, `enrollInSubject`, `replaceSubject`, `addClassSubject`, `undoMembership`, `undoEnrollment`, `withdrawYearResult` and `assignTeacher`. `updateClass` is not one of them: it gives no student another offering.
 
 ## 6. Concurrency
 
 ### 6.1 The rules
 
 1. Every change of this spec goes through `runChange()`.
-2. **Lock order:** (1) the advisory lock `academic-structure`, (2) the row of the acting user `FOR SHARE`, (3) everything else.
+2. **Lock order:** (1) the advisory lock `academic-structure`, (2) the row of the acting user `FOR SHARE`, (3) everything else. A change of a later spec that does not touch this structure can name another lock, or null for none, in the third parameter of `runChange()`. Saving attendance (spec 5) locks only its lecture. Everything else stays the same. Every change of this spec uses the default.
 3. No code that holds a user row or a lock of `foundation-auth` may call `runChange()`. A later spec that needs its own locks takes them after (2).
 4. Isolation level: `READ COMMITTED`, set explicitly.
 5. No side effects inside `work`, because it can run again.
@@ -720,13 +726,21 @@ import type { MessageKey } from '@/lib/i18n'
 import { hebronDay, type Day } from './calendar'
 import type { WarningGroup } from './warnings'
 
+/** What stopped an action for some of its records, for example lectures (spec 5) */
+export type RefusedRecord = { id: string; error: MessageKey }
+
 export type Outcome<T> =
   | { success: true; data: T }
-  | { success: false; error: MessageKey; field?: string; params?: Record<string, string> }
+  | {
+      success: false; error: MessageKey; field?: string; params?: Record<string, string>
+      refused?: RefusedRecord[]
+    }
   | { success: false; warnings: WarningGroup[] }
 
 export type Actor = { id: string; role: Role } | 'automatic'
 export type ChangeContext = { actor: Actor; ipAddress: string | null; clock: () => Date }
+/** From authorizeChange(): always a user, never an automatic change */
+export type UserContext = ChangeContext & { actor: { id: string; role: Role } }
 
 export type Change = {
   tx: Prisma.TransactionClient
@@ -759,17 +773,16 @@ function findCause(error: unknown): 'deadlock' | 'busy' | 'duplicate' | null {
   return error.code === 'P2002' ? 'duplicate' : null
 }
 
-const LOCK = 'academic-structure'
 const TRIES = 3
 
 /** Every change of this spec runs in here, one at a time. */
 export async function runChange<T>(
-  ctx: ChangeContext, work: (change: Change) => Promise<Outcome<T>>
+  ctx: ChangeContext, work: (change: Change) => Promise<Outcome<T>>, lock: string | null = 'academic-structure'
 ): Promise<Outcome<T>> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await db.$transaction(async (tx) => {
-        await waitForKeys(tx, [LOCK])
+        if (lock !== null) await waitForKeys(tx, [lock])
         const { actor } = ctx
         if (actor !== 'automatic') {
           // Also the first row lock, before any foreign key locks a user row
@@ -1286,11 +1299,11 @@ export async function addStudentsAction(raw: unknown): Promise<Outcome<AddResult
 }
 ```
 
-`authorizeChange(roles)` calls `requireAuth()`, which sends visitors to `/login` (20.3). For a wrong role it returns null instead of a redirect, because 20.2 wants a message. It also builds the context:
+`authorizeChange(roles)` calls `requireAuth()`, which sends visitors to `/login` (20.3). For a wrong role it returns null instead of a redirect, because 20.2 wants a message. It also builds the context. Its type `UserContext` says that the actor is a user with `id` and `role`, never `'automatic'`:
 
 ```typescript
 /** Visitors are redirected to /login by requireAuth(). Null: this role may not run the action (20.2) */
-export async function authorizeChange(roles: Role[]): Promise<ChangeContext | null> {
+export async function authorizeChange(roles: Role[]): Promise<UserContext | null> {
   const { user } = await requireAuth()
   if (!roles.includes(user.role)) return null
   return {

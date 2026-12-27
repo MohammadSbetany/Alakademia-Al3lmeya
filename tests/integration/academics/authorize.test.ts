@@ -34,6 +34,9 @@ describe('authorizeChange', () => {
       return
     }
     expect(ctx).toEqual({ actor: { id, role }, ipAddress, clock: expect.any(Function) })
+    // Compiles only while the type says that this is a user, never 'automatic'
+    const { id: actorId, role: actorRole }: { id: string; role: Role } = ctx!.actor
+    expect([actorId, actorRole]).toEqual([id, role])
     expect(Math.abs(ctx!.clock().getTime() - Date.now())).toBeLessThan(1_000)
   })
 
