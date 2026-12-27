@@ -68,7 +68,7 @@ describe('the development seed', { timeout: 60_000 }, () => {
       'STUDENT',
       'STUDENT',
     ])
-    expect(all.slice(6).map((user) => user.role)).toEqual(Array(9).fill('STUDENT'))
+    expect(all.slice(6).map((user) => user.role)).toEqual(Array(10).fill('STUDENT'))
     for (const user of all) expect(user.deactivatedAt).toBeNull()
     for (const user of all.slice(0, 6)) expect(result.stdout).toContain(user.phoneNumber)
     // Nothing was left out
@@ -100,11 +100,13 @@ describe('the development seed', { timeout: 60_000 }, () => {
   it('adds only the accounts that are missing', async () => {
     // The student without a class. The others have a history, which nobody can delete
     const all = await users()
-    await db.user.delete({ where: { id: all.at(-1)!.id } })
+    const newcomer = all.find((user) => user.fullName === 'طالب تجريبي بلا صف')!
+    await db.user.delete({ where: { id: newcomer.id } })
     expect(await seed()).toMatchObject({ status: 0 })
     const again = await users()
-    expect(again.slice(0, -1)).toEqual(all.slice(0, -1))
-    expect(again.at(-1)).toMatchObject({ phoneNumber: all.at(-1)!.phoneNumber, fullName: all.at(-1)!.fullName })
+    const others = (list: typeof all) => list.filter((user) => user.phoneNumber !== newcomer.phoneNumber)
+    expect(others(again)).toEqual(others(all))
+    expect(again).toContainEqual(expect.objectContaining({ phoneNumber: newcomer.phoneNumber, fullName: newcomer.fullName }))
   })
 
   it('gives the first teacher a subject with a book of 12 pages and one without a book', async () => {

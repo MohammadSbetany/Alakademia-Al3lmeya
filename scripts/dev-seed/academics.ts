@@ -19,6 +19,11 @@ export type School = {
   fiqh: { subjectId: string; offeringId: string }
   /** Each of the two classes has its own offering */
   tafsir: { subjectId: string; offeringId: string; eveningOfferingId: string }
+  /** The first class of the first study year, and its subject without exams */
+  mainClassId: string
+  hadithOfferingId: string
+  /** Of the year before */
+  lastYear: { hadith: string; aqida: string; sira: string }
 }
 
 const SUBJECTS = {
@@ -190,7 +195,7 @@ export async function seedAcademics(now: Date, today: Day, people: People): Prom
   }
 
   // ---- Students. One who has a class keeps it, so a second run changes nothing ----
-  const { first, second: student2, third, fourth, fifth, sixth, repeating, transferred, left, waiting, notRecited } = people
+  const { first, second: student2, third, fourth, fifth, sixth, repeating, transferred, left, waiting, notRecited, undecided } = people
   for (const student of [first, student2, fourth, fifth, sixth]) await join(ctx, student, main, [fiqh, tafsir, hadith])
   await join(ctx, third, evening, [fiqh, eveningTafsir])
 
@@ -213,6 +218,8 @@ export async function seedAcademics(now: Date, today: Day, people: People): Prom
     await done(() => endMembership(at(endedOn), input))
   }
   if (!(await hasClass(waiting))) await passed(waiting, oldFirst, old.first)
+  // No result yet: the grades part fails one of the subjects, so the decision is up to admin
+  if (!(await hasClass(undecided))) await join(past, undecided, oldFirst, old.first)
   if (!(await hasClass(notRecited))) {
     await passed(notRecited, oldSecond, old.second)
     const input = { id: seedId('recitation'), studentId: notRecited.id, result: 'NOT_PASSED' as const, recitedOn: resultDay }
@@ -223,5 +230,8 @@ export async function seedAcademics(now: Date, today: Day, people: People): Prom
     begin,
     fiqh: { subjectId: ids.fiqh, offeringId: fiqh },
     tafsir: { subjectId: ids.tafsir, offeringId: tafsir, eveningOfferingId: eveningTafsir },
+    mainClassId: main,
+    hadithOfferingId: hadith,
+    lastYear: { hadith: old.first[0], aqida: old.first[1], sira: old.second[0] },
   }
 }
