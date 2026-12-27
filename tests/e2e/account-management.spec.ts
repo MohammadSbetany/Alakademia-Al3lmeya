@@ -124,8 +124,12 @@ test('search by name and phone number, and the filters of role and status', asyn
   const student = person(11)
   const inactive = person(12)
   await insertAccount(teacher, 'TEACHER')
-  await insertAccount(student)
-  await db.user.update({ where: { id: await insertAccount(inactive) }, data: { deactivatedAt: new Date() } })
+  const { createdAt } = await db.user.findUniqueOrThrow({ where: { id: await insertAccount(student) } })
+  // Surely newer: two accounts can be created in the same millisecond, and then their random IDs give the order
+  await db.user.update({
+    where: { id: await insertAccount(inactive) },
+    data: { deactivatedAt: new Date(), createdAt: new Date(createdAt.getTime() + 1) },
+  })
   // The part of the name that the three have, and no other account
   const shared = teacher.fullName.slice(0, -1)
   const all = [teacher.fullName, inactive.fullName, student.fullName]

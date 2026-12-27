@@ -48,6 +48,7 @@ describe('SaveBar', () => {
   it('stays above the links at the bottom of a phone', () => {
     const { container } = bar()
     expect((container.firstChild as HTMLElement).className).toContain('sticky bottom-(--bottom-nav-height)')
-    expect(readFileSync('src/app/globals.css', 'utf8').match(/--bottom-nav-height: /g)).toHaveLength(2)
+    // For no bar, for the bar of a phone, and for very large text, where the bar is not fixed
+    expect(readFileSync('src/app/globals.css', 'utf8').match(/--bottom-nav-height: /g)).toHaveLength(3)
   })
 })
