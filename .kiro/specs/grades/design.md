@@ -18,7 +18,7 @@ Only facts are stored: points of exams, entered grades, releases and decisions o
 | D6 | The result of admin's decision "keep" is written down with its points (`KEPT`) | 7.6: the entry leaves the list, and comes back only when the result changes again |
 | D7 | One frame, `withGradeEffects()`, around every change that can change a grade, also those of spec 6. It makes the change, compares all grades before and after, and takes everything back when warnings are not confirmed | W49 to W52 need no prediction. The dialog shows exactly what will be saved |
 | D8 | Lock: the subject rows, as in QE. No new kind of lock | A change of a grade and a change of an exam already wait for each other. An offering has one subject |
-| D9 | Automatic results run after the commit of the change, one transaction for the result and one for the move, one student at a time | 10.12 |
+| D9 | Automatic results run after the commit of the change, one transaction for the results and one for the moves of up to 50 students. When a group cannot be saved, each of its students is tried alone (§8.2) | 10.12 |
 | D10 | Reasons for a stopped move are not stored. The lists calculate them | They are never old |
 | D11 | One file, `student-view.ts`, makes everything that a student gets. It returns texts | 14.5. The question "does the student see this change" (W49) uses the same function, so the two can never differ |
 | D12 | "Results released" and "visible to this student" come only from QE §7.1, through ET | One definition for all specs |
@@ -641,8 +641,8 @@ These operations of spec 6 have no frame: `publishExam` (its end is still to com
 |--------|----------------------|
 | Grades, percentages, release, decisions, activities | user row (AS §6.1) → subject rows `FOR NO KEY UPDATE`, in the order of their IDs |
 | Exams (QE §6.1) | user row → subject row → exam row |
-| Automatic result | `academic-structure` → subject rows of the student `FOR SHARE`, in the order of their IDs |
-| Automatic move | `academic-structure` only: it reads no grade |
+| Automatic results | `academic-structure` → subject rows of the students of the group `FOR SHARE`, in the order of their IDs |
+| Automatic moves | `academic-structure` only: they read no grade |
 | Changes of AS | `academic-structure` only |
 | Semester recitation | user row → the unique index decides; students are sorted. A change of admin locks its row |
 
@@ -794,9 +794,11 @@ export function subjectOnlyResult(facts: EnrollmentFact[], membershipId: string)
 `settleStudents(ids, clock)` runs after the commit of a release or change, before the answer:
 
 1. One read without a lock finds the students with something to do. After most releases this is nobody. If this read fails, every student of it is tried alone.
-2. For each of them, one transaction: locks of §6.1, load again, results of single subjects (10.11), then the main class (10.1), through `recordYearResultIn()` of AS with the actor `automatic` (15.3).
-3. If the main class got ناجح now: a second transaction for the move, through `placeStudentIn()` (10.2).
-4. An error of one student goes to the log with the ID only. The next student goes on, and the release stays (10.12).
+2. For each group of 50 of them, one transaction: locks of §6.1, load again, results of single subjects (10.11), then the main classes (10.1), through `recordYearResultIn()` of AS with the actor `automatic` (15.3).
+3. For those whose main class got ناجح now: a second transaction for the moves, through `placeStudentsIn()` (10.2). A student whose move is stopped is left out of it, and the others are placed.
+4. When a transaction of a group fails, nothing of it is saved. Then each student of this group is tried alone, in the same way. So an error stays with its student and goes to the log with the ID only. The others go on, and the release stays (10.12).
+
+One student after the other needed about 100 queries and 50 ms for each, and the answer of the release waits for all of them: 24 s when 500 students finished their year with one release.
 
 A result that admin recorded by hand is never touched: `result_action.recorded_by_id` is not null. The result of a main class never changes by itself after it is recorded (7.8).
 
@@ -804,12 +806,12 @@ A result that admin recorded by hand is never touched: `result_action.recorded_b
 
 ### 8.3 The move
 
-`placeAutomatically(studentId, clock)` runs in its own `runChange` with the lock `academic-structure`:
+`placeWaiting(studentIds, clock)` places groups of 50 students, and `placeAutomatically(studentId, clock)` one. Each group runs in its own `runChange` with the lock `academic-structure`:
 
-1. `planMove()` answers in this order: null when the student does not wait after ناجح (a later main class, year 4, another result), then `BY_HAND`, `NO_CLASS` (also for a next class that does not fit any more, AS 15.3), `MISTAKE`, `OWN_PLACEMENT`, or the placement in the next class with all its subjects.
-2. `placeStudentIn()` places the student, or stops with warnings.
+1. `planMoves()` answers for each student in this order: nothing when the student does not wait after ناجح (a later main class, year 4, another result), then `BY_HAND`, `NO_CLASS` (also for a next class that does not fit any more, AS 15.3), `MISTAKE`, `OWN_PLACEMENT`, or the placement in the next class with all its subjects.
+2. `placeStudentsIn()` places the students. One whose warnings stop the move is left out.
 
-It returns null (placed, or nothing to place) or `Stopped`. It reads no grade, because the result does not change any more (7.8), so it locks no subject. `stoppedMoves(tx, studentIds, today)` asks the same `planMove()` and then `planPlacement()` for a page of the waiting list. When nothing stops the move and the student still waits, the last try failed: `ERROR`.
+`placeAutomatically()` returns null (placed, or nothing to place) or `Stopped`. It reads no grade, because the result does not change any more (7.8), so it locks no subject. `stoppedMoves(tx, studentIds, today)` asks the same `planMoves()` and then `planPlacements()` for a page of the waiting list. When nothing stops the move and the student still waits, the last try failed: `ERROR`.
 
 | Reason | Shown on `/admin/waiting` (10.3) |
 |--------|-------|

@@ -242,4 +242,23 @@ it('the lists are the same as a search over all students (13.6)', async () => {
     expect(list.map((x) => `${x.studentId} ${x.failed.length > 0} ${x.automaticFailed}`).sort()).toEqual(found.sort())
     for (const end of [' true false', ' false true']) expect([end, found.some((text) => text.endsWith(end))]).toEqual([end, true])
   }
+
+  // All of them at once: every result that the grades give, and nothing else. In groups, so with few reads
+  const ids = (await db.user.findMany({ where: { role: 'STUDENT' }, select: { id: true } })).map(({ id }) => id)
+  const [states, facts] = [await loadStudents(db, ids), Map.groupBy(await loadStudentFacts(db, ids, LATER), (f) => f.studentId)]
+  const hand = await resultsByHand(db, ids)
+  const results = async () => new Map((await db.classMembership.findMany({ select: { id: true, result: true } })).map((m) => [m.id, m.result]))
+  const expected = await results()
+  const changed = ids.flatMap((id) => {
+    const [s, own] = [states.get(id)!, facts.get(id) ?? []]
+    const main = mainSituation(s, own, hebronDay(LATER))
+    const singles = subjectOnlyChanges(s, own, hand).map((x) => ({ id: x.membershipId, to: x.to }))
+    return [...singles, ...(main.state === 'PASSED' ? [{ id: main.membership.id, to: 'PASSED' as const }] : [])]
+  })
+  for (const { id, to } of changed) expected.set(id, to)
+  expect(changed.length).toBeGreaterThan(20)
+  const read = vi.mocked(loadStudentFacts).mockClear()
+  await settleStudents(ids, () => LATER)
+  expect(read.mock.calls.length).toBeLessThan(changed.length / 5)
+  expect(await results()).toEqual(expected)
 }, 120_000)
