@@ -278,7 +278,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: starts 95% under 3 s and all under 10 s; saves every 10 s for 3 minutes, 95% under 1 s, none failed; a correction in between reaches the pages
   - _Requirements: 2.11, 5.7_
 
-- [ ] 27. Test the whole way in the browser
+- [x] 27. Test the whole way in the browser
   - Link without session, login, start, submit, release, result; staff pages; accessibility and permissions.
   - Design: §14, §11. Prototype: `live/browser.mjs` (first and last parts)
   - Files: `tests/e2e/exam-taking.spec.ts`, `permissions.spec.ts`, `accessibility.spec.ts`, `tests/e2e/db.ts`
