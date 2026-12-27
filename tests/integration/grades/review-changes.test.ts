@@ -5,7 +5,7 @@ import { waitingResults } from '@/lib/db/queries/grade-lists'
 import { gradesInClass } from '@/lib/db/queries/student-grades'
 import { changeMakeup, giveMakeups, setPoints, withdrawMakeup } from '@/lib/exams'
 import { ACTIVITIES, hundredths, subjectGrade } from '@/lib/grades'
-import { decideResult } from '@/lib/grades/operations'
+import { decideResult, fillWithZero } from '@/lib/grades/operations'
 import { resultKey } from '@/lib/grades/staff-view'
 import { totalText } from '@/lib/grades/student-view'
 import { confirm, entriesOf, insist, saved, unchanged } from '../academics/world'
@@ -162,5 +162,29 @@ describe('a makeup exam in the old class of a transfer (8.1)', () => {
       ['MOVED 20/20, MOVED 20/20, MOVED 15/20', ['95', true], [], []]
     )
     expect(await unchanged(() => use([]))).toEqual({ success: true, data: null }) // Sent twice
+  })
+})
+
+describe('fillWithZero', () => {
+  it('needs W49 for a student who sees the 0 at once, because the results are out (7.2, 1.3)', async () => {
+    const s = await gradeSchool(0)
+    const [late, other] = [await gradeStudent(s, [A], '2026-12-01'), await gradeStudent(s, [A], '2026-12-01')]
+    const { midterm, final } = s.exams[A]
+    await sit(late.id, final, 20)
+    await enter(s, late.e[A], ACTIVITIES, '20')
+    // This one misses only the activities, and does not see that 0 before the release
+    await enter(s, other.e[A], midterm, '30')
+    await sit(other.id, final, 20)
+    expect(await sees(s, late)).toEqual(['PARTIAL', 'علامة جزئية: 40 من 40 حتى الآن'])
+    const missing = { [late.e[A]]: [midterm], [other.e[A]]: [ACTIVITIES] }
+    const zero: Run = (confirmed) => fillWithZero(asAdmin(s.admin), { offeringId: s.c.o[A], missing, confirmed })
+    expect(await W49(zero)).toEqual([{ name: await nameOf(late), old: 'علامة جزئية: 60 من 60 حتى الآن', new: 'علامة جزئية: 60 من 100 حتى الآن' }])
+    const { data, entries } = await entriesOf(() => confirm('W49', zero))
+    expect(data).toEqual({ students: 2 })
+    expect(entries).toHaveLength(2)
+    expect(entries).toContainEqual(expect.objectContaining({ action: 'admin_grade_saved', details: expect.objectContaining({
+      studentId: late.id, part: midterm, missing: true, warnings: [{ code: 'W49', params: { count: 1 } }],
+    }) }))
+    expect(await sees(s, late)).toEqual(['PARTIAL', 'علامة جزئية: 40 من 80 حتى الآن'])
   })
 })

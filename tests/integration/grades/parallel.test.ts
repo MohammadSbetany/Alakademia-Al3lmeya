@@ -234,7 +234,7 @@ it('200 random changes by 8 people: no deadlock, no lost change, and every store
       const missing = Object.fromEntries((await inOffering(key))
         .filter((e) => !e.releasedAt && !e.endedOn).map((e) => [e.id, subjectGrade(e).missing.map((p) => p.key)] as const).filter(([, list]) => list.length > 0))
       const ctx = admin()
-      return Object.keys(missing).length === 0 ? null : () => fillWithZero(ctx, { offeringId: s.c.o[key], missing })
+      return Object.keys(missing).length === 0 ? null : (confirmed) => fillWithZero(ctx, { offeringId: s.c.o[key], missing, confirmed })
     },
     'admin grade': async () => {
       const [e] = await factsOf([pick(ids)])

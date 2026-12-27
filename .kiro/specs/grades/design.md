@@ -602,6 +602,7 @@ W49 to W51 count students, not enrollments. The dialog, the fingerprints and the
 | `changePercentages` | - | `subject_grade_recalculated` |
 | `changePassMark` | - | -, only `pass_mark_changed` |
 | `saveAdminGrade`, `decideResult` | this exam | - |
+| `fillWithZero`, only W49 | - | - |
 | `endRelease`, without W49 (6.10) | - | `subject_grade_release_ended` |
 | Spec 6: `createExam`, `addQuestions`, `copyQuestions`, `addNewQuestion`, `removeQuestion`, `setPoints`, `correctQuestion`, `cancelExam`, `restoreExam`, `unpublishExam`, `updateExam` | this exam | `subject_grade_recalculated` |
 | Spec 6: `giveMakeups`, `changeMakeup`, `withdrawMakeup` | the first two none, `withdrawMakeup` this exam | `subject_grade_recalculated` |
@@ -684,7 +685,7 @@ type Confirmed = { confirmed: string[] }
 changePercentages: Op<{ offeringId; seen: Shares; wanted: Shares } & Confirmed>          // Shares = { activities: string; exams: Record<examId, string> }
 changePassMark:    Op<{ academicYearId; seen: number; passMark: string } & Confirmed>
 saveAdminGrade:    Op<{ enrollmentId; part: string; seen: string; seenResult: string | null; value: string } & Confirmed>   // part: exam ID or 'activities'. Empty value: remove. seen, seenResult: `entry` and `result` of AdminPart
-fillWithZero:      Op<{ offeringId; missing: Record<enrollmentId, string[]> }, { students: number }>
+fillWithZero:      Op<{ offeringId; missing: Record<enrollmentId, string[]> } & Confirmed, { students: number }>
 releaseGrades:     Op<{ offerings: { offeringId; ready: string[] }[] } & Confirmed, { released: number }>
 endRelease:        Op<{ enrollmentIds: string[] } & Confirmed>
 decideResult:      Op<{ enrollmentId; examId; use: boolean; result: string } & Confirmed>   // result: resultKey() of the list
@@ -742,7 +743,7 @@ All run in `runChange(ctx, work, null)`: no lock `academic-structure`. The first
 - The group of W46 to W48 has the name of the subject. When two offerings of one release have the same subject, the names of their classes follow it.
 - Each release writes the `USED` points, the release and one entry per student with the final grade.
 - Later students use the same action; the others are not touched (6.9). There is no check of dates (6.11).
-- `fillWithZero` saves an admin grade of 0 for each missing part. It sends the missing parts that the page showed; others now: `staleData`. No warning is needed, because a grade that is not ready is not final. The student sees nothing of it before the release, except where 12.3 shows the exam already. A student who left cannot be filled.
+- `fillWithZero` saves an admin grade of 0 for each missing part. It sends the missing parts that the page showed; others now: `staleData`. It needs no W50 to W52, because a grade that is not ready is not final. A student sees nothing of it before the release, except where 12.3 shows the exam already: for these students W49 comes (7.2), as for `saveAdminGrade`. A student who left cannot be filled.
 - `endRelease` leaves W49 out only for the grades whose release it ends (6.10).
 
 ### 7.6 Waiting results
@@ -956,7 +957,7 @@ Lists in pages of 20, "لا توجد نتائج", and "الصفحة غير مو�
 
 ### 11.4 Actions and routes
 
-One thin Server Action for each operation of §7.1, in the form of AS §10.3: `authorizeChange([...])`, Zod with `strictObject`, one operation, `refresh()`. Limits in Zod: texts of numbers 10 characters, 60 offerings and 1,000 students in one release, 500 students in one form, 60 hizb numbers. A form with `useChange()` always sends `confirmed`, so the schemas of `fillWithZero` and the other actions without warnings accept it too.
+One thin Server Action for each operation of §7.1, in the form of AS §10.3: `authorizeChange([...])`, Zod with `strictObject`, one operation, `refresh()`. Limits in Zod: texts of numbers 10 characters, 60 offerings and 1,000 students in one release, 500 students in one form, 60 hizb numbers. A form with `useChange()` always sends `confirmed`, so the schemas of the actions without warnings accept it too.
 
 Two route handlers, `POST /api/offerings/[id]/activities` and `POST /api/classes/[id]/semester-recitations`, for the forms of LA §7.4: `hasOwnOrigin(request.headers)`, `authorizeChange`, `readInput`, the operation, `answer`. A route does not reload the page, so typed values stay.
 
