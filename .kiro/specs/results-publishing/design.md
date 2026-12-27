@@ -110,7 +110,7 @@ getAnswers(examId, now?): Promise<{ data; subject; type; year } | 'NOT_READY' | 
 
 ### 6.3 Route
 
-`GET /api/ready-results/[examId]/answers`: `PRIVATE_HEADERS` of BL (`private, no-store`), name by BL `downloadName` and `attachment`. Refusals are one Arabic sentence as plain text: 404 not found, 409 not ready, 422 unknown sign, 500 failed. The log has only the exam ID.
+`GET /api/ready-results/[examId]/answers`: `PRIVATE_HEADERS` of BL (`private, no-store`), name by BL `downloadName` and `attachment`. Refusals are one Arabic sentence as plain text: 404 not found, 409 not ready, 422 unknown sign, 500 failed, 503 too many files wait (§6.1, with the text of 4.15). The log has only the exam ID.
 
 ### 6.4 Preview
 

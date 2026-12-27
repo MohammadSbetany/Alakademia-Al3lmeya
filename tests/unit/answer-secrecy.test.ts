@@ -26,6 +26,7 @@ const STAFF = [
   'app/actions/exam-intro.ts', 'app/actions/exam-picks.ts', 'app/actions/exam-questions.ts', 'app/actions/exams.ts', 'app/actions/makeups.ts',
   'app/actions/question-bank.ts', 'app/actions/question-import.ts',
   'app/actions/question-reports.ts',
+  'app/api/ready-results/[examId]/answers/route.ts', 'app/api/ready-results/marks/route.ts',
   'app/api/subjects/[id]/question-imports/route.ts',
 ]
 

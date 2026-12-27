@@ -98,11 +98,11 @@ All code that phases 1 to 4 need is in `lane/review-auth` (checked at `8556ea3`)
   - Tests: removed and returned question, corrected version, right letter after another order of the keys, order of the exam; no question left; a subject of 100 characters keeps the type in the name; forbidden characters; no name of a person in the texts or the properties
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.10, 5.1, 5.2_
 
-- [ ] 9. Add the two routes
+- [x] 9. Add the two routes
   - PDF and marks. `requireAuth()` and `requireRole()` are the first two statements. Both routes join `STAFF`.
   - Design: §5, §6.3, §9, §10. Prototype: the two `route.ts`
   - Files: `src/app/api/ready-results/[examId]/answers/route.ts`, `src/app/api/ready-results/marks/route.ts`, `tests/unit/answer-secrecy.test.ts`, `tests/integration/ready-results/routes.test.ts`
-  - Tests: 200, 404, 409, 422, 500 with their text; not ready: nothing about the exam in the answer, also for admin; teacher of the offering, student and visitor get the same for every ID; headers; the log has only the exam ID; marks: at most 20 exams, only hashes
+  - Tests: 200, 404, 409, 422, 500, 503 with their text; not ready: nothing about the exam in the answer, also for admin; teacher of the offering, student and visitor get the same for every ID; headers; the log has only the exam ID; marks: at most 20 exams, only hashes
   - _Requirements: 4.7, 4.15, 5.3, 5.6, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7_
 
 ### Phase 4: Pages
