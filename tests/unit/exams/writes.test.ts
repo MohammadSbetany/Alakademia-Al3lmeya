@@ -59,3 +59,24 @@ describe('writes to the tables of questions and exams', () => {
     }
   )
 })
+
+describe('new offerings', () => {
+  // Another place would create an offering without its midterm and final (7.1)
+  const INSERT = /\.\s*offering\s*\.\s*(create|upsert)|INSERT\s+INTO\s+"?offerings\b/i
+
+  it('are inserted by one query, which only one function calls', () => {
+    expect(files.filter((file) => INSERT.test(read(file)))).toEqual(['lib/db/queries/academic-changes.ts'])
+    const calls = files.flatMap((file) => [...read(file).matchAll(/\brows\.insertOfferings\(|import [^;]*?\binsertOfferings\b/g)].map(() => file))
+    expect(calls).toEqual(['lib/academics/structure.ts'])
+    const helper = read('lib/academics/structure.ts').match(/^async function insertOfferings\([^]*?^\}/m)?.[0]
+    expect(helper).toContain('rows.insertOfferings(')
+    expect(helper).toContain('createOfficialExams(')
+  })
+
+  it.each(['tx.offering.create({ data })', 'db.offering\n  .createMany({ data })', 'tx.$executeRaw`INSERT INTO offerings (id) VALUES (1)`'])(
+    'are found: %s',
+    (source) => {
+      expect(INSERT.test(source)).toBe(true)
+    }
+  )
+})

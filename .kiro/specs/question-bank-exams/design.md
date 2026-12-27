@@ -59,7 +59,7 @@ src/components/question-bank/   # QuestionText, QuestionCard, QuestionForm, Bank
 src/components/exams/           # ExamCard, ExamSettings, ExamQuestions, QuestionPicker, IntroForm, MakeupForm, MakeupRequest
 ```
 
-`lib/exams` imports `lib/question-bank` and `lib/academics`, never the other way round.
+`lib/exams` imports `lib/question-bank` and `lib/academics`, never the other way round. `createOfficialExams` is in `lib/academics/official-exams.ts` (§8.4).
 
 **New packages**
 
@@ -932,7 +932,7 @@ Then come the checks of the values, then the warnings, then the change and its a
 
 ### 8.4 Exams
 
-- **`createOfficialExams(c, offeringId)`** creates midterm and final with 40% and two audit entries (7.1). The one function of AS that inserts offerings calls it, for `createClass` and `addClassSubject`. A scan test refuses `offering.create` anywhere else. The migration does the same for existing offerings, with `automatic: true`.
+- **`createOfficialExams(c, offeringId)`** creates midterm and final with 40% and two audit entries (7.1). It is in `lib/academics/official-exams.ts`, so `lib/academics` never imports `lib/exams`. The one function of AS that inserts offerings, `insertOfferings()` in `structure.ts`, calls it, for `createClass` and `addClassSubject`. A scan test refuses `offering.create` anywhere else. The migration does the same for existing offerings, with `automatic: true`.
 - **`createExam`**: name (7.5), percentage as text with at most 2 decimals. A teacher can only create a demo exam (7.3).
 - **`updateExam`**: `mergeSettings` finds the changed fields. A teacher may not change start or end of an exam with a percentage (9.2). Then the checks of 9.3; "the end has passed" only for a new end. A published exam must stay complete (9.6). After the first start, a start in the future is refused (10.7). Changing the shuffling is a change of the content.
 - **`publishExam`**: 9.6 with the list of what is missing. An exam whose end has passed is refused with "موعد نهاية الامتحان مضى" (P2 in §18).

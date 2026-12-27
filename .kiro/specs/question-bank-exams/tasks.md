@@ -146,7 +146,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. **Needs from other specs:** nothing.
 
-- [ ] 10. Create the two exams with each new offering
+- [x] 10. Create the two exams with each new offering
   - `createOfficialExams(c, offeringId)` in `lib/academics` (F2). `createClass` and `addClassSubject` call it for each new offering, in the same transaction. Existing offerings got theirs in task 1.
   - Design: §8.4, §19. Prototype: `createOfficialExams` in `src/lib/exams/operations.ts`. Missing: the new place and the two calls
   - Files: `src/lib/academics/official-exams.ts`, `structure.ts`, `index.ts`, `src/lib/db/queries/exam-changes.ts`, `tests/integration/exams/official-exams.test.ts`, `tests/integration/academics/classes.test.ts`, `class-subjects.test.ts`, `tests/unit/exams/writes.test.ts`

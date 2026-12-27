@@ -29,3 +29,10 @@ export async function findExamPlace(tx: Tx, id: string): Promise<{ offeringId: s
 
 export const loadExam = (tx: Tx, id: string) =>
   tx.exam.findUniqueOrThrow({ where: { id }, include: { offering: { include: { academicYear: true } } } })
+
+/** `createdById` stays empty: they came with the offering. The audit entry has the person */
+export const insertOfficialExams = (tx: Tx, offeringId: string, createdAt: Date) =>
+  tx.exam.createManyAndReturn({
+    data: (['MIDTERM', 'FINAL'] as const).map((type) => ({ offeringId, type, percentage: 40, createdAt })),
+    select: { id: true, type: true, percentage: true },
+  })

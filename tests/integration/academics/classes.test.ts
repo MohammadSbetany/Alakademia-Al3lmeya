@@ -9,7 +9,9 @@ import { db } from '@/lib/db'
 import { loadClasses } from '@/lib/db/queries/academic-state'
 import { logInAs } from '../setup/log-in'
 import { itIsAnAdminAction } from './action-checks'
-import { at, codes, confirm, entriesOf, failsWithItsAuditEntry, klass, subject, unchanged, user, year } from './world'
+import {
+  at, codes, confirm, entriesOf, examEntriesOf, failsWithItsAuditEntry, klass, subject, unchanged, user, year,
+} from './world'
 
 const NOBODY = '00000000-0000-4000-8000-000000000000'
 
@@ -42,6 +44,8 @@ const idOf = (outcome: Awaited<ReturnType<typeof create>>) => {
 }
 const stateOf = async (id: string) => (await loadClasses(db, [id])).get(id)!
 
+const isExam = (entry: unknown) => (entry as { action: string }).action === 'exam_created'
+
 describe('createClass', () => {
   it('saves the class with all its subjects and one audit entry', async () => {
     const shared = await klass(thisYear, 2, ['تفسير@1'])
@@ -61,7 +65,12 @@ describe('createClass', () => {
     expect(await db.offering.findUnique({ where: { id: offeringOf(2) } })).toMatchObject({
       subjectId: subjects[2].subjectId, academicYearId: thisYear, semester: 'SECOND',
     })
-    expect(entries).toEqual([
+    // Only the two new offerings get exams
+    const exams = [...await examEntriesOf(offeringOf(0), admin), ...await examEntriesOf(offeringOf(2), admin)]
+    expect(exams).toHaveLength(4)
+    expect(entries).toHaveLength(5)
+    expect(entries).toEqual(expect.arrayContaining(exams))
+    expect(entries.filter((entry) => !isExam(entry))).toEqual([
       {
         userId: admin,
         action: 'class_created',
@@ -161,7 +170,8 @@ describe('createClass', () => {
     expect((await stateOf(data.id)).links).toHaveLength(5)
     const w4 = ['فقه', 'تفسير', 'نحو', 'صرف'].map((name) => ({ code: 'W4', params: { subject: name } }))
     const warnings = [{ code: 'W2', params: { count: 4, semester: 'FIRST' } }, { code: 'W3', params: { subject: 'فقه' } }, ...w4]
-    expect(entries).toMatchObject([{ action: 'class_created', details: { warnings } }])
+    expect(entries.filter(isExam)).toHaveLength(10)
+    expect(entries.filter((entry) => !isExam(entry))).toMatchObject([{ action: 'class_created', details: { warnings } }])
   })
 
   it('warns about the end of a semester only from the next day', async () => {
