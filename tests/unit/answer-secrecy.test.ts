@@ -77,8 +77,8 @@ describe('the search', () => {
   })
 
   it('follows the imports through other files', () => {
-    expect(leaks('app/student/dashboard/page.tsx', ['lib/db/index.ts'])).toEqual(['lib/db/index.ts'])
-    expect(importsOf('app/student/dashboard/page.tsx')).not.toContain('lib/db/index.ts')
+    expect(leaks('app/student/lectures/page.tsx', ['lib/db/index.ts'])).toEqual(['lib/db/index.ts'])
+    expect(importsOf('app/student/lectures/page.tsx')).not.toContain('lib/db/index.ts')
     expect(leaks('lib/exams/access.ts', ['lib/db/queries/rate-limits.ts'])).toHaveLength(1)
   })
 

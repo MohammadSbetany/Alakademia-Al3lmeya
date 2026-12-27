@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { ExamScreen } from '@/components/exam-taking/ExamScreen'
+import { examTitle } from '@/components/exam-taking/OwnExam'
 import { examPath, readExamId, requireAuth, requireRole } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { ownExam } from '@/lib/db/queries/own-exams'
@@ -22,7 +23,7 @@ export default async function AttemptPage({ params }: Props) {
   return (
     <ExamScreen
       key={exam.runningId} attemptId={exam.runningId} examId={exam.id}
-      title={`${exam.name ?? messages.exams.type[exam.type]} - ${exam.subject}`}
+      title={examTitle(exam)}
     />
   )
 }

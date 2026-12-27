@@ -85,7 +85,8 @@ function useTime(deadline: number) {
   return { left, spoken }
 }
 
-function clock(seconds: number): string {
+/** 9:05 or 1:09:05 */
+export function clock(seconds: number): string {
   const two = (value: number) => String(value).padStart(2, '0')
   const minutes = Math.floor(seconds / 60)
   const rest = `${two(minutes % 60)}:${two(seconds % 60)}`

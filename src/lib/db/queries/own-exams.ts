@@ -143,6 +143,15 @@ export async function ownExam(tx: Tx, studentId: string, examId: string, now: Da
   return exam ?? null
 }
 
+/** 1.6: the exams that the student takes now. Almost always none or one */
+export function runningExams(tx: Tx, studentId: string, now: Date): Promise<OwnExam[]> {
+  const only = Prisma.sql`e.id IN (
+    SELECT a.exam_id FROM exam_attempts a
+    WHERE a.student_id = ${studentId}::uuid AND a.end_kind IS NULL AND a.ends_at > ${now}::timestamptz
+  )`
+  return tx.$queryRaw<OwnExam[]>`${own(studentId, now, only)} ORDER BY o.running_ends_at, o.id`
+}
+
 export type ExamGroup = 'NOW' | 'NEXT' | 'PAST'
 
 const GROUPS: Record<ExamGroup, { states: OwnState[]; order: Prisma.Sql }> = {

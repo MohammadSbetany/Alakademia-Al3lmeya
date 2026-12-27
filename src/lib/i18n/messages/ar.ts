@@ -50,7 +50,7 @@ export const messages = {
     welcome: 'مرحباً',
     adminSoon: 'ستظهر هنا أدوات إدارة الأكاديمية.',
     teacherSoon: 'ستظهر هنا موادك ومحاضراتك وامتحاناتك.',
-    studentSoon: 'ستظهر هنا موادك ومحاضراتك وامتحاناتك ودرجاتك.',
+    studentSoon: 'ستظهر هنا درجاتك.',
   },
   roles: {
     ADMIN: 'مدير',

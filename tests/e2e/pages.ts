@@ -190,6 +190,7 @@ export const PAGES: PageRow[] = [
   },
   { folder: 'student/lectures', allow: 'STUDENT', heading: messages.lectures.page.mine },
   { folder: 'student/attendance', allow: 'STUDENT', heading: messages.lectures.page.attendance },
+  { folder: 'student/exams', allow: 'STUDENT', heading: messages.examTaking.listTitle },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },
   {
     folder: 'exams/[id]',

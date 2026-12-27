@@ -175,7 +175,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: both texts of time and session; button appears at the start time; required answer marked, entries kept; no create before the confirmation; the page response holds no exam question; not own, unknown, draft answer the same
   - _Requirements: 1.5, 1.7, 2.2, 2.3, 2.4, 2.6, 2.10, 17.3, 17.7, 17.8, 17.9, 18.1, 18.2, 18.3, 18.4_
 
-- [ ] 14. Build "امتحاناتي" and the running exam on the dashboard
+- [x] 14. Build "امتحاناتي" and the running exam on the dashboard
   - The list with three groups, and on both pages "لديك امتحان جارٍ" with the remaining time and "متابعة الامتحان". Link from dashboard and navigation.
   - Design: §10, §3. Prototype: only `src/app/student/dashboard/page.tsx`. Missing: the whole list page; the remaining time of 1.6 on the dashboard
   - Files: `src/app/student/exams/page.tsx`, `src/app/student/dashboard/page.tsx`, `src/components/exam-taking/RunningExam.tsx`, `src/components/layout/Navigation.tsx`, `tests/integration/exam-taking/list-pages.test.ts`, `tests/unit/layout/navigation.test.tsx`
