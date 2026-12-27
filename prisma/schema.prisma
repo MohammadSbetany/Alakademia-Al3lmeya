@@ -53,6 +53,7 @@ model User {
   practiceExams       PracticeExam[]
   questionReports     QuestionReport[]        @relation("ReportStudent")
   closedReports       QuestionReport[]        @relation("ReportAdmin")
+  examAttempts        ExamAttempt[]
 
   @@index([phoneNumber, idNumberHmac]) // Compound index for login lookup
   @@map("users")
@@ -353,6 +354,7 @@ model Enrollment {
   transferredTo   Enrollment[]     @relation("Transferred")
   moves           EnrollmentMove[]
   attendance      Attendance[]
+  examAttempts    ExamAttempt[]
 
   @@index([studentId])
   @@index([membershipId])
@@ -577,6 +579,7 @@ model Exam {
   requests       MakeupRequest[]
   introQuestions ExamIntroQuestion[]
   corrections    QuestionVersion[]
+  attempts       ExamAttempt[]
 
   @@index([offeringId])
   @@index([startsAt])
@@ -597,6 +600,7 @@ model ExamQuestion {
 
   exam            Exam            @relation(fields: [examId], references: [id], onDelete: Restrict)
   questionVersion QuestionVersion @relation(fields: [questionId, version], references: [questionId, number], onDelete: Restrict)
+  answers         ExamAnswer[]
 
   @@unique([examId, questionId]) // 8.11
   @@unique([id, examId]) // Target for the answers of spec 7
@@ -619,6 +623,7 @@ model ExamMakeup {
   student   User           @relation("MakeupStudent", fields: [studentId], references: [id], onDelete: Restrict)
   createdBy User           @relation("MakeupAdmin", fields: [createdById], references: [id], onDelete: Restrict)
   request   MakeupRequest?
+  attempts  ExamAttempt[] // At most one: makeup_id is unique
 
   @@unique([id, examId, studentId]) // Target for the attempts of spec 7
   @@index([examId, studentId])
@@ -663,7 +668,8 @@ model ExamIntroQuestion {
   retiredAt DateTime? @map("retired_at") @db.Timestamptz(3)
   createdAt DateTime  @map("created_at") @db.Timestamptz(3)
 
-  exam Exam @relation(fields: [examId], references: [id], onDelete: Restrict)
+  exam    Exam              @relation(fields: [examId], references: [id], onDelete: Restrict)
+  answers ExamIntroAnswer[]
 
   @@index([examId])
   @@map("exam_intro_questions")
@@ -891,4 +897,73 @@ model QuestionReport {
   @@index([studentId, day])
   @@index([questionId])
   @@map("question_reports")
+}
+
+// Taking exams (spec 7)
+
+enum AttemptEnd {
+  SUBMITTED // By the student
+  REPLACED // The student started a makeup exam (9.3)
+  WITHDRAWN // Admin withdrew the makeup exam (9.5)
+}
+
+// One student takes one exam or makeup exam once
+model ExamAttempt {
+  id            String      @id @default(uuid()) @db.Uuid
+  examId        String      @map("exam_id") @db.Uuid
+  studentId     String      @map("student_id") @db.Uuid
+  makeupId      String?     @unique @map("makeup_id") @db.Uuid
+  enrollmentId  String      @map("enrollment_id") @db.Uuid // 10.7
+  startedAt     DateTime    @map("started_at") @db.Timestamptz(3)
+  endsAt        DateTime    @map("ends_at") @db.Timestamptz(3) // The deadline. A submission moves it back to its own moment. Running = before it
+  endKind       AttemptEnd? @map("end_kind") // Null: running, or ended by the time
+  endsSetAt     DateTime    @map("ends_set_at") @db.Timestamptz(3) // When ends_at was written last
+  questionOrder String[]    @map("question_order") @db.Uuid // Exam questions at the start, in the order of this attempt. Later ones come after them
+  optionSeed    String?     @map("option_seed") @db.Uuid // Null: the options are not shuffled. Never sent to the browser
+  pageNumber    Int         @default(0) @map("page_number") // The page in use: the one that was opened last (6.7)
+
+  exam         Exam              @relation(fields: [examId], references: [id], onDelete: Restrict)
+  student      User              @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  makeup       ExamMakeup?       @relation(fields: [makeupId, examId, studentId], references: [id, examId, studentId], onDelete: Restrict)
+  enrollment   Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  answers      ExamAnswer[]
+  introAnswers ExamIntroAnswer[]
+
+  @@unique([id, examId]) // Target for the answers
+  @@index([examId, studentId, startedAt])
+  @@index([studentId, endsAt])
+  @@index([enrollmentId])
+  @@map("exam_attempts")
+}
+
+model ExamAnswer {
+  attemptId  String   @map("attempt_id") @db.Uuid
+  questionId String   @map("exam_question_id") @db.Uuid
+  examId     String   @map("exam_id") @db.Uuid // So that the database refuses a question of another exam
+  optionKey  Int      @map("option_key") @db.SmallInt
+  page       Int // With `place`: the order of the choices (6.6)
+  place      Int
+  savedAt    DateTime @map("saved_at") @db.Timestamptz(3) // When the request had arrived
+
+  attempt  ExamAttempt  @relation(fields: [attemptId, examId], references: [id, examId], onDelete: Restrict)
+  question ExamQuestion @relation(fields: [questionId, examId], references: [id, examId], onDelete: Restrict)
+
+  @@id([attemptId, questionId])
+  @@index([questionId])
+  @@map("exam_answers")
+}
+
+// Written with the start and never changed (18.7). Only admin reads it (18.8)
+model ExamIntroAnswer {
+  attemptId  String  @map("attempt_id") @db.Uuid
+  questionId String  @map("intro_question_id") @db.Uuid
+  text       String? // Open question
+  boxes      Int[]   @db.SmallInt // Checkboxes: places in ExamIntroQuestion.boxes, from 0
+
+  attempt  ExamAttempt       @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  question ExamIntroQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([attemptId, questionId])
+  @@index([questionId])
+  @@map("exam_intro_answers")
 }

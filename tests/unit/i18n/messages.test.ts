@@ -214,14 +214,12 @@ it('every audit action of question-bank-exams is known (15.1, 16.9)', () => {
 
 describe('the texts of practice-exams', () => {
   const text = readFileSync(join(root, '.kiro/specs/practice-exams/requirements.md'), 'utf8')
-  // The question view and the dialog of exam-taking. The spec that builds them adds them
-  const OF_EXAM_TAKING = ['إرسال الإجابات', 'إجابتك', 'الإجابة الصحيحة', 'إجابة صحيحة', 'إجابة خاطئة', 'بلا إجابة', 'جارٍ الحفظ…']
   const collect = (value: unknown): string[] =>
     typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
   const withoutNames = (part: string) => part.replace(/\[[^\]]+\]|\{\w+\}/g, '{}')
 
   it('has every quoted text, exactly', () => {
-    const all = [...collect(messages), ...OF_EXAM_TAKING].map(withoutNames)
+    const all = collect(messages).map(withoutNames)
     const quoted = [...text.matchAll(/"([^"\n]+)"/g)].map(([, part]) => part).filter((part) => /\p{Script=Arabic}/u.test(part))
     expect(new Set(quoted).size).toBeGreaterThan(40)
     expect(quoted.filter((part) => !all.includes(withoutNames(part)))).toEqual([])
@@ -230,6 +228,45 @@ describe('the texts of practice-exams', () => {
   it('has every audit action of 8.1', () => {
     const actions = [...text.matchAll(/^\|[^|]+\| `(\w+)` \|$/gm)].map(([, action]) => action)
     expect(actions).toHaveLength(3)
+    const audit = readFileSync(join(root, 'src/lib/audit/index.ts'), 'utf8')
+    expect(actions.filter((action) => !audit.includes(`| '${action}'`))).toEqual([])
+  })
+})
+
+describe('the texts of exam-taking', () => {
+  const text = readFileSync(join(root, '.kiro/specs/exam-taking/requirements.md'), 'utf8')
+  const requirements = text.slice(0, text.indexOf('## Decisions'))
+  const collect = (value: unknown): string[] =>
+    typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
+  const withoutNames = (value: string) => value.replace(/\[[^\]]+\]|\{\w+\}/g, '{}')
+  const all = collect(messages).map(withoutNames)
+  /** The Arabic cells in the last column of the table after a criterion */
+  const table = (criterion: string) => {
+    const lines = requirements.split('\n')
+    const start = lines.findIndex((line) => line.startsWith(`${criterion} `))
+    const first = lines.findIndex((line, i) => i > start && line.startsWith('|'))
+    const end = lines.findIndex((line, i) => i > first && !line.startsWith('|'))
+    const cells = lines.slice(first, end).map((line) => line.split('|').at(-2)!.trim())
+    return cells.filter((cell) => /\p{Script=Arabic}/u.test(cell))
+  }
+
+  it('has every quoted text, exactly', () => {
+    const quoted = [...requirements.matchAll(/"([^"\n]+)"/g)].map(([, quote]) => quote)
+      .filter((quote) => /\p{Script=Arabic}/u.test(quote))
+    expect(new Set(quoted).size).toBeGreaterThan(60)
+    expect(quoted.filter((quote) => !all.includes(withoutNames(quote)))).toEqual([])
+  })
+
+  it('has every text of the tables of 1.4, 2.5 and 12.1', () => {
+    const { state, notStarted, over, alreadySent } = messages.examTaking
+    expect(Object.values(state)).toEqual(table('1.4'))
+    expect([notStarted, over, alreadySent].map(withoutNames)).toEqual(table('2.5').map(withoutNames))
+    expect(Object.values(messages.examAttempts.state)).toEqual(table('12.1'))
+  })
+
+  it('knows the two audit actions of 16.1', () => {
+    const actions = [...new Set([...requirements.matchAll(/`(exam_attempt_\w+)`/g)].map(([, action]) => action))]
+    expect(actions).toHaveLength(2)
     const audit = readFileSync(join(root, 'src/lib/audit/index.ts'), 'utf8')
     expect(actions.filter((action) => !audit.includes(`| '${action}'`))).toEqual([])
   })

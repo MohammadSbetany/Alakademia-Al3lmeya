@@ -356,6 +356,30 @@ const EXPECTED_COLUMNS = {
     `closed_at: ${TIMESTAMP}, nullable`,
     'closed_by_id: uuid, nullable',
   ],
+  exam_attempts: [
+    'id: uuid',
+    'exam_id: uuid',
+    'student_id: uuid',
+    'makeup_id: uuid, nullable',
+    'enrollment_id: uuid',
+    `started_at: ${TIMESTAMP}`,
+    `ends_at: ${TIMESTAMP}`,
+    'end_kind: "AttemptEnd", nullable',
+    `ends_set_at: ${TIMESTAMP}`,
+    'question_order: uuid[]',
+    'option_seed: uuid, nullable',
+    'page_number: integer, default 0',
+  ],
+  exam_answers: [
+    'attempt_id: uuid',
+    'exam_question_id: uuid',
+    'exam_id: uuid',
+    'option_key: smallint',
+    'page: integer',
+    'place: integer',
+    `saved_at: ${TIMESTAMP}`,
+  ],
+  exam_intro_answers: ['attempt_id: uuid', 'intro_question_id: uuid', 'text: text, nullable', 'boxes: smallint[]'],
   lectures: [
     'id: uuid',
     'offering_id: uuid',
@@ -424,6 +448,16 @@ const EXPECTED_INDEXES = [
   'enrollments (offering_id)',
   'enrollments (student_id)',
   'enrollments (transferred_from_id)',
+  'exam_answers (attempt_id, exam_question_id) primary key',
+  'exam_answers (exam_question_id)',
+  'exam_attempts (enrollment_id)',
+  'exam_attempts (exam_id, student_id, started_at)',
+  'exam_attempts (id) primary key',
+  'exam_attempts (id, exam_id) unique',
+  'exam_attempts (makeup_id) unique',
+  'exam_attempts (student_id, ends_at)',
+  'exam_intro_answers (attempt_id, intro_question_id) primary key',
+  'exam_intro_answers (intro_question_id)',
   'exam_intro_questions (exam_id)',
   'exam_intro_questions (id) primary key',
   'exam_makeups (exam_id, student_id)',
@@ -533,6 +567,14 @@ const EXPECTED_FOREIGN_KEYS = [
   'enrollments: FOREIGN KEY (offering_id) REFERENCES offerings(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'enrollments: FOREIGN KEY (start_action_id) REFERENCES student_actions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'enrollments: FOREIGN KEY (transferred_from_id) REFERENCES enrollments(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'exam_answers: FOREIGN KEY (attempt_id, exam_id) REFERENCES exam_attempts(id, exam_id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'exam_answers: FOREIGN KEY (exam_question_id, exam_id) REFERENCES exam_questions(id, exam_id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'exam_attempts: FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'exam_attempts: FOREIGN KEY (exam_id) REFERENCES exams(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'exam_attempts: FOREIGN KEY (makeup_id, exam_id, student_id) REFERENCES exam_makeups(id, exam_id, student_id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'exam_attempts: FOREIGN KEY (student_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'exam_intro_answers: FOREIGN KEY (attempt_id) REFERENCES exam_attempts(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'exam_intro_answers: FOREIGN KEY (intro_question_id) REFERENCES exam_intro_questions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'exam_intro_questions: FOREIGN KEY (exam_id) REFERENCES exams(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'exam_makeups: FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'exam_makeups: FOREIGN KEY (exam_id) REFERENCES exams(id) ON UPDATE CASCADE ON DELETE RESTRICT',
@@ -582,6 +624,7 @@ const EXPECTED_FOREIGN_KEYS = [
 ]
 
 const EXPECTED_ENUMS = [
+  'AttemptEnd: SUBMITTED, REPLACED, WITHDRAWN',
   'AttendanceStatus: PRESENT, ABSENT',
   'CountedYearSource: REPEAT, LEFT_OUT, CLASS, ADMIN',
   'Difficulty: EASY, MEDIUM, HARD',
@@ -686,7 +729,7 @@ describe('the schema in the PostgreSQL catalog', () => {
     const isClock = (row: Column) => row.type.startsWith('time(')
     expect(dates.filter(isClock).map((row) => `${row.table}.${row.column}`).sort()).toEqual(CLOCK_TIMES)
     const moments = dates.filter((row) => row.type !== 'date' && !isClock(row))
-    expect(moments).toHaveLength(81)
+    expect(moments).toHaveLength(85)
     expect(new Set(moments.map((row) => row.type))).toEqual(new Set([TIMESTAMP]))
   })
 
