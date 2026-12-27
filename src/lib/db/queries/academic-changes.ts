@@ -289,6 +289,11 @@ export async function endMemberships(tx: Tx, kind: EndKind, endings: Ending[]): 
     FROM ${endingRows(endings)} WHERE class_memberships.id = v.id AND class_memberships.ended_on IS NULL`
 }
 
+/** 12.7: the mark lies on top of a leaving or a year result, which stay stored below it */
+export async function saveMistake(tx: Tx, membershipId: string, mistakeActionId: string): Promise<void> {
+  await tx.classMembership.update({ where: { id: membershipId }, data: { mistakeActionId } })
+}
+
 const endingRows = (endings: Ending[]) => Prisma.sql`
   unnest(
     ${endings.map((e) => e.id)}::uuid[], ${endings.map((e) => e.endedOn)}::date[],

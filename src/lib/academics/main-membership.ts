@@ -266,9 +266,7 @@ export const addStudents: Op<NewStudents & Confirmed, AddResult> = (ctx, input) 
     if (plans.length === 0) return fail(refused[0].error)
 
     const groups = groupWarnings(null, endedSubjects(plans.flatMap((plan) => plan.creates), c.today))
-    for (const { student, warnings } of plans) {
-      groups.push(...groupWarnings({ id: student.id, name: student.name }, warnings))
-    }
+    for (const { student, warnings } of plans) groups.push(...groupWarnings(student, warnings))
     const stop = unconfirmed(groups, input.confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
     await savePlans(c, plans, startedOn, groups)

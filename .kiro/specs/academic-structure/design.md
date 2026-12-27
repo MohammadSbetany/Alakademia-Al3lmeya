@@ -1297,7 +1297,7 @@ export async function addStudentsAction(raw: unknown): Promise<Outcome<AddResult
 }
 ```
 
-- `changeInput` in `input.ts` has the parts that many actions share: `id`, `day` (2000 to 2100), `name` (at most 100 characters), `studyYear`, `semester` and `confirmed`.
+- `changeInput` in `input.ts` has the parts that many actions share: `id`, `day` (2000 to 2100), `name` (at most 100 characters), `reason` (at most 500), `studyYear`, `semester` and `confirmed`.
 - `runAction()` in `server-context.ts` checks the input, runs the operation and calls `refresh()` after a success. A fifth parameter replaces the refresh, for example with a redirect to the new page. After an unexpected error it logs only the safe part of the error and returns `auth.busy`, like the actions of the accounts.
 
 `authorizeChange(roles)` calls `requireAuth()`, which sends visitors to `/login` (20.3). For a wrong role it returns null instead of a redirect, because 20.2 wants a message. It also builds the context. Its type `UserContext` says that the actor is a user with `id` and `role`, never `'automatic'`:

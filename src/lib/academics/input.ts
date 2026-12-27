@@ -7,6 +7,8 @@ export const changeInput = {
   day: z.iso.date().refine((day) => day >= '2000-01-01' && day <= '2100-12-31'),
   /** Spaces are cleaned up later. An empty name gets its own message from the operation */
   name: z.string().max(100),
+  /** Free text of admin. An empty one gets its own message from the operation */
+  reason: z.string().max(500),
   studyYear: z.literal([1, 2, 3, 4]),
   semester: z.enum(['FIRST', 'SECOND']),
   /** The fingerprints of the warnings that admin saw: one group per student, and one for the whole action */

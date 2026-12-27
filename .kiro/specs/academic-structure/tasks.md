@@ -185,7 +185,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: one and several students; refused students are listed and the others saved; W4 once per subject, W9 and W10; start dates today, earlier, before the year, in the future, and before the other main membership; W10 with a past date before and after the end of semester 1; a student who left is added again; a student in year 4 without earlier years; 20 rounds of two main memberships at the same time; adding a student while a subject is removed from the class never leaves an active enrollment in it; 100 students in one action
   - _Requirements: 1.6, 1.7, 1.8, 1.9, 1.10, 7.1, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 7.16, 7.17, 9.3, 16.13, 20.9, 20.11, 21.3_
 
-- [ ] 22. Record leaving, removal and "أُضيف بالخطأ"
+- [x] 22. Record leaving, removal and "أُضيف بالخطأ"
   - Also `hasAcademicRecords`, which finds nothing until specs 5, 7 and 8. A test replaces it to see W16.
   - Prototype: `endMembership` and `markAddedByMistake` in `src/lib/academics/corrections.ts`. The leaving uses `endingWith` with the chosen date
   - Files: `src/lib/academics/corrections.ts`, `src/lib/academics/later-specs.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/class-students.ts`, `tests/integration/academics/leaving.test.ts`
