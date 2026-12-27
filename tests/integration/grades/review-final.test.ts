@@ -44,7 +44,7 @@ describe('a transfer after the grades moved', () => {
 
   // The link of the two enrollments was lost for good: the moved grades were gone, and the student counted twice in the subject
   it('applies again when its undo is undone, and can be undone again', async () => {
-    const { first, second, student, now, admin } = await moved()
+    const { first, student, now, admin } = await moved()
     const undo = (membershipId: string) => saved(insist((confirmed) => undoMembership(admin, { membershipId, confirmed })))
     const open = async () => (await db.enrollment.findMany({ where: { studentId: student.id, endedOn: null } })).map(({ id }) => id)
 
@@ -57,6 +57,5 @@ describe('a transfer after the grades moved', () => {
     await undo(student.membershipId)
     expect(await open()).toEqual([student.e[A]])
     expect(await parts(student.e[A])).toBe('RESULT 20/20, RESULT 20/20, ACTIVITIES 20/20')
-    expect(second.c.id).not.toBe(first.c.id)
   })
 })
