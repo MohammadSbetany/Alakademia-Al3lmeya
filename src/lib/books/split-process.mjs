@@ -5,7 +5,7 @@ import { getDocument, PDFDataRangeTransport } from 'pdfjs-dist/legacy/build/pdf.
 // Sets globalThis.pdfjsWorker, so pdfjs does not look for this file by its path
 import 'pdfjs-dist/legacy/build/pdf.worker.mjs'
 
-const { site, size, firstPage, maxBytes, maxMs, maxMemory } = JSON.parse(process.argv[2])
+const { site, size, firstPage, maxBytes, maxMs, maxPages, maxMemory } = JSON.parse(process.argv[2])
 
 // Unpacked bytes are not in the memory that V8 limits: 12 MB can become many GB. This thread also looks while pdfjs
 // is busy. It ends the process too when the site is gone, because nobody else would stop it then
@@ -71,7 +71,7 @@ const startTime = Date.now()
 const pdf = await getDocument({
   range, rangeChunkSize: 65_536, disableAutoFetch: true, disableStream: true, verbosity: 0,
 }).promise.catch((error) => end({ type: 'refused', reason: error.name === 'PasswordException' ? 'password' : 'damaged' }))
-if (pdf.numPages < 1) await end({ type: 'refused', reason: 'damaged' })
+if (pdf.numPages < 1 || pdf.numPages > maxPages) await end({ type: 'refused', reason: 'damaged' })
 await ask({ type: 'opened', pageCount: pdf.numPages }) // The number is saved before the first page is
 
 const bytesForOpening = bytesRead

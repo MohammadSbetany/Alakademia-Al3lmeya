@@ -386,7 +386,7 @@ lockReadyUpload(tx, id, activeSince); claimRemoval(tx, id, now, idleSince?); sav
 |--------------|--------|
 | No `%PDF-` | `books.notPdf`, upload removed |
 | pdfjs asks for a password | `books.password`, upload removed. A file with only an owner password opens without one and is accepted |
-| pdfjs cannot open it, 0 pages, a page cannot be cut out, 30 s of work without a result, or more than 1 GB for the objects of pdfjs or 1.5 GB for the whole process | `books.damaged`, upload removed |
+| pdfjs cannot open it, 0 pages, more than 10,000 pages, a page cannot be cut out, 30 s of work without a result, or more than 1 GB for the objects of pdfjs or 1.5 GB for the whole process | `books.damaged`, upload removed |
 | The process fails before its message `started`, the storage gives fewer bytes than asked, or the storage or database fails | 503, `books.saveFailed`. The upload stays, and admin can repeat the check |
 | Cancelled during the step | The step deletes what it wrote, and answers `academics.staleData`. If the upload was published meanwhile, its files stay |
 

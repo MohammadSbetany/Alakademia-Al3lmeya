@@ -118,6 +118,15 @@ function packed(listOf: (places: number[], start: number) => List, content = Buf
   return Buffer.concat([...pieces, list, Buffer.from(`startxref\n${start}\n%%EOF\n`)])
 }
 
+/** 2 KB with 2 ** depth pages: each list of pages has the next one twice, down to a single page */
+export function endlessPages(depth: number): Buffer {
+  const lists = Array.from({ length: depth }, (_, i) => `<</Type/Pages/Count ${2 ** (depth - i)}/Kids[${`${i + 3} 0 R `.repeat(2)}]>>`)
+  const objects = ['<</Type/Catalog/Pages 2 0 R>>', ...lists, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]>>']
+  const body = objects.map((object, i) => `${i + 1} 0 obj\n${object}\nendobj\n`)
+  // Without the list of the objects, every program looks for them itself
+  return Buffer.from(`%PDF-1.7\n${body.join('')}trailer\n<</Size ${objects.length + 1}/Root 1 0 R>>\n%%EOF\n`)
+}
+
 // ---- The format ----
 
 function* build(pages: number, lock: Lock | undefined, imageOf: (page: number) => Image | null): Generator<Buffer> {

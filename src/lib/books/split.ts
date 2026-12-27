@@ -19,6 +19,8 @@ export const SPLIT_LIMITS = {
   stepMs: 15_000,
   /** Work for opening the file, and then for each page. A cut file of 150 MB keeps pdfjs busy for minutes */
   patienceMs: 30_000,
+  /** 2 KB can have a million pages, and each one becomes a file. The largest real books have about 500 */
+  pages: 10_000,
   /** For the objects of pdfjs */
   heapMb: 1024,
   /** For everything in the process, also unpacked bytes */
@@ -41,7 +43,8 @@ export function splitPages(input: SplitInput, limits = SPLIT_LIMITS): Promise<Sp
   const { size, firstPage, opened, read, save } = input
   return new Promise((resolve, reject) => {
     const task = {
-      site: process.pid, size, firstPage, maxBytes: limits.stepBytes, maxMs: limits.stepMs, maxMemory: limits.memoryMb * 1024 * 1024,
+      site: process.pid, size, firstPage, maxBytes: limits.stepBytes, maxMs: limits.stepMs,
+      maxPages: limits.pages, maxMemory: limits.memoryMb * 1024 * 1024,
     }
     const child = fork(fileURLToPath(new URL('./split-process.mjs', import.meta.url)), [JSON.stringify(task)], {
       execArgv: [`--max-old-space-size=${limits.heapMb}`],
