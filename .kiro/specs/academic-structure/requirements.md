@@ -315,7 +315,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 8.10 WHEN admin ends the last active enrollment of a subject-only membership that has no completed enrollment, THE system SHALL end the membership with the same date and reason
 
-8.11 WHEN a subject-only membership has no active enrollment and at least one completed enrollment, THE system SHALL let admin record its result by hand, and show the note "ناجح فقط إذا نجح الطالب في كل المواد التي أخذها مع هذا الصف"
+8.11 WHEN a subject-only membership has no active enrollment and at least one completed enrollment, THE system SHALL let admin record its result by hand, and show the note "ناجح فقط إذا نجح الطالب في كل المواد التي أخذها مع هذا الصف". An automatic change (spec 8) SHALL record, change or withdraw this result also while the membership has active enrollments, but only when every enrollment that did not end early has a final grade, or to withdraw a result whose grades are no longer all final
 
 ### Requirement 9: Limit of 3 Subjects per Semester
 
@@ -479,7 +479,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 14.12 WHEN admin withdraws a recorded result ("إلغاء النتيجة") and confirms, THE system SHALL return the membership to its status before the result
 
-14.13 WHEN admin changes a result and the student has a later main membership, THE system SHALL show warning W17 and SHALL NOT change the later membership
+14.13 WHEN admin changes a result and the student has a later main membership, THE system SHALL show warning W17 and SHALL NOT change the later membership. This does not apply to an automatic change of the result of a subject-only membership: no class depends on that result
 
 14.14 WHEN admin withdraws a result and the student has an open main membership in another class, THE system SHALL show warning W10 and, after the confirmation, end that membership as in 7.7
 
@@ -499,6 +499,8 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 | ناجح, but the old class has no next class | لم يُحدَّد الصف التالي |
 | The account is deactivated | الحساب غير نشط |
 | None of the above | بانتظار اختيار الصف |
+
+For a student whose automatic placement was stopped, THE system SHALL also show the text of every warning that stopped it (spec 8, 10.3).
 
 15.3 THE system SHALL let admin set for each class its next class ("الصف التالي"), chosen from the classes of the next study year in a later academic year
 
@@ -721,7 +723,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 21.9 THE system SHALL keep for each enrollment the offering, the class, the counted study year, the start and end dates and the links to repeated and transferred enrollments, so that specs 5 to 9 can connect attendance, exams, grades and class messages to it
 
-21.10 THE system SHALL have one single operation that records a year result and one that places a student, both used by the admin pages and later by spec 8, with the same checks and audit entries
+21.10 THE system SHALL have one single operation that records, changes or withdraws a year result and one that places a student, both used by the admin pages and later by spec 8, with the same checks and audit entries. Only 8.11 and 14.13 differ for an automatic change
 
 21.11 WHEN one of these operations runs as an automatic change and 1.11 stops it, THE system SHALL return the reasons and leave the student without a new class
 
