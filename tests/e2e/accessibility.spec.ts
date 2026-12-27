@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ADMIN, logIn, messages, STUDENT, submitLogin, WRONG_ID } from './accounts'
-import { db, insertAccount, insertClass, insertCourse, newPerson } from './db'
+import {
+  currentYear, db, insertAccount, insertClass, insertCourse, insertListStudents, insertMember, insertStructureClass, newPerson,
+} from './db'
 import { expectNoSidewaysScroll, ready } from './lecture-checks'
 import { destination, PAGES, pathOf, USERS, type Ids, type Who } from './pages'
 
@@ -285,6 +287,117 @@ test('the lecture pages with a selection, a dialog and messages', async ({ page 
   await history.click()
   await expect(page.getByRole('heading', { name: course.names[0] })).toBeVisible()
   await check()
+})
+
+// Spec 2, task 55: long names, long lists and the dialogs of the academic pages
+test('the academic pages with long names, long lists and dialogs', async ({ page }, testInfo) => {
+  const code = `${testInfo.project.name === 'mobile' ? 1 : 2}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
+  const long = 'ومقاصد الشريعة الإسلامية والقواعد الفقهية الكبرى وتاريخ التشريع'
+  const year = await currentYear()
+  const klass = await insertStructureClass(
+    year.id, `صف الأسماء الطويلة ${long} ${code}`, 1,
+    [1, 2, 3, 4].map((n) => ({ name: `أصول الفقه ${n} ${long} ${code}` }))
+  )
+  const offerings = klass.offerings.map((offering) => offering.id)
+  const name = (n: number | string) => `عبد الرحمن بن محمد بن عبد العزيز التميمي الخليلي ${code} ${n}`
+  const teacher = newPerson(testInfo, 14, 80, 'TEACHER')
+  const teacherId = await insertAccount({ ...teacher, fullName: name('المعلم') }, 'TEACHER')
+  await db.teacherAssignment.create({
+    data: { offeringId: offerings[0], teacherId, startedById: teacherId, startedOn: new Date() },
+  })
+  // It sorts first, so it is on the first page
+  const student = newPerson(testInfo, 14, 81)
+  const studentId = await insertAccount({ ...student, fullName: name('00') })
+  await insertMember(studentId, klass.id, offerings)
+  await insertListStudents(Array.from({ length: 21 }, (_, i) => name(String(i + 1).padStart(2, '0'))), klass.id, offerings)
+  const added = newPerson(testInfo, 14, 82)
+  await insertAccount({ ...added, fullName: name('للإضافة') })
+
+  const dialog = page.getByRole('dialog')
+  const inDialog = async () => {
+    await expect(dialog).toBeVisible()
+    await expectNoSidewaysScroll(page)
+    expect(await lowContrast(page)).toEqual([])
+    expect(await smallTargets(page)).toEqual([])
+    // The two buttons at the end stay in the window, however long the text is. It scrolls above them
+    for (const button of await dialog.locator(':scope > div > div:last-child > button').all()) {
+      await expect(button).toBeInViewport({ ratio: 1 })
+    }
+  }
+  /** Every field and button of the dialog is reached with Tab, and then Escape goes back to the opener */
+  const closeWithKeyboard = async (opener: ReturnType<Page['getByRole']>) => {
+    const controls = await dialog.locator('input, select, textarea, button').count()
+    const reached = new Set<string>()
+    for (let i = 0; i < controls * 6; i++) {
+      await page.keyboard.press('Tab')
+      const found = await page.evaluate(() => {
+        const element = document.activeElement as HTMLElement | null
+        const own = element?.closest('dialog') && element.matches('input, select, textarea, button')
+        return own ? element!.outerHTML : ''
+      })
+      if (found) reached.add(found)
+    }
+    expect(reached.size).toBe(controls)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(opener).toBeFocused()
+  }
+
+  await logIn(page, ADMIN)
+  await page.goto(`/admin/classes/${klass.id}`)
+  const left = page.getByRole('button', { name: `${messages.academics.action.left}: ${name('00')} (${klass.name})` })
+  await ready(left)
+  await expectNoSidewaysScroll(page)
+  await expectAccessible(page)
+  await left.click()
+  await inDialog()
+  await closeWithKeyboard(left)
+
+  const remove = page.getByRole('button', { name: `${messages.academics.pages.removeSubject}: ${klass.offerings[0].name}` })
+  await remove.click()
+  await inDialog()
+  await dialog.getByRole('button', { name: messages.academics.action.removed }).click()
+  await expect(dialog.getByRole('heading', { name: messages.warning.title })).toBeVisible()
+  await inDialog()
+  await closeWithKeyboard(remove)
+
+  // A warning with a long text for one student
+  await page.goto(`/admin/classes/${klass.id}/students/add`)
+  const submit = page.getByRole('button', { name: messages.academics.new.addStudents })
+  await ready(submit)
+  await page.getByLabel(messages.academics.pages.studentSearch).fill(name('للإضافة'))
+  await page.getByRole('button', { name: messages.academics.pages.search }).click()
+  await expect(page.getByRole('checkbox', { name: /للإضافة/ })).toBeVisible()
+  await page.getByRole('checkbox', { name: /للإضافة/ }).check()
+  await expectNoSidewaysScroll(page)
+  await expectAccessible(page)
+  await submit.click()
+  await inDialog()
+  await closeWithKeyboard(submit)
+
+  for (const path of [`/admin/students/${studentId}`, `/admin/students/${studentId}/transfer`, `/admin/offerings/${offerings[0]}`,
+    `/admin/classes/${klass.id}/results`, `/admin/classes/${klass.id}/subjects/add`]) {
+    await test.step(path, async () => {
+      await page.goto(path)
+      await expectNoSidewaysScroll(page)
+      await expectAccessible(page)
+    })
+  }
+
+  for (const [who, paths] of [
+    [teacher, ['/teacher/offerings', `/teacher/offerings/${offerings[0]}`]],
+    [student, ['/student/classes', `/student/classes/${klass.id}`, '/student/subjects']],
+  ] as const) {
+    await page.context().clearCookies()
+    await logIn(page, who)
+    for (const path of paths) {
+      await test.step(path, async () => {
+        await page.goto(path)
+        await expectNoSidewaysScroll(page)
+        await expectAccessible(page)
+      })
+    }
+  }
 })
 
 test('login and logout with the keyboard only', async ({ page }) => {

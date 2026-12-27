@@ -429,3 +429,98 @@ export async function insertCourse(testInfo: TestInfo, group: number, number: nu
     lecture: (on = today(), start = '00:00', end = '23:59') => insertLecture(offering, on, start, end),
   }
 }
+
+// ---- The academic structure (spec 2) ----
+
+const DAY_MS = 86_400_000
+export const daysFromToday = (days: number) => new Date(Date.parse(`${today()}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
+
+/** The academic year that holds today: the one of the development seed, or a new one in the summer */
+export async function currentYear() {
+  const day = (days: number) => new Date(`${daysFromToday(days)}T00:00:00Z`)
+  const found = await db.academicYear.findFirst({ where: { startDate: { lte: day(0) }, endDate: { gte: day(0) } } })
+  return found ?? db.academicYear.create({
+    data: {
+      startDate: day(-120), endDate: day(200), semester1Start: day(-120), semester1End: day(60),
+      semester2Start: day(61), semester2End: day(200),
+    },
+  })
+}
+
+/** `count` days before today, but not before the start of the year, which the pages refuse */
+export function daysAgoIn(year: { startDate: Date }, count: number) {
+  const [day, start] = [daysFromToday(-count), year.startDate.toISOString().slice(0, 10)]
+  return day < start ? start : day
+}
+
+/** An academic year from September of `start` */
+export const pastOrFutureYear = (start: number) => yearFrom(start)
+
+type NewSubjectOfClass = { name: string; semester?: 'FIRST' | 'SECOND'; offeringId?: string; subjectId?: string }
+
+/**
+ * A class with a new subject and offering for each name. With `offeringId` it shares that offering of another class,
+ * with `subjectId` it gets a new offering of a subject that exists
+ */
+export async function insertStructureClass(
+  yearId: string, name: string, studyYear: 1 | 2 | 3 | 4 = 1, subjects: NewSubjectOfClass[] = []
+) {
+  const { id } = await db.class.create({ data: { name, academicYearId: yearId, studyYear } })
+  const offerings: { id: string; subjectId: string; name: string }[] = []
+  // A semester that has not ended, so the pages offer the subjects to a new student
+  const { semester1End } = await db.academicYear.findUniqueOrThrow({ where: { id: yearId } })
+  const open = semester1End.toISOString().slice(0, 10) < today() ? 'SECOND' : 'FIRST'
+  for (const subject of subjects) {
+    const semester = subject.semester ?? open
+    const shared = subject.offeringId
+      ? await db.offering.findUniqueOrThrow({ where: { id: subject.offeringId }, include: { subject: true } })
+      : null
+    const subjectId =
+      shared?.subjectId ?? subject.subjectId ?? (await db.subject.create({ data: { name: subject.name } })).id
+    const offeringId =
+      shared?.id ?? (await db.offering.create({ data: { subjectId, academicYearId: yearId, semester } })).id
+    await db.classSubject.create({ data: { classId: id, offeringId, subjectId, semester, createdAt: new Date() } })
+    offerings.push({ id: offeringId, subjectId, name: shared?.subject.name ?? subject.name })
+  }
+  return { id, name, offerings }
+}
+
+/** A student of a class as a main member with these offerings, since `startedOn` */
+export async function insertMember(
+  studentId: string, classId: string, offeringIds: string[], startedOn = daysFromToday(-30), countedStudyYear: 1 | 2 | 3 | 4 = 1
+) {
+  const day = new Date(`${startedOn}T00:00:00Z`)
+  const startActionId = (await db.studentAction.create({ data: { studentId, createdAt: new Date() } })).id
+  const { id: membershipId } = await db.classMembership.create({
+    data: { studentId, classId, kind: 'MAIN', startedOn: day, startActionId, openedAt: new Date() },
+  })
+  for (const offeringId of offeringIds) {
+    await db.enrollment.create({
+      data: {
+        studentId, membershipId, offeringId, countedStudyYear, countedYearSource: 'CLASS', startedOn: day, startActionId,
+      },
+    })
+  }
+  return membershipId
+}
+
+/** Students who never log in, for long lists */
+export async function insertListStudents(names: string[], classId: string, offeringIds: string[]) {
+  for (const fullName of names) {
+    const { id } = await db.user.create({
+      data: { fullName, role: 'STUDENT', phoneNumber: '0590000999', idNumberHmac: randomUUID(), idNumberLast4: '0000' },
+      select: { id: true },
+    })
+    await insertMember(id, classId, offeringIds)
+  }
+}
+
+/** Ends a membership and its subjects, as "left" with a written reason or as "added by mistake" */
+export async function endMember(studentId: string, membershipId: string, kind: 'LEFT' | 'MISTAKE', reason?: string) {
+  const recordedById = (await db.user.findFirstOrThrow({ where: { phoneNumber: ADMIN.phoneNumber } })).id
+  const actionId = (await db.studentAction.create({ data: { studentId, reason, recordedById, createdAt: new Date() } })).id
+  const end = { endedOn: new Date(`${daysFromToday(-2)}T00:00:00Z`), endKind: kind, endActionId: actionId }
+  await db.enrollment.updateMany({ where: { membershipId }, data: end })
+  // The mark of a mistake is not an end of the membership: only its subjects end
+  await db.classMembership.update({ where: { id: membershipId }, data: kind === 'MISTAKE' ? { mistakeActionId: actionId } : end })
+}

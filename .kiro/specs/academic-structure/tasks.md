@@ -423,17 +423,17 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: running it twice, or on a database with the older seed, does not fail or duplicate; it still refuses production; the waiting list and one student page have data
   - _Requirements: 15.1, 21.1_
 
-- [ ] 53. Test the admin work in the browser
+- [x] 53. Test the admin work in the browser
   - Files: `tests/e2e/academic-structure.spec.ts`, `tests/e2e/class-students.spec.ts`
   - Tests: create a year, subjects and a class; assign a teacher; add students, with W1 and "رجوع", then "متابعة"; leave with a past date and undo; transfer with a date and undo, then "أُضيف بالخطأ"; a single subject; warnings that changed while the dialog was open
   - _Requirements: 1.1, 1.4, 1.8, 2.1, 5.1, 6.1, 7.1, 11.12, 12.1, 13.8_
 
-- [ ] 54. Test the change of the year in the browser
+- [x] 54. Test the change of the year in the browser
   - Files: `tests/e2e/year-change.spec.ts`
   - Tests: record results for several students; waiting list and next class; place several students; place one with a repeat; W11, then the recitation, then no W11; the labels on the student's page
   - _Requirements: 14.9, 15.1, 15.4, 15.7, 15.12, 16.1, 17.1_
 
-- [ ] 55. Test the teacher and student pages, permissions and layout in the browser
+- [x] 55. Test the teacher and student pages, permissions and layout in the browser
   - Files: `tests/e2e/academic-pages.spec.ts`, `tests/e2e/permissions.spec.ts`, `tests/e2e/accessibility.spec.ts`
   - Tests: every page of this spec for every role and without a login; no horizontal scrolling at 360px; touch targets of 44×44px; keyboard, focus and contrast; long names, long lists and dialogs; "الصفحة غير موجودة"; network responses of a teacher and a student without private data
   - _Requirements: 18.1, 18.9, 18.11, 19.3, 19.6, 19.8, 20.3, 20.4_
