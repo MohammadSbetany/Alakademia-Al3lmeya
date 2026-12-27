@@ -69,7 +69,7 @@ This plan builds `practice-exams` (spec 10) from [requirements.md](requirements.
   - Tests: subjects of 1.2 (ended, moved, stopped, by mistake); each state; an open exam beats over and submitted; exactly 24 hours and one millisecond before, for 3.6 and 4.3; a demo closes nothing; a later makeup exam and a running attempt close; after the release without a makeup it does not; an undecided request does not
   - _Requirements: 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.6, 2.8, 3.6, 4.3, 7.3, 7.7, 8.4_
 
-- [ ] 4. Create a practice exam
+- [x] 4. Create a practice exam
   - `createPractice` with the lock `practice:<student>` and the two questions that save nothing. Nothing of the bank is locked.
   - Design: §4, §5, §2.3. Prototype: `createPractice` in `src/lib/practice/operations.ts`, `tests/practice/practice.test.ts`, `help.ts`, `speed.test.ts`. Missing: `create.ts` (C2); writes in the query file; 1.6 and 1.7 at their limits
   - Files: `src/lib/practice/create.ts`, `index.ts`, `src/lib/db/queries/practice-exams.ts`, `tests/integration/practice/create.test.ts`, `speed.test.ts`

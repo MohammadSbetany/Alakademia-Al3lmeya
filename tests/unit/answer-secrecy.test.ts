@@ -9,13 +9,17 @@ import { importsIn, importsOf, reachedFrom, readSource, sourceFiles } from './so
  * The only files that read them: queries and operations for admin and teachers, and later for released results.
  * A task that adds such a file adds it here. A student page, action or query must never import one of them.
  */
-const READERS: string[] = []
+const READERS = ['lib/db/queries/practice-results.ts']
 
-/** The queries that student pages use. All files in app/student/ are added below */
-const STUDENT_QUERIES = ['exam-release', 'exam-view', 'own-exams', 'practice-questions'].map((name) => `lib/db/queries/${name}.ts`)
+/** What student pages use. All files in app/student/ are added below */
+const STUDENT_QUERIES = ['exam-release', 'exam-view', 'own-exams', 'practice-exams', 'practice-questions'].map((name) => `lib/db/queries/${name}.ts`)
+const STUDENT_ACTIONS: string[] = []
+/** The only student page that shows the correct answers of a practice exam, after its submission (spec 10, 4.1) */
+const RESULT_PAGE = 'app/student/practice/[id]/result/page.tsx'
 
 const readsAnswers = (source: string) => /answer_?keys?\b|import_?previews?\b/i.test(source)
-const studentFiles = [...sourceFiles.filter((file) => file.startsWith('app/student/')), ...STUDENT_QUERIES]
+const studentPages = sourceFiles.filter((file) => file.startsWith('app/student/') && file !== RESULT_PAGE)
+const studentFiles = [...studentPages, ...STUDENT_QUERIES, ...STUDENT_ACTIONS]
 
 /** The files of `readers` that `file` reaches at runtime */
 const leaks = (file: string, readers: string[]) => reachedFrom(file, { values: true }).filter((found) => readers.includes(found))
