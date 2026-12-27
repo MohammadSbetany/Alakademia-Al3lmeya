@@ -208,7 +208,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 6.10 WHEN a backup is damaged, cut off, changed, or was encrypted for another key, THE command SHALL leave the database empty and say that it was not restored
 
-6.11 AFTER a restore, THE command SHALL compare the rows of each table with 6.6, set the rights of 3.6, end all sessions, and say what differs
+6.11 AFTER a restore, THE command SHALL compare the rows of each table with 6.6, set the rights of 3.6, end all sessions, record `database_restored` in the audit log, and say what differs
 
 6.12 AFTER a restore, THE history and the audit log SHALL be protected as before, and a login SHALL work with the same `HMAC_SECRET`
 
