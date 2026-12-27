@@ -84,19 +84,20 @@ export const createQuestion: Save<
     return addToBank(c, input.subjectId, input.id, checked.content, input.addAnyway)
   })
 
-/** The next version of the bank, with the lock of the bank. Also for a correction inside an exam (10.4) */
-export async function changeInBank(
+/**
+ * The next version of the bank, with the lock of the bank. Also for a correction inside an exam (10.4).
+ * The caller has compared the content with `now`, the version of the bank.
+ */
+export async function saveInBank(
   c: Change,
   subjectId: string,
   now: BankQuestion,
-  wanted: { seenVersion: number; content: Content; addAnyway: boolean }
+  stored: StoredContent,
+  addAnyway: boolean
 ): Promise<SaveOutcome<{ version: number }>> {
-  const stored = store(wanted.content, keepKeys(now, wanted.content.options))
-  if (sameContent(now, stored)) return { success: true, data: { version: now.version } } // 15.3, or sent twice
-  if (now.version !== wanted.seenVersion) return { success: false, reason: 'changed', question: now }
   // An old similar pair does not stop every edit
   const newText = questionKeys(now).similarKey !== questionKeys(stored).similarKey
-  const twin = await findTwin(c, subjectId, stored, now.id, newText && !wanted.addAnyway)
+  const twin = await findTwin(c, subjectId, stored, now.id, newText && !addAnyway)
   if (twin) return twin
 
   const version = await nextVersion(c.tx, now.id)
@@ -119,7 +120,10 @@ export const editQuestion: Save<
     if (!checked.ok) return fail(checked.error)
     await lockBank(c, subjectId)
     const now = (await loadVersion(c.tx, input.id))! // A question is never deleted
-    return changeInBank(c, subjectId, now, { ...input, content: checked.content })
+    const stored = store(checked.content, keepKeys(now, checked.content.options))
+    if (sameContent(now, stored)) return { success: true, data: { version: now.version } } // 15.3, or sent twice
+    if (now.version !== input.seenVersion) return { success: false, reason: 'changed', question: now }
+    return saveInBank(c, subjectId, now, stored, input.addAnyway)
   })
 
 type Place = { subjectId: string; addedById: string }

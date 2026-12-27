@@ -59,14 +59,14 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 1, 2, 3, 5; task 3 also QE 18, 19, 20, 22, 24.
 
-- [ ] 1. Add the three tables, constraints and triggers
+- [x] 1. Add the three tables, constraints and triggers
   - The schema of §2.1 with the relations on the other side, and the raw SQL of §2.2 as a second migration. Name both folders after the newest migration on `master`. Never touch `alakademia_dev`.
   - Design: §2.1, §2.2, §2.3. Prototype: `prisma/fragment.prisma`, `prisma/migrations/`. Missing: the exact lists of the schema test. Leave out: `login_at`
   - Files: `prisma/schema.prisma`, two folders in `prisma/migrations/`, `tests/integration/schema.test.ts`, `tests/integration/exam-taking/constraints.test.ts`
   - Tests: the catalog; no DELETE or TRUNCATE; an ended attempt cannot get a later end; no answer after the end or for a question of another exam; a second attempt in the exam refused
   - _Requirements: 3.8, 9.1, 16.3, 16.4_
 
-- [ ] 2. Add the texts, audit actions and pure rules
+- [x] 2. Add the texts, audit actions and pure rules
   - §12 into `ar.ts`; the two actions of §13; `attempt-rules.ts`, `intro-answers.ts`, `request-limit.ts`.
   - Design: §1, §12, §13. Prototype: `src/lib/i18n/messages/exam-taking.ts`, the three files. Missing: unit tests. Leave out: `exam_attempt_continued`, `otherLogin` and the other texts of P1 to P3
   - Files: `src/lib/i18n/messages/ar.ts`, `src/lib/audit/index.ts`, `src/lib/exams/attempt-rules.ts`, `intro-answers.ts`, `request-limit.ts`, `tests/unit/exam-taking/rules.test.ts`, `tests/unit/i18n/messages.test.ts`
@@ -75,8 +75,8 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 - [ ] 3. Connect the operations of spec 6
   - The two real queries in `started.ts` (`setStarted` and `setAnswered` go, their tests use real attempts); `moveDeadlines` after `updateExam` and `changeMakeup`; `endWithdrawn` in `withdrawMakeup`; `hasAcademicRecords` in `lib/academics/later-specs.ts` (it gets a membership, so join through `enrollments`).
-  - Design: §4.4, §8, §18. Prototype: `src/lib/exams/started.ts`, `deadlines.ts`. Missing: the tests of spec 6 were not run again after these calls
-  - Files: `src/lib/exams/started.ts`, `deadlines.ts`, `operations.ts`, `makeups.ts`, `src/lib/academics/later-specs.ts`, `src/lib/db/queries/exam-attempts.ts`, `tests/integration/exam-taking/hooks.test.ts`, the tests of spec 6 that used `setStarted`, `tests/unit/exams/writes.test.ts`
+  - Design: §4.4, §8, §18. Prototype: `src/lib/exams/started.ts`. `moveDeadlines` and `endWithdrawn` are in `exam-attempts.ts` since task 6. Missing: the tests of spec 6 were not run again after these calls
+  - Files: `src/lib/exams/started.ts`, `operations.ts`, `makeups.ts`, `src/lib/academics/later-specs.ts`, `src/lib/db/queries/exam-attempts.ts`, `tests/integration/exam-taking/hooks.test.ts`, the tests of spec 6 that used `setStarted`, `tests/unit/exams/writes.test.ts`
   - Tests: longer, shorter, past the end; an ended attempt never runs again; withdrawal ends only a running one; W16; then **all** exam tests of spec 6 once (design §18, step 1)
   - _Requirements: 3.7, 3.8, 8.6, 9.5, 10.7_
 
@@ -84,7 +84,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 7.
 
-- [ ] 4. Add the one definition of "own exam", the states and the open exams
+- [x] 4. Add the one definition of "own exam", the states and the open exams
   - `ownExam`, `ownExamPage`, `examSize`, `openExams` (with `name`, for spec 10); `isVisibleTo` accepts a column.
   - Design: §3. Prototype: `src/lib/db/queries/own-exams.ts`, `tests/taking/lifecycle.test.ts` (first block). Missing: pages of 20; a running attempt beside a makeup exam
   - Files: `src/lib/db/queries/own-exams.ts`, `exam-release.ts`, `tests/integration/exam-taking/own-exams.test.ts`
@@ -95,24 +95,24 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 5, 8. `hasOwnOrigin` and `src/lib/http/save-route.ts` from LA 10 (or QE 17).
 
-- [ ] 5. Start an attempt, with the questions before the exam
+- [x] 5. Start an attempt, with the questions before the exam
   - `startAttempt`.
   - Design: §4.2, §5, §4.1. Prototype: `startAttempt` in `src/lib/exams/attempts.ts`, `tests/taking/lifecycle.test.ts`. Missing: queries in the query file. Leave out: `loginAt` in the input
   - Files: `src/lib/exams/attempts.ts`, `src/lib/db/queries/exam-attempts.ts`, `tests/integration/exam-taking/start.test.ts`
   - Tests: each refusal and text of 2.5; deadline at both kinds of end (10.9 no. 9); twice; a makeup start ends the running first attempt; intro answers missing or changed; rollback when the audit entry fails
   - _Requirements: 2.1, 2.5, 2.7, 2.8, 2.9, 3.1, 9.1, 9.2, 9.3, 9.7, 16.1, 16.2, 18.3, 18.5, 18.6, 18.7_
 
-- [ ] 6. Open the page, save and submit
+- [x] 6. Open the page, save and submit
   - `openAttempt`, `saveAnswers`. They never read the correct answers.
   - Design: §4.1, §4.3. Prototype: the rest of `attempts.ts`, `lifecycle.test.ts`. Missing: queries in the query file. Leave out: `loginAt` and the `if` in `openAttempt` that wrote the entry of P1
   - Files: `src/lib/exams/attempts.ts`, `src/lib/db/queries/exam-attempts.ts`, `tests/integration/exam-taking/save.test.ts`
   - Tests: the millisecond before and at the deadline; older and newer choice in both orders; foreign question saves nothing, removed one is skipped; other page; submit twice and save after it; cancelled and restored; mistake; correction, removal, return and addition change the content mark, a new correct answer does not
   - _Requirements: 3.2, 3.4, 3.5, 3.6, 4.1, 4.5, 5.2, 5.4, 5.5, 5.6, 6.5, 6.6, 6.7, 7.3, 7.5, 7.8, 8.1, 8.2, 8.3, 8.4, 8.5, 8.7, 8.9, 8.10, 16.1, 16.3_
 
-- [ ] 7. Add the three routes and the limit, and extend the permission scan
+- [x] 7. Add the three routes and the limit, and extend the permission scan
   - §4.1. The body is read before `arrivedAt` (D3). The scan accepts exactly the route form with `attemptRoute()`, and the helper itself has its own test (C3).
   - Design: §4.1, §1, §11. Prototype: `src/app/api/**`, `src/lib/exams/attempt-route.ts`. Missing: the scan; no test over HTTP. Leave out: `loginAt`, `currentLogin()` in the route
-  - Files: `src/app/api/exams/[id]/attempt/route.ts`, `src/app/api/attempts/[id]/page/route.ts`, `.../answers/route.ts`, `src/lib/exams/attempt-route.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/exam-taking/routes.test.ts`
+  - Files: `src/app/api/exams/[id]/attempt/route.ts`, `src/app/api/attempts/[id]/page/route.ts`, `.../answers/route.ts`, `src/lib/exams/attempt-route.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/exam-taking/routes.test.ts`, `built-routes.test.ts` (needs `npm run build`)
   - Tests: foreign origin; bad or too large body; admin, teacher, visitor, deactivated; another student's attempt, unknown and non-UUID ID answer the same; a body that arrives after the deadline is late; request 121; on the built site `no-store`
   - _Requirements: 3.2, 5.8, 13.3, 13.5, 14.1, 14.2, 14.3, 14.5, 14.6, 16.5_
 

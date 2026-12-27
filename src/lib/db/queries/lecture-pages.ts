@@ -3,25 +3,12 @@ import type { AttendanceStatus, Semester } from '@/generated/prisma/enums'
 import type { Day, Now, Slot } from '@/lib/academics/calendar'
 import { existingLectures, withAttendanceList } from './attendance-list'
 import { LECTURE, SLOT, type LectureRow } from './lectures'
+import { range, toPage, type Page } from './pages'
 
 // What the pages about lectures show. Every query for a teacher or a student has the permission in its conditions
 
+export type { Page }
 type Tx = Prisma.TransactionClient
-
-export const LECTURES_PER_PAGE = 20
-
-/** A page number after the last page gives the last page */
-const range = (page: number, total: Prisma.Sql) => Prisma.sql`LIMIT ${LECTURES_PER_PAGE} OFFSET LEAST(
-  ${(page - 1) * LECTURES_PER_PAGE}::bigint, GREATEST((${total}) - 1, 0) / ${LECTURES_PER_PAGE} * ${LECTURES_PER_PAGE})`
-
-export type Page<T> = { items: T[]; total: number; page: number; pages: number }
-
-/** Every row has the number of all rows, so no row means that there is nothing at all */
-function toPage<T extends { total: number }>(rows: T[], page: number): Page<Omit<T, 'total'>> {
-  const total = rows[0]?.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / LECTURES_PER_PAGE))
-  return { items: rows.map(({ total: _, ...item }) => item), total, page: Math.min(page, pages), pages }
-}
 
 // ---- Conditions ----
 
