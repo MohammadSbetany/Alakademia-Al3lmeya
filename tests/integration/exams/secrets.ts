@@ -1,5 +1,6 @@
 import { inspect } from 'node:util'
 import { isValidElement } from 'react'
+import { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
 
 // Finds a secret in a response of a student without knowing where it could be: the test asks, changes only the
@@ -22,22 +23,26 @@ async function textOf(ask: Ask): Promise<string> {
   return inspect(answer, whole)
 }
 
-async function isEqualAfter(change: () => Promise<unknown>, times: number, ask: Ask): Promise<boolean> {
+async function isEqualAfter(changes: (() => Promise<unknown>)[], ask: Ask): Promise<boolean> {
   const all = new Set([await textOf(ask)])
-  for (let i = 0; i < times; i++) {
+  for (const change of changes) {
     await change()
     all.add(await textOf(ask))
   }
   return all.size === 1
 }
 
-/** Gives every question another correct answer and another difficulty, and nothing else */
-const otherAnswers = () => db.$transaction([
+const changeKeys = (set: Prisma.Sql) => () => db.$transaction([
   db.$executeRaw`ALTER TABLE answer_keys DISABLE TRIGGER refuse_update`,
-  db.$executeRaw`UPDATE answer_keys SET correct_key = correct_key % 4 + 1, difficulty = CASE difficulty
-    WHEN 'EASY' THEN 'MEDIUM'::"Difficulty" WHEN 'MEDIUM' THEN 'HARD' ELSE 'EASY' END`,
+  db.$executeRaw`UPDATE answer_keys SET ${set}`,
   db.$executeRaw`ALTER TABLE answer_keys ENABLE TRIGGER refuse_update`,
 ])
+/** Gives every question another correct answer and another difficulty, and nothing else */
+const otherAnswers = changeKeys(Prisma.sql`correct_key = correct_key % 4 + 1, difficulty = CASE difficulty
+  WHEN 'EASY' THEN 'MEDIUM'::"Difficulty" WHEN 'MEDIUM' THEN 'HARD' ELSE 'EASY' END`)
+/** Each question for itself. Otherwise a number of right answers can stay the same */
+const mixedAnswers = changeKeys(Prisma.sql`correct_key = 1 + floor(random() * 4),
+  difficulty = (enum_range(NULL::"Difficulty"))[1 + floor(random() * 3)::int]`)
 
 /** Gives every question of an exam another text, other options and other points */
 const otherQuestions = () => db.$transaction([
@@ -48,7 +53,8 @@ const otherQuestions = () => db.$transaction([
 ])
 
 /** For every response to a student before the results are visible (12.5). 12 changes give each pair of values once */
-export const hidesAnswers = (ask: Ask) => isEqualAfter(otherAnswers, 12, ask)
+export const hidesAnswers = (ask: Ask) =>
+  isEqualAfter([...Array(12).fill(otherAnswers), ...Array(12).fill(mixedAnswers)], ask)
 
 /** Also for every response before the student starts (12.5) */
-export const hidesQuestions = (ask: Ask) => isEqualAfter(otherQuestions, 1, ask)
+export const hidesQuestions = (ask: Ask) => isEqualAfter([otherQuestions], ask)

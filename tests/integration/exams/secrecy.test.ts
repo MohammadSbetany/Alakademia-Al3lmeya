@@ -53,6 +53,13 @@ const AFTER_START: Responses = {
 }
 
 const keyOf = (questionId: string) => db.answerKey.findFirstOrThrow({ where: { questionId } })
+/** The answers of a student to four questions. If every correct key moves by the same step, always one of them is right */
+let chosen: number[] | undefined
+async function points() {
+  const keys = (await Promise.all(ids.slice(0, 4).map(keyOf))).map((k) => k.correctKey)
+  chosen ??= keys.map((key, i) => ((key - 1 + i) % 4) + 1)
+  return { points: keys.filter((key, i) => key === chosen![i]).length }
+}
 /** Built on purpose. If the test does not find one of them, it is worth nothing */
 const MISTAKES: Responses = {
   'the query of the teachers': () => db.examQuestion.findMany({
@@ -69,6 +76,7 @@ const MISTAKES: Responses = {
   'only the text of an error': async () => {
     throw new Error(`wrong key, not ${(await keyOf(ids[3])).correctKey}`)
   },
+  'only the number of right answers': points,
   'only the body of a route': async () => Response.json({ key: (await keyOf(ids[5])).correctKey }),
   'only a header of a route': async () => new Response(null, { headers: { 'x-key': `${(await keyOf(ids[5])).correctKey}` } }),
   'inside a Map': async () => new Map([[ids[4], new Set([(await keyOf(ids[4])).difficulty])]]),
