@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import {
   addClassSubject, authorizeChange, changeInput, createClass, fail, removeClassSubject, runAction, setNextClass,
-  type Outcome, type RefusedStudent,
+  updateClass, type Outcome, type RefusedStudent,
 } from '@/lib/academics'
 
 const { id, name, studyYear, semester, confirmed } = changeInput
@@ -25,6 +25,14 @@ export async function createClassAction(raw: unknown): Promise<Outcome<{ id: str
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, newClass, raw, createClass, (created) => redirect(`/admin/classes/${created.id}`))
+}
+
+const changedClass = z.strictObject({ id, name, academicYearId: id, studyYear, confirmed })
+
+export async function updateClassAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, changedClass, raw, updateClass)
 }
 
 const addedSubject = z.strictObject({

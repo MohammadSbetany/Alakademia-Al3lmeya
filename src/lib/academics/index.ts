@@ -7,6 +7,6 @@ export { authorizeChange, runAction } from './server-context'
 export type { StudyYear, YearDates } from './state'
 export {
   addClassSubject, createAcademicYear, createClass, createSubject, removeClassSubject, setNextClass,
-  updateAcademicYear, updateSubject, type NewClassSubject, type RefusedStudent,
+  updateAcademicYear, updateClass, updateSubject, type NewClassSubject, type RefusedStudent,
 } from './structure'
 export type { Warning, WarningCode, WarningGroup } from './warnings'

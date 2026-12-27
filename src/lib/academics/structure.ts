@@ -9,7 +9,7 @@ import {
   changedSemesters, classSubjectWarnings, countedYear, endsWithItsLast, enrollmentStatus, fitsAsNextClass, openMain,
   semesterEnded, subjectWarnings, yearDatesError,
 } from './rules'
-import type { OfferingState, StudentState, StudyYear, YearDates, YearState } from './state'
+import type { ClassState, OfferingState, StudentState, StudyYear, YearDates, YearState } from './state'
 import { groupWarnings, unconfirmed, type Warning, type WarningGroup } from './warnings'
 
 // Years, subjects, classes, offerings and teachers (Requirements 2 to 6).
@@ -286,6 +286,83 @@ export const removeClassSubject: Op<{ classSubjectId: string } & Confirmed> = (c
     ])
     return DONE
   })
+
+type ClassValues = { name: string; academicYearId: string; studyYear: StudyYear }
+
+/** 4.7 to 4.11. The class keeps its subjects and students. In another academic year, its offerings go with it */
+export const updateClass: Op<{ id: string } & ClassValues & Confirmed> = (ctx, { id, confirmed, ...input }) =>
+  runChange(ctx, async (c) => {
+    const state = (await loadClasses(c.tx, [id])).get(id)
+    const year = await loadYear(c.tx, input.academicYearId)
+    if (!state || !year) return fail('academics.staleData')
+    const before: ClassValues = { name: state.name, academicYearId: state.year.id, studyYear: state.studyYear }
+    const after: ClassValues = {
+      name: normalizeName(input.name), academicYearId: year.id, studyYear: input.studyYear,
+    }
+    if (!after.name) return fail('academics.classNameRequired', 'name')
+    const changed = changes(before, after)
+    if (!changed) return DONE
+    if (await rows.classNameTaken(c.tx, after, id)) return fail('academics.classNameTaken', 'name')
+
+    const newStudyYear = after.studyYear !== before.studyYear
+    const moves = after.academicYearId !== before.academicYearId ? await planMove(c, state, year) : null
+    if (moves && 'error' in moves) return fail(moves.error, 'academicYearId')
+
+    const inUse = state.links.length > 0 || (await rows.everHadStudents(c.tx, id))
+    const groups = groupWarnings(null, (newStudyYear || moves) && inUse ? [{ code: 'W6', params: {} }] : [])
+    groups.push(...(moves?.groups ?? []))
+    const stop = unconfirmed(groups, confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+
+    await rows.saveClass(c.tx, id, after)
+    if (moves) await rows.moveOfferings(c.tx, moves.offeringIds, year.id)
+    const recounted = newStudyYear ? await rows.changeYearsFromClass(c.tx, id, after.studyYear) : []
+    const students = groups.flatMap(({ student, warnings }) => (student ? [{ studentId: student.id, warnings }] : []))
+    await recordChange(c, [
+      {
+        action: 'class_updated',
+        details: {
+          classId: id, ...changed, warnings: warningsFor(groups),
+          ...(moves && { offeringIds: moves.offeringIds, students }),
+        },
+      },
+      ...[...new Set(recounted.map((e) => e.studentId))].map((studentId) => ({
+        action: 'enrollment_study_year_changed' as const,
+        details: {
+          studentId, classId: id,
+          enrollmentIds: recounted.filter((e) => e.studentId === studentId).map((e) => e.id),
+          old: { countedStudyYear: before.studyYear }, new: { countedStudyYear: after.studyYear },
+        },
+      })),
+    ])
+    return DONE
+  })
+
+/** The offerings that go with the class to another academic year, and W1 and W8 of their students (4.10, 4.11) */
+async function planMove(
+  c: Change,
+  { id, links }: ClassState,
+  year: YearState
+): Promise<{ offeringIds: string[]; groups: WarningGroup[] } | { error: MessageKey }> {
+  const open = new Set(links.filter((link) => !link.removedAt).map((link) => link.offering.id))
+  const all = [...new Set(links.map((link) => link.offering.id))]
+  const shared = await rows.offeringsOfOtherClasses(c.tx, id, all)
+  if ([...open].some((offeringId) => shared.has(offeringId))) return { error: 'academics.sharedOfferings' }
+  // One that was removed from the class earlier stays when another class uses it
+  const offeringIds = all.filter((offeringId) => !shared.has(offeringId))
+
+  const moved = (o: OfferingState): OfferingState => (offeringIds.includes(o.id) ? { ...o, year } : o)
+  const ids = await rows.findStudentsIn(c.tx, offeringIds)
+  const students = await loadStudents(c.tx, ids)
+  const groups = ids.flatMap((studentId) => {
+    const student = students.get(studentId)!
+    const before = countingOfferings(student)
+    const after = before.map(moved)
+    const warnings = subjectWarnings(before, after, after.filter((o) => offeringIds.includes(o.id)))
+    return groupWarnings({ id: studentId, name: student.name }, warnings)
+  })
+  return { offeringIds, groups }
+}
 
 /** 15.3. Null takes the next class away */
 export const setNextClass: Op<{ id: string; nextClassId: string | null }> = (ctx, { id, nextClassId }) =>

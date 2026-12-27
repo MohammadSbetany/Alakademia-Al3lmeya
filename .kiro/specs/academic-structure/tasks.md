@@ -123,7 +123,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: only the selected students are enrolled, with the right counted year; W1 and W8 per student; removing ends active enrollments, keeps completed ones and does not touch other classes; an empty subject-only membership ends; an offering without a class stays; one audit entry per student
   - _Requirements: 5.11, 5.12, 5.13, 5.14, 5.15, 5.16, 8.10, 9.3, 21.3, 21.8_
 
-- [ ] 13. Change a class
+- [x] 13. Change a class
   - Name, study year and academic year.
   - Files: `src/lib/academics/structure.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/classes.ts`, `tests/integration/academics/class-changes.test.ts`
   - Tests: W6 also when all students have left; a new study year changes only counted years that came from this class; a new academic year moves offerings, enrollments and assignments; W1 and W8 for each student; refused when an offering serves another class, or has counting enrollments through one; completed enrollments of students who left stay completed after the move

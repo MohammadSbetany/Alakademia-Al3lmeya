@@ -127,6 +127,34 @@ export async function insertClassSubjects(
   })
 }
 
+export async function saveClass(tx: Tx, id: string, data: ClassRow): Promise<void> {
+  await tx.class.update({ where: { id }, data })
+}
+
+/** Also students who left, or who were added by mistake */
+export async function everHadStudents(tx: Tx, classId: string): Promise<boolean> {
+  return (await tx.classMembership.count({ where: { classId } })) > 0
+}
+
+/** Those that serve another class now, or have active or completed enrollments through one (4.11) */
+export async function offeringsOfOtherClasses(tx: Tx, classId: string, offeringIds: string[]): Promise<Set<string>> {
+  const other = { not: classId }
+  const links = await tx.classSubject.findMany({
+    where: { offeringId: { in: offeringIds }, removedAt: null, classId: other },
+    select: { offeringId: true },
+  })
+  const enrollments = await tx.enrollment.findMany({
+    where: { offeringId: { in: offeringIds }, endedOn: null, membership: { classId: other } },
+    select: { offeringId: true },
+  })
+  return new Set([...links, ...enrollments].map((row) => row.offeringId))
+}
+
+/** Enrollments and assignments point to the offering, so they follow it */
+export async function moveOfferings(tx: Tx, ids: string[], academicYearId: string): Promise<void> {
+  await tx.offering.updateMany({ where: { id: { in: ids } }, data: { academicYearId } })
+}
+
 /** Undefined: there is no such class */
 export async function findNextClassId(tx: Tx, id: string): Promise<string | null | undefined> {
   return (await tx.class.findUnique({ where: { id }, select: { nextClassId: true } }))?.nextClassId
@@ -158,6 +186,33 @@ export async function findStudentsThrough(tx: Tx, classId: string, offeringId: s
     orderBy: { studentId: 'asc' },
   })
   return rows.map((row) => row.studentId) // Once each: a student has one such enrollment per offering
+}
+
+/** The students with an active or completed enrollment in one of the offerings, each one once */
+export async function findStudentsIn(tx: Tx, offeringIds: string[]): Promise<string[]> {
+  const enrollments = { some: { offeringId: { in: offeringIds }, endedOn: null } }
+  const rows = await tx.user.findMany({
+    where: { memberships: { some: { enrollments } } },
+    select: { id: true },
+    orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+  })
+  return rows.map((row) => row.id)
+}
+
+/** 4.9: the enrollments that took their study year from this class, also the ended ones. Returns what changed */
+export async function changeYearsFromClass(
+  tx: Tx,
+  classId: string,
+  countedStudyYear: number
+): Promise<{ id: string; studentId: string }[]> {
+  const where = { countedYearSource: 'CLASS' as const, membership: { classId } }
+  const changed = await tx.enrollment.findMany({
+    where,
+    select: { id: true, studentId: true },
+    orderBy: [{ studentId: 'asc' }, { id: 'asc' }],
+  })
+  await tx.enrollment.updateMany({ where, data: { countedStudyYear } })
+  return changed
 }
 
 /** One row for each student whom a change concerns. Enrollments and memberships point to it */

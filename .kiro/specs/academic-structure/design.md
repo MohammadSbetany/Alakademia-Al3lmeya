@@ -947,11 +947,11 @@ The form for a new year fills in September 1 to June 30 with `newYearDates(exist
 
 **`updateClass`** with a new study year or academic year
 
-1. W6 if the class has, or ever had, a subject or student. `classNameTaken` in the new year.
+1. W6 if the class has, or ever had, a subject or student. `classNameTaken` in the new year. The form sends all fields; a field that did not change is not in the audit entry.
 2. New study year: `UPDATE enrollments SET counted_study_year` where `counted_year_source = 'CLASS'` and the membership belongs to this class (4.9). Repeats, left-out subjects and choices of admin stay.
 3. New academic year: every offering that the class has now must be used only by this class. "Used" means an open link to another class, or an enrollment that counts through another class. Otherwise `sharedOfferings`.
 4. Move these offerings: `UPDATE offerings SET academic_year_id`. Offerings that were removed from the class earlier move too if no other class uses them, and stay otherwise. Enrollments and assignments follow, because they point to the offering.
-5. The enrollments are now in another semester, so W1 and W8 are checked for each affected student (9.3).
+5. The enrollments are now in another semester, so W1 and W8 are checked for each student with a counting enrollment in a moved offering (9.3).
 
 **`setNextClass`**: the next class must be of the next study year and a later academic year. Otherwise `staleData`, because the page offers only classes that fit. If one of the classes changes later, an unfitting next class counts as not set: `fitsAsNextClass(class, next)`. Audit: `class_updated`.
 
@@ -1568,7 +1568,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 
 | Actions | Fields besides `warnings`, and `automatic: true` if automatic |
 |---------|--------|
-| `academic_year_*`, `subject_*`, `class_created`, `class_updated` | ID, `old`, `new` with only the changed fields. For a new class `new` has its subjects too. For a moved class also the offerings |
+| `academic_year_*`, `subject_*`, `class_created`, `class_updated` | ID, `old`, `new` with only the changed fields. For a new class `new` has its subjects too. For a class that moves to another academic year also `offeringIds`, and `students` with the ID and the warnings W1 and W8 of each student who has one |
 | `class_subject_added`, `class_subject_removed` | class, offering, subject, semester |
 | `teacher_assigned`, `teacher_unassigned` | assignment, teacher, offering, date |
 | `class_student_added` | action, student, class, membership, date, `enrolled` |
@@ -1580,7 +1580,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 | `year_result_*` | action, student, class, membership, `old`, `new` |
 | `year3_recitation_*` | entry, student, `old`, `new` with result and date |
 
-- One entry per student (21.3). A class subject that is added or removed writes one entry for the class and one `enrollment_created` or `enrollment_ended` per student. The entry of the class has the warnings about the class, and the entry of a student the warnings about this student. `enrollment_ended` has `kind: 'SUBJECT_REMOVED'` instead of a reason, and `membershipEnded` if an empty subject-only membership ended with it.
+- One entry per student (21.3). A new study year of a class writes one `class_updated` and one `enrollment_study_year_changed` per student, with `enrollmentIds`. A new academic year of a class changes no row of a student, so it has only the entry of the class. A class subject that is added or removed writes one entry for the class and one `enrollment_created` or `enrollment_ended` per student. The entry of the class has the warnings about the class, and the entry of a student the warnings about this student. `enrollment_ended` has `kind: 'SUBJECT_REMOVED'` instead of a reason, and `membershipEnded` if an empty subject-only membership ended with it.
 - Everything is written in the same transaction, so a failed entry undoes the change (21.4).
 - **Nothing sensitive:** IDs, dates, names of classes and subjects. No phone or ID number (21.5). The reason is free text, so in the audit entry every run of 7 or more digits (0123 or ٠١٢٣) becomes "…". Admin still sees the full reason in the academic record.
 
