@@ -1,5 +1,6 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
+import { runAfterCommit, type AfterCommit } from '@/lib/db/after-commit'
 import { hasSession } from '@/lib/db/queries/sessions'
 import { lockAccounts, type LockedAccount } from '@/lib/db/queries/users'
 import type { MessageKey } from '@/lib/i18n'
@@ -25,13 +26,16 @@ export function refuse(error: MessageKey, field?: AccountField): never {
 /**
  * Every change of an account runs in here, in one transaction with its audit entry.
  * It locks all rows with one call of lockAccounts. Another order could deadlock with another admin.
+ * `afterCommit` runs when these rows are free again, so it may start a change of the academic structure.
  */
 export async function changeAccount<T>(
-  work: (tx: Prisma.TransactionClient) => Promise<T>
+  work: (tx: Prisma.TransactionClient, afterCommit: AfterCommit) => Promise<T>
 ): Promise<AccountResult<T>> {
+  const afterCommit: AfterCommit = []
+  let data: T
   try {
     // ReadCommitted: after waiting for a row, the change must see what the other one saved
-    return { success: true, data: await db.$transaction(work, { isolationLevel: 'ReadCommitted' }) }
+    data = await db.$transaction((tx) => work(tx, afterCommit), { isolationLevel: 'ReadCommitted' })
   } catch (error) {
     if (error instanceof Refusal) return error.answer
     // The ID number is the only unique value of a user. The database decides, also for parallel requests.
@@ -40,6 +44,8 @@ export async function changeAccount<T>(
     }
     throw error
   }
+  await runAfterCommit(afterCommit)
+  return { success: true, data }
 }
 
 /** The rows of the acting admin and of the selected account. The change must not go on without them. */

@@ -317,7 +317,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: back to open, and back to "left"; another open main membership closes with W10; W9 and W11; all orders of leaving, result, mistake, withdrawal and undo
   - _Requirements: 14.12, 14.14, 16.13_
 
-- [ ] 61. Changes for grades
+- [x] 61. Changes for grades
   - What spec 8 needs from the finished tasks 37, 38 and 45, and the hooks of task 40. The texts were corrected in 8.11, 14.13, 15.2 and 21.10, and in §6.1, §7.8, §8.1 and §9.
   - `recordYearResultIn(c, …)` with `result: null` for withdrawing. The empty `resultWarnings()` and `placeAfter()` in `later-specs.ts`. `afterCommit` in `Change`, also for `changeAccount()`. `semester` in `LeftOut`. `placeAfter()` after a passed year 3 recitation, a next class and a reactivation.
   - Files: `src/lib/db/after-commit.ts`, `src/lib/academics/change.ts`, `src/lib/academics/year-results.ts`, `src/lib/academics/later-specs.ts`, `src/lib/academics/rules.ts`, `src/lib/academics/recitations.ts`, `src/lib/academics/structure.ts`, `src/lib/accounts/change.ts`, `src/lib/accounts/account-status.ts`, `tests/integration/academics/for-grades.test.ts`
