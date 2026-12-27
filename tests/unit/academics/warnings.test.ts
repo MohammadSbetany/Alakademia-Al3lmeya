@@ -84,7 +84,7 @@ describe('an automatic change', () => {
   const slot = { day: '2030-10-05', start: '10:00', end: '11:00' }
   // One of each code, so a new code must be decided here
   const all: { [C in Warning['code']]: Extract<Warning, { code: C }>['params'] } = {
-    W1: { count: 4, semester: 'FIRST', subjects: [] }, W2: { count: 4 }, W3: {}, W4: { subject: 'a' }, W5: { count: 1 },
+    W1: { count: 4, semester: 'FIRST', subjects: [] }, W2: { count: 4, semester: 'FIRST' }, W3: { subject: 'a' }, W4: { subject: 'a' }, W5: { count: 1 },
     W6: {}, W7: { count: 1 }, W8: { subject: 'a' }, W9: {}, W10: { class: 'A' }, W11: {}, W12: {}, W13: {},
     W14: { label: 'PASSED' }, W15: { studyYear: 1 }, W16: {}, W17: { class: 'A' }, W18: { studyYear: 1 },
     W19: { days: [slot.day] }, W20: { slots: [slot] }, W21: { slots: [slot] },
