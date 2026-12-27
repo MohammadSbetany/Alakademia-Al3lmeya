@@ -65,7 +65,7 @@ whatsAppAddress(message: string): string | null   // null above 2,000 characters
 answersData(facts: AnswersFacts, words: AnswersWords): AnswersData
 needsQuranFont(question: readonly string[]): boolean
 answersFileName({ subject, type, year }): string
-answersPdf(data): Promise<{ bytes } | { unknownSignIn: number }>
+answersPdf(data, signal?): Promise<{ bytes } | { unknownSignIn: number } | 'BUSY'>
 getReadyResults(rawQuery, now?): Promise<ReadyPage>
 getReadyExam(examId, classId, now?): Promise<ExamView | 'NOT_READY' | 'NOT_FOUND'>
 getMarks(examIds, classId, now?): Promise<Record<string, string>>
@@ -93,10 +93,11 @@ getAnswers(examId, now?): Promise<{ data; subject; type; year } | 'NOT_READY' | 
 
 - **Why a process:** in a thread, the compiler kept about 95 MB for each file until the site ended: 40 files took 3.7 GB. A thread also cannot be stopped in the middle, and a crash would end the site. With a process, the program that started them stayed below 150 MB after 40 files.
 - It gets an empty environment, so it knows no secret. Its error output is thrown away, because it can contain texts of questions. After 30 s it is stopped.
-- One file after another, because one needs 500 MB, and up to 1.2 GB for 200 questions that are all full of Quran text.
+- One file after another, because one needs 500 MB, and up to 1.4 GB for 200 questions that are all full of Quran text. (Added while building:) at most 5 others wait. More are refused at once with `'BUSY'`, so an admin who clicks many times cannot fill the memory. When the browser ends its request, its file is stopped, or loses its place.
+- (Added while building:) above 2 GB the program ends itself. 200 questions with 2,000 marks on one letter took 5 GB. It also ends when the site has ended.
 - **Unknown sign (4.7):** the exit code says so, with the number of the first question that has one. It looks at every sign of a question once, not at the whole question, so also the last of 200 is found in time.
 - **A sign without a shape in the name of a class or subject** (a star, for example) is left out in the heading of the file. 4.7 speaks only of questions, and without this rule question 1 was blamed. Texts of questions are never changed.
-- Control characters, which have no shape at all, are left out.
+- Control characters and U+FEFF, which have no shape at all, are left out. Word files can have U+FEFF, and this kind of file must not.
 
 ### 6.2 Layout
 
@@ -105,7 +106,7 @@ getAnswers(examId, now?): Promise<{ data; subject; type; year } | 'NOT_READY' | 
 - Direction for each text as `dir="auto"`: the first letter decides, without a letter left to right. The year has U+2066 and U+2069 around it, or it would read 2027-2026.
 - Each class name has U+2068 and U+2069 around it, so Latin names keep their order.
 - A question stays on one page. Every question is measured, and may break only when it is higher than a page. A guess from the number of characters lost lines.
-- A word of more than 20 letters may break, as `wrap-anywhere` does on the pages: U+200D U+200B U+200D goes in after each 20 letters. The joiners keep the letters joined. Without it, a long word or address ran out of the page.
+- A word of more than 20 letters may break, as `wrap-anywhere` does on the pages: U+200D U+200B U+200D goes in after each 20 letters. The joiners keep the letters joined. Without it, a long word or address ran out of the page. In the template, U+200B is a text of its own: otherwise the compiler lets the sign before it hang out of the line, onto the letter of the option.
 
 ### 6.3 Route
 

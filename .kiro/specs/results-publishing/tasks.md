@@ -84,7 +84,7 @@ All code that phases 1 to 4 need is in `lane/review-auth` (checked at `8556ea3`)
 
 **Model:** Opus
 
-- [ ] 7. Add Typst, the fonts, the template and its program
+- [x] 7. Add Typst, the fonts, the template and its program
   - `npm install --save-exact @myriaddreamin/typst-ts-node-compiler@0.7.0`: look at name, licence and `npm audit` again. Do not add it to `next.config.ts`. The official fonts and both licence texts.
   - Design: §6.1, §6.2, §15. Prototype: `answers-maker.mjs`, `answers-pdf.ts`, `answers.ts`, `answers.typ`, `fonts/`, `tests/ready/{pdf.test.ts,geo.mjs,read-pdf.mjs}`. Missing: the licence texts beside the fonts
   - Files: `package.json`, `package-lock.json`, `src/lib/ready-results/{answers.ts,answers-pdf.ts,answers-maker.mjs,answers.typ}`, `src/lib/ready-results/fonts/`, `tests/unit/ready-results/answers.test.ts`, `tests/integration/ready-results/pdf.test.ts`, `tests/integration/ready-results/helpers/`
