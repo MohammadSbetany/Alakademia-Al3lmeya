@@ -152,9 +152,9 @@ Skill `arabic-rtl-review` before each commit. Look at each page at 360 px and at
   - Tests: a ready midterm with two classes, one with and one without full marks; a ready final corrected after the release; a second run changes nothing
   - _Requirements: 6.9_
 
-- [ ] 16. Test the whole way in the browser (Sonnet)
+- [x] 16. Test the whole way in the browser (Sonnet)
   - Design: §13. Prototype: `tests/ready/browser.mjs`
-  - Files: `tests/e2e/ready-results.spec.ts`, `tests/e2e/accessibility.spec.ts`
+  - Files: `tests/e2e/ready-results.spec.ts`, `tests/e2e/accessibility.spec.ts`, `playwright.config.ts` (WebKit runs this file too)
   - Tests: at 360 px and desktop width: list, filter, message, copy with and without HTTPS, share window (simulated), file and its name, preview, a change while the page is open, logout in another tab, back button; no request to another site; also in WebKit
   - _Requirements: 1.9, 3.12, 4.10, 4.12, 5.3, 6.6_
 

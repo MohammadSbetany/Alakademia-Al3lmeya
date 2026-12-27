@@ -28,7 +28,7 @@ const HOMES: Record<Role, string> = {
  *
  * 0 accessibility (courses), 1 account-management, 2 permissions, 3 accessibility, 4 exam-secrecy, 5 exam-taking, 6 books-admin,
  * 8 books-reading, 10 attendance, 11 lectures, 12 to 14 academic structure, 15 to 19 question bank, exams and practice,
- * 20 grades
+ * 20 grades, 21 ready results
  */
 export function newPerson(testInfo: TestInfo, group: number, number: number, role: Role = 'STUDENT'): Account {
   const viewport = { mobile: 1, desktop: 2 }[testInfo.project.name] ?? 3
