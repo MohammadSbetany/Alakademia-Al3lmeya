@@ -1,0 +1,90 @@
+import { Prisma } from '@/generated/prisma/client'
+import type { EndKind, ExamType, Semester } from '@/generated/prisma/enums'
+import { fromColumn, hebronDay } from '@/lib/academics/calendar'
+import { decimal } from '@/lib/grades/fraction'
+import { ACTIVITIES, type Decision, type EnrollmentFact, type Entered, type ExamFact, type OfferingFact, type ResultFact } from '@/lib/grades/subject'
+import { isReleased } from './exam-release'
+import { examResultsOf } from './exam-results'
+
+type Tx = Prisma.TransactionClient
+const uuids = (list: string[]) => Prisma.sql`${list}::uuid[]`
+
+type EnrollmentRow = {
+  id: string; studentId: string; offeringId: string; membershipId: string; classId: string; className: string; startedOn: Date; endedOn: Date | null
+  endKind: EndKind | null; mistake: boolean; createdAt: Date; transferredFromId: string | null; transferredTo: boolean; releasedAt: Date | null
+}
+
+/**
+ * Everything that the grades of these enrollments depend on, also the old enrollments of a transfer.
+ * A fixed number of queries. It holds hidden results too: only student-view.ts decides what a student gets
+ */
+export async function loadFacts(tx: Tx, enrollmentIds: string[], now: Date): Promise<EnrollmentFact[]> {
+  const rows = await tx.$queryRaw<EnrollmentRow[]>`
+    WITH RECURSIVE wanted (id) AS (
+      SELECT unnest(${uuids(enrollmentIds)})
+      UNION SELECT e.transferred_from_id FROM wanted w JOIN enrollments e ON e.id = w.id WHERE e.transferred_from_id IS NOT NULL)
+    SELECT e.id, e.student_id AS "studentId", e.offering_id AS "offeringId", e.membership_id AS "membershipId", m.class_id AS "classId", c.name AS "className",
+      e.started_on AS "startedOn", e.ended_on AS "endedOn", e.end_kind::text AS "endKind", m.mistake_action_id IS NOT NULL AS mistake, e.created_at AS "createdAt",
+      e.transferred_from_id AS "transferredFromId", r.released_at AS "releasedAt",
+      EXISTS (SELECT 1 FROM enrollments n JOIN class_memberships nm ON nm.id = n.membership_id WHERE n.transferred_from_id = e.id AND nm.mistake_action_id IS NULL) AS "transferredTo"
+    FROM wanted w JOIN enrollments e ON e.id = w.id JOIN class_memberships m ON m.id = e.membership_id JOIN classes c ON c.id = m.class_id
+    LEFT JOIN grade_releases r ON r.enrollment_id = e.id AND r.ended_at IS NULL`
+  const ids = rows.map((r) => r.id)
+  const offerings = await loadOfferings(tx, [...new Set(rows.map((r) => r.offeringId))], now)
+  const pairs = rows.flatMap((r) => offerings.get(r.offeringId)!.exams.map((x) => ({ examId: x.id, studentId: r.studentId })))
+  const results = new Map((await examResultsOf(tx, pairs, now)).map((r) => [`${r.examId} ${r.studentId}`, r]))
+  const entered = await tx.$queryRaw<{ enrollmentId: string; examId: string | null; number: number; value: string | null; outOf: string; savedAt: Date; savedById: string }[]>`
+    SELECT DISTINCT ON (enrollment_id, exam_id) enrollment_id AS "enrollmentId", exam_id AS "examId", number, value::text, out_of::text AS "outOf", saved_at AS "savedAt", saved_by_id AS "savedById"
+    FROM entered_grades WHERE enrollment_id = ANY(${uuids(ids)}) ORDER BY enrollment_id, exam_id, number DESC`
+  const decisions = await tx.$queryRaw<{ enrollmentId: string; examId: string; kind: 'USED' | 'KEPT'; attemptId: string | null; movedFromId: string | null; points: string; total: string; number: number }[]>`
+    SELECT DISTINCT ON (enrollment_id, exam_id, kind) enrollment_id AS "enrollmentId", exam_id AS "examId", kind::text, attempt_id AS "attemptId", moved_from_id AS "movedFromId",
+      points::text, total::text, number
+    FROM exam_result_decisions WHERE enrollment_id = ANY(${uuids(ids)}) ORDER BY enrollment_id, exam_id, kind, number DESC`
+
+  const enteredBy = new Map<string, Map<string, Entered>>(), usedBy = new Map<string, Map<string, Decision>>(), keptBy = new Map<string, Map<string, Decision>>()
+  const put = <T>(all: Map<string, Map<string, T>>, id: string, key: string, value: T) => { if (!all.has(id)) all.set(id, new Map()); all.get(id)!.set(key, value) }
+  for (const g of entered) {
+    put(enteredBy, g.enrollmentId, g.examId ?? ACTIVITIES, { value: g.value === null ? null : decimal(g.value), outOf: decimal(g.outOf), savedAt: g.savedAt, savedById: g.savedById, number: g.number })
+  }
+  for (const d of decisions) {
+    put(d.kind === 'USED' ? usedBy : keptBy, d.enrollmentId, d.examId, { ...d, points: decimal(d.points), total: decimal(d.total) })
+  }
+  const facts = new Map<string, EnrollmentFact>(rows.map((r) => {
+    const offering = offerings.get(r.offeringId)!
+    const own = offering.exams.flatMap((x): [string, ResultFact][] => {
+      const y = results.get(`${x.id} ${r.studentId}`)
+      return y ? [[x.id, { kind: y.kind, attemptId: y.attemptId, points: y.points === null ? null : decimal(y.points), total: decimal(y.total), visible: y.visible }]] : []
+    })
+    return [r.id, {
+      id: r.id, studentId: r.studentId, offering, membershipId: r.membershipId, classId: r.classId, className: r.className,
+      startedOn: fromColumn(r.startedOn), endedOn: r.endedOn && fromColumn(r.endedOn), endKind: r.endKind, mistake: r.mistake, createdAt: r.createdAt,
+      transferredFrom: null, transferredTo: r.transferredTo, releasedAt: r.releasedAt, results: new Map(own),
+      entered: enteredBy.get(r.id) ?? new Map(), used: usedBy.get(r.id) ?? new Map(), kept: keptBy.get(r.id) ?? new Map(),
+    }]
+  }))
+  for (const r of rows) if (r.transferredFromId) facts.get(r.id)!.transferredFrom = facts.get(r.transferredFromId)!
+  return enrollmentIds.flatMap((id) => facts.get(id) ?? [])
+}
+
+export async function loadOfferings(tx: Tx, ids: string[], now: Date): Promise<Map<string, OfferingFact>> {
+  const rows = await tx.$queryRaw<{ id: string; subjectId: string; subject: string; semester: Semester; yearId: string; yearStart: Date; semesterEnd: Date; passMark: number; activities: string }[]>`
+    SELECT o.id, o.subject_id AS "subjectId", s.name AS subject, o.semester::text, o.academic_year_id AS "yearId", y.start_date AS "yearStart",
+      CASE o.semester WHEN 'FIRST' THEN y.semester1_end ELSE y.semester2_end END AS "semesterEnd", y.pass_mark AS "passMark", o.activities_percentage::text AS activities
+    FROM offerings o JOIN subjects s ON s.id = o.subject_id JOIN academic_years y ON y.id = o.academic_year_id WHERE o.id = ANY(${uuids(ids)})`
+  const exams = await tx.$queryRaw<{ id: string; offeringId: string; type: ExamType; name: string | null; percentage: string; published: boolean; released: boolean; endsAt: Date | null }[]>`
+    SELECT e.id, e.offering_id AS "offeringId", e.type::text, e.name, e.percentage::text, e.published_at IS NOT NULL AS published, ${isReleased(now)} AS released, e.ends_at AS "endsAt"
+    FROM exams e WHERE e.offering_id = ANY(${uuids(ids)}) AND e.type <> 'DEMO' AND e.cancelled_at IS NULL
+    ORDER BY array_position(ARRAY['MIDTERM', 'FINAL', 'ADDITIONAL'], e.type::text), e.created_at, e.id`
+  return new Map(rows.map((o) => [o.id, {
+    ...o, yearStart: fromColumn(o.yearStart), semesterEnd: fromColumn(o.semesterEnd), activities: decimal(o.activities),
+    exams: exams.filter((x) => x.offeringId === o.id).map((x): ExamFact => ({
+      id: x.id, type: x.type, name: x.name, percentage: decimal(x.percentage), published: x.published, released: x.released, endDay: x.endsAt && hebronDay(x.endsAt),
+    })),
+  }]))
+}
+
+/** All enrollments of these students, for the averages and Requirement 10 */
+export async function loadStudentFacts(tx: Tx, studentIds: string[], now: Date): Promise<EnrollmentFact[]> {
+  const rows = await tx.enrollment.findMany({ where: { studentId: { in: studentIds } }, select: { id: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] })
+  return loadFacts(tx, rows.map((r) => r.id), now)
+}
