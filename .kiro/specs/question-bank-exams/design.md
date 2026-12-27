@@ -48,11 +48,13 @@ src/lib/exams/
 ├── makeups.ts          # Makeup exams, rejecting requests. Only admin
 ├── request-makeup.ts   # The request of a student. Reaches no file that reads answer_keys
 ├── note.ts             # The check of a reason and of a note
-├── intro.ts            # Questions before the exam
+├── intro.ts            # Questions before the exam: saving
+├── intro-rules.ts      # Their checks, and whether an answer is complete (16.3). Pure, also for spec 7
 └── started.ts          # 10.12 and 16.7: spec 7 fills it
 src/lib/db/queries/
 ├── exam-changes.ts         # The reads and writes of the operations, also the locks
 ├── makeups.ts              # Makeup exams and requests, also the own request of a student
+├── exam-intro.ts           # Questions before the exam
 ├── exam-release.ts         # The one definition of "released" (§7). Also for specs 7 to 10
 ├── practice-questions.ts   # 12.6. For spec 10
 ├── exam-view.ts            # Questions as a student may see them

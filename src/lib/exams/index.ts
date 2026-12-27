@@ -1,6 +1,8 @@
 // Browser code imports only types from here, because the rest needs the database.
 // Student pages import './rules' and './request-makeup' directly: operations here read the correct answers
 export { examInput, halfMoment, missingMoment, toPeriod, toSettings } from './input'
+export { saveIntro, type IntroInput } from './intro'
+export { checkIntro, isComplete, MAX_INTRO, type IntroAnswer, type IntroContent } from './intro-rules'
 export { changeMakeup, giveMakeups, rejectRequest, withdrawMakeup } from './makeups'
 export { cancelExam, createExam, publishExam, restoreExam, unpublishExam, updateExam } from './operations'
 export {
