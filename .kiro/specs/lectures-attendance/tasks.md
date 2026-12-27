@@ -181,7 +181,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus. **Design:** §4.2, §4.3, §8, §9. The permission is part of each query. **Needs from AS:** nothing.
 
-- [ ] 17. Add the lists of lectures, the states and the missing attendance
+- [x] 17. Add the lists of lectures, the states and the missing attendance
   - Prototype: `lecturePage`, `countMissing` in `src/lib/db/queries/lecture-pages.ts`, `tests/pages.test.ts`, `tests/speed.test.ts`. Missing: the conditions for period, class, subject, teacher and state; a page number after the last page
   - Files: `src/lib/db/queries/lecture-pages.ts`, `tests/integration/lectures/pages-queries.test.ts`, `tests/integration/lectures/speed.test.ts`
   - Tests: each of the 7 states; each filter and all together; newest first; 20 per page with and without a state filter; "outside the semester" after a change of dates, and no lecture changes; teacher sections today, next, past; `taughtBy` hides mistakes, foreign offerings and ended assignments; lectures from before the assignment; speed of §4.4 with limits that are safe on a busy computer

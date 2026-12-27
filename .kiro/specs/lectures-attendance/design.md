@@ -331,7 +331,8 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 |------------------------|-----|
 | `loadRecordable(tx, lectureId, withOthers)` | Recording page, lecture page and saving. For admin also the students of 5.10 |
 | `findClashes(tx, planned)` | W21 to W23. A new lecture has its UUID already, so it is asked like a saved one |
-| `lecturePage(tx, { where, states?, order, page }, now)` | Every list of lectures, with the state of 8.2 |
+| `lecturePage(tx, { where, states?, order, page }, now)` | Every list of lectures, with the state of 8.2. A page number after the last page gives the last page |
+| `lecturesWith(filter)`, `taughtBy(teacherId)`, `SECTIONS`, `endedLectures(now)` | The conditions for `where`, joined with `allOf()`: the filters of 8.1, the permission of a teacher, today, next and past, and 8.3 |
 | `countMissing(tx, now)` | Number on the dashboard |
 | `countsByStudent(tx, offeringId, studentIds, now)` | 8.5, 9.5 |
 | `studentLectures(tx, studentId, { part, page, classId?, offeringId? }, now)` | Requirement 10 |
@@ -345,6 +346,7 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 - The state is calculated in the query, in the order of the table of 8.2: cancelled, mistake, not started, no students, nobody, some, all. Nothing is stored, so a new student on the list turns "سُجّل الحضور" into "الحضور ناقص" by itself.
 - `lecturePage` without a filter by state chooses the 20 lectures first and counts only these. With this filter it counts every matching lecture.
 - "محاضرات ينقصها الحضور" is `lecturePage` with ended, scheduled lectures and the two states of 8.3. While the lecture day has not ended, the text of 8.4 is beside it.
+- The filters by class and teacher find what the page shows: subjects that are still in the class, and open assignments.
 - Totals per student count only lectures that have started and take place. A future lecture is not "لم يُسجَّل".
 
 ### 4.4 Speed
