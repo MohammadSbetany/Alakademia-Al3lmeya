@@ -916,7 +916,7 @@ export const withdrawYearResult: Op<{ membershipId: string } & Confirmed> // W9 
 // Requirement 16
 type Recitation = { result: 'PASSED' | 'NOT_PASSED'; recitedOn: Day }
 export const recordRecitation: Op<{ id: string; studentId: string } & Recitation> // id from the form (20.9)
-export const changeRecitation: Op<{ id: string } & Recitation>
+export const changeRecitation: Op<{ id: string; shown?: Recitation } & Recitation> // shown: what the page showed (20.13)
 export const cancelRecitation: Op<{ id: string }>
 ```
 
@@ -1078,7 +1078,7 @@ A subject-only membership that would be empty is not opened: none of its enrollm
 
 **`replaceSubject`** (9.5): `endEnrollment` as إزالة with today, and `enrollInSubject`, in one transaction. W1 uses the final count, so replacing one of 3 subjects gives no warning.
 
-**`changeCountedYear`** (10.6): the expected year is calculated without this enrollment. Different: W18 and source `ADMIN`. Equal: the source of the rule.
+**`changeCountedYear`** (10.6): the expected year is calculated without this enrollment. Different: W18 and source `ADMIN`. Equal: the source of the rule. Later repeats of the subject keep their own saved year; admin can change each of them.
 
 ### 7.8 Year result
 
@@ -1096,9 +1096,9 @@ A subject-only membership that would be empty is not opened: none of its enrollm
 
 The result in use is the entry with the latest `recited_on`, then the latest `created_at`, without cancelled ones.
 
-**`recordRecitation`**, admin and teacher: `recitationResultRequired`, `recitationDateInvalid`. For a teacher, inside the transaction: `teachesStudent()` must be true, otherwise `auth.actionForbidden`, the same answer as for an unknown ID (16.6). Then, if the result in use is اجتاز: `recitationAlreadyPassed`. The role check comes first, so a teacher learns nothing about other students.
+**`recordRecitation`**, admin and teacher. For a teacher, inside the transaction: `teachesStudent()` must be true, otherwise `auth.actionForbidden`, the same answer as for an unknown ID (16.6). This check comes first, so a teacher learns nothing about other students. Then `recitationResultRequired`, `recitationDateInvalid`, and for a teacher, if the result in use is اجتاز: `recitationAlreadyPassed`. The same `id` with the same values from the same person returns success without saving; if the entry was changed or cancelled since, `staleData`.
 
-**`changeRecitation`, `cancelRecitation`**, admin: write the old values to `year3_recitation_changes`, then change the entry or set `cancelled_at`. `created_at` stays, so a corrected entry keeps its place (16.8). No membership changes (16.15).
+**`changeRecitation`, `cancelRecitation`**, admin: write the old values to `year3_recitation_changes`, then change the entry or set `cancelled_at`. The form sends `shown` (20.13). `created_at` stays, so a corrected entry keeps its place (16.8). No membership changes (16.15).
 
 ## 8. Counted study year, repeats and left-out subjects
 
@@ -1192,14 +1192,14 @@ After "تراجع" two days later, the counting enrollments are exactly the same
 ## 9. Access functions for later specs
 
 ```typescript
-// Signatures. Implemented and tested in the experiments, except the last four
+// Signatures. `src/lib/academics/access.ts`. An ID that is wrong or no ID at all gives NONE, null or false
 type Access = { status: 'CURRENT' | 'FINISHED' | 'NONE' } | { status: 'LEFT'; endedOn: Day }
 
 classAccess(tx, studentId, classId): Promise<Access>
 offeringAccess(tx, studentId, offeringId): Promise<Access>
 taughtOffering(tx, teacherId, offeringId): Promise<Offering | null> // Only with an open assignment
 teachesStudent(tx, teacherId, studentId): Promise<boolean>          // 16.5
-subjectsByClass(state, moves): { classId; subjectId; enrolled }[]   // 21.8, for the books
+subjectsByClass(state, moves): { classId; subjectId; enrolled }[]   // 21.8, for the books. moves: loadMoves(tx, [studentId])
 taughtSubjects(tx, teacherId): Promise<{ subjectId; academicYearId }[]> // Open and ended assignments, each pair once, for the books. Built with task 14
 hasAcademicRecords(tx, studentId, membershipId): Promise<boolean>   // 21.12, false until specs 5, 7 and 8
 year3Result(tx, studentId): Promise<'PASSED' | 'NOT_PASSED' | null>
@@ -1427,6 +1427,8 @@ F is the page `/403` for pages (20.4), through `requireRole()`, and the message 
 | Teacher, recitation | full name, result in use, date |
 | Student, class | class name, study year, academic year, label, subjects |
 | Student, subject | subject, class, semester and dates, "إعادة" and counted year |
+
+The functions are `getTeacherOfferings`, `getTeacherOffering`, `getTeacherRecitation`, `getStudentClasses`, `getStudentClass` and `getStudentSubjects`. A teacher searches only by name: a search by phone number would tell whose number it is.
 
 So the action, reason, recorder and phone number cannot leak (11.11, 19.5). A test compares the exact keys.
 

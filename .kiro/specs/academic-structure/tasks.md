@@ -352,19 +352,19 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §7.9, §9, §11.
 
-- [ ] 44. Add the access functions for later specs
+- [x] 44. Add the access functions for later specs
   - Prototype: `src/lib/academics/access.ts`, `tests/access.test.ts`. `subjectsByClass` compares with `result_at`
   - Files: `src/lib/academics/access.ts`, `src/lib/academics/index.ts`, `src/lib/db/queries/academic-state.ts`, `tests/integration/academics/access.test.ts`
   - Tests: each row of 21.7 for a class and an offering, also after a transfer whose new class was a mistake; a removed subject stays connected to the class, one added after the result does not; a teacher loses access with the end of the assignment, not with a deactivation, and has it again after a reactivation; the books of ended assignments; a wrong ID
   - _Requirements: 6.8, 6.12, 21.7, 21.8, 21.9, 21.12_
 
-- [ ] 45. Record the year 3 recitation
+- [x] 45. Record the year 3 recitation
   - Standard tests for each operation.
   - Files: `src/lib/academics/recitations.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/recitations.ts`, `tests/integration/academics/recitations.test.ts`
   - Tests: admin for any student, also with an old date; a teacher only for an own student whose enrollment did not end early; the same answer for another student and an unknown ID; no result, a future date; a second entry of a teacher after اجتاز; the entry in use with equal dates; the same entry sent twice, also at the same time; change and cancel keep the old values; a teacher cannot change or cancel; no membership changes; W11 follows the entry in use
   - _Requirements: 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9, 16.10, 16.11, 16.12, 16.15, 20.9_
 
-- [ ] 46. Add the views and queries for teachers and students
+- [x] 46. Add the views and queries for teachers and students
   - The permission is part of each query. `views.ts` returns only the fields of §11.
   - Files: `src/lib/academics/views.ts`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/views.test.ts`
   - Tests: the exact keys of each view; a teacher sees only offerings with an open assignment, and only students whose enrollment did not end early; a student never gets a class marked by mistake or data of others; a wrong ID, a forbidden ID and a text that is no ID give the same answer; "موادي الحالية" leaves out classes that were left or have a result; one class with several memberships appears once

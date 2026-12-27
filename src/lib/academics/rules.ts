@@ -155,13 +155,20 @@ export const latestMain = (s: StudentState) =>
   latest(s.memberships.filter((m) => m.kind === 'MAIN' && !m.mistakeActionId))
 
 /**
- * The one label that the student sees for a class (17.2): of an open membership, or else of the latest one.
- * Null: the student was never in this class, or only by mistake, and must not see it.
+ * The one membership that the student sees for a class (17.2): the open one, or else the latest one.
+ * Undefined: the student was never in this class, or only by mistake, and must not see it.
  */
-export function classLabel(s: StudentState, classId: string): Exclude<MembershipStatus, 'MISTAKE'> | null {
+export function shownMembership(s: StudentState, classId: string): MembershipState | undefined {
   const all = s.memberships.filter((m) => m.class.id === classId && !m.mistakeActionId)
-  const shown = all.find(isOpen) ?? latest(all)
-  return shown ? (membershipStatus(shown) as Exclude<MembershipStatus, 'MISTAKE'>) : null
+  return all.find(isOpen) ?? latest(all)
+}
+
+export type ClassLabel = Exclude<MembershipStatus, 'MISTAKE'>
+
+/** The one label of a class (17.1). Null as above */
+export function classLabel(s: StudentState, classId: string): ClassLabel | null {
+  const shown = shownMembership(s, classId)
+  return shown ? (membershipStatus(shown) as ClassLabel) : null
 }
 
 // ---- Repeats, subjects left out, counted study year (Requirement 10) ----
