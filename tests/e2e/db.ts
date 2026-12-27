@@ -106,7 +106,7 @@ export async function insertClass(testInfo: TestInfo, group: number) {
   const { id: membershipId } = await db.classMembership.create({
     data: { studentId: student, classId: klass, kind: 'MAIN', startedOn, startActionId, openedAt: new Date() },
   })
-  await db.enrollment.create({
+  const { id: enrollment } = await db.enrollment.create({
     data: {
       studentId: student, membershipId, offeringId: offering, countedStudyYear: 1, countedYearSource: 'CLASS',
       startedOn, startActionId,
@@ -135,7 +135,7 @@ export async function insertClass(testInfo: TestInfo, group: number) {
   const bytes = Buffer.concat([pdf.subarray(0, pdf.lastIndexOf('\nxref\n')), Buffer.from('\ntrailer\n<</Root 1 0 R>>\n')])
   for (const page of [1, 2, 3]) writeFileSync(join(pages, `${page}.pdf`), bytes)
   return {
-    year, klass, offering, student, className, subjectName, studentName: person.fullName, edition, file,
+    year, klass, offering, student, enrollment, className, subjectName, studentName: person.fullName, edition, file,
     preview: await insertPreview(subjectId),
     foreignLecture, subject: subjectId, question, questionText, own: await insertOwnClass(year, code),
   }

@@ -3,13 +3,16 @@ import { clearCookies } from '../setup/next-mocks'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ExamActions } from '@/components/exams/ExamActions'
+import { EndRelease } from '@/components/grades/EndRelease'
+import { PartActions } from '@/components/grades/PartActions'
 import { PercentagesForm } from '@/components/grades/PercentagesForm'
 import { db } from '@/lib/db'
-import { percentagesPage } from '@/lib/db/queries/grade-pages'
+import { enrollmentPage, percentagesPage } from '@/lib/db/queries/grade-pages'
+import { ACTIVITIES } from '@/lib/grades'
 import { fillText, messages } from '@/lib/i18n'
 import { logIn } from '../setup/log-in'
 import { comeFrom, newPerson } from '../setup/people'
-import { fill, gradeSchool, past, release, type School } from './world'
+import { enter, fill, gradeSchool, past, release, type School } from './world'
 
 // The forms with their real Server Actions: each one sends exactly the fields that the strict schema takes
 
@@ -88,5 +91,72 @@ describe('the dialog of the exams', () => {
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: messages.exams.action.cancel }))
     await screen.findByText(fillText(messages.warning.W49, { count: 1 }), {}, wait)
     expect(changesShown()).toEqual([[await nameOf(s), '75', '55 من 60']])
+  })
+})
+
+describe('the forms on the page of one student', () => {
+  const showPart = async (s: School, key: string) => {
+    cleanup()
+    const page = (await enrollmentPage(db, s.students[0].e[KEY], new Date()))!
+    const part = page.parts.find((p) => p.key === key)!
+    render(<PartActions enrollmentId={page.id} part={part}>now</PartActions>)
+    return part
+  }
+  const named = (action: string, part: string) => button(fillText(texts.actionFor, { action, part }))
+  const inDialog = (name: string) => within(screen.getByRole('dialog')).getByRole('button', { name })
+  const noDialog = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), wait)
+
+  it('enter an admin grade and remove it again, each after the old and new grade (3.5, 3.6, 7.1)', async () => {
+    const s = await finalGrade()
+    const { midterm } = s.exams[KEY]
+    const { name } = await showPart(s, midterm)
+    expect(screen.queryByRole('button', { name: fillText(texts.actionFor, { action: texts.removeAdminGrade, part: name }) })).toBeNull()
+    fireEvent.click(named(texts.enterAdminGrade, name))
+    const field = screen.getByRole<HTMLInputElement>('textbox')
+    // Empty would mean "remove", so the form never sends it
+    for (const wrong of ['', '41', 'x']) {
+      fireEvent.change(field, { target: { value: wrong } })
+      fireEvent.click(inDialog(messages.ui.save))
+      expect((await screen.findByRole('alert')).textContent).toBe(fillText(texts.valueInvalid, { max: 40 }))
+    }
+    fireEvent.change(field, { target: { value: '٣٧,٢٥' } })
+    fireEvent.click(inDialog(messages.ui.save))
+    await screen.findByText(fillText(messages.warning.W49, { count: 1 }), {}, wait)
+    expect(changesShown()).toEqual([[await nameOf(s), '75', '92.3']])
+    goOn()
+    await noDialog()
+
+    const entered = await showPart(s, midterm)
+    expect(entered).toMatchObject({ source: 'ADMIN', points: '37.25 من 40', examResult: { source: 'RESULT', points: '10 من 20' } })
+    // Admin saw this result, so it does not wait for a decision (7.5)
+    expect(await db.examResultDecision.count({ where: { examId: midterm, kind: 'KEPT' } })).toBe(1)
+    fireEvent.click(named(texts.removeAdminGrade, name))
+    fireEvent.click(inDialog(texts.removeAdminGrade))
+    await screen.findByText(fillText(messages.warning.W49, { count: 1 }), {}, wait)
+    goOn()
+    await noDialog()
+    expect(await showPart(s, midterm)).toMatchObject({ source: 'RESULT', entered: false })
+  })
+
+  it('refuse an old page (15.8)', async () => {
+    const s = await finalGrade()
+    const { name } = await showPart(s, ACTIVITIES)
+    await enter(s, s.students[0].e[KEY], ACTIVITIES, '16')
+    fireEvent.click(named(texts.removeGrade, name))
+    fireEvent.click(inDialog(texts.removeGrade))
+    expect((await screen.findByRole('alert', {}, wait)).textContent).toBe(messages.academics.staleData)
+  })
+
+  it('end the release only after the warning (6.10)', async () => {
+    const s = await finalGrade()
+    const [{ e }] = s.students
+    const isFinal = async () => (await enrollmentPage(db, e[KEY], new Date()))!.row.released
+    render(<EndRelease enrollmentId={e[KEY]} />)
+    fireEvent.click(button(texts.endRelease))
+    await screen.findByText(fillText(messages.warning.W51, { count: 1 }), {}, wait)
+    expect(await isFinal()).toBe(true)
+    goOn()
+    await noDialog()
+    expect(await isFinal()).toBe(false)
   })
 })

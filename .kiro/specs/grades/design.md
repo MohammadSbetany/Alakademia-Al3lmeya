@@ -959,6 +959,7 @@ Two route handlers, `POST /api/offerings/[id]/activities` and `POST /api/classes
 | `PercentagesForm` | Fields with `inputMode="decimal"`, total in a `role="status"` area |
 | `ActivitiesForm` | One row for each student: name, class, field, "من [max]". The wrong field has `aria-invalid` and its text below |
 | `GradeChanges` | The list of 1.3 below all warnings of `WarningDialog`, in every form that uses it: the name, and "[old] ← [new]" under it. It scrolls inside the dialog |
+| `PartActions` | Enter and remove a grade on the page of one student, each with a dialog. The field starts empty, and an empty one is an error: only the button for it removes a grade |
 | `ReleaseList` | Checkboxes stay while filters change, as in AS §10.5 |
 
 - Numbers stand in `<bdi>`, so "17 من 20" keeps its order. The arrow of `GradeChanges` points to the left, from old to new in Arabic.
@@ -1051,6 +1052,8 @@ export const gradesMessages = {
     // The offering and the page of one student, for staff
     student: 'الطالب', studentsAndGrades: 'الطلاب والعلامات', subjectGrade: 'علامة المادة', activitiesGrades: 'علامات الأنشطة', // N
     ended: 'انتهى التسجيل', toOffering: 'العودة إلى المقرر', // N
+    enterGrade: 'إدخال علامة', removeGrade: 'إزالة العلامة', // N. For the activities, whose grade is often from the teacher
+    actionFor: '{action}: {part}', // N. For screen readers
     // History (admin)
     history: 'سجل العلامة', // N
     source: { ADMIN: 'علامة من الإدارة', RESULT: 'نتيجة الامتحان', ACTIVITIES: 'علامة الأنشطة', MOVED: 'منقولة', ZERO: 'لم يُقدَّم الامتحان' }, // N: RESULT, ACTIVITIES

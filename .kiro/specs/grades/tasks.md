@@ -305,7 +305,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: parts, partial grade, "صادرة", recitation; exam grades only after the release of results; "منقولة" without the class
   - _Requirements: 8.5, 13.1, 13.2_
 
-- [ ] 30. Build the page of one student in one offering (Sonnet)
+- [x] 30. Build the page of one student in one offering (Sonnet)
   - **Needs:** tasks 13, 17, 27
   - Design: §11.3
   - Files: `src/app/admin/grades/enrollments/[id]/page.tsx`, `src/app/actions/grades.ts`, `tests/integration/grades/pages-admin.test.ts`
