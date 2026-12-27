@@ -1,6 +1,8 @@
 import { clearCookies, redirectOf } from '../setup/next-mocks'
+import { randomUUID } from 'node:crypto'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import PracticeExamPage from '@/app/student/practice/[id]/page'
 import PracticePage from '@/app/student/practice/page'
 import { messages } from '@/lib/i18n'
 import { saved } from '../academics/world'
@@ -67,5 +69,32 @@ describe('the page of the practice exams', () => {
   it('is not for a teacher', async () => {
     await logInAs('TEACHER')
     expect(await redirectOf(list)).toBe('/403')
+  })
+})
+
+describe('the page with the questions', () => {
+  const openPage = async (id: string) => renderToStaticMarkup(await PracticeExamPage({ params: Promise.resolve({ id }) }))
+
+  it('shows the same nothing for the ID of another student, an unknown one and no ID (7.3)', async () => {
+    const s = await banks(1, 5)
+    const id = await made(s.student, s.subjects[0], new Date())
+    await logIn(s.student)
+    expect(await openPage(id)).toContain('السؤال 1 من 5')
+    await logInAs('STUDENT')
+    for (const wrong of [id, randomUUID(), 'x']) expect(await redirectOf(() => openPage(wrong))).toBe('/403')
+
+    await logIn(s.student)
+    await openExam(s.offerings[0])
+    const closed = await openPage(id)
+    expect(closed).toContain('لديك امتحان مفتوح في هذه المادة')
+    expect(closed).not.toContain('type="radio"')
+  })
+
+  it('leads to the result after the submission', async () => {
+    const s = await banks(1, 5)
+    const id = await made(s.student, s.subjects[0], new Date())
+    await saved(save(s.student, id, [], true, new Date()))
+    await logIn(s.student)
+    expect(await redirectOf(() => openPage(id))).toBe(`/student/practice/${id}/result`)
   })
 })

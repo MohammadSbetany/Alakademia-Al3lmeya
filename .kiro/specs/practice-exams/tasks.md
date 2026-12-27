@@ -121,7 +121,7 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
   - Tests: 10 filled in; both questions appear one after the other in the dialog; "رجوع" creates nothing; open exam text in place of the button; no score while an exam is open; empty texts; a teacher gets the message of AS 20.4
   - _Requirements: 1.1, 1.3, 1.4, 1.6, 1.11, 2.5, 3.9, 4.7, 7.2, 7.10_
 
-- [ ] 10. Build the answering page
+- [x] 10. Build the answering page
   - Design: §6, §8. Prototype: none; `attempt-client.ts` of spec 7 is the pattern
   - Files: `src/app/student/practice/[id]/page.tsx`, `src/components/practice/PracticeScreen.tsx`, `QuestionPager` and `SubmitDialog` of spec 7, `tests/unit/components/practice-screen.test.tsx`
   - Tests: save states; lost request kept and sent with the next; submission sends all choices of this page; dialog with the number without answer; `over` and `openExam` remove the questions; 403 and redirect; arrow keys; foreign ID shows AS 20.4
