@@ -1,5 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@/lib/db'
+import { practiceList, practicePage } from '@/lib/db/queries/practice-exams'
+import { practiceResult } from '@/lib/db/queries/practice-results'
+import { reportPage } from '@/lib/db/queries/question-reports'
 import { codes, saved } from '../academics/world'
 import { content, newVersion, published, school } from '../exams/world'
 import {
@@ -149,4 +152,23 @@ describe('the result and the list (Requirement 4)', () => {
     expect(await listOf(id, END)).toMatchObject({ subjects: [{ exam: null }], submitted: { items: [{ score: 0 }] } })
     expect(await pageOf(id, open, END)).toMatchObject({ state: 'OPEN', questions: [{ chosen: 2 }, {}, {}, {}, {}] })
   })
+})
+
+it('opening a page never changes data, also after 24 hours (8.4)', async () => {
+  const s = await banks(2, 5)
+  const [done, open] = [await made(s.student, s.subjects[0]), await made(s.student, s.subjects[1])]
+  await saved(save(s.student, done, [[1, 1]], true))
+  const before = await everythingOf(s.student)
+  for (const now of [after(1), after(25 * HOUR)]) {
+    await db.$transaction(async (tx) => {
+      await tx.$executeRaw`SET TRANSACTION READ ONLY`
+      for (const id of [done, open]) {
+        await practicePage(tx, s.student, id, now)
+        await practiceResult(tx, s.student, id, now)
+      }
+      await practiceList(tx, s.student, 1, now)
+      await reportPage(tx, { closed: false }, 1)
+    })
+  }
+  expect(await everythingOf(s.student)).toEqual(before)
 })

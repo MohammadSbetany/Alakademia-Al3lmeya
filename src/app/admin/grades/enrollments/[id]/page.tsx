@@ -56,11 +56,11 @@ export default async function EnrollmentGradesPage({ params }: { params: Promise
         </div>
 
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-bold">{texts.subjectGrade}</h2>
+          <h2 id="subject-grade" tabIndex={-1} className="text-xl font-bold">{texts.subjectGrade}</h2>
           <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
             <SubjectGrade row={row} />
             <Releases releases={releases} />
-            {row.released && <EndRelease enrollmentId={page.id} />}
+            <EndRelease enrollmentId={page.id} released={row.released} />
           </div>
         </section>
 

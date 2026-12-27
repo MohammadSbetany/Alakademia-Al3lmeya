@@ -27,8 +27,12 @@ const uploadsOf = (subjectId: string) => db.bookUpload.count({ where: { subjectI
 
 async function openSubject(page: Page, subjectId: string) {
   await page.goto(`/admin/books/${subjectId}`, { waitUntil: 'domcontentloaded' })
-  // The buttons work once the page has its scripts
-  await page.waitForLoadState('networkidle')
+  // The buttons work once React has the page. Not 'networkidle': the browser never ends a preloaded page that the
+  // request limit refused
+  await page.waitForFunction(() => {
+    const buttons = [...document.querySelectorAll('main button')]
+    return buttons.length > 0 && buttons.every((button) => Object.keys(button).some((key) => key.startsWith('__reactProps')))
+  })
 }
 
 async function publishCard(page: Page, card: Locator) {

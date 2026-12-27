@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { fillWithZeroAction, releaseGradesAction } from '@/app/actions/grade-release'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
@@ -40,7 +40,14 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
     setTakenOut(new Set())
     setDone(texts.releaseDone)
   })
+  // The button of "count as zero" goes with the last missing part, so the keyboard goes to the message
+  const message = useRef<HTMLParagraphElement>(null)
+  const [filled, setFilled] = useState(0)
+  useEffect(() => {
+    if (filled) message.current?.focus()
+  }, [filled])
   const fill = useChange<Missing, { students: number }>(fillWithZeroAction, () => {
+    setFilled((times) => times + 1)
     setAsking(null)
     setZero(new Set())
     setDone(texts.saved)
@@ -210,7 +217,7 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
           {texts.release}
         </Button>
         {asking !== 'RELEASE' && <ErrorMessage>{release.error?.text}</ErrorMessage>}
-        <p role="status" className="font-bold text-primary">
+        <p ref={message} tabIndex={-1} role="status" className="font-bold text-primary">
           {done}
         </p>
       </div>

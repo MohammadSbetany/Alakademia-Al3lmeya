@@ -23,6 +23,12 @@ export const readNumbers = (text: string) =>
 export function RequiredHizbForm({ studyYear, semester, numbers }: Props) {
   const label = `${messages.academics.studyYear[studyYear]} · ${messages.academics.semester[semester]}`
   const [text, setText] = useState(numbers.join(messages.ui.listSeparator))
+  const [shown, setShown] = useState(String(numbers))
+  // Another admin, or the own save, changed what is stored. The form stays, with its message and the focus
+  if (shown !== String(numbers)) {
+    setShown(String(numbers))
+    setText(numbers.join(messages.ui.listSeparator))
+  }
   const [wrong, setWrong] = useState(false)
   const [saved, setSaved] = useState(false)
   const change = useChange<{ numbers: number[] }, null>(

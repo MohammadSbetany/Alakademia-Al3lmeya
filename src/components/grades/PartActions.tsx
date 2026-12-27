@@ -7,6 +7,7 @@ import { WarningDialog } from '@/components/academics/WarningDialog'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Input } from '@/components/ui/Input'
+import { useFocusBack } from '@/components/ui/use-focus-back'
 import { ACTIVITIES, readNumber } from '@/lib/grades'
 import { fillText, messages } from '@/lib/i18n'
 
@@ -25,10 +26,15 @@ export function PartActions({ enrollmentId, part, children }: Props) {
   const [asked, setAsked] = useState<'ENTER' | 'REMOVE' | null>(null)
   const [value, setValue] = useState('')
   const [isWrong, setIsWrong] = useState(false)
+  // After a removal its button is gone, and the keyboard goes to the other one and not to the start of the page
+  const focusEnter = useFocusBack(part.entered)
   const change = useChange<{ value: string }, null>(
     ({ value, confirmed }) =>
       saveAdminGradeAction({ enrollmentId, part: part.key, seen: part.entry, seenResult: part.result, value, confirmed }),
-    () => setAsked(null)
+    () => {
+      if (asked === 'REMOVE') focusEnter.back()
+      setAsked(null)
+    }
   )
   const { error } = change
   const isActivities = part.key === ACTIVITIES
@@ -53,7 +59,7 @@ export function PartActions({ enrollmentId, part, children }: Props) {
     else setIsWrong(true)
   }
   const button = (kind: 'ENTER' | 'REMOVE') => (
-    <Button variant="secondary" aria-label={fillText(texts.actionFor, { action: names[kind], part: part.name })} onClick={() => ask(kind)}>
+    <Button ref={kind === 'ENTER' ? focusEnter.ref : undefined} variant="secondary" aria-label={fillText(texts.actionFor, { action: names[kind], part: part.name })} onClick={() => ask(kind)}>
       {names[kind]}
     </Button>
   )

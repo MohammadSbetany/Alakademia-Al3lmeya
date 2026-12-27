@@ -349,7 +349,7 @@ Links: student dashboard; admin dashboard with `openReportCount()`.
 |-----------|---------|
 | `NewPractice` | A dialog with the number, 10 filled in. The questions of 1.6 and 1.11 appear in the same dialog, one after the other. The ID of the new practice exam is made when the dialog opens |
 | `PracticeScreen` | The question view of ET without points and time (§15), plus the saving of §6 |
-| `PracticeResult` | An own view, because ET has no `ResultItem` yet: every option with "إجابتك" and "الإجابة الصحيحة", with `ReportQuestion` below each question |
+| `PracticeResult` | An own view, built before the `ResultItem` of ET: every option with "إجابتك" and "الإجابة الصحيحة", with `ReportQuestion` below each question |
 | `FreshOnReturn` | On the list, the questions, the result and the admin page: the back button shows a page from the memory of the browser, so it is loaded again |
 | `ReportQuestion` | Opens a text area in place, keeps the text after an error |
 | `ReportEntry` | Card for admin: question with "الإجابة الصحيحة" as text, reports, three buttons |
@@ -466,7 +466,7 @@ The project owner asked on 2026-12-27 for few tests. The prototype therefore pro
 
 **Proved by the tests of the server** (`tests/integration/practice/`, tasks 1 to 8 and 12), with the real `openExams()` of ET: also the makeup exam and the running attempt of 2.2 and 2.3, the limits of 1.4 to 1.7, 24 hours and one millisecond before it, 20 reports, the rollback when the audit entry fails, the table of §9 through the real actions and the route, and one save over HTTP on the built site.
 
-**Not proved yet:** every page and component, the lost connection in a browser, and the back button. The page tasks add these, and one browser test at 360 px with a lost connection, submission, result, report and closing by admin.
+**Pages and browser:** the tests of the pages and components, and one browser test at 360 px with a lost connection, submission, result, report, closing by admin and the back button. The test of every criterion is in [coverage.md](coverage.md).
 
 **Seed** (8.5): a submitted and an unfinished practice exam, an open and a closed report, and a subject whose running midterm closes practice, relative to the real date.
 

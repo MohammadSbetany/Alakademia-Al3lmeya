@@ -2,10 +2,12 @@ import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import AdminExamsPage from '@/app/admin/exams/page'
+import AdminExamPage from '@/app/admin/exams/[id]/page'
 import TeacherExamsPage from '@/app/teacher/exams/page'
 import { FollowUpCount } from '@/components/exams/FollowUpCount'
 import { db } from '@/lib/db'
 import { fillText, formatDateTime, messages } from '@/lib/i18n'
+import { klass, year } from '../academics/world'
 import { itIsOnlyForAdmins, logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { newExam, newQuestion, NOVEMBER, publish, putIn, school, type School } from './world'
@@ -109,4 +111,29 @@ describe('the list of a teacher', () => {
     expect(cards(second)).toHaveLength(2)
     expect(second).toContain('href="/teacher/exams"')
   })
+})
+
+it('only admin sees that a changed semester leaves an exam outside, and the exam stays as it is (9.4)', async () => {
+  const yearId = await year(2028)
+  const c = await klass(yearId, 1, ['مادة أخرى@1'])
+  const id = await newExam(c.all[0], { name: 'نهاية الفصل' })
+  await publish(id, { startsAt: new Date('2029-01-10T09:00:00Z'), endsAt: new Date('2029-01-10T12:00:00Z') })
+  const teacher = await logInAs('TEACHER')
+  const admin = await logInAs('ADMIN')
+  await db.teacherAssignment.create({
+    data: { offeringId: c.all[0], teacherId: teacher.id, startedOn: new Date('2028-09-01'), startedById: admin.id },
+  })
+  const pages = async () => [
+    card(await asAdmin({ year: yearId }), id),
+    renderToStaticMarkup(await AdminExamPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) })),
+  ]
+  const exam = () => db.exam.findUniqueOrThrow({ where: { id } })
+  const [before, outside] = [await exam(), messages.examsNew.outsideSemester]
+  for (const html of await pages()) expect(html).not.toContain(outside)
+
+  await db.academicYear.update({ where: { id: yearId }, data: { semester1End: new Date('2029-01-09') } })
+  for (const html of await pages()) expect(html).toContain(outside)
+  expect(await exam()).toEqual(before)
+  await logIn(teacher.id)
+  expect(card(await asTeacher(), id)).not.toContain(outside)
 })

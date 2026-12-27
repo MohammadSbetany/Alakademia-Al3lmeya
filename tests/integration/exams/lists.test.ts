@@ -45,7 +45,7 @@ describe('a row (13.4)', () => {
     const shared = {
       name: null, offeringId: t.offeringId, subjectId: t.subjectId,
       subject: (await db.subject.findUniqueOrThrow({ where: { id: t.subjectId } })).name,
-      classes: [await names(t.classId), second.name].sort(), semester: 'FIRST', year: '2026-2027',
+      classes: [await names(t.classId), second.name].sort(), semester: 'FIRST', year: '2026-2027', outside: false,
     }
     expect(total).toBe(2)
     expect(rows).toEqual([ // Without a date first
@@ -55,6 +55,21 @@ describe('a row (13.4)', () => {
       },
       { ...shared, id: t.midterm, type: 'MIDTERM', state: 'RUNNING', ...NOVEMBER, questionCount: 2, missing: [] },
     ])
+  })
+})
+
+describe('outside the semester (9.4)', () => {
+  // The semester is from 2026-09-01 to 2027-01-15. Hebron is 3 hours before UTC in summer, and 2 in winter
+  it.each<[string, string | null, string | null, boolean]>([
+    ['without dates', null, null, false],
+    ['on the first and the last day', '2026-08-31T21:00:00Z', '2027-01-15T21:59:59.999Z', false],
+    ['a start before the first day', '2026-08-31T20:59:59.999Z', '2026-11-10T09:00:00Z', true],
+    ['an end after the last day', '2026-11-10T09:00:00Z', '2027-01-15T22:00:00Z', true],
+    ['only a start, after the last day', '2027-01-15T22:00:00Z', null, true],
+  ])('%s', async (_name, startsAt, endsAt, outside) => {
+    const t = await school(0)
+    const id = await newExam(t.offeringId, { startsAt: startsAt && new Date(startsAt), endsAt: endsAt && new Date(endsAt) })
+    expect((await list(admin(t), { subject: t.subjectId })).rows.find((row) => row.id === id)).toMatchObject({ outside })
   })
 })
 

@@ -406,6 +406,17 @@ describe('BookReader, a session that ended elsewhere', () => {
     expect(browser.replacePage).not.toHaveBeenCalled()
     await waitFor(() => expect(browser.replacePage).toHaveBeenCalledWith('/login?expired=1'), { timeout: 3000 })
   })
+  it('asks again after a logout that was slow: the server still gave the page to the first question', async () => {
+    open()
+    await drawn(1)
+    render(<LogoutButton />)
+    fireEvent.submit(button(messages.navigation.logout).closest('form')!)
+    await waitFor(() => expect(checks).toEqual(['HEAD']), { timeout: 3000 })
+    expect(browser.replacePage).not.toHaveBeenCalled()
+    refusal = toLogin
+    await waitFor(() => expect(browser.replacePage).toHaveBeenCalledWith('/login?expired=1'), { timeout: 7000 })
+    expect(canvases()).toHaveLength(0)
+  }, 15_000)
 })
 
 describe('BookReader, the last page', () => {

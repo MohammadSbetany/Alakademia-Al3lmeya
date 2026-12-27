@@ -3,9 +3,8 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
+import { useAfterLogout } from '@/components/books/session'
 import { useLeaveGuard } from '@/components/bulk-save/use-leave-guard'
-import { questionFont } from '@/components/question-bank/QuestionText'
-import { useAfterLogout } from '@/components/layout/SessionWatch'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
@@ -32,7 +31,6 @@ export function ExamScreen({ attemptId, examId, title }: Props) {
   useAfterLogout(client.save) // 13.5: not only at the next save
 
   const hidden = useEmptyAfterLeaving()
-  useQuranFont(view.questions)
   // After a login the device sends its choices. Without storage only this page has them
   const leavingLoses = view.phase === 'RUNNING' || (view.phase === 'LOGIN' && !view.kept)
   useLeaveGuard(view.waiting > 0 && leavingLoses)
@@ -66,14 +64,6 @@ function useEmptyAfterLeaving(): boolean {
     }
   }, [])
   return hidden
-}
-
-/** 4.8: a browser loads a font only when it draws with it, and then there may be no connection */
-function useQuranFont(questions: Question[]) {
-  const needed = questions.some((q) => questionFont([q.text, ...q.options.map((option) => option.text)]) !== '')
-  useEffect(() => {
-    if (needed) document.fonts?.load("1em 'Scheherazade New'").catch(() => {}) // Then the normal font shows the text
-  }, [needed])
 }
 
 function Body({ view, client, pager, examId }: { view: View; client: AttemptClient; pager: Pager<Question>; examId: string }) {

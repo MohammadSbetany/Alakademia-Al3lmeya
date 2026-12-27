@@ -17,7 +17,7 @@ const CHEAP_EXAM = '/api/attempts/x/page'
 
 let ids: Awaited<ReturnType<typeof insertClass>>
 test.beforeAll(async ({}, testInfo) => {
-  ids = await insertClass(testInfo, 4)
+  ids = await insertClass(testInfo, 22)
 })
 test.afterAll(() => db.$disconnect())
 test.describe.configure({ timeout: 180_000 })
@@ -104,7 +104,7 @@ test('the login form shows the page with a second try', async ({ browser }) => {
 test('the form of an account keeps what was typed', async ({ page }, testInfo) => {
   await logIn(page, ADMIN)
   await page.goto('/admin/accounts/create')
-  const person = newPerson(testInfo, 4, 50)
+  const person = newPerson(testInfo, 22, 50)
   const main = page.getByRole('main')
   await main.getByLabel(messages.accounts.fullName).fill(person.fullName)
   await main.getByLabel(messages.fields.phoneNumber).fill(person.phoneNumber)
@@ -144,7 +144,7 @@ test('a form with useChange keeps what was typed', async ({ page }, testInfo) =>
 })
 
 test('a search keeps its words and the students that were chosen, and the logout keeps the page', async ({ page }, testInfo) => {
-  const names = [51, 52].map((number) => newPerson(testInfo, 4, number))
+  const names = [51, 52].map((number) => newPerson(testInfo, 22, number))
   for (const person of names) await insertStudent(person, ids.own)
   await logIn(page, ADMIN)
   const path = `/admin/classes/${ids.klass}/students/add`
@@ -236,7 +236,7 @@ test('the reader offers a second try', async ({ page }, testInfo) => {
 
 /** A new student with a new exam */
 async function prepare(testInfo: TestInfo, number: number) {
-  const person = newPerson(testInfo, 4, number)
+  const person = newPerson(testInfo, 22, number)
   const { studentId } = await insertStudent(person, ids)
   const name = `مشغول ${testInfo.project.name} ${testInfo.repeatEachIndex} ${number}`
   const exam = await insertExam({

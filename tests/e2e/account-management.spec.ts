@@ -48,14 +48,19 @@ type Filters = { search?: string; role?: 'ADMIN' | 'TEACHER' | 'STUDENT' | ''; s
 
 async function search(page: Page, { search = '', role = '', status = '' }: Filters) {
   const form = page.getByRole('search')
-  await form.getByLabel(texts.list.search).fill(search)
-  await form.getByLabel(texts.role).selectOption(role)
-  await form.getByLabel(texts.status).selectOption(status)
+  const fields = [form.getByLabel(texts.list.search), form.getByLabel(texts.role), form.getByLabel(texts.status)]
+  const asked = [search, role, status]
+  const shown = await Promise.all(fields.map((field) => field.inputValue()))
+  const old = await form.elementHandle()
+  await fields[0].fill(search)
+  await fields[1].selectOption(role)
+  await fields[2].selectOption(status)
   const answered = page.waitForResponse((response) => response.request().method() === 'POST')
   await form.getByRole('button', { name: texts.list.submit, exact: true }).click()
   await (await answered).finished()
-  // The new list is there when the form shows what was asked for
-  await expect(form.getByLabel(texts.list.search)).toHaveValue(search)
+  // The new list comes together with a new form. The next search must not be typed into the old one
+  if (asked.some((value, index) => value !== shown[index])) await expect.poll(() => old!.evaluate((node) => node.isConnected)).toBe(false)
+  await expect(fields[0]).toHaveValue(search)
 }
 
 const accountList = (page: Page, who: Account) => async () => {

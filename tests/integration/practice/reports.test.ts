@@ -44,6 +44,32 @@ describe('sending a report (Requirement 5)', () => {
     expect(result?.state === 'SUBMITTED' && result.questions!.map(({ reported }) => reported)).toEqual([true, false, false, false, false])
   })
 
+  it('changes nothing in the bank, and tells nobody else about it (5.7)', async () => {
+    const [mine, other] = [await submitted(), await submitted()]
+    const [question] = mine.questions
+    // The other student had the same question
+    const { id } = await db.practiceExam.create({
+      data: {
+        id: randomUUID(), studentId: other.student, subjectId: other.subjectId, day: new Date('2026-11-01'), dayNumber: 40, questionCount: 5,
+        createdAt: NOW, questions: { create: { place: 1, questionId: question, version: 1 } },
+      },
+    })
+    await db.practiceExam.update({ where: { id }, data: { submittedAt: NOW, score: 0 } })
+    const read = async () => [
+      await db.question.findUnique({ where: { id: question }, include: { versions: true } }), await resultOf(other.student, id),
+    ]
+    const before = await read()
+    await saved(report(mine.student, mine.id, 1))
+    expect(await read()).toEqual(before)
+    // It is still in new practice exams: the bank has exactly these five
+    expect(await questionsOf(await made(mine.student, mine.subjectId, after(5)))).toContain(question)
+    await saved(setReportsClosed(as(mine.admin, 'ADMIN', NOW), {
+      questionId: question, closed: true, reportIds: (await db.questionReport.findMany({ where: { questionId: question } })).map((r) => r.id),
+    }))
+    expect(await read()).toEqual(before)
+    expect((await resultOf(mine.student, mine.id))).toMatchObject({ questions: [{ reported: true }, {}, {}, {}, {}] })
+  })
+
   it('refuses an empty, a too long and a broken text', async () => {
     for (const text of ['', ' \n ', '\u200f']) await refused(s, () => report(s.student, s.id, 2, text), 'questionReports.textRequired')
     await refused(s, () => report(s.student, s.id, 2, 'ا'.repeat(501)), 'questionBank.tooLong')

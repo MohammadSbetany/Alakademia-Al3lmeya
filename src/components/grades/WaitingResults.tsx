@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { decideResultAction } from '@/app/actions/grades'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
@@ -20,9 +20,14 @@ type Props = { rows: WaitingResult[]; page: number; pages: number }
 export function WaitingResults({ rows, page, pages }: Props) {
   // Above the cards, because the card of a decided result goes away
   const [saved, setSaved] = useState(false)
+  // The buttons went with the card, so the keyboard goes to the message and not to the start of the page
+  const message = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (saved) message.current?.focus()
+  }, [saved])
   return (
     <>
-      <p role="status" className="font-bold text-primary empty:hidden">
+      <p ref={message} tabIndex={-1} role="status" className="font-bold text-primary empty:hidden">
         {saved ? texts.decisionSaved : ''}
       </p>
       {rows.length === 0 ? (

@@ -380,7 +380,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 10.11 THE system SHALL never delete an exam or its questions, and SHALL refuse deletion in the database
 
-10.12 THE system SHALL have one single check for "a student started this exam or makeup exam", which finds nothing until spec 7 adds its data to it
+10.12 THE system SHALL have one single check for "a student started this exam or makeup exam", from the attempts of `exam-taking`
 
 ### Requirement 11: Makeup Exams
 
@@ -402,7 +402,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 11.7 WHEN the request is saved, THE system SHALL show "تم إرسال الطلب"; WHEN the time of 11.6 is over, it SHALL refuse with "انتهت مهلة طلب الامتحان التعويضي"; WHEN the student already sent a request for this exam, with "أرسلت طلبًا لهذا الامتحان من قبل"
 
-11.8 THE system SHALL show the student the state of the own request: "قيد المراجعة", "مقبول" with the start and end, or "مرفوض" with the note of admin if there is one
+11.8 THE system SHALL show the student the state of the own request: "قيد المراجعة", "مقبول" with the start and end, or "مرفوض" with the note of admin if there is one; WHEN admin withdrew the makeup exam of an accepted request, it SHALL show "سُحب الامتحان التعويضي"
 
 11.9 THE system SHALL provide an admin page "طلبات الامتحانات التعويضية" with the undecided requests first, oldest first, each with student, class, exam, reason, and whether the student started the exam; it SHALL show their number on the admin dashboard, and "لا توجد طلبات" when the list is empty
 
