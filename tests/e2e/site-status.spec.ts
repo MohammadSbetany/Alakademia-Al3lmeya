@@ -51,7 +51,7 @@ test('admin follows the line on the dashboard to the page, and an alarm ends aft
   await db.backupNote.deleteMany()
 })
 
-test('all six alarms fit on the page', async ({ page, request }, testInfo) => {
+test('all six alarms fit on the page', async ({ page }, testInfo) => {
   // Old enough that nobody is locked now: a lock lasts 15 minutes
   const before = (minutes: number) => new Date(Date.now() - minutes * MINUTE)
   await db.loginAttempt.createMany({
@@ -59,12 +59,15 @@ test('all six alarms fit on the page', async ({ page, request }, testInfo) => {
   })
   await db.rateLimitLock.create({ data: { identifier: `phone:${ADMIN.phoneNumber}`, lockedUntil: before(20) } })
   await db.siteState.create({ data: { name: 'cleanup', value: '', updatedAt: before(200) } })
-  // A form that is no form is an error of Next.js
-  for (let i = 0; i < 10; i++) {
-    await request.post('/login', { headers: { 'content-type': 'multipart/form-data; boundary=x' }, data: 'zz' })
+  await logIn(page, ADMIN)
+  // Real errors of the server: a broken request of a visitor does not count
+  await db.$executeRaw`ALTER TABLE subjects RENAME TO hidden_subjects`
+  try {
+    for (let i = 0; i < 10; i++) expect((await page.request.get('/admin/subjects')).status()).toBe(500)
+  } finally {
+    await db.$executeRaw`ALTER TABLE hidden_subjects RENAME TO subjects`
   }
 
-  await logIn(page, ADMIN)
   await page.goto('/admin/site-status')
   for (const name of Object.keys(texts.alarm) as (keyof typeof texts.alarm)[]) {
     await expect(card(page, name)).toContainText(texts.whatToDo[name])
