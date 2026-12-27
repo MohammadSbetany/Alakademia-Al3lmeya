@@ -26,7 +26,7 @@ async function untouched(offeringId: string, type: 'MIDTERM' | 'FINAL'): Promise
 const preparedAt = ({ now, begin }: World) => pastMoment(now, begin, '12:00')
 
 /** Admin sets the dates, the teacher chooses the questions and publishes */
-async function publish(world: World, teacher: Person, examId: string, plan: Plan): Promise<void> {
+export async function publish(world: World, teacher: Person, examId: string, plan: Plan): Promise<void> {
   const { questions, shuffle = false, ...dates } = plan
   const moment = preparedAt(world)
   const { name, startsAt, endsAt, durationMinutes, shuffleQuestions, shuffleOptions } =
