@@ -4,9 +4,10 @@ import type { Instrumentation } from 'next'
 export async function register() {
   // Separate file: process.exit does not exist in the Edge runtime
   if (process.env.NEXT_RUNTIME === 'nodejs') {
-    const { protectLog, validateEnvOrExit } = await import('./instrumentation-node')
+    const { protectLog, startCleanup, validateEnvOrExit } = await import('./instrumentation-node')
     protectLog()
     validateEnvOrExit()
+    startCleanup()
   }
 }
 

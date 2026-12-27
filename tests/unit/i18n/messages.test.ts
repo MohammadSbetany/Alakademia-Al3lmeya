@@ -179,7 +179,7 @@ describe('the texts of question-bank-exams', () => {
     expect(missing(quoted)).toEqual([])
   })
 
-  it.each([['3.3', 5], ['5.11', 15], ['5.12', 3], ['6.2', 4], ['9.3', 4], ['9.9', 6]])(
+  it.each([['3.3', 5], ['5.11', 15], ['5.12', 4], ['6.2', 4], ['9.3', 4], ['9.9', 6]])(
     'has every text of the table of %s',
     (criterion, count) => {
       expect(table(criterion)).toHaveLength(count)
@@ -285,6 +285,7 @@ describe('Arabic text', () => {
 
   it('is only in the messages file', () => {
     expect(files.length).toBeGreaterThan(5)
-    expect(withArabic).toEqual(['src/lib/i18n/messages/ar.ts'])
+    // The second one has letters and words that it looks for in a Word file. It shows nothing
+    expect(withArabic.sort()).toEqual(['src/lib/i18n/messages/ar.ts', 'src/lib/question-import/parse-questions.ts'])
   })
 })

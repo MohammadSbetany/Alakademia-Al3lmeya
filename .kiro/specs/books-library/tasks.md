@@ -136,21 +136,21 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus. **Design:** §5.2, §7.2, §7.5.
 
-- [ ] 9. Start an upload and save its parts
+- [x] 9. Start an upload and save its parts
   - `startUpload`, `savePart`, `finishUpload`. Row first, then storage.
   - Prototype: the first part of `src/lib/books/uploads.ts`. Missing: its queries move to the query file; tests without Python files.
   - Files: `src/lib/books/uploads.ts`, `src/lib/db/queries/books.ts`, `tests/integration/books/uploads.test.ts`
   - Tests, with both drivers: name, size 0, over 500 MiB, unknown subject; `%PDF-` missing in part 1 removes the upload; wrong length and part number; a part sent again; parts out of order; join with a missing part; join again after a lost answer; two joins at once; the stored original is byte for byte the same; the file name loses control and direction characters
   - _Requirements: 2.11, 3.1, 3.2, 3.3, 3.6, 3.8_
 
-- [ ] 10. Remove uploads and clean up every hour
+- [x] 10. Remove uploads and clean up every hour
   - `removeUpload`, `removeExpiredUploads` and the timer (first after 5 minutes, then every hour). The timer only logs a failure.
   - Prototype: the last part of `src/lib/books/uploads.ts`, `claimRemoval`. Missing: the timer; a failure for one row must not stop the other rows (today it does).
   - Files: `src/lib/books/uploads.ts`, `src/lib/db/queries/books.ts`, `src/instrumentation-node.ts`, `src/instrumentation.ts`, `tests/integration/books/cleanup.test.ts`
   - Tests: cancel leaves no row and no file; 23 and 25 hours; activity delays the removal; a failed removal is finished by the next run; one failing row and the others are removed; two cleanups at once; a published book is never touched
   - _Requirements: 2.4, 2.12, 3.7, 12.5_
 
-- [ ] 11. Add the route for one part and the actions to start and cancel
+- [x] 11. Add the route for one part and the actions to start and cancel
   - `hasOwnOrigin`, the parts route and `startBookUpload`, `cancelBookUpload`. Check role and origin before the body is read. A storage failure answers `books.saveFailed` (not the general busy text of `runAction`) and is logged with the ID only. Change the scan test so a route may start with `authorizeChange` when the next line returns the 403 answer; keep all its old cases.
   - Prototype: `src/lib/security/origin.ts`, `src/app/api/books/uploads/[uploadId]/parts/[part]/route.ts`
   - Files: `src/lib/security/origin.ts`, `src/app/api/books/uploads/[uploadId]/parts/[part]/route.ts`, `src/app/actions/books.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/books/upload-routes.test.ts`
@@ -161,21 +161,21 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus. **Design:** §2, §7.3.
 
-- [ ] 12. Generate test PDF files
+- [x] 12. Generate test PDF files
   - A small generator in TypeScript, without new packages and without Python: N pages of text or noisy images of a chosen size; wrong `startxref`, cut file, no pages, one broken page, owner password, password, not a PDF, empty. For JPEG 2000 and JBIG2 commit two tiny files, made once (the command is written beside them).
   - Prototype: `tests/gen.py`, `tests/variants.py` (only as a description)
-  - Files: `scripts/test-pdf.ts`, `tests/unit/books/test-pdf.test.ts`, `tests/fixtures/books/jpx.pdf`, `tests/fixtures/books/jbig2.pdf`
+  - Files: `scripts/test-pdf.ts`, `tests/unit/books/test-pdf.test.ts`, `tests/fixtures/books/jpx.pdf`, `tests/fixtures/books/jbig2.pdf`, `tests/fixtures/books/make.mjs`
   - Tests: each file has the property that its name says (checked with `pdfjs-dist`, added here: 6.5.438, exact version, licence checked on npm; `package.json`, `package-lock.json`); no real book and no personal data
   - _Requirements: 12.1_
 
-- [ ] 13. Cut a PDF into page files in a worker
+- [x] 13. Cut a PDF into page files in a worker
   - `splitPages` and the worker. The worker imports `pdf.worker.mjs` itself (§7.3).
   - Prototype: `src/lib/books/split.ts`, `src/lib/books/split-worker.mjs`
   - Files: `src/lib/books/split.ts`, `src/lib/books/split-worker.mjs`, `tests/integration/books/split.test.ts`
   - Tests: every file of task 12; 30 seconds without a result (with a short limit in the test); slow reads and saves do not count; a worker that cannot start throws and does not say "damaged"; the step limits of 64 MB and 15 seconds; each page file opens alone
   - _Requirements: 3.3, 3.4, 3.5, 3.8_
 
-- [ ] 14. Check an upload step by step
+- [x] 14. Check an upload step by step
   - `checkUpload` and the check route.
   - Prototype: `checkUpload` in `src/lib/books/uploads.ts`, `saveCheckProgress`, `src/app/api/books/uploads/[uploadId]/check/route.ts`, `tests/uploads.test.ts`
   - Files: `src/lib/books/uploads.ts`, `src/app/api/books/uploads/[uploadId]/check/route.ts`, `tests/integration/books/check.test.ts`, `tests/integration/books/upload-routes.test.ts`, `tests/integration/books/built-check.test.ts`
@@ -186,21 +186,21 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus. **Design:** §5.2, §7.1, §7.4, §12.
 
-- [ ] 15. Publish an upload
+- [x] 15. Publish an upload
   - `publishUpload` with `runChange`: first book, replacement, new edition. No storage call in the transaction.
   - Prototype: `publishUpload` in `src/lib/books/changes.ts`, `lockReadyUpload`, the race tests of `tests/books.test.ts`
-  - Files: `src/lib/books/changes.ts`, `src/lib/db/queries/books.ts`, `tests/integration/books/publish.test.ts`, `tests/integration/books/publish-races.test.ts`
+  - Files: `src/lib/books/changes.ts`, `src/lib/db/queries/books.ts`, `tests/integration/books/publish.test.ts`, `tests/integration/books/publish-races.test.ts`, `tests/integration/books/standard-tests.ts`
   - Tests: standard tests; 8 equal requests give 1 file and 1 entry; two admins, and the second upload can still be published; publish against removal, 60 rounds; same file; year taken; an upload older than 24 hours; unchecked upload; the old file stays current until the publish; the exact `details`; publish beside a change of a class
   - _Requirements: 2.10, 4.3, 4.4, 4.5, 4.6, 4.9, 4.14, 13.1, 13.2, 13.3, 13.5, 13.6, 13.7_
 
-- [ ] 16. Change a published book
+- [x] 16. Change a published book
   - `restoreFile`, `updateEdition`, `setEditionHidden`, `changedClasses`.
   - Prototype: the rest of `src/lib/books/changes.ts`, `classesWithSubject`
   - Files: `src/lib/books/changes.ts`, `src/lib/db/queries/books.ts`, `tests/integration/books/changes.test.ts`
   - Tests: standard tests; an old version; a request that changes nothing writes no entry; the first edition gets no start year; a moved start year; the classes for a replacement, a new edition and a move; no file or edition is ever removed; title of 100 and 101 characters
   - _Requirements: 1.8, 4.7, 4.8, 4.10, 4.11, 4.12, 13.1, 13.2, 13.3, 13.6_
 
-- [ ] 17. Add the Server Actions for publishing and changes
+- [x] 17. Add the Server Actions for publishing and changes
   - `previewBookChange`, `publishBook`, `restoreBookFile`, `updateBookEdition`, `setBookEditionHidden`, all with `authorizeChange(['ADMIN'])` and Zod. The person and the address come from the session.
   - Files: `src/app/actions/books.ts`, `tests/integration/books/actions.test.ts`
   - Tests: every action of `books.ts` as teacher, student, visitor and deactivated admin; extra fields and IDs that are no UUID; the preview changes nothing
@@ -210,28 +210,28 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus. **Design:** §8.1, §8.3, §9, §10.
 
-- [ ] 18. Deliver one page file
+- [x] 18. Deliver one page file
   - The page route with `responses.ts`. The reader checks the access with `HEAD` (§8.4): export a `HEAD` that checks and does not open the storage. Add the route to `ANY_ROLE` of the scan test.
   - Prototype: `src/lib/books/responses.ts`, `src/app/api/books/files/[fileId]/pages/[page]/route.ts`. Missing: `HEAD`.
   - Files: `src/lib/books/responses.ts`, `src/app/api/books/files/[fileId]/pages/[page]/route.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/books/page-route.test.ts`
   - Tests: admin and teacher; other teacher, student, visitor, deactivated account and after logout get no byte; unknown ID, no UUID, page 0, past the end; hidden; replaced file gives 409; `no-store`, `X-Accel-Buffering`, length; storage off gives 503 and a log with book ID and page only; the address copied a moment before does not work without the session
   - _Requirements: 4.13, 7.1, 7.3, 7.6, 7.9, 7.11, 10.1, 10.8, 10.9, 10.10, 12.6, 12.7_
 
-- [ ] 19. Download the original file
+- [x] 19. Download the original file
   - The one route of the Pages Router. The default name comes from `messages.books.defaultTitle`, the years from `yearName`. The scan test allows exactly this file in `src/pages/`.
   - Prototype: `src/pages/api/books/files/[fileId]/download.ts`, `findNameFacts`
   - Files: `src/pages/api/books/files/[fileId]/download.ts`, `src/lib/db/queries/books.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/books/download.test.ts`
   - Tests **on the built site**, with both drivers: the bytes are equal to the upload; `Content-Length`; each row of §9; `Range` with a changed session gives only 401; after a replacement 409 and no byte; each role; refusals redirect to `/login?expired=1`, `/403` or `/books/problem`; the Arabic name in the header; storage off; the reader is gone after a cancelled download (no open file)
   - _Requirements: 4.11, 7.1, 7.2, 7.3, 7.6, 11.1, 11.2, 11.4, 11.5, 11.6, 12.6_
 
-- [ ] 20. Save and read the last page
+- [x] 20. Save and read the last page
   - The position route with `hasOwnOrigin`. Saved only for the user of the session, only for the current file and an existing page.
   - Missing: all of it.
-  - Files: `src/app/api/books/editions/[editionId]/position/route.ts`, `src/lib/db/queries/books.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/books/position.test.ts`
+  - Files: `src/lib/books/position.ts`, `src/app/api/books/editions/[editionId]/position/route.ts`, `src/lib/db/queries/books.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/books/position.test.ts`
   - Tests: save and read; two users; no route or query returns the position of another user, also to admin; hidden or not allowed gives 403; old file ID and page past the end save nothing; other origin; two saves at once
   - _Requirements: 9.12, 9.14_
 
-- [ ] 21. Serve the files of pdfjs
+- [x] 21. Serve the files of pdfjs
   - A script copies `wasm`, `cmaps`, `standard_fonts` and `iccs` to `public/pdfjs/6.5.438/` before `dev` and `build` (`predev`, `prebuild`). Add `pdfjs/` to the exceptions of the `matcher` in `src/proxy.ts`, the cache header in `next.config.ts`, and `public/pdfjs/` to `.gitignore`. Remove the comments about a storage origin (§10.1).
   - Files: `scripts/copy-pdfjs.ts`, `package.json`, `next.config.ts`, `src/proxy.ts`, `.gitignore`, `.kiro/specs/foundation-auth/design.md`, `tests/integration/books/pdfjs-files.test.ts`
   - Tests **on the built site**: a `wasm` file has the long cache header and no `no-store`; pages keep their policy, which is unchanged; `git status` shows no copied file

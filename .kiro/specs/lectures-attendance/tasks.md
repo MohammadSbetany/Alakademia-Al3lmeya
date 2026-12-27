@@ -204,19 +204,19 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §7.5, §8.2, §8.3, §8.5. Every page: first `requireAuth()` and `requireRole()`, 360px, an empty text, only what `views.ts` gives, opening it changes nothing. **Needs from AS:** nothing.
 
-- [ ] 20. Build the recording form and the teacher's lecture page
+- [x] 20. Build the recording form and the teacher's lecture page
   - Prototype: `src/components/lectures/AttendanceForm.tsx`. Missing: the list to read before the start and after the day; "لا يوجد طلاب في هذه المحاضرة"; the project's `Input` and `Select`; the admin parts (task 23); a second tap on every row is there, but it is not tested
   - Files: `src/components/lectures/AttendanceForm.tsx`, `src/app/teacher/lectures/[id]/page.tsx`, `tests/unit/components/attendance-form.test.tsx`, `tests/integration/lectures/pages-teacher.test.ts`
   - Tests: sorted by name with class; "تحديد الباقين حاضرين" only on shown rows without a status; 40 students, 3 absent: 5 taps; second tap clears; search and class filter keep choices; totals; saved text with the number without a status and the number not saved; conflict with names; choices stay after "day ended"; each button has the student's name, status is text; 44px targets
   - _Requirements: 5.12, 6.2, 6.4, 6.6, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.10, 7.14, 7.15, 7.17, 9.4_
 
-- [ ] 21. Build "محاضراتي" of the teacher
+- [x] 21. Build "محاضراتي" of the teacher
   - `LectureCard` is used by all roles. Link from the teacher dashboard.
   - Files: `src/app/teacher/lectures/page.tsx`, `src/components/lectures/LectureCard.tsx`, `src/app/teacher/dashboard/page.tsx`, `tests/integration/lectures/pages-teacher.test.ts`
   - Tests: today, next, past with their own pages; the button on started lectures of today that are not cancelled; "سجّل الحضور قبل نهاية اليوم"; cancelled shows "ملغاة" and no list; the text of AS 19.2; empty text; no other teacher's lectures
   - _Requirements: 4.4, 4.7, 9.1, 9.2, 9.3, 9.6, 9.7, 9.8_
 
-- [ ] 22. Build the two pages of the student
+- [x] 22. Build the two pages of the student
   - Link from the student dashboard.
   - Files: `src/app/student/lectures/page.tsx`, `src/app/student/attendance/page.tsx`, `src/app/student/dashboard/page.tsx`, `tests/integration/lectures/pages-student.test.ts`
   - Tests: "اليوم", "ملغاة"; a status recorded during the lecture is shown at once; groups by class and subject, newest year first, title repeated on the next page; totals; empty texts; the page source has no other student, lecture ID or recorder
@@ -226,29 +226,29 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §5.2, §8.1, and the page rules of phase 7. **Needs from AS:** AS 15 (warning dialog, `useChange`); task 25 also AS 16.
 
-- [ ] 23. Build the lecture page of admin
+- [x] 23. Build the lecture page of admin
   - The recording form with the second list and the dialog of W26, the actions cancel, mistake and "تراجع" with `ConfirmDialog`, the history and the hidden attendance. The warning dialog shows the date lines of task 3.
   - Files: `src/app/admin/lectures/[id]/page.tsx`, `src/components/lectures/AttendanceForm.tsx`, `src/components/academics/WarningDialog.tsx`, `tests/unit/components/attendance-form.test.tsx`, `tests/integration/lectures/pages-admin.test.ts`
   - Tests: a saved student of the second list moves up, and down again when cleared; W26 lets admin take a student out; new rows after a reload do not break the form; no buttons on cancelled and mistake; history newest first; "أُضيف بالخطأ" mark; a wrong ID is "الصفحة غير موجودة"
   - _Requirements: 1.1, 4.4, 4.5, 4.6, 4.7, 4.8, 5.7, 5.10, 6.7, 8.6, 8.9_
 
-- [ ] 24. Build the pages to add and to change one lecture
+- [x] 24. Build the pages to add and to change one lecture
   - Files: `src/app/admin/offerings/[id]/lectures/add/page.tsx`, `src/app/admin/lectures/[id]/edit/page.tsx`, `src/components/lectures/LectureForm.tsx`, `tests/unit/components/lecture-form.test.tsx`, `tests/integration/lectures/pages-admin.test.ts`
   - Tests: only date, start and end; each error beside the form; warnings, "رجوع" keeps the values, "متابعة" saves; a double click saves one; a cancelled lecture has no edit page
   - _Requirements: 1.1, 2.1, 2.3, 2.4, 2.5, 2.6, 4.1, 4.2, 4.3_
 
-- [ ] 25. Build "المحاضرات", the missing list and the number
+- [x] 25. Build "المحاضرات", the missing list and the number
   - Add the links to the admin dashboard; load the number inside `<Suspense>`.
   - Files: `src/app/admin/lectures/page.tsx`, `src/app/admin/lectures/missing/page.tsx`, `src/app/admin/dashboard/page.tsx`, `src/components/lectures/LectureCard.tsx`, `tests/integration/lectures/pages-admin.test.ts`
   - Tests: today by default, both dates empty shows all; wrong URL values are ignored; all fields and states of 8.2; "خارج تواريخ الفصل"; the text of 8.4; the number equals the list; 20 per page; empty text
   - _Requirements: 4.11, 8.1, 8.2, 8.3, 8.4, 8.8_
 
-- [ ] 26. Add the selection of several lectures
+- [x] 26. Add the selection of several lectures
   - Files: `src/components/lectures/LectureSelection.tsx`, `src/app/admin/lectures/page.tsx`, `tests/unit/components/lecture-selection.test.tsx`
   - Tests: new times, cancel, mistake; only the shown page; a change of page or filter empties it; refused lectures are marked with the reason and can be taken out
   - _Requirements: 4.9, 4.10_
 
-- [ ] 27. Build the weekly preview
+- [x] 27. Build the weekly preview
   - Period and times are in the URL.
   - Files: `src/app/admin/offerings/[id]/lectures/weekly/page.tsx`, `src/components/lectures/WeeklyPreview.tsx`, `tests/unit/components/weekly-preview.test.tsx`, `tests/integration/lectures/pages-weekly.test.ts`
   - Tests: several weekly times; the filled-in period; weekday, date, times, total and warning names; untick a holiday; "موجودة بالفعل" without a box; more than 200 and nothing new show only their text; wrong URL values; the preview saves nothing

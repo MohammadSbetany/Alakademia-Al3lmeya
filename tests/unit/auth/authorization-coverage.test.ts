@@ -6,45 +6,61 @@ import { describe, expect, it } from 'vitest'
 // A Server Action is written as 'src/app/actions/auth.ts#loginUser'.
 const PUBLIC = [
   'src/app/login/page.tsx',
+  'src/app/not-found.tsx',
   'src/app/actions/auth.ts#loginUser',
   'src/app/actions/auth.ts#logoutUser',
 ]
 
 // Needs a login, but no special role
-const ANY_ROLE = ['src/app/page.tsx', 'src/app/403/page.tsx']
+const ANY_ROLE = [
+  'src/app/page.tsx',
+  'src/app/403/page.tsx',
+  // Everyone may have books. fileAccess() and allowedEdition() decide about each one
+  'src/app/api/books/files/[fileId]/pages/[page]/route.ts',
+  'src/app/api/books/editions/[editionId]/position/route.ts',
+]
 
 const root = join(import.meta.dirname, '../../..')
 const HTTP_METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
+
+// What Next.js also shows, some of it to visitors: around pages, in place of pages, or at an address of its own
+const SPECIAL = new RegExp(`^src/app/(.*/)?(${[
+  'layout', 'template', 'loading', 'error', 'global-error', 'not-found', 'global-not-found', 'forbidden', 'unauthorized',
+  'sitemap', 'robots', 'manifest', '(icon|apple-icon|opengraph-image|twitter-image)\\d*',
+].join('|')})\\.[jt]sx?$`)
 
 type Entry = { id: string; problem: string | null }
 
 /** Finds every page, API route and Server Action in one file, and what is wrong with each */
 function check(file: string, source: string): Entry[] {
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
-  // An async layout can read data too, and it is shown around pages of every role
   const isPage =
     /^src\/app\/(.*\/)?(page|default)\.[jt]sx?$/.test(file) ||
-    (/^src\/app\/(.*\/)?(layout|template)\.[jt]sx?$/.test(file) && /\b(async|await)\b/.test(code))
+    (SPECIAL.test(file) && /\b(async|await)\b|@\/lib\/(?!i18n['"])/.test(code)) // Only then it can read data
   const isRoute = /^src\/app\/(.*\/)?route\.[jt]sx?$/.test(file)
   const directives = code.match(/['"`]use server['"`]/g)?.length ?? 0
   const isActions = /^\s*['"]use server['"]/.test(code)
 
   const entries: Entry[] = []
-  if (/^src\/pages\//.test(file)) return [{ id: file, problem: 'pages and API routes belong in src/app' }]
+  if (/^src\/pages\//.test(file)) return [{ id: file, problem: checkPagesRouter(file, code) }]
   // A hidden action inside another function is easy to forget
   if (directives > (isActions ? 1 : 0)) {
     entries.push({ id: `${file}#inline`, problem: "'use server' must be the first line of its file" })
   }
   if (!isPage && !isRoute && !isActions) return entries
 
+  // Otherwise the next lines would not see it
+  if (/^(?!export\s).*?(^|[ \t;}])export(?=[\s{*])/m.test(code)) {
+    entries.push({ id: `${file}#export`, problem: 'each export must start its own line, with a space after it' })
+  }
   // Each exported part, up to its closing bracket at the start of a line
   const parts = code.split(/^export\s+/m).slice(1).map((part) => part.split(/^\}\s*$/m)[0])
   const before = entries.length
   for (const part of parts) {
     if (/^(type|interface)\b/.test(part)) continue
-    const name = part.match(/^(?:default\s+)?(?:async\s+)?(?:function|const|let|var)?\s*(\w+)/)?.[1] ?? part.split('\n')[0]
+    const name = part.match(/^(?:default\s+)?(?:async\s+)?(?:(?:function|const|let|var)\s+)?(?!(?:const|let|var)\b)(\w+)/)?.[1] ?? part.split('\n')[0]
     // Next.js calls generateMetadata() on its own, so the check of the page does not protect it
-    if (isPage && !/^(default|\W)/.test(part) && !name.startsWith('generate')) continue
+    if (isPage && !/^(default|\W)/.test(part) && !/\bgenerate/.test(name)) continue
     if (isRoute && /^\w+$/.test(name) && !HTTP_METHODS.includes(name)) continue
     entries.push({ id: isPage && part.startsWith('default') ? file : `${file}#${name}`, problem: findProblem(file, part, { isActions, isRoute }) })
   }
@@ -52,9 +68,22 @@ function check(file: string, source: string): Entry[] {
   return entries
 }
 
+// The one route of the Pages Router (books-library 10.3). requireAuth() does not work there.
+// download.test.ts asks it as a visitor, as every role, with a wrong ID and after a deactivation.
+const DOWNLOAD = 'src/pages/api/books/files/[fileId]/download.ts'
+const DOWNLOAD_ORDER = [
+  'await validateSession(token)', "if (!user) return refuse('session')", 'await fileAccess(user, ',
+  'if (!access.ok) return refuse(access.reason)', 'await send(', 'bookStorage().open(',
+]
+function checkPagesRouter(file: string, code: string): string | null {
+  if (file !== DOWNLOAD) return 'pages and API routes belong in src/app'
+  const places = DOWNLOAD_ORDER.map((text) => code.indexOf(text))
+  return places.every((place, i) => place > (places[i - 1] ?? 0)) ? null : 'must check the session and the file first'
+}
+
 // The checks are the first two statements, so nothing is read or changed before them,
-// and no condition or try/catch is around them
-const PARAMETERS = /\((?:[^()]|\([^()]*\))*\)(?:: Promise<[^()]*?>)?/.source
+// and no condition or try/catch is around them. A parameter has no default value, because that runs even earlier
+const PARAMETERS = /\((?:[^()=]|=>|\([^()=]*\))*\)(?:: Promise<[^()]*?>)?/.source
 const FIRST = new RegExp(`^(?:default )?async function \\w+${PARAMETERS} \\{\\s*const \\{ user \\} = await requireAuth\\(\\);?(.*)`, 's')
 
 // An action of the academic structure answers a wrong role with a message instead of a redirect (its 20.2).
@@ -132,7 +161,8 @@ describe('every page, API route and Server Action', () => {
   })
 
   it('exists, when it is on a list', () => {
-    const ids = entries.map(({ id }) => id)
+    // A route has one entry for each method
+    const ids = entries.flatMap(({ id }) => (id.includes('/route.ts#') ? [id, id.split('#')[0]] : [id]))
     expect([...PUBLIC, ...ANY_ROLE].filter((id) => !ids.includes(id))).toEqual([])
   })
 })
@@ -219,6 +249,7 @@ describe('the scan', () => {
     ['with the answer of an action', ORIGIN + CHANGE + STOP],
     ['that looks at another variable', `${ORIGIN}${CHANGE}  if (!raw) return forbidden()\n`],
     ['that answers too late', `${ORIGIN}${CHANGE}  await save(ctx)\n${STOP_ROUTE}`],
+    ['that reads the input before the origin check', `  const input = await request.arrayBuffer()\n${ORIGIN}${CHANGE}${STOP_ROUTE}`],
     ['that reads the input first', `${ORIGIN}  const input = await request.json()\n${CHANGE}${STOP_ROUTE}`],
     ['that does more than note the time', `  const arrivedAt = new Date(await now())\n${ORIGIN}${CHANGE}${STOP_ROUTE}`],
     ['without a role', `${ORIGIN}  const ctx = await authorizeChange([])\n${STOP_ROUTE}`],
@@ -226,6 +257,18 @@ describe('the scan', () => {
     ['with a check only for the login', ORIGIN + AUTH],
   ])('refuses a route %s', (_case, body) => {
     expect(bad(route, handler('POST', body))).toEqual([`${route}#POST`])
+  })
+
+  it('accepts only the download in the Pages Router, and only with its checks in order', () => {
+    const lines = DOWNLOAD_ORDER.map((text) => `  ${text}`)
+    const source = (parts: string[]) => `export default async function handler() {\n${parts.join('\n')}\n}\n`
+    expect(bad(DOWNLOAD, source(lines))).toEqual([])
+    expect(bad('src/pages/api/books/files/[fileId]/other.ts', source(lines))).toHaveLength(1)
+    for (let i = 0; i < 4; i++) {
+      expect(bad(DOWNLOAD, source(lines.toSpliced(i, 1)))).toEqual([DOWNLOAD])
+      expect(bad(DOWNLOAD, source([...lines.toSpliced(i, 1), lines[i]]))).toEqual([DOWNLOAD])
+      expect(bad(DOWNLOAD, source(lines.with(i, `  //${lines[i]}`)))).toEqual([DOWNLOAD])
+    }
   })
 
   it('refuses the origin check as the only check of an action or a page', () => {
@@ -288,6 +331,16 @@ describe('the scan', () => {
     ['the default part of a parallel route', 'src/app/x/@a/default.tsx', `export default function X() {\n}\n`, 'src/app/x/@a/default.tsx'],
     ['a page or API outside src/app', 'src/pages/api/x.ts', `export default function X() {\n}\n`, 'src/pages/api/x.ts'],
     ['an action inside a component', 'src/components/x.tsx', `<form action={async () => { 'use server' }} />`, 'src/components/x.tsx#inline'],
+    ['a value of a parameter that reads data', page, `export default async function X({ a = db.user.findMany() }) {\n${BOTH}}\n`, page],
+    ['a value of a parameter that changes data', actions, `'use server'\n${action('a', BOTH).replace('()', '(x = db.user.deleteMany())')}`, `${actions}#a`],
+    ['route methods taken out of an object', route, `${action('GET', BOTH)}export const { POST } = handlers\n`, `${route}#const { POST } = handlers`],
+    ['an export without a space', actions, `'use server'\n${action('a', BOTH)}export{ b }\n`, `${actions}#export`],
+    ['an export that is not at the start of a line', actions, `'use server'\n${action('a', BOTH)}  export async function b() {}\n`, `${actions}#export`],
+    ['a "not found" page that reads data', 'src/app/not-found.tsx', `export default async function X() {\n  await db.user.count()\n}\n`, 'src/app/not-found.tsx'],
+    ['a loading page that reads data', 'src/app/x/loading.tsx', `export default async function X() {\n  await db.user.count()\n}\n`, 'src/app/x/loading.tsx'],
+    ['a picture made from data', 'src/app/exams/[id]/opengraph-image.tsx', `export default async function X() {\n  await db.exam.count()\n}\n`, 'src/app/exams/[id]/opengraph-image.tsx'],
+    ['a site map made from data, without async', 'src/app/sitemap.ts', `import { db } from '@/lib/db'\nexport default function X() {\n  return db.exam.findMany()\n}\n`, 'src/app/sitemap.ts'],
+    ['a site map made from data', 'src/app/sitemap.ts', `export default async function X() {\n  return db.exam.findMany()\n}\n`, 'src/app/sitemap.ts'],
   ])('refuses %s', (_case, file, source, id) => {
     expect(bad(file, source)).toEqual([id])
   })

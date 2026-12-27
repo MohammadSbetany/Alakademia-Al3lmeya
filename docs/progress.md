@@ -6,24 +6,25 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 - **Login (2026-12-27, owner):** only phone number + ID number, no password, no activation code, for every role. Built (tasks 45 to 50), on `master`, and the migration is applied to `alakademia_dev`. A separate security reviewer attacked it and the account pages: 1 serious, 1 medium and 2 low problems, all fixed and merged (task 51).
 - Spec 1, `foundation-auth`: open are only tasks 37 and 41 (with the project owner) and 42 (final check).
-- Spec 2, `academic-structure`: tasks 1 to 23, 28 to 32, 59 and 60 are on `master` and reviewed. Being built: tasks 44 to 46, then 37 and 38 (Opus, `lane/academics`), and the pages of tasks 24 to 27 and 33 to 35 (Sonnet, `lane/seeds`). A security reviewer (`lane/review-auth`) attacks phases 5 and 7 and the first book phases. Tasks 39 and 40 wait for the design of spec 8.
-- Document agents: design of spec 8. Then its tasks, and spec 9. The design of spec 8 decides two points for phase 10 of spec 2. Then spec 9. All requirements are written.
-- The logo is in the site (login page, top of each page, browser tab, phone home screen). Main color: a quiet blue (owner, 2026-12-27). The plain Word format (sample 1) is approved.
+- Spec 2, `academic-structure`: tasks 1 to 35, 59 and 60 are on `master` and reviewed. Tasks 44 to 46 are finished in `lane/academics`, and 37 and 38 are being built there. Pages 47 to 50 are being built in `lane/people`. Tasks 39 and 40 wait for the design of spec 8. A security reviewer attacked phases 5 and 7 (5 problems, all fixed).
+- 13 subagents work now (2026-12-27, 08:35), each in its worktree in the scratchpad (`wt/<lane>`): `academics`, `people` (spec 2), `books`, `reader` (spec 3), `lectures` (pages of spec 5), `exams` (phases 8 and 9), `word` (tasks 11, 12, 16, 17), `bank` (pages 28 to 31, spec 6), `accounts` (server of spec 7), `exam-screen` (tasks 15 to 17 of spec 7), `practice` (server of spec 10), `review-exams` (security review of spec 5, spec 6 and the login return), and the design of spec 8.
+- Next for documents: review the design of spec 8, then its tasks, then spec 9. The design of spec 8 decides two points for phase 10 of spec 2. All requirements are written.
+- The logo is in the site (login page, top of each page, browser tab, phone home screen). Main color: a quiet blue (owner, 2026-12-27). The plain Word format (sample 1) is approved. Every section of a dashboard is a card with an icon (owner, 2026-12-27).
 
 ## Specs
 
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Built and reviewed. 37 and 41 (with the owner) and 42 are open |
-| 2 | academic-structure | Requirements (253 criteria), design and tasks (60) approved. Building, 30 of 60 tasks done. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
+| 2 | academic-structure | Requirements (253 criteria), design and tasks (60) approved. Building, 37 of 60 tasks are on `master`. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
 | 3 | books-library | Requirements (128 criteria), design and tasks (49 in 18 phases) approved. Phases 1 to 13 need nothing open from spec 2; phases 1 to 3 (tasks 1 to 8) are on `master` and reviewed; phases 4 to 7 are being built in `lane/books`. `prototype/` in the spec folder is the tested start for the code. Host must allow answers of up to 60 minutes, so not Vercel |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
-| 5 | lectures-attendance | Requirements (123 criteria) and design and tasks (41 in 13 phases) approved. Phases 1 to 3 (tasks 1 to 8) are on `master` and reviewed; phases 4 to 6 are being built in `lane/lectures`. Phases 1 to 7 need nothing open from spec 2. `prototype/` in the spec folder is the tested start for the code |
-| 6 | question-bank-exams | Requirements (147 criteria), design and tasks (51 in 18 phases) approved. Phases 1 to 10 need nothing open from other specs. Being built: phases 1, 3, 4 in `lane/exams`, tasks 3, 6, 13, 14 in `lane/word`. The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
-| 7 | exam-taking | Requirements (149 criteria) design and tasks (31 in 12 phases) approved. Task 12 (login that returns to the exam) is being built in `lane/accounts`; the rest needs spec 6. `prototype/` in the spec folder is the tested start for the code |
+| 5 | lectures-attendance | Requirements (123 criteria) and design and tasks (41 in 13 phases) approved. Phases 1 to 6 (tasks 1 to 19) are on `master`; the pages (phases 7 and 8) are being built in `lane/lectures`. Phases 1 to 7 need nothing open from spec 2. `prototype/` in the spec folder is the tested start for the code |
+| 6 | question-bank-exams | Requirements (147 criteria), design and tasks (51 in 18 phases) approved. Phases 1 to 10 need nothing open from other specs. Phases 1, 3 and 4 are on `master`. Phases 8 and 9 are being built in `lane/exams`, tasks 6, 11 to 17 in `lane/word`, the bank pages in `lane/bank`. The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
+| 7 | exam-taking | Requirements (149 criteria) design and tasks (31 in 12 phases) approved. Task 12 (login that returns to the exam) is on `master`. The server is being built in `lane/accounts`, the exam screen in `lane/exam-screen`. `prototype/` in the spec folder is the tested start for the code |
 | 8 | grades | Requirements approved (141 criteria). Design after spec 6 |
 | 9 | results-publishing | Requirements approved (61 criteria) |
-| 10 | practice-exams | Requirements (68 criteria) design and tasks (19 in 7 phases) approved, also after answer 48. Questions come from the bank, without AI. Server parts need spec 6 (phases 1 to 9) and the queries of spec 7. `prototype/` in the spec folder is the tested start for the code |
+| 10 | practice-exams | Requirements (68 criteria) design and tasks (19 in 7 phases) approved, also after answer 48. Questions come from the bank, without AI. The server is being built in `lane/practice`. `prototype/` in the spec folder is the tested start for the code |
 
 Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. The reviews of spec 1 (login, sessions, account pages) are done (2026-12-27).
 
@@ -31,7 +32,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 
 ## How we work
 
-- The main chat is project manager and technical lead. Subagents write requirements, design, tasks, code and tests. More than 3 subagents may run at the same time again (2026-12-27); the owner asked twice for more, so about 10; each one commits often, because the usage limit can stop them. There are always separate subagents that test the work of the others and fix the faults. Each one that changes code has its own Git worktree and branch (`lane/...`), and the main chat reviews and merges into `master`. The common rules are in [agent-rules.md](agent-rules.md).
+- The main chat is project manager and technical lead. Subagents write requirements, design, tasks, code and tests. Up to 15 subagents may run at the same time (owner, 2026-12-27); each one commits often, because the usage limit can stop them. There are always separate subagents that test the work of the others and fix the faults. Each one that changes code has its own Git worktree and branch (`lane/...`), and the main chat reviews and merges into `master`. The common rules are in [agent-rules.md](agent-rules.md).
 - For each spec: requirements, design, tasks, then code. The main chat reviews and approves each stage.
 - Opus for design, database, security, login, exams and grades. Sonnet for normal pages, seeds and browser tests. Haiku for small text jobs. A separate reviewer checks login, permissions, exams, grades and results.
 - One local commit per finished task. Never delete, skip or weaken a test. If an approved spec is wrong, correct it before the code.
@@ -68,7 +69,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 
 The owner wants few tests (2026-12-27): only the tests of what changed. The full run below only once in a while: after several merges and at the end of each spec.
 
-**Not in a full run yet:** the logo, and everything merged after it. Merged since then: the logo, spec 2 phase 4, the login review, spec 5 phases 1 to 3, the browser tests of spec 1, spec 2 tasks 20 to 23 and 28 to 30, spec 3 phases 1 to 3, the colors, the link on the logo, spec 2 tasks 31, 32, 59, 60 (all unit and academics integration tests passed). All unit tests passed after these merges.
+**Not in a full run yet:** the logo, and everything merged after it. Merged since then: the logo, spec 2 phase 4, the login review, spec 5 phases 1 to 3, the browser tests of spec 1, spec 2 tasks 20 to 23 and 28 to 30, spec 3 phases 1 to 3, the colors, the link on the logo, spec 2 tasks 31, 32, 59, 60 (all unit and academics integration tests passed). Merged at 08:35: spec 6 phases 1, 3, 4, spec 5 phases 4 to 6, spec 2 tasks 24 to 27 and 33 to 35, spec 7 task 12, the security fixes, the dashboard icons. Before that merge all 1,037 unit tests, 1,017 integration tests (classes, lectures, login) and 54 browser tests (permissions, accessibility, login) passed.
 
 `npm run check` runs everything in order. To save time, run `prisma:generate`, `typecheck` and `build` first, because some integration tests start the built server. Then at the same time: `test:unit`, two halves of the integration tests (`npx vitest run --project integration --shard=1/2` and `2/2`), and `npm audit`. Two integration runs at the same time need different `TEST_DATABASE_URL` names.
 

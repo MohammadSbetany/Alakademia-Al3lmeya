@@ -1,12 +1,16 @@
 import { randomUUID } from 'node:crypto'
+import { createElement } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { runChange } from '@/lib/academics/change'
 import { db } from '@/lib/db'
 import { examReleases, resultsVisible, stateOf } from '@/lib/db/queries/exam-release'
 import { studentQuestions } from '@/lib/db/queries/exam-view'
+import { ownRequest } from '@/lib/db/queries/makeups'
 import { openExam } from '@/lib/exams/access'
+import { requestMakeup } from '@/lib/exams/request-makeup'
+import { createQuestion, editQuestion, setHidden } from '@/lib/question-bank'
 import { hidesAnswers, hidesQuestions } from './secrets'
-import { as, published, school, T, type School } from './world'
+import { as, content, newStudent, published, school, T, type School } from './world'
 
 // Every task that adds a response to a student about an exam adds it here: pages, actions, routes and errors.
 // Practice exams have their own file: tests/integration/practice/secrecy.test.ts
@@ -26,6 +30,26 @@ const refused = (examId: string) => runChange(as(s.students[0], 'STUDENT', DURIN
   return stop ?? { success: true, data: null }
 }, null)
 
+/** A new student each time, because a request is possible only once */
+async function request() {
+  const id = await newStudent(s)
+  const send = (now: Date, examId = s.midterm) => requestMakeup(as(id, 'STUDENT', now), { examId, reason: 'مرض' })
+  const late = await send(T('11-12T10:00'))
+  return [late, await send(DURING), await send(DURING), await ownRequest(db, id, s.midterm), await send(DURING, s.final)]
+}
+
+/** A student sends the question itself, which would be a duplicate or a change that is shown to others */
+async function refusedInBank() {
+  const ctx = as(s.students[0], 'STUDENT', DURING)
+  const { text, options } = await db.questionVersion.findFirstOrThrow({ where: { questionId: ids[0] } })
+  const input = { id: ids[0], content: { ...content(text), options }, addAnyway: false }
+  return [
+    await createQuestion(ctx, { ...input, id: randomUUID(), subjectId: s.subjectId }),
+    await editQuestion(ctx, { ...input, seenVersion: 9 }),
+    await setHidden(ctx, { id: ids[0], hidden: true }),
+  ]
+}
+
 type Responses = Record<string, () => Promise<unknown>>
 /** Also before the student starts */
 const BEFORE_START: Responses = {
@@ -33,12 +57,21 @@ const BEFORE_START: Responses = {
   'the state in a list': () => db.$queryRaw`SELECT ${stateOf(DURING)} AS state FROM exams e WHERE e.id = ${s.midterm}::uuid`,
   'whether results are visible': () => resultsVisible(db, s.midterm, s.students[0], DURING),
   'an action that is not allowed': () => refused(s.midterm),
+  'the request of a makeup exam': request,
+  'the actions of the bank, which are not allowed': refusedInBank,
 }
 const AFTER_START: Responses = {
   'the questions of the exam, as in the preview': () => studentQuestions(db, s.midterm),
 }
 
 const keyOf = (questionId: string) => db.answerKey.findFirstOrThrow({ where: { questionId } })
+/** The answers of a student to four questions. If every correct key moves by the same step, always one of them is right */
+let chosen: number[] | undefined
+async function points() {
+  const keys = (await Promise.all(ids.slice(0, 4).map(keyOf))).map((k) => k.correctKey)
+  chosen ??= keys.map((key, i) => ((key - 1 + i) % 4) + 1)
+  return { points: keys.filter((key, i) => key === chosen![i]).length }
+}
 /** Built on purpose. If the test does not find one of them, it is worth nothing */
 const MISTAKES: Responses = {
   'the query of the teachers': () => db.examQuestion.findMany({
@@ -55,6 +88,9 @@ const MISTAKES: Responses = {
   'only the text of an error': async () => {
     throw new Error(`wrong key, not ${(await keyOf(ids[3])).correctKey}`)
   },
+  'only the number of right answers': points,
+  'only the body of a route': async () => Response.json({ key: (await keyOf(ids[5])).correctKey }),
+  'only a header of a route': async () => new Response(null, { headers: { 'x-key': `${(await keyOf(ids[5])).correctKey}` } }),
   'inside a Map': async () => new Map([[ids[4], new Set([(await keyOf(ids[4])).difficulty])]]),
 }
 
@@ -80,6 +116,10 @@ describe('a response before the start does not change when the questions change'
   ])('the test finds a mistake: %s', async (_name, response) => {
     expect(await hidesQuestions(response)).toBe(false)
   })
+})
+
+it('the test does not accept a page that is not rendered, because its parts have not read their data yet', async () => {
+  await expect(hidesAnswers(async () => createElement('p'))).rejects.toThrow('Render the page')
 })
 
 it('a student gets the same answer for an exam and for a wrong ID', async () => {

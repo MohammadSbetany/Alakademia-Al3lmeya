@@ -39,7 +39,7 @@ export function accountsMatching({ search = '', role, active }: AccountFilter): 
 
   const name = normalizeName(search)
   if (name) {
-    where.OR = [{ fullName: { contains: escapeLike(name), mode: 'insensitive' } }]
+    where.OR = [{ fullName: containing(name) }]
     const phone = phonePart(name)
     if (phone) where.OR.push({ phoneNumber: { contains: phone } })
   }
@@ -58,6 +58,10 @@ function phonePart(search: string): string | null {
 
 // Prisma does not do this: % and _ would match any text
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, '\\$&')
+const containing = (text: string) => ({ contains: escapeLike(text), mode: 'insensitive' as const })
+
+/** Only by name: a teacher must not find out with a search which phone number a student has */
+export const namedLike = (search: string): Prisma.UserWhereInput => ({ fullName: containing(normalizeName(search)) })
 
 export function countAccounts(tx: Tx, filter: AccountFilter): Promise<number> {
   return tx.user.count({ where: accountsMatching(filter) })

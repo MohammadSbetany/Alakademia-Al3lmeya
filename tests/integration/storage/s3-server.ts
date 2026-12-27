@@ -65,6 +65,12 @@ function checkSignature(request: IncomingMessage, url: URL, body: Buffer): void 
   if (region !== REGION || signature !== expected) throw new Refused(403, 'SignatureDoesNotMatch')
 }
 
+/** For startBuiltServer(), so that the site uses this server */
+export const s3Variables = ({ endpoint, region, bucket, accessKeyId, secretAccessKey }: S3Config) => ({
+  STORAGE_DRIVER: 's3', S3_ENDPOINT: endpoint, S3_REGION: region, S3_BUCKET: bucket,
+  S3_ACCESS_KEY_ID: accessKeyId, S3_SECRET_ACCESS_KEY: secretAccessKey,
+})
+
 export async function startS3Server() {
   const files = new Map<string, Buffer>()
   const uploads = new Map<string, Upload>()
