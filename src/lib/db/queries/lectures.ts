@@ -139,17 +139,23 @@ export type OfferingClash = {
   offeringId: string; otherId: string; subject: string; otherSubject: string; lectures: string[]
 }
 
-/** What W24 needs: each pair of one of `offeringIds` and another one of `all` whose scheduled lectures overlap */
+/**
+ * What W24 needs: each pair of one of `offeringIds` and another one of `all` whose scheduled lectures overlap.
+ * The names come after the grouping: the lectures of many classes meet at the same hours, and sorting all of them by name took 4 times as long
+ */
 export const findOfferingClashes = (tx: Tx, offeringIds: string[], all: string[], now: Now) =>
   tx.$queryRaw<OfferingClash[]>`
-    SELECT a.offering_id::text AS "offeringId", b.offering_id::text AS "otherId", sa.name AS subject,
-      sb.name AS "otherSubject", array_agg(DISTINCT a.id::text) AS lectures
-    FROM lectures a
-    JOIN lectures b ON b.day = a.day AND b.start_time < a.end_time AND b.end_time > a.start_time
-      AND b.status = 'SCHEDULED' AND b.offering_id = ANY(${all}::uuid[]) AND b.offering_id <> a.offering_id
-    JOIN offerings oa ON oa.id = a.offering_id JOIN subjects sa ON sa.id = oa.subject_id
-    JOIN offerings ob ON ob.id = b.offering_id JOIN subjects sb ON sb.id = ob.subject_id
-    WHERE a.offering_id = ANY(${offeringIds}::uuid[]) AND a.status = 'SCHEDULED'
-      AND (a.day, a.end_time) > (${now.day}::date, ${now.time}::time)
-    GROUP BY a.offering_id, b.offering_id, sa.name, sb.name
-    ORDER BY sa.name, sb.name, a.offering_id, b.offering_id`
+    SELECT c.offering_id::text AS "offeringId", c.other_id::text AS "otherId", sa.name AS subject,
+      sb.name AS "otherSubject", c.lectures::text[] AS lectures
+    FROM (
+      SELECT a.offering_id, b.offering_id AS other_id, array_agg(DISTINCT a.id) AS lectures
+      FROM lectures a
+      JOIN lectures b ON b.day = a.day AND b.start_time < a.end_time AND b.end_time > a.start_time
+        AND b.status = 'SCHEDULED' AND b.offering_id = ANY(${all}::uuid[]) AND b.offering_id <> a.offering_id
+      WHERE a.offering_id = ANY(${offeringIds}::uuid[]) AND a.status = 'SCHEDULED'
+        AND (a.day, a.end_time) > (${now.day}::date, ${now.time}::time)
+      GROUP BY a.offering_id, b.offering_id
+    ) c
+    JOIN offerings oa ON oa.id = c.offering_id JOIN subjects sa ON sa.id = oa.subject_id
+    JOIN offerings ob ON ob.id = c.other_id JOIN subjects sb ON sb.id = ob.subject_id
+    ORDER BY sa.name, sb.name, c.offering_id, c.other_id`
