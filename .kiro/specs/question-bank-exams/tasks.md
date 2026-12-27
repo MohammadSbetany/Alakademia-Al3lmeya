@@ -121,7 +121,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. **Needs from other specs:** nothing. These come before any page.
 
-- [ ] 7. Add the one definition of "released"
+- [x] 7. Add the one definition of "released"
   - All of §7.1: `isReleased`, `isVisibleTo`, `writeDownRelease`, `stateOf`, `examReleases`, `resultsVisible`.
   - Design: §7.1, §18 P1. Prototype: `src/lib/db/queries/exam-release.ts`, `tests/exams/release.test.ts`. Missing: P1 (the test of "back to a draft" must follow the new 12.1); tests that build rows without the operations of phase 8
   - Files: `src/lib/db/queries/exam-release.ts`, `tests/integration/exams/world.ts`, `tests/integration/exams/release.test.ts`
