@@ -210,8 +210,9 @@ it.each(names)('answers each visitor as planned, and tells the others nothing: %
   }
 }, 20_000)
 
-// 7.5. Admin sees everything, so an unknown ID may look different there
-it.each(names)('answers for an unknown ID as for the book of others: %s', async (name) => {
+// 7.5. Admin sees everything, so an unknown ID may look different there. Only addresses with an ID
+const withId = names.filter((name) => ROWS[name].path.length > 0)
+it.each(withId)('answers for an unknown ID as for the book of others: %s', async (name) => {
   const book = await prepare()
   const { id, fileId, subjectId, oldFileId, uploadId, waitingId } = book
   const own = Object.keys({ id, fileId, subjectId, oldFileId, uploadId, waitingId })

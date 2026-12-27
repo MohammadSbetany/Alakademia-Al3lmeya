@@ -395,7 +395,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus, a new subagent that wrote none of this code.
 
-- [ ] 42. Review the pages and the access of students
+- [x] 42. Review the pages and the access of students
   - As task 22, for phases 9 to 15: the full responses of every page, the pages after logout, the access table against the requirements, and the reader with changed addresses.
   - Files: fixes with a test for each problem, `tests/integration/books/permissions.test.ts`
   - Tests: every page, action and route of this spec against admin, teacher, student, visitor and deactivated account, with own, other and unknown IDs
