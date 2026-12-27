@@ -7,7 +7,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 - **Login changes (2026-12-27, owner):** only phone number + ID number, no password, no activation code, for every role. The brief and the requirements are changed. The accounts subagent changes design, tasks, database, code and tests in `lane/accounts`. Do this before other work on accounts.
 - Spec 1, `foundation-auth`: tasks 1 to 36, 38, 43 and 44 are on `master` and reviewed. Next: 39 and 40 (browser tests of the account pages and permissions), 37 and 41 (with the project owner), 42.
 - Spec 2, `academic-structure`: tasks 1 to 9 of 58 are on `master` and reviewed, and the migrations are applied to `alakademia_dev`. Next: phase 3 (task 10).
-- Document agents: designs of specs 3 and 6. All requirements are written.
+- Document agents: design of spec 6. All requirements are written.
 - 2026-12-27: nine subagents were restarted after the usage limit. From now on at most 3 at the same time: start a new one only when fewer than 3 are running.
 - Waiting for the project owner: nothing.
 
@@ -17,7 +17,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 |---|------|--------|
 | 1 | foundation-auth | Building, 39 of 44 tasks done |
 | 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building, 9 of 58 tasks done. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
-| 3 | books-library | Requirements approved (128 criteria). Design in progress |
+| 3 | books-library | Requirements (128 criteria) and design approved. Next: tasks.md. `prototype/` in the spec folder is the tested start for the code. Host must allow answers of up to 60 minutes, so not Vercel |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements (123 criteria) and design approved. Next: tasks.md. `prototype/` in the spec folder is the tested start for the code. Changes for spec 2 are in design section 15 |
 | 6 | question-bank-exams | Requirements approved (147 criteria). Design in progress |
