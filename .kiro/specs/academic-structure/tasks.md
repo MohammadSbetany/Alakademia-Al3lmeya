@@ -428,7 +428,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: create a year, subjects and a class; assign a teacher; add students, with W1 and "رجوع", then "متابعة"; leave with a past date and undo; transfer with a date and undo, then "أُضيف بالخطأ"; a single subject; warnings that changed while the dialog was open
   - _Requirements: 1.1, 1.4, 1.8, 2.1, 5.1, 6.1, 7.1, 11.12, 12.1, 13.8_
 
-- [ ] 54. Test the change of the year in the browser
+- [x] 54. Test the change of the year in the browser
   - Files: `tests/e2e/year-change.spec.ts`
   - Tests: record results for several students; waiting list and next class; place several students; place one with a repeat; W11, then the recitation, then no W11; the labels on the student's page
   - _Requirements: 14.9, 15.1, 15.4, 15.7, 15.12, 16.1, 17.1_

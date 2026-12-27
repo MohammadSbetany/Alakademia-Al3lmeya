@@ -453,9 +453,12 @@ export async function currentYear() {
 /** An academic year from September of `start` */
 export const pastOrFutureYear = (start: number) => yearFrom(start)
 
-type NewSubjectOfClass = { name: string; semester?: 'FIRST' | 'SECOND'; offeringId?: string }
+type NewSubjectOfClass = { name: string; semester?: 'FIRST' | 'SECOND'; offeringId?: string; subjectId?: string }
 
-/** A class with a new subject and offering for each name. With `offeringId` it shares that offering of another class */
+/**
+ * A class with a new subject and offering for each name. With `offeringId` it shares that offering of another class,
+ * with `subjectId` it gets a new offering of a subject that exists
+ */
 export async function insertStructureClass(
   yearId: string, name: string, studyYear: 1 | 2 | 3 | 4 = 1, subjects: NewSubjectOfClass[] = []
 ) {
@@ -466,7 +469,8 @@ export async function insertStructureClass(
     const shared = subject.offeringId
       ? await db.offering.findUniqueOrThrow({ where: { id: subject.offeringId }, include: { subject: true } })
       : null
-    const subjectId = shared?.subjectId ?? (await db.subject.create({ data: { name: subject.name } })).id
+    const subjectId =
+      shared?.subjectId ?? subject.subjectId ?? (await db.subject.create({ data: { name: subject.name } })).id
     const offeringId =
       shared?.id ?? (await db.offering.create({ data: { subjectId, academicYearId: yearId, semester } })).id
     await db.classSubject.create({ data: { classId: id, offeringId, subjectId, semester, createdAt: new Date() } })
