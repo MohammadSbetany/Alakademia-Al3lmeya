@@ -36,6 +36,7 @@ src/lib/grades/
 ├── situation.ts        # Requirement 10: who passed, who waits. Pure
 ├── student-view.ts     # Everything for a student. Pure
 ├── staff-view.ts       # Rows for a teacher and for admin. Pure
+├── locks.ts            # lockSubjects. Its own file, so that effects.ts and operations.ts do not import each other
 ├── effects.ts          # The frame of D7
 ├── operations.ts       # Percentages, pass mark, admin grade, release, decisions
 ├── activities.ts       # saveActivities
@@ -43,6 +44,8 @@ src/lib/grades/
 └── recitations.ts      # Semester recitation, required hizb
 src/lib/db/queries/
 ├── grade-facts.ts      # The only reader of the grade tables for a calculation
+├── grade-changes.ts    # The locks and every write of the grade tables
+├── student-grades.ts   # The two pages of the student. Student pages import only this one
 ├── grade-lists.ts      # Lists of admin and dashboard numbers
 └── grade-pages.ts      # History, release page, recitation pages (not in the prototype)
 src/app/api/offerings/[id]/activities/route.ts
@@ -407,7 +410,7 @@ export const worth = (g: Pick<PartGrade, 'points' | 'total'>, percentage: Fracti
 - `RUNNING`, not released, or hidden by an own makeup exam: `visible` is false, and orders 2 and 4 give nothing (3.3).
 - The first grade that exists wins (3.1). A missing activities grade gives null, never 0 (3.4).
 - A transfer can follow a transfer: `movedGrade()` asks `gradeInUse()` of the old enrollment, and that one its own old enrollment (8.1). A moved 0 counts only when the exam of the new offering ended before the transfer (8.2). Additional exams do not move (8.3), and nothing comes from a membership marked as a mistake (8.10).
-- An undone transfer reopens the old enrollment, which still has its own rows. The rows of the new one stay as history (8.7). A shared offering keeps the enrollment and so all grades (8.6).
+- An undone transfer reopens the old enrollment, which still has its own rows. The rows of the new one stay as history (8.7). Its link stays in the database, but `transferredFrom` is null, because the two enrollments do not share the action of the transfer any more. Otherwise the class of the undone transfer, which the student has left, would show the moved activities by 8.9 while they are still hidden in the old class. A shared offering keeps the enrollment and so all grades (8.6).
 
 ### 3.4 Subject grade
 
@@ -555,10 +558,15 @@ export const samePoints = (a: Pick<PartGrade, 'points' | 'total' | 'attemptId' |
 
 Every change of a grade after the locks (§6) runs in `withGradeEffects(c, scope, options, change)`:
 
+0. Refuse every role but admin with an exception: the warnings have names and grades of other students.
 1. Load the facts of the scope: every enrollment of the offering, or of the academic year for a new pass mark, or one enrollment, and always the enrollments that a transfer took from them.
 2. Make the change.
-3. Load the facts again.
-4. For released enrollments, old ones before those that take from them: write new `USED` points for the exams in `refresh`, that is the exam that this change is about. Other exams keep theirs (3.7).
+3. Load the facts again, with the same moment as in step 1. Otherwise an exam whose results come out in between looks like an effect of this change.
+4. For released enrollments, old ones before those that take from them: write new `USED` points for the exams in `refresh`, that is the exam that this change is about. Other exams keep theirs (3.7). More rules, which the prototype did not have:
+   - With `recalculated` (percentages, corrected exams), another attempt or a moved grade than the one in `USED` is not taken: it goes on waiting on the list of 7.5 until admin decides (7.6). Only when the moved grade in use is gone, for example because the exam of the old class was cancelled, the next source counts.
+   - A moved grade that follows its old exam stays the moved grade, also when an own result waits.
+   - A part that had 0% and counts now takes the present result. An old `USED` row can be from an earlier release.
+   - Nothing is written for a release that ends in the same change.
 5. A released grade with a missing part ends its release (7.3).
 6. Compare before and after. Build W49 to W52. Not confirmed: return the warnings, and `runChange()` rolls everything back, also step 2.
 7. Write the audit entries, the `USED` rows and the ended releases.
@@ -589,7 +597,7 @@ W49 to W51 count students, not enrollments. The dialog, the fingerprints and the
 | `endRelease`, without W49 (6.10) | - | `subject_grade_release_ended` |
 | Spec 6: `createExam`, `addQuestions`, `copyQuestions`, `addNewQuestion`, `removeQuestion`, `setPoints`, `correctQuestion`, `cancelExam`, `restoreExam`, `unpublishExam` | this exam | `subject_grade_recalculated` |
 
-Every operation that makes a final grade partial also writes `subject_grade_release_ended`.
+Every operation that makes a final grade partial also writes `subject_grade_release_ended`, also for the open release of a student who left.
 
 Spec 6 calls it through `withExamEffects()` in `exams/access.ts`, in place of `stopFor()`. The warnings of spec 6 and W49 to W52 are one dialog. For a teacher and for demo exams it does what `stopFor()` did: W35 stops a teacher before any grade can be visible.
 
@@ -601,7 +609,7 @@ export async function withExamEffects<T, Other extends { success: false } = neve
   change: () => Promise<Outcome<T> | Other>, log: (confirmed: WarningGroup[], saved: T) => Promise<void>
 ): Promise<Outcome<T> | Other> {
   if (c.role === 'ADMIN' && exam.type !== 'DEMO') {
-    return withGradeEffects<T, Other>(c, await enrollmentsOf(c, { offeringId: exam.offeringId }), { groups, confirmed, refresh: [exam.id], recalculated: true, log }, change)
+    return withGradeEffects<T, Other>(c, { offeringId: exam.offeringId }, { groups, confirmed, refresh: [exam.id], recalculated: true, log }, change)
   }
   const stopped = stopFor(c, groups, confirmed)
   if (stopped) return stopped
@@ -623,17 +631,7 @@ export async function withExamEffects<T, Other extends { success: false } = neve
 | Changes of AS | `academic-structure` only |
 | Semester recitation | user row → the unique index decides; students are sorted. A change of admin locks its row |
 
-```typescript
-export async function lockSubjects(c: Change, where: { offeringIds: string[] } | { academicYearId: string } | { studentId: string }): Promise<void> {
-  const ids = 'offeringIds' in where ? where.offeringIds : []
-  const yearId = 'academicYearId' in where ? where.academicYearId : null, studentId = 'studentId' in where ? where.studentId : null
-  await c.tx.$queryRaw`SELECT 1 FROM subjects WHERE id IN (
-      SELECT o.subject_id FROM offerings o WHERE o.id = ANY(${ids}::uuid[]) OR o.academic_year_id = ${yearId}::uuid
-        OR o.id IN (SELECT e.offering_id FROM enrollments e WHERE e.student_id = ${studentId}::uuid))
-    ORDER BY id FOR NO KEY UPDATE`
-  c.now = c.clock(); c.today = hebronDay(c.now)
-}
-```
+`lockSubjects(c, where)` in `locks.ts` locks the subjects of offerings or of an academic year, and reads the time again. Task 20 adds the subjects of one student, `FOR SHARE`.
 
 - The time is read again after the lock, so a release that waited uses the present state of the exams.
 - **No circle:** nothing that holds a subject row asks for `academic-structure`. This is why automatic results run after the commit and not inside the change.
@@ -697,14 +695,19 @@ All run in `runChange(ctx, work, null)`: no lock `academic-structure`. The first
 
 - The page sends all percentages. The keys must be exactly the parts that exist now, otherwise an exam was added or cancelled: `staleData`.
 - One entry for the offering with old and new values and the total, and one `subject_grade_recalculated` for each final grade that changed (15.2).
+- After the subject, `lockExam()` for every exam whose percentage changes, in the order of the IDs, as for every change of an exam (QE §6.1).
+- W49 counts everybody whose text changes, also a full grade whose parts have other percentages now, and a student who sees only the 0 of an exam that they did not take.
 - A total other than 100 is saved. The page shows 2.4 whenever the total is not 100, also after spec 6 added, cancelled or restored an exam (2.5, 2.10).
 - The percentages belong to the offering, so all classes have the same (2.9).
+- The pass mark also locks the row of its year after the subjects: a year without subjects has no other row to wait for.
 - The pass mark changes W50 and W52 for every offering of the year. W49 comes too where a final grade that a student sees changes its result: this is a visible change (7.2).
 
 ### 7.3 Admin grade
 
 `saveAdminGrade` is for one part of one student, also for an enrollment that ended early (8.9), not for a mistake. "Of any exam that is a part" (3.5): a part with 0% is refused. The value is out of the percentage of today.
 
+- The result that is there at this moment gets a `KEPT` row: admin saw it on the page, so it does not come to the list of 7.5. A later or a corrected one does.
+- 15.4 compares what the entries are worth today: 15 of 20 is the same as 30 of 40.
 - Removing uses the next source (3.6). If nothing is left in a final grade, W51 ends the release.
 - For the activities, admin and teacher write the same kind of row (4.1). The action name tells the difference: `activities_grade_*` from the form, `admin_grade_*` from the page of one student and from "احتساب الناقص صفرًا".
 
@@ -853,7 +856,7 @@ The exact texts for AS are in [spec2-changes.md](spec2-changes.md): 8.11 and 14.
 | Averages | Use only final grades. A student who has a final grade already sees all its parts, so an average shows nothing new |
 | No trace of a preparation | A student sees no "ready", no number of missing parts, no draft of an additional exam, no time and no person (12.7, 14.5) |
 | Hidden admin grade | An admin grade of an exam without released results is hidden from the student until the release of the subject grade (12.3), and from teachers too, because the source would show who entered it (13.3) |
-| Teachers | `teacherRow()` has a fixed list of fields. No average, repeat, other offering or person (13.3) |
+| Teachers | `teacherRow()` has a fixed list of fields, and is null for a student who left or was added by mistake. No average, repeat, other offering or person (13.3) |
 | Answers of refused actions | The text only, the same for an ID that does not exist (14.3) |
 
 ```typescript
@@ -869,7 +872,7 @@ export function studentSubject(e: EnrollmentFact, g = subjectGrade(e)): StudentS
     return left ? (p.exam ? p.grade.shown && !p.grade.missing : true) : p.grade.shown
   }
   const parts = g.parts
-    .filter((p) => g.final || p.type !== 'ADDITIONAL' || p.exam!.published) // A draft is not mentioned (QE 9.7)
+    .filter((p) => p.type !== 'ADDITIONAL' || p.exam!.published || (g.final && counts(p))) // A draft is not mentioned (QE 9.7)
     .map((p) => ({ ...p, grade: visible(p) ? p.grade : null }))
   const seen = parts.filter((p) => p.grade && compare(p.percentage, ZERO) > 0)
   const value = seen.reduce((x, p) => add(x, p.worth!), ZERO), of = seen.reduce((x, p) => add(x, p.percentage), ZERO)
@@ -1141,7 +1144,7 @@ No product rule was changed. Where two criteria do not fit together, the design 
 
 | # | Point | Taken |
 |---|-------|-------|
-| C1 | 12.2 shows every part, QE 9.7 hides a draft exam from students. An additional exam can be a draft with a percentage | A student does not see a draft before the subject grade is final |
+| C1 | 12.2 shows every part, QE 9.7 hides a draft exam from students. An additional exam can be a draft with a percentage | A student does not see a draft before the subject grade is final, and never one with 0%: admin can prepare it after the release |
 | C2 | 3.2 gives 0 to a student who left after the exam ended, 8.9 shows only submitted exams | The 0 is not shown to that student, and staff sees it. It counts nowhere, because the enrollment ended |
 | C3 | 4.1 has one activities grade, 6.6 saves an admin grade for the activities | One grade. Only the audit name differs (§7.3) |
 | C4 | 10.2 says "all its subjects", AS 15.12 does not place a student who took one of them before | Not automatic; admin decides (§8.3) |

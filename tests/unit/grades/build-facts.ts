@@ -46,7 +46,7 @@ export function buildFact(c: Case = {}): EnrollmentFact {
     startedOn: c.startedOn ?? '2026-09-01', endedOn: c.endedOn ?? null, endKind: null, mistake: c.mistake ?? false, createdAt: c.createdAt ?? DAY,
     transferredFrom: c.from ?? null, transferredTo: c.transferredTo ?? false,
     offering: {
-      id: c.offering ?? 'o', subjectId: c.subject ?? 'x', subject: c.subject ?? 'x', semester: c.semester ?? 'FIRST', yearId: c.yearId ?? 'y',
+      id: c.offering ?? 'o', subjectId: c.subject ?? 'x', subject: c.subject ?? 'x', semester: c.semester ?? 'FIRST', yearId: c.yearId ?? 'y', yearName: '2026-2027',
       yearStart: c.yearStart ?? '2026-09-01', semesterEnd: '2027-01-15', passMark: c.passMark ?? 60, activities: f(c.share ?? '20'),
       exams: exams.map((x) => ({
         id: x.id, type: x.type, name: x.name ?? null, percentage: f(x.share ?? '40'), published: x.published ?? true, released: x.released,

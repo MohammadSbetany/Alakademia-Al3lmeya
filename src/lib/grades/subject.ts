@@ -11,7 +11,9 @@ export type ExamFact = {
   endDay: Day | null
 }
 export type OfferingFact = {
-  id: string; subjectId: string; subject: string; semester: Semester; yearId: string; yearStart: Day; semesterEnd: Day; passMark: number
+  id: string; subjectId: string; subject: string; semester: Semester; yearId: string
+  /** For example "2026-2027" */
+  yearName: string; yearStart: Day; semesterEnd: Day; passMark: number
   activities: Fraction
   /** Midterm, final, additional ones. Not cancelled ones and never a demo exam */
   exams: ExamFact[]
@@ -78,7 +80,7 @@ export function resultNow(e: EnrollmentFact, part: Part): PartGrade | null {
 }
 
 /** Requirement 8.1 to 8.4 */
-function movedGrade(e: EnrollmentFact, part: Part): PartGrade | null {
+export function movedGrade(e: EnrollmentFact, part: Part): PartGrade | null {
   const old = e.transferredFrom
   if (!old || old.mistake || part.type === 'ADDITIONAL') return null
   const oldPart = partsOf(old.offering).find((p) => p.type === part.type)

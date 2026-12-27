@@ -27,7 +27,7 @@ export type StudentGrades = { years: YearGrade[]; overall: Fraction | null; fini
 
 const order = (o: { yearStart: Day; semester: Semester }) => `${o.yearStart} ${o.semester === 'FIRST' ? 1 : 2}`
 /** 9.1: the latest semester, then the one that was created last */
-const newestFirst = (a: EnrollmentFact, b: EnrollmentFact) =>
+export const newestFirst = (a: EnrollmentFact, b: EnrollmentFact) =>
   order(b.offering).localeCompare(order(a.offering)) || b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1)
 
 /** 9.2: the place of one enrollment in the program */

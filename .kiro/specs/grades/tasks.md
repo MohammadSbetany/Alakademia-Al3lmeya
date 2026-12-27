@@ -128,14 +128,14 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Opus. **Needs:** tasks 3, 6, 7; task 10 also ET 11.
 
-- [ ] 9. Add the student view, the staff rows and the student queries
+- [x] 9. Add the student view, the staff rows and the student queries
   - `student-view.ts` is the only source for students and returns texts. `staff-view.ts` has a fixed list of fields for a teacher. The queries take the student from the session (C5).
   - Design: §10, §11.1. Prototype: `lib/grades/student-view.ts`, `staff-view.ts`. Missing: the queries
   - Files: `src/lib/grades/student-view.ts`, `src/lib/grades/staff-view.ts`, `src/lib/db/queries/student-grades.ts`, `tests/integration/grades/views.test.ts`
   - Tests: before and after the release of an exam and of the grade; draft additional exam (C1 of §18); 0 for nothing submitted; student who left (C2 of §18); moved; marked "أُضيف بالخطأ"; teacher row has no forbidden field
   - _Requirements: 5.7, 8.5, 8.9, 8.10, 12.3, 12.4, 12.5, 12.7, 13.2, 13.3_
 
-- [ ] 10. Extend the secrecy tests
+- [x] 10. Extend the secrecy tests
   - The test of §10: hidden data changes four times, the answer of the student stays the same byte for byte. The seven planted mistakes are found. The same for a teacher before a release. Scan: student pages use only `student-view.ts`, and may reach only `exam-points.ts` of the readers (C2). Every later function that returns something to a student joins here.
   - Design: §10, §15. Prototype: `tests/grades/secrecy.test.ts`. Missing: pages that do not exist yet
   - Files: `tests/unit/answer-secrecy.test.ts`, `tests/integration/grades/secrecy.test.ts`
@@ -146,21 +146,21 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Opus. **Needs:** phase 4; AS 61 (`afterCommit`).
 
-- [ ] 11. Build the frame `withGradeEffects()` and `lockSubjects()`
+- [x] 11. Build the frame `withGradeEffects()` and `lockSubjects()`
   - Change, compare before and after, W49 to W52, roll back without a confirmation, `USED` rows, ended releases, one entry for each student, names of others removed. `settleStudents()` goes to `c.afterCommit` and is empty for now (C4).
   - Design: §5.1, §5.2, §6.1, §6.3, §14. Prototype: `lib/grades/effects.ts`, `lockSubjects` in `operations.ts`
-  - Files: `src/lib/grades/effects.ts`, `src/lib/grades/operations.ts`, `src/lib/grades/automatic.ts`, `tests/integration/grades/effects.test.ts`
+  - Files: `src/lib/grades/effects.ts`, `src/lib/grades/locks.ts`, `src/lib/grades/automatic.ts`, `src/lib/db/queries/grade-changes.ts`, `tests/integration/grades/effects.test.ts`
   - Tests: each warning with and without confirmation; other grades give the dialog again; a failed audit entry saves nothing; no phone, ID number, question or answer in an entry
   - _Requirements: 1.3, 7.2, 7.3, 15.2, 15.5, 15.6_
 
-- [ ] 12. Change percentages and the pass mark
+- [x] 12. Change percentages and the pass mark
   - `changePercentages()`, `changePassMark()`.
   - Design: §7.2, §5.3. Prototype: `operations.ts`, `tests/grades/stories.test.ts`
   - Files: `src/lib/grades/operations.ts`, `tests/integration/grades/percentages.test.ts`
   - Tests: limits of the input; total not 100 is saved; 17 of 20 stays exact after several changes; all classes of the offering; pass mark changes one year only; old page: `staleData`; same values: no entry
   - _Requirements: 2.2, 2.3, 2.4, 2.6, 2.7, 2.8, 2.9, 5.9, 5.10, 15.4_
 
-- [ ] 13. Save and remove admin grades
+- [x] 13. Save and remove admin grades
   - `saveAdminGrade()`.
   - Design: §7.3. Prototype: `operations.ts`
   - Files: `src/lib/grades/operations.ts`, `tests/integration/grades/admin-grade.test.ts`
