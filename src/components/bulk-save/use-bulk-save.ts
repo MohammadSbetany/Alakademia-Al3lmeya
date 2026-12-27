@@ -5,6 +5,7 @@ import type { Outcome } from '@/lib/academics/change'
 import type { WarningGroup } from '@/lib/academics/warnings'
 import { reduce, start, unsaved, type BulkEvent, type BulkState, type Choice, type Conflict } from '@/lib/bulk-save'
 import type { MessageKey } from '@/lib/i18n'
+import { useLeaveGuard } from './use-leave-guard'
 
 /** What a route for many values answers. `Extra` is for the page, for example the number of refused students */
 export type BulkResult<V, Extra = unknown> =
@@ -35,6 +36,7 @@ export function useBulkSave<V, Extra>(
   const [groups, setGroups] = useState<WarningGroup[]>([])
   const running = useRef(false) // A second tap can come before the next render
   const choices = unsaved(state)
+  useLeaveGuard(choices.length > 0)
 
   async function save(confirmed: string[] = []) {
     if (running.current || choices.length === 0) return

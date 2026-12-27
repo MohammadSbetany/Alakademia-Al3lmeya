@@ -140,7 +140,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: a second tap before the next render sends once; no "saved" after offline, 20 seconds, 5xx or a broken answer; the choices stay; warnings, "back", take out one row, confirm; a redirect opens `/login?expired=1`
   - _Requirements: 7.7, 7.9, 7.10, 7.11, 11.8_
 
-- [ ] 12. Add the leave guard
+- [x] 12. Add the leave guard
   - Prototype: `use-leave-guard.ts`
   - Files: `src/components/bulk-save/use-leave-guard.ts`, `tests/unit/components/leave-guard.test.tsx`
   - Tests: reload, a link, a form such as logout and the back button ask; a link with a modifier key or `target` does not; nothing asks without unsaved choices; listeners are removed
