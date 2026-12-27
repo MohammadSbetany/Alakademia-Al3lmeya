@@ -266,3 +266,12 @@ export async function confirm<T>(
   if (!outcome.success) throw new Error(`not saved: ${codes(outcome)}`)
   return outcome.data
 }
+
+/** The year result of a membership, as the operation of a later task saves it */
+export async function passed(studentId: string, membershipId: string): Promise<void> {
+  const action = await db.studentAction.create({ data: { studentId, createdAt: new Date() } })
+  await db.classMembership.update({
+    where: { id: membershipId },
+    data: { result: 'PASSED', resultAt: new Date(), resultActionId: action.id },
+  })
+}

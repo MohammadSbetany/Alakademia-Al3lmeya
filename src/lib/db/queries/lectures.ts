@@ -8,8 +8,9 @@ type Tx = Prisma.TransactionClient
 export type LectureRow = Slot & { id: string; offeringId: string; status: LectureStatus }
 
 // Raw queries give days and times as text, so no Date object can shift them
-export const LECTURE = Prisma.sql`l.id, l.offering_id AS "offeringId", l.status::text AS status, l.day::text AS day,
-  to_char(l.start_time, 'HH24:MI') AS start, to_char(l.end_time, 'HH24:MI') AS end`
+export const SLOT = Prisma.sql`l.day::text AS day, to_char(l.start_time, 'HH24:MI') AS start,
+  to_char(l.end_time, 'HH24:MI') AS end`
+export const LECTURE = Prisma.sql`l.id, l.offering_id AS "offeringId", l.status::text AS status, ${SLOT}`
 
 // Prisma writes a TIME column from the UTC time of a Date
 const toTimeColumn = (time: Time) => new Date(`1970-01-01T${time}:00Z`)

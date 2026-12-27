@@ -21,6 +21,9 @@ describe('normalizeName', () => {
   it('leaves one space between the words, and removes hidden signs', () => {
     expect(normalizeName(' \u202bعبد\u00a0 \n الله\u202c\0\t')).toBe('عبد الله')
     expect(normalizeName(' \u200f\n')).toBe('')
+    // Half of a character: the database would refuse the whole text
+    expect(normalizeName('فقه\ud83d \udca1')).toBe('فقه')
+    expect(normalizeName('فقه 💡')).toBe('فقه 💡')
   })
 
   it('writes the same letters in the same way, and keeps the tashkeel', () => {

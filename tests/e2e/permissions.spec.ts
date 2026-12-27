@@ -2,8 +2,8 @@ import { readdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { logIn, messages } from './accounts'
-import { db, insertAccount, newPerson } from './db'
-import { destination, PAGES, pathOf, USERS, type Ids, type Who } from './pages'
+import { db, insertAccount, insertClass, newPerson } from './db'
+import { CHANGE_ROUTES, destination, PAGES, pathOf, USERS, type Ids, type Who } from './pages'
 import { watchResponses } from './secrets'
 
 // A teacher that no other page or test names, so what appears of them came from the admin pages
@@ -13,7 +13,7 @@ let phoneNumbers: string[]
 
 test.beforeAll(async ({}, testInfo) => {
   other = newPerson(testInfo, 2, testInfo.workerIndex, 'TEACHER')
-  ids = { account: await insertAccount(other, 'TEACHER') }
+  ids = { account: await insertAccount(other, 'TEACHER'), ...(await insertClass(testInfo, 2)) }
   phoneNumbers = (await db.user.findMany({ select: { phoneNumber: true } })).map((user) => user.phoneNumber)
 })
 
@@ -27,7 +27,7 @@ test('every page of the site has a row in the table', () => {
     .map((file) => (dirname(file) === '.' ? '' : dirname(file)))
     // (groups) are not part of the address
     .map((folder) => folder.split('/').filter((part) => !part.startsWith('(')).join('/'))
-  expect(PAGES.map((row) => row.folder).sort()).toEqual(folders.sort())
+  expect([...PAGES.map((row) => row.folder), ...CHANGE_ROUTES].sort()).toEqual(folders.sort())
 })
 
 for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
@@ -44,8 +44,9 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
 
         const allowed = end === path
         const heading = page.getByRole('heading', { level: 1 })
-        if (row.heading) {
-          await expect(heading.filter({ hasText: row.heading })).toHaveCount(allowed ? 1 : 0)
+        const title = typeof row.heading === 'function' ? row.heading(ids) : row.heading
+        if (title) {
+          await expect(heading.filter({ hasText: title })).toHaveCount(allowed ? 1 : 0)
         }
         if (end === '/403') await expect(page.getByText(messages.auth.forbidden)).toBeVisible()
 
@@ -55,7 +56,7 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
           const response = await page.request.get(path, { headers: extra })
           const body = await response.text()
           if (who !== 'ADMIN') {
-            const leaked = [other.fullName, ...phoneNumbers].filter((value) => body.includes(value))
+            const leaked = [other.fullName, ids.className, ids.subjectName, ids.studentName, ...phoneNumbers].filter((value) => body.includes(value))
             expect(leaked, 'data that only admin may see').toEqual([])
           }
           const hmacs = await db.user.findMany({ select: { idNumberHmac: true } })
@@ -99,5 +100,25 @@ test('an ID in the address of another account gives nothing to a teacher or stud
       await page.goto(`/admin/accounts/${account}/edit`)
       await expect(page).toHaveURL('/403')
     }
+  }
+})
+
+test('a route that changes data cannot be opened, needs a login, and refuses other sites and students', async ({ page, baseURL }) => {
+  for (const folder of CHANGE_ROUTES) {
+    const path = `/${folder.replace(/\[\w+\]/g, ids.account)}`
+    const post = (origin: string) => page.request.post(path, { data: {}, headers: { origin }, maxRedirects: 0 })
+    await page.context().clearCookies()
+    expect((await page.request.get(path)).status()).toBe(405)
+    const visitor = await post(baseURL!)
+    expect([visitor.status(), visitor.headers().location]).toEqual([307, '/login'])
+
+    await logIn(page, USERS.STUDENT)
+    expect((await post(baseURL!)).status()).toBe(403)
+    await page.context().clearCookies()
+    await logIn(page, USERS.ADMIN)
+    expect((await post('https://evil.example')).status()).toBe(403)
+    const own = await post(baseURL!)
+    expect(own.status()).toBe(200)
+    expect(own.headers()['cache-control']).toContain('no-store')
   }
 })

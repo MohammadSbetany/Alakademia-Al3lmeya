@@ -8,6 +8,7 @@ export function convertArabicDigits(input: string): string {
 export function normalizeName(input: string): string {
   return input
     .normalize('NFC')
+    .replace(/\p{Cs}/gu, '') // Half of a character, which PostgreSQL refuses
     .replace(/[\u061c\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
     .replace(/[\s\p{Cc}]+/gu, ' ')
     .trim()

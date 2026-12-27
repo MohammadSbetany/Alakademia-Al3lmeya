@@ -485,6 +485,18 @@ export const examPath = (examId: string) => `/exams/${examId}`
 
 - `requireAuth(examId)` redirects to `/login?exam=[id]`. The form keeps the ID in a hidden field, so it survives wrong tries. `loginUser` reads it with `readExamId()` and redirects to `examPath()`. **No address ever travels**, only an ID, so there is nothing that could point to another site (17.5).
 - The session is checked before anything else, so the address gives no right (17.6).
+- Both pages start in one fixed form, and the scan of permissions refuses every other form, so nothing about the exam can be read too early:
+
+```typescript
+const examId = readExamId((await params).id)
+const { user } = await requireAuth(examId)
+// /exams/[id]: every role may open the link, staff leave at once
+if (!examId) redirect('/403')
+if (user.role !== 'STUDENT') redirect(`/${user.role === 'ADMIN' ? 'admin' : 'teacher'}/exams/${examId}`)
+// /exams/[id]/attempt
+requireRole(user, ['STUDENT'])
+```
+
 - `ExamLink` for staff builds the text of 17.2 and uses the share functions of RP 3.6 to 3.11. If this spec is built first, it brings them.
 
 ## 10. Pages and components
@@ -711,7 +723,7 @@ Approved on 2026-12-27, and already in requirements.md:
 | Secrecy test | §6 |
 | Exam page of staff | "محاولات الطلاب" and `ExamLink` |
 
-**`foundation-auth`:** `requireAuth(examId)`, `redirectLoggedIn(examId)`, the hidden field of `LoginForm`, `loginUser`, `currentLogin()` for 2.10, the names in `AuditAction`, the scan test accepts the three routes, dashboard and navigation of the student. **`academic-structure`:** the query of §8 in `hasAcademicRecords`; the academic record links to the attempts. **`lectures-attendance`:** nothing; `readInput`, `answer`, `forbidden` and `useLeaveGuard` are used as they are.
+**`foundation-auth`:** `requireAuth(examId)`, `redirectLoggedIn(examId)`, the hidden field of `LoginForm`, `loginUser`, `currentLogin()` for 2.10, the names in `AuditAction`, the scan test accepts the three routes and the form of the two exam pages (§9), only in these two files, dashboard and navigation of the student. **`academic-structure`:** the query of §8 in `hasAcademicRecords`; the academic record links to the attempts. **`lectures-attendance`:** nothing; `readInput`, `answer`, `forbidden` and `useLeaveGuard` are used as they are.
 
 **Risks**
 

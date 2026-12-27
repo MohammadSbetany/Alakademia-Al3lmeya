@@ -1,10 +1,13 @@
 'use server'
 
+import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import {
   addStudents, authorizeChange, changeInput, endMembership, fail, markAddedByMistake, runAction, undoMembership,
   type AddResult, type Outcome,
 } from '@/lib/academics'
+import { saveClassSearch, saveStudentSearch } from '@/lib/accounts'
+import { requireAuth, requireRole } from '@/lib/auth'
 
 const { id, day, reason, confirmed } = changeInput
 
@@ -38,6 +41,8 @@ export async function endMembershipAction(raw: unknown): Promise<Outcome<null>> 
 }
 
 const oneMembership = z.strictObject({ membershipId: id, confirmed })
+// `undoes`: the action that the page showed. An old page must not undo a newer one, or the leaving below a mark
+const undone = oneMembership.extend({ undoes: id })
 
 export async function markAddedByMistakeAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])
@@ -49,5 +54,27 @@ export async function markAddedByMistakeAction(raw: unknown): Promise<Outcome<nu
 export async function undoMembershipAction(raw: unknown): Promise<Outcome<{ gone: string[] }>> {
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
-  return runAction(ctx, oneMembership, raw, undoMembership)
+  return runAction(ctx, undone, raw, undoMembership)
+}
+
+// A field that is missing, or that is a file, counts as empty
+const searchForm = z.object({
+  classId: id.catch('unknown'),
+  search: z.string().catch(''),
+  list: z.string().optional().catch(undefined),
+  // The page of results that is open
+  page: z.coerce.number().catch(1),
+})
+
+/** A search for students to add, or with `list` among the students of a class. It can be a phone number */
+export async function searchStudentsAction(form: FormData): Promise<void> {
+  const { user } = await requireAuth()
+  requireRole(user, ['ADMIN'])
+
+  const { classId, search, list, page } = searchForm.parse(Object.fromEntries(form))
+  const save = list ? saveClassSearch : saveStudentSearch
+  await save(classId, form.has('all') ? '' : search)
+  // A new search starts on the first page. There, the new cookie alone renders the page again, and the
+  // students who are chosen stay chosen: a redirect would empty the form
+  if (page > 1) redirect(list ? `/admin/classes/${classId}` : `/admin/classes/${classId}/students/add`)
 }
