@@ -4,13 +4,19 @@ import { db } from '@/lib/db'
 import { gradesOfStudent } from '@/lib/db/queries/student-grades'
 import { ACTIVITIES, exactText, hundredths, pendingResults, subjectGrade } from '@/lib/grades'
 import { saveAdminGrade } from '@/lib/grades/operations'
+import { entryKey } from '@/lib/grades/staff-view'
 import { at, codes, confirm, entriesOf, failsWithItsAuditEntry, fingerprints, insist, passed, saved, unchanged } from '../academics/world'
 import {
   asAdmin, asTeacher, enter, factOf, fill, gradeExam, gradeSchool, newMakeup, NOW, parts, release, sit, transfer, type School,
 } from './world'
 
 const save = (s: School, enrollmentId: string, part: string, value: string, seen = '0', ctx = asAdmin(s.admin)) => (confirmed: string[]) =>
-  saveAdminGrade(ctx, { enrollmentId, part, seen, value, confirmed })
+  shown(enrollmentId, part, seen, ctx.clock()).then((key) => saveAdminGrade(ctx, { enrollmentId, part, seen: key, value, confirmed }))
+/** entryKey() of a page that is right, but for the number of the entry */
+async function shown(enrollmentId: string, part: string, number: string, now: Date) {
+  const e = await factOf(enrollmentId, now)
+  return e ? entryKey(e, part).replace(/^\d+/, number) : number
+}
 const grade = async (enrollmentId: string) => { const g = subjectGrade(await factOf(enrollmentId)); return [exactText(hundredths(g.value)), g.final] }
 const waiting = async (enrollmentId: string, now = NOW) =>
   pendingResults(await factOf(enrollmentId, now)).map(({ result }) => `${hundredths(result.points)}/${hundredths(result.total)}`)

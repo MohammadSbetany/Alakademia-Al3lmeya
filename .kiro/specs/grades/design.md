@@ -707,6 +707,7 @@ All run in `runChange(ctx, work, null)`: no lock `academic-structure`. The first
 `saveAdminGrade` is for one part of one student, also for an enrollment that ended early (8.9), not for a mistake. "Of any exam that is a part" (3.5): a part with 0% is refused. The value is out of the percentage of today.
 
 - The result that is there at this moment gets a `KEPT` row: admin saw it on the page, so it does not come to the list of 7.5. A later or a corrected one does.
+- `seen` is `entryKey()` of the page: the number of the entry, the percentage and the result. Another percentage or result now is `staleData` (15.8): 17 of 20 must not become 17 of 40, and a result that admin did not see is not decided.
 - 15.4 compares what the entries are worth today: 15 of 20 is the same as 30 of 40.
 - Removing uses the next source (3.6). If nothing is left in a final grade, W51 ends the release.
 - For the activities, admin and teacher write the same kind of row (4.1). The action name tells the difference: `activities_grade_*` from the form, `admin_grade_*` from the page of one student and from "احتساب الناقص صفرًا".

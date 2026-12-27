@@ -6,7 +6,7 @@ import { changePassMark, changePercentages, saveAdminGrade } from '@/lib/grades/
 import { recordRecitations, setRequiredHizb } from '@/lib/grades/recitations'
 import { adminRow, teacherRow } from '@/lib/grades/staff-view'
 import { ACTIVITIES } from '@/lib/grades'
-import { at, codes, insist, klass, member, passed, saved, unchanged } from '../academics/world'
+import { at, codes, confirm, insist, klass, member, passed, saved, unchanged } from '../academics/world'
 import { asAdmin, enter, factOf, fill, gradeExam, gradeSchool, NOW, parts, release, sit, transfer, undoTransfer, type School } from './world'
 
 // The independent review of tasks 1 to 13 and 23. The expected numbers were calculated by hand from the requirements
@@ -72,6 +72,30 @@ describe('a student who left', () => {
     await saved(insist((confirmed) => markAddedByMistake(at(s.admin, '2027-01-13'), { membershipId, confirmed })))
     expect(await inClass(student.id, { c })).toEqual([])
     expect(await inClass(student.id, s)).toMatchObject([{ view: { state: 'PARTIAL', grade: expect.stringContaining('20 من 40') } }])
+  })
+})
+
+describe('an old page of an admin grade is refused (15.8, AS 20.10)', () => {
+  const save = (s: School, enrollmentId: string, part: string, seen: string, value: string) => (confirmed: string[]) =>
+    saveAdminGrade(asAdmin(s.admin), { enrollmentId, part, seen, value, confirmed })
+
+  it('when the percentage changed: "17 of 20" must not become 17 of 40', async () => {
+    const s = await gradeSchool()
+    const id = s.students[0].e['a@1']
+    const seen = await entryOf(id, ACTIVITIES)
+    await db.offering.update({ where: { id: s.c.o['a@1'] }, data: { activitiesPercentage: '40' } })
+    expect(codes(await unchanged(() => save(s, id, ACTIVITIES, seen, '17')([])))).toBe('academics.staleData')
+  })
+
+  it('when the result changed: admin has not seen it, so it is not decided (3.7)', async () => {
+    const s = await gradeSchool()
+    const id = s.students[0].e['a@1']
+    const { midterm } = s.exams['a@1']
+    await sit(s.students[0].id, midterm, 10)
+    const seen = await entryOf(id, midterm)
+    await db.examQuestion.updateMany({ where: { examId: midterm, position: 1 }, data: { points: 30 } })
+    expect(codes(await unchanged(() => save(s, id, midterm, seen, '21')([])))).toBe('academics.staleData')
+    await confirm('W49', save(s, id, midterm, await entryOf(id, midterm), '21'))
   })
 })
 
