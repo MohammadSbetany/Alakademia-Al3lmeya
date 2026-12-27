@@ -218,7 +218,8 @@ type Teacher = {
   idLast4?: string
 }
 
-export async function getOfferingPage(id: string, query: Record<string, unknown>, teacherSearch: string) {
+/** Without the students: adminGrades() has them, with their grades */
+export async function getOfferingPage(id: string, teacherSearch: string) {
   const row = isId(id) ? await lists.findOffering(db, id) : null
   if (!row) return null
 
@@ -234,15 +235,11 @@ export async function getOfferingPage(id: string, query: Record<string, unknown>
     return { name: fullName, active: !deactivatedAt, idLast4: shared ? idNumberLast4 : undefined }
   }
 
-  const students = await pageOf(
-    pageNumber.parse(query.page),
-    await lists.countOfferingStudents(db, id),
-    (skip, take) => lists.findOfferingStudents(db, id, { skip, take })
-  )
   return {
     id: row.id,
     subject: row.subject.name,
     semester: row.semester,
+    yearId: row.academicYear.id,
     year: yearOf(row),
     today: hebronDay(new Date()),
     classes: row.classSubjects.map((link) => toClass(link.class)),
@@ -253,14 +250,6 @@ export async function getOfferingPage(id: string, query: Record<string, unknown>
         : []
     ),
     choices: found.map((teacher) => ({ id: teacher.id, ...teacherOf(teacher.id) })),
-    students: students.rows.map(({ membership }) => ({
-      id: membership.student.id,
-      name: membership.student.fullName,
-      active: !membership.student.deactivatedAt,
-      className: membership.class.name,
-    })),
-    page: students.page,
-    pages: students.pages,
   }
 }
 

@@ -868,6 +868,7 @@ export const messages = {
     movedFrom: 'منقولة من {class}', // N
     // Percentages and pass mark
     percentages: 'النسب', // N
+    editPercentages: 'تعديل النسب', // N
     percentage: 'النسبة', total: 'المجموع: {total}%', totalNot100: 'مجموع النسب {total}% وليس 100%', passMark: 'علامة النجاح',
     percentageInvalid: 'النسبة يجب أن تكون رقمًا بين 0 و100، بمنزلتين عشريتين على الأكثر',
     passMarkInvalid: 'علامة النجاح يجب أن تكون رقمًا صحيحًا بين 1 و100',
@@ -890,7 +891,7 @@ export const messages = {
     fillZero: 'احتساب الناقص صفرًا',
     confirmZero: 'سيُحفظ صفر من الإدارة لكل جزء ناقص. عدد الطلاب: {count}.', // N
     endRelease: 'إلغاء الإصدار', nothingReady: 'لا توجد علامات مكتملة لإصدارها',
-    oldNew: '{name}: {old} ← {new}', // N
+    becomes: 'تصبح', // N. For screen readers, in place of the arrow between the old and the new grade
     // Lists
     pendingTitle: 'نتائج امتحانات بانتظار القرار', inUse: 'العلامة الحالية', newGrade: 'العلامة الجديدة', // N: inUse, newGrade
     useResult: 'اعتماد النتيجة', keepGrade: 'إبقاء العلامة الحالية',
@@ -900,6 +901,11 @@ export const messages = {
     automaticFailed: 'تعذّر النقل التلقائي', tryAgain: 'إعادة المحاولة',
     tookSubjects: 'لهذا الطالب مواد من الصف التالي درسها من قبل. اختر مواده وحده', // N
     placedByMistake: 'سبق أن أُضيف الطالب إلى الصف التالي بالخطأ', // N
+    // The offering and the page of one student, for staff
+    student: 'الطالب', studentsAndGrades: 'الطلاب والعلامات', activitiesGrades: 'علامات الأنشطة', // N
+    ended: 'انتهى التسجيل', toOffering: 'العودة إلى المقرر', // N
+    enterGrade: 'إدخال علامة', removeGrade: 'إزالة العلامة', // N. For the activities, whose grade is often from the teacher
+    actionFor: '{action}: {part}', // N. For screen readers
     // History (admin)
     history: 'سجل العلامة', // N
     source: { ADMIN: 'علامة من الإدارة', RESULT: 'نتيجة الامتحان', ACTIVITIES: 'علامة الأنشطة', MOVED: 'منقولة', ZERO: 'لم يُقدَّم الامتحان' }, // N: RESULT, ACTIVITIES

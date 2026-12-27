@@ -13,6 +13,8 @@ const MAY_READ = [
   'app/student/grades/page.tsx',
   'app/teacher/offerings/[id]/page.tsx',
   'app/teacher/offerings/[id]/recitations/page.tsx',
+  'components/grades/GradesTable.tsx',
+  'components/grades/RecitationText.tsx',
   'components/grades/RequiredHizbForm.tsx',
   'components/grades/SemesterRecitationForm.tsx',
   'components/grades/SemesterRecitationHistory.tsx',

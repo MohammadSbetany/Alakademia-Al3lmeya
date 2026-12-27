@@ -24,6 +24,8 @@ export type Ids = {
   klass: string
   offering: string
   student: string
+  /** Of `student` in `offering` */
+  enrollment: string
   className: string
   subjectName: string
   studentName: string
@@ -247,6 +249,18 @@ export const PAGES: PageRow[] = [
     allow: 'ADMIN',
     path: ({ offering }) => `/admin/offerings/${offering}/activities`,
     heading: messages.grades.activitiesTitle,
+  },
+  {
+    folder: 'admin/offerings/[id]/percentages',
+    allow: 'ADMIN',
+    path: ({ offering }) => `/admin/offerings/${offering}/percentages`,
+    heading: messages.grades.percentages,
+  },
+  {
+    folder: 'admin/grades/enrollments/[id]',
+    allow: 'ADMIN',
+    path: ({ enrollment }) => `/admin/grades/enrollments/${enrollment}`,
+    heading: ({ studentName }) => studentName,
   },
   {
     folder: 'admin/offerings/[id]/lectures/add',

@@ -2,9 +2,43 @@
 
 import { z } from 'zod'
 import { authorizeChange, changeInput, fail, runAction, type Outcome } from '@/lib/academics'
+import { ACTIVITIES } from '@/lib/grades'
 import { tryAgain, type Stopped } from '@/lib/grades/automatic'
+import { changePercentages, endRelease, saveAdminGrade } from '@/lib/grades/operations'
 
 const { id, confirmed } = changeInput
+
+/** As typed. The operation has the message for a text that is no number */
+const number = z.string().max(10)
+
+const exams = z.record(id, number).refine((all) => Object.keys(all).length <= 100)
+const shares = z.strictObject({ activities: number, exams })
+/** `seen` is what the page showed */
+const percentages = z.strictObject({ offeringId: id, seen: shares, wanted: shares, confirmed })
+
+/** `seen` and `seenResult`: `entry` and `result` of the page. An empty value removes the grade */
+const adminGrade = z.strictObject({
+  enrollmentId: id, part: z.union([z.literal(ACTIVITIES), id]), seen: z.string().max(30), seenResult: z.string().max(200).nullable(), value: number, confirmed,
+})
+const releases = z.strictObject({ enrollmentIds: z.array(id).min(1).max(1000), confirmed })
+
+export async function changePercentagesAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, percentages, raw, changePercentages)
+}
+
+export async function saveAdminGradeAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, adminGrade, raw, saveAdminGrade)
+}
+
+export async function endReleaseAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, releases, raw, endRelease)
+}
 
 // The form always sends `confirmed`. There is nothing to confirm here, so it is not used
 const student = z.strictObject({ studentId: id, confirmed: confirmed.optional() })

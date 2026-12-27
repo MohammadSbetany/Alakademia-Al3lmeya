@@ -6,6 +6,7 @@ import OfferingPage from '@/app/admin/offerings/[id]/page'
 import { getOfferingPage, hebronDay } from '@/lib/academics'
 import { readTeacherSearch } from '@/lib/accounts'
 import { db } from '@/lib/db'
+import { adminGrades } from '@/lib/db/queries/grade-pages'
 import { messages } from '@/lib/i18n'
 import { itIsOnlyForAdmins, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
@@ -66,7 +67,7 @@ describe('the page of an offering', () => {
     const current = await assign('معلم حالي', '2026-01-10')
     await assign('معلم سابق', '2025-01-10', '2025-03-10')
     await db.user.update({ where: { id: current }, data: { deactivatedAt: new Date() } })
-    const data = (await getOfferingPage(offering, {}, ''))!
+    const data = (await getOfferingPage(offering, ''))!
     expect(data.teachers).toMatchObject([{ name: 'معلم حالي', active: false, startedOn: '2026-01-10' }])
     expect(data.ended).toMatchObject([{ name: 'معلم سابق', startedOn: '2025-01-10', endedOn: '2025-03-10' }])
     // The one who is assigned cannot be chosen again, the one who left can
@@ -81,18 +82,21 @@ describe('the page of an offering', () => {
     }
   })
 
-  it('lists the students with their class, 20 per page, without ended enrollments', async () => {
+  it('lists the students with their class, 20 per page, ended enrollments after the others (grades 13.4)', async () => {
     for (let i = 10; i < 32; i++) {
       const student = await user('STUDENT', `طالب ${i} رقم`)
       await member(student, room, [offering], '2097-09-01')
     }
     const gone = await user('STUDENT', 'طالب غادر')
     await member(gone, room, [offering], '2097-09-01', { leftOn: '2097-10-01' })
-    const first = (await getOfferingPage(offering, {}, ''))!
+    const page = async (number: number) => (await adminGrades(db, offering, number, new Date()))!
+    const first = await page(1)
     expect([first.students.length, first.pages]).toEqual([20, 2])
     expect(first.students[0]).toMatchObject({ name: expect.stringContaining('طالب 10 '), className: room.name, active: true })
-    expect(Object.keys(first.students[0]).sort()).toEqual(['active', 'className', 'id', 'name'])
-    expect((await getOfferingPage(offering, { page: '2' }, ''))!.students).toHaveLength(2)
+    expect(Object.keys(first.students[0]).sort()).toEqual(['active', 'className', 'name', 'recitation', 'row'])
+    const { students } = await page(2)
+    expect(students.map((student) => student.row.state)).toEqual(['NOT_READY', 'NOT_READY', 'ENDED'])
+    expect(students[2].name).toContain('طالب غادر')
   })
 
   it('searches teachers by name or phone, and keeps the text out of the address', async () => {
@@ -101,7 +105,7 @@ describe('the page of an offering', () => {
     const url = await redirectOf(() => searchTeachersAction(searchForm({ search: 'فلان' })))
     expect(url).toBe(`/admin/offerings/${offering}`)
     expect(await readTeacherSearch()).toBe('فلان')
-    expect((await getOfferingPage(offering, {}, 'فلان'))!.choices.map((c) => c.name)).toEqual(['فلان'])
+    expect((await getOfferingPage(offering, 'فلان'))!.choices.map((c) => c.name)).toEqual(['فلان'])
     await redirectOf(() => searchTeachersAction(searchForm({ search: 'فلان', all: '1' })))
     expect(await readTeacherSearch()).toBe('')
   })
@@ -118,7 +122,7 @@ describe('the page of an offering', () => {
   it('shows the end of the ID number only for equal names', async () => {
     await assign('متشابه', '2025-01-10', '2025-02-10')
     await assign('متشابه', '2025-01-10', '2025-02-10')
-    const { choices } = (await getOfferingPage(offering, {}, ''))!
+    const { choices } = (await getOfferingPage(offering, ''))!
     for (const choice of choices) expect(Boolean(choice.idLast4)).toBe(choice.name === 'متشابه')
   })
 
