@@ -391,7 +391,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: several students; refused ones named; warnings per student, one can be taken out; change and withdraw; accept with dates, reject with note; number on the dashboard; "لا توجد طلبات"; teacher sees names, classes and dates only
   - _Requirements: 11.2, 11.3, 11.9, 11.10, 11.11, 11.12_
 
-- [ ] 41. Build the request component for spec 7
+- [x] 41. Build the request component for spec 7
   - No student page in this spec, so it is tested alone.
   - Files: `src/components/exams/MakeupRequest.tsx`, `tests/unit/components/makeup-request.test.tsx`
   - Tests: button, reason, "تم إرسال الطلب", each refusal, three states and "سُحب الامتحان التعويضي"; a lost connection keeps the reason

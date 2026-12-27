@@ -272,6 +272,8 @@ export const messages = {
     title: 'أسئلة قبل الامتحان', open: 'سؤال مفتوح', checkboxes: 'مربعات اختيار', required: 'مطلوب',
     boxRequired: 'نص كل مربع مطلوب', tooMany: 'الحد الأقصى 10 أسئلة قبل الامتحان', copy: 'نسخ من امتحان آخر',
   },
+  // NEW TEXTS of the makeup request of a student, for the project owner to review
+  makeupRequestNew: { send: 'إرسال الطلب', state: 'حالة الطلب', note: 'ملاحظة الإدارة' },
   // NEW TEXTS of the form of the questions before the exam, for the project owner to review
   examIntroNew: {
     type: 'نوع السؤال',
