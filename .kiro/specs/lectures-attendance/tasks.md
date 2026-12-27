@@ -226,7 +226,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §5.2, §8.1, and the page rules of phase 7. **Needs from AS:** AS 15 (warning dialog, `useChange`); task 25 also AS 16.
 
-- [ ] 23. Build the lecture page of admin
+- [x] 23. Build the lecture page of admin
   - The recording form with the second list and the dialog of W26, the actions cancel, mistake and "تراجع" with `ConfirmDialog`, the history and the hidden attendance. The warning dialog shows the date lines of task 3.
   - Files: `src/app/admin/lectures/[id]/page.tsx`, `src/components/lectures/AttendanceForm.tsx`, `src/components/academics/WarningDialog.tsx`, `tests/unit/components/attendance-form.test.tsx`, `tests/integration/lectures/pages-admin.test.ts`
   - Tests: a saved student of the second list moves up, and down again when cleared; W26 lets admin take a student out; new rows after a reload do not break the form; no buttons on cancelled and mistake; history newest first; "أُضيف بالخطأ" mark; a wrong ID is "الصفحة غير موجودة"

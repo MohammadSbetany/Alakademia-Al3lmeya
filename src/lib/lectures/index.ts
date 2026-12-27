@@ -1,4 +1,5 @@
 // Browser code imports only types from here, because the rest needs the database
+export { getAdminLecture, type History } from './admin-views'
 export { saveAttendance, type SaveResult, type Status } from './attendance'
 export { lectureInput, timeInput } from './input'
 export {
