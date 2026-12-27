@@ -103,6 +103,16 @@ test('an ID in the address of another account gives nothing to a teacher or stud
   }
 })
 
+test('a teacher gets nothing with the ID of a lecture of another offering', async ({ page }) => {
+  await logIn(page, USERS.TEACHER)
+  await page.goto(`/teacher/lectures/${ids.foreignLecture}`)
+  await expect(page).toHaveURL('/403')
+  for (const extra of [{}, { RSC: '1' }] as Record<string, string>[]) {
+    const body = await (await page.request.get(`/teacher/lectures/${ids.foreignLecture}`, { headers: extra })).text()
+    expect([ids.subjectName, ids.studentName, ids.className].filter((value) => body.includes(value))).toEqual([])
+  }
+})
+
 test('a route that changes data cannot be opened, needs a login, and refuses other sites and students', async ({ page, baseURL }) => {
   for (const folder of CHANGE_ROUTES) {
     const path = `/${folder.replace(/\[\w+\]/g, ids.account)}`

@@ -56,7 +56,7 @@ function lowContrast(page: Page) {
 function smallTargets(page: Page) {
   return page.evaluate(() => {
     const found: string[] = []
-    for (const element of document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea')) {
+    for (const element of document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary')) {
       if (!element.checkVisibility({ visibilityProperty: true }) || element.matches('[type=hidden]')) continue
       // A checkbox is pressed with its whole label
       const target = element.matches('[type=checkbox], [type=radio]') ? (element.closest('label') ?? element) : element
@@ -91,7 +91,7 @@ async function unnamed(page: Page) {
 async function expectKeyboardWorks(page: Page) {
   const count = await page.evaluate(() => {
     ;(document.activeElement as HTMLElement | null)?.blur()
-    const controls = [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea')].filter(
+    const controls = [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary')].filter(
       (element) =>
         !element.matches('[type=hidden], [disabled], [tabindex="-1"]') &&
         element.checkVisibility({ visibilityProperty: true })
@@ -112,10 +112,10 @@ async function expectKeyboardWorks(page: Page) {
   const reached: { index: number; x: number; y: number }[] = []
   for (let step = 0; step < count; step++) {
     await page.keyboard.press('Tab')
-    // A date field has a stop for each of its parts, and one for its calendar
+    // A date or time field has a stop for each of its parts, and one for its calendar or clock
     for (let part = 0; part < 3; part++) {
       const inside = await page.evaluate(
-        (last) => document.activeElement?.matches(`[type=date][data-tab="${last}"]`) ?? false,
+        (last) => document.activeElement?.matches(`:is([type=date], [type=time])[data-tab="${last}"]`) ?? false,
         step - 1
       )
       if (!inside) break

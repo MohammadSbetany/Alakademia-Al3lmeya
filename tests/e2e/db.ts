@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import type { TestInfo } from '@playwright/test'
 import { PrismaClient, type Role } from '../../src/generated/prisma/client'
-import type { Account } from './accounts'
+import { STUDENT, TEACHER, type Account } from './accounts'
 import { e2eDatabase, e2eEnv } from './env'
 
 /** To prepare accounts, and to read what the pages must never show */
@@ -86,5 +86,65 @@ export async function insertClass(testInfo: TestInfo, group: number) {
       startedOn, startActionId,
     },
   })
-  return { year, klass, offering, student, className, subjectName, studentName: person.fullName }
+  // Of this offering, which nobody teaches
+  const foreignLecture = await insertLecture(offering, '2026-10-04', '10:00', '11:00')
+  const taught = await insertTaughtSubject(year, code)
+  return { year, klass, offering, student, className, subjectName, studentName: person.fullName, foreignLecture, ...taught }
+}
+
+async function insertLecture(offeringId: string, on: string, start: string, end: string): Promise<string> {
+  const time = (value: string) => new Date(`1970-01-01T${value}:00Z`)
+  const { id } = await db.lecture.create({
+    data: {
+      offeringId, day: new Date(`${on}T00:00:00Z`), startTime: time(start), endTime: time(end),
+      createdAt: new Date('2026-09-01T00:00:00Z'),
+    },
+  })
+  return id
+}
+
+/**
+ * Another subject, taught by the teacher of the tests and taken by the student of the tests, with lectures. Their pages
+ * show its names, so they are not the ones of the class above, which only admin may see
+ */
+async function insertTaughtSubject(year: string, code: string) {
+  const startedOn = new Date('2026-09-01T00:00:00Z')
+  const taughtSubject = `مادة محاضرات ${code}`
+  const { id: subjectId } = await db.subject.create({ data: { name: taughtSubject } })
+  const { id: classId } = await db.class.create({
+    data: { name: `صف محاضرات ${code}`, academicYearId: year, studyYear: 1 },
+  })
+  const { id: offeringId } = await db.offering.create({ data: { subjectId, academicYearId: year, semester: 'FIRST' } })
+  await db.classSubject.create({ data: { classId, offeringId, subjectId, semester: 'FIRST', createdAt: new Date() } })
+
+  const idOf = async (phoneNumber: string) => (await db.user.findFirstOrThrow({ where: { phoneNumber } })).id
+  const teacherId = await idOf(TEACHER.phoneNumber)
+  const studentId = await idOf(STUDENT.phoneNumber)
+  await db.teacherAssignment.create({ data: { offeringId, teacherId, startedById: teacherId, startedOn } })
+  const startActionId = (await db.studentAction.create({ data: { studentId, createdAt: new Date() } })).id
+  const { id: membershipId } = await db.classMembership.create({
+    data: { studentId, classId, kind: 'SUBJECT_ONLY', startedOn, startActionId, openedAt: new Date() },
+  })
+  const { id: enrollmentId } = await db.enrollment.create({
+    data: {
+      studentId, membershipId, offeringId, countedStudyYear: 1, countedYearSource: 'CLASS', startedOn, startActionId,
+    },
+  })
+
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hebron' }).format(new Date())
+  // One that runs all day, so the teacher has the form
+  const lecture = await insertLecture(offeringId, today, '00:00', '23:59')
+  const earlier = await insertLecture(offeringId, '2026-10-05', '10:00', '11:00')
+  await insertLecture(offeringId, '2090-01-05', '10:00', '11:00')
+  // With a saved value, so the history of admin is there
+  const now = new Date()
+  await db.attendance.create({
+    data: {
+      lectureId: earlier, studentId, enrollmentId, membershipId, status: 'PRESENT', createdAt: now, updatedAt: now,
+    },
+  })
+  await db.attendanceValue.create({
+    data: { lectureId: earlier, studentId, status: 'PRESENT', savedById: teacherId, savedAt: now },
+  })
+  return { lecture, earlierLecture: earlier, taughtSubject }
 }

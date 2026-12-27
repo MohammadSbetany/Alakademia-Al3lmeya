@@ -21,6 +21,12 @@ export type Ids = {
   year: string
   klass: string
   offering: string
+  /** A lecture of today of another subject, `taughtSubject`, which the teacher of the tests teaches */
+  lecture: string
+  earlierLecture: string
+  taughtSubject: string
+  /** A lecture of `offering` */
+  foreignLecture: string
   student: string
   className: string
   subjectName: string
@@ -104,7 +110,43 @@ export const PAGES: PageRow[] = [
     path: ({ student }) => `/admin/students/${student}/subjects/add`,
     heading: messages.academics.new.addSubject,
   },
+  { folder: 'admin/lectures', allow: 'ADMIN', heading: messages.lectures.page.lectures },
+  { folder: 'admin/lectures/missing', allow: 'ADMIN', heading: messages.lectures.page.missing },
+  {
+    folder: 'admin/lectures/[id]',
+    allow: 'ADMIN',
+    path: ({ earlierLecture }) => `/admin/lectures/${earlierLecture}`,
+    heading: ({ taughtSubject }) => taughtSubject,
+  },
+  {
+    folder: 'admin/lectures/[id]/edit',
+    allow: 'ADMIN',
+    path: ({ lecture }) => `/admin/lectures/${lecture}/edit`,
+    heading: messages.lectures.new.edit,
+  },
+  {
+    folder: 'admin/offerings/[id]/lectures/add',
+    allow: 'ADMIN',
+    path: ({ offering }) => `/admin/offerings/${offering}/lectures/add`,
+    heading: messages.lectures.action.add,
+  },
+  {
+    folder: 'admin/offerings/[id]/lectures/weekly',
+    allow: 'ADMIN',
+    // With a weekly time, so the preview with its boxes is checked too
+    path: ({ offering }) => `/admin/offerings/${offering}/lectures/weekly?t=0-1000-1100`,
+    heading: messages.lectures.action.addWeekly,
+  },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
+  { folder: 'teacher/lectures', allow: 'TEACHER', heading: messages.lectures.page.mine },
+  {
+    folder: 'teacher/lectures/[id]',
+    allow: 'TEACHER',
+    path: ({ lecture }) => `/teacher/lectures/${lecture}`,
+    heading: ({ taughtSubject }) => taughtSubject,
+  },
+  { folder: 'student/lectures', allow: 'STUDENT', heading: messages.lectures.page.mine },
+  { folder: 'student/attendance', allow: 'STUDENT', heading: messages.lectures.page.attendance },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },
 ]
 
