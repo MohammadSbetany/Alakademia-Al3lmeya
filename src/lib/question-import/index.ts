@@ -3,3 +3,8 @@ export {
   breathe, parseQuestions,
   type FileItem, type FileNote, type FileOther, type FileProblem, type FileQuestion, type Letter,
 } from './parse-questions'
+export {
+  readPreviewView,
+  type PreviewFilter, type PreviewItem, type PreviewProblem, type PreviewQuestion, type PreviewView,
+} from './preview'
+export { deleteOldPreviews, getPreview, hideImport, importQuestions, prepareImport } from './operations'

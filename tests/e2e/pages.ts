@@ -13,8 +13,8 @@ export type PageRow = {
   path?: (ids: Ids) => string
   /** The <h1> of the page. Not for a page that only sends the user to another one. */
   heading?: string | ((ids: Ids) => string)
-  /** Where a visitor ends up, when the login must return to this page */
-  login?: (ids: Ids) => string
+  /** Where others end up, when it is not the login or /403 */
+  ends?: (ids: Ids) => Partial<Record<Who, string>>
 }
 
 /** Real records, for the addresses with an ID in them */
@@ -27,8 +27,27 @@ export type Ids = {
   className: string
   subjectName: string
   studentName: string
-  /** An exam that STUDENT takes now, in a subject of its own */
-  exam: string
+  /** The bank of `subjectName`, with one question, and a lecture of `offering` */
+  subject: string
+  question: string
+  questionText: string
+  foreignLecture: string
+  /** A class that the teacher of USERS teaches and the student of USERS is in */
+  own: {
+    klass: string
+    offering: string
+    student: string
+    className: string
+    subjectName: string
+    subject: string
+    question: string
+    questionText: string
+    /** All day today */
+    lecture: string
+    earlierLecture: string
+    /** The student takes it now, for an hour */
+    exam: string
+  }
 }
 
 export type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -58,6 +77,19 @@ export const PAGES: PageRow[] = [
     heading: messages.academics.pages.year,
   },
   { folder: 'admin/subjects', allow: 'ADMIN', heading: messages.academics.new.subjects },
+  { folder: 'admin/question-bank', allow: 'ADMIN', heading: messages.questionBank.title },
+  {
+    folder: 'admin/question-bank/[subjectId]',
+    allow: 'ADMIN',
+    path: ({ subject }) => `/admin/question-bank/${subject}`,
+    heading: messages.questionBank.title,
+  },
+  {
+    folder: 'admin/question-bank/[subjectId]/questions/[id]',
+    allow: 'ADMIN',
+    path: ({ subject, question }) => `/admin/question-bank/${subject}/questions/${question}`,
+    heading: messages.questionBankNew.question,
+  },
   { folder: 'admin/classes', allow: 'ADMIN', heading: messages.academics.new.classes },
   { folder: 'admin/classes/create', allow: 'ADMIN', heading: messages.academics.pages.createClass },
   {
@@ -108,14 +140,94 @@ export const PAGES: PageRow[] = [
     path: ({ student }) => `/admin/students/${student}/subjects/add`,
     heading: messages.academics.new.addSubject,
   },
+  { folder: 'admin/lectures', allow: 'ADMIN', heading: messages.lectures.page.lectures },
+  { folder: 'admin/lectures/missing', allow: 'ADMIN', heading: messages.lectures.page.missing },
+  {
+    folder: 'admin/lectures/[id]',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/lectures/${own.earlierLecture}`,
+    heading: ({ own }) => own.subjectName,
+  },
+  {
+    folder: 'admin/lectures/[id]/edit',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/lectures/${own.lecture}/edit`,
+    heading: messages.lectures.new.edit,
+  },
+  {
+    folder: 'admin/offerings/[id]/lectures/add',
+    allow: 'ADMIN',
+    path: ({ offering }) => `/admin/offerings/${offering}/lectures/add`,
+    heading: messages.lectures.action.add,
+  },
+  {
+    folder: 'admin/offerings/[id]/lectures/weekly',
+    allow: 'ADMIN',
+    // With a weekly time, so the preview with its boxes is checked too
+    path: ({ offering }) => `/admin/offerings/${offering}/lectures/weekly?t=0-1000-1100`,
+    heading: messages.lectures.action.addWeekly,
+  },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
+  { folder: 'teacher/question-bank', allow: 'TEACHER', heading: messages.questionBank.title },
+  {
+    folder: 'teacher/question-bank/[subjectId]',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/question-bank/${own.subject}`,
+    heading: messages.questionBank.title,
+  },
+  {
+    folder: 'teacher/question-bank/[subjectId]/questions/[id]',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/question-bank/${own.subject}/questions/${own.question}`,
+    heading: messages.questionBankNew.question,
+  },
+  { folder: 'teacher/lectures', allow: 'TEACHER', heading: messages.lectures.page.mine },
+  {
+    folder: 'teacher/lectures/[id]',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/lectures/${own.lecture}`,
+    heading: ({ own }) => own.subjectName,
+  },
+  { folder: 'student/lectures', allow: 'STUDENT', heading: messages.lectures.page.mine },
+  { folder: 'student/attendance', allow: 'STUDENT', heading: messages.lectures.page.attendance },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },
+  {
+    folder: 'exams/[id]',
+    allow: 'STUDENT',
+    path: ({ own }) => `/exams/${own.exam}`,
+    heading: ({ own }) => own.subjectName,
+    // Staff see the exam in their own area
+    ends: ({ own }) => ({
+      visitor: `/login?exam=${own.exam}`, ADMIN: `/admin/exams/${own.exam}`, TEACHER: `/teacher/exams/${own.exam}`,
+    }),
+  },
   {
     folder: 'exams/[id]/attempt',
     allow: 'STUDENT',
-    path: ({ exam }) => `/exams/${exam}/attempt`,
-    heading: messages.exams.type.FINAL,
-    login: ({ exam }) => `/login?exam=${exam}`,
+    path: ({ own }) => `/exams/${own.exam}/attempt`,
+    heading: ({ own }) => own.subjectName,
+    ends: ({ own }) => ({ visitor: `/login?exam=${own.exam}` }),
+  },
+  { folder: 'student/classes', allow: 'STUDENT', heading: messages.academics.page.myClasses },
+  {
+    folder: 'student/classes/[id]',
+    allow: 'STUDENT',
+    path: ({ own }) => `/student/classes/${own.klass}`,
+    heading: ({ own }) => own.className,
+  },
+  { folder: 'student/subjects', allow: 'STUDENT', heading: messages.academics.page.mySubjects },
+  { folder: 'teacher/offerings', allow: 'TEACHER', heading: messages.academics.page.myOfferings },
+  {
+    folder: 'teacher/offerings/[id]',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/offerings/${own.offering}`,
+    heading: ({ own }) => own.subjectName,
+  },
+  {
+    folder: 'teacher/offerings/[id]/students/[studentId]/recitation',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/offerings/${own.offering}/students/${own.student}/recitation`,
+    heading: STUDENT.fullName,
   },
 ]
 
@@ -124,6 +236,7 @@ export const pathOf = (row: PageRow, ids: Ids) => row.path?.(ids) ?? `/${row.fol
 /** The folders of route handlers that only change data. There is nothing to open, so they have their own test */
 export const CHANGE_ROUTES: { folder: string; allow: 'ADMIN' | 'STUDENT'; wrong: 'ADMIN' | 'STUDENT'; method: 'POST' | 'PUT'; data: object }[] = [
   { folder: 'api/lectures/[id]/attendance', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
+  { folder: 'api/subjects/[id]/question-imports', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
   { folder: 'api/exams/[id]/attempt', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: { intro: [] } },
   { folder: 'api/attempts/[id]/page', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: {} },
   {
@@ -135,7 +248,9 @@ export const CHANGE_ROUTES: { folder: string; allow: 'ADMIN' | 'STUDENT'; wrong:
 /** Where this visitor or user ends up when they open the page */
 export function destination(row: PageRow, who: Who, ids: Ids): string {
   const path = pathOf(row, ids)
-  if (who === 'visitor') return row.allow === 'public' ? path : (row.login?.(ids) ?? '/login')
+  const own = row.ends?.(ids)[who]
+  if (own) return own
+  if (who === 'visitor') return row.allow === 'public' ? path : '/login'
   // The login page and the start page send a user to their own dashboard
   if (row.allow === 'public' || !row.folder) return USERS[who].home
   return row.allow === 'any' || row.allow === who ? path : '/403'

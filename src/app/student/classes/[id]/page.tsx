@@ -1,0 +1,55 @@
+import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
+import { ClassPeriod } from '@/components/academics/ClassName'
+import { StatusLabel } from '@/components/academics/MembershipStatus'
+import { Navigation } from '@/components/layout/Navigation'
+import { TextLink } from '@/components/ui/TextLink'
+import { getStudentClass } from '@/lib/academics'
+import { requireAuth, requireRole } from '@/lib/auth'
+import { messages } from '@/lib/i18n'
+
+export const metadata: Metadata = { title: messages.academics.page.myClasses }
+
+type Props = { params: Promise<{ id: string }> }
+
+const texts = messages.academics
+
+export default async function StudentClassPage({ params }: Props) {
+  const { user } = await requireAuth()
+  requireRole(user, ['STUDENT'])
+
+  const found = await getStudentClass(user.id, (await params).id)
+  // A wrong ID and the class of another student give the same answer (20.4)
+  if (!found) redirect('/403')
+
+  return (
+    <>
+      <Navigation user={user} />
+      <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
+        <div>
+          <div className="-ms-3">
+            <TextLink href="/student/classes">{texts.pages.toMyClasses}</TextLink>
+          </div>
+          <div className="flex items-start justify-between gap-2">
+            <h1 className="min-w-0 text-2xl font-bold">{found.name}</h1>
+            <StatusLabel status={found.label} />
+          </div>
+          <p className="text-muted">
+            <ClassPeriod studyYear={found.studyYear} year={{ id: '', name: found.year }} />
+          </p>
+        </div>
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl font-bold">{texts.pages.subjects}</h2>
+          {found.subjects.length === 0 && <p className="text-muted">{texts.new.noSubjects}</p>}
+          <ul className="flex flex-col gap-2">
+            {found.subjects.map((subject) => (
+              <li key={subject} className="rounded-xl border border-line bg-surface p-4">
+                {subject}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+    </>
+  )
+}

@@ -2,6 +2,7 @@ import { clearCookies } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { undoMembershipAction } from '@/app/actions/class-students'
+import { cancelRecitationAction, changeRecitationAction, recordRecitationAction } from '@/app/actions/recitations'
 import { changeCountedYearAction, undoEnrollmentAction } from '@/app/actions/student-record'
 import StudentRecordPage from '@/app/admin/students/[id]/page'
 import { endMembership, getStudentRecord } from '@/lib/academics'
@@ -110,5 +111,33 @@ describe('the counted year from an old page', () => {
     const result = await changeCountedYearAction({ enrollmentId, countedStudyYear: 1, was: 2, confirmed: [] })
     expect(result).toEqual({ success: false, error: 'academics.staleData' })
     expect((await db.enrollment.findUniqueOrThrow({ where: { id: enrollmentId } })).countedStudyYear).toBe(4)
+  })
+})
+
+describe('the recitation in the record', () => {
+  it('shows every entry with who entered it, the old values and the cancelled ones', async () => {
+    const other = await user('STUDENT')
+    const admin = await logInAs('ADMIN')
+    const [older, newer] = [crypto.randomUUID(), crypto.randomUUID()]
+    await saved(recordRecitationAction({ id: older, studentId: other, result: 'NOT_PASSED', recitedOn: '2025-01-10' }))
+    await saved(recordRecitationAction({ id: newer, studentId: other, result: 'PASSED', recitedOn: '2025-02-10' }))
+    await saved(
+      changeRecitationAction({
+        id: older, result: 'NOT_PASSED', recitedOn: '2025-01-11', shown: { result: 'NOT_PASSED', recitedOn: '2025-01-10' },
+      })
+    )
+    await saved(cancelRecitationAction({ id: newer }))
+
+    const { recitations } = (await getStudentRecord(other))!
+    expect(recitations.map((r) => [r.id, r.cancelled, r.inUse, r.by])).toEqual([
+      [newer, true, false, admin.fullName],
+      [older, false, true, admin.fullName],
+    ])
+    expect(recitations[1].changes).toMatchObject([
+      { result: 'NOT_PASSED', recitedOn: '2025-01-10', cancelled: false, by: admin.fullName },
+    ])
+    const html = renderToStaticMarkup(await run(other)())
+    expect(html).toContain(texts.recitation.title)
+    expect(html).toContain(texts.pages.entryCancelled)
   })
 })

@@ -17,7 +17,8 @@ type Props = {
   /** True while the confirmed action runs */
   pending: boolean
   error?: string
-  onConfirm: () => void
+  /** Without it there is only the cancel button */
+  onConfirm?: () => void
   /** Cancel and Escape */
   onClose: () => void
 }
@@ -87,9 +88,11 @@ export function ConfirmDialog({
           {children}
           <ErrorMessage>{error}</ErrorMessage>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Button variant={danger ? 'danger' : 'primary'} pending={pending} onClick={onConfirm}>
-              {confirmLabel}
-            </Button>
+            {onConfirm && (
+              <Button variant={danger ? 'danger' : 'primary'} pending={pending} onClick={onConfirm}>
+                {confirmLabel}
+              </Button>
+            )}
             <Button ref={cancelRef} variant="secondary" disabled={pending} onClick={onClose}>
               {messages.ui.cancel}
             </Button>

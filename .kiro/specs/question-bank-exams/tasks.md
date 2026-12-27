@@ -203,14 +203,14 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. Standard tests. **Needs from other specs:** nothing; it shares parts with BL and LA.
 
-- [ ] 16. Preview, import and hide an import
+- [x] 16. Preview, import and hide an import
   - `prepareImport`, `importQuestions` (with F7), `hideImport`, `deleteOldPreviews`, their actions and the queries for the preview pages and the import list.
   - Design: §4.3, §4.4, §8.3. Prototype: `src/lib/question-import/operations.ts`, `tests/exams/speed.test.ts`. Missing: queries in `queries/`; actions; the queries for pages; F7
   - Files: `src/lib/question-import/operations.ts`, `index.ts`, `src/lib/db/queries/question-imports.ts`, `src/app/actions/question-import.ts`, `tests/integration/question-import/operations.test.ts`, `speed.test.ts`, `tests/unit/answer-secrecy.test.ts`
   - Tests: standard; errors "in the bank" (also earlier version, hidden) and "in file"; similar not selected; totals and filters; confirmed twice imports once; all or nothing; skipped count; same file again; only the uploading admin opens a preview; a teacher gets nothing; 23 hours; 5,000 questions preview and save within 30 seconds each
   - _Requirements: 5.11, 5.12, 6.4, 6.5, 6.6, 6.7, 6.9, 6.10, 6.11, 6.12, 6.13, 14.1, 15.1_
 
-- [ ] 17. Add the upload route
+- [x] 17. Add the upload route
   - `POST /api/subjects/[id]/question-imports` and `experimental.proxyClientMaxBodySize: '11mb'`. Shared parts, **use each if it exists, else build it here**: `hasOwnOrigin` (BL 11, LA 10); `answer` and `forbidden` in `save-route.ts` (LA 10); the scan test that accepts a route starting with `authorizeChange` and a 403 (BL 11, LA 15); the hourly timer (BL 10), which also calls `deleteOldPreviews`. If BL changed its note "Next.js keeps 10 MB", it is 11 MB now.
   - Design: §11.4, §19. Prototype: the route, `src/lib/security/origin.ts`, `src/lib/http/save-route.ts`, `tests/exams/route.test.ts`
   - Files: `src/app/api/subjects/[id]/question-imports/route.ts`, `next.config.ts`, `src/lib/security/origin.ts`, `index.ts`, `src/lib/http/save-route.ts`, `src/instrumentation-node.ts`, `src/instrumentation.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/question-import/route.test.ts`
@@ -221,31 +221,31 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. Standard tests. **Needs from other specs:** nothing.
 
-- [ ] 18. Create exams, save settings, publish and return to draft
+- [x] 18. Create exams, save settings, publish and return to draft
   - `createExam`, `updateExam`, `publishExam`, `unpublishExam` (with P1) and their actions. Dates arrive as day and time and become moments with `hebronMoment`.
   - Design: §8.4, §18. Prototype: `src/lib/exams/operations.ts`, `tests/exams/questions.test.ts`. Missing: P1; actions; queries in `queries/`
-  - Files: `src/lib/exams/operations.ts`, `index.ts`, `src/lib/db/queries/exam-changes.ts`, `src/app/actions/exams.ts`, `tests/integration/exams/settings.test.ts`
+  - Files: `src/lib/exams/operations.ts`, `input.ts` (dates and shares from the forms), `index.ts`, `src/lib/db/queries/exam-changes.ts`, `src/app/actions/exams.ts`, `tests/integration/exams/settings.test.ts`, `action-checks.ts`
   - Tests: standard; names (also the two type names); percentage; teacher creates only demo and never sets official dates; 9.3; published stays complete; end passed; W27, W29, W30, W28 and W35 for shuffling; start in the future after a start; two people change different and the same settings; released, returned, published: not released
   - _Requirements: 1.1, 1.3, 7.2, 7.3, 7.5, 7.6, 8.12, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 10.7, 12.1, 14.1, 15.1, 15.2, 15.3, 15.5_
 
-- [ ] 19. Cancel and restore
+- [x] 19. Cancel and restore
   - `cancelExam`, `restoreExam` with F3.
   - Design: §7.1, §8.4. Prototype: the end of `operations.ts`. Missing: F3 and its case in the release test
   - Files: `src/lib/exams/operations.ts`, `src/app/actions/exams.ts`, `design.md`, `tests/integration/exams/cancel.test.ts`, `release.test.ts`
   - Tests: standard; teacher only a demo before the first start; W31; no change on a cancelled exam; restored as draft, or published after a start; name taken meanwhile; released, cancelled, restored as draft, published: not released
   - _Requirements: 10.8, 10.9, 10.10, 12.1, 15.1_
 
-- [ ] 20. Add, order, remove and give points to questions
+- [x] 20. Add, order, remove and give points to questions
   - `addQuestions`, `copyQuestions`, `removeQuestion`, `moveQuestion`, `setPoints`.
   - Design: §8.5, §6.3. Prototype: the middle of `operations.ts`. Missing: actions; queries in `queries/`
-  - Files: `src/lib/exams/operations.ts`, `src/lib/db/queries/exam-changes.ts`, `src/app/actions/exams.ts`, `tests/integration/exams/questions.test.ts`
+  - Files: `src/lib/exams/questions.ts`, `src/lib/db/queries/exam-questions.ts`, `src/app/actions/exam-questions.ts`, `tests/integration/exams/questions.test.ts`
   - Tests: standard; twice the same question and 201, also in parallel; hidden refused; copy with points, of an exam the user may not open refused; dropped and removed rows, "تراجع"; last question of a published exam; W28 and W35; `exam_corrected` after a start; the bank is unchanged; two people add, remove, move and change points
   - _Requirements: 1.3, 8.2, 8.6, 8.7, 8.8, 8.11, 8.12, 10.1, 10.5, 14.1, 15.1, 15.2_
 
 - [ ] 21. New question in an exam, correction and refresh
   - `addNewQuestion`, `correctQuestion`, `refreshQuestion` with F4, F5, F6.
   - Design: §5, §8.5. Prototype: `addNewQuestion`, `correctQuestion`, `refreshQuestion`. Missing: F4, F5, F6; actions
-  - Files: `src/lib/exams/operations.ts`, `src/app/actions/exams.ts`, `design.md`, `tests/integration/exams/corrections.test.ts`, `tests/integration/exams/secrecy.test.ts`
+  - Files: `src/lib/exams/questions.ts`, `src/app/actions/exam-questions.ts`, `design.md`, `tests/integration/exams/corrections.test.ts`, `tests/integration/exams/secrecy.test.ts`
   - Tests: standard; bank and exam or nothing; each row of the table of §5; other exams never change; option keys stay after moves, and after edits away and back; F4 and F6; a teacher after the start; W28, W35; the refused action is in the secrecy test
   - _Requirements: 1.3, 4.3, 8.5, 8.9, 8.10, 10.1, 10.3, 10.4, 10.6, 14.2, 15.1, 15.3_
 
@@ -253,14 +253,14 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. Standard tests. **Needs from other specs:** nothing (tests insert enrollments as rows).
 
-- [ ] 22. Give, change and withdraw makeup exams
+- [x] 22. Give, change and withdraw makeup exams
   - `giveMakeups`, `changeMakeup`, `withdrawMakeup` and actions (at most 100 students).
   - Design: §8.6, §8.7. Prototype: `src/lib/exams/makeups.ts`. Missing: actions; queries in `queries/`
   - Files: `src/lib/exams/makeups.ts`, `index.ts`, `src/lib/db/queries/makeups.ts`, `src/app/actions/makeups.ts`, `tests/integration/exams/makeups.test.ts`
   - Tests: standard; draft refused; never and by mistake; one still running; several students with refused ones listed; W9, W29, W30, W32 (both semesters, no next year), W33, W34, W36; a waiting or rejected request becomes accepted; exam dates do not move makeup exams; reason and note are in no entry
   - _Requirements: 1.1, 11.1, 11.2, 11.3, 11.4, 11.5, 11.10, 11.12, 11.13, 12.3, 14.1, 15.1, 15.2_
 
-- [ ] 23. Request and reject
+- [x] 23. Request and reject
   - `requestMakeup` (the only operation of a student), `rejectRequest`, and the query of the own request, which filters by the session user and hides drafts and cancelled exams.
   - `requestMakeup` and its action get their own files, which import no file that reads the correct answers (not `operations.ts`, not the index of `lib/exams` or `lib/question-bank`): the exam page of a student uses them (`exam-taking` tasks, C1 and C2).
   - Design: §8.6, §11.3. Prototype: the end of `makeups.ts`. Missing: actions; the student query
@@ -268,10 +268,10 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: standard; the edge of 24 hours and of a demo end; empty and 501 characters; twice, also in parallel; another student's exam, draft, cancelled and unknown ID give the same answer; states "waiting", "accepted" with dates, "rejected" with note, withdrawn; the request is in the secrecy test
   - _Requirements: 9.7, 10.9, 11.6, 11.7, 11.8, 11.10, 11.11, 12.5, 14.1, 14.6, 14.7, 15.1_
 
-- [ ] 24. Save the questions before the exam
+- [x] 24. Save the questions before the exam
   - `saveIntro`, and a pure function that says whether an answer is complete (16.3), for spec 7.
   - Design: §10. Prototype: `src/lib/exams/intro.ts`, `started.ts`. Missing: the answer check; action
-  - Files: `src/lib/exams/intro.ts`, `index.ts`, `src/app/actions/exam-intro.ts`, `tests/unit/exams/intro.test.ts`, `tests/integration/exams/intro.test.ts`
+  - Files: `src/lib/exams/intro.ts`, `intro-rules.ts`, `index.ts`, `src/lib/db/queries/exam-intro.ts`, `src/app/actions/exam-intro.ts`, `tests/unit/exams/intro.test.ts`, `tests/integration/exams/intro.test.ts`
   - Tests: standard; types and limits (10 questions, 10 boxes, 2,000 and 500); required rules of 16.3; an old page; answered rows stay (stub), others go; no warning after a start; not counted and not needed for publishing; entry with IDs only; teacher refused
   - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.6, 16.7, 16.9_
 
@@ -279,17 +279,17 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. **Needs from other specs:** nothing.
 
-- [ ] 25. Add the queries of the exam lists
+- [x] 25. Add the queries of the exam lists
   - In `exam-pages.ts`: the lists of admin and teacher with filters, the current semester of 13.1 (today, else the next, else the last), "تحتاج إلى متابعة" and its number, the exams of one offering, missing parts.
   - Design: §11.1, §11.2, §12. Prototype: `stateOf` in `exam-release.ts`; else none
-  - Files: `src/lib/db/queries/exam-pages.ts`, `tests/integration/exams/lists.test.ts`, `tests/unit/answer-secrecy.test.ts`
+  - Files: `src/lib/db/queries/exam-pages.ts`, `src/lib/exams/filter.ts` (the address and the current semester), `tests/integration/exams/lists.test.ts`
   - Tests: each filter and state; 7 days to the edge; 20 per page; teacher: only open assignments, also past semesters; nothing of others
   - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 14.3, 14.5_
 
-- [ ] 26. Add the queries of one exam and of the requests
+- [x] 26. Add the queries of one exam and of the requests
   - The exam page (questions, total, "في امتحان آخر", newer bank version, release line, makeup exams, intro questions), other exams to copy from, students for a makeup exam, the requests of admin and their number.
   - Design: §11.1, §11.2, §12. Prototype: none
-  - Files: `src/lib/db/queries/exam-pages.ts`, `makeups.ts`, `tests/integration/exams/exam-page.test.ts`, `tests/unit/answer-secrecy.test.ts`
+  - Files: `src/lib/db/queries/exam-pages.ts` (also the makeup exams and requests: student code uses `makeups.ts`), `tests/integration/exams/exam-page.test.ts`, `tests/unit/answer-secrecy.test.ts`
   - Tests: admin and teacher get only the fields of §12; teacher sees of makeup exams name, class and dates only; class from the saved enrollment; removed questions only for admin; requests undecided first and oldest first, cancelled exams out, "started" mark
   - _Requirements: 2.7, 4.6, 7.7, 8.8, 8.9, 11.9, 11.11, 12.4, 14.3, 14.7_
 
@@ -304,26 +304,26 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §11. **Needs:** AS 15 and AS 16 on `master`. All pages: cards at 360 px, text beside every color, `no-store`, checked in a real browser at 360 px and desktop width.
 
-- [ ] 28. Extend the warning dialog and the form hook
+- [x] 28. Extend the warning dialog and the form hook
   - `useChange` takes the third answer of `SaveOutcome`, keeps all values and shows `questionBank.connectionLost` without an answer. With `adminOnly`, `WarningDialog` shows the warnings, "هذا الإجراء للإدارة فقط" and only "رجوع".
   - Design: §11.5, §19. Prototype: none
   - Files: `src/components/academics/use-change.ts`, `WarningDialog.tsx`, `tests/unit/components/warning-dialog.test.tsx`
   - Tests: old cases pass; lost connection; duplicate, similar and changed answers; no confirm button for a teacher
   - _Requirements: 1.1, 1.3, 3.9_
 
-- [ ] 29. Build the bank list and the bank of admin
+- [x] 29. Build the bank list and the bank of admin
   - Add the link on the admin dashboard.
   - Files: `src/app/admin/question-bank/page.tsx`, `src/app/admin/question-bank/[subjectId]/page.tsx`, `src/app/admin/dashboard/page.tsx`, `src/components/question-bank/QuestionCard.tsx`, `BankFilters.tsx`, `tests/integration/question-bank/pages.test.ts`
   - Tests: counts per difficulty; stopped subjects; cards with all parts of 2.4, "مخفي", "سبق استخدامه"; search not in the URL; wrong URL values ignored; both empty texts; wrong subject is "الصفحة غير موجودة"
   - _Requirements: 2.1, 2.2, 2.4, 2.6, 2.7, 2.8, 13.7, 13.8_
 
-- [ ] 30. Build the question form and the question page
+- [x] 30. Build the question form and the question page
   - `QuestionForm` for the bank, an exam and a correction. "إضافة سؤال" opens it in the bank.
   - Files: `src/components/question-bank/QuestionForm.tsx`, `src/app/admin/question-bank/[subjectId]/page.tsx`, `src/app/admin/question-bank/[subjectId]/questions/[id]/page.tsx`, `tests/unit/components/question-form.test.tsx`, `tests/integration/question-bank/pages.test.ts`
   - Tests: medium chosen and no correct answer; errors keep the values; twin and saved version shown above the values; "إضافة السؤال"; lost connection; after an edit the list of exams with links; versions with person, time and "صُحّح في امتحان فقط"; hide and show with confirmation
   - _Requirements: 3.2, 3.3, 3.7, 3.8, 3.9, 4.2, 4.4, 4.5, 4.8_
 
-- [ ] 31. Build the bank pages of the teacher
+- [x] 31. Build the bank pages of the teacher
   - The link on the dashboard now; the link on the offering page when AS 48 is built (else task 43 adds it).
   - Files: `src/app/teacher/question-bank/page.tsx`, `src/app/teacher/question-bank/[subjectId]/page.tsx`, `src/app/teacher/question-bank/[subjectId]/questions/[id]/page.tsx`, `src/app/teacher/dashboard/page.tsx`, `tests/integration/question-bank/pages-teacher.test.ts`
   - Tests: only banks of open assignments; no import and no versions in the response; hide only own; foreign and unknown subject give the same answer

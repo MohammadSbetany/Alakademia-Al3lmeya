@@ -70,3 +70,7 @@ export const reachesNextSemester = (endsAt: Date, nextStart: Day | null): boolea
 /** A percentage (7.2) or points (8.7): above 0 and up to 100, with at most 2 decimals */
 export const validShare = (value: string): boolean =>
   /^\d{1,3}(\.\d{1,2})?$/.test(value) && Number(value) > 0 && Number(value) <= 100
+
+/** 11.6: the first moment that is too late for a request. requestTime in exam-release.ts says the same in SQL */
+export const requestDeadline = ({ type, endsAt }: { type: ExamType; endsAt: Date | null }): Date =>
+  new Date(endsAt!.getTime() + (type === 'DEMO' ? 0 : 24 * 3_600_000)) // A published exam always has its dates

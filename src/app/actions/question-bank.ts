@@ -45,7 +45,8 @@ export async function setHiddenAction(raw: unknown): Promise<Outcome<null>> {
 }
 
 // A field that is missing, or that is a file, counts as empty
-const searchForm = z.object({ subjectId: id, search: z.string().catch('') })
+// Without a real ID, the page answers "not found"
+const searchForm = z.object({ subjectId: id.catch('unknown'), search: z.string().catch('') })
 
 /** The words are parts of questions, so they go into a cookie and not into the address. The page checks the rights */
 export async function searchQuestionsAction(form: FormData): Promise<void> {
