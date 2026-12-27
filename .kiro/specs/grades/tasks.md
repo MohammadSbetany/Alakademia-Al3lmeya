@@ -284,7 +284,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Needs:** as each task says. Pages in pages of 20, "لا توجد نتائج", "الصفحة غير موجودة" (13.7). Run `arabic-rtl-review` and `permission-review`.
 
-- [ ] 27. Add the page queries of staff (Opus)
+- [x] 27. Add the page queries of staff (Opus)
   - Offering rows for teacher and admin, history of one enrollment, release page, recitation pages. The open assignment is inside each query of a teacher.
   - Design: §11.2, §11.3, §12. Prototype: none (`grade-pages.ts` was not built). **Needs:** phase 4
   - Files: `src/lib/db/queries/grade-pages.ts`, `tests/integration/grades/page-queries.test.ts`

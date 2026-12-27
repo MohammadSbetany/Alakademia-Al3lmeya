@@ -11,6 +11,7 @@ const MAY_READ = [
   'app/api/classes/[id]/semester-recitations/route.ts',
   'lib/audit/index.ts',
   'lib/db/queries/academic-records.ts',
+  'lib/db/queries/grade-pages.ts',
   'lib/db/queries/semester-recitations.ts',
   'lib/grades/recitations.ts',
 ]
