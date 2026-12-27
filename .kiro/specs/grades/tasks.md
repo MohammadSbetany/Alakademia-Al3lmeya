@@ -314,7 +314,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - _Requirements: 3.5, 3.6, 6.10, 7.1, 13.4_
 
 - [x] 31. Build the release page (Sonnet)
-  - `ReleaseList`, the confirmation of 6.1, a waiting state, `loading.tsx`. **Needs:** tasks 17, 22, 27
+  - `ReleaseList`, the confirmation of 6.1, a waiting state, skeleton (design §11.5). **Needs:** tasks 17, 22, 27
   - Design: §11.3, §11.4, §11.5
   - Files: `src/app/admin/grades/release/page.tsx`, `src/components/grades/ReleaseList.tsx`, `src/app/actions/grade-release.ts`, `tests/integration/grades/pages-release.test.ts`
   - Tests: filters keep the choices; three numbers; missing parts; fill with zero; several offerings in one action
