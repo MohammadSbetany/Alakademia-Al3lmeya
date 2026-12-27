@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { endMembership } from '@/lib/academics'
+import { endMembership, markAddedByMistake, transferStudent } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { gradesInClass, gradesOfStudent } from '@/lib/db/queries/student-grades'
 import { changePassMark, changePercentages, saveAdminGrade } from '@/lib/grades/operations'
 import { recordRecitations, setRequiredHizb } from '@/lib/grades/recitations'
 import { adminRow, teacherRow } from '@/lib/grades/staff-view'
 import { ACTIVITIES } from '@/lib/grades'
-import { at, codes, insist, member, passed, saved, unchanged } from '../academics/world'
+import { at, codes, insist, klass, member, passed, saved, unchanged } from '../academics/world'
 import { asAdmin, enter, factOf, fill, gradeExam, gradeSchool, NOW, parts, release, sit, transfer, undoTransfer, type School } from './world'
 
 // The independent review of tasks 1 to 13 and 23. The expected numbers were calculated by hand from the requirements
@@ -58,6 +58,20 @@ describe('a student who left', () => {
     expect(text).toContain('مقدَّم')
     expect(text).not.toContain('متأخر')
     expect(text).not.toContain('7.5')
+  })
+
+  it('of a class that was a mistake after a shared subject moved there: the first class does not speak of another one (12.10)', async () => {
+    const s = await gradeSchool()
+    const [student] = s.students
+    await sit(student.id, s.exams['a@1'].midterm, 10)
+    const key = `${s.tag}a@1`
+    const c = await klass(s.yearId, 1, [key], { [key]: s.c.o['a@1'] })
+    const { membershipId } = await saved(insist((confirmed) => transferStudent(at(s.admin, '2027-01-12'), {
+      membershipId: student.membershipId, classId: c.id, offeringIds: c.all, date: '2027-01-12', confirmed,
+    })))
+    await saved(insist((confirmed) => markAddedByMistake(at(s.admin, '2027-01-13'), { membershipId, confirmed })))
+    expect(await inClass(student.id, { c })).toEqual([])
+    expect(await inClass(student.id, s)).toMatchObject([{ view: { state: 'PARTIAL', grade: expect.stringContaining('20 من 40') } }])
   })
 })
 
