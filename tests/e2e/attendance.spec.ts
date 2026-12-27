@@ -1,7 +1,8 @@
-import { expect, test, webkit, type Page, type TestInfo } from '@playwright/test'
+import { expect, webkit, type Page, type TestInfo } from '@playwright/test'
 import { ADMIN, logIn, messages } from './accounts'
 import { db, insertCourse } from './db'
 import { expectFocusVisible, expectNoSidewaysScroll, pressTab, ready } from './lecture-checks'
+import { test } from './test'
 
 // The recording page (spec 5, task 37). The mobile project is 360 × 640
 

@@ -1,10 +1,11 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test'
+import { expect, type Page, type TestInfo } from '@playwright/test'
 import { fillText } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages } from './accounts'
 import {
   currentYear, daysAgoIn, db, insertAccount, insertMember, insertStructureClass, newPerson, projectNumber,
 } from './db'
 import { expectNoSidewaysScroll, ready } from './lecture-checks'
+import { test } from './test'
 
 // Spec 2, task 53: the admin works with the students of a class. The mobile project is 360 × 640
 

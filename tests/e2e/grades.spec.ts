@@ -1,10 +1,11 @@
-import { expect, test, type Browser, type Locator, type Page, type TestInfo } from '@playwright/test'
+import { expect, type Browser, type Locator, type Page, type TestInfo } from '@playwright/test'
 import { fillText } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages, type Account } from './accounts'
 import {
   currentYear, db, insertAccount, insertMember, insertQuestion, insertStructureClass, newPerson, projectNumber, pastOrFutureYear,
 } from './db'
 import { expectNoSidewaysScroll, ready } from './lecture-checks'
+import { test } from './test'
 
 // Spec 8, task 38: the grades from the first entered grade to the move to the next year. The mobile project is 360 × 640
 

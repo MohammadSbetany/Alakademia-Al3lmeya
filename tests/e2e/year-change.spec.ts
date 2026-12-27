@@ -1,9 +1,10 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { classText } from '../../src/components/academics/ClassName'
 import { fillText } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages } from './accounts'
 import { db, insertAccount, insertMember, insertStructureClass, newPerson, projectNumber, pastOrFutureYear } from './db'
 import { expectNoSidewaysScroll, ready } from './lecture-checks'
+import { test } from './test'
 
 // Spec 2, task 54: the year results, the waiting list and the placement. The mobile project is 360 × 640
 

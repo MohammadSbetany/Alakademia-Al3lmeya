@@ -1,8 +1,9 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test'
+import { expect, type Page, type TestInfo } from '@playwright/test'
 import { lines, makeDocx, t } from '../unit/question-import/make-docx'
 import { ADMIN, logIn, messages } from './accounts'
 import { db } from './db'
 import { expectFocusVisible, expectNoSidewaysScroll, ready } from './lecture-checks'
+import { test } from './test'
 
 // The bank and the Word import as admin uses them (question-bank-exams task 46). The mobile project is 360 × 640
 

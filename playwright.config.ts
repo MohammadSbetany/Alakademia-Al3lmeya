@@ -20,8 +20,7 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } } },
     // What students do, every page once, and the parts of admin that depend on the browser, also in the browser of iPhones.
     // It drops the Secure session cookie over http, so it goes through the HTTPS proxy of the setup, with a test certificate.
-    // Not here: the long files of admin and teachers. In them WebKit sometimes never ends the loading of a page that is
-    // complete and works, and then page.goto() waits until the time is over
+    // The other files of admin and teachers pass there too, but they take long and show little more about the browser
     {
       name: 'webkit',
       // Only the name of the file: the whole path is compared, and a folder can also begin with books-

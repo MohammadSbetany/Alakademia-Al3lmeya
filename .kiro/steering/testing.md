@@ -88,6 +88,7 @@ Many students use an iPhone. So the project `webkit` runs the files of the stude
 - Tab goes only to fields, and Option+Tab to everything: use `pressTab()` from `lecture-checks.ts`
 - A tapped button gets no focus by itself. `Button` takes it, so a test may expect it
 - `page.goto()` cancels a `router.refresh()` that still runs, and Next.js then loads the old page again: wait with `refreshed()`
+- Sometimes a page never ends its loading, although it is complete: take `test` from `tests/e2e/test.ts`, not from Playwright
 - CDP exists only in Chromium
 - Arabic texts of `Intl` differ in each browser: use the functions of `src/lib/i18n/format.ts`
 - `webkit` shares the database with the other projects: take numbers from `projectNumber()` in `db.ts`

@@ -1,7 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { ADMIN, logIn, messages } from './accounts'
 import { db, insertClass, insertCourse, insertQuestion } from './db'
 import { expectNoSidewaysScroll, ready } from './lecture-checks'
+import { test } from './test'
 
 // An exam as its teacher and admin make it, a request for a makeup exam, and a correction (question-bank-exams task 47).
 // The mobile project is 360 × 640
