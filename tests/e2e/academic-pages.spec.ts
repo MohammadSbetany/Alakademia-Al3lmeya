@@ -1,44 +1,18 @@
 import { randomUUID } from 'node:crypto'
-import { expect, test, type Page, type TestInfo } from '@playwright/test'
+import { expect, test, type TestInfo } from '@playwright/test'
 import { fillText } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages, type Account } from './accounts'
 import {
   currentYear, db, endMember, insertAccount, insertListStudents, insertMember, insertStructureClass, newPerson,
 } from './db'
 import { expectNoSidewaysScroll, ready } from './lecture-checks'
-import { watchResponses } from './secrets'
+import { watchBodies, watchResponses } from './secrets'
 
 // Spec 2, task 55: what teachers and students see, and the pages that do not exist. The mobile project is 360 × 640
 
 const t = messages.academics
 
 test.afterAll(() => db.$disconnect())
-
-/**
- * Chromium reads an answer of the router (text/x-component has no charset) as Windows-1252, so an Arabic name in it
- * looks different. Latin-1 only differs in a few signs, and which of the two comes depends on the version
- */
-const spellings = (value: string) => {
-  const bytes = Buffer.from(value, 'utf8')
-  return [value, bytes.toString('latin1'), new TextDecoder('windows-1252').decode(bytes)]
-}
-
-/** Keeps the text of every answer to this page, without the built files, which hold every message */
-function watchBodies(page: Page) {
-  const bodies: { router: boolean; body: Promise<string> }[] = []
-  page.on('response', (response) => {
-    if (response.url().includes('/_next/static/')) return
-    const router = (response.headers()['content-type'] ?? '').includes('text/x-component')
-    bodies.push({ router, body: response.text().catch(() => '') })
-  })
-  /** `routed`: a name that the page got by a click. It proves that the search would find a hidden one there too */
-  return async (hidden: string[], routed: string) => {
-    const texts = await Promise.all(bodies.map(async ({ router, body }) => ({ router, text: await body })))
-    const has = (all: typeof texts, value: string) => all.some(({ text }) => spellings(value).some((x) => text.includes(x)))
-    expect(has(texts.filter(({ router }) => router), routed), 'a name in an answer of the router').toBe(true)
-    expect(hidden.filter((value) => has(texts, value)), 'data that this role must not get').toEqual([])
-  }
-}
 
 /** A teacher with one subject of two classes, and a student of it who has more that the teacher must not see */
 async function school(testInfo: TestInfo, number: number) {
