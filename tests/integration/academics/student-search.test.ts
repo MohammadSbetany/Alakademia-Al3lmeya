@@ -58,7 +58,8 @@ describe('the student search', () => {
     const all = await found('')
     for (const s of all) expect(Boolean(s.idLast4)).toBe(s.name === 'متشابه الاسم')
     expect(findSecrets(all)).toEqual([])
-    expect(JSON.stringify(all)).not.toContain('059')
+    // Without the IDs, which are random and can have these digits too
+    expect(JSON.stringify(all.map((s) => ({ ...s, id: '' })))).not.toContain('059')
   })
 
   it('marks who is in the class already, and chooses the subjects whose semester has not ended', async () => {
