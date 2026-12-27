@@ -1108,7 +1108,7 @@ A subject-only membership that would be empty is not opened: none of its enrollm
 3. Counted year from §8. If there is no rule and no choice: `studyYearRequired`. A choice that differs from the rule: W18.
 4. W1, W4, W8, W9. The page shows "درس الطالب هذه المادة من قبل" with class and year for a repeat (8.7).
 
-**`endEnrollment`**: like `endMembership`, for one enrollment, with the end date rule of §2.2. The chosen enrollment always ends, whatever the date. W4 if its semester has ended today: this covers a late recording, and a subject that was added to a past semester by mistake. If a subject-only membership then has no enrollment without `ended_on`, it ends too, in the same action and on the same date (8.10).
+**`endEnrollment`**: like `endMembership`, for one enrollment, with the end date rule of §2.2. The chosen enrollment always ends, whatever the date. W4 if its semester has ended today: this covers a late recording, and a subject that was added to a past semester by mistake. A completed subject of a class that the student already left ends on the day of leaving at the latest, whatever later day admin chose: a later day would give access to what was added since then (21.7). If a subject-only membership then has no enrollment without `ended_on`, it ends too, in the same action and on the same date (8.10).
 
 **`replaceSubject`** (9.5): `endEnrollment` as إزالة with today, and `enrollInSubject`, in one transaction. W1 uses the final count, so replacing one of 3 subjects gives no warning.
 

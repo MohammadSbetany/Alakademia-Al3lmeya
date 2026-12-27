@@ -3,7 +3,8 @@ import { refresh } from 'next/cache'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { endEnrollmentAction, undoEnrollmentAction } from '@/app/actions/student-record'
 import {
-  endEnrollment, markAddedByMistake, transferStudent, undoEnrollment, undoMembership, type Ending,
+  endEnrollment, endMembership, markAddedByMistake, offeringAccess, transferStudent, undoEnrollment, undoMembership,
+  type Ending,
 } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { logInAs } from '../setup/log-in'
@@ -87,6 +88,20 @@ describe('endEnrollment', () => {
     })
     await saved(end(fiqh, { today: '2030-10-10', endedOn: TODAY }))
     expect(await countingOf(s)).toEqual([])
+  })
+
+  it('ends a completed subject of a class that the student left on the day of leaving at the latest (21.7)', async () => {
+    const { s, id, c, fiqh } = await inClass()
+    const left = { membershipId: id, kind: 'LEFT', reason: 'سبب', endedOn: '2031-02-01' } as const
+    await saved(endMembership(at(admin, FEBRUARY), left))
+    const access = () => offeringAccess(db, s, c.o['فقه@1'])
+    expect(await access()).toEqual({ status: 'LEFT', endedOn: '2031-02-01' })
+    const { entries } = await entriesOf(() =>
+      confirm('W4', (confirmed) => end(fiqh, { today: FEBRUARY, endedOn: FEBRUARY, confirmed }))
+    )
+    // Otherwise the student could see what was added since then
+    expect(await access()).toEqual({ status: 'LEFT', endedOn: '2031-02-01' })
+    expect(entries).toMatchObject([{ details: { date: '2031-02-01' } }])
   })
 
   it('needs a reason, a possible date and an enrollment that has not ended', async () => {
