@@ -479,6 +479,7 @@ export const messages = {
       toOfferings: 'العودة إلى مقرراتي',
       toOfferingStudents: 'العودة إلى طلاب المقرر',
       recitationLink: 'تسميع السنة الثالثة',
+      toMyClasses: 'العودة إلى صفوفي',
     },
     // Not in the requirements: for the project owner to review
     needsOwnPlacement: 'لهذا الطالب مواد درسها من قبل. اختر مواده وحده',
