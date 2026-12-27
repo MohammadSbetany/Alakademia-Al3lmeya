@@ -374,10 +374,10 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 - **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. Backup and restore wrote to a folder, not through the storage code. Everything else of §4.4 to §8 was tried in parts or not at all: both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
 - **An S3 storage for backups:** a key that only adds, deletion by age, and a cut upload. It needs a real or a test storage.
 - **Book files:** backup, restore and new page files.
+- **Tasks 18 to 21** are built and proved on this computer (`add-secret`, `end-sessions`, `check:deployment`, `check:exams`). Not proved: `check:deployment` against a real host, and its line for the backups with a real storage.
 - **A real host:** its proxy, HTTPS, limits for floods, scheduler, and a certificate that is checked.
 - **The size of a full year,** and a backup during a rush of 500 students.
 - **The error counter:** that `register()`, routes and pages share `globalThis` in the built site. ET 5.8 already relies on it for routes.
-- **Tasks 18 to 21** are built and proved on this computer (`add-secret`, `end-sessions`, `check:deployment`, `check:exams`). Not proved: `check:deployment` against a real host, and its line for the backups with a real storage.
 
 ## 13. Requirements coverage
 
