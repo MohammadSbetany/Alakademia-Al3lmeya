@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { env } from '@/lib/config/env'
+import { fromCookie, toCookie } from '@/lib/security'
 
 // The search words are parts of questions, so they are not in the URL: logs and the browser history keep URLs (12.7)
 const COOKIES = {
@@ -19,7 +20,7 @@ const clean = (search: string) => [...search.toWellFormed()].slice(0, MAX_LENGTH
 
 /** `id`: the subject of the bank, or the exam. The search of another one does not go on here */
 export async function readQuestionSearch(area: Area, id: string): Promise<string> {
-  const value = (await cookies()).get(COOKIES[area].name)?.value ?? ''
+  const value = fromCookie((await cookies()).get(COOKIES[area].name)?.value)
   return value.startsWith(`${id} `) ? clean(value.slice(id.length + 1)) : ''
 }
 
@@ -29,7 +30,7 @@ export async function saveQuestionSearch(area: Area, id: string, search: string)
   if (!text) return deleteSearch(area)
   ;(await cookies()).set({
     ...COOKIES[area],
-    value: `${id} ${text}`,
+    value: toCookie(`${id} ${text}`),
     httpOnly: true,
     secure: env.NODE_ENV === 'production',
     sameSite: 'strict',

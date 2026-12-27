@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import { env } from '@/lib/config/env'
-import { normalizeName } from '@/lib/security'
+import { fromCookie, normalizeName, toCookie } from '@/lib/security'
 
 // The search text can be a phone number, so it is not in the URL: logs and the browser history keep URLs
 const ACCOUNTS = { name: 'account-search', path: '/admin/accounts' }
@@ -18,7 +18,7 @@ const MAX_LENGTH = 100
 const HOUR_SECONDS = 60 * 60
 
 async function read({ name }: typeof ACCOUNTS): Promise<string> {
-  const value = (await cookies()).get(name)?.value ?? ''
+  const value = fromCookie((await cookies()).get(name)?.value)
   return normalizeName(value).slice(0, MAX_LENGTH)
 }
 
@@ -32,7 +32,7 @@ async function save(cookie: typeof ACCOUNTS, search: string): Promise<void> {
   }
   cookieStore.set({
     ...cookie,
-    value,
+    value: toCookie(value),
     httpOnly: true,
     secure: env.NODE_ENV === 'production',
     sameSite: 'strict',
@@ -47,7 +47,7 @@ export const saveAccountSearch = (search: string) => save(ACCOUNTS, search)
 export const saveTeacherSearch = (search: string) => save(TEACHERS, search)
 
 async function readFor(cookie: typeof ACCOUNTS, id: string): Promise<string> {
-  const value = (await cookies()).get(cookie.name)?.value ?? ''
+  const value = fromCookie((await cookies()).get(cookie.name)?.value)
   return value.startsWith(`${id} `) ? normalizeName(value.slice(id.length)).slice(0, MAX_LENGTH) : ''
 }
 
