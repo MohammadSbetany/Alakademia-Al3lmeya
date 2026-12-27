@@ -246,12 +246,12 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: recorded late, with W4; a subject added to a past semester by mistake; a moved enrollment does not end before its membership started; the main membership and its other subjects stay; the last subject ends a subject-only membership, but not while a completed one is left; the undo gives the same back; no undo in a class that has ended; W1, W8 and W9
   - _Requirements: 8.10, 11.1, 11.2, 11.4, 11.8, 12.2, 12.3, 12.4, 12.5_
 
-- [ ] 31. Replace a subject and change the counted year
+- [x] 31. Replace a subject and change the counted year
   - Files: `src/lib/academics/single-subjects.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/single-subjects.test.ts`
   - Tests: replacing one of 3 subjects gives no W1; an error in the second half saves nothing; the counted year with and without W18; going back to the year of the rule also restores its source
   - _Requirements: 9.5, 10.6, 21.1_
 
-- [ ] 32. Test random actions
+- [x] 32. Test random actions
   - A fixed seed, a few hundred steps per run, with dates up to 120 days in the past. The three rules of §14 are checked after each step. The number of seeds can be set for task 57.
   - Files: `tests/integration/academics/random-actions.test.ts`
   - Tests: all operations of phases 5 and 7; the test prints how often each one was saved, refused and undone; it fails when `endingWith` uses today instead of the chosen date (try it once, show the output, then change it back)

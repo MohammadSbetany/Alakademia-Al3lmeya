@@ -270,6 +270,15 @@ export async function insertEnrollments(tx: Tx, enrollments: NewEnrollment[]): P
   })
 }
 
+export async function saveCountedYear(
+  tx: Tx,
+  enrollmentId: string,
+  countedStudyYear: number,
+  countedYearSource: CountedYearSource
+): Promise<void> {
+  await tx.enrollment.update({ where: { id: enrollmentId }, data: { countedStudyYear, countedYearSource } })
+}
+
 export type Ending = { id: string; endedOn: Day; actionId: string }
 
 /** One query for all of them. A row that has already ended stays as it is */
@@ -327,13 +336,13 @@ export type Move = {
   actionId: string
 }
 
-/** The enrollments that this action moved from this membership to another one */
-export async function findMovedAway(tx: Tx, actionId: string, fromMembershipId: string): Promise<Set<string>> {
+/** The enrollments that this action moved from this membership to another one, with the moment of the change */
+export async function findMovedAway(tx: Tx, actionId: string, fromMembershipId: string): Promise<Map<string, Date>> {
   const moves = await tx.enrollmentMove.findMany({
     where: { actionId, fromMembershipId },
-    select: { enrollmentId: true },
+    select: { enrollmentId: true, createdAt: true },
   })
-  return new Set(moves.map((move) => move.enrollmentId))
+  return new Map(moves.map((move) => [move.enrollmentId, move.createdAt]))
 }
 
 /** The same enrollments, with another class from `movedOn` on (13.3) */
