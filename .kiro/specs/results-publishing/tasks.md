@@ -34,7 +34,7 @@ All code that phases 1 to 4 need is in `lane/review-auth` (checked at `8556ea3`)
 
 ### Phase 1: Shared base
 
-- [ ] 1. Add the texts (Sonnet)
+- [x] 1. Add the texts (Sonnet)
   - `readyResults` with every text of the requirements, and the new ones of §11.
   - Design: §11. Prototype: `lib/i18n/messages/ready-results.ts`
   - Files: `src/lib/i18n/messages/ar.ts`, `tests/unit/i18n/messages.test.ts`

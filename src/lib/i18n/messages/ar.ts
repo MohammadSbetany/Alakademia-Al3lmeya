@@ -958,4 +958,35 @@ export const messages = {
     subject: 'المادة',
     state: 'الحالة',
   },
+  // Midterms and finals after their release, only for admin
+  readyResults: {
+    title: 'النتائج الجاهزة', none: 'لا توجد نتائج جاهزة', noneFound: 'لا توجد نتائج', notReady: 'نتائج هذا الامتحان غير جاهزة',
+    openMakeups:
+      'لدى بعض الطلاب امتحان تعويضي لم ينتهِ. قد تتغير الأسماء، وقد يعرفون الإجابات إذا شاركتها الآن. عددهم: {count}',
+    gradesChanged: 'تغيّرت علامات بعد ظهور النتائج. آخر تغيير: {date}، {time}',
+    corrected: 'صُحّح الامتحان بعد ظهور النتائج. آخر تصحيح: {date}، {time}',
+    replaced: 'تغيّرت النتائج. راجع النص والملف قبل المشاركة',
+    messageTitle: 'رسالة العلامة الكاملة', noFullMarks: 'لا يوجد طلاب حصلوا على العلامة الكاملة',
+    share: 'مشاركة في واتساب', longCopied: 'الرسالة طويلة، فتم نسخها. ألصقها في مجموعة واتساب',
+    copy: 'نسخ', copied: 'تم النسخ', copyFailed: 'تعذّر النسخ. حدّد النص وانسخه بنفسك',
+    answersFile: 'ملف الإجابات', answersLoading: 'جارٍ إعداد الملف…', download: 'تحميل',
+    answersFailed: 'تعذّر إعداد الملف. حاول مرة أخرى', retry: 'إعادة المحاولة',
+    downloaded: 'نُزّل الملف على جهازك. افتح مجموعة واتساب وأرفقه من زر الإرفاق',
+    unknownSign: 'تعذّر إعداد ملف الإجابات بسبب رمز غير معروف في السؤال رقم {number}',
+    pageOf: 'صفحة {number} من {count}',
+    /** The words of the message for WhatsApp (3.1) */
+    message: {
+      greeting: 'السلام عليكم ورحمة الله وبركاته', className: 'الصف', subject: 'المادة', exam: 'الامتحان',
+      names: 'أسماء من حصل على العلامة الكاملة', closing: 'بارك الله فيكم',
+    },
+    /** The words of the answers PDF (4.1 to 4.5) */
+    pdf: {
+      answers: 'إجابات', correct: 'الإجابة الصحيحة', page: 'صفحة {number} من {count}',
+      shuffled: 'قد يختلف ترتيب الأسئلة أو الخيارات عمّا ظهر في الامتحان',
+      subject: 'المادة', classes: 'الصفوف', semester: 'الفصل', year: 'العام الأكاديمي', // N: these four labels
+    },
+    // Not in the requirements, for the project owner to review
+    filter: 'عرض', openAnswers: 'عرض ملف الإجابات', toAll: 'كل النتائج الجاهزة', openFull: 'عرض الرسالة',
+    allClasses: 'كل الصفوف', allSubjects: 'كل المواد', allExams: 'النصفي والنهائي',
+  },
 } as const

@@ -308,13 +308,43 @@ describe('the texts of grades', () => {
   })
 })
 
+describe('the texts of results-publishing', () => {
+  const text = readFileSync(join(root, '.kiro/specs/results-publishing/requirements.md'), 'utf8')
+  const requirements = text.slice(0, text.indexOf('## Decisions'))
+  const ARABIC = /\p{Script=Arabic}/u
+  const collect = (value: unknown): string[] =>
+    typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
+  const toMessage = (part: string) => part.replace(/\[(\w+)\]/g, '{$1}')
+  const { pdf, message } = messages.readyResults
+
+  it('has every quoted text, exactly', () => {
+    const all = collect(messages)
+    const quoted = [...requirements.matchAll(/"([^"\n]+)"/g)].map(([, part]) => toMessage(part))
+      // The name of a file is a pattern, not a text
+      .filter((part) => ARABIC.test(part) && !part.endsWith('.pdf'))
+    expect(new Set(quoted).size).toBe(27)
+    // 4.2: the PDF adds the letter and the option
+    const answer = `${pdf.correct}: {letter}) {option}`
+    expect(quoted).toContain(answer)
+    expect(quoted.filter((part) => part !== answer && !all.includes(part))).toEqual([])
+  })
+
+  it('has the words of the message of 3.1', () => {
+    const block = /```text\n([^]*?)```/.exec(requirements)![1].split('\n').filter(Boolean)
+    expect(block).toEqual([
+      message.greeting, `${message.className}: [class]`, `${message.subject}: [subject]`,
+      `${message.exam}: ${messages.exams.type.MIDTERM}`, `${message.names}:`, '1. [name]', '2. [name]', message.closing,
+    ])
+  })
+})
+
 describe('Arabic text', () => {
   const arabic = /\p{Script_Extensions=Arabic}/u
   const src = join(root, 'src')
   const files = readdirSync(src, { recursive: true, encoding: 'utf8' })
     .map((file) => join(src, file))
-    // An image is not text: its bytes can look like Arabic letters
-    .filter((file) => statSync(file).isFile() && !file.endsWith('.png'))
+    // An image or a font is not text: its bytes can look like Arabic letters
+    .filter((file) => statSync(file).isFile() && !/\.(png|ttf)$/.test(file))
   const withArabic = files
     .filter((file) => arabic.test(readFileSync(file, 'utf8')))
     .map((file) => relative(root, file))
