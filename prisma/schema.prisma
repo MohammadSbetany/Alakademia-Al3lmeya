@@ -718,6 +718,7 @@ model BookUpload {
   contentHash     String?   @map("content_hash") // Set when all parts are joined
   pageCount       Int?      @map("page_count") // Set by the first step of the check
   pagesReady      Int       @default(0) @map("pages_ready") // Equal to pageCount: checked, ready to publish
+  pagesBytes      Int       @default(0) @map("pages_bytes") // Of the ready page files together. At most 2,000 MB, so an integer is enough
   removedAt       DateTime? @map("removed_at") @db.Timestamptz(3) // Set before its files are deleted from storage
   lastActivityAt  DateTime  @map("last_activity_at") @db.Timestamptz(3)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)

@@ -76,13 +76,15 @@ await ask({ type: 'opened', pageCount: pdf.numPages }) // The number is saved be
 
 const bytesForOpening = bytesRead
 const saving = []
+let bytesWritten = 0 // A picture of all pages is read once, but written for each page
 let page = firstPage
 for (; page <= pdf.numPages; page++) {
   // Always at least one page, so that every step makes progress
-  const full = bytesRead - bytesForOpening > maxBytes || Date.now() - startTime > maxMs
+  const full = Math.max(bytesRead - bytesForOpening, bytesWritten) > maxBytes || Date.now() - startTime > maxMs
   if (page > firstPage && full) break
   const bytes = await pdf.extractPages([{ document: null, includePages: [page - 1] }])
   if (!bytes) await end({ type: 'refused', reason: 'damaged' })
+  bytesWritten += bytes.length
   saving.push(ask({ type: 'page', page, bytes }))
   if (saving.length >= MAX_WAITING_PAGES) await saving.shift()
 }

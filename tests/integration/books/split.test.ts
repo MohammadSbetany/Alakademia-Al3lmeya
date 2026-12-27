@@ -127,11 +127,20 @@ describe('the limits', () => {
       },
     }, { stepMs: 60_000 }) // Only the bytes may end this step, also on a busy computer
     const { nextPage } = (await result) as { nextPage: number }
-    expect(bytes).toBeGreaterThan(64 * 1024 * 1024)
-    expect(bytes).toBeLessThan(66 * 1024 * 1024)
+    // Read or written, whatever comes first
+    const written = [...pages.values()].reduce((sum, page) => sum + page.length, 0)
+    expect(Math.max(bytes, written)).toBeGreaterThan(64 * 1024 * 1024)
+    expect(Math.max(bytes, written)).toBeLessThan(66 * 1024 * 1024)
     expect(nextPage).toBeLessThan(75)
     expect(pages.size).toBe(nextPage - 1)
   }, 60_000)
+
+  it('counts the written bytes too, because a picture of all pages is read only once', async () => {
+    const pdf = testPdf({ pages: 20, imageBytes: 1_000_000, sharedImage: true })
+    const { result, pages } = split(pdf, {}, { stepBytes: 4_500_000, stepMs: 60_000 })
+    expect(await result).toEqual({ pageCount: 20, nextPage: 6 })
+    expect(pages.size).toBe(5)
+  })
 
   it('ends a step after its time, but always makes one page', async () => {
     expect(SPLIT_LIMITS).toMatchObject({ stepMs: 15_000, patienceMs: 30_000 })

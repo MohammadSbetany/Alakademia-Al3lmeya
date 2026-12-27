@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { setTimeout as wait } from 'node:timers/promises'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { checkUpload, originalKey, pageKey, removeUpload } from '@/lib/books'
+import { MAX_PAGES_BYTES } from '@/lib/books/form-rules'
 import { SPLIT_LIMITS } from '@/lib/books/split'
 import { db } from '@/lib/db'
 import { StorageError } from '@/lib/storage'
@@ -51,6 +52,26 @@ withEachStorage((files) => {
         expect(await checkUpload(id)).toEqual(ready(5, page))
         expect(await filesOf(id)).toEqual(allFiles(id, page))
       }
+    })
+
+    // 31 MB became 630 MB, because each page file has a copy of the picture
+    it('counts the bytes of all page files, and refuses a file that becomes too large', async () => {
+      const pdf = testPdf({ pages: 6, imageBytes: 200_000, sharedImage: true })
+      const id = await uploadFile(subjectId, pdf)
+      onePageForEachStep()
+      await checkUpload(id)
+      await checkUpload(id)
+      const { pagesBytes } = (await rowOf(id))!
+      let stored = 0
+      for (const page of [1, 2]) stored += (await realStorage().size(pageKey(id, page)))!
+      expect([pagesBytes, stored > 400_000]).toEqual([stored, true])
+
+      // Two more pages have room, but not three
+      await db.bookUpload.update({ where: { id }, data: { pagesBytes: MAX_PAGES_BYTES - stored - 1000 } })
+      SPLIT_LIMITS.stepMs = stepMs
+      expect(codes(await checkUpload(id))).toBe('books.damaged')
+      expect(await rowOf(id)).toBeNull()
+      expect(await filesOf(id)).toEqual([])
     })
 
     it('counts as activity', async () => {

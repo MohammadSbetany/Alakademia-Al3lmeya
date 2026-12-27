@@ -7,7 +7,7 @@ import {
 } from '@/lib/db/queries/books'
 import { logUnexpectedError } from '@/lib/security'
 import { bookStorage, PART_BYTES, StorageError } from '@/lib/storage'
-import { MAX_FILE_BYTES } from './form-rules'
+import { MAX_FILE_BYTES, MAX_PAGES_BYTES } from './form-rules'
 import { originalKey, pageKey } from './keys'
 import { splitPages } from './split'
 
@@ -104,6 +104,8 @@ export async function finishUpload(uploadId: string): Promise<Outcome<null>> {
   return saved ? SAVED : cleanUpAfterRemoval(uploadId)
 }
 
+class PagesTooLarge extends Error {}
+
 let lastStep: Promise<unknown> = Promise.resolve()
 
 /**
@@ -124,7 +126,13 @@ async function runStep(uploadId: string): Promise<Outcome<{ pageCount: number; p
   if (upload.pageCount === pagesReady) return { success: true, data: { pageCount: pagesReady, pagesReady } }
 
   let pageCount = 0
-  const saveProgress = (ready: number) => saveCheckProgress(db, uploadId, new Date(), pageCount, ready)
+  let pagesBytes = upload.pagesBytes
+  const saveProgress = (ready: number, bytes: number) =>
+    saveCheckProgress(db, uploadId, new Date(), { pageCount, pagesReady: ready, pagesBytes: bytes })
+  const refuse = async (error: 'books.password' | 'books.damaged') => {
+    await removeUpload(uploadId)
+    return fail(error)
+  }
   try {
     const result = await splitPages({
       size: sizeBytes,
@@ -132,18 +140,20 @@ async function runStep(uploadId: string): Promise<Outcome<{ pageCount: number; p
       // Before the first page file, so the cleanup always knows how many may exist
       opened: async (count) => {
         pageCount = count
-        if (!(await saveProgress(pagesReady))) throw new Error('The upload was removed')
+        if (!(await saveProgress(pagesReady, pagesBytes))) throw new Error('The upload was removed')
       },
       read: (begin, end) => readOriginal(uploadId, begin, end),
-      save: (page, bytes) => bookStorage().put(pageKey(uploadId, page), bytes),
+      save: async (page, bytes) => {
+        pagesBytes += bytes.length
+        if (pagesBytes > MAX_PAGES_BYTES) throw new PagesTooLarge()
+        await bookStorage().put(pageKey(uploadId, page), bytes)
+      },
     })
-    if ('refused' in result) {
-      await removeUpload(uploadId)
-      return fail(result.refused === 'password' ? 'books.password' : 'books.damaged')
-    }
+    if ('refused' in result) return await refuse(result.refused === 'password' ? 'books.password' : 'books.damaged')
     const ready = result.nextPage - 1
-    if (await saveProgress(ready)) return { success: true, data: { pageCount, pagesReady: ready } }
+    if (await saveProgress(ready, pagesBytes)) return { success: true, data: { pageCount, pagesReady: ready } }
   } catch (error) {
+    if (error instanceof PagesTooLarge) return refuse('books.damaged')
     if (await findUpload(db, uploadId)) throw error
   }
   return cleanUpAfterRemoval(uploadId, pageCount)
