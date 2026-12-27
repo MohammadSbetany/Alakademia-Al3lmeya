@@ -51,3 +51,4 @@ Not a spec yet. Missing: `requirements.md`, `design.md`, `tasks.md`, and the exp
 - New PostgreSQL cluster with two roles for a test: 1.4 s, no right of the computer's owner needed.
 - `ip-check.mjs`: one wrong login with a false header shows all four cases (replaced, passed on, added to, removed).
 - PostgreSQL stopped: pages that need it give 500 in 14 ms, the login page works; after its start the site works again without a restart.
+- New version while pages are open (`skew.sh`): without `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` every build gives the actions other IDs and an old login form ends on the error page. With a constant key the IDs stay and the old form logs in. With `NEXT_DEPLOYMENT_ID`, the next click loads the new version with one full load.
