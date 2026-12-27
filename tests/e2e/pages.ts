@@ -44,6 +44,8 @@ export type Ids = {
     lecture: string
     earlierLecture: string
   }
+  edition: string
+  file: string
 }
 
 export type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -170,6 +172,10 @@ export const PAGES: PageRow[] = [
     path: ({ offering }) => `/admin/offerings/${offering}/lectures/weekly?t=0-1000-1100`,
     heading: messages.lectures.action.addWeekly,
   },
+  // Admin reads every book. The teacher and the student of these tests have none
+  { folder: 'books/[editionId]', allow: 'ADMIN', path: ({ edition }) => `/books/${edition}` },
+  { folder: 'admin/books/files/[fileId]', allow: 'ADMIN', path: ({ file }) => `/admin/books/files/${file}` },
+  { folder: 'books/problem', allow: 'any', heading: messages.books.openFailed },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
   { folder: 'teacher/question-bank', allow: 'TEACHER', heading: messages.questionBank.title },
   {

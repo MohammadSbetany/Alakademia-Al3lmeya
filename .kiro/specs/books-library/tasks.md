@@ -282,31 +282,31 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Sonnet. **Design:** §8. Load `pdfjs-dist/legacy/build/pdf.min.mjs` and its worker only in the reader. The prototype has no reader.
 
-- [ ] 27. Show one page and move between pages
+- [x] 27. Show one page and move between pages
   - `PageCanvas` and `BookReader`: fitted to the width, one browser worker for the visit, one canvas, at most the shown page and 2 ahead, Arabic order of the buttons and arrow keys, page number field, loading text.
   - Files: `src/components/books/PageCanvas.tsx`, `src/components/books/BookReader.tsx`, `tests/unit/components/book-reader.test.tsx`
   - Tests: first and last page buttons; arrow keys; 0123 and ٠١٢٣ (with `convertArabicDigits`); wrong numbers; never more than 2 pages ahead, and a jump cancels them; `isImageDecoderSupported` is one constant
   - _Requirements: 9.2, 9.3, 9.5, 9.6, 9.7, 9.8, 9.9, 10.1, 10.4, 10.5_
 
-- [ ] 28. Add zoom, moving and swipes
+- [x] 28. Add zoom, moving and swipes
   - Own code with pointer events, 1 to 4 times, `touch-action: none`. Redraw after zooming, at most 16 million pixels. Put the gesture arithmetic in pure functions.
   - Files: `src/components/books/gestures.ts`, `src/components/books/PageCanvas.tsx`, `src/components/books/BookReader.tsx`, `tests/unit/books/gestures.test.ts`
   - Tests: swipe of 49 and 50px, more high than wide; direction; no page change when zoomed; limits of moving; pinch and buttons stop at 1 and 4; the pixel limit
   - _Requirements: 9.4, 9.10, 9.11, 9.15_
 
-- [ ] 29. Build the two reader pages
+- [x] 29. Build the two reader pages
   - `/books/[editionId]` gives the reader only the file ID, page count, title and start page. `/admin/books/files/[fileId]` shows any file, also an unpublished one, and saves no position. Add the first to `ANY_ROLE`.
   - Files: `src/app/books/[editionId]/page.tsx`, `src/app/admin/books/files/[fileId]/page.tsx`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/books/pages-reader.test.ts`
   - Tests: the saved page, and the last page when the file got shorter; not allowed, unknown and invalid ID give `/403`; hidden shows the text; visitor to `/login`; the response has no key and no other position
   - _Requirements: 2.9, 4.13, 6.5, 7.4, 7.5, 9.1, 9.12, 9.13_
 
-- [ ] 30. Handle failures and the end of a session, and save the last page
+- [x] 30. Handle failures and the end of a session, and save the last page
   - Each row of the table in §8.1; `checkAccess()` of §8.4; the position 2 seconds after a page and on `pagehide`; `LogoutButton` sends on `BroadcastChannel('session')`.
   - Files: `src/components/books/BookReader.tsx`, `src/components/layout/LogoutButton.tsx`, `tests/unit/components/book-reader.test.tsx`
   - Tests: redirect to `/login?expired=1`; 403, 409, 503 and no network, each with its text and button; the canvas is cleared before a message; "فتح الكتاب" loads the page again; a failed save is silent; logout message; back from the memory of the browser
   - _Requirements: 4.13, 7.8, 7.10, 9.12, 10.6, 10.8, 10.9, 10.10, 12.6_
 
-- [ ] 31. Build the page after a refused download
+- [x] 31. Build the page after a refused download
   - One of three fixed texts from the reason, with a link back. No data. Add it to `ANY_ROLE`.
   - Files: `src/app/books/problem/page.tsx`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/books/pages-problem.test.ts`
   - Tests: each reason; an unknown reason; visitor to `/login`

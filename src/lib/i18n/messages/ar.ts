@@ -618,6 +618,11 @@ export const messages = {
       showText: 'سيستطيع المعلمون والطلاب قراءة هذه الطبعة وتحميلها من جديد.',
       restoreText: 'سيصبح هذا الملف هو الملف الحالي للطبعة، لجميع الصفوف التي تستخدمها.',
     },
+    // Texts of the reader that no criterion gives, for the project owner to check
+    readerExtra: {
+      go: 'انتقال',
+      pages: 'التنقل بين الصفحات',
+    },
   },
   // Lectures and attendance
   lectures: {

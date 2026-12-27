@@ -1,7 +1,10 @@
 import { createHmac, randomUUID } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { PrismaPg } from '@prisma/adapter-pg'
 import type { TestInfo } from '@playwright/test'
 import { PrismaClient, type Role } from '../../src/generated/prisma/client'
+import { testPdf } from '../../scripts/test-pdf'
 import { questionKeys } from '../../src/lib/question-bank/text'
 import { STUDENT, TEACHER, type Account } from './accounts'
 import { e2eDatabase, e2eEnv } from './env'
@@ -108,8 +111,26 @@ export async function insertClass(testInfo: TestInfo, group: number) {
   const foreignLecture = await insertLecture(offering, '2026-10-04', '10:00', '11:00')
   const questionText = `سؤال فحص ${code}`
   const question = await insertQuestion(subjectId, student, questionText)
+  // A book of the subject, for the reader pages. Its page files are real, so the reader shows them
+  const [edition, file] = [randomUUID(), randomUUID()]
+  const uploadedById = (await db.user.findFirstOrThrow({ where: { role: 'ADMIN' }, select: { id: true } })).id
+  await db.$transaction([
+    db.bookEdition.create({ data: { id: edition, subjectId, currentFileId: file } }),
+    db.bookFile.create({
+      data: {
+        id: file, editionId: edition, originalName: 'book.pdf', sizeBytes: 1000, pageCount: 3, contentHash: 'hash',
+        uploadedById, uploadedAt: new Date(),
+      },
+    }),
+  ])
+  const pages = join(e2eEnv().STORAGE_LOCAL_DIR, 'books', file, 'pages')
+  mkdirSync(pages, { recursive: true })
+  // Without its table of places, which pdfjs rebuilds: its zeros look like the ID numbers of the seed
+  const pdf = testPdf({ pages: 1 })
+  const bytes = Buffer.concat([pdf.subarray(0, pdf.lastIndexOf('\nxref\n')), Buffer.from('\ntrailer\n<</Root 1 0 R>>\n')])
+  for (const page of [1, 2, 3]) writeFileSync(join(pages, `${page}.pdf`), bytes)
   return {
-    year, klass, offering, student, className, subjectName, studentName: person.fullName,
+    year, klass, offering, student, className, subjectName, studentName: person.fullName, edition, file,
     foreignLecture, subject: subjectId, question, questionText, own: await insertOwnClass(year, code),
   }
 }
