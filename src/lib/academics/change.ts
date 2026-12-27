@@ -7,7 +7,7 @@ import { waitForKeys } from '@/lib/db/queries/rate-limits'
 import { hasSession } from '@/lib/db/queries/sessions'
 import type { MessageKey } from '@/lib/i18n'
 import { hebronDay, type Day } from './calendar'
-import type { WarningGroup } from './warnings'
+import { unconfirmed, type WarningGroup } from './warnings'
 
 /** What stopped an action for some of its records, for example lectures (spec 5) */
 export type RefusedRecord = { id: string; error: MessageKey }
@@ -193,3 +193,10 @@ export function changes<T extends object>(before: T, after: T): { old: Partial<T
  */
 export const isOldPage = <T extends object>(changed: { old: Partial<T> }, shown: T | undefined): boolean =>
   shown !== undefined && (Object.keys(changed.old) as (keyof T)[]).some((f) => changed.old[f] !== shown[f])
+
+/** Null: go on. Admin confirms the warnings. A teacher never can, whatever the request contains (1.3) */
+export function stopFor(c: Change, groups: WarningGroup[], confirmed: string[]): Outcome<never> | null {
+  if (c.role !== 'ADMIN') return groups.length > 0 ? { success: false, warnings: groups, adminOnly: true } : null
+  const open = unconfirmed(groups, confirmed, false)
+  return open && { success: false, warnings: open }
+}

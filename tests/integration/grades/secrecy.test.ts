@@ -17,6 +17,7 @@ import { logIn } from '../setup/log-in'
 import {
   enter, fill, gradeExam, gradeSchool, newMakeup, NOW, release, sit, transfer, undoTransfer, type School, type Student,
 } from './world'
+import { ownerDb } from '../setup/owner-db'
 
 // Design 10. A school in which almost everything about one student is hidden. Only hidden data changes, and every answer
 // to the student must stay the same, byte for byte. Every later function that returns something to a student joins here.
@@ -65,11 +66,11 @@ let round = 0
 async function otherPoints() {
   round += 1
   const exams = hidden.map(({ exam }) => exam)
-  await db.$transaction([
-    db.$executeRaw`ALTER TABLE answer_keys DISABLE TRIGGER refuse_update`,
-    db.$executeRaw`UPDATE answer_keys k SET correct_key = correct_key % 4 + 1 FROM exam_questions q
+  await ownerDb.$transaction([
+    ownerDb.$executeRaw`ALTER TABLE answer_keys DISABLE TRIGGER refuse_update`,
+    ownerDb.$executeRaw`UPDATE answer_keys k SET correct_key = correct_key % 4 + 1 FROM exam_questions q
       WHERE q.question_id = k.question_id AND q.exam_id = ANY(${exams}::uuid[]) AND q.position <= ${(round % 2) + 1}`,
-    db.$executeRaw`ALTER TABLE answer_keys ENABLE TRIGGER refuse_update`,
+    ownerDb.$executeRaw`ALTER TABLE answer_keys ENABLE TRIGGER refuse_update`,
   ])
 }
 async function otherAdminGrades() {

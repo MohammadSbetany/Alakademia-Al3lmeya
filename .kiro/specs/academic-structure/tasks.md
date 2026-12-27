@@ -459,7 +459,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 - [ ] 57. Check every requirement
   - Run `npm run check`, all end-to-end tests, and the random actions with 40 seeds. Review with the `permission-review` and `arabic-rtl-review` skills.
-  - Go through all 253 criteria in `requirements.md` and show in the chat the test or file that proves each one. Report anything missing instead of marking it done.
+  - Go through all 254 criteria in `requirements.md` and show in the chat the test or file that proves each one. Report anything missing instead of marking it done.
   - Files: `.kiro/specs/academic-structure/tasks.md`, plus fixes if a check fails
   - Tests: all unit, integration and end-to-end tests, and the production build
   - _Requirements: all_
@@ -482,7 +482,7 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 4. Classes | 4.1 → 11; 4.2 → 11; 4.3 → 11; 4.4 → 11; 4.5 → 2, 11; 4.6 → 17, 33, 43; 4.7 → 13, 17; 4.8 → 13; 4.9 → 13; 4.10 → 13; 4.11 → 13; 4.12 → 2 |
 | 5. Class Subjects and Offerings | 5.1 → 11, 17, 53; 5.2 → 11; 5.3 → 11; 5.4 → 2, 11; 5.5 → 11; 5.6 → 11, 18; 5.7 → 18; 5.8 → 1, 11; 5.9 → 1, 11; 5.10 → 11; 5.11 → 12, 18; 5.12 → 12; 5.13 → 12; 5.14 → 12; 5.15 → 12; 5.16 → 12 |
 | 6. Teacher Assignment | 6.1 → 14, 19, 53; 6.2 → 1, 14; 6.3 → 19; 6.4 → 2, 14; 6.5 → 14; 6.6 → 14; 6.7 → 14, 19; 6.8 → 44; 6.9 → 14; 6.10 → 14, 19; 6.11 → 19; 6.12 → 44; 6.13 → 14 |
-| 7. Adding Students to a Class | 7.1 → 21, 24, 53; 7.2 → 24; 7.3 → 21; 7.4 → 21; 7.5 → 21; 7.6 → 21, 41; 7.7 → 20, 21, 32; 7.8 → 2, 21; 7.9 → 20, 21; 7.10 → 21; 7.11 → 21, 24; 7.12 → 21, 24; 7.13 → 21; 7.14 → 20; 7.15 → 25; 7.16 → 21; 7.17 → 21 |
+| 7. Adding Students to a Class | 7.1 → 21, 24, 53; 7.2 → 24; 7.3 → 21; 7.4 → 21; 7.5 → 21; 7.6 → 21, 41; 7.7 → 20, 21, 32; 7.8 → 2, 21; 7.9 → 20, 21; 7.10 → 21; 7.11 → 21, 24; 7.12 → 21, 24; 7.13 → 21; 7.14 → 20; 7.15 → 25; 7.16 → 21; 7.17 → 21; 7.18 → 57 |
 | 8. Single Subjects | 8.1 → 29; 8.2 → 29, 34; 8.3 → 29; 8.4 → 29; 8.5 → 2, 29; 8.6 → 29; 8.7 → 34; 8.8 → 29; 8.9 → 29; 8.10 → 12, 30; 8.11 → 37, 41, 61 |
 | 9. Limit of 3 Subjects per Semester | 9.1 → 7, 29; 9.2 → 7, 20, 29; 9.3 → 12, 13, 21, 32; 9.4 → 29; 9.5 → 31, 34 |
 | 10. Counted Study Year, Repeats and Left-out Subjects | 10.1 → 1; 10.2 → 8, 20; 10.3 → 8, 20; 10.4 → 8, 20; 10.5 → 29, 34; 10.6 → 29, 31, 35; 10.7 → 8; 10.8 → 8; 10.9 → 8; 10.10 → 8, 26; 10.11 → 26, 35 |
@@ -498,4 +498,4 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 20. Permissions and Safe Changes | 20.1 → 9, 36, 51; 20.2 → 9, 36, 51; 20.3 → 9, 36, 51, 55; 20.4 → 36, 51, 55; 20.5 → 46, 51; 20.6 → 46, 51; 20.7 → 46, 51; 20.8 → 9, 36, 46, 51; 20.9 → 21, 36, 45; 20.10 → 5, 23, 36; 20.11 → 2, 5, 14, 21, 28, 32, 39; 20.12 → 59; 20.13 → 60 |
 | 21. Audit and Data for Later Specs | 21.1 → 5, 10, 31, 52; 21.2 → 10, 22; 21.3 → 12, 21; 21.4 → 5; 21.5 → 5, 36; 21.6 → 5, 40; 21.7 → 44; 21.8 → 12, 44; 21.9 → 1, 6, 44; 21.10 → 37, 40, 61; 21.11 → 40; 21.12 → 22, 44; 21.13 → 5, 40 |
 
-**Total:** 253 of 253 criteria in 21 requirements are covered by at least one task.
+**Total:** 254 of 254 criteria in 21 requirements are covered by at least one task.

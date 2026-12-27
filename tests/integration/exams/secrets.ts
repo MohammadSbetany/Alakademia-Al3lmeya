@@ -2,6 +2,7 @@ import { inspect } from 'node:util'
 import { isValidElement } from 'react'
 import { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
+import { ownerDb } from '../setup/owner-db'
 
 // Finds a secret in a response of a student without knowing where it could be: the test asks, changes only the
 // secret in the database, and asks again. Whatever the name, the order or the address, the responses must be equal.
@@ -33,10 +34,10 @@ export async function isEqualAfter(changes: (() => Promise<unknown>)[], ask: Ask
   return all.size === 1
 }
 
-const changeKeys = (set: Prisma.Sql) => () => db.$transaction([
-  db.$executeRaw`ALTER TABLE answer_keys DISABLE TRIGGER refuse_update`,
-  db.$executeRaw`UPDATE answer_keys SET ${set}`,
-  db.$executeRaw`ALTER TABLE answer_keys ENABLE TRIGGER refuse_update`,
+const changeKeys = (set: Prisma.Sql) => () => ownerDb.$transaction([
+  ownerDb.$executeRaw`ALTER TABLE answer_keys DISABLE TRIGGER refuse_update`,
+  ownerDb.$executeRaw`UPDATE answer_keys SET ${set}`,
+  ownerDb.$executeRaw`ALTER TABLE answer_keys ENABLE TRIGGER refuse_update`,
 ])
 /** Gives every question another correct answer and another difficulty, and nothing else */
 const otherAnswers = changeKeys(Prisma.sql`correct_key = correct_key % 4 + 1, difficulty = CASE difficulty
@@ -46,21 +47,21 @@ const mixedAnswers = changeKeys(Prisma.sql`correct_key = 1 + floor(random() * 4)
   difficulty = (enum_range(NULL::"Difficulty"))[1 + floor(random() * 3)::int]`)
 
 /** Gives every question of an exam another text, other options and other points */
-const otherQuestions = () => db.$transaction([
-  db.$executeRaw`ALTER TABLE question_versions DISABLE TRIGGER refuse_update`,
-  db.$executeRaw`UPDATE question_versions SET text = text || 'x', options = ARRAY(SELECT o || 'x' FROM unnest(options) o)`,
-  db.$executeRaw`ALTER TABLE question_versions ENABLE TRIGGER refuse_update`,
-  db.$executeRaw`UPDATE exam_questions SET points = points + 1`,
+const otherQuestions = () => ownerDb.$transaction([
+  ownerDb.$executeRaw`ALTER TABLE question_versions DISABLE TRIGGER refuse_update`,
+  ownerDb.$executeRaw`UPDATE question_versions SET text = text || 'x', options = ARRAY(SELECT o || 'x' FROM unnest(options) o)`,
+  ownerDb.$executeRaw`ALTER TABLE question_versions ENABLE TRIGGER refuse_update`,
+  ownerDb.$executeRaw`UPDATE exam_questions SET points = points + 1`,
 ])
 
 /** Turns round the questions of every exam and the options of every question. Each key stays with its text */
-const otherOrder = () => db.$transaction([
-  db.$executeRaw`UPDATE exam_questions SET position = 1000 - position`,
-  db.$executeRaw`ALTER TABLE question_versions DISABLE TRIGGER refuse_update`,
-  db.$executeRaw`UPDATE question_versions SET
+const otherOrder = () => ownerDb.$transaction([
+  ownerDb.$executeRaw`UPDATE exam_questions SET position = 1000 - position`,
+  ownerDb.$executeRaw`ALTER TABLE question_versions DISABLE TRIGGER refuse_update`,
+  ownerDb.$executeRaw`UPDATE question_versions SET
     options = ARRAY(SELECT o FROM unnest(options) WITH ORDINALITY u (o, i) ORDER BY i DESC),
     option_keys = ARRAY(SELECT o FROM unnest(option_keys) WITH ORDINALITY u (o, i) ORDER BY i DESC)`,
-  db.$executeRaw`ALTER TABLE question_versions ENABLE TRIGGER refuse_update`,
+  ownerDb.$executeRaw`ALTER TABLE question_versions ENABLE TRIGGER refuse_update`,
 ])
 
 /** For every response to a student before the results are visible (12.5). 12 changes give each pair of values once */

@@ -8,6 +8,7 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Select } from '@/components/ui/Select'
 import type { PlacementPlanData, RepeatOption } from '@/lib/academics'
 import { fillText, messages } from '@/lib/i18n'
+import { classText } from './ClassName'
 import { useChange } from './use-change'
 import { WarningDialog } from './WarningDialog'
 
@@ -25,7 +26,7 @@ const keyOf = (option: RepeatOption) => `${option.offeringId} ${option.classId}`
 
 const labelOf = (option: RepeatOption) =>
   [
-    fillText(texts.new.repeatWith, { name: option.className }),
+    fillText(texts.new.repeatWith, { name: classText(option.class) }),
     texts.semester[option.semester],
     ...(option.ended ? [texts.pages.semesterEndedNote] : []),
   ].join(messages.ui.listSeparator)

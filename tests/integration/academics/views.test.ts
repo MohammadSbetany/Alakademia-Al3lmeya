@@ -1,10 +1,9 @@
 import '../setup/next-mocks'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  endMembership, getAddStudentsPage, getClassStudents, getPlacementPage, getResultsPage, getSingleSubjectPage,
-  getAcademicYear, getStudentClass, getStudentClasses, getStudentRecord, getStudentSubjects, getTeacherOffering, getTeacherOfferings,
-  getTeacherRecitation, getTransferPage, markAddedByMistake, transferStudent,
+  endMembership, getAddStudentsPage, getClassStudents, getPlacementPage, getResultsPage, getSingleSubjectPage, getAcademicYear, getStudentClass, getStudentClasses, getStudentRecord, getStudentSubjects, getTeacherOffering, getTeacherOfferings, getTeacherRecitation, getTransferPage, transferStudent,
 } from '@/lib/academics'
+import { markAddedByMistake } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { at, insist, klass, member, saved, user, year, type TestClass } from './world'
 

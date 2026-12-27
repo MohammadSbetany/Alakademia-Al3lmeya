@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { endMembership, markAddedByMistake } from '@/lib/academics'
+import { endMembership } from '@/lib/academics'
+import { markAddedByMistake } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { gradesInClass } from '@/lib/db/queries/student-grades'
 import { ACTIVITIES, isReady, pendingResults, subjectGrade } from '@/lib/grades'

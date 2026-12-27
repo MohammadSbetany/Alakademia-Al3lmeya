@@ -10,7 +10,7 @@ import { TextLink } from '@/components/ui/TextLink'
 import { getStudentClass, getStudentClassOfferings } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { bookFinder } from '@/lib/books'
-import { db } from '@/lib/db'
+import { oneState } from '@/lib/db/one-state'
 import { gradesInClass } from '@/lib/db/queries/student-grades'
 import { messages } from '@/lib/i18n'
 
@@ -32,7 +32,7 @@ export default async function StudentClassPage({ params }: Props) {
   const twice = (subject: string) => offerings.filter((row) => row.subject === subject).length > 1
   const bookOf = await bookFinder(user)
   // 12.6: what the student got here, also when a repeat replaced it
-  const grades = await gradesInClass(db, user.id, found.id, new Date())
+  const grades = await oneState((tx) => gradesInClass(tx, user.id, found.id, new Date()))
   const gradedTwice = (subject: string) => grades.filter((row) => row.subject === subject).length > 1
 
   return (

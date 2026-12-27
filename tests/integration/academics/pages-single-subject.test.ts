@@ -47,7 +47,7 @@ describe('the page for one subject', () => {
     const { choices } = (await getSingleSubjectPage(student, { year: current }))!
     expect(choices).toMatchObject([
       { rule: null, earlier: [] },
-      { rule: 1, earlier: [before.name] },
+      { rule: 1, earlier: [{ id: before.id, name: before.name, studyYear: 1, year: { name: '2020-2021' } }] },
     ])
   })
 
@@ -68,12 +68,14 @@ describe('the page for one subject', () => {
     expect((await getSingleSubjectPage(other, { year: current, replace: enrollment.id }))!.replaced).toBeUndefined()
   })
 
-  it('shows the note about the earlier class', async () => {
+  it('shows the note about the earlier class and its academic year (8.7)', async () => {
     await logInAs('ADMIN')
     const html = renderToStaticMarkup(
       await SingleSubjectPage({ params: Promise.resolve({ id: student }), searchParams: Promise.resolve({ year: current }) })
     )
-    expect(html).toContain(messages.academics.pages.earlier.replace('{names}', before.name))
+    const note = html.slice(html.indexOf(`${messages.academics.note.takenBefore}: `))
+    expect(note.startsWith(`${messages.academics.note.takenBefore}: ${before.name}`)).toBe(true)
+    expect(note.slice(0, note.indexOf('</span>'))).toContain('2020-2021')
   })
 
   it('shows "not found" for another ID', async () => {

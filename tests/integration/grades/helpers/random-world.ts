@@ -2,6 +2,7 @@ import { randomUUID as id } from 'node:crypto'
 import type { Prisma } from '@/generated/prisma/client'
 import { toColumn } from '@/lib/academics/calendar'
 import { db } from '@/lib/db'
+import { ownerDb } from '../../setup/owner-db'
 
 /** The same seed gives the same world, except for the IDs */
 export function random(seed: number) {
@@ -506,7 +507,7 @@ export async function randomWorld(seed: number, studentCount: number) {
   await chunk(entered, (data) => db.enteredGrade.createMany({ data }))
   await chunk(decisions, (data) => db.examResultDecision.createMany({ data }))
   await chunk(releases, (data) => db.gradeRelease.createMany({ data }))
-  await db.$executeRaw`ANALYZE`
+  await ownerDb.$executeRaw`ANALYZE`
   return {
     admin,
     students: users.map((u) => u.id!),

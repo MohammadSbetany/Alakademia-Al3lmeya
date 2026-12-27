@@ -400,6 +400,16 @@ test('the academic pages with long names, long lists and dialogs', async ({ page
   }
 })
 
+// The pages of the table are there with their messages closed, and maybe before their file is ready
+test('the ready results with an open message and the file', async ({ page }) => {
+  await logIn(page, ADMIN)
+  await page.goto(`/admin/ready-results/${ids.readyExam}?class=${ids.klass}`)
+  await page.getByText(messages.readyResults.openFull).click()
+  await expect(page.getByRole('img', { name: 'صفحة 1 من 1' })).toBeVisible({ timeout: 20_000 })
+  await expectNoSidewaysScroll(page)
+  await expectAccessible(page)
+})
+
 test('login and logout with the keyboard only', async ({ page }) => {
   await page.goto('/login')
   await page.keyboard.press('Tab')

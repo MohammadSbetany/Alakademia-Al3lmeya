@@ -12,6 +12,7 @@ import { computeIdNumberHmac } from '@/lib/security'
 import { waitingForLocks } from './setup/locks'
 import { itIsOnlyForAdmins, logIn, logInAs } from './setup/log-in'
 import { captureOutput, expectNoSecrets, findSecrets, UUID } from './setup/no-secrets'
+import { ownerDb } from './setup/owner-db'
 import { arabicDigits, comeFrom, createUser, formData, idNumbers, newPerson, type Person } from './setup/people'
 
 vi.mock('@/lib/audit', { spy: true })
@@ -305,7 +306,7 @@ describe('the sessions after an edit', () => {
       const { phoneNumber } = person
       let answer!: ReturnType<typeof login>
       let edit!: Promise<unknown>
-      await db.$transaction(async (tx) => {
+      await ownerDb.$transaction(async (tx) => {
         // The change has locked the user, and waits here before it is saved
         await tx.$executeRaw`LOCK TABLE audit_logs IN SHARE MODE`
         const changes = { id: user.id, fullName: NAME, phoneNumber, idNumber: '', ...change() }
@@ -342,7 +343,7 @@ describe('the sessions after an edit', () => {
     const numbers = { fullName: NAME, idNumber: '' }
     let answers!: Promise<unknown>[]
     let edit!: Promise<unknown>
-    await db.$transaction(async (tx) => {
+    await ownerDb.$transaction(async (tx) => {
       // The real admin has locked the rows, and waits here before the change is saved
       await tx.$executeRaw`LOCK TABLE audit_logs IN SHARE MODE`
       edit = changeAccount(real, { id: admin.id, ...numbers, phoneNumber })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
+import { ownerDb } from './setup/owner-db'
 
 const TIMESTAMP = 'timestamp(3) with time zone'
 
@@ -474,6 +475,8 @@ const EXPECTED_COLUMNS = {
     'changed_by_id: uuid',
     `created_at: ${TIMESTAMP}`,
   ],
+  site_state: ['name: text', 'value: text', `updated_at: ${TIMESTAMP}`],
+  backup_notes: ['name: text', 'bytes: bigint', `saved_at: ${TIMESTAMP}`],
 }
 
 const EXPECTED_INDEXES = [
@@ -486,6 +489,7 @@ const EXPECTED_INDEXES = [
   'audit_logs (created_at)',
   'audit_logs (id) primary key',
   'audit_logs (user_id, created_at)',
+  'backup_notes (name) primary key',
   'book_editions (id) primary key',
   'book_editions (start_year_id)',
   'book_editions (subject_id, start_year_id) unique',
@@ -553,6 +557,7 @@ const EXPECTED_INDEXES = [
   'lectures (day)',
   'lectures (id) primary key',
   'lectures (offering_id, day)',
+  'login_attempts (attempted_at)',
   'login_attempts (id) primary key',
   'login_attempts (id_number_hmac, attempted_at)',
   'login_attempts (ip_address, attempted_at)',
@@ -598,6 +603,7 @@ const EXPECTED_INDEXES = [
   'sessions (id) primary key',
   'sessions (token_hash) unique',
   'sessions (user_id) unique',
+  'site_state (name) primary key',
   'student_actions (id) primary key',
   'student_actions (student_id, created_at)',
   'subjects (id) primary key',
@@ -835,7 +841,7 @@ describe('the schema in the PostgreSQL catalog', () => {
     const isClock = (row: Column) => row.type.startsWith('time(')
     expect(dates.filter(isClock).map((row) => `${row.table}.${row.column}`).sort()).toEqual(CLOCK_TIMES)
     const moments = dates.filter((row) => row.type !== 'date' && !isClock(row))
-    expect(moments).toHaveLength(94)
+    expect(moments).toHaveLength(96)
     expect(new Set(moments.map((row) => row.type))).toEqual(new Set([TIMESTAMP]))
   })
 
@@ -879,6 +885,27 @@ describe('the schema in the PostgreSQL catalog', () => {
   })
 })
 
+describe('set_site_rights()', () => {
+  // What it gives is tested in operations/rights.test.ts, with real roles
+  it.each([
+    ['the app and the backup are one role', 'some_role', 'some_role'],
+    ['the app is the owner', null, 'some_role'],
+    ['the backup is the owner', 'some_role', null],
+  ])('refuses when %s', async (_name, app, backup) => {
+    const [{ owner }] = await ownerDb.$queryRaw<{ owner: string }[]>`SELECT current_user::text AS owner`
+    await expect(ownerDb.$queryRaw`SELECT set_site_rights(${app ?? owner}, ${backup ?? owner})::text`).rejects.toThrow(
+      'three different roles'
+    )
+  })
+
+  it('cannot be called by every role', async () => {
+    const rights = await readLines(db.$queryRaw`
+      SELECT a.grantee::regrole::text AS "line" FROM pg_proc p, aclexplode(p.proacl) a WHERE p.proname = 'set_site_rights'`)
+    const [{ owner }] = await ownerDb.$queryRaw<{ owner: string }[]>`SELECT quote_ident(current_user) AS owner`
+    expect(rights).toEqual([owner])
+  })
+})
+
 describe('the schema rules', () => {
   it('lets two users share a phone number', async () => {
     const first = await newUser()
@@ -915,14 +942,14 @@ describe('the schema rules', () => {
   it('deletes the session with its user', async () => {
     const { id } = await newUser()
     await newSession(id, 'token-d')
-    await db.user.delete({ where: { id } })
+    await ownerDb.user.delete({ where: { id } })
     expect(await db.session.count({ where: { userId: id } })).toBe(0)
   })
 
   it('refuses to delete a user who has audit log entries', async () => {
     const { id } = await newUser()
     await db.auditLog.create({ data: { userId: id, action: 'test', details: {} } })
-    await expect(db.user.delete({ where: { id } })).rejects.toMatchObject({ code: 'P2003' })
+    await expect(ownerDb.user.delete({ where: { id } })).rejects.toMatchObject({ code: 'P2003' })
     expect(await db.user.count({ where: { id } })).toBe(1)
   })
 

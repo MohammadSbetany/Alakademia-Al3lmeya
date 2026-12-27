@@ -6,7 +6,7 @@ import ClassesPage from '@/app/student/classes/page'
 import SubjectsPage from '@/app/student/subjects/page'
 import { endMembership } from '@/lib/academics'
 import { db } from '@/lib/db'
-import { messages } from '@/lib/i18n'
+import { fillText, formatDay, messages } from '@/lib/i18n'
 import { logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { at, klass, member, passed, saved, user, year, type TestClass } from './world'
@@ -89,10 +89,10 @@ describe('the current subjects of a student', () => {
     onTestFinished(() => void vi.useRealTimers())
     const admin = await user('ADMIN', 'من سجل التسميع')
     const start = 2030
-    const before = await klass(await year(start - 1), 1, ['توحيد@2'])
+    const before = await klass(await year(start - 1), 1, ['توحيد@2', 'عقيدة@1'])
     const today = await klass(await year(start), 1, ['توحيد@2', 'حديث@2'])
     const repeating = await user('STUDENT', 'المعيد')
-    const first = await member(repeating, before, before.all, `${start - 1}-09-01`)
+    const first = await member(repeating, before, [before.o['توحيد@2']], `${start - 1}-09-01`)
     await passed(repeating, first.id)
     await member(repeating, today, [today.o['توحيد@2']], `${start}-09-01`)
     await db.year3Recitation.create({
@@ -105,9 +105,13 @@ describe('the current subjects of a student', () => {
     await logIn(repeating)
     const body = await html(SubjectsPage)
     expect(body).toContain(texts.semester.SECOND)
+    expect(body).toContain(formatDay(`${start + 1}-02-01`))
+    expect(body).toContain(formatDay(`${start + 1}-06-30`))
     expect(body).toContain(today.name)
-    expect(body).toContain(texts.repeat)
+    expect(body).toContain(`${texts.repeat} · ${fillText(texts.pages.counted, { studyYear: texts.studyYear[1] })}`)
+    expect(body).toMatch(new RegExp(`${texts.leftOut}</h2>.*عقيدة · ${texts.studyYear[1]}`))
     expect(body).toContain(texts.recitation.NOT_PASSED)
+    expect(body).toContain(formatDay('2025-01-10'))
     expect(body).not.toContain('من سجل التسميع')
     expectOwnOnly(body)
   })

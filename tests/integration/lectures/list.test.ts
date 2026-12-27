@@ -1,10 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { EndKind } from '@/generated/prisma/client'
 import {
-  addStudents, endEnrollment as endSubject, endMembership, markAddedByMistake, removeClassSubject, transferStudent,
-  undoEnrollment, undoMembership,
+  addStudents, endEnrollment as endSubject, endMembership, removeClassSubject, transferStudent, undoEnrollment,
 } from '@/lib/academics'
-import { recordYearResult } from '@/lib/academics/placing'
+import { markAddedByMistake, recordYearResult, undoMembership } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { at, insist, klass, member, saved, user, year, type TestClass } from '../academics/world'
 import {
@@ -294,6 +293,9 @@ describe('with the real operations', () => {
     expect(await letters(lectures, student, c, next)).toBe('A-A-') // 5.11: it stays with the old class
     expect(await letters(there, student, c, next)).toBe('-BBB')
     expect(await list(there[2].id)).toMatchObject([{ status: null, listed: true }])
+    // Admin can still change it there, without W26
+    await saved(save(lectures[2], { id: admin, role: 'ADMIN' }, [mark(student, 'ABSENT', 'PRESENT')]))
+    expect(await list(lectures[2].id)).toMatchObject([{ studentId: student, classId: c.id, status: 'ABSENT' }])
   })
 
   it('a transfer with the same offering, undone, and then its class was a mistake', async () => {

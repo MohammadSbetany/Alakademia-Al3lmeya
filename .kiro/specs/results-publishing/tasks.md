@@ -145,16 +145,16 @@ Skill `arabic-rtl-review` before each commit. Look at each page at 360 px and at
   - Tests: every row and column of §9 on the built site; a deactivated admin; the same answer for every ID; before the release admin is refused at both routes and both pages; no phone or ID number, grade or point in any response
   - _Requirements: 3.3, 4.4, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
 
-- [ ] 15. Extend the development seed (Sonnet)
+- [x] 15. Extend the development seed (Sonnet)
   - Invented data only. **Needs:** QE 45, ET 25.
   - Design: §13. Prototype: `tests/ready/live-seed.ts`
-  - Files: `scripts/dev-seed.ts`, `tests/integration/seed-dev.test.ts`
+  - Files: `scripts/dev-seed/ready-results.ts`, `tests/integration/seed-dev{,-data}.test.ts`
   - Tests: a ready midterm with two classes, one with and one without full marks; a ready final corrected after the release; a second run changes nothing
   - _Requirements: 6.9_
 
-- [ ] 16. Test the whole way in the browser (Sonnet)
+- [x] 16. Test the whole way in the browser (Sonnet)
   - Design: §13. Prototype: `tests/ready/browser.mjs`
-  - Files: `tests/e2e/ready-results.spec.ts`, `tests/e2e/accessibility.spec.ts`
+  - Files: `tests/e2e/ready-results.spec.ts`, `tests/e2e/accessibility.spec.ts`, `playwright.config.ts` (WebKit runs this file too)
   - Tests: at 360 px and desktop width: list, filter, message, copy with and without HTTPS, share window (simulated), file and its name, preview, a change while the page is open, logout in another tab, back button; no request to another site; also in WebKit
   - _Requirements: 1.9, 3.12, 4.10, 4.12, 5.3, 6.6_
 

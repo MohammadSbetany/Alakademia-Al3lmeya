@@ -1,12 +1,12 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { taughtOffering } from '@/lib/academics/access'
-import { DONE, fail, runChange, type Change, type Confirmed, type Op, type Outcome } from '@/lib/academics/change'
+import { DONE, fail, runChange, stopFor, type Change, type Confirmed, type Op, type Outcome } from '@/lib/academics/change'
 import type { WarningGroup } from '@/lib/academics/warnings'
 import { findExamPlace, saveExam } from '@/lib/db/queries/exam-changes'
 import {
   bankVersions, examRows, insertRows, rowsToCopy, savePoints, saveRow, type NewRow,
 } from '@/lib/db/queries/exam-questions'
-import { contentWarnings, logExam, openExam, stopFor, type OpenExam } from './access'
+import { contentWarnings, logExam, openExam, type OpenExam } from './access'
 import { withExamEffects } from './effects'
 import { cannotPublish } from './operations'
 import { validShare } from './rules'

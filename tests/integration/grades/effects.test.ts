@@ -11,6 +11,7 @@ import {
   asAdmin, asTeacher, enter, factOf, fill, gradeSchool, newMakeup, NOW, parts, release, sit, transfer, type School, type Student,
 } from './world'
 import { subjectGrade } from '@/lib/grades'
+import { ownerDb } from '../setup/owner-db'
 
 vi.mock('@/lib/grades/automatic', () => ({ settleStudents: vi.fn(async () => {}) }))
 beforeEach(() => vi.mocked(settleStudents).mockClear())
@@ -196,7 +197,7 @@ describe('the points of a final grade (3.7)', () => {
     expect(await parts(last.e['a@1'])).toBe('MOVED 30/40, MOVED 20/20, MOVED 15/20')
 
     const own = third.exams['a@1'].midterm
-    await db.examAttempt.deleteMany({ where: { examId: own } })
+    await ownerDb.examAttempt.deleteMany({ where: { examId: own } })
     const attempt = await sit(student.id, own, 0)
     expect((await factOf(last.e['a@1'])).results.get(own)).toMatchObject({ attemptId: attempt })
     await confirm('W49', correct(10))

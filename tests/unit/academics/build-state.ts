@@ -73,6 +73,7 @@ export const buildEnrollment = (
   countedYearSource: 'CLASS',
   startedOn: membership.startedOn,
   startActionId: 'start',
+  transferredFromId: null,
   endedOn: null,
   endedAt: null,
   endActionId: null,

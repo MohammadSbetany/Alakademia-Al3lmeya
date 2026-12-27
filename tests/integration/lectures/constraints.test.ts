@@ -4,6 +4,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
 import { klass, member, user, year, type TestClass } from '../academics/world'
+import { ownerDb } from '../setup/owner-db'
+import { testDatabase } from '../setup/test-db'
 
 const DAY = new Date('2030-10-05')
 const now = new Date()
@@ -51,7 +53,7 @@ it('agrees with schema.prisma, so a later migration does not remove the rules', 
     ],
     {
       cwd: fileURLToPath(new URL('../../..', import.meta.url)),
-      env: { ...process.env, CHECKPOINT_DISABLE: '1' }, // DATABASE_URL is the test database
+      env: { ...process.env, DATABASE_URL: testDatabase().url, CHECKPOINT_DISABLE: '1' },
       encoding: 'utf8',
       stdio: 'pipe',
     }
@@ -141,20 +143,20 @@ describe('history', () => {
     {
       table: 'lectures',
       count: () => db.lecture.count(),
-      remove: () => db.lecture.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE lectures CASCADE`,
+      remove: () => ownerDb.lecture.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE lectures CASCADE`,
     },
     {
       table: 'attendance',
       count: () => db.attendance.count(),
-      remove: () => db.attendance.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE attendance CASCADE`,
+      remove: () => ownerDb.attendance.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE attendance CASCADE`,
     },
     {
       table: 'attendance_values',
       count: () => db.attendanceValue.count(),
-      remove: () => db.attendanceValue.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE attendance_values CASCADE`,
+      remove: () => ownerDb.attendanceValue.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE attendance_values CASCADE`,
     },
   ])('refuses DELETE and TRUNCATE on $table', async ({ count, remove, truncate }) => {
     const before = await count()
@@ -165,7 +167,7 @@ describe('history', () => {
   })
 
   it('refuses UPDATE on attendance_values', async () => {
-    const update = db.attendanceValue.updateMany({ data: { status: null } })
+    const update = ownerDb.attendanceValue.updateMany({ data: { status: null } })
     await expect(update).rejects.toThrow(`${REFUSED}: UPDATE on attendance_values`)
   })
 })

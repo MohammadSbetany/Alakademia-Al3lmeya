@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { transferStudent, undoMembership, type ChangeContext } from '@/lib/academics'
+import { transferStudent, type ChangeContext } from '@/lib/academics'
+import { undoMembership } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { loadFacts } from '@/lib/db/queries/grade-facts'
 import { ACTIVITIES, exactText, hundredths, subjectGrade, type EnrollmentFact } from '@/lib/grades'

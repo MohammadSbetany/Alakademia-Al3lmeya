@@ -9,7 +9,7 @@ import { computeIdNumberHmac } from '@/lib/security'
 import { findSecrets } from './setup/no-secrets'
 import { comeFrom, formData } from './setup/people'
 import { runScript } from './setup/run-script'
-import { testDatabase } from './setup/test-db'
+import { siteDatabaseUrl } from './setup/test-db'
 
 const DONE = 'Admin account created. The admin can now log in with the phone number and ID number.\n'
 const ID = '123456789'
@@ -75,7 +75,7 @@ describe('create-admin', () => {
 
   it('does not read a .env file', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'alakademia-env-'))
-    writeFileSync(join(folder, '.env'), `DATABASE_URL=${testDatabase().url}\n`)
+    writeFileSync(join(folder, '.env'), `DATABASE_URL=${siteDatabaseUrl()}\n`)
     try {
       const result = await runScript('create-admin', {
         args: args(VALID),

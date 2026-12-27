@@ -2,9 +2,9 @@ import { Client } from 'pg' // Comes with @prisma/adapter-pg. Only to count the 
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   addStudents, endEnrollment, endMembership, enrollInSubject, placeStudent, placeStudents, planPlacement,
-  replaceSubject, transferStudent, undoEnrollment, undoMembership, type Outcome,
+  replaceSubject, transferStudent, undoEnrollment, type Outcome,
 } from '@/lib/academics'
-import { recordYearResult, withdrawYearResult } from '@/lib/academics/placing'
+import { recordYearResult, undoMembership, withdrawYearResult } from '@/lib/academics/placing'
 import { runChange } from '@/lib/academics/change'
 import { placeStudentIn } from '@/lib/academics/main-membership'
 import { recordYearResultIn } from '@/lib/academics/year-results'

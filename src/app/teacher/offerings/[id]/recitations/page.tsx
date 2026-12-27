@@ -7,7 +7,7 @@ import { BUTTON, VARIANTS } from '@/components/ui/button-style'
 import { TextLink } from '@/components/ui/TextLink'
 import { hebronDay } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
-import { db } from '@/lib/db'
+import { oneState } from '@/lib/db/one-state'
 import { teacherRecitations } from '@/lib/db/queries/grade-pages'
 import { messages } from '@/lib/i18n'
 
@@ -25,7 +25,8 @@ export default async function TeacherRecitationsPage({ params, searchParams }: P
   requireRole(user, ['TEACHER'])
 
   const now = new Date()
-  const found = await teacherRecitations(db, user.id, (await params).id, now)
+  const { id } = await params
+  const found = await oneState((tx) => teacherRecitations(tx, user.id, id, now))
   // A wrong ID and the offering of another teacher give the same answer (14.3)
   if (!found) redirect('/403')
   const { offering, started, groups, withoutClass } = found

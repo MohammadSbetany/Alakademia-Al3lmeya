@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Role } from '@/generated/prisma/client'
-import { endMembership, hebronDay, markAddedByMistake, type Outcome } from '@/lib/academics'
+import { endMembership, hebronDay, type Outcome } from '@/lib/academics'
+import { markAddedByMistake } from '@/lib/academics/placing'
 import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { messages } from '@/lib/i18n'
@@ -507,7 +508,7 @@ describe('Server Actions', () => {
       const { status, to, text } = await unchanged(() => send(name, input, admins[0]))
       expect([name, status, to !== '/403']).toEqual([name, 200, true])
       // A phone number is only in the cookie, never in an address
-      expect(to ?? '').not.toMatch(/\d{10}/)
+      expect((to ?? '').replace(UUID, '')).not.toMatch(/\d{10}/)
       if (name === 'offeringChoicesAction') expect(text).toContain(c.all[0])
     }
     for (const wrong of ['x', randomUUID(), null, {}]) {
@@ -670,6 +671,7 @@ describe('pages', () => {
         expect(answers[1].body).toContain(`NEXT_REDIRECT;replace;${to};307;`)
         // Next.js answers a prefetch with the names of the folders, without running the page
         answers.push(await get(path, other, { rsc: '1', 'next-router-prefetch': '1' }))
+        expect(answers[2].status).not.toBe(429) // Refused by the request limit, it would prove nothing
         for (const { body } of answers) {
           for (const text of [w.own.name, w.s.name, w.mate.name, ...w.hidden]) {
             expect([who, text, body.includes(text)]).toEqual([who, text, false])

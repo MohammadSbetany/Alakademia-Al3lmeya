@@ -5,6 +5,7 @@ import { Navigation } from '@/components/layout/Navigation'
 import { TextLink } from '@/components/ui/TextLink'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { db } from '@/lib/db'
+import { oneState } from '@/lib/db/one-state'
 import { offeringHead, percentagesPage } from '@/lib/db/queries/grade-pages'
 import { messages } from '@/lib/i18n'
 
@@ -16,7 +17,7 @@ export default async function PercentagesPage({ params }: { params: Promise<{ id
 
   const { id } = await params
   const offering = await offeringHead(db, { id: user.id, role: 'ADMIN' }, id)
-  const percentages = offering && (await percentagesPage(db, id, new Date()))
+  const percentages = offering && (await oneState((tx) => percentagesPage(tx, id, new Date())))
   if (!percentages) notFound()
 
   return (

@@ -10,8 +10,11 @@ export async function lockForRecording(tx: Tx, id: string, teacherId: string | n
   const allowed = teacherId === null ? Prisma.empty : Prisma.sql`AND l.status <> 'MISTAKE' AND EXISTS (
     SELECT 1 FROM teacher_assignments a
     WHERE a.offering_id = l.offering_id AND a.teacher_id = ${teacherId}::uuid AND a.ended_on IS NULL)`
-  const [row] = await tx.$queryRaw<LectureRow[]>`
+  const lock = () => tx.$queryRaw<LectureRow[]>`
     SELECT ${LECTURE} FROM lectures l WHERE l.id = ${id}::uuid ${allowed} FOR NO KEY UPDATE`
+  let [row] = await lock()
+  // A query that waits still sees the assignments from before the wait. Now it has the lock, so this one does not wait
+  if (row && teacherId !== null) [row] = await lock()
   return row ?? null
 }
 

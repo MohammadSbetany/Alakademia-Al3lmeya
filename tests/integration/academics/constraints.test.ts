@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
+import { ownerDb } from '../setup/owner-db'
+import { testDatabase } from '../setup/test-db'
 import { klass, subject, user, year, type TestClass } from './world'
 
 const TABLES = [
@@ -200,7 +202,7 @@ describe('the rules in the PostgreSQL catalog', () => {
       ],
       {
         cwd: fileURLToPath(new URL('../../..', import.meta.url)),
-        env: { ...process.env, CHECKPOINT_DISABLE: '1' }, // DATABASE_URL is the test database
+        env: { ...process.env, DATABASE_URL: testDatabase().url, CHECKPOINT_DISABLE: '1' },
         encoding: 'utf8',
         stdio: 'pipe',
       }
@@ -327,74 +329,74 @@ describe('history', () => {
     {
       table: 'academic_years',
       count: () => db.academicYear.count(),
-      remove: () => db.academicYear.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE academic_years CASCADE`,
+      remove: () => ownerDb.academicYear.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE academic_years CASCADE`,
     },
     {
       table: 'class_memberships',
       count: () => db.classMembership.count(),
-      remove: () => db.classMembership.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE class_memberships CASCADE`,
+      remove: () => ownerDb.classMembership.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE class_memberships CASCADE`,
     },
     {
       table: 'class_subjects',
       count: () => db.classSubject.count(),
-      remove: () => db.classSubject.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE class_subjects CASCADE`,
+      remove: () => ownerDb.classSubject.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE class_subjects CASCADE`,
     },
     {
       table: 'classes',
       count: () => db.class.count(),
-      remove: () => db.class.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE classes CASCADE`,
+      remove: () => ownerDb.class.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE classes CASCADE`,
     },
     {
       table: 'enrollment_moves',
       count: () => db.enrollmentMove.count(),
-      remove: () => db.enrollmentMove.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE enrollment_moves CASCADE`,
+      remove: () => ownerDb.enrollmentMove.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE enrollment_moves CASCADE`,
     },
     {
       table: 'enrollments',
       count: () => db.enrollment.count(),
-      remove: () => db.enrollment.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE enrollments CASCADE`,
+      remove: () => ownerDb.enrollment.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE enrollments CASCADE`,
     },
     {
       table: 'offerings',
       count: () => db.offering.count(),
-      remove: () => db.offering.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE offerings CASCADE`,
+      remove: () => ownerDb.offering.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE offerings CASCADE`,
     },
     {
       table: 'student_actions',
       count: () => db.studentAction.count(),
-      remove: () => db.studentAction.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE student_actions CASCADE`,
+      remove: () => ownerDb.studentAction.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE student_actions CASCADE`,
     },
     {
       table: 'subjects',
       count: () => db.subject.count(),
-      remove: () => db.subject.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE subjects CASCADE`,
+      remove: () => ownerDb.subject.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE subjects CASCADE`,
     },
     {
       table: 'teacher_assignments',
       count: () => db.teacherAssignment.count(),
-      remove: () => db.teacherAssignment.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE teacher_assignments CASCADE`,
+      remove: () => ownerDb.teacherAssignment.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE teacher_assignments CASCADE`,
     },
     {
       table: 'year3_recitation_changes',
       count: () => db.year3RecitationChange.count(),
-      remove: () => db.year3RecitationChange.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE year3_recitation_changes CASCADE`,
+      remove: () => ownerDb.year3RecitationChange.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE year3_recitation_changes CASCADE`,
     },
     {
       table: 'year3_recitations',
       count: () => db.year3Recitation.count(),
-      remove: () => db.year3Recitation.deleteMany(),
-      truncate: () => db.$executeRaw`TRUNCATE year3_recitations CASCADE`,
+      remove: () => ownerDb.year3Recitation.deleteMany(),
+      truncate: () => ownerDb.$executeRaw`TRUNCATE year3_recitations CASCADE`,
     },
   ]
 
@@ -411,16 +413,16 @@ describe('history', () => {
   })
 
   it.each<[string, () => Promise<unknown>]>([
-    ['enrollment_moves', () => db.enrollmentMove.updateMany({ data: { createdAt } })],
-    ['student_actions', () => db.studentAction.updateMany({ data: { createdAt } })],
-    ['year3_recitation_changes', () => db.year3RecitationChange.updateMany({ data: { createdAt } })],
+    ['enrollment_moves', () => ownerDb.enrollmentMove.updateMany({ data: { createdAt } })],
+    ['student_actions', () => ownerDb.studentAction.updateMany({ data: { createdAt } })],
+    ['year3_recitation_changes', () => ownerDb.year3RecitationChange.updateMany({ data: { createdAt } })],
   ])('refuses UPDATE on %s', async (table, update) => {
     await expect(update()).rejects.toThrow(`${REFUSED}: UPDATE on ${table}`)
   })
 
   it('refuses to delete a user with academic history', async () => {
     for (const id of [student, teacher]) {
-      await expect(db.user.delete({ where: { id } })).rejects.toMatchObject({ code: 'P2003' })
+      await expect(ownerDb.user.delete({ where: { id } })).rejects.toMatchObject({ code: 'P2003' })
     }
   })
 })

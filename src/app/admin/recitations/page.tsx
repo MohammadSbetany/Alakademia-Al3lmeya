@@ -8,6 +8,7 @@ import { Select } from '@/components/ui/Select'
 import { getClassList, hebronDay } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { db } from '@/lib/db'
+import { oneState } from '@/lib/db/one-state'
 import { findClasses } from '@/lib/db/queries/academic-lists'
 import { adminRecitations } from '@/lib/db/queries/grade-pages'
 import { allRequiredHizb } from '@/lib/db/queries/semester-recitations'
@@ -34,7 +35,7 @@ export default async function AdminRecitationsPage({ searchParams }: Props) {
   const { years, academicYearId } = await getClassList({ year: query.year })
   const classes = academicYearId ? await findClasses(db, { academicYearId }, { skip: 0, take: 500 }) : []
   const chosen = classes.find((row) => row.id === query.class)
-  const found = chosen ? await adminRecitations(db, chosen.id, semester, now) : null
+  const found = chosen ? await oneState((tx) => adminRecitations(tx, chosen.id, semester, now)) : null
   const required = await allRequiredHizb(db)
 
   return (

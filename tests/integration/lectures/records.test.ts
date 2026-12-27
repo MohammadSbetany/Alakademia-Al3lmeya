@@ -1,6 +1,7 @@
 import { beforeAll, expect, it } from 'vitest'
 import { closeLectures } from '@/lib/lectures'
-import { endMembership, markAddedByMistake, transferStudent } from '@/lib/academics'
+import { endMembership, transferStudent } from '@/lib/academics'
+import { markAddedByMistake } from '@/lib/academics/placing'
 import { at, codes, confirm, entriesOf, klass, member, saved, user, year } from '../academics/world'
 import { mark, onDays, save, type Recorder } from './world'
 

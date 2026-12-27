@@ -13,6 +13,7 @@ import { gradesInClass, myGrades } from '@/lib/db/queries/student-grades'
 import { getAttemptList, getExamPage, getRequestCount } from '@/lib/exams'
 import { endRelease } from '@/lib/grades/operations'
 import { getMissingLectures, getStudentAttendance } from '@/lib/lectures'
+import { getReadyResults } from '@/lib/ready-results'
 import { getBanks, type Viewer } from '@/lib/question-bank'
 import { MORE_STUDENTS, seedPeople } from '../../scripts/dev-seed/people'
 import { seedAll } from '../../scripts/dev-seed/index'
@@ -188,7 +189,7 @@ describe('the data of the development seed', { timeout: 120_000 }, () => {
     expect(banks).toHaveLength(2)
     expect(await db.question.count()).toBe(60)
     expect(await db.question.count({ where: { hiddenAt: { not: null } } })).toBe(1)
-    expect((await db.answerKey.groupBy({ by: ['difficulty'], _count: true })).map(({ _count }) => _count)).toEqual([20, 20, 20])
+    expect((await db.answerKey.groupBy({ by: ['difficulty'], _count: true, orderBy: { difficulty: 'asc' } })).map(({ _count }) => _count)).toEqual([20, 20, 21]) // One was corrected, so it has two versions
     expect((await db.questionImport.findMany()).map(({ count }) => count).sort()).toEqual([20, 30])
     expect(await db.importPreview.count()).toBe(0)
     expect(await db.question.count({ where: { addedById: people.teacher.id } })).toBe(10)
@@ -198,7 +199,7 @@ describe('the data of the development seed', { timeout: 120_000 }, () => {
     })
     const pages = await Promise.all(used.map(({ id }) => getExamPage(admin, id)))
     expect(pages.map((page) => page!.state).sort()).toEqual(
-      ['CANCELLED', 'DRAFT', 'ENDED', 'PUBLISHED', 'RELEASED', 'RUNNING', 'RUNNING']
+      ['CANCELLED', 'DRAFT', 'ENDED', 'PUBLISHED', 'RELEASED', 'RELEASED', 'RELEASED', 'RUNNING', 'RUNNING']
     )
     expect(used.filter(({ introQuestions }) => introQuestions.length === 2)).toHaveLength(1)
 
@@ -307,6 +308,21 @@ describe('the data of the development seed', { timeout: 120_000 }, () => {
     for (const action of ['subject_grade_released', 'admin_grade_saved', 'grade_percentages_changed'] as const) {
       expect(await db.auditLog.count({ where: { action } }), action).toBeGreaterThan(0)
     }
+  })
+
+  it('has a ready midterm with two classes and a ready final that was corrected', async () => {
+    await seed(NOW)
+    const { id: subjectId } = await db.subject.findUniqueOrThrow({ where: { name: 'التفسير (تجريبي)' } })
+    const { exams } = await getReadyResults({ subject: subjectId }, NOW)
+    const two = exams.filter(({ classes }) => classes.length === 2)
+    expect(two.map(({ type, correctedAt }) => [type, correctedAt !== null])).toEqual([['FINAL', true], ['MIDTERM', false]])
+    for (const { classes } of two) {
+      const named = classes.filter(({ message }) => message !== null)
+      expect(named.map(({ name }) => name)).toEqual(['صف تجريبي سنة ثانية'])
+      expect(named[0].message).toContain(MORE_STUDENTS.topScorer.fullName)
+      expect(named[0].message).not.toContain(MORE_STUDENTS.secondYearEvening.fullName)
+    }
+    expect(await db.auditLog.count({ where: { action: 'exam_corrected' } })).toBe(1)
   })
 
   it('leaves alone the grades that admin has changed', async () => {

@@ -10,6 +10,7 @@ import * as users from '@/lib/db/queries/users'
 import { computeIdNumberHmac } from '@/lib/security'
 import { waitingForLocks } from './setup/locks'
 import { captureOutput, expectNoSecrets } from './setup/no-secrets'
+import { ownerDb } from './setup/owner-db'
 import { arabicDigits, comeFrom, createUser, formData, idNumbers, newPerson, persianDigits, type Person } from './setup/people'
 
 // The real function, with its calls recorded
@@ -353,11 +354,11 @@ describe('when the database fails', () => {
 
   it('lets nobody in when the session cannot be saved, and keeps counting the attempt', async () => {
     const { person, user } = await member()
-    await db.$executeRaw`ALTER TABLE sessions ADD CONSTRAINT test_refuses CHECK (remember_me) NOT VALID`
+    await ownerDb.$executeRaw`ALTER TABLE sessions ADD CONSTRAINT test_refuses CHECK (remember_me) NOT VALID`
     try {
       expect(await submit(person)).toEqual(BUSY)
     } finally {
-      await db.$executeRaw`ALTER TABLE sessions DROP CONSTRAINT test_refuses`
+      await ownerDb.$executeRaw`ALTER TABLE sessions DROP CONSTRAINT test_refuses`
     }
     expect(await sessionOf(user.id)).toBeNull()
     expect(setCookieHeader()).toBeNull()

@@ -8,10 +8,10 @@ import type { Role } from '@/generated/prisma/client'
 import {
   authorizeChange, fail, offeringAccess, runAction, taughtOffering, type ChangeContext, type Outcome,
 } from '@/lib/academics'
-import { runChange, type Change } from '@/lib/academics/change'
+import { runChange, stopFor, type Change } from '@/lib/academics/change'
 import { groupWarnings } from '@/lib/academics/warnings'
 import { db } from '@/lib/db'
-import { contentWarnings, lockExam, openExam, shareExam, stopFor, type OpenExam } from '@/lib/exams/access'
+import { contentWarnings, lockExam, openExam, shareExam, type OpenExam } from '@/lib/exams/access'
 import { lockBank, mayUseBank } from '@/lib/question-bank/locks'
 import type { SaveOutcome } from '@/lib/question-bank/outcome'
 import { klass, member, user, year } from '../academics/world'

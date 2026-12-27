@@ -103,7 +103,7 @@ One more entry in `JOBS` of `src/instrumentation-node.ts`. Four parts, each fail
 | Locks | `locked_until` more than one day ago |
 | Sessions | `expires_at` in the past |
 
-Each part deletes 5,000 rows with `FOR UPDATE SKIP LOCKED` in its own transaction, until fewer than 5,000 were found, at most 200 times in a run. Two servers then take different rows. A new index `login_attempts (attempted_at)` serves the cleanup and the alarm. When all parts succeeded, `site_state` gets `cleanup`.
+Each part deletes 5,000 rows with `FOR UPDATE SKIP LOCKED` in its own transaction, until fewer than 5,000 were found, at most 200 times in a run. Two servers then take different rows. A new index `login_attempts (attempted_at)` serves the cleanup and the alarm. When all parts succeeded, `site_state` gets `cleanup`; the later time stays when two servers save at once.
 
 The login limits look 15 minutes back and the oldest deleted row is 30 days old, so they never meet.
 
@@ -117,18 +117,25 @@ The login limits look 15 minutes back and the oldest deleted row is 30 days old,
 | App | The site, `create-admin`, `end-sessions`, `add-secret` | Below |
 | Backup | `backup` | SELECT on all tables; INSERT and UPDATE on `backup_notes` |
 
-The rule for the app (`prototype/rights.sql`), measured on the 41 tables of the lab:
+The rule for the app, with the 50 tables of all specs (task 5):
 
 - SELECT on all, also `_prisma_migrations` and `backup_notes`, where it is the only right.
-- INSERT on the other 39.
-- UPDATE on 29. Not where a trigger refuses every UPDATE: the function finds these by the trigger.
+- INSERT on the other 48.
+- UPDATE on 35. Not where a trigger refuses every UPDATE: the function finds these by the trigger.
 - DELETE on 6, a list in the function: `sessions`, `login_attempts`, `rate_limit_locks`, `import_previews`, `book_uploads`, `exam_intro_questions`. Parts of an upload go with their upload by the foreign key, which needs no right.
 
 The first version took the DELETE right only from tables with a trigger. The app could then delete rows of `users` and `reading_positions`, which no code does. So the list says what is allowed, not what is forbidden.
 
 `FOR UPDATE` and `FOR SHARE` need the right to UPDATE. A table that never changes must therefore never be locked by a row; its parent is locked instead. No code does it today.
 
+Two more things that task 5 found:
+
+- **Temporary tables.** Every role may create them by default, and a temporary table comes before a real one with the same name. The triggers `refuse_late_answer` and `refuse_late_practice_answer` look into another table with the rights of the caller, so a false `exam_attempts` made the database accept an answer after the deadline. Now these two functions have a fixed `search_path` with `pg_temp` at the end, and the function for the rights also takes away TEMPORARY and CREATE on the database and CREATE on the schema, from everybody. A new trigger function that reads a table needs the fixed `search_path` too.
+- **The owner of the tables may not own the database** on some hosts. Then PostgreSQL answers the REVOKE on the database only with a warning, and everything else works.
+
 A later migration that adds a table where rows are removed replaces the function with a longer list. The test of 3.12 has the exact list, so a new table fails it until somebody decides.
+
+**Tests as the app role:** `npm run test:app-role -- <files>` runs integration tests in an own PostgreSQL with the three roles. `db` is then the app role. `ownerDb` of the test setup is the owner, for what the site must not be able to do. The run fails when the log of PostgreSQL has a refused statement of the app role, also when every test passed. A guard process stops the cluster and deletes its folder in every case, also after a kill.
 
 ### 4.2 New tables
 
@@ -143,6 +150,12 @@ A later migration that adds a table where rows are removed replaces the function
 5. The same checks as at the start of the site (§4.4).
 
 Each step prints its name. An error says the step and the code, never the message, because a message can contain an address.
+
+What task 8 found:
+
+- **Prisma 7 saves each statement of a migration for itself.** When one fails, the ones before it stay. A migration with several statements needs its own `BEGIN;` and `COMMIT;`. Then all of it is undone, and `prisma migrate resolve --rolled-back <name>` is enough before the next try. Prisma then names only the migration, and the log of PostgreSQL has the reason.
+- Step 1 also connects as the owner and as the app. So a wrong password, two servers with a database of the same name, or a role with another name in the database are found before anything changes.
+- Step 5 looks at the settings that are saved at the role, because a pooler can still have an older connection. A setting for "this role in this database" wins over the one of the role, so it is checked too.
 
 The three roles are created once, by the steps in the deployment guide, because each host has its own way.
 
@@ -327,22 +340,22 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 | Memory of the counters | Two full lists of 100,000 keys: 11 MB |
 | Processor time of one request | Refusal 0.5 ms, login page 4 ms, dashboard 6 to 9 ms |
 | Requests of real pages | Login page 1; login and dashboard 11; largest admin page 65, of them 64 in advance; 40 book pages in 1.4 s 41 |
-| Rights | 39 test files with the app role: 820 of 830 passed. 9 failed because the test itself needs the owner, 1 because of the lab merge. No statement of the app was refused |
+| Rights | Final code, all 50 tables: 47 test files of all specs pass as the app role, and PostgreSQL refused no statement of the site |
+| Migration of the rights | On 1,000,000 login attempts 2.5 s for the whole command. Logins wait only while the index is made |
 | Backup and restore | 40 tables, 8,206 rows, 72 triggers equal, 0.3 s each. Wrong key, half a file, 20 bytes missing, one changed byte, `pg_dump` stopped: refused, database empty |
 | After the restore | The audit log refuses DELETE for the app (no right) and for the owner (trigger). Login works with the same secret and not with another one |
-| Cleanup | 1,000,000 attempts: 148 parts in 62 s. The hourly question 0.6 ms with the index |
+| Cleanup | Final code, 1,000,000 attempts: 149 rounds in 7 s, the longest 0.3 s. A run with nothing to delete takes 0.08 s. In the lab, on a busy computer: 62 s |
 | Security policy | The reader, the fonts and the pages of admin work in the built site without a policy error |
 | IP check | Finds all four ways of a proxy: replaces, passes on, adds, removes |
 | Pooler, new secret, new version | §4.3, §7.2, §8 |
 
 ## 12. Not proved
 
-- **The code in its final form.** The limit and the token are built and proved (Phase 1). The function for the rights ran as written here. Backup and restore wrote to a folder, not through the storage code. Everything else of §3 to §8 was tried in parts or not at all: the four parts of the cleanup in one job and its `SKIP LOCKED`, both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
+- **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. Backup and restore wrote to a folder, not through the storage code. Everything else of §4.4 to §8 was tried in parts or not at all: both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
 - **An S3 storage for backups:** a key that only adds, deletion by age, and a cut upload. It needs a real or a test storage.
 - **Book files:** backup, restore and new page files.
 - **A real host:** its proxy, HTTPS, limits for floods, scheduler, and a certificate that is checked.
 - **The size of a full year,** and a backup during a rush of 500 students.
-- **The rights for tables of specs 8, 9 and 10,** which are not in the lab. Each spec that removes rows needs an entry in the list.
 - **The error counter:** that `register()`, routes and pages share `globalThis` in the built site. ET 5.8 already relies on it for routes.
 
 ## 13. Requirements coverage

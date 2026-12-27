@@ -1,10 +1,10 @@
 import { beforeAll, expect, it } from 'vitest'
 import {
-  addClassSubject, addStudents, changeCountedYear, endEnrollment, endMembership, enrollInSubject, markAddedByMistake,
-  placeStudent, removeClassSubject, replaceSubject, transferStudent, undoEnrollment, undoMembership,
-  type ChangeContext, type Outcome, type StudyYear,
+  addClassSubject, addStudents, changeCountedYear, endEnrollment, endMembership, enrollInSubject, placeStudent,
+  removeClassSubject, replaceSubject, transferStudent, undoEnrollment, type ChangeContext, type Outcome, type
+  StudyYear,
 } from '@/lib/academics'
-import { recordYearResult, withdrawYearResult } from '@/lib/academics/placing'
+import { markAddedByMistake, recordYearResult, undoMembership, withdrawYearResult } from '@/lib/academics/placing'
 import { isOpen, latestMain, openMain } from '@/lib/academics/rules'
 import type { OfferingState, StudentState } from '@/lib/academics/state'
 import { db } from '@/lib/db'
@@ -52,7 +52,7 @@ function inOrder({ enrollments }: StudentState) {
   return byKey(enrollments, (e) => `${position(e.startActionId)} ${nameOf(e.offering)}`)
 }
 
-/** The first two rules. The third one compares the state before an action and after its undo */
+/** The rules for one moment. The last one compares the state before an action and after its undo */
 function brokenRules(s: StudentState): string[] {
   const broken: string[] = []
   if (s.memberships.filter((m) => m.kind === 'MAIN' && isOpen(m)).length > 1) broken.push('two open main memberships')
@@ -64,6 +64,10 @@ function brokenRules(s: StudentState): string[] {
     if (m.endedOn && e.offering.year.semesterEnd[e.offering.semester] > m.endedOn) {
       broken.push(`counts in a class that ended before its semester (${m.endKind} ${m.endedOn})`)
     }
+  }
+  for (const m of s.memberships) {
+    if (m.kind !== 'SUBJECT_ONLY' || m.endedOn || m.mistakeActionId) continue
+    if (!counts.some((e) => e.membershipId === m.id)) broken.push('subject-only without a subject') // 8.10
   }
   return broken
 }

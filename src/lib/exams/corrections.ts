@@ -1,4 +1,4 @@
-import { DONE, fail, runChange, type ChangeContext, type Confirmed, type Op } from '@/lib/academics/change'
+import { DONE, fail, runChange, stopFor, type ChangeContext, type Confirmed, type Op } from '@/lib/academics/change'
 import { examRows, saveRow } from '@/lib/db/queries/exam-questions'
 import { loadVersion, nextVersion, writeVersion } from '@/lib/db/queries/question-versions'
 import {
@@ -6,7 +6,7 @@ import {
 } from '@/lib/question-bank/content'
 import { addToBank, runSave, saveInBank } from '@/lib/question-bank/operations'
 import type { SaveOutcome, Twin } from '@/lib/question-bank/outcome'
-import { contentWarnings, openExam, stopFor } from './access'
+import { contentWarnings, openExam } from './access'
 import { withExamEffects } from './effects'
 import { addRows, logContent, newRows } from './questions'
 

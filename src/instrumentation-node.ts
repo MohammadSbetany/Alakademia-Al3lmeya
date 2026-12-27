@@ -22,6 +22,8 @@ const CLEANUP_MS = 60 * 60 * 1000
 const JOBS: [string, (now: Date) => Promise<unknown>][] = [
   ['The cleanup of import previews failed:', async (now) => (await import('@/lib/question-import')).deleteOldPreviews(now)],
   ['The cleanup of book uploads failed:', async (now) => (await import('@/lib/books')).removeExpiredUploads(now)],
+  // Its parts log their own failures. This is only for the time that it saves
+  ['The end of the cleanup of login records failed:', async (now) => (await import('@/lib/operations')).cleanLoginRecords(now)],
 ]
 
 /** Removes old data every hour. A failure is only logged: the other jobs go on, and the next run tries again */

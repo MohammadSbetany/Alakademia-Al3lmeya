@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { MAX_PAGES_BYTES } from '@/lib/books/form-rules'
 import { db } from '@/lib/db'
 import { subject, user, year } from '../academics/world'
+import { ownerDb } from '../setup/owner-db'
+import { testDatabase } from '../setup/test-db'
 import { newEdition, newFile, newUpload, uploader } from './world'
 
 const TABLES = ['book_editions', 'book_files', 'book_upload_parts', 'book_uploads', 'reading_positions']
@@ -60,7 +62,7 @@ describe('the rules in the PostgreSQL catalog', () => {
     const args = ['migrate', 'diff', '--from-config-datasource', '--to-schema', 'prisma/schema.prisma', '--exit-code']
     const output = execFileSync(process.execPath, ['node_modules/prisma/build/index.js', ...args], {
       cwd: fileURLToPath(new URL('../../..', import.meta.url)),
-      env: { ...process.env, CHECKPOINT_DISABLE: '1' }, // DATABASE_URL is the test database
+      env: { ...process.env, DATABASE_URL: testDatabase().url, CHECKPOINT_DISABLE: '1' },
       encoding: 'utf8',
       stdio: 'pipe',
     })
@@ -142,11 +144,11 @@ describe('history', () => {
   const REFUSED = 'History cannot be deleted or rewritten'
 
   it.each<[string, () => Promise<unknown>]>([
-    ['UPDATE on book_files', () => db.bookFile.updateMany({ data: { pageCount: 9 } })],
-    ['DELETE on book_files', () => db.bookFile.deleteMany()],
-    ['DELETE on book_editions', () => db.bookEdition.deleteMany()],
-    ['TRUNCATE on', () => db.$executeRaw`TRUNCATE book_files CASCADE`],
-    ['TRUNCATE on', () => db.$executeRaw`TRUNCATE book_editions CASCADE`],
+    ['UPDATE on book_files', () => ownerDb.bookFile.updateMany({ data: { pageCount: 9 } })],
+    ['DELETE on book_files', () => ownerDb.bookFile.deleteMany()],
+    ['DELETE on book_editions', () => ownerDb.bookEdition.deleteMany()],
+    ['TRUNCATE on', () => ownerDb.$executeRaw`TRUNCATE book_files CASCADE`],
+    ['TRUNCATE on', () => ownerDb.$executeRaw`TRUNCATE book_editions CASCADE`],
   ])('refuses %s', async (what, run) => {
     const read = async () => [await db.bookFile.findMany({ orderBy: { id: 'asc' } }), await db.bookEdition.findMany({ orderBy: { id: 'asc' } })]
     const before = await read()
@@ -162,7 +164,7 @@ describe('history', () => {
     const reader = await user('STUDENT')
     await newPosition(2, reader)
     await expect(newPosition(3, reader)).rejects.toMatchObject({ code: 'P2002' })
-    await db.user.delete({ where: { id: reader } })
+    await ownerDb.user.delete({ where: { id: reader } })
     expect(await db.readingPosition.count({ where: { userId: reader } })).toBe(0)
   })
 })

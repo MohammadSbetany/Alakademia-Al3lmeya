@@ -72,35 +72,35 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 
 **Model:** Opus. Use the skill `supabase-postgres-best-practices`.
 
-- [ ] 5. Add the two tables, the index and the function for the rights
+- [x] 5. Add the two tables, the index and the function for the rights
   - `site_state`, `backup_notes`, the index, `set_site_rights()`. Look for every `delete` in `src/lib/db/queries` of all specs, also 8 to 10, and complete the list.
   - Design: §4.1, §4.2. Prototype: `rights.sql`. Missing: the Prisma models, the tables of the later specs
   - Files: `prisma/schema.prisma`, one folder in `prisma/migrations/`, `tests/integration/schema.test.ts`
   - Tests: the catalog; the function refuses equal roles
   - _Requirements: 2.8, 3.3, 3.4, 3.5_
 
-- [ ] 6. Add a test cluster with three roles, and the exact list of rights
+- [x] 6. Add a test cluster with three roles, and the exact list of rights
   - A helper starts an own PostgreSQL with `initdb` in a temporary folder (1.4 s) and stops it. So no right on the computer of the owner is needed, and no database there changes.
   - Design: §4.1, §11. Prototype: `experiments/cluster.sh`
   - Files: `tests/integration/setup/cluster.ts`, `tests/integration/operations/rights.test.ts`
   - Tests: the exact rights of each table and role; the app cannot create, drop, truncate, switch off a trigger, make a role; `audit_logs` cannot be changed; the backup role can only write its notes; a new table without an entry makes the test fail
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.12_
 
-- [ ] 7. Run the site with the app role
+- [x] 7. Run the site with the app role
   - A setting for the tests, so that the integration tests of login, accounts, books, import, exams, attempts, attendance, grades and practice can run as the app role in the cluster of task 6. Tests that need the owner on purpose (`LOCK TABLE`, `ADD CONSTRAINT`, forbidden changes) get an own owner connection. Do not weaken them.
   - Design: §4.1, §11. Prototype: `experiments/lab-changes.patch`
   - Files: `tests/integration/setup/each-file.ts`, `global-setup.ts`, the test files that need the owner
   - Tests: one or two files of each spec as the app role; the log of PostgreSQL has no refused statement of the site
   - _Requirements: 3.2, 3.4_
 
-- [ ] 8. Add `npm run db:deploy`
+- [x] 8. Add `npm run db:deploy`
   - The five steps of §4.3. The owner address is only in the environment of this process.
   - Design: §4.3. Prototype: `rights.sql`, `experiments/pooler.sh`. Missing: the command
   - Files: `scripts/deploy-database.ts`, `src/lib/operations/deploy-database.ts`, `package.json`, `.env.example`, `tests/integration/operations/deploy-database.test.ts`
   - Tests: an empty and an old database; run twice; a migration that fails leaves the rights as they were and names the step; equal roles or two databases refused; the three settings of the role; no address or password in any output
   - _Requirements: 3.1, 3.6, 3.7, 3.8, 7.7, 7.8_
 
-- [ ] 9. Add the cleanup
+- [x] 9. Add the cleanup
   - One entry in `JOBS` with four parts.
   - Design: §3. Prototype: `experiments/cleanup.sql`. Missing: `SKIP LOCKED`, the four parts, the saved time
   - Files: `src/lib/operations/cleanup.ts`, `index.ts`, `src/lib/db/queries/operations.ts`, `src/instrumentation-node.ts`, `tests/integration/operations/cleanup.test.ts`, `tests/unit/config/cleanup-timer.test.ts`

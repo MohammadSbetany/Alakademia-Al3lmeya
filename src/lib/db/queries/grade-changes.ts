@@ -45,6 +45,11 @@ export async function affectedEnrollments(tx: Tx, scope: Scope): Promise<string[
   return rows.map((row) => row.id)
 }
 
+/** What transfers started from the enrollments of this membership, also when it has ended since then */
+export const movedOnFrom = async (tx: Tx, membershipId: string): Promise<string[]> =>
+  (await tx.enrollment.findMany({ where: { transferredFrom: { membershipId } }, select: { id: true }, orderBy: { id: 'asc' } }))
+    .map((row) => row.id)
+
 export const offeringsOf = async (tx: Tx, enrollmentIds: string[]): Promise<string[]> =>
   (await tx.enrollment.findMany({ where: { id: { in: enrollmentIds } }, select: { offeringId: true }, distinct: ['offeringId'] }))
     .map((row) => row.offeringId)

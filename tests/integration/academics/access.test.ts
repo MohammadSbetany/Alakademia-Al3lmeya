@@ -2,9 +2,10 @@ import '../setup/next-mocks'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
   addClassSubject, addStudents, assignTeacher, classAccess, endAssignment, endEnrollment, endMembership,
-  markAddedByMistake, offeringAccess, removeClassSubject, subjectsByClass, taughtOffering, taughtSubjects,
-  teachesStudent, transferStudent, undoMembership, year3Result,
+  offeringAccess, removeClassSubject, subjectsByClass, taughtOffering, taughtSubjects, teachesStudent,
+  transferStudent, year3Result,
 } from '@/lib/academics'
+import { markAddedByMistake, undoMembership } from '@/lib/academics/placing'
 import { deactivateAccount, reactivateAccount } from '@/lib/accounts'
 import { db } from '@/lib/db'
 import { loadMoves, loadStudents } from '@/lib/db/queries/academic-state'

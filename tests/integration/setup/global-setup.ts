@@ -1,22 +1,39 @@
-import { execFileSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
+import { giveSiteRights, ROLES, startCluster, type Cluster } from './cluster'
+import { migrate } from './migrate'
 import { dropDatabase, recreateDatabase, templateDatabase, testDatabase } from './test-db'
 
-const root = fileURLToPath(new URL('../../..', import.meta.url))
+/** Only with `npm run test:app-role`: then the site runs with the rights that it has on a real server */
+let cluster: Cluster | null = null
 
 // Runs once per test run: migrates the template that every test file is copied from
 export async function setup() {
+  if (process.env.TEST_APP_ROLE) {
+    cluster = await startCluster()
+    // The test files get these with the environment of this process
+    process.env.TEST_DATABASE_URL = cluster.url('owner', 'alakademia_test')
+    process.env.TEST_SITE_DATABASE_URL = cluster.url('app', 'alakademia_test')
+  } else {
+    delete process.env.TEST_SITE_DATABASE_URL
+  }
   const template = templateDatabase()
-  await recreateDatabase(template.url)
-  execFileSync(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], {
-    cwd: root,
-    // prisma.config.ts does not load .env when DATABASE_URL is set
-    env: { ...process.env, DATABASE_URL: template.url, CHECKPOINT_DISABLE: '1' },
-    stdio: 'pipe',
-  })
+  try {
+    await recreateDatabase(template.url)
+    migrate(template.url)
+    if (cluster) await giveSiteRights(template.url)
+  } catch (error) {
+    await cluster?.stop()
+    throw error
+  }
 }
 
 export async function teardown() {
-  await dropDatabase(testDatabase().url)
-  await dropDatabase(templateDatabase().url)
+  if (!cluster) {
+    await dropDatabase(testDatabase().url)
+    await dropDatabase(templateDatabase().url)
+    return
+  }
+  const refused = cluster.log().split('\n').filter((line) => line.startsWith(`${ROLES.app} `) && /permission denied|must be owner/.test(line))
+  await cluster.stop()
+  // Also when the site caught the error and every test passed
+  if (refused.length > 0) throw new Error(`PostgreSQL refused statements of the app role:\n${[...new Set(refused)].join('\n')}`)
 }

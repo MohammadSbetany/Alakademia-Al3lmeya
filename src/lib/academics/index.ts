@@ -9,7 +9,7 @@ export {
   fail, type ChangeContext, type Outcome, type RefusedRecord, type RefusedStudent, type UserContext,
 } from './change'
 export {
-  endMembership, markAddedByMistake, planUndo, undoMembership, type Ending, type UndoPlan,
+  endMembership, planUndo, type Ending, type UndoPlan,
 } from './corrections'
 export { changeInput, isId } from './input'
 export {

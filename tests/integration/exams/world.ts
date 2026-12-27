@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { newKeys, questionKeys, store, type Content } from '@/lib/question-bank'
 import type { SaveOutcome } from '@/lib/question-bank/outcome'
 import { codes, klass, member, subject, user, year } from '../academics/world'
+import { ownerDb } from '../setup/owner-db'
 
 // Creates rows directly, without the operations. Every test file has its own empty database.
 
@@ -200,10 +201,10 @@ export const starts = (examId: string, studentId: string, makeupId: string | nul
   newAttempt(examId, studentId, { makeupId })
 
 /** For tests that share an exam: takes all attempts away, which the site itself can never do */
-export const nobodyStarts = () => db.$transaction([
-  db.$executeRaw`ALTER TABLE exam_attempts DISABLE TRIGGER refuse_delete`,
-  db.$executeRaw`DELETE FROM exam_attempts`,
-  db.$executeRaw`ALTER TABLE exam_attempts ENABLE TRIGGER refuse_delete`,
+export const nobodyStarts = () => ownerDb.$transaction([
+  ownerDb.$executeRaw`ALTER TABLE exam_attempts DISABLE TRIGGER refuse_delete`,
+  ownerDb.$executeRaw`DELETE FROM exam_attempts`,
+  ownerDb.$executeRaw`ALTER TABLE exam_attempts ENABLE TRIGGER refuse_delete`,
 ])
 
 /** 'saved', the error, the codes of the warnings, or the reason of a twin. A teacher's warnings end with 'admin only' */

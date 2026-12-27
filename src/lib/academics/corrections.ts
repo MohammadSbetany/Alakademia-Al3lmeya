@@ -2,19 +2,19 @@ import { randomUUID } from 'node:crypto'
 import * as rows from '@/lib/db/queries/academic-changes'
 import { loadByMembership } from '@/lib/db/queries/academic-state'
 import type { MessageKey } from '@/lib/i18n'
-import { hebronNow, type Day } from './calendar'
-import { DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op } from './change'
-import { clashWarnings, offeringsTaken, type Taken } from './lecture-clashes'
+import type { Day } from './calendar'
+import { DONE, fail, recordChange, runChange, type Change, type Op } from './change'
+import { offeringsTaken, type Taken } from './lecture-clashes'
 import { notBeforeStart } from './main-membership'
-import { hasAcademicRecords } from './records'
 import {
   countingOfferings, endingWith, hasOffering, isOpen, needsYear3Recitation, overlapWarnings,
   subjectWarnings, yearWithClass,
 } from './rules'
 import type { ClassState, EnrollmentState, MembershipState, StudentState } from './state'
-import { groupWarnings, unconfirmed, warningsFor, type Warning } from './warnings'
+import type { Warning } from './warnings'
 
-// Leaving, removal, "added by mistake" and undo of a membership (Requirements 11 and 12).
+// Leaving, removal and the plan of an undo (Requirements 11 and 12). The undo itself is in ./undo,
+// and the mark "added by mistake" in ./mistakes
 
 export type Ending = { kind: 'LEFT' | 'REMOVED'; reason: string; endedOn: Day }
 
@@ -48,34 +48,6 @@ export const endMembership: Op<{ membershipId: string } & Ending> = (ctx, { memb
     return DONE
   })
 
-/** 12.7 to 12.9, for every membership without the mark. Completed subjects end too, so they count nowhere (12.12) */
-export const markAddedByMistake: Op<{ membershipId: string } & Confirmed> = (ctx, { membershipId, confirmed }) =>
-  runChange(ctx, async (c) => {
-    const found = await loadByMembership(c.tx, membershipId)
-    if (!found || found.membership.mistakeActionId) return fail('academics.staleData')
-    const { student, membership } = found
-    const hasRecords = await hasAcademicRecords(c.tx, student.id, membershipId)
-    const groups = groupWarnings(student, hasRecords ? [{ code: 'W16', params: {} }] : [])
-    const stop = unconfirmed(groups, confirmed, c.automatic)
-    if (stop) return { success: false, warnings: stop }
-
-    const actionId = randomUUID()
-    const ends = student.enrollments.filter((e) => e.membershipId === membershipId && !e.endedOn)
-    await rows.insertActions(c.tx, [{ id: actionId, studentId: student.id }], c)
-    await rows.saveMistake(c.tx, membershipId, actionId)
-    await rows.endEnrollments(c.tx, 'MISTAKE', ends.map((e) => ({ id: e.id, endedOn: c.today, actionId })))
-    await recordChange(c, [
-      {
-        action: 'class_student_added_by_mistake',
-        details: {
-          actionId, studentId: student.id, classId: membership.class.id, membershipId, date: c.today,
-          warnings: warningsFor(groups, student.id),
-        },
-      },
-    ])
-    return DONE
-  })
-
 // ---- Undo ----
 
 /** What happens to the other open main membership when one is opened again. It ends as a transfer today */
@@ -102,7 +74,9 @@ export function planClosing(
   if (!closes) return NOTHING_CLOSES
   const inOther = s.enrollments.filter((e) => e.membershipId === closes.id && !e.endedOn && !movesBack.includes(e))
   // What the undone transfer itself started goes away with it, also when its semester has ended
-  const started = inOther.filter((e) => e.startActionId === undoneActionId)
+  const started = inOther.filter(
+    (e) => e.startActionId === undoneActionId || back.some((b) => b.transferredFromId === e.id) // The undone transfer applies again
+  )
   const active = endingWith(s, closes.id, today).filter((e) => inOther.includes(e) && !started.includes(e))
   const isBack = (e: EnrollmentState) => back.some((other) => other.offering.id === e.offering.id)
   const closeMoves = active.filter((e) => hasOffering(m.class, e.offering.id) && !isBack(e)) // 13.3
@@ -141,7 +115,7 @@ export async function saveClosing(c: Change, s: StudentState, m: MembershipState
   ]
 }
 
-const movesTo = (m: MembershipState, enrollments: EnrollmentState[], movedOn: Day, actionId: string) =>
+export const movesTo = (m: MembershipState, enrollments: EnrollmentState[], movedOn: Day, actionId: string) =>
   enrollments.map((e) => ({
     enrollmentId: e.id, fromMembershipId: e.membershipId, toMembershipId: m.id,
     countedStudyYear: yearWithClass(e, m.class), movedOn, actionId,
@@ -175,7 +149,7 @@ export const subjectGone = (gone: EnrollmentState[]) => ({
 })
 
 /** The mark lies on top, so it is undone first */
-const lastAction = (m: MembershipState) => m.mistakeActionId ?? m.endActionId
+export const lastAction = (m: MembershipState) => m.mistakeActionId ?? m.endActionId
 
 /**
  * What the undo of the last action on this membership does. `movedAway` has the enrollments that this action
@@ -207,7 +181,7 @@ export function planUndo(
   const gone = [...ended, ...moved].filter(isGone)
   const back = [...reopens, ...movesBack]
   const isEmpty = back.length === 0 && !s.enrollments.some((e) => e.membershipId === m.id && !e.endedOn)
-  if (opens && m.kind === 'SUBJECT_ONLY' && isEmpty) return subjectGone(gone)
+  if (!after.endedOn && m.kind === 'SUBJECT_ONLY' && isEmpty) return subjectGone(gone)
 
   // 2. A student is in one main class, and once in the same class
   const closing = opens ? planClosing(s, m, today, { back, movesBack, undoneActionId: actionId }) : NOTHING_CLOSES
@@ -226,48 +200,4 @@ export function planUndo(
   return { opens, reopens, movesBack, gone, ...closing, takes, warnings }
 }
 
-const offeringIds = (enrollments: EnrollmentState[]) => enrollments.map((e) => e.offering.id)
-
-/** 12.1 to 12.7. `gone` has the names of the subjects that did not come back */
-export const undoMembership: Op<{ membershipId: string; undoes?: string } & Confirmed, { gone: string[] }> = (
-  ctx,
-  { membershipId, confirmed, undoes }
-) =>
-  runChange(ctx, async (c) => {
-    const found = await loadByMembership(c.tx, membershipId)
-    const undoneActionId = found && lastAction(found.membership)
-    // The page showed another last action: someone has changed the membership since then
-    if (!undoneActionId || (undoes && undoes !== undoneActionId)) return fail('academics.staleData')
-    const { student, membership: m } = found
-    const movedAway = await rows.findMovedAway(c.tx, undoneActionId, membershipId)
-    const plan = planUndo(student, m, movedAway, c.today)
-    if ('error' in plan) return { success: false, ...plan }
-    const { opens, reopens, movesBack, gone } = plan
-    const [clashes] = await clashWarnings(c.tx, [plan.takes], hebronNow(c.now))
-    const groups = groupWarnings(student, [...plan.warnings, ...clashes])
-    const stop = unconfirmed(groups, confirmed, c.automatic)
-    if (stop) return { success: false, warnings: stop }
-
-    const actionId = randomUUID()
-    await rows.insertActions(c.tx, [{ id: actionId, studentId: student.id }], c)
-    const transferred = await saveClosing(c, student, m, plan, actionId)
-    await rows.reopenMembership(c.tx, membershipId, {
-      undo: m.mistakeActionId ? 'MISTAKE' : 'END',
-      openedAt: opens ? c.now : undefined,
-    })
-    await rows.reopenEnrollments(c.tx, [...reopens, ...movesBack].map((e) => e.id))
-    await rows.moveEnrollments(c.tx, movesTo(m, movesBack, c.today, actionId), c.now)
-    await recordChange(c, [
-      {
-        action: 'class_student_restored',
-        details: {
-          actionId, studentId: student.id, classId: m.class.id, membershipId, date: c.today, undoneActionId,
-          old: { endedOn: m.endedOn, endKind: m.endKind, mistake: m.mistakeActionId !== null },
-          restored: offeringIds(reopens), movedBack: offeringIds(movesBack), notRestored: offeringIds(gone),
-          warnings: warningsFor(groups, student.id),
-        },
-      },
-      ...transferred,
-    ])
-    return { success: true, data: { gone: [...new Set(gone.map((e) => e.offering.subject))] } }
-  })
+export const offeringIds = (enrollments: EnrollmentState[]) => enrollments.map((e) => e.offering.id)

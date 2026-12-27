@@ -1,8 +1,8 @@
-import type { Change, Outcome } from '@/lib/academics/change'
+import { stopFor, type Change, type Outcome } from '@/lib/academics/change'
 import type { WarningGroup } from '@/lib/academics/warnings'
 import { affectedEnrollments, hasOpenRelease } from '@/lib/db/queries/grade-changes'
 import { withGradeEffects } from '@/lib/grades/effects'
-import { stopFor, type LockedExam } from './access'
+import type { LockedExam } from './access'
 
 // Not in access.ts: the student side uses that file, and must never reach the grades (tests/unit/answer-secrecy.test.ts)
 

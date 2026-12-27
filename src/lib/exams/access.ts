@@ -1,7 +1,7 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { taughtOffering } from '@/lib/academics/access'
 import { fail, readClock, recordChange, type Change, type Outcome } from '@/lib/academics/change'
-import { groupWarnings, unconfirmed, withoutNames, type Warning, type WarningGroup } from '@/lib/academics/warnings'
+import { groupWarnings, withoutNames, type Warning, type WarningGroup } from '@/lib/academics/warnings'
 import type { AuditAction } from '@/lib/audit'
 import { startedStudents, type StartedStudent } from '@/lib/db/queries/exam-attempts'
 import { findExamPlace, loadExam, lockExamRow, shareExamRow } from '@/lib/db/queries/exam-changes'
@@ -58,13 +58,6 @@ export async function openExam(
     stop: null,
     x: { exam, subjectId, attempts, started: attempts.length > 0, released: exam.releasedAt !== null },
   }
-}
-
-/** Null: go on. Admin confirms the warnings. A teacher never can, whatever the request contains (1.3) */
-export function stopFor(c: Change, groups: WarningGroup[], confirmed: string[]): Outcome<never> | null {
-  if (c.role !== 'ADMIN') return groups.length > 0 ? { success: false, warnings: groups, adminOnly: true } : null
-  const open = unconfirmed(groups, confirmed, false)
-  return open && { success: false, warnings: open }
 }
 
 /** 10.1: W28 after the first start, W35 after the release */

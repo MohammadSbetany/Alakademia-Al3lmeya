@@ -81,6 +81,7 @@ export const createQuestion: Save<
     const checked = checkContent(input.content)
     if (!checked.ok) return fail(checked.error)
     if (!(await lockBank(c, input.subjectId))) return fail('academics.staleData')
+    if (!(await mayUseBank(c, input.subjectId))) return fail('auth.actionForbidden') // The assignment ended during the wait
     return addToBank(c, input.subjectId, input.id, checked.content, input.addAnyway)
   })
 
@@ -119,6 +120,7 @@ export const editQuestion: Save<
     const checked = checkContent(input.content)
     if (!checked.ok) return fail(checked.error)
     await lockBank(c, subjectId)
+    if (!(await mayUseBank(c, subjectId))) return fail('auth.actionForbidden') // As in createQuestion()
     const now = (await loadVersion(c.tx, input.id))! // A question is never deleted
     const stored = store(checked.content, keepKeys(now, checked.content.options))
     if (sameContent(now, stored)) return { success: true, data: { version: now.version } } // 15.3, or sent twice
@@ -147,6 +149,7 @@ export const setHidden: Op<{ id: string; hidden: boolean }> = (ctx, { id, hidden
       const { subjectId, addedById } = place.data
       if (c.role !== 'ADMIN' && addedById !== c.actorId) return fail('auth.actionForbidden')
       await lockBank(c, subjectId)
+      if (!(await mayUseBank(c, subjectId))) return fail('auth.actionForbidden')
       if (await changeHidden(c.tx, id, hidden, c.now)) {
         const action = hidden ? 'question_hidden' : 'question_shown'
         await recordChange(c, [{ action, details: { subjectId, questionId: id } }])

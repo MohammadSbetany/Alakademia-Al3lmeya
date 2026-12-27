@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { markAddedByMistake } from '@/lib/academics'
-import { recordRecitation, recordYearResult, setNextClass } from '@/lib/academics/placing'
+import { markAddedByMistake, recordRecitation, recordYearResult, setNextClass } from '@/lib/academics/placing'
 import { deactivateAccount, reactivateAccount } from '@/lib/accounts'
 import { db } from '@/lib/db'
 import { findWaiting } from '@/lib/db/queries/academic-lists'
 import { placeAutomatically, placeWaiting, settleStudents, stoppedMoves, type Stopped } from '@/lib/grades/automatic'
 import { releaseGrades } from '@/lib/grades/operations'
 import { enrollmentsOf, entriesOf, insist, klass, member, membershipsOf, saved, unchanged, type TestClass } from '../academics/world'
+import { ownerDb } from '../setup/owner-db'
 import { asAdmin, fill, gradeSchool, NOW, type School, type Student } from './world'
 
 vi.mock('@/lib/security/log-error', { spy: true })
@@ -153,14 +153,14 @@ describe('without a move the result stays, with the reason (10.3)', () => {
     const { s, next, student } = await twoClasses({ students: 2 })
     const [, other] = s.students
     // The database refuses the new membership of one student
-    await db.$executeRawUnsafe(`CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+    await ownerDb.$executeRawUnsafe(`CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
       IF NEW.student_id = '${student.id}' AND NEW.class_id = '${next.id}' THEN RAISE EXCEPTION 'STUDENT 0599123456'; END IF; RETURN NEW; END $$`)
-    await db.$executeRaw`CREATE TRIGGER refuse BEFORE INSERT ON class_memberships FOR EACH ROW EXECUTE FUNCTION refuse()`
+    await ownerDb.$executeRaw`CREATE TRIGGER refuse BEFORE INSERT ON class_memberships FOR EACH ROW EXECUTE FUNCTION refuse()`
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
       expect(await releaseOf(s, s.students)).toEqual({ released: 2 })
     } finally {
-      await db.$executeRaw`DROP TRIGGER refuse ON class_memberships`
+      await ownerDb.$executeRaw`DROP TRIGGER refuse ON class_memberships`
     }
     expect(await membershipsOf(student.id)).toEqual([old(s.c)])
     expect(await membershipsOf(other.id)).toEqual([old(s.c), moved(next)])

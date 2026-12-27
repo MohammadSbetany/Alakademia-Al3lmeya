@@ -11,6 +11,7 @@ const GUIDE: [who: string, login: string, look: string[]][] = [
     '/admin/grades/release: the حديث and العقيدة of the year before are released, السيرة of the year before is ready',
     '/admin/grades/results: the midterm of التفسير of student 4, who has a grade of admin and also an exam result',
     '/admin/grades/decisions: the student who waits for a decision, with a failed subject',
+    '/admin/ready-results: the midterm of التفسير of the second year has two classes, one with a name in its message and one without full marks. Its final was corrected after the results',
     'Percentages: الحديث of this year adds up to 90 only. Its grades are partial',
     'Students in every situation: they have names that say it, for example the one who repeats a subject',
     'Lectures of the last weeks, today and the next weeks: one is cancelled, one was a mistake, one has no attendance yet',
@@ -55,6 +56,10 @@ const GUIDE: [who: string, login: string, look: string[]][] = [
     'The old and the new class. The attendance of the old class is still there',
   ]],
   ['Student who left', loginOf(MORE_STUDENTS.left), ['The old class with its book']],
+  ['Student with full marks', loginOf(MORE_STUDENTS.topScorer), ['التفسير in the second study year: the results of the midterm and the final']],
+  ['Evening student of the second year', loginOf(MORE_STUDENTS.secondYearEvening), [
+    'The same subject in the other class, without full marks',
+  ]],
 ]
 
 export function printGuide({ skipped }: World): void {

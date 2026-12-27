@@ -3,9 +3,9 @@ import { refresh } from 'next/cache'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { endEnrollmentAction, undoEnrollmentAction } from '@/app/actions/student-record'
 import {
-  endEnrollment, endMembership, markAddedByMistake, offeringAccess, transferStudent, undoEnrollment, undoMembership,
-  type Ending,
+  endEnrollment, endMembership, offeringAccess, transferStudent, undoEnrollment, type Ending,
 } from '@/lib/academics'
+import { markAddedByMistake, recordYearResult, undoMembership, withdrawYearResult } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { logInAs } from '../setup/log-in'
 import { itIsAnAdminAction } from './action-checks'
@@ -139,6 +139,29 @@ describe('the last subject of a subject-only membership (8.10)', () => {
     expect(await countingOf(s)).toEqual([`${c.name} حديث@2 y1:CLASS counts`])
     expect(codes(await undo(fiqh))).toBe('saved')
     expect(await countingOf(s)).toHaveLength(2)
+  })
+
+  it('ends it also with a year result, so a withdrawn result does not open it without a subject', async () => {
+    const { c, s, id, fiqh, hadith } = await inClass('SUBJECT_ONLY')
+    const summer = at(admin, '2031-07-10')
+    await saved(insist((confirmed) => recordYearResult(summer, { memberships: [{ id }], result: 'PASSED', confirmed })))
+    await saved(insist((confirmed) => end(fiqh, { today: '2031-07-11', confirmed })))
+    await saved(insist((confirmed) => end(hadith, { today: '2031-07-12', confirmed })))
+    const membership = () => db.classMembership.findUniqueOrThrow({ where: { id } })
+    expect(await membership()).toMatchObject({ result: 'PASSED', endKind: 'REMOVED', endedOn: new Date('2031-07-12') })
+
+    // The undo gives the last subject back with it, but not when the class does not have it any more (12.5)
+    const undoIt = () => insist((confirmed) => undoMembership(at(admin, '2031-07-13'), { membershipId: id, confirmed }))
+    const link = { classId: c.id, offeringId: c.o['حديث@2'] }
+    await db.classSubject.updateMany({ where: link, data: { removedAt: new Date('2031-07-13T00:00:00Z') } })
+    expect(await undoIt()).toEqual({ success: false, error: 'academics.note.subjectGone', params: { subject: 'حديث' } })
+    await db.classSubject.updateMany({ where: link, data: { removedAt: null } })
+
+    await saved(insist((confirmed) => withdrawYearResult(at(admin, '2031-07-14'), { membershipId: id, confirmed })))
+    expect(await membership()).toMatchObject({ result: null, endedOn: new Date('2031-07-12') })
+    await saved(undoIt())
+    expect(await membership()).toMatchObject({ result: null, endedOn: null })
+    expect((await enrollmentsOf(s)).filter((e) => e.endsWith('counts'))).toEqual([`${c.name} حديث@2 y1:CLASS counts`])
   })
 
   it('does not end it while a completed subject is left', async () => {

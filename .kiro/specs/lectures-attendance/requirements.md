@@ -8,7 +8,7 @@ This specification covers the lectures of الأكاديمية العلمية ل
 
 It builds on `foundation-auth` (sessions, permission checks, audit log, confirmation dialogs, message keys) and `academic-structure` (offerings, classes, enrollments, assignments, warnings).
 
-**References:** "FA 14.16" is criterion 14.16 of `foundation-auth`, and "AS 1.1" is criterion 1.1 of `academic-structure`. W1 to W18 are the warnings of AS 1.2. A number without letters is in this document.
+**References:** "FA 14.16" is criterion 14.16 of `foundation-auth`, and "AS 1.1" is criterion 1.1 of `academic-structure`. W1 to W18 and W55 are the warnings of AS 1.2. A number without letters is in this document.
 
 **Not in this spec**
 
@@ -300,7 +300,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 10.1 THE system SHALL provide a page "محاضراتي", linked from the student dashboard, with the lectures that have not ended and have the student on their attendance list, from the nearest, with subject, weekday, date and times, and the word "اليوم" on those of today
 
-10.2 WHEN one of these lectures is cancelled, THE page SHALL still show it with the word "ملغاة"
+10.2 WHEN one of these lectures is cancelled, THE page SHALL still show it with the word "ملغاة", and on a lecture of today with both words
 
 10.3 THE system SHALL provide a page "سجل الحضور" with the ended lectures that have the student on their list, grouped by class and subject with the newest academic year first, each with date, times and حاضر, غائب, "لم يُسجَّل" or "ملغاة"
 

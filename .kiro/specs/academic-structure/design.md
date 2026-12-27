@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** approved by the project manager, 2026-12-26. Requirements: [requirements.md](requirements.md) (253 criteria). Builds on [foundation-auth](../foundation-auth/design.md). Corrected on the same day after the decisions of §16, and compared with the code of `foundation-auth` after its task 21. §17 lists what that spec has not built yet.
+**Status:** approved by the project manager, 2026-12-26. Requirements: [requirements.md](requirements.md) (254 criteria). Builds on [foundation-auth](../foundation-auth/design.md). Corrected on the same day after the decisions of §16, and compared with the code of `foundation-auth` after its task 21. §17 lists what that spec has not built yet.
 
 Numbers such as 13.3 are criteria of the requirements. "§6" is a section of this document. Code blocks were type-checked and run on PostgreSQL 16 with Prisma 7.10.1, except where a block is marked as a sketch or as signatures. The files in `prototype/` include the corrections of §16 (P1, P3). Where they differ, this document is right.
 
@@ -38,7 +38,8 @@ src/lib/academics/
 ├── rules.ts             # Status, what ends on a chosen day, repeats, left-out subjects, counted year, limit of 3
 ├── main-membership.ts   # planMain, addStudents, transferStudent, placeStudent(s)
 ├── single-subjects.ts   # enrollInSubject, replaceSubject, changeCountedYear, endEnrollment, undoEnrollment
-├── corrections.ts       # endMembership, markAddedByMistake, planUndo, undoMembership
+├── corrections.ts       # endMembership, planUndo
+├── mistakes.ts, undo.ts # markAddedByMistake, undoMembership; they reach the grades, so placing.ts exports them
 ├── year-results.ts      # recordYearResult, withdrawYearResult
 ├── next-class.ts        # setNextClass
 ├── structure.ts         # Years, subjects, classes, class subjects, assignments
@@ -1064,7 +1065,7 @@ Selected by default: subjects whose semester has not ended (7.2, 13.6). A studen
 
 **`endMembership`**: `reasonRequired`; `endDateInvalid` if in the future or before the start. Ends the enrollments of `endingWith(student, membership.id, endedOn)` with the same action and date (11.5, 11.6): what was completed on the chosen day stays, everything else ends, also if its semester has ended since then. An enrollment that started after the chosen date ends on its own start date. Other classes stay. The dialog lists the active enrollments through other classes (11.7).
 
-**`markAddedByMistake`**: works for every membership without the mark. W16 from `hasAcademicRecords()`. Sets `mistake_action_id` and ends all its enrollments that have not ended yet, completed ones too, with the kind `MISTAKE`. An earlier leaving or result stays stored below the mark.
+**`markAddedByMistake`**: works for every membership without the mark. W16 from `hasAcademicRecords()`. Sets `mistake_action_id` and ends all its enrollments that have not ended yet, completed ones too, with the kind `MISTAKE`. An earlier leaving or result stays stored below the mark. After a transfer, the class of today loses the grades that came from this membership (grades 8.10), so the mark runs in the frame of the grades: W49 to W52, and a final grade that loses its activities is not released any more (grades 7.3).
 
 **How an undo finds its records.** The undone action is `mistake_action_id`, or else `end_action_id`.
 
@@ -1080,14 +1081,14 @@ Selected by default: subjects whose semester has not ended (7.2, 13.6). A studen
 5. If the membership will be open: another open main membership closes as a transfer (W10). The transfer date is today. First, every enrollment there that the undone action itself started ends, also a completed one: after a transfer that was recorded late, these can be subjects of a past semester, and they would count twice. Then the usual rule: what is not completed today moves to this class if this class has the offering, and ends otherwise. An open membership in the same class: `alreadyInClass`.
 6. If the student would now count twice in one offering: `alreadyInOffering`, and nothing is saved (12.4).
 7. Warnings: W1, W8, W9, W10, W11. For W11 the reopened membership does not count as an earlier one.
-8. Save: end the other class first, then clear the end or the mark, reopen, move. If it is open, set `opened_at`. Audit `class_student_restored` with the old values and, if a class closed, `class_student_transferred`.
+8. Save: end the other class first, then clear the end or the mark, reopen, move. When the undo of a transfer is undone, the enrollment in the old class ends too, also a completed one, and the reopened enrollment gets the action that ended it as its start action. So the transfer applies again: its grades move (grades 8.1), and the next undo finds both. An enrollment that stays open while its old one is open again loses the moved grades, for example when the new class has a result already. So the undo runs in the frame of the grades too: W49 to W52, and the release ends (grades 7.3). If it is open, set `opened_at`. Audit `class_student_restored` with the old values and, if a class closed, `class_student_transferred`.
 
 Step 5 in code. `actionId` is the undone action, and `open` the other open membership:
 
 ```typescript
   const inOpen = open ? s.enrollments.filter((e) => e.membershipId === open.id && !e.endedOn && !moveBack.includes(e)) : []
   // What the undone transfer itself started goes away with it, also when its semester has ended
-  const started = inOpen.filter((e) => e.startActionId === actionId)
+  const started = inOpen.filter((e) => e.startActionId === actionId || back.some((b) => b.transferredFromId === e.id))
   const active = open ? endingWith(s, open.id, today).filter((e) => inOpen.includes(e) && !started.includes(e)) : []
   const backIds = new Set(back.map((e) => e.offering.id))
   const closeMoves = active.filter((e) => inClass(e) && !backIds.has(e.offering.id)) // 13.3
@@ -1098,7 +1099,7 @@ So a leaving, a transfer or a mark that is undone directly gives back the same c
 
 **After the undo of a transfer** the student sees "غادر الصف" on the wrong class. The page offers "أُضيف بالخطأ" for that class directly after the undo. This is the normal action of 12.7, not a new rule.
 
-A subject-only membership that would be empty is not opened: none of its enrollments can be opened, and it has no completed one. The answer is the text of 12.5 as an error, `academics.note.subjectGone` with `params.subject`. Removing the mark from one that had left before still works, because nothing is opened.
+A subject-only membership that would be empty does not come back, also not one with a result, because a withdrawn result would open it: none of its enrollments can be opened, and it has no completed one. The answer is the text of 12.5 as an error, `academics.note.subjectGone` with `params.subject`. Removing the mark from one that had left before still works, because nothing is opened.
 
 **`undoEnrollment`**: the membership must not have ended early, otherwise `staleData`; the page offers the undo on the membership then. If the subject was removed from the class in the same action or after the end was recorded, the answer is the text of 12.5 as an error. A completed subject that was removed from the class before that can come back. W1, W8, W9.
 
@@ -1688,7 +1689,7 @@ The prototype covers `addStudents`, `transferStudent`, `placeStudent`, `enrollIn
 
 ## 15. Requirements coverage
 
-Each entry: criterion → section. A script checked that all 253 criteria appear once and that every section exists.
+Each entry: criterion → section. A script checked that all criteria appear once and that every section exists.
 
 | Requirement | Criterion → section |
 |---|---|
@@ -1698,7 +1699,7 @@ Each entry: criterion → section. A script checked that all 253 criteria appear
 | 4. Classes | 4.1 to 4.3 → 7.3; 4.4 to 4.5 → 2.3, 7.3; 4.6 → 10.1; 4.7 to 4.11 → 7.3; 4.12 → 2.3 |
 | 5. Class Subjects | 5.1 to 5.3 → 7.3; 5.4 → 2.3, 7.3; 5.5 to 5.6 → 7.3; 5.7 → 10.1; 5.8 to 5.9 → 2.1; 5.10 to 5.16 → 7.3 |
 | 6. Teacher Assignment | 6.1 → 2.2, 7.4; 6.2 to 6.3 → 2.1, 7.4; 6.4 → 2.3, 7.4; 6.5 to 6.12 → 7.4; 6.13 → 2.2, 7.4 |
-| 7. Adding Students | 7.1 → 2.2, 7.5; 7.2 to 7.3 → 7.5; 7.4 → 7.5; 7.5 → 2.1, 8.1; 7.6 to 7.7 → 7.5; 7.8 → 2.3, 7.5; 7.9 to 7.12 → 7.5; 7.13 → 2.1, 7.5; 7.14 → 7.5; 7.15 → 4, 10.5; 7.16 → 2.2, 7.5; 7.17 → 2.2, 7.5 |
+| 7. Adding Students | 7.1 → 2.2, 7.5; 7.2 to 7.3 → 7.5; 7.4 → 7.5; 7.5 → 2.1, 8.1; 7.6 to 7.7 → 7.5; 7.8 → 2.3, 7.5; 7.9 to 7.12 → 7.5; 7.13 → 2.1, 7.5; 7.14 → 7.5; 7.15 → 4, 10.5; 7.16 → 2.2, 7.5; 7.17 → 2.2, 7.5; 7.18 → 5.4 |
 | 8. Single Subjects | 8.1 to 8.4 → 7.7; 8.5 → 2.3, 7.7; 8.6 to 8.9 → 7.7; 8.10 → 7.7; 8.11 → 7.8 |
 | 9. Limit of 3 | 9.1 → 4; 9.2 → 5.1, 7.5; 9.3 → 7.3, 7.5, 7.6, 7.7; 9.4 → 6.2; 9.5 → 7.7 |
 | 10. Counted Study Year | 10.1 → 2.1, 8.1; 10.2 to 10.4 → 8.1; 10.5 → 7.7, 8.1; 10.6 → 7.7; 10.7 to 10.11 → 8.1 |

@@ -7,6 +7,7 @@ import {
   studentLectures, taughtBy,
 } from '@/lib/db/queries/lecture-pages'
 import { user, year } from '../academics/world'
+import { ownerDb } from '../setup/owner-db'
 
 // The amounts of §4.4: 5 years, 500 students in 20 classes, 120 offerings in each year with 28 lectures each.
 // The limits are at least ten times what a quiet computer needs. They find a missing index, not a slow day.
@@ -72,7 +73,7 @@ beforeAll(async () => {
     INSERT INTO teacher_assignments (id, offering_id, teacher_id, started_on, started_by_id, updated_at)
     SELECT gen_random_uuid(), o.id, (${teachers}::uuid[])[1 + o.n % 20], '2025-09-01', ${teacher}::uuid, now()
     FROM (SELECT id, row_number() OVER (ORDER BY id) AS n FROM offerings) o`
-  await db.$executeRaw`ANALYZE`
+  await ownerDb.$executeRaw`ANALYZE`
 }, 300_000)
 
 /** The median of 5 runs in milliseconds */

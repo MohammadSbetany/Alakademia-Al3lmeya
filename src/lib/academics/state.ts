@@ -66,6 +66,8 @@ export type EnrollmentState = {
   countedYearSource: CountedYearSource
   startedOn: Day
   startActionId: string
+  /** The enrollment in the old class, if a transfer started this one (13.4) */
+  transferredFromId: string | null
   /** The day that admin chose. `endedAt` is the moment when it was recorded */
   endedOn: Day | null
   endedAt: Date | null
