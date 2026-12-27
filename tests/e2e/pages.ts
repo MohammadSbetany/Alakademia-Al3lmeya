@@ -29,6 +29,8 @@ export type Ids = {
   subject: string
   question: string
   questionText: string
+  /** A preview of a Word file for the bank of `subject`, of ADMIN */
+  preview: string
   foreignLecture: string
   /** A class that the teacher of USERS teaches and the student of USERS is in */
   own: {
@@ -91,6 +93,18 @@ export const PAGES: PageRow[] = [
     allow: 'ADMIN',
     path: ({ subject }) => `/admin/question-bank/${subject}/import`,
     heading: messages.questionImport.action.open,
+  },
+  {
+    folder: 'admin/question-bank/[subjectId]/import/[previewId]',
+    allow: 'ADMIN',
+    path: ({ subject, preview }) => `/admin/question-bank/${subject}/import/${preview}`,
+    heading: messages.questionImportNew.preview,
+  },
+  {
+    folder: 'admin/question-bank/[subjectId]/imports',
+    allow: 'ADMIN',
+    path: ({ subject }) => `/admin/question-bank/${subject}/imports`,
+    heading: messages.examsNew.imports.title,
   },
   { folder: 'admin/classes', allow: 'ADMIN', heading: messages.academics.new.classes },
   { folder: 'admin/classes/create', allow: 'ADMIN', heading: messages.academics.pages.createClass },

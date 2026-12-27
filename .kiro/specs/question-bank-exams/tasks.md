@@ -339,7 +339,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: each error text of 6.2; "جارٍ قراءة الملف…"; no answer shows the connection text; a double tap sends once; teacher refused
   - _Requirements: 5.1, 6.1, 6.2_
 
-- [ ] 33. Build the preview and the list of imports
+- [x] 33. Build the preview and the list of imports
   - Files: `src/app/admin/question-bank/[subjectId]/import/[previewId]/page.tsx`, `src/app/admin/question-bank/[subjectId]/imports/page.tsx`, `src/components/question-bank/ImportPreview.tsx`, `tests/unit/components/import-preview.test.tsx`, `tests/integration/question-import/pages.test.ts`
   - Tests: 20 per page in file order with number, errors, notes and "other text"; totals and filters; selection stays between pages; no box on errors; texts of 6.8, 6.9, 6.10; no button when all are in the bank; leaving saves nothing; list with hide and confirmation
   - _Requirements: 5.10, 5.12, 6.1, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.12, 6.13_

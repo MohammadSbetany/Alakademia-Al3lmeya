@@ -3,7 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import type { TestInfo } from '@playwright/test'
 import { PrismaClient, type Role } from '../../src/generated/prisma/client'
 import { questionKeys } from '../../src/lib/question-bank/text'
-import { STUDENT, TEACHER, type Account } from './accounts'
+import { ADMIN, STUDENT, TEACHER, type Account } from './accounts'
 import { e2eDatabase, e2eEnv } from './env'
 
 /** To prepare accounts, and to read what the pages must never show */
@@ -110,8 +110,23 @@ export async function insertClass(testInfo: TestInfo, group: number) {
   const question = await insertQuestion(subjectId, student, questionText)
   return {
     year, klass, offering, student, className, subjectName, studentName: person.fullName,
+    preview: await insertPreview(subjectId),
     foreignLecture, subject: subjectId, question, questionText, own: await insertOwnClass(year, code),
   }
+}
+
+/** A preview with one question and one title, as a Word file leaves it */
+async function insertPreview(subjectId: string): Promise<string> {
+  const { id: createdById } = await db.user.findFirstOrThrow({ where: { phoneNumber: ADMIN.phoneNumber } })
+  const items = [
+    { kind: 'other', text: 'عنوان في الملف', object: false },
+    {
+      kind: 'question', number: 1, text: 'سؤال من ملف Word', correct: 1, difficulty: 'MEDIUM', problems: [], notes: ['marked'],
+      options: ['أول', 'ثان', 'ثالث', 'رابع'].map((text, letter) => ({ letter, text })),
+    },
+  ]
+  const data = { subjectId, createdById, fileName: 'questions.docx', fileHash: '0'.repeat(64), items, createdAt: new Date() }
+  return (await db.importPreview.create({ data, select: { id: true } })).id
 }
 
 async function insertLecture(offeringId: string, on: string, start: string, end: string): Promise<string> {
