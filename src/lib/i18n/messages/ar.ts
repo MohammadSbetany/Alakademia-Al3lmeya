@@ -862,6 +862,7 @@ export const messages = {
     overallYears: 'محسوب من: {years}', // N
     yearGrade: 'علامة السنة', // N
     semesterGrade: 'علامة الفصل', // N
+    subjectGrade: 'علامة المادة', inClass: 'علامات المواد', // N: inClass
     onlySemester: 'محسوبة من {semester} فقط', partialAverage: 'علامة جزئية', partialSemester: 'علامة جزئية (المواد المحسوبة: {count} من {total})',
     repeated: 'إعادة', earlier: 'نتائج سابقة', movedAway: 'انتقلت علامات هذه المادة إلى صف آخر',
     // A subject

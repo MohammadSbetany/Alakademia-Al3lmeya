@@ -963,7 +963,7 @@ Two route handlers, `POST /api/offerings/[id]/activities` and `POST /api/classes
 - Numbers stand in `<bdi>`, so "17 من 20" keeps its order. The arrow of `GradeChanges` points to the left, from old to new in Arabic.
 - "ناجح" and "لم ينجح" always as words, never only a color. Buttons at least 44 px.
 - `useLeaveGuard` for percentages, activities and recitations.
-- Loading: `loading.tsx` with skeleton cards of the same height.
+- Loading: `loading.tsx` with skeleton cards of the same height. Not for the pages of students: it would turn the server redirect of a refused visitor into a 200, and the permission tests of the app expect a 307. No other page of the app has one.
 
 ## 12. Permissions
 
