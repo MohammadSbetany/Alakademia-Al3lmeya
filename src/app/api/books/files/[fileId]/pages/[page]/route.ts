@@ -20,13 +20,18 @@ async function findPage(user: Reader, { params }: Context): Promise<{ fileId: st
 }
 
 /** One page of a book, as a PDF of its own */
-export async function GET(_request: Request, context: Context) {
+export async function GET(request: Request, context: Context) {
   const { user } = await requireAuth()
   const found = await findPage(user, context)
   if (found instanceof Response) return found
   const { fileId, page } = found
   try {
     const { body, size } = await bookStorage().open(pageKey(fileId, page))
+    // Next.js never reads the body of a request that was left before its answer, so the file would stay open
+    if (request.signal.aborted) {
+      await body.cancel()
+      return new Response(null, { headers })
+    }
     return new Response(body, { headers: { ...headers, 'Content-Length': String(size) } })
   } catch (error) {
     logUnexpectedError(`Book storage, file ${fileId}, page ${page}`, error)
