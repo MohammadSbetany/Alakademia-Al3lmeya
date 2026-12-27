@@ -59,14 +59,14 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 1, 2, 3, 5; task 3 also QE 18, 19, 20, 22, 24.
 
-- [ ] 1. Add the three tables, constraints and triggers
+- [x] 1. Add the three tables, constraints and triggers
   - The schema of §2.1 with the relations on the other side, and the raw SQL of §2.2 as a second migration. Name both folders after the newest migration on `master`. Never touch `alakademia_dev`.
   - Design: §2.1, §2.2, §2.3. Prototype: `prisma/fragment.prisma`, `prisma/migrations/`. Missing: the exact lists of the schema test. Leave out: `login_at`
   - Files: `prisma/schema.prisma`, two folders in `prisma/migrations/`, `tests/integration/schema.test.ts`, `tests/integration/exam-taking/constraints.test.ts`
   - Tests: the catalog; no DELETE or TRUNCATE; an ended attempt cannot get a later end; no answer after the end or for a question of another exam; a second attempt in the exam refused
   - _Requirements: 3.8, 9.1, 16.3, 16.4_
 
-- [ ] 2. Add the texts, audit actions and pure rules
+- [x] 2. Add the texts, audit actions and pure rules
   - §12 into `ar.ts`; the two actions of §13; `attempt-rules.ts`, `intro-answers.ts`, `request-limit.ts`.
   - Design: §1, §12, §13. Prototype: `src/lib/i18n/messages/exam-taking.ts`, the three files. Missing: unit tests. Leave out: `exam_attempt_continued`, `otherLogin` and the other texts of P1 to P3
   - Files: `src/lib/i18n/messages/ar.ts`, `src/lib/audit/index.ts`, `src/lib/exams/attempt-rules.ts`, `intro-answers.ts`, `request-limit.ts`, `tests/unit/exam-taking/rules.test.ts`, `tests/unit/i18n/messages.test.ts`

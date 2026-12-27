@@ -616,7 +616,7 @@ export const messages = {
       },
     },
   },
-  // Taking an exam
+  // Taking exams
   examTaking: {
     listTitle: 'امتحاناتي', none: 'لا توجد امتحانات',
     group: { NOW: 'الآن', NEXT: 'القادمة', PAST: 'السابقة' },
@@ -652,6 +652,19 @@ export const messages = {
     left: { ten: 'الوقت المتبقي: 10 دقائق', five: 'الوقت المتبقي: 5 دقائق', one: 'الوقت المتبقي: دقيقة واحدة' },
     points: 'نقاطك: {points} من {total}', yours: 'إجابتك', correctOne: 'الإجابة الصحيحة',
     right: 'إجابة صحيحة', wrong: 'إجابة خاطئة',
+  },
+  examIntroAnswers: {
+    title: 'قبل الامتحان', required: 'مطلوب', continue: 'متابعة إلى الامتحان',
+    missing: 'أجب عن الأسئلة المطلوبة للمتابعة', tooLong: 'النص أطول من الحد المسموح',
+  },
+  examAttempts: {
+    title: 'محاولات الطلاب', none: 'لا يوجد طلاب في هذا الامتحان', counts: 'محتسبة',
+    notVisible: 'لم تظهر النتائج للطلاب بعد',
+    state: { NOT_YET: 'لم يبدأ', MISSED: 'لم يُقدَّم الامتحان', RUNNING: 'جارٍ', SUBMITTED: 'أرسل الإجابات', TIME: 'انتهى الوقت' },
+  },
+  examLink: {
+    share: 'مشاركة في واتساب', copy: 'نسخ الرابط', name: '{exam} - {subject}', ends: 'ينتهي في {date}، {time}',
+    copied: 'تم النسخ', copyFailed: 'تعذّر النسخ. حدّد النص وانسخه بنفسك',
   },
   // NEW TEXTS: not in the requirements, for the project owner to review
   examTakingNew: {
