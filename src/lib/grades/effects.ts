@@ -24,8 +24,8 @@ export type Options<T> = {
    * waits for a decision of admin goes on waiting (7.5)
    */
   recalculated?: boolean
-  /** 6.10: that students see less is what the action says, so there is no W49 */
-  withoutSeen?: boolean
+  /** 6.10: that a student sees less is what the end of a release says, so there is no W49 for it */
+  endsReleases?: boolean
   /** Writes the audit entries of the action itself, with every warning that admin confirmed (AS 1.9) */
   log?: (confirmed: WarningGroup[], saved: T) => Promise<void>
 }
@@ -60,7 +60,8 @@ export async function withGradeEffects<T, Other extends { success: false } = nev
     const was = before.get(e.id)!
     const [old, grade] = [subjectGrade(was), subjectGrade(e)]
     const [saw, sees] = [shownTo(was, old), shownTo(e, grade)]
-    return { was, e, old, now: grade, seen: !options.withoutSeen && saw !== null && saw !== sees }
+    const isEnd = options.endsReleases && was.releasedAt !== null && !e.releasedAt
+    return { was, e, old, now: grade, seen: !isEnd && saw !== null && saw !== sees }
   })
 
   const groups = [...(options.groups ?? []), ...(await effectWarnings(c, effects))]
@@ -89,7 +90,7 @@ const counts = (p: Part) => compare(p.percentage, ZERO) > 0
 
 /**
  * New USED points for the final grades (3.7), also in `after` itself. An exam that does not belong to this change keeps its points,
- * unless it had 0% until now: then it was no part of the final grade, and an old row can be from an earlier release
+ * unless it had 0% or was cancelled until now: then it was no part of the final grade, and an old row can be from an earlier release
  */
 function refreshUsed(
   before: Map<string, EnrollmentFact>, after: EnrollmentFact[], { refresh = [], recalculated = false }: Options<never>
@@ -103,7 +104,7 @@ function refreshUsed(
     const old = partsOf(before.get(e.id)!.offering)
     for (const p of partsOf(e.offering)) {
       if (!p.exam || !counts(p) || e.entered.get(p.key)?.value) continue
-      const isNew = old.some((x) => x.key === p.key && !counts(x))
+      const isNew = !old.some((x) => x.key === p.key && counts(x))
       const had = isNew ? undefined : e.used.get(p.key)
       const direct = refresh.includes(p.key)
       if (had && !direct && !(had.movedFromId && types.has(p.exam.type))) continue
@@ -190,6 +191,10 @@ export const confirmedFor = (groups: WarningGroup[], studentId?: string): Prisma
     .filter(({ student }) => !student || student.id === studentId)
     .flatMap(({ warnings }) => warnings)
     .map((w) => (w.code === 'W49' ? { code: w.code, params: { count: w.params.count } } : w))
+
+/** For one entry about many students, without entries of their own: the warnings of each student, with the ID and no name (AS 1.9) */
+export const confirmedForAll = (groups: WarningGroup[]): Prisma.InputJsonObject[] =>
+  groups.flatMap((group) => confirmedFor([group], group.student?.id).map((w) => (group.student ? { ...w, studentId: group.student.id } : w)))
 
 export const placeOf = (e: EnrollmentFact) => ({
   studentId: e.studentId, enrollmentId: e.id, offeringId: e.offering.id, classId: e.classId,

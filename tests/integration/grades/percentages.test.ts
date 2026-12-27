@@ -161,7 +161,9 @@ describe('changePassMark', () => {
     const { entries } = await entriesOf(() => confirm('W49 W50 W52', mark(s, 60, '78')))
     // One entry of the year. The grades themselves are the same
     expect(entries).toEqual([{ userId: s.admin, action: 'pass_mark_changed', details: {
-      academicYearId: s.yearId, old: 60, new: 78, warnings: [{ code: 'W49', params: { count: 1 } }, { code: 'W50', params: { count: 1 } }],
+      academicYearId: s.yearId, old: 60, new: 78, warnings: [
+        { code: 'W49', params: { count: 1 } }, { code: 'W50', params: { count: 1 } }, { code: 'W52', params: { label: 'PASSED' }, studentId: student.id },
+      ],
     } }])
     for (const key of ['a@1', 'b@2']) expect(subjectGrade(await factOf(student.e[key]))).toMatchObject({ final: true, passed: false })
     expect([await saw(s), await saw(later)]).toEqual([78, 60])
