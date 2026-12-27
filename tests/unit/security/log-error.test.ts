@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { logUnexpectedError } from '@/lib/security'
+import { hideErrorDetails, logUnexpectedError } from '@/lib/security'
 
 const SECRET = 'where: { idNumberHmac: "e46e1d77" }'
 
@@ -29,3 +29,17 @@ it.each([SECRET, null, undefined, { message: SECRET }, { code: { value: SECRET }
     expect(logged()).not.toContain('e46e1d77')
   }
 )
+
+it('hides the details of every error that other code prints', () => {
+  const target = { error: vi.fn(), warn: vi.fn(), log: vi.fn() }
+  const { error, warn, log } = target
+  hideErrorDetails(target)
+  const thrown = Object.assign(new TypeError(SECRET, { cause: new Error(SECRET) }), { code: 'P2002', meta: SECRET })
+  target.error(thrown)
+  target.warn('⨯', thrown, 5)
+  target.log('Ready')
+  expect(error.mock.calls[0][0]).toMatch(/^TypeError P2002\n\s+at .*log-error\.test\.ts/)
+  expect(warn).toHaveBeenCalledWith('⨯', expect.stringMatching(/^TypeError P2002\n/), 5)
+  expect(log).toHaveBeenCalledWith('Ready')
+  expect(JSON.stringify([...error.mock.calls, ...warn.mock.calls])).not.toContain('e46e1d77')
+})

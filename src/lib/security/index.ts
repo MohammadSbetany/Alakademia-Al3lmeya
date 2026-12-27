@@ -2,5 +2,5 @@
 // because the other files of this folder need Node.js and the secrets.
 export { computeIdNumberHmac, extractLast4Digits } from './hmac'
 export { getIpNetwork, getTrustedIpAddress } from './ip'
-export { logUnexpectedError } from './log-error'
+export { hideErrorDetails, logUnexpectedError } from './log-error'
 export { convertArabicDigits, normalizeIdNumber, normalizePhoneNumber } from './normalize'

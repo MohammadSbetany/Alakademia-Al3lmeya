@@ -1,6 +1,6 @@
 import './setup/next-mocks'
 import { readdirSync, readFileSync } from 'node:fs'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { messages } from '@/lib/i18n'
@@ -131,6 +131,22 @@ describe('the answers of pages', () => {
     const html = await (await get('/no/such/page')).text()
     expect(html).toContain(messages.notFound.title)
     expect(html).toContain('href="/"')
+  })
+})
+
+describe('the log of the server', () => {
+  it('has the name, the code, the place and the route of an error, but no details', async () => {
+    const before = withoutDatabase.output().length
+    const query = 'phone=0599123456'
+    await fetch(`${withoutDatabase.url}/student/dashboard?${query}`, { headers: { cookie } })
+    const logged = () => withoutDatabase.output().slice(before)
+    await vi.waitFor(() => expect(logged()).toContain('/student/dashboard'))
+
+    expect(logged()).toMatch(/PrismaClientKnownRequestError \w+\n\s+at /)
+    // The message and the other properties of the error
+    expect(logged()).not.toMatch(/invocation|reach database|meta:|clientVersion|digest/)
+    expect(logged()).not.toContain(query)
+    expect(logged()).not.toContain(cookie.split('=')[1])
   })
 })
 

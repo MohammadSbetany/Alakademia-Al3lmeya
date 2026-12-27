@@ -1,9 +1,20 @@
-/**
- * Logs what is safe to know about an unexpected error: its name, its code and where it happened.
- * Its message is left out, because an error of Prisma can contain the values of the query.
- */
-export function logUnexpectedError(what: string, error: unknown): void {
+// The message of an error is left out, because an error of Prisma can contain the values of the query
+function describeError(error: unknown): string {
   const { name, code, stack } = (error ?? {}) as Partial<Error & { code: unknown }>
   const places = String(stack).split('\n').filter((line) => /^\s+at /.test(line))
-  console.error([`${what} ${name} ${typeof code === 'string' ? code : ''}`, ...places].join('\n'))
+  return [`${name} ${typeof code === 'string' ? code : ''}`, ...places].join('\n')
+}
+
+/** Logs what is safe to know about an unexpected error: its name, its code and where it happened */
+export function logUnexpectedError(what: string, error: unknown): void {
+  console.error(`${what} ${describeError(error)}`)
+}
+
+/** Other code, for example Next.js, prints whole errors: after this call it prints only the safe part */
+export function hideErrorDetails(target: Pick<Console, 'error' | 'warn' | 'log'>): void {
+  for (const method of ['error', 'warn', 'log'] as const) {
+    const print = target[method].bind(target)
+    target[method] = (...values: unknown[]) =>
+      print(...values.map((value) => (value instanceof Error ? describeError(value) : value)))
+  }
 }
