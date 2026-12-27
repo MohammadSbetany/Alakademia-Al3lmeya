@@ -75,7 +75,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: each missing or invalid value is named and no value is printed; defaults in development; production without driver or folder; the built site exits with code 1 for `s3` without a bucket, and starts when the S3 address answers nothing; the old built-server tests pass
   - _Requirements: 12.2, 12.3, 12.8_
 
-- [ ] 2. Add the storage interface and the local driver
+- [x] 2. Add the storage interface and the local driver
   - Prototype: `src/lib/storage/{types,local,index}.ts`. Missing: `index.ts` reads the checked `env` instead of `process.env`; the tests.
   - Files: `src/lib/storage/types.ts`, `src/lib/storage/local.ts`, `src/lib/storage/index.ts`, `tests/integration/storage/driver-tests.ts`, `tests/integration/storage/local.test.ts`
   - Tests (one shared set, used again in task 3): parts in any order, repeated and missing; join twice; `put`, `open` with a range, `size`, `remove` of a missing key; a key that leads outside the folder is refused; the folder is not under `public/`

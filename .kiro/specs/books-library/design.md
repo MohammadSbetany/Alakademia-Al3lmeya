@@ -313,7 +313,8 @@ interface BookStorage {
 }
 ```
 
-- **Local:** parts are written at their place in one file, which gets its final name at the end. Other files are written under a temporary name first. Keys that lead outside the folder are refused.
+- **Local:** parts are written at their place in one file, which gets its final name at the end. At the end the etag of each part, its SHA-256, is compared with the bytes on the disk, as S3 does it, so a missing part never becomes a hole of zeros. Other files are written under a temporary name first. Only the user of the server can read the folder. An error has only the code of the system, such as `ENOENT`, never the path.
+- **Both drivers** refuse a key that is not made of plain names between `/`, before anything else happens. `..` would also leave the bucket in an S3 address.
 - **Both** pass the same tests. Changing the driver changes only the configuration.
 - **S3:** addresses of the form `endpoint/bucket/key`. Three tries for answers of 500 and above, 30 s until an answer starts. `StorageError` has a `code` such as `GET_404_NoSuchKey`: the method, the status and the code of S3, never an address or a key.
 - **Use `AwsV4Signer` and call `fetch(url, { headers, body })`. Do not use `AwsClient.fetch()`.** It sends a `Request` object, and the changed `fetch` of Next.js sends that without its length. S3 answers 411. This works in Vitest and fails only inside Next.js, so an E2E test covers it.
