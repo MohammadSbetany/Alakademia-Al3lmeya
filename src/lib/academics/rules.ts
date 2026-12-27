@@ -1,5 +1,6 @@
+import type { CountedYearSource, MembershipKind } from '@/generated/prisma/client'
 import type { Day } from './calendar'
-import type { EnrollmentState, MembershipState, OfferingState, StudentState } from './state'
+import type { EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear } from './state'
 import type { Warning } from './warnings'
 
 // Pure functions: the pages, the previews and the operations use the same rules.
@@ -60,6 +61,80 @@ export function classLabel(s: StudentState, classId: string): Exclude<Membership
   const all = s.memberships.filter((m) => m.class.id === classId && !m.mistakeActionId)
   const shown = all.find(isOpen) ?? latest(all)
   return shown ? (membershipStatus(shown) as Exclude<MembershipStatus, 'MISTAKE'>) : null
+}
+
+// ---- Repeats, subjects left out, counted study year (Requirement 10) ----
+
+/** Two of them compare correctly as text */
+const semesterKey = (o: OfferingState) => `${o.year.startDate} ${o.semester === 'FIRST' ? 1 : 2}`
+
+/** The completed enrollments in this subject from earlier semesters, first one first. With one, it is a repeat */
+export const earlierEnrollments = (s: StudentState, offering: OfferingState, today: Day): EnrollmentState[] =>
+  s.enrollments
+    .filter(
+      (e) =>
+        e.offering.subjectId === offering.subjectId &&
+        semesterKey(e.offering) < semesterKey(offering) &&
+        enrollmentStatus(s, e, today) === 'COMPLETED'
+    )
+    .sort((a, b) => semesterKey(a.offering).localeCompare(semesterKey(b.offering)))
+
+export type LeftOut = {
+  subjectId: string
+  subject: string
+  studyYear: StudyYear
+  classId: string
+  className: string
+}
+
+/**
+ * Subjects of a main class that the student has not taken in any class (10.8, 10.9).
+ * Once per subject, from the first class where it was left out.
+ */
+export function leftOutSubjects(s: StudentState, exceptEnrollmentId?: string): LeftOut[] {
+  const taken = new Set(
+    s.enrollments.filter((e) => !e.endedOn && e.id !== exceptEnrollmentId).map((e) => e.offering.subjectId)
+  )
+  const found = new Map<string, LeftOut>()
+  const mains = s.memberships
+    .filter((m) => m.kind === 'MAIN' && !m.endedOn && !m.mistakeActionId)
+    .sort(
+      (a, b) =>
+        a.class.year.startDate.localeCompare(b.class.year.startDate) ||
+        a.openedAt.getTime() - b.openedAt.getTime()
+    )
+  for (const { class: c, resultAt } of mains) {
+    for (const { offering, addedAt, removedAt } of c.links) {
+      const { subjectId, subject } = offering
+      if (removedAt || taken.has(subjectId) || found.has(subjectId)) continue
+      if (resultAt && addedAt > resultAt) continue // Added after the year result
+      found.set(subjectId, { subjectId, subject, studyYear: c.studyYear, classId: c.id, className: c.name })
+    }
+  }
+  return [...found.values()]
+}
+
+export type CountedYear = { year: StudyYear; source: CountedYearSource }
+
+/**
+ * The study year that an enrollment counts for: 10.2, then 10.3, then 10.4. Null: admin must choose (10.5).
+ * `exceptEnrollmentId` is the enrollment itself, when it exists already.
+ */
+export function countedYear(
+  s: StudentState,
+  offering: OfferingState,
+  via: { classId: string; studyYear: StudyYear; kind: MembershipKind },
+  today: Day,
+  exceptEnrollmentId?: string
+): CountedYear | null {
+  const first = earlierEnrollments(s, offering, today).find((e) => e.id !== exceptEnrollmentId)
+  if (first) return { year: first.countedStudyYear, source: 'REPEAT' }
+
+  const main = via.kind === 'MAIN'
+  const missed = leftOutSubjects(s, exceptEnrollmentId).find((l) => l.subjectId === offering.subjectId)
+  // A subject of the main class itself is the normal case, not a subject left out
+  if (missed && !(main && missed.classId === via.classId)) return { year: missed.studyYear, source: 'LEFT_OUT' }
+  return main ? { year: via.studyYear, source: 'CLASS' } : null
 }
 
 // ---- Warnings, from the enrollments before and after an action ----

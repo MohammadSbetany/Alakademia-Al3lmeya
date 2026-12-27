@@ -1086,7 +1086,7 @@ An enrollment **counts** when `ended_on` is empty. Since "أُضيف بالخط�
 
 - **Repeat:** the student has a completed enrollment in the same subject in an earlier semester. "Earlier" compares the start of the academic year, then the semester. The links of 10.7 are these enrollments. They are not stored, because student and subject already connect them, and a stored link would be wrong after a correction.
 - **Left out:** an open subject of a main class, where the membership has not ended early and is not a mistake, and the student has no counting enrollment in this subject in any class. A subject that was added after the year result is not left out (10.9). If the result is withdrawn, the student is in the class again and the subject is left out from then on.
-- **Counted year:** repeat → the year of the first completed enrollment; else left out in **another** class → the study year of that class; else main membership → the study year of the class; else admin chooses.
+- **Counted year:** repeat → the year of the first completed enrollment; else left out → the study year of that class, except for a main membership in this same class, which is the next case; else main membership → the study year of the class; else admin chooses.
 
 ```typescript
 const semesterKey = (o: OfferingState) => `${o.year.startDate} ${o.semester === 'FIRST' ? 1 : 2}`
@@ -1132,11 +1132,11 @@ export function countedYear(
 ): CountedYear | null {
   const first = earlierEnrollments(s, offering, today).find((e) => e.id !== exceptEnrollmentId)
   if (first) return { year: first.countedStudyYear, source: 'REPEAT' }
-  // The class of the enrollment itself is the normal case 10.4, not a left-out subject
-  const missed = leftOutSubjects(s, exceptEnrollmentId)
-    .find((l) => l.subjectId === offering.subjectId && l.classId !== via.classId)
-  if (missed) return { year: missed.studyYear, source: 'LEFT_OUT' }
-  return via.kind === 'MAIN' ? { year: via.studyYear, source: 'CLASS' } : null
+  const main = via.kind === 'MAIN'
+  const missed = leftOutSubjects(s, exceptEnrollmentId).find((l) => l.subjectId === offering.subjectId)
+  // A subject of the main class itself is the normal case 10.4, not a left-out subject
+  if (missed && !(main && missed.classId === via.classId)) return { year: missed.studyYear, source: 'LEFT_OUT' }
+  return main ? { year: via.studyYear, source: 'CLASS' } : null
 }
 ```
 

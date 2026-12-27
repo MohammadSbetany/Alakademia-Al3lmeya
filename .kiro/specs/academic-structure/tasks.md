@@ -90,7 +90,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: each row of 17.1, also a result after a leaving; `endingWith` one day before, on and after the last day of a semester; an ended membership has no active enrollment, on the last day itself and after a later change of the semester dates; a class with an open and an ended membership; W1 with the real count, and none when the count stays the same or falls; W11 only for the first main membership in year 3; start days before, in and after the year
   - _Requirements: 2.5, 2.11, 9.1, 9.2, 11.6, 13.7, 16.12, 16.14, 17.1, 17.2_
 
-- [ ] 8. Add repeats, left-out subjects and the counted study year
+- [x] 8. Add repeats, left-out subjects and the counted study year
   - Prototype: middle part of `src/lib/academics/rules.ts`. Correct `leftOutSubjects` from §8.1
   - Files: `src/lib/academics/rules.ts`, `tests/unit/academics/counted-year.test.ts`
   - Tests: all four sources of the counted year; a subject that ended early is no repeat; mistakes are ignored; a subject left out in two classes is listed once; not left out when it was removed, when the membership ended early, or when it was added after the result, also on the same day; left out again when the result is withdrawn
