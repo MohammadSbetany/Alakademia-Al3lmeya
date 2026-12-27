@@ -33,7 +33,7 @@ async function newLogin(testInfo: TestInfo, number: number, role: Role): Promise
 const ROLES = {
   ADMIN: ({ klass, offering, student }: World) => [
     '/admin/dashboard', '/admin/accounts', '/admin/classes', `/admin/classes/${klass}`, `/admin/students/${student}`,
-    `/admin/students/${student}/attendance`, `/admin/offerings/${offering}`, '/admin/grades/results',
+    `/admin/students/${student}/attendance`, `/admin/offerings/${offering}`, '/admin/books', '/admin/grades/results',
   ],
   TEACHER: ({ offering }: World) => [
     '/teacher/dashboard', '/teacher/offerings', `/teacher/offerings/${offering}`, `/teacher/offerings/${offering}/activities`,

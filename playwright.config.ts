@@ -22,7 +22,8 @@ export default defineConfig({
     // so it goes through the HTTPS proxy of the setup, with a test certificate
     {
       name: 'webkit',
-      testMatch: /(books-.*|ready-results|session)\.spec\.ts/,
+      // Only the name of the file: the whole path is compared, and a folder can also begin with books-
+      testMatch: /\/(books-[^/]*|ready-results|session)\.spec\.ts$/,
       use: {
         ...devices['Desktop Safari'],
         viewport: { width: 360, height: 640 },
