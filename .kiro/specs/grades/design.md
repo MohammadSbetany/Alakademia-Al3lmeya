@@ -550,6 +550,7 @@ export const samePoints = (a: Pick<PartGrade, 'points' | 'total' | 'attemptId' |
 
 - An admin grade over a result that is already visible writes a `KEPT` row for it: admin saw that result on the page, so it is no news. A later correction of the exam brings it to the list.
 - A missing submission beside an admin grade is not on the list, because it is no result.
+- `waitingResults()` lets SQL find the candidates: another attempt than in the last decision, a correction after it, another total, or a transfer. So every correction after the start must set `exams.corrected_at`.
 - An exam that is not a part any more (0%) is on the list only when it has an admin grade.
 
 ## 5. Effects of a change
@@ -669,11 +670,11 @@ type Confirmed = { confirmed: string[] }
 // operations.ts, only admin
 changePercentages: Op<{ offeringId; seen: Shares; wanted: Shares } & Confirmed>          // Shares = { activities: string; exams: Record<examId, string> }
 changePassMark:    Op<{ academicYearId; seen: number; passMark: string } & Confirmed>
-saveAdminGrade:    Op<{ enrollmentId; part: string; seen: string; value: string } & Confirmed>   // part: exam ID or 'activities'. Empty value: remove
+saveAdminGrade:    Op<{ enrollmentId; part: string; seen: string; seenResult: string | null; value: string } & Confirmed>   // part: exam ID or 'activities'. Empty value: remove. seen, seenResult: `entry` and `result` of AdminPart
 fillWithZero:      Op<{ offeringId; missing: Record<enrollmentId, string[]> }, { students: number }>
 releaseGrades:     Op<{ offerings: { offeringId; ready: string[] }[] } & Confirmed, { released: number }>
 endRelease:        Op<{ enrollmentIds: string[] } & Confirmed>
-decideResult:      Op<{ enrollmentId; examId; use: boolean; result: { points: string; total: string } } & Confirmed>
+decideResult:      Op<{ enrollmentId; examId; use: boolean; result: string } & Confirmed>   // result: resultKey() of the list
 
 // activities.ts, admin and teachers with an open assignment
 saveActivities:    Op<{ offeringId; percentage: string; grades: { id; value: string; seen: (string | null)[] }[] }, ActivitiesSaved>
@@ -706,8 +707,8 @@ All run in `runChange(ctx, work, null)`: no lock `academic-structure`. The first
 
 `saveAdminGrade` is for one part of one student, also for an enrollment that ended early (8.9), not for a mistake. "Of any exam that is a part" (3.5): a part with 0% is refused. The value is out of the percentage of today.
 
-- The result that is there at this moment gets a `KEPT` row: admin saw it on the page, so it does not come to the list of 7.5. A later or a corrected one does.
-- `seen` is `entryKey()` of the page: the number of the entry, the percentage and the result. Another percentage or result now is `staleData` (15.8): 17 of 20 must not become 17 of 40, and a result that admin did not see is not decided.
+- The result that the page showed gets a `KEPT` row: admin saw it, so it does not come to the list of 7.5. A later or a corrected one does, also when it came between opening the page and saving: the form sends the shown result as `seenResult`. The page of one student must show it, also behind an admin grade.
+- `seen` is `entryKey()` of the page: the number of the last entry and the percentage. Another percentage now is `staleData` (15.8): 17 of 20 must not become 17 of 40.
 - 15.4 compares what the entries are worth today: 15 of 20 is the same as 30 of 40.
 - Removing uses the next source (3.6). If nothing is left in a final grade, W51 ends the release.
 - For the activities, admin and teacher write the same kind of row (4.1). The action name tells the difference: `activities_grade_*` from the form, `admin_grade_*` from the page of one student and from "احتساب الناقص صفرًا".
@@ -723,13 +724,16 @@ All run in `runChange(ctx, work, null)`: no lock `academic-structure`. The first
 
 - The dialog sends, for each offering, the enrollments that it showed as ready, without those that admin took out (6.4). If one of them is not ready any more: `staleData`. Somebody who became ready meanwhile is not released unseen.
 - Nobody ready: 6.7. Everybody already released: success, nothing saved.
+- The operations check the limits of §11.4 too: 60 offerings, 1,000 students. With both at the limit, the dialog and the release together took 0.7 s.
+- The group of W46 to W48 has the name of the subject. When two offerings of one release have the same subject, the names of their classes follow it.
 - Each release writes the `USED` points, the release and one entry per student with the final grade.
 - Later students use the same action; the others are not touched (6.9). There is no check of dates (6.11).
-- `fillWithZero` saves an admin grade of 0 for each missing part. It sends the missing parts that the page showed; others now: `staleData`. No warning is needed, because a grade that is not ready is not final. The student sees nothing of it before the release, except where 12.3 shows the exam already.
+- `fillWithZero` saves an admin grade of 0 for each missing part. It sends the missing parts that the page showed; others now: `staleData`. No warning is needed, because a grade that is not ready is not final. The student sees nothing of it before the release, except where 12.3 shows the exam already. A student who left cannot be filled.
+- `endRelease` leaves W49 out only for the grades whose release it ends (6.10).
 
 ### 7.6 Waiting results
 
-`decideResult` sends the shown points, so a second correction in between is `staleData`. "اعتماد النتيجة" removes the admin grade and refreshes the `USED` points, with W49 to W52. "إبقاء العلامة الحالية" writes a `KEPT` row and changes no grade.
+`decideResult` sends the shown result (`resultKey()`: the attempt and its exact points), so a second correction in between is `staleData`. The same decision sent twice is a success and saves nothing. Its entries also have the grade that was in use. "اعتماد النتيجة" removes the admin grade and refreshes the `USED` points, with W49 to W52. "إبقاء العلامة الحالية" writes a `KEPT` row and changes no grade.
 
 ## 8. Automatic results and moves
 
@@ -1071,7 +1075,7 @@ The 16 action names of 15.1 join `AuditAction`. Entries are written with `record
 | `pass_mark_changed` | `academicYearId`, `old`, `new`. There are no entries of the students, so this one has the confirmed W52 of each student, with `studentId` |
 | `activities_grade_*` | student, enrollment, offering, class, `old`, `oldOutOf`, `new`, `outOf` |
 | `admin_grade_saved`, `admin_grade_removed` | the same with `part`; `missing: true` from "احتساب الناقص صفرًا" |
-| `exam_result_accepted`, `exam_result_declined` | student, enrollment, offering, class, `examId`, `attemptId`, `points`, `total` |
+| `exam_result_accepted`, `exam_result_declined` | student, enrollment, offering, class, `examId`, `attemptId`, `movedFromId`, `points`, `total`, `old`, `oldOutOf` (the grade in use until then) |
 | `subject_grade_released` | student, enrollment, offering, class, `grade`, `passed` |
 | `subject_grade_release_ended`, `subject_grade_recalculated` | the same with `old`, `new` |
 | `recitation_hizb_changed` | `studyYear`, `semester`, `old`, `new` |

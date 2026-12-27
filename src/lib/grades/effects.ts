@@ -24,8 +24,8 @@ export type Options<T> = {
    * waits for a decision of admin goes on waiting (7.5)
    */
   recalculated?: boolean
-  /** 6.10: that students see less is what the action says, so there is no W49 */
-  withoutSeen?: boolean
+  /** 6.10: that a student sees less is what the end of a release says, so there is no W49 for it */
+  endsReleases?: boolean
   /** Writes the audit entries of the action itself, with every warning that admin confirmed (AS 1.9) */
   log?: (confirmed: WarningGroup[], saved: T) => Promise<void>
 }
@@ -60,7 +60,8 @@ export async function withGradeEffects<T, Other extends { success: false } = nev
     const was = before.get(e.id)!
     const [old, grade] = [subjectGrade(was), subjectGrade(e)]
     const [saw, sees] = [shownTo(was, old), shownTo(e, grade)]
-    return { was, e, old, now: grade, seen: !options.withoutSeen && saw !== null && saw !== sees }
+    const isEnd = options.endsReleases && was.releasedAt !== null && !e.releasedAt
+    return { was, e, old, now: grade, seen: !isEnd && saw !== null && saw !== sees }
   })
 
   const groups = [...(options.groups ?? []), ...(await effectWarnings(c, effects))]

@@ -35,7 +35,7 @@ describe('a hidden admin grade leaves no sign (12.3, 12.7, 14.5, 13.3)', () => {
     const before = await all(middle.e['a@1'], second)
     expect(before).toContain('"grade":"20"')
     await saved(saveAdminGrade(asAdmin(first.admin), {
-      enrollmentId: middle.e['a@1'], part: second.exams['a@1'].midterm, seen: await entryOf(middle.e['a@1'], second.exams['a@1'].midterm), value: '33', confirmed: [],
+      enrollmentId: middle.e['a@1'], part: second.exams['a@1'].midterm, seen: await entryOf(middle.e['a@1'], second.exams['a@1'].midterm), seenResult: null, value: '33', confirmed: [],
     }))
     expect(await parts(middle.e['a@1'])).toContain('ADMIN 33/40')
     expect(await all(middle.e['a@1'], second)).toBe(before)
@@ -81,26 +81,14 @@ describe('a student who left', () => {
 })
 
 describe('an old page of an admin grade is refused (15.8, AS 20.10)', () => {
-  const save = (s: School, enrollmentId: string, part: string, seen: string, value: string) => (confirmed: string[]) =>
-    saveAdminGrade(asAdmin(s.admin), { enrollmentId, part, seen, value, confirmed })
-
   it('when the percentage changed: "17 of 20" must not become 17 of 40', async () => {
     const s = await gradeSchool()
     const id = s.students[0].e['a@1']
     const seen = await entryOf(id, ACTIVITIES)
     await db.offering.update({ where: { id: s.c.o['a@1'] }, data: { activitiesPercentage: '40' } })
-    expect(codes(await unchanged(() => save(s, id, ACTIVITIES, seen, '17')([])))).toBe('academics.staleData')
-  })
-
-  it('when the result changed: admin has not seen it, so it is not decided (3.7)', async () => {
-    const s = await gradeSchool()
-    const id = s.students[0].e['a@1']
-    const { midterm } = s.exams['a@1']
-    await sit(s.students[0].id, midterm, 10)
-    const seen = await entryOf(id, midterm)
-    await db.examQuestion.updateMany({ where: { examId: midterm, position: 1 }, data: { points: 30 } })
-    expect(codes(await unchanged(() => save(s, id, midterm, seen, '21')([])))).toBe('academics.staleData')
-    await confirm('W49', save(s, id, midterm, await entryOf(id, midterm), '21'))
+    const save = (page: string) => saveAdminGrade(asAdmin(s.admin), { enrollmentId: id, part: ACTIVITIES, seen: page, seenResult: null, value: '17', confirmed: [] })
+    expect(codes(await unchanged(() => save(seen)))).toBe('academics.staleData')
+    await saved(save(await entryOf(id, ACTIVITIES)))
   })
 })
 
