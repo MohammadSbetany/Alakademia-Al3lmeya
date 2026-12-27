@@ -413,7 +413,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 ### Phase 18: Final check
 
-- [ ] 44. Prepare the phone tests
+- [x] 44. Prepare the phone tests
   - Phones reach the development server by the address of the Mac. Next.js blocks this for its development files: add `allowedDevOrigins` from the variable `PHONE_HOST`, only when it is set. Add `npm run make:test-books`, which writes the books of 150 MB and 500 pages to `samples/` (not in Git). **Model:** Sonnet.
   - Files: `next.config.ts`, `package.json`, `scripts/make-test-books.ts`, `.gitignore`
   - Tests: without `PHONE_HOST` the setting is absent; the two files have the pages and sizes; `samples/` is ignored
