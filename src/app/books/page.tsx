@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { ClassPeriod } from '@/components/academics/ClassName'
 import { StatusLabel } from '@/components/academics/MembershipStatus'
 import { BookButtons } from '@/components/books/BookButtons'
 import { Navigation } from '@/components/layout/Navigation'
+import { FreshOnReturn } from '@/components/practice/FreshOnReturn'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { myBooks, studentBooks, type MyBook, type Reader } from '@/lib/books'
 import { fillText, messages } from '@/lib/i18n'
@@ -21,6 +23,8 @@ export default async function MyBooksPage() {
   return (
     <>
       <Navigation user={user} />
+      {/* After a logout in another tab, the back button must not bring the list back (7.8) */}
+      <FreshOnReturn stamp={randomUUID()} />
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.myBooks}</h1>
         {groups.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{texts.empty}</p>}

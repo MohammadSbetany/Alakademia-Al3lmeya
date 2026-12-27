@@ -23,6 +23,7 @@
     "create-admin": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/create-admin.ts",
     "seed:prod": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs prisma/seed.ts",
     "seed:dev": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/dev-seed.ts",
+    "make:test-books": "node --import ./scripts/register-ts.mjs scripts/make-test-books.ts",
     "check:storage": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/check-storage.ts",
     "test:e2e": "playwright test"
   },

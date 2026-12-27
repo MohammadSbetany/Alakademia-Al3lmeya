@@ -395,7 +395,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus, a new subagent that wrote none of this code.
 
-- [ ] 42. Review the pages and the access of students
+- [x] 42. Review the pages and the access of students
   - As task 22, for phases 9 to 15: the full responses of every page, the pages after logout, the access table against the requirements, and the reader with changed addresses.
   - Files: fixes with a test for each problem, `tests/integration/books/permissions.test.ts`
   - Tests: every page, action and route of this spec against admin, teacher, student, visitor and deactivated account, with own, other and unknown IDs
@@ -405,7 +405,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Sonnet. **Needs AS 21 and 44.** Same rules as phase 13.
 
-- [ ] 43. Test the student journey in the browser
+- [x] 43. Test the student journey in the browser
   - The development seed puts the first student into the class of the sample book (done: `scripts/dev-seed/academics.ts`).
   - Files: `scripts/dev-seed.ts`, `tests/integration/seed-dev.test.ts`, `tests/e2e/books-student.spec.ts`
   - Tests with both drivers: "كتبي" → read → last page again in a second browser → download; another student and a teacher of another subject are refused; deactivation while a book is open
@@ -413,7 +413,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 ### Phase 18: Final check
 
-- [ ] 44. Prepare the phone tests
+- [x] 44. Prepare the phone tests
   - Phones reach the development server by the address of the Mac. Next.js blocks this for its development files: add `allowedDevOrigins` from the variable `PHONE_HOST`, only when it is set. Add `npm run make:test-books`, which writes the books of 150 MB and 500 pages to `samples/` (not in Git). **Model:** Sonnet.
   - Files: `next.config.ts`, `package.json`, `scripts/make-test-books.ts`, `.gitignore`
   - Tests: without `PHONE_HOST` the setting is absent; the two files have the pages and sizes; `samples/` is ignored
