@@ -322,7 +322,7 @@ describe('the texts of results-publishing', () => {
     const quoted = [...requirements.matchAll(/"([^"\n]+)"/g)].map(([, part]) => toMessage(part))
       // The name of a file is a pattern, not a text
       .filter((part) => ARABIC.test(part) && !part.endsWith('.pdf'))
-    expect(new Set(quoted).size).toBe(27)
+    expect(new Set(quoted).size).toBe(28)
     // 4.2: the PDF adds the letter and the option
     const answer = `${pdf.correct}: {letter}) {option}`
     expect(quoted).toContain(answer)

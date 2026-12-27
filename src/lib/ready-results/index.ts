@@ -1,4 +1,4 @@
-export { answersPdf, type AnswersPdf } from './answers-pdf'
+export { answersPdf, AnswersTooLong, type AnswersPdf } from './answers-pdf'
 export { answersFileName } from './file-name'
 export {
   getAnswers, getMarks, getReadyExam, getReadyResults, type Answers, type ClassView, type ExamView, type ReadyPage, type ReadyQuery,

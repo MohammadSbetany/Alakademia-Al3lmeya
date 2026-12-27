@@ -1016,6 +1016,7 @@ export const messages = {
     answersFile: 'ملف الإجابات', answersLoading: 'جارٍ إعداد الملف…', download: 'تحميل',
     answersFailed: 'تعذّر إعداد الملف. حاول مرة أخرى', retry: 'إعادة المحاولة',
     downloaded: 'نُزّل الملف على جهازك. افتح مجموعة واتساب وأرفقه من زر الإرفاق',
+    answersTooLong: 'تعذّر إعداد ملف الإجابات لأن نصوص أسئلة هذا الامتحان طويلة جدًا', // N
     unknownSign: 'تعذّر إعداد ملف الإجابات بسبب رمز غير معروف في السؤال رقم {number}',
     pageOf: 'صفحة {number} من {count}',
     /** The words of the message for WhatsApp (3.1) */

@@ -93,7 +93,7 @@ getAnswers(examId, now?): Promise<{ data; subject; type; year } | 'NOT_READY' | 
 `getAnswers` reads. Then `answersPdf` starts `answers-maker.mjs` with `spawn`, outside the transaction: the data goes in on stdin as JSON, the file comes out on stdout. Texts are data, so nothing in a question is ever a command.
 
 - **Why a process:** in a thread, the compiler kept about 95 MB for each file until the site ended: 40 files took 3.7 GB. A thread also cannot be stopped in the middle, and a crash would end the site. With a process, the program that started them stayed below 150 MB after 40 files.
-- It gets an empty environment, so it knows no secret. Its error output is thrown away, because it can contain texts of questions. After 30 s it is stopped.
+- It gets an empty environment, so it knows no secret. Its error output is thrown away, because it can contain texts of questions. After 30 s it is stopped. (Added later:) when it was stopped for its time or its memory, trying again cannot help. So `answersPdf` throws `AnswersTooLong`, and the answer is 422 with "تعذّر إعداد ملف الإجابات لأن نصوص أسئلة هذا الامتحان طويلة جدًا". Measured with 200 questions of the longest texts: 2 s, with a line break after every 20 letters 6 s. Only texts of almost nothing but line breaks (about 1,000 in each question) are stopped.
 - One file after another, because one needs 500 MB, and up to 1.4 GB for 200 questions that are all full of Quran text. (Added while building:) at most 5 others wait. More are refused at once with `'BUSY'`, so an admin who clicks many times cannot fill the memory. When the browser ends its request, its file is stopped, or loses its place.
 - (Added while building:) above 2 GB the program ends itself. 200 questions with 2,000 marks on one letter took 5 GB. It also ends when the site has ended.
 - **Unknown sign (4.7):** the exit code says so, with the number of the first question that has one. (Changed by the security review:) every sign is tried once, each in a place of its own, before the file is made. The compiler crashes at a sign without a shape when a line ends there, so the file itself cannot be used to find it.
@@ -111,7 +111,7 @@ getAnswers(examId, now?): Promise<{ data; subject; type; year } | 'NOT_READY' | 
 
 ### 6.3 Route
 
-`GET /api/ready-results/[examId]/answers`: `PRIVATE_HEADERS` of BL (`private, no-store`), name by BL `downloadName` and `attachment`. Refusals are one Arabic sentence as plain text: 404 not found, 409 not ready, 422 unknown sign, 500 failed, 503 too many files wait (§6.1, with the text of 4.15). The log has only the exam ID. The session and the role are checked again after the file is made, because it can wait for others for minutes.
+`GET /api/ready-results/[examId]/answers`: `PRIVATE_HEADERS` of BL (`private, no-store`), name by BL `downloadName` and `attachment`. Refusals are one Arabic sentence as plain text: 404 not found, 409 not ready, 422 unknown sign or texts that are too long, 500 failed, 503 too many files wait (§6.1, with the text of 4.15). The log has only the exam ID. The session and the role are checked again after the file is made, because it can wait for others for minutes.
 
 ### 6.4 Preview
 

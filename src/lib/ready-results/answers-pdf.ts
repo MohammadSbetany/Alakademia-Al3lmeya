@@ -5,6 +5,9 @@ import type { AnswersData } from './answers'
 /** BUSY: too many files wait already, or nobody waits for this one any more */
 export type AnswersPdf = { bytes: Uint8Array<ArrayBuffer> } | { unknownSignIn: number } | 'BUSY'
 
+/** The program was stopped, because it needed too much time or memory. Trying again gives the same (4.15) */
+export class AnswersTooLong extends Error {}
+
 /** The program, its template and its fonts. Not bundled: also the built site reads them from this folder */
 const PROGRAM = join(process.cwd(), 'src/lib/ready-results/answers-maker.mjs')
 const MAX_MS = 30_000
@@ -20,18 +23,19 @@ const make = (data: AnswersData, signal?: AbortSignal) => new Promise<AnswersPdf
     env: {} as NodeJS.ProcessEnv, stdio: ['pipe', 'pipe', 'ignore'], timeout: MAX_MS, killSignal: 'SIGKILL', signal,
   })
   const parts: Buffer[] = []
-  const fail = () => (signal?.aborted ? resolve('BUSY') : reject(new Error('The answers PDF could not be made')))
-  program.on('error', fail)
+  const fail = (Failure: typeof AnswersTooLong | typeof Error = Error) =>
+    signal?.aborted ? resolve('BUSY') : reject(new Failure('The answers PDF could not be made'))
+  program.on('error', () => fail())
   // Without a free file handle there is no program and no pipe, only the error, which comes after this line
   if (!program.stdout) return
   program.stdout.on('data', (part: Buffer) => parts.push(part))
   program.stdin.on('error', () => {}) // It ended before it read everything: `close` says so
-  program.on('close', (code) => {
+  program.on('close', (code, killedBy) => {
     const output = Buffer.concat(parts)
     const question = code === 2 ? Number(output.toString()) : 0
     if (code === 0 && output.length > 0) resolve({ bytes: new Uint8Array(output) })
     else if (question >= 1) resolve({ unknownSignIn: question })
-    else fail()
+    else fail(killedBy === 'SIGKILL' ? AnswersTooLong : Error)
   })
   program.stdin.end(JSON.stringify(data))
 })
