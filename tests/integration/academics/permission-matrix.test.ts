@@ -651,7 +651,7 @@ const OTHER_PAGES = [
   /^(403|login)?$/, /^(admin|teacher|student)\/dashboard$/, /^admin\/accounts/, /^(admin\/)?books/, /\/attendance$/,
   /^(admin|teacher|student)\/lectures/, /^admin\/offerings\/\[id\]\/lectures\//, /^((admin|teacher|student)\/)?exams/,
   /^student\/practice/, /^(admin|teacher)\/question-bank/, /^admin\/(question-reports|makeup-requests)$/,
-  /^admin\/(grades\/|ready-results|recitations$)/, /^student\/grades$/, /^(admin|teacher)\/offerings\/\[id\]\/(activities|percentages|recitations)$/,
+  /^admin\/(grades\/|ready-results|recitations$|site-status$)/, /^student\/grades$/, /^(admin|teacher)\/offerings\/\[id\]\/(activities|percentages|recitations)$/,
 ]
 
 const viewerOf = ({ role, as }: Page) => (as ? as() : { ADMIN: admins[0], TEACHER: teacher, STUDENT: student }[role])

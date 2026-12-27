@@ -245,6 +245,11 @@ it('real errors of the database leave no name, status or ID in the answer and in
 })
 
 it('no audit entry of all this has a phone number, an ID number or an HMAC (12.6)', async () => {
+  // In the test above, the same request can win every time. So here is one entry of each kind
+  const days = [`${thisYear + 1}-06-01`, `${thisYear + 1}-06-02`]
+  const cancelled = await lecture(offeringId, `${days[0]} 14:00-15:00`, { status: 'CANCELLED' })
+  expect(await (await act('restoreLectureAction', { lecture: shown(cancelled), confirmed: [] }, 'admin', '/admin/lectures')).text()).toContain('"success":true')
+  expect(await (await act('createLecturesAction', newLecture(days[1]), 'admin', '/admin/lectures')).text()).toContain('"success":true')
   const entries = await db.auditLog.findMany({ where: { OR: [{ action: { startsWith: 'lecture_' } }, { action: { startsWith: 'attendance_' } }] } })
   expect(new Set(entries.map((entry) => entry.action)).size).toBeGreaterThan(2)
   for (const entry of entries) {

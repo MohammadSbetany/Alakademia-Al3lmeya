@@ -81,8 +81,8 @@ const all = async (paths: string[], userId?: string) => {
   for (const path of paths) answers.push(...(await get(path, userId)))
   return answers
 }
-/** What is new in every answer: the nonce, the ID of the request and the clock */
-const NEW = [/nonce(=|\\?":)\\?"[^"\\]+/g, /"[\w-]{21}[mv]"/g, /\d{4}-\d\d-\d\dT[\d:.]+Z/g, /\b\d\d:\d\d\b/g, /left\\?":\d+/g]
+/** What is new in every answer: the nonce, the ID of the request, the stamp of SessionWatch and the clock */
+const NEW = [/nonce(=|\\?":)\\?"[^"\\]+/g, /"[\w-]{21}[mv]"/g, /stamp\\?":\\?"[\da-f-]{36}/g, /\d{4}-\d\d-\d\dT[\d:.]+Z/g, /\b\d\d:\d\d\b/g, /left\\?":\d+/g]
 const stable = (answers: Answer[]) => answers.map(({ status, location, body }) => [status, location, NEW.reduce((text, part) => text.replace(part, ''), body)])
 
 describe('the pages of a student', () => {

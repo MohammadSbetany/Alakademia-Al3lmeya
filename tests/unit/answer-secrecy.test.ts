@@ -130,8 +130,10 @@ describe('the end of an attempt', () => {
       const source = readSource(file)
       return /exam_?attempts?\b|LockedAttempt|AttemptEnd/i.test(source) && /\bend_?kind\b/i.test(source)
     })
+    // operations.ts counts the running attempts before a new version of the site, and asks `ends_at` too
     expect(files.sort()).toEqual([
-      'lib/db/queries/exam-attempts.ts', 'lib/db/queries/exam-results.ts', 'lib/db/queries/own-exams.ts', 'lib/exams/attempts.ts',
+      'lib/db/queries/exam-attempts.ts', 'lib/db/queries/exam-results.ts', 'lib/db/queries/operations.ts', 'lib/db/queries/own-exams.ts',
+      'lib/exams/attempts.ts',
     ])
   })
 })

@@ -135,13 +135,13 @@ describe('loadStudents', () => {
           id: moved.id, membershipId: passed.id,
           offering: expect.objectContaining({ id: a.o['فقه@1'], subject: 'فقه', semester: 'FIRST' }),
           countedStudyYear: 1, countedYearSource: 'CLASS', startedOn: '2030-09-05', startActionId: start,
-          endedOn: null, endedAt: null, endActionId: null,
+          endedOn: null, endedAt: null, endActionId: null, transferredFromId: null,
         },
         {
           id: ended.id, membershipId: mistake.id,
           offering: expect.objectContaining({ id: c.o['حديث@1'], subject: 'حديث' }),
           countedStudyYear: 3, countedYearSource: 'ADMIN', startedOn: '2030-09-05', startActionId: start,
-          endedOn: '2030-11-30', endedAt: moment('2030-12-20'), endActionId: late,
+          endedOn: '2030-11-30', endedAt: moment('2030-12-20'), endActionId: late, transferredFromId: null,
         },
       ],
     })

@@ -315,7 +315,7 @@ describe('the texts of grades', () => {
     const actions = [...table.matchAll(/`(\w+)`/g)].map(([, action]) => action)
     expect(actions).toHaveLength(16)
     const audit = readFileSync(join(root, 'src/lib/audit/index.ts'), 'utf8')
-    const group = audit.slice(audit.indexOf('  // Grades\n'), audit.indexOf('/**'))
+    const group = audit.slice(audit.indexOf('  // Grades\n'), audit.indexOf('  // Commands of the operator'))
     expect([...group.matchAll(/\| '(\w+)'/g)].map(([, action]) => action)).toEqual(actions)
   })
 })
