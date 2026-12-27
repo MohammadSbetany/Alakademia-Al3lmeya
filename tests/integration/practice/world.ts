@@ -80,3 +80,14 @@ export const older = (studentId: string, subjectId: string, many: number, data: 
       id: randomUUID(), studentId, subjectId, day: DAY, dayNumber: i + 1, questionCount: 5, createdAt: NOW, submittedAt: NOW, score: 1, ...data(i),
     })),
   })
+
+const HOST = 'site.example'
+/** A request of the page to the answers route */
+export function answersRequest(id: string, content: unknown, headers: Record<string, string | null> = {}): Request {
+  const text = typeof content === 'string' ? content : JSON.stringify(content)
+  const all = {
+    host: HOST, origin: `https://${HOST}`, 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(text)), ...headers,
+  }
+  const sent = Object.entries(all).filter((entry): entry is [string, string] => entry[1] !== null)
+  return new Request(`https://${HOST}/api/practice-exams/${encodeURIComponent(id)}/answers`, { method: 'POST', headers: sent, body: text })
+}

@@ -95,7 +95,7 @@ This plan builds `practice-exams` (spec 10) from [requirements.md](requirements.
 
 **Model:** Opus. **Needs:** `hasOwnOrigin`, `answer`/`forbidden`/`readInput` and the scan test that accepts such a route. Use them if they exist, else build them here as LA tasks 10 and 15 describe.
 
-- [ ] 7. Add the answers route and the create action
+- [x] 7. Add the answers route and the create action
   - §6 route; `createPracticeAction` (text to number with `convertArabicDigits`).
   - Design: §5, §6, §8. Prototype: `src/app/api/practice-exams/[id]/answers/route.ts`. Missing: the action; no test over HTTP
   - Files: `src/app/api/practice-exams/[id]/answers/route.ts`, `src/app/actions/practice-exams.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/practice/route.test.ts`

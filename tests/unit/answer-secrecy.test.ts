@@ -13,7 +13,7 @@ const READERS = ['lib/db/queries/practice-results.ts', 'lib/db/queries/question-
 
 /** What student pages use. All files in app/student/ are added below */
 const STUDENT_QUERIES = ['exam-release', 'exam-view', 'own-exams', 'practice-exams', 'practice-questions'].map((name) => `lib/db/queries/${name}.ts`)
-const STUDENT_ACTIONS: string[] = []
+const STUDENT_ACTIONS = ['app/actions/practice-exams.ts']
 /** The only student page that shows the correct answers of a practice exam, after its submission (spec 10, 4.1) */
 const RESULT_PAGE = 'app/student/practice/[id]/result/page.tsx'
 
