@@ -1,0 +1,876 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+model User {
+  id            String    @id @default(uuid()) @db.Uuid
+  fullName      String    @map("full_name")
+  phoneNumber   String    @map("phone_number") // Normalized to 05XXXXXXXX
+  idNumberHmac  String    @unique @map("id_number_hmac")
+  idNumberLast4 String    @map("id_number_last4") // For display only
+  role          Role
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deactivatedAt DateTime? @map("deactivated_at") @db.Timestamptz(3)
+
+  session   Session?
+  auditLogs AuditLog[]
+
+  memberships                 ClassMembership[]
+  studentActions              StudentAction[]            @relation("ActionStudent")
+  recordedActions             StudentAction[]            @relation("ActionRecorder")
+  assignments                 TeacherAssignment[]        @relation("AssignmentTeacher")
+  startedAssignments          TeacherAssignment[]        @relation("AssignmentStarter")
+  endedAssignments            TeacherAssignment[]        @relation("AssignmentEnder")
+  recitations                 Year3Recitation[]          @relation("RecitationStudent")
+  recordedRecitations         Year3Recitation[]          @relation("RecitationRecorder")
+  recitationChanges           Year3RecitationChange[]
+  questions                   Question[]                 @relation("QuestionAuthor")
+  questionVersions            QuestionVersion[]          @relation("VersionAuthor")
+  questionImports             QuestionImport[]
+  importPreviews              ImportPreview[]
+  createdExams                Exam[]
+  makeups                     ExamMakeup[]               @relation("MakeupStudent")
+  givenMakeups                ExamMakeup[]               @relation("MakeupAdmin")
+  makeupRequests              MakeupRequest[]            @relation("RequestStudent")
+  decidedRequests             MakeupRequest[]            @relation("RequestDecider")
+  examAttempts                ExamAttempt[]
+  savedGrades                 EnteredGrade[]
+  examDecisions               ExamResultDecision[]
+  gradesReleased              GradeRelease[]             @relation("ReleaseAdmin")
+  gradeReleasesEnded          GradeRelease[]             @relation("ReleaseEnder")
+  requiredHizb                RequiredHizb[]
+  semesterRecitations         SemesterRecitation[]       @relation("SemesterRecitationStudent")
+  recordedSemesterRecitations SemesterRecitation[]       @relation("SemesterRecitationRecorder")
+  semesterRecitationChanges   SemesterRecitationChange[]
+
+  @@index([phoneNumber, idNumberHmac]) // Compound index for login lookup
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @unique @map("user_id") @db.Uuid // One session per user
+  tokenHash  String   @unique @map("token_hash")
+  ipAddress  String?  @map("ip_address") // Null when there is no trusted IP
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  rememberMe Boolean  @default(false) @map("remember_me")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model LoginAttempt {
+  id           String   @id @default(uuid()) @db.Uuid
+  phoneNumber  String   @map("phone_number")
+  idNumberHmac String   @map("id_number_hmac") // Always stored, even when no account matches
+  ipAddress    String?  @map("ip_address") // The /64 network for IPv6. Null when there is no trusted IP
+  attemptedAt  DateTime @default(now()) @map("attempted_at") @db.Timestamptz(3)
+  successful   Boolean? // Null while the attempt is being checked
+
+  @@index([phoneNumber, idNumberHmac, attemptedAt])
+  @@index([phoneNumber, attemptedAt])
+  @@index([idNumberHmac, attemptedAt])
+  @@index([ipAddress, attemptedAt])
+  @@map("login_attempts")
+}
+
+model RateLimitLock {
+  id          String   @id @default(uuid()) @db.Uuid
+  identifier  String   @unique // "phone-id:<phone>:<hmac>", "phone:<phone>", "id:<hmac>", "ip:<IPv4 address>" or "ip:<IPv6 network>/64"
+  lockedUntil DateTime @map("locked_until") @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("rate_limit_locks")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid // Nullable for pre-auth events
+  action    String
+  details   Json
+  ipAddress String?  @map("ip_address") // Null when there is no trusted IP
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ---- Academic structure ----
+
+enum Semester {
+  FIRST
+  SECOND
+}
+
+enum MembershipKind {
+  MAIN
+  SUBJECT_ONLY
+}
+
+enum EndKind {
+  LEFT // Left the class
+  REMOVED // Removed by admin
+  TRANSFERRED
+  SUBJECT_REMOVED // The subject was removed from the class
+  MISTAKE // Added by mistake. Only on enrollments; a membership has mistakeActionId
+}
+
+enum YearResult {
+  PASSED // Moves up
+  STAYED // Stays in the same study year
+}
+
+// Which rule gave the counted study year (10.2 to 10.6)
+enum CountedYearSource {
+  REPEAT
+  LEFT_OUT
+  CLASS
+  ADMIN
+}
+
+enum RecitationResult {
+  PASSED
+  NOT_PASSED
+}
+
+// The two semesters are columns, so a year always has exactly two
+model AcademicYear {
+  id             String   @id @default(uuid()) @db.Uuid
+  startDate      DateTime @map("start_date") @db.Date
+  endDate        DateTime @map("end_date") @db.Date
+  passMark       Int      @default(60) @map("pass_mark") @db.SmallInt // 1 to 100. A new year copies it from the year before (grades 5.8)
+  semester1Start DateTime @map("semester1_start") @db.Date
+  semester1End   DateTime @map("semester1_end") @db.Date
+  semester2Start DateTime @map("semester2_start") @db.Date
+  semester2End   DateTime @map("semester2_end") @db.Date
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  classes             Class[]
+  offerings           Offering[]
+  semesterRecitations SemesterRecitation[]
+
+  @@map("academic_years")
+}
+
+model Subject {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @unique // Trimmed, with single spaces
+  stoppedAt DateTime? @map("stopped_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  offerings       Offering[]
+  questions       Question[]
+  questionImports QuestionImport[]
+  importPreviews  ImportPreview[]
+
+  @@map("subjects")
+}
+
+model Class {
+  id             String   @id @default(uuid()) @db.Uuid
+  name           String // Trimmed, with single spaces
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  studyYear      Int      @map("study_year") @db.SmallInt // 1 to 4
+  nextClassId    String?  @map("next_class_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  academicYear        AcademicYear         @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  nextClass           Class?               @relation("NextClass", fields: [nextClassId], references: [id], onDelete: Restrict)
+  previousClasses     Class[]              @relation("NextClass")
+  subjects            ClassSubject[]
+  memberships         ClassMembership[]
+  semesterRecitations SemesterRecitation[]
+
+  @@unique([academicYearId, studyYear, name])
+  @@index([nextClassId])
+  @@map("classes")
+}
+
+// Subject and semester never change. Only the academic year can (4.10)
+model Offering {
+  id                   String   @id @default(uuid()) @db.Uuid
+  subjectId            String   @map("subject_id") @db.Uuid
+  academicYearId       String   @map("academic_year_id") @db.Uuid
+  semester             Semester
+  activitiesPercentage Decimal  @default(20) @map("activities_percentage") @db.Decimal(5, 2) // 0 to 100
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subject       Subject              @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  academicYear  AcademicYear         @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  classSubjects ClassSubject[]
+  assignments   TeacherAssignment[]
+  enrollments   Enrollment[]
+  exams         Exam[]
+  enteredGrades EnteredGrade[]
+  examDecisions ExamResultDecision[]
+
+  @@unique([id, subjectId, semester]) // Target of the foreign key of class_subjects
+  @@index([academicYearId, semester, subjectId])
+  @@index([subjectId])
+  @@map("offerings")
+}
+
+// A row is never deleted. A subject that is added again gets a new row
+model ClassSubject {
+  id         String    @id @default(uuid()) @db.Uuid
+  classId    String    @map("class_id") @db.Uuid
+  offeringId String    @map("offering_id") @db.Uuid
+  subjectId  String    @map("subject_id") @db.Uuid // Same as in the offering, kept so by the foreign key
+  semester   Semester
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3) // The operations set it, for 10.9
+  removedAt  DateTime? @map("removed_at") @db.Timestamptz(3)
+
+  class    Class    @relation(fields: [classId], references: [id], onDelete: Restrict)
+  offering Offering @relation(fields: [offeringId, subjectId, semester], references: [id, subjectId, semester], onDelete: Restrict)
+
+  @@index([classId])
+  @@index([offeringId])
+  @@map("class_subjects")
+}
+
+model TeacherAssignment {
+  id          String    @id @default(uuid()) @db.Uuid
+  offeringId  String    @map("offering_id") @db.Uuid
+  teacherId   String    @map("teacher_id") @db.Uuid
+  startedOn   DateTime  @map("started_on") @db.Date
+  startedById String    @map("started_by_id") @db.Uuid
+  endedOn     DateTime? @map("ended_on") @db.Date
+  endedById   String?   @map("ended_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  offering  Offering @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  teacher   User     @relation("AssignmentTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
+  startedBy User     @relation("AssignmentStarter", fields: [startedById], references: [id], onDelete: Restrict)
+  endedBy   User?    @relation("AssignmentEnder", fields: [endedById], references: [id], onDelete: Restrict)
+
+  @@index([offeringId])
+  @@index([teacherId])
+  @@map("teacher_assignments")
+}
+
+// One action for one student. Every row that the action starts, ends or moves points here,
+// so an undo knows what belongs together. Never changed or deleted
+model StudentAction {
+  id           String   @id @default(uuid()) @db.Uuid
+  studentId    String   @map("student_id") @db.Uuid
+  reason       String? // Written by admin. Never sent to students or teachers
+  recordedById String?  @map("recorded_by_id") @db.Uuid // Null: automatic change
+  createdAt    DateTime @map("created_at") @db.Timestamptz(3)
+
+  student            User              @relation("ActionStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  recordedBy         User?             @relation("ActionRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  startedMemberships ClassMembership[] @relation("MembershipStart")
+  endedMemberships   ClassMembership[] @relation("MembershipEnd")
+  mistakes           ClassMembership[] @relation("MembershipMistake")
+  results            ClassMembership[] @relation("MembershipResult")
+  startedEnrollments Enrollment[]      @relation("EnrollmentStart")
+  endedEnrollments   Enrollment[]      @relation("EnrollmentEnd")
+  moves              EnrollmentMove[]
+
+  @@index([studentId, createdAt])
+  @@map("student_actions")
+}
+
+model ClassMembership {
+  id              String         @id @default(uuid()) @db.Uuid
+  studentId       String         @map("student_id") @db.Uuid
+  classId         String         @map("class_id") @db.Uuid
+  kind            MembershipKind
+  startedOn       DateTime       @map("started_on") @db.Date
+  startActionId   String         @map("start_action_id") @db.Uuid
+  openedAt        DateTime       @map("opened_at") @db.Timestamptz(3) // Set again when it is reopened. Decides which one is the latest
+  // Ended early
+  endedOn         DateTime?      @map("ended_on") @db.Date
+  endKind         EndKind?       @map("end_kind")
+  endActionId     String?        @map("end_action_id") @db.Uuid
+  // Year result
+  result          YearResult?
+  resultAt        DateTime?      @map("result_at") @db.Timestamptz(3) // Of the first result. A correction does not move it
+  resultActionId  String?        @map("result_action_id") @db.Uuid
+  // The mark "added by mistake", on top of whatever was there before
+  mistakeActionId String?        @map("mistake_action_id") @db.Uuid
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  student       User             @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  class         Class            @relation(fields: [classId], references: [id], onDelete: Restrict)
+  startAction   StudentAction    @relation("MembershipStart", fields: [startActionId], references: [id], onDelete: Restrict)
+  endAction     StudentAction?   @relation("MembershipEnd", fields: [endActionId], references: [id], onDelete: Restrict)
+  resultAction  StudentAction?   @relation("MembershipResult", fields: [resultActionId], references: [id], onDelete: Restrict)
+  mistakeAction StudentAction?   @relation("MembershipMistake", fields: [mistakeActionId], references: [id], onDelete: Restrict)
+  enrollments   Enrollment[]
+  movesFrom     EnrollmentMove[] @relation("MoveFrom")
+  movesTo       EnrollmentMove[] @relation("MoveTo")
+
+  @@unique([id, studentId]) // Target of the foreign key of enrollments
+  @@index([studentId, openedAt])
+  @@index([classId])
+  @@map("class_memberships")
+}
+
+model Enrollment {
+  id                String            @id @default(uuid()) @db.Uuid
+  studentId         String            @map("student_id") @db.Uuid
+  membershipId      String            @map("membership_id") @db.Uuid // The class the student takes it with now
+  offeringId        String            @map("offering_id") @db.Uuid
+  countedStudyYear  Int               @map("counted_study_year") @db.SmallInt // 1 to 4
+  countedYearSource CountedYearSource @map("counted_year_source")
+  startedOn         DateTime          @map("started_on") @db.Date
+  startActionId     String            @map("start_action_id") @db.Uuid
+  transferredFromId String?           @map("transferred_from_id") @db.Uuid // 13.4
+  endedOn           DateTime?         @map("ended_on") @db.Date // Null: active or completed
+  endKind           EndKind?          @map("end_kind")
+  endActionId       String?           @map("end_action_id") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  membership      ClassMembership      @relation(fields: [membershipId, studentId], references: [id, studentId], onDelete: Restrict)
+  offering        Offering             @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  startAction     StudentAction        @relation("EnrollmentStart", fields: [startActionId], references: [id], onDelete: Restrict)
+  endAction       StudentAction?       @relation("EnrollmentEnd", fields: [endActionId], references: [id], onDelete: Restrict)
+  transferredFrom Enrollment?          @relation("Transferred", fields: [transferredFromId], references: [id], onDelete: Restrict)
+  transferredTo   Enrollment[]         @relation("Transferred")
+  moves           EnrollmentMove[]
+  examAttempts    ExamAttempt[]
+  enteredGrades   EnteredGrade[]
+  examDecisions   ExamResultDecision[] @relation("DecisionEnrollment")
+  movedDecisions  ExamResultDecision[] @relation("DecisionMovedFrom")
+  gradeReleases   GradeRelease[]
+
+  @@unique([id, offeringId]) // Target for the grades: an exam always belongs to the offering of the enrollment
+  @@index([studentId])
+  @@index([membershipId])
+  @@index([offeringId])
+  @@index([transferredFromId])
+  @@map("enrollments")
+}
+
+// The same enrollment continues with another class (13.3). Never changed or deleted
+model EnrollmentMove {
+  id               String   @id @default(uuid()) @db.Uuid
+  enrollmentId     String   @map("enrollment_id") @db.Uuid
+  fromMembershipId String   @map("from_membership_id") @db.Uuid
+  toMembershipId   String   @map("to_membership_id") @db.Uuid
+  movedOn          DateTime @map("moved_on") @db.Date
+  actionId         String   @map("action_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  enrollment     Enrollment      @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  fromMembership ClassMembership @relation("MoveFrom", fields: [fromMembershipId], references: [id], onDelete: Restrict)
+  toMembership   ClassMembership @relation("MoveTo", fields: [toMembershipId], references: [id], onDelete: Restrict)
+  action         StudentAction   @relation(fields: [actionId], references: [id], onDelete: Restrict)
+
+  @@index([enrollmentId])
+  @@index([fromMembershipId])
+  @@index([toMembershipId])
+  @@map("enrollment_moves")
+}
+
+model Year3Recitation {
+  id           String           @id @db.Uuid // From the form, so sending it twice saves it once
+  studentId    String           @map("student_id") @db.Uuid
+  result       RecitationResult
+  recitedOn    DateTime         @map("recited_on") @db.Date
+  recordedById String           @map("recorded_by_id") @db.Uuid
+  createdAt    DateTime         @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  cancelledAt  DateTime?        @map("cancelled_at") @db.Timestamptz(3)
+
+  student    User                    @relation("RecitationStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  recordedBy User                    @relation("RecitationRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  changes    Year3RecitationChange[]
+
+  @@index([studentId, recitedOn])
+  @@map("year3_recitations")
+}
+
+// The values before each change or cancellation. Never changed or deleted
+model Year3RecitationChange {
+  id           String           @id @default(uuid()) @db.Uuid
+  recitationId String           @map("recitation_id") @db.Uuid
+  oldResult    RecitationResult @map("old_result")
+  oldRecitedOn DateTime         @map("old_recited_on") @db.Date
+  cancelled    Boolean // True: this change cancelled the entry
+  changedById  String           @map("changed_by_id") @db.Uuid
+  createdAt    DateTime         @map("created_at") @db.Timestamptz(3)
+
+  recitation Year3Recitation @relation(fields: [recitationId], references: [id], onDelete: Restrict)
+  changedBy  User            @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([recitationId])
+  @@map("year3_recitation_changes")
+}
+
+enum Difficulty {
+  EASY // سهل
+  MEDIUM // متوسط
+  HARD // صعب
+}
+
+enum ExamType {
+  MIDTERM
+  FINAL
+  ADDITIONAL
+  DEMO
+}
+
+enum ExamQuestionState {
+  IN
+  DROPPED // Taken out before the first start, as if it had never been there
+  REMOVED // Taken out by a correction. Admin still sees it with the answers
+}
+
+enum MakeupDecision {
+  ACCEPTED
+  REJECTED
+}
+
+enum IntroType {
+  OPEN // سؤال مفتوح
+  CHECKBOXES // مربعات اختيار
+}
+
+// One question of the bank of a subject. The texts are in the versions.
+// exact_key, similar_key and search_text belong to the current version and come only from questionKeys()
+model Question {
+  id           String    @id @db.Uuid // From the form or the import, so sending it twice saves it once
+  subjectId    String    @map("subject_id") @db.Uuid
+  version      Int // The current version in the bank
+  exactKey     String    @map("exact_key") // 3.7
+  similarKey   String    @map("similar_key") // 3.8
+  searchText   String    @map("search_text") // 2.5
+  hiddenAt     DateTime? @map("hidden_at") @db.Timestamptz(3)
+  addedById    String    @map("added_by_id") @db.Uuid
+  importId     String?   @map("import_id") @db.Uuid
+  importNumber Int?      @map("import_number") // Place in the file
+  createdAt    DateTime  @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subject        Subject           @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  addedBy        User              @relation("QuestionAuthor", fields: [addedById], references: [id], onDelete: Restrict)
+  import         QuestionImport?   @relation(fields: [importId], references: [id], onDelete: Restrict)
+  currentVersion QuestionVersion   @relation("CurrentVersion", fields: [id, version], references: [questionId, number], onDelete: Restrict, onUpdate: Restrict)
+  versions       QuestionVersion[] @relation("AllVersions")
+
+  @@unique([subjectId, exactKey])
+  @@unique([id, version]) // Prisma needs it for the relation to the current version
+  @@index([subjectId, createdAt])
+  @@index([importId])
+  @@map("questions")
+}
+
+// Never changed or deleted. The correct answer is not here, so no query can send it by mistake (§9)
+model QuestionVersion {
+  questionId    String   @map("question_id") @db.Uuid
+  number        Int // 1, 2, 3 …
+  text          String
+  options       String[] // Four texts in the order أ, ب, ج, د
+  optionKeys    Int[]    @map("option_keys") @db.SmallInt // The key of each option. An answer of a student stores the key
+  exactKey      String   @map("exact_key") // 5.11 also finds earlier versions
+  similarKey    String   @map("similar_key") // 12.6 needs the key of the version in the exam
+  onlyForExamId String?  @map("only_for_exam_id") @db.Uuid // A correction that was not made in the bank (10.4)
+  savedById     String   @map("saved_by_id") @db.Uuid
+  createdAt     DateTime @map("created_at") @db.Timestamptz(3)
+
+  question      Question       @relation("AllVersions", fields: [questionId], references: [id], onDelete: Restrict)
+  currentOf     Question?      @relation("CurrentVersion")
+  onlyForExam   Exam?          @relation(fields: [onlyForExamId], references: [id], onDelete: Restrict)
+  savedBy       User           @relation("VersionAuthor", fields: [savedById], references: [id], onDelete: Restrict)
+  answerKey     AnswerKey?
+  examQuestions ExamQuestion[]
+
+  @@id([questionId, number])
+  @@index([exactKey])
+  @@map("question_versions")
+}
+
+// What a student must not know before the release. Only the code for staff and for results reads this table (§9)
+model AnswerKey {
+  questionId String     @map("question_id") @db.Uuid
+  number     Int
+  correctKey Int        @map("correct_key") @db.SmallInt // One of option_keys
+  difficulty Difficulty
+
+  questionVersion QuestionVersion @relation(fields: [questionId, number], references: [questionId, number], onDelete: Restrict)
+
+  @@id([questionId, number])
+  @@map("answer_keys")
+}
+
+model QuestionImport {
+  id          String   @id @db.Uuid // The ID of the preview, so confirming twice imports once
+  subjectId   String   @map("subject_id") @db.Uuid
+  fileName    String   @map("file_name")
+  fileHash    String   @map("file_hash") // SHA-256, for 6.10
+  count       Int
+  createdById String   @map("created_by_id") @db.Uuid
+  createdAt   DateTime @map("created_at") @db.Timestamptz(3)
+
+  subject   Subject    @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  createdBy User       @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  questions Question[]
+
+  @@index([subjectId, createdAt])
+  @@map("question_imports")
+}
+
+// Read from a Word file, not saved in the bank yet. Deleted after the import or within 24 hours
+model ImportPreview {
+  id          String   @id @default(uuid()) @db.Uuid
+  subjectId   String   @map("subject_id") @db.Uuid
+  createdById String   @map("created_by_id") @db.Uuid
+  fileName    String   @map("file_name")
+  fileHash    String   @map("file_hash")
+  items       Json // FileItem[]
+  createdAt   DateTime @map("created_at") @db.Timestamptz(3)
+
+  subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  createdBy User    @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@map("import_previews")
+}
+
+model Exam {
+  id               String    @id @default(uuid()) @db.Uuid
+  offeringId       String    @map("offering_id") @db.Uuid
+  type             ExamType
+  name             String? // Null for the midterm and the final: their name is their type (7.4)
+  percentage       Decimal   @db.Decimal(5, 2) // `grades` changes it later
+  startsAt         DateTime? @map("starts_at") @db.Timestamptz(3)
+  endsAt           DateTime? @map("ends_at") @db.Timestamptz(3)
+  durationMinutes  Int?      @map("duration_minutes") @db.SmallInt
+  shuffleQuestions Boolean   @default(false) @map("shuffle_questions")
+  shuffleOptions   Boolean   @default(false) @map("shuffle_options")
+  publishedAt      DateTime? @map("published_at") @db.Timestamptz(3) // Null: draft. The last publishing or restoring
+  cancelledAt      DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  releasedAt       DateTime? @map("released_at") @db.Timestamptz(3) // Written by lockExam() only. Null does not mean "not released" (§7)
+  correctedAt      DateTime? @map("corrected_at") @db.Timestamptz(3) // The last `exam_corrected`
+  createdById      String?   @map("created_by_id") @db.Uuid // Null: with the offering
+  createdAt        DateTime  @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  offering        Offering             @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  createdBy       User?                @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  questions       ExamQuestion[]
+  makeups         ExamMakeup[]
+  requests        MakeupRequest[]
+  introQuestions  ExamIntroQuestion[]
+  corrections     QuestionVersion[]
+  attempts        ExamAttempt[]
+  enteredGrades   EnteredGrade[]
+  resultDecisions ExamResultDecision[]
+
+  @@unique([id, offeringId]) // Target for the grades
+  @@index([offeringId])
+  @@index([startsAt])
+  @@map("exams")
+}
+
+model ExamQuestion {
+  id              String            @id @default(uuid()) @db.Uuid // Random, so it says nothing about the order
+  examId          String            @map("exam_id") @db.Uuid
+  questionId      String            @map("question_id") @db.Uuid
+  version         Int
+  position        Int
+  points          Decimal           @db.Decimal(5, 2)
+  state           ExamQuestionState @default(IN)
+  addedAt         DateTime          @map("added_at") @db.Timestamptz(3)
+  textCorrectedAt DateTime?         @map("text_corrected_at") @db.Timestamptz(3) // Text or option, never only the correct answer
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  exam            Exam            @relation(fields: [examId], references: [id], onDelete: Restrict)
+  questionVersion QuestionVersion @relation(fields: [questionId, version], references: [questionId, number], onDelete: Restrict)
+  answers         ExamAnswer[]
+
+  @@unique([examId, questionId]) // 8.11
+  @@unique([id, examId]) // Target for the answers of spec 7
+  @@index([questionId, version])
+  @@map("exam_questions")
+}
+
+model ExamMakeup {
+  id          String    @id @default(uuid()) @db.Uuid
+  examId      String    @map("exam_id") @db.Uuid
+  studentId   String    @map("student_id") @db.Uuid
+  startsAt    DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime  @map("ends_at") @db.Timestamptz(3)
+  withdrawnAt DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  exam      Exam           @relation(fields: [examId], references: [id], onDelete: Restrict)
+  student   User           @relation("MakeupStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  createdBy User           @relation("MakeupAdmin", fields: [createdById], references: [id], onDelete: Restrict)
+  request   MakeupRequest?
+  attempts  ExamAttempt[]
+
+  @@unique([id, examId, studentId]) // Target for the attempts of spec 7
+  @@index([examId, studentId])
+  @@index([studentId])
+  @@map("exam_makeups")
+}
+
+model MakeupRequest {
+  id          String          @id @default(uuid()) @db.Uuid
+  examId      String          @map("exam_id") @db.Uuid
+  studentId   String          @map("student_id") @db.Uuid
+  reason      String // Only for admin and this student
+  decision    MakeupDecision? // Null: undecided
+  note        String? // Only for admin and this student
+  decidedAt   DateTime?       @map("decided_at") @db.Timestamptz(3)
+  decidedById String?         @map("decided_by_id") @db.Uuid
+  makeupId    String?         @unique @map("makeup_id") @db.Uuid
+  createdAt   DateTime        @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  exam      Exam        @relation(fields: [examId], references: [id], onDelete: Restrict)
+  student   User        @relation("RequestStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  decidedBy User?       @relation("RequestDecider", fields: [decidedById], references: [id], onDelete: Restrict)
+  makeup    ExamMakeup? @relation(fields: [makeupId], references: [id], onDelete: Restrict)
+
+  @@unique([examId, studentId]) // 11.7
+  @@index([createdAt])
+  @@map("makeup_requests")
+}
+
+// "أسئلة قبل الامتحان". Not questions of the exam: another table, other names, no relation to the bank.
+// A row never changes its content. An edit makes a new row; the old one stays only if somebody answered it
+model ExamIntroQuestion {
+  id        String    @id @default(uuid()) @db.Uuid
+  seriesId  String    @map("series_id") @db.Uuid // The same for all versions of one question
+  examId    String    @map("exam_id") @db.Uuid
+  position  Int
+  type      IntroType
+  text      String
+  boxes     String[] // Empty for an open question
+  required  Boolean
+  retiredAt DateTime? @map("retired_at") @db.Timestamptz(3)
+  createdAt DateTime  @map("created_at") @db.Timestamptz(3)
+
+  exam    Exam              @relation(fields: [examId], references: [id], onDelete: Restrict)
+  answers ExamIntroAnswer[]
+
+  @@index([examId])
+  @@map("exam_intro_questions")
+}
+
+enum AttemptEnd {
+  SUBMITTED // By the student
+  REPLACED // The student started a makeup exam (9.3)
+  WITHDRAWN // Admin withdrew the makeup exam (9.5)
+}
+
+// One student takes one exam or makeup exam once
+model ExamAttempt {
+  id            String      @id @default(uuid()) @db.Uuid
+  examId        String      @map("exam_id") @db.Uuid
+  studentId     String      @map("student_id") @db.Uuid
+  makeupId      String?     @unique @map("makeup_id") @db.Uuid
+  enrollmentId  String      @map("enrollment_id") @db.Uuid // 10.7
+  startedAt     DateTime    @map("started_at") @db.Timestamptz(3)
+  endsAt        DateTime    @map("ends_at") @db.Timestamptz(3) // The deadline. A submission moves it back to its own moment. Running = before it
+  endKind       AttemptEnd? @map("end_kind") // Null: running, or ended by the time
+  endsSetAt     DateTime    @map("ends_set_at") @db.Timestamptz(3) // When ends_at was written last
+  questionOrder String[]    @map("question_order") @db.Uuid // Exam questions at the start, in the order of this attempt. Later ones come after them
+  optionSeed    String?     @map("option_seed") @db.Uuid // Null: the options are not shuffled. Never sent to the browser
+  pageNumber    Int         @default(0) @map("page_number") // The page in use: the one that was opened last (6.7)
+  loginAt       DateTime?   @map("login_at") @db.Timestamptz(3) // Only for the proposal in §7.3: the login that opened this page
+
+  exam            Exam                 @relation(fields: [examId], references: [id], onDelete: Restrict)
+  student         User                 @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  makeup          ExamMakeup?          @relation(fields: [makeupId, examId, studentId], references: [id, examId, studentId], onDelete: Restrict)
+  enrollment      Enrollment           @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  answers         ExamAnswer[]
+  introAnswers    ExamIntroAnswer[]
+  resultDecisions ExamResultDecision[]
+
+  @@unique([id, examId]) // Target for the answers and the decisions about results
+  @@index([examId, studentId, startedAt])
+  @@index([studentId, endsAt])
+  @@index([enrollmentId])
+  @@map("exam_attempts")
+}
+
+model ExamAnswer {
+  attemptId  String   @map("attempt_id") @db.Uuid
+  questionId String   @map("exam_question_id") @db.Uuid
+  examId     String   @map("exam_id") @db.Uuid // So that the database refuses a question of another exam
+  optionKey  Int      @map("option_key") @db.SmallInt
+  page       Int // With `place`: the order of the choices (6.6)
+  place      Int
+  savedAt    DateTime @map("saved_at") @db.Timestamptz(3) // When the request had arrived
+
+  attempt  ExamAttempt  @relation(fields: [attemptId, examId], references: [id, examId], onDelete: Restrict)
+  question ExamQuestion @relation(fields: [questionId, examId], references: [id, examId], onDelete: Restrict)
+
+  @@id([attemptId, questionId])
+  @@index([questionId])
+  @@map("exam_answers")
+}
+
+// Written with the start and never changed (18.7). Only admin reads it (18.8)
+model ExamIntroAnswer {
+  attemptId  String  @map("attempt_id") @db.Uuid
+  questionId String  @map("intro_question_id") @db.Uuid
+  text       String? // Open question
+  boxes      Int[]   @db.SmallInt // Checkboxes: places in ExamIntroQuestion.boxes, from 0
+
+  attempt  ExamAttempt       @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  question ExamIntroQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([attemptId, questionId])
+  @@index([questionId])
+  @@map("exam_intro_answers")
+}
+
+// ---- grades. Only facts are stored. Every grade, average and result is calculated from them (§3) ----
+
+/// An activities grade (exam_id is null), or an admin grade of an exam. Never updated: a change is a new row, so the table is also the history
+model EnteredGrade {
+  id           String   @id @default(uuid()) @db.Uuid
+  enrollmentId String   @map("enrollment_id") @db.Uuid
+  offeringId   String   @map("offering_id") @db.Uuid
+  examId       String?  @map("exam_id") @db.Uuid
+  number       Int // 1, 2, 3… for this part. The highest one counts
+  value        Decimal? @db.Decimal(5, 2) // Null: cleared or removed
+  outOf        Decimal  @map("out_of") @db.Decimal(5, 2) // The percentage at the time of entry (5.2)
+  savedById    String   @map("saved_by_id") @db.Uuid
+  savedAt      DateTime @map("saved_at") @db.Timestamptz(3)
+
+  enrollment Enrollment @relation(fields: [enrollmentId, offeringId], references: [id, offeringId], onDelete: Restrict)
+  offering   Offering   @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  exam       Exam?      @relation(fields: [examId, offeringId], references: [id, offeringId], onDelete: Restrict)
+  savedBy    User       @relation(fields: [savedById], references: [id], onDelete: Restrict)
+
+  @@unique([enrollmentId, examId, number]) // The activities have their own index in SQL
+  @@index([examId])
+  @@map("entered_grades")
+}
+
+enum ExamDecision {
+  USED // A final grade uses exactly these points, whatever the attempt gives later (3.7)
+  KEPT // Admin saw this result and did not use it (7.6)
+}
+
+/// Never updated. The points are stored exactly, not rounded
+model ExamResultDecision {
+  id           String       @id @default(uuid()) @db.Uuid
+  enrollmentId String       @map("enrollment_id") @db.Uuid
+  offeringId   String       @map("offering_id") @db.Uuid
+  examId       String       @map("exam_id") @db.Uuid
+  number       Int
+  kind         ExamDecision
+  attemptId    String?      @map("attempt_id") @db.Uuid // Null: nothing submitted, or moved
+  movedFromId  String?      @map("moved_from_id") @db.Uuid // The old enrollment, for a moved grade (8.1)
+  points       Decimal      @db.Decimal(7, 2) // For a moved admin grade: its value
+  total        Decimal      @db.Decimal(7, 2) // and its percentage at the time of entry
+  decidedById  String       @map("decided_by_id") @db.Uuid
+  decidedAt    DateTime     @map("decided_at") @db.Timestamptz(3)
+
+  enrollment Enrollment   @relation("DecisionEnrollment", fields: [enrollmentId, offeringId], references: [id, offeringId], onDelete: Restrict)
+  offering   Offering     @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  exam       Exam         @relation(fields: [examId, offeringId], references: [id, offeringId], onDelete: Restrict)
+  attempt    ExamAttempt? @relation(fields: [attemptId, examId], references: [id, examId], onDelete: Restrict)
+  movedFrom  Enrollment?  @relation("DecisionMovedFrom", fields: [movedFromId], references: [id], onDelete: Restrict)
+  decidedBy  User         @relation(fields: [decidedById], references: [id], onDelete: Restrict)
+
+  @@unique([enrollmentId, examId, number])
+  @@index([examId])
+  @@map("exam_result_decisions")
+}
+
+model GradeRelease {
+  id           String    @id @default(uuid()) @db.Uuid
+  enrollmentId String    @map("enrollment_id") @db.Uuid
+  releasedAt   DateTime  @map("released_at") @db.Timestamptz(3)
+  releasedById String    @map("released_by_id") @db.Uuid
+  endedAt      DateTime? @map("ended_at") @db.Timestamptz(3)
+  endedById    String?   @map("ended_by_id") @db.Uuid
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  releasedBy User       @relation("ReleaseAdmin", fields: [releasedById], references: [id], onDelete: Restrict)
+  endedBy    User?      @relation("ReleaseEnder", fields: [endedById], references: [id], onDelete: Restrict)
+
+  @@index([enrollmentId])
+  @@map("grade_releases")
+}
+
+model RequiredHizb {
+  studyYear   Int      @map("study_year") @db.SmallInt
+  semester    Semester
+  numbers     Int[]    @db.SmallInt // Sorted, 1 to 60
+  updatedById String   @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @map("updated_at") @db.Timestamptz(3)
+
+  updatedBy User @relation(fields: [updatedById], references: [id], onDelete: Restrict)
+
+  @@id([studyYear, semester])
+  @@map("required_hizb")
+}
+
+/// تسميع الحزب. Never used in a grade or a move (11.11)
+model SemesterRecitation {
+  id             String           @id @default(uuid()) @db.Uuid
+  studentId      String           @map("student_id") @db.Uuid
+  academicYearId String           @map("academic_year_id") @db.Uuid
+  semester       Semester
+  classId        String           @map("class_id") @db.Uuid // The main class in that semester
+  studyYear      Int              @map("study_year") @db.SmallInt
+  hizbNumbers    Int[]            @map("hizb_numbers") @db.SmallInt // Copied from required_hizb (11.4)
+  result         RecitationResult
+  recitedOn      DateTime         @map("recited_on") @db.Date
+  recordedById   String           @map("recorded_by_id") @db.Uuid
+  createdAt      DateTime         @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  cancelledAt    DateTime?        @map("cancelled_at") @db.Timestamptz(3)
+
+  student      User                       @relation("SemesterRecitationStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear               @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  class        Class                      @relation(fields: [classId], references: [id], onDelete: Restrict)
+  recordedBy   User                       @relation("SemesterRecitationRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  changes      SemesterRecitationChange[]
+
+  @@index([studentId])
+  @@index([classId])
+  @@map("semester_recitations")
+}
+
+model SemesterRecitationChange {
+  id           String           @id @default(uuid()) @db.Uuid
+  recitationId String           @map("recitation_id") @db.Uuid
+  oldResult    RecitationResult @map("old_result")
+  oldRecitedOn DateTime         @map("old_recited_on") @db.Date
+  cancelled    Boolean
+  changedById  String           @map("changed_by_id") @db.Uuid
+  createdAt    DateTime         @map("created_at") @db.Timestamptz(3)
+
+  recitation SemesterRecitation @relation(fields: [recitationId], references: [id], onDelete: Restrict)
+  changedBy  User               @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([recitationId])
+  @@map("semester_recitation_changes")
+}
