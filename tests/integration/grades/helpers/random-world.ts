@@ -458,7 +458,9 @@ export async function randomWorld(seed: number, studentCount: number) {
             continue
           }
           const old = enroll(main, o, counted, source, on, { endedOn: D(day), endKind: 'TRANSFERRED', endActionId: act() })
-          if (twin.semester === o.semester) enroll(target, twin, counted, source, day, { transferredFromId: old.id })
+          // Without the action of the transfer it was undone, so nothing moves
+          const link = { transferredFromId: old.id, ...(!odd(0.1) && { startActionId: old.endActionId! }) }
+          if (twin.semester === o.semester) enroll(target, twin, counted, source, day, link)
           else if (r.chance(0.5)) enroll(target, twin, counted, source, day)
         } else
           enroll(

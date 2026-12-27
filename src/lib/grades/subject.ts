@@ -11,7 +11,9 @@ export type ExamFact = {
   endDay: Day | null
 }
 export type OfferingFact = {
-  id: string; subjectId: string; subject: string; semester: Semester; yearId: string; yearStart: Day; semesterEnd: Day; passMark: number
+  id: string; subjectId: string; subject: string; semester: Semester; yearId: string
+  /** For example "2026-2027" */
+  yearName: string; yearStart: Day; semesterEnd: Day; passMark: number
   activities: Fraction
   /** Midterm, final, additional ones. Not cancelled ones and never a demo exam */
   exams: ExamFact[]

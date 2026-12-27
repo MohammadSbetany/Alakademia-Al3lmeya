@@ -79,7 +79,7 @@ def without_admin(en, exam):
     ends = hebron(exam['ends_at']) if exam and exam['ends_at'] else None
     if en['transferred_from_id'] and (not exam or exam['type'] != 'ADDITIONAL'):
         old = enrollments[en['transferred_from_id']]
-        if not bad(old):
+        if not bad(old) and old['end_action_id'] == en['start_action_id']: # Otherwise the transfer was undone (8.7)
             old_exam = next((x for x in exams_of[old['offering_id']] if x['type'] == exam['type']), None) if exam else None
             if not exam or old_exam:
                 g = in_use(old, old_exam)

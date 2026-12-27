@@ -128,7 +128,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Opus. **Needs:** tasks 3, 6, 7; task 10 also ET 11.
 
-- [ ] 9. Add the student view, the staff rows and the student queries
+- [x] 9. Add the student view, the staff rows and the student queries
   - `student-view.ts` is the only source for students and returns texts. `staff-view.ts` has a fixed list of fields for a teacher. The queries take the student from the session (C5).
   - Design: §10, §11.1. Prototype: `lib/grades/student-view.ts`, `staff-view.ts`. Missing: the queries
   - Files: `src/lib/grades/student-view.ts`, `src/lib/grades/staff-view.ts`, `src/lib/db/queries/student-grades.ts`, `tests/integration/grades/views.test.ts`
