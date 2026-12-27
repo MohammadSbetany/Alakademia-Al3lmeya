@@ -75,7 +75,8 @@ export function StartExam({ examId, canStart, waits, intro, replaces, minutes, .
   // so a quick answer does not start the next one at once
   const due = canStart ? time >= endsAt : waits && time >= startsAt
   useEffect(() => {
-    if (due && !refreshing) startRefresh(() => router.refresh())
+    // Without a connection, Next.js leaves for the error page of the browser, and the typed answers are gone
+    if (due && !refreshing && navigator.onLine) startRefresh(() => router.refresh())
   }, [due, time, router])
 
   useEffect(() => {
@@ -132,7 +133,7 @@ export function StartExam({ examId, canStart, waits, intro, replaces, minutes, .
       setError(messages.auth.busy)
     }
     // New questions before the exam, another state, or an attempt whose answer was lost (2.8, 18.5)
-    router.refresh()
+    if (navigator.onLine) router.refresh()
     setPending(false)
     setAsking(false)
   }

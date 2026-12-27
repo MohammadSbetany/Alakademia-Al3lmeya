@@ -58,7 +58,7 @@ export function NewPractice({ subjectId, subject }: { subjectId: string; subject
   function close() {
     setForm(null)
     // For example an exam opened: the page shows it now
-    if (error) router.refresh()
+    if (error && navigator.onLine) router.refresh()
   }
 
   const ask = form?.ask

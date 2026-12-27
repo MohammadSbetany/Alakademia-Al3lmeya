@@ -126,6 +126,20 @@ describe('the start of an exam', () => {
     expect(router.refresh).toHaveBeenCalledTimes(2)
   })
 
+  it('asks for nothing without a connection, because that would leave the page and lose what is typed', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    show({ endsAt: inMinutes(1) })
+    press(t.start)
+    confirm()
+    await act(() => requests[0].fail())
+    fireEvent(document, new Event('visibilitychange'))
+    await wait(62_000)
+    expect(router.refresh).not.toHaveBeenCalled()
+    online.mockReturnValue(true)
+    await wait(2_000)
+    expect(router.refresh).toHaveBeenCalled()
+  })
+
   it('asks for the new state when the back button brings the old page', () => {
     show({ now: inMinutes(-1) })
     expect(router.refresh).not.toHaveBeenCalled()

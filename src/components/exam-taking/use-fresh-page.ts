@@ -15,7 +15,8 @@ export function useFreshPage(madeAt: string): void {
   }, [madeAt, router])
 
   useEffect(() => {
-    const visible = () => { if (document.visibilityState === 'visible') router.refresh() }
+    // A phone that wakes up without a connection keeps the page: a refresh would show the error page of the browser
+    const visible = () => { if (document.visibilityState === 'visible' && navigator.onLine) router.refresh() }
     document.addEventListener('visibilitychange', visible)
     return () => document.removeEventListener('visibilitychange', visible)
   }, [router])

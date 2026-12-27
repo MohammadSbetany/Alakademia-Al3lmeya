@@ -25,7 +25,7 @@ export function RunningExam({ title, href, left, now }: { title: string; href: s
 
   const over = passed >= left
   useEffect(() => {
-    if (over) router.refresh()
+    if (over && navigator.onLine) router.refresh()
   }, [over, router])
 
   return (
