@@ -47,8 +47,7 @@ export function GiveMakeups({ examId, students }: { examId: string; students: Ma
   function drop(studentId: string) {
     const rest = chosen.filter((id) => id !== studentId)
     setChosen(rest)
-    if (rest.length === 0) return change.back()
-    change.drop(studentId, (input) => ({ ...input, studentIds: rest }))
+    change.drop(studentId, (input) => (rest.length > 0 ? { ...input, studentIds: rest } : null))
   }
 
   const refused = (rows: { id: string; error: RefusedStudent['error'] }[]) => (

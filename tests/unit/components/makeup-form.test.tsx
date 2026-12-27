@@ -68,6 +68,19 @@ describe('giving makeup exams', () => {
     expect(actions.give).toHaveBeenLastCalledWith({ examId: 'e', studentIds: ['b'], period, confirmed: ['b'] })
   })
 
+  it('says that nothing was given after the last student was taken out', async () => {
+    actions.give.mockResolvedValueOnce({
+      success: false, warnings: [{ student: { id: 'a', name: 'أحمد' }, warnings: [{ code: 'W33', params: {} }], fingerprint: 'a' }],
+    })
+    open()
+    fireEvent.click(box('بلال'))
+    fireEvent.click(button(labels.action.give))
+    fireEvent.click(await screen.findByRole('button', { name: `${messages.academics.new.takeOut}: أحمد` }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByText(messages.warning.nothingSaved)).toBeDefined()
+    expect(actions.give).toHaveBeenCalledOnce()
+  })
+
   it('names the refused students, and keeps everything that was entered (11.2)', async () => {
     actions.give.mockResolvedValue({
       success: false, error: 'makeups.notEnrolled', refused: [{ id: 'a', error: 'makeups.notEnrolled' }],

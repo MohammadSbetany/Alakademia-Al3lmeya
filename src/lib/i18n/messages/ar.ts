@@ -132,6 +132,7 @@ export const messages = {
     question: 'هل تريد المتابعة؟',
     continue: 'متابعة',
     adminOnly: 'هذا الإجراء للإدارة فقط',
+    nothingSaved: 'لم يُحفظ شيء. راجع اختيارك ثم حاول مرة أخرى', // New, for the project owner to review
     W1: 'سيصبح لدى الطالب {count} مواد في هذا الفصل، والحد المعتاد 3 مواد.',
     W2: 'سيصبح لدى الصف {count} مواد في {semester}، والحد المعتاد 3 مواد.',
     W3: 'مادة {subject} موجودة في الفصل الآخر لهذا الصف.',

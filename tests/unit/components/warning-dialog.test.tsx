@@ -53,7 +53,7 @@ function Form() {
         onDrop={(id) => {
           const rest = students.filter((other) => other !== id)
           setStudents(rest)
-          change.drop(id, (input) => ({ ...input, students: rest }))
+          change.drop(id, (input) => (rest.length > 0 ? { ...input, students: rest } : null))
         }}
       />
     </>
@@ -123,6 +123,31 @@ describe('the warning dialog', () => {
     fireEvent.click(button(messages.warning.continue))
     await waitFor(() => expect(saved).toHaveBeenCalledOnce())
     expect(action).toHaveBeenLastCalledWith({ name: 'typed', students: ['s2'], confirmed: ['a', 'c'] })
+  })
+
+  it('says that nothing was saved when the last student with a warning is taken out', async () => {
+    action.mockResolvedValueOnce(warn(first)).mockResolvedValueOnce(OK)
+    await send()
+    fireEvent.click(await screen.findByRole('button', { name: `${messages.academics.new.takeOut}: مريم` }))
+    expect(dialog()).toBeNull()
+    expect(screen.getByText(messages.warning.nothingSaved)).toBeDefined()
+    expect(saved).not.toHaveBeenCalled()
+    // The others can be sent now, and the text goes
+    fireEvent.click(button('send'))
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce())
+    expect(action).toHaveBeenLastCalledWith({ name: 'typed', students: ['s2'], confirmed: [] })
+    expect(screen.queryByText(messages.warning.nothingSaved)).toBeNull()
+  })
+
+  it('does not go on with nobody, also when a warning about the whole class is left', async () => {
+    action.mockResolvedValueOnce(warn(general, first, second))
+    await send()
+    fireEvent.click(await screen.findByRole('button', { name: `${messages.academics.new.takeOut}: مريم` }))
+    expect(dialog()).not.toBeNull()
+    fireEvent.click(button(`${messages.academics.new.takeOut}: خالد`))
+    expect(dialog()).toBeNull()
+    expect(screen.getByText(messages.warning.nothingSaved)).toBeDefined()
+    expect(action).toHaveBeenCalledOnce()
   })
 
   it('replaces the old warnings with new ones', async () => {

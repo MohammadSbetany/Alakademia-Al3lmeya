@@ -211,10 +211,10 @@ export function WaitingList({ students, classes, withInactive, page, pages, stop
         onDrop={(studentId) => {
           const gone = chosen.find((c) => c.studentId === studentId)?.membershipId
           setChosen((now) => now.filter((c) => c.studentId !== studentId))
-          change.drop(studentId, (input) => ({
-            ...input,
-            membershipIds: input.membershipIds.filter((id) => id !== gone),
-          }))
+          change.drop(studentId, (input) => {
+            const membershipIds = input.membershipIds.filter((id) => id !== gone)
+            return membershipIds.length > 0 ? { ...input, membershipIds } : null
+          })
         }}
       />
     </>
