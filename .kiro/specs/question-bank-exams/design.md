@@ -43,7 +43,9 @@ src/lib/exams/
 ├── index.ts
 ├── access.ts           # Lock of an exam, rights and the common beginning of every operation
 ├── rules.ts            # States, dates, what is missing, merging of settings. Pure
-├── operations.ts       # Exams and their questions
+├── operations.ts       # Exams: creating, settings, states
+├── questions.ts        # The questions of an exam
+├── input.ts            # Dates, percentages and points from the forms
 ├── makeups.ts          # Makeup exams and requests
 ├── intro.ts            # Questions before the exam
 └── started.ts          # 10.12 and 16.7: spec 7 fills it
@@ -800,8 +802,9 @@ export async function resultsVisible(tx: Tx, examId: string, studentId: string, 
 |------|--------|
 | Nothing changes after the end | Released by the clock alone. `released_at` stays empty for ever |
 | A makeup exam or a later end after the release | The lock writes the release first. Results stay visible; only the student with the makeup exam waits (12.3) |
-| Cancelled after the release | Hidden while cancelled. Restored: visible at once, with the old moment |
+| Cancelled after the release, somebody had started | Hidden while cancelled. Restored: visible at once, with the old moment |
 | Cancelled before the release, restored later | Released at the moment of the restore, if the time is over |
+| Cancelled after the release and restored as a draft (nobody started) | The same as the next row (F3) |
 | Returned to a draft after the release (nobody started) | Hidden as a draft, and `released_at` is emptied. Published again: released only when the conditions are true again (P1 in §18) |
 | Undecided request | Waits (12.1). A request that comes after the release, because admin set a later end, changes nothing |
 
@@ -900,7 +903,7 @@ Then come the checks of the values, then the warnings, then the change and its a
 - **`updateExam`**: `mergeSettings` finds the changed fields. A teacher may not change start or end of an exam with a percentage (9.2). Then the checks of 9.3; "the end has passed" only for a new end. A published exam must stay complete (9.6). After the first start, a start in the future is refused (10.7). Changing the shuffling is a change of the content.
 - **`publishExam`**: 9.6 with the list of what is missing. An exam whose end has passed is refused with "موعد نهاية الامتحان مضى" (P2 in §18).
 - **`unpublishExam`**: until the first start (9.8).
-- **`cancelExam`**, **`restoreExam`**: 10.8 to 10.10. Restoring checks the name again.
+- **`cancelExam`**, **`restoreExam`**: 10.8 to 10.10. Restoring checks the name again. A restore that gives a draft empties `released_at`, like `unpublishExam`.
 
 ### 8.5 Questions of an exam
 
@@ -913,7 +916,7 @@ Then come the checks of the values, then the warnings, then the change and its a
 ### 8.6 Makeup exams
 
 - `giveMakeups` checks each student: `offeringAccess()` of AS gives `NONE` for "never" and for "only by mistake" (11.2). Refused students are listed; the others go on after the confirmation. With no student left, the answer is the first error, with all of them in `refused` (LA).
-- It accepts an undecided request of the student, and also a rejected one, because admin changed the decision (11.10).
+- The request of the student, if there is one, is accepted and gets the new makeup exam: an undecided one, a rejected one, because admin changed the decision (11.10), and one that was accepted with an older makeup exam. Otherwise the student would see the old dates, or "سُحب الامتحان التعويضي", beside a new makeup exam (11.8).
 - `changeMakeup` cannot reopen an old makeup exam while the student has a newer one that has not ended (11.5).
 - `requestMakeup`: the only operation of a student. An exam that is not the student's own, a draft, a cancelled exam and a wrong ID get the same answer. The time of 11.6 is `requestDeadline()`; at this moment the exam can be released, so there is no gap and no overlap.
 - W32: the end is after midnight at the beginning of the next semester. No next academic year in the site: no warning (11.4).
@@ -984,7 +987,7 @@ Spec 7 adds each of its pages, actions and routes to the list of this test, and 
 
 - The student sends the IDs of the rows with the answers. If admin changed the list meanwhile, the IDs do not fit, and ET 18.5 applies without a version number.
 - "نسخ من امتحان آخر" (16.5) only fills the form with the questions of the other exam and `id: null`. Nothing is saved before admin saves.
-- They cannot be mixed up with exam questions: another table, other names (`IntroInput`, `ExamIntroQuestion`), no relation to the bank, and no function of `lib/exams/operations.ts` accepts them (16.6). No warning W28 (16.7). `missingFor` does not know them.
+- They cannot be mixed up with exam questions: another table, other names (`IntroInput`, `ExamIntroQuestion`), no relation to the bank, and no function of `lib/exams/questions.ts` accepts them (16.6). No warning W28 (16.7). `missingFor` does not know them.
 - Boxes are identified by their place in the row, because a row never changes.
 
 ## 11. Pages and actions
@@ -1043,7 +1046,7 @@ One thin Server Action per operation of §8.1, in the form of AS §10.3: `author
 | `useChange` (AS) | Gets the third result of `SaveOutcome`, `adminOnly`, and "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى" when the request fails, with all values kept (3.9) |
 
 - All as cards at 360 px. The correct option has the words "الإجابة الصحيحة", never only a color (13.8). State and difficulty are `StatusBadge` with text.
-- Date and time are two fields, as in LA. The action changes them into a moment with `hebronMoment(day, time)`, and pages show the moment as Hebron time again, so the shown time stays the same after a clock change (9.1). In the night of the clock change, an hour that comes twice means the first one, and a skipped time becomes one hour later; the confirmation of 9.5 shows it. Tested for every day of 5 years and every minute around both changes of 2026.
+- Date and time are two fields, as in LA. Both empty: no date yet. Only one of them: "التاريخ ووقت البداية ووقت النهاية مطلوبة" (LA 2.3). The action changes them into a moment with `hebronMoment(day, time)`, and pages show the moment as Hebron time again, so the shown time stays the same after a clock change (9.1). In the night of the clock change, an hour that comes twice means the first one, and a skipped time becomes one hour later; the confirmation of 9.5 shows it. Tested for every day of 5 years and every minute around both changes of 2026.
 - Links in the bottom navigation: teacher "الامتحانات"; everything else on the dashboard.
 
 ## 12. Permissions
@@ -1302,7 +1305,7 @@ Approved on 2026-12-27, and already in requirements.md. **Build P1 as in the new
 | P1: 12.1, last sentence | An exam was released, but nobody took it. Admin or a teacher returns it to a draft, sets new dates and publishes it again. By the present text it is released at once: students see the answers before the new exam, and nobody can start it. Admin sees only W30 | From then on it SHALL stay released, except WHILE it is cancelled or a draft; an exam that was returned to a draft (9.8) SHALL be released again only when all of these are true after it was published again |
 | P2: 9.6 | A draft whose end has passed could be published, and an exam that nobody can take would exist | WHEN the dates, the duration or all questions are missing, THE system SHALL NOT publish the exam and SHALL show "لا يمكن نشر الامتحان. ينقصه: [list]"; WHEN its end has passed, it SHALL refuse with "موعد نهاية الامتحان مضى"; it SHALL refuse with the first text a change that would leave a published exam without one of them |
 
-P1 is one line in `unpublishExam`: `releasedAt: null`.
+P1 is `releasedAt: null` in `unpublishExam`, and in `restoreExam` when it gives a draft.
 
 ## 19. Changes to earlier specs, risks, build order
 

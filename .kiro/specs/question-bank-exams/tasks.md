@@ -221,14 +221,14 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. Standard tests. **Needs from other specs:** nothing.
 
-- [ ] 18. Create exams, save settings, publish and return to draft
+- [x] 18. Create exams, save settings, publish and return to draft
   - `createExam`, `updateExam`, `publishExam`, `unpublishExam` (with P1) and their actions. Dates arrive as day and time and become moments with `hebronMoment`.
   - Design: §8.4, §18. Prototype: `src/lib/exams/operations.ts`, `tests/exams/questions.test.ts`. Missing: P1; actions; queries in `queries/`
-  - Files: `src/lib/exams/operations.ts`, `index.ts`, `src/lib/db/queries/exam-changes.ts`, `src/app/actions/exams.ts`, `tests/integration/exams/settings.test.ts`
+  - Files: `src/lib/exams/operations.ts`, `input.ts` (dates and shares from the forms), `index.ts`, `src/lib/db/queries/exam-changes.ts`, `src/app/actions/exams.ts`, `tests/integration/exams/settings.test.ts`, `action-checks.ts`
   - Tests: standard; names (also the two type names); percentage; teacher creates only demo and never sets official dates; 9.3; published stays complete; end passed; W27, W29, W30, W28 and W35 for shuffling; start in the future after a start; two people change different and the same settings; released, returned, published: not released
   - _Requirements: 1.1, 1.3, 7.2, 7.3, 7.5, 7.6, 8.12, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 10.7, 12.1, 14.1, 15.1, 15.2, 15.3, 15.5_
 
-- [ ] 19. Cancel and restore
+- [x] 19. Cancel and restore
   - `cancelExam`, `restoreExam` with F3.
   - Design: §7.1, §8.4. Prototype: the end of `operations.ts`. Missing: F3 and its case in the release test
   - Files: `src/lib/exams/operations.ts`, `src/app/actions/exams.ts`, `design.md`, `tests/integration/exams/cancel.test.ts`, `release.test.ts`
@@ -238,14 +238,14 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 - [ ] 20. Add, order, remove and give points to questions
   - `addQuestions`, `copyQuestions`, `removeQuestion`, `moveQuestion`, `setPoints`.
   - Design: §8.5, §6.3. Prototype: the middle of `operations.ts`. Missing: actions; queries in `queries/`
-  - Files: `src/lib/exams/operations.ts`, `src/lib/db/queries/exam-changes.ts`, `src/app/actions/exams.ts`, `tests/integration/exams/questions.test.ts`
+  - Files: `src/lib/exams/questions.ts`, `src/lib/db/queries/exam-questions.ts`, `src/app/actions/exam-questions.ts`, `tests/integration/exams/questions.test.ts`
   - Tests: standard; twice the same question and 201, also in parallel; hidden refused; copy with points, of an exam the user may not open refused; dropped and removed rows, "تراجع"; last question of a published exam; W28 and W35; `exam_corrected` after a start; the bank is unchanged; two people add, remove, move and change points
   - _Requirements: 1.3, 8.2, 8.6, 8.7, 8.8, 8.11, 8.12, 10.1, 10.5, 14.1, 15.1, 15.2_
 
 - [ ] 21. New question in an exam, correction and refresh
   - `addNewQuestion`, `correctQuestion`, `refreshQuestion` with F4, F5, F6.
   - Design: §5, §8.5. Prototype: `addNewQuestion`, `correctQuestion`, `refreshQuestion`. Missing: F4, F5, F6; actions
-  - Files: `src/lib/exams/operations.ts`, `src/app/actions/exams.ts`, `design.md`, `tests/integration/exams/corrections.test.ts`, `tests/integration/exams/secrecy.test.ts`
+  - Files: `src/lib/exams/questions.ts`, `src/app/actions/exam-questions.ts`, `design.md`, `tests/integration/exams/corrections.test.ts`, `tests/integration/exams/secrecy.test.ts`
   - Tests: standard; bank and exam or nothing; each row of the table of §5; other exams never change; option keys stay after moves, and after edits away and back; F4 and F6; a teacher after the start; W28, W35; the refused action is in the secrecy test
   - _Requirements: 1.3, 4.3, 8.5, 8.9, 8.10, 10.1, 10.3, 10.4, 10.6, 14.2, 15.1, 15.3_
 
@@ -253,7 +253,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. Standard tests. **Needs from other specs:** nothing (tests insert enrollments as rows).
 
-- [ ] 22. Give, change and withdraw makeup exams
+- [x] 22. Give, change and withdraw makeup exams
   - `giveMakeups`, `changeMakeup`, `withdrawMakeup` and actions (at most 100 students).
   - Design: §8.6, §8.7. Prototype: `src/lib/exams/makeups.ts`. Missing: actions; queries in `queries/`
   - Files: `src/lib/exams/makeups.ts`, `index.ts`, `src/lib/db/queries/makeups.ts`, `src/app/actions/makeups.ts`, `tests/integration/exams/makeups.test.ts`

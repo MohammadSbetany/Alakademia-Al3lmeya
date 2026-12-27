@@ -1,6 +1,8 @@
+import type { Prisma } from '@/generated/prisma/client'
 import { taughtOffering } from '@/lib/academics/access'
-import { fail, readClock, type Change, type Outcome } from '@/lib/academics/change'
+import { fail, readClock, recordChange, type Change, type Outcome } from '@/lib/academics/change'
 import { groupWarnings, unconfirmed, type Warning, type WarningGroup } from '@/lib/academics/warnings'
+import type { AuditAction } from '@/lib/audit'
 import { findExamPlace, loadExam, lockExamRow, shareExamRow } from '@/lib/db/queries/exam-changes'
 import { writeDownRelease } from '@/lib/db/queries/exam-release'
 import { lockBank } from '@/lib/question-bank/locks'
@@ -72,4 +74,19 @@ export function contentWarnings({ started, released }: OpenExam): WarningGroup[]
   if (started) warnings.push({ code: 'W28', params: {} })
   if (released) warnings.push({ code: 'W35', params: {} })
   return groupWarnings(null, warnings)
+}
+
+/** One audit entry (15.2). `details` never gets a text of a question, an answer, a reason or a note (12.7) */
+export function logExam(
+  c: Change,
+  action: AuditAction,
+  exam: { id: string; offeringId: string },
+  details: Prisma.InputJsonObject = {},
+  groups: WarningGroup[] = []
+): Promise<void> {
+  const warnings = groups.flatMap((group) => group.warnings)
+  return recordChange(c, [{
+    action,
+    details: { examId: exam.id, offeringId: exam.offeringId, ...details, ...(warnings.length > 0 && { warnings }) },
+  }])
 }
