@@ -34,6 +34,7 @@ export const MORE_STUDENTS = {
   waiting: account(13, 'STUDENT', 'طالب تجريبي ينتظر'),
   notRecited: account(14, 'STUDENT', 'طالب تجريبي لم يسمّع'),
   newcomer: account(15, 'STUDENT', 'طالب تجريبي بلا صف'),
+  undecided: account(16, 'STUDENT', 'طالب تجريبي ينتظر القرار'),
 }
 
 type Name = keyof typeof ACCOUNTS | keyof typeof MORE_STUDENTS
