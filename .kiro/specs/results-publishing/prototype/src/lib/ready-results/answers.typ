@@ -30,6 +30,6 @@
     grid(columns: (auto, 1fr), column-gutter: 0.4em, [*#d.correct #q.answer.letter)*], content(q.answer.text))
   }
   // 4.8: a question stays on one page. One that is higher than a page must break, or its end would be cut off
-  let high = q.long and measure(block(width: space.width, body)).height > space.height
+  let high = measure(block(width: space.width, body)).height > space.height
   block(breakable: high, width: 100%, above: 1.8em, below: 1.8em, body)
 })

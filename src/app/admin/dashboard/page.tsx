@@ -16,6 +16,7 @@ export const metadata: Metadata = { title: messages.navigation.dashboard }
 const sections = (adminId: string) => [
   { href: '/admin/accounts', label: messages.navigation.accounts, icon: 'accounts' as const },
   { href: '/admin/classes', label: messages.academics.new.classes, icon: 'classes' as const },
+  { href: '/admin/waiting', label: messages.academics.page.waiting, icon: 'waiting' as const },
   { href: '/admin/academic-years', label: messages.academics.new.academicYears, icon: 'years' as const },
   { href: '/admin/subjects', label: messages.academics.new.subjects, icon: 'subjects' as const },
   { href: '/admin/books', label: messages.books.title, icon: 'books' as const },

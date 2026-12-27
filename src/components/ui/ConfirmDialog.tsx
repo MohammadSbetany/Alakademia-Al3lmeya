@@ -48,8 +48,9 @@ export function ConfirmDialog({
     if (!open || !dialog) return
     const opener = document.activeElement as HTMLElement | null
     dialog.showModal()
-    // The safe choice, so a quick Enter changes nothing
-    cancelRef.current?.focus()
+    // The safe choice, so a quick Enter changes nothing. With large text the dialog still shows its title first
+    cancelRef.current?.focus({ preventScroll: true })
+    dialog.scrollTop = 0
     return () => {
       dialog.close()
       opener?.focus()
@@ -79,12 +80,13 @@ export function ConfirmDialog({
       onClose={handleNativeClose}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-line bg-surface p-5 text-ink backdrop:bg-ink/60"
     >
+      {/* No height limit: with large text the dialog itself scrolls, and no part of it shrinks to nothing */}
       {open && (
-        <div className="flex max-h-[calc(100dvh-5rem)] flex-col gap-4">
+        <div className="flex flex-col gap-4">
           <h2 id={titleId} className="text-xl font-bold">
             {title}
           </h2>
-          <div id={textId} className="min-h-0 overflow-y-auto">
+          <div id={textId} className="max-h-[max(10rem,calc(100dvh-22rem))] overflow-y-auto">
             {description}
           </div>
           {children}

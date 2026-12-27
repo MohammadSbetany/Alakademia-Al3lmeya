@@ -36,12 +36,14 @@ type Props = {
   count: number
   /** False: there was no attempt, so the question was neither answered nor left empty (11.3) */
   taken?: boolean
+  /** The words beside the chosen option, when the reader is not the student */
+  yours?: string
   /** Below it, for example a button */
   children?: ReactNode
 }
 
 /** One question of a result, also of a practice exam: without `points` none are shown */
-export function ResultItem({ question, number, count, taken = true, children }: Props) {
+export function ResultItem({ question, number, count, taken = true, yours = t.yours, children }: Props) {
   const { text, options, correctKey, chosenKey, points } = question
   const texts = [text, ...options.map((option) => option.text)]
   const answer = chosenKey === null ? t.unanswered : chosenKey === correctKey ? t.right : t.wrong
@@ -72,7 +74,7 @@ export function ResultItem({ question, number, count, taken = true, children }: 
                 {/* 15.7: with words, not only with a color */}
                 {(correct || chosen) && (
                   <span className="flex flex-wrap gap-x-4 text-sm font-bold">
-                    {chosen && <span className={correct ? 'text-primary-strong' : 'text-danger'}>{t.yours}</span>}
+                    {chosen && <span className={correct ? 'text-primary-strong' : 'text-danger'}>{yours}</span>}
                     {correct && (
                       <span className="text-primary-strong"><span aria-hidden="true">✓ </span>{t.correctOne}</span>
                     )}

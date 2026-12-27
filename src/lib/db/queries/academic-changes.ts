@@ -4,6 +4,7 @@ import {
 } from '@/generated/prisma/client'
 import { fromColumn, toColumn, type Day } from '@/lib/academics/calendar'
 import type { OfferingState, YearDates } from '@/lib/academics/state'
+import { shareUserQueue } from './users'
 
 type Tx = Prisma.TransactionClient
 
@@ -14,6 +15,7 @@ type Tx = Prisma.TransactionClient
  * Returns false when the account is not active any more, or has another role now.
  */
 export async function lockActor(tx: Tx, actor: { id: string; role: Role }): Promise<boolean> {
+  await shareUserQueue(tx, actor.id)
   const rows = await tx.$queryRaw<unknown[]>`
     SELECT 1 FROM users
     WHERE id = ${actor.id}::uuid AND role = ${actor.role}::"Role" AND deactivated_at IS NULL

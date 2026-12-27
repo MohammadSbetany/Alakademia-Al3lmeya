@@ -208,7 +208,7 @@ export async function practiceState(tx: Tx, studentId: string, id: string, now: 
 
 - **The order matters.** An open exam is asked first. While it is open, every practice exam of the subject gives the same text (2.5), whether it is unfinished, over or submitted.
 - `practiceSubjects()` is the rule of `offeringAccess()` of AS for whole subjects: every enrollment, also ended, completed or before a change of class, but not a membership "أُضيف بالخطأ" (1.2).
-- `closingExams()` is `openExams()` of ET without demo exams. `examName()` in `rules.ts` gives the name, or the type for the midterm and the final. It is not in `operations.ts`, because a page that uses it would reach the correct answers.
+- `closingExams()` is `openExams()` of ET without demo exams. It also has a cancelled exam while the student has a running attempt in it (2.3). `examName()` in `rules.ts` gives the name, or the type for the midterm and the final. It is not in `operations.ts`, because a page that uses it would reach the correct answers.
 - Pages need no transaction and no lock: the versions of the questions never change, and the next request decides again (2.8).
 
 ### 3.2 What a practice exam keeps

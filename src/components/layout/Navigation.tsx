@@ -9,20 +9,21 @@ import { NavLink } from './NavLink'
 export function Navigation({ user }: { user: CurrentUser }) {
   return (
     <header className="border-b border-line bg-surface">
-      <div className="mx-auto grid max-w-5xl grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-3 sm:grid-cols-[1fr_auto_auto] sm:gap-x-6 sm:pb-0">
+      <div className="mx-auto grid max-w-5xl grid-cols-[1fr_auto] items-center max-[20rem]:grid-cols-1 gap-x-4 px-4 py-3 sm:grid-cols-[1fr_auto_auto] sm:gap-x-6 sm:pb-0">
         <div className="sm:pb-3">
           <Link href={dashboardPath(user.role)} className="inline-flex min-h-11 items-center gap-2 rounded-lg font-bold">
             <Logo className="h-9" />
             {messages.app.name}
           </Link>
         </div>
-        {/* globals.css keeps the end of a page above this bar */}
+        {/* globals.css keeps the end of a page above this bar. Narrower than 20rem means very large text: then the
+            links wrap, and the bar is not fixed, so it does not cover the page */}
         <nav
           aria-label={messages.navigation.label}
           data-bottom-nav
-          className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-10 max-sm:border-t max-sm:border-line max-sm:bg-surface max-sm:pb-[env(safe-area-inset-bottom)] sm:self-end"
+          className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-10 max-sm:border-t max-sm:border-line max-sm:bg-surface max-sm:pb-[env(safe-area-inset-bottom)] max-[20rem]:static sm:self-end"
         >
-          <ul className="flex max-sm:*:flex-1 sm:gap-x-5">
+          <ul className="flex max-sm:flex-wrap max-sm:*:flex-1 sm:gap-x-5">
             <li>
               <NavLink href={dashboardPath(user.role)}>{messages.navigation.dashboard}</NavLink>
             </li>
@@ -64,6 +65,9 @@ export function Navigation({ user }: { user: CurrentUser }) {
                 </li>
                 <li>
                   <NavLink href="/admin/classes" also={['/admin/offerings']}>{messages.academics.new.classes}</NavLink>
+                </li>
+                <li>
+                  <NavLink href="/admin/waiting">{messages.academics.page.waiting}</NavLink>
                 </li>
               </>
             )}

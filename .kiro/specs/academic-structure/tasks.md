@@ -345,12 +345,12 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: several students with one result; the left-out subjects are beside each name before saving; change and withdraw a result; the result of a subject-only membership with its note, only when no subject is active; the dialog with W10 links here
   - _Requirements: 7.6, 8.11, 14.1, 14.9, 14.10, 14.11, 14.12_
 
-- [ ] 42. Build the waiting list
+- [x] 42. Build the waiting list
   - Files: `src/app/admin/waiting/page.tsx`, `src/components/academics/WaitingList.tsx`, `src/app/admin/dashboard/page.tsx`, `src/components/layout/Navigation.tsx`, `tests/integration/academics/pages-waiting.test.ts`
   - Tests: old class, result, left-out subjects and all reasons; 20 per page; deactivated students only when admin shows them; placing several students, with the refused ones named
   - _Requirements: 15.1, 15.2, 15.12, 15.14, 18.1, 18.10_
 
-- [ ] 43. Build the placement page
+- [x] 43. Build the placement page
   - Files: `src/app/admin/students/[id]/place/page.tsx`, `src/components/academics/PlacementForm.tsx`, `src/components/academics/WaitingList.tsx`, `tests/integration/academics/pages-placement.test.ts`
   - Tests: fitting classes first; the next class is selected for ناجح, and no class for لم ينجح; an unfitting next class counts as not set; the message when no class fits; new subjects, earlier subjects and repeats by semester
   - _Requirements: 4.6, 15.4, 15.5, 15.7, 15.10, 15.13_

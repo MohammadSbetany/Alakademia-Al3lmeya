@@ -302,7 +302,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 10.7 THE system SHALL connect each attempt to the enrollment through which the student started it (AS 21.9), or, for a makeup exam of a student without an open enrollment, to the latest one in the offering, and report it to the check of AS 21.12, so that warning W16 appears
 
-10.8 THE system SHALL have one single check for "this student has an open exam in this subject": an own exam (1.2) whose own period has started and not ended, also after the student submitted it, or in which the student has a running attempt; after the release only an own makeup exam or a running attempt SHALL count. The check SHALL also return the exam, its type and the latest end
+10.8 THE system SHALL have one single check for "this student has an open exam in this subject": an own exam (1.2) whose own period has started and not ended, also after the student submitted it, or in which the student has a running attempt; after the release only an own makeup exam or a running attempt SHALL count. A cancelled exam SHALL count only WHILE the student has a running attempt in it, until its deadline, because admin can restore the exam and the student can then continue (8.7). The check SHALL also return the exam, its type and the latest end
 
 10.9 THE system SHALL give exactly the results of these examples:
 
@@ -398,7 +398,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 14.2 WHEN a user calls another action of this spec, THE system SHALL change nothing and return the error message of AS 20.2
 
-14.3 WHEN a student requests an exam that is not an own exam (1.2), a draft, a cancelled exam or the attempt of another student, THE system SHALL return no data and show the message of AS 20.4, except the texts of 8.7 and 9.5 on a page that shows a running attempt; an ID that does not exist SHALL get the same answer
+14.3 WHEN a student requests an exam that is not an own exam (1.2), a draft, a cancelled exam or the attempt of another student, THE system SHALL return no data and show the message of AS 20.4, except the texts of 8.7 and 9.5 on a page that shows a running attempt, and the text of `practice-exams` 2.5 (10.8); an ID that does not exist SHALL get the same answer
 
 14.4 WHEN a teacher requests attempts of an offering without an open assignment, THE system SHALL return no data and show the message of AS 20.4, also for a page that is already open when the assignment ends; WHEN admin opens an attempt that does not exist, it SHALL show the message of AS 18.11
 

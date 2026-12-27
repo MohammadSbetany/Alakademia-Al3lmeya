@@ -207,7 +207,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: each phase and its text; corrected, removed, added, new time; spoken only at 10, 5, 1 minutes and on lost or returned connection; `pagehide` empties the page; lost number on a released demo exam
   - _Requirements: 4.3, 4.9, 6.7, 6.8, 7.3, 7.4, 7.6, 7.7, 8.2, 8.3, 8.4, 8.6, 8.7, 9.5, 13.5, 15.3, 15.4, 15.6_
 
-- [ ] 18. Test the exam screen in the browser
+- [x] 18. Test the exam screen in the browser
   - From `live/browser.mjs`, only the risky parts, at 360 × 640.
   - Design: §14. Prototype: `live/browser.mjs`, `live/seed.ts`, `measurements.txt`. Missing (§14 "Not proved"): Safari and Firefox; the back button (also read `pageshow.persisted`, so we know if the page was really kept); an open page after a new version (build, open an exam, build a changed version, restart, then choose and submit)
   - Files: `tests/e2e/exam-taking.spec.ts`, `tests/e2e/db.ts`
@@ -229,20 +229,20 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Sonnet. **Needs:** QE 35, 40; AS 26. None of these pages is in the prototype. Queries of task 10.
 
-- [ ] 20. Add "محاولات الطلاب" to the exam pages
+- [x] 20. Add "محاولات الطلاب" to the exam pages
   - Design: §10, §11. Prototype: none
   - Files: `src/components/exams/AttemptList.tsx`, `src/app/admin/exams/[id]/page.tsx`, `src/app/teacher/exams/[id]/page.tsx`, `tests/integration/exam-taking/staff-pages.test.ts`
   - Tests: totals, search, both filters, page 2, empty text; a teacher after the assignment ended
   - _Requirements: 12.1, 12.2, 12.4, 12.7, 14.4_
 
-- [ ] 21. Build the attempt pages of one student, and the links to them
+- [x] 21. Build the attempt pages of one student, and the links to them
   - Admin: all attempts, "محتسبة", answers before the exam. Teacher: only the counting one. Links from the list, the makeup requests and the academic record.
   - Design: §10, §11. Prototype: none
   - Files: `src/app/admin/exams/[id]/students/[studentId]/page.tsx`, `src/app/teacher/exams/[id]/students/[studentId]/page.tsx`, `src/components/exams/AttemptView.tsx`, `src/app/admin/makeup-requests/page.tsx`, the academic record page of AS 26, `tests/integration/exam-taking/staff-pages.test.ts`
   - Tests: before the release the note; running without questions; removed questions only for admin; other teacher, student, unknown ID; no button that changes anything
   - _Requirements: 9.6, 12.3, 12.4, 12.5, 12.6, 12.8, 14.4_
 
-- [ ] 22. Build the list of the answers before the exam
+- [x] 22. Build the list of the answers before the exam
   - Design: §10, §8. Prototype: none. The query gives box numbers: show their texts
   - Files: `src/app/admin/exams/[id]/intro-answers/page.tsx`, `src/components/exams/IntroAnswers.tsx`, `src/app/admin/exams/[id]/page.tsx`, `tests/integration/exam-taking/staff-pages.test.ts`
   - Tests: by question, class filter, page 2; plain text with HTML in it; teacher and student refused

@@ -34,10 +34,11 @@ const everywhere = (studentId: string) =>
 
 /**
  * The own exams among `only`, with the own period (m: the valid makeup exam), the running attempt (r), the attempt in
- * the own period (here), the one that counts (last), and the enrollment of 10.7 (en).
+ * the own period (here), the one that counts (last), and the enrollment of 10.7 (en). Without cancelled exams, except
+ * for openExams().
  */
-const ownExams = (studentId: string, now: Date, only: Prisma.Sql) => Prisma.sql`
-  SELECT e.id, e.offering_id, e.type, e.name, e.duration_minutes,
+const ownExams = (studentId: string, now: Date, only: Prisma.Sql, { orCancelled = false } = {}) => Prisma.sql`
+  SELECT e.id, e.offering_id, e.type, e.name, e.duration_minutes, e.cancelled_at IS NOT NULL AS cancelled,
     m.id AS makeup_id, m.id IS NOT NULL AS is_makeup,
     COALESCE(m.starts_at, e.starts_at) AS starts_at, COALESCE(m.ends_at, e.ends_at) AS ends_at,
     e.ends_at AS exam_ends_at,
@@ -67,7 +68,7 @@ const ownExams = (studentId: string, now: Date, only: Prisma.Sql) => Prisma.sql`
     SELECT p.* FROM (${periods(studentId)}) p WHERE p.offering_id = e.offering_id
     ORDER BY p.ended_on DESC NULLS FIRST, p.started_on DESC, p.id LIMIT 1
   ) en ON true
-  WHERE ${only} AND e.published_at IS NOT NULL AND e.cancelled_at IS NULL AND (
+  WHERE ${only} AND e.published_at IS NOT NULL AND (${orCancelled} OR e.cancelled_at IS NULL) AND (
     m.id IS NOT NULL
     OR EXISTS (SELECT 1 FROM exam_attempts a WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid)
     OR EXISTS (
@@ -198,16 +199,17 @@ export type OpenExamInfo = {
 /**
  * 10.8: the one check for "this student has an open exam in this subject", for practice exams (spec 10).
  * Also an exam that the student has submitted, while its period goes on. Without `subjectId`: in every subject.
+ * A cancelled exam counts while an attempt is running in it: admin can restore it, and the student goes on (8.7).
  * The latest end first.
  */
 export function openExams(tx: Tx, studentId: string, now: Date, subjectId?: string): Promise<OpenExamInfo[]> {
   const only = subjectId ? Prisma.sql`f.subject_id = ${subjectId}::uuid` : Prisma.sql`true`
   // After the release, only a makeup exam or a running attempt counts
-  const open = Prisma.sql`(${isOpen(now)} AND (o.is_makeup OR NOT o.released))`
+  const open = Prisma.sql`(NOT o.cancelled AND ${isOpen(now)} AND (o.is_makeup OR NOT o.released))`
   return tx.$queryRaw<OpenExamInfo[]>`
     SELECT o.id AS "examId", o.type, o.name, f.subject_id AS "subjectId",
       GREATEST(o.running_ends_at, CASE WHEN ${open} THEN o.ends_at END) AS "endsAt"
-    FROM (${ownExams(studentId, now, everywhere(studentId))}) o JOIN offerings f ON f.id = o.offering_id
+    FROM (${ownExams(studentId, now, everywhere(studentId), { orCancelled: true })}) o JOIN offerings f ON f.id = o.offering_id
     WHERE ${only} AND (o.running_id IS NOT NULL OR ${open})
     ORDER BY "endsAt" DESC, o.id`
 }

@@ -3,16 +3,17 @@ import * as lists from '@/lib/db/queries/academic-lists'
 import { loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
 import { db } from '@/lib/db'
 import type { MessageKey } from '@/lib/i18n'
+import { waitingReasons, type WaitingReason } from './access'
 import { fromColumn, hebronDay, type Day } from './calendar'
 import { isId } from './input'
-import { planMain } from './main-membership'
+import { planMain, waitingStudyYear } from './main-membership'
 import {
-  countedYear, earlierEnrollments, enrollmentStatus, hasOffering, isOpen, leftOutSubjects, membershipStatus,
-  semesterEnded, shownMembership, yearName, type EnrollmentStatus, type MembershipStatus,
+  countedYear, earlierEnrollments, enrollmentStatus, hasOffering, isOpen, latestMain, leftOutSubjects,
+  membershipStatus, openMain, semesterEnded, shownMembership, yearName, type EnrollmentStatus, type MembershipStatus,
 } from './rules'
 import { planSingle } from './single-subjects'
 import { canHaveResult } from './year-results'
-import type { EnrollmentState, MembershipState, StudentState, StudyYear } from './state'
+import type { ClassState, EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear } from './state'
 import { getClassSummary, pageNumber, PAGE_SIZE, pageOf, toClass, type ClassSummary } from './views'
 
 // What the admin pages show about students. The caller has checked that the user is an admin.
@@ -519,4 +520,153 @@ export async function getSingleSubjectPage(studentId: string, query: Record<stri
     replaced: replaced && { id: replaced.id, subject: replaced.offering.subject },
     choices,
   }
+}
+
+// ---- The waiting list and placement (15.1 to 15.14) ----
+
+export type WaitingStudent = {
+  /** The old main membership with the year result */
+  membershipId: string
+  studentId: string
+  name: string
+  active: boolean
+  /** Only when another student has the same name */
+  idLast4?: string
+  oldClass: ClassSummary
+  result: YearResult
+  leftOut: { subject: string; studyYear: StudyYear }[]
+  reasons: WaitingReason[]
+}
+
+export async function getWaitingPage(query: Record<string, unknown>) {
+  const withInactive = query.inactive === '1'
+  const found = await pageOf(pageNumber.parse(query.page), await lists.countWaiting(db, withInactive), (skip, take) =>
+    lists.findWaiting(db, withInactive, { skip, take })
+  )
+  const states = await loadStudents(db, found.rows.map((row) => row.studentId))
+  const nextClasses = await loadClasses(db, found.rows.flatMap((row) => row.nextClassId ?? []))
+  const classes = (await lists.findAllClasses(db)).map(toClass)
+  const shared = await lists.findSharedNames(db, [...states.values()].map((s) => s.name))
+
+  const students = found.rows.flatMap((row): WaitingStudent[] => {
+    const s = states.get(row.studentId)!
+    const old = s.memberships.find((m) => m.id === row.membershipId)
+    if (!old?.result) return [] // Changed while the page was read
+    return [
+      {
+        membershipId: old.id,
+        studentId: s.id,
+        name: s.name,
+        active: s.active,
+        idLast4: shared.has(s.name) ? row.idLast4 : undefined,
+        oldClass: classes.find((c) => c.id === old.class.id)!,
+        result: old.result,
+        leftOut: leftOutSubjects(s).map(({ subject, studyYear }) => ({ subject, studyYear })),
+        reasons: waitingReasons(s, (row.nextClassId && nextClasses.get(row.nextClassId)) || null),
+      },
+    ]
+  })
+  return { students, classes, withInactive, page: found.page, pages: found.pages }
+}
+
+export type RepeatOption = { offeringId: string; classId: string; className: string; semester: Semester; ended: boolean }
+
+export type PlacementPlanData = {
+  /** Subjects of the new class that the student never took */
+  subjects: (PlanSubject & { ended: boolean })[]
+  /** Subjects that the student took before, each with where it can be repeated in the year of the new class */
+  taken: { subjectId: string; subject: string; classes: string[]; options: RepeatOption[] }[]
+}
+
+export async function getPlacementPage(studentId: string, query: Record<string, unknown>) {
+  const account = isId(studentId) ? await lists.findStudentAccount(db, studentId) : null
+  if (!account) return null
+  const s = (await loadStudents(db, [studentId])).get(studentId)!
+  const student = { id: account.id, name: account.fullName, active: !account.deactivatedAt }
+  const old = latestMain(s)
+  const studyYear = old && waitingStudyYear(s, old)
+  if (!old?.result || !studyYear) return { student, waiting: null }
+
+  const rows = await lists.findAllClasses(db)
+  const open = openMain(s)
+  // 15.4, 15.5: the expected study year in a later academic year comes first
+  const expected = new Set(
+    rows
+      .filter((c) => c.studyYear === studyYear && fromColumn(c.academicYear.startDate) > old.class.year.startDate)
+      .map((c) => c.id)
+  )
+  const classes = rows
+    .filter((c) => c.id !== old.class.id && c.id !== open?.class.id)
+    .sort((a, b) => Number(expected.has(b.id)) - Number(expected.has(a.id)))
+    .map(toClass)
+  const next = rows.find((c) => c.id === old.class.id)!.nextClassId
+  // Only a passed student has a class chosen at first, and only a next class that still fits
+  const wanted = typeof query.class === 'string' ? query.class : old.result === 'PASSED' && next && expected.has(next) ? next : ''
+  const classId = classes.find((c) => c.id === wanted)?.id ?? ''
+  const waiting = {
+    membershipId: old.id,
+    result: old.result,
+    oldClass: toClass(rows.find((c) => c.id === old.class.id)!),
+    classes,
+    classId,
+    noFittingClass: expected.size === 0,
+    plan: null as PlacementPlanData | null,
+    error: null as MessageKey | null,
+  }
+  if (!classId) return { student, waiting }
+
+  const today = hebronDay(new Date())
+  const target = (await loadClasses(db, [classId])).get(classId)!
+  const planned = planMain(s, target, [], today)
+  if ('error' in planned) return { student, waiting: { ...waiting, error: planned.error } }
+
+  const kept = s.enrollments.filter((e) => !e.endedOn && !planned.ends.includes(e))
+  const has = new Set([...kept, ...planned.creates].map((e) => e.offering.id))
+  const takenSubjects = new Map(kept.map((e) => [e.offering.subjectId, e.offering.subject]))
+  const inTarget = target.links.filter((link) => !link.removedAt).map((link) => link.offering)
+  const option = (offering: OfferingState, c: ClassState): RepeatOption => ({
+    offeringId: offering.id,
+    classId: c.id,
+    className: c.name,
+    semester: offering.semester,
+    ended: semesterEnded(offering, today),
+  })
+
+  const others = (await lists.findOfferingChoices(db, target.year.id)).filter(
+    (o) => takenSubjects.has(o.subjectId) && !has.has(o.id) && !inTarget.some((t) => t.id === o.id)
+  )
+  const otherClasses = await loadClasses(db, [...new Set(others.flatMap((o) => o.classSubjects.map((l) => l.class.id)))])
+
+  const plan: PlacementPlanData = {
+    subjects: inTarget
+      .filter((o) => !has.has(o.id) && !takenSubjects.has(o.subjectId))
+      .map((o) => ({ offeringId: o.id, subject: o.subject, semester: o.semester, ended: semesterEnded(o, today) }))
+      .sort((a, b) => a.semester.localeCompare(b.semester) || a.subject.localeCompare(b.subject, 'ar')),
+    taken: [...takenSubjects]
+      .map(([subjectId, subject]) => ({
+        subjectId,
+        subject,
+        classes: [
+          ...new Set(
+            kept
+              .filter((e) => e.offering.subjectId === subjectId)
+              .map((e) => s.memberships.find((m) => m.id === e.membershipId)!.class.name)
+          ),
+        ],
+        options: [
+          // With the new class first
+          ...inTarget.filter((o) => o.subjectId === subjectId && !has.has(o.id)).map((o) => option(o, target)),
+          ...others
+            .filter((o) => o.subjectId === subjectId)
+            .flatMap((o) =>
+              o.classSubjects.map(({ class: { id } }) => {
+                const c = otherClasses.get(id)!
+                return option(c.links.find((l) => l.offering.id === o.id)!.offering, c)
+              })
+            ),
+        ].sort((a, b) => a.semester.localeCompare(b.semester)),
+      }))
+      .sort((a, b) => a.subject.localeCompare(b.subject, 'ar')),
+  }
+  return { student, waiting: { ...waiting, plan } }
 }

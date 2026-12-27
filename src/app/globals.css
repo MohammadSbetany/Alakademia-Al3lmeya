@@ -92,6 +92,18 @@
     }
   }
 
+  /* With very large text the bar of links is not fixed (Navigation) */
+  @media (width < 20rem) {
+    html:has([data-bottom-nav]) {
+      --bottom-nav-height: 0px;
+      scroll-padding-bottom: 0;
+    }
+
+    body:has([data-bottom-nav]) {
+      padding-bottom: 0;
+    }
+  }
+
   /* The focus must not move behind the bar */
   html:has([data-save-bar]) {
     scroll-padding-bottom: calc(6rem + var(--bottom-nav-height));

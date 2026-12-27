@@ -17,6 +17,12 @@ vi.mock('@/lib/books/access', async (actual) => {
   return { ...real, bookPlaces: vi.fn(real.bookPlaces) }
 })
 
+// The page of an offering has the button for a new exam
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  useRouter: () => ({ refresh: () => {}, push: () => {} }),
+}))
+
 const texts = messages.books
 let own: TestClass
 const edition: Record<string, string> = {}

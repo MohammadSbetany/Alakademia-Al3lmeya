@@ -116,3 +116,13 @@ it('a student has 120 requests in a minute', () => {
   expect(ask(minute + 59_999, 'b')).toBe(true)
   expect(ask(minute + 60_000)).toBe(true)
 })
+
+it('a request that began in the last minute gives nobody 120 new ones', () => {
+  const minute = 60_000 * 2000
+  for (let i = 0; i < 120; i++) mayAsk('a', minute)
+  // Checking the session took this one over the edge of the minute
+  mayAsk('b', minute - 1)
+  expect(mayAsk('a', minute)).toBe(false)
+  // The clock of the server was set back: the students must not wait until it is there again
+  expect(mayAsk('a', minute - 3_600_000)).toBe(true)
+})

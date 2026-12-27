@@ -74,11 +74,11 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 2.2 WHEN the student has a makeup exam that was not withdrawn, THE start and end of the latest one SHALL count in place of those of the exam (own period of `exam-taking`), also when the enrollment ended early
 
-2.3 THE exam SHALL also be open WHILE the student has a running attempt in it, for example when admin gave a makeup exam for a later day during the attempt (ET 9.2); it SHALL NOT be open for a student without a makeup exam after its release, also when admin set a later end (QE 12.3)
+2.3 THE exam SHALL also be open WHILE the student has a running attempt in it, for example when admin gave a makeup exam for a later day during the attempt (ET 9.2); it SHALL NOT be open for a student without a makeup exam after its release, also when admin set a later end (QE 12.3). A cancelled exam SHALL be open only WHILE the student has a running attempt in it, until its deadline: admin can restore the exam, and the student would continue with what practice had shown
 
 2.4 THE exam SHALL be open whether or not the student has started or already submitted it; it SHALL NOT be open before its start, between its end and the release of the results, or because of an undecided makeup request
 
-2.5 WHILE an exam is open for the student, THE system SHALL refuse in its subject, in every offering and class, to create, open, answer and submit practice exams and to show details, and show "لديك امتحان مفتوح في هذه المادة: [exam]. يعود التدريب بعد [date]، [time]" with the latest end
+2.5 WHILE an exam is open for the student, THE system SHALL refuse in its subject, in every offering and class, to create, open, answer and submit practice exams and to show details, and show "لديك امتحان مفتوح في هذه المادة: [exam]. يعود التدريب بعد [date]، [time]" with the latest end. For a cancelled exam the text is the same: the student has started it and knows it
 
 2.6 THE system SHALL keep the other subjects of the student, and the same subject for other students, available
 

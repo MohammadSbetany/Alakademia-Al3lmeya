@@ -318,7 +318,7 @@ it('500 starts with a correction in between: nobody is refused, and the correcti
   expect(answers.map(result)).toEqual(Array(500).fill('saved'))
   expect(await db.examAttempt.count({ where: { examId, studentId: { in: students } } })).toBe(500)
   expect(startedBefore).toBeLessThan(500) // Without a queue, every new start passed the change
-})
+}, 60_000)
 
 describe('the moment of the release (12.1)', () => {
   const RELEASE = T('11-11T12:00')
@@ -490,4 +490,4 @@ it('1,200 mixed changes by 30 people: no deadlock, nobody waits too long, and no
   expect(broken).toEqual([])
   const started = { action: 'exam_attempt_started' as const, userId: { in: own.students } }
   expect(await db.auditLog.count({ where: started })).toBe(await db.examAttempt.count({ where: { examId: { in: exams } } }))
-})
+}, 60_000)

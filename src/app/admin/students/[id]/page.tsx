@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AcademicRecord } from '@/components/academics/AcademicRecord'
+import { RecordAttempts } from '@/components/exams/RecordAttempts'
 import { Navigation } from '@/components/layout/Navigation'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextLink } from '@/components/ui/TextLink'
 import { getStudentRecord, hebronDay } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { getRecordAttempts } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
 import { getRecordAttendance } from '@/lib/lectures'
 
@@ -18,6 +20,7 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
   const record = await getStudentRecord((await params).id)
   if (!record) notFound()
   const attendance = await getRecordAttendance(record.student.id)
+  const attempts = await getRecordAttempts({ id: user.id, role: 'ADMIN' }, record.student.id)
   const texts = messages.academics
 
   return (
@@ -35,6 +38,7 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
           </p>
         </div>
         <AcademicRecord record={record} attendance={attendance} today={hebronDay(new Date())} />
+        <RecordAttempts attempts={attempts} />
       </main>
     </>
   )

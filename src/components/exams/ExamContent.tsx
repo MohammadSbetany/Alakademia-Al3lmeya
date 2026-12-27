@@ -1,9 +1,10 @@
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { TextLink } from '@/components/ui/TextLink'
 import { hebronNow } from '@/lib/academics/calendar'
-import { examsPath, type getExamPage } from '@/lib/exams'
+import { examsPath, type getAttemptList, type getExamPage } from '@/lib/exams'
 import { fillText, formatDate, formatDateTime, formatTime, messages } from '@/lib/i18n'
 import { ExamActions } from './ExamActions'
+import { AttemptList } from './AttemptList'
 import { examName, ExamPlace, ExamState, ExamTimes } from './ExamCard'
 import { ExamLink } from './ExamLink'
 import { ExamQuestions } from './ExamQuestions'
@@ -18,7 +19,11 @@ const labels = messages.examsNew
 const fields = (moment: Date | null) => (moment ? hebronNow(moment) : { day: '', time: '' })
 
 /** The page of one exam, for admin and for the teachers of its offering */
-export function ExamContent({ area, exam }: { area: 'admin' | 'teacher'; exam: NonNullable<Awaited<ReturnType<typeof getExamPage>>> }) {
+export function ExamContent({ area, exam, attempts }: {
+  area: 'admin' | 'teacher'
+  exam: NonNullable<Awaited<ReturnType<typeof getExamPage>>>
+  attempts: Awaited<ReturnType<typeof getAttemptList>>
+}) {
   const { id, type, state, started, release, intro, percentage } = exam
   const isAdmin = area === 'admin'
   const cancelled = state === 'CANCELLED'
@@ -113,6 +118,8 @@ export function ExamContent({ area, exam }: { area: 'admin' | 'teacher'; exam: N
 
       <Makeups area={area} exam={exam} />
 
+      <AttemptList area={area} examId={id} data={attempts} />
+
       <div className="flex flex-wrap gap-3">
         {canEdit && <ButtonLink href={`/${area}/exams/${id}/questions/add`}>{labels.addQuestions}</ButtonLink>}
         <ButtonLink href={`/${area}/exams/${id}/preview`} variant="secondary">
@@ -131,6 +138,13 @@ export function ExamContent({ area, exam }: { area: 'admin' | 'teacher'; exam: N
       />
 
       {/* 16.1: only admin changes the questions before the exam. A cancelled exam takes no change */}
+      {attempts.introAnswers && (
+        <div>
+          <ButtonLink href={`/admin/exams/${id}/intro-answers`} variant="secondary">
+            {messages.examTakingNew.introAnswers}
+          </ButtonLink>
+        </div>
+      )}
       {isAdmin && !cancelled ? <IntroForm key={id} examId={id} intro={intro} /> : <IntroList questions={intro} />}
     </main>
   )
