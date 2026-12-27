@@ -4,7 +4,7 @@ import { loadByEnrollment, loadClasses, loadStudents } from '@/lib/db/queries/ac
 import type { MessageKey } from '@/lib/i18n'
 import type { Day } from './calendar'
 import { DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op } from './change'
-import { subjectGone, type Ending } from './corrections'
+import { removedSince, subjectGone, type Ending } from './corrections'
 import {
   chooseYear, countedYear, countingOfferings, endsWithItsLast, hasOffering, isOpen, semesterEnded, subjectWarnings,
 } from './rules'
@@ -172,7 +172,9 @@ export const undoEnrollment: Op<{ enrollmentId: string } & Confirmed> = (ctx, { 
     const { student, enrollment, membership } = found
     if (membership.endedOn || membership.mistakeActionId) return fail('academics.staleData')
     const { offering } = enrollment
-    if (!hasOffering(membership.class, offering.id)) return { success: false, ...subjectGone([enrollment]) }
+    if (removedSince(membership.class, enrollment, enrollment.endedAt)) {
+      return { success: false, ...subjectGone([enrollment]) }
+    }
     const before = countingOfferings(student)
     if (before.some((o) => o.id === offering.id)) return fail('academics.alreadyInOffering')
     const warnings = subjectWarnings(before, [...before, offering], [offering])

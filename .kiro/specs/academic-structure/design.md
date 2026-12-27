@@ -1033,7 +1033,7 @@ Selected by default: subjects whose semester has not ended (7.2, 13.6). A studen
 1. No action to undo: `staleData`. This is also the answer to the second of two equal requests.
 2. Decide whether the membership is open afterwards. It is not if it has a result, or if the mark is removed from a membership that had left before.
 3. **Reopen** the ended enrollments. Their status follows from today, so semester 1 is completed again and semester 2 active. Exception (12.5): the subject was removed from the class at the same time as the enrollment ended, or later, and is not in the class now. Such a subject is returned in `gone`. "Later" compares the moments when admin recorded both, not the chosen end date: a subject that was completed, then removed from the class, and then ended by a late recording comes back as it was.
-4. **Move back** the moved enrollments that still count, or that ended only because the newer class was marked "أُضيف بالخطأ". Exception: the class does not have the offering any more. Then it is in `gone` too.
+4. **Move back** the moved enrollments that still count, or that ended only because the newer class was marked "أُضيف بالخطأ". The exception of step 3 applies here too, with the moment of the move: a subject that was removed from the class after the transfer was recorded is in `gone`. One that was completed and removed before the transfer was recorded for an earlier date comes back.
 5. If the membership will be open: another open main membership closes as a transfer (W10). The transfer date is today. First, every enrollment there that the undone action itself started ends, also a completed one: after a transfer that was recorded late, these can be subjects of a past semester, and they would count twice. Then the usual rule: what is not completed today moves to this class if this class has the offering, and ends otherwise. An open membership in the same class: `alreadyInClass`.
 6. If the student would now count twice in one offering: `alreadyInOffering`, and nothing is saved (12.4).
 7. Warnings: W1, W8, W9, W10, W11. For W11 the reopened membership does not count as an earlier one.
@@ -1057,7 +1057,7 @@ So a leaving, a transfer or a mark that is undone directly gives back the same c
 
 A subject-only membership that would be empty is not opened: none of its enrollments can be opened, and it has no completed one. The answer is the text of 12.5 as an error, `academics.note.subjectGone` with `params.subject`. Removing the mark from one that had left before still works, because nothing is opened.
 
-**`undoEnrollment`**: the membership must not have ended early, otherwise `staleData`; the page offers the undo on the membership then. The offering must still be in the class (12.5). W1, W8, W9.
+**`undoEnrollment`**: the membership must not have ended early, otherwise `staleData`; the page offers the undo on the membership then. If the subject was removed from the class in the same action or after the end was recorded, the answer is the text of 12.5 as an error. A completed subject that was removed from the class before that can come back. W1, W8, W9.
 
 ### 7.7 Single subjects
 
