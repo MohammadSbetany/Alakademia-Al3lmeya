@@ -1,6 +1,7 @@
 'use client'
 
 import { searchStudentsAction } from '@/app/actions/class-students'
+import { ActionForm } from '@/components/ui/ActionForm'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
@@ -30,7 +31,7 @@ export function StudentPicker({ classId, search, students, page, pages, selected
 
   return (
     <div className="flex flex-col gap-3">
-      <form action={searchStudentsAction} className="flex flex-col gap-2">
+      <ActionForm action={searchStudentsAction} className="flex flex-col gap-2">
         <input type="hidden" name="classId" value={classId} />
         <input type="hidden" name="page" value={page} />
         <Input key={search} label={texts.pages.studentSearch} name="search" type="search" defaultValue={search} />
@@ -44,7 +45,7 @@ export function StudentPicker({ classId, search, students, page, pages, selected
             </Button>
           )}
         </div>
-      </form>
+      </ActionForm>
 
       <p role="status" className="font-bold">
         {fillText(texts.new.selected, { count: selected.length })}
