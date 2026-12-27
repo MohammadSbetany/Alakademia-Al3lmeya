@@ -36,6 +36,8 @@ export type Ids = {
   /** A preview of a Word file for the bank of `subject`, of ADMIN */
   preview: string
   foreignLecture: string
+  /** A released midterm of `offering`. `studentName` has full marks */
+  readyExam: string
   /** A class that the teacher of USERS teaches and the student of USERS is in */
   own: {
     klass: string
@@ -159,6 +161,13 @@ export const PAGES: PageRow[] = [
     allow: 'ADMIN',
     path: ({ own }) => `/admin/exams/${own.runningExam}/intro-answers`,
     heading: messages.examTakingNew.introAnswers,
+  },
+  { folder: 'admin/ready-results', allow: 'ADMIN', heading: messages.readyResults.title },
+  {
+    folder: 'admin/ready-results/[examId]',
+    allow: 'ADMIN',
+    path: ({ readyExam }) => `/admin/ready-results/${readyExam}`,
+    heading: ({ subjectName }) => subjectName,
   },
   { folder: 'admin/classes', allow: 'ADMIN', heading: messages.academics.new.classes },
   { folder: 'admin/classes/create', allow: 'ADMIN', heading: messages.academics.pages.createClass },
@@ -429,6 +438,9 @@ export const BOOK_ROUTES = [
   'api/books/editions/[editionId]/position', 'api/books/files/[fileId]/pages/[page]',
   'api/books/uploads/[uploadId]/check', 'api/books/uploads/[uploadId]/parts/[part]',
 ]
+
+/** The answers PDF and the marks of the ready results. tests/integration/ready-results/routes.test.ts calls them as every role */
+export const RESULT_ROUTES = ['api/ready-results/[examId]/answers', 'api/ready-results/marks']
 
 /** Where this visitor or user ends up when they open the page */
 export function destination(row: PageRow, who: Who, ids: Ids): string {

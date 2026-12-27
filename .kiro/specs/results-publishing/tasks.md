@@ -109,28 +109,28 @@ All code that phases 1 to 4 need is in `lane/review-auth` (checked at `8556ea3`)
 
 Skill `arabic-rtl-review` before each commit. Look at each page at 360 px and at desktop width.
 
-- [ ] 10. Build the list page (Sonnet)
+- [x] 10. Build the list page (Sonnet)
   - Filters, cards, notes, messages, 20 exams for each page.
   - Design: §8. Prototype: `app/admin/ready-results/page.tsx`, `ReadyExam.tsx`
   - Files: `src/app/admin/ready-results/page.tsx`, `src/components/ready-results/ReadyExam.tsx`, `tests/integration/ready-results/pages.test.ts`
   - Tests: both empty texts; a chosen class shows only its message; no share or copy button without names; the list loads no PDF; page 2
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.8, 1.9, 3.4, 3.5, 4.11, 5.4, 5.5_
 
-- [ ] 11. Build the page of one exam with its file (Opus)
+- [x] 11. Build the page of one exam with its file (Opus)
   - Load once, share, save, try again. The preview draws only the pages near the screen; its canvas has `dir="ltr"`.
   - Design: §6.4, §7, §8. Prototype: `[examId]/page.tsx`, `AnswersFile.tsx`, `AnswersPages.tsx`
   - Files: `src/app/admin/ready-results/[examId]/page.tsx`, `src/components/ready-results/{AnswersFile,AnswersPages}.tsx`, `tests/unit/components/answers-file.test.tsx`, `tests/integration/ready-results/pages.test.ts`
   - Tests: loaded once; share gets only the file; no sharing of files: saved with the text of 4.14; closed window: nothing; a failure keeps the messages; not ready and not found; the page title has no subject
   - _Requirements: 1.7, 4.11, 4.12, 4.13, 4.14, 4.15, 6.5_
 
-- [ ] 12. Replace what is old while the page is open (Opus)
+- [x] 12. Replace what is old while the page is open (Opus)
   - `ResultsWatch` with `SESSION_CHANNEL` of the reader, `ReplacedNote`.
   - Design: §5. Prototype: `ResultsWatch.tsx`
   - Files: `src/components/ready-results/ResultsWatch.tsx`, `tests/unit/components/results-watch.test.tsx`
   - Tests: every 30 s only while visible; on return; other mark: refresh and the text of 5.3; same mark: nothing; failed request: nothing; redirect: login; an old file is gone before the new one is loaded
   - _Requirements: 5.3, 5.6, 6.6_
 
-- [ ] 13. Link the page from the dashboard (Sonnet)
+- [x] 13. Link the page from the dashboard (Sonnet)
   - A card with the icon `results`, which exists already.
   - Design: §8. Prototype: none
   - Files: `src/app/admin/dashboard/page.tsx`, its test

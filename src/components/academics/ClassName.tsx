@@ -23,6 +23,6 @@ export function ClassName({ of }: { of: ClassSummary }) {
   )
 }
 
-/** For an <option>, which can hold only text */
+/** For an <option>, which can hold only text. The marks keep the two years in their order */
 export const classText = ({ name, studyYear, year }: ClassSummary) =>
-  [name, messages.academics.studyYear[studyYear], year.name].join(messages.ui.listSeparator)
+  [name, messages.academics.studyYear[studyYear], `\u2066${year.name}\u2069`].join(messages.ui.listSeparator)

@@ -54,6 +54,7 @@ const sections = (adminId: string) => [
       </Suspense>
     ),
   },
+  { href: '/admin/ready-results', label: messages.readyResults.title, icon: 'results' as const },
   {
     href: '/admin/question-reports',
     label: messages.questionReports.title,
