@@ -89,6 +89,15 @@ describe('the pages of the student', () => {
     expect(page.split('<article')).toHaveLength(4) // not the mistake
   })
 
+  it('show both words for a lecture of today that is cancelled (10.1, 10.2)', async () => {
+    const c = await klass(await year(2036), 1, ['سيرة@1'])
+    const student = await user('STUDENT', 'Nur')
+    await member(student, c, c.all, '2020-01-01')
+    await lecture(c.all[0], `${today} 00:00-23:59`, { status: 'CANCELLED' })
+    await logIn(student)
+    expect(await lectures()).toContain(`${texts.page.today} · ${texts.state.CANCELLED}`)
+  })
+
   it('group the ended lectures with totals of the whole subject, also on page 2', async () => {
     await logIn(ali)
     const [first, second] = [await attendance(), await attendance({ page: '2' })]

@@ -393,6 +393,20 @@ describe('with an open main membership in another class (W10)', () => {
   })
 })
 
+it('a deactivation and a reactivation of the student change no membership and no subject (7.15)', async () => {
+  const c = await klass(thisYear, 1, ['فقه@1'])
+  const s = await user('STUDENT')
+  expect(codes(await add(c, [s]))).toBe('saved')
+  const rows = async () => [
+    await db.classMembership.findMany({ where: { studentId: s } }), await db.enrollment.findMany({ where: { studentId: s } }),
+  ]
+  const before = await rows()
+  for (const change of [deactivateAccount, reactivateAccount]) {
+    expect(await change({ id: admin, ipAddress: null }, s)).toMatchObject({ success: true })
+    expect(await rows()).toEqual(before)
+  }
+})
+
 describe('nothing is saved', () => {
   it('for a class, a student or a subject that is not there', async () => {
     const [c, other] = [await klass(thisYear, 1, ['فقه@1']), await klass(thisYear, 1, ['حديث@1'])]

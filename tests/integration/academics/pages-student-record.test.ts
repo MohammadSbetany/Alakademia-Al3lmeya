@@ -77,6 +77,15 @@ describe('the academic record', () => {
     }
   })
 
+  it('explains the result of single subjects, but not beside a main class (8.11)', async () => {
+    const room = await klass(await year(2028), 1, ['سيرة@1'])
+    const single = await user('STUDENT')
+    await member(single, room, room.all, '2028-09-01', { kind: 'SUBJECT_ONLY' })
+    await logInAs('ADMIN')
+    expect(renderToStaticMarkup(await run(single)())).toContain(texts.note.subjectOnlyResult)
+    expect(renderToStaticMarkup(await run(student)())).not.toContain(texts.note.subjectOnlyResult)
+  })
+
   it.each(['x', '00000000-0000-4000-8000-000000000000', 'teacher'])('shows "not found" for %s', async (id) => {
     const asked = id === 'teacher' ? await user('TEACHER') : id
     await logInAs('ADMIN')

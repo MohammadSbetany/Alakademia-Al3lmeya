@@ -14,6 +14,12 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 const texts = messages.lectures
 
+/** A cancelled lecture of today has both words (10.1, 10.2) */
+function badgeOf({ cancelled, day }: { cancelled: boolean; day: string }, today: string) {
+  const words = [day === today && texts.page.today, cancelled && texts.state.CANCELLED].filter(Boolean)
+  return words.length > 0 ? { text: words.join(' · '), positive: !cancelled } : undefined
+}
+
 export default async function StudentLecturesPage({ searchParams }: Props) {
   const { user } = await requireAuth()
   requireRole(user, ['STUDENT'])
@@ -38,13 +44,7 @@ export default async function StudentLecturesPage({ searchParams }: Props) {
               <LectureCard
                 title={lecture.subject}
                 slot={lecture}
-                badge={
-                  lecture.cancelled
-                    ? { text: texts.state.CANCELLED }
-                    : lecture.day === today
-                      ? { text: texts.page.today, positive: true }
-                      : undefined
-                }
+                badge={badgeOf(lecture, today)}
               >
                 {/* 10.8: a status that is recorded while the lecture runs */}
                 {lecture.status && <p className="font-bold">{statusText(lecture.status)}</p>}

@@ -38,6 +38,14 @@ describe.each([
   itIsOnlyForAdmins(run)
 })
 
+it('the dashboard links to the pages of the academic structure and the lectures (18.1)', async () => {
+  await logInAs('ADMIN')
+  const html = renderToStaticMarkup(await AdminDashboardPage())
+  for (const page of ['academic-years', 'subjects', 'classes', 'waiting', 'accounts', 'lectures', 'lectures/missing']) {
+    expect(html).toContain(`href="/admin/${page}"`)
+  }
+})
+
 describe('the academic years', () => {
   let past: string
   let empty: string
