@@ -6,7 +6,7 @@ import type { Decrypter } from 'age-encryption'
 import { z } from 'zod'
 import type { PrismaClient } from '@/generated/prisma/client'
 import { recordAuditLog } from '@/lib/audit'
-import { countRelations, countRows, deleteAllSessions, type RowCounts } from '@/lib/db/queries/backup'
+import { countRelations, countRows, deleteAllSessions, mayUseServer, type RowCounts } from '@/lib/db/queries/backup'
 import { readConnection, roleExists, setSiteRights } from '@/lib/db/queries/operations'
 import { errorCode, readAddress, Refusal, refuseEqual } from '@/lib/operations/deploy-database'
 import { checkEncrypted, decryptProblem, openEncrypted, readPrivateKey } from './decrypt'
@@ -54,6 +54,8 @@ export async function restoreBackup(files: Files, env: Env, { ask, say = console
       start('3. The database')
       const { role } = await readConnection(client)
       refuseEqual(role, app, backup)
+      // A thief of the site knows the public key and can make a false backup, and its SQL runs as this role
+      if (await mayUseServer(client)) throw new Refusal('the role of OWNER_DATABASE_URL must not be a superuser, or use files or programs of the database server')
       for (const [name, value] of [['DATABASE_URL', app], ['BACKUP_DATABASE_URL', backup]]) {
         if (!(await roleExists(client, value))) throw new Refusal(`the role of ${name} does not exist on this server`)
       }

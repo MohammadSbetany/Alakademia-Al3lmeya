@@ -280,8 +280,16 @@ describe('npm run restore', () => {
       [{ BACKUP_DATABASE_URL: cluster.url('backup', SITE).replace(ROLES.backup, 'nobody') }, 'the role of BACKUP_DATABASE_URL does not exist'],
       [{ OWNER_DATABASE_URL: cluster.url('owner', target).replace(/:[0-9a-f]+@/, ':wrong@') }, 'OWNER_DATABASE_URL does not work: 28P01'],
       [{ OWNER_DATABASE_URL: cluster.url('owner', 'nowhere') }, 'OWNER_DATABASE_URL does not work'],
+      // The public key is on the server, so a thief can make a false backup. Its SQL runs as this role
+      [{ OWNER_DATABASE_URL: cluster.url('boss', target) }, 'must not be a superuser'],
     ]
     for (const [env, reason] of wrong) expect((await restore({ env })).problem).toContain(reason)
+    await execute(cluster.url('boss', target), `GRANT pg_execute_server_program TO ${ROLES.owner}`)
+    try {
+      expect((await restore()).problem).toContain('must not be a superuser')
+    } finally {
+      await execute(cluster.url('boss', target), `REVOKE pg_execute_server_program FROM ${ROLES.owner}`)
+    }
     expect(await relations()).toBe(0)
   })
 

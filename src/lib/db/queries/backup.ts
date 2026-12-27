@@ -64,6 +64,14 @@ export async function countRelations(tx: Tx): Promise<number> {
   return count
 }
 
+/** This role could start programs or use files on the computer of PostgreSQL */
+export async function mayUseServer(tx: Tx): Promise<boolean> {
+  const [{ may }] = await tx.$queryRaw<{ may: boolean }[]>`
+    SELECT bool_or(pg_has_role(current_user, oid, 'MEMBER')) AS may FROM pg_roles
+    WHERE rolname IN ('pg_execute_server_program', 'pg_read_server_files', 'pg_write_server_files')` // A superuser is a member of all
+  return may
+}
+
 /** Every login ends. Returns how many there were */
 export async function deleteAllSessions(tx: Tx): Promise<number> {
   return (await tx.session.deleteMany()).count
