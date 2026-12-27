@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { createElement } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { runChange } from '@/lib/academics/change'
 import { db } from '@/lib/db'
@@ -68,6 +69,8 @@ const MISTAKES: Responses = {
   'only the text of an error': async () => {
     throw new Error(`wrong key, not ${(await keyOf(ids[3])).correctKey}`)
   },
+  'only the body of a route': async () => Response.json({ key: (await keyOf(ids[5])).correctKey }),
+  'only a header of a route': async () => new Response(null, { headers: { 'x-key': `${(await keyOf(ids[5])).correctKey}` } }),
   'inside a Map': async () => new Map([[ids[4], new Set([(await keyOf(ids[4])).difficulty])]]),
 }
 
@@ -93,6 +96,10 @@ describe('a response before the start does not change when the questions change'
   ])('the test finds a mistake: %s', async (_name, response) => {
     expect(await hidesQuestions(response)).toBe(false)
   })
+})
+
+it('the test does not accept a page that is not rendered, because its parts have not read their data yet', async () => {
+  await expect(hidesAnswers(async () => createElement('p'))).rejects.toThrow('Render the page')
 })
 
 it('a student gets the same answer for an exam and for a wrong ID', async () => {

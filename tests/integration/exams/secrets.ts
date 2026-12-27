@@ -1,26 +1,32 @@
 import { inspect } from 'node:util'
+import { isValidElement } from 'react'
 import { db } from '@/lib/db'
 
 // Finds a secret in a response of a student without knowing where it could be: the test asks, changes only the
 // secret in the database, and asks again. Whatever the name, the order or the address, the responses must be equal.
 
-type Response = () => Promise<unknown>
+type Ask = () => Promise<unknown>
 const whole = { depth: null, maxArrayLength: null, maxStringLength: null, showHidden: false } as const
 
 /** Everything that this response contains, also in a Map or an error */
-async function textOf(response: Response): Promise<string> {
+async function textOf(ask: Ask): Promise<string> {
+  let answer: unknown
   try {
-    return inspect(await response(), whole)
+    answer = await ask()
   } catch (error) {
     return `thrown: ${inspect(error, whole)}`
   }
+  if (isValidElement(answer)) throw new Error('Render the page to HTML first: its parts have not read their data yet')
+  // inspect() does not show the body
+  if (answer instanceof Response) return inspect([answer.status, [...answer.headers], await answer.text()], whole)
+  return inspect(answer, whole)
 }
 
-async function isEqualAfter(change: () => Promise<unknown>, times: number, response: Response): Promise<boolean> {
-  const all = new Set([await textOf(response)])
+async function isEqualAfter(change: () => Promise<unknown>, times: number, ask: Ask): Promise<boolean> {
+  const all = new Set([await textOf(ask)])
   for (let i = 0; i < times; i++) {
     await change()
-    all.add(await textOf(response))
+    all.add(await textOf(ask))
   }
   return all.size === 1
 }
@@ -42,7 +48,7 @@ const otherQuestions = () => db.$transaction([
 ])
 
 /** For every response to a student before the results are visible (12.5). 12 changes give each pair of values once */
-export const hidesAnswers = (response: Response) => isEqualAfter(otherAnswers, 12, response)
+export const hidesAnswers = (ask: Ask) => isEqualAfter(otherAnswers, 12, ask)
 
 /** Also for every response before the student starts (12.5) */
-export const hidesQuestions = (response: Response) => isEqualAfter(otherQuestions, 1, response)
+export const hidesQuestions = (ask: Ask) => isEqualAfter(otherQuestions, 1, ask)
