@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** approved, 2026-12-27; P1 to P3 of §17 wait for the project owner, P4 to P6 are in the requirements. Requirements: [requirements.md](requirements.md) (149 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [lectures-attendance](../lectures-attendance/design.md) (LA) and [question-bank-exams](../question-bank-exams/design.md) (QE).
+**Status:** approved, 2026-12-27. Requirements: [requirements.md](requirements.md) (149 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [lectures-attendance](../lectures-attendance/design.md) (LA) and [question-bank-exams](../question-bank-exams/design.md) (QE).
 
 Numbers such as 6.7 are criteria of the requirements. "§5" is a section of this document, "QE §6" one of that design. GR, RP and PE are `grades`, `results-publishing` and `practice-exams`. Code blocks come from `prototype/`, where they were type-checked and run on PostgreSQL 16.16 with Prisma 7.10.1 and Next.js 16.5.3. §14 says what was tested and what was not.
 
@@ -71,7 +71,6 @@ model ExamAttempt {
   questionOrder String[]    @map("question_order") @db.Uuid // Exam questions at the start, in the order of this attempt. Later ones come after them
   optionSeed    String?     @map("option_seed") @db.Uuid // Null: the options are not shuffled. Never sent to the browser
   pageNumber    Int         @default(0) @map("page_number") // The page in use: the one that was opened last (6.7)
-  loginAt       DateTime?   @map("login_at") @db.Timestamptz(3) // Only for the proposal in §7.3: the login that opened this page
 
   exam         Exam              @relation(fields: [examId], references: [id], onDelete: Restrict)
   student      User              @relation(fields: [studentId], references: [id], onDelete: Restrict)
@@ -190,7 +189,6 @@ CREATE TRIGGER refuse_late_answer BEFORE INSERT OR UPDATE ON exam_answers
 - `ends_at` before `now()` cannot be a check of the database, because time passes without a change. The trigger compares with `ends_set_at` instead, which is written with every change of `ends_at`. So the database itself refuses to open an ended attempt again.
 - The foreign key `(makeup_id, exam_id, student_id)` makes an attempt in the makeup exam of somebody else impossible. `(exam_question_id, exam_id)` does the same for a question of another exam.
 - `exam_intro_answers.intro_question_id` is `Restrict`: this is the refusal that QE §10 waits for.
-- `login_at` belongs only to the proposal of §7.3. Without it, leave the column out.
 - 500 students with 50 answers are 25,000 short rows for one exam. No old rows are deleted (16.4).
 
 ## 3. Own exams and states
@@ -264,7 +262,7 @@ const state = (now: Date) => Prisma.sql`CASE
 | `PUT /api/attempts/[id]/answers` | `page`, `tag`, `choices`, `submit` | `saveAnswers`: saves the choices, and with `submit` ends the attempt in the same transaction. With an empty list it only asks for changes |
 
 ```typescript
-export type Arrived = { id: string; arrivedAt: Date; loginAt: Date | null }
+export type Arrived = { id: string; arrivedAt: Date }
 
 /** The common beginning of the three routes of an attempt */
 export async function attemptRoute<S>(
@@ -281,9 +279,8 @@ export async function attemptRoute<S>(
   if (!mayAsk(ctx.actor.id, arrivedAt.getTime())) return answer(fail('auth.busy'))
   const id = z.uuid().safeParse((await params).id)
   if (!id.success) return answer(fail('auth.forbidden'))
-  const login = await currentLogin()
   try {
-    return answer(await work(ctx, { id: id.data, arrivedAt, loginAt: login?.startedAt ?? null }, input))
+    return answer(await work(ctx, { id: id.data, arrivedAt }, input))
   } catch (error) {
     logUnexpectedError('A request of an exam attempt failed:', error)
     return answer(fail('auth.busy'))
@@ -437,29 +434,12 @@ Students never wait for each other. A change of admin waits for the requests tha
 
 ## 7. Another person with the same two numbers
 
-Phone number and ID number are the whole login. A person who knows both can log in as a classmate during an exam. The site cannot see who holds the phone. It can make sure that this does not stay unnoticed.
+Phone number and ID number are the whole login. A person who knows both can log in as a classmate during an exam. The site cannot see who holds the phone, and cannot prevent this.
 
-### 7.1 What the approved requirements already give
-
-- The login on the second device ends the first session (FA 12.5). The page of the student stops and shows that the session ended (6.8). It keeps the choices.
+- The login on the second device ends the first session (FA 12.5). The page of the student stops, shows that the session ended, and keeps the choices (6.8).
 - When the student logs in again, the other person is out, and the student continues with the saved answers.
-- The entries `exam_attempt_started` and `exam_attempt_submitted` have the time and the IP address, as every entry of FA. So admin can see from where somebody started and submitted.
-
-### 7.2 What is missing
-
-Between start and submission nothing remembers that another login took over. `login_attempts` keeps the successful logins, but no page shows them, and nothing connects them to the exam. The student gets the same text as after 24 hours, and does not learn that somebody else was in the exam. If the other person changed answers and left, only a guess remains.
-
-### 7.3 Proposal
-
-| | What | Cost |
-|---|------|------|
-| P1 | When a running attempt is opened with **another login** than before, an audit entry `exam_attempt_continued` with time and IP address. Reloading or a second tab writes nothing | Column `login_at`, one entry. Built and tested in the prototype |
-| P2 | In the attempt, admin sees "الدخول أثناء الامتحان": start, each new login, submission, with time and IP address, and "عنوان مختلف عن السابق" where it changes | One query on the audit log, one small table |
-| P3 | When a login finds an attempt that was already continued by another new login, the exam shows once: "تابع أحدٌ هذا الامتحان بتسجيل دخول جديد إلى حسابك في [time]. إن لم تكن أنت، فأخبر الإدارة الآن." | The time comes with `openAttempt` |
-
-**What this proves and what not.** Two devices in one house have the same address, and one phone that changes from Wi-Fi to mobile data has two. So this is a hint for a talk, never a reason for an automatic punishment, and the texts say no more than that. If somebody submitted for the student, admin gives a makeup exam (QE 11.2), and its result counts.
-
-**Not recommended:** binding the attempt to the first device until admin unlocks it. A student with an empty battery would lose the exam time, and this happens far more often.
+- The entries `exam_attempt_started` and `exam_attempt_submitted` have the time and the IP address, as every entry of FA.
+- If somebody submitted for the student, admin can give a makeup exam (QE 11.2), and its result counts.
 
 ## 8. Points and results
 
@@ -516,11 +496,11 @@ export const examPath = (examId: string) => `/exams/${examId}`
 | `/exams/[id]` | Data of 1.7, `MakeupRequest` of QE, start with the questions before the exam, end, result |
 | `/exams/[id]/attempt` | `ExamScreen`. Redirects to `/exams/[id]` without a running attempt |
 | `/admin/exams/[id]`, `/teacher/exams/[id]` | Get "محاولات الطلاب" and, while the exam runs, `ExamLink` |
-| `/admin/exams/[id]/students/[studentId]` | All attempts of one student, "محتسبة", answers before the exam, logins (P2). Linked from the requests and the academic record (12.6) |
+| `/admin/exams/[id]/students/[studentId]` | All attempts of one student, "محتسبة", answers before the exam. Linked from the requests and the academic record (12.6) |
 | `/teacher/exams/[id]/students/[studentId]` | Only the counting attempt |
 | `/admin/exams/[id]/intro-answers` | Requirement 18.8 |
 
-- **`ExamScreen`:** the bar with time, save state and "إرسال الإجابات" stays at the top while scrolling. On a window lower than 30 rem it does not stick, so that it never covers the question with very large text (P6). One question is a `fieldset` with radio buttons: one tap, arrow keys, and the words of the screen reader come from the browser.
+- **`ExamScreen`:** the bar with time, save state and "إرسال الإجابات" stays at the top while scrolling. On a window lower than 30 rem it does not stick, so that it never covers the question with very large text (4.3). One question is a `fieldset` with radio buttons: one tap, arrow keys, and the words of the screen reader come from the browser.
 - **Shared with practice exams** (PE §15), so these three know nothing about saving, time or attempts:
 
 | Component | Use |
@@ -615,10 +595,6 @@ export const examTakingMessages = {
     toExam: 'العودة إلى صفحة الامتحان', submittedAt: 'وقت الإرسال: {time}',
     startedAt: 'بدأ في', endedAt: 'انتهى في', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
     introAnswers: 'إجابات أسئلة ما قبل الامتحان', noAnswer: 'بلا إجابة', withdrawnExam: 'سُحب الامتحان التعويضي', replaced: 'بدأ امتحانًا تعويضيًا',
-    // Only with P1 to P3
-    otherLogin: 'تابع أحدٌ هذا الامتحان بتسجيل دخول جديد إلى حسابك في {time}. إن لم تكن أنت، فأخبر الإدارة الآن.',
-    logins: 'الدخول أثناء الامتحان', event: { STARTED: 'بدأ الامتحان', CONTINUED: 'تابع بتسجيل دخول جديد', SUBMITTED: 'أرسل الإجابات' },
-    address: 'عنوان الشبكة (IP)', differentAddress: 'عنوان مختلف عن السابق',
   },
 } as const
 ```
@@ -629,7 +605,6 @@ export const examTakingMessages = {
 |--------|---------|
 | `exam_attempt_started` | `attemptId`, `examId`, `offeringId`, `makeupId`, `endedAttemptId` |
 | `exam_attempt_submitted` | `attemptId`, `examId`, `offeringId`, `makeupId` |
-| `exam_attempt_continued`, only with P1 | The same as submitted |
 
 Person, time and IP address are columns of every entry (FA). The end by the time, a replaced and a withdrawn attempt have no own entry: `ends_at` and `end_kind` keep them, and the change of admin has its entry in QE.
 
@@ -655,7 +630,7 @@ Person, time and IP address are columns of every entry (FA). The end by the time
 | Secrecy with changed correct answers and changed original order | 9 kinds of responses unchanged, 2 built-in leaks found |
 | Lists and attempts for admin and teachers, request limit | 1 test, passes |
 | 500 students, HTTP, production build, one computer with 10 cores | See below |
-| Chromium, 360 × 640, 34 checks | All pass. Run a second time after `ExamScreen` was split into the shared components and a mistake in the check of the timer was corrected |
+| Chromium, 360 × 640, 33 checks | All pass. Run a second time after `ExamScreen` was split into the shared components and a mistake in the check of the timer was corrected |
 
 | 500 students | Median | 95% | Slowest | Limit |
 |--------------|--------|-----|---------|-------|
@@ -674,8 +649,9 @@ First of 50 questions at 1.6 Mbps and 150 ms delay, measured from the confirmati
 - The hosting: measured without a network, with the database on the same computer, and only two rounds of saves. Measure again before the first real exam.
 - A correction of admin during the 500 HTTP requests. It ran only beside 24 students.
 - The result view in a browser, and `QuestionPager` and `ResultItem` without points. They are only type-checked.
-- The pages that are not in the prototype: `/student/exams`, all pages of staff, `ExamLink`, P2 and P3.
-- The tests of spec 6 were not run again after its three new calls of §4.4, the real `started.ts` and P1 of QE. They belong to the first task.
+- The pages that are not in the prototype: `/student/exams`, all pages of staff, `ExamLink`.
+- The removal of P1 to P3 (§17) from the prototype. After it only the type check ran.
+- The tests of spec 6 were not run again after its three new calls of §4.4, the real `started.ts` and the change of `unpublishExam` (QE §18). They belong to the first task.
 
 **Seed** (16.7): the attempts of the criterion, made with the real operations and a clock in the past, so that no trigger must be switched off.
 
@@ -708,20 +684,19 @@ First of 50 questions at 1.6 Mbps and 150 ms delay, measured from the confirmati
 |------|------|
 | 8 `grades` | `examResults()`. `NO_SUBMISSION` after the release is its 0; `RUNNING` or not `visible` is "not yet" |
 | 9 `results-publishing` | `examResults()` with `points` = `total`; `studentResult()` for the answers PDF of one student. It brings the share functions for `ExamLink`, or takes them from here |
-| 10 `practice-exams` | `openExams()` (§3). `usePager`, `QuestionPager`, `SubmitDialog`, `ResultItem` (§10). `attempt-client.ts` as a pattern |
+| 10 `practice-exams` | `openExams()` (§3). `usePager`, `QuestionPager`, `SubmitDialog`, `ResultItem` (§10). `attempt-client.ts` as a pattern. Practice exams may contain questions of exams, so closing practice while `openExams()` returns an exam is what keeps them apart during the exam |
 
-## 17. Proposed changes of the requirements
+## 17. Changes of the requirements
 
-| # | Criterion | Problem | Proposal |
-|---|-----------|---------|----------|
-| P1 | 16.1, 16.3 | §7.2: nobody can see that another login took over an attempt | New row in 16.1: "A student continued a running attempt with a new login" → `exam_attempt_continued`. **Recommended: yes** |
-| P2 | 12.5 | The entries exist, but admin has no page for them | Add: "and the time and IP address of the start, of each new login during the attempt and of the submission, with 'عنوان مختلف عن السابق' where the address changes". Only admin. **Recommended: yes** |
-| P3 | 6.8 or new 6.11 | The student does not learn that somebody else was in the exam | New 6.11: "WHEN a student opens a running attempt that another new login continued before, THE page SHALL show the time of that login and the text of §7.3". **Recommended: yes** |
-| P4 | 17.4 | "and after the activation of a new account": activation does not exist any more | Delete these words. **Recommended: yes** |
-| P5 | 1.2, second case | By the text, a student who came after the exam and left later would own the exam | "… ended early, on or after the day the exam ended, **and started on or before that day**". The prototype does this. **Recommended: yes** |
-| P6 | 4.3 | "always … also while the student scrolls" and 15.6 "SHALL NOT cover the question" cannot both be true on a very low window with very large text | Add to 4.3: "except when the window is too low for it (15.6)". The prototype does this. **Recommended: yes** |
+P1 to P3 (a record, a list for admin and a message for the student about another login during an exam): **refused by the project owner, 2026-12-27. Never propose it again.**
 
-P1 to P3 belong together, but P1 alone already keeps the facts for later. Without P1, delete `login_at` and one `if` in `openAttempt`.
+Approved on 2026-12-27, and already in requirements.md:
+
+| # | Criterion | Problem | Change |
+|---|-----------|---------|--------|
+| P4 | 17.4 | It named the activation of a new account, which does not exist any more | These words are deleted |
+| P5 | 1.2, second case | A student who came after the exam and left later would have owned the exam | The enrollment must also have started on or before the day the exam ended |
+| P6 | 4.3 | "Always, also while the student scrolls" and 15.6 "SHALL NOT cover the question" could not both be true on a very low window with very large text | The bar may scroll away when the window is too low for it |
 
 ## 18. Changes to earlier specs, risks, build order
 
@@ -736,13 +711,13 @@ P1 to P3 belong together, but P1 alone already keeps the facts for later. Withou
 | Secrecy test | §6 |
 | Exam page of staff | "محاولات الطلاب" and `ExamLink` |
 
-**`foundation-auth`:** `requireAuth(examId)`, `redirectLoggedIn(examId)`, the hidden field of `LoginForm`, `loginUser`, `currentLogin()` for 2.10 and P1, the names in `AuditAction`, the scan test accepts the three routes, dashboard and navigation of the student. **`academic-structure`:** the query of §8 in `hasAcademicRecords`; the academic record links to the attempts. **`lectures-attendance`:** nothing; `readInput`, `answer`, `forbidden` and `useLeaveGuard` are used as they are.
+**`foundation-auth`:** `requireAuth(examId)`, `redirectLoggedIn(examId)`, the hidden field of `LoginForm`, `loginUser`, `currentLogin()` for 2.10, the names in `AuditAction`, the scan test accepts the three routes, dashboard and navigation of the student. **`academic-structure`:** the query of §8 in `hasAcademicRecords`; the academic record links to the attempts. **`lectures-attendance`:** nothing; `readInput`, `answer`, `forbidden` and `useLeaveGuard` are used as they are.
 
 **Risks**
 
 | Risk | Answer |
 |------|--------|
-| Somebody takes the exam for another person | Not preventable (requirements, introduction). §7 makes a takeover visible |
+| Somebody takes the exam for another person | Not preventable (requirements, introduction). §7 says what happens then |
 | The hosting is slower than the test computer | `live/speed.mjs` is part of the check before the first real exam |
 | All students submit in the last second | Measured: 2.9 s, and the arrival counts, so nobody loses anything by waiting |
 | A new column for "ended" is added later, and one query forgets it | Everything reads `ends_at` (D1). A code review rule, and a scan for `end_kind` outside the files that show how an attempt ended |
@@ -762,5 +737,4 @@ P1 to P3 belong together, but P1 alone already keeps the facts for later. Withou
 9. `QuestionPager`, `SubmitDialog`, `attempt-client.ts` and `ExamScreen`; browser test
 10. Result view
 11. Lists and attempts for staff, answers before the exam, `ExamLink`
-12. P1 to P3, if approved
-13. Permission matrix, seed, speed, end-to-end, check of all criteria
+12. Permission matrix, seed, speed, end-to-end, check of all criteria

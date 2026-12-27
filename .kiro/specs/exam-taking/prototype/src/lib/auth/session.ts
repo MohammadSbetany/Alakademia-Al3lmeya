@@ -6,7 +6,7 @@ import { db } from '@/lib/db'
 import {
   deleteSessionByHash,
   deleteSessionsOfUser,
-  findSessionTimes,
+  findSessionEnd,
   findSessionUser,
   replaceSession,
 } from '@/lib/db/queries/sessions'
@@ -48,10 +48,10 @@ export function validateSession(token: string): Promise<CurrentUser | null> {
   return findSessionUser(db, hashToken(token), new Date())
 }
 
-/** The login of this request. Null: no session */
-export async function currentLogin(): Promise<{ startedAt: Date; endsAt: Date } | null> {
+/** When the login of this request ends (exam-taking 2.10). Null: no session */
+export async function currentLogin(): Promise<{ endsAt: Date } | null> {
   const token = await readSessionCookie()
-  return token ? findSessionTimes(db, hashToken(token), new Date()) : null
+  return token ? findSessionEnd(db, hashToken(token), new Date()) : null
 }
 
 export function deleteSession(token: string): Promise<void> {
