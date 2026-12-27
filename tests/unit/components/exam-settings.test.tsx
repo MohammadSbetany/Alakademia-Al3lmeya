@@ -102,7 +102,7 @@ const dialog = () => within(screen.getByRole('dialog'))
 
 describe('the actions', () => {
   it('shows everything of 9.5 before publishing, and the error of the server', async () => {
-    actions.publish.mockResolvedValue({ success: false, error: 'exams.cannotPublish', params: {} })
+    actions.publish.mockResolvedValue({ success: false, error: 'exams.cannotPublish', params: { list: 'المدة' } })
     actionsOf({ publish: true })
     fireEvent.click(button(texts.action.publish))
     const shown = screen.getByRole('dialog').textContent!
@@ -113,7 +113,7 @@ describe('the actions', () => {
       expect(shown).toContain(part)
     }
     fireEvent.click(dialog().getByRole('button', { name: texts.action.publish }))
-    await dialog().findByRole('alert')
+    expect((await dialog().findByRole('alert')).textContent).toBe(fillText(texts.cannotPublish, { list: 'المدة' }))
     expect(actions.publish).toHaveBeenCalledWith({ examId: 'e' })
   })
 

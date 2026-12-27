@@ -4,7 +4,7 @@ import { unstable_rethrow } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import type { Outcome, RefusedRecord } from '@/lib/academics/change'
 import type { WarningGroup } from '@/lib/academics/warnings'
-import { getMessage } from '@/lib/i18n'
+import { fillText, getMessage } from '@/lib/i18n'
 import type { Twin } from '@/lib/question-bank/outcome'
 
 type Confirmed = { confirmed: string[] }
@@ -50,7 +50,8 @@ export function useChange<I extends object, T>(
         if ('reason' in answer) return setTwin(answer)
         if ('error' in answer) {
           const refused = 'refused' in answer ? answer.refused : undefined
-          setError({ text: getMessage(answer.error), field: answer.field, refused })
+          const params = 'params' in answer ? answer.params : undefined
+          setError({ text: fillText(getMessage(answer.error), params ?? {}), field: answer.field, refused })
         }
       })
     })
