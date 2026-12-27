@@ -313,8 +313,9 @@ export async function attemptRoute<S>(
   // Before the database: waiting for it costs the student no time
   const arrivedAt = new Date()
   const ctx = await authorizeChange(['STUDENT']) // Without a session: a redirect, which the page understands (6.8)
-  if (!ctx || !input) return forbidden()
-  if (!mayAsk(ctx.actor.id, arrivedAt.getTime())) return answer(fail('auth.busy'))
+  if (!ctx) return forbidden()
+  if (!mayAsk(ctx.actor.id, arrivedAt.getTime())) return answer(fail('auth.busy')) // Also counts a request with wrong input
+  if (!input) return forbidden()
   const id = z.uuid().safeParse((await params).id)
   if (!id.success) return answer(fail('auth.forbidden'))
   try {

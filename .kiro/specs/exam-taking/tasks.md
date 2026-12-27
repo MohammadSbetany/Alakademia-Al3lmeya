@@ -109,10 +109,10 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: the millisecond before and at the deadline; older and newer choice in both orders; foreign question saves nothing, removed one is skipped; other page; submit twice and save after it; cancelled and restored; mistake; correction, removal, return and addition change the content mark, a new correct answer does not
   - _Requirements: 3.2, 3.4, 3.5, 3.6, 4.1, 4.5, 5.2, 5.4, 5.5, 5.6, 6.5, 6.6, 6.7, 7.3, 7.5, 7.8, 8.1, 8.2, 8.3, 8.4, 8.5, 8.7, 8.9, 8.10, 16.1, 16.3_
 
-- [ ] 7. Add the three routes and the limit, and extend the permission scan
+- [x] 7. Add the three routes and the limit, and extend the permission scan
   - §4.1. The body is read before `arrivedAt` (D3). The scan accepts exactly the route form with `attemptRoute()`, and the helper itself has its own test (C3).
   - Design: §4.1, §1, §11. Prototype: `src/app/api/**`, `src/lib/exams/attempt-route.ts`. Missing: the scan; no test over HTTP. Leave out: `loginAt`, `currentLogin()` in the route
-  - Files: `src/app/api/exams/[id]/attempt/route.ts`, `src/app/api/attempts/[id]/page/route.ts`, `.../answers/route.ts`, `src/lib/exams/attempt-route.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/exam-taking/routes.test.ts`
+  - Files: `src/app/api/exams/[id]/attempt/route.ts`, `src/app/api/attempts/[id]/page/route.ts`, `.../answers/route.ts`, `src/lib/exams/attempt-route.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/exam-taking/routes.test.ts`, `built-routes.test.ts` (needs `npm run build`)
   - Tests: foreign origin; bad or too large body; admin, teacher, visitor, deactivated; another student's attempt, unknown and non-UUID ID answer the same; a body that arrives after the deadline is late; request 121; on the built site `no-store`
   - _Requirements: 3.2, 5.8, 13.3, 13.5, 14.1, 14.2, 14.3, 14.5, 14.6, 16.5_
 
