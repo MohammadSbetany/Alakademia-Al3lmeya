@@ -205,7 +205,7 @@ it('a time in the future is an alarm too: a computer with a wrong clock saved it
 
 describe('the configuration', () => {
   const GOOD = {
-    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', isSuperuser: false, ownsTables: false, changesAuditLog: false,
+    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', jit: 'off', isSuperuser: false, ownsTables: false, changesAuditLog: false,
   }
   const state = vi.mocked(queries.readDatabaseState)
 

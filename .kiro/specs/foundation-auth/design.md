@@ -302,8 +302,9 @@ const adapter = new PrismaPg({
   // Waiting for a free connection ends after 5 seconds
   connectionTimeoutMillis: 5_000,
   // The adapter sends and reads dates without their offset, so the connection must use UTC.
-  // PostgreSQL ends waiting for a lock after 5 seconds, and a transaction that does nothing after 15
-  options: '-c TimeZone=UTC -c lock_timeout=5000 -c idle_in_transaction_session_timeout=15000',
+  // PostgreSQL ends waiting for a lock after 5 seconds, and a transaction that does nothing after 15.
+  // jit=off: it does not compile large queries, which would take longer than the queries (`grades` §15)
+  options: '-c TimeZone=UTC -c lock_timeout=5000 -c idle_in_transaction_session_timeout=15000 -c jit=off',
 })
 export const db = new PrismaClient({
   adapter,

@@ -149,7 +149,7 @@ A later migration that adds a table where rows are removed replaces the function
 1. Read `OWNER_DATABASE_URL`, `DATABASE_URL` (only its role and name) and `BACKUP_DATABASE_URL` (only its role). Refuse when two roles are equal or the databases differ.
 2. `prisma migrate deploy` with the owner address in the environment of this one process.
 3. `SELECT set_site_rights($app, $backup)` as the owner. One transaction: all rights or the old ones.
-4. As the app role: `ALTER ROLE CURRENT_USER SET` for `TimeZone`, `lock_timeout` and `idle_in_transaction_session_timeout`. A role may do this for itself; the owner of the tables may not do it for another role.
+4. As the app role: `ALTER ROLE CURRENT_USER SET` for `TimeZone`, `lock_timeout`, `idle_in_transaction_session_timeout` and `jit`. A role may do this for itself; the owner of the tables may not do it for another role.
 5. The same checks as at the start of the site (§4.4).
 
 Each step prints its name. An error says the step and the code, never the message, because a message can contain an address.
