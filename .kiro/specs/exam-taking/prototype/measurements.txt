@@ -1,0 +1,79 @@
+parallel saves: 766 confirmed, 4 refused for another page, 166 after the submission, deadlocks 0
+
+--- HTTP, production build, 500 students
+all starts after 1816 ms
+starts: 500 requests, median 1326 ms, 95% 1754 ms, slowest 1797 ms
+opening the page with 50 questions: 500 requests, median 855 ms, 95% 1326 ms, slowest 1404 ms
+saves: 1000 requests, median 12 ms, 95% 64 ms, slowest 244 ms
+all submissions at once: 500 requests, median 2451 ms, 95% 2890 ms, slowest 2928 ms
+confirmed saves 1000, failed {}
+
+--- browser, Chromium, 360 x 640
+ok  17.9 the same response for a real and an unknown ID: 9037 characters
+ok  17.5 another address is ignored
+ok  17.4 the link opens the login
+ok  17.4 after a wrong try, the login returns to the exam
+ok  2.2 page before the start fits 360 px
+ok  4.10 first of 50 questions at 1.6 Mbps: 828 ms
+ok  15.2 arrow keys choose and save
+ok  4.3 exam fits 360 px
+ok  15.6 text of 200%
+BAD 3.3 the timer: 1:00:00, really 3599.1 s
+ok  6.1 text without a connection
+ok  4.1 next question without a connection
+ok  1.6 dashboard offers to continue
+ok  6.3 choices of the closed page are saved
+ok  6.5 opens the first question without an answer
+ok  6.4 nothing stays on the device
+ok  6.7 the older page stops
+ok  6.7 and saves nothing
+ok  6.7 "continue here" sends its choice
+ok  6.8 the first device shows the end of its session and stays
+ok  P1 the audit log has the new login: 10.1.1.1,10.1.1.1
+ok  6.8 its choice is saved after the login
+ok  7.2 number of missing answers
+ok  7.4 submission without a connection
+ok  7.3 confirmation
+ok  13.5 back button after the end shows no question
+ok  2.6 the button appears without a reload: 269 ms after the start
+ok  18.1 questions before the exam
+ok  18.3 required
+ok  7.6 the end without a connection
+ok  7.7 the lost answer
+ok  3.6 the late answer changed nothing
+
+--- browser, Chromium, 360 x 640
+ok  17.9 the same response for a real and an unknown ID: 9037 characters
+ok  17.5 another address is ignored
+ok  17.4 the link opens the login
+ok  17.4 after a wrong try, the login returns to the exam
+ok  2.2 page before the start fits 360 px
+ok  4.10 first of 50 questions at 1.6 Mbps: 812 ms
+ok  15.2 arrow keys choose and save
+ok  4.3 exam fits 360 px
+ok  15.6 text of 200%
+ok  3.3 the timer: 1:00:00, really 3599.2 s
+ok  4.4, 15.5 the list opens a question and moves the focus
+ok  7.2 link to the first missing answer
+ok  6.1 text without a connection
+ok  4.1 next question without a connection
+ok  1.6 dashboard offers to continue
+ok  6.3 choices of the closed page are saved
+ok  6.5 opens the first question without an answer
+ok  6.4 nothing stays on the device
+ok  6.7 the older page stops
+ok  6.7 and saves nothing
+ok  6.7 "continue here" sends its choice
+ok  6.8 the first device shows the end of its session and stays
+ok  P1 the audit log has the new login: 10.1.1.1,10.1.1.1
+ok  6.8 its choice is saved after the login
+ok  7.2 number of missing answers
+ok  7.4 submission without a connection
+ok  7.3 confirmation
+ok  13.5 back button after the end shows no question
+ok  2.6 the button appears without a reload: 91 ms after the start
+ok  18.1 questions before the exam
+ok  18.3 required
+ok  7.6 the end without a connection
+ok  7.7 the lost answer
+ok  3.6 the late answer changed nothing

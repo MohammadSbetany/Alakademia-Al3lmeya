@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** draft, 2026-12-27, for review. Requirements: [requirements.md](requirements.md) (68 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [lectures-attendance](../lectures-attendance/design.md) (LA), [question-bank-exams](../question-bank-exams/design.md) (QE) and `exam-taking` (ET).
+**Status:** approved, 2026-12-27. Requirements: [requirements.md](requirements.md) (68 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [lectures-attendance](../lectures-attendance/design.md) (LA), [question-bank-exams](../question-bank-exams/design.md) (QE) and `exam-taking` (ET).
 
 Numbers such as 3.7 are criteria of the requirements. "§3" is a section of this document, "QE §7" one of that design. Code blocks come from `prototype/`, where they were type-checked and run on PostgreSQL 16 with Prisma 7.10.1. §12 says what was tested and what was not. The design of `exam-taking` was not finished on this day; the prototype ran with a copy of its unfinished code, and §15 lists what this spec expects from it.
 
@@ -531,7 +531,7 @@ Each entry: criterion → section. A script checked that all 68 criteria appear 
 
 | What | Why |
 |------|-----|
-| `openExams(tx, studentId, now, subjectId?)` with `examId`, `type`, **`name`**, `subjectId`, `endsAt`, the latest end first. `name` is missing in its present code | The one check of ET 10.8 (2.1 to 2.4). This spec leaves out `DEMO` |
+| `openExams(tx, studentId, now, subjectId?)` with `examId`, `type`, `name` (null for the midterm and the final), `subjectId`, `endsAt`, the latest end first | The one check of ET 10.8 (2.1 to 2.4). This spec leaves out `DEMO` |
 | The question view (one question, "السابق", "التالي", "كل الأسئلة") as a component without its own saving, with points and time optional, and a question ID that is any text. The place is used as the ID | 3.1 |
 | The dialog of ET 7.1 and 7.2, and one question of the result view, with points optional and a place below it for a button | 3.4, 4.1 |
 
