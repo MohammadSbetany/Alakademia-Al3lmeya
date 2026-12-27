@@ -5,6 +5,7 @@ import { ButtonLink } from '@/components/ui/ButtonLink'
 import { fillText, formatDate, formatTime, messages } from '@/lib/i18n'
 import { answersFileName, type ClassView, type ExamView } from '@/lib/ready-results'
 import { AnswersFile } from './AnswersFile'
+import { ReplacedNote } from './ResultsWatch'
 
 const texts = messages.readyResults
 const NOTE = 'rounded-lg border border-line bg-tint p-3'
@@ -50,6 +51,7 @@ function Card({ exam, title, children }: { exam: ExamView; title: ReactNode; chi
           {messages.academics.semester[exam.semester]} · <bdi dir="ltr" className="whitespace-nowrap">{exam.year}</bdi>
         </p>
       </header>
+      <ReplacedNote mark={exam.mark} />
       {exam.openMakeups > 0 && <p className={NOTE}>{fillText(texts.openMakeups, { count: exam.openMakeups })}</p>}
       {children}
     </article>

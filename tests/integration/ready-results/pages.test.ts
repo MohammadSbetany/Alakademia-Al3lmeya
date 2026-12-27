@@ -13,6 +13,9 @@ import { itIsOnlyForAdmins, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { rename } from './helpers/read'
 
+// Next.js has a router only in its own pages
+vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), useRouter: () => ({}) }))
+
 const texts = messages.readyResults
 type Query = Record<string, string | string[] | undefined>
 const list = async (query: Query = {}) => renderToStaticMarkup(await ReadyResultsPage({ searchParams: Promise.resolve(query) }))

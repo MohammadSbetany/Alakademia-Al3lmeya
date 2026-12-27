@@ -123,7 +123,7 @@ Skill `arabic-rtl-review` before each commit. Look at each page at 360 px and at
   - Tests: loaded once; share gets only the file; no sharing of files: saved with the text of 4.14; closed window: nothing; a failure keeps the messages; not ready and not found; the page title has no subject
   - _Requirements: 1.7, 4.11, 4.12, 4.13, 4.14, 4.15, 6.5_
 
-- [ ] 12. Replace what is old while the page is open (Opus)
+- [x] 12. Replace what is old while the page is open (Opus)
   - `ResultsWatch` with `SESSION_CHANNEL` of the reader, `ReplacedNote`.
   - Design: §5. Prototype: `ResultsWatch.tsx`
   - Files: `src/components/ready-results/ResultsWatch.tsx`, `tests/unit/components/results-watch.test.tsx`

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { classText } from '@/components/academics/ClassName'
 import { Navigation } from '@/components/layout/Navigation'
 import { ReadyExam } from '@/components/ready-results/ReadyExam'
+import { ResultsWatch } from '@/components/ready-results/ResultsWatch'
 import { Button } from '@/components/ui/Button'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
@@ -57,7 +58,9 @@ export default async function ReadyResultsPage({ searchParams }: Props) {
         {empty && (
           <p className="rounded-xl border border-line bg-surface p-5">{empty === 'NONE' ? texts.none : texts.noneFound}</p>
         )}
-        {exams.map((exam) => <ReadyExam key={`${href(page)} ${exam.id}`} exam={exam} classId={filter.class} />)}
+        <ResultsWatch marks={Object.fromEntries(exams.map((exam) => [exam.id, exam.mark]))} classId={filter.class}>
+          {exams.map((exam) => <ReadyExam key={`${href(page)} ${exam.id}`} exam={exam} classId={filter.class} />)}
+        </ResultsWatch>
         <Pagination page={page} pages={pages} href={href} />
       </main>
     </>

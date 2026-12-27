@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Navigation } from '@/components/layout/Navigation'
 import { ReadyExamWithFile } from '@/components/ready-results/ReadyExam'
+import { ResultsWatch } from '@/components/ready-results/ResultsWatch'
 import { TextLink } from '@/components/ui/TextLink'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { messages } from '@/lib/i18n'
@@ -33,7 +34,9 @@ export default async function ReadyExamPage({ params, searchParams }: Props) {
         {exam === 'NOT_READY' ? (
           <h1 className="rounded-xl border border-line bg-surface p-5 font-bold">{texts.notReady}</h1>
         ) : (
-          <ReadyExamWithFile key={exam.id} exam={exam} />
+          <ResultsWatch marks={{ [exam.id]: exam.mark }} classId={typeof classId === 'string' ? classId : undefined}>
+            <ReadyExamWithFile key={exam.id} exam={exam} />
+          </ResultsWatch>
         )}
       </main>
     </>
