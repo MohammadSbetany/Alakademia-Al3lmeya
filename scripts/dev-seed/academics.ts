@@ -1,10 +1,11 @@
 import type { Semester } from '@/generated/prisma/client'
 import {
   addClassSubject, addStudents, assignTeacher, createAcademicYear, createClass, createSubject, endMembership,
-  enrollInSubject, hebronDay, placeStudent, recordRecitation, recordYearResult, transferStudent,
+  enrollInSubject, hebronDay, placeStudent, transferStudent,
   type ChangeContext, type Day, type StudyYear, type YearDates,
 } from '@/lib/academics'
 import { fromColumn } from '@/lib/academics/calendar'
+import { recordRecitation, recordYearResult } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import type { People, Person } from './people'
 import { addDays, as, done, earlier, later, pastMoment, seedId } from './tools'
