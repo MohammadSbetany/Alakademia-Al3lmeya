@@ -115,6 +115,9 @@ export async function look(page: Page, name = '') {
     all.filter((one) => new Set([...one.getClientRects()].map(({ top }) => Math.round(top))).size > 1).map((one) => one.textContent)
   )
   expect(torn, `over two lines on ${page.url()}`).toEqual([])
+  // Without a letter the browser reads it from the left, and "5، 6" becomes "6، 5"
+  const reversed = await page.locator('bdi:not([dir])').evaluateAll((all) => all.map((one) => one.textContent).filter((text) => /^[\d\s]+،[\d\s،]+$/.test(text)))
+  expect(reversed, `a list in the wrong order on ${page.url()}`).toEqual([])
   const text = (await page.locator('body').innerText()).replace(LATIN, '')
   expect(text.match(/[A-Za-z]{2,}/g) ?? [], `English on ${page.url()}`).toEqual([])
 }

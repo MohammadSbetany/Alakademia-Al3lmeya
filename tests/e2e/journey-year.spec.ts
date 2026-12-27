@@ -5,8 +5,8 @@ import { newPerson } from './db'
 import { closeSite, JOURNEY_URL, look, neverSends, openSite, rest, timePasses, visit } from './journey-site'
 import {
   acceptRequest, addDemo, addStudents, answer, assignTeacher, button, clock, continueAfter, createAccounts, createClass, createSubjects, createYear, dialog,
-  enterActivities, follow, go, gradeCard, handIn, heading, importQuestions, inDays, inDialog, linkTo, main, openClass, openExam,
-  openOffering, pickQuestions, planLectures, practise, press, publishExam, recite, recordAttendance, releaseCard, releaseGrades, requestMakeup, rightly, setExam, setHizb,
+  enterActivities, enterGrade, follow, go, gradeCard, handIn, heading, importQuestions, inDays, inDialog, linkTo, main, openClass, openExam,
+  openOffering, pickQuestions, planLectures, practise, press, publishExam, recite, reciteForYear3, recordAttendance, releaseCard, releaseGrades, requestMakeup, rightly, setExam, setHizb, setNextClass,
   startExam, takeExam, uploadBook, wrongly, type Question,
 } from './journey-steps'
 import { ready } from './lecture-checks'
@@ -40,6 +40,10 @@ const QUESTIONS = [
   question('ما حكم صلاة الجنازة؟', 'فرض كفاية', 'فرض عين', 'مندوبة', 'جائزة'),
 ]
 const midtermCard = new RegExp(e.type.MIDTERM)
+const TAFSIR_QUESTIONS = [
+  question('كم عدد سور القرآن الكريم؟', 'مئة وأربع عشرة سورة', 'مئة سورة', 'مئة وعشرون سورة', 'تسعون سورة'),
+  question('ما أطول سورة في القرآن الكريم؟', 'سورة البقرة', 'سورة النساء', 'سورة الأعراف', 'سورة يونس'),
+]
 const [MIDTERM, FINAL] = [QUESTIONS.slice(0, 4), QUESTIONS.slice(4)]
 
 let admin: Account, teacher: Account
@@ -279,8 +283,10 @@ test('the final exam, activities, recitation and the release of the grades', asy
     await enterActivities(page, { [anas.fullName]: '20', [bilal.fullName]: '10', [jaber.fullName]: '15', [dawud.fullName]: '18.5' })
     await look(page, 'activities')
     await go(page, a.page.myOfferings, new RegExp(FIQH))
-    await recite(page, [anas, jaber, dawud], [bilal])
+    await recite(page, MORNING, [anas, jaber], [bilal])
     await look(page, 'recitation')
+    await go(page, a.page.myOfferings, new RegExp(FIQH))
+    await recite(page, EVENING, [dawud])
   })
   await visit(browser, anas, async (page) => {
     await go(page, g.title)
@@ -301,11 +307,75 @@ test('the final exam, activities, recitation and the release of the grades', asy
   ] as const) {
     await visit(browser, who, async (page) => {
       await go(page, g.title)
-      await expect(gradeCard(page, FIQH)).toContainText(fillText(g.finalOf, { grade, total: 100 }))
-      await expect(gradeCard(page, FIQH)).toContainText(result)
+      await expect(gradeCard(page, FIQH)).toContainText(`${g.subjectGrade}: ${grade}${result}`)
       await expect(main(page)).toContainText(fillText(r.result, { numbers: '5، 6', result: recited }))
       await look(page, `final-grade-${grade}`)
       await neverSends(page, ['/student/grades', '/student/dashboard', '/student/classes', '/student/subjects'], others(who))
     })
   }
+})
+
+const HADITH = 'الحديث'
+const [THIRD_MORNING, THIRD_EVENING, SECOND_AGAIN] = ['السنة الثالثة صباحي', 'السنة الثالثة مسائي', 'السنة الثانية الجديدة']
+let nextYear: string
+
+test('semester 2 in short', async ({ browser }) => {
+  // The new semester began two days ago
+  await timePasses(108)
+  await visit(browser, admin, async (page) => {
+    await look(page, 'admin-semester-2')
+    await setHizb(page, 2, 'SECOND', '7 8')
+    await importQuestions(page, TAFSIR, TAFSIR_QUESTIONS)
+    await openOffering(page, MORNING, TAFSIR)
+    await assignTeacher(page, teacher)
+    await openExam(page, e.type.FINAL)
+    await pickQuestions(page, TAFSIR_QUESTIONS)
+    await setExam(page, { from: 0, to: 180, minutes: 60 })
+    await publishExam(page)
+    // The midterm was on paper
+    await openOffering(page, MORNING, TAFSIR)
+    for (const [who, grade] of [[anas, '39'], [bilal, '10'], [jaber, '30.25'], [dawud, '40']] as const) {
+      await enterGrade(page, who, e.type.MIDTERM, grade)
+    }
+    await look(page, 'offering-with-hand-grades')
+  })
+  for (const who of [anas, jaber, dawud]) {
+    await visit(browser, who, (page) => takeExam(page, new RegExp(`${e.type.FINAL}.*${TAFSIR}`), TAFSIR_QUESTIONS, rightly))
+  }
+  await timePasses(2)
+  await visit(browser, teacher, async (page) => {
+    await go(page, a.page.myOfferings, new RegExp(TAFSIR))
+    await enterActivities(page, { [anas.fullName]: '20', [bilal.fullName]: '10', [jaber.fullName]: '15', [dawud.fullName]: '18' })
+    // أنس recites for year 3, and the others do not yet
+    await go(page, a.page.myOfferings, new RegExp(TAFSIR))
+    await follow(main(page).getByRole('listitem').filter({ hasText: anas.fullName }).getByRole('link', { name: new RegExp(a.pages.recitationLink) }).first())
+    await look(page, 'teacher-year-3-recitation')
+    await reciteForYear3(page)
+  })
+})
+
+test('the next year, the year results and the move', async ({ browser }) => {
+  await visit(browser, admin, async (page) => {
+    nextYear = await createYear(page, { start: inDays(256), end: inDays(622), firstEnd: inDays(356), secondStart: inDays(366) })
+    await createSubjects(page, [HADITH])
+    await createClass(page, { name: THIRD_MORNING, year: nextYear, studyYear: 3, first: [HADITH] })
+    await createClass(page, { name: THIRD_EVENING, year: nextYear, studyYear: 3, first: [HADITH], shared: [HADITH] })
+    await createClass(page, { name: SECOND_AGAIN, year: nextYear, studyYear: 2, first: [FIQH], second: [TAFSIR] })
+    await openClass(page, MORNING, year)
+    await setNextClass(page, THIRD_MORNING)
+    await look(page, 'next-class')
+    // The draft of the midterm that was on paper is still there
+    await releaseGrades(page, [TAFSIR], [`لم تصدر نتائج هذا الامتحان بعد: ${e.type.MIDTERM}`])
+    await look(page, 'released-year')
+    await go(page)
+    await look(page, 'admin-after-year')
+    await go(page, new RegExp(a.page.waiting))
+    await look(page, 'waiting')
+    await expect(main(page)).toContainText(jaber.fullName)
+    await expect(main(page)).toContainText(dawud.fullName)
+    await expect(main(page), 'moved by himself').not.toContainText(anas.fullName)
+    await go(page, new RegExp(g.decisionsTitle))
+    await look(page, 'decisions')
+    await expect(main(page)).toContainText(bilal.fullName)
+  })
 })

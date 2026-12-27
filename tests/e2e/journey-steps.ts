@@ -403,9 +403,46 @@ export async function enterActivities(page: Page, grades: Record<string, string>
   await expect(page.getByText(g.saved, { exact: true })).toBeVisible()
 }
 
-/** The teacher, on the page of the offering: the semester recitation of one class, or of all */
-export async function recite(page: Page, passed: Account[], notPassed: Account[] = []) {
+/** Admin, on the page of the offering: the grade of one part of one student by hand. Ends on the same page */
+export async function enterGrade(page: Page, student: Account, part: string, grade: string, warnings: string[] = []) {
+  await follow(linkTo(page, student.fullName))
+  const name = part === g.activities ? g.enterGrade : g.enterAdminGrade
+  await press(button(page, fillText(g.actionFor, { action: name, part })))
+  await dialog(page).getByRole('textbox').fill(grade)
+  await inDialog(page, messages.ui.save).click()
+  if (warnings.length > 0) await continueAfter(page, ...warnings)
+  await expect(dialog(page)).toBeHidden()
+  await follow(linkTo(page, g.toOffering))
+}
+
+/** The recitation before year 3, where the page of a student has its form */
+export async function reciteForYear3(page: Page) {
+  const save = button(page, a.pages.recordRecitation)
+  await ready(save)
+  await page.getByRole('radio', { name: a.recitation.PASSED, exact: true }).check()
+  await save.click()
+  await expect(page.getByText(a.new.saved)).toBeVisible()
+}
+
+/** On the page of the class */
+export async function setNextClass(page: Page, name: string) {
+  const form = page.locator('form').filter({ has: page.getByLabel(a.action.nextClass) })
+  const save = button(form, messages.ui.save)
+  await ready(save)
+  const choice = form.getByLabel(a.action.nextClass)
+  await choice.selectOption((await choice.locator('option').filter({ hasText: name }).getAttribute('value'))!)
+  await save.click()
+  await expect(form.getByText(a.new.saved)).toBeVisible()
+}
+
+/** The teacher, on the page of the offering: the semester recitation of one of its classes */
+export async function recite(page: Page, className: string, passed: Account[], notPassed: Account[] = []) {
   await follow(linkTo(page, r.title))
+  const tab = linkTo(page, className)
+  if (await tab.isVisible()) {
+    await tab.click()
+    await expect(tab).toHaveAttribute('aria-current', 'page')
+  }
   for (const [people, result] of [[passed, r.PASSED], [notPassed, r.NOT_PASSED]] as const) {
     for (const person of people) await press(button(page, `${result}: ${person.fullName}`))
   }
