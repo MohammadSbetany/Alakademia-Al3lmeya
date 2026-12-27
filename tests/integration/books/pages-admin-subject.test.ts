@@ -65,8 +65,8 @@ describe('the book of a subject', () => {
     await logInAs('ADMIN')
     const before = [await db.bookEdition.findMany(), await db.bookUpload.findMany(), await db.auditLog.count()]
     const html = await open(id)
-    for (const text of ['فقه', 'waiting.pdf', texts.admin.waiting, texts.replaceHelp,
-      texts.addEditionHelp, `/admin/books/files/${waiting}`]) {
+    for (const text of ['فقه', 'المختصر', 'waiting.pdf', 'second.pdf', texts.admin.waiting, texts.replaceHelp,
+      texts.addEditionHelp, `/admin/books/files/${waiting}`, `/api/books/files/${first.fileId}/download`]) {
       expect(html).toContain(text)
     }
     expect(html).not.toMatch(/books\/[0-9a-f-]{36}\/|original\.pdf|secret-hash|unchecked\.pdf|old\.pdf|removed\.pdf/)
@@ -79,6 +79,7 @@ describe('the book of a subject', () => {
     expect(html).toContain(texts.none)
     expect(html).toContain(texts.upload)
     expect(html).not.toContain(texts.replace)
+    expect(html).not.toContain(texts.admin.editions)
   })
 
   it('answers a wrong ID with "not found"', async () => {

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { SubjectBook } from '@/lib/book-admin'
 import { messages } from '@/lib/i18n'
 import { BookUploader, type UploadChoice } from './BookUploader'
+import { EditionCard } from './EditionCard'
 import { PublishDialog, type PublishKind } from './PublishDialog'
 
 const texts = messages.books
@@ -59,6 +60,23 @@ export function SubjectBookManager({ book }: { book: SubjectBook }) {
           onDone={saved}
         />
       ))}
+      {editions.length > 0 && (
+        <section aria-labelledby="editions" className="flex flex-col gap-3">
+          <h2 id="editions" className="text-xl font-bold">
+            {texts.admin.editions}
+          </h2>
+          {editions.map((edition) => (
+            <EditionCard
+              key={edition.id}
+              subject={subject}
+              version={version}
+              edition={edition}
+              years={years}
+              onDone={saved}
+            />
+          ))}
+        </section>
+      )}
     </div>
   )
 }

@@ -272,7 +272,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: subject, file name, pages and size before publishing; opening the page or a dialog changes nothing; no storage key in the page response; wrong ID; a second selection after a refused file
   - _Requirements: 1.7, 2.9, 2.10, 3.7, 4.1, 4.2, 4.4, 4.7, 7.11, 13.4, 13.7_
 
-- [ ] 26. Add the actions for an edition and its files
+- [x] 26. Add the actions for an edition and its files
   - Title and start year, hide and show, use an older file again, download of older files.
   - Files: `src/components/books/EditionCard.tsx`, `src/app/admin/books/[subjectId]/page.tsx`, `tests/unit/components/edition-card.test.tsx`
   - Tests: each action only from a confirmation; no delete button; the first edition has no start year field; error texts beside the field; the view link of each file (the page comes with task 29)
