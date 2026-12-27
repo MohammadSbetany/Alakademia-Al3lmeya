@@ -1,3 +1,4 @@
+import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
 
 /** Waits until this many queries of the test database wait for a lock of another transaction */
@@ -10,4 +11,25 @@ export async function waitingForLocks(count: number): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 10))
   }
   throw new Error(`There were never ${count} queries that wait for a lock`)
+}
+
+/**
+ * `hold` takes a lock in a transaction that is rolled back later, so `run` waits for it. `meanwhile` is saved during the wait.
+ * Returns the answer of `run`
+ */
+export async function duringTheWait<T>(
+  hold: (tx: Prisma.TransactionClient) => Promise<unknown>, run: () => Promise<T>, meanwhile: () => Promise<unknown>
+): Promise<T> {
+  const back = new Error('rolled back')
+  let answer: Promise<T> | undefined
+  await db.$transaction(async (tx) => {
+    await hold(tx)
+    answer = run()
+    await waitingForLocks(1)
+    await meanwhile()
+    throw back
+  }).catch((error) => {
+    if (error !== back) throw error
+  })
+  return answer!
 }

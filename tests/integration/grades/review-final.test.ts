@@ -4,8 +4,10 @@ import { markAddedByMistake } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { releasePage } from '@/lib/db/queries/grade-pages'
 import { fillWithZero } from '@/lib/grades/operations'
-import { confirm, entriesOf, insist, saved } from '../academics/world'
-import { asAdmin, factOf, fill, gradeSchool, NOW, parts, release, transfer, undoTransfer } from './world'
+import { recordRecitations, setRequiredHizb } from '@/lib/grades/recitations'
+import { codes, confirm, entriesOf, insist, saved } from '../academics/world'
+import { duringTheWait } from '../setup/locks'
+import { asAdmin, asTeacher, factOf, fill, gradeSchool, NOW, parts, release, transfer, undoTransfer } from './world'
 
 // What the second review found: an attack on the pages, the automatic results and their work with the other specs (task 34)
 
@@ -58,4 +60,25 @@ describe('a transfer after the grades moved', () => {
     expect(await open()).toEqual([student.e[A]])
     expect(await parts(student.e[A])).toBe('RESULT 20/20, RESULT 20/20, ACTIVITIES 20/20')
   })
+})
+
+// A colleague recorded the same student at the same time, and the request waited for it with its old permission
+it('a teacher records no recitation when the assignment ends while the request waits', async () => {
+  const s = await gradeSchool(1)
+  const [{ id: studentId }] = s.students
+  await saved(setRequiredHizb(asAdmin(s.admin), { studyYear: 1, semester: 'FIRST', seen: [], numbers: [1] }))
+  const answer = await duringTheWait(
+    (tx) => tx.semesterRecitation.create({
+      data: {
+        studentId, academicYearId: s.yearId, semester: 'FIRST', classId: s.c.id, studyYear: 1, hizbNumbers: [1], result: 'PASSED',
+        recitedOn: new Date('2027-01-01'), recordedById: s.admin, createdAt: NOW,
+      },
+    }),
+    () => recordRecitations(asTeacher(s.teacher), {
+      classId: s.c.id, semester: 'FIRST', recitedOn: '2027-01-02', hizb: [1], results: [{ studentId, result: 'NOT_PASSED' }],
+    }),
+    () => db.teacherAssignment.updateMany({ where: { teacherId: s.teacher }, data: { endedOn: new Date('2027-06-20'), endedById: s.admin } })
+  )
+  expect(codes(answer)).toBe('auth.actionForbidden')
+  expect(await db.semesterRecitation.count({ where: { studentId } })).toBe(0)
 })
