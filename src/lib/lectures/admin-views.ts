@@ -1,4 +1,5 @@
 import { fromColumn, hebronNow, type Now } from '@/lib/academics/calendar'
+import { changeInput } from '@/lib/academics/input'
 import { yearName } from '@/lib/academics/rules'
 import { db } from '@/lib/db'
 import { loadRecordable } from '@/lib/db/queries/attendance'
@@ -21,6 +22,8 @@ const isId = (id: string) => z.uuid().safeParse(id).success
 
 // Unknown values in the address count as not given
 const day = z.iso.date().refine((value) => value >= '1900' && value < '3000').catch('')
+// The weekly preview shows any date, and says when nothing can be saved on it
+const askedDay = z.iso.date().catch('')
 const id = z.uuid().catch('')
 const pageNumber = z.string().regex(/^[1-9]\d{0,8}$/).transform(Number).catch(1)
 const listQuery = z.object({
@@ -170,12 +173,17 @@ export async function getWeeklyPage(offeringId: string, query: Record<string, un
   if (!offering) return null
   const semester = (await loadOfferings(db, [offeringId])).get(offeringId)!.semester
   const filled = defaultPeriod(semester, now.day) // 3.2
-  const from = query.from === undefined ? filled.start : day.parse(query.from)
-  const to = query.to === undefined ? filled.end : day.parse(query.to)
+  const from = query.from === undefined ? filled.start : askedDay.parse(query.from)
+  const to = query.to === undefined ? filled.end : askedDay.parse(query.to)
   const times = [query.t ?? []].flat().slice(0, 50).flatMap((value): WeeklyTime[] => {
     const found = typeof value === 'string' ? weeklyTime.exec(value) : null
     return found ? [{ weekday: Number(found[1]), start: clockOf(found[2]), end: clockOf(found[3]) }] : []
   })
-  const preview = times.length > 0 ? await previewWeekly(db, { offeringId, times, from, to }, now) : null
+  // The dates that saving refuses (createLecturesAction)
+  // An empty one has its own message (3.6)
+  const wrongDate = from && to && ![from, to].every((value) => changeInput.day.safeParse(value).success)
+  const preview = times.length === 0 ? null
+    : wrongDate ? { error: 'ui.dateInvalid' as const }
+    : await previewWeekly(db, { offeringId, times, from, to }, now)
   return { offering, from, to, times, preview }
 }

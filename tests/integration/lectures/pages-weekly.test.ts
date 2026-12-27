@@ -83,6 +83,12 @@ describe('the page of weekly lectures', () => {
       expect(page).toContain(text)
       expect(page).not.toContain('type="checkbox"')
     }
+    // A real date that saving would refuse
+    for (const period of [{ from: '1999-12-26', to: '2000-01-05' }, { from: '2100-12-26', to: '2101-01-05' }, { from: '1850-01-01', to: '1850-01-08' }]) {
+      const page = await open({ ...period, t: '0-1000-1100' })
+      expect(page).toContain(messages.ui.dateInvalid)
+      expect(page).not.toContain('type="checkbox"')
+    }
     const ignored = await open({ t: ['x', '9-1000-1100', "0'--"] })
     expect(ignored).not.toContain('type="checkbox"')
   })
