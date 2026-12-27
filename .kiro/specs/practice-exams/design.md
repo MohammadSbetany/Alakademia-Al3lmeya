@@ -462,9 +462,9 @@ The project owner asked on 2026-12-27 for few tests. The prototype therefore pro
 | Save one answer | 35 ms | 104 ms |
 | Submit | 36 ms | 74 ms |
 
-**Not proved:** the route over HTTP, the Server Actions, every page and component, the lost connection in a browser, the back button, the makeup exam and the running attempt of 2.2 and 2.3 (they are inside `openExams()` of ET), a list with many reports, and the limit of 20 reports (the same code pattern as the limit of 50).
+**Proved by the tests of the server** (`tests/integration/practice/`, tasks 1 to 8 and 12), with the real `openExams()` of ET: also the makeup exam and the running attempt of 2.2 and 2.3, the limits of 1.4 to 1.7, 24 hours and one millisecond before it, 20 reports, the rollback when the audit entry fails, the table of §9 through the real actions and the route, and one save over HTTP on the built site.
 
-**The builder adds:** the matrix of §9 through the real actions and the route; 1.4 to 1.7 at their limits; 24 hours and one millisecond beside it, for 3.6 and 4.3; the 20 reports; a rollback when the audit entry fails; one browser test at 360 px with a lost connection, submission, result, report and closing by admin.
+**Not proved yet:** every page and component, the lost connection in a browser, and the back button. The page tasks add these, and one browser test at 360 px with a lost connection, submission, result, report and closing by admin.
 
 **Seed** (8.5): a submitted and an unfinished practice exam, an open and a closed report, and a subject whose running midterm closes practice, relative to the real date.
 
