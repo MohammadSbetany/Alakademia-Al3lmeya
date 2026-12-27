@@ -111,7 +111,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus. **Design:** §5.1, §9, §11, §12.
 
-- [ ] 6. Add the texts and the audit actions
+- [x] 6. Add the texts and the audit actions
   - Add the group `books` to `ar.ts` with every text of §11. The design names `src/lib/i18n/messages/books.ts`: that file is **not** made, because Arabic is allowed only in `ar.ts`. Correct §3 and §11 of the design in the same commit. Add the seven actions of 13.1 to `AuditAction`.
   - Prototype: `src/lib/i18n/messages/books.ts` (goes into `ar.ts`)
   - Files: `src/lib/i18n/messages/ar.ts`, `src/lib/audit/index.ts`, `tests/unit/i18n/messages.test.ts`, `.kiro/specs/books-library/design.md`

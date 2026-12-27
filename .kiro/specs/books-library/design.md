@@ -73,6 +73,7 @@ src/lib/books/
 ├── split.ts            # splitPages: runs the worker, limits its time
 ├── split-worker.mjs    # Opens the PDF, returns one PDF per page. Knows nothing about storage
 ├── delivery.ts         # parseRange, downloadName, attachment. Pure
+├── form-rules.ts       # Limits and size in megabytes, safe for the browser
 ├── keys.ts             # originalKey, pageKey
 ├── lists.ts            # Data of the admin pages and of "كتبي"
 └── responses.ts        # problem(), headers of private answers
@@ -83,7 +84,6 @@ src/lib/storage/
 └── s3.ts
 src/lib/security/origin.ts                        # hasOwnOrigin
 src/lib/db/queries/books.ts
-src/lib/i18n/messages/books.ts
 src/app/actions/books.ts
 src/app/admin/books/page.tsx                      # List
 src/app/admin/books/[subjectId]/page.tsx          # Editions, files, upload
@@ -539,7 +539,7 @@ A downloaded original is the file that admin uploaded, with everything inside it
 
 **Server Actions** in `src/app/actions/books.ts`, all for admin, all with Zod: `startBookUpload`, `cancelBookUpload`, `previewBookChange` (the classes for the dialog), `publishBook`, `restoreBookFile`, `updateBookEdition`, `setBookEditionHidden`. The last four are sent only from `ConfirmDialog` with the version of the page (13.4).
 
-**Texts** in `messages/books.ts`, exactly as in the requirements: `title`, `none`, `upload`, `filterMissing`, `noResults`, `bookTitle`, `defaultTitle`, `uploading`, `cancelUpload`, `offline`, `checking`, `publish`, `replace`, `replaceHelp`, `addEdition`, `addEditionHelp`, `restore`, `hide`, `show`, `myBooks`, `read`, `download`, `notUploaded`, `hidden`, `empty`, `nextPage`, `previousPage`, `position`, `goTo`, `pageInvalid`, `zoomIn`, `zoomOut`, `pageLoading`, `pageFailed`, `retry`, `updated`, `openBook`.
+**Texts** in the group `books` of `src/lib/i18n/messages/ar.ts`, the only file with Arabic text, exactly as in the requirements: `title`, `none`, `upload`, `filterMissing`, `noResults`, `bookTitle`, `defaultTitle`, `uploading`, `cancelUpload`, `offline`, `checking`, `publish`, `replace`, `replaceHelp`, `addEdition`, `addEditionHelp`, `restore`, `hide`, `show`, `myBooks`, `read`, `download`, `size` ("{size} ميغابايت", for the admin pages), `notUploaded`, `hidden`, `empty`, `nextPage`, `previousPage`, `position`, `goTo`, `pageInvalid`, `zoomIn`, `zoomOut`, `pageLoading`, `pageFailed`, `retry`, `updated`, `openBook`.
 
 | Error key | Text | When |
 |-----------|------|------|
