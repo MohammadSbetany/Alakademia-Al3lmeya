@@ -134,7 +134,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: the nine examples of 10.9, exact text; changed points; `visible` false before the release and with a makeup exam that has not ended, then `studentResult` is null
   - _Requirements: 9.4, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.9, 11.1, 11.3, 11.4, 11.5_
 
-- [ ] 10. Add the queries of admin and teachers
+- [x] 10. Add the queries of admin and teachers
   - `attemptList`, `staffAttempt`, `introAnswerList`, and **new**: all attempts of one student (12.5; the design has no query for the page by student).
   - Design: §8, §11. Prototype: the rest of `exam-results.ts`, `tests/taking/staff.test.ts`. Missing: the attempts of one student
   - Files: `src/lib/db/queries/exam-results.ts`, `tests/integration/exam-taking/staff.test.ts`
