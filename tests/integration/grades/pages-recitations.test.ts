@@ -199,6 +199,30 @@ describe('admin changes a result (11.9)', () => {
   })
 })
 
+describe('the field of the required hizb', () => {
+  it('shows the numbers that another admin saved, and keeps the message after the own save', async () => {
+    const { s } = await school(0)
+    await logIn(s.admin)
+    const form = (numbers: number[]) => createElement(RequiredHizbForm, { studyYear: 3, semester: 'FIRST', numbers })
+    const view = render(form([1]))
+    const input = screen.getByRole<HTMLInputElement>('textbox')
+    // Another admin saves, and a refresh of the page brings the numbers
+    await saved(setRequiredHizb(asAdmin(s.admin), { studyYear: 3, semester: 'FIRST', seen: [], numbers: [7, 8] }))
+    view.rerender(form([7, 8]))
+    expect(input.value).toBe(['7', '8'].join(messages.ui.listSeparator))
+
+    fireEvent.change(input, { target: { value: '9 10' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button'))
+    })
+    await vi.waitFor(() => expect(has(texts.requiredSaved)).toBe(true), { timeout: 10_000 })
+    view.rerender(form([9, 10]))
+    expect(has(texts.requiredSaved)).toBe(true)
+    expect(screen.getByRole('textbox')).toBe(input)
+    expect(input.value).toBe(['9', '10'].join(messages.ui.listSeparator))
+  })
+})
+
 describe('the pages', () => {
   const teacher = (id: string, query: Record<string, string> = {}) => async () =>
     renderToStaticMarkup(await TeacherRecitationsPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve(query) }))

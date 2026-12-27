@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { saveAdminGradeAction } from '@/app/actions/grades'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Input } from '@/components/ui/Input'
+import { useFocusBack } from '@/components/ui/use-focus-back'
 import { ACTIVITIES, readNumber } from '@/lib/grades'
 import { fillText, messages } from '@/lib/i18n'
 
@@ -26,18 +27,12 @@ export function PartActions({ enrollmentId, part, children }: Props) {
   const [value, setValue] = useState('')
   const [isWrong, setIsWrong] = useState(false)
   // After a removal its button is gone, and the keyboard goes to the other one and not to the start of the page
-  const enterButton = useRef<HTMLButtonElement>(null)
-  const removed = useRef(false)
-  useEffect(() => {
-    if (part.entered || !removed.current) return
-    removed.current = false
-    enterButton.current?.focus()
-  }, [part.entered])
+  const focusEnter = useFocusBack(part.entered)
   const change = useChange<{ value: string }, null>(
     ({ value, confirmed }) =>
       saveAdminGradeAction({ enrollmentId, part: part.key, seen: part.entry, seenResult: part.result, value, confirmed }),
     () => {
-      removed.current = asked === 'REMOVE'
+      if (asked === 'REMOVE') focusEnter.back()
       setAsked(null)
     }
   )
@@ -64,7 +59,7 @@ export function PartActions({ enrollmentId, part, children }: Props) {
     else setIsWrong(true)
   }
   const button = (kind: 'ENTER' | 'REMOVE') => (
-    <Button ref={kind === 'ENTER' ? enterButton : undefined} variant="secondary" aria-label={fillText(texts.actionFor, { action: names[kind], part: part.name })} onClick={() => ask(kind)}>
+    <Button ref={kind === 'ENTER' ? focusEnter.ref : undefined} variant="secondary" aria-label={fillText(texts.actionFor, { action: names[kind], part: part.name })} onClick={() => ask(kind)}>
       {names[kind]}
     </Button>
   )
