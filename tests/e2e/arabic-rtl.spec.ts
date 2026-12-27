@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ADMIN, logIn, messages, STUDENT, submitLogin, WRONG_ID } from './accounts'
+import { ADMIN, logIn, messages, STUDENT, submitLogin, TEACHER, WRONG_ID } from './accounts'
 
 const FONT = 'IBM Plex Sans Arabic'
 
@@ -51,4 +51,20 @@ test('a dashboard and the page for a role that is not allowed', async ({ page })
   await expect(page).toHaveURL('/403')
   await expect(page.getByText(messages.auth.forbidden)).toBeVisible()
   await expectArabicLayout(page)
+})
+
+test('the bar of links is as high as globals.css says, so a save bar stands above it', async ({ page, viewport }) => {
+  test.skip(viewport!.width >= 640, 'only phones have the bar')
+  for (const person of [ADMIN, TEACHER, STUDENT]) {
+    await page.context().clearCookies()
+    await logIn(page, person)
+    await expectArabicLayout(page)
+    const [bar, known] = await page.evaluate(() => {
+      const probe = document.createElement('div')
+      probe.style.height = 'var(--bottom-nav-height)'
+      document.body.append(probe)
+      return [document.querySelector('[data-bottom-nav]')!, probe].map((element) => element.getBoundingClientRect().height)
+    })
+    expect(bar).toBeCloseTo(known, 0)
+  }
 })
