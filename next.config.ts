@@ -34,6 +34,8 @@ const phoneHost = process.env.PHONE_HOST ?? ''
 const isHost = isIPv4(phoneHost) || /^([a-z0-9-]+\.)*[a-z0-9-]*[a-z][a-z0-9-]*$/i.test(phoneHost)
 if (process.env.NODE_ENV === 'development' && isHost) {
   nextConfig.allowedDevOrigins = [phoneHost]
+  // The round button of Next.js covers the page on a small screen
+  nextConfig.devIndicators = false
 }
 
 export default nextConfig
