@@ -12,7 +12,7 @@ import { findDatabaseProblems, type DatabaseProblem } from './start-checks'
 // No line of the output has an address, a password or the message of an error, because a message can contain them.
 
 /** An answer of the command that explains what is wrong. Its text has no secret */
-class Refusal extends Error {}
+export class Refusal extends Error {}
 
 const ADDRESSES = ['OWNER_DATABASE_URL', 'DATABASE_URL', 'BACKUP_DATABASE_URL'] as const
 type Address = { url: string; role: string; database: string }
@@ -82,11 +82,11 @@ export async function deployDatabase(env: Env, { say = console.log, project = PR
   return null
 }
 
-function refuseEqual(...roles: string[]): void {
+export function refuseEqual(...roles: string[]): void {
   if (new Set(roles).size < roles.length) throw new Refusal('the three addresses need three different roles')
 }
 
-function readAddress(name: string, value: string | undefined): Address {
+export function readAddress(name: string, value: string | undefined): Address {
   if (!value) throw new Refusal(`${name} is missing`)
   const url = URL.parse(value)
   const role = decode(url?.username)
@@ -138,7 +138,7 @@ async function migrate(url: string, env: Env, project: string): Promise<void> {
 }
 
 /** The code of PostgreSQL, of Prisma or of the network. Never the message */
-function errorCode(error: unknown): string {
+export function errorCode(error: unknown): string {
   const { name, code, meta } = (error ?? {}) as {
     name?: string
     code?: string

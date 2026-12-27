@@ -86,11 +86,12 @@ export function createS3Storage(config: S3Config, answerMs = ANSWER_MS): BookSto
     if (!/^\d+$/.test(value ?? '')) throw new StorageError('NO_LENGTH')
     return Number(value)
   }
-  const PDF = { 'content-type': 'application/pdf' }
+  // Backups are encrypted files, and lists of numbers
+  const typeOf = (key: string) => ({ 'content-type': key.endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream' })
 
   return {
     async startUpload(key) {
-      const { text } = await call('POST', key, '?uploads', { headers: PDF })
+      const { text } = await call('POST', key, '?uploads', { headers: typeOf(key) })
       const id = /<UploadId>([^<]+)<\/UploadId>/.exec(text)?.[1]
       if (!id) throw new StorageError('NO_UPLOAD_ID')
       return id
@@ -122,7 +123,7 @@ export function createS3Storage(config: S3Config, answerMs = ANSWER_MS): BookSto
     },
 
     async put(key, bytes) {
-      await call('PUT', key, '', { body: bytes, headers: PDF })
+      await call('PUT', key, '', { body: bytes, headers: typeOf(key) })
     },
 
     async open(key, range) {

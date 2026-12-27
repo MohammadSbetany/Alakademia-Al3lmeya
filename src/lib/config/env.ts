@@ -134,6 +134,23 @@ export function parseEnv(source: Record<string, string | undefined>): EnvResult 
   return { success: false, error: ['Invalid environment variables:', ...lines].join('\n') }
 }
 
+const storageSchema = appEnvSchema.pick({
+  STORAGE_DRIVER: true, STORAGE_LOCAL_DIR: true, S3_ENDPOINT: true, S3_REGION: true, S3_BUCKET: true,
+  S3_ACCESS_KEY_ID: true, S3_SECRET_ACCESS_KEY: true,
+})
+export type StorageEnv = z.infer<typeof storageSchema>
+
+/** The settings of a storage alone, for a command that does not get the secrets of the site. The problems never have a value */
+export function parseStorageEnv(
+  source: Record<string, string | undefined>
+): { success: true; data: StorageEnv } | { success: false; problems: string[] } {
+  const parsed = storageSchema.safeParse(source)
+  const problems = storageProblems(source)
+  if (parsed.success && problems.length === 0) return { success: true, data: parsed.data }
+  const issues = parsed.error?.issues.map((issue) => `${issue.path.join('.')} ${issue.message}`) ?? []
+  return { success: false, problems: [...issues, ...problems] }
+}
+
 function loadEnv(): AppEnv {
   const result = parseEnv(process.env)
   if (!result.success) throw new Error(result.error)

@@ -142,27 +142,27 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 
 **Model:** Opus. Check `age-encryption` on npm before installing it: name, version, licence, `npm audit`.
 
-- [ ] 14. Add `npm run backup` for the database
+- [x] 14. Add `npm run backup` for the database
   - The six first steps of §6.3 with the storage code of BL, and own settings.
   - Design: §6.3. Prototype: `backup.mjs`, `experiments/backup-test.sh`. Missing: Prisma instead of `pg`, the storage, the folders `daily/` and `monthly/`, `backup_notes`
   - Files: `src/lib/backup/env.ts`, `save.ts`, `index.ts`, `src/lib/db/queries/operations.ts`, `scripts/backup.ts`, `package.json`, `.env.example`, `tests/integration/operations/backup.test.ts`
   - Tests: rows added during the dump are in neither the file nor the counts; `pg_dump` stops, is missing, or is too old; the upload breaks off: no file, no note, exit code 1; the first of a day and of a month; no known text of the database in the file; the same storage as the books refused; no password in the list of processes or an output
   - _Requirements: 6.1, 6.2, 6.3, 6.5, 6.6, 6.7, 7.8_
 
-- [ ] 15. Add the backup of the book files
+- [x] 15. Add the backup of the book files
   - Step 7 of §6.3.
   - Design: §6.3
   - Files: `src/lib/backup/books.ts`, `scripts/backup.ts`, `tests/integration/operations/backup-books.test.ts`
   - Tests: a second run copies nothing; one missing file: the others and the database are saved, exit code 1; a stopped copy is repeated; 300 MB without 300 MB of memory
   - _Requirements: 6.4, 6.5, 6.8_
 
-- [ ] 16. Add `npm run restore`
+- [x] 16. Add `npm run restore`
   - Design: §6.4. Prototype: `restore.mjs`, `experiments/backup-test.sh`, `interop.sh`. Missing: the question for the name, the rights, the sessions, the audit entry; the address must go through the environment, not as an argument
   - Files: `src/lib/backup/restore.ts`, `scripts/restore.ts`, `src/lib/audit/index.ts`, `package.json`, `tests/integration/operations/restore.test.ts`
   - Tests: equal rows and triggers; the rights of task 6; the audit log is protected; a login works; no old session; a database with one table, a wrong name typed, another key, half a file, 20 bytes less and one changed byte: refused, and nothing is left; no secret in an output
   - _Requirements: 6.9, 6.10, 6.11, 6.12, 6.15, 7.6, 7.7, 7.8_
 
-- [ ] 17. Add `npm run restore:books`
+- [x] 17. Add `npm run restore:books`
   - The loop of `checkUpload()` that makes the page files becomes a function for both.
   - Design: §6.4
   - Files: `src/lib/backup/books.ts`, `src/lib/books/uploads.ts`, `scripts/restore-books.ts`, `package.json`, `tests/integration/operations/restore-books.test.ts`

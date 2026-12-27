@@ -26,7 +26,8 @@ src/lib/security/session-token.ts    # newToken, isOwnToken
 src/lib/security/busy-answer.ts      # the answer 429
 src/lib/operations/                  # index.ts, cleanup.ts, alarms.ts, start-checks.ts, secret-check.ts, error-count.ts
 src/lib/db/queries/operations.ts     # all queries of this spec
-src/lib/backup/                      # env.ts, save.ts, restore.ts, books.ts; only for the commands
+src/lib/backup/                      # env.ts, postgres.ts, upload.ts, save.ts, restore.ts, books.ts; only for the commands
+src/lib/db/queries/backup.ts         # the queries of the backup and the restore
 src/app/api/health/route.ts, src/app/api/health/alarms/route.ts
 src/app/admin/site-status/page.tsx
 scripts/                             # deploy-database, backup, restore, restore-books, add-secret, end-sessions, check-deployment, check-exams
@@ -219,12 +220,16 @@ After every check that finds a change, one line goes into the log: `Alarm starte
 1. As the backup role: `REPEATABLE READ READ ONLY`, `pg_export_snapshot()`, count the rows of each table.
 2. `pg_dump --format=custom --no-owner --no-privileges --snapshot=…`. The connection goes through environment variables of this process, never as an argument, which others could see in the list of processes.
 3. Encrypt the stream with `age-encryption` for `BACKUP_PUBLIC_KEY`.
-4. Upload in parts of 5 MB with the storage code of BL (`startUpload`, `putPart`, `finishUpload`). An upload that was not finished is not visible as a file. `finishUpload` runs only after `pg_dump` ended with 0; else `abortUpload`.
-5. Save `<name>.json` with the row counts, then the note `database` in `backup_notes`.
-6. The first backup of a day also goes to `daily/`, the first of a month to `monthly/`, noted the same way. The storage deletes by folder: `hourly/` after 3 days, `daily/` after 35, `monthly/` after 400.
-7. New book files: each `book_files` row without a note `book:<id>` is encrypted and uploaded to `books/<id>.age`, then noted. A failure is an error at the end, after the database is safe.
+4. Upload in parts of 5 MB with the storage code of BL (`startUpload`, `putPart`, `finishUpload`). An upload that was not finished is not visible as a file. After `pg_dump` ended with 0, `<name>.json` with the row counts is saved, and then `finishUpload` gives the file its name; else `abortUpload`. So a backup that can be seen always has its counts. A `.json` alone is what a failure at the last moment leaves.
+5. The first backup of a day (UTC) also goes to `daily/`, the first of a month to `monthly/`: the same bytes, sent to each folder. Then the notes `daily:<day>` and `monthly:<month>`. The storage deletes by folder: `hourly/` after 3 days, `daily/` after 35, `monthly/` after 400.
+6. New book files: each `book_files` row without a note `book:<id>` is encrypted and uploaded to `books/<id>.age`, then noted. On the way its bytes are compared with `content_hash`, so a file that was damaged in the storage never becomes the only copy. Only one backup at a time copies books: the first copy of many books can take longer than an hour. The next backup then saves only the database.
+7. The note `database` in `backup_notes`, with the time at which the backup started. **It comes last, and not when a book failed**, because 6.8 calls this a failed backup: the alarm must tell admin. The file of the database is safe all the same.
 
-The backup has its own settings (`src/lib/backup/env.ts`): `BACKUP_DATABASE_URL`, `BACKUP_PUBLIC_KEY`, `BACKUP_DRIVER` (`local` or `s3`), `BACKUP_LOCAL_DIR`, `BACKUP_S3_ENDPOINT`, `_REGION`, `_BUCKET`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY`. The site does not need them and does not get them. The command refuses a storage that is the same as the one of the books.
+The counting of step 1 holds a lock on every table until the dump ends. A migration that waits for a table then lets `pg_dump` wait too, and nobody would ever end. So `pg_dump` waits at most 30 seconds for a table (`--lock-wait-timeout`), and the backup fails.
+
+**The address** may have only `sslmode=verify-full` (or `disable`) and `sslrootcert` after the `?`. `require` and `prefer` do not check the certificate in `pg_dump`, and mean something else in Node.js.
+
+The backup has its own settings (`src/lib/backup/env.ts`): `BACKUP_DATABASE_URL`, `BACKUP_PUBLIC_KEY`, `BACKUP_DRIVER` (`local` or `s3`), `BACKUP_LOCAL_DIR`, `BACKUP_S3_ENDPOINT`, `_REGION`, `_BUCKET`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY`. The site does not need them and does not get them. The command reads the settings of the book storage too, but needs neither `DATABASE_URL` nor `HMAC_SECRET`. It refuses a storage that is the same as the one of the books.
 
 **New package:** `age-encryption` 0.4.0, BSD-3-Clause, by the author of age. It needs five small packages of `@noble` and `@scure`, `npm audit` found nothing. Not `openssl cms`: it needs certificates, and gives out data before it has checked it. `age` 1.4.0, the official program, opened our file (6.15).
 
@@ -232,16 +237,26 @@ The backup has its own settings (`src/lib/backup/env.ts`): `BACKUP_DATABASE_URL`
 
 ### 6.4 `npm run restore`
 
-`prototype/restore.mjs`, with a downloaded file, the private key from a file, and `OWNER_DATABASE_URL`:
+`npm run restore -- <file.dump.age> <file with the private key>`, on the computer of the operator, because the private key is never on the server. `OWNER_DATABASE_URL` names the new empty database. From `DATABASE_URL` and `BACKUP_DATABASE_URL` it takes only the roles, so in a rehearsal they can still name the real site.
 
-1. Show the name of the database and ask to type it. Refuse when `public` has a table.
-2. Decrypt and send to `pg_restore` (the prototype still gives it the address as an argument: use the environment as in §6.3): `pg_restore --single-transaction --exit-on-error --no-owner --no-privileges`. When the decryption fails, `pg_restore` is stopped before it saves, so nothing is left.
-3. Compare the row counts, call `set_site_rights()`, delete all sessions, save the audit entry.
-4. Say what differs, and that work after the time of the backup is lost: submitted exams, attendance, grades.
+1. Check the settings and the roles. Read the whole file once and decrypt it, without using it: a wrong key, a damaged or a cut file is refused before anything else happens. `pg_restore` alone would notice a missing end only after most of the work.
+2. Refuse when `public` has a table, a view or a sequence. Show the name of the database, ask to type it, and look again.
+3. Decrypt again and send to `pg_restore --single-transaction --exit-on-error --no-owner --no-privileges`. The address goes through the environment, as in §6.3. When something fails, `pg_restore` is stopped before it saves, so nothing is left.
+4. Compare the row counts with `<name>.json`. In one transaction: `set_site_rights()`, delete all sessions, save the audit entry `database_restored` with the name of the backup and the number of tables that differ.
+5. Say what differs, and that work after the time of the backup is lost: submitted exams, attendance, grades. A difference, or a missing `.json`, gives exit code 1, but the database is restored.
+6. The guide then runs `npm run db:deploy`: it applies newer migrations and saves the settings of the app role, which belong to the server and not to the database.
 
 Sessions end because the backup may contain a session that was ended after it, for example of a deactivated user.
 
-`npm run restore:books` opens the book files into the book storage and makes the page files again with `splitPages()` of BL. Until this is done, the reader shows its message for a storage problem, and everything else works.
+**What it cannot know:** the public key is on the server, so a thief of the server can make a false backup that opens. After a break-in, the operator uses a backup from before it, by the time that the storage shows and not by the name of the file.
+
+`npm run restore:books -- <folder with the .age files> <file with the private key>` runs after it, with the settings of the site and a downloaded copy of the folder `books/`. For each row of `book_files`:
+
+- An original that is already in the book storage with the right `content_hash` stays. Else it is decrypted, compared with `content_hash` before it gets its name, and saved.
+- The page files are made again from the first missing one, with `makePageFiles()`, the same step that `checkUpload()` uses. After a wrong original, all of them.
+- A file that is missing, damaged or another one is named by its ID, and the others go on. The command can run again and does only what is missing.
+
+Until this is done, the reader shows its message for a storage problem, and everything else works.
 
 ### 6.5 Size
 
@@ -343,6 +358,10 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 | Rights | Final code, all 50 tables: 47 test files of all specs pass as the app role, and PostgreSQL refused no statement of the site |
 | Migration of the rights | On 1,000,000 login attempts 2.5 s for the whole command. Logins wait only while the index is made |
 | Backup and restore | 40 tables, 8,206 rows, 72 triggers equal, 0.3 s each. Wrong key, half a file, 20 bytes missing, one changed byte, `pg_dump` stopped: refused, database empty |
+| Backup and restore on the final code | With the storage code, 50 tables: every row, constraint, trigger, index, function and right equal. Refused with an empty database: half a file, 20 bytes or one byte missing, only whole parts of 64 KB, one byte more, a changed byte, another key, and a file that breaks after the check. The commands in the order of the guide, after the database and the books were deleted: a login works and a book opens |
+| Official `age` 1.4.0 | Its keys work with both commands, and it opens our backup |
+| A storage key that only adds (test server of S3) | The backup works, also when GET, HEAD and DELETE are refused |
+| A book of 300 MB | 20 MB more memory, 2 s to a local folder |
 | After the restore | The audit log refuses DELETE for the app (no right) and for the owner (trigger). Login works with the same secret and not with another one |
 | Cleanup | Final code, 1,000,000 attempts: 149 rounds in 7 s, the longest 0.3 s. A run with nothing to delete takes 0.08 s. In the lab, on a busy computer: 62 s |
 | Security policy | The reader, the fonts and the pages of admin work in the built site without a policy error |
@@ -351,9 +370,8 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 
 ## 12. Not proved
 
-- **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. Backup and restore wrote to a folder, not through the storage code. Everything else of §4.4 to §8 was tried in parts or not at all: both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
-- **An S3 storage for backups:** a key that only adds, deletion by age, and a cut upload. It needs a real or a test storage.
-- **Book files:** backup, restore and new page files.
+- **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. Backup and restore are built and proved (Phase 4). Everything else of §4.4 to §8 was tried in parts or not at all: both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
+- **A real S3 storage for backups:** a key that only adds, deletion by age, and that nobody can replace a file. Only the small test server of S3 was used.
 - **A real host:** its proxy, HTTPS, limits for floods, scheduler, and a certificate that is checked.
 - **The size of a full year,** and a backup during a rush of 500 students.
 - **The error counter:** that `register()`, routes and pages share `globalThis` in the built site. ET 5.8 already relies on it for routes.
