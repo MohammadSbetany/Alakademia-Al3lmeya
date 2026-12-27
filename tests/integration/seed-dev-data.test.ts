@@ -4,9 +4,10 @@ import {
   getWaitingPage, hebronDay, teachesStudent, type ChangeContext,
 } from '@/lib/academics'
 import { db } from '@/lib/db'
+import { getMissingLectures, getStudentAttendance } from '@/lib/lectures'
 import { MORE_STUDENTS, seedPeople } from '../../scripts/dev-seed/people'
 import { seedAll } from '../../scripts/dev-seed/index'
-import { done } from '../../scripts/dev-seed/tools'
+import { addDays, done } from '../../scripts/dev-seed/tools'
 import { recreateDatabase, templateDatabase, testDatabase } from './setup/test-db'
 
 // What the development seed makes, on different days. seed-dev.test.ts runs the command itself
@@ -136,5 +137,29 @@ describe('the data of the development seed', { timeout: 120_000 }, () => {
     for (const action of ['class_student_added', 'class_student_transferred', 'year_result_recorded', 'account_created'] as const) {
       expect(await db.auditLog.count({ where: { action } }), action).toBeGreaterThan(0)
     }
+  })
+
+  it('has lectures of the last weeks, today and the next weeks, in every state', async () => {
+    const { people, today, fiqh, tafsir } = await seed(NOW)
+    const lectures = await db.lecture.findMany({
+      include: { attendance: true }, where: { offeringId: { in: [fiqh.offeringId, tafsir.offeringId] } },
+    })
+    expect(await db.lecture.count()).toBe(lectures.length)
+    const days = lectures.map(({ day }) => day.toISOString().slice(0, 10))
+    expect(days.filter((day) => day < today).length).toBeGreaterThanOrEqual(5)
+    expect(days.filter((day) => day === today)).toHaveLength(1)
+    expect(days.filter((day) => day > today).length).toBeGreaterThanOrEqual(3)
+    for (const status of ['CANCELLED', 'MISTAKE']) expect(lectures.filter((l) => l.status === status)).toHaveLength(1)
+
+    // The one of today, one where a student is missing, and one that the teacher forgot
+    const missing = (await getMissingLectures({})).items.map(({ day }) => day)
+    expect(missing).toEqual([today, addDays(today, -5), addDays(today, -12)])
+    expect(lectures.find((l) => l.day.toISOString().startsWith(missing[2]))!.attendance).toEqual([])
+    expect((await getStudentAttendance(people.first.id, {})).items).toHaveLength(2)
+    const mine = lectures.flatMap((l) => l.attendance).filter((row) => row.studentId === people.first.id)
+    expect(new Set(mine.map(({ status }) => status))).toEqual(new Set(['PRESENT', 'ABSENT']))
+    // Recorded by the teacher on the day itself
+    const [value] = await db.attendanceValue.findMany({ take: 1, orderBy: { savedAt: 'asc' } })
+    expect(value).toMatchObject({ savedById: people.teacher.id, savedAt: new Date('2026-12-06T08:00:00Z') })
   })
 })

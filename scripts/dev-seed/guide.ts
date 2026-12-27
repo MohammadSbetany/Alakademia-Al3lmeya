@@ -9,16 +9,25 @@ const GUIDE: [who: string, login: string, look: string[]][] = [
     'Two academic years, five classes, and one subject that two classes share',
     'Waiting list: two students who passed and have no class yet',
     'Students in every situation: they have names that say it, for example the one who repeats a subject',
+    'Lectures of the last weeks, today and the next weeks: one is cancelled, one was a mistake, one has no attendance yet',
   ]],
-  ['Teacher 1', loginOf(ACCOUNTS.teacher), ['Two subjects with their students, and a sample book']],
+  ['Teacher 1', loginOf(ACCOUNTS.teacher), [
+    'Two subjects with their students, and a sample book',
+    'A lecture of today to record, from 8:10 in the morning until midnight. In the subject التفسير, one old lecture was forgotten',
+  ]],
   ['Teacher 2', loginOf(ACCOUNTS.otherTeacher), ['Four subjects of this year, and four of the year before']],
-  ['Student 1', loginOf(ACCOUNTS.first), ['Three subjects, and the sample book under "كتبي"']],
+  ['Student 1', loginOf(ACCOUNTS.first), [
+    'Three subjects, and the sample book under "كتبي"',
+    'Coming lectures, and attendance with present and absent',
+  ]],
   ['Student 2', loginOf(ACCOUNTS.second), ['The same class as student 1']],
   ['Student 3', loginOf(ACCOUNTS.third), ['The evening class']],
   ['Student who repeats a subject', loginOf(MORE_STUDENTS.repeating), [
     'The class of the year before (passed), the second study year, and one subject again with the first study year',
   ]],
-  ['Student who changed the class', loginOf(MORE_STUDENTS.transferred), ['The old and the new class']],
+  ['Student who changed the class', loginOf(MORE_STUDENTS.transferred), [
+    'The old and the new class. The attendance of the old class is still there',
+  ]],
   ['Student who left', loginOf(MORE_STUDENTS.left), ['The old class with its book']],
 ]
 
