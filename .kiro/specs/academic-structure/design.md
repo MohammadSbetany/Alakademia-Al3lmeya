@@ -736,7 +736,7 @@ export function unconfirmed(
 | 1 | One advisory lock of the operation: `academic-structure`, `practice:<student>`, the login keys (phone + ID, phone, ID, IP, in this order) or `create-admin` | `runChange()`, `beginAttempt()`, `failAttempt()`, `lockAttempt()`, `lockAdminCreation()` |
 | 2 | The queues `user:<id>`, sorted by ID. Shared by `lockActor()`, exclusive by `lockAccounts()` and `lockLoginUser()` | Every change, every change of an account, every login |
 | 3 | The rows of these users, sorted by ID | The same functions, directly after place 2 |
-| 4 | The row of the subject (its bank) | `lockBank()` |
+| 4 | The rows of the subjects (their banks), sorted by ID | `lockBank()`, `lockSubjects()`. Only shared, with `academic-structure` from place 1: `lockSubjectsOf()` for an automatic year result |
 | 5 | The queue `exam:<id>`, then the row of the exam. Only one exam in a transaction | `lockExam()`, `shareExam()` |
 | 6 | The attempts of one student, sorted by ID. Or the rows of another area, which no transaction mixes: lectures, required hizb, semester recitation, upload of a book, reports of a question | The operations of each spec |
 

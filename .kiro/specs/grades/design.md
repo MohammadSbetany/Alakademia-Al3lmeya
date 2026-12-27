@@ -632,7 +632,7 @@ export async function withExamEffects<T, Other extends { success: false } = neve
 | Changes of AS | `academic-structure` only |
 | Semester recitation | user row → the unique index decides; students are sorted. A change of admin locks its row |
 
-`lockSubjects(c, where)` in `locks.ts` locks the subjects of offerings or of an academic year, and reads the time again. Task 20 adds the subjects of one student, `FOR SHARE`.
+`lockSubjects(c, where)` in `locks.ts` locks the subjects of offerings or of an academic year, and reads the time again. `lockSubjectsOf(c, studentId)` locks the subjects of one student, `FOR SHARE`.
 
 - The time is read again after the lock, so a release that waited uses the present state of the exams.
 - **No circle:** nothing that holds a subject row asks for `academic-structure`. This is why automatic results run after the commit and not inside the change.
@@ -774,8 +774,8 @@ export function subjectOnlyResult(facts: EnrollmentFact[], membershipId: string)
 
 `settleStudents(ids, clock)` runs after the commit of a release or change, before the answer:
 
-1. One read without a lock finds the students with something to do. After most releases this is nobody.
-2. For each of them, one transaction: locks of §6.1, load again, results of single subjects (10.11), then the main class (10.1), through `recordYearResultIn()` of AS with `automatic: true` (15.3).
+1. One read without a lock finds the students with something to do. After most releases this is nobody. If this read fails, every student of it is tried alone.
+2. For each of them, one transaction: locks of §6.1, load again, results of single subjects (10.11), then the main class (10.1), through `recordYearResultIn()` of AS with the actor `automatic` (15.3).
 3. If the main class got ناجح now: a second transaction for the move, through `placeStudentIn()` (10.2).
 4. An error of one student goes to the log with the ID only. The next student goes on, and the release stays (10.12).
 

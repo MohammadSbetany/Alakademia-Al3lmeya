@@ -225,7 +225,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Opus. **Needs:** phase 5; AS 61; task 21 also AS 39 and 40.
 
-- [ ] 20. Record the year results after the commit
+- [x] 20. Record the year results after the commit
   - `settleStudents()` and `settleResults()`: one transaction for each student, locks of §6.1, main class and single subjects, also withdrawing. Call `recordYearResultIn()` with its real input (C3).
   - Design: §8.1, §8.2. Prototype: `lib/grades/automatic.ts`. Missing: a test of a thrown error after the commit
   - Files: `src/lib/grades/automatic.ts`, `tests/integration/grades/automatic-results.test.ts`
