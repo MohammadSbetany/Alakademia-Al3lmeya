@@ -118,13 +118,13 @@ describe('the limits', () => {
         bytes += end - begin
         return new Uint8Array(pdf.subarray(begin, end))
       },
-    })
+    }, { stepMs: 60_000 }) // Only the bytes may end this step, also on a busy computer
     const { nextPage } = (await result) as { nextPage: number }
     expect(bytes).toBeGreaterThan(64 * 1024 * 1024)
     expect(bytes).toBeLessThan(66 * 1024 * 1024)
     expect(nextPage).toBeLessThan(75)
     expect(pages.size).toBe(nextPage - 1)
-  })
+  }, 60_000)
 
   it('ends a step after its time, but always makes one page', async () => {
     expect(SPLIT_LIMITS).toMatchObject({ stepMs: 15_000, patienceMs: 30_000 })
