@@ -8,6 +8,10 @@ const GUIDE: [who: string, login: string, look: string[]][] = [
   ['Admin', loginOf(ACCOUNTS.admin), [
     'Two academic years, five classes, and one subject that two classes share',
     'Waiting list: two students who passed and have no class yet',
+    '/admin/grades/release: the حديث and العقيدة of the year before are released, السيرة of the year before is ready',
+    '/admin/grades/results: the midterm of التفسير of student 4, who has a grade of admin and also an exam result',
+    '/admin/grades/decisions: the student who waits for a decision, with a failed subject',
+    'Percentages: الحديث of this year adds up to 90 only. Its grades are partial',
     'Students in every situation: they have names that say it, for example the one who repeats a subject',
     'Lectures of the last weeks, today and the next weeks: one is cancelled, one was a mistake, one has no attendance yet',
     'Question banks: 60 made-up questions, one of them hidden, and two imports from Word files',
@@ -25,7 +29,11 @@ const GUIDE: [who: string, login: string, look: string[]][] = [
     'Four subjects of this year, and four of the year before',
     'A midterm that has ended. Its results wait for the decision of admin about a makeup exam',
   ]],
+  ['Student who waits for a decision', loginOf(MORE_STUDENTS.undecided), [
+    'Final grades of the year before: one subject passed, one failed',
+  ]],
   ['Student 1', loginOf(ACCOUNTS.first), [
+    'Partial grades, and the semester recitation: passed (student 2: not passed). The second semester has no required hizb',
     'Three subjects, and the sample book under "كتبي"',
     'Coming lectures, and attendance with present and absent',
     'A running midterm in الفقه that you can take, with questions before it, and a demo exam in التفسير',
@@ -37,9 +45,11 @@ const GUIDE: [who: string, login: string, look: string[]][] = [
   ]],
   ['Student 3', loginOf(ACCOUNTS.third), [
     'The evening class, a midterm of الفقه that is submitted and waits for its results, and a missed one with a request for a makeup exam',
+    'Grades of التفسير: the midterm and the activities stay hidden until the results are released',
   ]],
   ['Student who repeats a subject', loginOf(MORE_STUDENTS.repeating), [
     'The class of the year before (passed), the second study year, and one subject again with the first study year',
+    'Grades: الحديث was failed (45), and is taken again as a single subject',
   ]],
   ['Student who changed the class', loginOf(MORE_STUDENTS.transferred), [
     'The old and the new class. The attendance of the old class is still there',

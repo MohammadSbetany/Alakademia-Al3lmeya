@@ -131,6 +131,24 @@ describe('the answers PDF', () => {
     expect(output).toHaveLength(1)
   })
 
+  // Up to five other files come first, so this can take minutes
+  it('is not for somebody whose session ended while the file was made', async () => {
+    const { exam } = await secretExam()
+    const ends: [(id: string) => Promise<unknown>, string][] = [
+      [(id) => db.session.deleteMany({ where: { userId: id } }), '/login?expired=1'],
+      [(id) => db.user.update({ where: { id }, data: { deactivatedAt: new Date() } }), '/login?expired=1'],
+      [(id) => db.user.update({ where: { id }, data: { role: 'TEACHER' } }), '/403'],
+    ]
+    for (const [end, to] of ends) {
+      const { id } = await logInAs('ADMIN')
+      program.run = async () => {
+        await end(id)
+        return { bytes: new Uint8Array([1]) }
+      }
+      expect(await redirectOf(() => file(exam))).toBe(to)
+    }
+  })
+
   it('is stopped with its request', async () => {
     const { exam } = await secretExam()
     await logInAs('ADMIN')

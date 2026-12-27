@@ -10,6 +10,9 @@ export type Secrets = { idNumbers?: string[] }
 /** The numbers inside a UUID can look like an ID number or a phone number */
 export const UUID = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi
 
+/** So can the ID that Next.js gives to a Server Action. It stands in the page of each form that has one */
+const ACTION_ID = /(?<![0-9a-f])[0-9a-f]{42}(?![0-9a-f])/g
+
 /** Collects everything written to the console. Undo it with vi.restoreAllMocks(). */
 export function captureOutput(): unknown[] {
   const output: unknown[] = []
@@ -27,7 +30,7 @@ export function captureOutput(): unknown[] {
 
 /** Names what was found, never the secret itself */
 export function findSecrets(value: unknown, secrets: Secrets = {}): string[] {
-  const text = readableText(value).replace(UUID, '')
+  const text = readableText(value).replace(UUID, '').replace(ACTION_ID, '')
   const digits = convertArabicDigits(text)
   const found: string[] = []
 

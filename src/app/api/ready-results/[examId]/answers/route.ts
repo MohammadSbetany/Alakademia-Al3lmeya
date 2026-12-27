@@ -12,18 +12,12 @@ const texts = messages.readyResults
 const refuse = (text: string, status: number) =>
   new Response(text, { status, headers: { ...PRIVATE_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' } })
 
-/** The answers PDF of one released exam (Requirement 4). It is made for each request and never stored */
-export async function GET(request: Request, { params }: Context): Promise<Response> {
-  const { user } = await requireAuth()
-  requireRole(user, ['ADMIN'])
-
-  const id = changeInput.id.safeParse((await params).examId)
-  if (!id.success) return refuse(messages.ui.notFound, 404)
+async function answersFile(examId: string, signal: AbortSignal): Promise<Response> {
   try {
-    const answers = await getAnswers(id.data)
+    const answers = await getAnswers(examId)
     if (answers === 'NOT_FOUND') return refuse(messages.ui.notFound, 404)
     if (answers === 'NOT_READY') return refuse(texts.notReady, 409)
-    const file = await answersPdf(answers.data, request.signal)
+    const file = await answersPdf(answers.data, signal)
     if (file === 'BUSY') return refuse(texts.answersFailed, 503)
     if ('unknownSignIn' in file) return refuse(fillText(texts.unknownSign, { number: file.unknownSignIn }), 422)
     return new Response(file.bytes, {
@@ -33,7 +27,20 @@ export async function GET(request: Request, { params }: Context): Promise<Respon
       },
     })
   } catch (error) {
-    logUnexpectedError(`The answers PDF of exam ${id.data} failed:`, error)
+    logUnexpectedError(`The answers PDF of exam ${examId} failed:`, error)
     return refuse(texts.answersFailed, 500)
   }
+}
+
+/** The answers PDF of one released exam (Requirement 4). It is made for each request and never stored */
+export async function GET(request: Request, { params }: Context): Promise<Response> {
+  const { user } = await requireAuth()
+  requireRole(user, ['ADMIN'])
+
+  const id = changeInput.id.safeParse((await params).examId)
+  if (!id.success) return refuse(messages.ui.notFound, 404)
+  const response = await answersFile(id.data, request.signal)
+  // Other files come first, so this can have taken minutes. Nobody gets it who was logged out or deactivated meanwhile
+  requireRole((await requireAuth()).user, ['ADMIN'])
+  return response
 }

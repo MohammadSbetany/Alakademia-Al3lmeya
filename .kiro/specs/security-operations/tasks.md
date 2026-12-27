@@ -40,31 +40,31 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 
 **Model:** Opus.
 
-- [ ] 1. Add the mark to the session token
+- [x] 1. Add the mark to the session token
   - `newToken()` and `isOwnToken()`, and `createSession()` uses the first. Still 64 hex characters.
   - Design: §2.2. Prototype: `session-token.ts.txt`, `proxy-and-session.patch`. Missing: the key from the last extra secret (task 18)
   - Files: `src/lib/security/session-token.ts`, `src/lib/security/index.ts`, `src/lib/auth/session.ts`, `tests/unit/security/session-token.test.ts`
   - Tests: own token; one changed character in each half; too short, capital letters, empty; another secret; the mark is not the HMAC of an ID number; the old session tests stay as they are
   - _Requirements: 1.11, 1.13_
 
-- [ ] 2. Add the counters and the settings
+- [x] 2. Add the counters and the settings
   - `countRequest()` with windows, `LIMIT_SESSION_PER_MINUTE` and `LIMIT_VISITORS_PER_MINUTE`. `ip.ts` logs once a minute and remembers when.
   - Design: §2.1, §2.3, §2.5. Prototype: `request-limit.ts.txt`
   - Files: `src/lib/security/request-limit.ts`, `src/lib/security/ip.ts`, `src/lib/config/env.ts`, `.env.example`, `tests/unit/security/request-limit.test.ts`, `ip.test.ts`, `tests/unit/config/env.test.ts`
   - Tests: request 120, 121 and the next window; a refused one is not counted; two keys; 100,000 keys and one more; settings 299, 300, 1,499, 1,500 and empty; 1,000 requests without an address give one log line
   - _Requirements: 1.2, 1.3, 1.12, 1.14, 1.15_
 
-- [ ] 3. Put the limit into the proxy
+- [x] 3. Put the limit into the proxy
   - Who is counted (§2.1), the answer 429 (§2.4). The matcher does not change.
   - Design: §2.1, §2.4. Prototype: `proxy-and-session.patch`. Missing: the counter for exam requests, the four addresses that are not counted, `busy-answer.ts`, the small page
-  - Files: `src/proxy.ts`, `src/lib/security/busy-answer.ts`, `src/lib/i18n/messages/ar.ts`, `tests/unit/security/proxy-limit.test.ts`
+  - Files: `src/proxy.ts`, `next.config.ts`, `src/lib/security/busy-answer.ts`, `tests/unit/security/proxy-limit.test.ts`
   - Tests: each row of the table in §2.1; a page loaded in advance at 60 and a click at 61; exam requests and pages do not use up each other; a false token counts for the address; HTML and JSON, `Retry-After`, `no-store`, the policy header; no ID or token in the answer
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.11, 1.12_
 
-- [ ] 4. Prove the limit on the built site
+- [x] 4. Prove the limit on the built site
   - With real requests and in a browser. This is what the design read only from the code. Correct a form that loses what was typed.
   - Design: §2.4, §11, §12. Prototype: `experiments/parallel.mjs`, `flood-test.sh`, `limit429.mjs`
-  - Files: `tests/integration/built-limit.test.ts`, `tests/e2e/limit.spec.ts`, plus fixes
+  - Files: `tests/integration/built-limit.test.ts`, `tests/e2e/limit.spec.ts`; fixes: `src/components/ui/ActionForm.tsx`, the five searches, `LogoutButton.tsx`, `StartExam.tsx`, `RunningExam.tsx`, `tests/e2e/permissions.spec.ts`
   - Tests: with small limits: the 429 for a page, link, account form, form with `useChange`, attendance, reader and exam page, each at 360 px, and the typed values are still there; visitors of an address are over the limit and a known session is not; 1,500 requests at once to a page, an action and an exam route, and another user waits less than 2 seconds. By hand, once: 500 students, with the numbers in the report
   - _Requirements: 1.6, 1.7, 1.8, 1.9, 1.10, 1.13_
 
