@@ -1,51 +1,60 @@
+import type { Role } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
-import { findLoginUser } from '@/lib/db/queries/users'
-import { MAX_PASSWORD_LENGTH, type AuthError } from './form-rules'
-import { readIdentity, saveLogin, type LoginResult } from './login-steps'
-import { runDummyPasswordCheck, verifyPassword } from './password'
-import { beginAttempt, failAttempt } from './rate-limit'
+import { lockLoginUser } from '@/lib/db/queries/users'
+import { computeIdNumberHmac, normalizeIdNumber, normalizePhoneNumber } from '@/lib/security'
+import { checkIdentity, firstError, type AuthError } from './form-rules'
+import { beginAttempt, failAttempt, lockAttempt, succeedAttempt, type Attempt } from './rate-limit'
+import { createSession } from './session'
 
 export type LoginInput = {
   phoneNumber: string
   idNumber: string
-  password: string
   rememberMe: boolean
   ipAddress: string | null
 }
 
+/** The token goes only into the cookie */
+export type LoginResult = { success: true; data: { token: string; role: Role } } | AuthError
+
 const INVALID: AuthError = { success: false, error: 'auth.invalidCredentials' }
 const INACTIVE: AuthError = { success: false, error: 'auth.accountInactive' }
 
-/** Logs the user in for 24 hours, or for 30 days with `rememberMe` */
-export async function loginWithPassword(input: LoginInput): Promise<LoginResult> {
-  const identity = readIdentity(input)
-  if (!identity.success) return identity
+/** The phone number and the ID number are the whole login. It lasts 24 hours, or 30 days with `rememberMe`. */
+export async function loginWithNumbers(input: LoginInput): Promise<LoginResult> {
+  const phoneNumber = normalizePhoneNumber(input.phoneNumber)
+  const idNumber = normalizeIdNumber(input.idNumber.trim())
+  if (phoneNumber === null || idNumber === null) return firstError(checkIdentity(input))!
 
-  const { phoneNumber, idNumberHmac } = identity.data
-  const { password, rememberMe, ipAddress } = input
-  const begun = await beginAttempt({ phoneNumber, idNumberHmac, ipAddress, attemptType: 'login' })
+  const { rememberMe, ipAddress } = input
+  const begun = await beginAttempt({ phoneNumber, idNumberHmac: computeIdNumberHmac(idNumber), ipAddress })
   if (!begun.success) return begun
-  const attempt = begun.data
 
-  const user = await findLoginUser(db, phoneNumber, idNumberHmac)
-  async function refuse(error: AuthError) {
-    await failAttempt(attempt, user?.id ?? null)
-    return error
-  }
+  const { userId, result } = await finishLogin(begun.data, rememberMe)
+  if (!result.success) await failAttempt(begun.data, userId)
+  return result
+}
 
-  // One answer for no account, no password yet and a wrong password, after the same work
-  if (!user?.passwordHash || password.length > MAX_PASSWORD_LENGTH) {
-    await runDummyPasswordCheck()
-    return refuse(INVALID)
-  }
-  const { passwordHash } = user
-  if (!(await verifyPassword(passwordHash, password))) return refuse(INVALID)
-  // Only someone with the right password learns this
-  if (user.deactivatedAt) return refuse(INACTIVE)
+/**
+ * Finds the account and starts the session while the row is locked. So a change of the numbers or a
+ * deactivation at the same moment either stops this login, or ends its session.
+ */
+function finishLogin(
+  attempt: Attempt,
+  rememberMe: boolean
+): Promise<{ userId: string | null; result: LoginResult }> {
+  return db.$transaction(
+    async (tx) => {
+      await lockAttempt(tx, attempt) // First, before any row is locked
+      const user = await lockLoginUser(tx, attempt.phoneNumber, attempt.idNumberHmac)
+      // One answer, also when only one of the two numbers is right
+      if (!user) return { userId: null, result: INVALID }
+      if (!user.active) return { userId: user.id, result: INACTIVE }
 
-  // A login reset during the check changes the password hash
-  const token = await saveLogin(attempt, user.id, rememberMe, async (_tx, current) => {
-    return current.passwordHash === passwordHash
-  })
-  return token === null ? refuse(INVALID) : { success: true, data: { token, role: user.role } }
+      await succeedAttempt(tx, attempt)
+      const { token } = await createSession(tx, user.id, attempt.ipAddress, rememberMe)
+      return { userId: user.id, result: { success: true, data: { token, role: user.role } } }
+    },
+    // After waiting for the row, the transaction must see what the other one saved
+    { isolationLevel: 'ReadCommitted' }
+  )
 }

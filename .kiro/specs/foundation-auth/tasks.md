@@ -367,20 +367,20 @@ The project owner decided that the phone number and the ID number are the whole 
   - Tests: the 20th failure with different phones locks the ID number, and the right phone is then refused too; other ID numbers are free; 40 parallel requests check at most 20; mixed parallel requests do not deadlock; the audit entry has neither the ID number nor its HMAC
   - _Requirements: 11.6, 11.7, 11.8, 11.9, 11.13, 14.15_
 
-- [ ] 47. Log in with the phone number and ID number only
+- [x] 47. Log in with the phone number and ID number only
   - Remove passwords, activation, login reset and one-time codes from the code, pages, texts and tests, and the package `@node-rs/argon2`.
   - The user is found and locked in one statement, so an account that admin changes at the same moment is refused.
   - Files: `src/lib/auth/`, `src/lib/accounts/`, `src/lib/db/queries/`, `src/app/actions/`, `src/app/login/page.tsx`, `src/components/`, `src/lib/i18n/messages/ar.ts`, `package.json`, `package-lock.json`, `tests/`
   - Tests: the first login of all three roles; right phone with wrong ID, wrong phone with right ID and two unknown numbers give the same answer; a shared phone; Arabic and Persian digits; a deactivated account; `/activate` gives the normal 404; no ID number or HMAC in a response, log, audit entry or URL
   - _Requirements: 4.2, 4.5, 6.3, 10.1, 10.2, 10.3, 10.4, 10.5, 10.7, 10.9, 10.15, 11.3, 11.8, 11.9, 11.11, 13.3, 14.11, 14.15_
 
-- [ ] 48. Drop the columns and the table of passwords and codes
+- [x] 48. Drop the columns and the table of passwords and codes
   - One new migration. The older ones do not change.
   - Files: `prisma/schema.prisma`, `prisma/migrations/<timestamp>_login_without_password/migration.sql`, `tests/integration/login-migration.test.ts`, `tests/integration/schema.test.ts`
   - Tests, on a database with only the older migrations and with users, sessions, codes, attempts, locks and audit entries: users, sessions, attempts, locks and audit entries stay the same, also `password_set` and `password_reset`; the audit triggers still work; the new index exists
   - _Requirements: 2.1, 2.4, 2.6, 2.9, 2.12, 2.13_
 
-- [ ] 49. End the sessions when admin changes the phone or ID number
+- [x] 49. End the sessions when admin changes the phone or ID number
   - Files: `src/lib/accounts/edit-account.ts`, `src/lib/auth/session.ts`, `src/lib/db/queries/sessions.ts`, `src/app/actions/account-management.ts`, `tests/integration/account-edit.test.ts`
   - Tests: a change of the phone, the ID or both ends the session of another user at once; a change of only the name, or of nothing, keeps it; an admin who changes their own numbers stays logged in; a login with the old numbers at the same moment leaves no session, in both orders
   - _Requirements: 7.5, 7.6_

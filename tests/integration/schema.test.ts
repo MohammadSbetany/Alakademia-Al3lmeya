@@ -11,21 +11,10 @@ const EXPECTED_COLUMNS = {
     'phone_number: text',
     'id_number_hmac: text',
     'id_number_last4: text',
-    'password_hash: text, nullable',
     'role: "Role"',
     `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
     `updated_at: ${TIMESTAMP}`,
     `deactivated_at: ${TIMESTAMP}, nullable`,
-  ],
-  activation_codes: [
-    'id: uuid',
-    'user_id: uuid',
-    'code_hash: text',
-    `expires_at: ${TIMESTAMP}`,
-    `used_at: ${TIMESTAMP}, nullable`,
-    `cancelled_at: ${TIMESTAMP}, nullable`,
-    'attempts: integer, default 0',
-    `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
   ],
   sessions: [
     'id: uuid',
@@ -43,7 +32,6 @@ const EXPECTED_COLUMNS = {
     'ip_address: text, nullable',
     `attempted_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
     'successful: boolean, nullable',
-    'attempt_type: text',
   ],
   rate_limit_locks: [
     'id: uuid',
@@ -187,8 +175,6 @@ const EXPECTED_COLUMNS = {
 
 const EXPECTED_INDEXES = [
   'academic_years (id) primary key',
-  'activation_codes (id) primary key',
-  'activation_codes (user_id, created_at)',
   'audit_logs (created_at)',
   'audit_logs (id) primary key',
   'audit_logs (user_id, created_at)',
@@ -212,6 +198,7 @@ const EXPECTED_INDEXES = [
   'enrollments (student_id)',
   'enrollments (transferred_from_id)',
   'login_attempts (id) primary key',
+  'login_attempts (id_number_hmac, attempted_at)',
   'login_attempts (ip_address, attempted_at)',
   'login_attempts (phone_number, attempted_at)',
   'login_attempts (phone_number, id_number_hmac, attempted_at)',
@@ -241,7 +228,6 @@ const EXPECTED_INDEXES = [
 ]
 
 const EXPECTED_FOREIGN_KEYS = [
-  'activation_codes: FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE',
   'audit_logs: FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'class_memberships: FOREIGN KEY (class_id) REFERENCES classes(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'class_memberships: FOREIGN KEY (end_action_id) REFERENCES student_actions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
@@ -368,7 +354,7 @@ describe('the schema in the PostgreSQL catalog', () => {
     const days = dates.filter((row) => row.type === 'date').map((row) => `${row.table}.${row.column}`)
     expect(days.sort()).toEqual(CALENDAR_DAYS)
     const moments = dates.filter((row) => row.type !== 'date')
-    expect(moments).toHaveLength(38)
+    expect(moments).toHaveLength(34)
     expect(new Set(moments.map((row) => row.type))).toEqual(new Set([TIMESTAMP]))
   })
 
@@ -445,13 +431,11 @@ describe('the schema rules', () => {
     await expect(db.rateLimitLock.create({ data })).rejects.toMatchObject({ code: 'P2002' })
   })
 
-  it('deletes sessions and activation codes with their user', async () => {
+  it('deletes the session with its user', async () => {
     const { id } = await newUser()
     await newSession(id, 'token-d')
-    await db.activationCode.create({ data: { userId: id, codeHash: 'x', expiresAt: new Date() } })
     await db.user.delete({ where: { id } })
     expect(await db.session.count({ where: { userId: id } })).toBe(0)
-    expect(await db.activationCode.count({ where: { userId: id } })).toBe(0)
   })
 
   it('refuses to delete a user who has audit log entries', async () => {

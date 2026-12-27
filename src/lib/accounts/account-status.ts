@@ -24,7 +24,7 @@ export function deactivateAccount(admin: ActingAdmin, accountId: string): Promis
   })
 }
 
-/** The password stays as it was */
+/** The user can log in again with the same phone and ID number */
 export function reactivateAccount(admin: ActingAdmin, accountId: string): Promise<AccountResult<null>> {
   return changeAccount(async (tx) => {
     const account = await lockForChange(tx, admin, accountId)

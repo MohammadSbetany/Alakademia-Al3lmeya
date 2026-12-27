@@ -1,19 +1,17 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { deactivateAccount, reactivateAccount, resetLogin } from '@/app/actions/account-management'
+import { deactivateAccount, reactivateAccount } from '@/app/actions/account-management'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import type { Account } from '@/lib/accounts'
 import { getMessage, messages } from '@/lib/i18n'
-import { ActivationCodeNotice } from './ActivationCodeNotice'
 import { send } from './send'
 
 const texts = messages.accounts
 
-type Change = 'deactivate' | 'reactivate' | 'reset'
+type Change = 'deactivate' | 'reactivate'
 type Props = {
   account: Account
   /** The account of the admin who looks at the list. Nobody can deactivate their own account. */
@@ -23,26 +21,20 @@ type Props = {
 
 /** The buttons of one account. Nothing is sent before admin confirms it in the dialog. */
 export function AccountActions({ account, isOwn, onSaved }: Props) {
+  // Not read from the account: the refreshed list would turn the open dialog into the opposite question
   const [change, setChange] = useState<Change | null>(null)
   const [error, setError] = useState<string>()
-  const [code, setCode] = useState<string>()
   const [pending, startTransition] = useTransition()
-  const router = useRouter()
+  const possible: Change = account.active ? 'deactivate' : 'reactivate'
 
-  function open(next: Change) {
+  function open() {
     setError(undefined)
-    setChange(next)
+    setChange(possible)
   }
 
   function confirm() {
     if (!change) return
     startTransition(async () => {
-      if (change === 'reset') {
-        const result = await send(() => resetLogin(account.id))
-        if (result.success) setCode(result.data.code)
-        else setError(getMessage(result.error))
-        return
-      }
       const save = change === 'deactivate' ? deactivateAccount : reactivateAccount
       const result = await send(() => save(account.id))
       if (!result.success) {
@@ -54,19 +46,6 @@ export function AccountActions({ account, isOwn, onSaved }: Props) {
     })
   }
 
-  function close() {
-    setChange(null)
-    setCode(undefined)
-    // The own session has ended with the reset, so this goes to the login page
-    if (code && isOwn) router.refresh()
-  }
-
-  const button = (name: Change) => (
-    <Button variant="secondary" aria-label={`${texts[name].open}: ${account.fullName}`} onClick={() => open(name)}>
-      {texts[name].open}
-    </Button>
-  )
-
   return (
     <div className="flex flex-wrap gap-3">
       <ButtonLink
@@ -76,20 +55,22 @@ export function AccountActions({ account, isOwn, onSaved }: Props) {
       >
         {texts.edit.open}
       </ButtonLink>
-      {account.active && button('reset')}
-      {account.active ? !isOwn && button('deactivate') : button('reactivate')}
+      {!(account.active && isOwn) && (
+        <Button variant="secondary" aria-label={`${texts[possible].open}: ${account.fullName}`} onClick={open}>
+          {texts[possible].open}
+        </Button>
+      )}
       {change && (
         <ConfirmDialog
           open
           title={`${texts[change].title} ${account.fullName}`}
-          description={change === 'reset' && isOwn ? texts.reset.ownText : texts[change].text}
+          description={texts[change].text}
           confirmLabel={texts[change].open}
-          danger={change !== 'reactivate'}
+          danger={change === 'deactivate'}
           pending={pending}
           error={error}
           onConfirm={confirm}
-          result={code && <ActivationCodeNotice label={texts.code.renewed} code={code} />}
-          onClose={close}
+          onClose={() => setChange(null)}
         />
       )}
     </div>

@@ -19,14 +19,12 @@ model User {
   phoneNumber     String           @map("phone_number") // Normalized to 05XXXXXXXX
   idNumberHmac    String           @map("id_number_hmac") @unique
   idNumberLast4   String           @map("id_number_last4") // For display only
-  passwordHash    String?          @map("password_hash") // Null until first activation
   role            Role
   createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime         @map("updated_at") @updatedAt @db.Timestamptz(3)
   deactivatedAt   DateTime?        @map("deactivated_at") @db.Timestamptz(3)
 
   session         Session?
-  activationCodes ActivationCode[]
   auditLogs       AuditLog[]
 
   memberships         ClassMembership[]
@@ -41,22 +39,6 @@ model User {
 
   @@index([phoneNumber, idNumberHmac]) // Compound index for login lookup
   @@map("users")
-}
-
-model ActivationCode {
-  id              String           @id @default(uuid()) @db.Uuid
-  userId          String           @map("user_id") @db.Uuid
-  codeHash        String           @map("code_hash") // 6-digit code, hashed with argon2
-  expiresAt       DateTime         @map("expires_at") @db.Timestamptz(3)
-  usedAt          DateTime?        @map("used_at") @db.Timestamptz(3)
-  cancelledAt     DateTime?        @map("cancelled_at") @db.Timestamptz(3) // Set when a newer code replaces this one
-  attempts        Int              @default(0) // Track failed attempts
-  createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
-
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, createdAt])
-  @@map("activation_codes")
 }
 
 model Session {
@@ -80,17 +62,17 @@ model LoginAttempt {
   ipAddress       String?          @map("ip_address") // The /64 network for IPv6. Null when there is no trusted IP
   attemptedAt     DateTime         @map("attempted_at") @default(now()) @db.Timestamptz(3)
   successful      Boolean? // Null while the attempt is being checked
-  attemptType     String           @map("attempt_type") // "login" or "activation"
 
   @@index([phoneNumber, idNumberHmac, attemptedAt])
   @@index([phoneNumber, attemptedAt])
+  @@index([idNumberHmac, attemptedAt])
   @@index([ipAddress, attemptedAt])
   @@map("login_attempts")
 }
 
 model RateLimitLock {
   id              String           @id @default(uuid()) @db.Uuid
-  identifier      String           @unique // "phone-id:<phone>:<hmac>", "phone:<phone>", "ip:<IPv4 address>" or "ip:<IPv6 network>/64"
+  identifier      String           @unique // "phone-id:<phone>:<hmac>", "phone:<phone>", "id:<hmac>", "ip:<IPv4 address>" or "ip:<IPv6 network>/64"
   lockedUntil     DateTime         @map("locked_until") @db.Timestamptz(3)
   createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
 

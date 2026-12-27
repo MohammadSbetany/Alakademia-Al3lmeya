@@ -89,7 +89,7 @@ describe('the test database', () => {
   it('is empty again after it is recreated from the template', async () => {
     expect(await db.loginAttempt.count()).toBe(0)
     await db.loginAttempt.create({
-      data: { phoneNumber: '0599000001', idNumberHmac: 'hmac', attemptType: 'login' },
+      data: { phoneNumber: '0599000001', idNumberHmac: 'hmac' },
     })
     expect(await db.loginAttempt.count()).toBe(1)
 

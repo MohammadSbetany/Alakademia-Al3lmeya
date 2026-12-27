@@ -1,83 +1,56 @@
 import { clearCookies, redirectOf, setCookieHeader } from './setup/next-mocks'
-import * as argon2 from '@node-rs/argon2'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loginUser } from '@/app/actions/auth'
 import type { Role } from '@/generated/prisma/client'
-import { recordAuditLog } from '@/lib/audit'
-import {
-  beginAttempt,
-  clearPhoneIdFailures,
-  dashboardPath,
-  deleteUserSessions,
-  issueActivationCode,
-  readSessionCookie,
-  validateSession,
-  type AuthError,
-} from '@/lib/auth'
+import { deactivateAccount, reactivateAccount } from '@/lib/accounts'
+import { beginAttempt, dashboardPath, readSessionCookie, validateSession, type AuthError } from '@/lib/auth'
 import { db } from '@/lib/db'
+import * as users from '@/lib/db/queries/users'
 import { computeIdNumberHmac } from '@/lib/security'
+import { waitingForLocks } from './setup/locks'
 import { captureOutput, expectNoSecrets } from './setup/no-secrets'
-import { arabicDigits, comeFrom, createUser, formData, idNumbers, newPerson, type Person } from './setup/people'
+import { arabicDigits, comeFrom, createUser, formData, idNumbers, newPerson, persianDigits, type Person } from './setup/people'
 
-// The real functions, with their calls recorded
-vi.mock('@node-rs/argon2', { spy: true })
+// The real function, with its calls recorded
+vi.mock('@/lib/db/queries/users', { spy: true })
 
 const DAY = 24 * 60 * 60 * 1000
-const PASSWORD = 'my old password 2026'
-const WRONG = 'some other password'
 
 const INVALID = { success: false, error: 'auth.invalidCredentials' }
 const INACTIVE = { success: false, error: 'auth.accountInactive' }
 const LOCKED = { success: false, error: 'auth.rateLimited' }
 const BUSY = { success: false, error: 'auth.busy' }
 
-const passwords = [PASSWORD, WRONG]
-const codes: string[] = []
 let output: unknown[]
 
 async function member(options: Parameters<typeof createUser>[1] = {}) {
   const person = newPerson()
-  return { person, user: await createUser(person, { password: PASSWORD, ...options }) }
+  return { person, user: await createUser(person, options) }
 }
 
+/** The same phone number with an ID number that nobody has */
+const wrongId = (person: Person): Person => ({ ...person, idNumber: newPerson().idNumber })
+
 /** Submits the form, and returns the error or where it redirects to */
-async function submit(person: Person, password = PASSWORD, changes: Record<string, string> = {}) {
+async function submit(person: Person, changes: Record<string, string> = {}) {
   comeFrom(person.ipAddress)
   const { phoneNumber, idNumber } = person
   let answer: AuthError | string | null = null
   const path = await redirectOf(async () => {
-    answer = await loginUser(null, formData({ phoneNumber, idNumber, password, ...changes }))
+    answer = await loginUser(null, formData({ phoneNumber, idNumber, ...changes }))
   })
-  output.push(answer, path) // Answers must not contain secrets either
+  output.push(answer, path) // Answers and addresses must not contain secrets either
   return path ?? answer
 }
 
 const attemptsOf = (person: Person) =>
-  db.loginAttempt.findMany({ where: { phoneNumber: person.phoneNumber }, orderBy: { attemptedAt: 'asc' } })
+  db.loginAttempt.findMany({ where: { ipAddress: person.ipAddress }, orderBy: { attemptedAt: 'asc' } })
 const entriesOf = (person: Person) =>
   db.auditLog.findMany({ where: { ipAddress: person.ipAddress }, orderBy: { createdAt: 'asc' } })
 const sessionOf = (userId: string) => db.session.findUnique({ where: { userId } })
 const currentUser = async () => validateSession((await readSessionCookie()) ?? '')
-
-/** What the login reset by an admin does */
-function resetLogin(person: Person, userId: string) {
-  return db.$transaction(async (tx) => {
-    await clearPhoneIdFailures(tx, person.phoneNumber, computeIdNumberHmac(person.idNumber))
-    await tx.user.update({ where: { id: userId }, data: { passwordHash: null } })
-    codes.push(await issueActivationCode(tx, userId))
-    await deleteUserSessions(tx, userId)
-    await recordAuditLog(tx, userId, 'password_reset', {}, null)
-  })
-}
-
-function deactivate(userId: string) {
-  return db.$transaction(async (tx) => {
-    await tx.user.update({ where: { id: userId }, data: { deactivatedAt: new Date() } })
-    await deleteUserSessions(tx, userId)
-    await recordAuditLog(tx, userId, 'account_deactivated', {}, null)
-  })
-}
+const newAdmin = async () => ({ id: (await createUser(newPerson(), { role: 'ADMIN' })).id, ipAddress: null })
 
 beforeAll(() => {
   vi.stubEnv('TRUSTED_IP_HEADER', 'x-real-ip')
@@ -96,11 +69,11 @@ afterAll(() => {
 })
 
 describe('a successful login', () => {
-  it.each(['ADMIN', 'TEACHER', 'STUDENT'] as Role[])('sends the %s to their dashboard', async (role) => {
+  it.each(['ADMIN', 'TEACHER', 'STUDENT'] as Role[])('lets the %s in immediately, also the first time', async (role) => {
     const { person, user } = await member({ role })
     expect(await submit(person)).toBe(dashboardPath(role))
     expect(await currentUser()).toEqual({ id: user.id, fullName: user.fullName, role })
-    expect(await attemptsOf(person)).toMatchObject([{ successful: true, attemptType: 'login' }])
+    expect(await attemptsOf(person)).toMatchObject([{ successful: true }])
     expect(await entriesOf(person)).toEqual([])
   })
 
@@ -111,7 +84,7 @@ describe('a successful login', () => {
     const { person, user } = await member()
     const now = Date.now()
     vi.useFakeTimers({ toFake: ['Date'], now })
-    expect(await submit(person, PASSWORD, changes as Record<string, string>)).toBe('/student/dashboard')
+    expect(await submit(person, changes as Record<string, string>)).toBe('/student/dashboard')
     expect(await sessionOf(user.id)).toMatchObject({
       expiresAt: new Date(now + length),
       rememberMe,
@@ -120,36 +93,41 @@ describe('a successful login', () => {
     expect(setCookieHeader()).toContain(`Max-Age=${length / 1000}`)
   })
 
-  it('accepts other phone formats and digits of every keyboard', async () => {
-    const { person } = await member({ password: 'كلمة 12345' })
-    passwords.push('كلمة 12345', 'كلمة ١٢٣٤٥')
-    const international = `00970${person.phoneNumber.slice(1)}`
-    expect(await submit(person, 'كلمة 12345', { phoneNumber: international })).toBe('/student/dashboard')
-    const typed = { phoneNumber: arabicDigits(person.phoneNumber), idNumber: arabicDigits(person.idNumber) }
-    expect(await submit(person, 'كلمة ١٢٣٤٥', typed)).toBe('/student/dashboard')
+  it.each([
+    ['another phone format', (text: string) => text.replace(/^05/, '+970 5')],
+    ['Arabic digits', arabicDigits],
+    ['Persian digits', persianDigits],
+  ])('accepts %s', async (_case, type) => {
+    const { person, user } = await member()
+    const typed = { phoneNumber: type(person.phoneNumber), idNumber: ` ${type(person.idNumber)} ` }
+    expect(typed.phoneNumber).not.toBe(person.phoneNumber)
+    expect(await submit(person, typed)).toBe('/student/dashboard')
+    expect((await currentUser())?.id).toBe(user.id)
   })
 
   it('finds the right person when two share a phone', async () => {
     const first = await member()
     const person = newPerson({ phoneNumber: first.person.phoneNumber })
-    const second = await createUser(person, { role: 'TEACHER', password: WRONG })
-    expect(await submit(person, WRONG)).toBe('/teacher/dashboard')
+    const second = await createUser(person, { role: 'TEACHER' })
+    expect(await submit(person)).toBe('/teacher/dashboard')
     expect((await currentUser())?.id).toBe(second.id)
-    expect(await submit(person, PASSWORD)).toEqual(INVALID)
+    expect(await sessionOf(first.user.id)).toBeNull()
+    expect(await submit(first.person)).toBe('/student/dashboard')
+    expect((await currentUser())?.id).toBe(first.user.id)
   })
 
   it('clears the failures', async () => {
-    const { person } = await member()
-    for (let round = 0; round < 2; round++) {
-      for (let i = 0; i < 4; i++) expect(await submit(person, WRONG)).toEqual(INVALID)
-      expect(await submit(person)).toBe('/student/dashboard')
-    }
-    expect((await attemptsOf(person)).map(({ successful }) => successful)).toEqual([true, true])
+    const { person, user } = await member({ deactivated: true })
+    const admin = await newAdmin()
+    for (let i = 0; i < 4; i++) expect(await submit(person)).toEqual(INACTIVE)
+    await reactivateAccount(admin, user.id)
+    expect(await submit(person)).toBe('/student/dashboard')
+    expect((await attemptsOf(person)).map(({ successful }) => successful)).toEqual([true])
   })
 
   it('ends the first session of the same user', async () => {
     const { person, user } = await member()
-    await submit(person, PASSWORD, { rememberMe: 'on' })
+    await submit(person, { rememberMe: 'on' })
     const first = (await readSessionCookie())!
     clearCookies()
     await submit(person)
@@ -160,71 +138,72 @@ describe('a successful login', () => {
 })
 
 describe('a refused login', () => {
-  it('gives the same answer, after the same work, for every wrong login', async () => {
-    const unknown = newPerson()
-    const [wrong, noPassword, long, otherPhone] = [await member(), await member(), await member(), await member()]
-    await db.user.update({ where: { id: noPassword.user.id }, data: { passwordHash: null } })
-    const deactivated = await member({ deactivated: true })
-
-    const cases: [Person, string][] = [
-      [unknown, PASSWORD],
-      [wrong.person, WRONG],
-      [wrong.person, ''],
-      [noPassword.person, PASSWORD],
-      [long.person, 'x'.repeat(129)],
-      [{ ...otherPhone.person, phoneNumber: newPerson().phoneNumber }, PASSWORD],
-      [deactivated.person, WRONG],
-    ]
-    for (const [person, password] of cases) {
-      vi.mocked(argon2.verify).mockClear()
-      expect(await submit(person, password)).toEqual(INVALID)
-      expect(argon2.verify).toHaveBeenCalledOnce()
-      expect((await attemptsOf(person)).at(-1)).toMatchObject({
-        successful: false,
-        attemptType: 'login',
-        idNumberHmac: computeIdNumberHmac(person.idNumber),
-      })
-      expect((await entriesOf(person)).at(-1)).toMatchObject({
-        action: 'login_failed',
-        details: { attemptType: 'login' },
-      })
-      expect(setCookieHeader()).toBeNull()
+  it('gives the same answer and the same record when one number is right, or none', async () => {
+    const [first, second, deactivated] = [await member(), await member(), await member({ deactivated: true })]
+    const [unknown, visitor] = [newPerson(), newPerson()]
+    const cases: Record<string, Person> = {
+      'right phone, wrong ID': wrongId(first.person),
+      'wrong phone, right ID': { ...first.person, phoneNumber: unknown.phoneNumber },
+      'phone of one user, ID of another': { ...first.person, idNumber: second.person.idNumber },
+      'both unknown': unknown,
+      'phone of a deactivated account, wrong ID': wrongId(deactivated.person),
+      'wrong phone, ID of a deactivated account': { ...deactivated.person, phoneNumber: unknown.phoneNumber },
     }
-    expect((await entriesOf(unknown))[0].userId).toBeNull()
-    expect((await entriesOf(wrong.person))[0].userId).toBe(wrong.user.id)
+    for (const [name, { phoneNumber, idNumber }] of Object.entries(cases)) {
+      const { ipAddress } = newPerson()
+      const person = { phoneNumber, idNumber, ipAddress }
+      expect(await submit(person), name).toEqual(INVALID)
+      expect(await attemptsOf(person), name).toMatchObject([
+        { successful: false, phoneNumber, idNumberHmac: computeIdNumberHmac(idNumber) },
+      ])
+      // The audit log does not say which number was right either
+      const [entry, ...others] = await entriesOf(person)
+      expect(others, name).toEqual([])
+      expect(entry, name).toMatchObject({ action: 'login_failed', userId: null, details: {} })
+      expect(entry.details, name).toEqual({})
+      expect(setCookieHeader(), name).toBeNull()
+    }
+    expect(await db.session.count({ where: { userId: { in: [first.user.id, second.user.id] } } })).toBe(0)
+    expect(await submit(visitor)).toEqual(INVALID)
   })
 
-  it('refuses a password of 129 characters also when it is the right one', async () => {
-    const { person } = await member({ password: 'x'.repeat(129) })
-    expect(await submit(person, 'x'.repeat(129))).toEqual(INVALID)
-  })
-
-  it('says that the account is inactive only after the right password', async () => {
+  it('says that the account is inactive only when both numbers are right', async () => {
     const { person, user } = await member({ deactivated: true })
-    expect(await submit(person, WRONG)).toEqual(INVALID)
+    expect(await submit(wrongId(person))).toEqual(INVALID)
     expect(await submit(person)).toEqual(INACTIVE)
     expect(await attemptsOf(person)).toMatchObject([{ successful: false }, { successful: false }])
-    expect(await entriesOf(person)).toMatchObject([{ userId: user.id }, { userId: user.id }])
+    expect(await entriesOf(person)).toMatchObject([{ userId: null }, { userId: user.id }])
     expect(await sessionOf(user.id)).toBeNull()
+    expect(setCookieHeader()).toBeNull()
   })
 
   it.each([
     [{ phoneNumber: '0612345678' }, { success: false, error: 'account.phoneInvalid', field: 'phoneNumber' }],
     [{ idNumber: '1234567890' }, { success: false, error: 'account.idNumberInvalid', field: 'idNumber' }],
+    [{ idNumber: '' }, { success: false, error: 'account.idNumberInvalid', field: 'idNumber' }],
   ])('does not count a wrong format (%#)', async (changes, error) => {
     const { person } = await member()
-    expect(await submit(person, PASSWORD, changes as Record<string, string>)).toEqual(error)
-    expect(await db.loginAttempt.count({ where: { ipAddress: person.ipAddress } })).toBe(0)
+    expect(await submit(person, changes as Record<string, string>)).toEqual(error)
+    expect(await attemptsOf(person)).toEqual([])
     expect(await entriesOf(person)).toEqual([])
   })
 
-  it('is blocked after 5 failures, also with the right password and without an account', async () => {
-    const { person, user } = await member()
-    for (const target of [person, newPerson()]) {
-      for (let i = 0; i < 5; i++) expect(await submit(target, WRONG)).toEqual(INVALID)
-      vi.mocked(argon2.verify).mockClear()
+  it('ignores fields that are not in the form', async () => {
+    const { person } = await member({ deactivated: true })
+    expect(await submit(person, { password: 'x', code: '123456', role: 'ADMIN', active: 'true' })).toEqual(INACTIVE)
+  })
+
+  it('is blocked after 5 failures, also with an active account and without an account', async () => {
+    const { person, user } = await member({ deactivated: true })
+    for (let i = 0; i < 5; i++) expect(await submit(person)).toEqual(INACTIVE)
+    await reactivateAccount(await newAdmin(), user.id)
+    const unknown = newPerson()
+    for (let i = 0; i < 5; i++) expect(await submit(unknown)).toEqual(INVALID)
+
+    for (const target of [person, unknown]) {
+      vi.mocked(users.lockLoginUser).mockClear()
       expect(await submit(target)).toEqual(LOCKED)
-      expect(argon2.verify).not.toHaveBeenCalled()
+      expect(users.lockLoginUser).not.toHaveBeenCalled()
       expect(await attemptsOf(target)).toHaveLength(5)
     }
     expect(await sessionOf(user.id)).toBeNull()
@@ -233,76 +212,59 @@ describe('a refused login', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: now + 15 * 60_000 })
     expect(await submit(person)).toBe('/student/dashboard')
   })
+
+  it('is blocked for a phone after 20 wrong ID numbers, and for an ID number after 20 wrong phones', async () => {
+    const [byPhone, byId, other] = [await member(), await member(), await member()]
+    for (let i = 0; i < 20; i++) {
+      const { ipAddress, idNumber, phoneNumber } = newPerson()
+      expect(await submit({ ...byPhone.person, idNumber, ipAddress })).toEqual(INVALID)
+      expect(await submit({ ...byId.person, phoneNumber, ipAddress })).toEqual(INVALID)
+    }
+    expect(await submit(byPhone.person)).toEqual(LOCKED)
+    expect(await submit(byId.person)).toEqual(LOCKED)
+    expect(await submit(other.person)).toBe('/student/dashboard')
+  })
 })
 
 describe('other requests at the same moment', () => {
-  it('check at most 5 of 20 wrong passwords', async () => {
-    const { person, user } = await member()
-    const { passwordHash } = await db.user.findUniqueOrThrow({ where: { id: user.id } })
-    vi.mocked(argon2.verify).mockClear()
-    const answers = await Promise.all(Array.from({ length: 20 }, () => submit(person, WRONG)))
+  it('look for the account at most 5 times out of 20', async () => {
+    const person = wrongId((await member()).person)
+    vi.mocked(users.lockLoginUser).mockClear()
+    const answers = await Promise.all(Array.from({ length: 20 }, () => submit(person)))
     expect(answers.map((answer) => JSON.stringify(answer)).sort()).toEqual([
       ...Array(5).fill(JSON.stringify(INVALID)),
       ...Array(15).fill(JSON.stringify(LOCKED)),
     ])
-    const hashes = vi.mocked(argon2.verify).mock.calls.map(([hash]) => hash)
-    expect(hashes).toEqual(Array(5).fill(passwordHash))
+    expect(users.lockLoginUser).toHaveBeenCalledTimes(5)
   })
+
+  it('look for an ID number at most 20 times out of 40, each with another phone', async () => {
+    const { person, user } = await member()
+    vi.mocked(users.lockLoginUser).mockClear()
+    const guesses = Array.from({ length: 40 }, () => ({ ...newPerson(), idNumber: person.idNumber }))
+    const answers = await Promise.all(guesses.map((guess) => submit(guess)))
+    expect(answers.filter((answer) => JSON.stringify(answer) === JSON.stringify(INVALID))).toHaveLength(20)
+    expect(users.lockLoginUser).toHaveBeenCalledTimes(20)
+    expect(await submit(person)).toEqual(LOCKED)
+    expect(await sessionOf(user.id)).toBeNull()
+  }, 15_000)
 
   it('give the busy message, the same with and without an account', async () => {
     const people = [(await member()).person, newPerson()]
     for (const { phoneNumber, idNumber, ipAddress } of people) {
       const idNumberHmac = computeIdNumberHmac(idNumber)
-      for (let i = 0; i < 5; i++) {
-        await beginAttempt({ phoneNumber, idNumberHmac, ipAddress, attemptType: 'login' })
-      }
+      for (let i = 0; i < 5; i++) await beginAttempt({ phoneNumber, idNumberHmac, ipAddress })
     }
-    vi.mocked(argon2.verify).mockClear()
+    vi.mocked(users.lockLoginUser).mockClear()
     expect(await Promise.all(people.map((person) => submit(person)))).toEqual([BUSY, BUSY])
-    expect(argon2.verify).not.toHaveBeenCalled()
+    expect(users.lockLoginUser).not.toHaveBeenCalled()
   }, 10_000)
 
-  // Runs after the right password was checked, and before the session is saved
-  const afterTheCheck = (change: () => Promise<unknown>) =>
-    vi.mocked(argon2.verify).mockImplementationOnce(async () => {
-      await change()
-      return true
-    })
-
-  it('do not start a session after a login reset', async () => {
+  it('let one user in from many devices, and only the last session stays', async () => {
     const { person, user } = await member()
-    afterTheCheck(() => resetLogin(person, user.id))
-    expect(await submit(person)).toEqual(INVALID)
-    expect(await sessionOf(user.id)).toBeNull()
-    expect(setCookieHeader()).toBeNull()
-    expect(await attemptsOf(person)).toMatchObject([{ successful: false }])
-  })
-
-  it('do not start a session after a deactivation', async () => {
-    const { person, user } = await member()
-    afterTheCheck(() => deactivate(user.id))
-    expect(await submit(person)).toEqual(INVALID)
-    expect(await sessionOf(user.id)).toBeNull()
-    expect(setCookieHeader()).toBeNull()
-  })
-
-  // Both need the key of the phone + ID and the row of the user. Taken in another order, they deadlock.
-  it('wait for a login reset that has just begun', async () => {
-    const { person, user } = await member()
-    let reset!: Promise<unknown>
-    afterTheCheck(async () => {
-      const begun = Promise.withResolvers<void>()
-      reset = db.$transaction(async (tx) => {
-        await clearPhoneIdFailures(tx, person.phoneNumber, computeIdNumberHmac(person.idNumber))
-        begun.resolve()
-        await sleep(300)
-        await tx.user.update({ where: { id: user.id }, data: { passwordHash: null } })
-      })
-      await begun.promise
-    })
-    expect(await submit(person)).toEqual(INVALID)
-    await reset
-    expect(await sessionOf(user.id)).toBeNull()
+    const answers = await Promise.all(Array.from({ length: 5 }, () => submit(person)))
+    expect(answers).toEqual(Array(5).fill('/student/dashboard'))
+    expect(await db.session.count({ where: { userId: user.id } })).toBe(1)
   })
 
   it('wait for a deactivation that is not saved yet', async () => {
@@ -310,25 +272,42 @@ describe('other requests at the same moment', () => {
     let login!: ReturnType<typeof submit>
     await db.$transaction(async (tx) => {
       await tx.user.update({ where: { id: user.id }, data: { deactivatedAt: new Date() } })
-      await deleteUserSessions(tx, user.id)
       login = submit(person)
-      await sleep(300)
+      await waitingForLocks(1)
     })
-    expect(await login).toEqual(INVALID)
+    expect(await login).toEqual(INACTIVE)
+    expect(await sessionOf(user.id)).toBeNull()
+    expect(setCookieHeader()).toBeNull()
+    expect(await attemptsOf(person)).toMatchObject([{ successful: false }])
+  })
+
+  it('make a deactivation wait, which then ends the new session', async () => {
+    const { person, user } = await member()
+    const admin = await newAdmin()
+    let login!: ReturnType<typeof submit>
+    let change!: Promise<unknown>
+    await db.$transaction(async (tx) => {
+      // The login has locked the user, and waits here before it saves the session
+      await tx.$executeRaw`LOCK TABLE sessions IN SHARE MODE`
+      login = submit(person)
+      await waitingForLocks(1)
+      change = deactivateAccount(admin, user.id)
+      await waitingForLocks(2)
+    })
+    expect(await login).toBe('/student/dashboard')
+    expect(await change).toEqual({ success: true, data: null })
     expect(await sessionOf(user.id)).toBeNull()
   })
 
-  it.each([
-    ['a login reset', (person: Person, id: string) => resetLogin(person, id)],
-    ['a deactivation', (_person: Person, id: string) => deactivate(id)],
-  ])('leave no session next to %s, and never deadlock', async (_case, change) => {
+  it('leave no session next to a deactivation, and never deadlock', async () => {
     const members = await Promise.all(Array.from({ length: 15 }, () => member()))
+    const admin = await newAdmin()
     await Promise.all(
       members.flatMap(({ person, user }, i) => [
         submit(person),
-        submit(person, WRONG),
+        submit(wrongId(person)),
         // At different moments of the login
-        sleep(i * 4).then(() => change(person, user.id)),
+        sleep(i * 4).then(() => deactivateAccount(admin, user.id)),
         submit(person),
       ])
     )
@@ -342,19 +321,32 @@ describe('other requests at the same moment', () => {
 })
 
 describe('when the database fails', () => {
-  it('checks no password, and says that the site is busy', async () => {
+  it('looks for no account, and says that the site is busy', async () => {
     const { person, user } = await member()
     const count = vi.spyOn(db, '$transaction').mockRejectedValueOnce(new Error(`no answer for ${person.idNumber}`))
-    vi.mocked(argon2.verify).mockClear()
+    vi.mocked(users.lockLoginUser).mockClear()
     expect(await submit(person)).toEqual(BUSY)
     count.mockRestore()
-    expect(argon2.verify).not.toHaveBeenCalled()
+    expect(users.lockLoginUser).not.toHaveBeenCalled()
     expect(await sessionOf(user.id)).toBeNull()
+  })
+
+  it('lets nobody in when the session cannot be saved, and keeps counting the attempt', async () => {
+    const { person, user } = await member()
+    await db.$executeRaw`ALTER TABLE sessions ADD CONSTRAINT test_refuses CHECK (remember_me) NOT VALID`
+    try {
+      expect(await submit(person)).toEqual(BUSY)
+    } finally {
+      await db.$executeRaw`ALTER TABLE sessions DROP CONSTRAINT test_refuses`
+    }
+    expect(await sessionOf(user.id)).toBeNull()
+    expect(setCookieHeader()).toBeNull()
+    expect(await attemptsOf(person)).toMatchObject([{ successful: null }])
   })
 })
 
 // Last, so it searches everything that the tests above wrote
-it('leaves no secrets in audit entries, answers or the output', async () => {
+it('leaves no secrets in audit entries, answers, addresses or the output', async () => {
   expect(output.length).toBeGreaterThan(50)
-  await expectNoSecrets(output, { idNumbers, passwords, codes })
+  await expectNoSecrets(output, { idNumbers })
 })

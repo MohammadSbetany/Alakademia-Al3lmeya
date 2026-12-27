@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it } from 'vitest'
 import ForbiddenPage from '@/app/403/page'
-import ActivatePage from '@/app/activate/page'
 import AdminDashboardPage from '@/app/admin/dashboard/page'
 import LoginPage from '@/app/login/page'
 import HomePage from '@/app/page'
@@ -157,25 +156,23 @@ describe('the 403 page', () => {
   })
 })
 
-describe('the login and activation pages', () => {
+describe('the login page', () => {
   const login = (query: { expired?: string } = {}) => LoginPage({ searchParams: Promise.resolve(query) })
   const render = async (query: { expired?: string }) => renderToStaticMarkup(await login(query))
 
-  it('link to each other', async () => {
-    expect(await render({})).toContain('href="/activate"')
-    expect(renderToStaticMarkup(await ActivatePage())).toContain('href="/login"')
+  it('has only the phone number, the ID number and "remember me"', async () => {
+    const names = [...(await render({})).matchAll(/<(?:input|select|textarea)\b[^>]* name="([^"]*)"/g)].map(([, name]) => name)
+    expect(names).toEqual(['phoneNumber', 'idNumber', 'rememberMe'])
   })
 
-  it.each(ROLES)('send a %s who is logged in to their dashboard', async (role) => {
+  it.each(ROLES)('sends a %s who is logged in to their dashboard', async (role) => {
     const { id } = await logInAs(role)
     expect(await redirectOf(() => login())).toBe(dashboardPath(role))
     expect(await redirectOf(() => login({ expired: '1' }))).toBe(dashboardPath(role))
-    expect(await redirectOf(ActivatePage)).toBe(dashboardPath(role))
 
     // No endless redirects: a session that is not valid any more is the same as none
     await db.user.update({ where: { id }, data: { deactivatedAt: new Date() } })
     expect(await redirectOf(() => login({ expired: '1' }))).toBeNull()
-    expect(await redirectOf(ActivatePage)).toBeNull()
   })
 
   it('shows the expired message only when it is asked to', async () => {

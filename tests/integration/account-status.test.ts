@@ -6,7 +6,7 @@ import AccountsPage from '@/app/admin/accounts/page'
 import EditAccountPage from '@/app/admin/accounts/[id]/edit/page'
 import * as accounts from '@/lib/accounts'
 import { recordAuditLog } from '@/lib/audit'
-import { createSession, issueActivationCode, requireAuth, setSessionCookie } from '@/lib/auth'
+import { createSession, loginWithNumbers, requireAuth, setSessionCookie } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { waitForKeys } from '@/lib/db/queries/rate-limits'
 import { itIsOnlyForAdmins, logIn, logInAs } from './setup/log-in'
@@ -15,7 +15,6 @@ import { comeFrom, createUser, formData, idNumbers, newPerson, type Person } fro
 
 vi.mock('@/lib/audit', { spy: true })
 
-const PASSWORD = 'a password for tests'
 const SAVED = { success: true, data: null }
 const STALE = { success: false, error: 'account.staleData' }
 const SELF = { success: false, error: 'account.cannotDeactivateSelf' }
@@ -25,7 +24,7 @@ const INACTIVE = { success: false, error: 'auth.accountInactive' }
 let output: unknown[]
 
 const reload = (id: string) =>
-  db.user.findUniqueOrThrow({ where: { id }, include: { session: true, activationCodes: true } })
+  db.user.findUniqueOrThrow({ where: { id }, include: { session: true } })
 const entriesOf = async (adminId: string) =>
   (await db.auditLog.findMany({ where: { userId: adminId }, orderBy: { createdAt: 'asc' } })).map(
     ({ action, details, ipAddress }) => ({ action, details, ipAddress })
@@ -36,7 +35,7 @@ async function login({ phoneNumber, idNumber, ipAddress }: Person) {
   comeFrom(ipAddress)
   let answer: unknown
   const path = await redirectOf(async () => {
-    answer = await loginUser(null, formData({ phoneNumber, idNumber, password: PASSWORD }))
+    answer = await loginUser(null, formData({ phoneNumber, idNumber }))
   })
   return path ?? answer
 }
@@ -58,12 +57,11 @@ afterAll(() => {
 })
 
 describe('deactivating and reactivating', () => {
-  it('ends the session at once, blocks the login, and gives both back with the old password', async () => {
+  it('ends the session at once, blocks the login, and gives the login back', async () => {
     const person = newPerson()
-    const user = await createUser(person, { password: PASSWORD, role: 'TEACHER' })
+    const user = await createUser(person, { role: 'TEACHER' })
     expect(await login(person)).toBe('/teacher/dashboard')
     const { token } = await db.$transaction((tx) => createSession(tx, user.id, null, true))
-    await db.$transaction((tx) => issueActivationCode(tx, user.id))
     const before = await reload(user.id)
     const entries = await db.auditLog.count({ where: { userId: user.id } })
 
@@ -187,13 +185,13 @@ describe('next to other changes', () => {
       await waitForKeys(tx, ['academic-structure'])
       await tx.$queryRaw`SELECT 1 FROM users WHERE id = ${adminId}::uuid FOR SHARE`
       for (const userId of [...studentIds, adminId]) {
-        await tx.activationCode.create({ data: { userId, codeHash: 'x', expiresAt: new Date() } })
+        await recordAuditLog(tx, userId, 'class_updated', {}, null) // Any row that points to the user
       }
     })
 
   it('does not deadlock with other admins, logins and changes of the academic structure', async () => {
     const people = Array.from({ length: 4 }, () => newPerson())
-    const students = await Promise.all(people.map((person) => createUser(person, { password: PASSWORD })))
+    const students = await Promise.all(people.map((person) => createUser(person)))
     const admins = await Promise.all([1, 2, 3].map(() => createUser(newPerson(), { role: 'ADMIN' })))
     const ids = students.map(({ id }) => id)
     const before = await deadlocks()
@@ -211,6 +209,8 @@ describe('next to other changes', () => {
         academicChange(a.id, ids),
         academicChange(b.id, [...ids].reverse()),
         db.$transaction((tx) => createSession(tx, student, null, false)),
+        ...people.map((person) => loginWithNumbers({ ...person, rememberMe: false })),
+        loginWithNumbers({ phoneNumber, idNumber, rememberMe: false, ipAddress: null }),
       ])
     }
     // PostgreSQL adds its counters a moment later
@@ -246,5 +246,5 @@ describe.each([
 
 // Last, so it searches everything that the tests above wrote
 it('leaves no secrets in the output and the audit log', async () => {
-  await expectNoSecrets(output, { idNumbers, passwords: [PASSWORD] })
+  await expectNoSecrets(output, { idNumbers })
 })

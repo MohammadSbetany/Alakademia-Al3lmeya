@@ -7,32 +7,18 @@ export const messages = {
     confirm: 'تأكيد',
     // Not 'إلغاء', which is easy to confuse with the action 'إلغاء التفعيل'
     cancel: 'رجوع',
-    close: 'إغلاق',
     pending: 'جارٍ التنفيذ…',
     required: 'مطلوب',
     notFound: 'الصفحة غير موجودة',
-    fieldRequired: 'هذا الحقل مطلوب',
   },
   fields: {
     phoneNumber: 'رقم الهاتف',
     idNumber: 'رقم الهوية',
-    code: 'رمز التفعيل',
-    password: 'كلمة المرور',
-    newPassword: 'كلمة المرور الجديدة',
-    passwordConfirmation: 'تأكيد كلمة المرور',
   },
   login: {
     title: 'تسجيل الدخول',
     rememberMe: 'تذكرني',
     submit: 'تسجيل الدخول',
-    firstTime: 'أول مرة تدخل الموقع؟',
-  },
-  activate: {
-    title: 'تفعيل الحساب',
-    intro: 'أدخل رمز التفعيل الذي أعطتك إياه الإدارة، ثم اختر كلمة مرور.',
-    passwordHint: '8 أحرف على الأقل',
-    submit: 'تفعيل الحساب والدخول',
-    haveAccount: 'حسابك مفعّل؟',
   },
   forbidden: {
     title: 'الوصول غير مسموح',
@@ -90,6 +76,7 @@ export const messages = {
       title: 'إنشاء حساب',
       chooseRole: 'اختر الدور',
       done: 'تم إنشاء حساب',
+      canLogIn: 'يستطيع صاحب الحساب الدخول الآن برقم الهاتف ورقم الهوية.',
       another: 'إنشاء حساب آخر',
     },
     edit: {
@@ -110,19 +97,8 @@ export const messages = {
     reactivate: {
       open: 'إعادة التفعيل',
       title: 'إعادة تفعيل حساب',
-      text: 'سيستطيع صاحب الحساب الدخول من جديد كما كان قبل إلغاء التفعيل.',
+      text: 'سيستطيع صاحب الحساب الدخول من جديد برقم الهاتف ورقم الهوية نفسيهما.',
       done: 'تمت إعادة تفعيل حساب',
-    },
-    reset: {
-      open: 'إعادة تعيين كلمة المرور',
-      title: 'إعادة تعيين كلمة مرور',
-      text: 'ستتوقف كلمة المرور الحالية عن العمل، وسيخرج صاحب الحساب من الموقع. سيظهر لك رمز تفعيل جديد ليختار به كلمة مرور جديدة.',
-      ownText: 'هذا حسابك. ستتوقف كلمة المرور الحالية عن العمل، وستخرج من الموقع. لن تستطيع الدخول إلا برمز التفعيل الجديد الذي سيظهر لك.',
-    },
-    code: {
-      first: 'رمز التفعيل (صالح لمدة 7 أيام):',
-      renewed: 'رمز التفعيل الجديد (صالح لمدة 7 أيام):',
-      once: 'انسخ الرمز الآن وأعطه لصاحب الحساب. لن يظهر مرة أخرى.',
     },
   },
   // Error texts, the same as the table in the design
@@ -144,14 +120,6 @@ export const messages = {
     sessionExpired: 'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى',
     forbidden: 'ليس لديك صلاحية للوصول إلى هذه الصفحة',
     actionForbidden: 'ليس لديك صلاحية لتنفيذ هذا الإجراء',
-  },
-  activation: {
-    codeInvalid: 'رمز التفعيل غير صحيح',
-    codeExpired: 'رمز التفعيل منتهي الصلاحية. اتصل بالإدارة',
-    accountInactive: 'الحساب غير نشط. اتصل بالإدارة',
-    passwordTooShort: 'كلمة المرور يجب أن تكون 8 أحرف على الأقل',
-    passwordTooLong: 'كلمة المرور يجب ألا تزيد على 128 حرفًا',
-    passwordMismatch: 'كلمات المرور غير متطابقة',
   },
   // Academic structure. {name} is filled in by fillText()
   warning: {

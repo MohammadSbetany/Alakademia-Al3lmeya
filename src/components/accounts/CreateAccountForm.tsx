@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { checkNewAccount, NEW_ACCOUNT_ROLES } from '@/lib/accounts/form-rules'
 import { messages } from '@/lib/i18n'
-import { ActivationCodeNotice } from './ActivationCodeNotice'
 import { useAccountForm } from './use-account-form'
 
 const texts = messages.accounts
@@ -21,7 +20,7 @@ const ROLES = [
 
 export function CreateAccountForm() {
   const [round, setRound] = useState(0)
-  // A new key gives an empty form, and forgets the code
+  // A new key gives an empty form
   return <Form key={round} onAnother={() => setRound(round + 1)} />
 }
 
@@ -72,7 +71,7 @@ function Form({ onAnother }: { onAnother: () => void }) {
   )
 }
 
-function Created({ fullName, code, onAnother }: { fullName: string; code: string; onAnother: () => void }) {
+function Created({ fullName, onAnother }: { fullName: string; onAnother: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   // The form is gone, so move to what replaced it. A screen reader reads it then.
   useEffect(() => ref.current?.focus(), [])
@@ -83,7 +82,7 @@ function Created({ fullName, code, onAnother }: { fullName: string; code: string
         <h2 className="text-lg font-bold">
           {texts.create.done} {fullName}
         </h2>
-        <ActivationCodeNotice label={texts.code.first} code={code} />
+        <p>{texts.create.canLogIn}</p>
       </div>
       <div className="flex flex-wrap gap-3">
         <Button onClick={onAnother}>{texts.create.another}</Button>

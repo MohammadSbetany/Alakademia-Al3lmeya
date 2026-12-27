@@ -18,7 +18,7 @@ const secondsFor = (rememberMe: boolean) => (rememberMe ? 30 : 1) * DAY_SECONDS
 // The database has only the hash, so a stolen copy of it cannot be used to log in
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')
 
-/** Only what pages need: never the phone number, the HMAC or the password hash */
+/** Only what pages need: never the phone number or the HMAC */
 export type CurrentUser = { id: string; fullName: string; role: Role }
 
 /** Ends the older session of the user. The end time is fixed: using the site does not move it. */
@@ -51,8 +51,13 @@ export function deleteSession(token: string): Promise<void> {
   return deleteSessionByHash(db, hashToken(token))
 }
 
-export function deleteUserSessions(tx: Prisma.TransactionClient, userId: string): Promise<void> {
-  return deleteSessionsOfUser(tx, userId)
+/** With `exceptToken`, the session of the current request stays */
+export function deleteUserSessions(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  exceptToken?: string
+): Promise<void> {
+  return deleteSessionsOfUser(tx, userId, exceptToken && hashToken(exceptToken))
 }
 
 export async function readSessionCookie(): Promise<string | undefined> {

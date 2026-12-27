@@ -5,7 +5,7 @@ import { db } from '@/lib/db'
 import { computeIdNumberHmac, convertArabicDigits } from '@/lib/security'
 
 /** The secrets that a test used. The search also finds things that only look like a secret. */
-export type Secrets = { idNumbers?: string[]; passwords?: string[]; codes?: string[] }
+export type Secrets = { idNumbers?: string[] }
 
 const UUID = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi
 
@@ -42,16 +42,9 @@ export function findSecrets(value: unknown, secrets: Secrets = {}): string[] {
   if (possibleHmacs.length > 0 && idNumbers.some((id) => possibleHmacs.includes(computeIdNumberHmac(id)))) {
     found.push('an HMAC value')
   }
-  for (const password of secrets.passwords ?? []) {
-    if (text.includes(password)) found.push('a password')
-  }
-  for (const code of secrets.codes ?? []) {
-    if (new RegExp(`(?<!\\d)${[...code].join('[\\s-]?')}(?!\\d)`).test(digits)) found.push('an activation code')
-  }
   if (text.includes(env.HMAC_SECRET)) found.push('HMAC_SECRET')
   if (/(?<!\d)\d{9}(?!\d)/.test(digits)) found.push('9 digits like an ID number')
   if (/[0-9a-f]{64}/i.test(text)) found.push('64 hex characters like an HMAC value')
-  if (text.includes('$argon2')) found.push('a password hash')
   return [...new Set(found)]
 }
 
