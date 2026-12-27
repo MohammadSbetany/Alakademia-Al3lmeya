@@ -6,6 +6,8 @@ import { fillText, formatDate, formatDateTime, formatTime, messages } from '@/li
 import { ExamActions } from './ExamActions'
 import { examName, ExamPlace, ExamState, ExamTimes } from './ExamCard'
 import { ExamQuestions } from './ExamQuestions'
+import { IntroForm } from './IntroForm'
+import { IntroList } from './IntroList'
 import { ExamSettings } from './ExamSettings'
 
 const texts = messages.exams
@@ -119,6 +121,9 @@ export function ExamContent({ area, exam }: { area: 'admin' | 'teacher'; exam: N
         totalPoints={exam.totalPoints}
         canEdit={canEdit}
       />
+
+      {/* 16.1: only admin changes the questions before the exam. A cancelled exam takes no change */}
+      {isAdmin && !cancelled ? <IntroForm key={id} examId={id} intro={intro} /> : <IntroList questions={intro} />}
     </main>
   )
 }

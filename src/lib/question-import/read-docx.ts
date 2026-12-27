@@ -1,3 +1,4 @@
+import { MAX_FILE_BYTES } from './limits'
 import { crc32 } from 'node:zlib'
 import { SaxesParser, type SaxesTagNS } from 'saxes'
 import yauzl, { type Entry, type ZipFile } from 'yauzl'
@@ -19,7 +20,7 @@ export type Line = {
 export type DocxError = 'notDocx' | 'tooLarge' | 'password' | 'damaged'
 export type DocxResult = { success: true; data: Line[] } | { success: false; error: DocxError }
 
-export const MAX_FILE_BYTES = 10 * 1024 * 1024
+export { MAX_FILE_BYTES }
 /** 5,000 questions as Word writes them need about 20 to 50 MB. See the measurements in the design */
 const MAX_UNPACKED_BYTES = 120 * 1024 * 1024
 const MAX_ENTRIES = 10_000

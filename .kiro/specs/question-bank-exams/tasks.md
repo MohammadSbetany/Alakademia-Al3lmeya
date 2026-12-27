@@ -333,13 +333,13 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §4.3, §11. **Needs:** AS 15, AS 16; task 15 done before task 33 is finished.
 
-- [ ] 32. Build the upload page
+- [x] 32. Build the upload page
   - Format example of 5.1, one file, size checked before sending, the subject name on each step.
   - Files: `src/app/admin/question-bank/[subjectId]/import/page.tsx`, `src/app/admin/question-bank/[subjectId]/page.tsx`, `tests/unit/components/import-upload.test.tsx`, `tests/integration/question-import/pages.test.ts`
   - Tests: each error text of 6.2; "جارٍ قراءة الملف…"; no answer shows the connection text; a double tap sends once; teacher refused
   - _Requirements: 5.1, 6.1, 6.2_
 
-- [ ] 33. Build the preview and the list of imports
+- [x] 33. Build the preview and the list of imports
   - Files: `src/app/admin/question-bank/[subjectId]/import/[previewId]/page.tsx`, `src/app/admin/question-bank/[subjectId]/imports/page.tsx`, `src/components/question-bank/ImportPreview.tsx`, `tests/unit/components/import-preview.test.tsx`, `tests/integration/question-import/pages.test.ts`
   - Tests: 20 per page in file order with number, errors, notes and "other text"; totals and filters; selection stays between pages; no box on errors; texts of 6.8, 6.9, 6.10; no button when all are in the bank; leaving saves nothing; list with hide and confirmation
   - _Requirements: 5.10, 5.12, 6.1, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.12, 6.13_
@@ -391,7 +391,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: several students; refused ones named; warnings per student, one can be taken out; change and withdraw; accept with dates, reject with note; number on the dashboard; "لا توجد طلبات"; teacher sees names, classes and dates only
   - _Requirements: 11.2, 11.3, 11.9, 11.10, 11.11, 11.12_
 
-- [ ] 41. Build the request component for spec 7
+- [x] 41. Build the request component for spec 7
   - No student page in this spec, so it is tested alone.
   - Files: `src/components/exams/MakeupRequest.tsx`, `tests/unit/components/makeup-request.test.tsx`
   - Tests: button, reason, "تم إرسال الطلب", each refusal, three states and "سُحب الامتحان التعويضي"; a lost connection keeps the reason
