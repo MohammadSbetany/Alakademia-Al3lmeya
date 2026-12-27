@@ -51,9 +51,9 @@ src/lib/exams/
 ├── request-makeup.ts   # The request of a student. Reaches no file that reads answer_keys
 ├── note.ts             # The check of a reason and of a note
 ├── intro.ts            # Questions before the exam: saving
-├── intro-rules.ts      # Their checks, and whether an answer is complete (16.3). Pure, also for spec 7
-└── started.ts          # 10.12 and 16.7: spec 7 fills it
+└── intro-rules.ts      # Their checks, and whether an answer is complete (16.3). Pure, also for spec 7
 src/lib/db/queries/
+├── exam-attempts.ts        # Of spec 7. 10.12 and 16.7: startedStudents, answeredIntro
 ├── exam-changes.ts         # The reads and writes of the operations, also the locks
 ├── makeups.ts              # Makeup exams and requests, also the own request of a student
 ├── exam-questions.ts       # The questions of an exam as rows, without texts and answers

@@ -3,6 +3,7 @@ import {
   DONE, fail, runChange, type Change, type Confirmed, type Op, type Outcome, type RefusedStudent,
 } from '@/lib/academics/change'
 import { groupWarnings, type Warning, type WarningGroup } from '@/lib/academics/warnings'
+import { endWithdrawn, moveDeadlines } from '@/lib/db/queries/exam-attempts'
 import { nextSemesterStart } from '@/lib/db/queries/exam-changes'
 import {
   acceptRequest, findMakeup, findRequest, findStudents, insertMakeup, saveMakeup, saveRejection, withOpenMakeup,
@@ -109,6 +110,7 @@ export const changeMakeup: Op<{ makeupId: string; seen: Period } & Period & Conf
     if (stop) return stop
 
     await saveMakeup(c.tx, makeup.id, { startsAt: input.startsAt, endsAt: input.endsAt })
+    await moveDeadlines(c.tx, exam.id, c.now)
     const details = { makeupId: makeup.id, studentId: makeup.studentId, old: shown(makeup), new: shown(input) }
     await logExam(c, 'makeup_updated', exam, details, groups)
     return DONE
@@ -125,6 +127,7 @@ export const withdrawMakeup: Op<{ makeupId: string } & Confirmed> = (ctx, { make
     const stop = stopFor(c, groups, confirmed)
     if (stop) return stop
     await saveMakeup(c.tx, makeup.id, { withdrawnAt: c.now })
+    await endWithdrawn(c.tx, makeup.id, c.now)
     await logExam(c, 'makeup_withdrawn', exam, { makeupId, studentId: makeup.studentId }, groups)
     return DONE
   }, null)

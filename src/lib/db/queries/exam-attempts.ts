@@ -170,6 +170,27 @@ export async function submitAttempt(tx: Tx, id: string, arrivedAt: Date, now: Da
 
 // ---- Changes of admin, with the exam locked by lockExam() ----
 
+/** One entry for each attempt. `makeupId`: in this makeup exam, not in the exam itself */
+export type StartedStudent = { studentId: string; makeupId: string | null }
+
+/** 10.12 of question-bank-exams: the one check for "a student started this exam or its makeup exam" */
+export const startedStudents = (tx: Tx, examId: string): Promise<StartedStudent[]> =>
+  tx.examAttempt.findMany({ where: { examId }, select: { studentId: true, makeupId: true } })
+
+/** 16.7 of question-bank-exams: which of these questions before the exam a student answered */
+export async function answeredIntro(tx: Tx, ids: string[]): Promise<Set<string>> {
+  const rows = await tx.examIntroAnswer.findMany({
+    where: { questionId: { in: ids } }, distinct: ['questionId'], select: { questionId: true },
+  })
+  return new Set(rows.map((row) => row.questionId))
+}
+
+/** W16 (10.7): an attempt through this membership, also through a subject that later moved to another class */
+export async function hasAttempts(tx: Tx, membershipId: string): Promise<boolean> {
+  const through = { OR: [{ membershipId }, { moves: { some: { fromMembershipId: membershipId } } }] }
+  return (await tx.examAttempt.findFirst({ where: { enrollment: through }, select: { id: true } })) !== null
+}
+
 /**
  * 3.7: after a change of the duration, the end of the exam or a makeup exam. Only running attempts move, so an ended one
  * never opens again (3.8). A deadline that has passed becomes the moment of this change.
