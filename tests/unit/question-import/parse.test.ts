@@ -35,6 +35,12 @@ describe('format of 5.1 to 5.4', () => {
     expect(await one(lines(Q.replace('\nالصعوبة: سهل', '')))).toBe(GOOD.replace('EASY', 'MEDIUM'))
     expect(await one(lines(Q.replace(' سهل', '')))).toBe(GOOD.replace('EASY', 'MEDIUM'))
   })
+  it('says each problem of a letter once, however many options are empty', async () => {
+    const [question] = await questions(lines(`نص\n${'أ)\nب)\n'.repeat(500)}الإجابة: ب`))
+    expect(question).toMatchObject({ problems: [
+      { code: 'letterTwice', letter: 0 }, { code: 'letterTwice', letter: 1 }, { code: 'optionEmpty', letter: 0 }, { code: 'optionEmpty', letter: 1 },
+    ] })
+  })
   it('keeps a number that belongs to the text', async () => {
     expect(await one(lines(Q.replace('ما', '1.5 كم ما')))).toBe(GOOD.replace('ما', '1.5 كم ما'))
   })

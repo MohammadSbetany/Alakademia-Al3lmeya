@@ -127,6 +127,17 @@ describe('the preview', () => {
     expect((await show(s, id, { filter: 'x', page: '-1' })).items).toHaveLength(21)
   })
 
+  it('is not one endless page when somebody uploads a book instead of questions', async () => {
+    const s = await school(0)
+    const texts = Array.from({ length: 1000 }, (_, i) => `فقرة رقم ${i + 1}`)
+    const id = await preview(s, ...texts, q('سؤال'))
+    const { pages } = await show(s, id)
+    const all = []
+    for (let page = 1; page <= pages; page++) all.push((await show(s, id, { page: String(page) })).items)
+    expect(Math.max(...all.map((items) => items.length))).toBeLessThanOrEqual(100)
+    expect(all.flat().map((item) => item.text)).toEqual([...texts, 'سؤال'])
+  })
+
   it('opens only for the admin who uploaded the file', async () => {
     const s = await school(0)
     const id = await preview(s, Q)

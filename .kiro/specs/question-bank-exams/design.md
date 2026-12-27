@@ -590,7 +590,7 @@ The file is never written to the disk or the database.
 
 ### 4.3 Preview
 
-`prepareImport` reads the file, compares it with the bank and saves one row in `import_previews`. The page shows 20 questions of it.
+`prepareImport` reads the file, compares it with the bank and saves one row in `import_previews`. The page shows 20 questions of it, and at most 100 rows with the texts between them.
 
 - "In the bank" (5.11) also finds earlier versions. "Similar" (5.12) compares with what the bank has now, and with earlier questions of the file that have no error.
 - Totals (6.5): "مكررة" are the questions with the errors "موجود في البنك", "موجود في البنك ومخفي" and "مكرر في الملف". "فيها أخطاء" are those with another error. "صالحة" have no error, "عليها ملاحظات" have a note; the same question can be in both.
@@ -1358,7 +1358,7 @@ P1 is `releasedAt: null` in `unpublishExam`, and in `restoreExam` when it gives 
 | Somebody adds a student page that reads the wrong query | The three tests of §9 |
 | A correction puts another meaning into an option | §5: the dialog shows both texts |
 | Law changes the summer time | D11: a note in the guide for admin |
-| Uploads of several admins at once | Up to about 130 MB of memory each. Only admins can upload |
+| Uploads of several admins at once | Up to about 130 MB of memory each. Only admins can upload, and each one at most 3 files at the same time: the next one gets `auth.busy` |
 
 **Build order for the tasks**
 

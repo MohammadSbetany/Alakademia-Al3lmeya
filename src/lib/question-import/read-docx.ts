@@ -268,6 +268,8 @@ async function readDocument(
       if (!sawBody) { sawBody = isW(tag) && tag.name === 'body'; return } // A page background is no part of a question
       if (MATH.includes(tag.ns)) { line.object = true; skip = 1; return }
       if (tag.ns === MC && tag.name === 'Fallback') { skip = 1; return }
+      // Newer versions of Word write an emoji so. Without this it would silently disappear from the question
+      if (tag.name === 'symEx') { line.unreadable = true; return }
       if (!isW(tag)) return
       if (inParagraphLook && (tag.name === 'del' || tag.name === 'moveFrom')) { paragraphMarkDeleted = true; return }
       if (OBJECTS.has(tag.name)) {

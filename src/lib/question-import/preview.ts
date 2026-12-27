@@ -78,24 +78,33 @@ export type PreviewView = z.infer<typeof previewView>
 export const readPreviewView = (query: Record<string, unknown>): PreviewView => previewView.parse(query)
 
 const PAGE_SIZE = 20
+const MAX_ITEMS = 100
 
-/** 6.4: 20 questions in the order of the file, without a filter also the other texts between them */
+/** 20 questions each, with the texts between them. Many texts without questions, such as a whole book, get pages too */
+function pagesOf(items: PreviewItem[]): PreviewItem[][] {
+  const pages: PreviewItem[][] = [[]]
+  let questions = 0
+  let left = items.filter(isQuestion).length
+  for (const item of items) {
+    if ((questions === PAGE_SIZE && left > 0) || pages.at(-1)!.length === MAX_ITEMS) {
+      pages.push([])
+      questions = 0
+    }
+    pages.at(-1)!.push(item)
+    if (isQuestion(item)) { questions += 1; left -= 1 }
+  }
+  return pages
+}
+
+/** 6.4: in the order of the file, without a filter also the other texts between the questions */
 export function pageOf(items: PreviewItem[], { filter, page }: PreviewView) {
   const questions = items.filter(isQuestion)
-  const shown = filter ? questions.filter(FILTERS[filter]) : questions
-  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE))
-  const current = Math.min(page, pages)
-  const place = (before: number) => Math.min(Math.floor(before / PAGE_SIZE) + 1, pages)
-  let before = 0
-  const rows = (filter ? shown : items).filter((item) => {
-    const here = place(before) === current
-    if (isQuestion(item)) before += 1
-    return here
-  })
+  const all = pagesOf(filter ? questions.filter(FILTERS[filter]) : items)
+  const current = Math.min(page, all.length)
   return {
-    items: rows,
+    items: all[current - 1],
     page: current,
-    pages,
+    pages: all.length,
     totals: {
       valid: questions.filter(FILTERS.valid).length,
       errors: questions.filter(FILTERS.errors).length,

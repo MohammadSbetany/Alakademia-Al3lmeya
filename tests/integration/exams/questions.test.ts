@@ -8,6 +8,7 @@ import type { ChangeContext } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { addQuestions, copyQuestions, moveQuestion, removeQuestion, setPoints } from '@/lib/exams'
 import { confirm, entriesOf, failsWithItsAuditEntry, saved, unchanged } from '../academics/world'
+import { logIn } from '../setup/log-in'
 import { itIsAnExamAction } from './action-checks'
 import {
   as, content, newExam, newQuestion, newQuestions, newVersion, publish, published, putIn, result, school, starts, T, type School,
@@ -327,6 +328,14 @@ describe('the actions', () => {
     itIsAnExamAction(addQuestionsAction, async (s) => ({ examId: s.midterm, questionIds: await newQuestions(s, 1), confirmed: [] }), {
       ...target, wrong: [{ questionIds: [] }, { questionIds: ['x'] }, { questionIds: Array.from({ length: 201 }, () => randomUUID()) }, { points: '5' }],
     })
+  })
+  it('addQuestionsAction finds a question that is in the exam, also when its ID was sent in capital letters', async () => {
+    const s = await school()
+    const id = await newQuestion(s)
+    await putIn(s.midterm, id)
+    await logIn(s.teacher)
+    const outcome = await addQuestionsAction({ examId: s.midterm, questionIds: [id.toUpperCase()], confirmed: [] })
+    expect(outcome).toEqual({ success: true, data: { added: 0 } })
   })
   describe('copyQuestionsAction', () => {
     itIsAnExamAction(copyQuestionsAction, async (s) => {
