@@ -380,7 +380,7 @@ lockReadyUpload(tx, id, activeSince); claimRemoval(tx, id, now, idleSince?); sav
 1. Join: `finishUpload` in the storage, compare the stored size with the expected size, save the content hash. If the storage joined them already and the answer was lost, the size shows it.
 2. The process opens the PDF. It imports `pdf.worker.mjs` itself. Without this import pdfjs looks for the file by its path and fails in the built site, and every good book looked damaged. It asks the site for the bytes it needs, 8 pieces of at most 4 MB at a time. The page count is saved before the first page file is written, so the cleanup always knows how many files may exist.
 3. The process cuts out page after page with `extractPages`. The images are copied, not made again. At most 4 pages wait for the storage.
-4. After 64 MB or 15 s the step ends and saves `pages_ready`. If two steps overlap, both write the same bytes, and the higher number wins.
+4. After 64 MB or 15 s the step ends and saves `pages_ready`. One server runs one step at a time, also for different uploads, so several bad files at once cannot fill its memory. The others wait. If two steps overlap on two servers, both write the same bytes, and the higher number wins.
 
 | What happens | Result |
 |--------------|--------|

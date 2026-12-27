@@ -104,11 +104,20 @@ export async function finishUpload(uploadId: string): Promise<Outcome<null>> {
   return saved ? SAVED : cleanUpAfterRemoval(uploadId)
 }
 
+let lastStep: Promise<unknown> = Promise.resolve()
+
 /**
  * One step of the check: cuts out some pages. The browser repeats it until all pages are ready.
  * A refused file is removed. When it throws, the upload stays and the step can be repeated.
+ * Steps run one after another: each may use a lot of memory and one processor.
  */
-export async function checkUpload(uploadId: string): Promise<Outcome<{ pageCount: number; pagesReady: number }>> {
+export function checkUpload(uploadId: string): ReturnType<typeof runStep> {
+  const step = lastStep.then(() => runStep(uploadId))
+  lastStep = step.catch(() => {}) // Only its caller gets the error
+  return step
+}
+
+async function runStep(uploadId: string): Promise<Outcome<{ pageCount: number; pagesReady: number }>> {
   const upload = await findUpload(db, uploadId)
   if (!upload?.contentHash) return stale
   const { sizeBytes, pagesReady } = upload
