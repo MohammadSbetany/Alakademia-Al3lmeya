@@ -358,7 +358,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: each row of 21.7 for a class and an offering, also after a transfer whose new class was a mistake; a removed subject stays connected to the class, one added after the result does not; a teacher loses access with the end of the assignment, not with a deactivation, and has it again after a reactivation; the books of ended assignments; a wrong ID
   - _Requirements: 6.8, 6.12, 21.7, 21.8, 21.9, 21.12_
 
-- [ ] 45. Record the year 3 recitation
+- [x] 45. Record the year 3 recitation
   - Standard tests for each operation.
   - Files: `src/lib/academics/recitations.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/recitations.ts`, `tests/integration/academics/recitations.test.ts`
   - Tests: admin for any student, also with an old date; a teacher only for an own student whose enrollment did not end early; the same answer for another student and an unknown ID; no result, a future date; a second entry of a teacher after اجتاز; the entry in use with equal dates; the same entry sent twice, also at the same time; change and cancel keep the old values; a teacher cannot change or cancel; no membership changes; W11 follows the entry in use

@@ -12,6 +12,7 @@ export {
 } from './corrections'
 export { changeInput } from './input'
 export { addStudents, planMain, transferStudent, type AddResult, type MainPlan, type Single } from './main-membership'
+export { cancelRecitation, changeRecitation, recordRecitation, type Recitation } from './recitations'
 export { fitsAsNextClass, newYearDates, yearName } from './rules'
 export { authorizeChange, runAction } from './server-context'
 export {

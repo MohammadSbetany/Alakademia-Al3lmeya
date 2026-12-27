@@ -155,3 +155,18 @@ const withoutLongNumbers = (details: Prisma.InputJsonObject): Prisma.InputJsonOb
   JSON.parse(JSON.stringify(details), (_key, value) =>
     typeof value === 'string' && !ID.test(value) ? value.replace(LONG_NUMBER, '…') : value
   )
+
+/** Only the fields that change, for the audit entry. Null: nothing changes, so nothing is saved */
+export function changes<T extends object>(before: T, after: T): { old: Partial<T>; new: Partial<T> } | null {
+  const fields = (Object.keys(after) as (keyof T)[]).filter((field) => before[field] !== after[field])
+  if (fields.length === 0) return null
+  const pick = (from: T) => Object.fromEntries(fields.map((field) => [field, from[field]])) as Partial<T>
+  return { old: pick(before), new: pick(after) }
+}
+
+/**
+ * Another admin changed one of these fields since the page was opened, and saving would bring the old value
+ * back (20.13). `shown` is what the page showed. The Server Actions always send it.
+ */
+export const isOldPage = <T extends object>(changed: { old: Partial<T> }, shown: T | undefined): boolean =>
+  shown !== undefined && (Object.keys(changed.old) as (keyof T)[]).some((f) => changed.old[f] !== shown[f])

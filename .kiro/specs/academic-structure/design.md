@@ -915,7 +915,7 @@ export const withdrawYearResult: Op<{ membershipId: string } & Confirmed> // W9 
 // Requirement 16
 type Recitation = { result: 'PASSED' | 'NOT_PASSED'; recitedOn: Day }
 export const recordRecitation: Op<{ id: string; studentId: string } & Recitation> // id from the form (20.9)
-export const changeRecitation: Op<{ id: string } & Recitation>
+export const changeRecitation: Op<{ id: string; shown?: Recitation } & Recitation> // shown: what the page showed (20.13)
 export const cancelRecitation: Op<{ id: string }>
 ```
 
@@ -1095,9 +1095,9 @@ A subject-only membership that would be empty is not opened: none of its enrollm
 
 The result in use is the entry with the latest `recited_on`, then the latest `created_at`, without cancelled ones.
 
-**`recordRecitation`**, admin and teacher: `recitationResultRequired`, `recitationDateInvalid`. For a teacher, inside the transaction: `teachesStudent()` must be true, otherwise `auth.actionForbidden`, the same answer as for an unknown ID (16.6). Then, if the result in use is اجتاز: `recitationAlreadyPassed`. The role check comes first, so a teacher learns nothing about other students.
+**`recordRecitation`**, admin and teacher. For a teacher, inside the transaction: `teachesStudent()` must be true, otherwise `auth.actionForbidden`, the same answer as for an unknown ID (16.6). This check comes first, so a teacher learns nothing about other students. Then `recitationResultRequired`, `recitationDateInvalid`, and for a teacher, if the result in use is اجتاز: `recitationAlreadyPassed`. The same `id` with the same values from the same person returns success without saving; if the entry was changed or cancelled since, `staleData`.
 
-**`changeRecitation`, `cancelRecitation`**, admin: write the old values to `year3_recitation_changes`, then change the entry or set `cancelled_at`. `created_at` stays, so a corrected entry keeps its place (16.8). No membership changes (16.15).
+**`changeRecitation`, `cancelRecitation`**, admin: write the old values to `year3_recitation_changes`, then change the entry or set `cancelled_at`. The form sends `shown` (20.13). `created_at` stays, so a corrected entry keeps its place (16.8). No membership changes (16.15).
 
 ## 8. Counted study year, repeats and left-out subjects
 
