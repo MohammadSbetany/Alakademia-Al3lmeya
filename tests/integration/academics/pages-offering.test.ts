@@ -101,6 +101,15 @@ describe('the page of an offering', () => {
     expect(await readTeacherSearch()).toBe('')
   })
 
+  it('leads to "not found" for a search with an ID that is none', async () => {
+    await logInAs('ADMIN')
+    for (const offeringId of ['//evil.example', '']) {
+      const form = searchForm({ search: 'x' })
+      form.set('offeringId', offeringId)
+      expect(await redirectOf(() => searchTeachersAction(form))).toBe('/admin/offerings/unknown')
+    }
+  })
+
   it('shows the end of the ID number only for equal names', async () => {
     await assign('متشابه', '2025-01-10', '2025-02-10')
     await assign('متشابه', '2025-01-10', '2025-02-10')
