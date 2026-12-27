@@ -361,6 +361,7 @@ export const CHANGE_ROUTES: { folder: string; allow: 'ADMIN' | 'STUDENT'; wrong:
     id: ({ own }) => own.practice,
   },
   { folder: 'api/lectures/[id]/attendance', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
+  { folder: 'api/classes/[id]/semester-recitations', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
   { folder: 'api/subjects/[id]/question-imports', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
   { folder: 'api/exams/[id]/attempt', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: { intro: [] } },
   { folder: 'api/attempts/[id]/page', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: {} },

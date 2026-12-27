@@ -591,7 +591,7 @@ export const messages = {
       notWaiting: 'الطالب ليس بانتظار صف جديد', hideInactive: 'إخفاء الحسابات غير النشطة',
       placedCount: 'تم تسكين الطلاب. عددهم: {count}', placed: 'تم تسكين الطالب',
       placeSelected: 'تسكين المختارين', toWaiting: 'العودة إلى قائمة الانتظار', oldClass: 'الصف السابق',
-      takenSubjects: 'مواد درسها من قبل', noRepeat: 'لا يعيدها', repeatWith: 'يعيدها مع: {name}',
+      takenSubjects: 'مواد درسها من قبل', noRepeat: 'لا يعيدها', repeatWith: 'مع {name}',
       noRepeatOffering: 'لا يوجد لها مقرر في عام الصف الجديد',
     },
   },
