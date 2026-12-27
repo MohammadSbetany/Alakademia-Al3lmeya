@@ -11,7 +11,13 @@ const PUBLIC = [
 ]
 
 // Needs a login, but no special role
-const ANY_ROLE = ['src/app/page.tsx', 'src/app/403/page.tsx']
+const ANY_ROLE = [
+  'src/app/page.tsx',
+  'src/app/403/page.tsx',
+  // Everyone may have books. fileAccess() and allowedEdition() decide about each one
+  'src/app/api/books/files/[fileId]/pages/[page]/route.ts',
+  'src/app/api/books/editions/[editionId]/position/route.ts',
+]
 
 const root = join(import.meta.dirname, '../../..')
 const HTTP_METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
@@ -30,7 +36,7 @@ function check(file: string, source: string): Entry[] {
   const isActions = /^\s*['"]use server['"]/.test(code)
 
   const entries: Entry[] = []
-  if (/^src\/pages\//.test(file)) return [{ id: file, problem: 'pages and API routes belong in src/app' }]
+  if (/^src\/pages\//.test(file)) return [{ id: file, problem: checkPagesRouter(file, code) }]
   // A hidden action inside another function is easy to forget
   if (directives > (isActions ? 1 : 0)) {
     entries.push({ id: `${file}#inline`, problem: "'use server' must be the first line of its file" })
@@ -50,6 +56,19 @@ function check(file: string, source: string): Entry[] {
   }
   if (entries.length === before) entries.push({ id: file, problem: 'no export was found' })
   return entries
+}
+
+// The one route of the Pages Router (books-library 10.3). requireAuth() does not work there.
+// download.test.ts asks it as a visitor, as every role, with a wrong ID and after a deactivation.
+const DOWNLOAD = 'src/pages/api/books/files/[fileId]/download.ts'
+const DOWNLOAD_ORDER = [
+  'await validateSession(token)', "if (!user) return refuse('session')", 'await fileAccess(user, ',
+  'if (!access.ok) return refuse(access.reason)', 'await send(', 'bookStorage().open(',
+]
+function checkPagesRouter(file: string, code: string): string | null {
+  if (file !== DOWNLOAD) return 'pages and API routes belong in src/app'
+  const places = DOWNLOAD_ORDER.map((text) => code.indexOf(text))
+  return places.every((place, i) => place > (places[i - 1] ?? 0)) ? null : 'must check the session and the file first'
 }
 
 // The checks are the first two statements, so nothing is read or changed before them,
@@ -131,7 +150,8 @@ describe('every page, API route and Server Action', () => {
   })
 
   it('exists, when it is on a list', () => {
-    const ids = entries.map(({ id }) => id)
+    // A route has one entry for each method
+    const ids = entries.flatMap(({ id }) => (id.includes('/route.ts#') ? [id, id.split('#')[0]] : [id]))
     expect([...PUBLIC, ...ANY_ROLE].filter((id) => !ids.includes(id))).toEqual([])
   })
 })
@@ -218,6 +238,7 @@ describe('the scan', () => {
     ['with the answer of an action', ORIGIN + CHANGE + STOP],
     ['that looks at another variable', `${ORIGIN}${CHANGE}  if (!raw) return forbidden()\n`],
     ['that answers too late', `${ORIGIN}${CHANGE}  await save(ctx)\n${STOP_ROUTE}`],
+    ['that reads the input before the origin check', `  const input = await request.arrayBuffer()\n${ORIGIN}${CHANGE}${STOP_ROUTE}`],
     ['that reads the input first', `${ORIGIN}  const input = await request.json()\n${CHANGE}${STOP_ROUTE}`],
     ['that does more than note the time', `  const arrivedAt = new Date(await now())\n${ORIGIN}${CHANGE}${STOP_ROUTE}`],
     ['without a role', `${ORIGIN}  const ctx = await authorizeChange([])\n${STOP_ROUTE}`],
@@ -225,6 +246,18 @@ describe('the scan', () => {
     ['with a check only for the login', ORIGIN + AUTH],
   ])('refuses a route %s', (_case, body) => {
     expect(bad(route, handler('POST', body))).toEqual([`${route}#POST`])
+  })
+
+  it('accepts only the download in the Pages Router, and only with its checks in order', () => {
+    const lines = DOWNLOAD_ORDER.map((text) => `  ${text}`)
+    const source = (parts: string[]) => `export default async function handler() {\n${parts.join('\n')}\n}\n`
+    expect(bad(DOWNLOAD, source(lines))).toEqual([])
+    expect(bad('src/pages/api/books/files/[fileId]/other.ts', source(lines))).toHaveLength(1)
+    for (let i = 0; i < 4; i++) {
+      expect(bad(DOWNLOAD, source(lines.toSpliced(i, 1)))).toEqual([DOWNLOAD])
+      expect(bad(DOWNLOAD, source([...lines.toSpliced(i, 1), lines[i]]))).toEqual([DOWNLOAD])
+      expect(bad(DOWNLOAD, source(lines.with(i, `  //${lines[i]}`)))).toEqual([DOWNLOAD])
+    }
   })
 
   it('refuses the origin check as the only check of an action or a page', () => {

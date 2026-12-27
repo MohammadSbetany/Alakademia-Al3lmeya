@@ -16,6 +16,8 @@ next-env.d.ts
 
 # Generated code
 src/generated/
+# Copied from node_modules by scripts/copy-pdfjs.ts
+public/pdfjs/
 
 # Test output
 coverage/

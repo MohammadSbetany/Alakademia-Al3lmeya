@@ -3,8 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 const isDevelopment = process.env.NODE_ENV === 'development'
 
-// What a page may load. Another origin, for example the storage of the book files, goes only into
-// the directive that needs it: connect-src for fetch, frame-src for a PDF inside a page.
+// What a page may load. Another origin goes only into the directive that needs it, for example connect-src for fetch.
+// The books need none: their pages and the files of pdfjs come from the site itself.
 function contentSecurityPolicy(nonce: string): string {
   // Only in development: React needs eval, and the styles of the development tools have no nonce
   const scriptExtra = isDevelopment ? " 'unsafe-eval'" : ''
@@ -35,6 +35,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except built files, fonts and images of the site. Also prefetches: they must not give a page without a policy.
-  matcher: '/((?!_next/static/|fonts/|images/).*)',
+  // Everything except built files, and the fonts, images and pdfjs files of the site. Also prefetches: they must not give a page without a policy.
+  matcher: '/((?!_next/static/|fonts/|images/|pdfjs/).*)',
 }
