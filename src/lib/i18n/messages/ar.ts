@@ -473,6 +473,12 @@ export const messages = {
       enteredBy: 'سجّلها: {name} بتاريخ {date}',
       entryWas: 'كانت: {result} بتاريخ {date}. عدّلها: {name} بتاريخ {on}',
       entryCancelledBy: 'ألغاها: {name} بتاريخ {on}',
+      studentCount: 'عدد الطلاب: {count}',
+      nameSearch: 'ابحث بالاسم',
+      classFilter: 'الصف',
+      toOfferings: 'العودة إلى مقرراتي',
+      toOfferingStudents: 'العودة إلى طلاب المقرر',
+      recitationLink: 'تسميع السنة الثالثة',
     },
     // Not in the requirements: for the project owner to review
     needsOwnPlacement: 'لهذا الطالب مواد درسها من قبل. اختر مواده وحده',

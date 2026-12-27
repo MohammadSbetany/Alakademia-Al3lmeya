@@ -379,7 +379,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: title, no result selected, today filled in; the entry ID is made once per form; all entries with who entered them, old values and cancelled ones
   - _Requirements: 16.1, 16.2, 16.10, 16.11, 18.5_
 
-- [ ] 48. Build the teacher pages
+- [x] 48. Build the teacher pages
   - Files: `src/app/teacher/offerings/page.tsx`, `src/app/teacher/offerings/[id]/page.tsx`, `src/app/teacher/offerings/[id]/students/[studentId]/recitation/page.tsx`, `src/components/academics/OfferingStudents.tsx`, `src/app/teacher/dashboard/page.tsx`, `src/components/layout/Navigation.tsx`, `tests/integration/academics/pages-teacher.test.ts`
   - Tests: subject, semester, year, classes and number of students; search by name, filter by class, 20 per page; the result in use and its date only; the form is hidden after اجتاز; the empty text; the page source has no phone, ID number or other subject
   - _Requirements: 16.1, 16.9, 18.9, 19.1, 19.2, 19.3, 19.4, 19.5_
