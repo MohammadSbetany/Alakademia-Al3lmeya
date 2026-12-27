@@ -906,7 +906,8 @@ export const changeCountedYear: Op<{ enrollmentId: string; countedStudyYear: Stu
 type Ending = { kind: 'LEFT' | 'REMOVED'; reason: string; endedOn: Day }
 export const endMembership: Op<{ membershipId: string } & Ending>
 export const endEnrollment: Op<{ enrollmentId: string } & Ending & Confirmed> // W4
-export const undoMembership: Op<{ membershipId: string } & Confirmed, { gone: string[] }> // W1 W8 to W11
+// `undoes`: the mark or ending that the page showed. The Server Action needs it
+export const undoMembership: Op<{ membershipId: string; undoes?: string } & Confirmed, { gone: string[] }> // W1 W8 to W11
 export const undoEnrollment: Op<{ enrollmentId: string } & Confirmed> // W1 W8 W9
 export const markAddedByMistake: Op<{ membershipId: string } & Confirmed> // W16
 // Requirement 14
@@ -915,7 +916,7 @@ export const withdrawYearResult: Op<{ membershipId: string } & Confirmed> // W9 
 // Requirement 16
 type Recitation = { result: 'PASSED' | 'NOT_PASSED'; recitedOn: Day }
 export const recordRecitation: Op<{ id: string; studentId: string } & Recitation> // id from the form (20.9)
-export const changeRecitation: Op<{ id: string } & Recitation>
+export const changeRecitation: Op<{ id: string; shown?: Recitation } & Recitation> // shown: what the page showed (20.13)
 export const cancelRecitation: Op<{ id: string }>
 ```
 
@@ -1035,7 +1036,7 @@ Selected by default: subjects whose semester has not ended (7.2, 13.6). A studen
 
 **`undoMembership`**, pure part `planUndo()`:
 
-1. No action to undo: `staleData`. This is also the answer to the second of two equal requests.
+1. No action to undo, or not the one that the page showed (`undoes`): `staleData`. This is also the answer to the second of two equal requests. Without the ID, the second request would undo the leaving below a mark (20.9).
 2. Decide whether the membership is open afterwards. It is not if it has a result, or if the mark is removed from a membership that had left before.
 3. **Reopen** the ended enrollments. Their status follows from today, so semester 1 is completed again and semester 2 active. Exception (12.5): the subject was removed from the class at the same time as the enrollment ended, or later, and is not in the class now. Such a subject is returned in `gone`. "Later" compares the moments when admin recorded both, not the chosen end date: a subject that was completed, then removed from the class, and then ended by a late recording comes back as it was.
 4. **Move back** the moved enrollments that still count, or that ended only because the newer class was marked "أُضيف بالخطأ". The exception of step 3 applies here too, with the moment of the move: a subject that was removed from the class after the transfer was recorded is in `gone`. One that was completed and removed before the transfer was recorded for an earlier date comes back.
@@ -1077,27 +1078,27 @@ A subject-only membership that would be empty is not opened: none of its enrollm
 
 **`replaceSubject`** (9.5): `endEnrollment` as إزالة with today, and `enrollInSubject`, in one transaction. W1 uses the final count, so replacing one of 3 subjects gives no warning.
 
-**`changeCountedYear`** (10.6): the expected year is calculated without this enrollment. Different: W18 and source `ADMIN`. Equal: the source of the rule.
+**`changeCountedYear`** (10.6): the expected year is calculated without this enrollment. Different: W18 and source `ADMIN`. Equal: the source of the rule. Later repeats of the subject keep their own saved year; admin can change each of them.
 
 ### 7.8 Year result
 
 **`recordYearResult`**, for one or several memberships
 
-1. Not for a membership marked as a mistake. A subject-only membership needs no active and at least one completed enrollment (8.11). Otherwise `staleData`.
-2. Same result as before: nothing to do.
+1. Not for a membership marked as a mistake. A subject-only membership needs no active and at least one completed enrollment (8.11). Otherwise `staleData`, for the whole action.
+2. Same result as before: nothing to do for this membership.
 3. W13: first result of a main membership, and semester 2 has not ended. W14: first result of a membership that ended early. W17: the result changes and there is a later main membership.
 4. Set `result`, `result_action_id` and, only the first time, `result_at` to `c.now`. Enrollments are not touched (§4).
 5. One action and one audit entry per student. The page shows the left-out subjects before saving (14.10).
 
-**`withdrawYearResult`**: clears the result. If the membership is open again, steps 5 to 8 of the undo apply, without an undone action: another open main membership closes with W10 (14.14). If the student had left before the result, the membership is "left" again, and its completed enrollments stay completed. W9 and W11 are checked too. No enrollment is opened, so W1 and W8 cannot happen.
+**`withdrawYearResult`**: clears the result. If the membership is open again, steps 5 to 8 of the undo apply, without an undone action: another open main membership closes with W10 (14.14). If the student had left before the result, the membership is "left" again, and its completed enrollments stay completed. W9 and W11 are checked too. No enrollment is opened, so W1 and W8 cannot happen. With the mark "أُضيف بالخطأ" on top: `staleData`, because admin undoes the mark first.
 
 ### 7.9 Year 3 recitation
 
 The result in use is the entry with the latest `recited_on`, then the latest `created_at`, without cancelled ones.
 
-**`recordRecitation`**, admin and teacher: `recitationResultRequired`, `recitationDateInvalid`. For a teacher, inside the transaction: `teachesStudent()` must be true, otherwise `auth.actionForbidden`, the same answer as for an unknown ID (16.6). Then, if the result in use is اجتاز: `recitationAlreadyPassed`. The role check comes first, so a teacher learns nothing about other students.
+**`recordRecitation`**, admin and teacher. For a teacher, inside the transaction: `teachesStudent()` must be true, otherwise `auth.actionForbidden`, the same answer as for an unknown ID (16.6). This check comes first, so a teacher learns nothing about other students. Then `recitationResultRequired`, `recitationDateInvalid`, and for a teacher, if the result in use is اجتاز: `recitationAlreadyPassed`. The same `id` with the same values from the same person returns success without saving; if the entry was changed or cancelled since, `staleData`.
 
-**`changeRecitation`, `cancelRecitation`**, admin: write the old values to `year3_recitation_changes`, then change the entry or set `cancelled_at`. `created_at` stays, so a corrected entry keeps its place (16.8). No membership changes (16.15).
+**`changeRecitation`, `cancelRecitation`**, admin: write the old values to `year3_recitation_changes`, then change the entry or set `cancelled_at`. The form sends `shown` (20.13). `created_at` stays, so a corrected entry keeps its place (16.8). No membership changes (16.15).
 
 ## 8. Counted study year, repeats and left-out subjects
 
@@ -1191,14 +1192,14 @@ After "تراجع" two days later, the counting enrollments are exactly the same
 ## 9. Access functions for later specs
 
 ```typescript
-// Signatures. Implemented and tested in the experiments, except the last four
+// Signatures. `src/lib/academics/access.ts`. An ID that is wrong or no ID at all gives NONE, null or false
 type Access = { status: 'CURRENT' | 'FINISHED' | 'NONE' } | { status: 'LEFT'; endedOn: Day }
 
 classAccess(tx, studentId, classId): Promise<Access>
 offeringAccess(tx, studentId, offeringId): Promise<Access>
 taughtOffering(tx, teacherId, offeringId): Promise<Offering | null> // Only with an open assignment
 teachesStudent(tx, teacherId, studentId): Promise<boolean>          // 16.5
-subjectsByClass(state, moves): { classId; subjectId; enrolled }[]   // 21.8, for the books
+subjectsByClass(state, moves): { classId; subjectId; enrolled }[]   // 21.8, for the books. moves: loadMoves(tx, [studentId])
 taughtSubjects(tx, teacherId): Promise<{ subjectId; academicYearId }[]> // Open and ended assignments, each pair once, for the books. Built with task 14
 hasAcademicRecords(tx, studentId, membershipId): Promise<boolean>   // 21.12, false until specs 5, 7 and 8
 year3Result(tx, studentId): Promise<'PASSED' | 'NOT_PASSED' | null>
@@ -1426,6 +1427,8 @@ F is the page `/403` for pages (20.4), through `requireRole()`, and the message 
 | Teacher, recitation | full name, result in use, date |
 | Student, class | class name, study year, academic year, label, subjects |
 | Student, subject | subject, class, semester and dates, "إعادة" and counted year |
+
+The functions are `getTeacherOfferings`, `getTeacherOffering`, `getTeacherRecitation`, `getStudentClasses`, `getStudentClass` and `getStudentSubjects`. A teacher searches only by name: a search by phone number would tell whose number it is.
 
 So the action, reason, recorder and phone number cannot leak (11.11, 19.5). A test compares the exact keys.
 

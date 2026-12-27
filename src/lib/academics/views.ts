@@ -1,25 +1,30 @@
 import { z } from 'zod'
+import type { RecitationResult, Semester } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
 import * as lists from '@/lib/db/queries/academic-lists'
-import { fromColumn, hebronDay } from './calendar'
-import { MAX_SUBJECTS_PER_SEMESTER, newYearDates, yearName } from './rules'
-import type { StudyYear, YearDates } from './state'
+import { findRecitationsInUse, loadMoves, loadStudents } from '@/lib/db/queries/academic-state'
+import { subjectsByClass } from './access'
+import { fromColumn, hebronDay, type Day } from './calendar'
+import { isId } from './input'
+import {
+  classLabel, earlierEnrollments, enrollmentStatus, leftOutSubjects, MAX_SUBJECTS_PER_SEMESTER, newYearDates,
+  shownMembership, yearName, type ClassLabel,
+} from './rules'
+import type { StudentState, StudyYear, YearDates } from './state'
 
-// What the admin pages show. The caller has checked that the user is an admin. Nothing here changes data.
+// What the pages show. Nothing here changes data. First the admin pages: their caller has checked that the user is
+// an admin. The pages of teachers and students are at the end.
 
-const PAGE_SIZE = 20
+export const PAGE_SIZE = 20
 
-/** A text from the address that is no ID would make the database fail */
-const isId = (id: string) => z.uuid().safeParse(id).success
-
-async function pageOf<T>(page: number, total: number, find: (skip: number, take: number) => Promise<T[]>) {
+export async function pageOf<T>(page: number, total: number, find: (skip: number, take: number) => Promise<T[]>) {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const shown = Math.min(page, pages)
   return { rows: await find((shown - 1) * PAGE_SIZE, PAGE_SIZE), page: shown, pages }
 }
 
 // Unknown values count as not given, and a wrong page number as the first page
-const pageNumber = z.string().regex(/^[1-9]\d{0,8}$/).transform(Number).catch(1)
+export const pageNumber = z.string().regex(/^[1-9]\d{0,8}$/).transform(Number).catch(1)
 
 export type YearSummary = YearDates & { id: string; name: string }
 
@@ -55,14 +60,14 @@ export type ClassSummary = { id: string; name: string; studyYear: StudyYear; yea
 
 type ClassRow = NonNullable<Awaited<ReturnType<typeof lists.findClass>>>
 
-const toClass = ({ id, name, studyYear, academicYear }: ClassRow): ClassSummary => ({
-  id,
-  name,
-  studyYear: studyYear as StudyYear, // A check constraint allows only 1 to 4
-  year: {
-    id: academicYear.id,
-    name: yearName({ startDate: fromColumn(academicYear.startDate), endDate: fromColumn(academicYear.endDate) }),
-  },
+const yearOf = ({ academicYear: { startDate, endDate } }: { academicYear: { startDate: Date; endDate: Date } }) =>
+  yearName({ startDate: fromColumn(startDate), endDate: fromColumn(endDate) })
+
+export const toClass = (row: ClassRow): ClassSummary => ({
+  id: row.id,
+  name: row.name,
+  studyYear: row.studyYear as StudyYear, // A check constraint allows only 1 to 4
+  year: { id: row.academicYear.id, name: yearOf(row) },
 })
 
 const classQuery = z.object({
@@ -111,20 +116,26 @@ const toTeacherName = ({ teacher }: { teacher: { fullName: string; deactivatedAt
   active: !teacher.deactivatedAt,
 })
 
-/** What the forms for classes and their subjects choose from */
-export async function getClassFormData() {
-  const today = hebronDay(new Date())
-  const years = (await lists.findYears(db)).map(named)
-  const offerings: OfferingChoiceData[] = (await lists.findOfferingChoices(db)).map(
+/** The offerings of one year, to choose from */
+export async function getOfferingChoices(academicYearId: string): Promise<OfferingChoiceData[]> {
+  return (await lists.findOfferingChoices(db, academicYearId)).map(
     ({ classSubjects, assignments, ...offering }) => ({
       ...offering,
       classes: classSubjects.map((link) => toClass(link.class)),
       teachers: assignments.map(toTeacherName),
     })
   )
+}
+
+/** What the forms for classes and their subjects choose from, with the offerings of the year shown first */
+export async function getClassFormData() {
+  const today = hebronDay(new Date())
+  const years = (await lists.findYears(db)).map(named)
+  const defaultYearId = defaultYear(years, today)?.id
+  const offerings = defaultYearId ? await getOfferingChoices(defaultYearId) : []
   return {
     years: years.map(({ id, name }) => ({ id, name })),
-    defaultYearId: defaultYear(years, today)?.id,
+    defaultYearId,
     // A stopped subject is not picked for a class (3.5)
     subjects: (await getSubjects()).filter((subject) => !subject.stopped),
     offerings,
@@ -175,7 +186,8 @@ export async function getAddSubjectData(classId: string) {
   const { year } = found.class
   const students = await lists.findClassStudents(db, classId)
   const counting = await lists.findCountingEnrollments(db, students.map((s) => s.id), year.id)
-  const { subjects, offerings } = await getClassFormData()
+  const subjects = (await getSubjects()).filter((subject) => !subject.stopped)
+  const offerings = await getOfferingChoices(year.id)
 
   const choices: StudentChoice[] = students.map((student) => ({
     id: student.id,
@@ -194,7 +206,7 @@ export async function getAddSubjectData(classId: string) {
     class: found.class,
     taken: found.subjects.map(({ semester, subjectId }) => ({ semester, subjectId })),
     subjects,
-    offerings: offerings.filter((offering) => offering.academicYearId === year.id),
+    offerings,
     students: choices,
   }
 }
@@ -227,12 +239,11 @@ export async function getOfferingPage(id: string, query: Record<string, unknown>
     await lists.countOfferingStudents(db, id),
     (skip, take) => lists.findOfferingStudents(db, id, { skip, take })
   )
-  const { academicYear } = row
   return {
     id: row.id,
     subject: row.subject.name,
     semester: row.semester,
-    year: yearName({ startDate: fromColumn(academicYear.startDate), endDate: fromColumn(academicYear.endDate) }),
+    year: yearOf(row),
     today: hebronDay(new Date()),
     classes: row.classSubjects.map((link) => toClass(link.class)),
     teachers: open.map((a) => ({ assignmentId: a.id, ...teacherOf(a.teacherId), startedOn: fromColumn(a.startedOn) })),
@@ -254,3 +265,170 @@ export async function getOfferingPage(id: string, query: Record<string, unknown>
 }
 
 export type OfferingPage = NonNullable<Awaited<ReturnType<typeof getOfferingPage>>>
+
+// ---- Teachers and students (Requirement 19) ----
+// `teacherId` and `studentId` of the person come from the session (20.8). The objects have only the fields of
+// design §11, so nothing else can reach the browser. Null is the same for a wrong ID and a forbidden one.
+
+const taughtRow = (row: NonNullable<Awaited<ReturnType<typeof lists.findTaughtOffering>>>) => ({
+  id: row.id,
+  subject: row.subject.name,
+  semester: row.semester,
+  year: yearOf(row),
+})
+
+/** 19.1 */
+export async function getTeacherOfferings(teacherId: string, query: Record<string, unknown>) {
+  const total = await lists.countTaughtOfferings(db, teacherId)
+  const found = await pageOf(pageNumber.parse(query.page), total, (skip, take) =>
+    lists.findTaughtOfferings(db, teacherId, { skip, take })
+  )
+  const offerings = found.rows.map((row) => ({
+    ...taughtRow(row),
+    classes: row.classSubjects.map((link) => ({ name: link.class.name, studyYear: link.class.studyYear as StudyYear })),
+    students: row._count.enrollments,
+  }))
+  return { offerings, page: found.page, pages: found.pages }
+}
+
+const studentQuery = z.object({
+  q: z.string().trim().max(100).catch(''),
+  class: z.string().optional().catch(undefined),
+  page: pageNumber,
+})
+
+/** 19.3. The search is only by name, because a teacher may not know a phone number */
+export async function getTeacherOffering(teacherId: string, offeringId: string, query: Record<string, unknown>) {
+  if (!isId(offeringId)) return null
+  const taught = { teacherId, offeringId }
+  const row = await lists.findTaughtOffering(db, taught)
+  if (!row) return null
+  const input = studentQuery.parse(query)
+  const classes = await lists.findTaughtClasses(db, taught)
+  const classId = classes.find((c) => c.id === input.class)?.id
+  const filter = { ...taught, search: input.q, classId }
+  const found = await pageOf(input.page, await lists.countTaughtStudents(db, filter), (skip, take) =>
+    lists.findTaughtStudents(db, filter, { skip, take })
+  )
+  return {
+    ...taughtRow(row),
+    search: input.q,
+    classId,
+    classes,
+    students: found.rows.map(({ membership: { student, class: c } }) => ({
+      id: student.id,
+      name: student.fullName,
+      className: c.name,
+    })),
+    page: found.page,
+    pages: found.pages,
+  }
+}
+
+export type RecitationInUse = { result: RecitationResult; recitedOn: Day }
+
+/** Without the person who entered it, and without older entries (19.4, 19.5, 19.11) */
+async function recitationInUse(studentId: string): Promise<RecitationInUse | null> {
+  const [entry] = await findRecitationsInUse(db, [studentId])
+  return entry ? { result: entry.result, recitedOn: entry.recitedOn } : null
+}
+
+/** 19.4, for a student who takes this offering */
+export async function getTeacherRecitation(
+  teacherId: string,
+  offeringId: string,
+  studentId: string
+): Promise<{ name: string; recitation: RecitationInUse | null } | null> {
+  if (!isId(offeringId) || !isId(studentId)) return null
+  const student = await lists.findTaughtStudent(db, { teacherId, offeringId }, studentId)
+  return student && { name: student.fullName, recitation: await recitationInUse(studentId) }
+}
+
+/** Only for this section: the history has much that a student may not see */
+async function loadOwn(studentId: string) {
+  const s = (await loadStudents(db, [studentId])).get(studentId)
+  if (!s) return null
+  const years = new Map((await lists.findYears(db)).map((year) => [year.id, year]))
+  return { s, years }
+}
+type Own = NonNullable<Awaited<ReturnType<typeof loadOwn>>>
+
+export type StudentClass = {
+  id: string
+  name: string
+  studyYear: StudyYear
+  year: string
+  label: ClassLabel
+  /** The subjects that the student took or takes there. In the list of classes only for single subjects (17.4) */
+  subjects: string[]
+}
+
+/** Every class once, the latest year first. No class that was a mistake (12.10, 17.2, 19.6) */
+async function classesOf({ s, years }: Own) {
+  const taken = subjectsByClass(s, await loadMoves(db, [s.id])).filter((x) => x.enrolled)
+  const names = new Map(s.enrollments.map((e) => [e.offering.subjectId, e.offering.subject]))
+  const shown = [...new Set(s.memberships.map((m) => m.class.id))].flatMap((id) => shownMembership(s, id) ?? [])
+  return shown
+    .sort(
+      (a, b) =>
+        b.class.year.startDate.localeCompare(a.class.year.startDate) || b.openedAt.getTime() - a.openedAt.getTime()
+    )
+    .map(({ kind, class: { id, name, studyYear, year } }) => {
+      const subjects = taken.filter((x) => x.classId === id).map((x) => names.get(x.subjectId)!)
+      const row: StudentClass = {
+        id, name, studyYear, year: yearName(years.get(year.id)!), label: classLabel(s, id)!,
+        subjects: subjects.sort((a, b) => a.localeCompare(b, 'ar')),
+      }
+      return { kind, row }
+    })
+}
+
+/** 19.6 */
+export async function getStudentClasses(studentId: string): Promise<StudentClass[]> {
+  const own = await loadOwn(studentId)
+  if (!own) return []
+  return (await classesOf(own)).map(({ kind, row }) => (kind === 'MAIN' ? { ...row, subjects: [] } : row))
+}
+
+/** 19.7. Null: never in this class, or only by mistake, or no such class */
+export async function getStudentClass(studentId: string, classId: string): Promise<StudentClass | null> {
+  const own = await loadOwn(studentId)
+  return (own && (await classesOf(own)).find(({ row }) => row.id === classId)?.row) ?? null
+}
+
+export type StudentSemester = {
+  year: string
+  semester: Semester
+  startsOn: Day
+  endsOn: Day
+  /** `repeatOf`: the study year that a repeat counts for (19.9). Null: no repeat */
+  subjects: { subject: string; className: string; repeatOf: StudyYear | null }[]
+}
+
+/** 19.8 to 19.11 */
+export async function getStudentSubjects(studentId: string) {
+  const own = await loadOwn(studentId)
+  if (!own) return null
+  const { s, years } = own
+  const today = hebronDay(new Date())
+  const classNames = new Map(s.memberships.map((m) => [m.id, m.class.name]))
+  const semesters = new Map<string, StudentSemester>()
+  for (const e of s.enrollments) {
+    if (enrollmentStatus(s, e, today) !== 'ACTIVE') continue
+    const { subject, semester } = e.offering
+    const year = years.get(e.offering.year.id)!
+    const [startsOn, endsOn] =
+      semester === 'FIRST' ? [year.semester1Start, year.semester1End] : [year.semester2Start, year.semester2End]
+    const group = semesters.get(startsOn) ?? { year: yearName(year), semester, startsOn, endsOn, subjects: [] }
+    semesters.set(startsOn, group)
+    const isRepeat = earlierEnrollments(s, e.offering, today).length > 0
+    const className = classNames.get(e.membershipId)!
+    group.subjects.push({ subject, className, repeatOf: isRepeat ? e.countedStudyYear : null })
+  }
+  for (const { subjects } of semesters.values()) subjects.sort((a, b) => a.subject.localeCompare(b.subject, 'ar'))
+  return {
+    semesters: [...semesters.values()].sort((a, b) => a.startsOn.localeCompare(b.startsOn)),
+    leftOut: leftOutSubjects(s).map(({ subject, studyYear }) => ({ subject, studyYear })),
+    recitation: await recitationInUse(studentId),
+  }
+}

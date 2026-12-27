@@ -156,7 +156,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** nothing. It can start now.
 
-- [ ] 12. Return to the exam after the login
+- [x] 12. Return to the exam after the login
   - `exam-link.ts`, `requireAuth(examId)`, `redirectLoggedIn(examId)`, the hidden field, `loginUser`, `currentLogin()` with only the end of the session (for 2.10). Extend the scan for the two pages (C3).
   - Design: §9, §18. Prototype: `src/lib/auth/`, `src/app/actions/auth.ts`, `src/app/login/page.tsx`, `LoginForm.tsx`. Missing: the scan; tests. `actions/auth.ts` is also changed by spec 6: merge `master` first
   - Files: `src/lib/auth/exam-link.ts`, `permissions.ts`, `session.ts`, `index.ts`, `src/lib/db/queries/sessions.ts`, `src/app/actions/auth.ts`, `src/app/login/page.tsx`, `src/components/auth/LoginForm.tsx`, `tests/unit/auth/exam-link.test.ts`, `authorization-coverage.test.ts`, `tests/integration/exam-taking/login-return.test.ts`

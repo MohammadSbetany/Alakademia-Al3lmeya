@@ -165,10 +165,14 @@ export const endEnrollment: Op<{ enrollmentId: string } & Ending & Confirmed> = 
   })
 
 /** 12.2 to 12.5. In a class that ended early or was a mistake, the page offers the undo of the membership */
-export const undoEnrollment: Op<{ enrollmentId: string } & Confirmed> = (ctx, { enrollmentId, confirmed }) =>
+export const undoEnrollment: Op<{ enrollmentId: string; undoes?: string } & Confirmed> = (
+  ctx,
+  { enrollmentId, confirmed, undoes }
+) =>
   runChange(ctx, async (c) => {
     const found = await loadByEnrollment(c.tx, enrollmentId)
     if (!found?.enrollment.endedOn) return fail('academics.staleData')
+    if (undoes && undoes !== found.enrollment.endActionId) return fail('academics.staleData')
     const { student, enrollment, membership } = found
     if (membership.endedOn || membership.mistakeActionId) return fail('academics.staleData')
     const { offering } = enrollment
@@ -228,14 +232,17 @@ export const replaceSubject: Op<Replacement & Confirmed, { enrollmentId: string 
   })
 
 /** 10.6, for every enrollment, also an ended one. The year of the rule gets the source of the rule back */
-export const changeCountedYear: Op<{ enrollmentId: string; countedStudyYear: StudyYear } & Confirmed> = (
-  ctx,
-  { enrollmentId, countedStudyYear, confirmed }
-) =>
+export const changeCountedYear: Op<
+  { enrollmentId: string; countedStudyYear: StudyYear; was?: StudyYear } & Confirmed
+> = (ctx, { enrollmentId, countedStudyYear, confirmed, was }) =>
   runChange(ctx, async (c) => {
     const found = await loadByEnrollment(c.tx, enrollmentId)
     if (!found) return fail('academics.staleData')
     const { student, enrollment, membership } = found
+    // The page showed another year: someone has changed it since then
+    if (was && was !== enrollment.countedStudyYear && countedStudyYear !== enrollment.countedStudyYear) {
+      return fail('academics.staleData')
+    }
     const { class: from, kind } = membership
     const via = { classId: from.id, studyYear: from.studyYear, kind }
     const rule = countedYear(student, enrollment.offering, via, c.today, enrollmentId)

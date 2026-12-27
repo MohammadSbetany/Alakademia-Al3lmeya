@@ -107,13 +107,15 @@ export async function member(
   return { id, enrollments }
 }
 
-/** An admin, or the system, who works on this day. Each look at the clock is a millisecond later */
+let looks = 0
+
+/** An admin, or the system, who works on this day. Each look at a clock is a millisecond later, so the order is clear */
 export function at(actor: string | 'automatic', day: string): ChangeContext {
-  let time = Date.parse(`${day}T09:00:00Z`)
+  const start = Date.parse(`${day}T09:00:00Z`)
   return {
     actor: actor === 'automatic' ? actor : { id: actor, role: 'ADMIN' },
     ipAddress: null,
-    clock: () => new Date(time++),
+    clock: () => new Date(start + looks++),
   }
 }
 
@@ -222,6 +224,8 @@ export const everything = async () => ({
   memberships: await db.classMembership.findMany({ orderBy: { id: 'asc' } }),
   enrollments: await db.enrollment.findMany({ orderBy: { id: 'asc' } }),
   moves: await db.enrollmentMove.findMany({ orderBy: { id: 'asc' } }),
+  recitations: await db.year3Recitation.findMany({ orderBy: { id: 'asc' } }),
+  recitationChanges: await db.year3RecitationChange.findMany({ orderBy: { id: 'asc' } }),
   lectures: await db.lecture.findMany({ orderBy: { id: 'asc' } }),
   attendance: await db.attendance.findMany({ orderBy: [{ lectureId: 'asc' }, { studentId: 'asc' }] }),
   attendanceValues: await db.attendanceValue.findMany({ orderBy: { id: 'asc' } }),
@@ -271,4 +275,13 @@ export async function confirm<T>(
   }
   if (!outcome.success) throw new Error(`not saved: ${codes(outcome)}`)
   return outcome.data
+}
+
+/** The year result of a membership, as the operation of a later task saves it */
+export async function passed(studentId: string, membershipId: string): Promise<void> {
+  const action = await db.studentAction.create({ data: { studentId, createdAt: new Date() } })
+  await db.classMembership.update({
+    where: { id: membershipId },
+    data: { result: 'PASSED', resultAt: new Date(), resultActionId: action.id },
+  })
 }

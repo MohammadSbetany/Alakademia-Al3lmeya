@@ -7,8 +7,9 @@ import { studentQuestions } from '@/lib/db/queries/exam-view'
 import { ownRequest } from '@/lib/db/queries/makeups'
 import { openExam } from '@/lib/exams/access'
 import { requestMakeup } from '@/lib/exams/request-makeup'
+import { createQuestion, editQuestion, setHidden } from '@/lib/question-bank'
 import { hidesAnswers, hidesQuestions } from './secrets'
-import { as, newStudent, published, school, T, type School } from './world'
+import { as, content, newStudent, published, school, T, type School } from './world'
 
 // Every task that adds a response to a student about an exam adds it here: pages, actions, routes and errors.
 
@@ -35,6 +36,18 @@ async function request() {
   return [late, await send(DURING), await send(DURING), await ownRequest(db, id, s.midterm), await send(DURING, s.final)]
 }
 
+/** A student sends the question itself, which would be a duplicate or a change that is shown to others */
+async function refusedInBank() {
+  const ctx = as(s.students[0], 'STUDENT', DURING)
+  const { text, options } = await db.questionVersion.findFirstOrThrow({ where: { questionId: ids[0] } })
+  const input = { id: ids[0], content: { ...content(text), options }, addAnyway: false }
+  return [
+    await createQuestion(ctx, { ...input, id: randomUUID(), subjectId: s.subjectId }),
+    await editQuestion(ctx, { ...input, seenVersion: 9 }),
+    await setHidden(ctx, { id: ids[0], hidden: true }),
+  ]
+}
+
 type Responses = Record<string, () => Promise<unknown>>
 /** Also before the student starts */
 const BEFORE_START: Responses = {
@@ -43,6 +56,7 @@ const BEFORE_START: Responses = {
   'whether results are visible': () => resultsVisible(db, s.midterm, s.students[0], DURING),
   'an action that is not allowed': () => refused(s.midterm),
   'the request of a makeup exam': request,
+  'the actions of the bank, which are not allowed': refusedInBank,
 }
 const AFTER_START: Responses = {
   'the questions of the exam, as in the preview': () => studentQuestions(db, s.midterm),

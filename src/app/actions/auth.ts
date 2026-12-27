@@ -3,17 +3,21 @@
 import { headers } from 'next/headers'
 import { redirect, RedirectType } from 'next/navigation'
 import { z } from 'zod'
-import { saveAccountSearch, saveTeacherSearch } from '@/lib/accounts'
+import { saveAccountSearch, saveClassSearch, saveStudentSearch, saveTeacherSearch } from '@/lib/accounts'
 import {
   clearSessionCookie,
   dashboardPath,
   deleteSession,
+  examPath,
   loginWithNumbers,
+  readExamId,
   readSessionCookie,
   setSessionCookie,
   type AuthError,
   type LoginResult,
 } from '@/lib/auth'
+// Not from the index: student pages have the logout button, and must not reach the correct answers
+import { deleteQuestionSearches } from '@/lib/question-bank/search-cookie'
 import { getTrustedIpAddress, logUnexpectedError } from '@/lib/security'
 
 // A field that is missing, or that is a file, counts as empty
@@ -32,8 +36,9 @@ export async function loginUser(_previous: AuthError | null, form: FormData): Pr
   const result = await orBusy(() => loginWithNumbers({ ...input, ipAddress }))
   if (!result.success) return result
   await setSessionCookie(result.data.token, input.rememberMe)
+  const examId = readExamId(form.get('exam'))
   // Replace, so the back button does not return to the form
-  redirect(dashboardPath(result.data.role), RedirectType.replace)
+  redirect(examId ? examPath(examId) : dashboardPath(result.data.role), RedirectType.replace)
 }
 
 /** Public, so it also works when the session has expired. It can only end the session of this browser. */
@@ -49,6 +54,9 @@ export async function logoutUser(): Promise<void> {
   // Can be a phone number, and the next person may use the same browser
   await saveAccountSearch('')
   await saveTeacherSearch('')
+  await saveStudentSearch('', '')
+  await saveClassSearch('', '')
+  await deleteQuestionSearches()
   redirect('/login', RedirectType.replace)
 }
 

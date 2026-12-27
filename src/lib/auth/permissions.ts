@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import type { Role } from '@/generated/prisma/client'
+import { examPath } from './exam-link'
 import { readSessionCookie, validateSession, type CurrentUser } from './session'
 
 const DASHBOARDS: Record<Role, string> = {
@@ -15,21 +16,22 @@ export function dashboardPath(role: Role): string {
 /**
  * Call it first in every page, Server Action and API route that is not public.
  * Never inside try/catch: a redirect works by throwing.
+ * The exam pages give the ID from readExamId(), so the login returns to the exam.
  */
-export async function requireAuth(): Promise<{ user: CurrentUser }> {
+export async function requireAuth(examId: string | null = null): Promise<{ user: CurrentUser }> {
   const token = await readSessionCookie()
-  if (!token) redirect('/login')
+  if (!token) redirect(examId ? `/login?exam=${examId}` : '/login')
 
   const user = await validateSession(token)
-  if (!user) redirect('/login?expired=1')
+  if (!user) redirect(examId ? `/login?expired=1&exam=${examId}` : '/login?expired=1')
   return { user }
 }
 
-/** Only for the login page: a user who is logged in goes to their dashboard */
-export async function redirectLoggedIn(): Promise<void> {
+/** Only for the login page: a user who is logged in goes to their dashboard, or to the exam of the link */
+export async function redirectLoggedIn(examId: string | null = null): Promise<void> {
   const token = await readSessionCookie()
   const user = token ? await validateSession(token) : null
-  if (user) redirect(dashboardPath(user.role))
+  if (user) redirect(examId ? examPath(examId) : dashboardPath(user.role))
 }
 
 /** Not async: a forgotten `await` would let the page continue */

@@ -1,0 +1,155 @@
+'use client'
+
+import { useState, type FormEvent } from 'react'
+import { enrollInSubjectAction, replaceSubjectAction } from '@/app/actions/student-record'
+import { Button } from '@/components/ui/Button'
+import { ButtonLink } from '@/components/ui/ButtonLink'
+import { ErrorMessage } from '@/components/ui/ErrorMessage'
+import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
+import type { SubjectChoice } from '@/lib/academics'
+import { fillText, messages } from '@/lib/i18n'
+import { useChange } from './use-change'
+import { WarningDialog } from './WarningDialog'
+
+const texts = messages.academics
+const YEARS = [1, 2, 3, 4] as const
+
+type NewSubject = { studentId: string; classId: string; offeringId: string; countedStudyYear: 1 | 2 | 3 | 4 }
+
+const keyOf = (choice: SubjectChoice) => `${choice.offeringId} ${choice.classId}`
+
+type Props = {
+  studentId: string
+  choices: SubjectChoice[]
+  /** The enrollment that ends when the new one starts (9.5) */
+  replaced?: { id: string; subject: string }
+  /** The address asks to replace an enrollment that has ended. Then nothing may be added in its place */
+  replacedGone?: boolean
+}
+
+/** One subject, with a class that the offering serves (8.2) */
+export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }: Props) {
+  const [picked, setPicked] = useState('')
+  const [counted, setCounted] = useState('')
+  const [mistakes, setMistakes] = useState<{ choice?: boolean; counted?: boolean; reason?: boolean }>({})
+  const [reason, setReason] = useState('')
+  const [done, setDone] = useState(false)
+  const change = useChange<NewSubject, unknown>(
+    (input) =>
+      replaced
+        ? replaceSubjectAction({
+            enrollmentId: replaced.id,
+            reason,
+            classId: input.classId,
+            offeringId: input.offeringId,
+            countedStudyYear: input.countedStudyYear,
+            confirmed: input.confirmed,
+          })
+        : enrollInSubjectAction(input),
+    () => setDone(true)
+  )
+  const choice = choices.find((c) => keyOf(c) === picked)
+
+  if (done) {
+    return (
+      <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface p-5">
+        <p role="status" className="font-bold text-primary">
+          {texts.new.saved}
+        </p>
+        <ButtonLink href={`/admin/students/${studentId}`}>{texts.pages.toRecord}</ButtonLink>
+      </div>
+    )
+  }
+  if (replacedGone) return <ErrorMessage>{texts.staleData}</ErrorMessage>
+  if (choices.length === 0) return <p className="text-muted">{texts.new.nothingFound}</p>
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    const noReason = Boolean(replaced) && !reason.trim()
+    setMistakes({ choice: !choice, counted: !counted, reason: noReason })
+    if (!choice || !counted || noReason) return
+    change.submit({
+      studentId,
+      classId: choice.classId,
+      offeringId: choice.offeringId,
+      countedStudyYear: Number(counted) as NewSubject['countedStudyYear'],
+    })
+  }
+
+  const yearError = change.error?.field === 'countedStudyYear' ? change.error.text : undefined
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <fieldset className="flex flex-col gap-2">
+        <legend className="font-bold">{texts.pages.offeringAndClass}</legend>
+        {choices.map((option) => (
+          <label
+            key={keyOf(option)}
+            className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-field-border bg-surface p-3 has-checked:border-primary has-checked:bg-tint"
+          >
+            <input
+              type="radio"
+              name="choice"
+              className="mt-1.5 size-5 shrink-0 accent-primary"
+              checked={picked === keyOf(option)}
+              onChange={() => {
+                setPicked(keyOf(option))
+                // 10.5: the year of the rule, or nothing
+                setCounted(option.rule ? String(option.rule) : '')
+                setMistakes({})
+                change.back()
+              }}
+            />
+            <span className="flex min-w-0 flex-col">
+              <span className="font-bold">{option.subject}</span>
+              <span className="text-sm">
+                {texts.semester[option.semester]} · {option.className} · {texts.studyYear[option.studyYear]}
+              </span>
+              {option.earlier.length > 0 && (
+                <span className="text-sm font-bold">
+                  {texts.repeat}: {fillText(texts.pages.earlier, { names: option.earlier.join(messages.ui.listSeparator) })}
+                </span>
+              )}
+            </span>
+          </label>
+        ))}
+        <ErrorMessage>{mistakes.choice ? messages.ui.fieldRequired : undefined}</ErrorMessage>
+      </fieldset>
+      <Select
+        label={texts.new.countedYear}
+        required
+        options={[
+          { value: '', label: texts.pages.choose },
+          ...YEARS.map((year) => ({ value: String(year), label: texts.studyYear[year] })),
+        ]}
+        value={counted}
+        onChange={(event) => {
+          setCounted(event.target.value)
+          setMistakes((now) => ({ ...now, counted: false }))
+        }}
+        error={mistakes.counted ? texts.studyYearRequired : yearError}
+      />
+      {replaced && (
+        <Input
+          label={texts.new.reason}
+          required
+          maxLength={500}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          error={mistakes.reason ? texts.reasonRequired : undefined}
+        />
+      )}
+      <ErrorMessage>{yearError ? undefined : change.error?.text}</ErrorMessage>
+      <Button type="submit" pending={change.pending}>
+        {replaced ? texts.new.replaceSubject : texts.new.addSubject}
+      </Button>
+      <WarningDialog
+        groups={change.groups}
+        pending={change.pending}
+        onConfirm={change.confirm}
+        onBack={change.back}
+      />
+    </form>
+  )
+}

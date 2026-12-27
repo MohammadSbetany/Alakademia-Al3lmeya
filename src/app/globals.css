@@ -19,6 +19,17 @@
   src: url('/fonts/IBMPlexSansArabic-Bold.woff2') format('woff2');
 }
 
+/* Scheherazade New 4.500 of SIL, license in public/fonts/OFL-Scheherazade.txt.
+   Only for questions with Quran signs (QuestionText), so it is not preloaded */
+@font-face {
+  font-family: 'Scheherazade New';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ScheherazadeNew-Regular.woff2') format('woff2');
+  size-adjust: 118%; /* Its letters are smaller than those of the normal font */
+}
+
 /* The only colors of the site. Light theme only. The blue and the dark gold come from the logo. The owner
    wants little blue: only buttons, links and what is chosen. Backgrounds, texts and lines stay neutral. */
 @theme {
@@ -40,6 +51,7 @@
   --color-focus: #b45309;
 
   --font-sans: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Geeza Pro', 'Segoe UI', Tahoma, sans-serif;
+  --font-quran: 'Scheherazade New', 'IBM Plex Sans Arabic', sans-serif;
 
   /* Arabic needs tall lines at every text size */
   --leading-arabic: 1.8;
@@ -63,15 +75,26 @@
     overflow-wrap: break-word;
   }
 
+  /* A bar that stays above the links uses this height, for example SaveBar */
+  html {
+    --bottom-nav-height: 0px;
+  }
+
   /* Room for the bar of links at the bottom of phones, also when the focus moves to the last field */
   @media (width < 40rem) {
+    html:has([data-bottom-nav]) {
+      --bottom-nav-height: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+
     body:has([data-bottom-nav]) {
       padding-bottom: calc(5rem + env(safe-area-inset-bottom));
     }
+  }
 
-    html:has([data-bottom-nav]) {
-      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
-    }
+  /* The focus must not move behind the bar */
+  html:has([data-save-bar]) {
+    scroll-padding-bottom: calc(6rem + var(--bottom-nav-height));
   }
 
   :focus-visible {

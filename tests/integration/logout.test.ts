@@ -10,10 +10,14 @@ import AdminDashboardPage from '@/app/admin/dashboard/page'
 import StudentDashboardPage from '@/app/student/dashboard/page'
 import TeacherDashboardPage from '@/app/teacher/dashboard/page'
 import type { Role } from '@/generated/prisma/client'
-import { readAccountSearch, readTeacherSearch, saveAccountSearch, saveTeacherSearch } from '@/lib/accounts'
+import {
+  readAccountSearch, readClassSearch, readStudentSearch, readTeacherSearch,
+  saveAccountSearch, saveClassSearch, saveStudentSearch, saveTeacherSearch,
+} from '@/lib/accounts'
 import { createSession, readSessionCookie, requireAuth, setSessionCookie, validateSession } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { messages } from '@/lib/i18n'
+import { readQuestionSearch, saveQuestionSearch } from '@/lib/question-bank'
 import { findSecrets } from './setup/no-secrets'
 import { createUser, newPerson } from './setup/people'
 
@@ -55,6 +59,33 @@ describe('logout', () => {
     expect(setCookieHeader()).not.toContain('0598887777')
     expect(setCookieHeader()).toMatch(/teacher-search=; Path=\/admin\/offerings; Expires=Thu, 01 Jan 1970/)
     expect(setCookieHeader()).toMatch(/account-search=; Path=\/admin\/accounts; Expires=Thu, 01 Jan 1970/)
+  })
+
+  it('forgets the searches for students', async () => {
+    await logIn('ADMIN')
+    await saveStudentSearch('c1', '0598887777')
+    await saveClassSearch('c1', '0598887777')
+    expect(await readStudentSearch('c1')).toBe('0598887777')
+    // Another class does not get the text
+    expect(await readStudentSearch('c2')).toBe('')
+    expect(await redirectOf(logoutUser)).toBe('/login')
+    expect(await readStudentSearch('c1')).toBe('')
+    expect(await readClassSearch('c1')).toBe('')
+    expect(setCookieHeader()).not.toContain('0598887777')
+  })
+
+  it('forgets the searches in the question banks, which are parts of questions', async () => {
+    await logIn('TEACHER')
+    await saveQuestionSearch('admin', 'a', 'word')
+    await saveQuestionSearch('teacher', 'b', 'word')
+    expect(await redirectOf(logoutUser)).toBe('/login')
+    expect(await readQuestionSearch('admin', 'a')).toBe('')
+    expect(await readQuestionSearch('teacher', 'b')).toBe('')
+    expect(setCookieHeader()).not.toContain('word')
+    for (const area of ['admin', 'teacher']) {
+      const gone = `${area}-question-search=; Path=/${area}/question-bank; Expires=Thu, 01 Jan 1970`
+      expect(setCookieHeader()).toContain(gone)
+    }
   })
 
   it('also works twice, without a session and with an expired one', async () => {
