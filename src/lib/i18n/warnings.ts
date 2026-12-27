@@ -1,4 +1,5 @@
 import type { Warning } from '@/lib/academics'
+import { formatDay, formatSlot } from './format'
 import { messages } from './messages/ar'
 
 /** Replaces {name} in a message text */
@@ -10,7 +11,7 @@ export function fillText(text: string, params: Record<string, string | number>):
 export function warningText(warning: Warning): string {
   const shown: Record<string, string | number> = {}
   for (const [name, value] of Object.entries(warning.params)) {
-    if (!Array.isArray(value)) shown[name] = value // The dialog lists the subjects of W1 below the text
+    if (!Array.isArray(value)) shown[name] = value // The dialog lists the subjects of W1 and warningDates() below the text
   }
   if (warning.code === 'W2') shown.semester = messages.academics.semester[warning.params.semester]
   if (warning.code === 'W14') shown.label = messages.academics.status[warning.params.label]
@@ -18,5 +19,29 @@ export function warningText(warning: Warning): string {
     shown.studyYear = messages.academics.studyYear[warning.params.studyYear]
   }
   const texts: Record<Warning['code'], string> = messages.warning
-  return fillText(texts[warning.code], shown)
+  const dates = datesOf(warning)
+  if (dates.length > 1) return fillText(texts[warning.code].replace(DATE_AND_TIME, ''), shown)
+  return fillText(texts[warning.code], { ...shown, ...dates[0] })
+}
+
+/** The place of the date in a text, with the colon or comma before it */
+const DATE_AND_TIME = /\S \{date\}(\S \{time\})?/
+
+function datesOf({ params }: Warning): { date: string; time?: string }[] {
+  if ('slots' in params) return params.slots.map((slot) => ({ date: formatDay(slot.day), time: formatSlot(slot) }))
+  return 'days' in params ? params.days.map((day) => ({ date: formatDay(day) })) : []
+}
+
+/**
+ * The lines for the list below the text of a warning about lectures. Empty when the text has its only date.
+ * W25 always has its lines, because its text does not say which lecture it is.
+ */
+export function warningDates(warning: Warning): string[] {
+  const dates = datesOf(warning)
+  const { warningDate, warningSubjectDate } = messages.lectures.new
+  if (warning.code === 'W25') {
+    return dates.map((date) => fillText(warningSubjectDate, { ...date, subject: warning.params.subject }))
+  }
+  if (dates.length < 2) return []
+  return dates.map(({ date, time }) => (time === undefined ? date : fillText(warningDate, { date, time })))
 }

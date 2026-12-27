@@ -4,15 +4,16 @@ import * as rows from '@/lib/db/queries/academic-changes'
 import { loadClasses, loadOffering, loadStudents, loadYear } from '@/lib/db/queries/academic-state'
 import type { MessageKey } from '@/lib/i18n'
 import { normalizeName } from '@/lib/security'
-import type { Day } from './calendar'
+import { hebronNow, type Day } from './calendar'
 import {
   DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op, type RefusedStudent,
 } from './change'
+import { clashWarnings } from './lecture-clashes'
 import {
   changedSemesters, classSubjectWarnings, countedYear, countingOfferings, endsWithItsLast, enrollmentStatus,
   fitsAsNextClass, openMain, semesterEnded, startDayAllowed, subjectWarnings, yearDatesError,
 } from './rules'
-import type { ClassState, OfferingState, StudyYear, YearDates, YearState } from './state'
+import type { ClassState, OfferingState, StudentState, StudyYear, YearDates, YearState } from './state'
 import { groupWarnings, unconfirmed, warningsFor, type Warning, type WarningGroup } from './warnings'
 
 // Years, subjects, classes, offerings and teachers (Requirements 2 to 6).
@@ -185,6 +186,7 @@ export const addClassSubject: Op<
     const students = await loadStudents(c.tx, input.studentIds)
     const refused: RefusedStudent[] = []
     const enrollments: rows.NewEnrollment[] = []
+    const found: { student: StudentState; counting: OfferingState[]; warnings: Warning[] }[] = []
     for (const studentId of new Set(input.studentIds)) {
       const student = students.get(studentId)
       const membership = student && openMain(student)
@@ -203,7 +205,12 @@ export const addClassSubject: Op<
       })
       const warnings = subjectWarnings(counting, [...counting, offering], [offering])
       if (!student.active) warnings.push({ code: 'W9', params: {} })
-      groups.push(...groupWarnings({ id: studentId, name: student.name }, warnings))
+      found.push({ student, counting, warnings })
+    }
+    const people = found.map(({ counting }) => ({ touched: [offering.id], others: counting.map((o) => o.id) }))
+    const clashes = await clashWarnings(c.tx, people, hebronNow(c.now))
+    for (const [i, { student, warnings }] of found.entries()) {
+      groups.push(...groupWarnings({ id: student.id, name: student.name }, [...warnings, ...clashes[i]]))
     }
     const stop = unconfirmed(groups, input.confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
@@ -387,12 +394,15 @@ export const assignTeacher: Op<{ offeringId: string; teacherId: string; startedO
     if (!startDayAllowed(startedOn, offering.year.startDate, c.today)) {
       return fail('academics.startDateInvalid', 'startedOn')
     }
-    const groups = groupWarnings(null, teacher.active ? [] : [{ code: 'W9', params: {} }])
+    const others = await rows.findTaughtOfferings(c.tx, teacherId)
+    const [warnings] = await clashWarnings(c.tx, [{ touched: [offeringId], others }], hebronNow(c.now))
+    if (!teacher.active) warnings.unshift({ code: 'W9', params: {} })
+    const groups = groupWarnings(null, warnings)
     const stop = unconfirmed(groups, confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
 
     const id = await rows.insertAssignment(c.tx, { offeringId, teacherId, startedOn, startedById: c.actorId })
-    const details = { assignmentId: id, teacherId, offeringId, date: startedOn, warnings: warningsFor(groups) }
+    const details = { assignmentId: id, teacherId, offeringId, date: startedOn, warnings }
     await recordChange(c, [{ action: 'teacher_assigned', details }])
     return { success: true, data: { id } }
   })
