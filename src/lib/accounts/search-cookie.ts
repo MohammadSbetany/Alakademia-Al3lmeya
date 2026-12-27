@@ -66,7 +66,7 @@ export const saveOfferingSearch = (offeringId: string, search: string) => saveFo
 export const readAttemptSearch = (area: keyof typeof ATTEMPTS, examId: string) => readFor(ATTEMPTS[area], examId)
 export const saveAttemptSearch = (area: keyof typeof ATTEMPTS, examId: string, search: string) => saveFor(ATTEMPTS[area], examId, search)
 
-/** At the logout: the next person may use the same browser. Only in a Server Action */
+/** At the logout and at a login: the next person may use the same browser. Only in a Server Action */
 export async function deletePersonSearches(): Promise<void> {
   for (const cookie of [ACCOUNTS, TEACHERS, NEW_STUDENTS, CLASS_STUDENTS, OFFERING_STUDENTS, ATTEMPTS.admin, ATTEMPTS.teacher]) await save(cookie, '')
 }

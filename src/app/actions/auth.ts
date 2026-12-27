@@ -37,6 +37,7 @@ export async function loginUser(_previous: AuthError | null, form: FormData): Pr
   const result = await orBusy(() => loginWithNumbers({ ...input, ipAddress }))
   if (!result.success) return result
   await setSessionCookie(result.data.token, input.rememberMe)
+  await forgetSearches() // The session of the person before may have ended without a logout
   const examId = readExamId(form.get('exam'))
   // Replace, so the back button does not return to the form
   redirect(examId ? examPath(examId) : dashboardPath(result.data.role), RedirectType.replace)
@@ -52,10 +53,14 @@ export async function logoutUser(): Promise<void> {
     logUnexpectedError('Logout could not delete the session:', error)
   }
   await clearSessionCookie()
-  // Can be a name or a phone number, and the next person may use the same browser
+  await forgetSearches()
+  redirect('/login', RedirectType.replace)
+}
+
+/** They can be a name or a phone number, and the next person may use the same browser */
+async function forgetSearches(): Promise<void> {
   await deletePersonSearches()
   await deleteQuestionSearches()
-  redirect('/login', RedirectType.replace)
 }
 
 // When the database fails or is too slow, nobody is logged in, and the form stays usable

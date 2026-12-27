@@ -1,12 +1,16 @@
 import { clearCookies, redirectOf, setCookieHeader } from './setup/next-mocks'
+import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loginUser } from '@/app/actions/auth'
 import type { Role } from '@/generated/prisma/client'
-import { deactivateAccount, reactivateAccount } from '@/lib/accounts'
+import {
+  deactivateAccount, reactivateAccount, readAccountSearch, readOfferingSearch, saveAccountSearch, saveOfferingSearch,
+} from '@/lib/accounts'
 import { beginAttempt, dashboardPath, failAttempt, readSessionCookie, validateSession, type AuthError } from '@/lib/auth'
 import { db } from '@/lib/db'
 import * as users from '@/lib/db/queries/users'
+import { readQuestionSearch, saveQuestionSearch } from '@/lib/question-bank'
 import { computeIdNumberHmac } from '@/lib/security'
 import { waitingForLocks } from './setup/locks'
 import { captureOutput, expectNoSecrets } from './setup/no-secrets'
@@ -124,6 +128,17 @@ describe('a successful login', () => {
     await reactivateAccount(admin, user.id)
     expect(await submit(person)).toBe('/student/dashboard')
     expect((await attemptsOf(person)).map(({ successful }) => successful)).toEqual([true])
+  })
+
+  it('forgets the searches of the person before, whose session ended without a logout', async () => {
+    const [offering, subject] = [randomUUID(), randomUUID()]
+    await saveAccountSearch('0598887777')
+    await saveOfferingSearch(offering, 'اسم طالب')
+    await saveQuestionSearch('teacher', subject, 'نص سؤال')
+    const { person } = await member()
+    expect(await submit(person)).toBe('/student/dashboard')
+    expect(await Promise.all([readAccountSearch(), readOfferingSearch(offering), readQuestionSearch('teacher', subject)])).toEqual(['', '', ''])
+    expect(setCookieHeader()).not.toMatch(/0598887777|%D8/)
   })
 
   it('ends the first session of the same user', async () => {

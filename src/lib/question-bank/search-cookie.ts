@@ -41,7 +41,7 @@ async function deleteSearch(area: Area): Promise<void> {
   ;(await cookies()).delete(COOKIES[area])
 }
 
-/** At the logout (12.8). Only in a Server Action */
+/** At the logout (12.8) and at a login. Only in a Server Action */
 export async function deleteQuestionSearches(): Promise<void> {
   for (const area of Object.keys(COOKIES) as Area[]) await deleteSearch(area)
 }
