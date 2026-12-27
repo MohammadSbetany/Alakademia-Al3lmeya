@@ -330,6 +330,21 @@ export const messages = {
     versions: 'نسخ السؤال',
     version: 'النسخة {number}',
   },
+  // NEW TEXTS of the import pages: not in the requirements (except the example of 5.1), for the project owner to review
+  questionImportNew: {
+    formatTitle: 'طريقة كتابة الأسئلة في الملف',
+    // 5.1
+    example: 'ما حكم النية في الوضوء عند جمهور الفقهاء؟\nأ) سنة\nب) فرض\nج) مكروهة\nد) مباحة\nالإجابة: ب\nالصعوبة: سهل',
+    preview: 'معاينة الأسئلة',
+    filterLabel: 'تصفية الأسئلة',
+    filter: { valid: 'صالحة', errors: 'فيها أخطاء', duplicates: 'مكررة', notes: 'عليها ملاحظات' },
+    number: 'السؤال رقم {number} في الملف',
+    select: 'استيراد هذا السؤال',
+    selected: 'الأسئلة المختارة: {count}',
+    again: 'رفع ملف آخر',
+    visible: 'الظاهرة منها: {count}',
+    empty: 'لم يُستورد أي ملف',
+  },
   academics: {
     // Errors: refused for data protection, without a way to continue
     endBeforeStart: 'تاريخ النهاية يجب أن يكون بعد تاريخ البداية',

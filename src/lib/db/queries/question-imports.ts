@@ -24,6 +24,9 @@ export async function findKnownKeys(tx: Tx, subjectId: string, exact: string[], 
   return { exact: new Map(same.map(({ key, hidden }) => [key, hidden])), similar: new Set(alike.map(({ key }) => key)) }
 }
 
+export const findSubject = (tx: Tx, id: string) =>
+  tx.subject.findUnique({ where: { id }, select: { id: true, name: true } })
+
 type NewPreview = {
   subjectId: string; createdById: string; fileName: string; fileHash: string; createdAt: Date; items: PreviewItem[]
 }

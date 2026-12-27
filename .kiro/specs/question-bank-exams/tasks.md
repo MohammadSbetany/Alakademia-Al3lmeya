@@ -333,7 +333,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §4.3, §11. **Needs:** AS 15, AS 16; task 15 done before task 33 is finished.
 
-- [ ] 32. Build the upload page
+- [x] 32. Build the upload page
   - Format example of 5.1, one file, size checked before sending, the subject name on each step.
   - Files: `src/app/admin/question-bank/[subjectId]/import/page.tsx`, `src/app/admin/question-bank/[subjectId]/page.tsx`, `tests/unit/components/import-upload.test.tsx`, `tests/integration/question-import/pages.test.ts`
   - Tests: each error text of 6.2; "جارٍ قراءة الملف…"; no answer shows the connection text; a double tap sends once; teacher refused
