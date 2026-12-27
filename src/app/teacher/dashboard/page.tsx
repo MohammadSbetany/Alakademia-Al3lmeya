@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Navigation } from '@/components/layout/Navigation'
+import { ButtonLink } from '@/components/ui/ButtonLink'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { messages } from '@/lib/i18n'
 
@@ -16,6 +17,9 @@ export default async function TeacherDashboardPage() {
         <h1 className="text-2xl font-bold">
           {messages.dashboard.welcome} {user.fullName}
         </h1>
+        <div>
+          <ButtonLink href="/teacher/lectures">{messages.lectures.page.mine}</ButtonLink>
+        </div>
         <p className="rounded-xl border border-line bg-surface p-5">{messages.dashboard.teacherSoon}</p>
       </main>
     </>

@@ -1,7 +1,9 @@
 import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import TeacherDashboardPage from '@/app/teacher/dashboard/page'
 import TeacherLecturePage from '@/app/teacher/lectures/[id]/page'
+import TeacherLecturesPage from '@/app/teacher/lectures/page'
 import { hebronNow } from '@/lib/academics/calendar'
 import { messages } from '@/lib/i18n'
 import { klass, member, unchanged, user, year } from '../academics/world'
@@ -89,5 +91,51 @@ describe('the lecture page of the teacher', () => {
     const cancelled = await open(l.cancelled.id)
     expect(cancelled).toContain(texts.state.CANCELLED)
     expect(cancelled).not.toContain('Ali')
+  })
+})
+
+describe('the lectures of the teacher', () => {
+  const list = async (query: Record<string, string> = {}) =>
+    renderToStaticMarkup(await TeacherLecturesPage({ searchParams: Promise.resolve(query) }))
+  const run = () => TeacherLecturesPage({ searchParams: Promise.resolve({}) })
+
+  it('is only for teachers, and the dashboard links to it', async () => {
+    for (const role of ['ADMIN', 'STUDENT'] as const) {
+      await logInAs(role)
+      expect(await redirectOf(run)).toBe('/403')
+    }
+    clearCookies()
+    expect(await redirectOf(run)).toBe('/login')
+    await logIn(teacher)
+    expect(renderToStaticMarkup(await TeacherDashboardPage())).toContain('href="/teacher/lectures"')
+  })
+
+  it('shows today, the next and the past lectures, and only the own ones', async () => {
+    await logIn(teacher)
+    const page = await unchanged(() => list({ today: '9', next: 'x', past: '1' }))
+    const order = [texts.page.today, texts.page.next, texts.page.past].map((title) => page.indexOf(`>${title}</h2>`))
+    expect(order.every((at, i) => at > (order[i - 1] ?? -1))).toBe(true)
+    // Today: the button and the reminder, because Ali has no status
+    expect(page).toContain(`aria-label="${texts.action.record}: فقه"`)
+    expect(page).toContain(texts.recordToday)
+    expect(page.split(`>${texts.action.record}</a>`)).toHaveLength(2)
+    expect(page).toContain(texts.state.CANCELLED)
+    expect(page).toContain(`/teacher/lectures/${l.past.id}`)
+    for (const id of [l.mistake.id, theirs.id]) expect(page).not.toContain(id)
+    for (const secret of ['Ali', 'Stranger', 'نحو', '0599000000']) expect(page).not.toContain(secret)
+  })
+
+  it('tells a teacher without an assignment, and shows the empty text', async () => {
+    await logInAs('TEACHER')
+    const page = await list()
+    expect(page).toContain(messages.academics.note.noAssignments)
+    expect(page).not.toContain(texts.page.past)
+
+    const newTeacher = await user('TEACHER', 'New')
+    const y = await year(2031)
+    await teach((await klass(y, 1, ['فقه@1'])).all[0], newTeacher)
+    clearCookies()
+    await logIn(newTeacher)
+    expect((await list()).split(texts.noLectures)).toHaveLength(4)
   })
 })

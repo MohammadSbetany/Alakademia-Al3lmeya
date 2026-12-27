@@ -210,7 +210,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: sorted by name with class; "تحديد الباقين حاضرين" only on shown rows without a status; 40 students, 3 absent: 5 taps; second tap clears; search and class filter keep choices; totals; saved text with the number without a status and the number not saved; conflict with names; choices stay after "day ended"; each button has the student's name, status is text; 44px targets
   - _Requirements: 5.12, 6.2, 6.4, 6.6, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.10, 7.14, 7.15, 7.17, 9.4_
 
-- [ ] 21. Build "محاضراتي" of the teacher
+- [x] 21. Build "محاضراتي" of the teacher
   - `LectureCard` is used by all roles. Link from the teacher dashboard.
   - Files: `src/app/teacher/lectures/page.tsx`, `src/components/lectures/LectureCard.tsx`, `src/app/teacher/dashboard/page.tsx`, `tests/integration/lectures/pages-teacher.test.ts`
   - Tests: today, next, past with their own pages; the button on started lectures of today that are not cancelled; "سجّل الحضور قبل نهاية اليوم"; cancelled shows "ملغاة" and no list; the text of AS 19.2; empty text; no other teacher's lectures
