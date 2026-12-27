@@ -55,7 +55,7 @@ async function insertQuestion(subjectId: string, addedById: string, text: string
   await db.$transaction([
     db.question.create({ data: { id, subjectId, version: 1, addedById, createdAt, ...keys } }),
     db.questionVersion.create({
-      data: { ...version, ...content, ...keys, optionKeys: [1, 2, 3, 4], savedById: addedById, createdAt },
+      data: { ...version, ...content, exactKey: keys.exactKey, similarKey: keys.similarKey, optionKeys: [1, 2, 3, 4], savedById: addedById, createdAt },
     }),
     db.answerKey.create({ data: { ...version, correctKey: 2, difficulty: 'MEDIUM' } }),
   ])

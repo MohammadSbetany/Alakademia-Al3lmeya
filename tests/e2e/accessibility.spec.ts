@@ -56,7 +56,7 @@ function lowContrast(page: Page) {
 function smallTargets(page: Page) {
   return page.evaluate(() => {
     const found: string[] = []
-    for (const element of document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea')) {
+    for (const element of document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary')) {
       if (!element.checkVisibility({ visibilityProperty: true }) || element.matches('[type=hidden]')) continue
       // A checkbox is pressed with its whole label
       const target = element.matches('[type=checkbox], [type=radio]') ? (element.closest('label') ?? element) : element
@@ -91,7 +91,7 @@ async function unnamed(page: Page) {
 async function expectKeyboardWorks(page: Page) {
   const count = await page.evaluate(() => {
     ;(document.activeElement as HTMLElement | null)?.blur()
-    const controls = [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea')].filter(
+    const controls = [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary')].filter(
       (element) =>
         !element.matches('[type=hidden], [disabled], [tabindex="-1"]') &&
         element.checkVisibility({ visibilityProperty: true })
