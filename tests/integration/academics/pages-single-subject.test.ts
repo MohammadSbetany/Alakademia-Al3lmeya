@@ -57,6 +57,17 @@ describe('the page for one subject', () => {
     expect(choices).toHaveLength(1)
   })
 
+  it('offers the subject that is replaced again, for another class', async () => {
+    const enrollment = await db.enrollment.findFirstOrThrow({
+      where: { studentId: student, offeringId: own.o['نحو@1'] },
+    })
+    const data = (await getSingleSubjectPage(student, { year: current, replace: enrollment.id }))!
+    expect(data.replaced).toEqual({ id: enrollment.id, subject: 'نحو' })
+    // An enrollment of another student cannot be named here
+    const other = await user('STUDENT')
+    expect((await getSingleSubjectPage(other, { year: current, replace: enrollment.id }))!.replaced).toBeUndefined()
+  })
+
   it('shows the note about the earlier class', async () => {
     await logInAs('ADMIN')
     const html = renderToStaticMarkup(

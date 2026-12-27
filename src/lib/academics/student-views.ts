@@ -355,6 +355,8 @@ export async function getSingleSubjectPage(studentId: string, query: Record<stri
   const offerings = chosen ? await lists.findOfferingChoices(db, chosen.id) : []
   const classes = await loadClasses(db, [...new Set(offerings.flatMap((o) => o.classSubjects.map((l) => l.class.id)))])
   const subjectId = typeof query.subject === 'string' ? query.subject : ''
+  // 9.5: only an active or completed subject of this student can be replaced
+  const replaced = s.enrollments.find((e) => e.id === query.replace && !e.endedOn)
 
   const choices = offerings
     .filter((o) => !subjectId || o.subjectId === subjectId)
@@ -362,7 +364,7 @@ export async function getSingleSubjectPage(studentId: string, query: Record<stri
       o.classSubjects.flatMap(({ class: { id: classId } }): SubjectChoice[] => {
         const target = classes.get(classId)!
         // With a year chosen by admin the plan succeeds, unless the student cannot take this offering
-        const plan = planSingle(s, target, { offeringId: o.id, countedStudyYear: target.studyYear }, today)
+        const plan = planSingle(s, target, { offeringId: o.id, countedStudyYear: target.studyYear }, today, replaced)
         if ('error' in plan) return []
         const { offering, membership } = plan
         const via = { classId, studyYear: target.studyYear, kind: membership?.kind ?? ('SUBJECT_ONLY' as const) }
@@ -375,7 +377,7 @@ export async function getSingleSubjectPage(studentId: string, query: Record<stri
             year: chosen.name,
             className: target.name,
             studyYear: target.studyYear,
-            rule: countedYear(s, offering, via, today)?.year ?? null,
+            rule: countedYear(s, offering, via, today, replaced?.id)?.year ?? null,
             earlier: [
               ...new Set(
                 earlierEnrollments(s, offering, today).map(
@@ -393,6 +395,7 @@ export async function getSingleSubjectPage(studentId: string, query: Record<stri
     student: { id: account.id, name: account.fullName },
     years: years.map(({ id, name }) => ({ id, name })),
     yearId: chosen?.id,
+    replaced: replaced && { id: replaced.id, subject: replaced.offering.subject },
     choices,
   }
 }

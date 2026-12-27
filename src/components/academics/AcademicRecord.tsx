@@ -91,6 +91,7 @@ function Membership({ membership, today }: { membership: RecordMembership; today
             )}
             {enrollment.ended && <History entry={enrollment.ended} />}
             <EnrollmentActions
+              studentId={controls.studentId}
               enrollment={enrollment}
               startedOn={enrollment.startedOn > controls.startedOn ? enrollment.startedOn : controls.startedOn}
               today={today}

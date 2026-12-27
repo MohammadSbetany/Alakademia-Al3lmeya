@@ -232,14 +232,17 @@ export const replaceSubject: Op<Replacement & Confirmed, { enrollmentId: string 
   })
 
 /** 10.6, for every enrollment, also an ended one. The year of the rule gets the source of the rule back */
-export const changeCountedYear: Op<{ enrollmentId: string; countedStudyYear: StudyYear } & Confirmed> = (
-  ctx,
-  { enrollmentId, countedStudyYear, confirmed }
-) =>
+export const changeCountedYear: Op<
+  { enrollmentId: string; countedStudyYear: StudyYear; was?: StudyYear } & Confirmed
+> = (ctx, { enrollmentId, countedStudyYear, confirmed, was }) =>
   runChange(ctx, async (c) => {
     const found = await loadByEnrollment(c.tx, enrollmentId)
     if (!found) return fail('academics.staleData')
     const { student, enrollment, membership } = found
+    // The page showed another year: someone has changed it since then
+    if (was && was !== enrollment.countedStudyYear && countedStudyYear !== enrollment.countedStudyYear) {
+      return fail('academics.staleData')
+    }
     const { class: from, kind } = membership
     const via = { classId: from.id, studyYear: from.studyYear, kind }
     const rule = countedYear(student, enrollment.offering, via, c.today, enrollmentId)

@@ -7,7 +7,7 @@ import { Select } from '@/components/ui/Select'
 import { TextLink } from '@/components/ui/TextLink'
 import { getSingleSubjectPage } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
-import { messages } from '@/lib/i18n'
+import { fillText, messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.academics.new.addSubject }
 
@@ -20,9 +20,10 @@ export default async function SingleSubjectPage({ params, searchParams }: Props)
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN'])
 
-  const data = await getSingleSubjectPage((await params).id, await searchParams)
+  const query = await searchParams
+  const data = await getSingleSubjectPage((await params).id, query)
   if (!data) notFound()
-  const { student, years, yearId, choices } = data
+  const { student, years, yearId, choices, replaced } = data
   const texts = messages.academics
 
   return (
@@ -33,11 +34,13 @@ export default async function SingleSubjectPage({ params, searchParams }: Props)
           <div className="-ms-3">
             <TextLink href={`/admin/students/${student.id}`}>{texts.pages.toRecord}</TextLink>
           </div>
-          <h1 className="text-2xl font-bold">{texts.new.addSubject}</h1>
+          <h1 className="text-2xl font-bold">{query.replace ? texts.new.replaceSubject : texts.new.addSubject}</h1>
           <p className="font-bold">{student.name}</p>
+          {replaced && <p>{fillText(texts.pages.replacing, { subject: replaced.subject })}</p>}
         </div>
         {yearId ? (
           <form key={yearId} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+            {replaced && <input type="hidden" name="replace" value={replaced.id} />}
             <div className="flex-1">
               <Select
                 label={texts.pages.year}
@@ -53,7 +56,8 @@ export default async function SingleSubjectPage({ params, searchParams }: Props)
         ) : (
           <p className="text-muted">{texts.new.noYears}</p>
         )}
-        <SingleSubjectForm key={yearId} studentId={student.id} choices={choices} />
+        {/* The key is from the address: after a replacement the old subject cannot be replaced any more */}
+        <SingleSubjectForm key={`${query.year}`} studentId={student.id} choices={choices} replaced={replaced} />
       </main>
     </>
   )

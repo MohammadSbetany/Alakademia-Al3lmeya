@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { enrollInSubjectAction } from '@/app/actions/student-record'
+import { enrollInSubjectAction, replaceSubjectAction } from '@/app/actions/student-record'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
+import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import type { SubjectChoice } from '@/lib/academics'
 import { fillText, messages } from '@/lib/i18n'
@@ -18,13 +19,34 @@ type NewSubject = { studentId: string; classId: string; offeringId: string; coun
 
 const keyOf = (choice: SubjectChoice) => `${choice.offeringId} ${choice.classId}`
 
+type Props = {
+  studentId: string
+  choices: SubjectChoice[]
+  /** The enrollment that ends when the new one starts (9.5) */
+  replaced?: { id: string; subject: string }
+}
+
 /** One subject, with a class that the offering serves (8.2) */
-export function SingleSubjectForm({ studentId, choices }: { studentId: string; choices: SubjectChoice[] }) {
+export function SingleSubjectForm({ studentId, choices, replaced }: Props) {
   const [picked, setPicked] = useState('')
   const [counted, setCounted] = useState('')
-  const [mistakes, setMistakes] = useState<{ choice?: boolean; counted?: boolean }>({})
+  const [mistakes, setMistakes] = useState<{ choice?: boolean; counted?: boolean; reason?: boolean }>({})
+  const [reason, setReason] = useState('')
   const [done, setDone] = useState(false)
-  const change = useChange<NewSubject, unknown>(enrollInSubjectAction, () => setDone(true))
+  const change = useChange<NewSubject, unknown>(
+    (input) =>
+      replaced
+        ? replaceSubjectAction({
+            enrollmentId: replaced.id,
+            reason,
+            classId: input.classId,
+            offeringId: input.offeringId,
+            countedStudyYear: input.countedStudyYear,
+            confirmed: input.confirmed,
+          })
+        : enrollInSubjectAction(input),
+    () => setDone(true)
+  )
   const choice = choices.find((c) => keyOf(c) === picked)
 
   if (done) {
@@ -41,8 +63,9 @@ export function SingleSubjectForm({ studentId, choices }: { studentId: string; c
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    setMistakes({ choice: !choice, counted: !counted })
-    if (!choice || !counted) return
+    const noReason = Boolean(replaced) && !reason.trim()
+    setMistakes({ choice: !choice, counted: !counted, reason: noReason })
+    if (!choice || !counted || noReason) return
     change.submit({
       studentId,
       classId: choice.classId,
@@ -104,9 +127,19 @@ export function SingleSubjectForm({ studentId, choices }: { studentId: string; c
         }}
         error={mistakes.counted ? texts.studyYearRequired : yearError}
       />
+      {replaced && (
+        <Input
+          label={texts.new.reason}
+          required
+          maxLength={500}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          error={mistakes.reason ? texts.reasonRequired : undefined}
+        />
+      )}
       <ErrorMessage>{yearError ? undefined : change.error?.text}</ErrorMessage>
       <Button type="submit" pending={change.pending}>
-        {texts.new.addSubject}
+        {replaced ? texts.new.replaceSubject : texts.new.addSubject}
       </Button>
       <WarningDialog
         groups={change.groups}

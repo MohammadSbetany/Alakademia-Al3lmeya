@@ -71,7 +71,8 @@ export async function replaceSubjectAction(raw: unknown): Promise<Outcome<{ enro
   return runAction(ctx, replacement, raw, replaceSubject)
 }
 
-const countedYear = z.strictObject({ enrollmentId: id, countedStudyYear: studyYear, confirmed })
+// `was`: the year that the page showed, so an old page does not write over a newer choice
+const countedYear = z.strictObject({ enrollmentId: id, countedStudyYear: studyYear, was: studyYear.optional(), confirmed })
 
 export async function changeCountedYearAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])

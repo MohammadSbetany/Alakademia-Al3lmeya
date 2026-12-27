@@ -2,7 +2,7 @@ import { clearCookies } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { undoMembershipAction } from '@/app/actions/class-students'
-import { undoEnrollmentAction } from '@/app/actions/student-record'
+import { changeCountedYearAction, undoEnrollmentAction } from '@/app/actions/student-record'
 import StudentRecordPage from '@/app/admin/students/[id]/page'
 import { endMembership, getStudentRecord } from '@/lib/academics'
 import { db } from '@/lib/db'
@@ -96,5 +96,19 @@ describe('the undo from an old page', () => {
     await db.classMembership.update({ where: { id: added.id }, data: { endedOn: null, endKind: null, endActionId: null } })
     expect(await undoEnrollmentAction({ enrollmentId, undoes, confirmed: [] })).toEqual(stale)
     expect(await db.enrollment.count({ where: { id: enrollmentId, endedOn: null } })).toBe(0)
+  })
+})
+
+describe('the counted year from an old page', () => {
+  it('does not write over a newer choice', async () => {
+    const other = await user('STUDENT')
+    const room = await klass(await year(2027), 2, ['فقه@1'])
+    const added = await member(other, room, [room.o['فقه@1']], '2027-09-01')
+    const enrollmentId = added.enrollments[room.o['فقه@1']]
+    await db.enrollment.update({ where: { id: enrollmentId }, data: { countedStudyYear: 4 } })
+    await logInAs('ADMIN')
+    const result = await changeCountedYearAction({ enrollmentId, countedStudyYear: 1, was: 2, confirmed: [] })
+    expect(result).toEqual({ success: false, error: 'academics.staleData' })
+    expect((await db.enrollment.findUniqueOrThrow({ where: { id: enrollmentId } })).countedStudyYear).toBe(4)
   })
 })

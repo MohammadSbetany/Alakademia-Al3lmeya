@@ -312,6 +312,8 @@ export const messages = {
       withClass: 'مع «{class}»',
       enrollmentStatus: { ACTIVE: 'حالية', COMPLETED: 'مكتملة', ENDED: 'منتهية' },
       notInClass: 'الطالب ليس في صف حالي',
+      changeYear: 'تغيير السنة المحتسبة',
+      replacing: 'بدل مادة {subject}',
     },
     // Not in the requirements: for the project owner to review
     needsOwnPlacement: 'لهذا الطالب مواد درسها من قبل. اختر مواده وحده',
