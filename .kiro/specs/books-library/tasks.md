@@ -258,10 +258,10 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: every subject, also stopped ones; pages, size and date of the newest edition; "لا يوجد كتاب" with its button; filter, search and 20 per page together; "لا توجد نتائج"; teacher and student get `/403`
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 7.4_
 
-- [ ] 24. Build the upload component
+- [x] 24. Build the upload component
   - Choose a file, check name and size, send the parts with `XMLHttpRequest`, percentage, cancel, retry after 1, 2, 4 … 30 seconds and at once when online again, wake lock where it exists, the question before leaving (also for links in the site), the message and new-tab login when the session ends, then call the check until it is ready.
   - Missing: all of it.
-  - Files: `src/components/books/BookUploader.tsx`, `tests/unit/components/book-uploader.test.tsx`
+  - Files: `src/components/books/BookUploader.tsx`, `src/components/books/upload-job.ts`, `src/components/bulk-save/use-leave-guard.ts`, `tests/unit/components/book-uploader.test.tsx`
   - Tests: each text and state of 2.2 to 2.8 and 3.1 to 3.7; a lost part is sent again and the upload does not start over; cancel calls the action; the session ends and the upload goes on after login (§7.2, not tested in the experiment)
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.1, 3.2, 3.7_
 

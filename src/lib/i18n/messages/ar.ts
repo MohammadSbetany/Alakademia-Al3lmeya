@@ -580,6 +580,11 @@ export const messages = {
       pageCount: 'عدد الصفحات',
       fileSize: 'الحجم',
       lastUpload: 'آخر رفع',
+      chooseFile: 'ملف PDF',
+      noConnection: 'تعذّر بدء الرفع. تحقق من الاتصال وحاول مرة أخرى',
+      leave: 'لم يكتمل رفع الكتاب. هل تريد مغادرة الصفحة؟',
+      openLogin: 'تسجيل الدخول في صفحة جديدة',
+      continueUpload: 'متابعة الرفع',
     },
   },
   // Lectures and attendance
