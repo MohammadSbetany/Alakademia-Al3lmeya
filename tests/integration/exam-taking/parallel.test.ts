@@ -161,10 +161,10 @@ const deadlocks = async () => {
 
 it('a storm: no confirmed choice is lost, nothing is accepted after the end, and no deadlock (3.2, 5.4, 16.6)', async () => {
   const x = await exam(24, 6)
-  // A minute of the exam takes 50 ms, so the deadline, the changes of admin and the saves fall together
-  const began = performance.now()
-  const clock = () => new Date(at('09:00').getTime() + (performance.now() - began) * 1200)
-  const minutes = (n: number) => sleep(n * 50)
+  // Every look at the clock takes two seconds of the exam. So the deadline, the changes of admin and the saves fall
+  // together, and a slow computer changes nothing
+  let time = at('09:00').getTime()
+  const clock = () => new Date((time += 2000))
   const before = await deadlocks()
   const office = { ...admin(x, '09:00'), clock }
 
@@ -175,7 +175,7 @@ it('a storm: no confirmed choice is lost, nothing is accepted after the end, and
     const [ids, confirmed, lost, ends] = [page.questions!.map((q) => q.id), [] as Choice[], [] as Choice[], new Set<string>()]
     let place = 0
     await Promise.all(Array.from({ length: 30 }, async (_, i) => {
-      await minutes(Math.random() * 45)
+      await sleep(Math.random() * 2000)
       if (i % 10 === 9) {
         const state = await saved(openAttempt(ctx, { attemptId, arrivedAt: clock() }))
         if (state.state === 'RUNNING' && state.page! > page.page!) page = state
@@ -195,11 +195,11 @@ it('a storm: no confirmed choice is lost, nothing is accepted after the end, and
 
   const staff = async () => {
     let seen = settings
-    // The end comes soon, but not before the duration fits, and not in the past on a slow computer
+    // The end comes soon, but not before the duration fits
     const soon = () => new Date(Math.max(clock().getTime() + 10 * 60_000, at('09:41').getTime()))
     const steps = [() => ({ durationMinutes: 25 }), () => ({ durationMinutes: 40 }), () => ({ endsAt: soon() }), () => ({ durationMinutes: 30 })]
     for (const step of steps) {
-      await minutes(5)
+      await sleep(250)
       const changes = step()
       expect(result(await insist((confirmed) => update(office, x.midterm, seen, changes, confirmed)))).toBe('saved')
       seen = { ...seen, ...changes }
@@ -211,9 +211,9 @@ it('a storm: no confirmed choice is lost, nothing is accepted after the end, and
     const fixed = content()
     expect(result(await insist(fix))).toBe('saved')
     await saved(insist((confirmed) => cancelExam(office, { examId: x.midterm, confirmed })))
-    await minutes(1)
+    await sleep(50)
     await saved(restoreExam(office, { examId: x.midterm }))
-    await minutes(8)
+    await sleep(400)
     expect(result(await insist((confirmed) => update(office, x.midterm, seen, { endsAt: at('12:00') }, confirmed)))).toBe('saved')
   }
   const [students] = await Promise.all([Promise.all(people), staff()])
