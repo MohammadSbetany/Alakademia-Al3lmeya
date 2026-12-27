@@ -77,7 +77,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus. **Design:** §4. **Needs from AS:** nothing.
 
-- [ ] 4. Add the one definition of the attendance list
+- [x] 4. Add the one definition of the attendance list
   - `withAttendanceList` of §4.1. The random comparison with a second implementation is task 30, because it needs the AS operations.
   - Prototype: `src/lib/db/queries/attendance-list.ts`, `tests/list.test.ts`. Missing: the tests create memberships, moves and results with AS operations; here they insert rows
   - Files: `src/lib/db/queries/attendance-list.ts`, `tests/integration/lectures/world.ts`, `tests/integration/lectures/list.test.ts`
