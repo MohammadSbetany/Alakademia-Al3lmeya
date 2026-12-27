@@ -158,7 +158,7 @@ Skill `arabic-rtl-review` before each commit. Look at each page at 360 px and at
   - Tests: at 360 px and desktop width: list, filter, message, copy with and without HTTPS, share window (simulated), file and its name, preview, a change while the page is open, logout in another tab, back button; no request to another site; also in WebKit
   - _Requirements: 1.9, 3.12, 4.10, 4.12, 5.3, 6.6_
 
-- [ ] 17. Security review (**a new agent** that wrote none of this; Opus)
+- [x] 17. Security review (**a new agent** that wrote none of this; Opus)
   - Skills `permission-review`, `grade-rules-check`. Try to see a name or an answer before the release, to get the file as another role, to bring a question text into a log, to run a command through a question or class name, and to use up the memory. A second look at both kinds of transfer. One failing test and one commit for each problem.
   - Design: §6.1, §9, §10, §12. Files: as found
   - Tests: one for each fixed finding
