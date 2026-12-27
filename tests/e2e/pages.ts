@@ -373,6 +373,7 @@ export const PAGES: PageRow[] = [
     heading: ({ own }) => own.practiceSubject,
   },
   { folder: 'admin/question-reports', allow: 'ADMIN', heading: messages.questionReports.title },
+  { folder: 'admin/site-status', allow: 'ADMIN', heading: messages.siteStatus.title },
   { folder: 'student/classes', allow: 'STUDENT', heading: messages.academics.page.myClasses },
   {
     folder: 'student/classes/[id]',
@@ -444,6 +445,9 @@ export const BOOK_ROUTES = [
 
 /** The answers PDF and the marks of the ready results. tests/integration/ready-results/routes.test.ts calls them as every role */
 export const RESULT_ROUTES = ['api/ready-results/[examId]/answers', 'api/ready-results/marks']
+
+/** One word, for everybody. tests/integration/operations/health.test.ts calls them */
+export const HEALTH_ROUTES = ['api/health', 'api/health/alarms']
 
 /** Where this visitor or user ends up when they open the page */
 export function destination(row: PageRow, who: Who, ids: Ids): string {

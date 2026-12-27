@@ -111,27 +111,27 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 
 **Model:** Opus, task 13 Sonnet.
 
-- [ ] 10. Check the database and the secret at the start
+- [x] 10. Check the database and the secret at the start
   - `checkDatabase()` and the check value. Stop for the time zone and the secret, an alarm for the rest. Again every minute while the database does not answer.
   - Design: §4.4, §7.1
   - Files: `src/lib/operations/start-checks.ts`, `secret-check.ts`, `src/lib/db/queries/operations.ts`, `src/instrumentation.ts`, `src/instrumentation-node.ts`, `tests/integration/operations/start-checks.test.ts`
   - Tests: the built site with another time zone and with another secret stops with a message; as the owner and without time limits it runs and has an alarm; without a database it starts and finds a wrong secret later; two first starts at once; the check value is in no log
   - _Requirements: 3.9, 3.10, 3.11, 7.3, 7.8_
 
-- [ ] 11. Add the two health addresses
+- [x] 11. Add the two health addresses
   - Design: §6.1
   - Files: `src/app/api/health/route.ts`, `src/app/api/health/alarms/route.ts`, `tests/integration/operations/health.test.ts`, `tests/unit/auth/authorization-coverage.test.ts` (two routes without a login, by name)
   - Tests: with the database stopped the first gives 200 at once and the second 503 within 6 seconds; 100 requests give one query; the body is one word; `no-store`
   - _Requirements: 5.1, 5.2, 5.8_
 
-- [ ] 12. Add the alarms
+- [x] 12. Add the alarms
   - `readAlarms()`, the counter of errors, the lines in the log, the timer of 5 minutes.
   - Design: §6.2. Missing: a proof that the counter is the same for `register()`, routes and pages in the built site. If it is not, count in the database
   - Files: `src/lib/operations/alarms.ts`, `error-count.ts`, `src/lib/db/queries/operations.ts`, `src/lib/security/log-error.ts`, `src/instrumentation.ts`, `src/instrumentation-node.ts`, `tests/integration/operations/alarms.test.ts`, `tests/integration/built-alarms.test.ts`
   - Tests: each alarm at its limit and one below, its start and its end; the lock of a student is not an attack on an admin, also with a shared phone number of a deactivated admin; no phone, ID, HMAC, address or name in the result and the log; an error of a page, an action and a route on the built site is counted once
   - _Requirements: 5.2, 5.3, 5.7, 5.10_
 
-- [ ] 13. Add the page "حالة الموقع" (Sonnet)
+- [x] 13. Add the page "حالة الموقع" (Sonnet)
   - The page, the line and the card on the dashboard, the texts of §10. Use the skill `arabic-rtl-review`.
   - Design: §6.2, §10
   - Files: `src/app/admin/site-status/page.tsx`, `src/components/operations/SiteStatus.tsx`, `src/components/operations/AlarmNotice.tsx`, `src/app/admin/dashboard/page.tsx`, `src/components/ui/Icon.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/integration/operations/site-status-page.test.ts`, `tests/e2e/site-status.spec.ts`

@@ -173,7 +173,11 @@ The three roles are created once, by the steps in the deployment guide, because 
 | Not superuser, owns no table, cannot UPDATE or DELETE `audit_logs` | Alarm |
 | Both time limits are above 0 | Alarm |
 
-When the database does not answer, the site starts and asks again every minute until it does. PostgreSQL was stopped and started again in the lab: pages failed at once with 500, the login page still worked, and everything worked again without a restart of the site.
+Only the built site checks. On the computer of a developer the site owns the tables, and nothing is checked there.
+
+A stop is an exit with code 1 and one line in the log, before the first request is answered. Next.js may already have written "Ready" then. The order is: time zone, then the secret, so a wrong connection never saves the check value. The names of the other problems go into the log at the start, and the alarm (§6.2) looks at the database again each time, so it ends by itself.
+
+When the database does not answer, or says nothing for 10 seconds, the site starts and asks again every minute until it does. PostgreSQL was stopped and started again in the lab: pages failed at once with 500, the login page still worked, and everything worked again without a restart of the site.
 
 ## 5. Proxy of the host and HTTPS
 
@@ -197,21 +201,23 @@ With a pooler, `pg_stat_ssl` shows only the way from the pooler to PostgreSQL. T
 
 `GET /api/health` answers 200 `ok` and does nothing else. The host uses it to see that the site runs. It does not ask the database: during a rush the ten connections can be busy for seconds, and the host would restart the site in the middle of an exam.
 
-`GET /api/health/alarms` answers `ok` with 200 or `alarm` with 503. The answer is kept for 30 seconds, also a failure, and one question runs at a time. It is counted like every visitor request. The word `alarm` without a reason tells an attacker little.
+`GET /api/health/alarms` answers `ok` with 200 or `alarm` with 503. The answer is kept for 30 seconds, also a failure, and one question runs at a time. A database that says nothing gives 503 after 5 seconds, and no second question starts before the first one ended. It is counted like every visitor request. The word `alarm` without a reason tells an attacker little.
 
 ### 6.2 Alarms
 
-`readAlarms(now)` returns six entries `{ name, active, since }`, from one query and the memory of the server:
+`currentAlarms()` returns six entries `{ name, since }` (`since` null: not active), or null when they cannot be read. They come from the database (one query for the facts and one for the role) and the memory of the server. The address and the dashboard share the answer of 30 seconds, the page always asks (`fresh`):
 
 - **Many failed logins:** 300 rows of `login_attempts` with `successful = false` in the last hour, or a lock whose name starts with `ip:` and that ended less than 45 minutes ago or is still active. A lock lasts 15 minutes, so this is "made in the last hour".
 - **Attack on an admin:** the same time for a lock `phone:<phone>` or `id:<hmac>` of an active admin. The lock for phone + ID (5 failures) does not count, because an admin who mistypes makes one too. The comparison is inside the database; only true or false leaves it.
-- **Server errors:** `error-count.ts` counts in `onRequestError` and `logUnexpectedError`, for each minute, 15 minutes long.
+- **Server errors:** `onRequestError` and `logUnexpectedError` note the time, and `error-count.ts` keeps the last ten. The alarm is active while the oldest of them is less than 15 minutes old. So there is nothing to clean, and the limit is exact. A broken or foreign request to a Server Action is an error of Next.js too, so a visitor can cause this alarm with ten of them. It says "look at the log", which is right then.
 - **Backup** and **cleanup:** from `backup_notes` and `site_state`.
-- **Configuration:** the result of §4.4, and the last time without an address (§2.5).
+- **Configuration:** the checks of §4.4 without the secret, asked again each time, so the alarm ends when somebody corrected the role; `OWNER_DATABASE_URL` in the environment of the running site (3.7); and the last time without an address (§2.5). The first two only in production: a developer owns the tables.
 
-After every check that finds a change, one line goes into the log: `Alarm started: backup`. The check runs with each question for the address, and once in 5 minutes with a timer, so the log is also right without a watch service.
+An active alarm keeps the time of its start in the memory of the server. After a restart it is what the database can prove: the 300th failure of the last hour, the first lock, three hours after the last backup or cleanup. When there was never a backup, it is the start of the server.
 
-**The page** `/admin/site-status`, "حالة الموقع": `requireAuth()`, `requireRole(['ADMIN'])`, `Navigation`, a list of six cards. Each has a name, "سليم" or "تنبيه منذ [time]" as text and not only as a color, and what to do. The dashboard shows the text of 5.5 in its own `Suspense`, and nothing when `readAlarms()` fails. It also gets a card with an icon, like every section.
+After every check that finds a change, one line goes into the log: `Alarm started: backup`. The check runs with each question, and in production once in 5 minutes with a timer, so the log is also right without a watch service. When the alarms cannot be read, one line says so, and one when they can again.
+
+**The page** `/admin/site-status`, "حالة الموقع": `requireAuth()`, `requireRole(['ADMIN'])`, `Navigation`, a list of six cards. Each has a name, and "سليم" or "تنبيه منذ [time]" as text and not only as a color. An active one also says what to do; on a good one this sentence would sound like a problem. The dashboard shows the text of 5.5 in its own `Suspense`, and nothing when `readAlarms()` fails. It also gets a card with an icon, like every section. On the computer of a developer the line is there too, because nobody makes a backup there.
 
 ### 6.3 `npm run backup`
 
@@ -336,7 +342,7 @@ All points exist for free or on an own computer. Which host fits is a question f
 | The line on the dashboard | - | - | Yes |
 | All commands | Only in a terminal with the secrets | | |
 
-New texts, `messages.siteStatus`: the title "حالة الموقع"; "سليم"; "تنبيه منذ [time]"; "يوجد تنبيه في حالة الموقع"; "تعذّرت قراءة حالة الموقع"; six names: "محاولات دخول فاشلة كثيرة", "محاولات على حساب مدير", "أخطاء في الموقع", "النسخ الاحتياطي", "حذف السجلات القديمة", "إعدادات الخادم"; and one sentence for each about what to do. The text of 1.6 is `auth.busy`.
+New texts, `messages.siteStatus`: the title "حالة الموقع"; "سليم"; "تنبيه منذ [time]"; "يوجد تنبيه في حالة الموقع"; "تعذّرت قراءة حالة الموقع"; six names: "محاولات دخول فاشلة كثيرة", "محاولات على حساب مدير", "أخطاء في الموقع", "النسخ الاحتياطي", "حذف السجلات القديمة", "إعدادات الخادم"; and one sentence for each about what to do, shown while it is active. The text of 1.6 is `auth.busy`.
 
 New audit actions: `login_secret_changed`, `all_sessions_ended`, `database_restored`. Without a user and an address, because they come from a terminal.
 
@@ -366,15 +372,17 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 | Cleanup | Final code, 1,000,000 attempts: 149 rounds in 7 s, the longest 0.3 s. A run with nothing to delete takes 0.08 s. In the lab, on a busy computer: 62 s |
 | Security policy | The reader, the fonts and the pages of admin work in the built site without a policy error |
 | IP check | Finds all four ways of a proxy: replaces, passes on, adds, removes |
+| Memory of the alarms | On the built site, `globalThis` is the same for `register()`, the proxy, pages, actions, routes and the route of the Pages Router. Nine errors, one of each kind, are nine, and one more starts the alarm |
+| The page and the line | In Chromium at 360 and 1280 px, with two and with all six alarms, without scrolling to the side; contrast, sizes, names and keyboard by the test of all admin pages |
+| Checks at the start | On the built site: another time zone and another secret stop it before the first answer. Without a database, and with one that says nothing, it starts, and stops within 65 s after a database with another secret answers |
 | Pooler, new secret, new version | §4.3, §7.2, §8 |
 
 ## 12. Not proved
 
-- **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. Backup and restore are built and proved (Phase 4). Everything else of §4.4 to §8 was tried in parts or not at all: both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
+- **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. The checks at the start, the health addresses, the alarms and the page are built and proved (Phase 3), and backup and restore too (Phase 4). The rest of §5, §7 and §8 was tried in parts or not at all: `check:deployment`, `check:exams` and `end-sessions`.
 - **A real S3 storage for backups:** a key that only adds, deletion by age, and that nobody can replace a file. Only the small test server of S3 was used.
 - **A real host:** its proxy, HTTPS, limits for floods, scheduler, and a certificate that is checked.
 - **The size of a full year,** and a backup during a rush of 500 students.
-- **The error counter:** that `register()`, routes and pages share `globalThis` in the built site. ET 5.8 already relies on it for routes.
 
 ## 13. Requirements coverage
 
@@ -404,6 +412,7 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 
 - **FA:** `createSession()` uses `newToken()`; `computeIdNumberHmac()` uses the extra secrets; `ip.ts` logs once a minute; three audit actions; the scan tests accept two routes without a login.
 - **ET:** `mayAsk()` stays. The proxy adds its own, higher limit in front of it. `StartExam` does not load the page again after a 429, and two running exams on one page no longer load it without end (§2.4).
+- **Browser tests:** the site now connects to the database when it starts, so the setup of the browser tests ends open connections before it makes the database new.
 - **FA, AS, accounts and question bank:** the searches and the logout use `ActionForm` (§2.4). The browser test that opens every page logs in again every 6 pages, because one session makes more than 120 requests in 10 seconds there.
 - **BL:** the loop that splits a book becomes a function that `restore:books` can call. BL 12.10 is done by §6.3.
 - **`docs/security-plan.md`** (project manager): `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is needed with one server too, and the pooler may ignore the startup options.

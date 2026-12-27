@@ -1,5 +1,5 @@
 import { parseEnv } from '@/lib/config/env'
-import { hideErrorDetails, logUnexpectedError } from '@/lib/security/log-error'
+import { describeError, hideErrorDetails, logUnexpectedError } from '@/lib/security/log-error'
 
 /** In development there is no real data, and the whole error helps */
 export function protectLog() {
@@ -13,6 +13,38 @@ export function validateEnvOrExit() {
   console.error(result.error)
   // Throwing is not enough: Next.js keeps running and answers with status 500
   process.exit(1)
+}
+
+const MAX_CHECK_MS = 10_000
+const NEXT_CHECK_MS = 60_000
+
+/**
+ * Stops the site when it would save wrong data (security-operations 3.9 and 7.3). A database that does not answer stops
+ * nothing: then the check runs again every minute until it answers. On the computer of a developer the site owns the tables,
+ * and nothing is checked.
+ */
+export async function checkDatabaseOrExit() {
+  if (process.env.NODE_ENV !== 'production') return
+  let failed = false
+  const check = async () => {
+    try {
+      const { checkDatabase } = await import('@/lib/operations')
+      const reason = await checkDatabase()
+      if (reason) {
+        console.error(reason)
+        process.exit(1)
+      }
+      if (failed) console.log('The database answers now, and the check of the start is done')
+    } catch (error) {
+      if (!failed) console.error(`The database could not be checked. The site tries again every minute: ${describeError(error)}`)
+      failed = true
+      setTimeout(check, NEXT_CHECK_MS).unref()
+    }
+  }
+  // A database that accepts the connection and then says nothing must not stop the start
+  let timer: NodeJS.Timeout | undefined
+  await Promise.race([check(), new Promise((resolve) => { timer = setTimeout(resolve, MAX_CHECK_MS) })])
+  clearTimeout(timer)
 }
 
 const FIRST_CLEANUP_MS = 5 * 60 * 1000
@@ -40,4 +72,17 @@ export function startCleanup() {
     later(CLEANUP_MS)
   }
   later(FIRST_CLEANUP_MS)
+}
+
+const ALARM_CHECK_MS = 5 * 60 * 1000
+
+/** So that the log says when an alarm starts and ends, also when nobody watches the site (security-operations 5.10) */
+export function startAlarmChecks() {
+  if (process.env.NODE_ENV !== 'production') return
+  const later = () => void setTimeout(check, ALARM_CHECK_MS).unref()
+  const check = async () => {
+    await (await import('@/lib/operations')).currentAlarms() // Never throws
+    later()
+  }
+  later()
 }

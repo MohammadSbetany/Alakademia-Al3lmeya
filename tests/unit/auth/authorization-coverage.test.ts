@@ -9,6 +9,9 @@ const PUBLIC = [
   'src/app/not-found.tsx',
   'src/app/actions/auth.ts#loginUser',
   'src/app/actions/auth.ts#logoutUser',
+  // One word for the host and a watch service (security-operations 5.1 and 5.2)
+  'src/app/api/health/route.ts#GET',
+  'src/app/api/health/alarms/route.ts#GET',
 ]
 
 // Needs a login, but no special role
@@ -173,6 +176,8 @@ describe('every page, API route and Server Action', () => {
         'src/app/api/exams/[id]/attempt/route.ts#POST',
         'src/app/api/attempts/[id]/page/route.ts#POST',
         'src/app/api/attempts/[id]/answers/route.ts#PUT',
+        'src/app/api/health/route.ts#GET',
+        'src/app/api/health/alarms/route.ts#GET',
       ])
     )
   })

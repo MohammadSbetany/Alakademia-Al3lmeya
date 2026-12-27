@@ -164,7 +164,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 | Many failed logins | 300 failed logins within one hour, or a lock of an address |
 | Attack on an admin | A lock for a phone number or ID number that belongs to an active admin, within the last hour |
 | Server errors | 10 unexpected errors within 15 minutes |
-| Backup | No finished backup in the last 3 hours, or none at all |
+| Backup | No finished backup in the last 3 hours, or none at all. Not in development, where nobody makes one |
 | Cleanup | No finished run in the last 3 hours, or none since a start more than 3 hours ago |
 | Configuration | A problem of 3.10, or a missing or wrong trusted IP header (1.12) in the last hour |
 

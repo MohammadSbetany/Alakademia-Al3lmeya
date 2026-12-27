@@ -6,6 +6,7 @@ import { DecisionCount, PendingCount, ReadyCount } from '@/components/grades/Gra
 import { DashboardLinks } from '@/components/layout/DashboardLinks'
 import { Navigation } from '@/components/layout/Navigation'
 import { MissingCount } from '@/components/lectures/MissingCount'
+import { AlarmNotice } from '@/components/operations/AlarmNotice'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { openReportCount } from '@/lib/db/queries/question-reports'
@@ -98,6 +99,7 @@ const sections = (adminId: string) => [
       </Suspense>
     ),
   },
+  { href: '/admin/site-status', label: messages.siteStatus.title, icon: 'status' as const },
 ]
 
 /** 6.1. The page has checked that the user is an admin */
@@ -116,6 +118,9 @@ export default async function AdminDashboardPage() {
         <h1 className="text-2xl font-bold">
           {messages.dashboard.welcome} {user.fullName}
         </h1>
+        <Suspense>
+          <AlarmNotice />
+        </Suspense>
         <DashboardLinks sections={sections(user.id)} />
       </main>
     </>
