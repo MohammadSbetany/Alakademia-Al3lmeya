@@ -1,11 +1,12 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useId, useRef, useState, useTransition } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Textarea } from '@/components/ui/Textarea'
+import { useSafeRefresh } from '@/components/ui/use-safe-refresh'
 import { fillText, formatTime, getMessage, messages, type MessageKey } from '@/lib/i18n'
 import { useFreshPage } from './use-fresh-page'
 
@@ -56,7 +57,7 @@ function useServerTime(now: string): number {
 /** 2.2 to 2.6 and Requirement 18. It stays on the page after a refused start, so that its text stays too (2.5) */
 export function StartExam({ examId, canStart, waits, intro, replaces, minutes, ...times }: Props) {
   const router = useRouter()
-  const [refreshing, startRefresh] = useTransition()
+  const [safeRefresh, refreshing] = useSafeRefresh()
   const time = useServerTime(times.now)
   useFreshPage(times.now)
   const [startsAt, endsAt, sessionEndsAt] = [times.startsAt, times.endsAt, times.sessionEndsAt].map(Date.parse)
@@ -75,8 +76,8 @@ export function StartExam({ examId, canStart, waits, intro, replaces, minutes, .
   // so a quick answer does not start the next one at once
   const due = canStart ? time >= endsAt : waits && time >= startsAt
   useEffect(() => {
-    if (due && !refreshing) startRefresh(() => router.refresh())
-  }, [due, time, router])
+    if (due && !refreshing) safeRefresh()
+  }, [due, time, safeRefresh])
 
   useEffect(() => {
     if (showIntro) form.current?.querySelector('h2')?.focus()
@@ -128,11 +129,12 @@ export function StartExam({ examId, canStart, waits, intro, replaces, minutes, .
       // Else it stands beside each question
       if (refused.length === 0) setError(fillText(getMessage(reply.error), reply.params ?? {}))
       if (reply.error === 'academics.staleData') setShowIntro(true)
+      // New questions before the exam, or another state (18.5)
+      router.refresh()
     } catch {
       setError(messages.auth.busy)
+      safeRefresh() // The attempt can exist, and only its answer was lost (2.8)
     }
-    // New questions before the exam, another state, or an attempt whose answer was lost (2.8, 18.5)
-    router.refresh()
     setPending(false)
     setAsking(false)
   }

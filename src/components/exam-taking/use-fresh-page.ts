@@ -1,5 +1,5 @@
-import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
+import { useSafeRefresh } from '@/components/ui/use-safe-refresh'
 
 const shown = new Set<string>()
 
@@ -8,15 +8,15 @@ const shown = new Set<string>()
  * a long sleep of the phone. `madeAt`: the time of the server when it made the page
  */
 export function useFreshPage(madeAt: string): void {
-  const router = useRouter()
+  const [refresh] = useSafeRefresh()
   useEffect(() => {
-    if (shown.has(madeAt)) router.refresh()
+    if (shown.has(madeAt)) refresh()
     shown.add(madeAt)
-  }, [madeAt, router])
+  }, [madeAt, refresh])
 
   useEffect(() => {
-    const visible = () => { if (document.visibilityState === 'visible') router.refresh() }
+    const visible = () => { if (document.visibilityState === 'visible') refresh() }
     document.addEventListener('visibilitychange', visible)
     return () => document.removeEventListener('visibilitychange', visible)
-  }, [router])
+  }, [refresh])
 }

@@ -1,12 +1,12 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 import { dayText } from '@/components/academics/DateRange'
 import { post } from '@/components/bulk-save/post'
 import { SaveBar } from '@/components/bulk-save/SaveBar'
 import { useBulkSave } from '@/components/bulk-save/use-bulk-save'
 import { Input } from '@/components/ui/Input'
+import { useSafeRefresh } from '@/components/ui/use-safe-refresh'
 import type { Semester } from '@/generated/prisma/enums'
 import type { RecitationStudent } from '@/lib/db/queries/grade-pages'
 import type { RecitationsSaved } from '@/lib/grades/recitations'
@@ -44,7 +44,7 @@ const resultText = (hizb: number[], result: Result) =>
 
 /** The semester recitation of several students of one class, with one date and one button (11.7, 11.8) */
 export function SemesterRecitationForm({ classId, semester, today, hizb, students, below }: Props) {
-  const router = useRouter()
+  const [refresh] = useSafeRefresh()
   const [recitedOn, setRecitedOn] = useState(today)
   const [dateMissing, setDateMissing] = useState(false)
   /** Saved here, until the refreshed page has it */
@@ -68,7 +68,7 @@ export function SemesterRecitationForm({ classId, semester, today, hizb, student
       const done = (count: number) => ({ success: true as const, data: { saved: true as const, values: {}, count } })
       if (results.length === 0) {
         keep(picked, false)
-        router.refresh()
+        refresh()
         return done(0)
       }
       const outcome = await post<RecitationsSaved>(`/api/classes/${classId}/semester-recitations`, {
@@ -77,7 +77,7 @@ export function SemesterRecitationForm({ classId, semester, today, hizb, student
       if (!outcome) return null
       if (!outcome.success) {
         // A student was transferred, or the required hizb changed: the page shows what is true now
-        if ('error' in outcome && outcome.error === 'academics.staleData') router.refresh()
+        if ('error' in outcome && outcome.error === 'academics.staleData') refresh()
         return outcome
       }
       const saved = new Set(outcome.data.saved)
@@ -87,7 +87,7 @@ export function SemesterRecitationForm({ classId, semester, today, hizb, student
       }))
       keep(results.filter((r) => !saved.has(r.studentId)), true)
       keep(picked.filter((r) => !open.has(r.studentId)), false)
-      router.refresh()
+      refresh()
       return done(saved.size)
     }
   )

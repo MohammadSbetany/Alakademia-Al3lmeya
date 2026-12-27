@@ -164,7 +164,7 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
   - Tests: submitted and unfinished practice exam, open and closed report, one subject closed by a running midterm (dates relative to today); made with the operations; twice does not duplicate
   - _Requirements: 8.5_
 
-- [ ] 16. One browser test at 360 px (Sonnet)
+- [x] 16. One browser test at 360 px (Sonnet)
   - Design: §12
   - Files: `tests/e2e/practice.spec.ts`
   - Tests: create, answer, lose the connection, submit, see the result, report; admin closes the report; back button after submission and after logout; no horizontal scrolling

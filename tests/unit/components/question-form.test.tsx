@@ -199,3 +199,29 @@ describe('the question page', () => {
     expect(screen.queryByRole('button', { name: texts.action.hide })).toBeNull()
   })
 })
+
+describe('the keyboard focus after the form closed', () => {
+  const focused = (name: string) => waitFor(() => expect(document.activeElement).toBe(button(name)))
+
+  it('is at "add a question" after saving and after cancelling', async () => {
+    actions.create.mockResolvedValue({ success: true, data: { id: 'n' } })
+    openForm()
+    fill()
+    fireEvent.click(button(messages.ui.save))
+    await focused(texts.action.add)
+    fireEvent.click(button(texts.action.add))
+    fireEvent.click(button(messages.ui.cancel))
+    await focused(texts.action.add)
+  })
+
+  it('is at "edit" after saving and after cancelling', async () => {
+    actions.edit.mockResolvedValue({ success: true, data: { id: 'q' } })
+    render(actionsOf())
+    expect(document.activeElement).toBe(document.body)
+    for (const close of [messages.ui.save, messages.ui.cancel]) {
+      fireEvent.click(button(messages.ui.edit))
+      fireEvent.click(button(close))
+      await focused(messages.ui.edit)
+    }
+  })
+})
