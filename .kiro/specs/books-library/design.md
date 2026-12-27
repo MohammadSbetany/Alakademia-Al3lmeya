@@ -48,7 +48,7 @@ Slow connection: 1.6 Mbps, 150 ms delay, screen 360×640 with 3 pixels per point
 | Memory after reading 500 pages: page files | 900 / 1508 MB, stops growing. 409 / 697 MB with the slower decoder (§8.2) |
 | Check of 500 pages, 515 MB: local folder, S3 server | 3.9 s, 8.2 s in 8 steps; 14 s through the site on a busy computer |
 | Same with 60 ms for each storage request | 68 s, longest step 9.3 s |
-| Memory of the server during that check | 200 to 250 MB more than before it |
+| Memory of the server during that check | 200 to 250 MB more than before it. Task 14, 499 MiB on the built site of a busy computer: 26 s in 8 steps, longest 5.7 s, up to 420 MB more |
 | Cut file of 150 MB | Refused after 30 s. Without the limit: 251 s of work |
 | 200 downloads of 500 MB at the same time, slow readers | Memory did not grow noticeably, 0 busy database connections, a page request took 21 to 158 ms meanwhile. After disconnecting, 0 open files |
 | 1000 page requests, 50 at a time | Local folder 1.5 s, S3 server 3.2 to 4.6 s. On a busy computer up to 11.9 s |
@@ -386,11 +386,13 @@ lockReadyUpload(tx, id, activeSince); claimRemoval(tx, id, now, idleSince?); sav
 |--------------|--------|
 | No `%PDF-` | `books.notPdf`, upload removed |
 | pdfjs asks for a password | `books.password`, upload removed. A file with only an owner password opens without one and is accepted |
-| pdfjs cannot open it, 0 pages, a page cannot be cut out, or 30 s of work without a result | `books.damaged`, upload removed |
-| The worker fails before its message `started`, or the storage or database fails | 503, `books.saveFailed`. The upload stays, and admin can repeat the check |
-| Cancelled during the step | The step deletes what it wrote, and answers `academics.staleData` |
+| pdfjs cannot open it, 0 pages, a page cannot be cut out, 30 s of work without a result, or more than 1 GB for the objects of pdfjs | `books.damaged`, upload removed |
+| The worker fails before its message `started`, the storage gives fewer bytes than asked, or the storage or database fails | 503, `books.saveFailed`. The upload stays, and admin can repeat the check |
+| Cancelled during the step | The step deletes what it wrote, and answers `academics.staleData`. If the upload was published meanwhile, its files stay |
 
 The check opens every page but does not draw it. A damaged image inside a page is therefore not found; admin sees it in the preview (2.9).
+
+The worker gets no environment variables.
 
 The 30 s count only the work of the worker, not the waiting for storage. With 4 s for each storage request a good file still passed; a step then took up to 24 s.
 

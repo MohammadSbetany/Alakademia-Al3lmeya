@@ -4,4 +4,4 @@ export {
 export { attachment, downloadName, parseRange } from './delivery'
 export { bookVersion, editionFor, type Edition } from './editions'
 export { originalKey, pageKey } from './keys'
-export { finishUpload, removeExpiredUploads, removeUpload, savePart, startUpload } from './uploads'
+export { checkUpload, finishUpload, removeExpiredUploads, removeUpload, savePart, startUpload } from './uploads'

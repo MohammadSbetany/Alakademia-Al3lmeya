@@ -77,6 +77,15 @@ export async function saveUploadPart(tx: Tx, uploadId: string, part: number, dat
   })
 }
 
+/** The higher number wins when two steps overlap. False: the upload is not usable any more */
+export async function saveCheckProgress(tx: Tx, id: string, now: Date, pageCount: number, pagesReady: number): Promise<boolean> {
+  const count = await tx.$executeRaw`
+    UPDATE book_uploads
+    SET page_count = ${pageCount}, pages_ready = greatest(pages_ready, ${pagesReady}), last_activity_at = ${now}
+    WHERE id = ${id}::uuid AND removed_at IS NULL`
+  return count === 1
+}
+
 /**
  * True: nobody can ever publish this upload, so its files may be deleted. A published upload has no row either,
  * and its files must stay. Looks at the row first: publishing deletes the row and adds the file in one transaction.

@@ -3,12 +3,13 @@ import { fail, type Outcome } from '@/lib/academics'
 import { db } from '@/lib/db'
 import {
   claimRemoval, createUpload, deleteRemovedUpload, findRemovedUpload, findUpload, findUploadsToRemove, findUploadWithParts,
-  isAbandoned, saveUpload, saveUploadPart, subjectExists,
+  isAbandoned, saveCheckProgress, saveUpload, saveUploadPart, subjectExists,
 } from '@/lib/db/queries/books'
 import { logUnexpectedError } from '@/lib/security'
 import { bookStorage, PART_BYTES, StorageError } from '@/lib/storage'
 import { MAX_FILE_BYTES } from './form-rules'
 import { originalKey, pageKey } from './keys'
+import { splitPages } from './split'
 
 /** 2.12: a day without activity */
 export const UPLOAD_LIFETIME_MS = 24 * 60 * 60 * 1000
@@ -101,6 +102,50 @@ export async function finishUpload(uploadId: string): Promise<Outcome<null>> {
   const contentHash = sha256(parts.map((part) => part.sha256).join(''))
   const saved = await saveUpload(db, uploadId, new Date(), { contentHash, storageUploadId: null })
   return saved ? SAVED : cleanUpAfterRemoval(uploadId)
+}
+
+/**
+ * One step of the check: cuts out some pages. The browser repeats it until all pages are ready.
+ * A refused file is removed. When it throws, the upload stays and the step can be repeated.
+ */
+export async function checkUpload(uploadId: string): Promise<Outcome<{ pageCount: number; pagesReady: number }>> {
+  const upload = await findUpload(db, uploadId)
+  if (!upload?.contentHash) return stale
+  const { sizeBytes, pagesReady } = upload
+  if (upload.pageCount === pagesReady) return { success: true, data: { pageCount: pagesReady, pagesReady } }
+
+  let pageCount = 0
+  const saveProgress = (ready: number) => saveCheckProgress(db, uploadId, new Date(), pageCount, ready)
+  try {
+    const result = await splitPages({
+      size: sizeBytes,
+      firstPage: pagesReady + 1,
+      // Before the first page file, so the cleanup always knows how many may exist
+      opened: async (count) => {
+        pageCount = count
+        if (!(await saveProgress(pagesReady))) throw new Error('The upload was removed')
+      },
+      read: (begin, end) => readOriginal(uploadId, begin, end),
+      save: (page, bytes) => bookStorage().put(pageKey(uploadId, page), bytes),
+    })
+    if ('refused' in result) {
+      await removeUpload(uploadId)
+      return fail(result.refused === 'password' ? 'books.password' : 'books.damaged')
+    }
+    const ready = result.nextPage - 1
+    if (await saveProgress(ready)) return { success: true, data: { pageCount, pagesReady: ready } }
+  } catch (error) {
+    if (await findUpload(db, uploadId)) throw error
+  }
+  return cleanUpAfterRemoval(uploadId, pageCount)
+}
+
+async function readOriginal(uploadId: string, begin: number, end: number): Promise<Uint8Array<ArrayBuffer>> {
+  const { body } = await bookStorage().open(originalKey(uploadId), { start: begin, end: end - 1 })
+  const bytes = new Uint8Array(await new Response(body).arrayBuffer())
+  // Not the fault of the file, so it must not be called damaged
+  if (bytes.length !== end - begin) throw new StorageError('WRONG_SIZE')
+  return bytes
 }
 
 /** This request may have written files after the removal had deleted them */

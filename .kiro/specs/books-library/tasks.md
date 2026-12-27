@@ -175,7 +175,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: every file of task 12; 30 seconds without a result (with a short limit in the test); slow reads and saves do not count; a worker that cannot start throws and does not say "damaged"; the step limits of 64 MB and 15 seconds; each page file opens alone
   - _Requirements: 3.3, 3.4, 3.5, 3.8_
 
-- [ ] 14. Check an upload step by step
+- [x] 14. Check an upload step by step
   - `checkUpload` and the check route.
   - Prototype: `checkUpload` in `src/lib/books/uploads.ts`, `saveCheckProgress`, `src/app/api/books/uploads/[uploadId]/check/route.ts`, `tests/uploads.test.ts`
   - Files: `src/lib/books/uploads.ts`, `src/app/api/books/uploads/[uploadId]/check/route.ts`, `tests/integration/books/check.test.ts`, `tests/integration/books/upload-routes.test.ts`, `tests/integration/books/built-check.test.ts`

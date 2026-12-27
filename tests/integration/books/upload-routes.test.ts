@@ -4,12 +4,14 @@ import { refresh } from 'next/cache'
 import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cancelBookUpload, startBookUpload } from '@/app/actions/books'
+import { POST as check } from '@/app/api/books/uploads/[uploadId]/check/route'
 import { PUT as putPart } from '@/app/api/books/uploads/[uploadId]/parts/[part]/route'
 import { createSession } from '@/lib/auth'
 import { originalKey } from '@/lib/books'
 import { MAX_FILE_BYTES } from '@/lib/books/form-rules'
 import { db } from '@/lib/db'
 import { PART_BYTES, StorageError } from '@/lib/storage'
+import { cutPdf, testPdf } from '../../../scripts/test-pdf'
 import { itIsAnAdminAction } from '../academics/action-checks'
 import { codes, subject } from '../academics/world'
 import { startBuiltServer } from '../setup/built-server'
@@ -41,6 +43,10 @@ async function send(uploadId: string, part = '1', headers?: Record<string, strin
   const { request, read } = newRequest('PUT', body, headers)
   const response = await putPart(request, { params: Promise.resolve({ uploadId, part }) })
   return { status: response.status, answer: await response.json(), read }
+}
+async function sendCheck(uploadId: string, headers?: Record<string, string | undefined>) {
+  const response = await check(newRequest('POST', null, headers).request, { params: Promise.resolve({ uploadId }) })
+  return { status: response.status, answer: await response.json() }
 }
 /** An upload that waits for one part */
 async function waiting(sizeBytes = bytes.length) {
@@ -143,6 +149,74 @@ withEachStorage((files) => {
       expect(logged).not.toContain(originalKey(id))
       repairStorage()
       expect((await send(id)).status).toBe(200)
+    })
+  })
+
+  describe('the route for the check', () => {
+    const good = new Uint8Array(testPdf({ pages: 3 }))
+    const sent = async (file = good) => {
+      const id = await waiting(file.length)
+      await logInAs('ADMIN')
+      expect((await send(id, '1', {}, file)).status).toBe(200)
+      clearCookies()
+      return id
+    }
+    const pagesReady = async (id: string) => (await db.bookUpload.findUnique({ where: { id } }))?.pagesReady
+
+    it('joins the parts and makes the page files for an admin', async () => {
+      const id = await sent()
+      await logInAs('ADMIN')
+      const done = { status: 200, answer: { success: true, data: { pageCount: 3, pagesReady: 3 } } }
+      expect(await sendCheck(id)).toEqual(done)
+      expect(await sendCheck(id)).toEqual(done)
+    })
+
+    it('says that a file is damaged', async () => {
+      const id = await sent(new Uint8Array(cutPdf(Buffer.from(good))))
+      await logInAs('ADMIN')
+      expect(await sendCheck(id)).toMatchObject({ status: 409, answer: { success: false, error: 'books.damaged' } })
+      expect((await files()).filter((key) => key.includes(id))).toEqual([])
+    })
+
+    it('does nothing for a teacher, a student, a visitor, a deactivated admin and another site', async () => {
+      const id = await sent()
+      for (const role of ['TEACHER', 'STUDENT'] as const) {
+        await logInAs(role)
+        expect(await sendCheck(id)).toEqual({ status: 403, answer: FORBIDDEN })
+      }
+      clearCookies()
+      expect(await redirectOf(() => sendCheck(id))).toBe('/login')
+      const admin = await logInAs('ADMIN')
+      for (const origin of [undefined, 'null', 'https://evil.example']) {
+        expect(await sendCheck(id, { origin })).toEqual({ status: 403, answer: FORBIDDEN })
+      }
+      await db.user.update({ where: { id: admin.id }, data: { deactivatedAt: new Date() } })
+      expect(await redirectOf(() => sendCheck(id))).toBe('/login?expired=1')
+      expect(await pagesReady(id)).toBe(0)
+      expect((await files()).filter((key) => key.includes(`${id}/pages`))).toEqual([])
+    })
+
+    it('refuses an unknown ID, and an upload with missing parts', async () => {
+      const id = await waiting()
+      await logInAs('ADMIN')
+      for (const wrong of ['x', '', '../../x', randomUUID(), id]) {
+        expect(await sendCheck(wrong)).toMatchObject({ status: 409, answer: { error: 'academics.staleData' } })
+      }
+    })
+
+    it('answers 503 while the storage is off, logs only the ID, and can be repeated', async () => {
+      const id = await sent()
+      await logInAs('ADMIN')
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      breakStorage({ open: () => Promise.reject(new StorageError('DOWN')) })
+      expect(await sendCheck(id)).toMatchObject({ status: 503, answer: { success: false, error: 'books.saveFailed' } })
+      const logged = log.mock.calls.join('\n')
+      log.mockRestore()
+      expect(logged).toContain(`Book storage, check of upload ${id} StorageError DOWN`)
+      expect(logged).not.toContain('secret-name')
+      expect(logged).not.toContain(originalKey(id))
+      repairStorage()
+      expect((await sendCheck(id)).status).toBe(200)
     })
   })
 
