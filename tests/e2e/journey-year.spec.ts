@@ -6,7 +6,7 @@ import { closeSite, JOURNEY_URL, look, neverSends, openSite, rest, timePasses, v
 import {
   acceptRequest, addDemo, addStudents, answer, assignTeacher, button, clock, continueAfter, createAccounts, createClass, createSubjects, createYear, dialog,
   enterActivities, enterGrade, follow, go, gradeCard, handIn, heading, importQuestions, inDays, inDialog, linkTo, main, openClass, openExam,
-  openOffering, pickQuestions, planLectures, practise, press, publishExam, recite, reciteForYear3, recordAttendance, releaseCard, releaseGrades, requestMakeup, rightly, setExam, setHizb, setNextClass,
+  openOffering, pickQuestions, placeStudent, planLectures, practise, press, publishExam, recite, reciteForYear3, recordAttendance, recordResult, releaseCard, releaseGrades, requestMakeup, rightly, setExam, setHizb, setNextClass,
   startExam, takeExam, uploadBook, wrongly, type Question,
 } from './journey-steps'
 import { ready } from './lecture-checks'
@@ -377,5 +377,63 @@ test('the next year, the year results and the move', async ({ browser }) => {
     await go(page, new RegExp(g.decisionsTitle))
     await look(page, 'decisions')
     await expect(main(page)).toContainText(bilal.fullName)
+    // The academy lets بلال take the year again
+    await follow(linkTo(page, g.recordResult))
+    await look(page, 'year-results')
+    await recordResult(page, bilal, 'STAYED', ['لم ينتهِ الفصل الثاني بعد'])
+    await placeStudent(page, bilal, SECOND_AGAIN, { repeats: [[FIQH, SECOND_AGAIN], [TAFSIR, SECOND_AGAIN]] })
+    await follow(linkTo(page, a.pages.toRecord))
+    await look(page, 'record-again')
+    // داود recites with admin, and then only the next class is missing
+    await openClass(page, EVENING, year)
+    await follow(linkTo(page, a.pages.record))
+    await reciteForYear3(page)
+    await look(page, 'record-recited')
+    await openClass(page, EVENING, year)
+    await setNextClass(page, THIRD_EVENING)
+  })
+  await visit(browser, teacher, async (page) => {
+    await go(page, a.page.myOfferings, new RegExp(TAFSIR))
+    await follow(main(page).getByRole('listitem').filter({ hasText: jaber.fullName }).getByRole('link', { name: new RegExp(a.pages.recitationLink) }).first())
+    await reciteForYear3(page)
+  })
+  await visit(browser, admin, async (page) => {
+    await go(page, new RegExp(a.page.waiting))
+    await expect(main(page)).toContainText(a.new.noWaiting)
+    await openClass(page, THIRD_MORNING, nextYear)
+    await look(page, 'new-class')
+    await expect(main(page)).toContainText(anas.fullName)
+    await expect(main(page)).toContainText(jaber.fullName)
+    await expect(main(page)).not.toContainText(dawud.fullName)
+  })
+})
+
+test('the students in the new year', async ({ browser }) => {
+  await visit(browser, anas, async (page) => {
+    await go(page, a.page.myClasses)
+    await look(page, 'classes-before-new-year')
+  })
+  // Two days after the new year began
+  await timePasses(258)
+  for (const [who, name, old, subject] of [
+    [anas, THIRD_MORNING, MORNING, HADITH], [jaber, THIRD_MORNING, MORNING, HADITH],
+    [dawud, THIRD_EVENING, EVENING, HADITH], [bilal, SECOND_AGAIN, MORNING, FIQH],
+  ] as const) {
+    await visit(browser, who, async (page) => {
+      await go(page, a.page.myClasses)
+      await expect(linkTo(page, new RegExp(name))).toContainText(a.status.CURRENT)
+      await expect(linkTo(page, new RegExp(old))).toContainText(a.status[who === bilal ? 'STAYED' : 'PASSED'])
+      await look(page, 'classes-new-year')
+      await go(page, a.page.mySubjects)
+      await expect(main(page)).toContainText(subject)
+      await look(page, 'subjects-new-year')
+      await go(page, g.title)
+      await look(page, 'grades-new-year')
+      await neverSends(page, ['/student/grades', '/student/classes'], others(who))
+    })
+  }
+  await visit(browser, teacher, async (page) => {
+    await go(page, a.page.myOfferings)
+    await look(page, 'teacher-new-year')
   })
 })

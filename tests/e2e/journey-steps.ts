@@ -435,6 +435,36 @@ export async function setNextClass(page: Page, name: string) {
   await expect(form.getByText(a.new.saved)).toBeVisible()
 }
 
+/** Admin, on the page with the results of a class: the result of the year for one student */
+export async function recordResult(page: Page, student: Account, result: 'PASSED' | 'STAYED', warnings: string[] = []) {
+  const record = button(page, a.new.recordResult)
+  await ready(record)
+  await page.getByRole('checkbox', { name: new RegExp(student.fullName) }).check()
+  await page.getByRole('radio', { name: a.result[result] }).check()
+  await record.click()
+  if (warnings.length > 0) await continueAfter(page, ...warnings)
+  await expect(page.getByText(a.new.saved)).toBeVisible()
+}
+
+/** Admin, from the list of the waiting students: one student into a class, and these subjects again */
+export async function placeStudent(page: Page, student: Account, className: string, { repeats = [], warnings = [] }: { repeats?: [subject: string, className: string][]; warnings?: string[] } = {}) {
+  await go(page, new RegExp(a.page.waiting))
+  await follow(main(page).getByRole('listitem').filter({ hasText: student.fullName }).getByRole('link', { name: a.new.place }).first())
+  const show = button(page, a.pages.showPlan)
+  await ready(show)
+  const choice = page.getByLabel(a.pages.targetClass)
+  await choice.selectOption((await choice.locator('option').filter({ hasText: className }).getAttribute('value'))!)
+  await show.click()
+  await expect(button(page, a.new.place)).toBeVisible()
+  for (const [subject, name] of repeats) {
+    const again = page.getByLabel(subject)
+    await again.selectOption((await again.locator('option').filter({ hasText: name }).getAttribute('value'))!)
+  }
+  await button(page, a.new.place).click()
+  if (warnings.length > 0) await continueAfter(page, ...warnings)
+  await expect(page.getByText(a.new.placed)).toBeVisible()
+}
+
 /** The teacher, on the page of the offering: the semester recitation of one of its classes */
 export async function recite(page: Page, className: string, passed: Account[], notPassed: Account[] = []) {
   await follow(linkTo(page, r.title))
