@@ -62,7 +62,7 @@ This plan builds `practice-exams` (spec 10) from [requirements.md](requirements.
 
 **Model:** Opus. **Needs:** QE 3, 5, 7, 8, 9 and ET step 2. `openExams()` gives `name` (null for the midterm and the final, whose name is their type).
 
-- [ ] 3. Add the one decision about a practice exam
+- [x] 3. Add the one decision about a practice exam
   - `practiceSubjects`, `closingExams` (without demo exams), `practiceState`; `examName` in `rules.ts` (C1). An open exam comes before every other state.
   - Design: §3.1, §15. Prototype: `src/lib/db/queries/practice-exams.ts` (first part), `own-exams.ts` of spec 7. Missing: tests of 2.2 and 2.3, which the design did not prove
   - Files: `src/lib/db/queries/practice-exams.ts`, `src/lib/practice/rules.ts`, `tests/integration/practice/state.test.ts`

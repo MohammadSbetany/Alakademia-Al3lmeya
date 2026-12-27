@@ -24,9 +24,12 @@ A practice exam is one row with 5 to 30 rows of questions. One function decides 
 
 ```
 src/lib/practice/
-├── index.ts            # Public API
-├── rules.ts            # Limits and the 24 hours. Pure
-└── operations.ts       # createPractice, savePractice, reportQuestion, setReportsClosed
+├── index.ts            # Public API. Student pages and their actions import the exact files
+├── rules.ts            # Limits, the 24 hours, the name of an exam. Pure
+├── student.ts          # The lock of all changes of a student, and the text of 2.5
+├── create.ts           # createPractice. Apart, so the list page never reaches the correct answers
+├── operations.ts       # savePractice. Reads the correct answers for the score
+└── reports.ts          # reportQuestion, setReportsClosed
 src/lib/db/queries/
 ├── practice-questions.ts   # Of QE: pickForPractice
 ├── practice-exams.ts       # practiceSubjects, practiceState, page and list. Never reads answer_keys
@@ -205,6 +208,7 @@ export async function practiceState(tx: Tx, studentId: string, id: string, now: 
 
 - **The order matters.** An open exam is asked first. While it is open, every practice exam of the subject gives the same text (2.5), whether it is unfinished, over or submitted.
 - `practiceSubjects()` is the rule of `offeringAccess()` of AS for whole subjects: every enrollment, also ended, completed or before a change of class, but not a membership "أُضيف بالخطأ" (1.2).
+- `closingExams()` is `openExams()` of ET without demo exams. `examName()` in `rules.ts` gives the name, or the type for the midterm and the final. It is not in `operations.ts`, because a page that uses it would reach the correct answers.
 - Pages need no transaction and no lock: the versions of the questions never change, and the next request decides again (2.8).
 
 ### 3.2 What a practice exam keeps
@@ -260,46 +264,42 @@ A teacher who wants to be sure writes new questions directly in the exam shortly
 ## 5. Creating
 
 ```typescript
+export type NewPractice = { id: string; subjectId: string; count: number; ends: string | null }
 export type Created = { id: string } | { ask: 'FEWER'; count: number } | { ask: 'UNFINISHED'; unfinishedId: string }
 
 /**
- * `id` comes from the form, so sending it twice creates one. An `ask` saves nothing: the student confirms FEWER by sending this count,
- * and UNFINISHED by sending the ID of the practice exam that ends.
+ * `id` comes from the form, so sending it twice creates one. An `ask` saves nothing: the student confirms FEWER by sending
+ * this count, and UNFINISHED by sending the ID of the practice exam that ends in `ends`. `limit`: for one day (1.8).
  */
-export const createPractice = (ctx: ChangeContext, limit: number, input: { id: string; subjectId: string; count: number; ends: string | null }) =>
+export const createPractice = (ctx: ChangeContext, limit: number, input: NewPractice): Promise<Outcome<Created>> =>
   byStudent<Created>(ctx, async (c, studentId) => {
-    if ((await practiceSubjects(c.tx, studentId, input.subjectId)).length === 0) return fail('auth.actionForbidden')
-    const [exam] = await closingExams(c.tx, studentId, c.now, input.subjectId)
+    const { id, subjectId, count, ends } = input
+    if ((await rows.practiceSubjects(c.tx, studentId, subjectId)).length === 0) return fail('auth.actionForbidden')
+    const [exam] = await rows.closingExams(c.tx, studentId, c.now, subjectId)
     if (exam) return closedBy(exam)
-    const same = await c.tx.practiceExam.findUnique({ where: { id: input.id }, select: { studentId: true } })
-    if (same) return same.studentId === studentId ? { success: true, data: { id: input.id } } : fail('auth.actionForbidden')
+    const owner = await rows.practiceOwner(c.tx, id)
+    if (owner) return owner === studentId ? { success: true, data: { id } } : fail('auth.actionForbidden')
 
     const day = toColumn(c.today)
-    const { _max } = await c.tx.practiceExam.aggregate({ where: { studentId, day }, _max: { dayNumber: true } })
-    const before = _max.dayNumber ?? 0
+    const before = await rows.lastNumber(c.tx, studentId, day)
     if (before >= limit) return { ...fail('practice.dayLimit'), params: { count: String(limit) } }
 
-    const picked = await pickForPractice(c.tx, input.subjectId, input.count)
+    const picked = await pickForPractice(c.tx, subjectId, count)
     if (picked.length < MIN_QUESTIONS) return fail('practice.notEnough')
-    if (picked.length < input.count) return { success: true, data: { ask: 'FEWER', count: picked.length } }
+    if (picked.length < count) return { success: true, data: { ask: 'FEWER', count: picked.length } }
 
-    const old = await c.tx.practiceExam.findFirst({
-      where: { studentId, subjectId: input.subjectId, submittedAt: null, replacedAt: null },
-      select: { id: true, createdAt: true },
-    })
+    const old = await rows.findUnfinished(c.tx, studentId, subjectId)
     if (old) {
-      if (!timeIsOver(old.createdAt, c.now) && old.id !== input.ends) return { success: true, data: { ask: 'UNFINISHED', unfinishedId: old.id } }
-      await c.tx.practiceExam.update({ where: { id: old.id }, data: { replacedAt: c.now } })
+      if (!timeIsOver(old.createdAt, c.now) && old.id !== ends) return { success: true, data: { ask: 'UNFINISHED', unfinishedId: old.id } }
+      await rows.replacePractice(c.tx, old.id, c.now)
     }
-    await c.tx.practiceExam.create({ data: {
-      id: input.id, studentId, subjectId: input.subjectId, day, dayNumber: before + 1, questionCount: picked.length, createdAt: c.now,
-    } })
-    await c.tx.practiceQuestion.createMany({ data: picked.map((q, i) => ({ practiceExamId: input.id, place: i + 1, questionId: q.id, version: q.version })) })
-    return { success: true, data: { id: input.id } }
+    await rows.insertPractice(c.tx, { id, studentId, subjectId, day, dayNumber: before + 1, createdAt: c.now }, picked)
+    return { success: true, data: { id } }
   })
 ```
 
 - **The questions of the site** (1.6, 1.11) are answers of the operation that save nothing. The student confirms the first by sending the number that was shown, and the second by sending the ID of the practice exam that ends. If the number or the exam changed meanwhile, the site asks again.
+- `rows` is `src/lib/db/queries/practice-exams.ts`: all reads and writes are in the query files.
 - The order of the checks: subject, open exam, sent twice, limit, enough questions, unfinished one.
 - `pickForPractice()` orders all questions that are not hidden with `random()`, also those of exams. Each has the same chance (1.5), and the order of the selection is `place` (3.1).
 - The number arrives as text. The action changes the digits with `convertArabicDigits()`, accepts only a whole number from 5 to 30, and otherwise answers `practice.countInvalid` (1.4).
@@ -357,7 +357,7 @@ Links: student dashboard; admin dashboard with `openReportCount()`.
 - "Right", "wrong" and "chosen" are words, not only colors. Options are radio buttons, so the arrow keys work. After "التالي" the focus goes to the question, and the save state is a polite live region, but only for changes to and from the text of 3.3 (ET 15.2, 15.3).
 - `no-store` comes from `src/proxy.ts`. Logout and back button as in QE §9.
 
-**Server Actions**, each with `authorizeChange()`, `z.strictObject`, one operation, `refresh()`: `createPracticeAction`, `reportQuestionAction` (student), `setReportsClosedAction` (admin, at most 500 IDs).
+**Server Actions**, each with `authorizeChange()`, `z.strictObject`, one operation, `refresh()`: `createPracticeAction`, `reportQuestionAction` (student), `setReportsClosedAction` (admin, at most 1,000 IDs).
 
 ## 9. Permissions
 
@@ -514,8 +514,6 @@ Each entry: criterion → section. A script checked that all 68 criteria appear 
 If one of them does not fit in the browser, this spec builds a small own view; no other part changes.
 
 **`foundation-auth`:** three names in `AuditAction`; `PRACTICE_EXAMS_PER_DAY`; the scan test accepts the new route; links on two dashboards; seed. **`academic-structure`:** nothing.
-
-**For the tasks:** the prototype writes with Prisma inside `operations.ts`; `structure.md` wants these queries in `src/lib/db/queries/`. The texts go into `ar.ts`. `Change` with `role` and `clock` comes from QE.
 
 **Build order**
 
