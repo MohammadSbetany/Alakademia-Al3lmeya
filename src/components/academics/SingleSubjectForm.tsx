@@ -106,7 +106,7 @@ export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }
               <span className="font-bold">{option.subject}</span>
               <span className="text-sm">
                 {texts.semester[option.semester]} · {option.className} · {texts.studyYear[option.studyYear]} ·{' '}
-                <bdi dir="ltr">{option.year}</bdi>
+                <bdi dir="ltr" className="whitespace-nowrap">{option.year}</bdi>
               </span>
               {option.earlier.length > 0 && (
                 <span className="text-sm font-bold">
