@@ -19,6 +19,17 @@
   src: url('/fonts/IBMPlexSansArabic-Bold.woff2') format('woff2');
 }
 
+/* Scheherazade New 4.500 of SIL, license in public/fonts/OFL-Scheherazade.txt.
+   Only for questions with Quran signs (QuestionText), so it is not preloaded */
+@font-face {
+  font-family: 'Scheherazade New';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ScheherazadeNew-Regular.woff2') format('woff2');
+  size-adjust: 118%; /* Its letters are smaller than those of the normal font */
+}
+
 /* The only colors of the site. Light theme only. The blue and the dark gold come from the logo. The owner
    wants little blue: only buttons, links and what is chosen. Backgrounds, texts and lines stay neutral. */
 @theme {
@@ -40,6 +51,7 @@
   --color-focus: #b45309;
 
   --font-sans: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Geeza Pro', 'Segoe UI', Tahoma, sans-serif;
+  --font-quran: 'Scheherazade New', 'IBM Plex Sans Arabic', sans-serif;
 
   /* Arabic needs tall lines at every text size */
   --leading-arabic: 1.8;

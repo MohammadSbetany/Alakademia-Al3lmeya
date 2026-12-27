@@ -110,7 +110,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Needs from other specs:** nothing.
 
-- [ ] 6. Show the text of a question
+- [x] 6. Show the text of a question
   - `QuestionText`: the only place that shows a text of a question or option. Add Scheherazade New 4.500 (one `.woff2` and its `OFL.txt`, from the official SIL release) for texts with Quran signs.
   - Design: §3.4, §11.5. Prototype: none
   - Files: `src/components/question-bank/QuestionText.tsx`, `public/fonts/ScheherazadeNew-Regular.woff2`, `public/fonts/OFL-Scheherazade.txt`, `src/app/globals.css`, `tests/unit/components/question-text.test.tsx`
@@ -157,14 +157,14 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. Standard tests. **Needs from other specs:** nothing.
 
-- [ ] 11. Add, edit and hide questions
+- [x] 11. Add, edit and hide questions
   - `createQuestion`, `editQuestion`, `setHidden`, `writeVersion`, and their actions.
   - Design: §5, §8.3, §11.4, §14. Prototype: `src/lib/question-bank/operations.ts`, the first tests of `tests/exams/questions.test.ts`. Missing: queries in `queries/`; the actions with Zod
   - Files: `src/lib/question-bank/operations.ts`, `index.ts`, `src/lib/db/queries/question-versions.ts`, `src/app/actions/question-bank.ts`, `tests/integration/question-bank/operations.test.ts`, `tests/unit/answer-secrecy.test.ts`
   - Tests: standard; duplicate (also hidden) and similar with `addAnyway`; 30 rounds of equal questions in parallel; two editors; no change, no version; versions and keys never change; teacher hides only own questions; no text in any audit entry; a refused action is in the secrecy test
   - _Requirements: 3.1, 3.3, 3.7, 3.8, 4.1, 4.3, 4.5, 4.7, 4.8, 12.7, 14.1, 14.2, 14.7, 15.1, 15.2, 15.3, 15.5_
 
-- [ ] 12. Add the bank queries and the search cookie
+- [x] 12. Add the bank queries and the search cookie
   - `bankPage`, `randomQuestions`, the counts per subject, one question with its versions and exams, the banks of a teacher. The search words are in a cookie, not in the URL (§3.3); logout deletes it (F8).
   - Design: §3.3, §9, §12. Prototype: `src/lib/db/queries/question-bank.ts`, `tests/exams/speed.test.ts`; model `src/lib/accounts/search-cookie.ts`. Missing: counts, versions, teacher list, cookie
   - Files: `src/lib/db/queries/question-bank.ts`, `src/lib/question-bank/search-cookie.ts`, `src/app/actions/question-bank.ts`, `src/app/actions/auth.ts`, `tests/integration/question-bank/queries.test.ts`, `speed.test.ts`, `tests/integration/logout.test.ts`
@@ -175,25 +175,28 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. **Needs from other specs:** nothing.
 
-- [ ] 13. Read a .docx file safely
+- [x] 13. Read a .docx file safely
   - Add `yauzl`, `saxes` and `@types/yauzl` (check the versions on npm first, run `npm audit`). Build `readDocx()`.
   - Design: §4.1, §4.2, §1 (D7). Prototype: `src/lib/question-import/read-docx.ts`, `tests/docx/attack.test.ts`, `make-docx.ts`. Missing: nothing known
   - Files: `package.json`, `package-lock.json`, `src/lib/question-import/read-docx.ts`, `tests/unit/question-import/make-docx.ts`, `attack.test.ts`
   - Tests: wrong types whatever the name; password, damaged, 1,500 changed files never throw; ZIP bombs, false sizes, DOCTYPE, too many entries, twin parts; nothing is loaded from a link
   - _Requirements: 6.2, 6.3_
 
-- [ ] 14. Make questions from the lines
+- [x] 14. Make questions from the lines
   - `parseQuestions()`.
   - Design: §4.1. Prototype: `src/lib/question-import/parse-questions.ts`, `tests/docx/parse.test.ts`, `speed.test.ts`. Missing: a check that every row of 5.2 and 5.11 has its test
   - Files: `src/lib/question-import/parse-questions.ts`, `index.ts`, `tests/unit/question-import/parse.test.ts`, `speed.test.ts`
   - Tests: each row of 5.1 to 5.13; a line of 200,000 tatweels; 5,000 questions read and parsed well within 30 seconds
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11, 5.12, 5.13_
 
-- [ ] 15. Test real Word files of the academy
-  - The project manager asks the owner for 5 to 10 real files and puts them in `samples/` of the main folder (ignored by Git). A subagent in a worktree reads them there by their full path. Run reader and parser, compare the result with each file opened as a page, and fix faults. Each fault gets a small test with **made-up** text. Also check the second font with real texts. If a new format needs a rule that the requirements do not have, ask the owner.
+- [x] 15. Test Word files as teachers write them
+  - Changed on 2026-12-27: the academy has no real files. The owner chose the plain format of 5.1; for rare variants of Word a clear error is enough. Tested instead: the six made-up samples in `samples/` of the main folder (ignored by Git, read by their full path) and made-up variants of Word, Google Docs and WPS. Each fault has a small test.
+  - Still never tested: a file saved by Word, Google Docs or WPS itself. The first real import by admin is the test: compare its preview with the file.
+  - Verses and hadiths in tests have full tashkeel and are never fill-in questions.
+  - Added after the review (2026-12-27): the note `extraLine` of 5.12, for a title above a numbered question and for a line behind an option.
   - Design: §19 (risks), §15
-  - Files: `src/lib/question-import/read-docx.ts`, `parse-questions.ts`, `tests/unit/question-import/parse.test.ts`
-  - Tests: for each file: number of questions, errors and notes, and which of them are right. The report names no question text. `git status` shows nothing from `samples/`
+  - Files: `src/lib/question-import/read-docx.ts`, `parse-questions.ts`, `tests/unit/question-import/word-habits.test.ts`
+  - Tests: files 1 to 6 give 10, 7, 7, 6, 6 and 8 questions, only file 6 has errors, in 6 questions. `git status` shows nothing from `samples/`
   - _Requirements: 5.1, 5.6, 5.11, 5.13_
 
 ### Phase 7: Import on the server

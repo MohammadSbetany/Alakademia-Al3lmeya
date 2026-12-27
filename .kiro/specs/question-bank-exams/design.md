@@ -523,7 +523,7 @@ Measured with 100,000 questions in 20 banks, 5,000 of them in this bank, and 6,0
 
 `pg_trgm` saves 1 ms, needs 110 MB for its index and does not help with two letters. It is a trusted extension that most hosts offer, but the site does not need it, so a host without it is no problem.
 
-The search words are not in the URL. They go into a cookie of the page like those of the account list (`search-cookie.ts`), because they are parts of question texts and addresses end up in logs (12.7).
+The search words are not in the URL. They go into a cookie of the page like those of the account list (`search-cookie.ts`), because they are parts of question texts and addresses end up in logs (12.7). One cookie for each area, `admin-question-search` and `teacher-question-search`, with the ID of the bank, so a search does not go on in another bank. The filters are in the URL (`filter.ts`). `actions/auth.ts` imports the cookie file itself and not the index: the logout button is on student pages, which must not reach the correct answers (§9).
 
 ### 3.4 Font
 
@@ -531,7 +531,7 @@ The font files of the project (IBM Plex Sans Arabic 1.1.0) have every character 
 
 **Second font: Scheherazade New 4.500** of SIL, OFL 1.1, released 2026-04. One file, `ScheherazadeNew-Regular.woff2` (122 KB), unchanged from the official release, with its `OFL.txt`, into `public/fonts/`. It has all these characters and draws ۝ and ﷻ correctly. Amiri and Noto Naskh Arabic place some marks far above the line.
 
-`QuestionText` uses it for the whole question, its text and its options, when one of them contains a character of `/[\u06D6-\u06ED\u08A0-\u08FF\uFD3E\uFD3F\uFDFB]/`. One question never mixes two fonts. The browser loads the file only for a page with such a question, and it is not preloaded. The owner should see it once on a real page before the bank is finished.
+`QuestionText` uses it for the whole question, its text and its options, when one of them contains a character of `/[\u06D6-\u06ED\u08A0-\u08FF\uFD3E\uFD3F\uFDFB]/`. One question never mixes two fonts, so the component gets all texts of the question: `<QuestionText text={option} question={[text, ...options]} />`. Its letters are smaller than those of the normal font, so the CSS enlarges them to 118%. The browser loads the file only for a page with such a question, and it is not preloaded. The owner should see it once on a real page before the bank is finished.
 
 ## 4. Word files
 
@@ -550,6 +550,14 @@ A line has its text and what the parser must know: automatic Arabic letter or nu
 | The dash that Word puts in place of a typed "-" | Counts as "-" |
 | A fifth option (`هـ`) directly after four | Counts as an option, so 5.11 finds five. Otherwise it would silently become a part of the fourth |
 | An object between two empty lines | Shown alone in its place, like 5.10 |
+| Everything in a table or text box | Not read, only shown as an object. Without another question: "no question found" |
+| A line that people mean as an answer or a difficulty, but that is not in 5.2, such as "الجواب: ب", "الصعوبة سهل" or "سهل" | Error "الإجابة غير موجودة" or the one of a wrong difficulty. Otherwise it would become a part of the next question |
+| Old presentation letters, as copied from a PDF | Recognized as letters in the parts of 5.2. The text keeps them |
+| An empty line with an automatic letter before other options | Counts as an empty option, because Word gives the next letter to the next line |
+| A later line of the text begins with a typed or automatic number, or an option has more than one line | The note `extraLine`. Not split at the number, because a question can contain its own list "1. … 2. …" |
+| A line through words, color behind words, small raised or lowered signs | The same note as for underlined words |
+| Fractions and signs as a field (`EQ`, `SYMBOL`), a file inside the file | Errors of 5.11 |
+| A page break inside a paragraph | A new line, but never an empty one |
 
 ### 4.2 Safety
 
@@ -561,6 +569,8 @@ A line has its text and what the parser must know: automatic Arabic letter or nu
 | Links to other files or addresses | Relationships are never read, so there is nothing to load (6.3) |
 | Macros, embedded objects | Never opened |
 | Two parts with the same name | Refused as damaged, because programs disagree about which one counts |
+| A damaged part that can still be unpacked | The checksum of the ZIP file is compared, because `yauzl` does not do it. Otherwise one changed byte could change a text silently |
+| Small file with very much work | Also limited: 6,000,000 tags, 50,000 styles or lists, 1,000,000 characters in one line. Above it: "too large" |
 | Slow patterns | The patterns see only the first 300 characters of a line, and no pattern has two neighbours that match the same character. A line of 200,000 tatweels takes milliseconds |
 
 The file is never written to the disk or the database.
@@ -702,7 +712,7 @@ function readClock(c: Change) {
 
 ### 6.3 The same request twice, and old pages
 
-- New questions, exams and imports get their ID from the form. A second request finds it and answers "saved".
+- New questions, exams and imports get their ID from the form. A second request finds it and answers "saved". For a question, only when text, options in their order, correct answer and difficulty are those of version 1. Otherwise the person corrected the form after a lost answer, and "saved" would be wrong: `academics.staleData`.
 - An edit sends `seenVersion`. If the content is already as wanted, the answer is "saved", also after a lost answer.
 - Settings and points send what the page showed (`seen`) and what the user wants. Only fields that the user changed are saved.
 - "Move" sends the neighbour that the page showed. The list of Requirement 16 sends the IDs it showed.
@@ -924,7 +934,7 @@ W27 to W36 join `WarningParams` of AS §5.3. W27 and W32 have a date, the others
 |-------|--------------|
 | Table | Correct answer and difficulty are only in `answer_keys` (D5) |
 | Type | `StudentQuestion` has no field for them. The student components accept only this type |
-| Files | Only `question-bank.ts`, `exam-pages.ts` and the operations read `answer_keys`. A test searches `src/` and compares with this list, and follows all imports from the student pages and student queries: none may reach one of these files |
+| Files | Only `question-bank.ts`, `question-versions.ts`, `question-imports.ts` and `exam-pages.ts` read `answer_keys` or the items of a preview. A test searches `src/` and compares with this list, and follows all imports from the student pages and student queries: none may reach one of these files |
 | Behaviour | The test below |
 
 ```typescript
@@ -1057,7 +1067,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
 | Component | Purpose |
 |-----------|---------|
-| `QuestionText` | The only place that shows a text of a question or an option: `pre-wrap`, `dir="auto"`, the second font (§3.4) |
+| `QuestionText` | The only place that shows a text of a question or an option: `pre-wrap`, `dir="auto"`, the second font (§3.4). `dir="auto"` is on an inner element, so a number or a Latin option still starts on the right |
 | `QuestionForm` | Five text areas, radio buttons, difficulty. Bank, exam and correction. Shows the twin of 3.7 or 3.8, or the saved version of 4.8, above the entered values |
 | `QuestionPicker` | The bank with checkboxes. Stays mounted while the user searches and turns pages, as in AS §10.5, so the selection stays (8.1) |
 | `ExamQuestions` | Order with "up" and "down" buttons, no dragging. Points, remove, correct |
@@ -1089,7 +1099,7 @@ A = allowed, F = forbidden (page `/403`, or the text of AS 20.2), W = the texts 
 | `requestMakeup` | F | F | F | A, own exam | L |
 | Wrong ID | N, action `staleData` | F | F | F | L |
 
-Queries for teachers have the right inside the query, as in AS §11. What each role gets:
+Queries for teachers have the right inside the query, as in AS §11. This also counts for the exam that is being filled: `bankPage` marks "موجود في الامتحان" only when the viewer may open this exam, because otherwise the ID of a draft in the address would tell its questions. `randomQuestions` takes only the ID of the exam and finds subject and offering itself. What each role gets:
 
 | View | Not included |
 |------|--------------|
@@ -1160,6 +1170,7 @@ export const examsMessages = {
     note: {
       similar: 'يشبه سؤالًا آخر', marked: 'لن يظهر الخط تحت الكلمات أو لونها',
       sideText: 'يوجد نص قريب من السؤال لن يُستورد',
+      extraLine: 'راجع النص: قد يكون فيه سطر ليس من السؤال',
     },
     totals: 'صالحة: {valid}، فيها أخطاء: {errors}، مكررة: {duplicates}، عليها ملاحظات: {notes}',
     fixInWord: 'صحّح هذه الأسئلة في ملف Word وارفعه مرة أخرى. الأسئلة المستوردة لن تتكرر',
@@ -1271,7 +1282,7 @@ No text, option, correct answer, reason or note (12.7, 15.2). One entry per make
 | Operations, release, parallel, secrecy, database, clock, upload route | 51 tests; the numbers are in §3 to §11 |
 | Texts, body size | In Chromium with a production build (§3.1, §11.4) |
 
-**Not tried:** files made by Word itself, because the project has no sample (§19). The pages and Server Actions of §11, Safari and Firefox, the second font on real phones, `exam-pages.ts`, and everything of spec 7 except a replacement for its attempts.
+**Not tried:** files made by Word itself. The owner has none: there are six made-up samples and made-up variants (`tests/unit/question-import/word-habits.test.ts`). The pages and Server Actions of §11, Safari and Firefox, the second font on real phones, `exam-pages.ts`, and everything of spec 7 except a replacement for its attempts.
 
 **Seed** (15.6): 60 generated questions of all difficulties in two banks, one hidden, one import, exams in each of the six states relative to the real date, one with questions before the exam, one makeup exam, one undecided request.
 
@@ -1345,7 +1356,7 @@ P1 is one line in `unpublishExam`: `releasedAt: null`.
 
 | Risk | Answer |
 |------|--------|
-| Files of the academy look different from the generated ones | Test 5 to 10 real files with admin before the import page is finished, in `samples/` outside Git. The preview shows every problem and changes nothing |
+| Files of the academy look different from the generated ones | The owner decided on 2026-12-27: the site shows the format of 5.1, and there are no real files to test. The preview shows every problem and changes nothing |
 | `saxes` had no release since 2021 | It is small and complete, and `jsdom` depends on it. It sits behind one function, `parseXml()`, so it can be replaced |
 | Somebody adds a student page that reads the wrong query | The three tests of §9 |
 | A correction puts another meaning into an option | §5: the dialog shows both texts |
