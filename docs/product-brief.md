@@ -122,6 +122,8 @@ Each subject has one question bank, which stays the same when the subject gets a
 الصعوبة: سهل
 ```
 
+Verses and hadiths in questions are written with tashkeel. They are never used for fill-in questions, because this misrepresents them.
+
 The difficulty is سهل, متوسط or صعب. Without this line, it is متوسط. Before saving, the site shows admin all questions and marks those with mistakes, e.g. a missing answer.
 
 Teachers create official exams by viewing the whole bank and selecting questions from it, or by writing their own. Teachers set points per question (default 1).

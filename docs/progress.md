@@ -8,7 +8,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 - Spec 1, `foundation-auth`: open are only tasks 37 and 41 (with the project owner) and 42 (final check).
 - Spec 2, `academic-structure`: tasks 1 to 23 and 28 to 30 of 58 are on `master` and reviewed. Tasks 31 and 32 (server, Opus) are being built in `lane/academics`, the pages of phase 6 (Sonnet) in `lane/seeds`.
 - Document agents: designs of specs 7, 8 and 10. The design of spec 8 decides two points for phase 10 of spec 2. Then spec 9. All requirements are written.
-- The logo is in the site (login page, top of each page, browser tab, phone home screen). Waiting for the project owner: green or blue as main color (pictures in `design/colors/`), and the opinion about the sample Word files.
+- The logo is in the site (login page, top of each page, browser tab, phone home screen). Main color: a quiet blue (owner, 2026-12-27). The plain Word format (sample 1) is approved.
 
 ## Specs
 
