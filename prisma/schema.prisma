@@ -36,6 +36,11 @@ model User {
   recitations         Year3Recitation[]       @relation("RecitationStudent")
   recordedRecitations Year3Recitation[]       @relation("RecitationRecorder")
   recitationChanges   Year3RecitationChange[]
+  bookFiles           BookFile[]
+  bookUploads         BookUpload[]
+  readingPositions    ReadingPosition[]
+  attendance          Attendance[]
+  savedAttendance     AttendanceValue[]
 
   @@index([phoneNumber, idNumberHmac]) // Compound index for login lookup
   @@map("users")
@@ -144,8 +149,9 @@ model AcademicYear {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  classes   Class[]
-  offerings Offering[]
+  classes      Class[]
+  offerings    Offering[]
+  bookEditions BookEdition[]
 
   @@map("academic_years")
 }
@@ -157,7 +163,9 @@ model Subject {
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  offerings Offering[]
+  offerings    Offering[]
+  bookEditions BookEdition[]
+  bookUploads  BookUpload[]
 
   @@map("subjects")
 }
@@ -196,6 +204,7 @@ model Offering {
   classSubjects ClassSubject[]
   assignments   TeacherAssignment[]
   enrollments   Enrollment[]
+  lectures      Lecture[]
 
   @@unique([id, subjectId, semester]) // Target of the foreign key of class_subjects
   @@index([academicYearId, semester, subjectId])
@@ -295,6 +304,7 @@ model ClassMembership {
   enrollments   Enrollment[]
   movesFrom     EnrollmentMove[] @relation("MoveFrom")
   movesTo       EnrollmentMove[] @relation("MoveTo")
+  attendance    Attendance[]
 
   @@unique([id, studentId]) // Target of the foreign key of enrollments
   @@index([studentId, openedAt])
@@ -325,6 +335,7 @@ model Enrollment {
   transferredFrom Enrollment?      @relation("Transferred", fields: [transferredFromId], references: [id], onDelete: Restrict)
   transferredTo   Enrollment[]     @relation("Transferred")
   moves           EnrollmentMove[]
+  attendance      Attendance[]
 
   @@index([studentId])
   @@index([membershipId])
@@ -387,4 +398,169 @@ model Year3RecitationChange {
 
   @@index([recitationId])
   @@map("year3_recitation_changes")
+}
+
+// The book of a subject is the set of its editions. An edition is never deleted
+model BookEdition {
+  id            String    @id @default(uuid()) @db.Uuid
+  subjectId     String    @map("subject_id") @db.Uuid
+  startYearId   String?   @map("start_year_id") @db.Uuid // Null: the first edition, for all classes before the second one
+  title         String? // Null: the page shows the standard title with the name of the subject
+  currentFileId String    @map("current_file_id") @db.Uuid
+  hiddenAt      DateTime? @map("hidden_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subject     Subject           @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  startYear   AcademicYear?     @relation(fields: [startYearId], references: [id], onDelete: Restrict)
+  // Two columns, so the current file always belongs to this edition
+  currentFile BookFile          @relation("CurrentFile", fields: [currentFileId, id], references: [id, editionId], onDelete: Restrict)
+  files       BookFile[]        @relation("EditionFiles")
+  positions   ReadingPosition[]
+
+  @@unique([subjectId, startYearId])
+  @@index([startYearId])
+  @@map("book_editions")
+}
+
+// A published PDF. Never changed or deleted. The storage keys come from the id
+model BookFile {
+  id           String   @id @db.Uuid // The id of its upload, so one upload is published at most once
+  editionId    String   @map("edition_id") @db.Uuid
+  originalName String   @map("original_name")
+  sizeBytes    Int      @map("size_bytes") // At most 500 MB, so an integer is enough
+  pageCount    Int      @map("page_count")
+  contentHash  String   @map("content_hash")
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  uploadedAt   DateTime @map("uploaded_at") @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3) // When it was published
+
+  edition    BookEdition   @relation("EditionFiles", fields: [editionId], references: [id], onDelete: Restrict)
+  uploadedBy User          @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  currentIn  BookEdition[] @relation("CurrentFile")
+
+  @@unique([id, editionId]) // Target of the foreign key of book_editions
+  @@index([editionId])
+  @@map("book_files")
+}
+
+// A file that is not published yet. The row is deleted when it is published, cancelled, refused or 24 hours old
+model BookUpload {
+  id              String    @id @db.Uuid
+  subjectId       String    @map("subject_id") @db.Uuid
+  uploadedById    String    @map("uploaded_by_id") @db.Uuid
+  originalName    String    @map("original_name")
+  sizeBytes       Int       @map("size_bytes")
+  storageUploadId String?   @map("storage_upload_id") // Null once all parts are joined
+  contentHash     String?   @map("content_hash") // Set when all parts are joined
+  pageCount       Int?      @map("page_count") // Set by the first step of the check
+  pagesReady      Int       @default(0) @map("pages_ready") // Equal to pageCount: checked, ready to publish
+  removedAt       DateTime? @map("removed_at") @db.Timestamptz(3) // Set before its files are deleted from storage
+  lastActivityAt  DateTime  @map("last_activity_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  subject    Subject          @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  uploadedBy User             @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  parts      BookUploadPart[]
+
+  @@index([subjectId])
+  @@index([lastActivityAt])
+  @@map("book_uploads")
+}
+
+model BookUploadPart {
+  uploadId String @map("upload_id") @db.Uuid
+  part     Int    @db.SmallInt // From 1
+  etag     String // From the storage, needed to join the parts
+  sha256   String
+
+  upload BookUpload @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+
+  @@id([uploadId, part])
+  @@map("book_upload_parts")
+}
+
+// The last page a user read. Only this user ever gets it
+model ReadingPosition {
+  userId    String   @map("user_id") @db.Uuid
+  editionId String   @map("edition_id") @db.Uuid
+  page      Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  edition BookEdition @relation(fields: [editionId], references: [id], onDelete: Restrict)
+
+  @@id([userId, editionId])
+  @@index([editionId])
+  @@map("reading_positions")
+}
+
+// ---- Lectures and attendance ----
+
+enum LectureStatus {
+  SCHEDULED
+  CANCELLED // Teachers and students still see it
+  MISTAKE // Added by mistake. Only admin sees it
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+}
+
+// The day and the times are what the clock in Hebron shows, never a moment in UTC
+model Lecture {
+  id         String        @id @default(uuid()) @db.Uuid
+  offeringId String        @map("offering_id") @db.Uuid
+  day        DateTime      @db.Date
+  startTime  DateTime      @map("start_time") @db.Time(0)
+  endTime    DateTime      @map("end_time") @db.Time(0)
+  status     LectureStatus @default(SCHEDULED)
+  createdAt  DateTime      @map("created_at") @db.Timestamptz(3) // The operations set it, for 10.6
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  offering   Offering     @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  attendance Attendance[]
+
+  @@index([offeringId, day])
+  @@index([day])
+  @@map("lectures")
+}
+
+// The status in use, at most one per lecture and student
+model Attendance {
+  lectureId    String            @map("lecture_id") @db.Uuid
+  studentId    String            @map("student_id") @db.Uuid
+  enrollmentId String            @map("enrollment_id") @db.Uuid // Through which the student was on the list
+  membershipId String            @map("membership_id") @db.Uuid // With which class. An enrollment can move, this stays
+  status       AttendanceStatus? // Null: changed back to "not recorded"
+  createdAt    DateTime          @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime          @map("updated_at") @db.Timestamptz(3)
+
+  lecture    Lecture           @relation(fields: [lectureId], references: [id], onDelete: Restrict)
+  student    User              @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  enrollment Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  membership ClassMembership   @relation(fields: [membershipId, studentId], references: [id, studentId], onDelete: Restrict)
+  values     AttendanceValue[]
+
+  @@id([lectureId, studentId])
+  @@index([studentId])
+  @@map("attendance")
+}
+
+// Every value that was ever saved, also the one in use. Never changed or deleted
+model AttendanceValue {
+  id        String            @id @default(uuid()) @db.Uuid
+  lectureId String            @map("lecture_id") @db.Uuid
+  studentId String            @map("student_id") @db.Uuid
+  status    AttendanceStatus?
+  savedById String            @map("saved_by_id") @db.Uuid
+  savedAt   DateTime          @map("saved_at") @db.Timestamptz(3)
+
+  attendance Attendance @relation(fields: [lectureId, studentId], references: [lectureId, studentId], onDelete: Restrict)
+  savedBy    User       @relation(fields: [savedById], references: [id], onDelete: Restrict)
+
+  @@index([lectureId, studentId, savedAt])
+  @@map("attendance_values")
 }

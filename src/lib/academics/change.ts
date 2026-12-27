@@ -38,6 +38,15 @@ export type Change = {
   ipAddress: string | null
 }
 
+/** An operation: it runs in runChange(), and is what a Server Action calls */
+export type Op<I, T = null> = (ctx: ChangeContext, input: I) => Promise<Outcome<T>>
+/** The fingerprints of the warnings that admin saw. Empty on the first try */
+export type Confirmed = { confirmed: string[] }
+/** A student whom the action leaves out, while it is saved for the others (7.12) */
+export type RefusedStudent = { studentId: string; name: string; error: MessageKey }
+
+export const DONE = { success: true as const, data: null }
+
 export const fail = (error: MessageKey, field?: string) => ({ success: false as const, error, field })
 
 /** Undoes the transaction, and carries the answer out of it */

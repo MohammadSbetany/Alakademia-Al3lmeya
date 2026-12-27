@@ -1015,7 +1015,7 @@ A pure function. It returns an error, or a plan: which membership closes, and wh
 
 | Operation | Around the planner |
 |-----------|--------------------|
-| `addStudents` | `startDateInvalid`. Refused students are listed, the others are saved. W10 if a main membership closes, W4 once for each ended subject. If all are refused, the first error is returned |
+| `addStudents` | `startDateInvalid`. Refused students are listed, the others are saved. W10 if a main membership closes, W4 once for each ended subject in which at least one student gets a new enrollment, also a linked one (13.4). If all are refused, the first error is returned |
 | `transferStudent` | `membershipId` must be the open main membership, otherwise `staleData`. `transferDateInvalid`. No W10, because the transfer is the wish of admin |
 | `placeStudent` | `membershipId` must be the latest main membership with a result, not ناجح in year 4. W15 if the class is not of the expected study year in a later academic year. W10 if a main membership is open |
 | `placeStudents` | All subjects of the class, no singles. A student who took one of them before is refused with `needsOwnPlacement` (15.12) |
@@ -1060,7 +1060,7 @@ So a leaving, a transfer or a mark that is undone directly gives back the same c
 
 **After the undo of a transfer** the student sees "غادر الصف" on the wrong class. The page offers "أُضيف بالخطأ" for that class directly after the undo. This is the normal action of 12.7, not a new rule.
 
-A subject-only membership is not opened if none of its enrollments can be opened. The answer is the text of 12.5 as an error.
+A subject-only membership that would be empty is not opened: none of its enrollments can be opened, and it has no completed one. The answer is the text of 12.5 as an error, `academics.note.subjectGone` with `params.subject`. Removing the mark from one that had left before still works, because nothing is opened.
 
 **`undoEnrollment`**: the membership must not have ended early, otherwise `staleData`; the page offers the undo on the membership then. The offering must still be in the class (12.5). W1, W8, W9.
 
@@ -1302,7 +1302,7 @@ export async function addStudentsAction(raw: unknown): Promise<Outcome<AddResult
 }
 ```
 
-- `changeInput` in `input.ts` has the parts that many actions share: `id`, `day` (2000 to 2100), `name` (at most 100 characters), `studyYear`, `semester` and `confirmed`.
+- `changeInput` in `input.ts` has the parts that many actions share: `id`, `day` (2000 to 2100), `name` (at most 100 characters), `reason` (at most 500), `studyYear`, `semester` and `confirmed`.
 - `runAction()` in `server-context.ts` checks the input, runs the operation and calls `refresh()` after a success. A fifth parameter replaces the refresh, for example with a redirect to the new page. After an unexpected error it logs only the safe part of the error and returns `auth.busy`, like the actions of the accounts.
 
 `authorizeChange(roles)` calls `requireAuth()`, which sends visitors to `/login` (20.3). For a wrong role it returns null instead of a redirect, because 20.2 wants a message. It also builds the context. Its type `UserContext` says that the actor is a user with `id` and `role`, never `'automatic'`:
@@ -1580,7 +1580,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 | `class_student_transferred` | the same, `fromClassId`, `moved`, `ended` |
 | `class_student_left`, `class_student_removed` | action, student, class, membership, reason, date, `ended` |
 | `class_student_added_by_mistake` | action, student, class, membership, date |
-| `class_student_restored` | the same, `undoneActionId`, `old`, `restored`, `movedBack`, `notRestored` |
+| `class_student_restored` | the same, `undoneActionId`, `old`, `restored`, `movedBack`, `notRestored`. If another class closed, also one `class_student_transferred` with the same action, without `warnings` |
 | `enrollment_*` | action, student, class, offering, enrollment, counted year (`old`, `new`), reason, date |
 | `year_result_*` | action, student, class, membership, `old`, `new` |
 | `year3_recitation_*` | entry, student, `old`, `new` with result and date |

@@ -125,3 +125,13 @@ test('a visitor is sent to the login page', async ({ page }) => {
   }
   await expect(alert(page)).toHaveCount(0)
 })
+
+test('the logo and the name of the academy lead to the main page', async ({ page }) => {
+  await logIn(page, ADMIN)
+  const link = page.getByRole('banner').getByRole('link', { name: messages.app.name })
+  for (const part of [link.getByRole('presentation'), link.getByText(messages.app.name)]) {
+    await page.goto('/admin/accounts')
+    await part.click()
+    await expect(page).toHaveURL(ADMIN.home)
+  }
+})

@@ -31,6 +31,16 @@ Use the `ui-ux-pro-max` skill when designing a new page or checking its usabilit
 - Line height 1.8-2.0 for Arabic text (taller than English)
 - Respect tashkeel (diacritics) in religious texts
 
+## Quran verses and hadiths (owner, 2026-12-27)
+
+- Always write a verse or a hadith with full tashkeel, also in examples, tests, seeds and guides
+- Never make a fill-in question from a verse or a hadith (no gap, no "أكمل"), and never put wrong words as options for its text: this misrepresents it. Ask about it instead, for example its surah, its narrator or its subject
+- Never write one from memory without checking it. Use few, well-known ones
+
+## Colors (owner, 2026-12-27)
+
+- The main color is the dark blue of the logo, and there should not be too much of it: only the main button, links and what is chosen. Backgrounds, titles, texts and lines stay neutral. The colors are in `src/app/globals.css`
+
 ## Text Content
 
 **All UI text in one messages file per locale:**

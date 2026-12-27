@@ -4,28 +4,22 @@ import * as rows from '@/lib/db/queries/academic-changes'
 import { loadClasses, loadOffering, loadStudents, loadYear } from '@/lib/db/queries/academic-state'
 import type { MessageKey } from '@/lib/i18n'
 import { normalizeName } from '@/lib/security'
-import type { Day } from './calendar'
-import { fail, recordChange, runChange, type Change, type ChangeContext, type Outcome } from './change'
+import { hebronNow, type Day } from './calendar'
 import {
-  changedSemesters, classSubjectWarnings, countedYear, endsWithItsLast, enrollmentStatus, fitsAsNextClass, openMain,
-  semesterEnded, startDayAllowed, subjectWarnings, yearDatesError,
+  DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op, type RefusedStudent,
+} from './change'
+import { clashWarnings } from './lecture-clashes'
+import {
+  changedSemesters, classSubjectWarnings, countedYear, countingOfferings, endsWithItsLast, enrollmentStatus,
+  fitsAsNextClass, openMain, semesterEnded, startDayAllowed, subjectWarnings, yearDatesError,
 } from './rules'
 import type { ClassState, OfferingState, StudentState, StudyYear, YearDates, YearState } from './state'
-import { groupWarnings, unconfirmed, type Warning, type WarningGroup } from './warnings'
+import { groupWarnings, unconfirmed, warningsFor, type Warning, type WarningGroup } from './warnings'
 
 // Years, subjects, classes, offerings and teachers (Requirements 2 to 6).
 
-type Op<I, T = null> = (ctx: ChangeContext, input: I) => Promise<Outcome<T>>
-/** The fingerprints of the warnings that admin saw. Empty on the first try */
-type Confirmed = { confirmed: string[] }
-
-/** A student whom the action leaves out, while it is saved for the others (7.12) */
-export type RefusedStudent = { studentId: string; name: string; error: MessageKey }
-
 /** Also a name with only invisible or other signs: nobody could read or open it on the pages */
 const isEmptyName = (name: string) => !/[\p{L}\p{N}]/u.test(name)
-
-const DONE = { success: true as const, data: null }
 
 /** Only the fields that change, for the audit entry. Null: nothing changes, so nothing is saved */
 function changes<T extends object>(before: T, after: T): { old: Partial<T>; new: Partial<T> } | null {
@@ -184,14 +178,6 @@ export const createClass: Op<NewClass & Confirmed, { id: string }> = (ctx, input
     return { success: true, data: { id } }
   })
 
-/** The warnings about the whole action, or about one student, for the audit entry (1.9) */
-const warningsFor = (groups: WarningGroup[], studentId?: string): Warning[] =>
-  groups.find((group) => group.student?.id === studentId)?.warnings ?? []
-
-/** The offerings that count for the student in 9.1 */
-const countingOfferings = (s: StudentState): OfferingState[] =>
-  s.enrollments.filter((e) => !e.endedOn).map((e) => e.offering)
-
 /** 5.3 to 5.13. Enrolls the selected students, who have an open main membership in the class */
 export const addClassSubject: Op<
   { classId: string; studentIds: string[] } & NewClassSubject & Confirmed,
@@ -211,6 +197,7 @@ export const addClassSubject: Op<
     const students = await loadStudents(c.tx, input.studentIds)
     const refused: RefusedStudent[] = []
     const enrollments: rows.NewEnrollment[] = []
+    const found: { student: StudentState; counting: OfferingState[]; warnings: Warning[] }[] = []
     for (const studentId of new Set(input.studentIds)) {
       const student = students.get(studentId)
       const membership = student && openMain(student)
@@ -229,7 +216,12 @@ export const addClassSubject: Op<
       })
       const warnings = subjectWarnings(counting, [...counting, offering], [offering])
       if (!student.active) warnings.push({ code: 'W9', params: {} })
-      groups.push(...groupWarnings({ id: studentId, name: student.name }, warnings))
+      found.push({ student, counting, warnings })
+    }
+    const people = found.map(({ counting }) => ({ touched: [offering.id], others: counting.map((o) => o.id) }))
+    const clashes = await clashWarnings(c.tx, people, hebronNow(c.now))
+    for (const [i, { student, warnings }] of found.entries()) {
+      groups.push(...groupWarnings({ id: student.id, name: student.name }, [...warnings, ...clashes[i]]))
     }
     const stop = unconfirmed(groups, input.confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
@@ -417,12 +409,15 @@ export const assignTeacher: Op<{ offeringId: string; teacherId: string; startedO
     if (!startDayAllowed(startedOn, offering.year.startDate, c.today)) {
       return fail('academics.startDateInvalid', 'startedOn')
     }
-    const groups = groupWarnings(null, teacher.active ? [] : [{ code: 'W9', params: {} }])
+    const others = await rows.findTaughtOfferings(c.tx, teacherId)
+    const [warnings] = await clashWarnings(c.tx, [{ touched: [offeringId], others }], hebronNow(c.now))
+    if (!teacher.active) warnings.unshift({ code: 'W9', params: {} })
+    const groups = groupWarnings(null, warnings)
     const stop = unconfirmed(groups, confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
 
     const id = await rows.insertAssignment(c.tx, { offeringId, teacherId, startedOn, startedById: c.actorId })
-    const details = { assignmentId: id, teacherId, offeringId, date: startedOn, warnings: warningsFor(groups) }
+    const details = { assignmentId: id, teacherId, offeringId, date: startedOn, warnings }
     await recordChange(c, [{ action: 'teacher_assigned', details }])
     return { success: true, data: { id } }
   })
