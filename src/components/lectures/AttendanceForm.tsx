@@ -22,8 +22,6 @@ type Props = {
   lecture: Slot & { id: string }
   /** Sorted by name */
   rows: FormRow[]
-  /** Admin: loads the history again after a save */
-  reload?: boolean
 }
 
 const texts = messages.lectures
@@ -33,7 +31,7 @@ const CHOSEN = {
   ABSENT: 'border-danger bg-danger text-on-primary',
 }
 
-export function AttendanceForm({ lecture, rows, reload = false }: Props) {
+export function AttendanceForm({ lecture, rows }: Props) {
   const router = useRouter()
   const [search, setSearch] = useState('')
   const [className, setClassName] = useState('')
@@ -45,7 +43,8 @@ export function AttendanceForm({ lecture, rows, reload = false }: Props) {
         choices,
         confirmed,
       })
-      if (reload && outcome?.success && outcome.data.saved) router.refresh()
+      // The page above shows the state of the lecture, and for admin the history
+      if (outcome?.success && outcome.data.saved) router.refresh()
       return outcome
     }
   )

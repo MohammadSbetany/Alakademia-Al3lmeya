@@ -52,7 +52,6 @@ export default async function AdminLecturePage({ params }: Props) {
             key={id}
             lecture={{ id, day, start, end }}
             rows={rows.map(({ shown: _, ...row }) => row)}
-            reload
           />
         ) : (
           <>

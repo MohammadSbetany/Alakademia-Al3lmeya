@@ -92,7 +92,7 @@ export function ConfirmDialog({
           <h2 id={titleId} className="text-xl font-bold">
             {title}
           </h2>
-          <div id={textId} className="max-h-[max(10rem,calc(100dvh-22rem))] overflow-y-auto">
+          <div id={textId} className="max-h-[max(10rem,calc(100dvh-22rem))] overflow-y-auto scroll-shadows">
             {description}
           </div>
           {children}

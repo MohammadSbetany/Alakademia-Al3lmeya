@@ -101,7 +101,7 @@ export function EnrollmentActions({ studentId, enrollment, startedOn, today }: P
       <ConfirmDialog
         open={asked === 'UNDO' && undo.groups.length === 0}
         title={texts.action.undo}
-        description={texts.pages.undoSubjectText}
+        description={`${subject}: ${texts.pages.undoSubjectText}`}
         pending={undo.pending}
         error={undo.error?.text}
         onConfirm={() => undoes && undo.submit({ undoes })}
