@@ -1,16 +1,22 @@
 import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { changePercentagesAction, endReleaseAction, saveAdminGradeAction } from '@/app/actions/grades'
+import { changePassMarkAction, changePercentagesAction, endReleaseAction, saveAdminGradeAction } from '@/app/actions/grades'
+import AcademicYearPage from '@/app/admin/academic-years/[id]/page'
+import AdminDashboardPage from '@/app/admin/dashboard/page'
 import EnrollmentGradesPage from '@/app/admin/grades/enrollments/[id]/page'
 import PercentagesPage from '@/app/admin/offerings/[id]/percentages/page'
 import OfferingPage from '@/app/admin/offerings/[id]/page'
+import StudentRecordPage from '@/app/admin/students/[id]/page'
+import { DecisionCount, PendingCount, ReadyCount } from '@/components/grades/GradeCounts'
 import { endMembership, markAddedByMistake } from '@/lib/academics'
 import { db } from '@/lib/db'
+import { readyEnrollments, waitingForResult, waitingResults } from '@/lib/db/queries/grade-lists'
 import { ACTIVITIES } from '@/lib/grades'
+import { recordRecitations, setRequiredHizb } from '@/lib/grades/recitations'
 import { fillText, messages } from '@/lib/i18n'
 import { itIsAnAdminAction } from '../academics/action-checks'
-import { at, codes, fingerprints, insist, saved } from '../academics/world'
+import { at, codes, fingerprints, insist, passed, saved } from '../academics/world'
 import { itIsOnlyForAdmins, logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { enter, fill, gradeSchool, past, release, sit, transfer } from './world'
@@ -181,4 +187,80 @@ describe('endReleaseAction', () => {
   itIsAnAdminAction(endReleaseAction, () => ({ enrollmentIds: [NOBODY], confirmed: [] }), [
     { enrollmentIds: [] }, { enrollmentIds: ['x'] }, { enrollmentIds: Array(1001).fill(NOBODY) }, { confirmed: undefined },
   ])
+})
+
+const studentPage = (id: string) => () => StudentRecordPage({ params: Promise.resolve({ id }) })
+
+describe('the grades on the page of a student (13.5)', () => {
+  itIsOnlyForAdmins(studentPage(NOBODY))
+
+  it('shows grades, averages, older results and recitations, and no page for a teacher', async () => {
+    const s = await gradeSchool(1, [KEY, 'a@2'])
+    await past(s)
+    const [student] = s.students
+    await fill(s, student, KEY, 10, 20, '15')
+    await release(s, student.e[KEY], new Date())
+    await sit(student.id, s.exams['a@2'].midterm, 10)
+    await saved(setRequiredHizb(at(s.admin, '2026-12-01'), { studyYear: 1, semester: 'FIRST', seen: [], numbers: [59, 60] }))
+    await saved(recordRecitations(at(s.admin, '2026-12-01'), {
+      classId: s.c.id, semester: 'FIRST', recitedOn: '2026-12-01', hizb: [59, 60], results: [{ studentId: student.id, result: 'PASSED' }],
+    }))
+    await logIn(s.admin)
+    const page = await html(studentPage(student.id))
+    const text = page.replace(/<!-- -->/g, '')
+    for (const shown of [
+      texts.recordTitle, `${texts.semesterGrade}: <bdi class="font-bold">75</bdi>`, texts.passed, texts.released,
+      'علامة جزئية: 20 من 40 حتى الآن', messages.semesterRecitation.title, messages.semesterRecitation.PASSED,
+    ]) expect(text).toContain(shown)
+    for (const e of Object.values(student.e)) expect(page).toContain(`/admin/grades/enrollments/${e}`)
+    expect(findSecrets(page)).toEqual([])
+    for (const wrong of [s.teacher, s.admin, NOBODY, 'x']) await expect(html(studentPage(wrong))).rejects.toMatchObject(NOT_FOUND)
+  })
+})
+
+describe('the pass mark on the page of an academic year (5.8, 5.9)', () => {
+  const input = { academicYearId: NOBODY, seen: 60, passMark: '70', confirmed: [] }
+  itIsAnAdminAction(changePassMarkAction, () => input, [
+    { academicYearId: 'x' }, { seen: '60' }, { seen: 0 }, { passMark: 70 }, { passMark: '1'.repeat(11) }, { confirmed: undefined }, { more: 1 },
+  ])
+
+  it('is shown, and admin changes it after the warnings, also W50 and W52', async () => {
+    const s = await gradeSchool(1, [KEY], { start: 2030 })
+    await fill(s, s.students[0], KEY, 20, 10, '5') // 65
+    await release(s, s.students[0].e[KEY])
+    await passed(s.students[0].id, s.students[0].membershipId)
+    await logIn(s.admin)
+    const year = () => AcademicYearPage({ params: Promise.resolve({ id: s.yearId }) })
+    expect(await html(year)).toMatch(/value="60"/)
+    const change = { ...input, academicYearId: s.yearId, passMark: '50' }
+    expect(codes(await changePassMarkAction({ ...change, passMark: '101' }))).toBe('grades.passMarkInvalid')
+    const asked = await changePassMarkAction({ ...change, passMark: '70' })
+    expect(codes(asked)).toBe('W49 W50 W52')
+    expect(await changePassMarkAction({ ...change, passMark: '70', confirmed: fingerprints(asked) })).toEqual({ success: true, data: null })
+    expect(await html(year)).toMatch(/value="70"/)
+  })
+})
+
+describe('the dashboard of admin (13.6)', () => {
+  itIsOnlyForAdmins(AdminDashboardPage)
+
+  it('counts with the same functions as the lists', async () => {
+    const s = await gradeSchool(2)
+    await past(s)
+    await fill(s, s.students[0], KEY, 10, 20, '15')
+    const now = new Date()
+    const ready = new Set((await readyEnrollments(db, now)).map((e) => e.offering.id)).size
+    expect(ready).toBeGreaterThan(0)
+    expect(await ReadyCount()).toBe(fillText(texts.readyCount, { count: ready }))
+    expect(await PendingCount()).toBe(fillText(texts.pendingCount, { count: (await waitingResults(db, now)).length }))
+    expect(await DecisionCount()).toBe(fillText(texts.decisionsCount, { count: (await waitingForResult(db, now)).length }))
+  })
+
+  it('links to the lists and to the recitations, and does not wait for the numbers', async () => {
+    await logInAs('ADMIN')
+    const page = await html(AdminDashboardPage)
+    for (const href of ['/admin/grades/release?ready=1', '/admin/grades/results', '/admin/grades/decisions', '/admin/recitations']) {
+      expect(page).toContain(`href="${href}"`)
+    }
+  })
 })

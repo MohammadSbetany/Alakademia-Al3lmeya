@@ -313,8 +313,8 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: source, person, time and earlier values; admin grade in and out; "إلغاء الإصدار"
   - _Requirements: 3.5, 3.6, 6.10, 7.1, 13.4_
 
-- [ ] 31. Build the release page (Sonnet)
-  - `ReleaseList`, the confirmation of 6.1, a waiting state, `loading.tsx`. **Needs:** tasks 17, 22, 27
+- [x] 31. Build the release page (Sonnet)
+  - `ReleaseList`, the confirmation of 6.1, a waiting state, skeleton (design §11.5). **Needs:** tasks 17, 22, 27
   - Design: §11.3, §11.4, §11.5
   - Files: `src/app/admin/grades/release/page.tsx`, `src/components/grades/ReleaseList.tsx`, `src/app/actions/grade-release.ts`, `tests/integration/grades/pages-release.test.ts`
   - Tests: filters keep the choices; three numbers; missing parts; fill with zero; several offerings in one action
@@ -327,7 +327,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: both buttons; each stop reason with its text; W53 and W54 in the dialog
   - _Requirements: 7.5, 10.3, 10.6, 10.10, 13.7_
 
-- [ ] 33. Add to the student page of admin, the year form and the dashboard (Sonnet)
+- [x] 33. Add to the student page of admin, the year form and the dashboard (Sonnet)
   - All grades, averages, older results and recitations; the pass mark field; three numbers with links in their own `Suspense` part. **Needs:** tasks 12, 22, 23, 27
   - Design: §11.3
   - Files: `src/app/admin/students/[id]/page.tsx`, `src/app/admin/academic-years/[id]/edit/` (the year form), `src/app/admin/dashboard/page.tsx`, `src/components/layout/Navigation.tsx`, `tests/integration/grades/pages-admin.test.ts`

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AcademicYearForm } from '@/components/academics/AcademicYearForm'
+import { PassMarkForm } from '@/components/grades/PassMarkForm'
 import { Navigation } from '@/components/layout/Navigation'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { TextLink } from '@/components/ui/TextLink'
@@ -16,7 +17,7 @@ export default async function AcademicYearPage({ params }: { params: Promise<{ i
 
   const page = await getAcademicYear((await params).id)
   if (!page) notFound()
-  const { year, hasFirstYearClass, withoutResult } = page
+  const { year, passMark, hasFirstYearClass, withoutResult } = page
   const texts = messages.academics
 
   return (
@@ -45,6 +46,7 @@ export default async function AcademicYearPage({ params }: { params: Promise<{ i
           </ButtonLink>
         </div>
         <AcademicYearForm id={year.id} initial={year} />
+        <PassMarkForm academicYearId={year.id} passMark={passMark} />
       </main>
     </>
   )

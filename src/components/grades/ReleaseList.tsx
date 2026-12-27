@@ -1,0 +1,252 @@
+'use client'
+
+import { useState } from 'react'
+import { fillWithZeroAction, releaseGradesAction } from '@/app/actions/grade-release'
+import { useChange } from '@/components/academics/use-change'
+import { WarningDialog } from '@/components/academics/WarningDialog'
+import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { ErrorMessage } from '@/components/ui/ErrorMessage'
+import type { ReleaseOffering } from '@/lib/db/queries/grade-pages'
+import { fillText, messages } from '@/lib/i18n'
+import { TotalText } from './TotalText'
+
+const texts = messages.grades
+/** The limit of one release (design 11.4) */
+const MAX_OFFERINGS = 60
+
+type Offerings = { offerings: { offeringId: string; ready: string[] }[] }
+type Missing = { offeringId: string; missing: Record<string, string[]> }
+
+const CHECK = 'flex min-h-11 cursor-pointer items-center gap-3 py-1'
+const BOX = 'size-5 shrink-0 accent-primary'
+
+/**
+ * The offerings of the release page. The choices stay while admin changes the filters or turns pages (as in AS 10.5),
+ * so a chosen offering is kept as it was shown, also when it is not on the page now
+ */
+export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
+  const [chosen, setChosen] = useState<Record<string, ReleaseOffering>>({})
+  /** Enrollments that admin takes out of the release (6.4) */
+  const [takenOut, setTakenOut] = useState<ReadonlySet<string>>(new Set())
+  /** Students who are not ready, chosen for "count the missing as zero", by enrollment */
+  const [zero, setZero] = useState<ReadonlySet<string>>(new Set())
+  const [asking, setAsking] = useState<'RELEASE' | Missing | null>(null)
+  const [done, setDone] = useState('')
+
+  const release = useChange<Offerings, { released: number }>(releaseGradesAction, () => {
+    setAsking(null)
+    setChosen({})
+    setTakenOut(new Set())
+    setDone(texts.releaseDone)
+  })
+  const fill = useChange<Missing, { students: number }>(fillWithZeroAction, () => {
+    setAsking(null)
+    setZero(new Set())
+    setDone(texts.saved)
+  })
+
+  // A chosen offering on the page has newer data than the one that was chosen
+  const shown = new Map(offerings.map((o) => [o.id, o]))
+  const selected = Object.values(chosen).map((o) => shown.get(o.id) ?? o)
+  const releasing = selected
+    .map((o) => ({ offering: o, ready: o.ready.map((s) => s.enrollmentId).filter((id) => !takenOut.has(id)) }))
+    .filter(({ ready }) => ready.length > 0)
+  const input: Offerings = { offerings: releasing.map(({ offering, ready }) => ({ offeringId: offering.id, ready })) }
+
+  const flipped = (set: ReadonlySet<string>, id: string) => {
+    const next = new Set(set)
+    if (!next.delete(id)) next.add(id)
+    return next
+  }
+  function choose(offering: ReleaseOffering) {
+    setDone('')
+    setChosen((now) => {
+      const next = { ...now }
+      if (next[offering.id]) delete next[offering.id]
+      else next[offering.id] = offering
+      return next
+    })
+  }
+  function close() {
+    release.back()
+    fill.back()
+    setAsking(null)
+  }
+  function askRelease() {
+    setDone('')
+    release.back()
+    // With nothing to release there is nothing to confirm: the server answers with 6.7
+    if (releasing.length === 0) release.submit(input)
+    else setAsking('RELEASE')
+  }
+  function askZero(offering: ReleaseOffering) {
+    setDone('')
+    fill.back()
+    const missing = Object.fromEntries(
+      offering.notReady.filter((s) => zero.has(s.enrollmentId)).map((s) => [s.enrollmentId, s.missing.map((p) => p.key)])
+    )
+    setAsking({ offeringId: offering.id, missing })
+  }
+
+  const zeroAsked = asking && asking !== 'RELEASE' ? asking : null
+
+  return (
+    <div className="flex flex-col gap-4">
+      {offerings.length === 0 && <p className="text-muted">{messages.readyResults.noneFound}</p>}
+      <ul className="flex flex-col gap-3">
+        {offerings.map((o) => {
+          const withMissing = o.notReady.filter((s) => s.missing.length > 0)
+          const picked = withMissing.filter((s) => zero.has(s.enrollmentId)).length
+          return (
+            <li key={o.id} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
+              <label className={`${CHECK} items-start`}>
+                <input
+                  type="checkbox"
+                  className={`${BOX} mt-1`}
+                  checked={!!chosen[o.id]}
+                  disabled={!chosen[o.id] && (o.ready.length === 0 || selected.length >= MAX_OFFERINGS)}
+                  onChange={() => choose(o)}
+                />
+                <span className="min-w-0 break-words">
+                  <span className="block text-lg font-bold">{o.subject}</span>
+                  <span className="block text-sm text-muted">
+                    {messages.academics.semester[o.semester]} · <bdi dir="ltr">{o.year}</bdi>
+                  </span>
+                  {o.classes.length > 0 && <span className="block text-sm text-muted">{o.classes.join(messages.ui.listSeparator)}</span>}
+                </span>
+              </label>
+              <p className={o.isFull ? '' : 'text-danger'}>
+                <TotalText total={o.total} isFull={o.isFull} />
+              </p>
+              <p className="font-bold">
+                {fillText(texts.counts, { ready: o.ready.length, notReady: o.notReady.length, released: o.released })}
+              </p>
+              {o.ready.length > 0 && (
+                <details className="border-t border-line">
+                  <summary className="min-h-11 cursor-pointer content-center font-bold text-primary">{texts.readyStudents}</summary>
+                  <ul className="grid gap-x-4 sm:grid-cols-2">
+                    {o.ready.map((s) => (
+                      <li key={s.enrollmentId}>
+                        <label className={CHECK}>
+                          <input
+                            type="checkbox"
+                            className={BOX}
+                            checked={!takenOut.has(s.enrollmentId)}
+                            onChange={() => setTakenOut((now) => flipped(now, s.enrollmentId))}
+                          />
+                          <span className="min-w-0 break-words">
+                            <span className="block">{s.name}</span>
+                            <span className="block text-sm text-muted">{s.className}</span>
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {o.notReady.length > 0 && (
+                <details className="border-t border-line">
+                  <summary className="min-h-11 cursor-pointer content-center font-bold text-primary">{texts.notReadyStudents}</summary>
+                  <div className="flex flex-col gap-2">
+                    <ul className="divide-y divide-line">
+                      {o.notReady.map((s) => {
+                        const about = (
+                          <span className="min-w-0 break-words">
+                            <span className="block font-bold">{s.name}</span>
+                            <span className="block text-sm text-muted">{s.className}</span>
+                            {s.missing.length > 0 && (
+                              <span className="block text-sm">
+                                {fillText(texts.notReady, { parts: s.missing.map((p) => p.name).join(messages.ui.listSeparator) })}
+                              </span>
+                            )}
+                          </span>
+                        )
+                        return (
+                          <li key={s.enrollmentId} className="py-1">
+                            {s.missing.length === 0 ? (
+                              <p className="ps-8">{about}</p>
+                            ) : (
+                              <label className={CHECK}>
+                                <input
+                                  type="checkbox"
+                                  className={BOX}
+                                  checked={zero.has(s.enrollmentId)}
+                                  onChange={() => setZero((now) => flipped(now, s.enrollmentId))}
+                                />
+                                {about}
+                              </label>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                    {withMissing.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          variant="secondary"
+                          aria-label={`${texts.chooseAll}: ${o.subject}`}
+                          onClick={() => setZero((now) => new Set([...now, ...withMissing.map((s) => s.enrollmentId)]))}
+                        >
+                          {texts.chooseAll}
+                        </Button>
+                        <Button variant="secondary" disabled={picked === 0} aria-label={`${texts.fillZero}: ${o.subject}`} onClick={() => askZero(o)}>
+                          {texts.fillZero}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </details>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <div className="flex flex-col items-start gap-2 border-t border-line pt-3">
+        <p role="status" className="font-bold">
+          {fillText(texts.chosenOfferings, { count: selected.length })}
+        </p>
+        <Button pending={release.pending} onClick={askRelease}>
+          {texts.release}
+        </Button>
+        {asking !== 'RELEASE' && <ErrorMessage>{release.error?.text}</ErrorMessage>}
+        <p role="status" className="font-bold text-primary">
+          {done}
+        </p>
+      </div>
+      <ConfirmDialog
+        open={asking === 'RELEASE' && release.groups.length === 0}
+        title={texts.release}
+        description={
+          <ul className="flex flex-col gap-2">
+            {releasing.map(({ offering, ready }) => (
+              <li key={offering.id}>
+                {fillText(texts.confirmRelease, { count: ready.length, subject: offering.subject })}
+                {offering.classes.length > 0 && (
+                  <span className="block text-sm text-muted">{offering.classes.join(messages.ui.listSeparator)}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        }
+        confirmLabel={texts.release}
+        pending={release.pending}
+        error={release.error?.text}
+        onConfirm={() => release.submit(input)}
+        onClose={close}
+      />
+      <ConfirmDialog
+        open={zeroAsked !== null && fill.groups.length === 0}
+        title={texts.fillZero}
+        description={fillText(texts.confirmZero, { count: Object.keys(zeroAsked?.missing ?? {}).length })}
+        confirmLabel={texts.fillZero}
+        pending={fill.pending}
+        error={fill.error?.text}
+        onConfirm={() => zeroAsked && fill.submit(zeroAsked)}
+        onClose={close}
+      />
+      <WarningDialog groups={release.groups} pending={release.pending} onConfirm={release.confirm} onBack={release.back} />
+      <WarningDialog groups={fill.groups} pending={fill.pending} onConfirm={fill.confirm} onBack={fill.back} />
+    </div>
+  )
+}

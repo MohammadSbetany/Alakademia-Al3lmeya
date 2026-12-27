@@ -380,7 +380,7 @@ const READING = ['searchStudentsAction', 'searchTeachersAction', 'offeringChoice
 
 /** The files of the other specs, which test them */
 const OTHER_FILES = [
-  'account-management', 'auth', 'books', 'exam-intro', 'exam-picks', 'exam-questions', 'exams', 'grades', 'lectures',
+  'account-management', 'auth', 'books', 'exam-intro', 'exam-picks', 'exam-questions', 'exams', 'grade-release', 'grades', 'lectures',
   'makeup-request', 'makeups', 'practice-exams', 'question-bank', 'question-import', 'question-reports',
   'semester-recitations',
 ]

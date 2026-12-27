@@ -967,7 +967,7 @@ Two route handlers, `POST /api/offerings/[id]/activities` and `POST /api/classes
 - Numbers stand in `<bdi>`, so "17 من 20" keeps its order. The arrow of `GradeChanges` points to the left, from old to new in Arabic.
 - "ناجح" and "لم ينجح" always as words, never only a color. Buttons at least 44 px.
 - `useLeaveGuard` for percentages, activities and recitations.
-- Loading: `loading.tsx` with skeleton cards of the same height. Not for the pages of students: it would turn the server redirect of a refused visitor into a 200, and the permission tests of the app expect a 307. No other page of the app has one.
+- Loading: skeleton cards of the same height, in a `Suspense` part inside the page, below the role check. No `loading.tsx`, also not for staff: it starts the answer with 200 before the page has checked the user, so a refused visitor gets no 307 and `tests/e2e/permissions.spec.ts` fails (tried on 2026-12-27). Only the release page calculates long enough to need it. The dashboard numbers have their own `Suspense` parts (§11.3).
 
 ## 12. Permissions
 

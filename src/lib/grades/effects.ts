@@ -144,7 +144,7 @@ export const staffText = (g: SubjectGrade, passMark: number): string => (g.final
 function shownTo(e: EnrollmentFact, g: SubjectGrade): string | null {
   const view = studentSubject(e, g)
   if (!view || view.state === 'MOVED' || !view.grade) return null
-  return JSON.stringify([view.state, view.grade, view.passed, view.parts.filter((p) => p.grade && p.note !== 'NOT_COUNTED')])
+  return JSON.stringify([view.state, view.grade, view.passed, view.parts.filter((p) => p.grade && !p.notCounted)])
 }
 
 const sameGrade = ({ old, now }: Effect) =>

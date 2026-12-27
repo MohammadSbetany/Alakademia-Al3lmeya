@@ -43,6 +43,7 @@ export async function getAcademicYear(id: string) {
   const ended = hebronDay(new Date()) > year.endDate
   return {
     year: named(year),
+    passMark: await lists.findPassMark(db, id),
     hasFirstYearClass: (await lists.countFirstYearClasses(db, id)) > 0,
     /** 2.14: only after the year has ended */
     withoutResult: ended ? await lists.countOpenMainMemberships(db, id) : 0,

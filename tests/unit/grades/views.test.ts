@@ -12,7 +12,7 @@ function text(view: StudentSubject | null): string {
   const passed = view.passed === null ? '' : view.passed ? ' passed' : ' failed'
   return [
     `${view.state} ${view.grade ?? '-'}${passed}`,
-    ...view.parts.map((p) => `${p.name} ${p.grade ?? '-'}/${p.percentage}${p.note ? ` ${p.note}` : ''}`),
+    ...view.parts.map((p) => `${p.name} ${p.grade ?? '-'}/${p.percentage}${p.notSubmitted ? ' NOT_SUBMITTED' : ''}${p.notCounted ? ' NOT_COUNTED' : ''}`),
   ].join(' | ')
 }
 const student = (c: Case) => text(studentSubject(buildFact(c)))
@@ -51,6 +51,8 @@ describe('what a student sees of one subject (12.2, 12.3)', () => {
   it('0 for nothing submitted, with the reason (12.4)', () => {
     expect(student({ exams: [midterm, { result: 0 }] })).toBe(
       `PARTIAL ${partial('34', '80')} | امتحان نصفي 34/40 | امتحان نهائي 0/40 NOT_SUBMITTED | الأنشطة -/20`)
+    // Also when the part does not count
+    expect(student({ exams: [midterm, { result: 0, share: '0' }] })).toContain('امتحان نهائي 0/0 NOT_SUBMITTED NOT_COUNTED')
   })
 
   it('a part with 0% out of 100, and outside of the grade (2.6)', () => {
