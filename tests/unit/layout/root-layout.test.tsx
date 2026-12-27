@@ -45,9 +45,11 @@ describe('the root layout', () => {
     }
   })
 
-  it('preloads exactly the font files the CSS uses, and they are woff2 files', () => {
+  it('preloads the font files the CSS uses, except the one for Quran signs, and all are woff2 files', () => {
     const used = [...source.matchAll(/url\('([^']+)'\)/g)].map((match) => match[1])
-    expect(preloads.map((tag) => tag.match(/href="([^"]+)"/)![1])).toEqual(used)
+    // Only a page with such a question loads it (QuestionText)
+    const quran = '/fonts/ScheherazadeNew-Regular.woff2'
+    expect([...preloads.map((tag) => tag.match(/href="([^"]+)"/)![1]), quran]).toEqual(used)
     for (const url of used) {
       expect(readFileSync(`${root}/public${url}`).toString('latin1', 0, 4)).toBe('wOF2')
     }

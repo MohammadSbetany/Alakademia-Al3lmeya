@@ -1,5 +1,6 @@
 import {
-  Prisma, type CountedYearSource, type EndKind, type MembershipKind, type Role, type Semester,
+  Prisma, type CountedYearSource, type EndKind, type MembershipKind, type RecitationResult, type Role, type Semester,
+  type YearResult,
 } from '@/generated/prisma/client'
 import { fromColumn, toColumn, type Day } from '@/lib/academics/calendar'
 import type { OfferingState, YearDates } from '@/lib/academics/state'
@@ -247,7 +248,7 @@ export type NewMembership = {
 
 export async function insertMemberships(tx: Tx, memberships: NewMembership[]): Promise<void> {
   await tx.classMembership.createMany({
-    data: memberships.map((m) => ({ ...m, startedOn: toColumn(m.startedOn) })),
+    data: memberships.map((m) => ({ ...m, startedOn: toColumn(m.startedOn), createdAt: m.openedAt })),
   })
 }
 
@@ -301,6 +302,28 @@ export async function endMemberships(tx: Tx, kind: EndKind, endings: Ending[]): 
 /** 12.7: the mark lies on top of a leaving or a year result, which stay stored below it */
 export async function saveMistake(tx: Tx, membershipId: string, mistakeActionId: string): Promise<void> {
   await tx.classMembership.update({ where: { id: membershipId }, data: { mistakeActionId } })
+}
+
+/** A correction keeps the moment of the first result, because 10.9 compares with it. Enrollments are not touched */
+export async function saveResults(
+  tx: Tx,
+  result: YearResult,
+  results: { membershipId: string; actionId: string }[],
+  now: Date
+): Promise<void> {
+  await tx.$executeRaw`
+    UPDATE class_memberships SET result = ${result}::"YearResult", result_action_id = v.action_id,
+      result_at = coalesce(result_at, ${now}), updated_at = now()
+    FROM unnest(
+      ${results.map((r) => r.membershipId)}::uuid[], ${results.map((r) => r.actionId)}::uuid[]
+    ) AS v(id, action_id)
+    WHERE class_memberships.id = v.id`
+}
+
+/** `openedAt` only when the membership is open afterwards (4) */
+export async function clearResult(tx: Tx, id: string, openedAt?: Date): Promise<void> {
+  const data = { result: null, resultAt: null, resultActionId: null, openedAt }
+  await tx.classMembership.update({ where: { id }, data })
 }
 
 /** Undoes the mark, or without one the leaving. `openedAt` only when the membership is open afterwards (4) */
@@ -365,6 +388,48 @@ export async function moveEnrollments(tx: Tx, moves: Move[], now: Date): Promise
       createdAt: now,
     })),
   })
+}
+
+// ---- Year 3 recitation ----
+
+export type RecitationValues = { result: RecitationResult; recitedOn: Day }
+type RecitationRow = RecitationValues & { studentId: string; recordedById: string; cancelled: boolean }
+
+export async function findRecitation(tx: Tx, id: string): Promise<RecitationRow | null> {
+  const row = await tx.year3Recitation.findUnique({
+    where: { id },
+    select: { studentId: true, result: true, recitedOn: true, recordedById: true, cancelledAt: true },
+  })
+  if (!row) return null
+  const { recitedOn, cancelledAt, ...rest } = row
+  return { ...rest, recitedOn: fromColumn(recitedOn), cancelled: cancelledAt !== null }
+}
+
+export async function insertRecitation(
+  tx: Tx,
+  { recitedOn, ...data }: RecitationValues & { id: string; studentId: string; recordedById: string },
+  now: Date
+): Promise<void> {
+  await tx.year3Recitation.create({ data: { ...data, recitedOn: toColumn(recitedOn), createdAt: now } })
+}
+
+/** Keeps the values from before (16.11). `values` null: the entry is cancelled. Its place in the order stays */
+export async function saveRecitation(
+  tx: Tx,
+  id: string,
+  old: RecitationValues,
+  values: RecitationValues | null,
+  changedById: string,
+  now: Date
+): Promise<void> {
+  await tx.year3RecitationChange.create({
+    data: {
+      recitationId: id, oldResult: old.result, oldRecitedOn: toColumn(old.recitedOn), cancelled: values === null,
+      changedById, createdAt: now,
+    },
+  })
+  const data = values ? { result: values.result, recitedOn: toColumn(values.recitedOn) } : { cancelledAt: now }
+  await tx.year3Recitation.update({ where: { id }, data })
 }
 
 // ---- Teacher assignments ----

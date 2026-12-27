@@ -305,14 +305,14 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §7.5, §7.8, §8.2, §9. Standard tests for each operation.
 
-- [ ] 37. Record and change year results
+- [x] 37. Record and change year results
   - One operation for one or several memberships.
   - Prototype: `recordYearResult` in `src/lib/academics/corrections.ts`. Extend it to several memberships, and save `result_at`
   - Files: `src/lib/academics/year-results.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/class-students.ts`, `tests/integration/academics/year-results.test.ts`
   - Tests: both results; the enrollments of an open membership are completed; W13, W14 and W17; a result for a student who left keeps the end date, the reason and the ended enrollments; a subject-only membership with an active subject, and with only completed ones; several students with one warning each; the same result again saves nothing; changing it does not move `result_at`
   - _Requirements: 8.11, 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.9, 14.11, 14.13, 21.10_
 
-- [ ] 38. Withdraw a result
+- [x] 38. Withdraw a result
   - Files: `src/lib/academics/year-results.ts`, `src/app/actions/class-students.ts`, `tests/integration/academics/year-results.test.ts`
   - Tests: back to open, and back to "left"; another open main membership closes with W10; W9 and W11; all orders of leaving, result, mistake, withdrawal and undo
   - _Requirements: 14.12, 14.14, 16.13_
@@ -352,19 +352,19 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §7.9, §9, §11.
 
-- [ ] 44. Add the access functions for later specs
+- [x] 44. Add the access functions for later specs
   - Prototype: `src/lib/academics/access.ts`, `tests/access.test.ts`. `subjectsByClass` compares with `result_at`
   - Files: `src/lib/academics/access.ts`, `src/lib/academics/index.ts`, `src/lib/db/queries/academic-state.ts`, `tests/integration/academics/access.test.ts`
   - Tests: each row of 21.7 for a class and an offering, also after a transfer whose new class was a mistake; a removed subject stays connected to the class, one added after the result does not; a teacher loses access with the end of the assignment, not with a deactivation, and has it again after a reactivation; the books of ended assignments; a wrong ID
   - _Requirements: 6.8, 6.12, 21.7, 21.8, 21.9, 21.12_
 
-- [ ] 45. Record the year 3 recitation
+- [x] 45. Record the year 3 recitation
   - Standard tests for each operation.
   - Files: `src/lib/academics/recitations.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/recitations.ts`, `tests/integration/academics/recitations.test.ts`
   - Tests: admin for any student, also with an old date; a teacher only for an own student whose enrollment did not end early; the same answer for another student and an unknown ID; no result, a future date; a second entry of a teacher after اجتاز; the entry in use with equal dates; the same entry sent twice, also at the same time; change and cancel keep the old values; a teacher cannot change or cancel; no membership changes; W11 follows the entry in use
   - _Requirements: 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9, 16.10, 16.11, 16.12, 16.15, 20.9_
 
-- [ ] 46. Add the views and queries for teachers and students
+- [x] 46. Add the views and queries for teachers and students
   - The permission is part of each query. `views.ts` returns only the fields of §11.
   - Files: `src/lib/academics/views.ts`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/views.test.ts`
   - Tests: the exact keys of each view; a teacher sees only offerings with an open assignment, and only students whose enrollment did not end early; a student never gets a class marked by mistake or data of others; a wrong ID, a forbidden ID and a text that is no ID give the same answer; "موادي الحالية" leaves out classes that were left or have a result; one class with several memberships appears once
@@ -374,22 +374,22 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §10.2, §10.6, §11. Pages show only what `views.ts` gives. Works at 360px.
 
-- [ ] 47. Build the recitation form and its history for admin
+- [x] 47. Build the recitation form and its history for admin
   - Files: `src/components/academics/RecitationForm.tsx`, `src/components/academics/RecitationHistory.tsx`, `src/components/academics/AcademicRecord.tsx`, `tests/unit/components/recitation-form.test.tsx`, `tests/integration/academics/pages-student-record.test.ts`
   - Tests: title, no result selected, today filled in; the entry ID is made once per form; all entries with who entered them, old values and cancelled ones
   - _Requirements: 16.1, 16.2, 16.10, 16.11, 18.5_
 
-- [ ] 48. Build the teacher pages
+- [x] 48. Build the teacher pages
   - Files: `src/app/teacher/offerings/page.tsx`, `src/app/teacher/offerings/[id]/page.tsx`, `src/app/teacher/offerings/[id]/students/[studentId]/recitation/page.tsx`, `src/components/academics/OfferingStudents.tsx`, `src/app/teacher/dashboard/page.tsx`, `src/components/layout/Navigation.tsx`, `tests/integration/academics/pages-teacher.test.ts`
   - Tests: subject, semester, year, classes and number of students; search by name, filter by class, 20 per page; the result in use and its date only; the form is hidden after اجتاز; the empty text; the page source has no phone, ID number or other subject
   - _Requirements: 16.1, 16.9, 18.9, 19.1, 19.2, 19.3, 19.4, 19.5_
 
-- [ ] 49. Build the class pages of the student
+- [x] 49. Build the class pages of the student
   - Files: `src/app/student/classes/page.tsx`, `src/app/student/classes/[id]/page.tsx`, `src/app/student/dashboard/page.tsx`, `src/components/academics/StudentClasses.tsx`, `src/components/layout/Navigation.tsx`, `tests/integration/academics/pages-student.test.ts`
   - Tests: newest year first, one label per class as text; the old and the new class of a repeated year; the subjects of a subject-only membership in the list too; the empty text; no action, reason, recorder or other student in the page source
   - _Requirements: 11.11, 12.10, 17.1, 17.3, 17.4, 17.5, 18.9, 19.6, 19.7, 19.13, 19.14_
 
-- [ ] 50. Build the page "موادي الحالية"
+- [x] 50. Build the page "موادي الحالية"
   - Files: `src/app/student/subjects/page.tsx`, `src/components/academics/StudentSubjects.tsx`, `src/components/layout/Navigation.tsx`, `tests/integration/academics/pages-student.test.ts`
   - Tests: subjects by semester with dates and class; "إعادة" with the counted year; "مواد مؤجلة"; the recitation without who entered it; the empty text
   - _Requirements: 18.9, 19.8, 19.9, 19.10, 19.11, 19.12_

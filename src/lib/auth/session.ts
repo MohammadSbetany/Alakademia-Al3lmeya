@@ -11,7 +11,8 @@ import {
   replaceSession,
 } from '@/lib/db/queries/sessions'
 
-const COOKIE = 'session'
+/** requireAuth() reads it. Only a route of the Pages Router, where that does not work, needs the name */
+export const SESSION_COOKIE = 'session'
 const DAY_SECONDS = 24 * 60 * 60
 
 const secondsFor = (rememberMe: boolean) => (rememberMe ? 30 : 1) * DAY_SECONDS
@@ -68,13 +69,13 @@ export function deleteUserSessions(
 }
 
 export async function readSessionCookie(): Promise<string | undefined> {
-  return (await cookies()).get(COOKIE)?.value
+  return (await cookies()).get(SESSION_COOKIE)?.value
 }
 
 /** Only in a Server Action or an API route, after the transaction with createSession is saved */
 export async function setSessionCookie(token: string, rememberMe: boolean): Promise<void> {
   const cookieStore = await cookies()
-  cookieStore.set(COOKIE, token, {
+  cookieStore.set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: env.NODE_ENV === 'production',
     sameSite: 'lax',
@@ -86,5 +87,5 @@ export async function setSessionCookie(token: string, rememberMe: boolean): Prom
 /** Only in a Server Action or an API route */
 export async function clearSessionCookie(): Promise<void> {
   const cookieStore = await cookies()
-  cookieStore.delete(COOKIE)
+  cookieStore.delete(SESSION_COOKIE)
 }

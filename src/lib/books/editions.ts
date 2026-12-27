@@ -11,7 +11,10 @@ export type Edition = {
 }
 
 /** The edition with the latest start year that is not after the year of the class (4.5). Also when it is hidden */
-export function editionFor<E extends Pick<Edition, 'startYear'>>(editions: E[], yearStart: Day): E | undefined {
+export function editionFor<E extends { startYear: { startDate: Day } | null }>(
+  editions: E[],
+  yearStart: Day
+): E | undefined {
   // '' is before every day
   const start = (edition: E) => edition.startYear?.startDate ?? ''
   return editions

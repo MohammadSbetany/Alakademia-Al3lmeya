@@ -11,7 +11,7 @@ Admin uploads a PDF in parts of 5 MiB through the site. The server joins the par
 | # | Decision | Reason |
 |---|----------|--------|
 | D1 | At upload, the server makes one small PDF per page. The reader loads only these. The original stays unchanged for the download | Reading the original in pieces took 105 s to the first page for an ordinary 150 MB file. Page files need 6 s, whatever program made the PDF (§2) |
-| D2 | Upload in parts of 5 MiB through the site, not directly to the storage | One way for development, tests and production. No storage address or key ever leaves the server, also not to admin. 5 MiB is the smallest part S3 accepts, and it is below the 10 MB that Next.js keeps of a body when `proxy.ts` exists |
+| D2 | Upload in parts of 5 MiB through the site, not directly to the storage | One way for development, tests and production. No storage address or key ever leaves the server, also not to admin. 5 MiB is the smallest part S3 accepts, and it is below the 11 MB that Next.js keeps of a body when `proxy.ts` exists |
 | D3 | The check runs in steps: one request, at most about 15 s or 64 MB, in a worker thread | A damaged PDF can neither stop the site nor keep it busy. Works on hosts with short time limits. Admin sees progress |
 | D4 | One small storage interface with two drivers: local folder and S3 | 12.1 and 12.2. The S3 driver needs 8 calls, so a signing library of 0 dependencies is enough |
 | D5 | The file ID is the ID of its upload. Storage keys and all addresses contain it | Publishing copies nothing. An address always means the same bytes, so pages of two files can never mix (10.10, 11.6) |
@@ -48,7 +48,7 @@ Slow connection: 1.6 Mbps, 150 ms delay, screen 360×640 with 3 pixels per point
 | Memory after reading 500 pages: page files | 900 / 1508 MB, stops growing. 409 / 697 MB with the slower decoder (§8.2) |
 | Check of 500 pages, 515 MB: local folder, S3 server | 3.9 s, 8.2 s in 8 steps; 14 s through the site on a busy computer |
 | Same with 60 ms for each storage request | 68 s, longest step 9.3 s |
-| Memory of the server during that check | 200 to 250 MB more than before it |
+| Memory of the server during that check | 200 to 250 MB more than before it. Task 14, 499 MiB on the built site of a busy computer: 26 s in 8 steps, longest 5.7 s, up to 420 MB more |
 | Cut file of 150 MB | Refused after 30 s. Without the limit: 251 s of work |
 | 200 downloads of 500 MB at the same time, slow readers | Memory did not grow noticeably, 0 busy database connections, a page request took 21 to 158 ms meanwhile. After disconnecting, 0 open files |
 | 1000 page requests, 50 at a time | Local folder 1.5 s, S3 server 3.2 to 4.6 s. On a busy computer up to 11.9 s |
@@ -286,11 +286,11 @@ Order of the answers in `fileAccess`: unknown or not allowed → `forbidden`; hi
 | Pages `/admin/books/**` | `requireAuth`, `requireRole(['ADMIN'])` | `/login`, `/403` |
 | Page `/books` | `requireAuth`, `requireRole(['STUDENT', 'TEACHER'])` | `/login`, `/403` |
 | Page `/books/[editionId]` | `requireAuth`, `allowedEdition` | `/login`; `/403` for not allowed, unknown and invalid IDs; the message of 4.13 for a hidden edition |
-| Page `/books/problem` | `requireAuth`. Shows one of three fixed messages, no data | `/login` |
-| `GET …/pages/[page]` | `requireAuth`, `fileAccess` | Redirect to `/login`; 403, 409 or 503 as JSON `{ reason }`, so the reader shows the right message |
+| Page `/books/problem?reason=` `hidden`, `updated` or `storage` | `requireAuth`. Shows one of three fixed messages, no data | `/login` |
+| `GET` and `HEAD` `…/pages/[page]` | `requireAuth`, `fileAccess` | Redirect to `/login`; 403, 409 or 503 as JSON `{ reason }`, so the reader shows the right message |
 | `GET …/download` | `validateSession(request.cookies.session)`, `fileAccess` | Redirect to `/login?expired=1`, `/403` or `/books/problem`. With a `Range` header: only the status 401, 403, 409 or 503, so that no web page is written into a PDF |
-| `PUT …/parts/[part]`, `POST …/check` | `authorizeChange(['ADMIN'])`, `hasOwnOrigin`, before the body is read | Redirect to `/login`; 403 with `auth.actionForbidden` |
-| `PUT …/position` | `requireAuth`, `hasOwnOrigin`, `allowedEdition`, not hidden | Redirect to `/login`; 403 |
+| `PUT …/parts/[part]`, `POST …/check` | `hasOwnOrigin`, `authorizeChange(['ADMIN'])`, before the body is read, with the answers of `src/lib/http/save-route.ts` | 403 with `auth.actionForbidden`; redirect to `/login`. Another refusal has the status 200 and `success: false`, a failure of the storage 503 |
+| `PUT …/position` | `hasOwnOrigin`, `requireAuth`, `allowedEdition`, not hidden | 403; redirect to `/login`. An old file or a page that does not exist: status 200 with `success: false` |
 | Server Actions of `books.ts` | `authorizeChange(['ADMIN'])`, and the role again inside the transaction | `/login`; `auth.actionForbidden` |
 
 `validateSession()` returns null for a deactivated user, so 7.6 holds from the next request on. `requireAuth()` does not work in the Pages Router, so the download calls `validateSession()` itself.
@@ -351,11 +351,11 @@ removeExpiredUploads(now): Promise<number>
 splitPages({ size, firstPage, opened, read, save }): Promise<{ pageCount; nextPage } | { refused: 'password' | 'damaged' }>
 
 type Base = { subjectId: string; version: string }
-publishUpload(ctx, Base & { uploadId, target: { kind: 'first' } | { kind: 'replace'; editionId } | { kind: 'edition'; startYearId }, title }): Promise<Outcome<{ fileId }>>
+publishUpload(ctx, Base & { uploadId, target: { kind: 'first'; title } | { kind: 'replace'; editionId } | { kind: 'edition'; startYearId; title } }): Promise<Outcome<{ fileId }>>
 restoreFile(ctx, Base & { fileId }): Promise<Outcome<null>>
 updateEdition(ctx, Base & { editionId, title, startYearId }): Promise<Outcome<null>>
 setEditionHidden(ctx, Base & { editionId, hidden }): Promise<Outcome<null>>
-changedClasses(tx, subjectId, preview): Promise<{ id; name; studyYear; yearStart; yearEnd }[]> // For the dialog of 4.7
+changedClasses(subjectId, change): Promise<Outcome<{ id; name; studyYear; yearStart; yearEnd }[]>> // For the dialog of 4.7. Also books.yearTaken
 
 editionsOf(tx, subjectIds); findFile(tx, id); classesWithSubject(tx, subjectId); yearStarts(tx, ids)
 lockReadyUpload(tx, id, activeSince); claimRemoval(tx, id, now, idleSince?); saveCheckProgress(tx, id, pageCount, pagesReady)
@@ -386,11 +386,13 @@ lockReadyUpload(tx, id, activeSince); claimRemoval(tx, id, now, idleSince?); sav
 |--------------|--------|
 | No `%PDF-` | `books.notPdf`, upload removed |
 | pdfjs asks for a password | `books.password`, upload removed. A file with only an owner password opens without one and is accepted |
-| pdfjs cannot open it, 0 pages, a page cannot be cut out, or 30 s of work without a result | `books.damaged`, upload removed |
-| The worker fails before its message `started`, or the storage or database fails | 503, `books.saveFailed`. The upload stays, and admin can repeat the check |
-| Cancelled during the step | The step deletes what it wrote, and answers `academics.staleData` |
+| pdfjs cannot open it, 0 pages, a page cannot be cut out, 30 s of work without a result, or more than 1 GB for the objects of pdfjs | `books.damaged`, upload removed |
+| The worker fails before its message `started`, the storage gives fewer bytes than asked, or the storage or database fails | 503, `books.saveFailed`. The upload stays, and admin can repeat the check |
+| Cancelled during the step | The step deletes what it wrote, and answers `academics.staleData`. If the upload was published meanwhile, its files stay |
 
 The check opens every page but does not draw it. A damaged image inside a page is therefore not found; admin sees it in the preview (2.9).
+
+The worker gets no environment variables.
 
 The 30 s count only the work of the worker, not the waiting for storage. With 4 s for each storage request a good file still passed; a step then took up to 24 s.
 
@@ -508,7 +510,7 @@ Three rules follow from the policy:
 2. **Every page of this spec is dynamic.** In a static page the policy blocks all scripts (seen in the experiment).
 3. **No `style` attribute** in HTML made by the server. The reader sets the size of the canvas with JavaScript, which is allowed.
 
-`proxy.ts` also makes Next.js keep each request body in memory, up to 10 MB, and cut a larger one. Parts of 5 MiB pass. Do not raise the part size.
+`proxy.ts` also makes Next.js keep each request body in memory, up to 11 MB (`next.config.ts`, for the Word files of `question-bank-exams`), and cut a larger one. Parts of 5 MiB pass. Do not raise the part size.
 
 ### 10.2 The points of `docs/security-plan.md`
 
@@ -571,7 +573,7 @@ Actor, IP address and time come from `runChange`. `details` is `{ subjectId, edi
 | `book_edition_updated` | `title`, `startYearId` | same |
 | `book_edition_hidden`, `book_edition_shown` | `hidden` | `hidden` |
 
-"file" is `{ id, name, sizeBytes, pageCount }`.
+"file" is `{ id, name, sizeBytes, pageCount }`. In names and titles, long numbers are replaced by "…", as in the reasons of `academic-structure`: a file name can contain a phone or ID number.
 
 ## 13. Test plan
 

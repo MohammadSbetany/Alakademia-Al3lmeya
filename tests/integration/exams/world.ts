@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto'
 import type { ExamQuestionState, Prisma, Role } from '@/generated/prisma/client'
 import type { ChangeContext } from '@/lib/academics'
 import { db } from '@/lib/db'
+import { setStarted } from '@/lib/exams/started'
 import { newKeys, questionKeys, store, type Content } from '@/lib/question-bank'
-import { klass, member, subject, user, year } from '../academics/world'
+import type { SaveOutcome } from '@/lib/question-bank/outcome'
+import { codes, klass, member, subject, user, year } from '../academics/world'
 
 // Creates rows directly, without the operations. Every test file has its own empty database.
 
@@ -52,6 +54,13 @@ export async function school(students = 2): Promise<School> {
     midterm: await newExam(offeringId, { type: 'MIDTERM', percentage: 40 }),
     final: await newExam(offeringId, { type: 'FINAL', percentage: 40 }),
   }
+}
+
+/** One more student in the class of the school */
+export async function newStudent(s: School, leftOn?: string): Promise<string> {
+  const id = await user('STUDENT')
+  await member(id, { id: s.classId, name: '', o: {}, all: [] }, [s.offeringId], '2026-09-01', { leftOn })
+  return id
 }
 
 type ExamData = Partial<Omit<Prisma.ExamUncheckedCreateInput, 'offeringId'>>
@@ -149,4 +158,16 @@ export async function newMakeup(
 /** Undecided */
 export async function newRequest(s: School, studentId: string, examId = s.midterm): Promise<string> {
   return (await db.makeupRequest.create({ data: { examId, studentId, reason: 'مرض', createdAt: BEFORE } })).id
+}
+
+/** Until spec 7 has attempts: this student started the exam, or this makeup exam */
+export const starts = (examId: string, studentId: string, makeupId: string | null = null) =>
+  setStarted(async (_tx, id) => (id === examId ? [{ studentId, makeupId }] : []))
+export const nobodyStarts = () => setStarted(async () => [])
+
+/** 'saved', the error, the codes of the warnings, or the reason of a twin. A teacher's warnings end with 'admin only' */
+export function result(outcome: SaveOutcome<unknown>): string {
+  if (outcome.success) return 'saved'
+  if ('reason' in outcome) return outcome.reason
+  return codes(outcome) + ('adminOnly' in outcome && outcome.adminOnly ? ' admin only' : '')
 }

@@ -1,8 +1,10 @@
+import type { RecitationResult } from '@/generated/prisma/client'
 import * as lists from '@/lib/db/queries/academic-lists'
 import { loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
 import { db } from '@/lib/db'
 import type { MessageKey } from '@/lib/i18n'
-import { hebronDay, type Day } from './calendar'
+import { fromColumn, hebronDay, type Day } from './calendar'
+import { isId } from './input'
 import { planMain } from './main-membership'
 import {
   countedYear, earlierEnrollments, enrollmentStatus, hasOffering, isOpen, leftOutSubjects, membershipStatus,
@@ -10,7 +12,7 @@ import {
 } from './rules'
 import { planSingle } from './single-subjects'
 import type { EnrollmentState, MembershipState, StudentState, StudyYear } from './state'
-import { getClassSummary, isId, pageNumber, PAGE_SIZE, pageOf, toClass, type ClassSummary } from './views'
+import { getClassSummary, pageNumber, PAGE_SIZE, pageOf, toClass, type ClassSummary } from './views'
 
 // What the admin pages show about students. The caller has checked that the user is an admin.
 // The state of a student never leaves this file: each function returns only what its page shows.
@@ -203,6 +205,18 @@ export type RecordMembership = {
   enrollments: RecordEnrollment[]
 }
 
+export type RecordRecitation = {
+  id: string
+  result: RecitationResult
+  recitedOn: Day
+  by: string
+  enteredOn: Day
+  cancelled: boolean
+  inUse: boolean
+  /** The values before each change or cancellation, the oldest first (16.11) */
+  changes: { result: RecitationResult; recitedOn: Day; cancelled: boolean; by: string; on: Day }[]
+}
+
 export async function getStudentRecord(id: string) {
   const account = isId(id) ? await lists.findStudentAccount(db, id) : null
   if (!account) return null
@@ -253,8 +267,28 @@ export async function getStudentRecord(id: string) {
     })
   )
 
+  const entries = await lists.findStudentRecitations(db, id)
+  const inUse = entries.find((entry) => !entry.cancelledAt)?.id
+  const recitations: RecordRecitation[] = entries.map((entry) => ({
+    id: entry.id,
+    result: entry.result,
+    recitedOn: fromColumn(entry.recitedOn),
+    by: entry.recordedBy.fullName,
+    enteredOn: hebronDay(entry.createdAt),
+    cancelled: entry.cancelledAt !== null,
+    inUse: entry.id === inUse,
+    changes: entry.changes.map((change) => ({
+      result: change.oldResult,
+      recitedOn: fromColumn(change.oldRecitedOn),
+      cancelled: change.cancelled,
+      by: change.changedBy.fullName,
+      on: hebronDay(change.createdAt),
+    })),
+  }))
+
   return {
     student: { id: account.id, name: account.fullName, active: !account.deactivatedAt },
+    recitations,
     memberships,
     leftOut: leftOutSubjects(s).map(({ subjectId, subject, studyYear, className }) => ({
       subjectId,
