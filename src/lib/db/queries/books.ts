@@ -44,3 +44,58 @@ export async function yearStarts(tx: Tx, ids: string[]): Promise<Map<string, Day
   const rows = await tx.academicYear.findMany({ where: { id: { in: ids } }, select: { id: true, startDate: true } })
   return new Map(rows.map((year) => [year.id, fromColumn(year.startDate)]))
 }
+
+// ---- Uploads that are not published yet ----
+
+/** Null: nobody can use it any more, because it was published, cancelled, refused or cleaned up */
+export const findUpload = (tx: Tx, id: string) => tx.bookUpload.findFirst({ where: { id, removedAt: null } })
+
+/** With its parts in order */
+export const findUploadWithParts = (tx: Tx, id: string) =>
+  tx.bookUpload.findFirst({ where: { id, removedAt: null }, include: { parts: { orderBy: { part: 'asc' } } } })
+
+export async function subjectExists(tx: Tx, id: string): Promise<boolean> {
+  return (await tx.subject.count({ where: { id } })) === 1
+}
+
+export async function createUpload(tx: Tx, data: Prisma.BookUploadUncheckedCreateInput): Promise<void> {
+  await tx.bookUpload.create({ data, select: { id: true } })
+}
+
+type UploadChange = Partial<{ storageUploadId: string | null; contentHash: string }>
+
+/** Every change counts as activity, so the cleanup leaves a running upload alone. False: it is not usable any more */
+export async function saveUpload(tx: Tx, id: string, now: Date, data: UploadChange = {}): Promise<boolean> {
+  const { count } = await tx.bookUpload.updateMany({ where: { id, removedAt: null }, data: { ...data, lastActivityAt: now } })
+  return count === 1
+}
+
+/** A part that was sent again replaces the old one */
+export async function saveUploadPart(tx: Tx, uploadId: string, part: number, data: { etag: string; sha256: string }) {
+  await tx.bookUploadPart.upsert({
+    where: { uploadId_part: { uploadId, part } }, create: { uploadId, part, ...data }, update: data,
+  })
+}
+
+/**
+ * True: nobody can ever publish this upload, so its files may be deleted. A published upload has no row either,
+ * and its files must stay. Looks at the row first: publishing deletes the row and adds the file in one transaction.
+ */
+export async function isAbandoned(tx: Tx, id: string): Promise<boolean> {
+  if (await findUpload(tx, id)) return false
+  return (await tx.bookFile.count({ where: { id } })) === 0
+}
+
+/** Marks an upload as removed. False: another request published or removed it before */
+export async function claimRemoval(tx: Tx, id: string, now: Date): Promise<boolean> {
+  const { count } = await tx.bookUpload.updateMany({ where: { id, removedAt: null }, data: { removedAt: now } })
+  return count === 1
+}
+
+/** An upload that claimRemoval() marked. Its files may still exist */
+export const findRemovedUpload = (tx: Tx, id: string) =>
+  tx.bookUpload.findFirst({ where: { id, removedAt: { not: null } }, select: { storageUploadId: true, pageCount: true } })
+
+export async function deleteRemovedUpload(tx: Tx, id: string): Promise<void> {
+  await tx.bookUpload.deleteMany({ where: { id, removedAt: { not: null } } })
+}

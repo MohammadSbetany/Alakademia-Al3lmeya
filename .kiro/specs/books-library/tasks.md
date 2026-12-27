@@ -136,7 +136,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus. **Design:** §5.2, §7.2, §7.5.
 
-- [ ] 9. Start an upload and save its parts
+- [x] 9. Start an upload and save its parts
   - `startUpload`, `savePart`, `finishUpload`. Row first, then storage.
   - Prototype: the first part of `src/lib/books/uploads.ts`. Missing: its queries move to the query file; tests without Python files.
   - Files: `src/lib/books/uploads.ts`, `src/lib/db/queries/books.ts`, `tests/integration/books/uploads.test.ts`
