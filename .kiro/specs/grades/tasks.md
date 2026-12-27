@@ -182,7 +182,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Needs:** phase 5; LA 10 to 15 (done).
 
-- [ ] 15. Save the activities grades, with the route (Opus)
+- [x] 15. Save the activities grades, with the route (Opus)
   - `saveActivities()` and `POST /api/offerings/[id]/activities`.
   - Design: §7.4, §11.4, §12. Prototype: `lib/grades/activities.ts`. Missing: the route
   - Files: `src/lib/grades/activities.ts`, `src/app/api/offerings/[id]/activities/route.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/grades/activities.test.ts`

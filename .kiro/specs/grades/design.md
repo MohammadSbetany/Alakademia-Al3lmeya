@@ -714,10 +714,11 @@ All run in `runChange(ctx, work, null)`: no lock `academic-structure`. The first
 
 ### 7.4 Activities
 
-1. Check the right, take the lock, compare the shown percentage (4.10), refuse at 0% (4.12).
+1. Check the right, take the lock, compare the shown percentage (4.10), refuse at 0% with the text of 4.12.
 2. Read every value; one wrong value saves nothing and names the field (4.4).
 3. `planBulk` with the students whose grade is not released. A conflict saves nothing and gives the saved grades (4.9).
 4. Save the others. Released students come back with names (4.11). This also applies to admin on this form: a final grade is changed on the page of the student, with the warnings of 7.2.
+   The answer is a `BulkResult` of `useBulkSave()`: `{ saved: false, conflicts }` or `{ saved: true, values, released }`.
 
 ### 7.5 Release
 
@@ -939,7 +940,7 @@ Lists in pages of 20, "لا توجد نتائج", and "الصفحة غير مو�
 
 ### 11.4 Actions and routes
 
-One thin Server Action for each operation of §7.1, in the form of AS §10.3: `authorizeChange([...])`, Zod with `strictObject`, one operation, `refresh()`. Limits in Zod: texts of numbers 10 characters, 60 offerings and 1,000 students in one release, 500 students in one form, 60 hizb numbers.
+One thin Server Action for each operation of §7.1, in the form of AS §10.3: `authorizeChange([...])`, Zod with `strictObject`, one operation, `refresh()`. Limits in Zod: texts of numbers 10 characters, 60 offerings and 1,000 students in one release, 500 students in one form, 60 hizb numbers. A form with `useChange()` always sends `confirmed`, so the schemas of `fillWithZero` and the other actions without warnings accept it too.
 
 Two route handlers, `POST /api/offerings/[id]/activities` and `POST /api/classes/[id]/semester-recitations`, for the forms of LA §7.4: `hasOwnOrigin(request.headers)`, `authorizeChange`, `readInput`, the operation, `answer`. A route does not reload the page, so typed values stay.
 
