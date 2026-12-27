@@ -929,7 +929,7 @@ Then come the checks of the values, then the warnings, then the change and its a
 ### 8.5 Questions of an exam
 
 - `addQuestions` takes IDs, also for the random selection: `randomQuestions()` only reads and shows them first (8.2). A question that is hidden meanwhile gives `academics.staleData` and adds nothing. Questions already in the exam are skipped.
-- `randomQuestions` leaves out hidden questions, those of this exam, and by default those of other exams of the offering that are not cancelled (8.3). If one difficulty has too few, it returns what is available (8.4).
+- `randomQuestions` leaves out hidden questions, those of this exam, and by default those of other exams of the offering that are not cancelled (8.3). If one difficulty has too few, it returns what is available (8.4). The picked questions come in a random order, not one difficulty after the other: the exam keeps this order, and students must not see the difficulty in it (12.5).
 - `copyQuestions` takes points and order from the other exam, but the version of the bank, as 8.9 asks for every added question.
 - `moveQuestion` gets the direction too. Without it, the same request sent twice would move the question back (15.5).
 - `addQuestions` leaves out a question that was removed after the first start: it comes back only with "تراجع", with the answers of the students.

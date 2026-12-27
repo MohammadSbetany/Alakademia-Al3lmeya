@@ -233,5 +233,7 @@ export async function randomQuestions(
   if (LEVELS.some((level) => found[level].length < counts[level])) {
     return { available: { EASY: found.EASY.length, MEDIUM: found.MEDIUM.length, HARD: found.HARD.length } }
   }
-  return { ids: LEVELS.flatMap((level) => found[level].slice(0, counts[level])) }
+  // In the random order of all rows. The exam keeps it, so one level after the other would tell students the difficulty (12.5)
+  const picked = new Set(LEVELS.flatMap((level) => found[level].slice(0, counts[level])))
+  return { ids: rows.filter((row) => picked.has(row.id)).map((row) => row.id) }
 }

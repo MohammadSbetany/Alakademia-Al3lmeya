@@ -107,7 +107,9 @@ describe('the random selection (8.2 to 8.4)', () => {
 
   it('gives other questions than those of the exam and of the offering, unless asked', async () => {
     await logIn(s.teacher)
-    expect(await textsOf(pick({ easy: '١', hard: '1' }))).toEqual(['سؤال متاح', 'سؤال في النهائي'])
+    const both = await textsOf(pick({ easy: '١', hard: '1' }))
+    // The order is random, because the exam keeps it and students must not see the difficulty in it (12.5)
+    expect(Array.isArray(both) && both.toSorted()).toEqual(['سؤال متاح', 'سؤال في النهائي'].toSorted())
     expect(await pick({ medium: '1' })).toEqual({
       success: false, error: 'exams.notEnough', params: { easy: '1', medium: '0', hard: '1' },
     })
