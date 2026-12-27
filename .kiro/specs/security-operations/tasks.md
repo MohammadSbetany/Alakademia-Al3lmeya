@@ -47,7 +47,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: own token; one changed character in each half; too short, capital letters, empty; another secret; the mark is not the HMAC of an ID number; the old session tests stay as they are
   - _Requirements: 1.11, 1.13_
 
-- [ ] 2. Add the counters and the settings
+- [x] 2. Add the counters and the settings
   - `countRequest()` with windows, `LIMIT_SESSION_PER_MINUTE` and `LIMIT_VISITORS_PER_MINUTE`. `ip.ts` logs once a minute and remembers when.
   - Design: §2.1, §2.3, §2.5. Prototype: `request-limit.ts.txt`
   - Files: `src/lib/security/request-limit.ts`, `src/lib/security/ip.ts`, `src/lib/config/env.ts`, `.env.example`, `tests/unit/security/request-limit.test.ts`, `ip.test.ts`, `tests/unit/config/env.test.ts`

@@ -23,6 +23,18 @@ const isPublicFolder = (dir: string): boolean =>
 
 const s3Key = z.string().regex(/^[!-~]+$/, { error: 'must have only a-z, 0-9 and signs, without a space or line end' })
 
+/** Requests in a minute. A small number would lock out a whole exam, so the site does not start with it */
+const requestLimit = (least: number, normal: number) =>
+  z.preprocess(
+    emptyAsUnset,
+    z
+      .string()
+      .regex(/^[1-9]\d{0,6}$/, { error: `must be a whole number from ${least} to 9999999` })
+      .transform(Number)
+      .refine((value) => value >= least, { error: `must be a whole number from ${least} to 9999999` })
+      .default(normal)
+  )
+
 const appEnvSchema = z.object({
   DATABASE_URL: z.preprocess(
     emptyAsUnset,
@@ -88,6 +100,8 @@ const appEnvSchema = z.object({
       .transform(Number)
       .default(50)
   ),
+  LIMIT_SESSION_PER_MINUTE: requestLimit(300, 600),
+  LIMIT_VISITORS_PER_MINUTE: requestLimit(1500, 3000),
 })
 
 const S3_VALUES = ['S3_ENDPOINT', 'S3_REGION', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const
@@ -163,5 +177,11 @@ export const env: Readonly<AppEnv> = {
   },
   get PRACTICE_EXAMS_PER_DAY() {
     return loadEnv().PRACTICE_EXAMS_PER_DAY
+  },
+  get LIMIT_SESSION_PER_MINUTE() {
+    return loadEnv().LIMIT_SESSION_PER_MINUTE
+  },
+  get LIMIT_VISITORS_PER_MINUTE() {
+    return loadEnv().LIMIT_VISITORS_PER_MINUTE
   },
 }

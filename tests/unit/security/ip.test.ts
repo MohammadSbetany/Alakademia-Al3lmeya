@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getIpNetwork, getTrustedIpAddress } from '@/lib/security'
+import { getIpNetwork, getTrustedIpAddress, lastMissingAddress } from '@/lib/security'
 
 let logged: ReturnType<typeof vi.spyOn>
+let time = Date.parse('2026-12-27T08:00:00Z')
 
 function configure(mode: string, header?: string) {
   vi.stubEnv('NODE_ENV', mode)
@@ -11,6 +12,8 @@ function configure(mode: string, header?: string) {
 const read = (headers: Record<string, string>) => getTrustedIpAddress(new Headers(headers))
 
 beforeEach(() => {
+  // Two minutes after the last test, because the error is logged once in a minute
+  vi.useFakeTimers({ now: (time += 120_000) })
   vi.stubEnv('DATABASE_URL', 'postgresql://localhost/alakademia_test')
   vi.stubEnv('HMAC_SECRET', 'x'.repeat(32))
   // Production needs them
@@ -20,6 +23,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllEnvs()
   vi.restoreAllMocks()
 })
@@ -66,6 +70,26 @@ describe('getTrustedIpAddress', () => {
     expect(logged.mock.calls).toEqual([
       ['Configuration error: the trusted IP header is not one valid IP address, IP rate limit skipped'],
     ])
+  })
+
+  it('logs one line a minute for any number of requests, and remembers the last one', () => {
+    configure('production', 'x-real-ip')
+    const start = Date.now()
+    for (let i = 0; i < 1000; i++) expect(read(i % 2 ? {} : { 'x-real-ip': `visitor ${i}` })).toBeNull()
+    expect(logged).toHaveBeenCalledTimes(1)
+    vi.setSystemTime(start + 59_999)
+    read({})
+    expect(logged).toHaveBeenCalledTimes(1)
+    expect(lastMissingAddress()).toBe(start + 59_999)
+    vi.setSystemTime(start + 60_000)
+    read({})
+    expect(logged).toHaveBeenCalledTimes(2)
+    read({ 'x-real-ip': '203.0.113.5' })
+    expect(lastMissingAddress()).toBe(start + 60_000)
+    // The clock of the server was set back
+    vi.setSystemTime(start - 3_600_000)
+    read({})
+    expect(logged).toHaveBeenCalledTimes(3)
   })
 
   it('refuses a header that arrives twice', () => {
