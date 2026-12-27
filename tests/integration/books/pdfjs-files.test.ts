@@ -33,6 +33,20 @@ describe('the files of pdfjs', () => {
     expect(response.headers.get('cache-control')).not.toBe(FOREVER)
   })
 
+  it('and every other refusal in this folder is not kept', async () => {
+    const file = `${server.url}/pdfjs/${version}/wasm/openjpeg.wasm`
+    const requests: [number, string, RequestInit][] = [
+      [404, `${file}x`, {}], [404, `${file}x`, { method: 'HEAD' }], [404, `${file}x`, { headers: { rsc: '1' } }],
+      [404, `${server.url}/pdfjs/..%2f..%2fpackage.json`, {}], [404, `${server.url}/pdfjs/a%00b`, {}],
+      [405, file, { method: 'POST' }], [416, file, { headers: { range: 'bytes=99999999-' } }],
+    ]
+    for (const [status, address, init] of requests) {
+      const response = await fetch(address, init)
+      expect([address, response.status]).toEqual([address, status])
+      expect(response.headers.get('cache-control')).toContain('no-store')
+    }
+  })
+
   it('do not change the headers of a page', async () => {
     const { headers } = await fetch(`${server.url}/login`)
     expect(headers.get('cache-control')).toContain('no-store')

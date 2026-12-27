@@ -241,7 +241,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus, a new subagent that wrote none of this code.
 
-- [ ] 22. Review phases 1 to 7
+- [x] 22. Review phases 1 to 7
   - Use the `permission-review` skill. Try to break it: every route and action as teacher, student, visitor and deactivated account; other IDs; extra fields; keys outside the folder; false `Content-Length`; requests at the same time; bad PDF files; a failing storage in the middle of each step. Read every response, header and log line for keys, addresses and names.
   - Files: fixes with a test for each problem, and `tests/integration/books/permissions.test.ts`
   - Tests: a table of every action and route against all kinds of visitors; a new one without a row makes the test fail

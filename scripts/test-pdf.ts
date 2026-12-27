@@ -88,15 +88,25 @@ export const longListPdf = (): Buffer =>
 
 /** The page is in a small packed stream, and behind it are many megabytes of spaces */
 export function unpackingBomb(megabytes: number): Buffer {
-  const page = Buffer.from('3 0       <</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]>>')
-  const content = Buffer.concat([page, Buffer.alloc(megabytes << 20, ' ')])
+  const page = Buffer.from('<</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]>>')
+  return withPacked(Buffer.concat([page, Buffer.alloc(megabytes << 20, ' ')]))
+}
+
+/** Object 3, the page, is the first one inside the packed object 4 */
+function withPacked(page: Buffer): Buffer {
   return packed((places, start) => {
-    // Type, place, number: object 3 is the first one inside object 4
+    // Type, place, number
     const rows = [[0, 0], [1, places[1]], [1, places[2]], [2, 4], [1, places[4]], [1, start]]
     const data = Buffer.alloc(rows.length * 6)
     rows.forEach(([type, place], i) => data.writeUInt32BE(place, data.writeUInt8(type, i * 6)))
     return { dictionary: `/Size ${rows.length}/W[1 4 1]`, data, start }
-  }, content)
+  }, Buffer.concat([Buffer.from('3 0       '), page]))
+}
+
+/** One page, with a value that has `depth` lists inside each other. Reading it can use up the stack */
+export function deepPdf(depth: number): Buffer {
+  const page = `<</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]/X ${'['.repeat(depth)}${']'.repeat(depth)}>>`
+  return withPacked(Buffer.from(page))
 }
 
 type List = { dictionary: string; data: Buffer; start: number }
