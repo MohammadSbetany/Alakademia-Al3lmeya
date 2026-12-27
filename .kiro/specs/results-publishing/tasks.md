@@ -109,7 +109,7 @@ All code that phases 1 to 4 need is in `lane/review-auth` (checked at `8556ea3`)
 
 Skill `arabic-rtl-review` before each commit. Look at each page at 360 px and at desktop width.
 
-- [ ] 10. Build the list page (Sonnet)
+- [x] 10. Build the list page (Sonnet)
   - Filters, cards, notes, messages, 20 exams for each page.
   - Design: §8. Prototype: `app/admin/ready-results/page.tsx`, `ReadyExam.tsx`
   - Files: `src/app/admin/ready-results/page.tsx`, `src/components/ready-results/ReadyExam.tsx`, `tests/integration/ready-results/pages.test.ts`

@@ -29,7 +29,7 @@ export function ShareText({ text }: { text: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p ref={preview} dir="rtl" className="rounded-lg bg-tint p-4 whitespace-pre-wrap wrap-anywhere select-text">{text}</p>
+      {/* Above the text: a message with 60 names is several screens long on a phone */}
       <div className="flex flex-col gap-3 sm:flex-row">
         {address ? (
           // A link, so that no popup blocker stops it. WhatsApp does not learn from which page it came
@@ -41,7 +41,8 @@ export function ShareText({ text }: { text: string }) {
         )}
         <Button variant="secondary" onClick={() => copy(texts.copied)}>{texts.copy}</Button>
       </div>
-      <p role="status" className="font-bold">{note}</p>
+      <div role="status" className="font-bold empty:-mb-3">{note}</div>
+      <p ref={preview} dir="rtl" className="rounded-lg bg-tint p-4 whitespace-pre-wrap wrap-anywhere select-text">{text}</p>
     </div>
   )
 }
