@@ -140,6 +140,10 @@ describe('the storage settings', () => {
     ['S3_REGION', 'eu central/1'],
     ['S3_BUCKET', 'books/../other'],
     ['S3_BUCKET', 'Books'],
+    // Copied with a space or a line end, they would fail only at the first upload
+    ['S3_ACCESS_KEY_ID', 'the-key-id\n'],
+    ['S3_ACCESS_KEY_ID', 'مفتاح'],
+    ['S3_SECRET_ACCESS_KEY', ' the-secret-key'],
   ])('refuse %s=%s, without showing the value', (name, value) => {
     const error = errorFor({ ...s3, [name]: value })
     expect(error).toContain(`${name} must`)
