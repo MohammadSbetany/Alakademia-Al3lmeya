@@ -7,7 +7,10 @@ import { getMessage, messages } from '@/lib/i18n'
 
 vi.mock('@/app/actions/auth', () => ({ loginUser: vi.fn() }))
 // A visitor without a session
-vi.mock('@/lib/auth', () => ({ redirectLoggedIn: vi.fn() }))
+vi.mock('@/lib/auth', async () => ({
+  ...(await vi.importActual<object>('@/lib/auth/exam-link')),
+  redirectLoggedIn: vi.fn(),
+}))
 
 // Tells React that these are tests
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -27,7 +30,7 @@ function fill(typed = GOOD) {
 }
 const submit = () => fireEvent.click(screen.getByRole('button', { name: messages.login.submit }))
 
-const open = async (query: { expired?: string } = {}) =>
+const open = async (query: { expired?: string; exam?: string } = {}) =>
   render(await LoginPage({ searchParams: Promise.resolve(query) }))
 
 beforeEach(() => {
@@ -103,5 +106,19 @@ describe('the login page', () => {
     fill()
     submit()
     await waitFor(() => expect(alerts()).toEqual([messages.auth.invalidCredentials]))
+  })
+
+  it('sends the exam of the link with every try, also after a wrong one', async () => {
+    // The server gives a new answer every time
+    vi.mocked(loginUser).mockImplementation(async () => ({ success: false, error: 'auth.invalidCredentials' }))
+    const exam = '3f2b8c1e-5d4a-4e6f-8a7b-9c0d1e2f3a4b'
+    await open({ exam })
+    for (const tries of [1, 2]) {
+      fill()
+      submit()
+      await waitFor(() => expect(loginUser).toHaveBeenCalledTimes(tries))
+      await waitFor(() => expect(alerts()).toEqual([messages.auth.invalidCredentials]))
+    }
+    expect(vi.mocked(loginUser).mock.calls.map(([, form]) => form.get('exam'))).toEqual([exam, exam])
   })
 })
