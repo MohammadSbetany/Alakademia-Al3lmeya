@@ -32,13 +32,13 @@ export const isReleased = (now: Date) => Prisma.sql`(
 
 /**
  * 12.3: a student with an own makeup exam that has not ended still waits, whenever it was given.
- * It does not check that this is an exam of the student: the caller does.
+ * It does not check that this is an exam of the student: the caller does. `student`: an ID, or a column for a list.
  */
-export const isVisibleTo = (studentId: string, now: Date) => Prisma.sql`(
+export const isVisibleTo = (student: string | Prisma.Sql, now: Date) => Prisma.sql`(
   ${isReleased(now)}
   AND NOT EXISTS (
     SELECT 1 FROM exam_makeups m
-    WHERE m.exam_id = e.id AND m.student_id = ${studentId}::uuid
+    WHERE m.exam_id = e.id AND m.student_id = ${student}::uuid
       AND m.withdrawn_at IS NULL AND m.ends_at > ${now}::timestamptz
   )
 )`

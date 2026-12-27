@@ -84,7 +84,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 7.
 
-- [ ] 4. Add the one definition of "own exam", the states and the open exams
+- [x] 4. Add the one definition of "own exam", the states and the open exams
   - `ownExam`, `ownExamPage`, `examSize`, `openExams` (with `name`, for spec 10); `isVisibleTo` accepts a column.
   - Design: §3. Prototype: `src/lib/db/queries/own-exams.ts`, `tests/taking/lifecycle.test.ts` (first block). Missing: pages of 20; a running attempt beside a makeup exam
   - Files: `src/lib/db/queries/own-exams.ts`, `exam-release.ts`, `tests/integration/exam-taking/own-exams.test.ts`
@@ -95,7 +95,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 5, 8. `hasOwnOrigin` and `src/lib/http/save-route.ts` from LA 10 (or QE 17).
 
-- [ ] 5. Start an attempt, with the questions before the exam
+- [x] 5. Start an attempt, with the questions before the exam
   - `startAttempt`.
   - Design: §4.2, §5, §4.1. Prototype: `startAttempt` in `src/lib/exams/attempts.ts`, `tests/taking/lifecycle.test.ts`. Missing: queries in the query file. Leave out: `loginAt` in the input
   - Files: `src/lib/exams/attempts.ts`, `src/lib/db/queries/exam-attempts.ts`, `tests/integration/exam-taking/start.test.ts`
