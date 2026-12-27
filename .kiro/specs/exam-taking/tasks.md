@@ -257,7 +257,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 ### Phase 11: Review, seed, speed, browser
 
-- [ ] 24. Security review (**a new agent** that wrote none of this; Opus)
+- [x] 24. Security review (**a new agent** that wrote none of this; Opus)
   - Use `permission-review`, on a local server, with real requests. Try: (1) to see a question before the start; (2) a correct answer, points or "right or wrong" before the release, also by comparing responses, through the makeup request, the preview and practice; (3) another student's attempt, result or intro answers; a teacher of another offering; (4) to start, save or submit after the deadline, also with a slow body, an old page or a changed clock; (5) to change anything after the submission; (6) two devices and two tabs at once; (7) an open redirect after the login; (8) the limits and very large input; (9) question texts or chosen options in logs, caches and the back button. Every problem gets a failing test, then a fix.
   - Design: §6, §7, §11. Prototype: none
   - Files: fixes, `tests/integration/exam-taking/permission-matrix.test.ts`, `secrecy.test.ts`

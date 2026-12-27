@@ -6,8 +6,8 @@ import { failureOf, pageAddress, type PageFailure } from './page-store'
 
 export const SAVE_AFTER_MS = 2000
 // The other tab needs a moment to end the session
-const AFTER_LOGOUT_MS = 1000
-/** LogoutButton and the reader talk on this channel */
+export const AFTER_LOGOUT_MS = 1000
+/** LogoutButton tells the reader and the pages with questions (SessionWatch) on this channel */
 export const SESSION_CHANNEL = 'session'
 
 /** A refusal that ends the reading. A lost connection or a storage that fails does not */

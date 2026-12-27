@@ -997,7 +997,7 @@ Spec 7 adds each of its pages, actions and routes to the list of this test, and 
 - Error messages are keys without values. `cannotPublish` and the warnings go only to staff.
 - `logUnexpectedError()` of FA writes no parameters of a query. Audit entries have IDs and versions, and a test searches the audit log for every question text (12.7).
 
-**After a logout** (12.8): all pages have `no-store` from `src/proxy.ts`, and the logout replaces the page (FA). The end-to-end test of FA for the back button gets one bank page and one exam page.
+**After a logout** (12.8): all pages have `no-store` from `src/proxy.ts`, and the logout replaces the page (FA). `LogoutButton` tells the other tabs (BL 8.4): `SessionWatch` in the navigation asks the server for the open page of the bank, an exam or practice, and loads it again when the answer is the login, and the exam screen asks the server at once. The end-to-end test of FA for the back button gets one bank page and one exam page.
 
 ## 10. Questions before the exam
 

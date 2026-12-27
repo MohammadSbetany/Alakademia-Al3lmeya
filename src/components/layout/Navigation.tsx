@@ -4,6 +4,7 @@ import { messages } from '@/lib/i18n'
 import { Logo } from './Logo'
 import { LogoutButton } from './LogoutButton'
 import { NavLink } from './NavLink'
+import { SessionWatch } from './SessionWatch'
 
 /** The top of every page that needs a login. On phones the links are a bar at the bottom */
 export function Navigation({ user }: { user: CurrentUser }) {
@@ -75,6 +76,7 @@ export function Navigation({ user }: { user: CurrentUser }) {
         </nav>
         <div className="sm:pb-3">
           <LogoutButton />
+          <SessionWatch />
         </div>
       </div>
     </header>

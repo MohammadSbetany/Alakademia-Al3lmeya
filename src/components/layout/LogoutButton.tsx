@@ -5,7 +5,7 @@ import { SESSION_CHANNEL } from '@/components/books/session'
 import { Button } from '@/components/ui/Button'
 import { messages } from '@/lib/i18n'
 
-/** An open book in another tab asks the server again, and disappears */
+/** An open book, exam or question bank in another tab asks the server again, and disappears */
 function tellOtherTabs() {
   if (typeof BroadcastChannel === 'undefined') return
   const channel = new BroadcastChannel(SESSION_CHANNEL)

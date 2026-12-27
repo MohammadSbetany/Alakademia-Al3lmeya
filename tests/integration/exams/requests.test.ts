@@ -9,11 +9,11 @@ import { ownRequest } from '@/lib/db/queries/makeups'
 import { giveMakeups, rejectRequest, requestDeadline, withdrawMakeup } from '@/lib/exams'
 import { mayAsk } from '@/lib/exams/request-limit'
 import { requestMakeup } from '@/lib/exams/request-makeup'
-import { entriesOf, failsWithItsAuditEntry, saved, unchanged, user } from '../academics/world'
+import { entriesOf, failsWithItsAuditEntry, member, saved, unchanged, user } from '../academics/world'
 import { logIn } from '../setup/log-in'
 import { comeFrom, newPerson } from '../setup/people'
 import { itIsAnExamAction } from './action-checks'
-import { as, newExam, newRequest, newStudent, publish, published, result, school, T, type School } from './world'
+import { as, newExam, newMakeup, newRequest, newStudent, publish, published, result, school, T, type School } from './world'
 
 const NOW = T('11-10T13:00')
 const DEADLINE = T('11-11T12:00')
@@ -94,6 +94,16 @@ describe('requestMakeup (11.6, 11.7)', () => {
         expect(await unchanged(() => requestMakeup(as(id, role, NOW), { examId: s.midterm, reason }))).toEqual(forbidden)
       }
     }
+  })
+
+  it('not from a student who came after the day of the exam: it would hold back the results of all others', async () => {
+    const s = await ready()
+    const late = await user('STUDENT')
+    await member(late, { id: s.classId, name: '', o: {}, all: [] }, [s.offeringId], '2026-11-11')
+    expect(result(await unchanged(() => send(late, s.midterm, 'مرض', T('11-11T08:00'))))).toBe('auth.actionForbidden')
+    // With a makeup exam it is an own exam
+    await newMakeup(s, late, T('11-15T09:00'), T('11-15T12:00'))
+    expect(result(await send(late, s.midterm, 'مرض', T('11-11T08:00')))).toBe('saved')
   })
 
   it('also after the year has a result', async () => {

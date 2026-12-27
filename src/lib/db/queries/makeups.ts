@@ -50,10 +50,6 @@ export async function acceptRequest(
 
 // ---- Requests ----
 
-/** Null also for a draft and a cancelled exam: a student must not learn that they exist (9.7, 10.9) */
-export const findVisibleExam = (tx: Tx, id: string) =>
-  tx.exam.findFirst({ where: { id, publishedAt: { not: null }, cancelledAt: null }, select: { offeringId: true, type: true, endsAt: true } })
-
 export const findRequest = (tx: Tx, id: string) => tx.makeupRequest.findUnique({ where: { id } })
 
 export const hasRequest = async (tx: Tx, examId: string, studentId: string): Promise<boolean> =>
