@@ -1,10 +1,14 @@
 import type { Metadata } from 'next'
+import { DashboardLinks } from '@/components/layout/DashboardLinks'
 import { Navigation } from '@/components/layout/Navigation'
-import { ButtonLink } from '@/components/ui/ButtonLink'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.navigation.dashboard }
+
+const SECTIONS = [
+  { href: '/teacher/lectures', label: messages.lectures.page.mine, icon: 'lectures' as const },
+]
 
 export default async function TeacherDashboardPage() {
   const { user } = await requireAuth()
@@ -17,9 +21,7 @@ export default async function TeacherDashboardPage() {
         <h1 className="text-2xl font-bold">
           {messages.dashboard.welcome} {user.fullName}
         </h1>
-        <div>
-          <ButtonLink href="/teacher/lectures">{messages.lectures.page.mine}</ButtonLink>
-        </div>
+        <DashboardLinks sections={SECTIONS} />
         <p className="rounded-xl border border-line bg-surface p-5">{messages.dashboard.teacherSoon}</p>
       </main>
     </>
