@@ -30,3 +30,13 @@ Not a spec yet. Missing: `requirements.md`, `design.md`, `tasks.md`, and the exp
 - `/api/health` for the host (site and database), and a second address for alarms (last backup, last cleanup), so a missing backup never restarts the site during an exam.
 - Deployment checklist: no deployment while an exam is open, one server, keys, `log_error_verbosity = terse`.
 - Question for the owner: the host.
+
+## Second round (2026-12-27, afternoon)
+
+- Lab log: everything the app role was refused came from tests that try it on purpose (constraints, `DISABLE TRIGGER`, `LOCK TABLE audit_logs`). No statement of the app.
+- No canvas in the reader: students had no books yet in this branch (spec 3, task 39). As admin the book opens, 0 policy errors.
+- One page of a book = 1 request, 40 pages in 1.4 s = 41. Largest admin page: 65 requests, 64 of them prefetches. Refused prefetches do no harm: the click works, without a full load.
+- 429 in the browser: a navigation and a link show the HTML of the proxy; the login form shows the error page with "إعادة المحاولة"; the reader shows its own message.
+- Session token = 32 hex random + 32 hex mark (HMAC). The proxy knows its own tokens without a shared memory; the Next.js docs warn against shared globals in the proxy. `session-token.ts.txt`.
+- CPU of one refusal 0.5 ms, login page 4 ms, dashboard 6 to 9 ms.
+- 500 logged-in students, 8 answers each about every 8 s, 1,000 flood requests a second for 45 s from the same address: no 429 for a student, 65 of 4,000 saves without a connection (busy computer).
