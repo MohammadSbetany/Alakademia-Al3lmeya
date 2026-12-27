@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+import { clearCookies } from '../setup/next-mocks'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { decideResultAction } from '@/app/actions/grades'
+import DecisionsPage from '@/app/admin/grades/decisions/page'
+import ResultsListPage from '@/app/admin/grades/results/page'
+import { Decisions } from '@/components/grades/Decisions'
+import { WaitingResults } from '@/components/grades/WaitingResults'
+import { db } from '@/lib/db'
+import { decisionsPage, waitingResultsPage } from '@/lib/db/queries/grade-pages'
+import { fillText, messages } from '@/lib/i18n'
+import { itIsAnAdminAction } from '../academics/action-checks'
+import { klass, membershipsOf } from '../academics/world'
+import { itIsOnlyForAdmins, logIn } from '../setup/log-in'
+import { findSecrets } from '../setup/no-secrets'
+import { comeFrom, newPerson } from '../setup/people'
+import { enter, fill, gradeSchool, past, release, type School } from './world'
+
+// The two lists of decisions, with their real Server Actions
+
+vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), useRouter: () => ({ push: () => {}, refresh: () => {} }) }))
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true }
+  HTMLDialogElement.prototype.close = function () { this.open = false }
+})
+beforeEach(() => {
+  clearCookies()
+  comeFrom(newPerson().ipAddress)
+})
+afterEach(cleanup)
+
+const KEY = 'a@1'
+const texts = messages.grades
+const wait = { timeout: 15_000 }
+const NOBODY = '00000000-0000-4000-8000-000000000000'
+const resultsPage = () => ResultsListPage({ searchParams: Promise.resolve({}) })
+const decisions = () => DecisionsPage({ searchParams: Promise.resolve({}) })
+const html = async (page: () => Promise<React.ReactNode>) => renderToStaticMarkup(await page())
+const nameOf = async (id: string) => (await db.user.findUniqueOrThrow({ where: { id } })).fullName
+
+/** A final grade with an admin grade 31 of 40 for the midterm, whose result 10 of 20 therefore waits */
+async function waiting(count: number): Promise<School> {
+  const s = await gradeSchool(count)
+  await past(s)
+  for (const student of s.students) {
+    await fill(s, student, KEY, 10, 20, '15')
+    await enter(s, student.e[KEY], s.exams[KEY].midterm, '31')
+    await release(s, student.e[KEY], new Date())
+  }
+  return s
+}
+const rowsOf = async () => (await waitingResultsPage(db, 1, new Date())).rows
+
+describe('the results that wait', () => {
+  itIsOnlyForAdmins(resultsPage)
+
+  it('shows the grade in use and the new one, and both buttons decide (7.5, 7.6)', async () => {
+    const s = await waiting(2)
+    const names = [await nameOf(s.students[0].id), await nameOf(s.students[1].id)]
+    await logIn(s.admin)
+    const page = await html(resultsPage)
+    for (const text of [...names, s.c.name, texts.inUse, texts.newGrade, '31 من 40', '20 من 40', texts.useResult, texts.keepGrade]) expect(page).toContain(text)
+    expect(findSecrets(page)).toEqual([])
+
+    const data = await waitingResultsPage(db, 1, new Date())
+    render(createElement(WaitingResults, data))
+    const card = (name: string) => within(screen.getByRole('heading', { name }).closest('li')!)
+
+    fireEvent.click(card(names[0]).getByRole('button', { name: new RegExp(texts.keepGrade) }))
+    await screen.findByText(texts.decisionSaved, {}, wait)
+    expect((await rowsOf()).map((r) => r.name)).toEqual([names[1]])
+
+    fireEvent.click(card(names[1]).getByRole('button', { name: new RegExp(texts.useResult) }))
+    const dialog = await screen.findByRole('dialog', {}, wait)
+    expect(dialog.textContent).toContain(fillText(messages.warning.W49, { count: 1 }))
+    fireEvent.click(within(dialog).getByRole('button', { name: messages.warning.continue }))
+    await screen.findByText(texts.decisionSaved, {}, wait)
+    expect(await rowsOf()).toEqual([])
+    expect((await db.enteredGrade.findMany({ where: { enrollmentId: s.students[1].e[KEY], examId: s.exams[KEY].midterm }, orderBy: { number: 'asc' } }))
+      .map((g) => g.value?.toString() ?? null)).toEqual(['31', null])
+    cleanup()
+    expect(await html(resultsPage)).toContain(messages.academics.new.nothingFound)
+  })
+
+  it('has pages of 20 (13.7)', async () => {
+    const s = await waiting(21)
+    await logIn(s.admin)
+    const data = await waitingResultsPage(db, 9, new Date())
+    expect([data.page, data.pages, data.rows.length]).toEqual([2, 2, 1])
+  })
+})
+
+describe('decideResultAction', () => {
+  itIsAnAdminAction(decideResultAction, () => ({ enrollmentId: NOBODY, examId: NOBODY, use: true, result: 'x', confirmed: [] }), [
+    { enrollmentId: 'x' }, { examId: 'x' }, { use: 'true' }, { result: 'x'.repeat(201) }, { result: undefined }, { confirmed: undefined }, { more: 1 },
+  ])
+})
+
+describe('the students who wait for a decision', () => {
+  itIsOnlyForAdmins(decisions)
+
+  it('shows the class, the failed subjects with their grades and the way to the result (10.6)', async () => {
+    const s = await gradeSchool(1, ['a@1', 'b@2'])
+    await past(s)
+    const [student] = s.students
+    await fill(s, student, 'a@1', 0, 0, '0')
+    await fill(s, student, 'b@2', 20, 20, '20')
+    for (const id of Object.values(student.e)) await release(s, id, new Date())
+    await logIn(s.admin)
+    const page = await html(decisions)
+    for (const text of [await nameOf(student.id), s.c.name, texts.failedSubjects, `${s.tag}a`, `/admin/classes/${s.c.id}/results`, texts.recordResult]) {
+      expect(page).toContain(text)
+    }
+    expect(page).not.toContain(texts.tryAgain)
+    expect(findSecrets(page)).toEqual([])
+  })
+
+  it('tries again when the automatic result is missing, and says why the student still waits (10.12)', async () => {
+    const s = await gradeSchool(1, ['b@2'])
+    await past(s)
+    const [student] = s.students
+    await fill(s, student, 'b@2', 20, 20, '20')
+    await release(s, student.e['b@2'], new Date())
+    await logIn(s.admin)
+    const name = await nameOf(student.id)
+    const mine = async () => {
+      const data = await decisionsPage(db, 1, new Date())
+      return { ...data, rows: data.rows.filter((r) => r.studentId === student.id) }
+    }
+    render(createElement(Decisions, await mine()))
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(texts.tryAgain) }))
+    await screen.findByText(fillText(texts.stillWaits, { name }), {}, wait)
+    expect(screen.getByText(messages.academics.waiting.nextClass)).toBeTruthy()
+    expect(await membershipsOf(student.id)).toEqual([`${s.c.name} MAIN 2026-09-01 PASSED`])
+    cleanup()
+
+    // With a next class, the try of another student moves them
+    const t = await gradeSchool(1, ['b@2'])
+    await past(t)
+    const next = await klass((await gradeSchool(0, [], { start: 2027 })).yearId, 2, [`${t.tag}n@1`])
+    await db.class.update({ where: { id: t.c.id }, data: { nextClassId: next.id } })
+    const [moved] = t.students
+    await fill(t, moved, 'b@2', 20, 20, '20')
+    await release(t, moved.e['b@2'], new Date())
+    const data = await decisionsPage(db, 1, new Date())
+    render(createElement(Decisions, { ...data, rows: data.rows.filter((r) => r.studentId === moved.id) }))
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(texts.tryAgain) }))
+    await screen.findByText(fillText(texts.triedAgain, { name: await nameOf(moved.id) }), {}, wait)
+    await waitFor(async () => expect((await membershipsOf(moved.id)).length).toBe(2), wait)
+  })
+})

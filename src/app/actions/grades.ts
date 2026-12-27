@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { authorizeChange, changeInput, fail, runAction, type Outcome } from '@/lib/academics'
 import { ACTIVITIES } from '@/lib/grades'
 import { tryAgain, type Stopped } from '@/lib/grades/automatic'
-import { changePercentages, endRelease, saveAdminGrade } from '@/lib/grades/operations'
+import { changePercentages, decideResult, endRelease, saveAdminGrade } from '@/lib/grades/operations'
 
 const { id, confirmed } = changeInput
 
@@ -21,6 +21,8 @@ const adminGrade = z.strictObject({
   enrollmentId: id, part: z.union([z.literal(ACTIVITIES), id]), seen: z.string().max(30), seenResult: z.string().max(200).nullable(), value: number, confirmed,
 })
 const releases = z.strictObject({ enrollmentIds: z.array(id).min(1).max(1000), confirmed })
+/** `result` is the `key` of the list */
+const decision = z.strictObject({ enrollmentId: id, examId: id, use: z.boolean(), result: z.string().max(200), confirmed })
 
 export async function changePercentagesAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])
@@ -38,6 +40,12 @@ export async function endReleaseAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, releases, raw, endRelease)
+}
+
+export async function decideResultAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, decision, raw, decideResult)
 }
 
 // The form always sends `confirmed`. There is nothing to confirm here, so it is not used

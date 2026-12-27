@@ -901,6 +901,10 @@ export const messages = {
     automaticFailed: 'تعذّر النقل التلقائي', tryAgain: 'إعادة المحاولة',
     tookSubjects: 'لهذا الطالب مواد من الصف التالي درسها من قبل. اختر مواده وحده', // N
     placedByMistake: 'سبق أن أُضيف الطالب إلى الصف التالي بالخطأ', // N
+    decisionSaved: 'تم حفظ القرار', // N
+    movedByHand: 'سجّلت الإدارة نتيجة هذا الطالب، فاختر صفه بنفسك', // N
+    triedAgain: 'تمت إعادة المحاولة للطالب: {name}', // N
+    stillWaits: 'ما زال الطالب {name} بانتظار صف', // N
     // The offering and the page of one student, for staff
     student: 'الطالب', studentsAndGrades: 'الطلاب والعلامات', activitiesGrades: 'علامات الأنشطة', // N
     ended: 'انتهى التسجيل', toOffering: 'العودة إلى المقرر', // N

@@ -5,16 +5,16 @@ import { isId } from '@/lib/academics/input'
 import { yearName } from '@/lib/academics/rules'
 import { pageOf } from '@/lib/academics/views'
 import {
-  ACTIVITIES, equal, gradeText, hundredths, isReady, partsOf, resultNow, studentGrades, subjectGrade, sum, whole,
-  type Fraction, type OfferingFact, type PartGrade, type Source,
+  ACTIVITIES, compare, equal, gradeText, hundredths, isReady, partsOf, resultNow, studentGrades, subjectGrade, sum, whole,
+  ZERO, type Fraction, type OfferingFact, type PartGrade, type Source,
 } from '@/lib/grades'
 import { activitiesField } from '@/lib/grades/activities'
-import { adminRow, teacherRow, type AdminPart, type AdminRow, type TeacherRow } from '@/lib/grades/staff-view'
-import { partName } from '@/lib/grades/student-view'
+import { adminRow, resultKey, teacherRow, type AdminPart, type AdminRow, type TeacherRow } from '@/lib/grades/staff-view'
+import { partName, partText, totalText } from '@/lib/grades/student-view'
 import { fillText, messages } from '@/lib/i18n'
 import { loadStudents } from './academic-state'
 import { loadFacts, loadOfferings, loadStudentFacts } from './grade-facts'
-import { factsOf } from './grade-lists'
+import { factsOf, waitingForResult, waitingResults } from './grade-lists'
 import {
   allRequiredHizb, mainClassesIn, recitationHistory, semesterResults, type Period, type RecitationEntry, type SemesterResult,
 } from './semester-recitations'
@@ -439,3 +439,60 @@ export async function recordGrades(tx: Tx, studentId: string, now: Date): Promis
   }
 }
 const averageText = (x: Fraction | null) => x && gradeText(x, whole(100))
+
+// ---- The two decision lists (7.5, 10.6). Both calculate the whole list, then the page cuts 20 out (design 11.3) ----
+
+/** `grade` is out of `max`, the percentage of the exam. `points` are those behind it */
+export type ShownResult = { grade: string; max: string; points: string; source: Source }
+export type WaitingResult = {
+  enrollmentId: string; examId: string; name: string; active: boolean; className: string
+  subject: string; semester: Semester; year: string; exam: string
+  inUse: ShownResult | null; result: ShownResult
+  /** `result` of decideResult(): what this page showed */
+  key: string
+}
+
+export async function waitingResultsPage(tx: Tx, page: number, now: Date) {
+  const pending = await waitingResults(tx, now)
+  const people = await peopleOf(tx, pending.map((p) => p.enrollment.studentId))
+  const rows = pending.map(({ enrollment: e, part, inUse, result }): WaitingResult => {
+    // A part with 0% shows its result out of 100, as everywhere
+    const max = compare(part.percentage, ZERO) > 0 ? hundredths(part.percentage) : '100'
+    const shown = (grade: PartGrade): ShownResult => ({
+      grade: partText({ grade, percentage: part.percentage })!, max, points: pointsText(grade), source: grade.source,
+    })
+    const person = people.get(e.studentId)!
+    return {
+      enrollmentId: e.id, examId: part.key, name: person.fullName, active: !person.deactivatedAt, className: e.className,
+      subject: e.offering.subject, semester: e.offering.semester, year: e.offering.yearName, exam: partName(part),
+      inUse: inUse && shown(inUse), result: shown(result), key: resultKey(result),
+    }
+  })
+  rows.sort((a, b) => collator.compare(a.name, b.name) || collator.compare(a.subject, b.subject) || a.enrollmentId.localeCompare(b.enrollmentId))
+  return pageOf(page, rows.length, async (skip, take) => rows.slice(skip, skip + take))
+}
+
+export type DecisionRow = {
+  studentId: string; name: string; classId: string; className: string; membershipId: string
+  automaticFailed: boolean
+  failed: { enrollmentId: string; subject: string; semester: Semester; year: string; grade: string }[]
+}
+
+export async function decisionsPage(tx: Tx, page: number, now: Date) {
+  const all = await waitingForResult(tx, now)
+  return pageOf(page, all.length, async (skip, take) =>
+    all.slice(skip, skip + take).map(({ class: c, failed, ...student }): DecisionRow => ({
+      ...student, classId: c.id, className: c.name,
+      failed: failed.map(({ fact: e, grade }) => ({
+        enrollmentId: e.id, subject: e.offering.subject, semester: e.offering.semester, year: e.offering.yearName,
+        grade: totalText(grade, e.offering.passMark),
+      })),
+    }))
+  )
+}
+
+const collator = new Intl.Collator('ar')
+async function peopleOf(tx: Tx, ids: string[]) {
+  const rows = await tx.user.findMany({ where: { id: { in: ids } }, select: { id: true, fullName: true, deactivatedAt: true } })
+  return new Map(rows.map((row) => [row.id, row]))
+}
