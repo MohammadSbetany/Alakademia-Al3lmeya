@@ -1,6 +1,6 @@
-import { offeringAccess } from '@/lib/academics/access'
 import { DONE, fail, runChange, type Op } from '@/lib/academics/change'
-import { findVisibleExam, hasRequest, insertRequest } from '@/lib/db/queries/makeups'
+import { hasRequest, insertRequest } from '@/lib/db/queries/makeups'
+import { ownExam } from '@/lib/db/queries/own-exams'
 import { lockExam, logExam } from './access'
 import { checkNote } from './note'
 import { requestDeadline } from './rules'
@@ -13,9 +13,9 @@ export const requestMakeup: Op<{ examId: string; reason: string }> = (ctx, input
   runChange(ctx, async (c) => {
     if (c.role !== 'STUDENT') return fail('auth.actionForbidden')
     const studentId = c.actorId!
-    const found = await findVisibleExam(c.tx, input.examId)
-    const access = found && (await offeringAccess(c.tx, studentId, found.offeringId))
-    if (access?.status !== 'CURRENT' && access?.status !== 'FINISHED') return fail('auth.actionForbidden')
+    // An undecided request holds back the results of everybody, so a student who came after the exam cannot send one
+    const own = await ownExam(c.tx, studentId, input.examId, c.now)
+    if (!own?.enrolled) return fail('auth.actionForbidden')
     const reason = checkNote(input.reason)
     if (!reason.ok) return fail(reason.error, 'reason')
     if (reason.text === null) return fail('academics.reasonRequired', 'reason')
@@ -26,7 +26,7 @@ export const requestMakeup: Op<{ examId: string; reason: string }> = (ctx, input
     }
     // Also before the lock, because the starts and saves of all students wait for it: one student must not be able to
     // stop them again and again
-    const early = await refusal(found!)
+    const early = await refusal({ type: own.type, endsAt: own.examEndsAt })
     if (early) return early
     const exam = await lockExam(c, input.examId)
     if (!exam.publishedAt || exam.cancelledAt) return fail('auth.actionForbidden') // Changed during the wait
