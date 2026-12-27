@@ -385,7 +385,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Sonnet. **Needs AS 48, 49 and 50.**
 
-- [ ] 41. Link each subject and offering to its book
+- [x] 41. Link each subject and offering to its book
   - The student's class page and "موادي الحالية", and the teacher's offering pages. The links come from `lists.ts`; without a book, the text of 8.5 stands there.
   - Files: `src/lib/books/lists.ts`, `src/components/books/BookButtons.tsx`, `src/app/student/classes/[id]/page.tsx`, `src/app/student/subjects/page.tsx`, `src/app/teacher/offerings/page.tsx`, `src/app/teacher/offerings/[id]/page.tsx`, `tests/integration/books/pages-links.test.ts`
   - Tests: the edition of that class or year; no book and hidden; no link that the reader would refuse

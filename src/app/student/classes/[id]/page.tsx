@@ -2,10 +2,12 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { ClassPeriod } from '@/components/academics/ClassName'
 import { StatusLabel } from '@/components/academics/MembershipStatus'
+import { BookButtons } from '@/components/books/BookButtons'
 import { Navigation } from '@/components/layout/Navigation'
 import { TextLink } from '@/components/ui/TextLink'
 import { getStudentClass } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { bookFinder } from '@/lib/books'
 import { messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.academics.page.myClasses }
@@ -21,6 +23,7 @@ export default async function StudentClassPage({ params }: Props) {
   const found = await getStudentClass(user.id, (await params).id)
   // A wrong ID and the class of another student give the same answer (20.4)
   if (!found) redirect('/403')
+  const bookOf = await bookFinder(user)
 
   return (
     <>
@@ -43,8 +46,9 @@ export default async function StudentClassPage({ params }: Props) {
           {found.subjects.length === 0 && <p className="text-muted">{texts.new.noSubjects}</p>}
           <ul className="flex flex-col gap-2">
             {found.subjects.map((subject) => (
-              <li key={subject} className="rounded-xl border border-line bg-surface p-4">
+              <li key={subject} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
                 {subject}
+                <BookButtons book={bookOf(subject, found.year)} />
               </li>
             ))}
           </ul>
