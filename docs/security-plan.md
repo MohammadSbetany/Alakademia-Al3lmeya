@@ -4,7 +4,7 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 
 ## What we protect
 
-1. ID numbers, phone numbers, passwords, activation codes and sessions
+1. ID numbers and phone numbers (together they are the login) and sessions
 2. Exam questions and correct answers before the results are released
 3. Grades, attendance and other data of each student
 4. The history and the audit log
@@ -14,9 +14,10 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 
 | Threat | Protection | Spec |
 |--------|------------|------|
-| Guessing passwords or codes | Rate limits, argon2id, same message for every failure | 1 |
-| Stolen database | ID numbers only as HMAC, passwords only as hash; keys are outside the database | 1 |
-| Stolen or fixed session | Secure cookies, new session at login, ended at logout, reset and deactivation | 1 |
+| Guessing the phone or ID number | Rate limits per combination, phone, ID number and IP, same message for every failure | 1 |
+| Someone knows both numbers of another person | The site cannot stop this: the owner decided on login without a password. Admin can change the phone number, which ends the session, or deactivate the account | 1 |
+| Stolen database | ID numbers only as HMAC; the key is outside the database | 1 |
+| Stolen or fixed session | Secure cookies, new session at login, ended at logout, deactivation and a change of the phone or ID number | 1 |
 | Script injection, clickjacking, wrong file types | Security headers with a content security policy, no raw HTML | 1, then all |
 | Requests from another site (CSRF) | SameSite cookies, origin check of Server Actions and of every route handler | 1, then all |
 | SQL injection | Prisma or parameters only; the "Unsafe" raw functions are forbidden | all |
@@ -47,7 +48,7 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 - Storage bucket is private
 - Encrypted backups in another place, with a tested restore
 - Alerts for many failed logins and for server errors
-- Admins use long passwords and lock their phones. Decide about a second login step for admins
+- Admins keep their ID number private and lock their phones. Decide about a second login step for admins
 - A short plan for an incident: end all sessions, change the keys, read the audit log, restore, inform the academy
 - Limits against floods of requests, also for logged-in users, and a cleanup of `login_attempts`
 - `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` if the site runs on several servers

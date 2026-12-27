@@ -14,13 +14,13 @@ This does not remove the protection of the data itself: the audit log and histor
 
 No public sign-up. Registration happens offline; an admin creates every account.
 
-Login uses phone number + ID number to identify the account, then the user enters their password. For the first login and after a password reset, admin gives the user a one-time activation code (valid 7 days); the user enters it and sets their password (minimum 8 characters, hashed with argon2id).
+Login uses only the phone number + ID number, for every role. There is no password and no activation code: when both numbers belong to an active account, the user enters immediately, also the first time. (Decided by the owner on 2026-12-27; it replaces the older rule with passwords.)
 
 ID numbers are unique per person; phone numbers may be shared.
 
-Rate-limit and lock repeated failed logins: 5 failures for a phone + ID combination within 15 minutes locks that combination for 15 minutes; 20 failures for any phone number locks that phone; 200 failures from an IP locks that IP (many students can share one). All use the same error message to prevent account enumeration.
+Rate-limit and lock repeated failed logins: 5 failures for a phone + ID combination within 15 minutes locks that combination for 15 minutes; 20 failures for any phone number locks that phone; 20 failures for any ID number locks that ID number; 200 failures from an IP locks that IP (many students can share one). All use the same error message to prevent account enumeration.
 
-ID numbers are stored as HMAC-SHA256 for lookup and uniqueness, plus the last 4 digits separately for display. ID numbers, passwords, and activation codes are masked in the UI and never logged.
+ID numbers are stored as HMAC-SHA256 for lookup and uniqueness, plus the last 4 digits separately for display. ID numbers are masked in the UI and never logged. When admin changes a user's phone number or ID number, that user is logged out everywhere.
 
 Removing a person deactivates them; academic history is never deleted.
 

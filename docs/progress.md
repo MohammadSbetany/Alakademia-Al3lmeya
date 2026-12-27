@@ -4,6 +4,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 ## Now
 
+- **Login changes (2026-12-27, owner):** only phone number + ID number, no password, no activation code, for every role. The brief and the requirements are changed. The accounts subagent changes design, tasks, database, code and tests in `lane/accounts`. Do this before other work on accounts.
 - Spec 1, `foundation-auth`: tasks 1 to 36, 38, 43 and 44 are on `master` and reviewed. Next: 39 and 40 (browser tests of the account pages and permissions), 37 and 41 (with the project owner), 42.
 - Spec 2, `academic-structure`: tasks 1 to 9 of 58 are on `master` and reviewed, and the migrations are applied to `alakademia_dev`. Next: phase 3 (task 10).
 - Document agents: designs of specs 3, 5 and 6. All requirements are written.
@@ -55,7 +56,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 - 2026-12-26: The cancel button of dialogs says "رجوع", because "إلغاء" is easy to confuse with "إلغاء التفعيل".
 - 2026-12-26: Spec 2: a student has one main class at a time, plus single subjects with other classes. The UI word for a class is "الصف". A class where a student takes single subjects gets "ناجح" only when all of them are passed.
 - 2026-12-26: Admin is never blocked by an academic rule: warn, confirm, audit. Data protection stays (history, audit log, last admin).
-- 2026-12-26: A dialog that shows a one-time code closes only with its button, not with Escape.
+- 2026-12-27: The owner removed passwords and activation codes. Added for protection: 20 failures lock an ID number, and a change of the phone or ID number by admin ends the sessions of that user.
 
 ## Tools for Claude and Kiro
 

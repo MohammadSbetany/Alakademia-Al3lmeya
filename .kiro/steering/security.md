@@ -37,6 +37,7 @@ Before any query for student data, verify the requesting user is that student or
 ## Sensitive Data Protection
 
 ### ID Numbers
+- Login is only phone number + ID number, without a password. So the ID number is the secret of the account: never show or send a phone number together with any part of the ID number, except to admin
 - **Never log** ID numbers in application logs, error messages, or audit trails
 - **Mask in UI**: show only last 4 digits (`****1234`)
 - Never store the full number: store HMAC-SHA256 for lookup and uniqueness, plus the last 4 digits for display
@@ -59,9 +60,10 @@ Before any query for student data, verify the requesting user is that student or
 
 ## Rate Limiting
 
-- **Login and activation attempts**, counted together within 15 minutes. Each lock lasts 15 minutes and shows the same message:
+- **Login attempts**, counted within 15 minutes. Each lock lasts 15 minutes and shows the same message:
   - 5 failures for a phone + ID combination → lock that combination
   - 20 failures for a phone number → lock that phone
+  - 20 failures for an ID number → lock that ID number
   - 200 failures from an IP → lock that IP
 - **Practice exam generation**: 50 per student per day (configurable)
 - **API endpoints**: general rate limit per IP and per user

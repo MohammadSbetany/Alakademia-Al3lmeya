@@ -18,7 +18,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 **What the site cannot prevent**
 
-- A student can photograph questions, use a book or a second device, get help, or give the password to another person.
+- A student can photograph questions, use a book or a second device, get help, or let another person log in with their phone number and ID number.
 - When an exam is open for hours or days, students who finish early can tell others the questions. A short period between start and end, and shuffling, make this harder.
 - An answer that never reached the site is lost when the device is lost, or when the time ends without a connection.
 
