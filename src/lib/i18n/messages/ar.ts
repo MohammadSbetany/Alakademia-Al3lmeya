@@ -41,6 +41,7 @@ export const messages = {
     label: 'القائمة الرئيسية',
     dashboard: 'الرئيسية',
     accounts: 'الحسابات',
+    logout: 'تسجيل الخروج',
   },
   dashboard: {
     welcome: 'مرحباً',

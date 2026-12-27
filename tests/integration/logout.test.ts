@@ -1,0 +1,90 @@
+import { clearCookies, redirectOf, setCookieHeader } from './setup/next-mocks'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import ForbiddenPage from '@/app/403/page'
+import { logoutUser } from '@/app/actions/auth'
+import AdminDashboardPage from '@/app/admin/dashboard/page'
+import StudentDashboardPage from '@/app/student/dashboard/page'
+import TeacherDashboardPage from '@/app/teacher/dashboard/page'
+import type { Role } from '@/generated/prisma/client'
+import { createSession, readSessionCookie, requireAuth, setSessionCookie, validateSession } from '@/lib/auth'
+import { db } from '@/lib/db'
+import { messages } from '@/lib/i18n'
+import { findSecrets } from './setup/no-secrets'
+import { createUser, newPerson } from './setup/people'
+
+async function logIn(role: Role = 'STUDENT') {
+  const user = await createUser(newPerson(), { role })
+  const { token } = await db.$transaction((tx) => createSession(tx, user.id, null, false))
+  await setSessionCookie(token, false)
+  return { user, token }
+}
+
+beforeEach(clearCookies)
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('logout', () => {
+  it('deletes the session, clears the cookie and goes to the login page', async () => {
+    const other = await logIn()
+    const { user, token } = await logIn()
+    expect(await redirectOf(logoutUser)).toBe('/login')
+
+    expect(await db.session.count({ where: { userId: user.id } })).toBe(0)
+    expect(setCookieHeader()).toMatch(/^session=; .*Expires=Thu, 01 Jan 1970/)
+    expect(await redirectOf(requireAuth)).toBe('/login')
+    // Someone who copied the old token cannot use it, and other people stay logged in
+    await setSessionCookie(token, false)
+    expect(await redirectOf(requireAuth)).toBe('/login?expired=1')
+    expect(await validateSession(other.token)).not.toBeNull()
+  })
+
+  it('also works twice, without a session and with an expired one', async () => {
+    expect(await redirectOf(logoutUser)).toBe('/login')
+    const { user } = await logIn()
+    await db.session.update({ where: { userId: user.id }, data: { expiresAt: new Date(0) } })
+    expect(await redirectOf(logoutUser)).toBe('/login')
+    expect(await redirectOf(logoutUser)).toBe('/login')
+    expect(await readSessionCookie()).toBeFalsy()
+  })
+
+  it('clears the cookie also when the database fails, without a secret in the log', async () => {
+    const { token } = await logIn()
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(db.session, 'deleteMany').mockImplementationOnce(() => {
+      throw new Error(`no answer for ${token}`)
+    })
+    expect(await redirectOf(logoutUser)).toBe('/login')
+    expect(await readSessionCookie()).toBeFalsy()
+    expect(log).toHaveBeenCalledOnce()
+    expect(findSecrets(log.mock.calls)).toEqual([])
+  })
+})
+
+describe('the logout button', () => {
+  it.each([
+    ['ADMIN', AdminDashboardPage],
+    ['TEACHER', TeacherDashboardPage],
+    ['STUDENT', StudentDashboardPage],
+    ['STUDENT', ForbiddenPage],
+  ] as [Role, () => Promise<ReactNode>][])('is shown to the %s (%#)', async (role, page) => {
+    await logIn(role)
+    const html = renderToStaticMarkup(await page())
+    expect(html).toMatch(new RegExp(`<button type="submit"[^>]*>${messages.navigation.logout}</button>`))
+  })
+
+  it('is on every page that needs a login', () => {
+    // `/` only redirects
+    const withoutButton = ['page.tsx', 'login/page.tsx', 'activate/page.tsx']
+    const app = join(import.meta.dirname, '../../src/app')
+    const pages = readdirSync(app, { recursive: true, encoding: 'utf8' }).filter((file) => /(^|\/)page\.tsx$/.test(file))
+    const missing = pages.filter((file) => !/<(Navigation|LogoutButton)\b/.test(readFileSync(join(app, file), 'utf8')))
+    expect(pages.length).toBeGreaterThan(withoutButton.length)
+    expect(missing.sort()).toEqual(withoutButton.sort())
+  })
+})

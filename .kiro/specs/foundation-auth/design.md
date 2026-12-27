@@ -719,6 +719,22 @@ COMMIT
 Redirect to dashboard based on role
 ```
 
+### Logout Flow
+
+```
+User clicks "تسجيل الخروج" (in the navigation and on /403)
+  ↓
+Server Action: logoutUser (public, so it also works with an expired session)
+  ↓
+Delete the session of this browser's token
+  → The database fails: log it without its message, and continue
+Clear the cookie
+  ↓
+Redirect to /login
+```
+
+Login, activation and logout replace the page in the browser history. The browser keeps no private page, so the back button shows the login page after a logout.
+
 ### Account List
 
 `/admin/accounts` is rendered on the server, 20 accounts per page. The role, the status and the page number are in the URL. The search text is a name or a phone number, so it is not in the URL, where logs and the browser history would keep it: the form sends it with a Server Action, which saves it for one hour in an HTTP-only cookie that only this page gets.
