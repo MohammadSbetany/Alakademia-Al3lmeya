@@ -127,7 +127,7 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
   - Tests: save states; lost request kept and sent with the next; submission sends all choices of this page; dialog with the number without answer; `over` and `openExam` remove the questions; 403 and redirect; arrow keys; foreign ID shows AS 20.4
   - _Requirements: 2.7, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 7.3, 7.9, 7.10_
 
-- [ ] 11. Build the result page
+- [x] 11. Build the result page
   - Design: §3.2, §8. Prototype: none; `ResultItem` of spec 7 shows one question
   - Files: `src/app/student/practice/[id]/result/page.tsx`, `src/components/practice/PracticeResult.tsx`, `ResultItem` of spec 7, `tests/unit/components/practice-result.test.tsx`, `tests/integration/practice/pages.test.ts`
   - Tests: score; "right", "wrong", "no answer" as words; the note of an edit; after 24 hours the score with the text of 4.5; during an open exam only the text of 2.5; unfinished goes to the questions

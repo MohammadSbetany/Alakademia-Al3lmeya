@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import PracticeExamPage from '@/app/student/practice/[id]/page'
+import PracticeResultPage from '@/app/student/practice/[id]/result/page'
 import PracticePage from '@/app/student/practice/page'
 import { messages } from '@/lib/i18n'
 import { saved } from '../academics/world'
@@ -96,5 +97,39 @@ describe('the page with the questions', () => {
     await saved(save(s.student, id, [], true, new Date()))
     await logIn(s.student)
     expect(await redirectOf(() => openPage(id))).toBe(`/student/practice/${id}/result`)
+  })
+})
+
+describe('the result page', () => {
+  const openResult = async (id: string) => renderToStaticMarkup(await PracticeResultPage({ params: Promise.resolve({ id }) }))
+
+  it('has the score and the questions, after 24 hours only the score, and during an exam only its text', async () => {
+    const s = await banks(1, 5)
+    const id = await made(s.student, s.subjects[0], new Date())
+    await logIn(s.student)
+    expect(await redirectOf(() => openResult(id))).toBe(`/student/practice/${id}`)
+    await saved(save(s.student, id, [[1, 1]], true, new Date()))
+    let html = await openResult(id)
+    expect(html).toMatch(/نتيجتك: [01] من 5/)
+    expect(html).toContain('السؤال 5 من 5')
+    expect(html).toContain(messages.examTaking.unanswered)
+
+    // Made two days ago, so its 24 hours are over
+    const earlier = new Date(Date.now() - 48 * HOUR)
+    const old = await made(s.student, s.subjects[0], earlier)
+    await saved(save(s.student, old, [], true, new Date(earlier.getTime() + HOUR)))
+    html = await openResult(old)
+    expect(html).toContain('نتيجتك: 0 من 5')
+    expect(html).toContain(t.detailsGone)
+    expect(html).not.toContain('السؤال 1')
+
+    await openExam(s.offerings[0])
+    html = await openResult(id)
+    expect(html).toContain('لديك امتحان مفتوح في هذه المادة')
+    expect(html).not.toContain('نتيجتك')
+    expect(html).not.toContain('السؤال 1')
+
+    await logInAs('STUDENT')
+    for (const wrong of [id, 'x']) expect(await redirectOf(() => openResult(wrong))).toBe('/403')
   })
 })
