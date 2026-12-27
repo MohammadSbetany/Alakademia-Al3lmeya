@@ -1083,13 +1083,13 @@ A subject-only membership that would be empty is not opened: none of its enrollm
 
 **`recordYearResult`**, for one or several memberships
 
-1. Not for a membership marked as a mistake. A subject-only membership needs no active and at least one completed enrollment (8.11). Otherwise `staleData`.
-2. Same result as before: nothing to do.
+1. Not for a membership marked as a mistake. A subject-only membership needs no active and at least one completed enrollment (8.11). Otherwise `staleData`, for the whole action.
+2. Same result as before: nothing to do for this membership.
 3. W13: first result of a main membership, and semester 2 has not ended. W14: first result of a membership that ended early. W17: the result changes and there is a later main membership.
 4. Set `result`, `result_action_id` and, only the first time, `result_at` to `c.now`. Enrollments are not touched (§4).
 5. One action and one audit entry per student. The page shows the left-out subjects before saving (14.10).
 
-**`withdrawYearResult`**: clears the result. If the membership is open again, steps 5 to 8 of the undo apply, without an undone action: another open main membership closes with W10 (14.14). If the student had left before the result, the membership is "left" again, and its completed enrollments stay completed. W9 and W11 are checked too. No enrollment is opened, so W1 and W8 cannot happen.
+**`withdrawYearResult`**: clears the result. If the membership is open again, steps 5 to 8 of the undo apply, without an undone action: another open main membership closes with W10 (14.14). If the student had left before the result, the membership is "left" again, and its completed enrollments stay completed. W9 and W11 are checked too. No enrollment is opened, so W1 and W8 cannot happen. With the mark "أُضيف بالخطأ" on top: `staleData`, because admin undoes the mark first.
 
 ### 7.9 Year 3 recitation
 

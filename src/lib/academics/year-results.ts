@@ -1,0 +1,77 @@
+import { randomUUID } from 'node:crypto'
+import type { YearResult } from '@/generated/prisma/client'
+import * as rows from '@/lib/db/queries/academic-changes'
+import { loadByMemberships } from '@/lib/db/queries/academic-state'
+import type { Day } from './calendar'
+import { DONE, fail, recordChange, runChange, type Confirmed, type Op } from './change'
+import { enrollmentStatus, latestMain } from './rules'
+import type { MembershipState, StudentState } from './state'
+import { groupWarnings, unconfirmed, warningsFor, type Warning } from './warnings'
+
+// The result of a year (Requirement 14). It has no grade: until spec 8, admin decides it by hand.
+
+type Found = { student: StudentState; membership: MembershipState }
+
+/** 8.11: single subjects get a result when all of them are completed */
+function canHaveResult({ student, membership: m }: Found, today: Day): boolean {
+  if (m.mistakeActionId) return false
+  if (m.kind === 'MAIN') return true
+  const statuses = student.enrollments.filter((e) => e.membershipId === m.id).map((e) => enrollmentStatus(student, e, today))
+  return statuses.includes('COMPLETED') && !statuses.includes('ACTIVE')
+}
+
+function resultWarnings({ student, membership: m }: Found, result: YearResult, today: Day): Warning[] {
+  const warnings: Warning[] = []
+  if (m.result) {
+    const newest = latestMain(student)
+    if (newest && newest.openedAt > m.openedAt) warnings.push({ code: 'W17', params: { class: newest.class.name } })
+    return warnings
+  }
+  if (m.kind === 'MAIN' && today <= m.class.year.semesterEnd.SECOND) warnings.push({ code: 'W13', params: {} })
+  if (m.endedOn) warnings.push({ code: 'W14', params: { label: result } })
+  return warnings
+}
+
+/**
+ * 14.1 to 14.11, for one or several memberships, also to change a result. The enrollments stay as they are:
+ * a result completes the active ones (4). Spec 8 calls it as an automatic change (21.10).
+ */
+export const recordYearResult: Op<{ membershipIds: string[]; result: YearResult } & Confirmed> = (
+  ctx,
+  { membershipIds, result, confirmed }
+) =>
+  runChange(ctx, async (c) => {
+    const ids = [...new Set(membershipIds)]
+    const all = await loadByMemberships(c.tx, ids)
+    if (all.length < ids.length || !all.every((found) => canHaveResult(found, c.today))) {
+      return fail('academics.staleData')
+    }
+    const changes = all.filter((found) => found.membership.result !== result)
+    if (changes.length === 0) return DONE
+
+    // One group per student, also when two memberships of the same student are selected
+    const groups = [...new Set(changes.map((found) => found.student))].flatMap((student) =>
+      groupWarnings(
+        student,
+        changes.flatMap((found) => (found.student === student ? resultWarnings(found, result, c.today) : []))
+      )
+    )
+    const stop = unconfirmed(groups, confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+
+    const saves = changes.map((found) => ({ ...found, actionId: randomUUID() }))
+    await rows.insertActions(c.tx, saves.map((x) => ({ id: x.actionId, studentId: x.student.id })), c)
+    const results = saves.map((x) => ({ membershipId: x.membership.id, actionId: x.actionId }))
+    await rows.saveResults(c.tx, result, results, c.now)
+    await recordChange(
+      c,
+      saves.map(({ student, membership: m, actionId }) => ({
+        action: m.result ? 'year_result_changed' : 'year_result_recorded',
+        details: {
+          actionId, studentId: student.id, classId: m.class.id, membershipId: m.id, old: m.result, new: result,
+          warnings: warningsFor(groups, student.id),
+        },
+      }))
+    )
+    return DONE
+  })

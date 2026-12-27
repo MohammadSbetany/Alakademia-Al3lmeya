@@ -124,16 +124,21 @@ export async function loadStudents(tx: Tx, ids: string[]): Promise<Map<string, S
   return new Map(students.map((student) => [student.id, student]))
 }
 
-/** The student with the whole history, found by one membership. Null: there is no such membership */
-export async function loadByMembership(
-  tx: Tx,
-  id: string
-): Promise<{ student: StudentState; membership: MembershipState } | null> {
-  const row = await tx.classMembership.findUnique({ where: { id }, select: { studentId: true } })
-  if (!row) return null
-  const student = (await loadStudents(tx, [row.studentId])).get(row.studentId)!
-  return { student, membership: student.memberships.find((m) => m.id === id)! }
+type WithMembership = { student: StudentState; membership: MembershipState }
+
+/** Each membership with its student and the whole history, in the order of `ids`. Without those that do not exist */
+export async function loadByMemberships(tx: Tx, ids: string[]): Promise<WithMembership[]> {
+  const rows = await tx.classMembership.findMany({ where: { id: { in: ids } }, select: { studentId: true } })
+  const students = await loadStudents(tx, [...new Set(rows.map((row) => row.studentId))])
+  const found = new Map(
+    [...students.values()].flatMap((student) => student.memberships.map((m) => [m.id, { student, membership: m }] as const))
+  )
+  return ids.flatMap((id) => found.get(id) ?? [])
 }
+
+/** Null: there is no such membership */
+export const loadByMembership = async (tx: Tx, id: string): Promise<WithMembership | null> =>
+  (await loadByMemberships(tx, [id]))[0] ?? null
 
 export async function loadByEnrollment(
   tx: Tx,

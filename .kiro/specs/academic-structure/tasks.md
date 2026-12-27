@@ -305,7 +305,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §7.5, §7.8, §8.2, §9. Standard tests for each operation.
 
-- [ ] 37. Record and change year results
+- [x] 37. Record and change year results
   - One operation for one or several memberships.
   - Prototype: `recordYearResult` in `src/lib/academics/corrections.ts`. Extend it to several memberships, and save `result_at`
   - Files: `src/lib/academics/year-results.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/class-students.ts`, `tests/integration/academics/year-results.test.ts`

@@ -1,5 +1,6 @@
 import {
   Prisma, type CountedYearSource, type EndKind, type MembershipKind, type RecitationResult, type Role, type Semester,
+  type YearResult,
 } from '@/generated/prisma/client'
 import { fromColumn, toColumn, type Day } from '@/lib/academics/calendar'
 import type { OfferingState, YearDates } from '@/lib/academics/state'
@@ -301,6 +302,28 @@ export async function endMemberships(tx: Tx, kind: EndKind, endings: Ending[]): 
 /** 12.7: the mark lies on top of a leaving or a year result, which stay stored below it */
 export async function saveMistake(tx: Tx, membershipId: string, mistakeActionId: string): Promise<void> {
   await tx.classMembership.update({ where: { id: membershipId }, data: { mistakeActionId } })
+}
+
+/** A correction keeps the moment of the first result, because 10.9 compares with it. Enrollments are not touched */
+export async function saveResults(
+  tx: Tx,
+  result: YearResult,
+  results: { membershipId: string; actionId: string }[],
+  now: Date
+): Promise<void> {
+  await tx.$executeRaw`
+    UPDATE class_memberships SET result = ${result}::"YearResult", result_action_id = v.action_id,
+      result_at = coalesce(result_at, ${now}), updated_at = now()
+    FROM unnest(
+      ${results.map((r) => r.membershipId)}::uuid[], ${results.map((r) => r.actionId)}::uuid[]
+    ) AS v(id, action_id)
+    WHERE class_memberships.id = v.id`
+}
+
+/** `openedAt` only when the membership is open afterwards (4) */
+export async function clearResult(tx: Tx, id: string, openedAt?: Date): Promise<void> {
+  const data = { result: null, resultAt: null, resultActionId: null, openedAt }
+  await tx.classMembership.update({ where: { id }, data })
 }
 
 /** Undoes the mark, or without one the leaving. `openedAt` only when the membership is open afterwards (4) */

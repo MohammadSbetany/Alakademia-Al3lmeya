@@ -2,8 +2,8 @@
 
 import { z } from 'zod'
 import {
-  addStudents, authorizeChange, changeInput, endMembership, fail, markAddedByMistake, runAction, undoMembership,
-  type AddResult, type Outcome,
+  addStudents, authorizeChange, changeInput, endMembership, fail, markAddedByMistake, recordYearResult, runAction,
+  undoMembership, type AddResult, type Outcome,
 } from '@/lib/academics'
 
 const { id, day, reason, confirmed } = changeInput
@@ -50,4 +50,17 @@ export async function undoMembershipAction(raw: unknown): Promise<Outcome<{ gone
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, oneMembership, raw, undoMembership)
+}
+
+const yearResult = z.strictObject({
+  membershipIds: z.array(id).min(1).max(1_000),
+  result: z.enum(['PASSED', 'STAYED']),
+  confirmed,
+})
+
+/** The first result, or another one, for one or several students */
+export async function recordYearResultAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, yearResult, raw, recordYearResult)
 }
