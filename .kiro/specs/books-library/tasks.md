@@ -13,13 +13,7 @@ This plan builds `books-library` from [requirements.md](requirements.md) and [de
 5. New Arabic texts are shown to the project owner. All texts are in `src/lib/i18n/messages/ar.ts`. No other file in `src/` may contain Arabic, also not in comments (a test checks this).
 6. Before a task uses Next.js, read its guide in `node_modules/next/dist/docs/`. Before it uses `pdfjs-dist`, `aws4fetch`, Prisma or Playwright, read their current documentation.
 
-**The prototype:** `prototype/` in this folder is the tested start for the server code. "Prototype:" names the files to start from; paths are below `prototype/`. It is a start, not the finish:
-
-- It has no pages, no components, no reader, no Server Actions, no `lists.ts`, no position route, no timer and no configuration. Its storage reads `process.env`.
-- Its Prisma calls are partly inside the operations. In the project they go to `src/lib/db/queries/books.ts`.
-- Its upload and position checks use `requireAuth()` where the project uses `authorizeChange()`.
-- Its tests need its own `world.ts`, book files made by Python, and it has no S3 test server. Write these new.
-- Where a task says "Missing:", that part is not in the prototype.
+**The prototype** was deleted with task 49; Git keeps it. "Prototype:" in a task below names the files that the task started from, and "Missing:" what they did not have.
 
 **Tests**
 
@@ -468,7 +462,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: all, and the production build
   - _Requirements: all_
 
-- [ ] 49. Delete the prototype
+- [x] 49. Delete the prototype
   - First check that nothing outside the folder uses it, and that each of its tests has an equal test in the project. Git keeps the old files.
   - Files: `.kiro/specs/books-library/prototype/` (deleted), `.kiro/specs/books-library/design.md`; the project manager updates `docs/progress.md`
   - Tests: `npm run check` passes without the folder; no file mentions it any more, except this plan
