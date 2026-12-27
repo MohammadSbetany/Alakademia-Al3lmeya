@@ -6,7 +6,7 @@ export type MessageFacts = { className: string; subject: string; exam: string; n
 /** The fixed words, from ar.ts */
 export type MessageWords = Record<'greeting' | 'className' | 'subject' | 'exam' | 'names' | 'closing', string>
 
-/** The invisible right-to-left mark. With it, a line that starts with a number also begins on the right */
+/** The invisible mark RLM for Arabic direction. With it, a line that starts with a number also begins on the right */
 const RLM = '\u200F'
 
 export function fullMarksMessage({ className, subject, exam, names }: MessageFacts, words: MessageWords): string {
