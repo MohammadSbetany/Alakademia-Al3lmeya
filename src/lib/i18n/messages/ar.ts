@@ -11,6 +11,10 @@ export const messages = {
     required: 'مطلوب',
     notFound: 'الصفحة غير موجودة',
     listSeparator: '، ',
+    fieldRequired: 'هذا الحقل مطلوب',
+    save: 'حفظ',
+    edit: 'تعديل',
+    dateInvalid: 'التاريخ غير صحيح',
   },
   fields: {
     phoneNumber: 'رقم الهاتف',
@@ -220,6 +224,16 @@ export const messages = {
       nextClass: 'لم يُحدَّد الصف التالي',
       inactive: 'الحساب غير نشط',
       chooseClass: 'بانتظار اختيار الصف',
+    },
+    // The texts of the admin pages, for the project owner to review
+    pages: {
+      year: 'العام الأكاديمي',
+      newYear: 'عام أكاديمي جديد',
+      createYear: 'إنشاء العام الأكاديمي',
+      toYears: 'العودة إلى الأعوام الأكاديمية',
+      subjectName: 'اسم المادة',
+      rename: 'تعديل الاسم',
+      stopped: 'موقوفة',
     },
     // Not in the requirements: for the project owner to review
     needsOwnPlacement: 'لهذا الطالب مواد درسها من قبل. اختر مواده وحده',

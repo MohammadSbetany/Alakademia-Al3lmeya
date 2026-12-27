@@ -145,7 +145,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: title, question and both buttons; all warnings in one dialog, under the name of each student; "رجوع" sends nothing and the form keeps its values; "متابعة" sends the same input with the confirmation; a student is taken out; new warnings replace the old ones; an error has no "متابعة"; the badge always has text; the buttons stay visible when the list is long
   - _Requirements: 1.1, 1.3, 1.4, 1.5, 1.6, 1.10, 17.5_
 
-- [ ] 16. Build the pages for academic years and subjects
+- [x] 16. Build the pages for academic years and subjects
   - Add the links of admin to `Navigation` and the dashboard: a bar at the bottom on phones.
   - Files: `src/app/admin/academic-years/page.tsx`, `src/app/admin/academic-years/[id]/page.tsx`, `src/app/admin/subjects/page.tsx`, `src/app/not-found.tsx`, `src/app/admin/dashboard/page.tsx`, `src/components/academics/AcademicYearForm.tsx`, `src/components/academics/SubjectList.tsx`, `src/components/layout/Navigation.tsx`, `src/components/layout/NavLink.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-structure.test.ts`
   - Tests: the form is filled in and two dates are empty; the note without a first-year class; the number of students without a result after the year has ended; the link of the open page is marked, also on pages below it
