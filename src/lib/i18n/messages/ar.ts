@@ -626,6 +626,7 @@ export const messages = {
       missingCount: 'عددها: {count}', weeklyTimes: 'المواعيد الأسبوعية',
       // Added for the academic record (task 32)
       withMistake: 'مع صف أُضيف بالخطأ',
+      dropChoices: 'لم تُحفظ اختياراتك في الحضور، وستضيع. هل تريد المتابعة؟',
       allSubjects: 'كل المواد', allTeachers: 'كل المعلمين', takeOut: 'إزالة من الاختيار',
       // One line for each date of a warning
       warningDate: '{date}، {time}', warningSubjectDate: '{subject}: {date}، {time}',
