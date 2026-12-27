@@ -207,7 +207,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: each phase and its text; corrected, removed, added, new time; spoken only at 10, 5, 1 minutes and on lost or returned connection; `pagehide` empties the page; lost number on a released demo exam
   - _Requirements: 4.3, 4.9, 6.7, 6.8, 7.3, 7.4, 7.6, 7.7, 8.2, 8.3, 8.4, 8.6, 8.7, 9.5, 13.5, 15.3, 15.4, 15.6_
 
-- [ ] 18. Test the exam screen in the browser
+- [x] 18. Test the exam screen in the browser
   - From `live/browser.mjs`, only the risky parts, at 360 × 640.
   - Design: §14. Prototype: `live/browser.mjs`, `live/seed.ts`, `measurements.txt`. Missing (§14 "Not proved"): Safari and Firefox; the back button (also read `pageshow.persisted`, so we know if the page was really kept); an open page after a new version (build, open an exam, build a changed version, restart, then choose and submit)
   - Files: `tests/e2e/exam-taking.spec.ts`, `tests/e2e/db.ts`

@@ -52,9 +52,11 @@ export async function insertAccount(person: Account, role: Role = 'STUDENT'): Pr
 }
 
 /** A question of the bank with its first version. A version and its answer belong together */
-async function insertQuestion(subjectId: string, addedById: string, text: string): Promise<string> {
+const OPTIONS = ['الخيار الأول', 'الخيار الثاني', 'الخيار الثالث', 'الخيار الرابع']
+
+async function insertQuestion(subjectId: string, addedById: string, text: string, options = OPTIONS): Promise<string> {
   const id = randomUUID()
-  const content = { text, options: ['الخيار الأول', 'الخيار الثاني', 'الخيار الثالث', 'الخيار الرابع'] }
+  const content = { text, options }
   const keys = questionKeys(content)
   const createdAt = new Date()
   const version = { questionId: id, number: 1 }
@@ -137,6 +139,57 @@ export async function insertClass(testInfo: TestInfo, group: number) {
     preview: await insertPreview(subjectId),
     foreignLecture, subject: subjectId, question, questionText, own: await insertOwnClass(year, code),
   }
+}
+
+/** A new student of a class of `insertClass`, who takes its subject */
+export async function insertStudent(person: Account, { klass, offering }: { klass: string; offering: string }) {
+  const studentId = await insertAccount(person)
+  const startedOn = new Date('2026-09-01T00:00:00Z')
+  const startActionId = (await db.studentAction.create({ data: { studentId, createdAt: new Date() } })).id
+  const { id: membershipId } = await db.classMembership.create({
+    data: { studentId, classId: klass, kind: 'MAIN', startedOn, startActionId, openedAt: new Date() },
+  })
+  const { id: enrollmentId } = await db.enrollment.create({
+    data: {
+      studentId, membershipId, offeringId: offering, countedStudyYear: 1, countedYearSource: 'CLASS',
+      startedOn, startActionId,
+    },
+  })
+  return { studentId, enrollmentId }
+}
+
+type NewExam = {
+  offering: string
+  subject: string
+  addedBy: string
+  name: string
+  /** One question for each text, with 1 point */
+  texts: string[]
+  options?: string[]
+  /** From now. A start in the past */
+  startsIn?: number
+  endsIn?: number
+  minutes?: number
+}
+
+/** A published demo exam */
+export async function insertExam({ offering, subject, addedBy, name, texts, options, startsIn = -60, endsIn = 7200, minutes = 60 }: NewExam) {
+  const now = Date.now()
+  const later = (seconds: number) => new Date(now + seconds * 1000)
+  const { id } = await db.exam.create({
+    data: { offeringId: offering, type: 'DEMO', name, percentage: 0, createdAt: later(-3600) },
+  })
+  for (const [index, text] of texts.entries()) {
+    const questionId = await insertQuestion(subject, addedBy, text, options)
+    await db.examQuestion.create({
+      data: { examId: id, questionId, version: 1, position: index + 1, points: 1, addedAt: later(-3600) },
+    })
+  }
+  await db.exam.update({
+    where: { id },
+    data: { startsAt: later(startsIn), endsAt: later(endsIn), durationMinutes: Math.min(minutes, Math.floor((endsIn - startsIn) / 60)), publishedAt: later(-3600) },
+  })
+  return id
 }
 
 /** A preview with one question and one title, as a Word file leaves it */

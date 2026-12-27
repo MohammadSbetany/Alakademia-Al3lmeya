@@ -704,6 +704,16 @@ First of 50 questions at 1.6 Mbps and 150 ms delay, measured from the confirmati
 - The removal of P1 to P3 (§17) from the prototype. After it only the type check ran.
 - The tests of spec 6 ran once with real attempts, in task 3 of this spec.
 
+**Task 18, on the built site** (`tests/e2e/exam-taking.spec.ts`, 360 × 640 and desktop):
+
+- Chromium, and one run of the exam in WebKit and in Firefox. WebKit gets its session from a login in Chromium, because it drops a `Secure` cookie over `http://localhost`. So the login itself is not proved in Safari.
+- First of 50 questions at 1.6 Mbps and 150 ms delay: 0.8 s.
+- Text of 200% (the font size setting of the browser). It found two faults, both fixed: a confirm dialog lost its question, and the links and the logout button stuck out.
+- Back button: Chromium keeps no exam page (`response-cache-control-no-store`, so `pageshow.persisted` is never true). The empty page on `pagehide` has only its unit test.
+- A new version under an open exam, tried once by hand (build, open, change a text, build, restart): a choice made during the restart was saved, then choosing, submitting and the link to the exam page worked.
+
+The points below about Safari and Firefox, the back button, a new version, the result view and the pages outside the prototype are from before this task and task 14 to 19. Real phones and real Safari are still not proved.
+
 **Seed** (16.7): the attempts of the criterion, made with the real operations and a clock in the past, so that no trigger must be switched off.
 
 ## 15. Requirements coverage
