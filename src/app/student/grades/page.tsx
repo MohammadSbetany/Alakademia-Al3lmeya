@@ -4,8 +4,8 @@ import { Navigation } from '@/components/layout/Navigation'
 import { Icon } from '@/components/ui/Icon'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { gradesOfStudent } from '@/lib/db/queries/student-grades'
-import type { StudentPage, StudentSubject, SubjectOnPage } from '@/lib/grades/student-view'
+import { myGrades } from '@/lib/db/queries/student-grades'
+import type { MyGrades, StudentSubject, SubjectOnPage } from '@/lib/grades/student-view'
 import { fillText, messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.grades.title }
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: messages.grades.title }
 const texts = messages.grades
 const { studyYear: yearNames, semester: semesterNames } = messages.academics
 
-type Year = StudentPage['years'][number]
+type Year = MyGrades['years'][number]
 type Semester = Year['semesters'][number]
 
 const hasGrade = (view: StudentSubject | null | undefined) =>
@@ -98,7 +98,7 @@ export default async function StudentGradesPage() {
   requireRole(user, ['STUDENT'])
 
   // The student comes only from the session (14.7)
-  const page = await gradesOfStudent(db, user.id, new Date())
+  const page = await myGrades(db, user.id, new Date())
   const subjects = page.years.flatMap((year) => year.semesters.flatMap((semester) => semester.subjects))
   const empty = !subjects.some((row) => [row.view, row.newer?.view, ...row.earlier.map((old) => old.view)].some(hasGrade))
 

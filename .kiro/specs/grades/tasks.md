@@ -274,7 +274,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: overall with its years and the text without a finished year; newest first; "إعادة" and "نتائج سابقة"; no grades; recitation or "لم يُسجَّل بعد"; 360 px; the secrecy test includes the page
   - _Requirements: 9.10, 9.11, 11.10, 12.1, 12.2, 12.3, 12.4, 12.5, 12.8_
 
-- [ ] 26. Show the grades on the class page of the student
+- [x] 26. Show the grades on the class page of the student
   - Design: §11.1. Prototype: none
   - Files: `src/app/student/classes/[id]/page.tsx`, `src/lib/db/queries/student-grades.ts`, `tests/integration/grades/pages-student.test.ts`
   - Tests: the grade of that class, also after a repeat; moved text; another student's class

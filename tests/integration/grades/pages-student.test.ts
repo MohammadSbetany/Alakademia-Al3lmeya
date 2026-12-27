@@ -1,6 +1,7 @@
 import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import ClassPage from '@/app/student/classes/[id]/page'
 import GradesPage from '@/app/student/grades/page'
 import { db } from '@/lib/db'
 import { ACTIVITIES } from '@/lib/grades'
@@ -8,7 +9,7 @@ import { messages } from '@/lib/i18n'
 import { member, passed } from '../academics/world'
 import { logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
-import { enter, fill, gradeSchool, release, NOW, type School, type Student } from './world'
+import { enter, fill, gradeSchool, release, NOW, transfer, type School, type Student } from './world'
 
 const texts = messages.grades
 const recitation = messages.semesterRecitation
@@ -126,5 +127,47 @@ describe('"علاماتي"', () => {
     expect(after).toContain(texts.earlier)
     expect(after).toContain(first.c.name)
     expect(after).toContain('2026-2027')
+  })
+})
+
+describe('the grades on the class page (12.6)', () => {
+  const classPage = (id: string) => () => ClassPage({ params: Promise.resolve({ id }) })
+  async function inClass(student: Pick<Student, 'id'>, of: School) {
+    await logIn(student.id)
+    return renderToStaticMarkup(await classPage(of.c.id)())
+  }
+
+  it('are those of this class, also after a repeat', async () => {
+    const first = await gradeSchool(1)
+    const [student] = first.students
+    await fill(first, student, 'a@1', 10, 10, '10')
+    await release(first, student.e['a@1'])
+    await passed(student.id, student.membershipId)
+    const again = await gradeSchool(0, ['a@1'], { start: 2027, tag: first.tag })
+    await member(student.id, again.c, again.c.all, '2027-09-01')
+    const body = await inClass(student, first)
+    expect(body).toContain(texts.inClass)
+    expect(body).toContain('<bdi>50</bdi>')
+    expect(body).toContain(texts.failed)
+    expect(findSecrets(body)).toEqual([])
+  })
+
+  it('say that the grades of a moved subject are in another class', async () => {
+    const from = await gradeSchool(1)
+    const [student] = from.students
+    await fill(from, student, 'a@1', 10, 10, '10')
+    const to = await gradeSchool(0, ['a@1'], from)
+    await transfer(from, student, to, '2027-01-12')
+    const body = await inClass(student, from)
+    expect(body).toContain(texts.movedAway)
+    expect(body).not.toContain('من 20')
+    expect(await inClass(student, to)).toContain('20 من 40')
+  })
+
+  it('show nothing of the class of another student', async () => {
+    const own = await gradeSchool(1)
+    const other = await gradeSchool(1)
+    await logIn(own.students[0].id)
+    for (const id of [other.c.id, crypto.randomUUID()]) expect(await redirectOf(classPage(id))).toBe('/403')
   })
 })

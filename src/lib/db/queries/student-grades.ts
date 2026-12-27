@@ -1,7 +1,8 @@
 import type { Prisma } from '@/generated/prisma/client'
+import type { Semester } from '@/generated/prisma/enums'
 import { fromColumn, hebronDay } from '@/lib/academics/calendar'
 import { yearName } from '@/lib/academics/rules'
-import { studentPage, studentSubject, type StudentPage, type StudentSubject } from '@/lib/grades/student-view'
+import { studentPage, studentSubject, withRecitations, type MyGrades, type StudentPage, type StudentSubject } from '@/lib/grades/student-view'
 import { loadMoves, loadStudents } from './academic-state'
 import { loadStudentFacts } from './grade-facts'
 import { findOwnRecitations } from './semester-recitations'
@@ -11,18 +12,26 @@ import { findOwnRecitations } from './semester-recitations'
 
 type Tx = Prisma.TransactionClient
 
-/** The page "my grades" of the student (12.1 to 12.5, 11.10) */
+/** The grades of the page "my grades" of the student (12.1 to 12.5) */
 export async function gradesOfStudent(tx: Tx, studentId: string, now: Date): Promise<StudentPage> {
   const student = (await loadStudents(tx, [studentId])).get(studentId)
   if (!student) return { overall: null, finishedYears: [], years: [] }
+  return studentPage(student, await loadStudentFacts(tx, [studentId], now), hebronDay(now))
+}
+
+/** The whole page: the grades with the own semester recitations (11.10) */
+export async function myGrades(tx: Tx, studentId: string, now: Date): Promise<MyGrades> {
+  const page = await gradesOfStudent(tx, studentId, now)
+  const student = (await loadStudents(tx, [studentId])).get(studentId)
+  if (!student) return { ...page, years: [] }
   const recitations = (await findOwnRecitations(tx, studentId)).map(({ hizbNumbers, academicYear, ...rest }) => ({
     ...rest, numbers: hizbNumbers,
     year: yearName({ startDate: fromColumn(academicYear.startDate), endDate: fromColumn(academicYear.endDate) }),
   }))
-  return studentPage(student, await loadStudentFacts(tx, [studentId], now), hebronDay(now), recitations)
+  return withRecitations(page, student, recitations)
 }
 
-export type ClassSubjectGrade = { subject: string; view: StudentSubject }
+export type ClassSubjectGrade = { subject: string; semester: Semester; view: StudentSubject }
 
 /**
  * 12.6: what the student got in this class, also when a repeat replaced it, by the name of the subject. A subject that the
@@ -36,16 +45,16 @@ export async function gradesInClass(tx: Tx, studentId: string, classId: string, 
   // An offering of both classes keeps its enrollment in a transfer, so only the move knows the old class (8.6)
   const moved = new Set((await loadMoves(tx, [studentId])).filter((m) => here.includes(m.fromMembershipId)).map((m) => m.enrollmentId))
   const found = facts.toReversed().flatMap((e): ClassSubjectGrade[] => {
-    const { subject } = e.offering
+    const { subject, semester } = e.offering
     if (here.includes(e.membershipId)) {
       const view = studentSubject(e)
-      return view ? [{ subject, view }] : []
+      return view ? [{ subject, semester, view }] : []
     }
     if (!moved.has(e.id)) return []
     // The later class was a mistake, so the student must not hear of it (AS 12.10). The time in this class counts, as after
     // a transfer to another offering: the mark has ended the enrollment
     const view: StudentSubject | null = e.mistake ? studentSubject({ ...e, mistake: false }) : { state: 'MOVED' }
-    return view ? [{ subject, view }] : []
+    return view ? [{ subject, semester, view }] : []
   })
   const has = (subject: string) => found.some((x) => x.subject === subject && x.view.state !== 'MOVED')
   return found

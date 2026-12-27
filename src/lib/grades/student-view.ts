@@ -2,7 +2,7 @@ import type { RecitationResult, Semester } from '@/generated/prisma/enums'
 import type { Day } from '@/lib/academics/calendar'
 import type { StudentState } from '@/lib/academics/state'
 import { fillText, messages } from '@/lib/i18n'
-import { newestFirst, studentGrades, type SubjectRow } from './averages'
+import { newestFirst, studentGrades } from './averages'
 import { gradeText, hundredths } from './display'
 import { compare, sum, whole, ZERO, type Fraction } from './fraction'
 import { shownGrade, subjectGrade, worth, type EnrollmentFact, type GradedPart, type SubjectGrade } from './subject'
@@ -103,36 +103,52 @@ export type StudentPage = {
   finishedYears: number[]
   years: {
     studyYear: number; grade: string | null; partial: boolean; onlySemester: Semester | null
-    semesters: {
-      semester: Semester; grade: string | null; counted: number; of: number; subjects: SubjectOnPage[]
-      /** Newest first. Empty: not recorded yet. Null: the student needs none, without a main class (11.3) */
-      recitation: string[] | null
-    }[]
+    semesters: { semester: Semester; grade: string | null; counted: number; of: number; subjects: SubjectOnPage[] }[]
   }[]
 }
+const averageText = (x: Fraction | null) => x && gradeText(x, HUNDRED)
+
+/** 12.1 to 12.5, newest first */
+export function studentPage(s: StudentState, facts: EnrollmentFact[], today: Day): StudentPage {
+  const { overall, finishedYears, years } = studentGrades(s, facts, today)
+  const isRepeat = (e: EnrollmentFact) =>
+    facts.some((f) => f.id !== e.id && f.offering.subjectId === e.offering.subjectId && !f.endedOn && !f.mistake && newestFirst(e, f) < 0)
+  return {
+    overall: averageText(overall), finishedYears,
+    years: years.toReversed().map((y) => ({
+      studyYear: y.studyYear, grade: averageText(y.value), partial: !y.finished, onlySemester: y.onlySemester,
+      semesters: y.semesters.toReversed().map((x) => ({
+        semester: x.semester, grade: averageText(x.value), counted: x.count, of: x.total,
+        subjects: x.subjects.map(({ subject, counting, latest, earlier }): SubjectOnPage => {
+          const shown = counting?.fact ?? latest
+          return {
+            subject, className: shown?.className ?? null, repeated: shown !== null && isRepeat(shown), view: shown && studentSubject(shown),
+            newer: counting && latest && latest !== counting.fact ? { className: latest.className, view: studentSubject(latest) } : null,
+            earlier: earlier.map(({ fact, grade }) => ({
+              className: fact.className, year: fact.offering.yearName, view: studentSubject(fact, grade),
+            })),
+          }
+        }),
+      })),
+    })),
+  }
+}
+
 /** A result of the own semester recitation that is in use */
 export type OwnRecitation = {
   classId: string; studyYear: number; semester: Semester; numbers: number[]; result: RecitationResult
   /** The name of the academic year */
   year: string
 }
-const averageText = (x: Fraction | null) => x && gradeText(x, HUNDRED)
+type YearOnPage = StudentPage['years'][number]
+type SemesterOnPage = YearOnPage['semesters'][number]
+/** `recitation`: newest first. Empty: not recorded yet. Null: the student needs none, without a main class (11.3) */
+export type MyGrades = Omit<StudentPage, 'years'> & {
+  years: (Omit<YearOnPage, 'semesters'> & { semesters: (SemesterOnPage & { recitation: string[] | null })[] })[]
+}
 
-/** 12.1 to 12.5 and 11.10, newest first. `recitations` come newest first too */
-export function studentPage(s: StudentState, facts: EnrollmentFact[], today: Day, recitations: OwnRecitation[] = []): StudentPage {
-  const { overall, finishedYears, years } = studentGrades(s, facts, today)
-  const isRepeat = (e: EnrollmentFact) =>
-    facts.some((f) => f.id !== e.id && f.offering.subjectId === e.offering.subjectId && !f.endedOn && !f.mistake && newestFirst(e, f) < 0)
-  const subjectOnPage = ({ subject, counting, latest, earlier }: SubjectRow): SubjectOnPage => {
-    const shown = counting?.fact ?? latest
-    return {
-      subject, className: shown?.className ?? null, repeated: shown !== null && isRepeat(shown), view: shown && studentSubject(shown),
-      newer: counting && latest && latest !== counting.fact ? { className: latest.className, view: studentSubject(latest) } : null,
-      earlier: earlier.map(({ fact, grade }) => ({
-        className: fact.className, year: fact.offering.yearName, view: studentSubject(fact, grade),
-      })),
-    }
-  }
+/** 11.10: the recitation beside the grades of each semester. `recitations` come newest first */
+export function withRecitations(page: StudentPage, s: StudentState, recitations: OwnRecitation[]): MyGrades {
   // A class that was a mistake must not show, also not through a recitation (AS 12.10)
   const mains = s.memberships.filter((m) => m.kind === 'MAIN' && !m.mistakeActionId)
   const own = recitations.filter((r) => mains.some((m) => m.class.id === r.classId))
@@ -148,23 +164,18 @@ export function studentPage(s: StudentState, facts: EnrollmentFact[], today: Day
     })
   }
   return {
-    overall: averageText(overall), finishedYears,
+    ...page,
     // Also a study year or semester that has only a recitation
     years: [4, 3, 2, 1].flatMap((studyYear) => {
-      const y = years.find((x) => x.studyYear === studyYear)
+      const year = page.years.find((y) => y.studyYear === studyYear)
       const semesters = (['SECOND', 'FIRST'] as const).flatMap((semester) => {
-        const x = y?.semesters.find((row) => row.semester === semester)
-        if (!x && !own.some((r) => r.studyYear === studyYear && r.semester === semester)) return []
-        return [{
-          semester, grade: averageText(x?.value ?? null), counted: x?.count ?? 0, of: x?.total ?? 0,
-          subjects: (x?.subjects ?? []).map(subjectOnPage), recitation: recitationOf(studyYear, semester),
-        }]
+        const found = year?.semesters.find((x) => x.semester === semester)
+        if (!found && !own.some((r) => r.studyYear === studyYear && r.semester === semester)) return []
+        const grades: SemesterOnPage = found ?? { semester, grade: null, counted: 0, of: 0, subjects: [] }
+        return [{ ...grades, recitation: recitationOf(studyYear, semester) }]
       })
       if (semesters.length === 0) return []
-      return [{
-        studyYear, semesters, grade: averageText(y?.value ?? null), partial: y ? !y.finished : false,
-        onlySemester: y?.onlySemester ?? null,
-      }]
+      return [{ ...(year ?? { studyYear, grade: null, partial: false, onlySemester: null }), semesters }]
     }),
   }
 }
