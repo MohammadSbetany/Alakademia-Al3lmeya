@@ -3,6 +3,7 @@ import type { PrismaClient } from '@/generated/prisma/client'
 import { countRows, exportSnapshot, findBackupNotes, saveBackupNote } from '@/lib/db/queries/backup'
 import { errorCode, Refusal } from '@/lib/operations/deploy-database'
 import { createStorage, type BookStorage } from '@/lib/storage'
+import { saveBooks } from './books'
 import { readBackupEnv, type BackupEnv, type Env } from './env'
 import { connect, startProgram } from './postgres'
 import { sendEncrypted } from './upload'
@@ -13,7 +14,7 @@ const LOCK_WAIT = '30s'
 type Options = { say?: (line: string) => void; now?: Date }
 
 /**
- * Saves the database, encrypted, in the storage of the backups. Returns the reason when a step failed.
+ * Saves the database and the new book files, encrypted, in the storage of the backups. Returns the reason when a step failed.
  * Then no unfinished file has the name of a backup, and the time for the alarm is not saved.
  */
 export async function saveBackup(env: Env, { say = console.log, now = new Date() }: Options = {}): Promise<string | null> {
@@ -30,7 +31,11 @@ export async function saveBackup(env: Env, { say = console.log, now = new Date()
       start('2. Database')
       const bytes = await saveDatabase(client, config, backups, now)
       say(`   ${bytes} bytes, encrypted`)
-      start('3. Time of the backup')
+      start('3. Book files')
+      const failed = await saveBooks(client, { books: createStorage(config.books), backups }, config.publicKey, now, say)
+      // Without the time, the alarm tells admin (6.8). The database is safe
+      if (failed > 0) throw new Refusal(`book files that were not saved: ${failed}. The database was saved`)
+      start('4. Time of the backup')
       await saveBackupNote(client, 'database', bytes, now)
     })
   } catch (error) {

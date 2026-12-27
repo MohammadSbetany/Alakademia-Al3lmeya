@@ -149,7 +149,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: rows added during the dump are in neither the file nor the counts; `pg_dump` stops, is missing, or is too old; the upload breaks off: no file, no note, exit code 1; the first of a day and of a month; no known text of the database in the file; the same storage as the books refused; no password in the list of processes or an output
   - _Requirements: 6.1, 6.2, 6.3, 6.5, 6.6, 6.7, 7.8_
 
-- [ ] 15. Add the backup of the book files
+- [x] 15. Add the backup of the book files
   - Step 7 of §6.3.
   - Design: §6.3
   - Files: `src/lib/backup/books.ts`, `scripts/backup.ts`, `tests/integration/operations/backup-books.test.ts`
