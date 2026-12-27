@@ -389,7 +389,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: newest year first, one label per class as text; the old and the new class of a repeated year; the subjects of a subject-only membership in the list too; the empty text; no action, reason, recorder or other student in the page source
   - _Requirements: 11.11, 12.10, 17.1, 17.3, 17.4, 17.5, 18.9, 19.6, 19.7, 19.13, 19.14_
 
-- [ ] 50. Build the page "موادي الحالية"
+- [x] 50. Build the page "موادي الحالية"
   - Files: `src/app/student/subjects/page.tsx`, `src/components/academics/StudentSubjects.tsx`, `src/components/layout/Navigation.tsx`, `tests/integration/academics/pages-student.test.ts`
   - Tests: subjects by semester with dates and class; "إعادة" with the counted year; "مواد مؤجلة"; the recitation without who entered it; the empty text
   - _Requirements: 18.9, 19.8, 19.9, 19.10, 19.11, 19.12_

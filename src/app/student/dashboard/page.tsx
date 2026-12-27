@@ -8,6 +8,7 @@ export const metadata: Metadata = { title: messages.navigation.dashboard }
 
 const SECTIONS = [
   { href: '/student/classes', label: messages.academics.page.myClasses, icon: 'classes' as const },
+  { href: '/student/subjects', label: messages.academics.page.mySubjects, icon: 'books' as const },
 ]
 
 export default async function StudentDashboardPage() {

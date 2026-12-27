@@ -32,9 +32,14 @@ export function Navigation({ user }: { user: CurrentUser }) {
               </li>
             )}
             {user.role === 'STUDENT' && (
-              <li>
-                <NavLink href="/student/classes">{messages.academics.page.myClasses}</NavLink>
-              </li>
+              <>
+                <li>
+                  <NavLink href="/student/classes">{messages.academics.page.myClasses}</NavLink>
+                </li>
+                <li>
+                  <NavLink href="/student/subjects">{messages.academics.page.mySubjects}</NavLink>
+                </li>
+              </>
             )}
             {user.role === 'ADMIN' && (
               <>
