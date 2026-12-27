@@ -1,5 +1,5 @@
 import { Prisma, type LectureStatus, type Semester } from '@/generated/prisma/client'
-import { fromColumn, toColumn, type Slot, type Time } from '@/lib/academics/calendar'
+import { fromColumn, toColumn, type Now, type Slot, type Time } from '@/lib/academics/calendar'
 import type { Period } from '@/lib/lectures/time'
 import { withAttendanceList } from './attendance-list'
 
@@ -132,3 +132,23 @@ export async function findClashes(tx: Tx, planned: Planned[]): Promise<Clash[]> 
     }
   })
 }
+
+/** `lectures` are those of `offeringId` that have not ended and overlap one of `otherId` */
+export type OfferingClash = {
+  offeringId: string; otherId: string; subject: string; otherSubject: string; lectures: string[]
+}
+
+/** What W24 needs: each pair of one of `offeringIds` and another one of `all` whose scheduled lectures overlap */
+export const findOfferingClashes = (tx: Tx, offeringIds: string[], all: string[], now: Now) =>
+  tx.$queryRaw<OfferingClash[]>`
+    SELECT a.offering_id::text AS "offeringId", b.offering_id::text AS "otherId", sa.name AS subject,
+      sb.name AS "otherSubject", array_agg(DISTINCT a.id::text) AS lectures
+    FROM lectures a
+    JOIN lectures b ON b.day = a.day AND b.start_time < a.end_time AND b.end_time > a.start_time
+      AND b.status = 'SCHEDULED' AND b.offering_id = ANY(${all}::uuid[]) AND b.offering_id <> a.offering_id
+    JOIN offerings oa ON oa.id = a.offering_id JOIN subjects sa ON sa.id = oa.subject_id
+    JOIN offerings ob ON ob.id = b.offering_id JOIN subjects sb ON sb.id = ob.subject_id
+    WHERE a.offering_id = ANY(${offeringIds}::uuid[]) AND a.status = 'SCHEDULED'
+      AND (a.day, a.end_time) > (${now.day}::date, ${now.time}::time)
+    GROUP BY a.offering_id, b.offering_id, sa.name, sb.name
+    ORDER BY sa.name, sb.name, a.offering_id, b.offering_id`

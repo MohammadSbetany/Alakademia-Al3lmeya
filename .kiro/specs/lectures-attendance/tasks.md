@@ -109,7 +109,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: standard; W25 with the count, once per subject, attendance stays; a recorded lecture cannot move to the future; cancelled and mistake refuse new times; restore checks 2.5, gives no W20, brings the attendance back; several lectures of several offerings, all `refused` ones named and nothing saved; a cancelled one can become a mistake, not the other way round; a lecture changed meanwhile
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 11.1, 11.3, 11.5, 12.1, 12.2, 12.3, 12.5, 12.8_
 
-- [ ] 8. Add W24 and use it in the two AS operations that are built
+- [x] 8. Add W24 and use it in the two AS operations that are built
   - `clashWarnings()`, one query for many people; one call in `addClassSubject` and `assignTeacher`. Its query goes to `queries/`.
   - Prototype: `src/lib/academics/lecture-clashes.ts`, the W24 test in `tests/lectures.test.ts`. Missing: it imports `Now` from `lib/lectures` (use the type in `calendar.ts`); the calls
   - Files: `src/lib/academics/lecture-clashes.ts`, `src/lib/db/queries/lectures.ts`, `src/lib/academics/structure.ts`, `tests/integration/lectures/clashes.test.ts`
