@@ -349,7 +349,8 @@ Links: student dashboard; admin dashboard with `openReportCount()`.
 |-----------|---------|
 | `NewPractice` | A dialog with the number, 10 filled in. The questions of 1.6 and 1.11 appear in the same dialog, one after the other. The ID of the new practice exam is made when the dialog opens |
 | `PracticeScreen` | The question view of ET without points and time (§15), plus the saving of §6 |
-| `PracticeResult` | The result view of ET without points, with `ReportQuestion` below each question |
+| `PracticeResult` | An own view, because ET has no `ResultItem` yet: every option with "إجابتك" and "الإجابة الصحيحة", with `ReportQuestion` below each question |
+| `FreshOnReturn` | On the list, the questions, the result and the admin page: the back button shows a page from the memory of the browser, so it is loaded again |
 | `ReportQuestion` | Opens a text area in place, keeps the text after an error |
 | `ReportEntry` | Card for admin: question with "الإجابة الصحيحة" as text, reports, three buttons |
 
@@ -419,6 +420,7 @@ export const practiceMessages = {
     count: 'عدد الأسئلة', history: 'الاختبارات السابقة', answered: 'أُجيب عن {done} من {total}', showResult: 'عرض النتيجة',
     closeTitle: 'هل راجعت هذه الإبلاغات؟ عددها: {count}', openReports: 'أسئلة عليها إبلاغات مفتوحة. عددها: {count}',
     reportedText: 'النص الذي رآه الطالب', closedBy: 'راجعها {name} بتاريخ {date}', send: 'إرسال الإبلاغ',
+    openCount: 'الإبلاغات المفتوحة: {count}', subject: 'المادة', state: 'الحالة',
   },
 } as const
 ```
