@@ -2,13 +2,16 @@ import { fromColumn, hebronNow, type Now } from '@/lib/academics/calendar'
 import { yearName } from '@/lib/academics/rules'
 import { db } from '@/lib/db'
 import { loadRecordable } from '@/lib/db/queries/attendance'
+import { loadOfferings } from '@/lib/db/queries/lectures'
 import {
   allOf, countMissing, endedLectures, findFilterChoices, findLectureOffering, LECTURE_STATES, lecturePage, lecturesWith,
   MISSING, savedValues, type LectureItem,
 } from '@/lib/db/queries/lecture-pages'
 import { z } from 'zod'
 import type { Status } from './attendance'
-import { recordingRefused } from './time'
+import { timeInput } from './input'
+import { previewWeekly } from './lectures'
+import { defaultPeriod, recordingRefused, type WeeklyTime } from './time'
 
 // What only admin sees of lectures. The caller has checked that the user is an admin. Nothing here changes data.
 
@@ -95,4 +98,24 @@ export async function getAdminLecture(id: string, now: Now = clock()) {
       ({ id: studentId, name, className, status, other: !listed, shown })),
     history,
   }
+}
+
+// One weekly time in the address: weekday, start and end, for example 6-1000-1130. An empty time gets the message of 3.6
+const weeklyTime = /^([0-6])-(\d{4})?-(\d{4})?$/
+const clockOf = (digits = '') => timeInput.catch('').parse(`${digits.slice(0, 2)}:${digits.slice(2)}`)
+
+/** 3.1 to 3.8, from the address of the page (?from=&to=&t=&t=). Reads only. Null: no offering with this ID */
+export async function getWeeklyPage(offeringId: string, query: Record<string, unknown>, now: Now = clock()) {
+  const offering = await getAdminOffering(offeringId)
+  if (!offering) return null
+  const semester = (await loadOfferings(db, [offeringId])).get(offeringId)!.semester
+  const filled = defaultPeriod(semester, now.day) // 3.2
+  const from = query.from === undefined ? filled.start : day.parse(query.from)
+  const to = query.to === undefined ? filled.end : day.parse(query.to)
+  const times = [query.t ?? []].flat().slice(0, 50).flatMap((value): WeeklyTime[] => {
+    const found = typeof value === 'string' ? weeklyTime.exec(value) : null
+    return found ? [{ weekday: Number(found[1]), start: clockOf(found[2]), end: clockOf(found[3]) }] : []
+  })
+  const preview = times.length > 0 ? await previewWeekly(db, { offeringId, times, from, to }, now) : null
+  return { offering, from, to, times, preview }
 }

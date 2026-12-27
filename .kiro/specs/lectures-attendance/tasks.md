@@ -248,7 +248,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: new times, cancel, mistake; only the shown page; a change of page or filter empties it; refused lectures are marked with the reason and can be taken out
   - _Requirements: 4.9, 4.10_
 
-- [ ] 27. Build the weekly preview
+- [x] 27. Build the weekly preview
   - Period and times are in the URL.
   - Files: `src/app/admin/offerings/[id]/lectures/weekly/page.tsx`, `src/components/lectures/WeeklyPreview.tsx`, `tests/unit/components/weekly-preview.test.tsx`, `tests/integration/lectures/pages-weekly.test.ts`
   - Tests: several weekly times; the filled-in period; weekday, date, times, total and warning names; untick a holiday; "موجودة بالفعل" without a box; more than 200 and nothing new show only their text; wrong URL values; the preview saves nothing

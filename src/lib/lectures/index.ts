@@ -1,6 +1,6 @@
 // Browser code imports only types from here, because the rest needs the database
 export {
-  getAdminLecture, getAdminLectures, getAdminOffering, getLectureFilterChoices, getMissingCount, getMissingLectures,
+  getAdminLecture, getAdminLectures, getAdminOffering, getLectureFilterChoices, getMissingCount, getMissingLectures, getWeeklyPage,
   type AdminListItem, type History,
 } from './admin-views'
 export { saveAttendance, type SaveResult, type Status } from './attendance'

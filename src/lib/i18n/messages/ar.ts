@@ -585,7 +585,7 @@ export const messages = {
       history: 'سجل التغييرات', savedBy: 'سجّله {name} في {date}',
       // Added for the pages (tasks 20 to 27)
       classLabel: 'الصف', toMine: 'العودة إلى محاضراتي', toLectures: 'العودة إلى المحاضرات',
-      missingCount: 'عددها: {count}',
+      missingCount: 'عددها: {count}', weeklyTimes: 'المواعيد الأسبوعية',
       allSubjects: 'كل المواد', allTeachers: 'كل المعلمين', takeOut: 'إزالة من الاختيار',
       // One line for each date of a warning
       warningDate: '{date}، {time}', warningSubjectDate: '{subject}: {date}، {time}',
