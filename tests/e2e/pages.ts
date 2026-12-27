@@ -128,6 +128,7 @@ export const PAGES: PageRow[] = [
     path: ({ subject }) => `/admin/question-bank/${subject}/imports`,
     heading: messages.examsNew.imports.title,
   },
+  { folder: 'admin/makeup-requests', allow: 'ADMIN', heading: messages.makeups.requestsTitle },
   { folder: 'admin/classes', allow: 'ADMIN', heading: messages.academics.new.classes },
   { folder: 'admin/classes/create', allow: 'ADMIN', heading: messages.academics.pages.createClass },
   {

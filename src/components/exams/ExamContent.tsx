@@ -8,6 +8,7 @@ import { examName, ExamPlace, ExamState, ExamTimes } from './ExamCard'
 import { ExamQuestions } from './ExamQuestions'
 import { IntroForm } from './IntroForm'
 import { IntroList } from './IntroList'
+import { Makeups } from './Makeups'
 import { ExamSettings } from './ExamSettings'
 
 const texts = messages.exams
@@ -104,6 +105,8 @@ export function ExamContent({ area, exam }: { area: 'admin' | 'teacher'; exam: N
           }}
         />
       </section>
+
+      <Makeups area={area} exam={exam} />
 
       <div className="flex flex-wrap gap-3">
         {canEdit && <ButtonLink href={`/${area}/exams/${id}/questions/add`}>{labels.addQuestions}</ButtonLink>}
