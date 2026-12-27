@@ -99,6 +99,24 @@ export async function newQuestion(s: Pick<School, 'subjectId' | 'admin'>, c = co
   return id
 }
 
+/** Many at once, because one after the other is too slow on a busy computer */
+export async function newQuestions(s: Pick<School, 'subjectId' | 'admin'>, number: number): Promise<string[]> {
+  const all = Array.from({ length: number }, () => ({ id: randomUUID(), c: content() }))
+  const versions = all.map(({ id, c }) => ({ id, keys: questionKeys(c), ...store(c, newKeys()) }))
+  await db.$transaction([
+    db.question.createMany({
+      data: versions.map(({ id, keys }) => ({ id, subjectId: s.subjectId, version: 1, addedById: s.admin, createdAt: BEFORE, ...keys })),
+    }),
+    db.questionVersion.createMany({
+      data: versions.map(({ id, keys: { exactKey, similarKey }, text, options, optionKeys }) => ({
+        questionId: id, number: 1, text, options, optionKeys, exactKey, similarKey, savedById: s.admin, createdAt: BEFORE,
+      })),
+    }),
+    db.answerKey.createMany({ data: versions.map(({ id, correctKey, difficulty }) => ({ questionId: id, number: 1, correctKey, difficulty })) }),
+  ])
+  return all.map(({ id }) => id)
+}
+
 /** Another version. With `onlyForExamId`, the bank keeps the one it has */
 export async function newVersion(s: Pick<School, 'admin'>, questionId: string, c: Content, onlyForExamId?: string): Promise<number> {
   const number = 1 + (await db.questionVersion.count({ where: { questionId } }))

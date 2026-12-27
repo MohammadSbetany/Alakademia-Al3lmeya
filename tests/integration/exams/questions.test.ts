@@ -10,7 +10,7 @@ import { addQuestions, copyQuestions, moveQuestion, removeQuestion, setPoints } 
 import { confirm, entriesOf, failsWithItsAuditEntry, saved, unchanged } from '../academics/world'
 import { itIsAnExamAction } from './action-checks'
 import {
-  as, content, newExam, newQuestion, newVersion, publish, published, putIn, result, school, starts, T, type School,
+  as, content, newExam, newQuestion, newQuestions, newVersion, publish, published, putIn, result, school, starts, T, type School,
 } from './world'
 
 const NOW = T('11-01T08:00')
@@ -21,11 +21,6 @@ const teacher = (s: School, now = NOW) => as(s.teacher, 'TEACHER', now)
 /** The questions of an exam in their order */
 const inside = (examId: string) => db.examQuestion.findMany({ where: { examId, state: 'IN' }, orderBy: { position: 'asc' } })
 const order = async (examId: string) => (await inside(examId)).map((row) => row.questionId)
-const some = async (s: School, count: number) => {
-  const ids: string[] = []
-  for (let i = 0; i < count; i++) ids.push(await newQuestion(s))
-  return ids
-}
 const add = (ctx: ChangeContext, examId: string, questionIds: string[], confirmed: string[] = []) => addQuestions(ctx, { examId, questionIds, confirmed })
 const bank = async () => [await db.question.findMany({ orderBy: { id: 'asc' } }), await db.questionVersion.count()]
 const entry = (s: School, action: string, details: object, userId = s.teacher) =>
@@ -34,7 +29,7 @@ const entry = (s: School, action: string, details: object, userId = s.teacher) =
 describe('addQuestions (8.1, 8.2)', () => {
   it('adds them in their order with 1 point and the version of the bank, which does not change', async () => {
     const s = await school()
-    const [a, b, c] = await some(s, 3)
+    const [a, b, c] = await newQuestions(s, 3)
     await newVersion(s, b, content())
     const before = await bank()
     const { data, entries } = await entriesOf(() => add(teacher(s), s.midterm, [c, b, c]))
@@ -49,13 +44,13 @@ describe('addQuestions (8.1, 8.2)', () => {
     expect(await unchanged(() => add(teacher(s), s.midterm, [a, b]))).toEqual({ success: true, data: { added: 0 } })
     expect(await order(s.midterm)).toEqual([c, b, a])
     expect(await bank()).toEqual(before)
-    const more = await some(s, 1)
+    const more = await newQuestions(s, 1)
     await failsWithItsAuditEntry(admin(s), (ctx) => add(ctx, s.midterm, more))
   })
 
   it('adds nothing when one is hidden, of another subject, or no question', async () => {
     const [s, other] = [await school(), await school()]
-    const [good] = await some(s, 1)
+    const [good] = await newQuestions(s, 1)
     const hidden = await newQuestion(s, content(), { hiddenAt: NOW })
     for (const wrong of [hidden, await newQuestion(other), randomUUID()]) {
       for (const ctx of [admin(s), teacher(s)]) expect(result(await unchanged(() => add(ctx, s.midterm, [good, wrong])))).toBe('academics.staleData')
@@ -64,7 +59,7 @@ describe('addQuestions (8.1, 8.2)', () => {
 
   it('at most 200, and each one once, also with requests at the same time (8.11)', async () => {
     const s = await school()
-    const ids = await some(s, 201)
+    const ids = await newQuestions(s, 201)
     expect(result(await unchanged(() => add(admin(s), s.midterm, ids)))).toBe('exams.tooManyQuestions')
     const all = await Promise.all([add(admin(s), s.midterm, ids.slice(0, 150)), add(teacher(s), s.midterm, ids.slice(100))])
     expect(all.map(result).sort()).toEqual(['exams.tooManyQuestions', 'saved'])
@@ -81,7 +76,7 @@ describe('addQuestions (8.1, 8.2)', () => {
 
   it('two people add different questions: both stay (8.12)', async () => {
     const s = await school()
-    const ids = await some(s, 6)
+    const ids = await newQuestions(s, 6)
     const all = await Promise.all(ids.map((id, i) => add(i % 2 ? admin(s) : teacher(s), s.midterm, [id])))
     expect(all.map(result)).toEqual(Array(6).fill('saved'))
     expect(new Set(await order(s.midterm))).toEqual(new Set(ids))
@@ -91,7 +86,7 @@ describe('addQuestions (8.1, 8.2)', () => {
   it('after the first start only admin, with W28 and W35, as a correction (10.1, 15.1)', async () => {
     const s = await school()
     await published(s, 1)
-    const [a, b] = await some(s, 2)
+    const [a, b] = await newQuestions(s, 2)
     expect(result(await unchanged(() => add(teacher(s, RELEASED), s.midterm, [a])))).toBe('W35 admin only')
     await starts(s.midterm, s.students[0])
     expect(result(await unchanged(() => add(teacher(s, DURING), s.midterm, [a])))).toBe('W28 admin only')
@@ -107,7 +102,7 @@ describe('copyQuestions (8.6)', () => {
 
   it('takes order, points and the version of the bank, without hidden ones and those that are there', async () => {
     const s = await school()
-    const [a, b, c, d] = await some(s, 4)
+    const [a, b, c, d] = await newQuestions(s, 4)
     await putIn(s.midterm, c, { points: 2.5 })
     await putIn(s.midterm, a, { points: 3 })
     await putIn(s.midterm, b)
@@ -156,7 +151,7 @@ describe('removeQuestion (8.8, 10.5)', () => {
 
   it('before the first start it is dropped, and added again in the same row at the end', async () => {
     const s = await school()
-    const [a, b] = await some(s, 2)
+    const [a, b] = await newQuestions(s, 2)
     const row = await putIn(s.midterm, a, { points: 5 })
     await putIn(s.midterm, b)
     const before = await bank()
@@ -199,8 +194,12 @@ describe('removeQuestion (8.8, 10.5)', () => {
 
   it('refuses "undo" beyond 200 questions, and a question of another exam', async () => {
     const s = await school()
-    const ids = await some(s, 201)
-    for (const [i, id] of ids.entries()) await putIn(s.midterm, id, { state: i ? 'IN' : 'REMOVED' })
+    const ids = await newQuestions(s, 201)
+    await db.examQuestion.createMany({
+      data: ids.map((questionId, i) => ({
+        examId: s.midterm, questionId, version: 1, position: i, points: 1, state: i ? 'IN' : 'REMOVED', addedAt: NOW,
+      })),
+    })
     const row = await db.examQuestion.findFirstOrThrow({ where: { examId: s.midterm, state: 'REMOVED' } })
     expect(result(await unchanged(() => remove(admin(s), s.midterm, row.id, false)))).toBe('exams.tooManyQuestions')
     const foreign = await putIn(s.final, ids[0])
@@ -214,7 +213,7 @@ describe('moveQuestion (8.8, 8.12)', () => {
 
   it('moves up and down, and a request that arrives twice moves once', async () => {
     const s = await school()
-    const [a, b, c] = await some(s, 3)
+    const [a, b, c] = await newQuestions(s, 3)
     const [x, y, z] = [await putIn(s.midterm, a), await putIn(s.midterm, b), await putIn(s.midterm, c)]
     const { data, entries } = await entriesOf(() => Promise.all([move(teacher(s), s.midterm, z, y, true), move(teacher(s), s.midterm, z, y, true)]))
     expect(data.map(result)).toEqual(['saved', 'saved'])
@@ -233,7 +232,7 @@ describe('moveQuestion (8.8, 8.12)', () => {
 
   it('jumps over a removed question, and of two moves at the same time the second one finds an old page', async () => {
     const s = await school()
-    const ids = await some(s, 4)
+    const ids = await newQuestions(s, 4)
     const rows: string[] = []
     for (const [i, id] of ids.entries()) rows.push(await putIn(s.midterm, id, { state: i === 1 ? 'REMOVED' : 'IN' }))
     await saved(move(admin(s), s.midterm, rows[2], rows[0], true))
@@ -258,7 +257,7 @@ describe('setPoints (8.7, 8.12)', () => {
 
   it('for one question and for all, with old and new points', async () => {
     const s = await school()
-    const [a, b] = await some(s, 2)
+    const [a, b] = await newQuestions(s, 2)
     const [x, y] = [await putIn(s.midterm, a), await putIn(s.midterm, b, { points: 2.5 })]
     const { entries } = await entriesOf(async () => {
       await saved(set(teacher(s), s.midterm, { [x]: '1' }, '2.50'))
@@ -276,7 +275,7 @@ describe('setPoints (8.7, 8.12)', () => {
 
   it('refuses wrong points and questions that are not in this exam', async () => {
     const s = await school()
-    const [a, b] = await some(s, 2)
+    const [a, b] = await newQuestions(s, 2)
     const x = await putIn(s.midterm, a)
     for (const points of ['', '0', '100.01', '1.234', '-1', 'x']) {
       expect(await unchanged(() => set(admin(s), s.midterm, { [x]: '1' }, points))).toEqual({ success: false, error: 'exams.pointsInvalid', field: 'points' })
@@ -325,7 +324,7 @@ it('a cancelled exam takes no change of its questions (10.9)', async () => {
 describe('the actions', () => {
   const target = { target: 'examId', teacher: true } as const
   describe('addQuestionsAction', () => {
-    itIsAnExamAction(addQuestionsAction, async (s) => ({ examId: s.midterm, questionIds: await some(s, 1), confirmed: [] }), {
+    itIsAnExamAction(addQuestionsAction, async (s) => ({ examId: s.midterm, questionIds: await newQuestions(s, 1), confirmed: [] }), {
       ...target, wrong: [{ questionIds: [] }, { questionIds: ['x'] }, { questionIds: Array.from({ length: 201 }, () => randomUUID()) }, { points: '5' }],
     })
   })
