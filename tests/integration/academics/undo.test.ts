@@ -271,6 +271,19 @@ describe('two requests at once', () => {
     expect(await db.auditLog.count({ where: entries })).toBe(1)
   })
 
+  // A mark can lie on a leaving. Without the ID of the action, the second click would undo the leaving too (20.9)
+  it('for the undo of a mark never undo the leaving below it, also from an old page', async () => {
+    const { s, id } = await exampleB()
+    await saved(leave(id, NOVEMBER))
+    await saved(mark(id, NOVEMBER))
+    const { mistakeActionId } = await db.classMembership.findUniqueOrThrow({ where: { id } })
+    const again = () =>
+      undoMembership(at(admin, NOVEMBER), { membershipId: id, undoneActionId: mistakeActionId!, confirmed: [] })
+    expect(tally(await Promise.all([again(), again(), again()]))).toEqual({ saved: 1, 'academics.staleData': 2 })
+    expect(codes(await unchanged(again))).toBe('academics.staleData')
+    expect(await countingOf(s)).toEqual([])
+  })
+
   it('for an undo and a new class never open two main memberships', async () => {
     for (let round = 0; round < 10; round++) {
       const { b, s, id } = await exampleB()
@@ -286,12 +299,14 @@ describe('two requests at once', () => {
 
 describe('undoMembershipAction', () => {
   let id: string
+  let undoneActionId: string
   beforeAll(async () => {
     const c = await klass(await year(2026), 1, ['فقه@2'])
     id = (await member(await user('STUDENT'), c, c.all, '2026-09-01', { leftOn: '2026-10-01' })).id
+    undoneActionId = (await db.classMembership.findUniqueOrThrow({ where: { id } })).endActionId!
   })
-  const valid = () => ({ membershipId: id, confirmed: [] })
-  itIsAnAdminAction(undoMembershipAction, valid, [{ membershipId: 'x' }, { confirmed: 'x' }, { date: '2026-10-01' }])
+  const valid = () => ({ membershipId: id, undoneActionId, confirmed: [] })
+  itIsAnAdminAction(undoMembershipAction, valid, [{ membershipId: 'x' }, { confirmed: 'x' }, { date: '2026-10-01' }, { undoneActionId: undefined }])
 
   it('saves', async () => {
     await logInAs('ADMIN')

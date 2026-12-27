@@ -906,7 +906,8 @@ export const changeCountedYear: Op<{ enrollmentId: string; countedStudyYear: Stu
 type Ending = { kind: 'LEFT' | 'REMOVED'; reason: string; endedOn: Day }
 export const endMembership: Op<{ membershipId: string } & Ending>
 export const endEnrollment: Op<{ enrollmentId: string } & Ending & Confirmed> // W4
-export const undoMembership: Op<{ membershipId: string } & Confirmed, { gone: string[] }> // W1 W8 to W11
+// `undoneActionId`: the mark or ending that the page showed. The Server Action needs it
+export const undoMembership: Op<{ membershipId: string; undoneActionId?: string } & Confirmed, { gone: string[] }> // W1 W8 to W11
 export const undoEnrollment: Op<{ enrollmentId: string } & Confirmed> // W1 W8 W9
 export const markAddedByMistake: Op<{ membershipId: string } & Confirmed> // W16
 // Requirement 14
@@ -1035,7 +1036,7 @@ Selected by default: subjects whose semester has not ended (7.2, 13.6). A studen
 
 **`undoMembership`**, pure part `planUndo()`:
 
-1. No action to undo: `staleData`. This is also the answer to the second of two equal requests.
+1. No action to undo, or not the one that the page showed (`undoneActionId`): `staleData`. This is also the answer to the second of two equal requests. Without the ID, the second request would undo the leaving below a mark (20.9).
 2. Decide whether the membership is open afterwards. It is not if it has a result, or if the mark is removed from a membership that had left before.
 3. **Reopen** the ended enrollments. Their status follows from today, so semester 1 is completed again and semester 2 active. Exception (12.5): the subject was removed from the class at the same time as the enrollment ended, or later, and is not in the class now. Such a subject is returned in `gone`. "Later" compares the moments when admin recorded both, not the chosen end date: a subject that was completed, then removed from the class, and then ended by a late recording comes back as it was.
 4. **Move back** the moved enrollments that still count, or that ended only because the newer class was marked "أُضيف بالخطأ". The exception of step 3 applies here too, with the moment of the move: a subject that was removed from the class after the transfer was recorded is in `gone`. One that was completed and removed before the transfer was recorded for an earlier date comes back.

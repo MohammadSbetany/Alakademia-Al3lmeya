@@ -169,15 +169,21 @@ export function planUndo(
 
 const offeringIds = (enrollments: EnrollmentState[]) => enrollments.map((e) => e.offering.id)
 
-/** 12.1 to 12.7. `gone` has the names of the subjects that did not come back */
-export const undoMembership: Op<{ membershipId: string } & Confirmed, { gone: string[] }> = (
-  ctx,
-  { membershipId, confirmed }
-) =>
+/**
+ * 12.1 to 12.7. `gone` has the names of the subjects that did not come back. `undoneActionId` is the action that
+ * the page showed. A mark can lie on a leaving, so without it a second click would undo the leaving too (20.9).
+ * The Server Action always sends it.
+ */
+export const undoMembership: Op<
+  { membershipId: string; undoneActionId?: string } & Confirmed,
+  { gone: string[] }
+> = (ctx, { membershipId, confirmed, ...shown }) =>
   runChange(ctx, async (c) => {
     const found = await loadByMembership(c.tx, membershipId)
     const undoneActionId = found && lastAction(found.membership)
-    if (!undoneActionId) return fail('academics.staleData')
+    if (!undoneActionId || (shown.undoneActionId ?? undoneActionId) !== undoneActionId) {
+      return fail('academics.staleData')
+    }
     const { student, membership: m } = found
     const movedAway = await rows.findMovedAway(c.tx, undoneActionId, membershipId)
     const plan = planUndo(student, m, movedAway, c.today)
