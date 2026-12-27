@@ -13,6 +13,12 @@ vi.mock('next/headers', () => ({
   headers: async () => request.headers,
 }))
 
+// The real refresh() works only inside a Server Action. Import it from 'next/cache' to check the calls.
+vi.mock('next/cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/cache')>()),
+  refresh: vi.fn(),
+}))
+
 /** Call it before each test */
 export function clearCookies(): void {
   jar.headers = new Headers()

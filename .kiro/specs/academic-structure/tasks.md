@@ -96,7 +96,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: all four sources of the counted year; a subject that ended early is no repeat; mistakes are ignored; a subject left out in two classes is listed once; not left out when it was removed, when the membership ended early, or when it was added after the result, also on the same day; left out again when the result is withdrawn
   - _Requirements: 10.2, 10.3, 10.4, 10.7, 10.8, 10.9, 10.10, 12.12, 15.11_
 
-- [ ] 9. Check permissions for actions of this spec
+- [x] 9. Check permissions for actions of this spec
   - Add `authorizeChange`. The scan test accepts it only at the start of a Server Action, and only if the action stops when the result is null. `next-mocks.ts` gets `headers()` and `refresh()` if they are missing. Add a test that finds writes to the new tables outside `src/lib/academics/` and `src/lib/db/queries/`.
   - Prototype: `src/lib/academics/server-context.ts`
   - Files: `src/lib/academics/server-context.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/unit/academics/writes.test.ts`, `tests/integration/setup/next-mocks.ts`, `tests/integration/academics/authorize.test.ts`

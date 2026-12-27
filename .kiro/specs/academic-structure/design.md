@@ -1263,9 +1263,7 @@ One thin action per operation. Example:
 
 import { refresh } from 'next/cache'
 import { z } from 'zod'
-import { fail, type Outcome } from '@/lib/academics/change'
-import { addStudents, type AddResult } from '@/lib/academics/main-membership'
-import { authorizeChange } from '@/lib/academics/server-context'
+import { addStudents, authorizeChange, fail, type AddResult, type Outcome } from '@/lib/academics'
 
 const input = z.strictObject({
   classId: z.uuid(),
@@ -1305,7 +1303,7 @@ If the check of a field fails, the action returns the message of this field, for
 
 `strictObject` refuses unknown fields, so a client cannot send a role, an actor or `automatic`. Create actions redirect to the new page. The others call `refresh()`; the pages read cookies, so they are never cached.
 
-The scan test `tests/unit/auth/authorization-coverage.test.ts` accepts only `await requireAuth()` followed by `requireRole(user, [...])`. It must also accept an action that starts with `await authorizeChange([...])` and returns when the result is null. Pages keep the first form.
+The scan test `tests/unit/auth/authorization-coverage.test.ts` accepts only `await requireAuth()` followed by `requireRole(user, [...])`. It must also accept an action that starts with these two lines: `const ctx = await authorizeChange([...])` and `if (!ctx) return fail('auth.actionForbidden')`. Pages and routes keep the first form. Another scan test, `tests/unit/academics/writes.test.ts`, refuses writes to the new tables outside the operations and query files, and raw SQL without parameters.
 
 No operation runs when a page opens (11.12). Previews on pages use only the pure functions.
 

@@ -43,13 +43,21 @@ function check(file: string, source: string): Entry[] {
     const name = part.match(/^(?:default\s+)?(?:async\s+)?(?:function|const|let|var)?\s*(\w+)/)?.[1] ?? part.split('\n')[0]
     if (isPage && !part.startsWith('default')) continue
     if (isRoute && /^\w+$/.test(name) && !HTTP_METHODS.includes(name)) continue
-    entries.push({ id: isPage ? file : `${file}#${name}`, problem: findProblem(file, part) })
+    entries.push({ id: isPage ? file : `${file}#${name}`, problem: findProblem(file, part, isActions) })
   }
   if (entries.length === before) entries.push({ id: file, problem: 'no export was found' })
   return entries
 }
 
-function findProblem(file: string, part: string): string | null {
+// The first statement of the action, and right after it the answer for a wrong role. It returns null then,
+// because an action answers with a message instead of a redirect (academic-structure 20.2).
+const AUTHORIZE_CHANGE =
+  /^\S.*\{\n {2}const (\w+) = await authorizeChange\(\[[^\]]+\]\)\n {2}if \(!\1\) return fail\('auth\.actionForbidden'\)$/m
+
+function findProblem(file: string, part: string, isAction: boolean): string | null {
+  const start = part.match(AUTHORIZE_CHANGE)
+  // No other body was opened before it, so nothing runs before the check
+  if (isAction && start && !part.slice(0, start.index).includes('{\n')) return null
   // First, so nothing is read or changed before the check
   if (part.match(/\bawait\s+(\w+)/)?.[1] !== 'requireAuth') return 'must start with `await requireAuth()`'
   if (!ANY_ROLE.includes(file) && !/\brequireRole\(user, \[/.test(part)) return 'must call `requireRole(user, [...])`'
@@ -102,6 +110,35 @@ describe('the scan', () => {
     expect(bad(route, `export const dynamic = 'auto'\n${action('GET', BOTH)}`)).toEqual([])
     expect(bad(actions, `'use server'\nexport type A = 1\n${action('a', BOTH)}${action('b', BOTH)}`)).toEqual([])
     expect(check('src/lib/x.ts', action('a', ''))).toEqual([])
+  })
+
+  const CHANGE = `  const ctx = await authorizeChange(['ADMIN'])\n`
+  const STOP = `  if (!ctx) return fail('auth.actionForbidden')\n`
+
+  it('accepts an action that starts with authorizeChange() and stops for a wrong role', () => {
+    const long = `export async function b(\n  raw: unknown\n): Promise<Outcome<null>> {\n${CHANGE}${STOP}  return save(ctx, raw)\n}\n`
+    expect(bad(actions, `'use server'\n${action('a', CHANGE + STOP)}${long}`)).toEqual([])
+  })
+
+  it.each([
+    ['without the answer for a wrong role', CHANGE],
+    ['with a check in a comment', `  // const ctx = await authorizeChange(['ADMIN'])\n${STOP}`],
+    ['with the answer in a comment', `${CHANGE}  // if (!ctx) return fail('auth.actionForbidden')\n`],
+    ['that goes on when the result is null', `${CHANGE}  if (!ctx) console.log('no')\n`],
+    ['that looks at another variable', `${CHANGE}  if (!raw) return fail('auth.actionForbidden')\n`],
+    ['that answers too late', `${CHANGE}  await save(ctx)\n${STOP}`],
+    ['that changes data first', `  await save()\n${CHANGE}${STOP}`],
+    ['that starts a change first', `  save()\n${CHANGE}${STOP}`],
+    ['with the check inside a condition', `  if (raw) {\n  ${CHANGE}  ${STOP}  }\n`],
+    ['without a role', `  const ctx = await authorizeChange([])\n${STOP}`],
+    ['that does not wait for the check', `  const ctx = authorizeChange(['ADMIN'])\n${STOP}`],
+  ])('refuses an action %s', (_case, body) => {
+    expect(bad(actions, `'use server'\n${action('a', body)}`)).toEqual([`${actions}#a`])
+  })
+
+  it('refuses authorizeChange() in pages and routes, which must redirect', () => {
+    expect(bad(page, `export default async function X() {\n${CHANGE}${STOP}}\n`)).toEqual([page])
+    expect(bad(route, action('GET', CHANGE + STOP))).toEqual([`${route}#GET`])
   })
 
   it.each([
