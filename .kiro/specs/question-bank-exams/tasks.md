@@ -416,7 +416,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus, a new subagent that wrote none of this code.
 
-- [ ] 44. Try to break phases 1 to 15
+- [x] 44. Try to break phases 1 to 15
   - Use `permission-review`. Call each action and the route as teacher, other teacher, student, visitor and deactivated account, with other and unknown IDs, extra fields, wrong confirmations and in parallel. Read every query for data that leaves the server. Try to see answers or questions early (pages, addresses, errors, practice filter, return and cancel tricks), to upload harmful files, and to find question texts, reasons or notes in logs and audit entries. A problem gets a failing test, then a fix.
   - Design: §9, §12
   - Files: fixes, `tests/integration/exams/permission-matrix.test.ts`, `secrecy.test.ts`, `tests/unit/exams/boundaries.test.ts`, `tests/unit/answer-secrecy.test.ts`
