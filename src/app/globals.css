@@ -133,7 +133,9 @@
     }
   }
 
-  :focus-visible {
+  /* Safari does not call a date or time field :focus-visible */
+  :focus-visible,
+  input:is([type='date'], [type='time']):focus {
     outline: 3px solid var(--color-focus);
     outline-offset: 2px;
   }
