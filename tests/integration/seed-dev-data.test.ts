@@ -5,9 +5,12 @@ import {
 } from '@/lib/academics'
 import { myBooks } from '@/lib/books'
 import { db } from '@/lib/db'
+import { getExamPage, getRequestCount } from '@/lib/exams'
 import { getMissingLectures, getStudentAttendance } from '@/lib/lectures'
+import { getBanks, type Viewer } from '@/lib/question-bank'
 import { MORE_STUDENTS, seedPeople } from '../../scripts/dev-seed/people'
 import { seedAll } from '../../scripts/dev-seed/index'
+import { madeUpQuestion } from '../../scripts/dev-seed/questions'
 import { addDays, done } from '../../scripts/dev-seed/tools'
 import { recreateDatabase, templateDatabase, testDatabase } from './setup/test-db'
 
@@ -168,5 +171,47 @@ describe('the data of the development seed', { timeout: 120_000 }, () => {
     const { people } = await seed(NOW)
     const books = await myBooks({ id: people.first.id, role: 'STUDENT' })
     expect(books).toContainEqual(expect.objectContaining({ subject: 'الفقه (تجريبي)', state: 'ready', pageCount: 12 }))
+  })
+
+  it('has 60 questions in two banks, two imports, and exams in all six states', async () => {
+    const { people, tafsir } = await seed(NOW)
+    const admin = people.admin as Viewer
+    const banks = (await getBanks(admin)).filter(({ HARD }) => HARD > 0)
+    expect(banks).toHaveLength(2)
+    expect(await db.question.count()).toBe(60)
+    expect(await db.question.count({ where: { hiddenAt: { not: null } } })).toBe(1)
+    expect((await db.answerKey.groupBy({ by: ['difficulty'], _count: true })).map(({ _count }) => _count)).toEqual([20, 20, 20])
+    expect((await db.questionImport.findMany()).map(({ count }) => count).sort()).toEqual([20, 30])
+    expect(await db.importPreview.count()).toBe(0)
+    expect(await db.question.count({ where: { addedById: people.teacher.id } })).toBe(10)
+
+    const used = await db.exam.findMany({
+      where: { OR: [{ publishedAt: { not: null } }, { questions: { some: {} } }] }, include: { introQuestions: true },
+    })
+    const pages = await Promise.all(used.map(({ id }) => getExamPage(admin, id)))
+    expect(pages.map((page) => page!.state).sort()).toEqual(
+      ['CANCELLED', 'DRAFT', 'ENDED', 'PUBLISHED', 'RELEASED', 'RUNNING', 'RUNNING']
+    )
+    expect(used.filter(({ introQuestions }) => introQuestions.length === 2)).toHaveLength(1)
+
+    // One makeup exam, and one request that waits for admin, about its own exam of the last 24 hours
+    expect(await db.examMakeup.findMany()).toMatchObject([{ studentId: people.sixth.id }])
+    expect(await getRequestCount(admin)).toBe(1)
+    const request = await db.makeupRequest.findFirstOrThrow({ where: { decision: null }, include: { exam: true } })
+    expect(request).toMatchObject({ studentId: people.third.id, exam: { offeringId: tafsir.eveningOfferingId } })
+    expect(NOW.getTime() - request.exam.endsAt!.getTime()).toBeLessThan(24 * 3_600_000)
+  })
+
+  it('has questions with one right answer', () => {
+    const texts = new Set<string>()
+    for (let number = 1; number <= 60; number++) {
+      const { text, options, correct } = madeUpQuestion(number)
+      const [a, b, c] = text.split(':')[1].match(/\d+/g)!.map(Number)
+      const answer = c !== undefined ? a * b - c : text.includes('+') ? a + b : a * b
+      expect(options[correct]).toBe(String(answer))
+      expect(new Set(options).size).toBe(4)
+      texts.add(text)
+    }
+    expect(texts.size).toBe(60)
   })
 })

@@ -427,9 +427,9 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §15. 360×640 and 1280×720, own test database, dates relative to the real date. **Needs:** AS 52.
 
-- [ ] 45. Extend the development seed
+- [x] 45. Extend the development seed
   - 60 made-up questions in two banks, one hidden, one import, an exam in each state, one with intro questions, one makeup exam, one undecided request (on its own exam that ended less than 24 hours ago). Use the operations, with an earlier `clock` for past exams.
-  - Files: `scripts/dev-seed.ts`, `tests/integration/seed-dev.test.ts`
+  - Files: `scripts/dev-seed/questions.ts`, `scripts/dev-seed/exams.ts`, `tests/integration/seed-dev-data.test.ts`
   - Tests: all of 15.6; twice does not duplicate; refuses production
   - _Requirements: 15.6_
 

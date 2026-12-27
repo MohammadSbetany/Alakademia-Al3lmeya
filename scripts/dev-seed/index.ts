@@ -1,9 +1,11 @@
 import { hebronDay } from '@/lib/academics'
 import { seedAcademics } from './academics'
 import { seedBook } from './books'
+import { seedExams } from './exams'
 import { printGuide } from './guide'
 import { seedLectures } from './lectures'
 import { seedPeople } from './people'
+import { seedQuestions } from './questions'
 import { SeedError, type World } from './tools'
 
 /**
@@ -13,6 +15,8 @@ import { SeedError, type World } from './tools'
 const PARTS: [name: string, run: (world: World) => Promise<void>][] = [
   ['book', seedBook],
   ['lectures', seedLectures],
+  ['questions', seedQuestions],
+  ['exams', seedExams],
 ]
 
 /** All test data, with dates relative to `now`. It uses the operations of the site, so rules and audit entries are real */

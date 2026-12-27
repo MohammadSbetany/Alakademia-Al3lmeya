@@ -10,18 +10,25 @@ const GUIDE: [who: string, login: string, look: string[]][] = [
     'Waiting list: two students who passed and have no class yet',
     'Students in every situation: they have names that say it, for example the one who repeats a subject',
     'Lectures of the last weeks, today and the next weeks: one is cancelled, one was a mistake, one has no attendance yet',
+    'Question banks: 60 made-up questions, one of them hidden, and two imports from Word files',
+    'Exams in all six states, and one request for a makeup exam to decide',
   ]],
   ['Teacher 1', loginOf(ACCOUNTS.teacher), [
     'Two subjects with their students, and a sample book',
     'A lecture of today to record, from 8:10 in the morning until midnight. In the subject التفسير, one old lecture was forgotten',
+    'Two question banks, and the exams of both subjects. You can finish and publish the final of التفسير',
   ]],
-  ['Teacher 2', loginOf(ACCOUNTS.otherTeacher), ['Four subjects of this year, and four of the year before']],
+  ['Teacher 2', loginOf(ACCOUNTS.otherTeacher), [
+    'Four subjects of this year, and four of the year before',
+    'A midterm that has ended. Its results wait for the decision of admin about a makeup exam',
+  ]],
   ['Student 1', loginOf(ACCOUNTS.first), [
     'Three subjects, and the sample book under "كتبي"',
     'Coming lectures, and attendance with present and absent',
+    'A running midterm in الفقه that you can take, with questions before it, and a demo exam in التفسير',
   ]],
   ['Student 2', loginOf(ACCOUNTS.second), ['The same class as student 1']],
-  ['Student 3', loginOf(ACCOUNTS.third), ['The evening class']],
+  ['Student 3', loginOf(ACCOUNTS.third), ['The evening class, and a missed midterm with a request for a makeup exam']],
   ['Student who repeats a subject', loginOf(MORE_STUDENTS.repeating), [
     'The class of the year before (passed), the second study year, and one subject again with the first study year',
   ]],

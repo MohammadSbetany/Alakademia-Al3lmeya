@@ -23,6 +23,12 @@ export async function done<T>(run: (confirmed: string[]) => Promise<Outcome<T>>)
   return outcome.data
 }
 
+/** At the same time, because it is faster. All of them come to their end, also when one is refused */
+export async function together(runs: Promise<void>[]): Promise<void> {
+  const refused = (await Promise.allSettled(runs)).filter((run) => run.status === 'rejected').map((run) => run.reason)
+  if (refused.length > 0) throw refused.find((error) => !(error instanceof SeedError)) ?? refused[0]
+}
+
 /** This person, at this moment */
 export const as = ({ id, role }: Person, moment: Date): ChangeContext =>
   ({ actor: { id, role }, ipAddress: null, clock: () => moment })
@@ -30,7 +36,7 @@ export const as = ({ id, role }: Person, moment: Date): ChangeContext =>
 const MINUTE = 60_000
 export const minutesAfter = (moment: Date, minutes: number): Date => new Date(moment.getTime() + minutes * MINUTE)
 export const hoursAfter = (moment: Date, hours: number): Date => minutesAfter(moment, hours * 60)
-/** The start of this hour. Every time zone of Hebron is a whole number of hours */
+/** The start of this hour. The clock in Hebron is always a full number of hours away */
 export const fullHour = (moment: Date): Date => new Date(Math.floor(moment.getTime() / (60 * MINUTE)) * 60 * MINUTE)
 
 export const addDays = (day: Day, days: number): Day =>
