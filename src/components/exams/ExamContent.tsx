@@ -5,6 +5,7 @@ import { examsPath, type getExamPage } from '@/lib/exams'
 import { fillText, formatDate, formatDateTime, formatTime, messages } from '@/lib/i18n'
 import { ExamActions } from './ExamActions'
 import { examName, ExamPlace, ExamState, ExamTimes } from './ExamCard'
+import { ExamLink } from './ExamLink'
 import { ExamQuestions } from './ExamQuestions'
 import { ExamSettings } from './ExamSettings'
 
@@ -48,6 +49,10 @@ export function ExamContent({ area, exam }: { area: 'admin' | 'teacher'; exam: N
         )}
         {started && <p className="font-bold">{labels.started}</p>}
         {intro.length > 0 && <p>{fillText(labels.introCount, { count: intro.length })}</p>}
+        {/* exam-taking 17.2 */}
+        {state === 'RUNNING' && (
+          <ExamLink examId={id} name={exam.name ?? texts.type[type]} subject={exam.subject} endsAt={exam.endsAt!.toISOString()} />
+        )}
       </div>
 
       <section aria-labelledby="settings" className="flex flex-col gap-3">

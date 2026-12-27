@@ -248,7 +248,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: by question, class filter, page 2; plain text with HTML in it; teacher and student refused
   - _Requirements: 18.8, 18.9_
 
-- [ ] 23. Build the exam link
+- [x] 23. Build the exam link
   - "مشاركة في واتساب" and "نسخ الرابط" while the exam runs. The message is short, so only the `wa.me` link of RP 3.6 is needed, with RP 3.9 to 3.11. If spec 9 built share functions, use them.
   - Design: §9. Prototype: none
   - Files: `src/components/exams/ExamLink.tsx`, both exam pages of staff, `tests/unit/components/exam-link.test.tsx`
