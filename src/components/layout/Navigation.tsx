@@ -38,6 +38,11 @@ export function Navigation({ user }: { user: CurrentUser }) {
                 <NavLink href="/teacher/offerings">{messages.academics.page.myOfferings}</NavLink>
               </li>
             )}
+            {user.role === 'TEACHER' && (
+              <li>
+                <NavLink href="/teacher/exams">{messages.exams.title}</NavLink>
+              </li>
+            )}
             {user.role === 'STUDENT' && (
               <>
                 <li>

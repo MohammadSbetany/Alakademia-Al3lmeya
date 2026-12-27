@@ -272,6 +272,7 @@ const taughtBy = (teacherId: string): Prisma.OfferingWhereInput => ({ assignment
 
 const TAUGHT = {
   id: true,
+  subjectId: true,
   semester: true,
   subject: { select: { name: true } },
   academicYear: { select: { startDate: true, endDate: true } },

@@ -15,12 +15,13 @@ type Props = {
   counts: NonNullable<Awaited<ReturnType<typeof getTeacherOfferingLectures>>>['counts']
   /** The open page of the lectures, which the pages of students keep */
   lecturePage: number
+  examPage: number
 }
 
 const LINK = 'inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4'
 
 /** The students of an offering as its teacher sees them: name and class only (19.3, 19.5) */
-export function OfferingStudents({ offering, counts, lecturePage }: Props) {
+export function OfferingStudents({ offering, counts, lecturePage, examPage }: Props) {
   const { id, search, classId, classes, students, page, pages } = offering
   const href = (number: number) =>
     `/teacher/offerings/${id}?${new URLSearchParams({
@@ -28,6 +29,7 @@ export function OfferingStudents({ offering, counts, lecturePage }: Props) {
       ...(classId && { class: classId }),
       page: String(number),
       ...(lecturePage > 1 && { lectures: String(lecturePage) }),
+      ...(examPage > 1 && { exams: String(examPage) }),
     })}`
 
   return (
