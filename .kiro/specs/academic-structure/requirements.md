@@ -679,7 +679,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 20.12 WHEN the sessions of a user end while a change of this user waits to be saved, for example because another admin changed the phone or ID number of a login that someone else uses, THE system SHALL change nothing and show the message "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى". A newer login of the same user does not stop the change
 
-20.13 WHEN another admin changed the dates of an academic year, the name, study year or academic year of a class, a year result, or an entry of the year 3 recitation, after the page was opened, and saving would bring the old value back, THE system SHALL change nothing and show the message of 20.10
+20.13 WHEN another admin changed the dates of an academic year, the name, study year, academic year or next class of a class, a year result, or an entry of the year 3 recitation, after the page was opened, and saving would bring the old value back, THE system SHALL change nothing and show the message of 20.10
 
 ### Requirement 21: Audit and Data for Later Specs
 

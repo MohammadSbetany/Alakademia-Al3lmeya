@@ -23,8 +23,14 @@ type Props = {
 export function NextClassForm({ classId, nextClasses, nextClassId }: Props) {
   const [value, setValue] = useState(nextClassId ?? '')
   const [saved, setSaved] = useState(false)
+  // Not the prop: another action of the page can refresh it, and the field would still have the old value
+  const [shown, setShown] = useState(nextClassId)
   const change = useChange<{ id: string; nextClassId: string | null }, null>(
-    ({ id, nextClassId }) => setNextClassAction({ id, nextClassId }),
+    async ({ id, nextClassId }) => {
+      const outcome = await setNextClassAction({ id, nextClassId, shown })
+      if (outcome.success) setShown(nextClassId)
+      return outcome
+    },
     () => setSaved(true)
   )
 

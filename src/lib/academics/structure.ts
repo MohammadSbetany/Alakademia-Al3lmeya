@@ -366,17 +366,24 @@ async function planMove(
 }
 
 /** 15.3. Null takes the next class away */
-export const setNextClass: Op<{ id: string; nextClassId: string | null }> = (ctx, { id, nextClassId }) =>
+/** `shown` is what the page showed: an old page must not bring an old next class back (20.13) */
+export const setNextClass: Op<{ id: string; nextClassId: string | null; shown?: string | null }> = (
+  ctx,
+  { id, nextClassId, shown }
+) =>
   runChange(ctx, async (c) => {
     const old = await rows.findNextClassId(c.tx, id)
     if (old === undefined) return fail('academics.staleData')
     if (nextClassId === old) return DONE
-    if (nextClassId !== null) {
-      const classes = await loadClasses(c.tx, [id, nextClassId])
-      const next = classes.get(nextClassId)
-      // The page offers only classes that fit, so something has changed since then
-      if (!next || !fitsAsNextClass(classes.get(id)!, next)) return fail('academics.staleData')
+    const classes = await loadClasses(c.tx, [id, old, nextClassId].filter((one) => one !== null))
+    const fits = (nextId: string) => {
+      const next = classes.get(nextId)
+      return next !== undefined && fitsAsNextClass(classes.get(id)!, next)
     }
+    // The page shows a next class that does not fit any more as none
+    if (shown !== undefined && shown !== (old && fits(old) ? old : null)) return fail('academics.staleData')
+    // The page offers only classes that fit, so something has changed since then
+    if (nextClassId !== null && !fits(nextClassId)) return fail('academics.staleData')
     await rows.saveNextClass(c.tx, id, nextClassId)
     const details = { classId: id, old: { nextClassId: old }, new: { nextClassId } }
     await recordChange(c, [{ action: 'class_updated', details }])

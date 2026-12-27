@@ -913,7 +913,7 @@ export const createClass: Op<
   { id: string }>
 export const updateClass: Op<
   { id: string; shown?: ClassValues } & ClassValues & Confirmed> // W6, W1 W8 per student
-export const setNextClass: Op<{ id: string; nextClassId: string | null }>
+export const setNextClass: Op<{ id: string; nextClassId: string | null; shown?: string | null }>
 export const addClassSubject: Op<
   { classId: string; studentIds: string[] } & NewClassSubject & Confirmed, { refused: Refused[] }> // W2 W3 W4, W1 W8 W9
 export const removeClassSubject: Op<{ classSubjectId: string } & Confirmed> // W4 W5
@@ -993,7 +993,7 @@ The form for a new year fills in September 1 to June 30 with `newYearDates(exist
 4. Move these offerings: `UPDATE offerings SET academic_year_id`. Offerings that were removed from the class earlier move too if no other class uses them, and stay otherwise. Enrollments and assignments follow, because they point to the offering.
 5. The enrollments are now in another semester, so W1 and W8 are checked for each student with a counting enrollment in a moved offering (9.3).
 
-**`setNextClass`**: the next class must be of the next study year and a later academic year. Otherwise `staleData`, because the page offers only classes that fit. If one of the classes changes later, an unfitting next class counts as not set: `fitsAsNextClass(class, next)`. Audit: `class_updated`.
+**`setNextClass`**: the next class must be of the next study year and a later academic year. Otherwise `staleData`, because the page offers only classes that fit. If one of the classes changes later, an unfitting next class counts as not set: `fitsAsNextClass(class, next)`. `shown` is the next class that the page showed, null for none or for one that does not fit any more. Another one now: `staleData` (20.13). Without this, an old page would bring an old next class back, and spec 8 would place the passed students there. Audit: `class_updated`.
 
 ### 7.4 Teacher assignments
 
