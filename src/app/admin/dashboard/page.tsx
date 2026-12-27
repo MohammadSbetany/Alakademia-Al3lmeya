@@ -13,6 +13,7 @@ const SECTIONS = [
   { href: '/admin/classes', label: messages.academics.new.classes, icon: 'classes' as const },
   { href: '/admin/academic-years', label: messages.academics.new.academicYears, icon: 'years' as const },
   { href: '/admin/subjects', label: messages.academics.new.subjects, icon: 'subjects' as const },
+  { href: '/admin/books', label: messages.books.title, icon: 'books' as const },
   { href: '/admin/lectures', label: messages.lectures.page.lectures, icon: 'lectures' as const },
   {
     href: '/admin/lectures/missing',

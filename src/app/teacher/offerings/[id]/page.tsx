@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { OfferingStudents } from '@/components/academics/OfferingStudents'
+import { BookButtons } from '@/components/books/BookButtons'
 import { Navigation } from '@/components/layout/Navigation'
 import { TextLink } from '@/components/ui/TextLink'
 import { getTeacherOffering } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { bookFinder } from '@/lib/books'
 import { messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.academics.page.myOfferings }
@@ -23,6 +25,7 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
   const offering = await getTeacherOffering(user.id, (await params).id, await searchParams)
   // A wrong ID and the offering of another teacher give the same answer (20.4)
   if (!offering) redirect('/403')
+  const bookOf = await bookFinder(user)
 
   return (
     <>
@@ -37,6 +40,7 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
             {texts.semester[offering.semester]} · <bdi dir="ltr">{offering.year}</bdi>
           </p>
         </div>
+        <BookButtons book={bookOf(offering.subject, offering.year)} />
         <OfferingStudents offering={offering} />
       </main>
     </>

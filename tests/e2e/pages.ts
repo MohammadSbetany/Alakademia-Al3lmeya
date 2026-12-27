@@ -7,8 +7,8 @@ import { ADMIN, messages, STUDENT, TEACHER, type Account } from './accounts'
 export type PageRow = {
   /** The folder of its page.tsx in src/app, '' for the start page */
   folder: string
-  /** `public`: no login needed. `any`: every role. Otherwise only this role. */
-  allow: 'public' | 'any' | 'ADMIN' | 'TEACHER' | 'STUDENT'
+  /** `public`: no login needed. `any`: every role. Otherwise only this role, or these roles. */
+  allow: 'public' | 'any' | 'ADMIN' | 'TEACHER' | 'STUDENT' | ('TEACHER' | 'STUDENT')[]
   /** The address, when it is not '/' and the folder. Needed for a folder like [id]. */
   path?: (ids: Ids) => string
   /** The <h1> of the page. Not for a page that only sends the user to another one. */
@@ -44,6 +44,8 @@ export type Ids = {
     lecture: string
     earlierLecture: string
   }
+  edition: string
+  file: string
 }
 
 export type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -73,6 +75,13 @@ export const PAGES: PageRow[] = [
     heading: messages.academics.pages.year,
   },
   { folder: 'admin/subjects', allow: 'ADMIN', heading: messages.academics.new.subjects },
+  { folder: 'admin/books', allow: 'ADMIN', heading: messages.books.title },
+  {
+    folder: 'admin/books/[subjectId]',
+    allow: 'ADMIN',
+    path: ({ subject }) => `/admin/books/${subject}`,
+    heading: ({ subjectName }) => subjectName,
+  },
   { folder: 'admin/question-bank', allow: 'ADMIN', heading: messages.questionBank.title },
   {
     folder: 'admin/question-bank/[subjectId]',
@@ -163,6 +172,11 @@ export const PAGES: PageRow[] = [
     path: ({ offering }) => `/admin/offerings/${offering}/lectures/weekly?t=0-1000-1100`,
     heading: messages.lectures.action.addWeekly,
   },
+  // Admin reads every book. The teacher and the student of these tests have none
+  { folder: 'books/[editionId]', allow: 'ADMIN', path: ({ edition }) => `/books/${edition}` },
+  { folder: 'admin/books/files/[fileId]', allow: 'ADMIN', path: ({ file }) => `/admin/books/files/${file}` },
+  { folder: 'books/problem', allow: 'any', heading: messages.books.openFailed },
+  { folder: 'books', allow: ['TEACHER', 'STUDENT'], heading: messages.books.myBooks },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
   { folder: 'teacher/question-bank', allow: 'TEACHER', heading: messages.questionBank.title },
   {
@@ -221,5 +235,6 @@ export function destination(row: PageRow, who: Who, ids: Ids): string {
   if (who === 'visitor') return row.allow === 'public' ? path : '/login'
   // The login page and the start page send a user to their own dashboard
   if (row.allow === 'public' || !row.folder) return USERS[who].home
-  return row.allow === 'any' || row.allow === who ? path : '/403'
+  const allowed = row.allow === 'any' || (Array.isArray(row.allow) ? row.allow.some((role) => role === who) : row.allow === who)
+  return allowed ? path : '/403'
 }
