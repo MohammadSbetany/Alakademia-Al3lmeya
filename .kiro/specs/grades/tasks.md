@@ -189,7 +189,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: admin and teacher with an open assignment; another or ended teacher; one wrong value saves nothing; empty is no grade; conflict; percentage changed; released student named; 0%; more than 500 students refused; another origin refused
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.7, 4.9, 4.10, 4.11, 4.12, 14.2_
 
-- [ ] 16. Build the activities form and its two pages (Sonnet; after task 27)
+- [x] 16. Build the activities form and its two pages (Sonnet; after task 27)
   - `ActivitiesForm` with `useBulkSave`, `SaveBar` and the leave guard of LA.
   - Design: §11.2, §11.3, §11.5. Prototype: none
   - Files: `src/components/grades/ActivitiesForm.tsx`, `src/app/teacher/offerings/[id]/activities/page.tsx`, `src/app/admin/offerings/[id]/activities/page.tsx`, `tests/integration/grades/pages-activities.test.ts`

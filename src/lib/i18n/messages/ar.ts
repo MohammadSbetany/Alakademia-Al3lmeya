@@ -907,6 +907,10 @@ export const messages = {
     source: { ADMIN: 'علامة من الإدارة', RESULT: 'نتيجة الامتحان', ACTIVITIES: 'علامة الأنشطة', MOVED: 'منقولة', ZERO: 'لم يُقدَّم الامتحان' }, // N: RESULT, ACTIVITIES
     cleared: 'أُزيلت العلامة', // N
     noSubmissionInList: 'لم يُقدَّم الامتحان: 0', // N
+    // Pages of staff
+    activitiesTitle: 'علامات الأنشطة', // N
+    notSaved: 'لم تُحفظ: {grade}', // N
+    maxChanged: 'تغيّرت نسبة الأنشطة إلى {max}%. راجع العلامات المكتوبة ثم احفظها', // N
   },
   semesterRecitation: {
     title: 'تسميع الحزب', result: 'تسميع الحزب {numbers}: {result}', none: 'لم يُسجَّل بعد', required: 'الحزب المطلوب', // N: required

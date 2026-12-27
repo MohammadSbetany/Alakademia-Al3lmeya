@@ -66,6 +66,9 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
         <ButtonLink href={`/teacher/question-bank/${offering.subjectId}`} variant="secondary">
           {messages.questionBank.title}
         </ButtonLink>
+        <ButtonLink href={`/teacher/offerings/${offering.id}/activities`} variant="secondary">
+          {messages.grades.activitiesTitle}
+        </ButtonLink>
         <OfferingExams area="teacher" offeringId={offering.id} exams={exams} href={(number) => href(lectures.page, number)} />
         <OfferingStudents offering={offering} counts={counts} lecturePage={lectures.page} examPage={exams.page} />
         <section className="flex flex-col gap-3">
