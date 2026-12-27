@@ -38,7 +38,7 @@ class Refuse extends Error {
 const W = ['http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'http://purl.oclc.org/ooxml/wordprocessingml/main']
 const MATH = ['http://schemas.openxmlformats.org/officeDocument/2006/math', 'http://purl.oclc.org/ooxml/officeDocument/math']
 const MC = 'http://schemas.openxmlformats.org/markup-compatibility/2006'
-const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'
+const WORD_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.'
 
 // ---------------------------------------------------------------- ZIP
 
@@ -118,14 +118,19 @@ const isOn = (tag: Tag) => !['0', 'false', 'off', 'none', 'nil', 'clear'].includ
 
 // ---------------------------------------------------------------- Styles and numbering
 
-type RunLook = { marked?: boolean; hidden?: boolean; latinSymbol?: boolean; arabicSymbol?: boolean }
+/** Looks that the site does not show: lines and colors, and small raised signs such as the 2 of 10² */
+const MARKS = ['u', 'highlight', 'shd', 'strike', 'dstrike', 'vertAlign'] as const
+type RunLook = Partial<Record<(typeof MARKS)[number] | 'hidden' | 'latinSymbol' | 'arabicSymbol', boolean>>
 type Style = RunLook & { basedOn?: string; numId?: string; level?: string }
 
 /** Fonts in which a letter code shows another sign. The text would be nonsense without the font */
 const SYMBOL_FONT = /^(symbol|wingdings|webdings|zapf ?dingbats|marlett|qcf|hqpb|aga (arabesque|islamic)|islamic phrases)/i
 
 function readLook(look: RunLook, tag: Tag) {
-  if (tag.name === 'u' || tag.name === 'highlight') look.marked = isOn(tag)
+  // Google Docs writes the color behind words as a filling
+  if (tag.name === 'shd') look.shd = !['auto', 'ffffff', undefined].includes(tag.get('fill')?.toLowerCase())
+  else if (tag.name === 'vertAlign') look.vertAlign = tag.get('val') !== 'baseline'
+  else if (MARKS.some((m) => m === tag.name)) look[tag.name as 'u'] = isOn(tag)
   else if (tag.name === 'vanish') look.hidden = isOn(tag)
   else if (tag.name === 'rFonts') {
     const symbol = (...names: string[]) => {
@@ -137,14 +142,18 @@ function readLook(look: RunLook, tag: Tag) {
   }
 }
 
+/** The style with the name '' is the one of paragraphs without a style */
 async function readStyles(pieces: AsyncIterable<Buffer>): Promise<Map<string, Style>> {
   const styles = new Map<string, Style>()
   let style: Style | null = null
+  let standard: string | undefined
   await parseXml(pieces, {
     open(tag) {
       if (!isW(tag)) return
       if (tag.name === 'style') {
-        styles.set(tag.get('styleId') ?? '', (style = {}))
+        const id = tag.get('styleId') ?? ''
+        styles.set(id, (style = {}))
+        if (tag.get('type') === 'paragraph' && ['1', 'true', 'on'].includes(tag.get('default') ?? '')) standard = id
         if (styles.size > MAX_DEFINITIONS) throw new Refuse('tooLarge')
       }
       else if (!style) return
@@ -161,18 +170,21 @@ async function readStyles(pieces: AsyncIterable<Buffer>): Promise<Map<string, St
     const defined = Object.fromEntries(Object.entries(own).filter(([, v]) => v !== undefined))
     return { ...(own.basedOn ? resolve(own.basedOn, depth + 1) : {}), ...defined }
   }
-  return new Map([...styles.keys()].map((id) => [id, resolve(id)]))
+  const all = new Map([...styles.keys()].map((id) => [id, resolve(id)]))
+  return standard === undefined ? all : all.set('', all.get(standard)!)
 }
 
 /** The kind of numbering of a list and level */
 type Numbering = (numId: string, level: string) => Line['auto']
 
-async function readNumbering(pieces: AsyncIterable<Buffer>): Promise<Numbering> {
+async function readNumbering(pieces: AsyncIterable<Buffer>, styles: Map<string, Style>): Promise<Numbering> {
   const abstract = new Map<string, Map<string, Line['auto']>>()
   const links = new Map<string, string>()
+  /** A list can take its levels from a list style, and the style names another list */
+  const styleLinks = new Map<string, string>()
   const overrides = new Map<string, Line['auto']>()
   let levels: Map<string, Line['auto']> | null = null
-  let num = '', level = ''
+  let abstractId = '', num = '', level = ''
   const kind = (format: string): Line['auto'] => {
     if (format === 'arabicAlpha' || format === 'arabicAbjad') return 'letter'
     if (/letter|roman|alpha/i.test(format)) return 'otherLetter'
@@ -181,7 +193,8 @@ async function readNumbering(pieces: AsyncIterable<Buffer>): Promise<Numbering> 
   await parseXml(pieces, {
     open(tag) {
       if (!isW(tag)) return
-      if (tag.name === 'abstractNum') abstract.set(tag.get('abstractNumId') ?? '', (levels = new Map()))
+      if (tag.name === 'abstractNum') abstract.set((abstractId = tag.get('abstractNumId') ?? ''), (levels = new Map()))
+      else if (tag.name === 'numStyleLink') styleLinks.set(abstractId, tag.get('val') ?? '')
       else if (tag.name === 'num') { num = tag.get('numId') ?? ''; levels = null }
       else if (tag.name === 'abstractNumId') links.set(num, tag.get('val') ?? '')
       else if (tag.name === 'lvl' || tag.name === 'lvlOverride') level = tag.get('ilvl') ?? '0'
@@ -194,14 +207,18 @@ async function readNumbering(pieces: AsyncIterable<Buffer>): Promise<Numbering> 
     },
     close() {},
   })
-  return (id, l) => overrides.get(`${id}:${l}`) ?? abstract.get(links.get(id) ?? '')?.get(l) ?? null
+  return (id, l) => {
+    const own = links.get(id) ?? ''
+    const linked = links.get(styles.get(styleLinks.get(own) ?? '-')?.numId ?? '') ?? own
+    return overrides.get(`${id}:${l}`) ?? abstract.get(linked)?.get(l) ?? null
+  }
 }
 
 // ---------------------------------------------------------------- Document
 
 /** Parts whose content is not text of the document, or was deleted with tracked changes */
-const SKIP = new Set(['del', 'moveFrom', 'instrText', 'delInstrText', 'rt', 'pPrChange', 'rPrChange', 'sectPr', 'tblPr'])
-const OBJECTS = new Set(['tbl', 'drawing', 'pict', 'object', 'txbxContent'])
+const SKIP = new Set(['del', 'moveFrom', 'sdtPr', 'sdtEndPr', 'delInstrText', 'rt', 'pPrChange', 'rPrChange', 'sectPr', 'tblPr'])
+const OBJECTS = new Set(['tbl', 'drawing', 'pict', 'object', 'txbxContent', 'altChunk', 'subDoc', 'contentPart'])
 const UNREADABLE = /[\uE000-\uF8FF\uFFFD]|[\u{F0000}-\u{10FFFD}]/u
 
 async function readDocument(
@@ -216,21 +233,32 @@ async function readDocument(
   let inParagraphLook = false // <w:pPr><w:rPr>: the look of the paragraph mark, not of text
   let run: RunLook | null = null
   let inText = false
+  let code: string | null = null // The beginning of the instruction of a field
+  let pageBreak = false // Inside a paragraph, with text before it
   let sawBody = false
 
   const endLine = () => {
     if (lines.push(line) > MAX_LINES) throw new Refuse('tooLarge')
     line = empty()
+    pageBreak = false
   }
   const add = (text: string) => {
     if (!paragraph || !text) return
     if (run?.hidden) { line.sideText = true; return }
+    if (pageBreak && /\S/.test(text)) endLine()
     line.text += text
     if (line.text.length > MAX_LINE_LENGTH) throw new Refuse('tooLarge')
     if (UNREADABLE.test(text) || (run?.latinSymbol && /[!-~]/.test(text)) || (run?.arabicSymbol && /[^\s!-~]/.test(text))) {
       line.unreadable = true
     }
-    if (run?.marked && /\S/.test(text)) line.marked = true
+    if (MARKS.some((m) => run?.[m]) && /\S/.test(text)) line.marked = true
+  }
+
+  /** Fields that draw a fraction or a sign. Their code is all there is */
+  const checkField = () => {
+    if (/^\s*eq\b/i.test(code ?? '')) line.object = true
+    if (/^\s*symbol\b/i.test(code ?? '')) line.unreadable = true
+    code = null
   }
 
   await parseXml(pieces, {
@@ -244,25 +272,27 @@ async function readDocument(
       if (OBJECTS.has(tag.name)) {
         line.object = true
         skip = 1
-        if (tag.name === 'tbl') endLine()
+        if (!paragraph) endLine()
         return
       }
       if (SKIP.has(tag.name)) { skip = 1; return }
       switch (tag.name) {
-        case 'p': paragraph = {}; paragraphMarkDeleted = false; break
+        case 'p': paragraph = { ...styles.get('') }; paragraphMarkDeleted = false; break
         case 'pStyle': if (paragraph) paragraph = { ...styles.get(tag.get('val') ?? '') }; break
         case 'numId': if (paragraph) paragraph.numId = tag.get('val'); break
         case 'ilvl': if (paragraph) paragraph.level = tag.get('val'); break
-        case 'r': {
-          const { marked, hidden, latinSymbol, arabicSymbol } = paragraph ?? {}
-          run = { marked, hidden, latinSymbol, arabicSymbol }
-          break
-        }
+        case 'r': run = { ...paragraph }; break
         case 'rPr': inParagraphLook = !run; break
         case 'rStyle': if (run) Object.assign(run, styles.get(tag.get('val') ?? '')); break
         case 't': inText = true; break
         case 'tab': case 'ptab': if (run) add('\t'); break // Outside of a run it is a tab stop
-        case 'br': if ((tag.get('type') ?? 'textWrapping') === 'textWrapping') lineBreak(); break
+        case 'br':
+          if ((tag.get('type') ?? 'textWrapping') === 'textWrapping') lineBreak()
+          else pageBreak = line.text !== '' // Only a new line if text follows: it must not look like an empty line
+          break
+        case 'instrText': code ??= ''; break
+        case 'fldChar': checkField(); break
+        case 'fldSimple': code = tag.get('instr') ?? ''; checkField(); break
         case 'cr': lineBreak(); break
         case 'noBreakHyphen': add('\u2011'); break
         case 'sym': line.unreadable = true; break
@@ -281,14 +311,20 @@ async function readDocument(
         // A deleted paragraph mark joins this paragraph with the next one
         if (!paragraphMarkDeleted) endLine()
         paragraph = null
+        pageBreak = false
       }
     },
-    text(text) { if (inText && skip === 0) add(text) },
+    text(text) {
+      if (skip > 0) return
+      if (inText) add(text.replace(/[\r\n]+/g, ' ')) // Word shows such a line break as a space
+      else if (code !== null && code.length < 20) code += text.slice(0, 20)
+    },
   })
 
   function setNumber() {
     const { numId, level } = paragraph ?? {}
-    if (numId && numId !== '0' && !line.text) line.auto = numbering(numId, level ?? '0')
+    // Also without a number: a deleted paragraph before this one may have left its own
+    if (!line.text) line.auto = numId && numId !== '0' ? numbering(numId, level ?? '0') : null
   }
   /** Only the first line of a paragraph has the number */
   function lineBreak() { if (paragraph) endLine() }
@@ -314,15 +350,21 @@ export async function readDocx(file: Buffer): Promise<DocxResult> {
     const zip = await Package.open(file)
     if (!zip.has('[Content_Types].xml')) throw new Refuse('notDocx')
 
-    let main = ''
+    const parts: { type: string; name: string }[] = []
     await parseXml(zip.read('[Content_Types].xml'), {
-      open(tag) { if (tag.get('ContentType') === DOCX_TYPE) main ||= (tag.get('PartName') ?? '').replace(/^\//, '') },
+      open(tag) {
+        if (tag.name === 'Override') parts.push({ type: tag.get('ContentType') ?? '', name: (tag.get('PartName') ?? '').replace(/^\//, '') })
+      },
       close() {},
     })
+    const main = parts.find((x) => x.type === `${WORD_TYPE}document.main+xml`)?.name
     if (!main) throw new Refuse('notDocx') // Excel, PowerPoint, .docm, .dotx
-    const beside = (name: string) => main.replace(/[^/]*$/, name)
-    const styles = zip.has(beside('styles.xml')) ? await readStyles(zip.read(beside('styles.xml'))) : new Map()
-    const numbering = zip.has(beside('numbering.xml')) ? await readNumbering(zip.read(beside('numbering.xml'))) : () => null
+    // Word Online writes names such as styles2.xml. The parts of a glossary are in another folder
+    const folder = main.replace(/[^/]*$/, '')
+    const beside = (kind: string) =>
+      parts.find((x) => x.type === `${WORD_TYPE}${kind}+xml` && x.name.replace(/[^/]*$/, '') === folder)?.name ?? `${folder}${kind}.xml`
+    const styles = zip.has(beside('styles')) ? await readStyles(zip.read(beside('styles'))) : new Map<string, Style>()
+    const numbering = zip.has(beside('numbering')) ? await readNumbering(zip.read(beside('numbering')), styles) : () => null
     return { success: true, data: await readDocument(zip.read(main), styles, numbering) }
   } catch (error) {
     // yauzl, zlib and TextDecoder throw their own errors for broken data. None of them is a fault of the site

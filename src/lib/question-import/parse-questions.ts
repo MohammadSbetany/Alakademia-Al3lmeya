@@ -1,4 +1,6 @@
-import { cleanText, hasEqualOptions, IGNORED, isBlank, lengthOf, MAX_OPTION, MAX_TEXT, type Difficulty } from '@/lib/question-bank'
+import {
+  cleanText, hasEqualOptions, IGNORED, isBlank, lengthOf, MAX_OPTION, MAX_TEXT, type Difficulty,
+} from '@/lib/question-bank'
 import type { Line } from './read-docx'
 
 export type Letter = 0 | 1 | 2 | 3
@@ -26,12 +28,17 @@ export type FileItem = FileQuestion | FileOther
 // ---------------------------------------------------------------- The parts of 5.2
 
 const HEAD = 300
+const OLD_FORM = /[\uFE80-\uFEFC]/
 /** The beginning of a line without tashkeel, tatweel and direction marks (5.3), and where each character stood */
 function headOf(text: string): { plain: string; end: (length: number) => number } {
   const head = text.slice(0, HEAD) // The parts stand at the beginning. So very long lines stay fast
   let plain = ''
   const places: number[] = []
-  for (let i = 0; i < head.length; i++) if (!IGNORED.test(head[i])) { plain += head[i]; places.push(i) }
+  for (let i = 0; i < head.length; i++) {
+    if (IGNORED.test(head[i])) continue
+    // Texts from a PDF can have the old signs for each form of a letter. One sign can be two letters (لا)
+    for (const letter of OLD_FORM.test(head[i]) ? head[i].normalize('NFKC') : head[i]) { plain += letter; places.push(i) }
+  }
   // Ignored signs behind the part belong to the text and stay there
   return { plain, end: (length) => (length === 0 ? 0 : places[length - 1] + 1) }
 }
@@ -52,6 +59,22 @@ const DIFFICULTIES: [RegExp, Difficulty][] = [
 ]
 /** 5.5. Not "1.5": a digit directly behind it belongs to the text */
 const NUMBER = new RegExp(`^\\s*(?:س\\s*)?${DIGIT}{1,4}\\s*${END}(?!${DIGIT})`)
+
+/** A fifth option behind the fourth one, on the same line. "150 هـ)" is a year */
+const FIFTH_BEHIND = new RegExp(`[^\\s0-9٠-٩]\\s+\\(?ه\\s*\\)\\s*\\S`)
+
+/**
+ * Lines that people mean as an answer or a difficulty, but that are not in 5.2, such as "الجواب: ب" or "سهل".
+ * They give the error for a missing answer or a wrong difficulty. Otherwise they would silently enter the next text
+ */
+function almost(line: string): 'answer' | 'difficulty' | null {
+  const words = headOf(line).plain.split(/[\s:=؛،,().\[\]/\-\u2010-\u2015]+/).filter(Boolean)
+  if (words.length === 0 || words.length > 5 || line.length > HEAD) return null
+  const [first, last] = [words[0], words.at(-1)!]
+  if (words.length > 1 && /^(ال[إأا]جاب[ةه]|الجواب|جواب|الحل|answer)$/i.test(first) && /^[أابجد]$/.test(last)) return 'answer'
+  const label = words.length === 1 || /^((ال)?(صعوب[ةه]|مستوى)|(ال)?درج[ةه])$/.test(first)
+  return label && /^(سهل|متوسط|صعب)[ةه]?$/.test(last) ? 'difficulty' : null
+}
 
 const letterOf = (sign: string): Letter => Math.max(0, 'ابجد'.indexOf(sign)) as Letter
 
@@ -108,6 +131,7 @@ export async function parseQuestions(lines: Line[]): Promise<FileItem[]> {
   let noteNext = false
   let objectBefore = false // A table or image directly before this line
   let number = 0
+  let emptyLetters = 0 // Empty lines directly before this one that have an automatic letter
 
   const finish = () => {
     if (draft) items.push(toQuestion(draft, ++number))
@@ -131,7 +155,19 @@ export async function parseQuestions(lines: Line[]): Promise<FileItem[]> {
       const isOption = after && after.options.length > 0 && after.answers.length + after.difficulties.length === 0
       part = isOption ? { kind: 'option', letter: null, text: part.text } : { kind: 'text' }
     }
-    if (part.kind === 'blank') { blank = true; objectBefore = false; continue }
+    if (part.kind === 'text' && (draft as Draft | null)?.options.length) {
+      const meant = almost(line.text)
+      if (meant === 'answer') part = { kind: 'answer', value: '' }
+      if (meant === 'difficulty') part = { kind: 'difficulty', value: '?' }
+    }
+    if (part.kind === 'blank') {
+      if (line.auto === 'letter') emptyLetters += 1
+      blank = true
+      objectBefore = false
+      continue
+    }
+    const skipped = emptyLetters
+    emptyLetters = 0
 
     const onlyObject = line.object && isBlank(line.text)
     if (onlyObject) {
@@ -166,6 +202,8 @@ export async function parseQuestions(lines: Line[]): Promise<FileItem[]> {
     if (line.unreadable) current.unreadable = true
     if (line.marked) current.marked = true
     if (line.sideText) current.sideText = true
+    // An automatic number inside a text is not in the text, so it would be lost
+    if (part.kind === 'text' && line.auto === 'number' && current.text.length + current.options.length > 0) current.sideText = true
     blank = false
     objectBefore = false
 
@@ -173,6 +211,11 @@ export async function parseQuestions(lines: Line[]): Promise<FileItem[]> {
     else if (part.kind === 'difficulty') current.difficulties.push(part.value)
     else if (part.kind === 'option') current.options.push({ letter: part.letter, lines: [part.text] })
     else if (part.kind === 'auto') {
+      // Word gives a letter to an empty line too, so the letters behind it move on
+      for (let i = 0; i < Math.min(skipped, 4); i++) {
+        const place = current.options.length
+        current.options.push({ letter: place < 4 ? (place as Letter) : null, lines: [] })
+      }
       const place = current.options.length
       current.options.push({ letter: place < 4 ? (place as Letter) : null, lines: [part.text] })
     } else if (current.options.length > 0) current.options.at(-1)!.lines.push(line.text)
@@ -199,7 +242,8 @@ function toQuestion(d: Draft, number: number): FileQuestion {
   const twice = new Set<Letter>()
   for (const { letter } of options) if (letter !== null) (seen.has(letter) ? twice : seen).add(letter)
   for (const letter of twice) problems.push({ code: 'letterTwice', letter })
-  if (twice.size === 0 && (options.length !== 4 || seen.size !== 4)) problems.push({ code: 'notFourOptions' })
+  const fifthBehind = FIFTH_BEHIND.test(headOf(options.at(-1)?.text ?? '').plain)
+  if (twice.size === 0 && (options.length !== 4 || seen.size !== 4 || fifthBehind)) problems.push({ code: 'notFourOptions' })
   for (const o of options) if (o.letter !== null && isBlank(o.text)) problems.push({ code: 'optionEmpty', letter: o.letter })
   const filled = options.map((o) => o.text).filter((t) => !isBlank(t))
   if (hasEqualOptions(filled)) problems.push({ code: 'equalOptions' })

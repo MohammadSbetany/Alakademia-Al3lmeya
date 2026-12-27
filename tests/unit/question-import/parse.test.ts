@@ -1,25 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { checkContent } from '@/lib/question-bank'
-import { parseQuestions, readDocx, type FileItem, type FileQuestion } from '@/lib/question-import'
-import { lines, makeDocx, num, p, Q, r, t } from './make-docx'
-
-const read = async (body: string): Promise<FileItem[]> => {
-  const result = await readDocx(makeDocx(body))
-  if (!result.success) throw new Error(result.error)
-  const items = await parseQuestions(result.data)
-  // A question without an error can always be saved (3.3)
-  for (const i of items) {
-    if (i.kind === 'question' && i.problems.length === 0) {
-      expect(checkContent({ text: i.text, options: i.options.map((o) => o.text), correct: i.correct, difficulty: i.difficulty }).ok).toBe(true)
-    }
-  }
-  return items
-}
-const questions = async (body: string) => (await read(body)).filter((i): i is FileQuestion => i.kind === 'question')
-const show = (q: FileQuestion) => [q.text, ...q.options.map((o) => `${o.letter}:${o.text}`), q.correct, q.difficulty,
-  ...q.problems.map((x) => ('letter' in x ? `${x.code}${x.letter}` : x.code)), ...q.notes].join('|')
-const GOOD = 'ما حكم النية؟|0:سنة|1:فرض|2:مكروهة|3:مباحة|1|EASY'
-const one = async (body: string) => { const q = await questions(body); expect(q).toHaveLength(1); return show(q[0]) }
+import { lines, num, p, Q, r, t } from './make-docx'
+import { GOOD, one, questions, read, show } from './read-file'
 
 describe('format of 5.1 to 5.4', () => {
   it('reads the example', async () => expect(await one(lines(Q))).toBe(GOOD))

@@ -545,6 +545,14 @@ A line has its text and what the parser must know: automatic Arabic letter or nu
 | The dash that Word puts in place of a typed "-" | Counts as "-" |
 | A fifth option (`هـ`) directly after four | Counts as an option, so 5.11 finds five. Otherwise it would silently become a part of the fourth |
 | An object between two empty lines | Shown alone in its place, like 5.10 |
+| Everything in a table or text box | Not read, only shown as an object. Without another question: "no question found" |
+| A line that people mean as an answer or a difficulty, but that is not in 5.2, such as "الجواب: ب", "الصعوبة سهل" or "سهل" | Error "الإجابة غير موجودة" or the one of a wrong difficulty. Otherwise it would become a part of the next question |
+| Old presentation letters, as copied from a PDF | Recognized as letters in the parts of 5.2. The text keeps them |
+| An empty line with an automatic letter before other options | Counts as an empty option, because Word gives the next letter to the next line |
+| An automatic number or bullet on a later line of a text | It is not in the text and would be lost: the note "يوجد نص قريب من السؤال لن يُستورد" |
+| A line through words, color behind words, small raised or lowered signs | The same note as for underlined words |
+| Fractions and signs as a field (`EQ`, `SYMBOL`), a file inside the file | Errors of 5.11 |
+| A page break inside a paragraph | A new line, but never an empty one |
 
 ### 4.2 Safety
 
@@ -1311,7 +1319,7 @@ No text, option, correct answer, reason or note (12.7, 15.2). One entry per make
 | Operations, release, parallel, secrecy, database, clock, upload route | 51 tests; the numbers are in §3 to §11 |
 | Texts, body size | In Chromium with a production build (§3.1, §11.4) |
 
-**Not tried:** files made by Word itself, because the project has no sample (§19). The pages and Server Actions of §11, Safari and Firefox, the second font on real phones, `exam-pages.ts`, and everything of spec 7 except a replacement for its attempts.
+**Not tried:** files made by Word itself. The owner has none: there are six made-up samples and made-up variants (`tests/unit/question-import/word-habits.test.ts`). The pages and Server Actions of §11, Safari and Firefox, the second font on real phones, `exam-pages.ts`, and everything of spec 7 except a replacement for its attempts.
 
 **Seed** (15.6): 60 generated questions of all difficulties in two banks, one hidden, one import, exams in each of the six states relative to the real date, one with questions before the exam, one makeup exam, one undecided request.
 
@@ -1385,7 +1393,7 @@ P1 is one line in `unpublishExam`: `releasedAt: null`.
 
 | Risk | Answer |
 |------|--------|
-| Files of the academy look different from the generated ones | Test 5 to 10 real files with admin before the import page is finished, in `samples/` outside Git. The preview shows every problem and changes nothing |
+| Files of the academy look different from the generated ones | The owner decided on 2026-12-27: the site shows the format of 5.1, and there are no real files to test. The preview shows every problem and changes nothing |
 | `saxes` had no release since 2021 | It is small and complete, and `jsdom` depends on it. It sits behind one function, `parseXml()`, so it can be replaced |
 | Somebody adds a student page that reads the wrong query | The three tests of §9 |
 | A correction puts another meaning into an option | §5: the dialog shows both texts |

@@ -189,11 +189,13 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: each row of 5.1 to 5.13; a line of 200,000 tatweels; 5,000 questions read and parsed well within 30 seconds
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11, 5.12, 5.13_
 
-- [ ] 15. Test real Word files of the academy
-  - The project manager asks the owner for 5 to 10 real files and puts them in `samples/` of the main folder (ignored by Git). A subagent in a worktree reads them there by their full path. Run reader and parser, compare the result with each file opened as a page, and fix faults. Each fault gets a small test with **made-up** text. Also check the second font with real texts. If a new format needs a rule that the requirements do not have, ask the owner.
+- [x] 15. Test Word files as teachers write them
+  - Changed on 2026-12-27: the academy has no real files. The owner chose the plain format of 5.1; for rare variants of Word a clear error is enough. Tested instead: the six made-up samples in `samples/` of the main folder (ignored by Git, read by their full path) and made-up variants of Word, Google Docs and WPS. Each fault has a small test.
+  - Still never tested: a file saved by Word, Google Docs or WPS itself. The first real import by admin is the test: compare its preview with the file.
+  - Verses and hadiths in tests have full tashkeel and are never fill-in questions.
   - Design: §19 (risks), §15
-  - Files: `src/lib/question-import/read-docx.ts`, `parse-questions.ts`, `tests/unit/question-import/parse.test.ts`
-  - Tests: for each file: number of questions, errors and notes, and which of them are right. The report names no question text. `git status` shows nothing from `samples/`
+  - Files: `src/lib/question-import/read-docx.ts`, `parse-questions.ts`, `tests/unit/question-import/word-habits.test.ts`
+  - Tests: files 1 to 6 give 10, 7, 7, 6, 6 and 8 questions, only file 6 has errors, in 6 questions. `git status` shows nothing from `samples/`
   - _Requirements: 5.1, 5.6, 5.11, 5.13_
 
 ### Phase 7: Import on the server
