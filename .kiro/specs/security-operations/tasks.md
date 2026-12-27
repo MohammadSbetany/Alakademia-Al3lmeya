@@ -61,10 +61,10 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: each row of the table in §2.1; a page loaded in advance at 60 and a click at 61; exam requests and pages do not use up each other; a false token counts for the address; HTML and JSON, `Retry-After`, `no-store`, the policy header; no ID or token in the answer
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.11, 1.12_
 
-- [ ] 4. Prove the limit on the built site
+- [x] 4. Prove the limit on the built site
   - With real requests and in a browser. This is what the design read only from the code. Correct a form that loses what was typed.
   - Design: §2.4, §11, §12. Prototype: `experiments/parallel.mjs`, `flood-test.sh`, `limit429.mjs`
-  - Files: `tests/integration/built-limit.test.ts`, `tests/e2e/limit.spec.ts`, plus fixes
+  - Files: `tests/integration/built-limit.test.ts`, `tests/e2e/limit.spec.ts`; fixes: `src/components/ui/ActionForm.tsx`, the five searches, `LogoutButton.tsx`, `StartExam.tsx`, `RunningExam.tsx`, `tests/e2e/permissions.spec.ts`
   - Tests: with small limits: the 429 for a page, link, account form, form with `useChange`, attendance, reader and exam page, each at 360 px, and the typed values are still there; visitors of an address are over the limit and a known session is not; 1,500 requests at once to a page, an action and an exam route, and another user waits less than 2 seconds. By hand, once: 500 students, with the numbers in the report
   - _Requirements: 1.6, 1.7, 1.8, 1.9, 1.10, 1.13_
 

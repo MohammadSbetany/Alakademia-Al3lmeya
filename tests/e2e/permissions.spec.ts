@@ -31,12 +31,20 @@ test('every page of the site has a row in the table', () => {
   expect([...PAGES.map((row) => row.folder), ...routes].sort()).toEqual(folders.sort())
 })
 
+// This test asks for much more than a person does. Each session may make 120 requests in 10 seconds, so a new login
+// comes before that
+const PAGES_PER_LOGIN = 6
+
 for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
   test(`what ${who} gets from every page`, async ({ page }) => {
+    test.slow()
     const responses = watchResponses(page)
-    if (who !== 'visitor') await logIn(page, USERS[who])
 
-    for (const row of PAGES) {
+    for (const [index, row] of PAGES.entries()) {
+      if (who !== 'visitor' && index % PAGES_PER_LOGIN === 0) {
+        await page.context().clearCookies()
+        await logIn(page, USERS[who])
+      }
       await test.step(pathOf(row, ids), async () => {
         const path = pathOf(row, ids)
         const end = destination(row, who, ids)
@@ -55,6 +63,7 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
         const headers: Record<string, string>[] = [{}, { RSC: '1' }]
         for (const extra of headers) {
           const response = await page.request.get(path, { headers: extra })
+          expect(response.status(), 'refused by the limit, so nothing was checked').not.toBe(429)
           const body = await response.text()
           if (who !== 'ADMIN') {
             const leaked = [other.fullName, ids.className, ids.subjectName, ids.studentName, ids.questionText, ...phoneNumbers].filter((value) => body.includes(value))
@@ -74,6 +83,8 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
       })
     }
 
+    // Nobody reads the answer of a page loaded in advance that the limit refused. It ends when the browser leaves the page
+    await page.goto('about:blank')
     await responses.check([other, ...Object.values(USERS)].map((user) => user.idNumber))
   })
 }

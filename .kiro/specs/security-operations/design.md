@@ -68,18 +68,25 @@ The check of the 10 seconds comes first. When it refuses, the minute is not coun
 - **HTML** when `sec-fetch-mode` is `navigate` or `accept` contains `text/html`: a small page with `lang="ar" dir="rtl"`, the text `auth.busy` and a link to the same page. The address of the link is empty, so nothing of the request comes back in the answer. It has no script and no style, so it needs no nonce, and gets the policy header like every page.
 - **JSON** `{ "success": false, "error": "auth.busy" }` for the rest.
 
-What the browser then does. "Tried" means in Chromium, with an HTML, a JSON and a text answer; the others are read from the code:
+What the browser then does, tried in Chromium on the built site at 360 px (`tests/e2e/limit.spec.ts`):
 
 | Where | Result |
 |-------|--------|
-| A full load | The small page |
-| Tried: click on a link | Next.js cannot use the answer, loads the page fully and shows the small page |
-| Tried: page loaded in advance | Nothing. The later click works, without a full load |
-| Form with `useChange` or `send` | Its message for a lost connection. The form keeps its values |
-| Tried: login form | The error page with "إعادة المحاولة" (1.7) |
-| Tried: reader | "تعذّر تحميل الصفحة…" with "إعادة المحاولة" |
-| `bulk-save` | The text of `auth.busy` |
-| Exam page | Any answer that is not 200 or 403 counts as lost: it keeps the choices and sends them later (ET 5.4) |
+| A full load | The small page. Its link loads the same address |
+| Click on a link | Next.js cannot use the answer, loads the page fully and shows the small page |
+| Page loaded in advance | Nothing. The later click works, without a full load |
+| Form with `useChange` or `send`, attendance, form of an account | A message. The form keeps its values |
+| Search of students, teachers, accounts and questions, and the logout | `auth.busy` beside the form. The words and the chosen students stay |
+| Login form | The error page with "إعادة المحاولة" (1.7) |
+| Reader | "تعذّر تحميل الصفحة…" with "إعادة المحاولة" |
+| Start of an exam | `auth.busy`. The answers before the exam stay |
+| Exam page, practice exam | Any answer that is not 200 or 403 counts as lost: it keeps the choices and sends them later without a click (ET 5.4) |
+
+Three things did not work before task 4:
+
+- **A plain `<form action={serverAction}>`** gives a refused action to the error page, which removes the form and all other forms on the page. The five searches and the logout now use `ActionForm`, which catches it. A new form of this kind must use it too.
+- **A refused start of an exam** loaded the page again. That request can be refused too, and then the browser leaves the page with all answers. After a 429 it is not loaded again.
+- **Two running exams on one page** (dashboard, list of exams) loaded the page again without end, about 50 requests a second, because both boxes used the same time stamp for "the back button brought this page". It was there before the limit, but with the limit the student got the small page. Each box now has its own stamp.
 
 ### 2.5 No address
 
@@ -315,6 +322,9 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 | 500 logged-in students, answers every 8 s, and 1,000 flood requests a second for 45 s from the same address | 39,000 of 45,000 flood requests refused, no student. 65 of 4,000 saves got no connection from the busy computer; the exam page sends such a save again |
 | The same without a flood, 20,000 saves with one each second for each student | All saved |
 | 1,500 requests at once from one student: how long another student waits | Without a limit up to 3.2 s. With the limit at most 0.9 s, 120 answered and 1,380 refused |
+| The same on the final code, load of the computer 10 to 17 (10 cores), best of up to three tries | Page 0.6 to 1.8 s, Server Action 0.4 to 1.2 s, exam route 0.5 to 1.3 s. The first flood of the exam route twice took 2.1 and 3.0 s, because 240 are answered at once. With a load above 20: 1.7 to 7.7 s, and up to 90 of the answered ones got no connection to the database. The number of refusals was always right |
+| 500 students behind one address on the final code, one run of 62 s, load 37 to 40 | No 429. The busy computer had no connection to the database for many: 195 logins, 193 starts and 1,929 of 1,930 saves worked |
+| Memory of the counters | Two full lists of 100,000 keys: 11 MB |
 | Processor time of one request | Refusal 0.5 ms, login page 4 ms, dashboard 6 to 9 ms |
 | Requests of real pages | Login page 1; login and dashboard 11; largest admin page 65, of them 64 in advance; 40 book pages in 1.4 s 41 |
 | Rights | 39 test files with the app role: 820 of 830 passed. 9 failed because the test itself needs the owner, 1 because of the lab merge. No statement of the app was refused |
@@ -327,15 +337,12 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 
 ## 12. Not proved
 
-- **The code in its final form.** The limit, the token and the function for the rights ran as written here. Backup and restore wrote to a folder, not through the storage code. Everything else of §3 to §8 was tried in parts or not at all: the four parts of the cleanup in one job and its `SKIP LOCKED`, both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
-- **The 429 in forms with `useChange`, in `bulk-save` and on the exam page.** Read from the code, not tried in a browser.
-- **1.10 with a Server Action and an exam route.** Only pages were measured.
+- **The code in its final form.** The limit and the token are built and proved (Phase 1). The function for the rights ran as written here. Backup and restore wrote to a folder, not through the storage code. Everything else of §3 to §8 was tried in parts or not at all: the four parts of the cleanup in one job and its `SKIP LOCKED`, both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
 - **An S3 storage for backups:** a key that only adds, deletion by age, and a cut upload. It needs a real or a test storage.
 - **Book files:** backup, restore and new page files.
 - **A real host:** its proxy, HTTPS, limits for floods, scheduler, and a certificate that is checked.
 - **The size of a full year,** and a backup during a rush of 500 students.
 - **The rights for tables of specs 8, 9 and 10,** which are not in the lab. Each spec that removes rows needs an entry in the list.
-- **Memory of the counters** with 100,000 addresses.
 - **The error counter:** that `register()`, routes and pages share `globalThis` in the built site. ET 5.8 already relies on it for routes.
 
 ## 13. Requirements coverage
@@ -365,7 +372,8 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 ## 15. Changes to other specs
 
 - **FA:** `createSession()` uses `newToken()`; `computeIdNumberHmac()` uses the extra secrets; `ip.ts` logs once a minute; three audit actions; the scan tests accept two routes without a login.
-- **ET:** `mayAsk()` stays. The proxy adds its own, higher limit in front of it.
+- **ET:** `mayAsk()` stays. The proxy adds its own, higher limit in front of it. `StartExam` does not load the page again after a 429, and two running exams on one page no longer load it without end (§2.4).
+- **FA, AS, accounts and question bank:** the searches and the logout use `ActionForm` (§2.4). The browser test that opens every page logs in again every 6 pages, because one session makes more than 120 requests in 10 seconds there.
 - **BL:** the loop that splits a book becomes a function that `restore:books` can call. BL 12.10 is done by §6.3.
 - **`docs/security-plan.md`** (project manager): `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is needed with one server too, and the pooler may ignore the startup options.
 
