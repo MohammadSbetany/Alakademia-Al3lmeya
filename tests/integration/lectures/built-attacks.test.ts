@@ -1,5 +1,6 @@
 import '../setup/next-mocks'
 import { readFileSync } from 'node:fs'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Role } from '@/generated/prisma/client'
 import { hebronNow } from '@/lib/academics/calendar'
@@ -205,21 +206,19 @@ describe('changes', () => {
   it('a teacher gets nothing saved with a request that is sent after the assignment ended', async () => {
     const assignment = await teach(offeringId, people.former.id)
     let ended = false
-    const answers = await Promise.all([
-      ...Array.from({ length: 30 }, async (_, i) => {
-        await new Promise((resolve) => setTimeout(resolve, i * 8))
-        const late = ended
-        const value = i % 2 ? 'ABSENT' as const : 'PRESENT' as const
-        return { late, status: (await save(l.today, 'former', { choices: [mark(people.badr.id, value, null, 'PRESENT', 'ABSENT')] })).status }
-      }),
-      new Promise((resolve) => setTimeout(resolve, 120)).then(async () => {
-        await db.teacherAssignment.update({ where: { id: assignment.id }, data: { endedOn: new Date('2030-10-02'), endedById: people.admin.id } })
-        ended = true
-      }),
-    ])
-    const late = answers.filter((answer) => answer?.late)
-    expect(late.length).toBeGreaterThan(0)
-    expect(late.filter((answer) => answer!.status !== 403)).toEqual([])
+    const ending = sleep(100)
+      .then(() => db.teacherAssignment.update({ where: { id: assignment.id }, data: { endedOn: new Date('2030-10-02'), endedById: people.admin.id } }))
+      .then(() => { ended = true })
+    const early: Promise<Response>[] = [], late: Promise<Response>[] = []
+    // Without waiting for the answers, so many are on their way when the assignment ends
+    for (let i = 0; late.length < 10; i++) {
+      const choices = [mark(people.badr.id, i % 2 ? 'ABSENT' : 'PRESENT', null, 'PRESENT', 'ABSENT')]
+      ;(ended ? late : early).push(save(l.today, 'former', { choices }))
+      await sleep(8)
+    }
+    await ending
+    expect((await Promise.all(late)).map((response) => response.status)).toEqual(Array(10).fill(403))
+    for (const response of await Promise.all(early)) expect([200, 403]).toContain(response.status)
   })
 })
 
