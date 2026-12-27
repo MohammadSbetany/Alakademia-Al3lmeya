@@ -1,5 +1,6 @@
-import { beforeAll, describe, expect, it } from 'vitest'
-import type { Semester } from '@/generated/prisma/client'
+import { randomUUID } from 'node:crypto'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Prisma } from '@/generated/prisma/client'
 import {
   addClassSubject, addStudents, endEnrollment, endMembership, enrollInSubject, markAddedByMistake, recordYearResult,
   removeClassSubject, transferStudent, undoMembership, type Outcome,
@@ -7,8 +8,29 @@ import {
 import { deactivateAccount, reactivateAccount } from '@/lib/accounts'
 import { bookPlaces, fileAccess, type Reader } from '@/lib/books'
 import { db } from '@/lib/db'
-import { at, insist, klass, member, saved, subject, year, type TestClass } from '../academics/world'
+import { at, insist, klass, saved, subject, year, type TestClass } from '../academics/world'
 import { bookAnswer, newEdition, readable, reader, replaceFile, uploader, type TestEdition } from './world'
+
+// Only the random test keeps what it read. All other tests, and the first call for each student, read the database
+const kept = vi.hoisted(() => {
+  const read = new Map<string, unknown>()
+  const state = { on: false }
+  const once = <Tx, T>(name: string, load: (tx: Tx, ids: string[]) => Promise<T>) => (tx: Tx, ids: string[]): Promise<T> => {
+    if (!state.on) return load(tx, ids)
+    const key = [name, ...ids].join(' ')
+    if (!read.has(key)) read.set(key, load(tx, ids))
+    return read.get(key) as Promise<T>
+  }
+  return { state, once }
+})
+vi.mock('@/lib/db/queries/academic-state', async (actual) => {
+  const real = await actual<typeof import('@/lib/db/queries/academic-state')>()
+  return { ...real, loadStudents: kept.once('students', real.loadStudents), loadMoves: kept.once('moves', real.loadMoves) }
+})
+vi.mock('@/lib/db/queries/books', async (actual) => {
+  const real = await actual<typeof import('@/lib/db/queries/books')>()
+  return { ...real, editionsOf: kept.once('editions', real.editionsOf) }
+})
 
 // Requirement 5. The changes run with the real operations of the academic structure
 
@@ -190,22 +212,23 @@ describe('a student', { timeout: 30_000 }, () => {
 // ---- The same question, answered a second time by one simple query ----
 
 /** 5.1 to 5.8, straight from the tables: the classes, then their subjects, then the edition of the year, if any */
-function expectedBooks(studentId: string) {
-  return db.$queryRaw<{ classId: string; subjectId: string; editionId: string | null }[]>`
-    WITH valid AS (SELECT * FROM class_memberships WHERE student_id = ${studentId}::uuid AND mistake_action_id IS NULL),
+function expectedBooks(studentIds: string[]) {
+  return db.$queryRaw<{ studentId: string; classId: string; subjectId: string; editionId: string | null }[]>`
+    WITH valid AS (SELECT * FROM class_memberships WHERE student_id = ANY(${studentIds}::uuid[]) AND mistake_action_id IS NULL),
     taken AS (
-      SELECT v.class_id, e.offering_id FROM enrollments e JOIN valid v ON v.id = e.membership_id
+      SELECT v.student_id, v.class_id, e.offering_id FROM enrollments e JOIN valid v ON v.id = e.membership_id
       UNION
-      SELECT v.class_id, e.offering_id FROM enrollment_moves x
+      SELECT v.student_id, v.class_id, e.offering_id FROM enrollment_moves x
         JOIN valid v ON v.id = x.from_membership_id JOIN enrollments e ON e.id = x.enrollment_id
       UNION
-      SELECT v.class_id, cs.offering_id FROM valid v JOIN class_subjects cs ON cs.class_id = v.class_id
+      SELECT v.student_id, v.class_id, cs.offering_id FROM valid v JOIN class_subjects cs ON cs.class_id = v.class_id
       WHERE v.kind = 'MAIN'
         AND (cs.removed_at IS NULL OR cs.removed_at > v.created_at)
         AND (v.ended_on IS NULL OR (cs.created_at AT TIME ZONE 'Asia/Hebron')::date <= v.ended_on)
         AND (v.ended_on IS NOT NULL OR v.result_at IS NULL OR cs.created_at <= v.result_at)
     )
-    SELECT DISTINCT c.id AS "classId", o.subject_id AS "subjectId", best.id AS "editionId" FROM taken
+    SELECT DISTINCT taken.student_id AS "studentId", c.id AS "classId", o.subject_id AS "subjectId", best.id AS "editionId"
+    FROM taken
       JOIN offerings o ON o.id = taken.offering_id
       JOIN classes c ON c.id = taken.class_id
       JOIN academic_years y ON y.id = c.academic_year_id
@@ -226,7 +249,9 @@ function randomNumbers(state: number) {
   }
 }
 
-it('gives 80 random students exactly the books of a second calculation', async () => {
+const STUDENTS = 80
+
+it(`gives ${STUDENTS} random students exactly the books of a second calculation`, async () => {
   const random = randomNumbers(39)
   const chance = (part: number) => random() < part
   const pick = <T>(items: T[]): T => items[Math.floor(random() * items.length)]
@@ -234,10 +259,11 @@ it('gives 80 random students exactly the books of a second calculation', async (
   const starts = [2040, 2041, 2042]
   const yearIds: string[] = []
   for (const start of starts) yearIds.push(await year(start))
+  const subjectIds: string[] = []
+  for (const name of names) subjectIds.push(await subject(name))
   // Some subjects have no book, some only from a later year on
   const all: TestEdition[] = []
-  for (const name of names.slice(1)) {
-    const subjectId = await subject(name)
+  for (const subjectId of subjectIds.slice(1)) {
     if (chance(0.7)) all.push(await newEdition(subjectId))
     for (const startYearId of yearIds) if (chance(0.35)) all.push(await newEdition(subjectId, { startYearId }))
   }
@@ -247,80 +273,125 @@ it('gives 80 random students exactly the books of a second calculation', async (
   const later = (value: Date) => new Date(value.getTime() + someMonths(4) * 86_400_000)
   const dayOf = (value: Date) => value.toISOString().slice(0, 10)
 
-  const classes: { group: TestClass; start: number; offerings: string[] }[] = []
+  // Everything is made here first and saved in a few queries, because many queries are slow on a busy computer
+  const offerings: Prisma.OfferingCreateManyInput[] = []
+  const links: (Prisma.ClassSubjectCreateManyInput & { createdAt: Date; removedAt: Date | null })[] = []
+  const classes: { id: string; start: number; offeringIds: string[] }[] = []
   for (const [i, start] of starts.entries()) {
-    const shared: Record<string, string> = {}
-    for (const name of names) for (const semester of ['FIRST', 'SECOND'] as Semester[]) {
-      const data = { subjectId: await subject(name), academicYearId: yearIds[i], semester }
-      shared[`${name}@${semester}`] = (await db.offering.create({ data })).id
-    }
+    const shared = subjectIds.flatMap((subjectId) => (['FIRST', 'SECOND'] as const).map((semester) =>
+      ({ id: randomUUID(), subjectId, academicYearId: yearIds[i], semester })))
+    offerings.push(...shared)
     for (let n = 0; n < 3; n++) {
-      const group = await klass(yearIds[i], 1, [])
-      for (const [key, offeringId] of Object.entries(shared)) {
+      const { id: classId } = await klass(yearIds[i], 1, [])
+      for (const { id: offeringId, subjectId, semester } of shared) {
         if (chance(0.6)) continue
-        const [name, semester] = key.split('@')
         const createdAt = moment(start)
-        const removedAt = chance(0.4) ? later(createdAt) : null
-        await db.classSubject.create({
-          data: { classId: group.id, offeringId, subjectId: await subject(name), semester: semester as Semester, createdAt, removedAt },
-        })
+        links.push({ classId, offeringId, subjectId, semester, createdAt, removedAt: chance(0.4) ? later(createdAt) : null })
       }
-      classes.push({ group, start, offerings: Object.values(shared) })
+      classes.push({ id: classId, start, offeringIds: shared.map((offering) => offering.id) })
     }
   }
 
-  const count = { allowed: 0, refused: 0, moves: 0, mistakes: 0, results: 0 }
-  for (let n = 0; n < 80; n++) {
+  const students: Reader[] = []
+  const actions: Prisma.StudentActionCreateManyInput[] = []
+  const memberships: (Prisma.ClassMembershipCreateManyInput & { id: string; createdAt: Date; start: number })[] = []
+  const enrollments: (Prisma.EnrollmentCreateManyInput & { id: string })[] = []
+  const moves: Prisma.EnrollmentMoveCreateManyInput[] = []
+  for (let n = 0; n < STUDENTS; n++) {
     const student = await reader('STUDENT')
-    const memberships: { id: string; start: number; enrollments: string[] }[] = []
-    const chosen = classes.filter(() => chance(0.25))
-    for (const [i, { group, start, offerings }] of chosen.entries()) {
-      const createdAt = moment(start)
-      // Only the last class can be open, and an offering counts only once
-      const left = i < chosen.length - 1 || chance(0.4)
-      const leftOn = left ? dayOf(later(createdAt)) : undefined
-      const taken = offerings.filter(() => chance(0.2))
-      const kind = chance(0.6) ? 'MAIN' : 'SUBJECT_ONLY'
-      const { id, enrollments } = await member(student.id, group, taken, dayOf(createdAt), { kind, leftOn })
-      const newAction = async () => (await db.studentAction.create({ data: { studentId: student.id, createdAt: new Date() } })).id
-      const [hasResult, mistake] = [chance(0.3), chance(0.25)]
-      await db.classMembership.update({
-        where: { id },
-        data: {
-          createdAt,
-          ...(hasResult && { result: 'PASSED', resultAt: moment(start), resultActionId: await newAction() }),
-          ...(mistake && { mistakeActionId: await newAction() }),
-        },
-      })
-      if (hasResult) count.results += 1
-      if (mistake) count.mistakes += 1
-      memberships.push({ id, start, enrollments: Object.values(enrollments) })
+    students.push(student)
+    const studentId = student.id
+    const newAction = () => {
+      const id = randomUUID()
+      actions.push({ id, studentId, createdAt: new Date() })
+      return id
     }
-    // Some subjects went on with another class of the same year
-    for (const from of memberships) {
-      const others = memberships.filter((to) => to !== from && to.start === from.start)
-      for (const enrollmentId of from.enrollments) {
-        if (others.length === 0 || chance(0.4)) continue
-        const { id: toMembershipId } = pick(others)
-        const { id: actionId } = await db.studentAction.create({ data: { studentId: student.id, createdAt: new Date() } })
-        await db.enrollmentMove.create({
-          data: { enrollmentId, fromMembershipId: from.id, toMembershipId, movedOn: new Date(`${from.start}-12-01`), actionId },
+    const own: typeof memberships = []
+    const active = new Set<string>()
+    const chosen = classes.filter(() => chance(0.3))
+    for (const [i, { id: classId, start, offeringIds }] of chosen.entries()) {
+      const createdAt = moment(start)
+      const startedOn = new Date(dayOf(createdAt))
+      // Only the last class can be open. The others ended early, or with a result, or with both (W14)
+      const ending = i === chosen.length - 1 && chance(0.3) ? 'none' : pick(['left', 'result', 'result', 'both'])
+      const mistake = chance(0.2)
+      const endedOn = ending === 'left' || ending === 'both' ? new Date(dayOf(later(createdAt))) : null
+      const hasResult = ending === 'result' || ending === 'both'
+      const id = randomUUID()
+      own.push({
+        id, studentId, classId, start, kind: chance(0.7) ? 'MAIN' : 'SUBJECT_ONLY', createdAt, openedAt: createdAt,
+        startedOn, startActionId: newAction(),
+        ...(endedOn && { endedOn, endKind: 'LEFT', endActionId: newAction() }),
+        ...(hasResult && { result: 'PASSED', resultAt: later(createdAt), resultActionId: newAction() }),
+        ...(mistake && { mistakeActionId: newAction() }),
+      })
+      for (const offeringId of offeringIds) {
+        if (!chance(0.15)) continue
+        const enrollmentEnd = endedOn ?? (mistake ? startedOn : null)
+        // An offering counts only once
+        if (!enrollmentEnd && active.has(offeringId)) continue
+        if (!enrollmentEnd) active.add(offeringId)
+        enrollments.push({
+          id: randomUUID(), studentId, membershipId: id, offeringId, countedStudyYear: 1, countedYearSource: 'CLASS',
+          startedOn, startActionId: newAction(),
+          ...(enrollmentEnd && { endedOn: enrollmentEnd, endKind: 'LEFT', endActionId: newAction() }),
         })
-        await db.enrollment.update({ where: { id: enrollmentId }, data: { membershipId: toMembershipId } })
-        count.moves += 1
       }
     }
+    memberships.push(...own)
+    // Some subjects went on with another class of the same year
+    for (const enrollment of enrollments.filter((e) => e.studentId === studentId)) {
+      const from = own.find((m) => m.id === enrollment.membershipId)!
+      const others = own.filter((to) => to !== from && to.start === from.start)
+      if (others.length === 0 || chance(0.4)) continue
+      const { id: toMembershipId } = pick(others)
+      moves.push({
+        enrollmentId: enrollment.id, fromMembershipId: from.id, toMembershipId, movedOn: new Date(`${from.start}-12-01`),
+        actionId: newAction(),
+      })
+      enrollment.membershipId = toMembershipId
+    }
+  }
+  await db.offering.createMany({ data: offerings })
+  await db.classSubject.createMany({ data: links })
+  await db.studentAction.createMany({ data: actions })
+  await db.classMembership.createMany({ data: memberships.map(({ start: _, ...data }) => data) })
+  await db.enrollment.createMany({ data: enrollments })
+  await db.enrollmentMove.createMany({ data: moves })
 
-    const rows = await expectedBooks(student.id)
-    const places = (await bookPlaces(student)).map(({ classId, subjectId }) => `${classId} ${subjectId}`)
-    expect(places.sort(), `student ${n}`).toEqual(rows.map((row) => `${row.classId} ${row.subjectId}`).sort())
-    const expected = [...new Set(rows.flatMap(({ editionId }) => editionId ?? []))].sort()
-    const found: string[] = []
-    for (const edition of all) if ((await bookAnswer(student, edition)) === 'reads') found.push(edition.id)
-    expect(found.sort(), `student ${n}`).toEqual(expected)
-    count.allowed += expected.length
-    count.refused += all.length - expected.length
+  const rows = Map.groupBy(await expectedBooks(students.map((s) => s.id)), (row) => row.studentId)
+  const count = {
+    allowed: 0, refused: 0, moves: moves.length, mistakes: memberships.filter((m) => m.mistakeActionId).length,
+    removedBefore: 0, addedAfterLeaving: 0, addedAfterResult: 0,
+  }
+  // Nothing changes from here on, so each history and each list of editions is read only once
+  kept.state.on = true
+  try {
+    for (const [n, student] of students.entries()) {
+      const own = rows.get(student.id) ?? []
+      const expectedPlaces = own.map((row) => `${row.classId} ${row.subjectId}`).sort()
+      const places = await bookPlaces(student)
+      expect(places.map(({ classId, subjectId }) => `${classId} ${subjectId}`).sort(), `student ${n}`).toEqual(expectedPlaces)
+      const expected = [...new Set(own.flatMap(({ editionId }) => editionId ?? []))].sort()
+      const found: string[] = []
+      for (const edition of all) if ((await bookAnswer(student, edition)) === 'reads') found.push(edition.id)
+      expect(found.sort(), `student ${n}`).toEqual(expected)
+      count.allowed += expected.length
+      count.refused += all.length - expected.length
+
+      // How often a date alone decided that the student does not get a subject of the class
+      for (const m of memberships.filter((m) => m.studentId === student.id && m.kind === 'MAIN' && !m.mistakeActionId)) {
+        for (const link of links.filter((l) => l.classId === m.classId)) {
+          if (expectedPlaces.includes(`${link.classId} ${link.subjectId}`)) continue
+          if (link.removedAt && link.removedAt <= m.createdAt) count.removedBefore += 1
+          else if (m.endedOn) count.addedAfterLeaving += 1
+          else count.addedAfterResult += 1
+        }
+      }
+    }
+  } finally {
+    kept.state.on = false
   }
   // Each of these really happened often
   for (const [what, times] of Object.entries(count)) expect([what, times > 20]).toEqual([what, true])
-}, 120_000)
+}, 60_000)

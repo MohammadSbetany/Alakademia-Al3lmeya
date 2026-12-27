@@ -368,10 +368,10 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Needs AS 21 to 23, 28 to 30, 37, 38 and 44.** AS 44 gives `subjectsByClass`; the others make the situations of the tests.
 
-- [ ] 39. Give students their books (**Model:** Opus)
+- [x] 39. Give students their books (**Model:** Opus)
   - The student branch of `bookPlaces` with `loadStudents`, `subjectsByClass` and the moved enrollments of `loadMoves` (from `academic-state.ts`).
   - Prototype: the student part of `src/lib/books/access.ts`, the access test of `tests/books.test.ts`
-  - Files: `src/lib/books/access.ts`, `tests/integration/books/access-students.test.ts`, `tests/integration/books/page-route.test.ts`, `tests/integration/books/download.test.ts`, `tests/integration/books/position.test.ts`
+  - Files: `src/lib/books/access.ts`, `tests/integration/books/access-students.test.ts`, `tests/integration/books/page-route.test.ts`, `tests/integration/books/download.test.ts`, `tests/integration/books/position.test.ts`, `tests/integration/books/pages-links.test.ts`
   - Tests: one table of students against editions for each of 5.1 to 5.11, also every label, "أُضيف بالخطأ" and its undo, transfer and its undo, a subject-only membership, a subject added after leaving or a result, two editions, deactivation and reactivation; the three functions agree; random students against a second calculation; page, download and last page as another student
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11, 7.6_
 
