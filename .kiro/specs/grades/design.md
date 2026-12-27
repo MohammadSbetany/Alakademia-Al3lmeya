@@ -343,6 +343,8 @@ export type EnrollmentFact = {
 }
 ```
 
+`transferredTo`: the enrollment ended, and the same action started the linked one, whose membership is no mistake. After an undone transfer the link stays in the database (AS 12.1), so the link alone is not enough: a student who then leaves would see "انتقلت علامات هذه المادة" instead of the grades of 8.9.
+
 Demo exams and cancelled exams are never in `exams` (2.10, 9.12). A cancelled exam keeps its rows, so a restored exam has its grades again.
 
 ### 3.3 The grade in use

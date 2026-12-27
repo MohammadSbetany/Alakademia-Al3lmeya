@@ -99,7 +99,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: same rows as `examResults()`; own makeup open: not visible; the result of ET 9 is unchanged (its tests); the file is in `READERS`
   - _Requirements: 3.3_
 
-- [ ] 6. Load the facts of enrollments
+- [x] 6. Load the facts of enrollments
   - `loadFacts()`, `loadStudentFacts()`, `loadOfferings()`: a fixed number of queries, old enrollments of a transfer too.
   - Design: §3.2, §3.3. Prototype: `lib/db/queries/grade-facts.ts`. Missing: nothing known
   - Files: `src/lib/db/queries/grade-facts.ts`, `tests/integration/grades/facts.test.ts`

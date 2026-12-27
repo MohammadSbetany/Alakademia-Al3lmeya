@@ -23,7 +23,9 @@ export type Decision = { kind: 'USED' | 'KEPT'; attemptId: string | null; movedF
 export type EnrollmentFact = {
   id: string; studentId: string; offering: OfferingFact; membershipId: string; classId: string; className: string
   startedOn: Day; endedOn: Day | null; endKind: EndKind | null; mistake: boolean; createdAt: Date
-  transferredFrom: EnrollmentFact | null; transferredTo: boolean
+  transferredFrom: EnrollmentFact | null
+  /** It ended with a transfer that took its grades along, and that was not undone */
+  transferredTo: boolean
   /** By the ID of the exam. The activities: ACTIVITIES */
   entered: Map<string, Entered>
   used: Map<string, Decision>; kept: Map<string, Decision>
