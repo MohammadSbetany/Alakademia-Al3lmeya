@@ -1,0 +1,55 @@
+import { createHash } from 'node:crypto'
+
+/** Spaces and lines of any kind are \s. These signs have no shape at all */
+const INVISIBLE = '\\u00AD\\u034F\\u061C\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFE00-\\uFE0F\\uFEFF'
+const invisible = new RegExp(`[${INVISIBLE}]`, 'gu')
+/** Every combining mark: tashkeel, dagger alef, Quran marks. Then the Quran signs that are no combining marks, and tatweel */
+const MARKS = '\\p{M}\\u0640\\u06DD\\u06DE\\u06E5\\u06E6\\u06E9'
+const marks = new RegExp(`[${MARKS}]`, 'gu')
+
+/** What the parts of a Word file may contain between their letters (5.3) */
+export const IGNORED = new RegExp(`[${MARKS}${INVISIBLE}]`, 'u')
+
+/** The text without what 3.5 removes, and with one kind of line break. Nothing else ever changes a stored text */
+export const cleanText = (text: string): string => text.replaceAll('\r\n', '\n').trim()
+
+/** True for a text without anything to see, for example only spaces and direction marks */
+export const isBlank = (text: string): boolean => text.replace(invisible, '').trim() === ''
+
+/** For 3.7: only extra spaces and invisible characters do not count */
+const exact = (text: string): string => text.replace(invisible, '').replace(/\s+/gu, ' ').trim()
+
+/** For the search and 3.8. NFKC also turns letters that were copied from a PDF into normal ones, and U+0627 U+0654 into one sign */
+export const looseText = (text: string): string =>
+  text.normalize('NFKC').replace(invisible, '').replace(marks, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .toLowerCase().replace(/\s+/gu, ' ').trim()
+
+const hash = (value: string): string => createHash('sha256').update(value).digest('hex')
+
+export type QuestionTexts = { text: string; options: readonly string[] }
+export type QuestionKeys = { exactKey: string; similarKey: string; searchText: string }
+
+/** The one place that calculates the three columns for duplicates and the search */
+export function questionKeys({ text, options }: QuestionTexts): QuestionKeys {
+  return {
+    exactKey: hash(JSON.stringify([exact(text), ...options.map(exact).sort()])),
+    similarKey: hash(looseText(text).replaceAll(' ', '')),
+    searchText: [text, ...options].map(looseText).join('\n'),
+  }
+}
+
+/** Every word must be found somewhere. Empty: no search */
+export const searchWords = (query: string): string[] =>
+  [...new Set(looseText(query).split(' ').filter(Boolean))].slice(0, 10)
+
+/** 3.4 and 3.3: options that look the same. Tashkeel makes a difference */
+export const hasEqualOptions = (options: readonly string[]): boolean => new Set(options.map(exact)).size < options.length
+
+/** Characters as people count them in the database: code points, not UTF-16 units */
+export const lengthOf = (text: string): number => [...text].length
+
+export const MAX_TEXT = 2000
+export const MAX_OPTION = 500

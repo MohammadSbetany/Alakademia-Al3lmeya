@@ -85,7 +85,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: every quoted Arabic text of the requirements exists exactly; each warning has no `{…}` left; only W27 and W32 have a date
   - _Requirements: 1.2, 2.8, 7.4, 15.1, 16.9_
 
-- [ ] 3. Add the text rules of a question
+- [x] 3. Add the text rules of a question
   - `text.ts` and `content.ts` of §3 and §5: cleaning, keys for duplicates and search, checks of 3.3, option keys.
   - Design: §3.1, §3.2, §5. Prototype: `src/lib/question-bank/text.ts`, `content.ts`. Missing: unit tests
   - Files: `src/lib/question-bank/text.ts`, `content.ts`, `index.ts`, `tests/unit/question-bank/text.test.ts`, `content.test.ts`
