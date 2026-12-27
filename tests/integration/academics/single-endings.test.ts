@@ -3,9 +3,9 @@ import { refresh } from 'next/cache'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { endEnrollmentAction, undoEnrollmentAction } from '@/app/actions/student-record'
 import {
-  endEnrollment, endMembership, offeringAccess, transferStudent, undoEnrollment, undoMembership, type Ending,
+  endEnrollment, endMembership, offeringAccess, transferStudent, undoEnrollment, type Ending,
 } from '@/lib/academics'
-import { markAddedByMistake } from '@/lib/academics/placing'
+import { markAddedByMistake, undoMembership } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { logInAs } from '../setup/log-in'
 import { itIsAnAdminAction } from './action-checks'

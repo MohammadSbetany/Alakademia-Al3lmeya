@@ -5,4 +5,5 @@
 export { markAddedByMistake } from './mistakes'
 export { setNextClass } from './next-class'
 export { cancelRecitation, changeRecitation, recordRecitation } from './recitations'
+export { undoMembership } from './undo'
 export { recordYearResult, withdrawYearResult } from './year-results'

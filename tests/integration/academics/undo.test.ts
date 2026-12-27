@@ -3,9 +3,9 @@ import { refresh } from 'next/cache'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { undoMembershipAction } from '@/app/actions/class-students'
 import {
-  addStudents, endMembership, removeClassSubject, undoMembership,
+  addStudents, endMembership, removeClassSubject,
 } from '@/lib/academics'
-import { markAddedByMistake } from '@/lib/academics/placing'
+import { markAddedByMistake, undoMembership } from '@/lib/academics/placing'
 import { latestMain } from '@/lib/academics/rules'
 import { db } from '@/lib/db'
 import { loadStudents } from '@/lib/db/queries/academic-state'

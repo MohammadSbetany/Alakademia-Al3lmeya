@@ -38,8 +38,8 @@ src/lib/academics/
 ├── rules.ts             # Status, what ends on a chosen day, repeats, left-out subjects, counted year, limit of 3
 ├── main-membership.ts   # planMain, addStudents, transferStudent, placeStudent(s)
 ├── single-subjects.ts   # enrollInSubject, replaceSubject, changeCountedYear, endEnrollment, undoEnrollment
-├── corrections.ts       # endMembership, planUndo, undoMembership
-├── mistakes.ts          # markAddedByMistake; reaches the grades, so it is exported from placing.ts
+├── corrections.ts       # endMembership, planUndo
+├── mistakes.ts, undo.ts # markAddedByMistake, undoMembership; they reach the grades, so placing.ts exports them
 ├── year-results.ts      # recordYearResult, withdrawYearResult
 ├── next-class.ts        # setNextClass
 ├── structure.ts         # Years, subjects, classes, class subjects, assignments
@@ -1081,7 +1081,7 @@ Selected by default: subjects whose semester has not ended (7.2, 13.6). A studen
 5. If the membership will be open: another open main membership closes as a transfer (W10). The transfer date is today. First, every enrollment there that the undone action itself started ends, also a completed one: after a transfer that was recorded late, these can be subjects of a past semester, and they would count twice. Then the usual rule: what is not completed today moves to this class if this class has the offering, and ends otherwise. An open membership in the same class: `alreadyInClass`.
 6. If the student would now count twice in one offering: `alreadyInOffering`, and nothing is saved (12.4).
 7. Warnings: W1, W8, W9, W10, W11. For W11 the reopened membership does not count as an earlier one.
-8. Save: end the other class first, then clear the end or the mark, reopen, move. When the undo of a transfer is undone, the enrollment in the old class ends too, also a completed one, and the reopened enrollment gets the action that ended it as its start action. So the transfer applies again: its grades move (grades 8.1), and the next undo finds both. If it is open, set `opened_at`. Audit `class_student_restored` with the old values and, if a class closed, `class_student_transferred`.
+8. Save: end the other class first, then clear the end or the mark, reopen, move. When the undo of a transfer is undone, the enrollment in the old class ends too, also a completed one, and the reopened enrollment gets the action that ended it as its start action. So the transfer applies again: its grades move (grades 8.1), and the next undo finds both. An enrollment that stays open while its old one is open again loses the moved grades, for example when the new class has a result already. So the undo runs in the frame of the grades too: W49 to W52, and the release ends (grades 7.3). If it is open, set `opened_at`. Audit `class_student_restored` with the old values and, if a class closed, `class_student_transferred`.
 
 Step 5 in code. `actionId` is the undone action, and `open` the other open membership:
 

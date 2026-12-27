@@ -2,8 +2,7 @@ import { clearCookies } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import StudentGradesPage from '@/app/student/grades/page'
-import { undoMembership } from '@/lib/academics'
-import { markAddedByMistake } from '@/lib/academics/placing'
+import { markAddedByMistake, recordYearResult, undoMembership } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { releasePage } from '@/lib/db/queries/grade-pages'
 import { fillWithZero } from '@/lib/grades/operations'
@@ -64,6 +63,16 @@ describe('a transfer after the grades moved', () => {
     await undo(student.membershipId)
     expect(await open()).toEqual([student.e[A]])
     expect(await parts(student.e[A])).toBe('RESULT 20/20, RESULT 20/20, ACTIVITIES 20/20')
+  })
+
+  // With a year result, the new class and its subjects stay. The old subject takes its grades back
+  it('ends the release when it is undone and the new class has a result already', async () => {
+    const { student, now, admin } = await moved()
+    await saved(insist((confirmed) => recordYearResult(admin, { memberships: [{ id: now.membershipId }], result: 'PASSED', confirmed })))
+    const undo = (confirmed: string[]) => undoMembership(admin, { membershipId: student.membershipId, confirmed })
+    const { entries } = await entriesOf(() => confirm('W49 W51 W52 W55 W8', undo))
+    expect(entries).toContainEqual(expect.objectContaining({ action: 'subject_grade_release_ended' }))
+    expect((await factOf(now.e[A])).releasedAt).toBeNull()
   })
 })
 
