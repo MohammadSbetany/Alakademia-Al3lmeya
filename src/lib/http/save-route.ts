@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import { fail, type Outcome } from '@/lib/academics/change'
+import { logUnexpectedError } from '@/lib/security'
 
 const MAX_BYTES = 256 * 1024
 
@@ -18,3 +19,13 @@ export const answer = (outcome: Outcome<unknown>) => Response.json(outcome, {
   headers: { 'Cache-Control': 'no-store' },
 })
 export const forbidden = () => answer(fail('auth.actionForbidden'))
+
+/** Runs the operation. After an unexpected error the page must not think that it knows the result, so there is no JSON */
+export async function answerTo(failure: string, operation: () => Promise<Outcome<unknown>>): Promise<Response> {
+  try {
+    return answer(await operation())
+  } catch (error) {
+    logUnexpectedError(failure, error)
+    return new Response(null, { status: 500 })
+  }
+}

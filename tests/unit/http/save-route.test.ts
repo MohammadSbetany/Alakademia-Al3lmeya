@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { answer, forbidden, readInput } from '@/lib/http/save-route'
+import { answer, answerTo, forbidden, readInput } from '@/lib/http/save-route'
 
 const schema = z.strictObject({ a: z.number() })
 const read = (headers: Record<string, string>, body = '{"a":1}') =>
@@ -44,5 +44,23 @@ describe('answer', () => {
     for (const response of [answer({ success: true, data: 1 }), forbidden()]) {
       expect(response.headers.get('cache-control')).toBe('no-store')
     }
+  })
+})
+
+describe('answerTo', () => {
+  it('gives the answer of the operation', async () => {
+    const response = await answerTo('x', async () => ({ success: true, data: 1 }))
+    expect(await response.json()).toEqual({ success: true, data: 1 })
+  })
+
+  it('gives status 500 without content after an unexpected error, and logs it without its values', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const response = await answerTo('Saving failed:', async () => { throw new Error('value 123456789') })
+    expect(response.status).toBe(500)
+    expect(await response.text()).toBe('')
+    expect(log).toHaveBeenCalledOnce()
+    expect(log.mock.calls[0][0]).toContain('Saving failed: Error')
+    expect(log.mock.calls[0][0]).not.toContain('123456789')
+    log.mockRestore()
   })
 })

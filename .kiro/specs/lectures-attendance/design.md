@@ -591,36 +591,41 @@ A student whose attendance in this lecture is hidden by 5.7 is not one of the ot
 import { z } from 'zod'
 import { fail } from '@/lib/academics/change'
 import { authorizeChange } from '@/lib/academics/server-context'
-import { answer, forbidden, readInput } from '@/lib/http/save-route'
-import { saveAttendance } from '@/lib/lectures'
+import { answer, answerTo, forbidden, readInput } from '@/lib/http/save-route'
+import { saveAttendance, timeInput } from '@/lib/lectures'
 import { hasOwnOrigin } from '@/lib/security'
 
 const status = z.enum(['PRESENT', 'ABSENT']).nullable()
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+const choice = z.strictObject({ id: z.uuid(), value: status, seen: z.array(status).min(1).max(3) })
 const input = z.strictObject({
-  lecture: z.strictObject({ day: z.iso.date(), start: time, end: time }),
-  choices: z.array(z.strictObject({ id: z.uuid(), value: status, seen: z.array(status).min(1).max(3) })).min(1).max(1000)
-    .refine((all) => new Set(all.map((c) => c.id)).size === all.length),
+  lecture: z.strictObject({ day: z.iso.date(), start: timeInput, end: timeInput }),
+  choices: z.array(choice).min(1).max(1000).refine((all) => new Set(all.map(({ id }) => id)).size === all.length),
   confirmed: z.array(z.string().length(64)).max(1000),
 })
 
+/** Saves the attendance of one lecture. A route and not a Server Action, because actions of one page wait for each other */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const arrivedAt = new Date() // Before anything that can wait (6.5)
   if (!hasOwnOrigin(request.headers)) return forbidden()
   const ctx = await authorizeChange(['ADMIN', 'TEACHER'])
   if (!ctx) return forbidden()
+
   const id = z.uuid().safeParse((await params).id)
+  // Like an ID that does not exist
   if (!id.success) return answer(fail(ctx.actor.role === 'ADMIN' ? 'academics.staleData' : 'auth.actionForbidden'))
-  const parsed = await readInput(request, input)
-  if (!parsed) return answer(fail('academics.staleData'))
-  return answer(await saveAttendance(ctx, arrivedAt, { ...parsed, lecture: { id: id.data, ...parsed.lecture } }))
+  const body = await readInput(request, input)
+  if (!body) return answer(fail('academics.staleData'))
+  return answerTo('Saving attendance failed:', () =>
+    saveAttendance(ctx, arrivedAt, { ...body, lecture: { id: id.data, ...body.lecture } }))
 }
 ```
 
 ```typescript
 const MAX_BYTES = 256 * 1024
 
+/** The input of a request with JSON. Null: another type, too large, broken, or not as the schema wants it */
 export async function readInput<T>(request: Request, schema: z.ZodType<T>): Promise<T | null> {
+  // An HTML form of another site cannot send this type
   if (request.headers.get('content-type') !== 'application/json') return null
   const length = request.headers.get('content-length') // Missing: a stream without a known size
   if (length === null || !(Number(length) <= MAX_BYTES)) return null
@@ -633,11 +638,21 @@ export const answer = (outcome: Outcome<unknown>) => Response.json(outcome, {
   headers: { 'Cache-Control': 'no-store' },
 })
 export const forbidden = () => answer(fail('auth.actionForbidden'))
+
+/** Runs the operation. After an unexpected error the page must not think that it knows the result, so there is no JSON */
+export async function answerTo(failure: string, operation: () => Promise<Outcome<unknown>>): Promise<Response> {
+  try {
+    return answer(await operation())
+  } catch (error) {
+    logUnexpectedError(failure, error)
+    return new Response(null, { status: 500 })
+  }
+}
 ```
 
 - **Origin check:** `hasOwnOrigin()` in `src/lib/security/origin.ts`, shared with `books-library`. Next.js checks the origin of Server Actions, not of route handlers. Together with `SameSite=Lax` and the JSON content type, another site cannot send this request.
 - **No session:** `requireAuth()` redirects. `fetch` runs with `redirect: 'manual'`, and the page opens `/login?expired=1` (11.8).
-- An unexpected error is logged with `logUnexpectedError()` and gives 500. The page then shows the text of 7.10.
+- An unexpected error is logged with `logUnexpectedError()` and gives 500 without content. The page then shows the text of 7.10.
 - The answer has the statuses of the students on the page and nothing else (11.10).
 - `authorizeChange()` now has a typed `actor` with `id` and `role`.
 
@@ -1005,7 +1020,7 @@ Each entry: criterion → section. A script checked that all 123 criteria appear
 | `transferStudent`, `undoMembership`, everything that writes `enrollment_moves` | Set `created_at` to `c.now`, because D10 depends on it. The default of Prisma is right too (the time of the call, tested), but a raw INSERT would get the start of the transaction, before the wait for the lock |
 | `later-specs.ts` | The query of §11 |
 
-**`foundation-auth`:** eight names in `AuditAction`; `formatDay`, `formatWeekday`, `formatSlot`; the scan test accepts `authorizeChange` in route handlers too, and requires `isSameOrigin(request)` in every handler that changes data; the seed; navigation links and the height variable; the schema test gets the exception for `time`.
+**`foundation-auth`:** eight names in `AuditAction`; `formatDay`, `formatWeekday`, `formatSlot`; the scan test accepts `authorizeChange` in route handlers too, and requires `hasOwnOrigin(request.headers)` in every handler that changes data; the seed; navigation links and the height variable; the schema test gets the exception for `time`.
 
 **`grades`:** uses §7.4. Its design must not copy the form.
 

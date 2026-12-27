@@ -164,7 +164,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: standard; before the start; teacher after the day, admin at any time, a past semester and an offering without a teacher; time of arrival decides; other teacher's records can be changed; back to "not recorded"; moved, cancelled and mistake; conflict, then save again; students not on the list are only counted; W26 per student and only for admin; one entry per student with the class, none when unchanged; every value in the history; the answer has only students of the page; the permission is answered before any time rule
   - _Requirements: 1.2, 5.10, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 7.7, 7.11, 7.13, 7.14, 7.15, 7.16, 11.2, 11.3, 11.5, 11.6, 11.7, 11.9, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.9_
 
-- [ ] 15. Add the route and let the scan accept it
+- [x] 15. Add the route and let the scan accept it
   - `POST /api/lectures/[id]/attendance` of §7.3. The scan test refuses `authorizeChange` in routes today. Accept exactly this start: optional `const arrivedAt = new Date()`, optional `if (!hasOwnOrigin(request.headers)) return forbidden()`, `authorizeChange`, `if (!ctx) return forbidden()`. Pages stay refused. Every route that changes data must call `hasOwnOrigin`. Keep it usable for `books-library`.
   - Prototype: `src/app/api/lectures/[id]/attendance/route.ts`. Missing: the scan
   - Files: that route, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/lectures/route.test.ts`
