@@ -25,8 +25,25 @@ export type Ids = {
   className: string
   subjectName: string
   studentName: string
+  /** The bank of `subjectName`, with one question, and a lecture of `offering` */
+  subject: string
+  question: string
+  questionText: string
+  foreignLecture: string
   /** A class that the teacher of USERS teaches and the student of USERS is in */
-  own: { klass: string; offering: string; student: string; className: string; subjectName: string }
+  own: {
+    klass: string
+    offering: string
+    student: string
+    className: string
+    subjectName: string
+    subject: string
+    question: string
+    questionText: string
+    /** All day today */
+    lecture: string
+    earlierLecture: string
+  }
 }
 
 export type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -56,6 +73,19 @@ export const PAGES: PageRow[] = [
     heading: messages.academics.pages.year,
   },
   { folder: 'admin/subjects', allow: 'ADMIN', heading: messages.academics.new.subjects },
+  { folder: 'admin/question-bank', allow: 'ADMIN', heading: messages.questionBank.title },
+  {
+    folder: 'admin/question-bank/[subjectId]',
+    allow: 'ADMIN',
+    path: ({ subject }) => `/admin/question-bank/${subject}`,
+    heading: messages.questionBank.title,
+  },
+  {
+    folder: 'admin/question-bank/[subjectId]/questions/[id]',
+    allow: 'ADMIN',
+    path: ({ subject, question }) => `/admin/question-bank/${subject}/questions/${question}`,
+    heading: messages.questionBankNew.question,
+  },
   { folder: 'admin/classes', allow: 'ADMIN', heading: messages.academics.new.classes },
   { folder: 'admin/classes/create', allow: 'ADMIN', heading: messages.academics.pages.createClass },
   {
@@ -107,6 +137,19 @@ export const PAGES: PageRow[] = [
     heading: messages.academics.new.addSubject,
   },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
+  { folder: 'teacher/question-bank', allow: 'TEACHER', heading: messages.questionBank.title },
+  {
+    folder: 'teacher/question-bank/[subjectId]',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/question-bank/${own.subject}`,
+    heading: messages.questionBank.title,
+  },
+  {
+    folder: 'teacher/question-bank/[subjectId]/questions/[id]',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/question-bank/${own.subject}/questions/${own.question}`,
+    heading: messages.questionBankNew.question,
+  },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },
   { folder: 'student/classes', allow: 'STUDENT', heading: messages.academics.page.myClasses },
   {

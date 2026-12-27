@@ -304,26 +304,26 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §11. **Needs:** AS 15 and AS 16 on `master`. All pages: cards at 360 px, text beside every color, `no-store`, checked in a real browser at 360 px and desktop width.
 
-- [ ] 28. Extend the warning dialog and the form hook
+- [x] 28. Extend the warning dialog and the form hook
   - `useChange` takes the third answer of `SaveOutcome`, keeps all values and shows `questionBank.connectionLost` without an answer. With `adminOnly`, `WarningDialog` shows the warnings, "هذا الإجراء للإدارة فقط" and only "رجوع".
   - Design: §11.5, §19. Prototype: none
   - Files: `src/components/academics/use-change.ts`, `WarningDialog.tsx`, `tests/unit/components/warning-dialog.test.tsx`
   - Tests: old cases pass; lost connection; duplicate, similar and changed answers; no confirm button for a teacher
   - _Requirements: 1.1, 1.3, 3.9_
 
-- [ ] 29. Build the bank list and the bank of admin
+- [x] 29. Build the bank list and the bank of admin
   - Add the link on the admin dashboard.
   - Files: `src/app/admin/question-bank/page.tsx`, `src/app/admin/question-bank/[subjectId]/page.tsx`, `src/app/admin/dashboard/page.tsx`, `src/components/question-bank/QuestionCard.tsx`, `BankFilters.tsx`, `tests/integration/question-bank/pages.test.ts`
   - Tests: counts per difficulty; stopped subjects; cards with all parts of 2.4, "مخفي", "سبق استخدامه"; search not in the URL; wrong URL values ignored; both empty texts; wrong subject is "الصفحة غير موجودة"
   - _Requirements: 2.1, 2.2, 2.4, 2.6, 2.7, 2.8, 13.7, 13.8_
 
-- [ ] 30. Build the question form and the question page
+- [x] 30. Build the question form and the question page
   - `QuestionForm` for the bank, an exam and a correction. "إضافة سؤال" opens it in the bank.
   - Files: `src/components/question-bank/QuestionForm.tsx`, `src/app/admin/question-bank/[subjectId]/page.tsx`, `src/app/admin/question-bank/[subjectId]/questions/[id]/page.tsx`, `tests/unit/components/question-form.test.tsx`, `tests/integration/question-bank/pages.test.ts`
   - Tests: medium chosen and no correct answer; errors keep the values; twin and saved version shown above the values; "إضافة السؤال"; lost connection; after an edit the list of exams with links; versions with person, time and "صُحّح في امتحان فقط"; hide and show with confirmation
   - _Requirements: 3.2, 3.3, 3.7, 3.8, 3.9, 4.2, 4.4, 4.5, 4.8_
 
-- [ ] 31. Build the bank pages of the teacher
+- [x] 31. Build the bank pages of the teacher
   - The link on the dashboard now; the link on the offering page when AS 48 is built (else task 43 adds it).
   - Files: `src/app/teacher/question-bank/page.tsx`, `src/app/teacher/question-bank/[subjectId]/page.tsx`, `src/app/teacher/question-bank/[subjectId]/questions/[id]/page.tsx`, `src/app/teacher/dashboard/page.tsx`, `tests/integration/question-bank/pages-teacher.test.ts`
   - Tests: only banks of open assignments; no import and no versions in the response; hide only own; foreign and unknown subject give the same answer

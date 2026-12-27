@@ -311,6 +311,25 @@ export const messages = {
       withdraw: 'لن يستطيع الطالب تقديم الامتحان التعويضي.',
     },
   },
+  // NEW TEXTS of the bank pages: not in the requirements, for the project owner to review
+  questionBankNew: {
+    search: 'البحث في الأسئلة والخيارات',
+    filter: 'تصفية',
+    visibility: 'الظهور',
+    visible: 'الظاهرة',
+    hidden: 'المخفية',
+    usage: 'الاستخدام',
+    used: 'المستخدمة في امتحان',
+    unused: 'غير المستخدمة في امتحان',
+    showAll: 'عرض كل الأسئلة',
+    count: 'عدد الأسئلة: {count}',
+    toBanks: 'كل بنوك الأسئلة',
+    open: 'فتح السؤال',
+    question: 'السؤال',
+    saved: 'تم حفظ السؤال',
+    versions: 'نسخ السؤال',
+    version: 'النسخة {number}',
+  },
   academics: {
     // Errors: refused for data protection, without a way to continue
     endBeforeStart: 'تاريخ النهاية يجب أن يكون بعد تاريخ البداية',
