@@ -866,6 +866,7 @@ The exact texts for AS are in [spec2-changes.md](spec2-changes.md): 8.11 and 14.
 | Averages | Use only final grades. A student who has a final grade already sees all its parts, so an average shows nothing new |
 | No trace of a preparation | A student sees no "ready", no number of missing parts, no draft of an additional exam, no time and no person (12.7, 14.5) |
 | Hidden admin grade | An admin grade of an exam without released results is hidden from the student until the release of the subject grade (12.3), and from teachers too, because the source would show who entered it (13.3). What would be there without it stays visible (`shownGrade()`): a grade from the old class must not disappear at the moment when admin enters one (14.5) |
+| One moment | Every page and count with grades runs in `oneState()` (`src/lib/db/one-state.ts`). Otherwise a release from before a change and a grade from after it could stand together and show a hidden grade |
 | Teachers | `teacherRow()` has a fixed list of fields, and is null for a student who left or was added by mistake. No average, repeat, other offering or person (13.3) |
 | A student who left | An additional exam that ended after this day, and that the student did not take, is not mentioned, as in the list of own exams (ET 1.2, `isLater()`) |
 | Answers of refused actions | The text only, the same for an ID that does not exist (14.3) |

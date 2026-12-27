@@ -338,13 +338,13 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Needs:** phases 1 to 12.
 
-- [ ] 34. Security review (**a new agent** that wrote none of this; Opus)
+- [x] 34. Security review (**a new agent** that wrote none of this; Opus)
   - Skills `grade-rules-check`, `permission-review`. Try to get a hidden grade or an answer key as student or teacher, to change a grade without the frame, and to make two requests break a release. Fix or report each finding.
   - Design: §10, §12. Files: as found
   - Tests: one test for each fixed finding
   - _Requirements: 14.1, 14.2, 14.5, 14.7, 15.6, 15.8_
 
-- [ ] 35. Test the whole permission table (Opus)
+- [x] 35. Test the whole permission table (Opus)
   - Design: §12, §15
   - Files: `tests/integration/grades/permissions.test.ts`
   - Tests: every row and column of §12, with IDs of others and wrong IDs; ended assignment with the next request; visitor and deactivated; identity only from the session
