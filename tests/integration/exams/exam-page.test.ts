@@ -99,7 +99,7 @@ describe('the questions of an exam', () => {
     const marks = async () => (await page(teacher(s), s.midterm)).questions.map((q) => [q.version, q.newerVersion, q.hidden])
     expect((await page(teacher(s), s.midterm)).questions[0].text).toBe(text)
     expect(await marks()).toEqual([[1, 2, true], [1, null, false]])
-    starts(s.midterm, s.students[0])
+    await starts(s.midterm, s.students[0])
     expect(await marks()).toEqual([[1, null, true], [1, null, false]])
     expect((await page(teacher(s), s.midterm)).started).toBe(true)
   })
@@ -175,7 +175,7 @@ describe('makeup exams, requests and questions before the exam', () => {
     const withdrawn = await newMakeup(s, two, PERIOD.startsAt, PERIOD.endsAt, { withdrawnAt: NOW })
     const request = await newRequest(s, one)
     await decide(request, { decision: 'REJECTED', note: 'سري', decidedById: s.admin })
-    starts(s.midterm, one, id)
+    await starts(s.midterm, one, id)
     const dates = { name: await nameOf(one), className: await classOf(s), ...PERIOD }
 
     const forTeacher = await page(teacher(s), s.midterm)
@@ -310,7 +310,7 @@ describe('the requests (11.9)', () => {
     await decide(accepted, { decision: 'ACCEPTED', makeupId, decidedById: s.admin })
     const newest = await send(two, '11-09')
     const oldest = await send(three, '11-05')
-    starts(s.midterm, two)
+    await starts(s.midterm, two)
 
     const all = (await makeupRequests(db, admin(s), 1)).rows
     expect(all.map(({ decision }) => decision !== null)).toEqual(all.map((_, i) => i >= 2)) // Older ones of other tests too

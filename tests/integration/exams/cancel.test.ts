@@ -7,7 +7,7 @@ import { resultsVisible } from '@/lib/db/queries/exam-release'
 import { cancelExam, createExam, publishExam, restoreExam, unpublishExam, updateExam } from '@/lib/exams'
 import { confirm, entriesOf, failsWithItsAuditEntry, saved, unchanged } from '../academics/world'
 import { itIsAnExamAction } from './action-checks'
-import { as, newExam, nobodyStarts, NOVEMBER, publish, published, result, school, starts, T, type School } from './world'
+import { as, newExam, NOVEMBER, publish, published, result, school, starts, T, type School } from './world'
 
 const NOW = T('11-01T08:00')
 const DURING = T('11-10T10:00')
@@ -15,8 +15,6 @@ const admin = (s: School, now = NOW) => as(s.admin, 'ADMIN', now)
 const teacher = (s: School, now = NOW) => as(s.teacher, 'TEACHER', now)
 const row = (id: string) => db.exam.findUniqueOrThrow({ where: { id } })
 const cancelled = (id: string) => db.exam.update({ where: { id }, data: { cancelledAt: NOW } })
-
-afterEach(nobodyStarts)
 
 describe('cancelExam (10.8)', () => {
   it('cancels, with one entry for two requests', async () => {
@@ -33,7 +31,7 @@ describe('cancelExam (10.8)', () => {
   it('W31 after the first start', async () => {
     const s = await school()
     await published(s, 1)
-    starts(s.midterm, s.students[0])
+    await starts(s.midterm, s.students[0])
     const { entries } = await entriesOf(() => confirm('W31', (confirmed) => cancelExam(admin(s, DURING), { examId: s.midterm, confirmed })))
     expect(entries).toMatchObject([{ action: 'exam_cancelled', details: { warnings: [{ code: 'W31', params: {} }] } }])
   })
@@ -47,7 +45,7 @@ describe('cancelExam (10.8)', () => {
     }
     expect(result(await cancelExam(teacher(s), { examId: demo, confirmed: [] }))).toBe('saved')
     await publish(started)
-    starts(started, s.students[0])
+    await starts(started, s.students[0])
     const warned = await unchanged(() => cancelExam(teacher(s, DURING), { examId: started, confirmed: [] }))
     expect(result(warned)).toBe('W31 admin only')
     const confirmed = 'warnings' in warned ? warned.warnings.map((g) => g.fingerprint) : []
@@ -73,7 +71,7 @@ describe('restoreExam (10.10)', () => {
   it('gives a published exam when somebody had started it, with the old release', async () => {
     const s = await school()
     await published(s, 1)
-    starts(s.midterm, s.students[0])
+    await starts(s.midterm, s.students[0])
     const [during, after] = [DURING, T('11-15T09:00')]
     for (const [now, visible] of [[during, false], [after, true]] as const) {
       await confirm('W31', (confirmed) => cancelExam(admin(s, now), { examId: s.midterm, confirmed }))

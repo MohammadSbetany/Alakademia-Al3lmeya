@@ -3,10 +3,10 @@ import { taughtOffering } from '@/lib/academics/access'
 import { fail, readClock, recordChange, type Change, type Outcome } from '@/lib/academics/change'
 import { groupWarnings, unconfirmed, type Warning, type WarningGroup } from '@/lib/academics/warnings'
 import type { AuditAction } from '@/lib/audit'
+import { startedStudents, type StartedStudent } from '@/lib/db/queries/exam-attempts'
 import { findExamPlace, loadExam, lockExamRow, shareExamRow } from '@/lib/db/queries/exam-changes'
 import { writeDownRelease } from '@/lib/db/queries/exam-release'
 import { lockBank } from '@/lib/question-bank/locks'
-import { startedStudents, type StartedStudent } from './started'
 
 // The lock order is in question-bank/locks.ts. Every change of an exam goes through these functions
 

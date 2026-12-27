@@ -9,28 +9,12 @@ import { openAttempt, saveAnswers, startAttempt, type AttemptState, type Choice 
 import { saved } from '../academics/world'
 import { as, T, type School } from '../exams/world'
 
+export { newAttempt } from '../exams/world'
+
 // Creates rows directly, without the operations of spec 6. Every test file has its own empty database.
 
 /** A time in UTC on November 10, the day of the exam of publish(): it runs from 09:00 to 12:00 for 60 minutes */
 export const at = (time: string) => T(`11-10T${time}`)
-
-/** An attempt that started at 09:00 and runs until 10:00 */
-export async function newAttempt(
-  examId: string,
-  studentId: string,
-  data: Partial<Prisma.ExamAttemptUncheckedCreateInput> = {}
-): Promise<string> {
-  const { id: enrollmentId } = await db.enrollment.findFirstOrThrow({ where: { studentId } })
-  const questions = await db.examQuestion.findMany({ where: { examId, state: 'IN' }, orderBy: { position: 'asc' } })
-  const startedAt = (data.startedAt as Date | undefined) ?? at('09:00')
-  const { id } = await db.examAttempt.create({
-    data: {
-      examId, studentId, enrollmentId, startedAt, endsAt: at('10:00'), endsSetAt: startedAt,
-      questionOrder: questions.map((q) => q.id), ...data,
-    },
-  })
-  return id
-}
 
 export const submitted = (id: string, now: Date) =>
   db.examAttempt.update({ where: { id }, data: { endsAt: now, endsSetAt: now, endKind: 'SUBMITTED' } })
@@ -115,6 +99,12 @@ export const admin = (s: Pick<School, 'admin'>, time: string) => as(s.admin, 'AD
 export const keyOf = async (examQuestionId: string) => {
   const { questionId, version } = await db.examQuestion.findUniqueOrThrow({ where: { id: examQuestionId } })
   return db.answerKey.findUniqueOrThrow({ where: { questionId_number: { questionId, number: version } } })
+}
+
+/** The option that is right now, or another one */
+export const option = async (examQuestionId: string, right: boolean) => {
+  const { correctKey } = await keyOf(examQuestionId)
+  return right ? correctKey : (correctKey % 4) + 1
 }
 
 /** Another version in the exam, with the same option keys. Without `text`, only the correct answer or the difficulty is new */
