@@ -1,0 +1,35 @@
+# What waits for the owner
+
+One list, in the order that saves the most time. Tick a line when it is done. Nothing here blocks the work on the site, except the last part.
+
+## 1. Try the site on your phones (one session)
+
+- [ ] [phone-test.md](phone-test.md): 57 steps for iPhone and Android, with the start commands. It covers the phone tasks of all specs.
+
+## 2. Read the Arabic
+
+- [ ] [arabic-wording-questions.md](arabic-wording-questions.md): 18 questions about the choice of words, each with a recommendation. Answer with the numbers, for example "1a, 2b".
+- [ ] [arabic-texts-to-review.md](arabic-texts-to-review.md): every text that we wrote ourselves (533). Change only what is wrong. Everything else counts as accepted.
+- [ ] [user-guide/](user-guide/): the guides for admin, teacher and student, and [the notes about them](user-guide/notes-for-owner.md). The student guide needs the address of the site before it is sent.
+
+## 3. Decisions about the product
+
+Each has a recommendation. "Yes" to the recommendation is enough.
+
+| # | Question | Recommendation |
+|---|----------|----------------|
+| 1 | The login page has no way to reach the administration. Should it show a short line, for example a phone number or "تواصل مع إدارة الأكاديمية"? | Yes, one line of text that admin can change. Tell me the text |
+| 2 | A student can report a wrong question only in practice exams, not in a real exam. Add the report button to the result of a real exam, after the release? | Yes, after the release only. During the exam it would disturb |
+| 3 | Admin continues after a warning, and the site saves this in the history. No page shows all of these together. Add a simple list for admin? | Yes, a read-only list with a filter by date |
+| 4 | A second admin can only be created with a command on the server. Add a button for admin on the accounts page? | Yes, with a warning dialog. The last admin can still not be removed |
+| 5 | «علاماتي» is a card on the main page of the student, not in the bar at the bottom. Put it into the bar? | Yes: grades are what students look for most |
+| 6 | A student who left a subject can still start practice exams in it. Keep this? | Keep it. The practice harms nobody, and the student may return |
+| 7 | After a transfer, a student with a full mark from the old class can appear in the full-marks message of the new class before the old exam is released there. Admin sees the message before sharing it | Keep it, as designed |
+| 8 | Before admin changes a phone or ID number for somebody who calls: how does admin know who is calling? The guide says only: ask for the number, never read the saved one aloud | Add one sentence to the admin guide: change it only for a person you know, or face to face |
+| 9 | The guides speak in the plural (افتحوا), the site mostly in the singular (اختر) | Fine as it is: both are correct, and the guides read warmer |
+
+## 4. Later, before the real site
+
+- [ ] Choose the host. Then [deployment.md](deployment.md) (spec 11, task 27) and [incident-plan.md](incident-plan.md).
+- [ ] Create your own admin account on the real site (spec 1, task 37).
+- [ ] Real scans of the academy's books, to try the upload with them (spec 3, task 47). Optional.
