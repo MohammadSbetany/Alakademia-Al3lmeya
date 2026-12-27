@@ -189,7 +189,7 @@ describe('the data of the development seed', { timeout: 120_000 }, () => {
     expect(banks).toHaveLength(2)
     expect(await db.question.count()).toBe(60)
     expect(await db.question.count({ where: { hiddenAt: { not: null } } })).toBe(1)
-    expect((await db.answerKey.groupBy({ by: ['difficulty'], _count: true })).map(({ _count }) => _count)).toEqual([21, 20, 20]) // One was corrected, so it has two versions
+    expect((await db.answerKey.groupBy({ by: ['difficulty'], _count: true, orderBy: { difficulty: 'asc' } })).map(({ _count }) => _count)).toEqual([20, 20, 21]) // One was corrected, so it has two versions
     expect((await db.questionImport.findMany()).map(({ count }) => count).sort()).toEqual([20, 30])
     expect(await db.importPreview.count()).toBe(0)
     expect(await db.question.count({ where: { addedById: people.teacher.id } })).toBe(10)
