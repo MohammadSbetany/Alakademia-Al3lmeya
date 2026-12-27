@@ -1,0 +1,34 @@
+import { ACCOUNTS, MORE_STUDENTS } from './people'
+import type { World } from './tools'
+
+const loginOf = ({ phoneNumber, idNumber }: { phoneNumber: string; idNumber: string }) => `${phoneNumber} / ${idNumber}`
+
+/** What the project owner can look at with each account, in simple English. A later part adds its lines here */
+const GUIDE: [who: string, login: string, look: string[]][] = [
+  ['Admin', loginOf(ACCOUNTS.admin), [
+    'Two academic years, five classes, and one subject that two classes share',
+    'Waiting list: two students who passed and have no class yet',
+    'Students in every situation: they have names that say it, for example the one who repeats a subject',
+  ]],
+  ['Teacher 1', loginOf(ACCOUNTS.teacher), ['Two subjects with their students, and a sample book']],
+  ['Teacher 2', loginOf(ACCOUNTS.otherTeacher), ['Four subjects of this year, and four of the year before']],
+  ['Student 1', loginOf(ACCOUNTS.first), ['Three subjects, and the sample book under "كتبي"']],
+  ['Student 2', loginOf(ACCOUNTS.second), ['The same class as student 1']],
+  ['Student 3', loginOf(ACCOUNTS.third), ['The evening class']],
+  ['Student who repeats a subject', loginOf(MORE_STUDENTS.repeating), [
+    'The class of the year before (passed), the second study year, and one subject again with the first study year',
+  ]],
+  ['Student who changed the class', loginOf(MORE_STUDENTS.transferred), ['The old and the new class']],
+  ['Student who left', loginOf(MORE_STUDENTS.left), ['The old class with its book']],
+]
+
+export function printGuide({ skipped }: World): void {
+  console.log('\nEach account logs in with its phone and ID number. What you can look at:')
+  for (const [who, login, look] of GUIDE) {
+    console.log(`\n${who} (${login})`)
+    for (const line of look) console.log(`  - ${line}`)
+  }
+  if (skipped.length === 0) return
+  console.log('\nLeft out, because this database was changed by hand:')
+  for (const line of skipped) console.log(`  - ${line}`)
+}

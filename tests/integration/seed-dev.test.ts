@@ -55,12 +55,12 @@ describe('the development seed', { timeout: 60_000 }, () => {
     }
   )
 
-  it('creates one admin, two teachers and three students', async () => {
+  it('creates one admin, two teachers and three students, and more students behind them', async () => {
     const result = await seed()
     expect(result).toMatchObject({ status: 0, stderr: '' })
 
     const all = await users()
-    expect(all.map((user) => user.role)).toEqual([
+    expect(all.slice(0, 6).map((user) => user.role)).toEqual([
       'ADMIN',
       'TEACHER',
       'TEACHER',
@@ -68,10 +68,11 @@ describe('the development seed', { timeout: 60_000 }, () => {
       'STUDENT',
       'STUDENT',
     ])
-    for (const user of all) {
-      expect(user.deactivatedAt).toBeNull()
-      expect(result.stdout).toContain(user.phoneNumber)
-    }
+    expect(all.slice(6).map((user) => user.role)).toEqual(Array(9).fill('STUDENT'))
+    for (const user of all) expect(user.deactivatedAt).toBeNull()
+    for (const user of all.slice(0, 6)) expect(result.stdout).toContain(user.phoneNumber)
+    // Nothing was left out
+    expect(result.stdout).not.toContain('Left out')
   })
 
   it('lets all six log in with the phone and ID number that it prints', async () => {
@@ -97,10 +98,13 @@ describe('the development seed', { timeout: 60_000 }, () => {
   })
 
   it('adds only the accounts that are missing', async () => {
-    const last = (await users())[5]
-    await db.user.delete({ where: { id: last.id } })
+    // The student without a class. The others have a history, which nobody can delete
+    const all = await users()
+    await db.user.delete({ where: { id: all.at(-1)!.id } })
     expect(await seed()).toMatchObject({ status: 0 })
-    expect(await db.user.count()).toBe(6)
+    const again = await users()
+    expect(again.slice(0, -1)).toEqual(all.slice(0, -1))
+    expect(again.at(-1)).toMatchObject({ phoneNumber: all.at(-1)!.phoneNumber, fullName: all.at(-1)!.fullName })
   })
 
   it('gives the first teacher a subject with a book of 12 pages and one without a book', async () => {
@@ -122,7 +126,7 @@ describe('the development seed', { timeout: 60_000 }, () => {
         db.bookUpload.count(), db.auditLog.count(),
       ])
     const before = await counts()
-    expect(before.slice(0, 9)).toEqual([1, 2, 1, 2, 2, 2, 1, 1, 0])
+    expect(before.slice(0, 9)).toEqual([2, 6, 5, 10, 11, 10, 1, 1, 0])
     expect(await seed()).toMatchObject({ status: 0, stderr: '' })
     expect(await counts()).toEqual(before)
   })

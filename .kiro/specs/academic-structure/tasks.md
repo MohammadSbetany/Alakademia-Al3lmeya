@@ -415,9 +415,10 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §14. The tests use the Playwright setup of `foundation-auth` task 38 at 360×640 and 1280×720, with its own test database and years relative to the real date.
 
-- [ ] 52. Extend the development seed
+- [x] 52. Extend the development seed
+  - The parts are in `scripts/dev-seed/`, one file for each area. A later spec adds its own file and one line in `index.ts`.
   - Two academic years, classes of several study years, a shared offering, teachers, and students who are current, left, transferred, waiting and repeating. Use the operations, not direct inserts, so audit entries exist.
-  - Files: `scripts/dev-seed.ts`, `tests/integration/seed-dev.test.ts`
+  - Files: `scripts/dev-seed.ts`, `scripts/dev-seed/`, `tests/integration/seed-dev.test.ts`, `tests/integration/seed-dev-data.test.ts`, `tests/unit/seed/years.test.ts`
   - Tests: running it twice, or on a database with the older seed, does not fail or duplicate; it still refuses production; the waiting list and one student page have data
   - _Requirements: 15.1, 21.1_
 
