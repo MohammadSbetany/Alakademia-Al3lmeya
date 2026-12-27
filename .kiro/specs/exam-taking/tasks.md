@@ -264,10 +264,10 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: the table of §11 for every page and route; one test for each problem found
   - _Requirements: 13.1, 13.2, 13.5, 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 17.5_
 
-- [ ] 25. Extend the development seed
+- [x] 25. Extend the development seed
   - With the real operations and a clock in the past, no trigger switched off.
   - Design: §14. Prototype: `live/seed.ts` as a pattern only
-  - Files: `scripts/dev-seed.ts`, `tests/integration/seed-dev.test.ts`
+  - Files: `scripts/dev-seed/attempts.ts`, `scripts/dev-seed/exams.ts`, `tests/integration/seed-dev-data.test.ts`
   - Tests: the six cases of 16.7; twice does not duplicate; refuses production
   - _Requirements: 16.7_
 

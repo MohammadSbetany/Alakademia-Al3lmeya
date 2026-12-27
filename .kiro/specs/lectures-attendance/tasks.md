@@ -317,9 +317,9 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §12. 360×640 and 1280×720, own test database, dates relative to the real date. **Needs from AS:** AS 52.
 
-- [ ] 36. Extend the development seed
+- [x] 36. Extend the development seed
   - Lectures of the last weeks, today and next weeks for two offerings. Use the operations, not inserts.
-  - Files: `scripts/dev-seed.ts`, `tests/integration/seed-dev.test.ts`
+  - Files: `scripts/dev-seed/lectures.ts`, `tests/integration/seed-dev-data.test.ts`
   - Tests: all three statuses, one cancelled, one mistake, one with missing attendance; twice does not duplicate; refuses production
   - _Requirements: 12.11_
 

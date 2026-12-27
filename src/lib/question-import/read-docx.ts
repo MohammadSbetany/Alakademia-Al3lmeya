@@ -33,7 +33,12 @@ const MAX_LINE_LENGTH = 1_000_000
 const MAX_DEFINITIONS = 50_000
 
 class Refuse extends Error {
-  constructor(readonly code: DocxError) { super(code) }
+  // Not `constructor(readonly code)`: Node.js runs the scripts, such as the seed, without that syntax
+  readonly code: DocxError
+  constructor(code: DocxError) {
+    super(code)
+    this.code = code
+  }
 }
 
 const W = ['http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'http://purl.oclc.org/ooxml/wordprocessingml/main']
@@ -46,7 +51,12 @@ const WORD_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingm
 /** Unpacks one part at a time in pieces, counts the real bytes, and never trusts the sizes in the file */
 class Package {
   private unpacked = 0
-  private constructor(private zip: ZipFile, private entries: Map<string, Entry>) {}
+  private zip: ZipFile
+  private entries: Map<string, Entry>
+  private constructor(zip: ZipFile, entries: Map<string, Entry>) {
+    this.zip = zip
+    this.entries = entries
+  }
 
   static async open(file: Buffer): Promise<Package> {
     const zip = await yauzl.fromBufferPromise(file, { lazyEntries: true })
