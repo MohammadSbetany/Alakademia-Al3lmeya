@@ -17,7 +17,7 @@ type Props = {
   onDrop?: (studentId: string) => void
   /** Something else that admin can do first about the warnings of one student, for example a link */
   extra?: (group: WarningGroup) => ReactNode
-  /** Above the warnings, what they are about */
+  /** Below the warnings, what they are about */
   details?: ReactNode
 }
 
@@ -35,7 +35,6 @@ export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = 
       onClose={onBack}
       description={
         <div className="flex flex-col gap-3">
-          {details}
           {groups.map(({ student, warnings, fingerprint }) => (
             <div key={fingerprint} className="flex flex-col gap-1">
               {student && <h3 className="font-bold">{student.name}</h3>}
@@ -59,6 +58,7 @@ export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = 
               )}
             </div>
           ))}
+          {details}
         </div>
       }
     >

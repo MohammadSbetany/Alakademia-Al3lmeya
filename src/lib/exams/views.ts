@@ -1,6 +1,6 @@
 import { db } from '@/lib/db'
 import { introQuestions } from '@/lib/db/queries/exam-intro'
-import { copySources, countFollowUp, examChoices, findExam, findExamPage, findExams, withCurrentSemester } from '@/lib/db/queries/exam-pages'
+import { copySources, countFollowUp, countRequests, makeupRequests, makeupStudents, examChoices, findExam, findExamPage, findExams, withCurrentSemester } from '@/lib/db/queries/exam-pages'
 import { otherVersionInBank } from '@/lib/db/queries/exam-questions'
 import { studentQuestions } from '@/lib/db/queries/exam-view'
 import { bankPage, bankRows, randomQuestions, type Viewer } from '@/lib/db/queries/question-bank'
@@ -29,8 +29,22 @@ export const getFollowUpCount = (viewer: Viewer) => countFollowUp(db, viewer, ne
 /** Null: a wrong ID, or an exam that this teacher may not open */
 export async function getExamPage(viewer: Viewer, id: string) {
   const exam = await findExamPage(db, viewer, id, new Date())
-  return exam && { ...exam, otherInBank: exam.started ? await otherVersionInBank(db, id) : [] }
+  if (!exam) return null
+  // 11.2: a makeup exam only for a published exam. makeupStudents() gives a teacher nothing
+  const open = exam.state !== 'DRAFT' && exam.state !== 'CANCELLED'
+  return {
+    ...exam,
+    otherInBank: exam.started ? await otherVersionInBank(db, id) : [],
+    students: open ? await makeupStudents(db, viewer, id, new Date()) : [],
+  }
 }
+
+/** 11.9. Nothing for a teacher */
+export const getMakeupRequests = (viewer: Viewer, query: Record<string, unknown>) =>
+  makeupRequests(db, viewer, readExamsView('teacher', query).page)
+
+/** 11.9: the number on the admin dashboard */
+export const getRequestCount = (viewer: Viewer) => countRequests(db, viewer)
 
 /**
  * The exam whose questions this person may change now, for the page that adds them. Null as in getExamPage().

@@ -8,11 +8,11 @@ import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { messages } from '@/lib/i18n'
+import { PeriodFields, type Moment } from './PeriodFields'
 
 const texts = messages.exams
 const labels = messages.examsNew
 
-type Moment = { day: string; time: string }
 /** As the fields show them: the clock in Hebron, and empty without a date */
 export type SettingsValues = {
   /** Null for the midterm and the final */
@@ -81,29 +81,6 @@ export function ExamSettings({ examId, saved, datesEditable }: Props) {
     change.submit({ examId, seen: form.base, wanted: values })
   }
 
-  const moment = (key: 'start' | 'end') => (
-    <fieldset className="grid min-w-0 grid-cols-1 gap-3 min-[24rem]:grid-cols-2">
-      <legend className="mb-1 font-bold">{labels[key]}</legend>
-      <Input
-        label={labels.day}
-        aria-label={`${labels.day}: ${labels[key]}`}
-        type="date"
-        dir="ltr"
-        value={values[key].day}
-        onChange={(event) => set({ [key]: { ...values[key], day: event.target.value } })}
-        error={errorOf(key)}
-      />
-      <Input
-        label={labels.time}
-        aria-label={`${labels.time}: ${labels[key]}`}
-        type="time"
-        dir="ltr"
-        value={values[key].time}
-        onChange={(event) => set({ [key]: { ...values[key], time: event.target.value } })}
-      />
-    </fieldset>
-  )
-
   const box = (key: 'shuffleQuestions' | 'shuffleOptions') => (
     <label className="flex min-h-11 items-center gap-2">
       <input
@@ -129,10 +106,7 @@ export function ExamSettings({ examId, saved, datesEditable }: Props) {
         />
       )}
       {datesEditable && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {moment('start')}
-          {moment('end')}
-        </div>
+        <PeriodFields value={values} onChange={set} error={error} />
       )}
       <Input
         label={labels.duration}

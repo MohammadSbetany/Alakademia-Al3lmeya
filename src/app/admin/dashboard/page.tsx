@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { FollowUpCount } from '@/components/exams/FollowUpCount'
+import { RequestCount } from '@/components/exams/RequestCount'
 import { DashboardLinks } from '@/components/layout/DashboardLinks'
 import { Navigation } from '@/components/layout/Navigation'
 import { MissingCount } from '@/components/lectures/MissingCount'
@@ -37,6 +38,16 @@ const sections = (adminId: string) => [
     note: (
       <Suspense>
         <FollowUpCount adminId={adminId} />
+      </Suspense>
+    ),
+  },
+  {
+    href: '/admin/makeup-requests',
+    label: messages.makeups.requestsTitle,
+    icon: 'requests' as const,
+    note: (
+      <Suspense>
+        <RequestCount adminId={adminId} />
       </Suspense>
     ),
   },

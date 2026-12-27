@@ -7,6 +7,9 @@ import { ExamActions } from './ExamActions'
 import { examName, ExamPlace, ExamState, ExamTimes } from './ExamCard'
 import { ExamLink } from './ExamLink'
 import { ExamQuestions } from './ExamQuestions'
+import { IntroForm } from './IntroForm'
+import { IntroList } from './IntroList'
+import { Makeups } from './Makeups'
 import { ExamSettings } from './ExamSettings'
 
 const texts = messages.exams
@@ -108,6 +111,8 @@ export function ExamContent({ area, exam }: { area: 'admin' | 'teacher'; exam: N
         />
       </section>
 
+      <Makeups area={area} exam={exam} />
+
       <div className="flex flex-wrap gap-3">
         {canEdit && <ButtonLink href={`/${area}/exams/${id}/questions/add`}>{labels.addQuestions}</ButtonLink>}
         <ButtonLink href={`/${area}/exams/${id}/preview`} variant="secondary">
@@ -124,6 +129,9 @@ export function ExamContent({ area, exam }: { area: 'admin' | 'teacher'; exam: N
         totalPoints={exam.totalPoints}
         canEdit={canEdit}
       />
+
+      {/* 16.1: only admin changes the questions before the exam. A cancelled exam takes no change */}
+      {isAdmin && !cancelled ? <IntroForm key={id} examId={id} intro={intro} /> : <IntroList questions={intro} />}
     </main>
   )
 }

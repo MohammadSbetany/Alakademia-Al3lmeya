@@ -176,3 +176,19 @@ describe('the questions of the exam page', () => {
     expect(html).not.toContain(texts.changedInBank) // A started exam has no newer version to take
   })
 })
+
+it('has the form of the questions before the exam for admin, and their text for a teacher (16.1)', async () => {
+  const exam = await newExam(s.offeringId, { name: 'شروط' })
+  await db.examIntroQuestion.create({
+    data: {
+      examId: exam, seriesId: randomUUID(), position: 1, type: 'OPEN', text: 'ما اسمك؟', boxes: [], required: true,
+      createdAt: T('09-01T08:00'),
+    },
+  })
+  await logIn(s.teacher)
+  const shown = await asTeacher(exam)
+  expect(shown).toContain('ما اسمك؟')
+  expect(shown).not.toContain(messages.examsNew.addIntro)
+  await logInAs('ADMIN')
+  expect(has(await asAdmin(exam), messages.examsNew.addIntro)).toBe(true)
+})

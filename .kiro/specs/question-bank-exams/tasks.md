@@ -386,7 +386,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §10, §11. **Needs:** AS 15.
 
-- [ ] 40. Add makeup exams to the exam page and build the requests page
+- [x] 40. Add makeup exams to the exam page and build the requests page
   - Files: `src/components/exams/MakeupForm.tsx`, `src/app/admin/exams/[id]/page.tsx`, `src/app/teacher/exams/[id]/page.tsx`, `src/app/admin/makeup-requests/page.tsx`, `src/app/admin/dashboard/page.tsx`, `tests/unit/components/makeup-form.test.tsx`, `tests/integration/exams/pages-makeups.test.ts`
   - Tests: several students; refused ones named; warnings per student, one can be taken out; change and withdraw; accept with dates, reject with note; number on the dashboard; "لا توجد طلبات"; teacher sees names, classes and dates only
   - _Requirements: 11.2, 11.3, 11.9, 11.10, 11.11, 11.12_

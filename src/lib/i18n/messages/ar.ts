@@ -311,6 +311,12 @@ export const messages = {
     choose: 'اختيار السؤال', added: 'تمت إضافة الأسئلة. عددها: {count}', pickAgain: 'اختيار أسئلة أخرى',
     picked: 'الأسئلة التي ستُضاف', countOf: 'عدد الأسئلة: {level}', toAdd: 'ستُضاف: {count}',
     noSources: 'لا يوجد امتحان آخر فيه أسئلة', sources: 'الامتحان المنسوخ منه', newQuestion: 'سؤال جديد',
+    // Makeup exams and requests
+    makeups: 'الامتحانات التعويضية', noMakeups: 'لا يوجد امتحان تعويضي', chooseStudents: 'الطلاب',
+    findStudent: 'ابحث بالاسم', studentStarted: 'بدأ الطالب الامتحان', studentNotStarted: 'لم يبدأ الطالب الامتحان',
+    leftOffering: 'غادر المقرر', inactive: 'حساب غير نشط', given: 'أُعطي الامتحان التعويضي. عدد الطلاب: {count}',
+    refusedStudents: 'لم يُعطَ هؤلاء الطلاب', sentAt: 'أُرسل في {date}', requests: 'طلبات الامتحان التعويضي',
+    requestCount: 'طلبات تنتظر القرار: {count}',
     // The preview
     previewNote: 'هكذا سيرى الطلاب هذا الامتحان. لا يُحفظ شيء هنا.', openAnswer: 'إجابتك',
     allPoints: 'النقاط لكل سؤال', savePoints: 'حفظ النقاط', setAll: 'تطبيق على كل الأسئلة',
