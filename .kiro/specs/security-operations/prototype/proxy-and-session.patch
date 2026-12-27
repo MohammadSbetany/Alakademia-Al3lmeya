@@ -1,0 +1,68 @@
+diff --git a/src/lib/auth/session.ts b/src/lib/auth/session.ts
+index 2693c04..ef6647a 100644
+--- a/src/lib/auth/session.ts
++++ b/src/lib/auth/session.ts
+@@ -1,6 +1,7 @@
+-import { createHash, randomBytes } from 'node:crypto'
++import { createHash } from 'node:crypto'
+ import { cookies } from 'next/headers'
+ import type { Prisma, Role } from '@/generated/prisma/client'
++import { newToken } from '@/lib/security/session-token'
+ import { env } from '@/lib/config/env'
+ import { db } from '@/lib/db'
+ import {
+@@ -30,7 +31,7 @@ export async function createSession(
+   ipAddress: string | null,
+   rememberMe: boolean
+ ): Promise<{ token: string; expiresAt: Date }> {
+-  const token = randomBytes(32).toString('hex')
++  const token = newToken()
+   const createdAt = new Date()
+   const expiresAt = new Date(createdAt.getTime() + secondsFor(rememberMe) * 1000)
+   await replaceSession(tx, {
+diff --git a/src/proxy.ts b/src/proxy.ts
+index 29be82d..fb2ad5c 100644
+--- a/src/proxy.ts
++++ b/src/proxy.ts
+@@ -1,5 +1,8 @@
+ import { randomBytes } from 'node:crypto'
+ import { NextResponse, type NextRequest } from 'next/server'
++import { getIpNetwork, getTrustedIpAddress } from '@/lib/security/ip'
++import { countRequest, tokenKey } from '@/lib/security/request-limit'
++import { isOwnToken } from '@/lib/security/session-token'
+ 
+ const isDevelopment = process.env.NODE_ENV === 'development'
+ 
+@@ -21,7 +24,32 @@ function contentSecurityPolicy(nonce: string): string {
+ }
+ 
+ /** Only adds headers. Permissions are checked in every page, action and route, never here. */
++const EXAM = /^\/api\/(attempts|exams)\//
++const BURST_MAX = Number(process.env.LAB_BURST_MAX ?? 120)
++const USER_MAX = Number(process.env.LAB_USER_MAX ?? 600), VISITOR_MAX = Number(process.env.LAB_VISITOR_MAX ?? 3000)
++function overLimit(request: NextRequest): boolean {
++  const now = Date.now()
++  const token = request.cookies.get('session')?.value
++  const own = isOwnToken(token)
++  if (process.env.LAB_LOG) console.log('LAB', process.pid, request.method, request.nextUrl.pathname, own ? 'user' : 'visitor')
++  if (own) {
++    if (EXAM.test(request.nextUrl.pathname)) return false
++    const prefetch = request.headers.has('next-router-prefetch')
++    const part = prefetch ? 0.5 : 1, key = tokenKey(token)
++    return !countRequest(key, BURST_MAX * part, now, 10_000) || !countRequest(key, USER_MAX * part, now)
++  }
++  const ip = getTrustedIpAddress(request.headers)
++  return ip !== null && !countRequest(`ip:${getIpNetwork(ip)}`, VISITOR_MAX, now)
++}
+ export function proxy(request: NextRequest) {
++  if (overLimit(request)) {
++    const seconds = String(60 - Math.floor(Date.now() / 1000) % 60)
++    const headers = { 'Retry-After': seconds, 'Cache-Control': 'no-store' }
++    const isPage = request.headers.get('sec-fetch-mode') === 'navigate' || request.headers.get('accept')?.includes('text/html')
++    return isPage
++      ? new NextResponse('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>x</title><p>الموقع مشغول الآن. حاول مرة أخرى بعد لحظات</p></html>', { status: 429, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } })
++      : NextResponse.json({ success: false, error: 'auth.busy' }, { status: 429, headers })
++  }
+   const policy = contentSecurityPolicy(randomBytes(16).toString('base64'))
+   // Next.js reads the nonce from the request, and adds it to its own scripts
+   const headers = new Headers(request.headers)

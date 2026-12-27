@@ -1,0 +1,30 @@
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { computeIdNumberHmac } from '@/lib/security'
+import { db } from '@/lib/db'
+import { newStudent, published, school, publish, as } from './lab/tests/integration/exams/world'
+import { testPdf } from './lab/scripts/test-pdf'
+const count = Number(process.argv[2] ?? 500)
+const s = await school(0)
+await published(s, 50)
+const now = Date.now()
+await publish(s.midterm, { startsAt: new Date(now - 60_000), endsAt: new Date(now + 6 * 3600_000), durationMinutes: 120 })
+const people: { id: string; phone: string; idNumber: string; cookie: string }[] = []
+const sessionFor = async (id: string, token: string) => db.session.create({ data: { userId: id, tokenHash: createHash('sha256').update(token).digest('hex'), ipAddress: null, createdAt: new Date(), expiresAt: new Date(now + 86_400_000) } })
+for (let i = 0; i < count; i++) {
+  const id = await newStudent(s), idNumber = `9${String(i).padStart(8, '0')}`, phone = `0590${String(i).padStart(6, '0')}`
+  await db.user.update({ where: { id }, data: { phoneNumber: phone, idNumberHmac: computeIdNumberHmac(idNumber) } })
+  people.push({ id, phone, idNumber, cookie: `session=live-${i}` })
+}
+await sessionFor(s.admin, 'admin-token')
+const [edition, file] = [randomUUID(), randomUUID()]
+await db.$transaction([
+  db.bookEdition.create({ data: { id: edition, subjectId: s.subjectId, currentFileId: file } }),
+  db.bookFile.create({ data: { id: file, editionId: edition, originalName: 'book.pdf', sizeBytes: 1000, pageCount: 60, contentHash: 'hash', uploadedById: s.admin, uploadedAt: new Date() } }),
+])
+const pages = `${process.env.STORAGE_LOCAL_DIR}/books/${file}/pages`
+mkdirSync(pages, { recursive: true })
+for (let p = 1; p <= 60; p++) writeFileSync(`${pages}/${p}.pdf`, testPdf({ pages: 1 }))
+writeFileSync(new URL('./world.json', import.meta.url), JSON.stringify({ ...s, edition, file, people }))
+await db.$disconnect()
+console.log('ready')

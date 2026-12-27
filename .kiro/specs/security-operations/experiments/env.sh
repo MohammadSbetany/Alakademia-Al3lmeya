@@ -1,0 +1,1 @@
+export DATABASE_URL=postgresql://alakademia_app:lab_app_pw@127.0.0.1:55433/alakademia_test_academics_live HMAC_SECRET=only-for-tests-xxxxxxxxxxxxxxxxxxxx TRUSTED_IP_HEADER=x-real-ip NEXT_TELEMETRY_DISABLED=1 STORAGE_DRIVER=local STORAGE_LOCAL_DIR=/private/tmp/claude-501/s/129028838289/scratchpad/tmp-academics/storage
