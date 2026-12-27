@@ -54,7 +54,7 @@ export async function insertAccount(person: Account, role: Role = 'STUDENT'): Pr
 /** A question of the bank with its first version. A version and its answer belong together */
 const OPTIONS = ['الخيار الأول', 'الخيار الثاني', 'الخيار الثالث', 'الخيار الرابع']
 
-async function insertQuestion(subjectId: string, addedById: string, text: string, options = OPTIONS): Promise<string> {
+export async function insertQuestion(subjectId: string, addedById: string, text: string, options = OPTIONS): Promise<string> {
   const id = randomUUID()
   const content = { text, options }
   const keys = questionKeys(content)
