@@ -7,7 +7,8 @@ import { computeIdNumberHmac, convertArabicDigits } from '@/lib/security'
 /** The secrets that a test used. The search also finds things that only look like a secret. */
 export type Secrets = { idNumbers?: string[] }
 
-const UUID = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi
+/** The numbers inside a UUID can look like an ID number or a phone number */
+export const UUID = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi
 
 /** Collects everything written to the console. Undo it with vi.restoreAllMocks(). */
 export function captureOutput(): unknown[] {
@@ -26,7 +27,6 @@ export function captureOutput(): unknown[] {
 
 /** Names what was found, never the secret itself */
 export function findSecrets(value: unknown, secrets: Secrets = {}): string[] {
-  // The numbers inside a UUID can look like an ID number
   const text = readableText(value).replace(UUID, '')
   const digits = convertArabicDigits(text)
   const found: string[] = []

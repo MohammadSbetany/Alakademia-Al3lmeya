@@ -11,7 +11,7 @@ import { db } from '@/lib/db'
 import { computeIdNumberHmac } from '@/lib/security'
 import { waitingForLocks } from './setup/locks'
 import { itIsOnlyForAdmins, logIn, logInAs } from './setup/log-in'
-import { captureOutput, expectNoSecrets, findSecrets } from './setup/no-secrets'
+import { captureOutput, expectNoSecrets, findSecrets, UUID } from './setup/no-secrets'
 import { arabicDigits, comeFrom, createUser, formData, idNumbers, newPerson, type Person } from './setup/people'
 
 vi.mock('@/lib/audit', { spy: true })
@@ -362,5 +362,5 @@ describe('the edit page', () => {
 it('leaves no secrets in the output and the audit log', async () => {
   await expectNoSecrets(output, { idNumbers })
   const entries = JSON.stringify(await db.auditLog.findMany({ where: { action: { startsWith: 'account_' } } }))
-  expect(entries).not.toMatch(/05\d{8}/)
+  expect(entries.replace(UUID, '')).not.toMatch(/05\d{8}/)
 })
