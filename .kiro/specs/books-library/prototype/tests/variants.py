@@ -1,0 +1,15 @@
+import pikepdf, sys, os
+B='books/'
+p=pikepdf.open(B+'nested300.pdf'); p.save(B+'objstm300.pdf',object_stream_mode=pikepdf.ObjectStreamMode.generate); p.save(B+'linear300.pdf',linearize=True); p.close()
+p=pikepdf.open(B+'small12.pdf')
+p.save(B+'password.pdf',encryption=pikepdf.Encryption(user='secret',owner='boss',R=6))
+p.save(B+'owneronly.pdf',encryption=pikepdf.Encryption(user='',owner='boss',R=6))
+p.close()
+z=pikepdf.new(); z.save(B+'nopages.pdf')
+d=open(B+'small12.pdf','rb').read()
+open(B+'truncated.pdf','wb').write(d[:len(d)*2//3])
+i=d.rfind(b'startxref'); open(B+'badxref.pdf','wb').write(d[:i]+b'startxref\n12345\n%%EOF\n')
+open(B+'fake.pdf','wb').write(b'PK\x03\x04'+os.urandom(200000)); open(B+'empty.pdf','wb').close()
+open(B+'text.pdf','w').write('hello '*5000)
+j=bytearray(d); m=d.find(b'/Type/Page/Parent',len(d)//2); j[m-4:m+40]=b'\0'*44; open(B+'brokenpage.pdf','wb').write(j)
+b=open(B+'flat300.pdf','rb').read(); open(B+'truncated150.pdf','wb').write(b[:-3000])

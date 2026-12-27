@@ -1,0 +1,95 @@
+// The book of a subject is the set of its editions. An edition is never deleted
+model BookEdition {
+  id            String    @id @default(uuid()) @db.Uuid
+  subjectId     String    @map("subject_id") @db.Uuid
+  startYearId   String?   @map("start_year_id") @db.Uuid // Null: the first edition, for all classes before the second one
+  title         String? // Null: the page shows "كتاب [subject]"
+  currentFileId String    @map("current_file_id") @db.Uuid
+  hiddenAt      DateTime? @map("hidden_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subject     Subject           @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  startYear   AcademicYear?     @relation(fields: [startYearId], references: [id], onDelete: Restrict)
+  // Two columns, so the current file always belongs to this edition
+  currentFile BookFile          @relation("CurrentFile", fields: [currentFileId, id], references: [id, editionId], onDelete: Restrict)
+  files       BookFile[]        @relation("EditionFiles")
+  positions   ReadingPosition[]
+
+  @@unique([subjectId, startYearId])
+  @@index([startYearId])
+  @@map("book_editions")
+}
+
+// A published PDF. Never changed or deleted. The storage keys come from the id
+model BookFile {
+  id           String   @id @db.Uuid // The id of its upload, so one upload is published at most once
+  editionId    String   @map("edition_id") @db.Uuid
+  originalName String   @map("original_name")
+  sizeBytes    Int      @map("size_bytes") // At most 500 MB, so an integer is enough
+  pageCount    Int      @map("page_count")
+  contentHash  String   @map("content_hash")
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  uploadedAt   DateTime @map("uploaded_at") @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3) // When it was published
+
+  edition    BookEdition   @relation("EditionFiles", fields: [editionId], references: [id], onDelete: Restrict)
+  uploadedBy User          @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  currentIn  BookEdition[] @relation("CurrentFile")
+
+  @@unique([id, editionId]) // Target of the foreign key of book_editions
+  @@index([editionId])
+  @@map("book_files")
+}
+
+// A file that is not published yet. The row is deleted when it is published, cancelled, refused or 24 hours old
+model BookUpload {
+  id              String    @id @db.Uuid
+  subjectId       String    @map("subject_id") @db.Uuid
+  uploadedById    String    @map("uploaded_by_id") @db.Uuid
+  originalName    String    @map("original_name")
+  sizeBytes       Int       @map("size_bytes")
+  storageUploadId String?   @map("storage_upload_id") // Null once all parts are joined
+  contentHash     String?   @map("content_hash") // Set when all parts are joined
+  pageCount       Int?      @map("page_count") // Set by the first step of the check
+  pagesReady      Int       @default(0) @map("pages_ready") // Equal to pageCount: checked, ready to publish
+  removedAt       DateTime? @map("removed_at") @db.Timestamptz(3) // Set before its files are deleted from storage
+  lastActivityAt  DateTime  @map("last_activity_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  subject    Subject          @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  uploadedBy User             @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  parts      BookUploadPart[]
+
+  @@index([subjectId])
+  @@index([lastActivityAt])
+  @@map("book_uploads")
+}
+
+model BookUploadPart {
+  uploadId String @map("upload_id") @db.Uuid
+  part     Int    @db.SmallInt // From 1
+  etag     String // From the storage, needed to join the parts
+  sha256   String
+
+  upload BookUpload @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+
+  @@id([uploadId, part])
+  @@map("book_upload_parts")
+}
+
+// The last page a user read. Only this user ever gets it
+model ReadingPosition {
+  userId    String   @map("user_id") @db.Uuid
+  editionId String   @map("edition_id") @db.Uuid
+  page      Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  edition BookEdition @relation(fields: [editionId], references: [id], onDelete: Restrict)
+
+  @@id([userId, editionId])
+  @@index([editionId])
+  @@map("reading_positions")
+}

@@ -23,7 +23,7 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 | SQL injection | Prisma or parameters only; the "Unsafe" raw functions are forbidden | all |
 | Changing an ID in a request to see other data | Permission check on the server in every page, action and route, tested with the IDs of others | all |
 | Too much data in a response | Select only the needed fields; check the real response, not only the screen | all |
-| Book links that are shared | Private storage, short links, permission check for each request | 3 |
+| Book links that are shared | Private storage without links for browsers: every address belongs to the site and checks the session and the permission on each request | 3 |
 | Dangerous uploads | Check size, type and real content; limits for unpacked Word files; no external content | 3, 6 |
 | Seeing answers early | Correct answers never leave the server before release | 6, 7, 9, 10 |
 | Submitting late, changing time | Only server time counts | 5, 7 |
@@ -48,7 +48,7 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 - Storage bucket is private
 - Encrypted backups in another place, with a tested restore
 - Alerts for many failed logins and for server errors
-- Admins keep their ID number private and lock their phones. Decide about a second login step for admins
+- Admins keep their ID number private and lock their phones. No second login step for admins: the owner decided on 2026-12-27 that admins enter immediately, like everyone else. Do not ask again
 - A short plan for an incident: end all sessions, change the keys, read the audit log, restore, inform the academy
 - Limits against floods of requests, also for logged-in users, and a cleanup of `login_attempts`
 - `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` if the site runs on several servers
