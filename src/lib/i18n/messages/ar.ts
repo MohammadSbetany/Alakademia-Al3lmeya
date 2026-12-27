@@ -144,6 +144,14 @@ export const messages = {
     W16: 'للطالب حضور أو امتحانات أو علامات في هذا الصف، ولن يراها بعد هذا التغيير.',
     W17: 'للطالب صف أحدث: {class}. لن يتغير تسجيله فيه.',
     W18: 'تُحتسب هذه المادة عادةً في {studyYear}.',
+    W19: 'موعد المحاضرة خارج تواريخ الفصل الدراسي: {date}.',
+    W20: 'هذا الموعد مضى: {date}، {time}.',
+    W21: 'للمقرر محاضرة أخرى في هذا الوقت: {date}، {time}.',
+    W22: 'لدى المعلم {teacher} محاضرة أخرى في هذا الوقت: {subject}، {date}، {time}.',
+    W23: 'لدى بعض الطلاب محاضرة أخرى في هذا الوقت: {subject}، {date}، {time}. عدد الطلاب: {count}.',
+    W24: 'محاضرات {subject} تتعارض مع محاضرات {other}. عدد المحاضرات: {count}.',
+    W25: 'سُجّل حضور هذه المحاضرة. عدد الطلاب: {count}.',
+    W26: 'لم يكن الطالب مسجلًا في المقرر في تاريخ المحاضرة.',
   },
   academics: {
     // Errors: refused for data protection, without a way to continue
@@ -249,5 +257,79 @@ export const messages = {
     recordedNotStarted: 'سُجّل حضور هذه المحاضرة، فلا يمكن نقلها إلى موعد لم يبدأ بعد',
     notStarted: 'يبدأ تسجيل الحضور عند بداية المحاضرة',
     dayEnded: 'انتهى يوم المحاضرة. تسجيل الحضور وتعديله للإدارة فقط',
+    // Labels
+    status: { PRESENT: 'حاضر', ABSENT: 'غائب', NONE: 'لم يُسجَّل' },
+    state: {
+      CANCELLED: 'ملغاة', MISTAKE: 'أُضيفت بالخطأ', NOT_STARTED: 'لم تبدأ', NO_STUDENTS: 'لا يوجد طلاب',
+      NOT_RECORDED: 'لم يُسجَّل الحضور', PARTLY: 'الحضور ناقص', RECORDED: 'سُجّل الحضور',
+    },
+    page: {
+      lectures: 'المحاضرات', missing: 'محاضرات ينقصها الحضور', mine: 'محاضراتي', attendance: 'سجل الحضور',
+      today: 'اليوم', next: 'القادمة', past: 'السابقة',
+    },
+    action: {
+      add: 'إضافة محاضرة', addWeekly: 'إضافة محاضرات أسبوعية', cancel: 'إلغاء المحاضرة', mistake: 'أُضيفت بالخطأ',
+      record: 'تسجيل الحضور', restPresent: 'تحديد الباقين حاضرين', save: 'حفظ الحضور',
+    },
+    // Notes and empty lists
+    exists: 'موجودة بالفعل',
+    outside: 'خارج تواريخ الفصل',
+    teacherUntilMidnight: 'يمكن للمعلم التسجيل حتى نهاية اليوم',
+    recordToday: 'سجّل الحضور قبل نهاية اليوم',
+    totals: 'حاضر: {present}، غائب: {absent}، لم يُسجَّل: {notRecorded}',
+    studentTotals: 'حاضر: {present}، غائب: {absent}',
+    saved: 'تم حفظ الحضور',
+    stillMissing: 'بقي طلاب بلا تسجيل. عددهم: {count}',
+    conflict: 'غيّر شخص آخر حضور بعض الطلاب',
+    notInList: 'لم يُحفظ حضور بعض الطلاب لأنهم ليسوا في القائمة. عددهم: {count}',
+    others: 'طلاب لم يكونوا مسجلين في هذا التاريخ',
+    noStudents: 'لا يوجد طلاب في هذه المحاضرة',
+    noLectures: 'لا توجد محاضرات',
+    noNextLectures: 'لا توجد محاضرات قادمة',
+    noPastLectures: 'لا توجد محاضرات سابقة',
+    // NEW TEXTS: not in the requirements, for the project owner to review
+    notScheduled: 'المحاضرة ملغاة أو أُضيفت بالخطأ، فلا يمكن تعديلها',
+    new: {
+      date: 'التاريخ', start: 'وقت البداية', end: 'وقت النهاية', weekday: 'اليوم', from: 'من تاريخ', to: 'إلى تاريخ',
+      addTime: 'إضافة موعد', removeTime: 'إزالة الموعد', preview: 'عرض المحاضرات', create: 'إنشاء المحاضرات',
+      selected: 'عدد المحاضرات المختارة: {count}', changeTimes: 'تغيير الوقت', edit: 'تعديل الموعد',
+      search: 'ابحث بالاسم', allClasses: 'كل الصفوف', allStates: 'كل الحالات', filter: 'تصفية',
+      history: 'سجل التغييرات', savedBy: 'سجّله {name} في {date}',
+      allSubjects: 'كل المواد', allTeachers: 'كل المعلمين', takeOut: 'إزالة من الاختيار',
+      // One line for each date of a warning
+      warningDate: '{date}، {time}', warningSubjectDate: '{subject}: {date}، {time}',
+      // Short names of the warnings, beside a lecture of the weekly preview
+      warningName: {
+        W19: 'خارج تواريخ الفصل', W20: 'موعد مضى', W21: 'تعارض في المقرر نفسه', W22: 'تعارض لدى المعلم',
+        W23: 'تعارض لدى الطلاب',
+      },
+      confirm: {
+        cancel: {
+          title: 'إلغاء المحاضرة',
+          text: 'ستظهر المحاضرة للمعلمين والطلاب بكلمة "ملغاة". يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا.',
+        },
+        cancelSeveral: {
+          title: 'إلغاء المحاضرات المختارة',
+          text: 'ستظهر المحاضرات المختارة للمعلمين والطلاب بكلمة "ملغاة". يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا.',
+        },
+        mistake: {
+          title: 'محاضرة أُضيفت بالخطأ',
+          text: 'لن يرى المعلمون والطلاب هذه المحاضرة، وستبقى ظاهرة للإدارة. يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا.',
+        },
+        mistakeSeveral: {
+          title: 'محاضرات أُضيفت بالخطأ',
+          text: 'لن يرى المعلمون والطلاب المحاضرات المختارة، وستبقى ظاهرة للإدارة. يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا.',
+        },
+        restore: {
+          title: 'إعادة المحاضرة',
+          text: 'ستعود المحاضرة إلى المعلمين والطلاب في موعدها، مع الحضور المسجَّل فيها.',
+        },
+      },
+    },
+  },
+  // Pages that save many values together
+  bulk: {
+    noAnswer: 'تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى',
+    new: { leave: 'لم تُحفظ اختياراتك بعد. هل تريد مغادرة الصفحة؟' },
   },
 } as const

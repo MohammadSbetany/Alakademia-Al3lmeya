@@ -1,9 +1,9 @@
-import type { Day, Now, Time } from '@/lib/academics/calendar'
+import type { Day, Now, Slot, Time } from '@/lib/academics/calendar'
 import type { MessageKey } from '@/lib/i18n'
 
 // Everything here is pure, and compares what the clock in Hebron shows. No time zone takes part.
 
-export type Slot = { day: Day; start: Time; end: Time }
+export type { Slot }
 
 const reached = (day: Day, time: Time, now: Now) => now.day > day || (now.day === day && now.time >= time)
 

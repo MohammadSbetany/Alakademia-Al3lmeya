@@ -6,6 +6,10 @@ const W1 = (count: number, subjects = ['a', 'b', 'c', 'd']): Warning => ({
   params: { count, semester: 'FIRST', subjects },
 })
 const W10 = (name: string): Warning => ({ code: 'W10', params: { class: name } })
+const W20 = (...starts: string[]): Warning => ({
+  code: 'W20',
+  params: { slots: starts.map((start) => ({ day: '2030-10-05', start, end: '13:00' })) },
+})
 const W9: Warning = { code: 'W9', params: {} }
 const W13: Warning = { code: 'W13', params: {} }
 
@@ -40,6 +44,8 @@ describe('a confirmation by admin', () => {
     ['another number', [W1(4)], [W1(5)]],
     ['another subject', [W1(4)], [W1(4, ['a', 'b', 'c', 'x'])]],
     ['another class name', [W10('A')], [W10('B')]],
+    ['another date', [W20('10:00')], [W20('10:30')]],
+    ['one more date', [W20('10:00')], [W20('10:00', '12:00')]],
     ['another warning', [W9], [W13]],
     ['one more warning', [W9], [W9, W13]],
     ['one warning less', [W9, W13], [W9]],
@@ -75,8 +81,22 @@ describe('a confirmation by admin', () => {
 })
 
 describe('an automatic change', () => {
-  it('goes on with W13 only', () => {
-    expect(unconfirmed(groupWarnings(ali, [W13]), [], true)).toBeNull()
+  const slot = { day: '2030-10-05', start: '10:00', end: '11:00' }
+  // One of each code, so a new code must be decided here
+  const all: { [C in Warning['code']]: Extract<Warning, { code: C }>['params'] } = {
+    W1: { count: 4, semester: 'FIRST', subjects: [] }, W2: { count: 4 }, W3: {}, W4: { subject: 'a' }, W5: { count: 1 },
+    W6: {}, W7: { count: 1 }, W8: { subject: 'a' }, W9: {}, W10: { class: 'A' }, W11: {}, W12: {}, W13: {},
+    W14: { label: 'PASSED' }, W15: { studyYear: 1 }, W16: {}, W17: { class: 'A' }, W18: { studyYear: 1 },
+    W19: { days: [slot.day] }, W20: { slots: [slot] }, W21: { slots: [slot] },
+    W22: { teacher: 'T', subject: 'a', slots: [slot] }, W23: { subject: 'a', count: 1, slots: [slot] },
+    W24: { subject: 'a', other: 'b', count: 1 }, W25: { subject: 'a', count: 1, slots: [slot] }, W26: {},
+  }
+
+  it('goes on with W13 and W24 only', () => {
+    const goesOn = Object.entries(all)
+      .filter(([code, params]) => unconfirmed(groupWarnings(ali, [{ code, params } as Warning]), [], true) === null)
+    expect(goesOn.map(([code]) => code)).toEqual(['W13', 'W24'])
+    expect(unconfirmed(groupWarnings(ali, [W13, { code: 'W24', params: all.W24 }]), [], true)).toBeNull()
   })
 
   it('stops for every other warning, and returns only the reasons', () => {

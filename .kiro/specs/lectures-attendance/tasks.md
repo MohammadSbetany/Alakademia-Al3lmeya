@@ -65,7 +65,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: edges of 6.2 to 6.5 and 6.8; both nights of the clock change; a new clock rule moves a stored UTC moment but not a stored day and time; a lecture that starts when another ends is no overlap; weekly slots with 200 and 201, holidays, existing ones, wrong end, last date before first; the default period before, during and after a semester; formats give 0123 digits and ص / م, the same with another computer time zone
   - _Requirements: 1.3, 2.2, 3.2, 3.6, 3.7, 3.8, 6.2, 6.3, 6.4, 6.5, 6.8_
 
-- [ ] 3. Add the texts, the warning codes and the audit actions
+- [x] 3. Add the texts, the warning codes and the audit actions
   - `lecturesMessages` of §10 into `ar.ts`; W19 to W26 into `WarningParams`; `W24` into `AUTOMATIC_GOES_ON`; the eight actions of §11 into `AuditAction`. Add a function beside `warningText()` that gives the lines of dates of a warning. With one date the text holds it. With several the text keeps the subject, the teacher and the count, and the dates are a list below; W25 lists its subject and dates too.
   - Also add the new texts that §10 does not have: short warning names for the weekly preview, the title and question of each confirmation (cancel, mistake, restore), "كل المواد", "كل المعلمين", and the button that takes a refused lecture out.
   - Prototype: `src/lib/i18n/messages/lectures.ts`. Missing: all of the above except the texts

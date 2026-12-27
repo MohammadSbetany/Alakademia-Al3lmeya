@@ -417,7 +417,7 @@ W26: None
 
 `AUTOMATIC_GOES_ON` becomes `['W13', 'W24']` (1.7).
 
-- **Once per text, with all dates (1.5).** W22 is grouped by teacher and subject, W23 and W25 by subject. `warningText()` fills `{date}` and `{time}` for one slot. For several it ends the sentence after the subject and shows the dates as a list below, as W1 does with its subjects. The list scrolls inside the dialog.
+- **Once per text, with all dates (1.5).** W22 is grouped by teacher and subject, W23 and W25 by subject. `warningText()` fills `{date}` and `{time}` for one slot. For several it ends the sentence after the subject and shows the dates as a list below, as W1 does with its subjects. `warningDates()` gives these lines. W25 always has them, with its subject, because its text does not say which lecture it is. The list scrolls inside the dialog.
 - **W21 to W23** use one query for overlapping pairs, one for the open assignments, and one for the attendance lists of both sides. The people are compared in memory with sets. One query for everything timed out: PostgreSQL cannot estimate the list.
 - **W23 counts students on both lists.** For lectures in the future these are the students who count now.
 - **W24** is in `clashWarnings(tx, people, now)`: `people` has for each person the offerings that the action gives and the others they have. One query for 100 students. `count` is the number of lectures of the new subject that have not ended and overlap. It is called in `addStudents`, `transferStudent`, `placeStudent(s)`, `enrollInSubject`, `replaceSubject`, `addClassSubject`, `undoMembership`, `undoEnrollment`, `withdrawYearResult` and `assignTeacher`. AS §5.3 also names `updateClass`, but there no student gets another offering, so it needs no call.
@@ -887,6 +887,8 @@ export const lecturesMessages = {
       selected: 'عدد المحاضرات المختارة: {count}', changeTimes: 'تغيير الوقت', edit: 'تعديل الموعد',
       search: 'ابحث بالاسم', allClasses: 'كل الصفوف', allStates: 'كل الحالات', filter: 'تصفية',
       history: 'سجل التغييرات', savedBy: 'سجّله {name} في {date}',
+      // Added in task 3: allSubjects, allTeachers, takeOut, warningDate, warningSubjectDate, warningName (short
+      // names for the weekly preview), confirm (title and text of each confirmation). See ar.ts
     },
   },
   bulk: {

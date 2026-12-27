@@ -4,6 +4,8 @@ export type Day = string
 export type Time = string
 /** From hebronNow() */
 export type Now = { day: Day; time: Time }
+/** The time of a lecture */
+export type Slot = { day: Day; start: Time; end: Time }
 
 const PARTS = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Asia/Hebron',

@@ -39,6 +39,15 @@ export type AuditAction =
   | 'year3_recitation_recorded'
   | 'year3_recitation_changed'
   | 'year3_recitation_cancelled'
+  // Lectures and attendance
+  | 'lecture_created'
+  | 'lecture_updated'
+  | 'lecture_cancelled'
+  | 'lecture_added_by_mistake'
+  | 'lecture_restored'
+  | 'attendance_recorded'
+  | 'attendance_changed'
+  | 'attendance_cleared'
 
 /**
  * `tx` is the transaction that makes the change, so both are saved or neither is.
