@@ -36,7 +36,7 @@ A server that somebody else controlled is not repaired: make a new one, and set 
    - Only a database password or a storage key was seen, never the server or `.env`: run `npm run end-sessions` instead.
 6. **If the thief could also copy the database** (app or backup password, or the server): they can find the ID numbers from the old secret and that copy, **whatever you change now**. Login needs both numbers, so **change the phone numbers of all admins first**, then of teachers, then of students.
 7. Look for what the thief added: SQL 1 (all admins) and 3. A thief with the app role can add accounts **without** an audit entry. Deactivate every account that you do not know.
-8. Was data changed too? Go to D before starting.
+8. Run `npm run db:deploy` (deployment.md, step 5): it sets the rights and settings of the app and backup role again, and refuses when one of them can do too much. Was data changed too? Go to D before starting.
 9. **Start the site**, run `npm run check:deployment -- https://your-address` (deployment.md, step 9). Watch "حالة الموقع" for some days. Then E, if data could be read.
 
 ## D. Data was changed or is gone
@@ -45,7 +45,7 @@ A server that somebody else controlled is not repaired: make a new one, and set 
 2. **Keep the broken database.** Never drop it or restore over it.
 3. Find **when** it happened: SQL 3 and 4. Ask the people who noticed it.
 4. Choose a backup from **before** that time, by the time that the **storage** shows (a thief with the public key can make a false backup with any name).
-5. Restore into a **new** database on your computer or the database server: deployment.md, "Restore into a new empty database", then `npm run db:deploy`.
+5. Restore into a **new** database on your computer or the database server: deployment.md, "Restore into a new empty database", then `npm run db:deploy`. The owner role must not be a superuser: a false backup could take over the server.
 6. Compare with the broken one, for the lost work: exams, attendance, grades after the time of the backup. Write it down, so teachers can enter it again.
 7. Change the database name in `DATABASE_URL` and `BACKUP_DATABASE_URL`, start the site. Check one login, one book, "حالة الموقع".
 8. A backup from before `npm run add-secret` needs the old `HMAC_SECRET_EXTRA` without the newest secret; then run `npm run add-secret` again with the site stopped.

@@ -2,7 +2,7 @@
 
 **Status:** written 2026-12-27, approved by the project manager 2026-12-27. Requirements: [requirements.md](requirements.md) (84 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [books-library](../books-library/design.md) (BL) and [exam-taking](../exam-taking/design.md) (ET).
 
-Numbers such as 3.7 are criteria of the requirements. "§3" is a section of this document. `prototype/` has the tested start for the code, `experiments/` the scripts that measured it. §11 says what was tested, §12 what was not.
+Numbers such as 3.7 are criteria of the requirements. "§3" is a section of this document. §11 says what was tested, §12 what was not, and [coverage.md](coverage.md) the proof of each criterion. The first code and the scripts that measured it were deleted with task 26; Git keeps them.
 
 ## 1. Overview and key decisions
 
@@ -163,7 +163,7 @@ What task 8 found:
 
 The three roles are created once, by the steps in the deployment guide, because each host has its own way.
 
-**The pooler.** PgBouncer 1.26.2 in transaction mode refuses `lock_timeout` in the startup options. With `ignore_startup_parameters = options` it accepts the connection, keeps the time zone, and **silently loses both time limits**. With the settings at the role, all cases are right. So the pooler no longer has to accept the options, it may also ignore them. Migrations and backups connect directly, not through a pooler.
+**The pooler.** Tried with the built site behind PgBouncer 1.26.2 in transaction mode, with `max_prepared_statements = 200`. It refuses `lock_timeout` in the startup options. With `ignore_startup_parameters = options` it accepts the connection, keeps the time zone, and **silently loses both time limits**. With the settings at the role, all cases are right. So the pooler no longer has to accept the options, it may also ignore them. Migrations and backups connect directly, not through a pooler.
 
 ### 4.4 Checks at the start
 
@@ -188,7 +188,7 @@ The site already sends the headers (FA). This spec proves them at the real addre
 
 | Point | How |
 |-------|-----|
-| IP header (4.1) | `prototype/ip-check.mjs`: one login with a phone number and a random ID number, with the false address 192.0.2.66 in the trusted header, `X-Forwarded-For`, `X-Real-IP` and `Forwarded`. Then read `login_attempts`. The false address saved: "a visitor chooses the address". Nothing saved: "no address, no limit for it". Another one: good, and it is printed as "your address starts with …" |
+| IP header (4.1) | One login with a phone number and a random ID number, with the false address 192.0.2.66 in the trusted header, `X-Forwarded-For`, `X-Real-IP` and `Forwarded`. Then read `login_attempts`. The false address saved: "a visitor chooses the address". Nothing saved: "no address, no limit for it". Another one: good, and it is printed as "your address starts with …" |
 | http (4.3) | Status 301, 307 or 308, and `Location` with https and the same host |
 | Headers (4.4) | Two requests to `/login`: all six headers, two different nonces |
 | Origin (4.5) | A POST to `/api/exams/<random id>/attempt` without a session, once with the own origin and once with another one. Both change nothing; only the first may reach the login check |
@@ -233,8 +233,6 @@ After every check that finds a change, one line goes into the log: `Alarm starte
 **The page** `/admin/site-status`, "حالة الموقع": `requireAuth()`, `requireRole(['ADMIN'])`, `Navigation`, a list of six cards. Each has a name, and "سليم" or "تنبيه منذ [time]" as text and not only as a color. An active one also says what to do; on a good one this sentence would sound like a problem. The dashboard shows the text of 5.5 in its own `Suspense`, and nothing when `readAlarms()` fails. It also gets a card with an icon, like every section. On the computer of a developer the line is there too, because nobody makes a backup there.
 
 ### 6.3 `npm run backup`
-
-`prototype/backup.mjs`:
 
 1. As the backup role: `REPEATABLE READ READ ONLY`, `pg_export_snapshot()`, count the rows of each table.
 2. `pg_dump --format=custom --no-owner --no-privileges --snapshot=…`. The connection goes through environment variables of this process, never as an argument, which others could see in the list of processes. `--no-large-objects`: the site has none, and the app role could make one that the backup role cannot read, which would stop every backup.
@@ -402,6 +400,10 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 | The page and the line | In Chromium at 360 and 1280 px, with two and with all six alarms, without scrolling to the side; contrast, sizes, names and keyboard by the test of all admin pages |
 | Checks at the start | On the built site: another time zone and another secret stop it before the first answer. Without a database, and with one that says nothing, it starts, and stops within 65 s after a database with another secret answers |
 | Pooler, new secret, new version | §4.3, §7.2, §8 |
+
+**How the load was made,** to measure it again on the real host. Each of 500 students, all with one address, starts at a random moment of the first 20 s: login page, login, dashboard, page of the exam, start, the open exam, and then saves. The flood comes from the same address over up to 100 connections: half of it asks for the login page, half for the dashboard with a false cookie. It ran on an own PostgreSQL with the three roles, never on the database of a developer.
+
+**What repeats it now:** `built-limit` (1,500 at once, an address over its limit), `e2e/limit` (the 429 in the browser), `backup`, `restore`, `add-secret`, `built-new-version`, `cleanup`, `check-deployment`, and `start-checks` with a small proxy that drops the startup options like the pooler. Only the load of 500 students, PgBouncer and the official `age` program were tried by hand.
 
 ## 12. Not proved
 

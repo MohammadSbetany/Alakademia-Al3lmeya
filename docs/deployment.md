@@ -115,7 +115,7 @@ Then create the database **as the owner role** (it asks for its password):
 psql -h localhost -U alakademia_owner -d postgres -c 'CREATE DATABASE alakademia'
 ```
 
-You should see `CREATE DATABASE`.
+You should see `CREATE DATABASE`. The host has already made a database? It must belong to the owner role, and nothing in it to the app or the backup role, else step 5 refuses it. As the database admin: `ALTER DATABASE alakademia OWNER TO alakademia_owner;`
 
 The three addresses are:
 
@@ -225,7 +225,7 @@ export OWNER_DATABASE_URL
 unset OWNER_DATABASE_URL
 ```
 
-You should see the steps 1 to 5 and `The database is ready.` When it says `Failed in step "…"`, it names the reason. The command can run again. If a migration failed, read the log of PostgreSQL, and ask the developer.
+You should see the steps 1 to 6 and `The database is ready.` When it says `Failed in step "…"`, it names the reason. It also refuses roles that can do too much: an app role that owns the database, its schema or a table, and a backup role that can do more than read. Correct the role as the database admin. The command can run again. If a migration failed, read the log of PostgreSQL, and ask the developer.
 
 ### 6. The first admin (server)
 
@@ -274,6 +274,17 @@ After one hour, look at `~/backup.log` and at the storage: a new file in `hourly
 ```
 
 You should see 13 lines that start with `ok`, and `Everything is good.` A line with `WRONG` says what to do. The command makes one failed login on purpose. If the address line says "private address", run the command from another place too.
+
+"Storage of the backups" is `WRONG` when the key can delete files. It cannot show whether the key can **replace** a file: look yourself that versioning or object lock is on. With a folder it is `ok`, but who gets into that computer can delete the backups.
+
+The command does not check that the proxy refuses `TRACE` and the path `*`. Check it by hand:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X TRACE https://your-address/
+curl -s -o /dev/null -w '%{http_code}\n' --request-target '*' https://your-address
+```
+
+Any number from 400 to 499 is right. `500` means that the request reached the site: see [the proxy](#the-proxy).
 
 ### 10. A watch service
 
@@ -349,7 +360,7 @@ The commands there say `.env not found. Continuing without it.` This is right.
    psql -h localhost -U alakademia_owner -d postgres -c 'CREATE DATABASE alakademia_restored'
    ```
 
-3. Give the three addresses, all with the **new** database name. Copy each `read` line **alone**, press Enter, paste the address, press Enter. Nothing is shown.
+3. Give the three addresses, all with the **new** database name. The owner role must be a plain role as in "The database and its three roles". The command refuses a superuser, and a role that may use files or programs of the database server: a false backup could take over the whole server with it. Copy each `read` line **alone**, press Enter, paste the address, press Enter. Nothing is shown.
 
    ```bash
    cd ~/alakademia-tools
@@ -375,6 +386,7 @@ The commands there say `.env not found. Continuing without it.` This is right.
 
    - `Not restored. …`: nothing was changed. Read the reason (wrong key, damaged file, database not empty).
    - `… tables have another number of rows`: the database is restored, but compare the list above.
+   - `HMAC_SECRET is not the one of this backup`: the database is restored, but this terminal has the secret of another database. Correct it before the next commands.
 
 5. Set the rights and the newest migrations:
 
@@ -400,10 +412,16 @@ The site must have **the same `HMAC_SECRET`** (and `HMAC_SECRET_EXTRA`) as when 
 
 ### Bring back the books (own computer)
 
-Download the folder `books/` of the backup storage. In the same terminal as the restore, give the settings of the site. Each `read` line alone:
+Download the folder `books/` of the backup storage. In the same terminal as the restore, give the settings of the site: the secret of the restored database, and the storage by its name. Without them the command refuses and changes nothing. Each `read` line alone:
 
 ```bash
 read -rs HMAC_SECRET
+```
+
+If the site has a `HMAC_SECRET_EXTRA`, also this one:
+
+```bash
+read -rs HMAC_SECRET_EXTRA
 ```
 
 ```bash
@@ -411,12 +429,12 @@ read -rs S3_SECRET_ACCESS_KEY
 ```
 
 ```bash
-export HMAC_SECRET S3_SECRET_ACCESS_KEY
+export HMAC_SECRET HMAC_SECRET_EXTRA S3_SECRET_ACCESS_KEY
 export STORAGE_DRIVER=s3 S3_ENDPOINT='https://…' S3_REGION='…' S3_BUCKET='…' S3_ACCESS_KEY_ID='…'
 npm run restore:books -- ~/Downloads/restore/books ~/alakademia-keys/backup-key.txt
 ```
 
-`DATABASE_URL` is still set from the restore (the app role, the restored database). Each book should end with `restored` or `was complete`. It also makes the pages for the reader again. `NOT RESTORED` names the file ID. The command can run again. With a `local` storage: use `export STORAGE_DRIVER=local STORAGE_LOCAL_DIR="$HOME/books-restored"`, then copy that folder to the folder of the server, for the user of the site.
+`DATABASE_URL` is still set from the restore (the app role, the restored database). The first line names the database and the kind of storage: with a wrong one, stop with Ctrl+C. Each book should end with `restored` or `was complete`. It also makes the pages for the reader again. `NOT RESTORED` names the file ID. The command can run again. With a `local` storage: use `export STORAGE_DRIVER=local STORAGE_LOCAL_DIR="$HOME/books-restored"`, then copy that folder to the folder of the server, for the user of the site.
 
 ### Rehearsal: before going live, and every 3 months
 
@@ -486,14 +504,15 @@ Admins are never created on the website. On the server:
 npm run create-admin
 ```
 
-It asks for the full name, the phone number and the ID number. The ID number is not shown while you type. Never give an ID number as `--id` on the command line: the history and the list of processes can keep it. The command does not check that `HMAC_SECRET` is the one of the database, so run it only in the folder of the running site.
+It asks for the full name, the phone number and the ID number. The ID number is not shown while you type. Never give an ID number as `--id` on the command line: the history and the list of processes can keep it. Run it in the folder of the running site: with the `HMAC_SECRET` of another database it refuses and saves nothing (`npm run seed:prod` too).
 
 ## The proxy
 
 - It **replaces** the header of `TRUSTED_IP_HEADER` with the real address of the visitor. It does not add to it and does not pass on the one of the visitor. A host that only adds to `X-Forwarded-For` needs an own small proxy in front.
-- It passes on the public host name, and replaces `X-Forwarded-Host`.
+- It passes on the public host name, and replaces `X-Forwarded-Host`. The site answers 403 to every form whose `Origin` is not this name. If **nobody** can log in and the log says `A form was refused: its Origin header is not the address of the site`, the proxy passes on a wrong name.
 - It answers http only with a redirect (301, 307 or 308) to https and the same host.
 - It passes on the headers of the site as they are, and caches no answer.
+- It refuses the method `TRACE` and the path `*` (nginx should do both by itself: check it as in step 9). The site answers them with an error 500 before its own limit, so they are not counted, and each one costs work.
 - It accepts bodies of 11 MB, collects no answer before it sends it, and ends no answer before 60 minutes.
 - It protects the memory of the site: the site keeps up to 11 MB of every unfinished request, and 100 of them used about 700 MB. So the proxy collects the whole request first (nginx: leave `proxy_request_buffering on`), refuses bodies over 11 MB (`client_max_body_size 11m`), ends a request that sends nothing for 30 seconds (`client_body_timeout 30s`), and allows about 20 open requests for each address (`limit_conn`). Many students can share one address, so no very small number.
 - The site itself listens only on the server (`127.0.0.1`), so nobody can go around the proxy.

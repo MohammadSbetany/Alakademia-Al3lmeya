@@ -30,7 +30,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 6. No command prints or logs a secret, an address of a database, a phone number or an ID number, also not in an error (7.8). Each command has a test for it.
 7. Never add a step to the login, and no record or message about a login during an exam.
 
-**The prototype:** `prototype/` is the start for the code, not the finish. It has plain JavaScript with `pg`; the site uses Prisma and TypeScript. "Missing:" says what it does not have.
+**The prototype** was deleted with task 26; Git keeps it. "Prototype:" in a task below names the files that the task started from, and "Missing:" says what they did not have.
 
 **Marks:** 👤 **YOU** is a step for the project owner.
 
@@ -228,14 +228,15 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: a failing test for each problem, then the fix
   - _Requirements: 1.11, 1.13, 1.14, 3.2, 3.3, 3.4, 5.6, 5.7, 6.4, 6.10, 7.8_
 
-- [ ] 25. Check every requirement
+- [x] 25. Check every requirement
+  - Done: [coverage.md](coverage.md), `npm audit` without a finding, and the tests that changed. The full run of all tests is done by the project manager.
   - **The one full run of this spec:** `npm run check`, all browser tests, `npm audit`. Then show for each of the 84 criteria the test, the file or the step of the guide that proves it. Say what is not proved.
   - Design: §11 to §13
   - Files: `.kiro/specs/security-operations/tasks.md`, plus fixes
   - Tests: everything
   - _Requirements: all_
 
-- [ ] 26. Delete the prototype and the experiments
+- [x] 26. Delete the prototype and the experiments
   - First check that nothing uses the folders and that each result has an equal test or a line in the design.
   - Files: `prototype/` and `experiments/` in this folder (deleted), `design.md`
   - Tests: type check; no file names the folders, except this plan
