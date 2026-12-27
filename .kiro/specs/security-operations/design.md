@@ -26,7 +26,8 @@ src/lib/security/session-token.ts    # newToken, isOwnToken
 src/lib/security/busy-answer.ts      # the answer 429
 src/lib/operations/                  # index.ts, cleanup.ts, alarms.ts, start-checks.ts, secret-check.ts, error-count.ts
 src/lib/db/queries/operations.ts     # all queries of this spec
-src/lib/backup/                      # env.ts, save.ts, restore.ts, books.ts; only for the commands
+src/lib/backup/                      # env.ts, postgres.ts, upload.ts, save.ts, restore.ts, books.ts; only for the commands
+src/lib/db/queries/backup.ts         # the queries of the backup and the restore
 src/app/api/health/route.ts, src/app/api/health/alarms/route.ts
 src/app/admin/site-status/page.tsx
 scripts/                             # deploy-database, backup, restore, restore-books, add-secret, end-sessions, check-deployment, check-exams
@@ -219,12 +220,16 @@ After every check that finds a change, one line goes into the log: `Alarm starte
 1. As the backup role: `REPEATABLE READ READ ONLY`, `pg_export_snapshot()`, count the rows of each table.
 2. `pg_dump --format=custom --no-owner --no-privileges --snapshot=…`. The connection goes through environment variables of this process, never as an argument, which others could see in the list of processes.
 3. Encrypt the stream with `age-encryption` for `BACKUP_PUBLIC_KEY`.
-4. Upload in parts of 5 MB with the storage code of BL (`startUpload`, `putPart`, `finishUpload`). An upload that was not finished is not visible as a file. `finishUpload` runs only after `pg_dump` ended with 0; else `abortUpload`.
-5. Save `<name>.json` with the row counts, then the note `database` in `backup_notes`.
-6. The first backup of a day also goes to `daily/`, the first of a month to `monthly/`, noted the same way. The storage deletes by folder: `hourly/` after 3 days, `daily/` after 35, `monthly/` after 400.
-7. New book files: each `book_files` row without a note `book:<id>` is encrypted and uploaded to `books/<id>.age`, then noted. A failure is an error at the end, after the database is safe.
+4. Upload in parts of 5 MB with the storage code of BL (`startUpload`, `putPart`, `finishUpload`). An upload that was not finished is not visible as a file. After `pg_dump` ended with 0, `<name>.json` with the row counts is saved, and then `finishUpload` gives the file its name; else `abortUpload`. So a backup that can be seen always has its counts. A `.json` alone is what a failure at the last moment leaves.
+5. The first backup of a day (UTC) also goes to `daily/`, the first of a month to `monthly/`: the same bytes, sent to each folder. Then the notes `daily:<day>` and `monthly:<month>`. The storage deletes by folder: `hourly/` after 3 days, `daily/` after 35, `monthly/` after 400.
+6. New book files: each `book_files` row without a note `book:<id>` is encrypted and uploaded to `books/<id>.age`, then noted. Only one backup at a time copies books: the first copy of many books can take longer than an hour. The next backup then saves only the database.
+7. The note `database` in `backup_notes`, with the time at which the backup started. **It comes last, and not when a book failed**, because 6.8 calls this a failed backup: the alarm must tell admin. The file of the database is safe all the same.
 
-The backup has its own settings (`src/lib/backup/env.ts`): `BACKUP_DATABASE_URL`, `BACKUP_PUBLIC_KEY`, `BACKUP_DRIVER` (`local` or `s3`), `BACKUP_LOCAL_DIR`, `BACKUP_S3_ENDPOINT`, `_REGION`, `_BUCKET`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY`. The site does not need them and does not get them. The command refuses a storage that is the same as the one of the books.
+The counting of step 1 holds a lock on every table until the dump ends. A migration that waits for a table then lets `pg_dump` wait too, and nobody would ever end. So `pg_dump` waits at most 30 seconds for a table (`--lock-wait-timeout`), and the backup fails.
+
+**The address** may have only `sslmode=verify-full` (or `disable`) and `sslrootcert` after the `?`. `require` and `prefer` do not check the certificate in `pg_dump`, and mean something else in Node.js.
+
+The backup has its own settings (`src/lib/backup/env.ts`): `BACKUP_DATABASE_URL`, `BACKUP_PUBLIC_KEY`, `BACKUP_DRIVER` (`local` or `s3`), `BACKUP_LOCAL_DIR`, `BACKUP_S3_ENDPOINT`, `_REGION`, `_BUCKET`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY`. The site does not need them and does not get them. The command reads the settings of the book storage too, but needs neither `DATABASE_URL` nor `HMAC_SECRET`. It refuses a storage that is the same as the one of the books.
 
 **New package:** `age-encryption` 0.4.0, BSD-3-Clause, by the author of age. It needs five small packages of `@noble` and `@scure`, `npm audit` found nothing. Not `openssl cms`: it needs certificates, and gives out data before it has checked it. `age` 1.4.0, the official program, opened our file (6.15).
 

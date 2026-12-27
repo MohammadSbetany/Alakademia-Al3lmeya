@@ -142,7 +142,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 
 **Model:** Opus. Check `age-encryption` on npm before installing it: name, version, licence, `npm audit`.
 
-- [ ] 14. Add `npm run backup` for the database
+- [x] 14. Add `npm run backup` for the database
   - The six first steps of §6.3 with the storage code of BL, and own settings.
   - Design: §6.3. Prototype: `backup.mjs`, `experiments/backup-test.sh`. Missing: Prisma instead of `pg`, the storage, the folders `daily/` and `monthly/`, `backup_notes`
   - Files: `src/lib/backup/env.ts`, `save.ts`, `index.ts`, `src/lib/db/queries/operations.ts`, `scripts/backup.ts`, `package.json`, `.env.example`, `tests/integration/operations/backup.test.ts`

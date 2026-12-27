@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { parseEnv } from '@/lib/config/env'
+import { parseEnv, parseStorageEnv } from '@/lib/config/env'
 import { startBuiltServer } from '../../integration/setup/built-server'
 
 const DATABASE_URL = 'postgresql://someone:db-password@localhost:5432/alakademia_test'
@@ -243,4 +243,15 @@ describe('the built server', () => {
     clearTimeout(stopIfStillRunning)
     return { code, output }
   }
+})
+
+describe('parseStorageEnv', () => {
+  it('reads a storage without the other settings of the site, with the same rules', () => {
+    const s3 = { STORAGE_DRIVER: 's3', S3_ENDPOINT: 'https://s3.example.com/', S3_REGION: 'x', S3_BUCKET: 'books', S3_ACCESS_KEY_ID: 'a', S3_SECRET_ACCESS_KEY: 'b' }
+    expect(parseStorageEnv(s3)).toMatchObject({ success: true, data: { STORAGE_DRIVER: 's3', S3_ENDPOINT: 'https://s3.example.com' } })
+    expect(parseStorageEnv({ ...s3, S3_BUCKET: '', S3_REGION: 'secret value!' })).toEqual({
+      success: false, problems: ['S3_REGION must have only letters, digits and -', 'S3_BUCKET is missing'],
+    })
+    expect(parseStorageEnv({ NODE_ENV: 'production' })).toEqual({ success: false, problems: ['STORAGE_DRIVER is missing. It must be local or s3'] })
+  })
 })
