@@ -371,6 +371,19 @@ describe('the actions', () => {
     })
   })
 
+  it('name the whole question in the audit log, also when the ID was sent in capital letters (15.2)', async () => {
+    const s = await school(0)
+    await logIn(s.teacher)
+    // So many digits in a text are hidden, because they could be a phone number
+    const id = 'a2345678-1234-4234-8234-1234567890ab'
+    const [creation, change, hiding] = all(s, id.toUpperCase())
+    for (const { action, input } of [{ ...creation, input: { ...creation.input, id: id.toUpperCase() } }, change, hiding]) {
+      expect(resultOf(await action(input))).toBe('saved')
+    }
+    const entries = await db.auditLog.findMany({ where: { userId: s.teacher } })
+    expect(entries.map(({ details }) => (details as { questionId: string }).questionId)).toEqual([id, id, id])
+  })
+
   it('write no text into the log when the database fails (12.7)', async () => {
     const s = await school(0)
     await logIn(s.admin)
