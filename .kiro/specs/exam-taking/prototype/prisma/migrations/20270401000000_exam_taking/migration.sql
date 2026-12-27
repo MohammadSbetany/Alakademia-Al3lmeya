@@ -15,7 +15,6 @@ CREATE TABLE "exam_attempts" (
     "question_order" UUID[],
     "option_seed" UUID,
     "page_number" INTEGER NOT NULL DEFAULT 0,
-    "login_at" TIMESTAMPTZ(3),
 
     CONSTRAINT "exam_attempts_pkey" PRIMARY KEY ("id")
 );

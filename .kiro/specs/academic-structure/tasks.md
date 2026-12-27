@@ -202,24 +202,24 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §10.1, §10.4, §10.5, §10.6, and the page rules of phase 4.
 
-- [ ] 24. Build the student picker and the page for adding students
+- [x] 24. Build the student picker and the page for adding students
   - The search uses the query of the account list with the role STUDENT. It does not return the phone number.
   - Files: `src/app/admin/classes/[id]/students/add/page.tsx`, `src/components/academics/StudentPicker.tsx`, `src/components/academics/AddStudentsForm.tsx`, `src/lib/db/queries/users.ts`, `tests/integration/academics/student-search.test.ts`, `tests/unit/components/student-picker.test.tsx`
   - Tests: search by part of a name or phone, also with ٠١٢٣; `****1234` tells equal names apart; the selection stays while searching and turning pages; at most 100; students of the class cannot be selected; subjects whose semester has not ended are selected; refused students are shown with their error; W10 links to the results page once task 41 has built it
   - _Requirements: 1.6, 7.1, 7.2, 7.11, 7.12, 18.7, 18.8_
 
-- [ ] 25. Add the students to the class page
+- [x] 25. Add the students to the class page
   - Files: `src/app/admin/classes/[id]/page.tsx`, `src/components/academics/ClassStudents.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-classes.test.ts`
   - Tests: label, membership type and number of subjects; all memberships of a student who came back, with dates; search by name; 20 per page in Arabic order; "غير نشط"; the empty text
   - _Requirements: 7.15, 12.11, 17.2, 18.3, 18.7, 18.10_
 
-- [ ] 26. Build the academic record of a student
+- [x] 26. Build the academic record of a student
   - Link it from the account list.
   - Files: `src/app/admin/students/[id]/page.tsx`, `src/components/academics/AcademicRecord.tsx`, `src/components/accounts/AccountList.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-student-record.test.ts`
   - Tests: all memberships and enrollments with dates, labels, exact action, reason and who recorded it; counted years, repeats with the earlier class; left-out subjects with year and class, and "غير مكتملة"; a class marked by mistake; an unknown ID and the ID of a teacher; no full ID number
   - _Requirements: 10.10, 10.11, 11.10, 12.11, 18.1, 18.5, 18.6, 18.11_
 
-- [ ] 27. Add leaving, removal, mistake and undo to the pages
+- [x] 27. Add leaving, removal, mistake and undo to the pages
   - Files: `src/components/academics/EndDialog.tsx`, `src/components/academics/MembershipActions.tsx`, `src/components/academics/AcademicRecord.tsx`, `src/components/academics/ClassStudents.tsx`, `tests/unit/components/membership-actions.test.tsx`
   - Tests: today is filled in as the end date; the active subjects with other classes are listed; opening a page or a dialog changes nothing; after the undo, subjects that are gone are named; after the undo of a transfer, the page offers "أُضيف بالخطأ" for the other class
   - _Requirements: 11.1, 11.3, 11.7, 11.12, 12.1, 12.5, 12.7_
@@ -261,19 +261,19 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §7.5, §10.1, and the page rules of phase 4.
 
-- [ ] 33. Build the transfer page
+- [x] 33. Build the transfer page
   - The transfer date is in the URL, because the plan depends on it. The plan comes from `planMain`.
   - Files: `src/app/admin/students/[id]/transfer/page.tsx`, `src/components/academics/TransferForm.tsx`, `src/components/academics/PlanList.tsx`, `src/components/academics/MembershipActions.tsx`, `tests/integration/academics/pages-transfer.test.ts`
   - Tests: both classes with their study years; what stays, moves, ends and is new, today and with a date in the past semester; new subjects are selected if their semester has not ended; no internal data in the page response
   - _Requirements: 4.6, 13.1, 13.6, 13.8_
 
-- [ ] 34. Build the page for a single subject
+- [x] 34. Build the page for a single subject
   - Also used for replacing a subject.
   - Files: `src/app/admin/students/[id]/subjects/add/page.tsx`, `src/components/academics/SingleSubjectForm.tsx`, `tests/integration/academics/pages-single-subject.test.ts`
   - Tests: only classes that the offering serves; the note about an earlier class for a repeat; the counted year has no value when no rule gives one, and shows the year of the rule otherwise
   - _Requirements: 8.2, 8.7, 9.5, 10.5_
 
-- [ ] 35. Add the actions for one enrollment to the academic record
+- [x] 35. Add the actions for one enrollment to the academic record
   - End, undo, replace, change the counted year.
   - Files: `src/components/academics/EnrollmentActions.tsx`, `src/components/academics/AcademicRecord.tsx`, `src/components/academics/EndDialog.tsx`, `tests/unit/components/enrollment-actions.test.tsx`
   - Tests: only actions that are possible are shown; undo is offered on the membership when the whole class has ended; the record shows the change after saving

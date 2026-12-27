@@ -1,4 +1,3 @@
-same moment {"before":3,"after":9,"submitted":6,"refused":6}
 practice_questions: 570000 rows, 106 MB
 create, 30 questions, one after the other: median 55 ms, slowest 119 ms (20)
 create, 40 students at once: median 511 ms, slowest 667 ms (40), 40 saved

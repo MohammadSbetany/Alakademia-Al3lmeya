@@ -53,7 +53,8 @@ export async function endEnrollmentAction(raw: unknown): Promise<Outcome<null>> 
   return runAction(ctx, ending, raw, endEnrollment)
 }
 
-const oneEnrollment = z.strictObject({ enrollmentId: id, confirmed })
+// `undoes`: the action that the page showed. An old page must not undo a newer one
+const oneEnrollment = z.strictObject({ enrollmentId: id, undoes: id.optional(), confirmed })
 
 export async function undoEnrollmentAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])
@@ -70,7 +71,8 @@ export async function replaceSubjectAction(raw: unknown): Promise<Outcome<{ enro
   return runAction(ctx, replacement, raw, replaceSubject)
 }
 
-const countedYear = z.strictObject({ enrollmentId: id, countedStudyYear: studyYear, confirmed })
+// `was`: the year that the page showed, so an old page does not write over a newer choice
+const countedYear = z.strictObject({ enrollmentId: id, countedStudyYear: studyYear, was: studyYear.optional(), confirmed })
 
 export async function changeCountedYearAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])

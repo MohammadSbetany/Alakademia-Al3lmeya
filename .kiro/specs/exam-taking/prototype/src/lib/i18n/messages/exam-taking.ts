@@ -56,9 +56,5 @@ export const examTakingMessages = {
     toExam: 'العودة إلى صفحة الامتحان', submittedAt: 'وقت الإرسال: {time}',
     startedAt: 'بدأ في', endedAt: 'انتهى في', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
     introAnswers: 'إجابات أسئلة ما قبل الامتحان', noAnswer: 'بلا إجابة', withdrawnExam: 'سُحب الامتحان التعويضي', replaced: 'بدأ امتحانًا تعويضيًا',
-    // Only with P1 to P3
-    otherLogin: 'تابع أحدٌ هذا الامتحان بتسجيل دخول جديد إلى حسابك في {time}. إن لم تكن أنت، فأخبر الإدارة الآن.',
-    logins: 'الدخول أثناء الامتحان', event: { STARTED: 'بدأ الامتحان', CONTINUED: 'تابع بتسجيل دخول جديد', SUBMITTED: 'أرسل الإجابات' },
-    address: 'عنوان الشبكة (IP)', differentAddress: 'عنوان مختلف عن السابق',
   },
 } as const

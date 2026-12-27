@@ -19,10 +19,10 @@ export async function findSessionUser(tx: Tx, tokenHash: string, now: Date) {
   return session?.user ?? null
 }
 
-/** When this login started and when it ends */
-export async function findSessionTimes(tx: Tx, tokenHash: string, now: Date) {
-  const session = await tx.session.findUnique({ where: { tokenHash, expiresAt: { gt: now } }, select: { createdAt: true, expiresAt: true } })
-  return session && { startedAt: session.createdAt, endsAt: session.expiresAt }
+/** When this session ends */
+export async function findSessionEnd(tx: Tx, tokenHash: string, now: Date) {
+  const session = await tx.session.findUnique({ where: { tokenHash, expiresAt: { gt: now } }, select: { expiresAt: true } })
+  return session && { endsAt: session.expiresAt }
 }
 
 export async function deleteSessionByHash(tx: Tx, tokenHash: string): Promise<void> {

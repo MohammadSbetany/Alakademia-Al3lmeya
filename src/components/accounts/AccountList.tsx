@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { StatusBadge } from '@/components/ui/StatusBadge'
+import { TextLink } from '@/components/ui/TextLink'
 import type { Account } from '@/lib/accounts'
 import { messages } from '@/lib/i18n'
 import { AccountActions } from './AccountActions'
@@ -53,6 +54,11 @@ export function AccountList({ accounts, ownId }: { accounts: Account[]; ownId: s
                 <bdi dir="ltr">{account.maskedIdNumber}</bdi>
               </Detail>
             </dl>
+            {account.role === 'STUDENT' && (
+              <div className="-ms-3">
+                <TextLink href={`/admin/students/${account.id}`}>{messages.academics.pages.record}</TextLink>
+              </div>
+            )}
             <AccountActions
               account={account}
               isOwn={account.id === ownId}

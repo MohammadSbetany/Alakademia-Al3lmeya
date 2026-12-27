@@ -10,10 +10,9 @@ import { as, klass, ok, question, subject, user, year } from '../exams/world'
 export const LIMIT = 50
 export const NOW = new Date('2026-11-01T08:00:00Z')
 export const later = (hours: number, from = NOW) => new Date(from.getTime() + hours * 3_600_000)
-export const read = <X>(work: (tx: Parameters<typeof practicePage>[0]) => Promise<X>) => db.$transaction(work, { isolationLevel: 'RepeatableRead' })
-export const pageOf = (s: string, id: string, now = NOW) => read((tx) => practicePage(tx, s, id, now))
-export const resultOf = (s: string, id: string, now = NOW) => read((tx) => practiceResult(tx, s, id, now))
-export const listOf = (s: string, now = NOW) => read((tx) => practiceList(tx, s, 1, now))
+export const pageOf = (s: string, id: string, now = NOW) => practicePage(db, s, id, now)
+export const resultOf = (s: string, id: string, now = NOW) => practiceResult(db, s, id, now)
+export const listOf = (s: string, now = NOW) => practiceList(db, s, 1, now)
 export const make = (ctx: ChangeContext, subjectId: string, count = 5, ends: string | null = null, id: string = randomUUID()) =>
   createPractice(ctx, LIMIT, { id, subjectId, count, ends })
 export const made = async (s: string, subjectId: string, count = 5, now = NOW, ends: string | null = null): Promise<string> => {

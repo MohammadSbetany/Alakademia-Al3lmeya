@@ -72,7 +72,7 @@ describe('starting', () => {
     await db.$executeRaw`UPDATE class_memberships SET mistake_action_id = start_action_id, ended_on = '2026-11-10', end_kind = 'REMOVED', end_action_id = start_action_id WHERE id = ${m.id}::uuid`
     expect(await see(wrong)).toBe('none')
     expect(result(await y.page.send(student(wrong, at('09:30')), []))).toBe('auth.forbidden')
-    expect(result(await openAttempt(student(wrong, at('09:30')), { attemptId: y.attemptId, arrivedAt: at('09:30'), loginAt: null }))).toBe('auth.forbidden')
+    expect(result(await openAttempt(student(wrong, at('09:30')), { attemptId: y.attemptId, arrivedAt: at('09:30') }))).toBe('auth.forbidden')
     // Another student gets the same answer as for an ID that does not exist
     expect(result(await x.page.send(student(left, at('09:30')), []))).toBe('auth.forbidden')
   })

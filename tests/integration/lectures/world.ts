@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { Prisma, type AttendanceStatus, type EndKind, type LectureStatus } from '@/generated/prisma/client'
 import type { Slot } from '@/lib/academics/calendar'
+import type { ChangeContext } from '@/lib/academics'
+import type { Choice } from '@/lib/bulk-save'
 import { db } from '@/lib/db'
 import { existingLectures, withAttendanceList } from '@/lib/db/queries/attendance-list'
+import { saveAttendance, type Status } from '@/lib/lectures'
 
 // Creates rows directly, like academics/world.ts, for what no operation can do yet.
 
@@ -118,4 +121,21 @@ export const plannedList = (offeringId: string, day: string) =>
 export async function classesOf(lectures: { id: string }[], studentId: string): Promise<(string | null)[]> {
   const rows = await Promise.all(lectures.map(({ id }) => list(id)))
   return rows.map((all) => all.find((row) => row.studentId === studentId)?.classId ?? null)
+}
+
+/** One choice of the page. Without `seen`, the page showed "not recorded" */
+export const mark = (id: string, value: Status, ...seen: Status[]): Choice<Status> =>
+  ({ id, value, seen: seen.length > 0 ? seen : [null] })
+
+export type Recorder = { id: string; role: 'ADMIN' | 'TEACHER' }
+
+/** Saves like the recording page. Without `when`, at 12:00 UTC of the lecture day, which is the afternoon in Hebron */
+export function save(
+  shown: Slot & { id: string }, actor: Recorder, choices: Choice<Status>[],
+  { when = `${shown.day}T12:00:00Z`, confirmed = [] as string[] } = {}
+) {
+  const { id, day, start, end } = shown
+  let time = Date.parse(when)
+  const ctx: ChangeContext = { actor, ipAddress: null, clock: () => new Date(time++) }
+  return saveAttendance(ctx, new Date(when), { lecture: { id, day, start, end }, choices, confirmed })
 }
