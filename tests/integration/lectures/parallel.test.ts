@@ -186,10 +186,11 @@ describe('saving while a student leaves or moves', () => {
       const s = await user('STUDENT')
       const { id: membershipId } = await member(s, { id: classId, name: '', o: {}, all: [offeringId] }, [offeringId], START)
       const change = await prepare({ membershipId, offeringId })
-      const run = [() => save(l, t1, [...ids, s].map((id) => mark(id, 'PRESENT'))), change]
-      // Each of them starts first in half of the rounds
-      const answers = await Promise.all((round % 2 ? run : [...run].reverse()).map((start) => start()))
-      const [saving, changing] = (round % 2 ? answers : [...answers].reverse()) as [Outcome<SaveResult>, Outcome<unknown>]
+      // A change of the class takes longer than saving, so saving starts 0 to 58 ms later and meets each part of it
+      const later = new Promise((resolve) => setTimeout(resolve, round * 2))
+      const [changing, saving] = await Promise.all([
+        change(), later.then(() => save(l, t1, [...ids, s].map((id) => mark(id, 'PRESENT')))),
+      ])
 
       expect(codes(changing)).toBe('saved')
       const notInList = saving.success && saving.data.saved ? saving.data.notInList : -1
