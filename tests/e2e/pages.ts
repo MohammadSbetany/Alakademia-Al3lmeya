@@ -307,6 +307,12 @@ export const CHANGE_ROUTES: { folder: string; allow: 'ADMIN' | 'STUDENT'; wrong:
   },
 ]
 
+/** The routes of the books send bytes and answer with a status of their own. tests/integration/books/ calls them as every role */
+export const BOOK_ROUTES = [
+  'api/books/editions/[editionId]/position', 'api/books/files/[fileId]/pages/[page]',
+  'api/books/uploads/[uploadId]/check', 'api/books/uploads/[uploadId]/parts/[part]',
+]
+
 /** Where this visitor or user ends up when they open the page */
 export function destination(row: PageRow, who: Who, ids: Ids): string {
   const path = pathOf(row, ids)
