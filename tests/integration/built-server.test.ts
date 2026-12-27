@@ -179,8 +179,11 @@ describe('a Server Action', () => {
     const response = await send('loginUser', '/login', member, headers)
 
     const setCookie = response.headers.getSetCookie()
-    expect(setCookie).toHaveLength(1)
-    const [value, ...attributes] = setCookie[0].split('; ')
+    const own = setCookie.filter((cookie) => cookie.startsWith('session='))
+    expect(own).toHaveLength(1)
+    // The others only delete the search texts of the person before
+    for (const cookie of setCookie) if (cookie !== own[0]) expect(cookie).toMatch(/^[\w-]+=;.*(Max-Age=0|Expires=Thu, 01 Jan 1970)/)
+    const [value, ...attributes] = own[0].split('; ')
     const token = value.match(/^session=([0-9a-f]{64})$/)?.[1]
     expect(attributes).toEqual(expect.arrayContaining(['HttpOnly', 'Secure', 'SameSite=lax', 'Path=/']))
     // A token that someone else put in the browser is not used
@@ -212,7 +215,7 @@ describe('a Server Action', () => {
     'does not run for the origin %s',
     async (origin) => {
       const { response, attempts } = await logIn({ origin })
-      expect(response.status).toBe(500)
+      expect(response.status).toBe(403)
       expect(await response.text()).not.toContain('auth.')
       expect(attempts).toBe(0)
     }

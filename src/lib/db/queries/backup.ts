@@ -31,12 +31,12 @@ export async function findBackupNotes(tx: Tx, names: string[]): Promise<string[]
   return notes.map(({ name }) => name)
 }
 
-/** When two backups save the same note, the later one stays */
+/** When two backups save the same note, the later one stays. But not a time in the future, from a computer with a wrong clock */
 export async function saveBackupNote(tx: Tx, name: string, bytes: number, savedAt: Date): Promise<void> {
   await tx.$executeRaw`
     INSERT INTO backup_notes (name, bytes, saved_at) VALUES (${name}, ${bytes}::bigint, ${savedAt.toISOString()}::timestamptz)
     ON CONFLICT (name) DO UPDATE SET bytes = EXCLUDED.bytes, saved_at = EXCLUDED.saved_at
-    WHERE backup_notes.saved_at < EXCLUDED.saved_at`
+    WHERE backup_notes.saved_at < EXCLUDED.saved_at OR backup_notes.saved_at > now() + interval '5 minutes'`
 }
 
 /** Until the end of the transaction. False: another backup copies the book files now */
@@ -62,6 +62,14 @@ export async function countRelations(tx: Tx): Promise<number> {
     WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
       AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')`
   return count
+}
+
+/** This role could start programs or use files on the computer of PostgreSQL */
+export async function mayUseServer(tx: Tx): Promise<boolean> {
+  const [{ may }] = await tx.$queryRaw<{ may: boolean }[]>`
+    SELECT bool_or(pg_has_role(current_user, oid, 'MEMBER')) AS may FROM pg_roles
+    WHERE rolname IN ('pg_execute_server_program', 'pg_read_server_files', 'pg_write_server_files')` // A superuser is a member of all
+  return may
 }
 
 /** Every login ends. Returns how many there were */

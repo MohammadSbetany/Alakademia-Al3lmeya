@@ -94,6 +94,12 @@ it('two runs at the same moment end without an error and delete everything', asy
   expect(await savedTime()).toEqual(new Date(NOW.getTime() + 1))
 })
 
+it('replaces a time of a clock that was far ahead, so that the alarm can end', async () => {
+  await cleanLoginRecords(new Date(NOW.getTime() + 2 * 3_600_000))
+  await cleanLoginRecords(NOW)
+  expect(await savedTime()).toEqual(NOW)
+})
+
 it('does not wait for a row that somebody is changing, and takes it the next time', async () => {
   await newAttempt(before(40), false, 'busy')
   await newAttempt(before(40), false, 'free')

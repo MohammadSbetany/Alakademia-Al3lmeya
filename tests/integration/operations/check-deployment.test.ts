@@ -15,6 +15,7 @@ import { execute, ROLES, startCluster, withClient, type Cluster, type RoleName }
 import { startHostProxy, VISITOR, type Mistakes } from '../setup/host-proxy'
 import { findSecrets } from '../setup/no-secrets'
 import { runScript } from '../setup/run-script'
+import { startS3Server } from '../storage/s3-server'
 
 const DATABASE = 'site'
 /** Wrong until `npm run backup` is part of this version. Then this list is empty, and the test needs its settings */
@@ -155,6 +156,23 @@ describe('npm run check:deployment', () => {
     expect(Object.keys(wrong)).toEqual(['Headers', 'Cache'])
   })
 
+  it('finds a key for the backups that can also delete them', async () => {
+    const s3 = await startS3Server()
+    try {
+      const { endpoint, region, bucket, accessKeyId, secretAccessKey } = s3.config
+      const env = {
+        BACKUP_DRIVER: 's3', BACKUP_LOCAL_DIR: '', BACKUP_S3_ENDPOINT: endpoint, BACKUP_S3_REGION: region, BACKUP_S3_BUCKET: bucket,
+        BACKUP_S3_ACCESS_KEY_ID: accessKeyId, BACKUP_S3_SECRET_ACCESS_KEY: secretAccessKey,
+      }
+      const point = 'Storage of the backups'
+      expect((await check({}, env)).wrong).toEqual({ [point]: expect.stringContaining('the key can delete files') })
+      s3.cause({ method: 'DELETE', kind: 'fail', status: 403, code: 'AccessDenied' })
+      expect((await check({}, env)).wrong).toEqual({})
+    } finally {
+      await s3.stop()
+    }
+  }, 60_000)
+
   it('finds the wrong settings of the server', async () => {
     await noteBackup(3.1)
     const idNumberHmac = computeIdNumberHmac('000000004')
@@ -185,12 +203,17 @@ describe('npm run check:deployment', () => {
     await asOwner(async (db) => { await db.siteState.deleteMany(); await db.backupNote.deleteMany() })
     const { wrong } = await check({}, {}, 'owner')
     expect(wrong).toEqual({
-      'Database role': expect.stringContaining('the app role owns tables'),
+      'Database role': expect.stringContaining('the app role owns the database or something in it'),
       HMAC_SECRET: expect.stringContaining('Start the site once'),
       'Last backup': expect.stringContaining('there is none'),
     })
     // It only looks: the site saves the check value when it starts
     expect(await asOwner((db) => db.siteState.count())).toBe(0)
+  })
+
+  it('finds a backup of a computer with a wrong clock', async () => {
+    await noteBackup(-1)
+    expect((await check()).wrong).toEqual({ 'Last backup': expect.stringContaining('in the future') })
   })
 
   it('finds another secret', async () => {
@@ -220,6 +243,11 @@ describe('npm run check:deployment', () => {
     const point = 'Connection to the database'
     expect((await check({}, { DATABASE_URL: url })).wrong)
       .toEqual({ [point]: `the connection to PostgreSQL is not encrypted; ${certificate}` })
+
+    // The driver takes the last one of these, not the first part of the address
+    const local = cluster.url('app', DATABASE)
+    expect((await check({}, { DATABASE_URL: `${local}?host=localhost.` })).wrong[point]).toContain(certificate)
+    expect((await check({}, { DATABASE_URL: `${url}?sslmode=verify-full&sslmode=disable` })).wrong[point]).toContain(certificate)
 
     const set = (sql: string) => execute(cluster.url('boss', 'postgres'), sql)
     await set(`ALTER SYSTEM SET ssl_cert_file = '${proxy.certificate}'`)
@@ -262,13 +290,16 @@ describe('the storage of the backups', () => {
   }
 
   it('is good when the key may only add, and never reads', async () => {
-    expect(await checkAddOnlyStorage(storage({ remove: 'AccessDenied' }))).toBeNull()
+    expect(await checkAddOnlyStorage(storage({ remove: 'DELETE_403_AccessDenied' }))).toEqual({ problem: null, canDelete: false })
     expect(calls).toEqual(['put hourly/storage', 'remove hourly/storage'])
-    expect(await checkAddOnlyStorage(storage({}))).toBeNull()
+    expect(await checkAddOnlyStorage(storage({}))).toEqual({ problem: null, canDelete: true })
+    // Nobody knows whether the key could delete
+    expect(await checkAddOnlyStorage(storage({ remove: 'DELETE_TIMEOUT' })))
+      .toEqual({ problem: 'removing the test file, which must be refused: DELETE_TIMEOUT', canDelete: false })
   })
 
   it('names the code when it cannot write, or has no settings', async () => {
-    expect(await checkAddOnlyStorage(storage({ put: 'AccessDenied' }))).toBe('writing the test file: AccessDenied')
-    expect(await checkAddOnlyStorage(() => { throw new Error('https://secret') })).toBe('writing the test file: FAILED')
+    expect(await checkAddOnlyStorage(storage({ put: 'AccessDenied' }))).toMatchObject({ problem: 'writing the test file: AccessDenied' })
+    expect(await checkAddOnlyStorage(() => { throw new Error('https://secret') })).toMatchObject({ problem: 'writing the test file: FAILED' })
   })
 })

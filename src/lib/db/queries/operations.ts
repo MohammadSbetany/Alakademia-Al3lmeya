@@ -60,26 +60,47 @@ export async function readSavedSettings(tx: Tx): Promise<Partial<Record<SessionS
   return Object.fromEntries(rows.map(({ name, value }) => [name, value]))
 }
 
-export type DatabaseState = Record<SessionSetting, string> & {
+export type RolePower = {
+  /** Or something that leads to it: making roles, copying the whole server, or its files and programs */
   isSuperuser: boolean
-  /** It owns a table of the site, or belongs to the role that does */
+  /** It owns the database, its schema, or a table or function in it, or belongs to a role that does. Each one is enough to drop the audit log */
   ownsTables: boolean
   changesAuditLog: boolean
+  /** Only the backup role must not */
+  addsRows: boolean
 }
+
+/** What this role could do, whatever set_site_rights() gave it. For the role of the connection and for another one */
+export async function readRolePower(tx: Tx, role: string): Promise<RolePower> {
+  const [row] = await tx.$queryRaw<RolePower[]>`
+    SELECT
+      (SELECT rolsuper OR rolcreaterole OR rolreplication FROM pg_roles WHERE rolname = r.name) OR EXISTS (
+        SELECT 1 FROM pg_roles
+        WHERE rolname IN ('pg_execute_server_program', 'pg_read_server_files', 'pg_write_server_files') AND pg_has_role(r.name, oid, 'MEMBER')
+      ) AS "isSuperuser",
+      EXISTS (
+        SELECT 1 FROM (
+          SELECT datdba AS owner FROM pg_database WHERE datname = current_database()
+          UNION SELECT nspowner FROM pg_namespace WHERE nspname = 'public'
+          UNION SELECT relowner FROM pg_class WHERE relnamespace = 'public'::regnamespace
+          UNION SELECT proowner FROM pg_proc WHERE pronamespace = 'public'::regnamespace
+        ) owners WHERE pg_has_role(r.name, owner, 'MEMBER')
+      ) AS "ownsTables",
+      has_table_privilege(r.name, 'public.audit_logs', 'UPDATE, DELETE, TRUNCATE')
+        OR has_any_column_privilege(r.name, 'public.audit_logs', 'UPDATE') AS "changesAuditLog",
+      has_table_privilege(r.name, 'public.audit_logs', 'INSERT') AS "addsRows"
+    FROM (SELECT ${role}::name AS name) r`
+  return row
+}
+
+export type DatabaseState = Record<SessionSetting, string> & Omit<RolePower, 'addsRows'>
 
 /** What this connection could do and which settings it has. For the checks of start-checks.ts */
 export async function readDatabaseState(tx: Tx): Promise<DatabaseState> {
-  const [row] = await tx.$queryRaw<DatabaseState[]>`
-    SELECT current_setting('TimeZone') AS "TimeZone", current_setting('lock_timeout') AS lock_timeout,
-      current_setting('idle_in_transaction_session_timeout') AS idle_in_transaction_session_timeout,
-      (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS "isSuperuser",
-      EXISTS (
-        SELECT 1 FROM pg_class
-        WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p') AND pg_has_role(relowner, 'MEMBER')
-      ) AS "ownsTables",
-      has_table_privilege('public.audit_logs', 'UPDATE, DELETE, TRUNCATE')
-        OR has_any_column_privilege('public.audit_logs', 'UPDATE') AS "changesAuditLog"`
-  return row
+  const [{ role, ...settings }] = await tx.$queryRaw<(Record<SessionSetting, string> & { role: string })[]>`
+    SELECT current_user::text AS role, current_setting('TimeZone') AS "TimeZone", current_setting('lock_timeout') AS lock_timeout,
+      current_setting('idle_in_transaction_session_timeout') AS idle_in_transaction_session_timeout`
+  return { ...settings, ...(await readRolePower(tx, role)) }
 }
 
 /**
@@ -168,12 +189,12 @@ export const deleteEndedSessions = (tx: Tx, now: Date): Promise<number> => tx.$e
   )
   DELETE FROM sessions s USING old WHERE s.id = old.id`
 
-/** Remembers a moment under this name. When two servers save at once, the later moment stays */
+/** Remembers a moment under this name. When two servers save at once, the later moment stays. One that is far later came from a wrong clock */
 export async function saveSiteTime(tx: Tx, name: 'cleanup', now: Date): Promise<void> {
   await tx.$executeRaw`
     INSERT INTO site_state (name, value, updated_at) VALUES (${name}, ${now.toISOString()}, ${now}::timestamptz)
     ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at
-    WHERE site_state.updated_at < EXCLUDED.updated_at`
+    WHERE site_state.updated_at < EXCLUDED.updated_at OR site_state.updated_at > EXCLUDED.updated_at + interval '1 hour'`
 }
 
 // ---- The keys and the sessions (add-secret and end-sessions) ----

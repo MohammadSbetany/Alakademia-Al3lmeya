@@ -46,6 +46,8 @@ docs/deployment.md, docs/incident-plan.md
 
 Not counted: what the matcher of the proxy already leaves out (`_next/static`, `fonts`, `images`, `pdfjs`), and exactly `/icon.svg`, `/apple-icon.png`, `/manifest.webmanifest` and `/api/health`. These four are a list in the function, only for GET and HEAD, because a Server Action can be sent to any address. The matcher stays as it is, because a mistake there gives pages without a security policy.
 
+Two ways around the limit were found in task 24. A missing file in `fonts`, `images` or `pdfjs` drew the whole 404 page: `next.config.ts` now sends it to a missing file of `/_next/static`, which costs almost nothing. `/_next/image` asked the site itself without an address, and so started the alarm "configuration": it is off (`images.unoptimized`), because no page uses it.
+
 **`skipProxyUrlNormalize: true` in `next.config.ts` is needed.** Without it, Next.js removes `next-router-prefetch` before the proxy sees the request, so pages loaded in advance would count like clicks (found in task 3). With it, Next.js builds the address from the Host header. A header such as `x/icon.svg?` would then hide the real path, so the path counts only when the Host header is a plain host name.
 
 Counters are kept by the hash of the token, never the token. FA allows one session for each user, so a session is a user. Someone who logs in again and again collects several right tokens and gets the limit for each one. Each login costs 3 visitor requests and leaves a record, and the page still finds no session. The host must stop a real flood (§9).
@@ -156,6 +158,7 @@ What task 8 found:
 
 - **Prisma 7 saves each statement of a migration for itself.** When one fails, the ones before it stay. A migration with several statements needs its own `BEGIN;` and `COMMIT;`. Then all of it is undone, and `prisma migrate resolve --rolled-back <name>` is enough before the next try. Prisma then names only the migration, and the log of PostgreSQL has the reason.
 - Step 1 also connects as the owner and as the app. So a wrong password, two servers with a database of the same name, or a role with another name in the database are found before anything changes.
+- **Who owns the database can drop everything in it** (task 24): it also owns the schema `public`, and with it every table and trigger, also those of another role. Many hosts make a database together with its first role. So the check looks at the owner of the database, the schema and each function too. Step 6 looks at the backup role in the same way, because its password is on the same server.
 - Step 5 looks at the settings that are saved at the role, because a pooler can still have an older connection. A setting for "this role in this database" wins over the one of the role, so it is checked too.
 
 The three roles are created once, by the steps in the deployment guide, because each host has its own way.
@@ -170,7 +173,7 @@ The three roles are created once, by the steps in the deployment guide, because 
 |-------|------------|
 | `SHOW TimeZone` is UTC | Stop |
 | Check value of the secret (§7.1) | Stop |
-| Not superuser, owns no table, cannot UPDATE or DELETE `audit_logs` | Alarm |
+| Not superuser and nothing that leads to it (making roles, replication, files or programs of the server), owns nothing (database, schema, tables, functions), cannot UPDATE or DELETE `audit_logs` | Alarm |
 | Both time limits are above 0 | Alarm |
 
 Only the built site checks. On the computer of a developer the site owns the tables, and nothing is checked there.
@@ -199,7 +202,7 @@ Built in task 20 with 13 lines, `ok` or `WRONG`. What was decided or found:
 - The origin has a third request: another origin together with the same false `X-Forwarded-Host`. It shows whether a visitor can choose the host name.
 - The phone number of the wrong login is a new one each time and starts with 05000, the ID number with 000, so no real person gets a failure and no lock grows.
 - A database on another computer also needs `sslmode=verify-full` in `DATABASE_URL`. Without it a later version of `pg` may not check the certificate.
-- The test file for the backups goes into `hourly/`, which the storage empties by itself. The command does not read it, because the key may only add.
+- The test file for the backups goes into `hourly/`, which the storage empties by itself. The command does not read it, because the key may only add. It tries to delete it: a key of S3 that can is `WRONG` (requirement 6.4). Whether the key can replace a file cannot be seen from outside.
 - A private address is "good" with a note: on the server itself it can be right. Then the command should run once from another place too.
 - The secret is only compared. When the database has no check value yet, the line says to start the site once.
 
@@ -219,7 +222,7 @@ With a pooler, `pg_stat_ssl` shows only the way from the pooler to PostgreSQL. T
 
 - **Many failed logins:** 300 rows of `login_attempts` with `successful = false` in the last hour, or a lock whose name starts with `ip:` and that ended less than 45 minutes ago or is still active. A lock lasts 15 minutes, so this is "made in the last hour".
 - **Attack on an admin:** the same time for a lock `phone:<phone>` or `id:<hmac>` of an active admin. The lock for phone + ID (5 failures) does not count, because an admin who mistypes makes one too. The comparison is inside the database; only true or false leaves it.
-- **Server errors:** `onRequestError` and `logUnexpectedError` note the time, and `error-count.ts` keeps the last ten. The alarm is active while the oldest of them is less than 15 minutes old. So there is nothing to clean, and the limit is exact. A broken or foreign request to a Server Action is an error of Next.js too, so a visitor can cause this alarm with ten of them. It says "look at the log", which is right then.
+- **Server errors:** `onRequestError` and `logUnexpectedError` note the time, and `error-count.ts` keeps the last ten. The alarm is active while the oldest of them is less than 15 minutes old. So there is nothing to clean, and the limit is exact. A request made by hand is no error of the server, and ten of them must not start this alarm: `src/proxy.ts` refuses a POST to a page with a foreign, broken or `null` Origin with 403 (Next.js would answer 500); `onRequestError` does not count a POST whose error has no place outside Next.js and Node.js (`isInsideNext`: a broken text or form, an unknown action, too much data; the status stays the one of Next.js, mostly 500); and actions that take a form read any other value as an empty form (`asForm`). The log gets one line a minute for each kind. `TRACE` and the path `*` fail before `src/proxy.ts` (500, uncounted, the same one line), so the server in front should refuse them.
 - **Backup** and **cleanup:** from `backup_notes` and `site_state`.
 - **Configuration:** the checks of §4.4 without the secret, asked again each time, so the alarm ends when somebody corrected the role; `OWNER_DATABASE_URL` in the environment of the running site (3.7); and the last time without an address (§2.5). The first two only in production: a developer owns the tables.
 
@@ -234,12 +237,12 @@ After every check that finds a change, one line goes into the log: `Alarm starte
 `prototype/backup.mjs`:
 
 1. As the backup role: `REPEATABLE READ READ ONLY`, `pg_export_snapshot()`, count the rows of each table.
-2. `pg_dump --format=custom --no-owner --no-privileges --snapshot=…`. The connection goes through environment variables of this process, never as an argument, which others could see in the list of processes.
+2. `pg_dump --format=custom --no-owner --no-privileges --snapshot=…`. The connection goes through environment variables of this process, never as an argument, which others could see in the list of processes. `--no-large-objects`: the site has none, and the app role could make one that the backup role cannot read, which would stop every backup.
 3. Encrypt the stream with `age-encryption` for `BACKUP_PUBLIC_KEY`.
 4. Upload in parts of 5 MB with the storage code of BL (`startUpload`, `putPart`, `finishUpload`). An upload that was not finished is not visible as a file. After `pg_dump` ended with 0, `<name>.json` with the row counts is saved, and then `finishUpload` gives the file its name; else `abortUpload`. So a backup that can be seen always has its counts. A `.json` alone is what a failure at the last moment leaves.
 5. The first backup of a day (UTC) also goes to `daily/`, the first of a month to `monthly/`: the same bytes, sent to each folder. Then the notes `daily:<day>` and `monthly:<month>`. The storage deletes by folder: `hourly/` after 3 days, `daily/` after 35, `monthly/` after 400.
 6. New book files: each `book_files` row without a note `book:<id>` is encrypted and uploaded to `books/<id>.age`, then noted. On the way its bytes are compared with `content_hash`, so a file that was damaged in the storage never becomes the only copy. Only one backup at a time copies books: the first copy of many books can take longer than an hour. The next backup then saves only the database.
-7. The note `database` in `backup_notes`, with the time at which the backup started. **It comes last, and not when a book failed**, because 6.8 calls this a failed backup: the alarm must tell admin. The file of the database is safe all the same.
+7. The note `database` in `backup_notes`, with the time at which the backup started. **It comes last, and not when a book failed**, because 6.8 calls this a failed backup: the alarm must tell admin. The file of the database is safe all the same. A saved time that is more than 5 minutes in the future comes from a wrong clock: it counts as no backup, and the next backup replaces it.
 
 The counting of step 1 holds a lock on every table until the dump ends. A migration that waits for a table then lets `pg_dump` wait too, and nobody would ever end. So `pg_dump` waits at most 30 seconds for a table (`--lock-wait-timeout`), and the backup fails.
 
@@ -255,7 +258,7 @@ The backup has its own settings (`src/lib/backup/env.ts`): `BACKUP_DATABASE_URL`
 
 `npm run restore -- <file.dump.age> <file with the private key>`, on the computer of the operator, because the private key is never on the server. `OWNER_DATABASE_URL` names the new empty database. From `DATABASE_URL` and `BACKUP_DATABASE_URL` it takes only the roles, so in a rehearsal they can still name the real site.
 
-1. Check the settings and the roles. Read the whole file once and decrypt it, without using it: a wrong key, a damaged or a cut file is refused before anything else happens. `pg_restore` alone would notice a missing end only after most of the work.
+1. Check the settings and the roles. The owner role may not be a superuser or use files and programs of the database server: a false backup contains SQL, which runs with its rights. Read the whole file once and decrypt it, without using it: a wrong key, a damaged or a cut file is refused before anything else happens. `pg_restore` alone would notice a missing end only after most of the work.
 2. Refuse when `public` has a table, a view or a sequence. Show the name of the database, ask to type it, and look again.
 3. Decrypt again and send to `pg_restore --single-transaction --exit-on-error --no-owner --no-privileges`. The address goes through the environment, as in §6.3. When something fails, `pg_restore` is stopped before it saves, so nothing is left.
 4. Compare the row counts with `<name>.json`. In one transaction: `set_site_rights()`, delete all sessions, save the audit entry `database_restored` with the name of the backup and the number of tables that differ.
@@ -283,6 +286,8 @@ Until this is done, the reader shows its message for a storage problem, and ever
 ### 7.1 Check value
 
 `secret_check` is `HMAC(secrets, 'check value')`, made by the same function as the value of an ID number. No ID number has letters, so it can never be the value of a person. It does not help to find a secret of 32 random bytes. The first start with a reachable database saves it when it is missing, and writes a line in the log. If two servers start together, the first one wins and the second compares.
+
+Commands read `.env` too, which can be the one of a developer (task 24). So `create-admin`, `seed:prod`, `seed:dev` and `restore:books` compare first (`scripts/same-secret.ts`) and refuse another secret; `add-secret` and `check:deployment` had their own comparison. They never save the value: before the first start there is none, and then they work. `restore` does not need the secret, so it only says at the end when it is not the one of the backup. `restore:books` also needs the storage by name, like the site in production, and prints the name of the database and the kind of the storage.
 
 ### 7.2 A new secret
 
@@ -346,7 +351,8 @@ It has the SQL to read the audit log by time, by user and by action, for a role 
 | PostgreSQL 16 or newer with three roles, not open to the internet, encrypted, `log_error_verbosity = terse` | §4 |
 | A direct connection for migrations and backups; a pooler is allowed for the site | §4.3 |
 | A proxy that replaces one IP header, redirects http, passes on the host name | §5. A host that only adds to `X-Forwarded-For` needs an own small proxy in front |
-| A limit for floods in front of the site | A refusal costs 0.5 ms of the processor, so about 2,000 a second fill one core |
+| A limit for floods and for slow or unfinished requests in front of the site, which also refuses `TRACE` and the path `*` | A refusal costs 0.5 ms of the processor, so about 2,000 a second fill one core. The limit of the site sees neither unfinished requests nor these two |
+| No core dumps (`LimitCORE=0` or the same of the host) | A dump of the memory has the secrets |
 | Private storage for books, and another one at another place for backups, with keys that only add and deletion by age | §6.3 |
 | A scheduled command with `pg_dump` | §6.3 |
 | Secrets apart from the code, and separate ones for the build, the site and the backup | 3.7, 6.7 |
@@ -403,6 +409,8 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 - **A real S3 storage for backups:** a key that only adds, deletion by age, and that nobody can replace a file. Only the small test server of S3 was used.
 - **A real host:** its proxy, HTTPS, limits for floods, scheduler, and a certificate that is checked.
 - **The size of a full year,** and a backup during a rush of 500 students.
+
+**Known after the attack (task 24), and left so:** the app role can change its own password and hold the lock of the book copies (it can only stop work with it, not change history; the backup then says that another one copies the books). A backup on a folder that is killed leaves an encrypted `.upload` file. With 100,000 keys in the counters, new visitors are not counted until the next minute, and somebody with many IPv6 networks of /64 gets a limit for each: both need a flood, which the host must stop.
 
 ## 13. Requirements coverage
 

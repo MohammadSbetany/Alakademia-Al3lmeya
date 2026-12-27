@@ -4,7 +4,7 @@ import { promisify } from 'node:util'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '@/generated/prisma/client'
 import {
-  readConnection, readDatabaseState, readMigrations, readSavedSettings, roleExists, saveSessionSettings, setSiteRights,
+  readConnection, readDatabaseState, readMigrations, readRolePower, readSavedSettings, roleExists, saveSessionSettings, setSiteRights,
 } from '@/lib/db/queries/operations'
 import { findDatabaseProblems, PROBLEMS } from './start-checks'
 
@@ -13,6 +13,8 @@ import { findDatabaseProblems, PROBLEMS } from './start-checks'
 
 /** An answer of the command that explains what is wrong. Its text has no secret */
 export class Refusal extends Error {}
+
+export const BACKUP_TOO_STRONG = 'the backup role can do more than read the tables and save its notes. It must own nothing, belong to no other role and have no special rights'
 
 const ADDRESSES = ['OWNER_DATABASE_URL', 'DATABASE_URL', 'BACKUP_DATABASE_URL'] as const
 type Address = { url: string; role: string; database: string }
@@ -67,6 +69,11 @@ export async function deployDatabase(env: Env, { say = console.log, project = PR
       findDatabaseProblems({ ...(await readDatabaseState(client)), ...(await readSavedSettings(client)) })
     )
     if (problems.length > 0) throw new Refusal(problems.map((problem) => PROBLEMS[problem]).join('; '))
+
+    // The site and the backup run on the same server, so a thief there has this role too
+    start('6. Check of the backup role')
+    const power = await connect(owner.url, (client) => readRolePower(client, backup.role))
+    if (Object.values(power).some(Boolean)) throw new Refusal(BACKUP_TOO_STRONG)
   } catch (error) {
     return `Failed in step "${step}": ${error instanceof Refusal ? error.message : errorCode(error)}`
   }

@@ -104,7 +104,7 @@ describe('the start of the built site', () => {
     try {
       const output = await outputOfStart({ DATABASE_URL: pooler.through(cluster.url('owner', name)) })
       expect(output.split('\n').filter((line) => line.startsWith(CONFIGURATION))).toEqual([
-        'Configuration error: the app role owns tables, or belongs to the role that owns them',
+        'Configuration error: the app role owns the database or something in it, or belongs to the role that does',
         'Configuration error: the app role can change the audit log',
         'Configuration error: a time limit of the app role is 0 in this database',
       ])

@@ -176,7 +176,7 @@ describe('changes', () => {
           for (const who of ['teacher', 'ali'] as const) expect(await (await act(name, input, who, path)).text()).toContain('"error":"auth.actionForbidden"')
           expect((await act(name, input, null, path)).headers.get('x-action-redirect')).toMatch(/^\/login/)
         }
-        expect((await act(name, input, 'admin', '/admin/lectures', 'https://evil.example')).status).toBe(500)
+        expect((await act(name, input, 'admin', '/admin/lectures', 'https://evil.example')).status).toBe(403)
       }
     })
   })

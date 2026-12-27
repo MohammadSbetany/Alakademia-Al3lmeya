@@ -4,10 +4,13 @@ import { seedAll } from './dev-seed/index'
 import { refusedDatabase } from './dev-seed/local'
 import { SeedError } from './dev-seed/tools'
 import { runScript } from './run-script'
+import { otherSecret } from './same-secret'
 
 async function seed(): Promise<string | void> {
   const refused = refusedDatabase(env.DATABASE_URL, 'Development seed')
   if (refused) return refused
+  const stop = await otherSecret()
+  if (stop) return stop
   try {
     await seedAll(new Date())
   } catch (error) {

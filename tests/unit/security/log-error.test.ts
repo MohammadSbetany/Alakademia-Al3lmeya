@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { hideErrorDetails, logUnexpectedError } from '@/lib/security'
+import { isInsideNext } from '@/lib/security/log-error'
 
 const SECRET = 'where: { idNumberHmac: "e46e1d77" }'
 
@@ -53,4 +54,41 @@ it('hides the details of every error that other code prints', () => {
   expect(warn).toHaveBeenCalledWith('⨯', expect.stringMatching(/^TypeError P2002\n/), 5)
   expect(log).toHaveBeenCalledWith('Ready')
   expect(JSON.stringify([...error.mock.calls, ...warn.mock.calls])).not.toContain('e46e1d77')
+})
+
+const NEXT = '    at t0 (/site/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:17:12669)'
+const BUNDLED = '    at async l (/site/.next/server/chunks/ssr/node_modules_next_dist_1tvl46c87-b1a._.js:1:11402)'
+const NODE = '    at JSON.parse (<anonymous>)\n    at Writable.end (node:internal/streams/writable:845:5)'
+const withPlaces = (...places: string[]) => Object.assign(new Error('x'), { stack: ['Error: x', ...places].join('\n') })
+
+it.each<[string, boolean, unknown]>([
+  ['only Next.js', true, withPlaces(NODE, NEXT, BUNDLED)],
+  ['our own code', false, withPlaces(NODE, '    at t (/site/.next/server/chunks/ssr/_0bs9ifmiifhnq._.js:2:913)', NEXT)],
+  ['our own code, called by Next.js and calling it', false, withPlaces(NEXT, '    at t (/site/.next/server/chunks/ssr/_0bs9ifmiifhnq._.js:2:913)', NEXT)],
+  ['another package', false, withPlaces('    at a (/site/node_modules/@prisma/client/runtime/client.js:1:1)', NEXT)],
+  ['a package with a similar name', false, withPlaces('    at a (/site/node_modules/next-dist/index.js:1:1)')],
+  ['only Node.js, for example a storage that cannot be reached', false, withPlaces(NODE)],
+  ['no place', false, withPlaces()],
+  ['no error', false, 'x'],
+])('knows an error inside Next.js: %s', (_case, inside, error) => {
+  expect(isInsideNext(error)).toBe(inside)
+})
+
+it('writes an error inside Next.js in one line, at most once a minute', () => {
+  vi.useFakeTimers()
+  try {
+    const target = { error: vi.fn(), warn: vi.fn(), log: vi.fn() }
+    const { error } = target
+    hideErrorDetails(target)
+    for (let i = 0; i < 5; i++) target.error('⨯', withPlaces(NODE, NEXT, BUNDLED))
+    expect(error).toHaveBeenCalledOnce()
+    expect(error.mock.calls[0][0]).not.toContain('\n')
+    vi.advanceTimersByTime(60_000)
+    target.error('⨯', withPlaces(NODE, NEXT, BUNDLED))
+    expect(error).toHaveBeenCalledTimes(2)
+    for (let i = 0; i < 3; i++) target.error('⨯', withPlaces(NODE))
+    expect(error).toHaveBeenCalledTimes(5)
+  } finally {
+    vi.useRealTimers()
+  }
 })

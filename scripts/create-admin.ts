@@ -3,6 +3,7 @@ import { createAdmin, type NewAdmin } from '@/lib/accounts'
 import { printResult } from './admin-output'
 import { askValues } from './ask-values'
 import { runScript } from './run-script'
+import { otherSecret } from './same-secret'
 
 const USAGE =
   'Usage: npm run create-admin (it asks for the values). For scripts: -- --name=... --phone=... --id=...'
@@ -16,6 +17,9 @@ const QUESTIONS = [
 await runScript(async () => {
   const given = readArguments()
   if (!given) return USAGE
+  // Before the questions. The admin could not log in, and nobody would notice an ID number that is already used
+  const stop = await otherSecret()
+  if (stop) return stop
 
   const missing = QUESTIONS.filter(({ option }) => given[option] === undefined)
   const answers = missing.length > 0 ? await askValues(missing) : []

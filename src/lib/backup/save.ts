@@ -57,7 +57,8 @@ async function saveDatabase(client: PrismaClient, { databaseUrl, publicKey }: Ba
     const snapshot = await exportSnapshot(tx)
     const counts = await countRows(tx)
     const dump = startProgram('pg_dump', [
-      '--format=custom', '--no-owner', '--no-privileges', `--lock-wait-timeout=${LOCK_WAIT}`, `--snapshot=${snapshot}`,
+      // The site has no large objects. The app role could make one that the backup role may not read, and stop every backup
+      '--format=custom', '--no-owner', '--no-privileges', '--no-large-objects', `--lock-wait-timeout=${LOCK_WAIT}`, `--snapshot=${snapshot}`,
     ], databaseUrl)
     dump.input.end()
     try {

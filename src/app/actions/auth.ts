@@ -17,6 +17,7 @@ import {
   type AuthError,
   type LoginResult,
 } from '@/lib/auth'
+import { asForm } from '@/lib/http/as-form'
 // Not from the index: student pages have the logout button, and must not reach the correct answers
 import { deleteQuestionSearches } from '@/lib/question-bank/search-cookie'
 import { getTrustedIpAddress, logUnexpectedError } from '@/lib/security'
@@ -31,7 +32,8 @@ const loginForm = z.object({
   rememberMe: z.string().optional().catch(undefined).transform((value) => value !== undefined),
 })
 
-export async function loginUser(_previous: AuthError | null, form: FormData): Promise<AuthError> {
+export async function loginUser(_previous: AuthError | null, raw: FormData): Promise<AuthError> {
+  const form = asForm(raw)
   const input = loginForm.parse(Object.fromEntries(form))
   const ipAddress = getTrustedIpAddress(await headers())
   const result = await orBusy(() => loginWithNumbers({ ...input, ipAddress }))

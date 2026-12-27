@@ -193,6 +193,16 @@ it('the cleanup is missing after 3 hours, or when there was none since a start 3
   expect(await active()).toEqual({ cleanup: ago(MINUTE) })
 })
 
+it('a time in the future is an alarm too: a computer with a wrong clock saved it, and it would hide missing backups for months', async () => {
+  // Two computers never agree to the second
+  await saveBackup(ago(-5 * MINUTE))
+  await saveCleanup(ago(-5 * MINUTE))
+  expect(await active()).toEqual({})
+  await saveBackup(ago(-5 * MINUTE - 1))
+  await saveCleanup(ago(-5 * MINUTE - 1))
+  expect(await active()).toEqual({ backup: ago(0), cleanup: ago(0) })
+})
+
 describe('the configuration', () => {
   const GOOD = {
     TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', isSuperuser: false, ownsTables: false, changesAuditLog: false,

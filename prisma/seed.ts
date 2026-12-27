@@ -2,12 +2,15 @@
 import { createFirstAdmin } from '@/lib/accounts'
 import { printResult } from '../scripts/admin-output'
 import { runScript } from '../scripts/run-script'
+import { otherSecret } from '../scripts/same-secret'
 
 const VARIABLES = ['ADMIN_NAME', 'ADMIN_PHONE', 'ADMIN_ID_NUMBER'] as const
 
 await runScript(async () => {
   const missing = VARIABLES.filter((name) => !process.env[name]?.trim())
   if (missing.length > 0) return `Missing: ${missing.join(', ')}. Nothing was saved.`
+  const stop = await otherSecret()
+  if (stop) return stop
 
   return printResult(
     await createFirstAdmin({

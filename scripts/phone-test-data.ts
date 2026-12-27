@@ -18,6 +18,7 @@ import type { Person } from './dev-seed/people'
 import { madeUpQuestion, someQuestions } from './dev-seed/questions'
 import { as, done, hoursAfter, pastMoment, seedId, SeedError, type World } from './dev-seed/tools'
 import { runScript } from './run-script'
+import { otherSecret } from './same-secret'
 
 const SUBJECT = 'فحص الهاتف (تجريبي)'
 const CLASS = 'صف فحص الهاتف'
@@ -138,6 +139,8 @@ if (process.env.NODE_ENV === 'production') {
   await runScript(async () => {
     const refused = refusedDatabase(env.DATABASE_URL, 'Phone test data')
     if (refused) return refused
+    const stop = await otherSecret()
+    if (stop) return stop
     try {
       await seedPhoneTest(new Date())
     } catch (error) {
