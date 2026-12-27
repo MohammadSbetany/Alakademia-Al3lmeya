@@ -1,6 +1,7 @@
 import { chromium, expect, firefox, test, webkit, type Page, type TestInfo } from '@playwright/test'
-import { logIn, messages, type Account } from './accounts'
-import { db, insertClass, insertExam, insertStudent, newPerson } from './db'
+import { logIn, messages, OTHER_TEACHER, submitLogin, TEACHER, WRONG_ID, type Account } from './accounts'
+import { db, insertAccount, insertClass, insertExam, insertStudent, newPerson } from './db'
+import { expectFocusVisible, expectNoSidewaysScroll, ready } from './lecture-checks'
 
 // Only the risky parts of the exam screen (spec 7, design §14). The mobile project is 360 × 640
 
@@ -286,3 +287,217 @@ for (const [number, type] of [[8, webkit], [9, firefox]] as const) {
     }
   })
 }
+
+// ---------------------------------------------------------------- The whole way (task 27)
+
+/** Every answer of the server to this browser, as UTF-8 */
+function record(page: Page) {
+  const bodies: Promise<string>[] = []
+  page.on('response', (response) => {
+    if (!response.url().includes('/_next/static/')) bodies.push(response.body().then(String, () => ''))
+  })
+  return bodies
+}
+
+/** What only released results have */
+const SECRETS = ['correctKey', '"correct":', t.correctOne, 'نقاطك']
+
+async function tabTo(page: Page, target: ReturnType<Page['locator']>, back = false) {
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press(back ? 'Shift+Tab' : 'Tab')
+    if (await target.evaluateAll((nodes) => nodes.includes(document.activeElement as HTMLElement))) return expectFocusVisible(page)
+  }
+  throw new Error(`Tab never reaches ${target}`)
+}
+
+test('a link without a session, the whole exam with the keyboard only, and the release', async ({ page }, testInfo) => {
+  const { person, exam } = await prepare(testInfo, 10, { questions: 2 })
+  const intro = 'اكتب اسم كتاب درسته'
+  await db.examIntroQuestion.create({
+    data: {
+      examId: exam, seriesId: crypto.randomUUID(), position: 1, type: 'OPEN', text: intro, boxes: [], required: true,
+      createdAt: new Date(),
+    },
+  })
+  const bodies = record(page)
+
+  // 17.4: the login comes first, also after a wrong try, and then the exam
+  await page.goto(`/exams/${exam}`)
+  await expect(page).toHaveURL(`/login?exam=${exam}`)
+  await submitLogin(page, person, WRONG_ID)
+  await expect(page.getByText(messages.auth.invalidCredentials)).toBeVisible()
+  await submitLogin(page, person)
+  await expect(page).toHaveURL(`/exams/${exam}`)
+
+  await page.goto('/student/exams')
+  await expectNoSidewaysScroll(page)
+  const card = page.locator(`main a[href="/exams/${exam}"]`)
+  await tabTo(page, card)
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(`/exams/${exam}`)
+  const begin = page.getByRole('button', { name: t.start })
+  await ready(begin)
+  await expectNoSidewaysScroll(page)
+  await tabTo(page, begin)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: messages.examIntroAnswers.title })).toBeFocused()
+  const answer = page.getByRole('textbox', { name: new RegExp(intro) })
+  await tabTo(page, answer)
+  await page.keyboard.type('كتاب الطهارة')
+  const go = page.getByRole('button', { name: messages.examIntroAnswers.continue })
+  await tabTo(page, go)
+  await page.keyboard.press('Enter')
+  await expect(inDialog(page, t.back)).toBeFocused()
+  await tabTo(page, inDialog(page, t.start), true)
+  await page.keyboard.press('Enter')
+
+  // 15.2: Tab reaches the options, the arrows choose
+  await expect(radio(page)).toBeVisible()
+  await ready(radio(page))
+  await tabTo(page, page.getByRole('radio'))
+  await page.keyboard.press('ArrowDown')
+  await expect(radio(page, 1)).toBeChecked()
+  await saved(page)
+  await expectNoSidewaysScroll(page)
+  await tabTo(page, page.getByRole('button', { name: t.next, exact: true }))
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 2, name: 'السؤال 2 من 2' })).toBeFocused()
+  await tabTo(page, page.getByRole('radio'))
+  await page.keyboard.press('Space')
+  await expect(radio(page)).toBeChecked()
+  await saved(page)
+  await tabTo(page, page.getByRole('button', { name: t.submit }), true)
+  await page.keyboard.press('Enter')
+  await expect(inDialog(page, t.back)).toBeFocused()
+  await expectNoSidewaysScroll(page)
+  await tabTo(page, inDialog(page, t.submit), true)
+  await page.keyboard.press('Enter')
+  await expect(page.getByText(t.resultLater)).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  expect(await savedIn(exam)).toBe(2)
+
+  // Before the release nothing says which answer is right
+  for (const path of [`/exams/${exam}`, `/exams/${exam}/attempt`, '/student/exams', '/student/grades']) {
+    for (const headers of [{}, { RSC: '1' }] as Record<string, string>[]) {
+      bodies.push(page.request.get(path, { headers }).then((response) => response.text()))
+    }
+  }
+  const before = (await Promise.all(bodies)).join('\n')
+  expect(before).toContain('الخيار الثاني')
+  for (const secret of SECRETS) expect(before.includes(secret), `"${secret}" before the release`).toBe(false)
+
+  // The exam ends, and the results of a demo exam show
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000)
+  await db.exam.update({ where: { id: exam }, data: { startsAt: ago(120), endsAt: ago(1) } })
+  await page.goto('/student/exams')
+  await tabTo(page, card)
+  await page.keyboard.press('Enter')
+  await expect(page.getByText(t.correctOne).first()).toBeVisible()
+  await expect(page.getByText('نقاطك: 1 من 2')).toBeVisible()
+  await expect(page.getByRole('button', { name: t.start })).toHaveCount(0)
+  await expectNoSidewaysScroll(page)
+})
+
+test('a start without a connection keeps the answers before the exam, and a double tap starts once', async ({ page, context }, testInfo) => {
+  const { person, exam } = await prepare(testInfo, 11)
+  const intro = 'هل توافق على شروط الامتحان؟'
+  await db.examIntroQuestion.create({
+    data: {
+      examId: exam, seriesId: crypto.randomUUID(), position: 1, type: 'CHECKBOXES', text: intro, boxes: ['أوافق'], required: true,
+      createdAt: new Date(),
+    },
+  })
+  await logIn(page, person)
+  await page.goto(`/exams/${exam}`)
+  const begin = page.getByRole('button', { name: t.start })
+  await ready(begin)
+  await begin.click()
+  const agree = page.getByRole('checkbox', { name: 'أوافق' })
+  await agree.check()
+  await page.getByRole('button', { name: messages.examIntroAnswers.continue }).click()
+  await context.setOffline(true)
+  await inDialog(page, t.start).click()
+  await expect(page.getByText(messages.auth.busy)).toBeVisible()
+  // The phone sleeps and wakes up, still without a connection. Then time for a reload, when something asked for one
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.waitForTimeout(2000)
+  await expect(agree).toBeChecked()
+  expect(await db.examAttempt.count({ where: { examId: exam } })).toBe(0)
+
+  // The connection is back: the page asks for its new state now, and keeps what was typed
+  const refreshed = page.waitForResponse((r) => r.url().includes(`/exams/${exam}`) && r.request().headers().rsc === '1')
+  await context.setOffline(false)
+  await (await refreshed).finished()
+  await expect(agree).toBeChecked()
+
+  // A weak network: the phone says that it is online, and no request arrives
+  await page.route('**/*', (route) => route.abort())
+  await page.getByRole('button', { name: messages.examIntroAnswers.continue }).click()
+  await inDialog(page, t.start).click()
+  await expect(page.getByText(messages.auth.busy)).toBeVisible()
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  // Longer than the first two waits before the site is asked again
+  await page.waitForTimeout(7000)
+  expect(await page.evaluate(() => navigator.onLine)).toBe(true)
+  await expect(agree).toBeChecked()
+  expect(await db.examAttempt.count({ where: { examId: exam } })).toBe(0)
+
+  await page.unroute('**/*')
+  await page.getByRole('button', { name: messages.examIntroAnswers.continue }).click()
+  await inDialog(page, t.start).dblclick()
+  await expect(radio(page)).toBeVisible()
+  expect(await db.examAttempt.count({ where: { examId: exam } })).toBe(1)
+})
+
+test('the address of an exam tells a person without a session nothing', async ({ page }, testInfo) => {
+  const { exam } = await prepare(testInfo, 12)
+  const unknown = crypto.randomUUID()
+  const ask = async (id: string, headers: Record<string, string>) => {
+    const first = await page.request.get(`/exams/${id}`, { headers, maxRedirects: 0 })
+    const login = await page.request.get(`/exams/${id}`, { headers })
+    // Only the ID and what is new in every answer may differ: the nonce, and the random keys that Next.js makes
+    const same = (text: string) => text.replaceAll(id, 'ID')
+      .replace(/nonce(\\?"?[=:]\\?"?)[^"\\ >]+/g, 'nonce').replace(/[\w-]{21}[vm](?=\\*")/g, 'KEY')
+    return [first.status(), same(first.headers().location ?? ''), login.status(), same(await login.text())]
+  }
+  // 17.9: also for the program that makes the preview of a link
+  for (const headers of [{}, { RSC: '1' }, { 'user-agent': 'WhatsApp/2.24' }] as Record<string, string>[]) {
+    expect(await ask(exam, headers)).toEqual(await ask(unknown, headers))
+  }
+  // 17.5: only the address of an exam of this site leads on after the login
+  const person = newPerson(testInfo, 5, 13)
+  await insertAccount(person)
+  await page.goto('/login?exam=https://evil.example')
+  await submitLogin(page, person)
+  await expect(page).toHaveURL(person.home)
+  // A student of no class of the exam: the same answer as for an exam that does not exist
+  for (const path of [`/exams/${exam}`, `/exams/${exam}/attempt`, `/exams/${unknown}`, `/exams/${unknown}/attempt`]) {
+    await page.goto(path)
+    await expect(page).toHaveURL('/403')
+  }
+})
+
+test('the staff pages of a running exam, also with the ID for another teacher', async ({ page }) => {
+  const { runningExam, student, exam: later } = base.own
+  const paths = [
+    `/teacher/exams/${runningExam}`, `/teacher/exams/${runningExam}/preview`, `/teacher/exams/${runningExam}/students/${student}`,
+  ]
+  await logIn(page, TEACHER)
+  await page.goto(paths[0])
+  // 17.2: the link to share is there only while the exam runs
+  await expect(page.getByRole('button', { name: messages.examLink.copy })).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  await page.goto(paths[2])
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  await page.goto(`/teacher/exams/${later}`)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByRole('button', { name: messages.examLink.copy })).toHaveCount(0)
+
+  await page.context().clearCookies()
+  await logIn(page, OTHER_TEACHER)
+  for (const path of paths) {
+    await page.goto(path)
+    await expect(page).toHaveURL('/403')
+  }
+})

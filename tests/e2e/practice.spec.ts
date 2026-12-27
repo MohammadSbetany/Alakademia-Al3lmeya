@@ -1,0 +1,174 @@
+import { expect, test, type Page } from '@playwright/test'
+import { ADMIN, logIn, messages } from './accounts'
+import { db, insertCourse, insertQuestion } from './db'
+import { expectNoSidewaysScroll, ready } from './lecture-checks'
+import { watchResponses } from './secrets'
+
+// One practice exam from the start to the report that admin closes (practice-exams task 16). The mobile project is
+// 360 × 640
+
+const t = messages.practice
+const n = messages.practiceNew
+const exam = messages.examTaking
+const reports = messages.questionReports
+
+test.afterAll(() => db.$disconnect())
+
+const inDialog = (page: Page, name: string) => page.getByRole('dialog').getByRole('button', { name, exact: true })
+const logOut = async (page: Page) => {
+  await page.getByRole('button', { name: messages.navigation.logout }).click()
+  await expect(page).toHaveURL('/login')
+}
+
+test('practice with a lost connection, the result, a report, and no way back', async ({ page, context }, testInfo) => {
+  const course = await insertCourse(testInfo, 17, 10)
+  const texts = Array.from({ length: 5 }, (_, i) => `سؤال للتدريب ${i + 1} ${course.subjectName}`)
+  const ids: string[] = []
+  for (const text of texts) ids.push(await insertQuestion(course.subject, course.teacherId, text))
+  // One of them is in an exam that is coming. Nothing may tell the student
+  const examName = `امتحان قادم ${course.subjectName}`
+  const later = (hours: number) => new Date(Date.now() + hours * 3_600_000)
+  const { id: examId } = await db.exam.create({
+    data: { offeringId: course.offering, type: 'ADDITIONAL', name: examName, percentage: 10, createdAt: new Date() },
+  })
+  await db.examQuestion.create({ data: { examId, questionId: ids[0], version: 1, position: 1, points: 1, addedAt: new Date() } })
+  await db.exam.update({ where: { id: examId }, data: { startsAt: later(48), endsAt: later(50), durationMinutes: 60, publishedAt: new Date() } })
+
+  await logIn(page, course.student)
+  const sent: Promise<string>[] = []
+  page.on('response', (response) => {
+    // As UTF-8: text() reads an RSC answer as another encoding. A redirect and a dropped answer have no body
+    if (!response.url().includes('/_next/static/')) sent.push(response.body().then(String, () => ''))
+  })
+  const responses = watchResponses(page)
+
+  await page.goto('/student/practice')
+  const fresh = page.getByRole('button', { name: `${t.action.new}: ${course.subjectName}` })
+  await ready(fresh)
+  await fresh.click()
+  await expectNoSidewaysScroll(page)
+  await page.getByLabel(n.count).fill('٥')
+  await inDialog(page, t.action.create).dblclick()
+  await expect(page).toHaveURL(/\/student\/practice\/[0-9a-f-]{36}$/)
+  const address = new URL(page.url()).pathname
+  expect(await db.practiceExam.count({ where: { subjectId: course.subject } })).toBe(1)
+
+  const radio = page.getByRole('radio').first()
+  await ready(radio)
+  await radio.check()
+  await expect(page.locator('[data-save-state]')).toHaveText(`✓ ${exam.saved}`)
+  await expectNoSidewaysScroll(page)
+
+  await context.setOffline(true)
+  await page.getByRole('button', { name: exam.next, exact: true }).click()
+  await page.getByRole('radio').nth(1).check()
+  await expect(page.locator('[data-save-state]')).toHaveText(messages.questionBank.connectionLost)
+  await page.getByRole('button', { name: exam.submit }).click()
+  await inDialog(page, exam.submit).click()
+  await expect(page.getByRole('dialog').getByText(exam.submitFailed)).toBeVisible({ timeout: 20_000 })
+  await expectNoSidewaysScroll(page)
+  await context.setOffline(false)
+
+  // 7.5 and 7.6: nothing that the server sent until now says which answer is right, or names an exam
+  for (const path of [address, '/student/practice']) {
+    for (const headers of [{}, { RSC: '1' }] as Record<string, string>[]) {
+      sent.push(page.request.get(path, { headers }).then((response) => response.text()))
+    }
+  }
+  const before = (await Promise.all(sent)).join('\n')
+  expect(before).toContain(texts[0])
+  for (const word of ['correctKey', 'correctOne', exam.correctOne, 'difficulty', examName, examId, ...ids]) {
+    expect(before.includes(word), `"${word}" before the submission`).toBe(false)
+  }
+
+  await inDialog(page, exam.submit).dblclick()
+  await expect(page).toHaveURL(`${address}/result`)
+  await expect(page.getByText(/نتيجتك: [0-5] من 5/)).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(5)
+  await expect(page.getByText(exam.correctOne)).toHaveCount(5)
+  await expectNoSidewaysScroll(page)
+  // Both choices arrived, also the one without a connection
+  const practice = await db.practiceExam.findFirstOrThrow({ where: { subjectId: course.subject }, include: { questions: true } })
+  expect(practice.questions.filter((question) => question.optionKey !== null)).toHaveLength(2)
+
+  // Back after the submission: the result again, and no way to answer
+  await page.goBack()
+  await expect(page.getByRole('radio')).toHaveCount(0)
+  await page.goto(address)
+  await expect(page).toHaveURL(`${address}/result`)
+
+  const report = page.getByRole('button', { name: new RegExp(`^${reports.action.report}: `) }).first()
+  await ready(report)
+  await report.click()
+  const send = page.getByRole('button', { name: n.send })
+  await send.click()
+  await expect(page.getByText(reports.textRequired)).toBeVisible()
+  const words = `الإجابة المكتوبة خطأ ${course.subjectName}`
+  await page.getByLabel(reports.ask).fill(words)
+  await context.setOffline(true)
+  await send.click()
+  await expect(page.getByText(messages.questionBank.connectionLost)).toBeVisible()
+  await expect(page.getByLabel(reports.ask)).toHaveValue(words)
+  await context.setOffline(false)
+  await send.dblclick()
+  await expect(page.getByText(reports.sent)).toBeVisible()
+  expect(await db.questionReport.count({ where: { text: words } })).toBe(1)
+  await responses.check([course.student.idNumber])
+
+  // 7.10: nothing of it after the logout
+  await logOut(page)
+  for (let i = 0; i < 4; i++) {
+    await page.goBack({ waitUntil: 'commit' }).catch(() => null)
+    await page.waitForTimeout(300)
+    for (const text of texts) expect(await page.content()).not.toContain(text)
+  }
+  await page.goto(`${address}/result`)
+  await expect(page).toHaveURL('/login')
+
+  await logIn(page, ADMIN)
+  await page.goto('/admin/question-reports')
+  const entry = page.getByRole('article').filter({ hasText: words })
+  const close = entry.getByRole('button', { name: reports.action.close })
+  await ready(close)
+  await expectNoSidewaysScroll(page)
+  await close.click()
+  await inDialog(page, messages.ui.confirm).click()
+  await expect(entry).toHaveCount(0)
+  expect((await db.questionReport.findFirstOrThrow({ where: { text: words } })).closedAt).not.toBeNull()
+})
+
+test('practice closes while an exam of the subject is open, also for a page that is open already', async ({ page }, testInfo) => {
+  const course = await insertCourse(testInfo, 17, 11)
+  for (let i = 1; i <= 5; i++) await insertQuestion(course.subject, course.teacherId, `سؤال ${i} ${course.subjectName}`)
+
+  await logIn(page, course.student)
+  await page.goto('/student/practice')
+  const fresh = page.getByRole('button', { name: `${t.action.new}: ${course.subjectName}` })
+  await ready(fresh)
+  await fresh.click()
+  await page.getByLabel(n.count).fill('5')
+  await inDialog(page, t.action.create).click()
+  await expect(page.getByRole('radio').first()).toBeVisible()
+  const address = new URL(page.url()).pathname
+  await ready(page.getByRole('radio').first())
+
+  // The exam opens while the page is on the screen
+  const now = (minutes: number) => new Date(Date.now() + minutes * 60_000)
+  const { id } = await db.exam.create({ data: { offeringId: course.offering, type: 'FINAL', percentage: 40, createdAt: now(-60) } })
+  await db.exam.update({ where: { id }, data: { startsAt: now(-1), endsAt: now(60), durationMinutes: 30, publishedAt: now(-10) } })
+
+  await page.getByRole('radio').first().check()
+  const closed = page.getByRole('alert').filter({ hasText: `لديك امتحان مفتوح في هذه المادة` })
+  await expect(closed).toBeFocused()
+  await expect(page.getByRole('radio')).toHaveCount(0)
+  await expectNoSidewaysScroll(page)
+  for (const path of [address, '/student/practice']) {
+    for (const headers of [{}, { RSC: '1' }] as Record<string, string>[]) {
+      const body = await (await page.request.get(path, { headers })).text()
+      expect(body).not.toContain(`سؤال 1 ${course.subjectName}`)
+    }
+  }
+  await page.goto('/student/practice')
+  await expect(fresh).toHaveCount(0)
+  expect(await db.practiceQuestion.count({ where: { practiceExam: { subjectId: course.subject }, optionKey: { not: null } } })).toBe(0)
+})

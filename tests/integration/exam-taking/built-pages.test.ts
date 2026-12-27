@@ -7,7 +7,7 @@ import { db } from '@/lib/db'
 import { unchanged, user } from '../academics/world'
 import { hidesAnswers } from '../exams/secrets'
 import { newAttempt, newStudent, publish, published, school, type School } from '../exams/world'
-import { root, startBuiltServer } from '../setup/built-server'
+import { fetchMany, root, startBuiltServer } from '../setup/built-server'
 import { newIntro, option, submitted } from './world'
 
 // The pages and the request of a makeup exam in the production build: everything that reaches the browser, also what
@@ -62,7 +62,7 @@ type Answer = { status: number; location: string | null; body: string }
 async function get(path: string, userId?: string): Promise<Answer[]> {
   const answers: Answer[] = []
   for (const extra of [{}, { rsc: '1' }] as Record<string, string>[]) {
-    const ask = (address: string) => fetch(server.url + address, { headers: { cookie: cookies.get(userId ?? '') ?? '', ...extra }, redirect: 'manual' })
+    const ask = (address: string) => fetchMany(server.url + address, cookies.get(userId ?? '') ?? '', { headers: extra, redirect: 'manual' })
     let response = await ask(path)
     // Next.js wants a hash of the headers in the address
     const hashed = response.headers.get('location')
@@ -160,8 +160,8 @@ describe('the request of a makeup exam as a Server Action', () => {
     return Object.entries(node as Record<string, { exportedName: string }>).find(([, action]) => action.exportedName === name)![0]
   }
   async function send(input: unknown, userId?: string, { origin = server.url, path = `/exams/${s.midterm}` } = {}) {
-    const headers = { 'next-action': idOf('requestMakeupAction'), 'content-type': 'text/plain;charset=UTF-8', origin, cookie: cookies.get(userId ?? '') ?? '' }
-    const response = await fetch(server.url + path, { method: 'POST', headers, body: JSON.stringify([input]), redirect: 'manual' })
+    const headers = { 'next-action': idOf('requestMakeupAction'), 'content-type': 'text/plain;charset=UTF-8', origin }
+    const response = await fetchMany(server.url + path, cookies.get(userId ?? '') ?? '', { method: 'POST', headers, body: JSON.stringify([input]), redirect: 'manual' })
     return { status: response.status, headers: response.headers, body: await response.text() }
   }
   const FORBIDDEN = '"error":"auth.actionForbidden"'

@@ -12,8 +12,12 @@ vi.mock('@/app/actions/practice-exams', () => ({ createPracticeAction: vi.fn() }
 
 const t = messages.practice
 const action = vi.mocked(createPracticeAction)
+/** The question to the site before a refresh */
+const probe = vi.fn()
 beforeEach(() => {
   vi.clearAllMocks()
+  probe.mockResolvedValue({ ok: true })
+  vi.stubGlobal('fetch', probe)
   HTMLDialogElement.prototype.showModal = function () { this.open = true }
   HTMLDialogElement.prototype.close = function () { this.open = false }
 })
@@ -71,5 +75,17 @@ it('shows the texts of the server with their values, and the wrong number at its
   await screen.findByText(/الحد اليومي: 50 /)
   await waitFor(() => expect(screen.getByRole('button', { name: messages.ui.cancel }).hasAttribute('disabled')).toBe(false))
   fireEvent.click(screen.getByRole('button', { name: messages.ui.cancel }))
-  expect(refresh).toHaveBeenCalled()
+  await waitFor(() => expect(refresh).toHaveBeenCalled())
+})
+
+it('does not load the page again after a lost connection while the site does not answer', async () => {
+  probe.mockRejectedValue(new TypeError('Failed to fetch'))
+  action.mockRejectedValueOnce(new Error('offline'))
+  open()
+  confirm()
+  await screen.findByText(messages.questionBank.connectionLost)
+  await waitFor(() => expect(screen.getByRole('button', { name: messages.ui.cancel }).hasAttribute('disabled')).toBe(false))
+  fireEvent.click(screen.getByRole('button', { name: messages.ui.cancel }))
+  await waitFor(() => expect(probe).toHaveBeenCalled())
+  expect(refresh).not.toHaveBeenCalled()
 })

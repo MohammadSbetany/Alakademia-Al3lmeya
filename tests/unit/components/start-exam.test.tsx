@@ -121,16 +121,35 @@ describe('the start of an exam', () => {
   it('asks for the new state at the end and when the page is seen again', async () => {
     show({ endsAt: inMinutes(1) })
     fireEvent(document, new Event('visibilitychange'))
+    await wait(0)
     expect(router.refresh).toHaveBeenCalledTimes(1)
     await wait(62_000)
     expect(router.refresh).toHaveBeenCalledTimes(2)
   })
 
-  it('asks for the new state when the back button brings the old page', () => {
+  it('keeps the page while the site does not answer, also when the phone says that it is online', async () => {
+    let answers = false
+    const routes = fetch
+    vi.stubGlobal('fetch', vi.fn((path: string, init: RequestInit) =>
+      init.method === 'HEAD' && !answers ? Promise.reject(new TypeError('Failed to fetch')) : routes(path, init)))
+    show({ endsAt: inMinutes(1) })
+    press(t.start)
+    confirm()
+    await act(() => requests[0].fail())
+    fireEvent(document, new Event('visibilitychange'))
+    await wait(62_000)
+    expect(router.refresh).not.toHaveBeenCalled()
+    answers = true
+    await wait(10_000)
+    expect(router.refresh).toHaveBeenCalled()
+  })
+
+  it('asks for the new state when the back button brings the old page', async () => {
     show({ now: inMinutes(-1) })
     expect(router.refresh).not.toHaveBeenCalled()
     cleanup()
     show({ now: inMinutes(-1) })
+    await wait(0)
     expect(router.refresh).toHaveBeenCalledTimes(1)
   })
 

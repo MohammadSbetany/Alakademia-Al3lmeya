@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createSubjectAction, updateSubjectAction } from '@/app/actions/subjects'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
@@ -61,6 +61,13 @@ function NewSubject() {
 function Subject({ subject }: { subject: SubjectRow }) {
   /** The name in the field, or null when the name is not being changed */
   const [draft, setDraft] = useState<string | null>(null)
+  const renameButton = useRef<HTMLButtonElement>(null)
+  // The button comes back where the field was. Without this the keyboard starts again at the top of the page
+  const edited = useRef(false)
+  useEffect(() => {
+    if (draft !== null) edited.current = true
+    else if (edited.current) renameButton.current?.focus()
+  }, [draft])
   const rename = useChange<{ name: string }, unknown>(
     ({ name }) => updateSubjectAction({ id: subject.id, name }),
     () => setDraft(null)
@@ -84,6 +91,7 @@ function Subject({ subject }: { subject: SubjectRow }) {
       {draft === null ? (
         <div className="flex flex-wrap gap-3">
           <Button
+            ref={renameButton}
             variant="secondary"
             aria-label={`${texts.pages.rename}: ${subject.name}`}
             onClick={() => setDraft(subject.name)}

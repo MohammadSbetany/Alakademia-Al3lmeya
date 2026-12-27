@@ -21,9 +21,11 @@ const make = (data: AnswersData, signal?: AbortSignal) => new Promise<AnswersPdf
   })
   const parts: Buffer[] = []
   const fail = () => (signal?.aborted ? resolve('BUSY') : reject(new Error('The answers PDF could not be made')))
+  program.on('error', fail)
+  // Without a free file handle there is no program and no pipe, only the error, which comes after this line
+  if (!program.stdout) return
   program.stdout.on('data', (part: Buffer) => parts.push(part))
   program.stdin.on('error', () => {}) // It ended before it read everything: `close` says so
-  program.on('error', fail)
   program.on('close', (code) => {
     const output = Buffer.concat(parts)
     const question = code === 2 ? Number(output.toString()) : 0

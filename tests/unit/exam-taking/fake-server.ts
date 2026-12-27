@@ -32,6 +32,8 @@ export function fakeServer() {
     return control.signal
   })
   vi.stubGlobal('fetch', vi.fn((path: string, init: RequestInit) => new Promise<Partial<Response>>((resolve, reject) => {
+    // The question before a refresh (useSafeRefresh): the site answers it, and it is none of the routes
+    if (init.method === 'HEAD') return resolve({ ok: true })
     init.signal!.addEventListener('abort', () => reject(init.signal!.reason))
     const respond = async (response: Partial<Response>) => { resolve(response); await settle() }
     const json = (body: unknown, status = 200) => respond({ ok: status < 300, status, type: 'basic', json: async () => structuredClone(body) })

@@ -16,6 +16,8 @@ if (process.env.NODE_ENV === 'production') {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The limit in src/proxy.ts must see which pages the browser loads in advance. Without this, Next.js hides the header
+  skipProxyUrlNormalize: true,
   headers: async () => [
     { source: '/:path*', headers },
     // The version of pdfjs is in the path, so an update gets new addresses

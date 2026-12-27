@@ -210,6 +210,34 @@ describe('a transferred student (2.5)', () => {
   })
 })
 
+describe('a grade that moves with a transfer', () => {
+  it('stays hidden while the old exam is not released, or has an open makeup exam of the student', async () => {
+    const [a] = s.students
+    await sit(a.id, exam, 20)
+    const to = await gradeSchool(0, [KEY], { tag: s.tag })
+    const theirs = to.exams[KEY].midterm
+    await transfer(s, a, to, '2026-12-01')
+    const listed = () => namesOf(theirs, to.c.id)
+    expect(await listed()).toEqual(['ألف'])
+
+    // Somebody else still waits for the decision about a makeup exam, so nobody knows the results of the old exam
+    const request = await db.makeupRequest.create({
+      data: { examId: exam, studentId: s.students[1].id, reason: 'مرض', createdAt: new Date('2026-11-10T13:00:00Z') },
+    })
+    expect(await listed()).toEqual([])
+    await db.makeupRequest.update({ where: { id: request.id }, data: { decision: 'REJECTED', decidedAt: NOW, decidedById: s.admin } })
+    expect(await listed()).toEqual(['ألف'])
+
+    await db.exam.update({ where: { id: exam }, data: { releasedAt: RELEASED } })
+    const makeup = await newMakeup(s, a.id, exam, after(-1).toISOString(), after(2).toISOString())
+    expect(await listed()).toEqual([])
+    await db.examMakeup.update({ where: { id: makeup }, data: { withdrawnAt: NOW } })
+    expect(await listed()).toEqual(['ألف'])
+    await db.exam.update({ where: { id: exam }, data: { cancelledAt: NOW } })
+    expect(await listed()).toEqual([])
+  })
+})
+
 describe('the notes about changes after the release', () => {
   const changed = async () => (await classOf(exam, s.c.id)).changedAt
 

@@ -350,7 +350,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: every row and column of §12, with IDs of others and wrong IDs; ended assignment with the next request; visitor and deactivated; identity only from the session
   - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.6, 14.7_
 
-- [ ] 36. Extend the development seed (Sonnet)
+- [x] 36. Extend the development seed (Sonnet)
   - **Needs:** QE 45, ET 25, AS 52. Invented data only.
   - Design: §15 (Seed)
   - Files: the seed files, their test

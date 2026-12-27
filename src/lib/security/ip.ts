@@ -1,6 +1,23 @@
 import { isIP, SocketAddress } from 'node:net'
 import { env } from '@/lib/config/env'
 
+const MINUTE = 60_000
+// One for the proxy, the pages and the routes, however they are built. If they do not share it, each logs its own line
+const shared = globalThis as typeof globalThis & { missingAddress?: { at: number; loggedAt: number } }
+
+/** When a request last came without a trusted address, for the alarm "configuration" (security-operations 5.3). Null: never */
+export const lastMissingAddress = (): number | null => shared.missingAddress?.at ?? null
+
+/** Every request can meet this problem, so it is logged at most once in a minute */
+function noteMissingAddress(problem: string): void {
+  const at = Date.now()
+  const loggedAt = shared.missingAddress?.loggedAt
+  // A clock that was set back must not silence the log
+  const isNew = loggedAt === undefined || Math.abs(at - loggedAt) >= MINUTE
+  shared.missingAddress = { at, loggedAt: isNew ? at : loggedAt }
+  if (isNew) console.error(`Configuration error: ${problem}, IP rate limit skipped`)
+}
+
 /**
  * Reads the client IP only from the header that the hosting proxy sets.
  * Returns null in production when there is no usable address: only the IP limit is skipped then.
@@ -17,7 +34,7 @@ export function getTrustedIpAddress(headers: Headers): string | null {
   let problem = 'TRUSTED_IP_HEADER is not set'
   if (name) problem = 'the trusted IP header is missing'
   if (value !== null) problem = 'the trusted IP header is not one valid IP address'
-  console.error(`Configuration error: ${problem}, IP rate limit skipped`)
+  noteMissingAddress(problem)
   return null
 }
 

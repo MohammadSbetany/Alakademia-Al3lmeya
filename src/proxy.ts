@@ -1,5 +1,9 @@
 import { randomBytes } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
+import { env } from '@/lib/config/env'
+import {
+  busyAnswer, countRequest, getIpNetwork, getTrustedIpAddress, isOwnToken, MINUTE, secondsLeft, SESSION_COOKIE, tokenKey,
+} from '@/lib/security'
 
 const isDevelopment = process.env.NODE_ENV === 'development'
 
@@ -20,9 +24,53 @@ function contentSecurityPolicy(nonce: string): string {
   ].join('; ')
 }
 
-/** Only adds headers. Permissions are checked in every page, action and route, never here. */
+// The browser loads the first three by itself, and the host asks the last one whether the site runs
+const NOT_COUNTED = ['/icon.svg', '/apple-icon.png', '/manifest.webmanifest', '/api/health']
+// The requests of a running exam (exam-taking 5.8)
+const EXAM = /^\/api\/(attempts\/|exams\/[^/]+\/attempt\/?$)/
+const EXAM_PER_MINUTE = 240
+const TEN_SECONDS = 10_000
+const SESSION_PER_TEN_SECONDS = 120
+
+/** The path, or nothing when the Host header has other signs: Next.js builds the address from it, so it could hide the path */
+const pathOf = (request: NextRequest) =>
+  /^[\w.:[\]-]+$/.test(request.headers.get('host') ?? '') ? request.nextUrl.pathname : ''
+
+/**
+ * One limit for all requests, before any work. The mark in the token decides only who is counted.
+ * Returns the length of the window that is full, or null when the request is answered
+ */
+function fullWindow(request: NextRequest, now: number): number | null {
+  const path = pathOf(request)
+  if (NOT_COUNTED.includes(path) && ['GET', 'HEAD'].includes(request.method)) return null
+
+  const token = request.cookies.get(SESSION_COOKIE)?.value
+  if (!isOwnToken(token)) {
+    const ip = getTrustedIpAddress(request.headers)
+    // Without an address nobody is refused: one counter for all would lock out everyone
+    return ip === null || countRequest(`ip:${getIpNetwork(ip)}`, env.LIMIT_VISITORS_PER_MINUTE, now) ? null : MINUTE
+  }
+
+  const key = tokenKey(token)
+  if (EXAM.test(path)) return countRequest(`exam:${key}`, EXAM_PER_MINUTE, now) ? null : MINUTE
+
+  // Pages loaded in advance stop at half, so a click still works. Next.js shows this header only with skipProxyUrlNormalize
+  const part = request.headers.has('next-router-prefetch') ? 0.5 : 1
+  if (!countRequest(key, SESSION_PER_TEN_SECONDS * part, now, TEN_SECONDS)) return TEN_SECONDS
+  return countRequest(key, env.LIMIT_SESSION_PER_MINUTE * part, now) ? null : MINUTE
+}
+
+/** Limits the number of requests and adds headers. Permissions are checked in every page, action and route, never here. */
 export function proxy(request: NextRequest) {
   const policy = contentSecurityPolicy(randomBytes(16).toString('base64'))
+  const now = Date.now()
+  const full = fullWindow(request, now)
+  if (full !== null) {
+    const busy = busyAnswer(request.headers, secondsLeft(now, full))
+    busy.headers.set('Content-Security-Policy', policy)
+    return busy
+  }
+
   // Next.js reads the nonce from the request, and adds it to its own scripts
   const headers = new Headers(request.headers)
   headers.set('Content-Security-Policy', policy)

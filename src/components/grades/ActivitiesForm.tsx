@@ -1,6 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { useState, type KeyboardEvent } from 'react'
 import { post } from '@/components/bulk-save/post'
 import { SaveBar } from '@/components/bulk-save/SaveBar'
@@ -9,6 +8,7 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { StatusBadge } from '@/components/ui/StatusBadge'
+import { useSafeRefresh } from '@/components/ui/use-safe-refresh'
 import type { ActivitiesRow } from '@/lib/db/queries/grade-pages'
 import { readNumber } from '@/lib/grades'
 import type { ActivitiesSaved } from '@/lib/grades/activities'
@@ -32,7 +32,7 @@ type Props = { offeringId: string; percentage: string; rows: ActivitiesRow[] }
 
 /** The activities grades of all students of one offering, for teachers and admin (4.6 to 4.12) */
 export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
-  const router = useRouter()
+  const [refresh] = useSafeRefresh()
   const [name, setName] = useState('')
   const [className, setClassName] = useState('')
   const [withoutOnly, setWithoutOnly] = useState(false)
@@ -67,7 +67,7 @@ export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
         if (!outcome) return null
         if (!outcome.success) {
           // A student left, or the percentage changed: the page shows what is true now
-          if ('error' in outcome && outcome.error === 'academics.staleData') router.refresh()
+          if ('error' in outcome && outcome.error === 'academics.staleData') refresh()
           return outcome
         }
         if (!outcome.data.saved) {
@@ -81,7 +81,7 @@ export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
         const refused = data.released.map((r) => [r.id, { name: r.name, text: drafts[r.id] ?? '', released: true }] as const)
         setLost((old) => ({ ...old, ...Object.fromEntries(refused) }))
         setDrafts((old) => omit(old, data.released.map((r) => r.id)))
-        router.refresh()
+        refresh()
       }
       return { success: true, data }
     }
