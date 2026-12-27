@@ -117,11 +117,11 @@ function Options({ question, chosen, onChoose }: {
         <label
           key={option.key}
           // The width of the border stays, so the text does not move after a tap
-          className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border border-field-border bg-surface p-3 has-checked:border-primary has-checked:bg-tint has-checked:ring-1 has-checked:ring-primary has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+          className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border border-field-border bg-surface p-3 has-checked:border-primary has-checked:bg-tint has-checked:ring-1 has-checked:ring-primary"
         >
           <input
             type="radio" name={question.id} checked={chosen === option.key} onChange={() => onChoose(option.key)}
-            className="mt-1 size-5 shrink-0 accent-primary outline-none"
+            className="mt-1 size-5 shrink-0 accent-primary"
           />
           <span>{LETTERS[i]})</span>
           <span className="min-w-0 flex-1"><QuestionText text={option.text} question={texts} /></span>
@@ -153,7 +153,7 @@ function AllQuestions({ pager: { questions, answers, index }, onPick, onClose }:
       <div className="flex max-h-[calc(100dvh-5rem)] flex-col gap-4">
         <h2 className="text-xl font-bold">{t.all}</h2>
         {/* The padding is for the outline of the focus */}
-        <ol className="-m-1 grid min-h-0 grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2 overflow-y-auto p-1">
+        <ol className="-m-1 grid min-h-0 grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))] gap-2 overflow-y-auto p-1">
           {questions.map((q, i) => (
             <li key={q.id}>
               <button

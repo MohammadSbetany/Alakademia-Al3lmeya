@@ -563,7 +563,8 @@ requireRole(user, ['STUDENT'])
 | `SubmitDialog` | 7.1, 7.2 and the text of 7.4, in the `ConfirmDialog` of the site. It gets `sending` and `failed`, and calls `onSubmit` |
 | `ResultItem` | One question of a result. `points` is optional, `children` stand below it, for example a button |
 
-- The remaining time is a `timer` without announcements. Only the three texts of 15.4 are announced. The save state is announced only when the connection is lost or returns (15.3).
+- The remaining time is a `timer` without announcements. Only the three texts of 15.4 are announced, and stay on the screen for 30 seconds beside the save state. The save state is announced only when the connection is lost or returns (15.3).
+- What admin removed, added or changed about the time stays on the screen until the student presses "فهمت".
 - `Message` takes the focus when the exam ends or stops, because the question with the focus is gone. This is the only move of the focus by the page.
 - `StartExam` shows the button at the start time by a timer of the page and refreshes the data (2.6). The server checks the start anyway.
 - `useLeaveGuard` of LA asks before leaving while choices are only on the device (4.9).

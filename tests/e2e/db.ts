@@ -1,8 +1,8 @@
-import { createHmac } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import type { TestInfo } from '@playwright/test'
 import { PrismaClient, type Role } from '../../src/generated/prisma/client'
-import type { Account } from './accounts'
+import { STUDENT, type Account } from './accounts'
 import { e2eDatabase, e2eEnv } from './env'
 
 /** To prepare accounts, and to read what the pages must never show */
@@ -86,5 +86,51 @@ export async function insertClass(testInfo: TestInfo, group: number) {
       startedOn, startActionId,
     },
   })
-  return { year, klass, offering, student, className, subjectName, studentName: person.fullName }
+  const exam = await insertRunningExam(year, code)
+  return { year, klass, offering, student, className, subjectName, studentName: person.fullName, exam }
+}
+
+/** STUDENT takes the final exam of another subject now, for an hour. `code` makes the names unique */
+async function insertRunningExam(academicYearId: string, code: string): Promise<string> {
+  const now = new Date()
+  const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000)
+  const { id: studentId } = await db.user.findFirstOrThrow({ where: { phoneNumber: STUDENT.phoneNumber }, select: { id: true } })
+  const { id: subjectId } = await db.subject.create({ data: { name: `مادة امتحان ${code}` } })
+  const { id: offeringId } = await db.offering.create({ data: { subjectId, academicYearId, semester: 'FIRST' } })
+  const { id: classId } = await db.class.create({ data: { name: `صف امتحان ${code}`, academicYearId, studyYear: 1 } })
+  await db.classSubject.create({ data: { classId, offeringId, subjectId, semester: 'FIRST', createdAt: now } })
+  const { id: startActionId } = await db.studentAction.create({ data: { studentId, createdAt: now } })
+  const start = { studentId, startActionId, startedOn: new Date('2026-09-01T00:00:00Z') }
+  const { id: membershipId } = await db.classMembership.create({ data: { ...start, classId, kind: 'SUBJECT_ONLY', openedAt: now } })
+  const { id: enrollmentId } = await db.enrollment.create({
+    data: { ...start, membershipId, offeringId, countedStudyYear: 1, countedYearSource: 'CLASS' },
+  })
+
+  const { id: examId } = await db.exam.create({ data: { offeringId, type: 'FINAL', percentage: 40, createdAt: now } })
+  const questionOrder: string[] = []
+  for (const position of [1, 2]) {
+    const by = { savedById: studentId, createdAt: now }
+    const keys = { exactKey: `${code}-${position}`, similarKey: `${code}-${position}` }
+    const [questionId, id] = [randomUUID(), randomUUID()]
+    // The question and its version need each other, so the database checks them at the end of the transaction
+    await db.$transaction([
+      db.question.create({ data: { id: questionId, subjectId, version: 1, addedById: studentId, createdAt: now, searchText: '', ...keys } }),
+      db.questionVersion.create({
+        data: {
+          questionId, number: 1, ...by, ...keys,
+          text: `سؤال ${position}`, options: ['أول', 'ثان', 'ثالث', 'رابع'], optionKeys: [1, 2, 3, 4],
+        },
+      }),
+      db.answerKey.create({ data: { questionId, number: 1, correctKey: 1, difficulty: 'EASY' } }),
+      db.examQuestion.create({ data: { id, examId, questionId, version: 1, position, points: 1, addedAt: now } }),
+    ])
+    questionOrder.push(id)
+  }
+  await db.exam.update({
+    where: { id: examId }, data: { startsAt: later(-5), endsAt: later(120), durationMinutes: 60, publishedAt: later(-10) },
+  })
+  await db.examAttempt.create({
+    data: { examId, studentId, enrollmentId, startedAt: now, endsSetAt: now, endsAt: later(60), questionOrder },
+  })
+  return examId
 }
