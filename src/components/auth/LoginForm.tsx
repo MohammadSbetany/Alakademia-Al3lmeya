@@ -16,8 +16,14 @@ function readForm(form: FormData): Kept {
   return { phoneNumber: text('phoneNumber'), idNumber: text('idNumber'), rememberMe: form.has('rememberMe') }
 }
 
-/** `notice` is shown until the form is sent, for example that the session has expired */
-export function LoginForm({ notice }: { notice?: string }) {
+type Props = {
+  /** Shown until the form is sent, for example that the session has expired */
+  notice?: string
+  /** The exam to which the login returns */
+  examId?: string | null
+}
+
+export function LoginForm({ notice, examId }: Props) {
   const formRef = useRef<HTMLFormElement>(null)
   const [answer, formAction] = useActionState(loginUser, null)
   // An answer is old as soon as the form is submitted again
@@ -53,6 +59,7 @@ export function LoginForm({ notice }: { notice?: string }) {
 
   return (
     <form ref={formRef} action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
+      {examId && <input type="hidden" name="exam" value={examId} />}
       {!sent && <ErrorMessage>{notice}</ErrorMessage>}
       <Input
         name="phoneNumber"

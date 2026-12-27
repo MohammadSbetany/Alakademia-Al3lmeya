@@ -8,7 +8,9 @@ import {
   clearSessionCookie,
   dashboardPath,
   deleteSession,
+  examPath,
   loginWithNumbers,
+  readExamId,
   readSessionCookie,
   setSessionCookie,
   type AuthError,
@@ -32,8 +34,9 @@ export async function loginUser(_previous: AuthError | null, form: FormData): Pr
   const result = await orBusy(() => loginWithNumbers({ ...input, ipAddress }))
   if (!result.success) return result
   await setSessionCookie(result.data.token, input.rememberMe)
+  const examId = readExamId(form.get('exam'))
   // Replace, so the back button does not return to the form
-  redirect(dashboardPath(result.data.role), RedirectType.replace)
+  redirect(examId ? examPath(examId) : dashboardPath(result.data.role), RedirectType.replace)
 }
 
 /** Public, so it also works when the session has expired. It can only end the session of this browser. */

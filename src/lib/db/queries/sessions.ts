@@ -19,6 +19,14 @@ export async function findSessionUser(tx: Tx, tokenHash: string, now: Date) {
   return session?.user ?? null
 }
 
+export async function findSessionEnd(tx: Tx, tokenHash: string, now: Date): Promise<{ endsAt: Date } | null> {
+  const session = await tx.session.findUnique({
+    where: { tokenHash, expiresAt: { gt: now } },
+    select: { expiresAt: true },
+  })
+  return session && { endsAt: session.expiresAt }
+}
+
 export async function deleteSessionByHash(tx: Tx, tokenHash: string): Promise<void> {
   await tx.session.deleteMany({ where: { tokenHash } })
 }
