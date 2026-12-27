@@ -1,4 +1,5 @@
-import { Worker } from 'node:worker_threads'
+import { fork } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 
 type Bytes = Uint8Array<ArrayBuffer>
 export type SplitResult = { pageCount: number; nextPage: number } | { refused: 'password' | 'damaged' }
@@ -18,8 +19,10 @@ export const SPLIT_LIMITS = {
   stepMs: 15_000,
   /** Work for opening the file, and then for each page. A cut file of 150 MB keeps pdfjs busy for minutes */
   patienceMs: 30_000,
-  /** For the objects of pdfjs. The bytes of the file are not counted here */
+  /** For the objects of pdfjs */
   heapMb: 1024,
+  /** For everything in the process, also unpacked bytes */
+  memoryMb: 1536,
 }
 
 type Message =
@@ -31,23 +34,27 @@ type Message =
   | { type: 'done'; nextPage: number }
 
 /**
- * Cuts out some pages, starting at `firstPage`. Throws when `opened`, `read` or `save` throws, or when the worker
+ * Cuts out some pages, starting at `firstPage`. Throws when `opened`, `read` or `save` throws, or when the process
  * cannot start. After the answer nothing is read or saved any more.
  */
 export function splitPages(input: SplitInput, limits = SPLIT_LIMITS): Promise<SplitResult> {
   const { size, firstPage, opened, read, save } = input
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./split-worker.mjs', import.meta.url), {
-      workerData: { size, firstPage, maxBytes: limits.stepBytes, maxMs: limits.stepMs },
-      resourceLimits: { maxOldGenerationSizeMb: limits.heapMb },
-      env: {}, // It reads files of other people and needs no secret
+    const task = {
+      site: process.pid, size, firstPage, maxBytes: limits.stepBytes, maxMs: limits.stepMs, maxMemory: limits.memoryMb * 1024 * 1024,
+    }
+    const child = fork(fileURLToPath(new URL('./split-process.mjs', import.meta.url)), [JSON.stringify(task)], {
+      execArgv: [`--max-old-space-size=${limits.heapMb}`],
+      env: {} as NodeJS.ProcessEnv, // It reads files of other people and needs no secret
+      serialization: 'advanced', // For bytes
+      stdio: ['ignore', 'ignore', 'ignore', 'ipc'], // Its messages can have texts of the file
     })
     let started = false
     let ended = false
     let pageCount = 0
     const calls: Promise<unknown>[] = []
 
-    // Only the time of the worker counts. Slow storage must not make a good book "damaged"
+    // Only the time of the process counts. Slow storage must not make a good book "damaged"
     let open = 0 // Calls to the storage or the database without an answer yet
     let left = limits.patienceMs
     let since = 0
@@ -65,12 +72,12 @@ export function splitPages(input: SplitInput, limits = SPLIT_LIMITS): Promise<Sp
       if (ended) return
       ended = true
       clearTimeout(timer)
-      void worker.terminate()
+      child.kill('SIGKILL')
       void Promise.allSettled(calls).then(end)
     }
     // Before the start it is a mistake of the site, and the upload must not be called damaged and deleted
     const giveUp = (error?: unknown) =>
-      finish(() => (started ? resolve({ refused: 'damaged' }) : reject(error ?? new Error('The worker did not start'))))
+      finish(() => (started ? resolve({ refused: 'damaged' }) : reject(error ?? new Error('The process for the check did not start'))))
 
     const answer = (id: number, work: Promise<Bytes | void>) => {
       if (open++ === 0) pause()
@@ -78,15 +85,16 @@ export function splitPages(input: SplitInput, limits = SPLIT_LIMITS): Promise<Sp
       work.then(
         (bytes) => {
           if (ended) return
-          worker.postMessage({ id, bytes })
+          child.send({ id, bytes }, () => {}) // When it is gone, `exit` follows
           if (--open === 0) run()
         },
         (error) => finish(() => reject(error))
       )
     }
 
-    worker.on('message', (message: Message) => {
-      if (ended) return // Sent before the worker was stopped
+    child.on('message', (data) => {
+      const message = data as Message
+      if (ended) return // Sent before the process was stopped
       if (message.type === 'started') started = true
       else if (message.type === 'read') answer(message.id, read(message.begin, message.end))
       else if (message.type === 'opened') {
@@ -99,8 +107,8 @@ export function splitPages(input: SplitInput, limits = SPLIT_LIMITS): Promise<Sp
       } else if (message.type === 'refused') finish(() => resolve({ refused: message.reason }))
       else finish(() => resolve({ pageCount, nextPage: message.nextPage }))
     })
-    worker.on('error', giveUp) // Also an error of pdfjs for a broken page, and too much memory
-    worker.on('exit', () => giveUp())
+    child.on('error', giveUp)
+    child.on('exit', () => giveUp()) // Also after an error of pdfjs for a broken page, and too much memory
     run()
   })
 }

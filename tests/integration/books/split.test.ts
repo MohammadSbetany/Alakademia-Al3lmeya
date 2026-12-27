@@ -1,24 +1,31 @@
-import { readFileSync } from 'node:fs'
+import { execFileSync, spawn } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SPLIT_LIMITS, splitPages, type SplitInput } from '@/lib/books/split'
-import { brokenPage, cutPdf, noPages, testPdf, wrongStartxref } from '../../../scripts/test-pdf'
+import { env } from '@/lib/config/env'
+import { brokenPage, cutPdf, longListPdf, noPages, picturePdf, testPdf, unpackingBomb, wrongStartxref } from '../../../scripts/test-pdf'
 
-const { workers } = vi.hoisted(() => ({ workers: { file: '', options: [] as object[] } }))
-vi.mock('node:worker_threads', async (original) => {
-  const real = await original<typeof import('node:worker_threads')>()
-  return {
-    ...real,
-    Worker: class extends real.Worker {
-      constructor(file: URL, options: import('node:worker_threads').WorkerOptions) {
-        super(workers.file ? new URL(`data:text/javascript,${encodeURIComponent(workers.file)}`) : file, options)
-        workers.options.push(options)
-      }
-    },
+const { processes } = vi.hoisted(() => ({ processes: { file: '', options: [] as object[] } }))
+vi.mock('node:child_process', async (original) => {
+  const real = await original<typeof import('node:child_process')>()
+  const fork = (file: string, args: string[], options: import('node:child_process').ForkOptions) => {
+    processes.options.push(options)
+    return real.fork(processes.file || file, args, options)
   }
+  return { ...real, fork }
 })
+/** This program runs in place of the real one */
+function useProgram(code: string) {
+  processes.file = join(env.STORAGE_LOCAL_DIR, 'program.mjs')
+  writeFileSync(processes.file, code)
+}
+/** The IDs of the processes that this test started */
+const running = () => execFileSync('ps', ['-ax', '-o', 'pid=,command='], { encoding: 'utf8' }).split('\n')
+  .filter((line) => line.includes('split-process.mjs') && line.includes(`"site":${process.pid},`)).map((line) => parseInt(line))
 
 /** Splits a file in memory and keeps what the worker asked for */
 function split(pdf: Buffer, input: Partial<SplitInput> = {}, limits: Partial<typeof SPLIT_LIMITS> = {}) {
@@ -52,8 +59,8 @@ const fixture = (name: string) => readFileSync(join(import.meta.dirname, '../../
 const good = testPdf({ pages: 12 })
 
 beforeEach(() => {
-  workers.file = ''
-  workers.options = []
+  processes.file = ''
+  processes.options = []
 })
 
 describe('cutting a PDF into page files', () => {
@@ -135,24 +142,59 @@ describe('the limits', () => {
     expect(await split(good, { firstPage: 4 }, { stepMs: -1 }).result).toEqual({ pageCount: 12, nextPage: 5 })
   })
 
-  it('refuses a file that keeps the worker busy', async () => {
-    workers.file = `
-      import { parentPort } from 'node:worker_threads'
-      parentPort.postMessage({ type: 'started' })
-      while (true);`
+  it('refuses a file that keeps the process busy', async () => {
+    useProgram(`process.send({ type: 'started' }, () => { while (true); })`)
     const start = Date.now()
     expect(await split(good, {}, { patienceMs: 500 }).result).toEqual({ refused: 'damaged' })
     expect(Date.now() - start).toBeLessThan(3000)
   })
 
   it('refuses a file that needs too much memory, and the site goes on', async () => {
-    workers.file = `
-      import { parentPort } from 'node:worker_threads'
-      parentPort.postMessage({ type: 'started' })
+    useProgram(`process.send({ type: 'started' }, () => {
       const all = []
-      while (true) all.push(Array.from({ length: 1000 }, (_, i) => ({ i })))`
+      while (true) all.push(Array.from({ length: 1000 }, (_, i) => ({ i })))
+    })`)
     expect(await split(good, {}, { heapMb: 32 }).result).toEqual({ refused: 'damaged' })
   })
+
+  // In a thread, this file of 100 KB ended the whole site
+  it('goes on after a file that ends the process with too much memory', async () => {
+    expect(await split(longListPdf()).result).toEqual({ refused: 'damaged' })
+  }, 60_000)
+
+  it('counts unpacked bytes, which V8 does not limit', async () => {
+    const start = Date.now()
+    expect(await split(unpackingBomb(1500), {}, { memoryMb: 600 }).result).toEqual({ refused: 'damaged' })
+    expect(Date.now() - start).toBeLessThan(SPLIT_LIMITS.patienceMs - 5000) // Not the limit of the time
+    expect(await split(unpackingBomb(1)).result).toEqual({ pageCount: 1, nextPage: 2 })
+  }, 60_000)
+
+  it('reads a large picture in pieces', async () => {
+    const picture = randomBytes(30_000_000)
+    const pdf = picturePdf(picture, 'DCTDecode', 5000, 6000, 8)
+    let largest = 0
+    const { result, pages } = split(pdf, {
+      read: async (begin, end) => {
+        largest = Math.max(largest, end - begin)
+        return new Uint8Array(pdf.subarray(begin, end))
+      },
+    })
+    expect(await result).toEqual({ pageCount: 1, nextPage: 2 })
+    expect(largest).toBe(4 * 1024 * 1024)
+    const place = pages.get(1)!.indexOf(picture.subarray(0, 100))
+    expect(pages.get(1)!.subarray(place, place + picture.length).equals(picture)).toBe(true)
+  })
+
+  it('leaves no process behind, also when the site is gone', async () => {
+    await split(good).result
+    await vi.waitFor(() => expect(running()).toEqual([]), 5000)
+    // The site ends while the process waits for bytes
+    const task = JSON.stringify({ site: 1_000_000_000, size: 1000, firstPage: 1, maxBytes: 1, maxMs: 1, maxMemory: 1e9 })
+    const program = join(import.meta.dirname, '../../../src/lib/books/split-process.mjs')
+    const alone = spawn(process.execPath, [program, task], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] })
+    const signal = await new Promise((resolve) => alone.on('exit', (_code, name) => resolve(name)))
+    expect(signal).toBe('SIGKILL')
+  }, 20_000)
 
   it('does not count slow reads and saves', async () => {
     const pdf = testPdf({ pages: 3 })
@@ -165,7 +207,7 @@ describe('the limits', () => {
       save: () => wait(1500),
     }
     expect(await split(pdf, slow, { patienceMs: 1200 }).result).toEqual({ pageCount: 3, nextPage: 4 })
-  })
+  }, 20_000)
 })
 
 describe('failures that are not the fault of the file', () => {
@@ -173,8 +215,8 @@ describe('failures that are not the fault of the file', () => {
     ['cannot be loaded', 'import "node:does-not-exist"'],
     ['stops at once', 'process.exit()'],
     ['hangs before it starts', 'while (true);'],
-  ])('throws when the worker %s', async (_, file) => {
-    workers.file = file
+  ])('throws when the process %s', async (_, file) => {
+    useProgram(file)
     await expect(split(good, {}, { patienceMs: 500 }).result).rejects.toThrow()
   })
 
@@ -198,8 +240,17 @@ describe('failures that are not the fault of the file', () => {
     expect(calls).toBe(before)
   })
 
-  it('gives the worker no variables of the site', async () => {
+  it('does not call a book damaged when the server is stopped', async () => {
+    const opened = async () => {
+      const [id] = running()
+      for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.kill(id, signal)
+      await wait(300)
+    }
+    expect(await split(good, { opened }).result).toEqual({ pageCount: 12, nextPage: 13 })
+  })
+
+  it('gives the process no variables of the site', async () => {
     await split(good).result
-    expect(workers.options).toMatchObject([{ env: {}, resourceLimits: { maxOldGenerationSizeMb: 1024 } }])
+    expect(processes.options).toMatchObject([{ env: {}, execArgv: ['--max-old-space-size=1024'] }])
   })
 })

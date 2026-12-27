@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { open } from 'node:fs/promises'
+import { deflateSync } from 'node:zlib'
 
 // Small PDF files for tests and for the sample book of the development seed. Never a real book.
 // By hand: node scripts/test-pdf.ts <pages> <bytes of the image on each page> <file>
@@ -78,6 +79,44 @@ export function brokenPage(pdf: Buffer, page: number): Buffer {
 }
 
 export const noPages = (): Buffer => testPdf({ pages: 0 })
+
+/** 100 KB with a list of 100 million objects. Reading it needs more memory than V8 allows, and then the process ends */
+export const longListPdf = (): Buffer =>
+  packed((_, start) => ({ dictionary: `/Size ${100 << 20}/W[0 0 1]`, data: Buffer.alloc(100 << 20), start }))
+
+/** The page is in a small packed stream, and behind it are many megabytes of spaces */
+export function unpackingBomb(megabytes: number): Buffer {
+  const page = Buffer.from('3 0       <</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]>>')
+  const content = Buffer.concat([page, Buffer.alloc(megabytes << 20, ' ')])
+  return packed((places, start) => {
+    // Type, place, number: object 3 is the first one inside object 4
+    const rows = [[0, 0], [1, places[1]], [1, places[2]], [2, 4], [1, places[4]], [1, start]]
+    const data = Buffer.alloc(rows.length * 6)
+    rows.forEach(([type, place], i) => data.writeUInt32BE(place, data.writeUInt8(type, i * 6)))
+    return { dictionary: `/Size ${rows.length}/W[1 4 1]`, data, start }
+  }, content)
+}
+
+type List = { dictionary: string; data: Buffer; start: number }
+/** One page, with a packed list of the objects, as in PDF 1.5 */
+function packed(listOf: (places: number[], start: number) => List, content = Buffer.alloc(0)): Buffer {
+  const stream = (number: number, dictionary: string, data: Buffer) => {
+    const bytes = deflateSync(data, { level: 9 })
+    const head = `${number} 0 obj\n<<${dictionary}/Filter/FlateDecode/Length ${bytes.length}>>\nstream\n`
+    return Buffer.concat([Buffer.from(head), bytes, Buffer.from('\nendstream\nendobj\n')])
+  }
+  const pieces = [
+    Buffer.from('%PDF-1.7\n'),
+    Buffer.from('1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n'),
+    Buffer.from('2 0 obj\n<</Type/Pages/Count 1/Kids[3 0 R]>>\nendobj\n'),
+    Buffer.alloc(0),
+    stream(4, '/Type/ObjStm/N 1/First 10', content),
+  ]
+  const places = pieces.map((_, i) => pieces.slice(0, i).reduce((sum, piece) => sum + piece.length, 0))
+  const { dictionary, data, start } = listOf(places, places[4] + pieces[4].length)
+  const list = stream(5, `/Type/XRef/Root 1 0 R${dictionary}`, data)
+  return Buffer.concat([...pieces, list, Buffer.from(`startxref\n${start}\n%%EOF\n`)])
+}
 
 // ---- The format ----
 
