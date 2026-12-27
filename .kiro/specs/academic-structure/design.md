@@ -27,7 +27,8 @@ Admin changes the structure through Server Actions. Each action calls one operat
 
 ```
 src/lib/academics/
-├── index.ts             # Public API
+├── index.ts             # Public API, also for student pages
+├── placing.ts           # Public API of the operations that reach the grades (spec 8): recitations, next class, year results
 ├── calendar.ts          # Days in Asia/Hebron
 ├── state.ts             # Types of the loaded students and classes
 ├── server-context.ts    # authorizeChange and runAction for Server Actions
@@ -39,11 +40,13 @@ src/lib/academics/
 ├── single-subjects.ts   # enrollInSubject, replaceSubject, changeCountedYear, endEnrollment, undoEnrollment
 ├── corrections.ts       # endMembership, markAddedByMistake, planUndo, undoMembership
 ├── year-results.ts      # recordYearResult, withdrawYearResult
+├── next-class.ts        # setNextClass
 ├── structure.ts         # Years, subjects, classes, class subjects, assignments
 ├── recitations.ts       # Year 3 recitation
 ├── access.ts            # Functions for later specs (§9)
 ├── views.ts             # What a teacher or student may see
-└── later-specs.ts       # hasAcademicRecords (21.12)
+├── records.ts           # hasAcademicRecords (21.12)
+└── later-specs.ts       # resultWarnings, placeAfter (spec 8). It reaches the grades, so only placing.ts and lib/accounts lead to it
 src/lib/db/queries/
 ├── academic-state.ts    # loadStudents, loadClasses
 ├── academic-changes.ts  # Writes shared by the operations
@@ -1125,7 +1128,7 @@ A subject-only membership that would be empty is not opened: none of its enrollm
 5. Set `result`, `result_action_id` and, only the first time, `result_at` to `c.now`. Enrollments are not touched (§4).
 6. One action and one audit entry per student. The page shows the left-out subjects before saving (14.10).
 7. Two forms. `recordYearResult(ctx, input)` opens the change. `recordYearResultIn(c, input)` does the work inside a change that is open already; `result: null` withdraws, for one membership. `grades` uses the second one, because it must read the grades under the same lock. The same for `placeStudent` and `placeStudentIn`. No Server Action may use the second forms.
-8. For admin, the warnings of `resultWarnings(tx, student, membership, result)` from `later-specs.ts` are added before `groupWarnings()`. It returns nothing until spec 8 adds W53 and W54.
+8. For admin, the warnings of `resultWarnings(c, student, membership, result)` from `later-specs.ts` are added before `groupWarnings()`: W53 and W54 of spec 8.
 
 **`withdrawYearResult`**: clears the result. If the membership is open again, steps 5 to 8 of the undo apply, without an undone action: another open main membership closes with W10 (14.14). If the student had left before the result, the membership is "left" again, and its completed enrollments stay completed. W9, W11 and W55 are checked too. No enrollment is opened, so W1 and W8 cannot happen. With the mark "أُضيف بالخطأ" on top: `staleData`, because admin undoes the mark first. `shown` as above; when the result is gone already, the second request has nothing to do and the answer is "saved".
 
@@ -1266,7 +1269,7 @@ waitingReasons(state, nextClass): WaitingReason[]                   // 15.2. A n
 1. It calls `recordYearResultIn` and `placeStudentIn` inside its own `runChange` with `actor: 'automatic'` and `ipAddress: null`, one student per call. The checks, warnings and audit entries are the same as for admin (21.10). The audit entry has `automatic: true` and no user.
 2. If `placeStudentIn` returns `warnings`, the student stays on the waiting list with these reasons (21.11). The result stays, because it was saved in its own transaction. `planPlacement(tx, input, today)`, the part of `placeStudentIn` before saving, gives the same warnings without a change, except W24 of spec 5, which never stops an automatic placement: the waiting list shows them for its 20 students.
 3. The target is the valid next class of the old class, with all its subjects. A student who took one of these subjects before is not placed automatically, as in `placeStudents` (15.12).
-4. It tries again after a passed year 3 recitation, a new next class and a reactivated account. These three operations call `placeAfter(c, studentIds)` from `later-specs.ts` before they return; it does nothing until spec 8. It needs only `clock` and `afterCommit`. A reactivation does not run in `runChange()`, so `changeAccount()` of `lib/accounts` has the same list. It runs when the user rows are free again, so rule 3 of §6.1 holds. A second call after a success places nobody twice.
+4. It tries again after a passed year 3 recitation, a new next class and a reactivated account. These three operations call `placeAfter(c, studentIds)` from `later-specs.ts` before they return. It needs only `clock` and `afterCommit`. A reactivation does not run in `runChange()`, so `changeAccount()` of `lib/accounts` has the same list. It runs when the user rows are free again, so rule 3 of §6.1 holds. A second call after a success places nobody twice.
 5. For the grades of a transferred subject it follows `transferred_from_id` from the new enrollment to the old one. A moved enrollment needs nothing.
 6. Specs 5, 7 and 8 add one query each to `hasAcademicRecords`.
 

@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Prisma } from '@/generated/prisma/client'
 import {
-  addClassSubject, addStudents, endEnrollment, endMembership, enrollInSubject, markAddedByMistake, recordYearResult,
+  addClassSubject, addStudents, endEnrollment, endMembership, enrollInSubject, markAddedByMistake,
   removeClassSubject, transferStudent, undoMembership, type Outcome,
 } from '@/lib/academics'
+import { recordYearResult } from '@/lib/academics/placing'
 import { deactivateAccount, reactivateAccount } from '@/lib/accounts'
 import { bookPlaces, fileAccess, type Reader } from '@/lib/books'
 import { db } from '@/lib/db'

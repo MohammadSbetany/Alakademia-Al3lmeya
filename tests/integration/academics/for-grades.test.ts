@@ -1,7 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { markAddedByMistake } from '@/lib/academics'
 import {
-  cancelRecitation, changeRecitation, markAddedByMistake, recordRecitation, setNextClass, withdrawYearResult,
-} from '@/lib/academics'
+  cancelRecitation, changeRecitation, recordRecitation, setNextClass, withdrawYearResult,
+} from '@/lib/academics/placing'
 import { runChange, type ChangeContext } from '@/lib/academics/change'
 import { placeAfter, resultWarnings } from '@/lib/academics/later-specs'
 import { recordYearResultIn } from '@/lib/academics/year-results'
@@ -14,8 +15,7 @@ import {
 
 // What spec 8 (grades) uses of this spec: the operations inside its own change, and the calls after a change
 
-vi.mock('@/lib/academics/later-specs', async (original) => ({
-  ...(await original<object>()),
+vi.mock('@/lib/academics/later-specs', () => ({
   placeAfter: vi.fn(async () => {}),
   resultWarnings: vi.fn(async () => []),
 }))

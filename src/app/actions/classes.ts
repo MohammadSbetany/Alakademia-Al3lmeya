@@ -3,9 +3,10 @@
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import {
-  addClassSubject, authorizeChange, changeInput, createClass, fail, removeClassSubject, runAction, setNextClass,
+  addClassSubject, authorizeChange, changeInput, createClass, fail, removeClassSubject, runAction,
   getOfferingChoices, updateClass, type OfferingChoiceData, type Outcome, type RefusedStudent,
 } from '@/lib/academics'
+import { setNextClass } from '@/lib/academics/placing'
 import { requireAuth, requireRole } from '@/lib/auth'
 
 const { id, name, studyYear, semester, confirmed } = changeInput

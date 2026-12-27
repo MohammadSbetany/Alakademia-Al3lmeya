@@ -8,11 +8,10 @@ import { fromColumn, hebronDay, type Day } from './calendar'
 import { isId } from './input'
 import { planMain, waitingStudyYear } from './main-membership'
 import {
-  countedYear, earlierEnrollments, enrollmentStatus, hasOffering, isOpen, latestMain, leftOutSubjects,
+  canHaveResult, countedYear, earlierEnrollments, enrollmentStatus, hasOffering, isOpen, latestMain, leftOutSubjects,
   membershipStatus, openMain, semesterEnded, shownMembership, yearName, type EnrollmentStatus, type MembershipStatus,
 } from './rules'
 import { planSingle } from './single-subjects'
-import { canHaveResult } from './year-results'
 import type { ClassState, EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear } from './state'
 import { getClassSummary, pageNumber, PAGE_SIZE, pageOf, toClass, type ClassSummary } from './views'
 
@@ -116,7 +115,7 @@ const controlsOf = (
 ): MembershipControls => ({
   id: m.id,
   classId: m.class.id,
-  canHaveResult: canHaveResult({ student: s, membership: m }, today),
+  canHaveResult: canHaveResult(s, m, today),
   hasResult: m.result !== null,
   studentId: s.id,
   studentName: s.name,
@@ -265,7 +264,7 @@ export async function getResultsPage(classId: string, query: Record<string, unkn
     const current = shownMembership(student, classId)?.id
     return student.memberships
       .filter((m) => m.class.id === classId && !m.mistakeActionId)
-      .filter((m) => m.result || (m.id === current && canHaveResult({ student, membership: m }, today)))
+      .filter((m) => m.result || (m.id === current && canHaveResult(student, m, today)))
       .sort(newestFirst)
       .map((membership) => ({ person, student, membership }))
   })

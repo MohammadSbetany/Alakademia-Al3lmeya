@@ -50,6 +50,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 | C4 | The frame imports `settleStudents()` from `automatic.ts`, which comes only in phase 9 | Task 11 adds `automatic.ts` with an empty `settleStudents()`; task 20 fills it | 11, 20 |
 | C5 | The design does not say which file has the query of `/student/grades`. `grade-pages.ts` also has queries of admin | The student queries get their own file `lib/db/queries/student-grades.ts`. Student pages never import `grade-pages.ts` | 9 |
 | C6 | The migrations of the prototype are dated 20270501 | `20261227160000_grades` and `20261227160100_grades_rules`, after the two of exam-taking | 1 |
+| C8 | `later-specs.ts` reaches the grades now, and `academics/index.ts` reached `later-specs.ts`. So every student page did | `index.ts` leaves out `setNextClass`, the operations of the year 3 recitation and of the year results: `academics/placing.ts` has them. `hasAcademicRecords()` moved to `records.ts`, `canHaveResult()` to `rules.ts`. `actions/auth.ts` and `actions/offerings.ts` import the search cookie directly | 21 |
 | C7 | The audit part of `earlier-specs.patch` still has `exam_attempt_continued`, refused by the owner (ET §17) | Leave it out | 3 |
 
 **Marks:** 👤 **YOU** is a step for the project owner.
@@ -232,7 +233,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: release gives ناجح once; a failed or missing subject gives none; single subjects record, change, withdraw; a result of admin is never touched; an error for one student leaves the release and the others; the log has the ID only; a main result does not change after a later grade change
   - _Requirements: 7.8, 7.9, 10.1, 10.11, 10.12, 15.3_
 
-- [ ] 21. Move the student, and try again
+- [x] 21. Move the student, and try again
   - `placeAutomatically()` through `placeStudentIn()`; fill `placeAfter()` in `later-specs.ts`: it adds to `afterCommit` and never runs inside the change.
   - Design: §8.3, §8.4. Prototype: `automatic.ts`. Missing: `placeAfter`
   - Files: `src/lib/grades/automatic.ts`, `src/lib/academics/later-specs.ts`, `tests/integration/grades/automatic-moves.test.ts`

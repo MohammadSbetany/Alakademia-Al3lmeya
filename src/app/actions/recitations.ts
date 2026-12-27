@@ -1,9 +1,8 @@
 'use server'
 
 import { z } from 'zod'
-import {
-  authorizeChange, cancelRecitation, changeInput, changeRecitation, fail, recordRecitation, runAction, type Outcome,
-} from '@/lib/academics'
+import { authorizeChange, changeInput, fail, runAction, type Outcome } from '@/lib/academics'
+import { cancelRecitation, changeRecitation, recordRecitation } from '@/lib/academics/placing'
 
 const { id, day } = changeInput
 

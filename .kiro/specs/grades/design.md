@@ -628,7 +628,8 @@ export async function withExamEffects<T, Other extends { success: false } = neve
 |--------|----------------------|
 | Grades, percentages, release, decisions, activities | user row (AS §6.1) → subject rows `FOR NO KEY UPDATE`, in the order of their IDs |
 | Exams (QE §6.1) | user row → subject row → exam row |
-| Automatic result or move | `academic-structure` → subject rows of the student `FOR SHARE`, in the order of their IDs |
+| Automatic result | `academic-structure` → subject rows of the student `FOR SHARE`, in the order of their IDs |
+| Automatic move | `academic-structure` only: it reads no grade |
 | Changes of AS | `academic-structure` only |
 | Semester recitation | user row → the unique index decides; students are sorted. A change of admin locks its row |
 
@@ -785,27 +786,12 @@ A result that admin recorded by hand is never touched: `result_action.recorded_b
 
 ### 8.3 The move
 
-```typescript
-export async function placeAutomatically(studentId: string, clock: () => Date): Promise<Stopped | null> {
-  let stopped: Stopped | null = null
-  const outcome = await runChange<unknown>(automatic(clock), async (c) => {
-    const found = await load(c, studentId), old = found && latestMain(found.s)
-    const no = (reason: Stopped['reason']) => { stopped = { reason }; return { success: true as const, data: null } }
-    if (!old || old.result !== 'PASSED' || old.class.studyYear > 3) return no('NO_CLASS')
-    const { nextClassId, resultAction } = await c.tx.classMembership.findUniqueOrThrow({ where: { id: old.id }, select: { resultAction: { select: { recordedById: true } }, class: { select: { nextClassId: true } } } }).then((m) => ({ nextClassId: m.class.nextClassId, resultAction: m.resultAction }))
-    if (resultAction?.recordedById) return no('BY_HAND')
-    const next = nextClassId && (await loadClasses(c.tx, [nextClassId])).get(nextClassId)
-    if (!next) return no('NO_CLASS')
-    if (found.s.memberships.some((m) => m.class.id === next.id && m.mistakeActionId)) return no('MISTAKE')
-    const offerings = next.links.filter((l) => !l.removedAt).map((l) => l.offering)
-    const taken = new Set(found.s.enrollments.filter((e) => !e.endedOn).map((e) => e.offering.subjectId))
-    if (offerings.some((o) => taken.has(o.subjectId))) return no('OWN_PLACEMENT') // As placeStudents() (AS 15.12)
-    return placeStudentIn(c, { membershipId: old.id, classId: next.id, offeringIds: offerings.map((o) => o.id), singles: [], confirmed: [] })
-  })
-  if (outcome.success) return stopped
-  return 'warnings' in outcome ? { reason: 'WARNINGS', warnings: outcome.warnings } : { reason: 'ERROR', error: outcome.error }
-}
-```
+`placeAutomatically(studentId, clock)` runs in its own `runChange` with the lock `academic-structure`:
+
+1. `planMove()` answers in this order: null when the student does not wait after ناجح (a later main class, year 4, another result), then `BY_HAND`, `NO_CLASS` (also for a next class that does not fit any more, AS 15.3), `MISTAKE`, `OWN_PLACEMENT`, or the placement in the next class with all its subjects.
+2. `placeStudentIn()` places the student, or stops with warnings.
+
+It returns null (placed, or nothing to place) or `Stopped`. It reads no grade, because the result does not change any more (7.8), so it locks no subject. `stoppedMoves(tx, studentIds, today)` asks the same `planMove()` and then `planPlacement()` for a page of the waiting list. When nothing stops the move and the student still waits, the last try failed: `ERROR`.
 
 | Reason | Shown on `/admin/waiting` (10.3) |
 |--------|-------|
@@ -818,11 +804,11 @@ export async function placeAutomatically(studentId: string, clock: () => Date): 
 
 `OWN_PLACEMENT` follows AS 15.12, where a student who took one of the subjects before is not placed together with others. "With all its subjects" (10.2) would make the student repeat a subject without anybody deciding it.
 
-The list shows 20 students, so it calls `planPlacement()` of AS for these 20 and saves nothing.
+The list shows 20 students, so it calls `stoppedMoves()` for these 20, which saves nothing. The page puts it beside `getWaitingPage()`: `student-views.ts` of AS cannot import it, because student pages use that file.
 
 ### 8.4 Trying again
 
-`placeAutomatically` runs again after the commit when the year 3 recitation becomes اجتاز, when admin sets or changes the next class (for its students who wait), and when an account is reactivated (10.4). The three operations of AS call `placeAfter(c, studentIds)`; until this spec it does nothing. "إعادة المحاولة" is `tryAgain`. After a success, the latest main class is the new one and has no result, so a second try does nothing.
+`placeAutomatically` runs again after the commit when the year 3 recitation becomes اجتاز, when admin sets or changes the next class (for its students who wait), and when an account is reactivated (10.4). The three operations of AS call `placeAfter(c, studentIds)`; it adds `placeWaiting()` to `afterCommit`. "إعادة المحاولة" is `tryAgain`. After a success, the latest main class is the new one and has no result, so a second try does nothing.
 
 ### 8.5 Lists, and a result by hand
 

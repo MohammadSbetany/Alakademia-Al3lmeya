@@ -3,7 +3,8 @@
 import { headers } from 'next/headers'
 import { redirect, RedirectType } from 'next/navigation'
 import { z } from 'zod'
-import { saveAccountSearch, saveClassSearch, saveStudentSearch, saveTeacherSearch } from '@/lib/accounts'
+// Not from the index, which can reactivate an account and so reaches the grades. The reason is below
+import { saveAccountSearch, saveClassSearch, saveStudentSearch, saveTeacherSearch } from '@/lib/accounts/search-cookie'
 import {
   clearSessionCookie,
   dashboardPath,

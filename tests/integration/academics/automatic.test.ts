@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { planPlacement, recordRecitation, recordYearResult, type Placement } from '@/lib/academics'
+import { planPlacement, type Placement } from '@/lib/academics'
+import { recordRecitation, recordYearResult } from '@/lib/academics/placing'
 import { runChange, type Outcome } from '@/lib/academics/change'
 import { placeStudentIn } from '@/lib/academics/main-membership'
 import { recordYearResultIn } from '@/lib/academics/year-results'

@@ -6,9 +6,9 @@ import {
   cancelRecitationAction, changeRecitationAction, recordRecitationAction,
 } from '@/app/actions/recitations'
 import {
-  addStudents, cancelRecitation, changeRecitation, endAssignment, hebronDay, recordRecitation, year3Result,
-  type ChangeContext, type Recitation,
+  addStudents, endAssignment, hebronDay, year3Result, type ChangeContext, type Recitation,
 } from '@/lib/academics'
+import { cancelRecitation, changeRecitation, recordRecitation } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { logInAs } from '../setup/log-in'
 import { itIsAnAdminAction } from './action-checks'

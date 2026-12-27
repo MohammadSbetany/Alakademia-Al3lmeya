@@ -1,10 +1,11 @@
 import { beforeAll, expect, it } from 'vitest'
 import type { AttendanceStatus } from '@/generated/prisma/client'
 import {
-  addClassSubject, addStudents, endEnrollment, endMembership, enrollInSubject, markAddedByMistake, recordYearResult,
-  removeClassSubject, replaceSubject, transferStudent, undoEnrollment, undoMembership, withdrawYearResult,
-  type ChangeContext, type Outcome,
+  addClassSubject, addStudents, endEnrollment, endMembership, enrollInSubject, markAddedByMistake,
+  removeClassSubject, replaceSubject, transferStudent, undoEnrollment, undoMembership, type ChangeContext,
+  type Outcome,
 } from '@/lib/academics'
+import { recordYearResult, withdrawYearResult } from '@/lib/academics/placing'
 import { isOpen, openMain } from '@/lib/academics/rules'
 import type { OfferingState, StudentState } from '@/lib/academics/state'
 import { db } from '@/lib/db'

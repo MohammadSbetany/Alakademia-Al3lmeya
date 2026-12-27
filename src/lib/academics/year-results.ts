@@ -2,14 +2,14 @@ import { randomUUID } from 'node:crypto'
 import type { YearResult } from '@/generated/prisma/client'
 import * as rows from '@/lib/db/queries/academic-changes'
 import { loadByMembership, loadByMemberships } from '@/lib/db/queries/academic-state'
-import { hebronNow, type Day } from './calendar'
+import { hebronNow } from './calendar'
 import {
   DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op, type Outcome,
 } from './change'
 import { planClosing, reopenWarnings, saveClosing } from './corrections'
 import { resultWarnings } from './later-specs'
 import { clashWarnings, offeringsTaken } from './lecture-clashes'
-import { enrollmentStatus, latestMain } from './rules'
+import { canHaveResult, latestMain } from './rules'
 import type { MembershipState, StudentState } from './state'
 import { groupWarnings, unconfirmed, warningsFor, type Warning } from './warnings'
 
@@ -23,16 +23,8 @@ export type Found = { student: StudentState; membership: MembershipState }
  */
 const followsGrades = (c: Change, m: MembershipState) => c.automatic && m.kind === 'SUBJECT_ONLY'
 
-/** 8.11: single subjects get a result when all of them are completed */
-export function canHaveResult({ student, membership: m }: Found, today: Day): boolean {
-  if (m.mistakeActionId) return false
-  if (m.kind === 'MAIN') return true
-  const statuses = student.enrollments.filter((e) => e.membershipId === m.id).map((e) => enrollmentStatus(student, e, today))
-  return statuses.includes('COMPLETED') && !statuses.includes('ACTIVE')
-}
-
 const mayRecord = (c: Change, found: Found) =>
-  canHaveResult(found, c.today) || (!found.membership.mistakeActionId && followsGrades(c, found.membership))
+  canHaveResult(found.student, found.membership, c.today) || (!found.membership.mistakeActionId && followsGrades(c, found.membership))
 
 function warningsOf(c: Change, { student, membership: m }: Found, result: YearResult): Warning[] {
   const warnings: Warning[] = []
@@ -82,7 +74,7 @@ async function record(c: Change, { memberships, result, confirmed }: Results): P
   const warnings = new Map<StudentState, Warning[]>()
   for (const found of changes) {
     const { student, membership } = found
-    const more = c.automatic ? [] : await resultWarnings(c.tx, student, membership, result)
+    const more = c.automatic ? [] : await resultWarnings(c, student, membership, result)
     warnings.set(student, [...(warnings.get(student) ?? []), ...warningsOf(c, found, result), ...more])
   }
   const groups = [...warnings].flatMap(([student, list]) => groupWarnings(student, list))
