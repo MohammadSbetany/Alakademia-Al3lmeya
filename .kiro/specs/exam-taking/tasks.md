@@ -271,10 +271,11 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: the six cases of 16.7; twice does not duplicate; refuses production
   - _Requirements: 16.7_
 
-- [ ] 26. Measure the speed with 500 students (Opus)
+- [x] 26. Measure the speed with 500 students (Opus)
   - Keep the script outside the prototype: it runs again on the hosting before the first real exam (§14). Production build, own database.
   - Design: §14, §18. Prototype: `live/speed.mjs`, `seed.ts`, `run.sh`. Missing (§14 "Not proved"): a correction of admin while the 500 requests run; more than two rounds of saves; a network (note in the report that the hosting is not measured)
-  - Files: `scripts/measure-exam.ts`, `scripts/measure-exam-data.ts` (refuses every database whose name does not start with `alakademia_test_`), `design.md` (§14 numbers)
+  - Files: `scripts/measure-exam.ts`, `scripts/measure-exam-site.ts` (the server and the requests), `scripts/measure-exam-data.ts` (refuses every database whose name does not start with `alakademia_test_`), `design.md` (§14 numbers), `docs/deployment.md` ("The speed of an exam"), `tests/unit/seed/measure-exam.test.ts`
+  - Measured on one computer. The owner runs it again on the hosting
   - Tests: starts 95% under 3 s and all under 10 s; saves every 10 s for 3 minutes, 95% under 1 s, none failed; a correction in between reaches the pages
   - _Requirements: 2.11, 5.7_
 

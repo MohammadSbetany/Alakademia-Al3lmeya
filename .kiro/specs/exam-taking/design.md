@@ -2,7 +2,7 @@
 
 **Status:** approved, 2026-12-27. Requirements: [requirements.md](requirements.md) (149 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [lectures-attendance](../lectures-attendance/design.md) (LA) and [question-bank-exams](../question-bank-exams/design.md) (QE).
 
-Numbers such as 6.7 are criteria of the requirements. "§5" is a section of this document, "QE §6" one of that design. GR, RP and PE are `grades`, `results-publishing` and `practice-exams`. Code blocks come from `prototype/`, where they were type-checked and run on PostgreSQL 16.16 with Prisma 7.10.1 and Next.js 16.5.3. §14 says what was tested and what was not.
+Numbers such as 6.7 are criteria of the requirements. "§5" is a section of this document, "QE §6" one of that design. GR, RP and PE are `grades`, `results-publishing` and `practice-exams`. Code blocks come from the prototype, where they were type-checked and run on PostgreSQL 16.16 with Prisma 7.10.1 and Next.js 16.5.3. It was deleted with task 31; Git keeps it. §14 says what was tested and what was not.
 
 ## 1. Overview and key decisions
 
@@ -564,7 +564,7 @@ requireRole(user, ['STUDENT'])
 - `Message` takes the focus when the exam ends or stops, because the question with the focus is gone. This is the only move of the focus by the page.
 - `StartExam` shows the button at the start time by a timer of the page and refreshes the data (2.6). The server checks the start anyway.
 - `useLeaveGuard` of LA asks before leaving while choices are only on the device (4.9).
-- `QuestionText` of QE replaces the plain text of the prototype (4.8). Its font for Quran signs is loaded when the questions arrive, so it is there without a connection.
+- `QuestionText` of QE shows the questions (4.8). Its font for Quran signs is loaded when the questions arrive, so it is there without a connection.
 - With `cacheComponents`, Next.js would keep left pages in memory. It is off. If somebody turns it on, `ExamScreen` must be checked again (13.5).
 
 ## 11. Permissions
@@ -667,10 +667,10 @@ Person, time and IP address are columns of every entry (FA). The end by the time
 | Integration | Each operation with success, each refusal, its entry, and a rollback when the entry fails. Triggers. Examples of 10.9 |
 | Integration, parallel | The table of §5 |
 | Integration | Secrecy (§6), matrix of §11 with the IDs of others |
-| Speed | 500 students through HTTP (`live/speed.mjs`), about half a minute without the setup |
-| End-to-end, 360 px | `live/browser.mjs`, about two minutes because one exam runs to its end, and one screen reader by hand |
+| Speed | 500 students through HTTP: `npm run measure:exam` (task 26), about 6 minutes. Not part of the tests |
+| End-to-end, 360 px | `tests/e2e/exam-taking.spec.ts`, and one screen reader by hand |
 
-**Tried once** with the prototype. The project owner asked for few tests, so only risky parts were run:
+**Tried once** with the prototype, which is deleted: each of its tests has an equal or stronger one in the project ([coverage.md](coverage.md)). The project owner asked for few tests, so only risky parts were run:
 
 | Experiment | Result |
 |------------|--------|
@@ -680,15 +680,30 @@ Person, time and IP address are columns of every entry (FA). The end by the time
 | Order of an attempt after a removal, an addition, a return and a new setting | Stays, and the result view has the same |
 | Secrecy with changed correct answers and changed original order | 9 kinds of responses unchanged, 2 built-in leaks found |
 | Lists and attempts for admin and teachers, request limit | 1 test, passes |
-| 500 students, HTTP, production build, one computer with 10 cores | See below |
+| 500 students, HTTP, production build, one computer with 10 cores | Replaced by the measurement of task 26, below |
 | Chromium, 360 × 640, 33 checks | All pass. Run a second time after `ExamScreen` was split into the shared components and a mistake in the check of the timer was corrected |
 
-| 500 students | Median | 95% | Slowest | Limit |
-|--------------|--------|-----|---------|-------|
-| All start at the same moment | 1.33 s | 1.75 s | 1.80 s | 3 s and 10 s, within one minute (2.11) |
-| All open the exam with 50 questions | 0.86 s | 1.33 s | 1.40 s | - |
-| Each saves every 10 seconds, two rounds | 12 ms | 64 ms | 244 ms | 1 s (5.7) |
-| All submit at the same moment | 2.45 s | 2.89 s | 2.93 s | - |
+**Task 26, on the built site** (`npm run measure:exam`, 2026-12-27): 500 students, one computer with 10 cores and PostgreSQL 16.16 on it. Three runs, load of the computer before them 4.0, 2.7 and 2.1. Slowest run in each cell of "95%" and "Slowest".
+
+| Every student with an own address | Median of the three runs | 95% | Slowest | Limit |
+|---|---|---|---|---|
+| All start at the same moment | 1.28, 1.03, 1.10 s | 2.24 s | 2.35 s | 3 s and 10 s, within one minute (2.11) |
+| Each then opens the page and gets the 50 questions, beside the other starts | 2.23, 1.22, 1.25 s | 2.39 s | 2.44 s | - |
+| Each saves every 10 seconds for 3 minutes: 9,000 in each run, none failed | 8, 11, 11 ms | 16 ms | 384 ms | 1 s (5.7) |
+| A correction of admin in the middle | 46, 66, 49 ms | - | - | All 500 pages got it with their next save (8.1) |
+| All submit at the same moment | 415, 383, 451 ms | 650 ms | 664 ms | - |
+
+All 500 behind **one address**, as in a school, with the normal limits: 500 of 500 logged in, started, saved 6 times and submitted in each run, no 429. They arrived within 45 seconds, and 50 of them typed a wrong ID number first. Every step took at most 60 ms for 95% (20 ms in the two quieter runs). Logged-in students are counted by their session, so the address had 1,550 of its 3,000 requests of visitors in the fullest minute: three for each student, and one for each wrong try.
+
+| The school, once more | Result |
+|---|---|
+| All 500 open the link at the same moment | All worked. Login 2.35 s, start 1.61 s for 95%, slowest save 1.59 s. **500 requests of the one address open at once** |
+| 225 of 500 type a wrong ID number first | **56 could not log in:** after 200 wrong logins within 15 minutes the address is locked for 15 minutes (foundation-auth, a rule of the owner). The 444 who were logged in took the exam without a problem |
+
+The first line is why `limit_conn` of the proxy must not be 20 for everything (`docs/deployment.md`). The second one is why students should log in the day before.
+
+- A start costs 16 short statements, together about 4 ms in the database. The time at one moment is the one thread of Node.js: a server with a slower core needs longer, and more cores do not help.
+- A request that waits 5 seconds for a connection to the database is refused with `auth.busy`. On this computer with a load of 12 it happened to 68 of 500 starts at the same moment. The page keeps a choice and sends it again by itself. A start must be pressed again. In 2.11 the starts come within one minute, which is far less work.
 
 First of 50 questions at 1.6 Mbps and 150 ms delay, measured from the confirmation: 0.8 s (4.10, limit 5 s).
 
@@ -697,12 +712,7 @@ First of 50 questions at 1.6 Mbps and 150 ms delay, measured from the confirmati
 - Real phones, Safari and Firefox, a phone that sleeps for minutes, a changed clock of the device, a screen reader.
 - Whether Chromium really kept the page for its back button in the test. It showed no question, but this can also come from `no-store`.
 - That an open page survives the installation of a new version. The reason for D6 is the documentation, not a test.
-- The hosting: measured without a network, with the database on the same computer, and only two rounds of saves. Measure again before the first real exam.
-- A correction of admin during the 500 HTTP requests. It ran only beside 24 students.
-- The result view in a browser, and `QuestionPager` and `ResultItem` without points. They are only type-checked.
-- The pages that are not in the prototype: `/student/exams`, all pages of staff, `ExamLink`.
-- The removal of P1 to P3 (§17) from the prototype. After it only the type check ran.
-- The tests of spec 6 ran once with real attempts, in task 3 of this spec.
+- The hosting: measured without a network and a proxy, with the database on the same computer and only this one school in it. The owner measures again before the first real exam (`docs/deployment.md`).
 
 **Task 18, on the built site** (`tests/e2e/exam-taking.spec.ts`, 360 × 640 and desktop):
 
@@ -712,7 +722,7 @@ First of 50 questions at 1.6 Mbps and 150 ms delay, measured from the confirmati
 - Back button: Chromium keeps no exam page (`response-cache-control-no-store`, so `pageshow.persisted` is never true). The empty page on `pagehide` has only its unit test.
 - A new version under an open exam, tried once by hand (build, open, change a text, build, restart): a choice made during the restart was saved, then choosing, submitting and the link to the exam page worked.
 
-The points below about Safari and Firefox, the back button, a new version, the result view and the pages outside the prototype are from before this task and task 14 to 19. Real phones and real Safari are still not proved.
+The points above about Safari and Firefox, the back button and a new version are from before this task. Real phones and real Safari are still not proved.
 
 **Seed** (16.7): the attempts of the criterion, made with the real operations and a clock in the past, so that no trigger must be switched off.
 
@@ -779,7 +789,7 @@ Approved on 2026-12-27, and already in requirements.md:
 | Risk | Answer |
 |------|--------|
 | Somebody takes the exam for another person | Not preventable (requirements, introduction). §7 says what happens then |
-| The hosting is slower than the test computer | `live/speed.mjs` is part of the check before the first real exam |
+| The hosting is slower than the test computer | `npm run measure:exam` is part of the check before the first real exam (`docs/deployment.md`) |
 | All students submit in the last second | Measured: 2.9 s, and the arrival counts, so nobody loses anything by waiting |
 | A new column for "ended" is added later, and one query forgets it | Everything reads `ends_at` (D1). A code review rule, and a scan for `end_kind` outside the files that show how an attempt ended |
 | A browser deletes `localStorage` | The open page still has the choices (6.10). After closing they are lost, as the requirements say |
