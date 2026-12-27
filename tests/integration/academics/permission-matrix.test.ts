@@ -671,6 +671,7 @@ describe('pages', () => {
         expect(answers[1].body).toContain(`NEXT_REDIRECT;replace;${to};307;`)
         // Next.js answers a prefetch with the names of the folders, without running the page
         answers.push(await get(path, other, { rsc: '1', 'next-router-prefetch': '1' }))
+        expect(answers[2].status).not.toBe(429) // Refused by the request limit, it would prove nothing
         for (const { body } of answers) {
           for (const text of [w.own.name, w.s.name, w.mate.name, ...w.hidden]) {
             expect([who, text, body.includes(text)]).toEqual([who, text, false])

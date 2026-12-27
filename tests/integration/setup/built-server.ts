@@ -72,14 +72,15 @@ async function startAgain(login: Login): Promise<void> {
 }
 
 /**
- * fetch() for tests that send more requests with one login than the site answers (120 in 10 seconds, src/proxy.ts).
+ * fetch() for tests that send more requests with one login than the site answers in 10 seconds: 120, and only 60 when it is a page
+ * loaded in advance (src/proxy.ts).
  * The person logs in again before that, also when the test sends hundreds of requests at once.
  * `cookie` is always the first one of the person.
  */
 export async function fetchMany(address: string, cookie: string, init: RequestInit = {}): Promise<Response> {
   const login = logins.get(cookie) ?? { cookie, sent: 0, open: 0 }
   logins.set(cookie, login)
-  while (cookie && login.sent >= 100) {
+  while (cookie && login.sent >= 50) {
     login.renewed ??= startAgain(login).finally(() => { login.renewed = undefined })
     await login.renewed
   }
