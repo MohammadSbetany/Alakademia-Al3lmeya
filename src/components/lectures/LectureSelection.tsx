@@ -110,7 +110,7 @@ export function LectureSelection({ lectures }: { lectures: AdminListItem[] }) {
       </ul>
 
       {selected.length > 0 && (
-        <div className="sticky bottom-(--bottom-nav-height) z-10 -mx-4 flex flex-col gap-2 border-t border-line bg-surface px-4 py-2">
+        <div data-save-bar className="sticky bottom-(--bottom-nav-height) z-10 -mx-4 flex flex-col gap-2 border-t border-line bg-surface px-4 py-2">
           <p role="status" className="font-bold">{fillText(texts.new.selected, { count: selected.length })}</p>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => ask('TIMES')}>{texts.new.changeTimes}</Button>
