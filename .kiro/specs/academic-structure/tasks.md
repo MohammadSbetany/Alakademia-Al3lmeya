@@ -14,11 +14,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 4. If the design or a requirement is wrong, correct it first and say so. Never weaken a test.
 5. New Arabic texts are shown to the project owner for review. All texts are in `src/lib/i18n/messages/ar.ts`. No other file in `src/` may contain Arabic, also not in comments.
 
-**The prototype:** `prototype/` in this folder is the tested start for the code. "Prototype:" in a task names the files to start from; paths are below `prototype/`. Three things are always different from it:
-
-- The corrections for late recording and for subjects added after the year result were already put into it on 2026-12-26 (`single-endings.ts` is a start for task 30). Where a task below says "correct", check that it is done. The design is right where they differ (§4, §7.5, §7.6, §8.1).
-- Its Prisma calls are inside the operations. In the project they go to `src/lib/db/queries/`.
-- `authorize-stub.ts` and its copies of `lib/auth`, `lib/db`, `lib/security`, `lib/audit`, `lib/config` and `components/ui` are old. Use the project's own files.
+**The prototype** was deleted with task 58; Git keeps it. "Prototype:" in a task below names the files that the task started from.
 
 **Tests**
 
@@ -464,7 +460,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: all unit, integration and end-to-end tests, and the production build
   - _Requirements: all_
 
-- [ ] 58. Delete the prototype and update the documents
+- [x] 58. Delete the prototype and update the documents
   - First check that nothing outside the folder uses it, and that each of its tests has an equal test in the project. Git keeps the old files.
   - Files: `.kiro/specs/academic-structure/prototype/` (deleted), `.kiro/specs/academic-structure/design.md`, `docs/progress.md`
   - Tests: `npm run check` passes without the folder; no file mentions it any more, except this plan

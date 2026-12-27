@@ -263,6 +263,25 @@ describe('warnings', () => {
       `${c.name} MAIN ${START}`, `${other.name} MAIN ${NOVEMBER} TRANSFERRED ${NOVEMBER}`,
     ])
   })
+
+  it('a late leaving makes no repeat and no W1 in a class from a past day, and the undo shows the real number', async () => {
+    const names = ['فقه@1', 'تفسير@1', 'حديث@1']
+    const [a, b] = [await klass(thisYear, 1, names), await klass(thisYear, 1, names)]
+    const s = await user('STUDENT')
+    const { id } = await member(s, a, a.all, START)
+    await saved(leave(id, FEBRUARY, '2030-12-01'))
+    await confirm('W4 W4 W4', (confirmed) => addStudents(at(admin, FEBRUARY), {
+      classId: b.id, studentIds: [s], offeringIds: b.all, startedOn: '2030-12-05', confirmed,
+    }))
+    expect((await countingOf(s)).every((text) => text.startsWith(`${b.name} `) && text.includes('y1:CLASS'))).toBe(true)
+
+    const run = (confirmed: string[]) => undo(id, NEXT_DAY, confirmed)
+    const { entries } = await entriesOf(() => confirm('W1 W10 W55 W8 W8 W8', run))
+    const [restored] = entries.filter((e) => (e as { action: string }).action === 'class_student_restored')
+    expect(restored).toMatchObject({
+      details: { warnings: expect.arrayContaining([expect.objectContaining({ code: 'W1', params: expect.objectContaining({ count: 6 }) })]) },
+    })
+  })
 })
 
 describe('two requests at once', () => {
