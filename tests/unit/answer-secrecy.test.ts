@@ -40,7 +40,9 @@ const PRACTICE_RESULT = ['app/student/practice/[id]/result/page.tsx', 'app/api/p
 
 const readsAnswers = (source: string) => /answer_?keys?\b|import_?previews?\b/i.test(source)
 const isForStudents = (file: string) => /^app\/(?!admin\/|teacher\/)/.test(file) && !STAFF.includes(file) && !PRACTICE_RESULT.includes(file)
-const studentFiles = [...sourceFiles.filter(isForStudents), ...STUDENT_FILES]
+const studentFiles = [
+  ...sourceFiles.filter((file) => isForStudents(file) || file.startsWith('components/exam-taking/')), ...STUDENT_FILES,
+]
 
 /** The files of `readers` that `file` reaches at runtime */
 const leaks = (file: string, readers: string[]) => reachedFrom(file, { values: true }).filter((found) => readers.includes(found))

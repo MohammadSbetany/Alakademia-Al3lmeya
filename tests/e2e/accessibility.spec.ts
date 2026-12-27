@@ -180,6 +180,7 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
       await test.step(pathOf(row, ids), async () => {
         await page.goto(pathOf(row, ids))
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await expect(page.getByText(messages.examTakingNew.loading)).toHaveCount(0)
         await expectAccessible(page)
       })
     }

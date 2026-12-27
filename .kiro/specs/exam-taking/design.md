@@ -29,7 +29,6 @@ src/lib/exams/
 ├── attempts.ts         # startAttempt, openAttempt, saveAnswers (also submits)
 ├── attempt-rules.ts    # Shuffling, order, content mark. Pure
 ├── intro-answers.ts    # Check of the answers before the exam. Pure
-├── deadlines.ts        # moveDeadlines, endWithdrawn. Called by spec 6
 ├── attempt-route.ts    # The common beginning of the three routes
 ├── request-limit.ts    # 120 requests per minute
 └── started.ts          # Of QE: now with the real queries
@@ -314,8 +313,9 @@ export async function attemptRoute<S>(
   // Before the database: waiting for it costs the student no time
   const arrivedAt = new Date()
   const ctx = await authorizeChange(['STUDENT']) // Without a session: a redirect, which the page understands (6.8)
-  if (!ctx || !input) return forbidden()
-  if (!mayAsk(ctx.actor.id, arrivedAt.getTime())) return answer(fail('auth.busy'))
+  if (!ctx) return forbidden()
+  if (!mayAsk(ctx.actor.id, arrivedAt.getTime())) return answer(fail('auth.busy')) // Also counts a request with wrong input
+  if (!input) return forbidden()
   const id = z.uuid().safeParse((await params).id)
   if (!id.success) return answer(fail('auth.forbidden'))
   try {
@@ -353,7 +353,7 @@ export type AttemptState =
 
 ### 4.2 `startAttempt`
 
-1. Only students. `shareExam()`: from here nobody can change the exam, its questions, makeup exams or questions before the exam (2.9).
+1. Only students. `shareExam()`: from here nobody can change the exam, its questions, makeup exams or questions before the exam (2.9). Then the own attempts of this exam are locked, so the start of a makeup exam waits for a save in the first attempt. The time is read after both locks.
 2. `ownExam()`. Null gives the text of AS 20.4, the same for a draft, a cancelled exam, the exam of others and an unknown ID (14.3).
 3. An attempt in the own period exists: running gives its ID (2.7, 2.8), ended gives "أرسلت إجابات هذا الامتحان من قبل".
 4. The start is compared with the arrival of the request, the rest of 2.1 with the time after the lock. The difference matters only for a request that waited over the end of the period: it would get an attempt of 0 seconds, so it is refused.
@@ -382,34 +382,18 @@ INSERT INTO exam_answers (attempt_id, exam_id, exam_question_id, option_key, pag
 ```
 
 7. If the database kept a newer answer for one of them, the page gets it (`newer`) and shows it (6.6).
-8. `submit`: `ends_at` = arrival, `SUBMITTED`, audit entry.
+8. `submit`: `SUBMITTED`, audit entry. `ends_at` = arrival, or the time of the last saved answer if that is later: a save that arrived a moment after the submission but got the lock first counts, and no saved answer may lie after the end.
 
 A submission that is sent twice finds the ended attempt and gets the same confirmation (7.5). A save that arrived before the submission but was slower is refused as well: an ended attempt never gets an answer (16.6).
 
 ### 4.4 Deadlines after a change of admin
 
-```typescript
-/**
- * 3.7: after a change of the duration, the end of the exam or a makeup exam, with the exam locked by lockExam().
- * Only running attempts move, so an ended one never opens again (3.8). A deadline that has passed becomes the moment of this change.
- */
-export async function moveDeadlines(c: Change, examId: string): Promise<void> {
-  await c.tx.$executeRaw`
-    UPDATE exam_attempts a SET ends_at = n.ends_at, ends_set_at = ${c.now}::timestamptz
-    FROM (
-      SELECT x.id, GREATEST(${c.now}::timestamptz, LEAST(x.started_at + e.duration_minutes * interval '1 minute', COALESCE(m.ends_at, e.ends_at))) AS ends_at
-      FROM exam_attempts x JOIN exams e ON e.id = x.exam_id LEFT JOIN exam_makeups m ON m.id = x.makeup_id
-      WHERE x.exam_id = ${examId}::uuid AND x.end_kind IS NULL AND x.ends_at > ${c.now}::timestamptz
-    ) n WHERE n.id = a.id AND n.ends_at <> a.ends_at`
-}
+Both are in `src/lib/db/queries/exam-attempts.ts`, and run with the exam locked by `lockExam()`.
 
-/** 9.5: only for a running attempt. An ended one keeps how it ended */
-export async function endWithdrawn(c: Change, makeupId: string): Promise<void> {
-  await c.tx.examAttempt.updateMany({
-    where: { makeupId, endKind: null, endsAt: { gt: c.now } }, data: { endsAt: c.now, endsSetAt: c.now, endKind: 'WITHDRAWN' },
-  })
-}
-```
+| Function | What it does |
+|----------|--------------|
+| `moveDeadlines(tx, examId, now)` | 3.7: calculates the deadline of every **running** attempt again: start + duration, at most the end of its period, never before `now`. An ended one never opens again (3.8) |
+| `endWithdrawn(tx, makeupId, now)` | 9.5: ends a running attempt of this makeup exam with `WITHDRAWN`. An ended one keeps how it ended |
 
 `updateExam` and `changeMakeup` of QE call `moveDeadlines` after their update, `withdrawMakeup` calls `endWithdrawn`. They hold the lock of the exam, so no start or save is under way. An attempt keeps the period in which it was started: a makeup exam that admin gives meanwhile does not move the deadline of the running first attempt (9.2).
 
@@ -419,15 +403,18 @@ export async function endWithdrawn(c: Change, makeupId: string): Promise<void> {
 
 | Situation | What it does |
 |-----------|--------------|
-| A choice | Into the memory, into `localStorage` (IDs and numbers only), and out at once. One request at a time; choices made meanwhile go together with the next one |
-| No answer within 10 s, or no connection | Text of 6.1 with the number, again after 5 s, on `online`, and when the page becomes visible |
+| A choice | Into the memory, into `localStorage` (IDs and numbers only), and out at once. One request at a time; choices made meanwhile go together with the next one. A request without choices does not hold one back, and a slow one only for a second (5.1): then a second request goes beside it, never a third. Each answer confirms only what its own request contained |
+| No answer within 10 s, or no connection | Text of 6.1 with the number, again after 5 s (at once when the try took 10 s), on `online`, and when the page becomes visible |
 | Nothing to save | Asks every 45 s for changes (8.1) |
-| Remaining time | The server sends milliseconds. The page adds them to `performance.now()`, which a changed clock does not touch, at the middle between sending and receiving. An answer that took more than 3 s does not correct it |
+| Remaining time | The server sends milliseconds. The page adds them to `performance.now()`, which a changed clock does not touch, at the middle between sending and receiving. An answer that took more than 3 s only corrects what cannot be true, for example after the phone slept. After a slow opening it asks once more |
 | Phone slept | On `visibilitychange` it asks the server again (3.3) |
-| Time is 0 | No more choices, everything waiting goes out, text of 7.6. The server decides |
+| Time is 0 | No more choices, everything waiting goes out, also beside a running request, text of 7.6. The server decides. If the page was a moment too early, it stays closed and asks again |
+| Submission | Contains everything that is not saved, and does not wait for a running save. Without an answer nobody knows whether it arrived: the page asks at once. Choices made after a submission that did arrive are counted and shown as lost |
+| A question that admin removes while its choice is on the way | The server skips it, so it is not called saved. It waits on the device, and goes out if the question returns (8.3) |
+| Several tabs | They share the storage, so each change touches only its own questions |
 | Redirect to the login | `fetch` with `redirect: 'manual'` sees it. The page stays, keeps the choices and shows the link of 6.8, with the ID of the exam |
-| Page opened again | Choices of the device that are newer than the saved ones are sent (6.5), older ones are dropped |
-| Ended | The choices on the device are deleted, after the server has said how many did not arrive. `EndedHere` does the same when the student opens the exam only later (7.7) |
+| Page opened again | Choices of the device that are newer than the saved ones are sent (6.5), older ones are dropped, also with "المتابعة هنا" |
+| Ended | The choices on the device are deleted, after the server has said how many did not arrive. If one of them was not in the last request, the page asks again with all. `EndedHere` does the same when the student opens the exam only later (7.7) |
 
 The current question is remembered by its ID, so a change of the exam never moves the student to another one, except when this question was removed (15.5).
 
@@ -435,7 +422,7 @@ The current question is remembered by its ID, so a change of the exam never move
 
 | Who | Locks, in this order |
 |-----|----------------------|
-| Start | Own user row (`FOR SHARE`), exam (`FOR SHARE`), new attempt, earlier attempt |
+| Start | Own user row (`FOR SHARE`), exam (`FOR SHARE`), own attempts of this exam (`FOR NO KEY UPDATE`), new attempt |
 | Opening the page, save, submission | Own user row (`FOR SHARE`), exam (`FOR SHARE`), attempt (`FOR NO KEY UPDATE`) |
 | Every change of staff (QE §6) | User row, subject, exam (`FOR NO KEY UPDATE`), then attempts |
 
@@ -557,14 +544,15 @@ requireRole(user, ['STUDENT'])
 | Component | Use |
 |-----------|-----|
 | `usePager(questions, answers)` with `QuestionPager` | One question, "السابق", "التالي", "كل الأسئلة". The ID of a question is any text. Without `points` none are shown. `onChoose(id, key)` does the saving, `note` puts something above a question |
-| `SubmitDialog` | 7.1, 7.2 and the text of 7.4. It gets `sending` and `failed`, and calls `onSubmit` |
+| `SubmitDialog` | 7.1, 7.2 and the text of 7.4, in the `ConfirmDialog` of the site. It gets `sending` and `failed`, and calls `onSubmit` |
 | `ResultItem` | One question of a result. `points` is optional, `children` stand below it, for example a button |
 
-- The remaining time is a `timer` without announcements. Only the three texts of 15.4 are announced. The save state is announced only when the connection is lost or returns (15.3).
+- The remaining time is a `timer` without announcements. Only the three texts of 15.4 are announced, and stay on the screen for 30 seconds beside the save state. The save state is announced only when the connection is lost or returns (15.3).
+- What admin removed, added or changed about the time stays on the screen until the student presses "فهمت".
 - `Message` takes the focus when the exam ends or stops, because the question with the focus is gone. This is the only move of the focus by the page.
 - `StartExam` shows the button at the start time by a timer of the page and refreshes the data (2.6). The server checks the start anyway.
 - `useLeaveGuard` of LA asks before leaving while choices are only on the device (4.9).
-- `QuestionText` of QE replaces the plain text of the prototype (4.8).
+- `QuestionText` of QE replaces the plain text of the prototype (4.8). Its font for Quran signs is loaded when the questions arrive, so it is there without a connection.
 - With `cacheComponents`, Next.js would keep left pages in memory. It is off. If somebody turns it on, `ExamScreen` must be checked again (13.5).
 
 ## 11. Permissions
@@ -755,8 +743,8 @@ Approved on 2026-12-27, and already in requirements.md:
 
 | Where | Change |
 |-------|--------|
-| `updateExam`, `changeMakeup` | `moveDeadlines(c, examId)` after the update |
-| `withdrawMakeup` | `endWithdrawn(c, makeupId)` |
+| `updateExam`, `changeMakeup` | `moveDeadlines(c.tx, examId, c.now)` after the update |
+| `withdrawMakeup` | `endWithdrawn(c.tx, makeupId, c.now)` |
 | `started.ts` | The two real queries. `setStarted` and `setAnswered` disappear, the tests use real attempts |
 | `isVisibleTo` | Accepts a column too, not only one ID, so that `examResults` uses the same definition for many students |
 | Secrecy test | §6 |

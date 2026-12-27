@@ -13,6 +13,8 @@ export type PageRow = {
   path?: (ids: Ids) => string
   /** The <h1> of the page. Not for a page that only sends the user to another one. */
   heading?: string | ((ids: Ids) => string)
+  /** Where a visitor ends up, when the login must return to this page */
+  login?: (ids: Ids) => string
 }
 
 /** Real records, for the addresses with an ID in them */
@@ -44,6 +46,8 @@ export type Ids = {
     lecture: string
     earlierLecture: string
   }
+  /** An exam that STUDENT takes now, in a subject of its own */
+  exam: string
 }
 
 export type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -208,6 +212,13 @@ export const PAGES: PageRow[] = [
     path: ({ own }) => `/teacher/offerings/${own.offering}/students/${own.student}/recitation`,
     heading: STUDENT.fullName,
   },
+  {
+    folder: 'exams/[id]/attempt',
+    allow: 'STUDENT',
+    path: ({ exam }) => `/exams/${exam}/attempt`,
+    heading: messages.exams.type.FINAL,
+    login: ({ exam }) => `/login?exam=${exam}`,
+  },
 ]
 
 export const pathOf = (row: PageRow, ids: Ids) => row.path?.(ids) ?? `/${row.folder}`
@@ -218,7 +229,7 @@ export const CHANGE_ROUTES = ['api/lectures/[id]/attendance', 'api/subjects/[id]
 /** Where this visitor or user ends up when they open the page */
 export function destination(row: PageRow, who: Who, ids: Ids): string {
   const path = pathOf(row, ids)
-  if (who === 'visitor') return row.allow === 'public' ? path : '/login'
+  if (who === 'visitor') return row.allow === 'public' ? path : (row.login?.(ids) ?? '/login')
   // The login page and the start page send a user to their own dashboard
   if (row.allow === 'public' || !row.folder) return USERS[who].home
   return row.allow === 'any' || row.allow === who ? path : '/403'
