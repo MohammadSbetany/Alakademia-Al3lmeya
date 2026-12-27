@@ -1427,6 +1427,8 @@ F is the page `/403` for pages (20.4), through `requireRole()`, and the message 
 | Student, class | class name, study year, academic year, label, subjects |
 | Student, subject | subject, class, semester and dates, "إعادة" and counted year |
 
+The functions are `getTeacherOfferings`, `getTeacherOffering`, `getTeacherRecitation`, `getStudentClasses`, `getStudentClass` and `getStudentSubjects`. A teacher searches only by name: a search by phone number would tell whose number it is.
+
 So the action, reason, recorder and phone number cannot leak (11.11, 19.5). A test compares the exact keys.
 
 ## 12. Messages
