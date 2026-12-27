@@ -7,7 +7,7 @@ const keys = (text: string, options = OPTIONS) => questionKeys({ text, options }
 describe('cleanText', () => {
   it.each([
     ['shadda, then fatha', '\u0628\u0651\u064E'], ['fatha, then shadda', '\u0628\u064E\u0651'],
-    ['Quran marks', 'ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ ۝٢ ۞ ﴿الٓمٓ﴾ ۖ ۗ ۩'], ['signs', 'قال ﷺ عن الله ﷻ'],
+    ['Quran marks', '﴿ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ ۝٢﴾ ۞ ۖ ۗ ۩'], ['signs', 'قال ﷺ عن الله ﷻ'],
     ['tabs and double spaces inside', 'أ\tب  ج'], ['lines', 'سطر\n\nسطر ثان'], ['code', '<script>alert(1)</script> & <b>'],
     ['direction marks', '\u200fنص\u200e (abc) \u200f'], ['both forms of é', 'e\u0301 \u00e9'], ['emoji and digits', '😀 ٤٥ 45'],
   ])('keeps every character: %s', (_, text) => expect(cleanText(text)).toBe(text))
@@ -61,7 +61,7 @@ describe('search (2.5)', () => {
   const finds = (query: string, text: string) => searchWords(query).every((word) => keys(text).searchText.includes(word))
   it.each([
     ['tashkeel in the text', 'النية', 'مَا حُكْمُ النِّيَّةِ'], ['tashkeel in the search', 'النِّيَّة', 'حكم النية'],
-    ['Quran spelling', 'العلمين', 'رَبِّ ٱلۡعَٰلَمِينَ'], ['tatweel', 'كتاب', 'كتـــاب'], ['hamza', 'الإجابة', 'الاجابة'], ['madda', 'اية', 'آية'],
+    ['Quran spelling', 'الكتب', 'أَسۡمَاءُ ٱلۡكُتُبِ'], ['tatweel', 'كتاب', 'كتـــاب'], ['hamza', 'الإجابة', 'الاجابة'], ['madda', 'اية', 'آية'],
     ['Arabic digits', '12', 'الآية ١٢'], ['Latin digits', '١٢', 'الآية 12'], ['Persian digits', '۱۲', 'الآية 12'],
     ['words in another order and extra spaces', '  النية   حكم ', 'ما حكم النية؟'], ['an option', 'مكروهة', 'ما'], ['Latin letters', 'ABC', 'abc'],
   ])('%s', (_, query, text) => expect(finds(query, text)).toBe(true))

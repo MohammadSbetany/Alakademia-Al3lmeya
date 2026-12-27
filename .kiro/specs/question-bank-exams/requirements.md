@@ -215,6 +215,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 | A similar question is in the bank or earlier in the file (3.8) | يشبه سؤالًا آخر |
 | Words are underlined or highlighted | لن يظهر الخط تحت الكلمات أو لونها |
 | 5.10 applies to the text before it, or the question has a footnote | يوجد نص قريب من السؤال لن يُستورد |
+| A line of the text, not the first one, begins with a question number (5.5), or an option has more than one line. Such a line can be a title, a source or an explanation (added on 2026-12-27, new text for the owner's review) | راجع النص: قد يكون فيه سطر ليس من السؤال |
 
 5.13 THE system SHALL read the text of tracked changes as if all of them were accepted, and ignore comments, headers, footers and page numbers
 

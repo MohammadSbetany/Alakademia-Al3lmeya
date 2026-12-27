@@ -12,6 +12,7 @@ Use the `ui-ux-pro-max` skill when designing a new page or checking its usabilit
 - Keep the colors in `src/app/globals.css` and the IBM Plex Sans Arabic font. Light theme only
 - No new UI, icon or animation library, and no fonts or images loaded from other sites
 - Buttons, inputs and dialogs come from `src/components/ui/`
+- Every section on a dashboard has an icon (owner, 2026-12-27): use `DashboardLinks` with an icon of `src/components/ui/Icon.tsx`
 - Search it in English, with `--rtl` for styles, and never put project data in a search
 
 ## RTL Layout

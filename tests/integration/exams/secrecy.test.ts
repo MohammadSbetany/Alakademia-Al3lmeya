@@ -5,8 +5,9 @@ import { db } from '@/lib/db'
 import { examReleases, resultsVisible, stateOf } from '@/lib/db/queries/exam-release'
 import { studentQuestions } from '@/lib/db/queries/exam-view'
 import { openExam } from '@/lib/exams/access'
+import { createQuestion, editQuestion, setHidden } from '@/lib/question-bank'
 import { hidesAnswers, hidesQuestions } from './secrets'
-import { as, published, school, T, type School } from './world'
+import { as, content, published, school, T, type School } from './world'
 
 // Every task that adds a response to a student about an exam adds it here: pages, actions, routes and errors.
 
@@ -25,6 +26,18 @@ const refused = (examId: string) => runChange(as(s.students[0], 'STUDENT', DURIN
   return stop ?? { success: true, data: null }
 }, null)
 
+/** A student sends the question itself, which would be a duplicate or a change that is shown to others */
+async function refusedInBank() {
+  const ctx = as(s.students[0], 'STUDENT', DURING)
+  const { text, options } = await db.questionVersion.findFirstOrThrow({ where: { questionId: ids[0] } })
+  const input = { id: ids[0], content: { ...content(text), options }, addAnyway: false }
+  return [
+    await createQuestion(ctx, { ...input, id: randomUUID(), subjectId: s.subjectId }),
+    await editQuestion(ctx, { ...input, seenVersion: 9 }),
+    await setHidden(ctx, { id: ids[0], hidden: true }),
+  ]
+}
+
 type Responses = Record<string, () => Promise<unknown>>
 /** Also before the student starts */
 const BEFORE_START: Responses = {
@@ -32,6 +45,7 @@ const BEFORE_START: Responses = {
   'the state in a list': () => db.$queryRaw`SELECT ${stateOf(DURING)} AS state FROM exams e WHERE e.id = ${s.midterm}::uuid`,
   'whether results are visible': () => resultsVisible(db, s.midterm, s.students[0], DURING),
   'an action that is not allowed': () => refused(s.midterm),
+  'the actions of the bank, which are not allowed': refusedInBank,
 }
 const AFTER_START: Responses = {
   'the questions of the exam, as in the preview': () => studentQuestions(db, s.midterm),
