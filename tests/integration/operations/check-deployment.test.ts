@@ -193,6 +193,11 @@ describe('npm run check:deployment', () => {
     expect(await asOwner((db) => db.siteState.count())).toBe(0)
   })
 
+  it('finds a backup of a computer with a wrong clock', async () => {
+    await noteBackup(-1)
+    expect((await check()).wrong).toEqual({ 'Last backup': expect.stringContaining('in the future') })
+  })
+
   it('finds another secret', async () => {
     const { wrong } = await check({}, { HMAC_SECRET: 'another-secret-'.padEnd(40, 'z') })
     expect(wrong).toEqual({ HMAC_SECRET: expect.stringContaining('is not the one of this database') })

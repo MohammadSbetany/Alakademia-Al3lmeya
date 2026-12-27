@@ -6,6 +6,7 @@ import {
 } from '@/lib/db/queries/operations'
 import { computeIdNumberHmac } from '@/lib/security'
 import { bookStorage, checkAddOnlyStorage, checkStorage, type BookStorage } from '@/lib/storage'
+import { isInFuture } from './alarms'
 import { errorCode } from './deploy-database'
 import { secretCheckValue } from './secret-check'
 import { findDatabaseProblems, PROBLEMS } from './start-checks'
@@ -99,6 +100,7 @@ const storageFinding = (problem: string | null): Finding => (problem === null ? 
 async function checkLastBackup(now: Date): Promise<Finding> {
   const last = await findLastBackup(db)
   if (!last) return wrong('there is none. Run npm run backup')
+  if (isInFuture(last, now)) return wrong('its time is in the future. Set the clock of the computer that runs npm run backup, and run it again')
   const age = now.getTime() - last.getTime()
   return age <= MAX_BACKUP_AGE ? good() : wrong(`it is ${Math.floor(age / HOUR)} hours old. Look at the scheduled command for npm run backup`)
 }

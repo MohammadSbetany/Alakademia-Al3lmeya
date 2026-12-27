@@ -70,7 +70,7 @@ describe('npm run backup', () => {
 
   it('writes to daily and monthly only the first time in a day and a month', async () => {
     const root = newFolder()
-    const times = ['2026-12-30T23:59:59.999Z', '2026-12-31T00:00:00.000Z', '2026-12-31T23:00:00.000Z', '2027-01-01T00:00:00.000Z']
+    const times = ['2025-12-30T23:59:59.999Z', '2025-12-31T00:00:00.000Z', '2025-12-31T23:00:00.000Z', '2026-01-01T00:00:00.000Z']
     for (const time of times) expect((await backup(root, { now: new Date(time) })).problem).toBeNull()
     const names = times.map((time) => time.replace(/[:.]/g, '-'))
     const dumps = filesIn(root).filter((file) => file.endsWith('.age')).map((file) => file.replace('.dump.age', ''))
@@ -83,6 +83,23 @@ describe('npm run backup', () => {
     // An earlier one that ends late does not take the time back
     await backup(root, { now: new Date(times[2]) })
     expect((await notes()).database).toBe(times[3])
+  })
+
+  it('replaces the time of a computer whose clock was ahead, so that the alarm notices missing backups again', async () => {
+    const root = newFolder()
+    expect((await backup(root, { now: new Date(Date.now() + 3_600_000) })).problem).toBeNull()
+    const now = new Date()
+    expect((await backup(root, { now })).problem).toBeNull()
+    expect((await notes()).database).toBe(now.toISOString())
+  })
+
+  it('cannot be stopped by the app role with a large object, which the site never uses', async () => {
+    await execute(cluster.url('app', SITE), "SELECT lo_from_bytea(4242, 'x')")
+    try {
+      expect((await backup(newFolder(), { now: NOW })).problem).toBeNull()
+    } finally {
+      await execute(cluster.url('app', SITE), 'SELECT lo_unlink(4242)')
+    }
   })
 
   it('has one state of the database: rows added during the dump are in neither the file nor the counts', async () => {

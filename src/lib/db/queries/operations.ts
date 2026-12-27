@@ -189,12 +189,12 @@ export const deleteEndedSessions = (tx: Tx, now: Date): Promise<number> => tx.$e
   )
   DELETE FROM sessions s USING old WHERE s.id = old.id`
 
-/** Remembers a moment under this name. When two servers save at once, the later moment stays */
+/** Remembers a moment under this name. When two servers save at once, the later moment stays. One that is far later came from a wrong clock */
 export async function saveSiteTime(tx: Tx, name: 'cleanup', now: Date): Promise<void> {
   await tx.$executeRaw`
     INSERT INTO site_state (name, value, updated_at) VALUES (${name}, ${now.toISOString()}, ${now}::timestamptz)
     ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at
-    WHERE site_state.updated_at < EXCLUDED.updated_at`
+    WHERE site_state.updated_at < EXCLUDED.updated_at OR site_state.updated_at > EXCLUDED.updated_at + interval '1 hour'`
 }
 
 // ---- The keys and the sessions (add-secret and end-sessions) ----

@@ -48,6 +48,9 @@ async function hasWrongSettings(): Promise<boolean> {
   return knowsOwnerAddress() || findDatabaseProblems(await readDatabaseState(db)).length > 0
 }
 
+/** Saved by a computer with a wrong clock. It says nothing about the last hours, and would hide a missing backup until that day */
+export const isInFuture = (time: Date, now: Date): boolean => time.getTime() > now.getTime() + 5 * 60 * 1000
+
 /** Nobody makes a backup on the computer of a developer */
 function missingBackup(last: Date | null, startedAt: Date, now: Date): Date | null {
   if (env.NODE_ENV === 'development') return null
@@ -65,6 +68,7 @@ function earliest(...times: (Date | null)[]): Date | null {
 }
 
 function missingSince(last: Date, now: Date): Date | null {
+  if (isInFuture(last, now)) return now
   const since = new Date(last.getTime() + MISSING_AFTER_MS)
   return since < now ? since : null
 }
