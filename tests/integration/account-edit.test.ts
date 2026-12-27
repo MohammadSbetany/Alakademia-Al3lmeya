@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { editAccount } from '@/app/actions/account-management'
 import { loginUser } from '@/app/actions/auth'
 import EditAccountPage from '@/app/admin/accounts/[id]/edit/page'
-import { editAccount as changeAccount } from '@/lib/accounts'
+import * as accounts from '@/lib/accounts'
 import { recordAuditLog } from '@/lib/audit'
 import { createSession, readSessionCookie, requireAuth, validateSession } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -16,6 +16,7 @@ import { arabicDigits, comeFrom, createUser, formData, idNumbers, newPerson, typ
 
 vi.mock('@/lib/audit', { spy: true })
 
+const changeAccount = accounts.editAccount
 const SAVED = { success: true, data: null }
 const STALE = { success: false, error: 'account.staleData' }
 const NAME = 'مستخدم تجريبي' // The name from createUser
@@ -328,6 +329,35 @@ describe('the sessions after an edit', () => {
       expect(await changeAccount({ id: admin.id, ipAddress: null, sessionToken }, changes)).toEqual(SAVED)
       expect(await validateSession(stranger)).toBeNull()
     })
+  })
+
+  // Someone uses the login of an admin, and sends one request after the other to keep it
+  it('cannot change anything when they end while the request waits', async () => {
+    const { admin } = await setUp()
+    const user = await createUser(newPerson())
+    const stolen = { id: admin.id, ipAddress: null, sessionToken: await startSession(admin.id) }
+    const real = { id: (await createUser(newPerson(), { role: 'ADMIN' })).id, ipAddress: null }
+    const { phoneNumber } = newPerson()
+    const numbers = { fullName: NAME, idNumber: '' }
+    let answers!: Promise<unknown>[]
+    let edit!: Promise<unknown>
+    await db.$transaction(async (tx) => {
+      // The real admin has locked the rows, and waits here before the change is saved
+      await tx.$executeRaw`LOCK TABLE audit_logs IN SHARE MODE`
+      edit = changeAccount(real, { id: admin.id, ...numbers, phoneNumber })
+      await waitingForLocks(1)
+      answers = [
+        changeAccount(stolen, { id: admin.id, ...numbers, phoneNumber: newPerson().phoneNumber }),
+        accounts.createAccount(stolen, { ...newPerson(), fullName: 'حساب', role: 'TEACHER' }),
+        accounts.deactivateAccount(stolen, user.id),
+      ]
+      await waitingForLocks(4)
+    })
+    expect(await edit).toEqual(SAVED)
+    const expired = { success: false, error: 'auth.sessionExpired' }
+    expect(await Promise.all(answers)).toEqual([expired, expired, expired])
+    expect((await reload(admin.id)).phoneNumber).toBe(phoneNumber)
+    expect((await reload(user.id)).deactivatedAt).toBeNull()
   })
 
   it('never belong to old numbers, whatever the order of logins and changes is', async () => {

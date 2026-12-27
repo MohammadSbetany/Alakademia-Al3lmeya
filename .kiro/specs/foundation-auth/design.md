@@ -704,6 +704,8 @@ On submit (the form also sends the name and phone that it showed when it was ope
 - Neither changed: the sessions stay
 ```
 
+Every account change checks again, after it has locked the rows, that the acting admin is active and still has a session. Without this, someone who uses the login of an admin could send a request at the same moment as the real admin changes the numbers, and take the account back.
+
 **Create Admin Command:**
 
 ```

@@ -190,6 +190,8 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 7.7 WHEN another admin changed the name or phone number after the edit page was opened, and saving would overwrite that change, THE system SHALL save nothing and show "تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى"
 
+7.8 WHEN the sessions of an admin end because the admin was deactivated or the numbers were changed, THE system SHALL also refuse the account changes of that admin that are still waiting, with the message of an expired session
+
 ### Requirement 8: Password Reset (removed)
 
 Removed on 2026-12-27 by the owner: the site has no passwords, so there is nothing to reset. The numbers 8.1 to 8.6 are not used again. A person whose phone number or ID number is wrong or misused gets help with Requirement 7.
