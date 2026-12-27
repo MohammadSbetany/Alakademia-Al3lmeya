@@ -161,10 +161,10 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus. **Design:** §2, §7.3.
 
-- [ ] 12. Generate test PDF files
+- [x] 12. Generate test PDF files
   - A small generator in TypeScript, without new packages and without Python: N pages of text or noisy images of a chosen size; wrong `startxref`, cut file, no pages, one broken page, owner password, password, not a PDF, empty. For JPEG 2000 and JBIG2 commit two tiny files, made once (the command is written beside them).
   - Prototype: `tests/gen.py`, `tests/variants.py` (only as a description)
-  - Files: `scripts/test-pdf.ts`, `tests/unit/books/test-pdf.test.ts`, `tests/fixtures/books/jpx.pdf`, `tests/fixtures/books/jbig2.pdf`
+  - Files: `scripts/test-pdf.ts`, `tests/unit/books/test-pdf.test.ts`, `tests/fixtures/books/jpx.pdf`, `tests/fixtures/books/jbig2.pdf`, `tests/fixtures/books/make.mjs`
   - Tests: each file has the property that its name says (checked with `pdfjs-dist`, added here: 6.5.438, exact version, licence checked on npm; `package.json`, `package-lock.json`); no real book and no personal data
   - _Requirements: 12.1_
 
