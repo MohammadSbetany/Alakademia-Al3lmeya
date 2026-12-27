@@ -326,7 +326,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Sonnet. **Design:** §13.
 
-- [ ] 33. Add a sample book to the development seed
+- [x] 33. Add a sample book to the development seed
   - A generated book of 12 pages for one subject, and one subject without a book, both taught by the first teacher account. Create the year, subjects, class and assignment with the operations if they are missing, and publish through `startUpload` … `publishUpload`.
   - Files: `scripts/dev-seed.ts`, `scripts/test-pdf.ts`, `tests/integration/seed-dev.test.ts`
   - Tests: running twice adds nothing; it still refuses production; the teacher sees both subjects in "كتبي"
