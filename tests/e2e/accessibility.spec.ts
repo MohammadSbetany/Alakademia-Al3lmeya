@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ADMIN, logIn, messages, STUDENT, submitLogin, WRONG_ID } from './accounts'
-import { db, insertAccount, insertClass, newPerson } from './db'
+import { db, insertAccount, insertClass, insertCourse, newPerson } from './db'
+import { expectNoSidewaysScroll, ready } from './lecture-checks'
 import { destination, PAGES, pathOf, USERS, type Ids, type Who } from './pages'
 
 let ids: Ids
@@ -242,6 +243,47 @@ test('the errors of the account form, the list with its pages, and the dialog', 
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   await expect(open).toBeFocused()
+})
+
+// The states of the lecture pages that opening a page does not show, with long names (spec 5, task 38)
+test('the lecture pages with a selection, a dialog and messages', async ({ page }, testInfo) => {
+  const course = await insertCourse(testInfo, 0, 1)
+  await db.subject.update({
+    where: { id: course.subject },
+    data: { name: `أصول الفقه الإسلامي ومقاصد الشريعة والقواعد الفقهية الكبرى ${course.subjectName}` },
+  })
+  const lecture = await course.lecture()
+  await logIn(page, ADMIN)
+  const check = async () => {
+    await expectNoSidewaysScroll(page)
+    await expectAccessible(page)
+  }
+
+  await page.goto(`/admin/lectures?subject=${course.subject}`)
+  const box = page.getByRole('checkbox')
+  await ready(box)
+  await box.check()
+  await expect(page.getByRole('button', { name: messages.lectures.new.changeTimes })).toBeVisible()
+  await check()
+  await page.getByRole('button', { name: messages.lectures.new.changeTimes }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  expect(await lowContrast(page)).toEqual([])
+  expect(await smallTargets(page)).toEqual([])
+
+  await page.goto(`/admin/lectures/${lecture}`)
+  const save = page.getByRole('button', { name: messages.lectures.action.save })
+  await ready(save)
+  await page.getByRole('button', { name: `${messages.lectures.status.ABSENT}: ${course.names[0]}`, exact: true }).click()
+  await check()
+  await save.click()
+  await expect(page.getByText(messages.lectures.saved, { exact: true })).toBeVisible()
+  // The history of admin is there after the save
+  const history = page.getByText(messages.lectures.new.history)
+  await history.click()
+  await expect(page.getByRole('heading', { name: course.names[0] })).toBeVisible()
+  await check()
 })
 
 test('login and logout with the keyboard only', async ({ page }) => {

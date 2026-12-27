@@ -1,8 +1,8 @@
 import { readdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { logIn, messages } from './accounts'
-import { db, insertAccount, insertClass, newPerson } from './db'
+import { logIn, messages, OTHER_TEACHER } from './accounts'
+import { db, insertAccount, insertClass, newPerson, today } from './db'
 import { BOOK_ROUTES, CHANGE_ROUTES, destination, PAGES, pathOf, USERS, type Ids, type Who } from './pages'
 import { watchResponses } from './secrets'
 
@@ -112,6 +112,27 @@ test('a teacher gets nothing with the ID of a lecture of another offering', asyn
   for (const extra of [{}, { RSC: '1' }] as Record<string, string>[]) {
     const body = await (await page.request.get(`/teacher/lectures/${ids.foreignLecture}`, { headers: extra })).text()
     expect([ids.subjectName, ids.studentName, ids.className].filter((value) => body.includes(value))).toEqual([])
+  }
+})
+
+test('attendance is refused to a student and to a teacher of another offering', async ({ page, baseURL }) => {
+  const { lecture, student } = ids.own
+  const saved = () => db.attendance.findMany({ where: { lectureId: lecture } })
+  for (const who of [USERS.STUDENT, OTHER_TEACHER]) {
+    await page.context().clearCookies()
+    await logIn(page, who)
+    const response = await page.request.post(`/api/lectures/${lecture}/attendance`, {
+      headers: { origin: baseURL! },
+      // A request that the teacher of the lecture could send
+      data: {
+        lecture: { day: today(), start: '00:00', end: '23:59' },
+        choices: [{ id: student, value: 'ABSENT', seen: [null] }],
+        confirmed: [],
+      },
+    })
+    expect(response.status()).toBe(403)
+    expect(await response.json()).toEqual({ success: false, error: 'auth.actionForbidden' })
+    expect(await saved()).toEqual([])
   }
 })
 

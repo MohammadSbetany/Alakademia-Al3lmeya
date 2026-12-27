@@ -328,7 +328,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: teacher records 40 students in 5 taps; offline; lost answer and second try; 20 seconds without an answer; two fast taps; two people; leaving by link, back button and logout; an ended session; the bar is visible at every scroll position
   - _Requirements: 7.3, 7.6, 7.9, 7.10, 7.11, 7.12, 7.14, 11.8_
 
-- [ ] 38. Test the admin and student work in the browser
+- [x] 38. Test the admin and student work in the browser
   - Files: `tests/e2e/lectures.spec.ts`, `tests/e2e/permissions.spec.ts`, `tests/e2e/accessibility.spec.ts`
   - Tests: weekly lectures with a holiday taken out; warnings with a list of dates; select and cancel; restore; student sees the lecture, the status and "ملغاة"; every page for every role; no horizontal scrolling, 44px targets, keyboard and contrast
   - _Requirements: 3.3, 3.9, 4.9, 7.17, 10.8, 11.4_

@@ -356,8 +356,8 @@ type Course = {
 }
 
 /**
- * A subject of its own for one lecture test, with a new teacher and a class. `group` is different in each spec file,
- * `number` in each test of the file. Its first semester starts in September of `startYear`.
+ * A subject of its own for one lecture test, with a new teacher and a class. `group` is different in each spec file and
+ * from the ones of the other tests, `number` in each test of the file (below 50). Its first semester starts in September of `startYear`.
  */
 export async function insertCourse(testInfo: TestInfo, group: number, number: number, { students = 3, late = false }: Course = {}) {
   const viewport = testInfo.project.name === 'mobile' ? 0 : 1
@@ -377,7 +377,7 @@ export async function insertCourse(testInfo: TestInfo, group: number, number: nu
   await db.teacherAssignment.create({ data: { offeringId: offering, teacherId, startedById: teacherId, startedOn: day } })
 
   // Only the first one can log in
-  const login = newPerson(testInfo, group + 1, number)
+  const login = newPerson(testInfo, group, number + 50)
   const people: { id: string; name: string }[] = []
   for (let i = 1; i <= students + (late ? 1 : 0); i++) {
     const name = `طالب ${code} ${String(i).padStart(2, '0')}`
