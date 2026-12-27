@@ -1,13 +1,18 @@
+import { BookButtons } from '@/components/books/BookButtons'
 import type { getStudentSubjects } from '@/lib/academics'
+import type { bookFinder } from '@/lib/books'
 import { fillText, messages } from '@/lib/i18n'
 import { dayText, DateRange } from './DateRange'
 
 const texts = messages.academics
 
-type Props = { data: NonNullable<Awaited<ReturnType<typeof getStudentSubjects>>> }
+type Props = {
+  data: NonNullable<Awaited<ReturnType<typeof getStudentSubjects>>>
+  bookOf: Awaited<ReturnType<typeof bookFinder>>
+}
 
 /** The subjects of now by semester, the subjects left out and the year 3 recitation (19.8 to 19.12) */
-export function StudentSubjects({ data: { semesters, leftOut, recitation } }: Props) {
+export function StudentSubjects({ data: { semesters, leftOut, recitation }, bookOf }: Props) {
   return (
     <>
       {semesters.length === 0 && (
@@ -33,6 +38,9 @@ export function StudentSubjects({ data: { semesters, leftOut, recitation } }: Pr
                     {texts.repeat} · {fillText(texts.pages.counted, { studyYear: texts.studyYear[row.repeatOf] })}
                   </p>
                 )}
+                <div className="mt-2">
+                  <BookButtons book={bookOf(row.subject, group.year)} />
+                </div>
               </li>
             ))}
           </ul>

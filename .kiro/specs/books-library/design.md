@@ -84,6 +84,8 @@ src/lib/storage/
 └── s3.ts
 src/lib/security/origin.ts                        # hasOwnOrigin
 src/lib/db/queries/books.ts
+src/lib/db/queries/book-pages.ts                  # What the admin pages read
+src/lib/book-admin/                               # adminBooks, subjectBook
 src/app/actions/books.ts
 src/app/admin/books/page.tsx                      # List
 src/app/admin/books/[subjectId]/page.tsx          # Editions, files, upload
@@ -450,7 +452,7 @@ A page number is bound to a file ID, never to an edition. Two files cannot mix.
 - `pdfjs-dist/legacy/build/pdf.min.mjs` and its worker, loaded only by the reader page: 156 + 394 KB compressed. The legacy build also runs in older phones and costs 0.2 s more. One browser worker for the whole visit. `wasm`, `cmaps`, `standard_fonts` and `iccs` come from `/pdfjs/`, only when a page needs them.
 - One canvas. A page change destroys the document of the last page. Bytes are kept for at most 3 pages: the shown one and 2 ahead (10.4). The pages ahead load one after another once the shown page is ready. A jump cancels them.
 - The canvas is as wide as the screen in real pixels. After zooming, the page is drawn again at the new size, up to 16 million pixels, the limit of iPhones. That is an A4 page with 400 dpi, so a normal scan keeps its full quality (9.10).
-- Zoom and moving are our own code with pointer events, 1 to 4 times, `touch-action: none` on the page. Not zoomed: a horizontal movement of at least 50 px, wider than high, turns the page. From left to right opens the next page.
+- Zoom and moving are our own code with pointer events, 1 to 4 times. The page has `touch-action: none` when zoomed, and `pan-y` when not: a page is often higher than the screen, and a finger on it must still scroll. The two page buttons stay at the bottom of the screen on phones, also sideways, not on large screens. Not zoomed: a horizontal movement of at least 50 px, wider than high, turns the page. From left to right opens the next page.
 - `isImageDecoderSupported` stays at the default and is one constant. The value `false` halves the memory (409 / 697 MB) but needs 269 instead of 37 ms per page in Chromium. Change it if the iPhone test of 500 pages fails.
 - One page at a time. "الصفحة التالية" is on the left and is disabled on the last page; "الصفحة السابقة" is on the right and is disabled on the first. The left arrow key opens the next page, the right one the previous. While a page loads, "جارٍ تحميل الصفحة…" stands in its place and the controls stay usable.
 - Controls: buttons of 44 px, `aria-label` in Arabic, page text in `aria-live="polite"`. `parseDigits` accepts 0123 and ٠١٢٣. The page itself has `role="img"` and the text "صفحة [n] من [count]". A scan has no text for a screen reader.
@@ -464,7 +466,7 @@ Two seconds after a page is shown, and when the page is hidden (`pagehide`, with
 ### 8.4 After logout
 
 - Pages and page files are `no-store`. After logout, the back button led to `/login` in both browsers, after a full page load and after a change of page inside the site.
-- One function in the reader, `checkAccess()`, asks for the headers of the current page file (`HEAD`). If the answer is a refusal, the canvas is cleared and the reader goes to `/login?expired=1` or shows the message. It runs when the page comes back from the memory of the browser (`pageshow` with `persisted`), when the tab becomes visible again, and one second after a message from `LogoutButton`.
+- One function in the reader, `checkAccess()`, asks for the headers of the current page file (`HEAD`). If the answer is a refusal, the canvas is cleared and the reader goes to `/login?expired=1` or shows the message. An answer to `HEAD` has no body, so after a 403 the reader asks once with `GET` for the reason. It runs when the page comes back from the memory of the browser (`pageshow` with `persisted`), when the tab becomes visible again, and one second after a message from `LogoutButton`.
 - `LogoutButton` sends this message with `BroadcastChannel('session')` when it is pressed, so a book in another tab disappears at once. This is a small change to `foundation-auth`.
 
 The first point is tested. `checkAccess()` is not; the experiment loaded the page again in its place.
@@ -537,7 +539,7 @@ A downloaded original is the file that admin uploaded, with everything inside it
 
 ## 11. Pages, actions and messages
 
-**Admin list** `/admin/books`, linked from the dashboard: every subject, also stopped ones, with pages, size and date of the last upload, or "لا يوجد كتاب" with "رفع الكتاب"; search, filter "مواد بلا كتاب", pages of 20. A subject with several editions shows the numbers of its newest one. **Admin subject page:** editions, newest first, each with title, start year, state, files, and the buttons of 4.1, 4.8, 4.11 and 4.12; uploads of the last 24 hours that wait for publishing. **"كتبي":** groups of 8.2 and 8.3, each edition with subject, title, pages, "قراءة" and "تحميل ([size] ميغابايت)"; the texts of 8.5, 8.6 and 8.7 where there is no book, a hidden edition or no subject. The lists come from `bookPlaces`, so a list never shows a book that the reader refuses. `lists.ts`: `adminBooks({ search, missingOnly, page })`, `subjectBook(subjectId)`, `studentBooks(user)`, `teacherBooks(user)`. Class labels and their order come from `academic-structure`. The links of 8.8 go to `/books/[editionId]`; without a book, the text of 8.5 stands there.
+**Admin list** `/admin/books`, linked from the dashboard: every subject, also stopped ones, with pages, size and date of the last upload, or "لا يوجد كتاب" with "رفع الكتاب"; search, filter "مواد بلا كتاب", pages of 20. A subject with several editions shows the numbers of its newest one. **Admin subject page:** editions, newest first, each with title, start year, state, files, and the buttons of 4.1, 4.8, 4.11 and 4.12; uploads of the last 24 hours that wait for publishing. **"كتبي":** groups of 8.2 and 8.3, each edition with subject, title, pages, "قراءة" and "تحميل ([size] ميغابايت)"; the texts of 8.5, 8.6 and 8.7 where there is no book, a hidden edition or no subject. The lists come from `bookPlaces`, so a list never shows a book that the reader refuses. `src/lib/book-admin/`: `adminBooks({ search, missingOnly, page })`, `subjectBook(subjectId)`; `lists.ts`: `studentBooks(user)`, `teacherBooks(user)`. Class labels and their order come from `academic-structure`. The links of 8.8 go to `/books/[editionId]`; without a book, the text of 8.5 stands there.
 
 **Server Actions** in `src/app/actions/books.ts`, all for admin, all with Zod: `startBookUpload`, `cancelBookUpload`, `previewBookChange` (the classes for the dialog), `publishBook`, `restoreBookFile`, `updateBookEdition`, `setBookEditionHidden`. The last four are sent only from `ConfirmDialog` with the version of the page (13.4).
 

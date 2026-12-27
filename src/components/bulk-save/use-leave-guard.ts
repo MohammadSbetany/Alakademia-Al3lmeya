@@ -4,10 +4,10 @@ import { useEffect } from 'react'
 import { messages } from '@/lib/i18n'
 
 /** Asks before the page is left, where the browser allows it (7.12) */
-export function useLeaveGuard(active: boolean) {
+export function useLeaveGuard(active: boolean, question: string = messages.bulk.new.leave) {
   useEffect(() => {
     if (!active) return
-    const stays = () => !window.confirm(messages.bulk.new.leave)
+    const stays = () => !window.confirm(question)
     const askBefore = (event: Event) => {
       if (!stays()) return
       event.preventDefault()
@@ -40,5 +40,5 @@ export function useLeaveGuard(active: boolean) {
       document.removeEventListener('submit', onSubmit, true)
       navigation?.removeEventListener('navigate', onNavigate)
     }
-  }, [active])
+  }, [active, question])
 }
