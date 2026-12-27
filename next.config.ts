@@ -21,6 +21,13 @@ const nextConfig: NextConfig = {
   // The site uses no next/image. Its service asks the site again without the address of the visitor, which makes a false alarm,
   // and writes the text of a visitor into the log
   images: { unoptimized: true },
+  // The proxy does not see and count these folders. So a file that is missing there gets the short answer of the built files,
+  // not a whole page, and no Server Action runs there
+  rewrites: async () => ({
+    beforeFiles: [],
+    afterFiles: [{ source: '/:folder(fonts|images|pdfjs)/:path*', destination: '/_next/static/missing' }],
+    fallback: [],
+  }),
   headers: async () => [
     { source: '/:path*', headers },
     // The version of pdfjs is in the path, so an update gets new addresses

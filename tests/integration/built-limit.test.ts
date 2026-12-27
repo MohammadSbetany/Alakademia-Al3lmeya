@@ -190,6 +190,20 @@ it('has no image service: it asked the site without an address, which made a fal
   expect(server.output().slice(before)).toBe('')
 })
 
+it('draws no page for a missing file in a folder that is not counted, and runs no action there', async () => {
+  const manifest = JSON.parse(readFileSync(`${root}/.next/server/server-reference-manifest.json`, 'utf8'))
+  const [logout] = Object.entries(manifest.node as Record<string, { exportedName: string }>).find(([, { exportedName }]) => exportedName === 'logoutUser')!
+  for (const folder of ['images', 'fonts', 'pdfjs']) {
+    const missing = await ask(`/${folder}/x/y`)
+    expect([missing.status, missing.text.length < 100]).toEqual([404, true])
+    const action = await ask(`/${folder}/x`, {
+      method: 'POST', body: '[]', headers: { 'next-action': logout, origin: server.url, 'content-type': 'text/plain;charset=UTF-8' },
+    })
+    expect([action.status >= 400, action.headers['x-action-redirect']]).toEqual([true, undefined])
+  }
+  expect((await ask('/images/icon-192.png')).status).toBe(200)
+})
+
 it('without a trusted address every request is answered, and the log has one line a minute (1.12)', async () => {
   await inOneWindow(MINUTE, 20_000)
   const before = server.output().length
