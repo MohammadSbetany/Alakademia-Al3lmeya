@@ -210,7 +210,7 @@ describe('the answers before the exam (18.8, 18.9)', () => {
     for (const text of ['جمال', 'داود', 'بلال', 'في الخليل', '&lt;img src=x onerror=alert(1)&gt;']) expect(first).toContain(text)
     expect(first).not.toContain(HTML)
     const second = await intro({ question: boxes })
-    expect(second).toContain('<li dir="auto" class="wrap-anywhere">الملخص</li>')
+    expect(second).toContain('<li class="wrap-anywhere"><span dir="auto">الملخص</span></li>')
     expect(second).not.toContain('في الخليل')
     // A question that is not of this exam gives the first one
     expect(await intro({ question: randomUUID() })).toContain('في الخليل')

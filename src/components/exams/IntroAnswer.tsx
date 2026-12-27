@@ -14,17 +14,18 @@ export function IntroAnswer({ text, boxes, choices }: Props) {
     return (
       <ul className="list-inside list-disc">
         {boxes.map((place) => (
-          <li key={place} dir="auto" className="wrap-anywhere">
-            {choices[place]}
+          <li key={place} className="wrap-anywhere">
+            <span dir="auto">{choices[place]}</span>
           </li>
         ))}
       </ul>
     )
   }
   if (!text) return <p className="text-muted">{messages.examTakingNew.noAnswer}</p>
+  // Two elements, as in QuestionText: an answer in Latin letters also starts on the right
   return (
-    <p dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-      {text}
+    <p className="whitespace-pre-wrap wrap-anywhere">
+      <span dir="auto">{text}</span>
     </p>
   )
 }
