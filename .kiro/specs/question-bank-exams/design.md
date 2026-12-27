@@ -556,6 +556,8 @@ A line has its text and what the parser must know: automatic Arabic letter or nu
 | Links to other files or addresses | Relationships are never read, so there is nothing to load (6.3) |
 | Macros, embedded objects | Never opened |
 | Two parts with the same name | Refused as damaged, because programs disagree about which one counts |
+| A damaged part that can still be unpacked | The checksum of the ZIP file is compared, because `yauzl` does not do it. Otherwise one changed byte could change a text silently |
+| Small file with very much work | Also limited: 6,000,000 tags, 50,000 styles or lists, 1,000,000 characters in one line. Above it: "too large" |
 | Slow patterns | The patterns see only the first 300 characters of a line, and no pattern has two neighbours that match the same character. A line of 200,000 tatweels takes milliseconds |
 
 The file is never written to the disk or the database.

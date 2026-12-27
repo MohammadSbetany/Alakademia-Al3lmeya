@@ -175,7 +175,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. **Needs from other specs:** nothing.
 
-- [ ] 13. Read a .docx file safely
+- [x] 13. Read a .docx file safely
   - Add `yauzl`, `saxes` and `@types/yauzl` (check the versions on npm first, run `npm audit`). Build `readDocx()`.
   - Design: §4.1, §4.2, §1 (D7). Prototype: `src/lib/question-import/read-docx.ts`, `tests/docx/attack.test.ts`, `make-docx.ts`. Missing: nothing known
   - Files: `package.json`, `package-lock.json`, `src/lib/question-import/read-docx.ts`, `tests/unit/question-import/make-docx.ts`, `attack.test.ts`
