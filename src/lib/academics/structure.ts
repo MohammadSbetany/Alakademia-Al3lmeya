@@ -1,8 +1,12 @@
-import { normalizeName } from '@/lib/security'
+import { randomUUID } from 'node:crypto'
+import type { Semester } from '@/generated/prisma/client'
 import * as rows from '@/lib/db/queries/academic-changes'
-import { fail, recordChange, runChange, type ChangeContext, type Outcome } from './change'
-import { changedSemesters, yearDatesError } from './rules'
-import type { YearDates } from './state'
+import { loadClasses, loadOffering, loadYear } from '@/lib/db/queries/academic-state'
+import type { MessageKey } from '@/lib/i18n'
+import { normalizeName } from '@/lib/security'
+import { fail, recordChange, runChange, type Change, type ChangeContext, type Outcome } from './change'
+import { changedSemesters, classSubjectWarnings, fitsAsNextClass, yearDatesError } from './rules'
+import type { OfferingState, StudyYear, YearDates, YearState } from './state'
 import { groupWarnings, unconfirmed } from './warnings'
 
 // Years, subjects, classes, offerings and teachers (Requirements 2 to 6).
@@ -97,5 +101,85 @@ export const updateSubject: Op<{ id: string; name?: string; stopped?: boolean }>
       stoppedAt: after.stopped ? (subject.stoppedAt ?? c.now) : null,
     })
     await recordChange(c, [{ action: 'subject_updated', details: { subjectId: input.id, ...changed } }])
+    return DONE
+  })
+
+// ---- Classes ----
+
+/** Without an `offeringId`, the class gets a new offering */
+export type NewClassSubject = { semester: Semester; subjectId: string; offeringId: string | null }
+type Picked = { offering: OfferingState; isNew: boolean }
+
+/** 3.5, 5.6, 5.10. A new offering gets its ID here, and is saved later */
+async function pickOffering(
+  c: Change,
+  year: YearState,
+  { semester, subjectId, offeringId }: NewClassSubject
+): Promise<Picked | { error: MessageKey }> {
+  const subject = await rows.findSubject(c.tx, subjectId)
+  if (!subject || subject.stoppedAt) return { error: 'academics.staleData' }
+  if (offeringId === null) {
+    return { isNew: true, offering: { id: randomUUID(), subjectId, subject: subject.name, semester, year } }
+  }
+  const offering = await loadOffering(c.tx, offeringId)
+  if (!offering) return { error: 'academics.staleData' }
+  const fits = offering.year.id === year.id && offering.semester === semester && offering.subjectId === subjectId
+  return fits ? { isNew: false, offering } : { error: 'academics.offeringDoesNotFit' }
+}
+
+const sameSubject = (a: OfferingState) => (b: OfferingState) =>
+  a.subjectId === b.subjectId && a.semester === b.semester
+
+type NewClass = { name: string; academicYearId: string; studyYear: StudyYear; subjects: NewClassSubject[] }
+
+/** 4.1 to 4.5, 5.1 to 5.10. The class and all its subjects are saved together */
+export const createClass: Op<NewClass & Confirmed, { id: string }> = (ctx, input) =>
+  runChange(ctx, async (c) => {
+    const { academicYearId, studyYear } = input
+    const name = normalizeName(input.name)
+    if (!name) return fail('academics.classNameRequired', 'name')
+    const year = await loadYear(c.tx, academicYearId)
+    if (!year) return fail('academics.staleData')
+    const values = { name, academicYearId, studyYear }
+    if (await rows.classNameTaken(c.tx, values)) return fail('academics.classNameTaken', 'name')
+
+    const picked: Picked[] = []
+    for (const [i, subject] of input.subjects.entries()) {
+      const pick = await pickOffering(c, year, subject)
+      if ('error' in pick) return fail(pick.error, `subjects.${i}`)
+      if (picked.some((p) => sameSubject(p.offering)(pick.offering))) {
+        return fail('academics.subjectAlreadyInClass', `subjects.${i}`)
+      }
+      picked.push(pick)
+    }
+    const offerings = picked.map((p) => p.offering)
+    const groups = groupWarnings(null, classSubjectWarnings([], offerings, c.today))
+    const stop = unconfirmed(groups, input.confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+
+    const id = await rows.insertClass(c.tx, values)
+    await rows.insertOfferings(c.tx, picked.filter((p) => p.isNew).map((p) => p.offering))
+    await rows.insertClassSubjects(c.tx, id, offerings, c.now)
+    const subjects = offerings.map((o) => ({ offeringId: o.id, subjectId: o.subjectId, semester: o.semester }))
+    const details = { classId: id, new: { ...values, subjects }, warnings: groups.flatMap((g) => g.warnings) }
+    await recordChange(c, [{ action: 'class_created', details }])
+    return { success: true, data: { id } }
+  })
+
+/** 15.3. Null takes the next class away */
+export const setNextClass: Op<{ id: string; nextClassId: string | null }> = (ctx, { id, nextClassId }) =>
+  runChange(ctx, async (c) => {
+    const old = await rows.findNextClassId(c.tx, id)
+    if (old === undefined) return fail('academics.staleData')
+    if (nextClassId === old) return DONE
+    if (nextClassId !== null) {
+      const classes = await loadClasses(c.tx, [id, nextClassId])
+      const next = classes.get(nextClassId)
+      // The page offers only classes that fit, so something has changed since then
+      if (!next || !fitsAsNextClass(classes.get(id)!, next)) return fail('academics.staleData')
+    }
+    await rows.saveNextClass(c.tx, id, nextClassId)
+    const details = { classId: id, old: { nextClassId: old }, new: { nextClassId } }
+    await recordChange(c, [{ action: 'class_updated', details }])
     return DONE
   })

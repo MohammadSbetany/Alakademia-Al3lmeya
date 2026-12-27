@@ -111,7 +111,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: the filled-in dates of a new year, with and without an earlier year; the name "2026-2027"; each date error, also for a year that shares only one day with another; W7 counts each student once; a date change ends no membership, enrollment or assignment; subject names with extra spaces; a renamed subject has the new name in past classes; stopping and making available again
   - _Requirements: 2.1, 2.3, 2.4, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 21.1, 21.2_
 
-- [ ] 11. Create classes with their subjects
+- [x] 11. Create classes with their subjects
   - Also `setNextClass`. Set `created_at` of a class subject to the time of the change.
   - Files: `src/lib/academics/structure.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/classes.ts`, `tests/integration/academics/classes.test.ts`
   - Tests: several classes in one study year; a class in the middle of the year, without subjects, and of study year 1 in every academic year; W2, W3 and W4 together in one answer; a new and an existing offering, also shared between study years; an offering of another year, semester or subject; a stopped subject cannot be picked; a next class of the wrong study year or an earlier year

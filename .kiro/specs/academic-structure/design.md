@@ -928,11 +928,11 @@ The form for a new year fills in September 1 to June 30 with `newYearDates(exist
 
 ### 7.3 Classes, class subjects, offerings
 
-**`createClass`**: `classNameRequired`, `classNameTaken`. For each subject: the same checks as `addClassSubject`, without students. W2, W3 and W4 are shown together. The class and all its subjects are saved together. There is no limit on the number of classes or on the time of creation, and study year 1 is possible in every academic year (2.12, 4.2, 4.3).
+**`createClass`**: `classNameRequired`, `classNameTaken`. For each subject: the same checks as `addClassSubject`, without students. W2, W3 and W4 are shown together: W2 once per semester, W3 once per subject, W4 once per class subject. An error of a subject has the field `subjects.0`, `subjects.1` and so on. The class and all its subjects are saved together, with one audit entry. There is no limit on the number of classes or on the time of creation, and study year 1 is possible in every academic year (2.12, 4.2, 4.3).
 
 **`addClassSubject`**
 
-1. The subject must be available, or the chosen offering must belong to it. An existing offering must fit in academic year, semester and subject: `offeringDoesNotFit`.
+1. The subject must be available, also when an existing offering is chosen, because a stopped subject is not in the list for picking (3.5): `staleData`. An existing offering must fit in academic year, semester and subject: `offeringDoesNotFit`.
 2. The class already has the subject in this semester: `subjectAlreadyInClass`. In the other semester: W3. More than 3: W2. Semester ended: W4.
 3. For each selected student with an open main membership: enroll through that membership, with the counted year of §8. W1, W8 and W9 per student. A student who is already in the offering is refused with `alreadyInOffering`.
 4. The page selects by default all students with fewer than 3 subjects in this semester.
@@ -953,7 +953,7 @@ The form for a new year fills in September 1 to June 30 with `newYearDates(exist
 4. Move these offerings: `UPDATE offerings SET academic_year_id`. Offerings that were removed from the class earlier move too if no other class uses them, and stay otherwise. Enrollments and assignments follow, because they point to the offering.
 5. The enrollments are now in another semester, so W1 and W8 are checked for each affected student (9.3).
 
-**`setNextClass`**: the next class must be of the next study year and a later academic year. If one of the classes changes later, an unfitting next class counts as not set. Audit: `class_updated`.
+**`setNextClass`**: the next class must be of the next study year and a later academic year. Otherwise `staleData`, because the page offers only classes that fit. If one of the classes changes later, an unfitting next class counts as not set: `fitsAsNextClass(class, next)`. Audit: `class_updated`.
 
 ### 7.4 Teacher assignments
 
@@ -1568,7 +1568,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 
 | Actions | Fields besides `warnings`, and `automatic: true` if automatic |
 |---------|--------|
-| `academic_year_*`, `subject_*`, `class_created`, `class_updated` | ID, `old`, `new` with only the changed fields. For a moved class also the offerings |
+| `academic_year_*`, `subject_*`, `class_created`, `class_updated` | ID, `old`, `new` with only the changed fields. For a new class `new` has its subjects too. For a moved class also the offerings |
 | `class_subject_added`, `class_subject_removed` | class, offering, subject, semester |
 | `teacher_assigned`, `teacher_unassigned` | assignment, teacher, offering, date |
 | `class_student_added` | action, student, class, membership, date, `enrolled` |

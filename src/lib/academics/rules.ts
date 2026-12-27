@@ -1,7 +1,7 @@
 import type { CountedYearSource, MembershipKind, Semester } from '@/generated/prisma/client'
 import type { MessageKey } from '@/lib/i18n'
 import type { Day } from './calendar'
-import type { EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear, YearDates } from './state'
+import type { ClassState, EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear, YearDates } from './state'
 import type { Warning } from './warnings'
 
 // Pure functions: the pages, the previews and the operations use the same rules.
@@ -52,6 +52,39 @@ export function changedSemesters(before: YearDates, after: YearDates): Semester[
   if (differ('semester2Start', 'semester2End')) changed.push('SECOND')
   return changed
 }
+
+// ---- Classes ----
+
+/**
+ * W2, W3 and W4 (5.3, 5.5, 5.13) for a class that has the offerings `existing` and gets `added`.
+ * W3 is once per subject, also when both semesters are new.
+ */
+export function classSubjectWarnings(existing: OfferingState[], added: OfferingState[], today: Day): Warning[] {
+  const all = [...existing, ...added]
+  const warnings: Warning[] = []
+  for (const semester of ['FIRST', 'SECOND'] as const) {
+    const count = all.filter((o) => o.semester === semester).length
+    const grows = added.some((o) => o.semester === semester)
+    if (grows && count > MAX_SUBJECTS_PER_SEMESTER) warnings.push({ code: 'W2', params: { count } })
+  }
+  for (const subjectId of new Set(added.map((o) => o.subjectId))) {
+    const semesters = new Set(all.filter((o) => o.subjectId === subjectId).map((o) => o.semester))
+    if (semesters.size > 1) warnings.push({ code: 'W3', params: {} })
+  }
+  for (const o of added) {
+    if (semesterEnded(o, today)) warnings.push({ code: 'W4', params: { subject: o.subject } })
+  }
+  return warnings
+}
+
+/**
+ * 15.3: the next study year, in a later academic year. When one of the two classes changes later,
+ * a next class that does not fit any more counts as not set.
+ */
+export const fitsAsNextClass = (
+  c: Pick<ClassState, 'studyYear' | 'year'>,
+  next: Pick<ClassState, 'studyYear' | 'year'>
+): boolean => next.studyYear === c.studyYear + 1 && next.year.startDate > c.year.startDate
 
 // ---- Status: calculated, never stored ----
 

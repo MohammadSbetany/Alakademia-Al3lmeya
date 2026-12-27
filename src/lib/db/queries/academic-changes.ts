@@ -1,6 +1,6 @@
 import type { Prisma, Role, Semester } from '@/generated/prisma/client'
 import { fromColumn, toColumn } from '@/lib/academics/calendar'
-import type { YearDates } from '@/lib/academics/state'
+import type { OfferingState, YearDates } from '@/lib/academics/state'
 
 type Tx = Prisma.TransactionClient
 
@@ -88,4 +88,50 @@ export async function insertSubject(tx: Tx, name: string): Promise<string> {
 
 export async function saveSubject(tx: Tx, id: string, data: { name: string; stoppedAt: Date | null }): Promise<void> {
   await tx.subject.update({ where: { id }, data })
+}
+
+// ---- Classes ----
+
+type ClassRow = { name: string; academicYearId: string; studyYear: number }
+
+export async function classNameTaken(tx: Tx, row: ClassRow, exceptId?: string): Promise<boolean> {
+  return (await tx.class.count({ where: { ...row, id: { not: exceptId } } })) > 0
+}
+
+export async function insertClass(tx: Tx, data: ClassRow): Promise<string> {
+  const { id } = await tx.class.create({ data, select: { id: true } })
+  return id
+}
+
+export async function insertOfferings(tx: Tx, offerings: OfferingState[]): Promise<void> {
+  await tx.offering.createMany({
+    data: offerings.map((o) => ({ id: o.id, subjectId: o.subjectId, academicYearId: o.year.id, semester: o.semester })),
+  })
+}
+
+/** `addedAt` is compared with the moment of year results (10.9), so it is the time of the change */
+export async function insertClassSubjects(
+  tx: Tx,
+  classId: string,
+  offerings: OfferingState[],
+  addedAt: Date
+): Promise<void> {
+  await tx.classSubject.createMany({
+    data: offerings.map((o) => ({
+      classId,
+      offeringId: o.id,
+      subjectId: o.subjectId,
+      semester: o.semester,
+      createdAt: addedAt,
+    })),
+  })
+}
+
+/** Undefined: there is no such class */
+export async function findNextClassId(tx: Tx, id: string): Promise<string | null | undefined> {
+  return (await tx.class.findUnique({ where: { id }, select: { nextClassId: true } }))?.nextClassId
+}
+
+export async function saveNextClass(tx: Tx, id: string, nextClassId: string | null): Promise<void> {
+  await tx.class.update({ where: { id }, data: { nextClassId } })
 }
