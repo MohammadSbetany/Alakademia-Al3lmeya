@@ -451,6 +451,7 @@ A part with 0% stays in `parts`, for the pages, and is not in the sum (2.6).
 3. The place is the counted study year of AS and the semester of 9.2: for a repeat the semester of the first completed enrollment, for a left-out subject the semester in which the class had it.
 4. Subjects without a final grade and left-out subjects count in "[count] من [total]", not in the average (9.6).
 5. Year = average of its semesters, overall = average of the finished years (9.5, 9.8, 9.9). A year is finished with the conditions of 9.7; a single subject of a year that the student did not study in the site never finishes it (9.11).
+6. "Latest year result" (9.7) is the one of the later academic year, then of the membership that was opened last: admin may add an older class later. For a left-out subject, the class that has it now gives the semester; when no class has it any more, the first one that had it.
 
 ```typescript
 export function studentGrades(s: StudentState, facts: EnrollmentFact[], today: Day): StudentGrades {

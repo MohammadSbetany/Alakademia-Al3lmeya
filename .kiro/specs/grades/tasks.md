@@ -110,7 +110,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Opus. **Needs:** task 4; AS 61 (`LeftOut.semester`); task 8 also task 6.
 
-- [ ] 7. Add the averages and the year situation
+- [x] 7. Add the averages and the year situation
   - `averages.ts` and `situation.ts`. Pure.
   - Design: §3.5, §8.1. Prototype: these two files
   - Files: `src/lib/grades/averages.ts`, `src/lib/grades/situation.ts`, `tests/unit/grades/averages.test.ts`, `tests/unit/grades/situation.test.ts`
