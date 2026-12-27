@@ -1,6 +1,6 @@
 # Changes to spec 2 `academic-structure` for `grades`
 
-Tasks 37 to 40 are not built yet, so only texts change. `recordYearResultIn`, `placeStudentIn`, `afterCommit` and `LeftOut.semester` are in `prototype/earlier-specs.patch` of `grades` and were run there. `planPlacement`, `placeAfter` and `resultWarnings` were not built. Nothing of the approved behaviour for admin changes.
+Tasks 37 to 40 are not built yet, so only texts change. `recordYearResultIn`, `placeStudentIn`, `afterCommit` and `LeftOut.semester` were written and run while `grades` was designed. `planPlacement`, `placeAfter` and `resultWarnings` were not built. Nothing of the approved behaviour for admin changes.
 
 ## 1. The two open points
 
@@ -76,7 +76,7 @@ Tasks 37 to 40 are not built yet, so only texts change. `recordYearResultIn`, `p
 **Task 37**, replace the first two lines and add to the tests:
 
 > - One operation for one or several memberships, as `recordYearResult(ctx, …)` and `recordYearResultIn(c, …)`. Add the empty `resultWarnings()` to `later-specs.ts` and `afterCommit` to `Change`.
-> - Prototype: `recordYearResultIn` in `.kiro/specs/grades/prototype/earlier-specs.patch`. Extend it to several memberships
+> - Extend `recordYearResultIn` to several memberships
 > - Tests, in addition: an automatic result of a subject-only membership with an active subject is saved, the same by admin is `staleData`; an automatic change of it with a later main class goes on, the same for a main class stops with W17; an error in `afterCommit` leaves the saved change and the answer as they are; `afterCommit` runs once after a deadlock
 
 **Task 38**, add:

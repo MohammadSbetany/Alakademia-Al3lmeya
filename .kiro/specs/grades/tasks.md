@@ -38,7 +38,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 5. Queries are in `src/lib/db/queries/`. All Arabic texts are in `src/lib/i18n/messages/ar.ts`.
 6. Every task about grades or results runs the skill `grade-rules-check` before its commit.
 
-**The prototype:** `prototype/` is the start for the code, not the finish. "Missing:" says what it does not have. "Leave out:" says what must not be copied. `prototype/earlier-specs.patch` was made on an older `master`: take its changes by hand. Its parts for spec 2 are done by AS 61, not here. Leave out everywhere: `vitest.grades.config.ts`, `tests/grades/dump.ts` output files, the file `lib/i18n/messages/grades.ts` (its texts go into `ar.ts`).
+**The prototype** was deleted with task 41; Git keeps it, with `earlier-specs.patch`. "Missing:" and "Leave out:" in a task below speak about it.
 
 **Corrections to the design that the tasks include** (correct design.md in the task named):
 
@@ -384,7 +384,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: the full run
   - _Requirements: 15.10_
 
-- [ ] 41. Delete the prototype (Sonnet)
+- [x] 41. Delete the prototype (Sonnet)
   - Keep what spec 9 needs written in §17. Remove `prototype/` and the links to it.
   - Files: `.kiro/specs/grades/`
   - _Requirements: none_
