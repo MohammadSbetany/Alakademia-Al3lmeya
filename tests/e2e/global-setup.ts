@@ -7,9 +7,9 @@ import { e2eDatabase, e2eEnv, e2eStorage, HTTPS_PORT, PORT, S3_PORT } from './en
 import { startHttpsProxy } from './https-proxy'
 
 // A new database with the accounts of the development seed, for every run.
-// The server is already started, but it connects only when a test opens a page.
+// The server is already started. It has checked the database of the run before, if there was one, and its connection is still open.
 export default async function globalSetup() {
-  await recreateDatabase(e2eDatabase().url)
+  await recreateDatabase(e2eDatabase().url, undefined, { force: true })
   rmSync(e2eEnv().STORAGE_LOCAL_DIR, { recursive: true, force: true })
 
   // Both run in this process until the tests are over

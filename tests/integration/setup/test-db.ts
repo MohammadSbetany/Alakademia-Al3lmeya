@@ -51,11 +51,12 @@ export async function dropDatabase(rawUrl: string): Promise<void> {
   await runOnServer(url, [`DROP DATABASE IF EXISTS ${quote(name)}`])
 }
 
-export async function recreateDatabase(rawUrl: string, rawTemplateUrl?: string): Promise<void> {
+/** `force` ends the connections of others. Without it an open connection is an error, so a test that forgets one is noticed */
+export async function recreateDatabase(rawUrl: string, rawTemplateUrl?: string, { force = false } = {}): Promise<void> {
   const { name, url } = checkTestDatabase(rawUrl)
   const template = rawTemplateUrl ? checkTestDatabase(rawTemplateUrl).name : 'template1'
   await runOnServer(url, [
-    `DROP DATABASE IF EXISTS ${quote(name)}`,
+    `DROP DATABASE IF EXISTS ${quote(name)}${force ? ' WITH (FORCE)' : ''}`,
     `CREATE DATABASE ${quote(name)} TEMPLATE ${quote(template)}`,
   ])
 }

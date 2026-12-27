@@ -216,7 +216,7 @@ An active alarm keeps the time of its start in the memory of the server. After a
 
 After every check that finds a change, one line goes into the log: `Alarm started: backup`. The check runs with each question, and in production once in 5 minutes with a timer, so the log is also right without a watch service. When the alarms cannot be read, one line says so, and one when they can again.
 
-**The page** `/admin/site-status`, "حالة الموقع": `requireAuth()`, `requireRole(['ADMIN'])`, `Navigation`, a list of six cards. Each has a name, "سليم" or "تنبيه منذ [time]" as text and not only as a color, and what to do. The dashboard shows the text of 5.5 in its own `Suspense`, and nothing when `readAlarms()` fails. It also gets a card with an icon, like every section.
+**The page** `/admin/site-status`, "حالة الموقع": `requireAuth()`, `requireRole(['ADMIN'])`, `Navigation`, a list of six cards. Each has a name, and "سليم" or "تنبيه منذ [time]" as text and not only as a color. An active one also says what to do; on a good one this sentence would sound like a problem. The dashboard shows the text of 5.5 in its own `Suspense`, and nothing when `readAlarms()` fails. It also gets a card with an icon, like every section. On the computer of a developer the line is there too, because nobody makes a backup there.
 
 ### 6.3 `npm run backup`
 
@@ -327,7 +327,7 @@ All points exist for free or on an own computer. Which host fits is a question f
 | The line on the dashboard | - | - | Yes |
 | All commands | Only in a terminal with the secrets | | |
 
-New texts, `messages.siteStatus`: the title "حالة الموقع"; "سليم"; "تنبيه منذ [time]"; "يوجد تنبيه في حالة الموقع"; "تعذّرت قراءة حالة الموقع"; six names: "محاولات دخول فاشلة كثيرة", "محاولات على حساب مدير", "أخطاء في الموقع", "النسخ الاحتياطي", "حذف السجلات القديمة", "إعدادات الخادم"; and one sentence for each about what to do. The text of 1.6 is `auth.busy`.
+New texts, `messages.siteStatus`: the title "حالة الموقع"; "سليم"; "تنبيه منذ [time]"; "يوجد تنبيه في حالة الموقع"; "تعذّرت قراءة حالة الموقع"; six names: "محاولات دخول فاشلة كثيرة", "محاولات على حساب مدير", "أخطاء في الموقع", "النسخ الاحتياطي", "حذف السجلات القديمة", "إعدادات الخادم"; and one sentence for each about what to do, shown while it is active. The text of 1.6 is `auth.busy`.
 
 New audit actions: `login_secret_changed`, `all_sessions_ended`, `database_restored`. Without a user and an address, because they come from a terminal.
 
@@ -354,6 +354,7 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 | Security policy | The reader, the fonts and the pages of admin work in the built site without a policy error |
 | IP check | Finds all four ways of a proxy: replaces, passes on, adds, removes |
 | Memory of the alarms | On the built site, `globalThis` is the same for `register()`, the proxy, pages, actions, routes and the route of the Pages Router. Nine errors, one of each kind, are nine, and one more starts the alarm |
+| The page and the line | In Chromium at 360 and 1280 px, with two and with all six alarms, without scrolling to the side; contrast, sizes, names and keyboard by the test of all admin pages |
 | Checks at the start | On the built site: another time zone and another secret stop it before the first answer. Without a database, and with one that says nothing, it starts, and stops within 65 s after a database with another secret answers |
 | Pooler, new secret, new version | §4.3, §7.2, §8 |
 
@@ -393,6 +394,7 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 
 - **FA:** `createSession()` uses `newToken()`; `computeIdNumberHmac()` uses the extra secrets; `ip.ts` logs once a minute; three audit actions; the scan tests accept two routes without a login.
 - **ET:** `mayAsk()` stays. The proxy adds its own, higher limit in front of it. `StartExam` does not load the page again after a 429, and two running exams on one page no longer load it without end (§2.4).
+- **Browser tests:** the site now connects to the database when it starts, so the setup of the browser tests ends open connections before it makes the database new.
 - **FA, AS, accounts and question bank:** the searches and the logout use `ActionForm` (§2.4). The browser test that opens every page logs in again every 6 pages, because one session makes more than 120 requests in 10 seconds there.
 - **BL:** the loop that splits a book becomes a function that `restore:books` can call. BL 12.10 is done by §6.3.
 - **`docs/security-plan.md`** (project manager): `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is needed with one server too, and the pooler may ignore the startup options.

@@ -373,6 +373,7 @@ export const PAGES: PageRow[] = [
     heading: ({ own }) => own.practiceSubject,
   },
   { folder: 'admin/question-reports', allow: 'ADMIN', heading: messages.questionReports.title },
+  { folder: 'admin/site-status', allow: 'ADMIN', heading: messages.siteStatus.title },
   { folder: 'student/classes', allow: 'STUDENT', heading: messages.academics.page.myClasses },
   {
     folder: 'student/classes/[id]',
