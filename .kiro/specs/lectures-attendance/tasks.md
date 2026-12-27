@@ -157,7 +157,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus. **Design:** §6, §7.2, §7.3, §9, §11. **Needs from AS:** nothing.
 
-- [ ] 14. Save the choices of one lecture
+- [x] 14. Save the choices of one lecture
   - `saveAttendance` with `lockForRecording`, `loadRecordable`, `saveValues`. No global lock.
   - Prototype: `src/lib/lectures/attendance.ts`, `src/lib/db/queries/attendance.ts`, `tests/saving.test.ts`. Missing: `recordChange`; leaving is made by rows, not by `endMembership`
   - Files: those two, `src/lib/lectures/index.ts`, `tests/integration/lectures/saving.test.ts`

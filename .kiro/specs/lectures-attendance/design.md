@@ -520,14 +520,21 @@ One case stays open: a request without an answer hangs in the network, the user 
 export type Status = AttendanceStatus | null
 export type SaveResult =
   | { saved: false; conflicts: Conflict<Status>[] }
+  /** `values`: what is saved now for the students of the page. `notInList`: refused students, without names (7.15) */
   | { saved: true; notInList: number; values: Record<string, Status> }
+
+const actionOf = (old: Status, status: Status): AuditAction => {
+  if (status === null) return 'attendance_cleared'
+  return old === null ? 'attendance_recorded' : 'attendance_changed'
+}
 
 /**
  * Saves the choices of one page together. `arrivedAt` is taken before anything else, so waiting does not count (6.5).
  * It does not take the lock of academic-structure: only the lecture is locked.
  */
 export function saveAttendance(
-  ctx: ChangeContext, arrivedAt: Date,
+  ctx: ChangeContext,
+  arrivedAt: Date,
   input: { lecture: Slot & { id: string }; choices: Choice<Status>[]; confirmed: string[] }
 ): Promise<Outcome<SaveResult>> {
   if (ctx.actor === 'automatic' || ctx.actor.role === 'STUDENT') return Promise.resolve(fail('auth.actionForbidden'))
@@ -541,39 +548,42 @@ export function saveAttendance(
     if (refused) return fail(refused)
 
     const rows = await loadRecordable(c.tx, lecture.id, role === 'ADMIN')
-    const byStudent = new Map(rows.map((r) => [r.studentId, r]))
-    const plan = planBulk(new Map(rows.map((r) => [r.studentId, r.status])), input.choices)
+    const byStudent = new Map(rows.map((row) => [row.studentId, row]))
+    const plan = planBulk(new Map(rows.map((row) => [row.studentId, row.status])), input.choices)
     if (plan.conflicts.length > 0) return { success: true, data: { saved: false, conflicts: plan.conflicts } } // 7.14
-    const save = plan.save.map(({ id, value }) => ({ row: byStudent.get(id)!, status: value }))
 
-    const groups: WarningGroup[] = save.filter(({ row }) => !row.shown)
-      .flatMap(({ row }) => groupWarnings({ id: row.studentId, name: row.name }, [{ code: 'W26', params: {} }]))
-    const stop = unconfirmed(groups, input.confirmed, c.automatic)
+    const changes = plan.save.map(({ id, old, value }) => {
+      const row = byStudent.get(id)!
+      const student = { id, name: row.name }
+      return { row, old, status: value, groups: row.shown ? [] : groupWarnings(student, [{ code: 'W26', params: {} }]) }
+    })
+    const stop = unconfirmed(changes.flatMap(({ groups }) => groups), input.confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
 
-    if (save.length > 0) {
-      const toSave: ValueToSave[] = save.map(({ row, status }) => ({ ...row, status }))
-      await saveValues(c.tx, lecture.id, toSave, actorId, c.now)
-      const { day, start, end } = lecture
-      await audit(c, save.map(({ row, status }) => ({
-        action: status === null ? 'attendance_cleared' : row.status === null ? 'attendance_recorded' : 'attendance_changed',
+    if (changes.length > 0) {
+      await saveValues(c.tx, lecture.id, changes.map(({ row, status }) => ({ ...row, status })), actorId, c.now)
+      await recordChange(c, changes.map(({ row, old, status, groups }) => ({
+        action: actionOf(old, status),
         details: {
-          lectureId: lecture.id, offeringId: lecture.offeringId, day, start, end, studentId: row.studentId,
-          classId: row.classId, old: row.status, new: status,
-          warnings: groups.find((g) => g.student!.id === row.studentId)?.warnings ?? [],
+          lectureId: lecture.id, offeringId: lecture.offeringId, ...slotOf(lecture),
+          studentId: row.studentId, classId: row.classId, old, new: status,
+          warnings: groups.flatMap(({ warnings }) => warnings),
         },
       })))
     }
-    const saved = new Map(save.map(({ row, status }) => [row.studentId, status]))
-    // Only students of the page: a teacher must not learn more than the page shows (11.10)
-    const values = Object.fromEntries(rows.filter((r) => input.choices.some((x) => x.id === r.studentId) || r.shown)
-      .map((r) => [r.studentId, saved.has(r.studentId) ? saved.get(r.studentId)! : r.status]))
-    return { success: true, data: { saved: true, notInList: plan.unknown.length, values } }
+
+    // Only students of the page: the others of 5.10 are not in the answer unless they were sent (11.10)
+    const sent = new Set(input.choices.map(({ id }) => id))
+    const values = new Map(rows.filter((row) => row.shown || sent.has(row.studentId)).map((row) => [row.studentId, row.status]))
+    for (const { row, status } of changes) values.set(row.studentId, status)
+    return { success: true, data: { saved: true, notInList: plan.unknown.length, values: Object.fromEntries(values) } }
   }, null)
 }
 ```
 
 The order is fixed: permission, moved or cancelled, time, conflict, W26, save (11.9). A teacher without an assignment, a wrong ID and a lecture marked as a mistake give the same answer (11.5).
+
+A student whose attendance in this lecture is hidden by 5.7 is not one of the other students of 5.10, also with another enrollment on other days. So the hidden status is never overwritten; it comes back when the mark is undone.
 
 ### 7.3 The route handler
 
