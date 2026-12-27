@@ -216,7 +216,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: today, next, past with their own pages; the button on started lectures of today that are not cancelled; "سجّل الحضور قبل نهاية اليوم"; cancelled shows "ملغاة" and no list; the text of AS 19.2; empty text; no other teacher's lectures
   - _Requirements: 4.4, 4.7, 9.1, 9.2, 9.3, 9.6, 9.7, 9.8_
 
-- [ ] 22. Build the two pages of the student
+- [x] 22. Build the two pages of the student
   - Link from the student dashboard.
   - Files: `src/app/student/lectures/page.tsx`, `src/app/student/attendance/page.tsx`, `src/app/student/dashboard/page.tsx`, `tests/integration/lectures/pages-student.test.ts`
   - Tests: "اليوم", "ملغاة"; a status recorded during the lecture is shown at once; groups by class and subject, newest year first, title repeated on the next page; totals; empty texts; the page source has no other student, lecture ID or recorder
