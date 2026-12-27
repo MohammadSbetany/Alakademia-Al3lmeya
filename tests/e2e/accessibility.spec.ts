@@ -130,7 +130,8 @@ async function expectKeyboardWorks(page: Page) {
         html: element.outerHTML.slice(0, 120),
         outline: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2,
         x: x + width / 2,
-        y: y + height / 2,
+        // In the page, not in the window: focus scrolls, and two rows would look like one
+        y: y + height / 2 + window.scrollY,
       }
     })
     expect(focused.index, `Tab number ${step + 1} is on ${focused.html}`).toBe(step)

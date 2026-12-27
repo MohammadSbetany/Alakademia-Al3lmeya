@@ -25,11 +25,15 @@ export function RecitationForm({ studentId, today, closed = false }: Props) {
   const [saved, setSaved] = useState(false)
   // 20.9: one ID for each new entry, so the same one sent twice is saved once
   const entry = useRef<string | null>(null)
-  const change = useChange<{ id: string; studentId: string } & Values, null>(recordRecitationAction, () => {
-    entry.current = null
-    setValues(empty)
-    setSaved(true)
-  })
+  const change = useChange<{ id: string; studentId: string } & Values, null>(
+    // The operation has no warnings, and its schema takes no other field
+    ({ id, studentId, result, recitedOn }) => recordRecitationAction({ id, studentId, result, recitedOn }),
+    () => {
+      entry.current = null
+      setValues(empty)
+      setSaved(true)
+    }
+  )
 
   function submit(event: FormEvent) {
     event.preventDefault()
