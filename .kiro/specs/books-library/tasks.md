@@ -425,7 +425,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   1. On the Mac, open Terminal and run these lines, one after the other:
 
      ```bash
-     cd "/Users/mohammadsbetany/GitHub-Projects/Alakademia-Al3lmeya"
+     cd "/Users/mohammadsbetany/GitHub Projects/Alakademia-Al3lmeya"
      npm run seed:dev
      npm run make:test-books
      export PHONE_HOST=$(ipconfig getifaddr en0)
