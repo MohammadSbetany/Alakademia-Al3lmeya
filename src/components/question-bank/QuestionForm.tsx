@@ -39,6 +39,7 @@ export function QuestionForm<T>({ send, initial = EMPTY, onSaved, onCancel, ques
   /** What was sent last: "add anyway" is only for exactly these values */
   const [sent, setSent] = useState<ContentInput | null>(null)
   const change = useChange<QuestionInput, T>(send, onSaved)
+  const formRef = useRef<HTMLFormElement>(null)
   const twinRef = useRef<HTMLDivElement>(null)
   const { twin, error } = change
 
@@ -46,6 +47,9 @@ export function QuestionForm<T>({ send, initial = EMPTY, onSaved, onCancel, ques
   useEffect(() => {
     twinRef.current?.focus()
   }, [twin])
+  useEffect(() => {
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus()
+  }, [error])
 
   const { text, options, correct, difficulty } = content
   const font = questionFont([text, ...options])
@@ -67,7 +71,7 @@ export function QuestionForm<T>({ send, initial = EMPTY, onSaved, onCancel, ques
   const twinText = { duplicate: texts.duplicate, similar: texts.similar, changed: messages.academics.staleData }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
       {twin && (
         <div ref={twinRef} tabIndex={-1} className="flex flex-col gap-3 rounded-xl border-2 border-danger p-3">
           <p role="alert" className="font-bold text-danger">

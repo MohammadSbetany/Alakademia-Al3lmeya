@@ -91,6 +91,13 @@ describe('adding a question', () => {
     }
   )
 
+  it('moves to the field that is wrong, which can be far above the button', async () => {
+    actions.create.mockResolvedValue({ success: false, error: 'questionBank.textRequired' })
+    openForm()
+    fireEvent.click(button(messages.ui.save))
+    await waitFor(() => expect(document.activeElement).toBe(questionText()))
+  })
+
   it('keeps the values without a connection (3.9)', async () => {
     actions.create.mockRejectedValue(new TypeError('Failed to fetch'))
     openForm()
