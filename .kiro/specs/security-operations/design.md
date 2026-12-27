@@ -46,6 +46,8 @@ docs/deployment.md, docs/incident-plan.md
 
 Not counted: what the matcher of the proxy already leaves out (`_next/static`, `fonts`, `images`, `pdfjs`), and exactly `/icon.svg`, `/apple-icon.png`, `/manifest.webmanifest` and `/api/health`. These four are a list in the function, only for GET and HEAD, because a Server Action can be sent to any address. The matcher stays as it is, because a mistake there gives pages without a security policy.
 
+Two ways around the limit were found in task 24. A missing file in `fonts`, `images` or `pdfjs` drew the whole 404 page: `next.config.ts` now sends it to a missing file of `/_next/static`, which costs almost nothing. `/_next/image` asked the site itself without an address, and so started the alarm "configuration": it is off (`images.unoptimized`), because no page uses it.
+
 **`skipProxyUrlNormalize: true` in `next.config.ts` is needed.** Without it, Next.js removes `next-router-prefetch` before the proxy sees the request, so pages loaded in advance would count like clicks (found in task 3). With it, Next.js builds the address from the Host header. A header such as `x/icon.svg?` would then hide the real path, so the path counts only when the Host header is a plain host name.
 
 Counters are kept by the hash of the token, never the token. FA allows one session for each user, so a session is a user. Someone who logs in again and again collects several right tokens and gets the limit for each one. Each login costs 3 visitor requests and leaves a record, and the page still finds no session. The host must stop a real flood (§9).
@@ -235,12 +237,12 @@ After every check that finds a change, one line goes into the log: `Alarm starte
 `prototype/backup.mjs`:
 
 1. As the backup role: `REPEATABLE READ READ ONLY`, `pg_export_snapshot()`, count the rows of each table.
-2. `pg_dump --format=custom --no-owner --no-privileges --snapshot=…`. The connection goes through environment variables of this process, never as an argument, which others could see in the list of processes.
+2. `pg_dump --format=custom --no-owner --no-privileges --snapshot=…`. The connection goes through environment variables of this process, never as an argument, which others could see in the list of processes. `--no-large-objects`: the site has none, and the app role could make one that the backup role cannot read, which would stop every backup.
 3. Encrypt the stream with `age-encryption` for `BACKUP_PUBLIC_KEY`.
 4. Upload in parts of 5 MB with the storage code of BL (`startUpload`, `putPart`, `finishUpload`). An upload that was not finished is not visible as a file. After `pg_dump` ended with 0, `<name>.json` with the row counts is saved, and then `finishUpload` gives the file its name; else `abortUpload`. So a backup that can be seen always has its counts. A `.json` alone is what a failure at the last moment leaves.
 5. The first backup of a day (UTC) also goes to `daily/`, the first of a month to `monthly/`: the same bytes, sent to each folder. Then the notes `daily:<day>` and `monthly:<month>`. The storage deletes by folder: `hourly/` after 3 days, `daily/` after 35, `monthly/` after 400.
 6. New book files: each `book_files` row without a note `book:<id>` is encrypted and uploaded to `books/<id>.age`, then noted. On the way its bytes are compared with `content_hash`, so a file that was damaged in the storage never becomes the only copy. Only one backup at a time copies books: the first copy of many books can take longer than an hour. The next backup then saves only the database.
-7. The note `database` in `backup_notes`, with the time at which the backup started. **It comes last, and not when a book failed**, because 6.8 calls this a failed backup: the alarm must tell admin. The file of the database is safe all the same.
+7. The note `database` in `backup_notes`, with the time at which the backup started. **It comes last, and not when a book failed**, because 6.8 calls this a failed backup: the alarm must tell admin. The file of the database is safe all the same. A saved time that is more than 5 minutes in the future comes from a wrong clock: it counts as no backup, and the next backup replaces it.
 
 The counting of step 1 holds a lock on every table until the dump ends. A migration that waits for a table then lets `pg_dump` wait too, and nobody would ever end. So `pg_dump` waits at most 30 seconds for a table (`--lock-wait-timeout`), and the backup fails.
 
@@ -256,7 +258,7 @@ The backup has its own settings (`src/lib/backup/env.ts`): `BACKUP_DATABASE_URL`
 
 `npm run restore -- <file.dump.age> <file with the private key>`, on the computer of the operator, because the private key is never on the server. `OWNER_DATABASE_URL` names the new empty database. From `DATABASE_URL` and `BACKUP_DATABASE_URL` it takes only the roles, so in a rehearsal they can still name the real site.
 
-1. Check the settings and the roles. Read the whole file once and decrypt it, without using it: a wrong key, a damaged or a cut file is refused before anything else happens. `pg_restore` alone would notice a missing end only after most of the work.
+1. Check the settings and the roles. The owner role may not be a superuser or use files and programs of the database server: a false backup contains SQL, which runs with its rights. Read the whole file once and decrypt it, without using it: a wrong key, a damaged or a cut file is refused before anything else happens. `pg_restore` alone would notice a missing end only after most of the work.
 2. Refuse when `public` has a table, a view or a sequence. Show the name of the database, ask to type it, and look again.
 3. Decrypt again and send to `pg_restore --single-transaction --exit-on-error --no-owner --no-privileges`. The address goes through the environment, as in §6.3. When something fails, `pg_restore` is stopped before it saves, so nothing is left.
 4. Compare the row counts with `<name>.json`. In one transaction: `set_site_rights()`, delete all sessions, save the audit entry `database_restored` with the name of the backup and the number of tables that differ.
@@ -407,6 +409,8 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 - **A real S3 storage for backups:** a key that only adds, deletion by age, and that nobody can replace a file. Only the small test server of S3 was used.
 - **A real host:** its proxy, HTTPS, limits for floods, scheduler, and a certificate that is checked.
 - **The size of a full year,** and a backup during a rush of 500 students.
+
+**Known after the attack (task 24), and left so:** the app role can change its own password and hold the lock of the book copies (it can only stop work with it, not change history; the backup then says that another one copies the books). A backup on a folder that is killed leaves an encrypted `.upload` file. With 100,000 keys in the counters, new visitors are not counted until the next minute, and somebody with many IPv6 networks of /64 gets a limit for each: both need a flood, which the host must stop.
 
 ## 13. Requirements coverage
 

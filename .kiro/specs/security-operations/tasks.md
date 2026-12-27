@@ -221,7 +221,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 
 **Model:** Opus, each time a new agent that did not write the code.
 
-- [ ] 24. Attack this spec
+- [x] 24. Attack this spec
   - Try: more requests than allowed with made-up, old and many tokens; to lock out a school; to fill the memory of the counters; to learn something from the health addresses, the alarms, the 429 and the outputs of the commands; to change history as the app role; to read or replace a backup with the keys of the server; a false backup file; two commands at once; to open the page as a teacher.
   - Design: all
   - Files: tests beside the others, plus fixes, one commit for each problem
