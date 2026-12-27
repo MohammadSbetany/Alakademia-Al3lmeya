@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
+import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import type { OfferingChoiceData, SubjectRow } from '@/lib/academics'
 import { fillText, getMessage, messages } from '@/lib/i18n'
 import { OfferingChoice } from './OfferingChoice'
@@ -58,6 +59,9 @@ export function ClassForm({ years, initial, pick, id }: Props) {
       (o) => o.academicYearId === academicYearId && o.semester === semester && o.subjectId === subjectId
     ) ?? []
 
+  const [tries, setTries] = useState(0)
+  const form = useFocusMistake(tries, change.error)
+
   function set(field: keyof Values, value: string) {
     setSaved(false)
     // The note on a field goes away when the field is changed
@@ -100,11 +104,15 @@ export function ClassForm({ years, initial, pick, id }: Props) {
   function submit(event: FormEvent) {
     event.preventDefault()
     const missing = [
+      !values.name.trim() && 'name',
       !values.academicYearId && 'academicYearId',
       !values.studyYear && 'studyYear',
       ...rows.map((row) => !row.subjectId && `row-${row.key}`),
     ].filter((field): field is string => Boolean(field))
-    setMistakes(Object.fromEntries(missing.map((field) => [field, messages.ui.fieldRequired])))
+    setMistakes(
+      Object.fromEntries(missing.map((field) => [field, field === 'name' ? texts.classNameRequired : messages.ui.fieldRequired]))
+    )
+    setTries(tries + 1)
     setSaved(false)
     if (missing.length > 0 || !offerings) return
     change.submit({
@@ -118,7 +126,7 @@ export function ClassForm({ years, initial, pick, id }: Props) {
   const shownFields = ['name', 'academicYearId', 'studyYear', ...ordered.map((_row, i) => `subjects.${i}`)]
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+    <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-5">
       <Input
         label={texts.pages.className}
         name="name"

@@ -7,6 +7,7 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useFocusBack } from '@/components/ui/use-focus-back'
+import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import type { SubjectRow } from '@/lib/academics'
 import { messages } from '@/lib/i18n'
 import { useChange } from './use-change'
@@ -35,6 +36,7 @@ function NewSubject() {
     ({ name }) => createSubjectAction({ name }),
     () => setName('')
   )
+  const form = useFocusMistake(change.error)
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -42,7 +44,7 @@ function NewSubject() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+    <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
       <Input
         label={texts.pages.subjectName}
         required
@@ -73,6 +75,7 @@ function Subject({ subject }: { subject: SubjectRow }) {
     ({ name }) => updateSubjectAction({ id: subject.id, name, shown }),
     close
   )
+  const form = useFocusMistake(rename.error)
   const stop = useChange<{ stopped: boolean }, unknown>(({ stopped }) =>
     updateSubjectAction({ id: subject.id, stopped, shown: { name: subject.name, stopped: subject.stopped } })
   )
@@ -113,7 +116,7 @@ function Subject({ subject }: { subject: SubjectRow }) {
           </Button>
         </div>
       ) : (
-        <form onSubmit={submit} className="flex flex-col gap-3">
+        <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-3">
           <Input
             label={texts.pages.subjectName}
             required

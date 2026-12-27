@@ -8,6 +8,7 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Select } from '@/components/ui/Select'
 import { TextLink } from '@/components/ui/TextLink'
 import { Textarea } from '@/components/ui/Textarea'
+import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import { fillText, messages } from '@/lib/i18n'
 import type { SaveOutcome } from '@/lib/question-bank'
 import type { ContentInput, Difficulty } from '@/lib/question-bank/content'
@@ -43,17 +44,14 @@ export function QuestionForm<T>({ send, initial = EMPTY, onSaved, onCancel, ques
   /** What was sent last: "add anyway" is only for exactly these values */
   const [sent, setSent] = useState<ContentInput | null>(null)
   const change = useChange<QuestionInput, T>(send, onSaved)
-  const formRef = useRef<HTMLFormElement>(null)
   const twinRef = useRef<HTMLDivElement>(null)
   const { twin, error } = change
+  const formRef = useFocusMistake(error)
 
   // The answer is above the values, and the button that was pressed is below them
   useEffect(() => {
     twinRef.current?.focus()
   }, [twin])
-  useEffect(() => {
-    formRef.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus()
-  }, [error])
 
   const { text, options, correct, difficulty } = content
   const font = questionFont([text, ...options])
