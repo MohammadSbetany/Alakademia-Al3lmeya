@@ -117,6 +117,10 @@ describe('creating an account', () => {
     ['fullName', ' \u200f ', 'account.nameInvalid'],
     ['fullName', '0599123456', 'account.nameInvalid'],
     ['fullName', 'ا'.repeat(101), 'account.nameInvalid'],
+    // A name is in lists and in the audit log, so an ID or phone number must not get into it
+    ['fullName', 'مريم أحمد 123456789', 'account.nameInvalid'],
+    ['fullName', 'مريم ١٢٣٤٥٦٧٨٩', 'account.nameInvalid'],
+    ['fullName', 'مريم 0599-123 456', 'account.nameInvalid'],
     ['phoneNumber', '', 'account.phoneInvalid'],
     ['phoneNumber', '0699123456', 'account.phoneInvalid'],
     ['idNumber', '', 'account.idNumberInvalid'],

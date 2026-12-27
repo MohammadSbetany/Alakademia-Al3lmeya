@@ -1,6 +1,6 @@
 // Browser code imports only types from here, because the rest needs the database
 export { taughtSubjects } from './access'
-export { hebronDay, hebronNow, startOfDay, type Day } from './calendar'
+export { hebronDay, hebronNow, startOfDay, type Day, type Now, type Time } from './calendar'
 export {
   fail, type ChangeContext, type Outcome, type RefusedRecord, type RefusedStudent, type UserContext,
 } from './change'
@@ -21,3 +21,4 @@ export {
   setNextClass, updateAcademicYear, updateClass, updateSubject, type NewClassSubject,
 } from './structure'
 export type { Warning, WarningCode, WarningGroup } from './warnings'
+export * from './views'

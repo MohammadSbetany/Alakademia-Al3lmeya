@@ -1,0 +1,71 @@
+import { Prisma } from '@/generated/prisma/client'
+
+/**
+ * Who belongs to which lecture (Requirement 5). The only definition: pages, saving, warnings and later specs use it.
+ * It gives the start of a WITH query. After it, `attendance_list` has one row per lecture and student:
+ *   lecture_id, student_id, enrollment_id, membership_id, status, listed (false: only kept because of 5.4), until
+ *
+ * `lectures` selects lecture_id, offering_id and day. A lecture that is not saved yet has its new ID already, so it
+ * works too.
+ */
+export const withAttendanceList = (lectures: Prisma.Sql, studentId?: string) => Prisma.sql`
+  WITH wanted AS MATERIALIZED (${lectures}),
+  taken AS (
+    -- 5.2: a transfer date belongs only to the new class
+    SELECT id, student_id, offering_id, membership_id, started_on, created_at,
+      CASE WHEN end_kind = 'TRANSFERRED' THEN ended_on - 1 ELSE COALESCE(ended_on, 'infinity') END AS last_day
+    FROM enrollments
+    WHERE offering_id IN (SELECT offering_id FROM wanted)
+      ${studentId ? Prisma.sql`AND student_id = ${studentId}::uuid` : Prisma.empty}
+  ),
+  steps AS (
+    -- With which class: the first one, then one step for each move, in the order in which admin saved them
+    SELECT t.id, '-infinity'::timestamptz AS saved_at, t.started_on AS from_day, COALESCE((
+      SELECT m.from_membership_id FROM enrollment_moves m WHERE m.enrollment_id = t.id ORDER BY m.created_at LIMIT 1
+    ), t.membership_id) AS membership_id
+    FROM taken t
+    UNION ALL
+    SELECT m.enrollment_id, m.created_at, m.moved_on, m.to_membership_id
+    FROM enrollment_moves m JOIN taken t ON t.id = m.enrollment_id
+  ),
+  periods AS (
+    -- Until the next class. A class marked as a mistake between two valid ones is no gap: the enrollment continued (5.9)
+    SELECT s.id, s.membership_id, s.from_day, cm.mistake_action_id IS NULL AS valid, COALESCE(
+      min(s.from_day) FILTER (WHERE cm.mistake_action_id IS NULL) OVER later, min(s.from_day) OVER later, 'infinity'
+    ) - 1 AS to_day
+    FROM steps s JOIN class_memberships cm ON cm.id = s.membership_id
+    WINDOW later AS (PARTITION BY s.id ORDER BY s.saved_at ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING)
+  ),
+  attended AS (
+    SELECT t.student_id, t.offering_id, t.id AS enrollment_id, p.membership_id, p.from_day, t.created_at,
+      LEAST(p.to_day, t.last_day) AS to_day,
+      max(LEAST(p.to_day, t.last_day)) OVER (PARTITION BY t.id) AS until
+    FROM periods p JOIN taken t ON t.id = p.id
+    WHERE p.valid AND p.from_day <= LEAST(p.to_day, t.last_day)
+  ),
+  listed AS (
+    -- 5.5: once, also if one enrollment ended and another one started on this day
+    SELECT DISTINCT ON (w.lecture_id, a.student_id) w.lecture_id, a.student_id, a.enrollment_id, a.membership_id, a.until
+    FROM wanted w
+    JOIN attended a ON a.offering_id = w.offering_id AND w.day BETWEEN a.from_day AND a.to_day
+    JOIN users u ON u.id = a.student_id
+    WHERE u.deactivated_at IS NULL OR w.day <= (u.deactivated_at AT TIME ZONE 'Asia/Hebron')::date -- 5.8, 5.9
+    ORDER BY w.lecture_id, a.student_id, a.from_day DESC, a.created_at DESC
+  ),
+  recorded AS (
+    SELECT w.lecture_id, r.student_id, r.enrollment_id, r.membership_id, r.status, m.mistake_action_id IS NOT NULL AS mistake
+    FROM wanted w
+    JOIN attendance r ON r.lecture_id = w.lecture_id AND r.status IS NOT NULL
+      ${studentId ? Prisma.sql`AND r.student_id = ${studentId}::uuid` : Prisma.empty}
+    JOIN class_memberships m ON m.id = r.membership_id
+  ),
+  attendance_list AS (
+    SELECT lecture_id, student_id, COALESCE(l.enrollment_id, r.enrollment_id) AS enrollment_id,
+      COALESCE(l.membership_id, r.membership_id) AS membership_id, r.status, l.lecture_id IS NOT NULL AS listed, l.until
+    FROM listed l FULL JOIN recorded r USING (lecture_id, student_id)
+    WHERE l.lecture_id IS NOT NULL OR NOT r.mistake -- 5.4 and 5.7
+  )`
+
+/** Lectures that exist, for example Prisma.sql`l.id = ...` */
+export const existingLectures = (where: Prisma.Sql) =>
+  Prisma.sql`SELECT l.id AS lecture_id, l.offering_id, l.day FROM lectures l WHERE ${where}`

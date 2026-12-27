@@ -164,19 +164,16 @@ CREATE TRIGGER refuse_update BEFORE UPDATE ON attendance_values
 
 Every comparison uses text: `YYYY-MM-DD` and `HH:MM` sort correctly. Raw queries return days and times as text, so no `Date` object can shift them.
 
-`calendar.ts` of AS gets one function:
+`calendar.ts` of AS gets one function, and the types `Time` and `Now`, so `lib/academics` never imports `lib/lectures`:
 
 ```typescript
 /** What the clock in Hebron shows at this moment, for example { day: '2026-10-05', time: '09:30' } */
-export function hebronNow(instant: Date): { day: Day; time: string }
+export type Now = { day: Day; time: Time }
+export function hebronNow(instant: Date): Now
 ```
 
 ```typescript
-/** What the clock in Hebron shows, written HH:MM. Two of them compare correctly as text. */
-export type Time = string
 export type Slot = { day: Day; start: Time; end: Time }
-/** From hebronNow() */
-export type Now = { day: Day; time: Time }
 
 const reached = (day: Day, time: Time, now: Now) => now.day > day || (now.day === day && now.time >= time)
 
@@ -195,20 +192,30 @@ export function recordingRefused(s: Slot, role: 'ADMIN' | 'TEACHER', now: Now): 
   return null
 }
 
+/** First and last day */
+export type Period = { start: Day; end: Day }
+/** 3.2: the semester, or the rest of it while it runs */
+export const defaultPeriod = (semester: Period, today: Day): Period =>
+  semester.start < today && today <= semester.end ? { start: today, end: semester.end } : { ...semester }
+
 export type WeeklyTime = { weekday: number; start: Time; end: Time } // 0 is Sunday
 export const MAX_LECTURES = 200
 
 /** 3.1 to 3.8. `existing` has the scheduled lectures of the offering. Pure calendar days, so no clock change matters */
 export function weeklySlots(
-  times: WeeklyTime[], from: Day, to: Day, existing: Slot[]
+  times: WeeklyTime[], { start: first, end: last }: Period, existing: Slot[]
 ): { create: Slot[]; exists: Slot[] } | { error: MessageKey } {
+  const empty = times.length === 0 || times.some((t) => !t.start || !t.end) || !first || !last
+  if (empty) return { error: 'lectures.timesRequired' }
   if (times.some((t) => t.end <= t.start)) return { error: 'lectures.endBeforeStart' }
-  if (to < from) return { error: 'academics.endBeforeStart' }
+  // Two lectures of one offering cannot start together (2.5)
+  if (new Set(times.map((t) => `${t.weekday} ${t.start}`)).size < times.length) return { error: 'lectures.alreadyExists' }
+  if (last < first) return { error: 'academics.endBeforeStart' }
   const starts = new Set(existing.map((s) => `${s.day} ${s.start}`))
   const create: Slot[] = []
   const exists: Slot[] = []
   const inOrder = [...times].sort((a, b) => a.start.localeCompare(b.start))
-  for (let day = from; day <= to; day = nextDay(day)) {
+  for (let day = first; day <= last; day = nextDay(day)) {
     const weekday = new Date(`${day}T00:00:00Z`).getUTCDay()
     for (const { start, end } of inOrder.filter((t) => t.weekday === weekday)) {
       (starts.has(`${day} ${start}`) ? exists : create).push({ day, start, end })
@@ -226,7 +233,7 @@ const nextDay = (day: Day): Day => new Date(Date.parse(`${day}T00:00:00Z`) + 86_
 - **The nights of the clock change** (28 March and 24 October 2026) were tested minute by minute. In October one hour comes twice. A lecture at 01:30 would start twice; nothing breaks.
 - **The end of the day** (6.3, 6.4) is the first moment of the next date in Hebron. A lecture ends on its own date (2.4), so 23:59 is the latest end.
 - **Server time** (6.5): `arrivedAt` is the first statement of the route handler. Waiting for the session, the database or a lock does not count. `saved_at` in the history is taken after the lock.
-- **Showing times:** `format.ts` gets `formatDay(day)`, `formatWeekday(day)` and `formatSlot(slot)`. They read the text as UTC and format it with `timeZone: 'UTC'`, 0123 digits and 12 hours with ص and م, as the other times of the site. Numbers inside an Arabic line get `<bdi>`.
+- **Showing times:** `format.ts` gets `formatDay(day)`, `formatWeekday(day)` and `formatSlot(slot)`. They read the text as UTC and format it with `timeZone: 'UTC'`, 0123 digits and 12 hours with ص and م, as the other times of the site. `formatSlot` gives both times without the day: "10:00 ص – 11:30 ص". Numbers inside an Arabic line get `<bdi>`.
 - **Entering times:** `<input type="date">` and `<input type="time">`. They give exactly this text, on every device.
 
 ## 4. The attendance list
@@ -360,12 +367,12 @@ The dashboard number covers all years, so it is loaded inside `<Suspense>`: the 
 
 ```typescript
 // Signatures. All use runChange with the lock of AS, and all take `confirmed`
-type Shown = Slot & { id: string }  // As the page showed it. Different now: academics.staleData (12.8)
+type ShownLecture = Slot & { id: string; status: LectureStatus }  // As the page showed it, also its status. Different now: academics.staleData (12.8)
 
 createLectures(ctx, { offeringId, lectures: Slot[], confirmed }): Promise<Outcome<{ ids: string[] }>>
-updateLectures(ctx, { lectures: Shown[], day?, start, end, confirmed }): Promise<Outcome<null>>
-closeLectures(ctx, { lectures: Shown[], status: 'CANCELLED' | 'MISTAKE', confirmed }): Promise<Outcome<null>>
-restoreLecture(ctx, { lecture: Shown, confirmed }): Promise<Outcome<null>>
+updateLectures(ctx, { lectures: ShownLecture[], day?, start, end, confirmed }): Promise<Outcome<null>>
+closeLectures(ctx, { lectures: ShownLecture[], status: 'CANCELLED' | 'MISTAKE', confirmed }): Promise<Outcome<null>>
+restoreLecture(ctx, { lecture: ShownLecture, confirmed }): Promise<Outcome<null>>
 
 // Reads only
 previewWeekly(tx, { offeringId, times, from, to }, now):
@@ -375,7 +382,7 @@ previewWeekly(tx, { offeringId, times, from, to }, now):
 | Operation | Steps after the lock |
 |-----------|----------------------|
 | `createLectures` | Offering exists; end after start (2.4); no equal start, also inside the input (2.5); W19 to W23; insert all; one entry per lecture. One statement for all, so all or none (3.9) |
-| `updateLectures` | Lock the rows; compare with `Shown`; a new date only for a single lecture; already as wanted: success without an entry (12.8); refused ones (below); W25, W19 to W23; update; entries |
+| `updateLectures` | Lock the rows; compare with `ShownLecture`; a new date only for a single lecture; already as wanted: success without an entry (12.8); refused ones (below); W25, W19 to W23; update; entries |
 | `closeLectures` | Lock; compare; already so: success without an entry; W25; update; entries. A cancelled lecture can become a mistake, not the other way round |
 | `restoreLecture` | Lock; compare; 2.5; W19, W21 to W23 (not W20: it is no new time); update; entry |
 
@@ -411,10 +418,10 @@ W26: None
 
 `AUTOMATIC_GOES_ON` becomes `['W13', 'W24']` (1.7).
 
-- **Once per text, with all dates (1.5).** W22 is grouped by teacher and subject, W23 and W25 by subject. `warningText()` fills `{date}` and `{time}` for one slot. For several it ends the sentence after the subject and shows the dates as a list below, as W1 does with its subjects. The list scrolls inside the dialog.
+- **Once per text, with all dates (1.5).** W22 is grouped by teacher and subject, W23 and W25 by subject. `warningText()` fills `{date}` and `{time}` for one slot. For several it ends the sentence after the subject and shows the dates as a list below, as W1 does with its subjects. `warningDates()` gives these lines. W25 always has them, with its subject, because its text does not say which lecture it is. The list scrolls inside the dialog.
 - **W21 to W23** use one query for overlapping pairs, one for the open assignments, and one for the attendance lists of both sides. The people are compared in memory with sets. One query for everything timed out: PostgreSQL cannot estimate the list.
 - **W23 counts students on both lists.** For lectures in the future these are the students who count now.
-- **W24** is in `clashWarnings(tx, people, now)`: `people` has for each person the offerings that the action gives and the others they have. One query for 100 students. `count` is the number of lectures of the new subject that have not ended and overlap. It is called in `addStudents`, `transferStudent`, `placeStudent(s)`, `enrollInSubject`, `replaceSubject`, `addClassSubject`, `undoMembership`, `undoEnrollment`, `withdrawYearResult` and `assignTeacher`. AS §5.3 also names `updateClass`, but there no student gets another offering, so it needs no call.
+- **W24** is in `clashWarnings(tx, people, now)`: `people` has for each person the offerings that the action gives and the others they have. One query for 100 students. `count` is the number of lectures of the new subject that have not ended and overlap. Two other offerings of one subject, for example of two classes of a teacher, give one warning, and a lecture that overlaps both counts once (1.5). It is called in `addStudents`, `transferStudent`, `placeStudent(s)`, `enrollInSubject`, `replaceSubject`, `addClassSubject`, `undoMembership`, `undoEnrollment`, `withdrawYearResult` and `assignTeacher`. AS §5.3 also names `updateClass`, but there no student gets another offering, so it needs no call.
 - **W26** has one group per student, so admin can take a student out in the dialog.
 
 **198 weekly lectures against a full schedule:** preview 0.22 s, check 0.17 s, saving with 198 audit entries 0.32 s, moving 99 of them 0.03 s.
@@ -780,7 +787,7 @@ Tried in Chromium at 360×640 with 40 students: 5 taps for 3 absent students (7.
 
 ### 8.4 Server Actions
 
-`createLecturesAction`, `updateLecturesAction`, `closeLecturesAction`, `restoreLectureAction`, in the form of AS §10.3: `authorizeChange(['ADMIN'])`, Zod with `strictObject`, one operation, `refresh()`. Times are checked with `/^([01]\d|2[0-3]):[0-5]\d$/`, dates with `z.iso.date()`, lists with 1 to 200 entries. An empty field gives `lectures.timesRequired` (2.3, 3.6).
+`createLecturesAction`, `updateLecturesAction`, `closeLecturesAction`, `restoreLectureAction`, in the form of AS §10.3: `authorizeChange(['ADMIN'])`, Zod with `strictObject`, one operation, `refresh()`. Times are checked with `/^([01]\d|2[0-3]):[0-5]\d$/`, dates with `changeInput.day` of AS, lists with 1 to 200 entries. An empty field gives `lectures.timesRequired` (2.3, 3.6). `createLecturesAction` also accepts an empty list: when admin has taken out every lecture of the preview, the answer is the text of 3.7.
 
 ### 8.5 Phone layout and navigation
 
@@ -881,6 +888,8 @@ export const lecturesMessages = {
       selected: 'عدد المحاضرات المختارة: {count}', changeTimes: 'تغيير الوقت', edit: 'تعديل الموعد',
       search: 'ابحث بالاسم', allClasses: 'كل الصفوف', allStates: 'كل الحالات', filter: 'تصفية',
       history: 'سجل التغييرات', savedBy: 'سجّله {name} في {date}',
+      // Added in task 3: allSubjects, allTeachers, takeOut, warningDate, warningSubjectDate, warningName (short
+      // names for the weekly preview), confirm (title and text of each confirmation). See ar.ts
     },
   },
   bulk: {
@@ -960,6 +969,8 @@ Each entry: criterion → section. A script checked that all 123 criteria appear
 | 10. Student Pages | 10.1 to 10.8 → 8.3; 10.9 → 9; 10.10 → 8.3, 10 |
 | 11. Permissions | 11.1 to 11.2 → 9; 11.3 to 11.5 → 7.2, 9; 11.6 → 6, 7.2; 11.7 → 8.2, 9; 11.8 → 7.3, 9; 11.9 → 7.2; 11.10 → 7.3, 9 |
 | 12. Audit and Safe Changes | 12.1 to 12.3 → 11; 12.4 → 7.1; 12.5 to 12.6 → 11; 12.7 → 5.2, 8.4; 12.8 → 5.1, 7.1; 12.9 → 2.1, 2.2; 12.10 → 11; 12.11 → 12 |
+
+**One function for the origin check:** `hasOwnOrigin(headers)` in `src/lib/security/origin.ts` (books-library §10) replaces `isSameOrigin` of §7.3 (decided 2026-12-27).
 
 ## 14. Changes of the requirements (approved 2026-12-27)
 

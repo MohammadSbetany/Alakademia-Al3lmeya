@@ -327,3 +327,9 @@ Many students can share one address, for example on the Wi-Fi of the academy or 
 
 - Login is only phone number + ID number, for every role. No password and no activation code: `foundation-auth` Requirement 10.
 - No extra login step for admins. The owner knows the risk: whoever knows both numbers of an admin can enter as that admin.
+
+## 47. Word files, verses and colors (2026-12-27)
+
+- The first sample file (the plain format of `question-bank-exams` 5.1) is right. It is the format that the site shows and that the guides explain. The other accepted forms of 5.2 stay, because they help when a file was typed a little differently.
+- Verses and hadiths get tashkeel, and there are no fill-in questions about them.
+- Main color blue, but not too much: `.kiro/steering/arabic-ui.md`.

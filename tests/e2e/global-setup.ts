@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { rmSync } from 'node:fs'
 import { recreateDatabase } from '../integration/setup/test-db'
 import { e2eDatabase, e2eEnv } from './env'
 
@@ -6,6 +7,7 @@ import { e2eDatabase, e2eEnv } from './env'
 // The server is already started, but it connects only when a test opens a page.
 export default async function globalSetup() {
   await recreateDatabase(e2eDatabase().url)
+  rmSync(e2eEnv().STORAGE_LOCAL_DIR, { recursive: true, force: true })
 
   const run = (args: string[], env: Record<string, string>) =>
     execFileSync(process.execPath, args, { env: { ...process.env, ...env }, stdio: 'pipe' })

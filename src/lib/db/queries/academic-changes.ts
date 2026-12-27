@@ -378,6 +378,12 @@ export async function hasOpenAssignment(tx: Tx, offeringId: string, teacherId: s
   return (await tx.teacherAssignment.count({ where: { offeringId, teacherId, endedOn: null } })) > 0
 }
 
+/** The offerings with an open assignment of this teacher */
+export async function findTaughtOfferings(tx: Tx, teacherId: string): Promise<string[]> {
+  const rows = await tx.teacherAssignment.findMany({ where: { teacherId, endedOn: null }, select: { offeringId: true } })
+  return rows.map((row) => row.offeringId)
+}
+
 export async function insertAssignment(
   tx: Tx,
   { startedOn, ...data }: { offeringId: string; teacherId: string; startedOn: Day; startedById: string }

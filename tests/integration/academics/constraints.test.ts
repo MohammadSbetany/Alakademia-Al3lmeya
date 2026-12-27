@@ -20,6 +20,8 @@ const TABLES = [
   'year3_recitation_changes',
   'year3_recitations',
 ]
+// Tested in tests/integration/lectures/constraints.test.ts
+const LECTURE_TABLES = ['attendance', 'attendance_values', 'lectures']
 const UNCHANGEABLE = ['enrollment_moves', 'student_actions', 'year3_recitation_changes']
 
 const DAY = new Date('2030-09-10')
@@ -130,12 +132,13 @@ describe('the rules in the PostgreSQL catalog', () => {
                       substring(pg_get_indexdef(i.indexrelid) FROM '\\([^)]*\\)'),
                       pg_get_expr(i.indpred, i.indrelid)) AS "line"
         FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid
-        WHERE c.relnamespace = 'public'::regnamespace AND i.indpred IS NOT NULL AND i.indisunique`)
+        WHERE c.relname = ANY(${[...TABLES, ...LECTURE_TABLES]}) AND i.indpred IS NOT NULL AND i.indisunique`)
     ).toEqual([
       `class_memberships_one_open_main: (student_id) WHERE ((kind = 'MAIN'::"MembershipKind") AND (${open}))`,
       `class_memberships_one_open_subject_only: (student_id, class_id) WHERE ((kind = 'SUBJECT_ONLY'::"MembershipKind") AND (${open}))`,
       'class_subjects_one_open: (class_id, subject_id, semester) WHERE (removed_at IS NULL)',
       'enrollments_one_per_offering: (student_id, offering_id) WHERE (ended_on IS NULL)',
+      `lectures_one_per_start: (offering_id, day, start_time) WHERE (status = 'SCHEDULED'::"LectureStatus")`,
       'teacher_assignments_one_open: (offering_id, teacher_id) WHERE (ended_on IS NULL)',
     ])
   })
@@ -164,13 +167,13 @@ describe('the rules in the PostgreSQL catalog', () => {
     ])
   })
 
-  it('protects all 12 tables with triggers', async () => {
-    const expected = TABLES.flatMap((table) => [`${table} refuse_delete`, `${table} refuse_truncate`])
+  it('protects all 12 tables with triggers, and those of the lectures', async () => {
+    const expected = [...TABLES, ...LECTURE_TABLES].flatMap((table) => [`${table} refuse_delete`, `${table} refuse_truncate`])
     expect(
       await read(db.$queryRaw`
         SELECT format('%s %s', tgrelid::regclass, tgname) AS "line" FROM pg_trigger
-        WHERE tgname LIKE 'refuse_%' AND tgenabled = 'O'`)
-    ).toEqual([...expected, ...UNCHANGEABLE.map((table) => `${table} refuse_update`)].sort())
+        WHERE tgname LIKE 'refuse_%' AND tgenabled = 'O' AND tgrelid::regclass::text = ANY(${[...TABLES, ...LECTURE_TABLES]})`)
+    ).toEqual([...expected, ...[...UNCHANGEABLE, 'attendance_values'].map((table) => `${table} refuse_update`)].sort())
   })
 
   it('agrees with schema.prisma, so a later migration does not remove the rules', () => {

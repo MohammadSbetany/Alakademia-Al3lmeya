@@ -67,11 +67,13 @@ export function classSubjectWarnings(existing: OfferingState[], added: OfferingS
   for (const semester of ['FIRST', 'SECOND'] as const) {
     const count = all.filter((o) => o.semester === semester).length
     const grows = added.some((o) => o.semester === semester)
-    if (grows && count > MAX_SUBJECTS_PER_SEMESTER) warnings.push({ code: 'W2', params: { count } })
+    if (grows && count > MAX_SUBJECTS_PER_SEMESTER) warnings.push({ code: 'W2', params: { count, semester } })
   }
   for (const subjectId of new Set(added.map((o) => o.subjectId))) {
-    const semesters = new Set(all.filter((o) => o.subjectId === subjectId).map((o) => o.semester))
-    if (semesters.size > 1) warnings.push({ code: 'W3', params: {} })
+    const same = all.filter((o) => o.subjectId === subjectId)
+    if (new Set(same.map((o) => o.semester)).size > 1) {
+      warnings.push({ code: 'W3', params: { subject: same[0].subject } })
+    }
   }
   for (const o of added) {
     if (semesterEnded(o, today)) warnings.push({ code: 'W4', params: { subject: o.subject } })

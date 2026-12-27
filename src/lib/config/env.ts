@@ -1,7 +1,26 @@
+import path from 'node:path'
 import { z } from 'zod'
 
 // A line like `NAME=` in .env gives an empty string, which counts as not set
 const emptyAsUnset = (value: unknown) => (value === '' ? undefined : value)
+
+const LOCAL_HOSTS = ['localhost', '127.0.0.1']
+
+/** https, or http on this computer. A login in the address could end up in a log */
+function isStorageAddress(value: string): boolean {
+  const url = URL.parse(value)
+  if (!url || url.username || url.password || url.search || url.hash) return false
+  return url.protocol === 'https:' || (url.protocol === 'http:' && LOCAL_HOSTS.includes(url.hostname))
+}
+
+/** Next.js gives the files of these folders to everybody */
+function isPublicFolder(dir: string): boolean {
+  // Lower case, because the disks of Mac and Windows do not see a difference
+  const folder = `${path.resolve(/*turbopackIgnore: true*/ dir)}${path.sep}`.toLowerCase()
+  return ['public', '.next'].some((name) =>
+    folder.startsWith(`${path.resolve(/*turbopackIgnore: true*/ name)}${path.sep}`.toLowerCase())
+  )
+}
 
 const appEnvSchema = z.object({
   DATABASE_URL: z.preprocess(
@@ -31,7 +50,51 @@ const appEnvSchema = z.object({
       })
       .default('development')
   ),
+  STORAGE_DRIVER: z.preprocess(emptyAsUnset, z.enum(['local', 's3'], { error: 'must be local or s3' }).default('local')),
+  STORAGE_LOCAL_DIR: z.preprocess(
+    emptyAsUnset,
+    z
+      .string()
+      .refine((value) => !isPublicFolder(value), { error: 'must not be inside public/ or .next/' })
+      .default('.storage')
+  ),
+  S3_ENDPOINT: z.preprocess(
+    emptyAsUnset,
+    z
+      .string()
+      .refine(isStorageAddress, { error: 'must be an https:// address without a login, ? or #' })
+      .transform((value) => value.replace(/\/+$/, ''))
+      .optional()
+  ),
+  S3_REGION: z.preprocess(
+    emptyAsUnset,
+    z.string().regex(/^[\w-]+$/, { error: 'must have only letters, digits and -' }).optional()
+  ),
+  S3_BUCKET: z.preprocess(
+    emptyAsUnset,
+    z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, { error: 'must be the name of a bucket: a-z, 0-9, . and -' })
+      .optional()
+  ),
+  S3_ACCESS_KEY_ID: z.preprocess(emptyAsUnset, z.string().optional()),
+  S3_SECRET_ACCESS_KEY: z.preprocess(emptyAsUnset, z.string().optional()),
 })
+
+const S3_VALUES = ['S3_ENDPOINT', 'S3_REGION', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const
+
+/** What depends on two variables. Separate from the schema, so that all bad variables are named at once */
+function storageProblems(source: Record<string, string | undefined>): string[] {
+  if (source.STORAGE_DRIVER === 's3') {
+    return S3_VALUES.filter((name) => !source[name]).map((name) => `${name} is missing`)
+  }
+  if (source.NODE_ENV !== 'production') return []
+  if (!source.STORAGE_DRIVER) return ['STORAGE_DRIVER is missing. It must be local or s3']
+  const dir = source.STORAGE_LOCAL_DIR
+  if (!dir) return ['STORAGE_LOCAL_DIR is missing']
+  // The folder of the app is replaced at each deployment, and the books with it
+  return path.isAbsolute(dir) ? [] : ['STORAGE_LOCAL_DIR must be a full path that starts with /']
+}
 
 export type AppEnv = z.infer<typeof appEnvSchema>
 
@@ -40,9 +103,11 @@ export type EnvResult = { success: true; data: AppEnv } | { success: false; erro
 // The error names each bad variable and never includes a value
 export function parseEnv(source: Record<string, string | undefined>): EnvResult {
   const parsed = appEnvSchema.safeParse(source)
-  if (parsed.success) return { success: true, data: parsed.data }
+  const problems = storageProblems(source)
+  if (parsed.success && problems.length === 0) return { success: true, data: parsed.data }
 
-  const lines = parsed.error.issues.map((issue) => `  ${issue.path.join('.')} ${issue.message}`)
+  const issues = parsed.error?.issues.map((issue) => `${issue.path.join('.')} ${issue.message}`) ?? []
+  const lines = [...issues, ...problems].map((line) => `  ${line}`)
   return { success: false, error: ['Invalid environment variables:', ...lines].join('\n') }
 }
 
@@ -65,5 +130,26 @@ export const env: Readonly<AppEnv> = {
   },
   get NODE_ENV() {
     return loadEnv().NODE_ENV
+  },
+  get STORAGE_DRIVER() {
+    return loadEnv().STORAGE_DRIVER
+  },
+  get STORAGE_LOCAL_DIR() {
+    return loadEnv().STORAGE_LOCAL_DIR
+  },
+  get S3_ENDPOINT() {
+    return loadEnv().S3_ENDPOINT
+  },
+  get S3_REGION() {
+    return loadEnv().S3_REGION
+  },
+  get S3_BUCKET() {
+    return loadEnv().S3_BUCKET
+  },
+  get S3_ACCESS_KEY_ID() {
+    return loadEnv().S3_ACCESS_KEY_ID
+  },
+  get S3_SECRET_ACCESS_KEY() {
+    return loadEnv().S3_SECRET_ACCESS_KEY
   },
 }

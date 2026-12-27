@@ -37,7 +37,8 @@ Read `docs/security-plan.md` and `.kiro/steering/security.md`. For every page, a
 - Simple code and few short comments. All Arabic text is in `src/lib/i18n/messages/ar.ts`.
 - Do not edit `docs/progress.md`, `docs/open-questions.md`, `docs/product-brief.md`, `docs/agent-rules.md`, `.claude/` or `.kiro/hooks/`.
 - Look at new pages in a real browser at 360 px and at desktop width, and fix what is wrong.
-- At the end run all checks: type check, build, unit tests, integration tests, `npm audit`. Leave the worktree clean, and delete your databases.
+- Run few tests (owner, 2026-12-27): only the tests of the thing you add or change, and the type check. Do not run the whole unit, integration or browser suite, also not at the end. The project manager runs everything once in a while, after several merges. This also replaces "`npm run check` passes" in the task lists. Say in the report what you did not run.
+- At the end leave the worktree clean, and delete your databases.
 
 ## Reviewers
 

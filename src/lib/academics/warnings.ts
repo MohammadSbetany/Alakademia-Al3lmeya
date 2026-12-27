@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto'
+import type { Semester } from '@/generated/prisma/client'
+import type { Day, Slot } from './calendar'
 import type { StudyYear } from './state'
 
 type None = Record<string, never>
@@ -6,8 +8,8 @@ type None = Record<string, never>
 /** The parameters are exactly the numbers and names that admin sees. A later spec adds its codes here. */
 export type WarningParams = {
   W1: { count: number; semester: string; subjects: string[] }
-  W2: { count: number }
-  W3: None
+  W2: { count: number; semester: Semester }
+  W3: { subject: string }
   W4: { subject: string }
   W5: { count: number }
   W6: None
@@ -23,12 +25,21 @@ export type WarningParams = {
   W16: None
   W17: { class: string }
   W18: { studyYear: StudyYear }
+  // Lectures and attendance (spec 5)
+  W19: { days: Day[] }
+  W20: { slots: Slot[] }
+  W21: { slots: Slot[] }
+  W22: { teacher: string; subject: string; slots: Slot[] }
+  W23: { subject: string; count: number; slots: Slot[] }
+  W24: { subject: string; other: string; count: number }
+  W25: { subject: string; count: number; slots: Slot[] }
+  W26: None
 }
 export type WarningCode = keyof WarningParams
 export type Warning = { [C in WarningCode]: { code: C; params: WarningParams[C] } }[WarningCode]
 
-/** An automatic change goes on in these cases, and stops for every other code (1.11). Spec 5 adds W24 */
-const AUTOMATIC_GOES_ON: WarningCode[] = ['W13']
+/** An automatic change goes on in these cases, and stops for every other code (1.11) */
+const AUTOMATIC_GOES_ON: WarningCode[] = ['W13', 'W24']
 
 export type WarningGroup = {
   /** Null: about the whole action, not one student */

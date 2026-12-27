@@ -29,7 +29,8 @@ it('sends the changes, keeps them after an error, and empties the new ID number 
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(messages.account.idNumberTaken))
   await waitFor(() => expect(input('idNumber').value).toBe('012345678'))
   expect(input('fullName').value).toBe('مريم خالد')
-  const sent = { id: 'the-id', fullName: 'مريم خالد', phoneNumber: '0599123456', idNumber: '012345678' }
+  const shown = { shownName: 'مريم أحمد', shownPhone: '0599123456' }
+  const sent = { id: 'the-id', ...shown, fullName: 'مريم خالد', phoneNumber: '0599123456', idNumber: '012345678' }
   expect(Object.fromEntries(vi.mocked(editAccount).mock.calls[0][1])).toEqual(sent)
 
   vi.mocked(editAccount).mockImplementationOnce(async () => {
@@ -40,6 +41,8 @@ it('sends the changes, keeps them after an error, and empties the new ID number 
   await screen.findByText(texts.edit.saved)
   await waitFor(() => expect(input('idNumber').value).toBe(''))
   expect(input('fullName').value).toBe('مريم خالد')
+  // The next change is compared with the saved values
+  expect(input('shownName').value).toBe('مريم خالد')
 })
 
 it('accepts an empty new ID number, but not a wrong one', async () => {
