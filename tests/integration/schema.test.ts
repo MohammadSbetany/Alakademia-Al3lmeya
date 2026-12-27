@@ -283,11 +283,42 @@ const EXPECTED_COLUMNS = {
     `retired_at: ${TIMESTAMP}, nullable`,
     `created_at: ${TIMESTAMP}`,
   ],
+  lectures: [
+    'id: uuid',
+    'offering_id: uuid',
+    'day: date',
+    'start_time: time(0) without time zone',
+    'end_time: time(0) without time zone',
+    `status: "LectureStatus", default 'SCHEDULED'::"LectureStatus"`,
+    `created_at: ${TIMESTAMP}`,
+    `updated_at: ${TIMESTAMP}`,
+  ],
+  attendance: [
+    'lecture_id: uuid',
+    'student_id: uuid',
+    'enrollment_id: uuid',
+    'membership_id: uuid',
+    'status: "AttendanceStatus", nullable',
+    `created_at: ${TIMESTAMP}`,
+    `updated_at: ${TIMESTAMP}`,
+  ],
+  attendance_values: [
+    'id: uuid',
+    'lecture_id: uuid',
+    'student_id: uuid',
+    'status: "AttendanceStatus", nullable',
+    'saved_by_id: uuid',
+    `saved_at: ${TIMESTAMP}`,
+  ],
 }
 
 const EXPECTED_INDEXES = [
   'academic_years (id) primary key',
   'answer_keys (question_id, number) primary key',
+  'attendance (lecture_id, student_id) primary key',
+  'attendance (student_id)',
+  'attendance_values (id) primary key',
+  'attendance_values (lecture_id, student_id, saved_at)',
   'audit_logs (created_at)',
   'audit_logs (id) primary key',
   'audit_logs (user_id, created_at)',
@@ -325,6 +356,9 @@ const EXPECTED_INDEXES = [
   'exams (starts_at)',
   'import_previews (created_at)',
   'import_previews (id) primary key',
+  'lectures (day)',
+  'lectures (id) primary key',
+  'lectures (offering_id, day)',
   'login_attempts (id) primary key',
   'login_attempts (id_number_hmac, attempted_at)',
   'login_attempts (ip_address, attempted_at)',
@@ -370,6 +404,12 @@ const EXPECTED_INDEXES = [
 
 const EXPECTED_FOREIGN_KEYS = [
   'answer_keys: FOREIGN KEY (question_id, number) REFERENCES question_versions(question_id, number) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'attendance: FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'attendance: FOREIGN KEY (lecture_id) REFERENCES lectures(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'attendance: FOREIGN KEY (membership_id, student_id) REFERENCES class_memberships(id, student_id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'attendance: FOREIGN KEY (student_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'attendance_values: FOREIGN KEY (lecture_id, student_id) REFERENCES attendance(lecture_id, student_id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'attendance_values: FOREIGN KEY (saved_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'audit_logs: FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'class_memberships: FOREIGN KEY (class_id) REFERENCES classes(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'class_memberships: FOREIGN KEY (end_action_id) REFERENCES student_actions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
@@ -400,6 +440,7 @@ const EXPECTED_FOREIGN_KEYS = [
   'exams: FOREIGN KEY (offering_id) REFERENCES offerings(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'import_previews: FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE',
   'import_previews: FOREIGN KEY (subject_id) REFERENCES subjects(id) ON UPDATE CASCADE ON DELETE CASCADE',
+  'lectures: FOREIGN KEY (offering_id) REFERENCES offerings(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'makeup_requests: FOREIGN KEY (decided_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'makeup_requests: FOREIGN KEY (exam_id) REFERENCES exams(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'makeup_requests: FOREIGN KEY (makeup_id) REFERENCES exam_makeups(id) ON UPDATE CASCADE ON DELETE RESTRICT',
@@ -429,12 +470,14 @@ const EXPECTED_FOREIGN_KEYS = [
 ]
 
 const EXPECTED_ENUMS = [
+  'AttendanceStatus: PRESENT, ABSENT',
   'CountedYearSource: REPEAT, LEFT_OUT, CLASS, ADMIN',
   'Difficulty: EASY, MEDIUM, HARD',
   'EndKind: LEFT, REMOVED, TRANSFERRED, SUBJECT_REMOVED, MISTAKE',
   'ExamQuestionState: IN, DROPPED, REMOVED',
   'ExamType: MIDTERM, FINAL, ADDITIONAL, DEMO',
   'IntroType: OPEN, CHECKBOXES',
+  'LectureStatus: SCHEDULED, CANCELLED, MISTAKE',
   'MakeupDecision: ACCEPTED, REJECTED',
   'MembershipKind: MAIN, SUBJECT_ONLY',
   'RecitationResult: PASSED, NOT_PASSED',
@@ -456,11 +499,14 @@ const CALENDAR_DAYS = [
   'enrollment_moves.moved_on',
   'enrollments.ended_on',
   'enrollments.started_on',
+  'lectures.day',
   'teacher_assignments.ended_on',
   'teacher_assignments.started_on',
   'year3_recitation_changes.old_recited_on',
   'year3_recitations.recited_on',
 ]
+// What the clock in Hebron shows on the day of the lecture
+const CLOCK_TIMES = ['lectures.end_time', 'lectures.start_time']
 
 type Column = {
   table: string
@@ -519,12 +565,14 @@ describe('the schema in the PostgreSQL catalog', () => {
     expect(actual).toEqual(EXPECTED_COLUMNS)
   })
 
-  it('stores every moment as timestamptz(3), and only the calendar days as date', async () => {
+  it('stores every moment as timestamptz(3), and only calendar days and lecture times without a time zone', async () => {
     const dates = (await readColumns()).filter((row) => /date|time/.test(row.type))
     const days = dates.filter((row) => row.type === 'date').map((row) => `${row.table}.${row.column}`)
     expect(days.sort()).toEqual(CALENDAR_DAYS)
-    const moments = dates.filter((row) => row.type !== 'date')
-    expect(moments).toHaveLength(61)
+    const isClock = (row: Column) => row.type.startsWith('time(')
+    expect(dates.filter(isClock).map((row) => `${row.table}.${row.column}`).sort()).toEqual(CLOCK_TIMES)
+    const moments = dates.filter((row) => row.type !== 'date' && !isClock(row))
+    expect(moments).toHaveLength(66)
     expect(new Set(moments.map((row) => row.type))).toEqual(new Set([TIMESTAMP]))
   })
 

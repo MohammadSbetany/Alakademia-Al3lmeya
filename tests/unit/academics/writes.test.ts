@@ -20,13 +20,21 @@ const MODELS = {
   Year3Recitation: 'year3_recitations',
   Year3RecitationChange: 'year3_recitation_changes',
 }
-const root = join(import.meta.dirname, '../../..')
-const names = Object.keys(MODELS).map((name) => name[0].toLowerCase() + name.slice(1))
-const tables = Object.values(MODELS).join('|')
+// Attendance has its own history table, so its writes are only in the query files
+const LECTURE_MODELS = { Attendance: 'attendance', AttendanceValue: 'attendance_values', Lecture: 'lectures' }
 
-const PRISMA = new RegExp(`\\.\\s*(${names.join('|')})\\s*\\.\\s*(create|update|upsert|delete)`)
-const SQL = new RegExp(`\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM|TRUNCATE(\\s+TABLE)?|MERGE\\s+INTO)\\s+"?(${tables})\\b`, 'i')
-const writes = (source: string) => PRISMA.test(source) || SQL.test(source)
+const root = join(import.meta.dirname, '../../..')
+
+/** Finds writes to the tables of these models */
+function search(models: Record<string, string>): (source: string) => boolean {
+  const names = Object.keys(models).map((name) => name[0].toLowerCase() + name.slice(1)).join('|')
+  const tables = Object.values(models).join('|')
+  const prisma = new RegExp(`\\.\\s*(${names})\\s*\\.\\s*(create|update|upsert|delete)`)
+  const sql = new RegExp(`\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM|TRUNCATE(\\s+TABLE)?|MERGE\\s+INTO)\\s+"?(${tables})\\b`, 'i')
+  return (source) => prisma.test(source) || sql.test(source)
+}
+const writes = search(MODELS)
+const writesLectures = search(LECTURE_MODELS)
 
 const files = readdirSync(join(root, 'src'), { recursive: true, encoding: 'utf8' })
   .filter((file) => /\.[cm]?[jt]sx?$/.test(file) && !file.startsWith('generated/'))
@@ -39,9 +47,14 @@ describe('writes to the academic tables', () => {
     expect(found).toEqual([])
   })
 
+  it('are only in the query files, for lectures and attendance', () => {
+    const found = files.filter((file) => !file.startsWith('lib/db/queries/') && writesLectures(read(file)))
+    expect(found).toEqual([])
+  })
+
   it('are searched under the names of the schema', () => {
     const schema = readFileSync(join(root, 'prisma/schema.prisma'), 'utf8')
-    for (const [name, table] of Object.entries(MODELS)) {
+    for (const [name, table] of Object.entries({ ...MODELS, ...LECTURE_MODELS })) {
       const model = schema.match(new RegExp(`^model ${name} \\{[^]*?^\\}`, 'm'))?.[0]
       expect(model).toContain(`@@map("${table}")`)
     }
@@ -61,12 +74,25 @@ describe('writes to the academic tables', () => {
   })
 
   it.each([
+    'tx.lecture.updateMany({ data })',
+    'await db.attendance.upsert(input)',
+    'tx.attendanceValue.createMany({ data })',
+    'tx.$executeRaw`INSERT INTO attendance (lecture_id) VALUES (1)`',
+    'tx.$executeRaw`UPDATE lectures SET status = 1`',
+    'tx.$executeRaw`DELETE FROM attendance_values`',
+  ])('are found for lectures and attendance: %s', (source) => {
+    expect(writesLectures(source)).toBe(true)
+  })
+
+  it.each([
     'await db.class.findMany()',
     'db.offering.count()',
     'db.session.deleteMany()',
     'tx.$queryRaw`SELECT 1 FROM classes`',
+    'tx.lecture.findMany()',
+    'tx.$queryRaw`SELECT 1 FROM attendance`',
   ])('are not found in: %s', (source) => {
-    expect(writes(source)).toBe(false)
+    expect(writes(source) || writesLectures(source)).toBe(false)
   })
 })
 

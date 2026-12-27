@@ -25,6 +25,8 @@ const EXAM_TABLES = [
   'answer_keys', 'exam_makeups', 'exam_questions', 'exams', 'makeup_requests', 'question_imports', 'question_versions', 'questions',
 ]
 const EXAM_UNCHANGEABLE = ['answer_keys', 'question_imports', 'question_versions']
+// Tested in tests/integration/lectures/constraints.test.ts
+const LECTURE_TABLES = ['attendance', 'attendance_values', 'lectures']
 const UNCHANGEABLE = ['enrollment_moves', 'student_actions', 'year3_recitation_changes']
 
 const DAY = new Date('2030-09-10')
@@ -144,6 +146,7 @@ describe('the rules in the PostgreSQL catalog', () => {
       'exam_intro_questions_one_current: (series_id) WHERE (retired_at IS NULL)',
       'exams_name: (offering_id, name) WHERE ((cancelled_at IS NULL) AND (name IS NOT NULL))',
       `exams_one_midterm_and_final: (offering_id, type) WHERE (type = ANY (ARRAY['MIDTERM'::"ExamType", 'FINAL'::"ExamType"]))`,
+      `lectures_one_per_start: (offering_id, day, start_time) WHERE (status = 'SCHEDULED'::"LectureStatus")`,
       'teacher_assignments_one_open: (offering_id, teacher_id) WHERE (ended_on IS NULL)',
     ])
   })
@@ -172,14 +175,14 @@ describe('the rules in the PostgreSQL catalog', () => {
     ])
   })
 
-  it('protects all 12 tables with triggers, and those of the exams', async () => {
-    const expected = [...TABLES, ...EXAM_TABLES].flatMap((table) => [`${table} refuse_delete`, `${table} refuse_truncate`])
+  it('protects all 12 tables with triggers, those of the exams and those of the lectures', async () => {
+    const expected = [...TABLES, ...EXAM_TABLES, ...LECTURE_TABLES].flatMap((table) => [`${table} refuse_delete`, `${table} refuse_truncate`])
     expect(
       await read(db.$queryRaw`
         SELECT format('%s %s', tgrelid::regclass, tgname) AS "line" FROM pg_trigger
         WHERE tgname LIKE 'refuse_%' AND tgenabled = 'O'`)
     ).toEqual([
-      ...expected, ...[...UNCHANGEABLE, ...EXAM_UNCHANGEABLE].map((table) => `${table} refuse_update`),
+      ...expected, ...[...UNCHANGEABLE, ...EXAM_UNCHANGEABLE, 'attendance_values'].map((table) => `${table} refuse_update`),
       'exam_intro_questions refuse_new_content',
     ].sort())
   })
