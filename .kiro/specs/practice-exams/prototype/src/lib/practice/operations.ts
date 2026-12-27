@@ -1,27 +1,20 @@
-import { Prisma } from '@/generated/prisma/client'
-import { hebronDay, toColumn } from '@/lib/academics/calendar'
+import { toColumn } from '@/lib/academics/calendar'
 import { fail, recordChange, runChange, type Change, type ChangeContext, type Outcome } from '@/lib/academics/change'
 import type { OpenExamInfo } from '@/lib/db/queries/own-exams'
 import { closingExams, practiceState, practiceSubjects } from '@/lib/db/queries/practice-exams'
-import { allAllowed, pickForPractice, shareBank, type Shown } from '@/lib/db/queries/practice-questions'
+import { pickForPractice } from '@/lib/db/queries/practice-questions'
 import { countCorrect } from '@/lib/db/queries/practice-results'
 import { formatDate, formatTime, messages } from '@/lib/i18n'
 import { cleanText, isBlank, lengthOf } from '@/lib/question-bank/text'
 import { MAX_REPORT, MIN_QUESTIONS, REPORTS_PER_DAY, timeIsOver } from './rules'
 
-// Lock order: the practice exams of this student, the row of the student, the subject (FOR SHARE).
+// Lock order: the practice exams of this student, the row of the student. Nothing of the bank or of an exam is locked.
 // The first lock puts all requests of one student in a row, so the limits, "one unfinished" and "submitted once" need nothing else.
+// runChange() reads `c.now` after both locks. This time decides whether an exam is open, and it is the time that is saved (7.8).
 
 const byStudent = <T>(ctx: ChangeContext, work: (c: Change, studentId: string) => Promise<Outcome<T>>) =>
   runChange<T>(ctx, async (c) => c.role === 'STUDENT' ? work(c, c.actorId!) : fail('auth.actionForbidden'),
     ctx.actor === 'automatic' ? null : `practice:${ctx.actor.id}`)
-
-/** From here until the end, no question of this subject can enter an exam (7.8). The clock is read again after the wait */
-async function holdBank(c: Change, subjectId: string): Promise<void> {
-  await shareBank(c.tx, subjectId)
-  c.now = c.clock()
-  c.today = hebronDay(c.now)
-}
 
 export const examName = (e: Pick<OpenExamInfo, 'type' | 'name'>): string => e.name ?? messages.exams.type[e.type]
 /** 2.5 */
@@ -39,29 +32,26 @@ export type Created = { id: string } | { ask: 'FEWER'; count: number } | { ask: 
 export const createPractice = (ctx: ChangeContext, limit: number, input: { id: string; subjectId: string; count: number; ends: string | null }) =>
   byStudent<Created>(ctx, async (c, studentId) => {
     if ((await practiceSubjects(c.tx, studentId, input.subjectId)).length === 0) return fail('auth.actionForbidden')
-    const same = await c.tx.practiceExam.findUnique({ where: { id: input.id }, select: { studentId: true } })
-    if (same) return same.studentId === studentId ? { success: true, data: { id: input.id } } : fail('auth.actionForbidden')
-    await holdBank(c, input.subjectId)
     const [exam] = await closingExams(c.tx, studentId, c.now, input.subjectId)
     if (exam) return closedBy(exam)
+    const same = await c.tx.practiceExam.findUnique({ where: { id: input.id }, select: { studentId: true } })
+    if (same) return same.studentId === studentId ? { success: true, data: { id: input.id } } : fail('auth.actionForbidden')
 
     const day = toColumn(c.today)
     const { _max } = await c.tx.practiceExam.aggregate({ where: { studentId, day }, _max: { dayNumber: true } })
     const before = _max.dayNumber ?? 0
     if (before >= limit) return { ...fail('practice.dayLimit'), params: { count: String(limit) } }
 
-    const picked = await pickForPractice(c.tx, input.subjectId, studentId, input.count, c.now, c.today)
+    const picked = await pickForPractice(c.tx, input.subjectId, input.count)
     if (picked.length < MIN_QUESTIONS) return fail('practice.notEnough')
     if (picked.length < input.count) return { success: true, data: { ask: 'FEWER', count: picked.length } }
 
     const old = await c.tx.practiceExam.findFirst({
       where: { studentId, subjectId: input.subjectId, submittedAt: null, replacedAt: null },
-      select: { id: true, createdAt: true, questions: { select: { questionId: true, version: true } } },
+      select: { id: true, createdAt: true },
     })
     if (old) {
-      const ended = timeIsOver(old.createdAt, c.now)
-        || !(await allAllowed(c.tx, input.subjectId, studentId, old.questions as Shown[], c.now, c.today))
-      if (!ended && old.id !== input.ends) return { success: true, data: { ask: 'UNFINISHED', unfinishedId: old.id } }
+      if (!timeIsOver(old.createdAt, c.now) && old.id !== input.ends) return { success: true, data: { ask: 'UNFINISHED', unfinishedId: old.id } }
       await c.tx.practiceExam.update({ where: { id: old.id }, data: { replacedAt: c.now } })
     }
     await c.tx.practiceExam.create({ data: {
@@ -83,14 +73,10 @@ export type Saved = { state: 'OPEN' | 'SUBMITTED' }
  */
 export const savePractice = (ctx: ChangeContext, input: { id: string; answers: PracticeAnswer[]; submit: boolean }) =>
   byStudent<Saved>(ctx, async (c, studentId) => {
-    if (input.submit) {
-      const own = await c.tx.practiceExam.findFirst({ where: { id: input.id, studentId }, select: { subjectId: true } })
-      if (own) await holdBank(c, own.subjectId)
-    }
     const found = await practiceState(c.tx, studentId, input.id, c.now)
     if (!found) return fail('auth.actionForbidden')
+    if (found.state === 'CLOSED') return closedBy(found.exam) // 4.6: also the second sending of a submission
     if (found.state === 'SUBMITTED') return input.submit ? { success: true, data: { state: 'SUBMITTED' } } : fail('academics.staleData') // 3.5
-    if (found.state === 'CLOSED') return closedBy(found.exam)
     if (found.state === 'OVER') return fail('practice.over')
 
     if (input.answers.length > 0) {
@@ -110,10 +96,13 @@ export const savePractice = (ctx: ChangeContext, input: { id: string; answers: P
 export const reportQuestion = (ctx: ChangeContext, input: { practiceExamId: string; place: number; text: string }) =>
   byStudent(ctx, async (c, studentId) => {
     const found = await practiceState(c.tx, studentId, input.practiceExamId, c.now)
-    const question = found?.row.questions.find((q) => q.place === input.place)
-    if (!found || !question || found.state !== 'SUBMITTED') return fail('auth.actionForbidden')
-    if (found.details === 'GONE') return fail('practice.detailsGone')
-    if (found.details !== 'SHOWN') return closedBy(found.details)
+    if (found?.state === 'CLOSED') return closedBy(found.exam)
+    if (found?.state !== 'SUBMITTED') return fail('auth.actionForbidden')
+    if (!found.details) return fail('practice.detailsGone')
+    const question = await c.tx.practiceQuestion.findUnique({
+      where: { practiceExamId_place: { practiceExamId: input.practiceExamId, place: input.place } }, select: { questionId: true, version: true },
+    })
+    if (!question) return fail('auth.actionForbidden')
 
     const text = cleanText(input.text)
     if (isBlank(text)) return fail('questionReports.textRequired', 'text')

@@ -9,7 +9,7 @@ model PracticeExam {
   createdAt     DateTime  @map("created_at") @db.Timestamptz(3)
   submittedAt   DateTime? @map("submitted_at") @db.Timestamptz(3)
   correct       Int?      @db.SmallInt // The score, written with the submission
-  replacedAt    DateTime? @map("replaced_at") @db.Timestamptz(3) // Ended for good by a newer one. The ends of 3.6 and 3.7 are never written
+  replacedAt    DateTime? @map("replaced_at") @db.Timestamptz(3) // Ended for good by a newer one. The end of 3.6 is never written
 
   student   User               @relation(fields: [studentId], references: [id], onDelete: Restrict)
   subject   Subject            @relation(fields: [subjectId], references: [id], onDelete: Restrict)
