@@ -208,6 +208,12 @@ export const PAGES: PageRow[] = [
     path: ({ own }) => `/teacher/offerings/${own.offering}/students/${own.student}/recitation`,
     heading: STUDENT.fullName,
   },
+  {
+    folder: 'teacher/offerings/[id]/students/[studentId]/attendance',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/offerings/${own.offering}/students/${own.student}/attendance`,
+    heading: STUDENT.fullName,
+  },
 ]
 
 export const pathOf = (row: PageRow, ids: Ids) => row.path?.(ids) ?? `/${row.folder}`

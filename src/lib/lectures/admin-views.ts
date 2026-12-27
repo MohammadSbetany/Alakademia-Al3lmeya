@@ -4,13 +4,14 @@ import { db } from '@/lib/db'
 import { loadRecordable } from '@/lib/db/queries/attendance'
 import { loadOfferings } from '@/lib/db/queries/lectures'
 import {
-  allOf, countMissing, endedLectures, findFilterChoices, findLectureOffering, LECTURE_STATES, lecturePage, lecturesWith,
+  allOf, countMissing, countsByStudent, endedLectures, findFilterChoices, findLectureOffering, LECTURE_STATES, lecturePage, lecturesWith,
   MISSING, savedValues, type LectureItem,
 } from '@/lib/db/queries/lecture-pages'
 import { z } from 'zod'
 import type { Status } from './attendance'
 import { timeInput } from './input'
 import { previewWeekly } from './lectures'
+import { withZeros } from './views'
 import { defaultPeriod, recordingRefused, type WeeklyTime } from './time'
 
 // What only admin sees of lectures. The caller has checked that the user is an admin. Nothing here changes data.
@@ -71,6 +72,22 @@ export async function getAdminOffering(id: string) {
   if (!found) return null
   const { semester, subjectId, subject, classSubjects } = found
   return { id, semester, subjectId, subject: subject.name, classes: classSubjects.map((row) => row.class.name) }
+}
+
+/**
+ * 8.5: for the offering page, newest first. `studentIds` are the students that the page shows. The caller has
+ * checked that the offering exists.
+ */
+export async function getAdminOfferingLectures(
+  offeringId: string, studentIds: string[], query: Record<string, unknown>, now: Now = clock()
+) {
+  const page = pageNumber.parse(query.lectures)
+  const found = await lecturePage(db, { where: lecturesWith({ offeringId }), order: 'DESC', page }, now)
+  const counts = await countsByStudent(db, { offeringId, studentIds, teacherId: null }, now)
+  return {
+    lectures: { items: found.items.map(toItem), page: found.page, pages: found.pages },
+    counts: withZeros(studentIds, counts),
+  }
 }
 
 export type SavedEntry = { status: Status; savedBy: string; savedAt: Date }

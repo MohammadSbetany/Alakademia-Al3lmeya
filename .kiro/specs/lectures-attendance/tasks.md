@@ -281,7 +281,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §8. **Needs from AS:** named in each task.
 
-- [ ] 31. Add lectures to the two offering pages (needs AS 19 and 48)
+- [x] 31. Add lectures to the two offering pages (needs AS 19 and 48)
   - Also the page of one student for the teacher.
   - Files: `src/app/admin/offerings/[id]/page.tsx`, `src/app/teacher/offerings/[id]/page.tsx`, `src/components/academics/OfferingStudents.tsx`, `src/app/teacher/offerings/[id]/students/[studentId]/attendance/page.tsx`, `src/lib/lectures/views.ts`, `tests/integration/lectures/pages-offering.test.ts`
   - Tests: lectures in pages of 20 and links to add one or weekly; three numbers beside each student; the teacher sees one student's statuses in this offering only; a student who is not shown, a foreign and a wrong ID give the same answer
