@@ -41,7 +41,7 @@ export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = 
               {student && <h3 className="font-bold">{student.name}</h3>}
               <ul className="flex flex-col gap-1">
                 {warnings.map((warning, index) => (
-                  <Line key={index} warning={warning} />
+                  <WarningLine key={index} warning={warning} />
                 ))}
               </ul>
               {extra?.({ student, warnings, fingerprint })}
@@ -70,7 +70,8 @@ export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = 
   )
 }
 
-function Line({ warning }: { warning: Warning }) {
+/** One warning with what belongs to it. Also in the reasons of a stopped move */
+export function WarningLine({ warning }: { warning: Warning }) {
   const dates = warningDates(warning)
   return (
     <li>
