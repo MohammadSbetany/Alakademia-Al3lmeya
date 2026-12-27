@@ -94,8 +94,9 @@ The books are not in the database. They are files in a private storage, and the 
 
 - Use a server or container that does not limit how long an answer may take. A book of 500 MB needs about 42 minutes at 1.6 Mbps. Vercel does not fit: it ends a function after 300 to 800 seconds and refuses bodies over 4.5 MB, which is less than one part of an upload. Cloud Run allows 60 minutes.
 - A proxy in front of the site (for example nginx) must accept bodies of 11 MB (a book is sent in parts of 5 MB; the question import needs up to 11 MB), must not collect an answer before it sends it on, and must not end a running answer before 60 minutes.
+- This proxy must also protect the memory of the site. The site keeps up to 11 MB of every request that has not arrived completely, also from visitors without a login: 100 unfinished requests used about 700 MB. So the proxy must collect the whole request before it sends it to the site (nginx does this by default: leave `proxy_request_buffering on`), refuse bodies over 11 MB, end a request that sends nothing for 30 seconds, and allow only a few open requests for each address (nginx: `client_max_body_size 11m`, `client_body_timeout 30s`, `limit_conn` with about 20). Many students can share one address, for example in one building, so do not choose a very small number.
 - Every book passes through the site: from the storage to the site and from there to the reader. When 100 students download a book of 150 MB, this is 15 GB in each direction. Check what the hosting charges for traffic.
-- A book needs about twice its size in the storage: the original and the single pages.
+- A book needs about twice its size in the storage: the original and the single pages. The site refuses a file whose pages together would need more than 2,000 MB, so one upload needs at most about 2.5 GB.
 
 ### The storage
 
