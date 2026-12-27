@@ -14,7 +14,7 @@ const uuids = (list: string[]) => Prisma.sql`${list}::uuid[]`
 type EnrollmentRow = {
   id: string; studentId: string; offeringId: string; membershipId: string; classId: string; className: string
   startedOn: Date; endedOn: Date | null; endKind: EndKind | null; mistake: boolean; createdAt: Date
-  transferredFromId: string | null; transferredTo: boolean; releasedAt: Date | null
+  transferredFromId: string | null; transferredTo: boolean; releasedAt: Date | null; openMakeups: string[]
 }
 type EnteredRow = {
   enrollmentId: string; examId: string | null; number: number; value: string | null; outOf: string; savedAt: Date; savedById: string
@@ -29,6 +29,12 @@ type DecisionRow = {
  * another action. Then nothing moves: a hidden grade of `o` would otherwise show in the class that the student left (8.7, 8.9)
  */
 const takesFrom = Prisma.sql`o.id = e.transferred_from_id AND o.end_action_id = e.start_action_id`
+
+/** `e` ended with a transfer that took its grades along, and that was not undone */
+export const isTransferredTo = Prisma.sql`EXISTS (
+  SELECT 1 FROM enrollments n JOIN class_memberships nm ON nm.id = n.membership_id
+  WHERE n.transferred_from_id = e.id AND n.start_action_id = e.end_action_id AND nm.mistake_action_id IS NULL
+)`
 
 /** The values of each enrollment, by the part of the grade */
 function byEnrollment<Row extends { enrollmentId: string }, T>(rows: Row[], entry: (row: Row) => [string, T]) {
@@ -54,10 +60,11 @@ export async function loadFacts(tx: Tx, enrollmentIds: string[], now: Date): Pro
       m.class_id AS "classId", c.name AS "className", e.started_on AS "startedOn", e.ended_on AS "endedOn", e.end_kind AS "endKind",
       m.mistake_action_id IS NOT NULL AS mistake, e.created_at AS "createdAt", o.id AS "transferredFromId",
       r.released_at AS "releasedAt",
-      EXISTS (
-        SELECT 1 FROM enrollments n JOIN class_memberships nm ON nm.id = n.membership_id
-        WHERE n.transferred_from_id = e.id AND n.start_action_id = e.end_action_id AND nm.mistake_action_id IS NULL
-      ) AS "transferredTo"
+      ${isTransferredTo} AS "transferredTo",
+      ARRAY(
+        SELECT DISTINCT k.exam_id::text FROM exam_makeups k JOIN exams x ON x.id = k.exam_id
+        WHERE k.student_id = e.student_id AND x.offering_id = e.offering_id AND k.withdrawn_at IS NULL AND k.ends_at > ${now}::timestamptz
+      ) AS "openMakeups"
     FROM wanted w JOIN enrollments e ON e.id = w.id LEFT JOIN enrollments o ON ${takesFrom}
     JOIN class_memberships m ON m.id = e.membership_id JOIN classes c ON c.id = m.class_id
     LEFT JOIN grade_releases r ON r.enrollment_id = e.id AND r.ended_at IS NULL`

@@ -32,6 +32,8 @@ export type EnrollmentFact = {
   entered: Map<string, Entered>
   used: Map<string, Decision>; kept: Map<string, Decision>
   results: Map<string, ResultFact>
+  /** The exams in which the student has a makeup exam that has not ended */
+  openMakeups: string[]
   releasedAt: Date | null
 }
 export const ACTIVITIES = 'activities'
@@ -73,6 +75,7 @@ export function resultNow(e: EnrollmentFact, part: Part, of = gradeInUse): PartG
   const moved = movedGrade(e, part, of)
   if (moved) return moved
   const endDay = part.exam?.endDay
+  if (movedIsAwaited(e, part)) return null
   if (usable && r.kind === 'NO_SUBMISSION' && endDay && e.startedOn <= endDay && !(e.endedOn && e.endedOn < endDay)) {
     return { source: 'ZERO', points: ZERO, total: r.total, attemptId: null, movedFromId: null, missing: true, shown: true }
   }
@@ -88,6 +91,17 @@ export function movedGrade(e: EnrollmentFact, part: Part, of = gradeInUse): Part
   if (!grade) return null
   if (grade.missing && !(part.exam?.endDay && part.exam.endDay < e.startedOn)) return null // 8.2
   return { ...grade, source: 'MOVED', attemptId: null, movedFromId: old.id }
+}
+
+/** 8.1: the student submitted this exam in the old class, or still can, and the result is not out yet. So a 0 here would be wrong */
+export function movedIsAwaited(e: EnrollmentFact, part: Part): boolean {
+  const old = e.transferredFrom
+  if (!old || old.mistake || part.type === 'ADDITIONAL') return false
+  const oldPart = partsOf(old.offering).find((p) => p.type === part.type)
+  if (!oldPart) return false
+  const r = old.results.get(oldPart.key)
+  const isHidden = r?.kind === 'RUNNING' || (r?.kind === 'RESULT' && !r.visible)
+  return isHidden || old.openMakeups.includes(oldPart.key) || movedIsAwaited(old, oldPart)
 }
 
 /** 3.1. While the release is open, an exam counts with the points that were written down (3.7) */
@@ -147,12 +161,14 @@ export function subjectGrade(e: EnrollmentFact): SubjectGrade {
 }
 export const isReady = (e: EnrollmentFact, g = subjectGrade(e)) => g.complete && !e.releasedAt && !e.endedOn && !e.mistake
 
+/** The grades of an old class still count in the new one (8.1), so its results still need a decision */
+export const countsNowhere = (e: EnrollmentFact) => e.mistake || (e.endedOn !== null && !e.transferredTo)
 /** 7.5: a result that arrived or changed beside an admin grade or a final grade, and that admin has not decided about */
 export type PendingResult = { enrollment: EnrollmentFact; part: Part; inUse: PartGrade | null; result: PartGrade }
 export function pendingResults(e: EnrollmentFact): PendingResult[] {
-  if (e.endedOn || e.mistake) return []
+  if (countsNowhere(e)) return []
   return partsOf(e.offering).flatMap((part) => {
-    if (!part.exam) return []
+    if (!part.exam || (e.endedOn && part.type === 'ADDITIONAL')) return [] // 8.3
     const admin = own(e, part), result = resultNow(e, part)
     if (!result || (!admin && (!e.releasedAt || !counts(part)))) return []
     if (admin ? result.missing : samePoints(e.used.get(part.key), result)) return []
