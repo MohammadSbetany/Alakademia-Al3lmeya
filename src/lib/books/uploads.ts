@@ -45,15 +45,20 @@ export async function startUpload(
   // The row first: whatever fails after it, the cleanup finds it
   const id = randomUUID()
   await createUpload(db, { id, subjectId, uploadedById: userId, originalName, sizeBytes, lastActivityAt: new Date() })
-  let storageUploadId: string
+  let storageUploadId: string | undefined
   try {
     storageUploadId = await bookStorage().startUpload(originalKey(id))
+    if (await saveUpload(db, id, new Date(), { storageUploadId })) {
+      return { success: true, data: { uploadId: id, partBytes: PART_BYTES } }
+    }
+    // Removed meanwhile. Only this request knows the ID of the storage, so no cleanup could delete the file
+    await bookStorage().abortUpload(originalKey(id), storageUploadId)
+    return stale
   } catch (error) {
     logUnexpectedError(`Book storage, starting upload ${id}`, error)
+    if (storageUploadId) await bookStorage().abortUpload(originalKey(id), storageUploadId).catch(() => {})
     return fail('books.saveFailed')
   }
-  if (!(await saveUpload(db, id, new Date(), { storageUploadId }))) return stale
-  return { success: true, data: { uploadId: id, partBytes: PART_BYTES } }
 }
 
 /** Sending the same part again replaces it, so a lost answer does no harm */
