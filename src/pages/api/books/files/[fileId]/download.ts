@@ -77,6 +77,8 @@ async function send(request: NextApiRequest, response: NextApiResponse, { id, si
   if (request.method === 'HEAD') return response.writeHead(status, headers).end()
 
   const { body } = await bookStorage().open(originalKey(id), { start, end })
+  // The browser left already. pipeline() would wait for it, and the file would stay open
+  if (response.destroyed) return body.cancel()
   response.writeHead(status, headers)
   try {
     // Also closes the file of the storage when the browser goes away

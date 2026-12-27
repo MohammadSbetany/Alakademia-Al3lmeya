@@ -342,23 +342,23 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Sonnet. **Design:** §13. Always on the built site (two mistakes of the experiment appeared only there), in Chromium and WebKit at 360×640, plus the desktop project. Wait for `domcontentloaded`.
 
-- [ ] 35. Add WebKit and the book test setup
+- [x] 35. Add WebKit and the book test setup
   - Add a WebKit project for the book tests (`npx playwright install webkit`, a one-time download). The session cookie is `Secure` in production: first check that WebKit keeps it on `http://localhost`; if not, put a local HTTPS proxy with a test certificate in front, and never make the cookie less safe. The setup makes the books with `scripts/test-pdf.ts`, and an environment value chooses the local driver or the test S3 server.
   - Files: `playwright.config.ts`, `tests/e2e/env.ts`, `tests/e2e/global-setup.ts`, `tests/e2e/books-setup.ts`
   - Tests: login and the sample book open in both browsers, with each driver; no internet used
   - _Requirements: 9.1, 12.1, 12.2_
 
-- [ ] 36. Test upload and publishing in the browser
+- [x] 36. Test upload and publishing in the browser
   - Files: `tests/e2e/books-admin.spec.ts`
   - Tests with **both drivers**: upload with a lost connection → check → preview → publish; cancel; wrong files; replace; new edition; hide and show; two admins; no policy violation in the console. The S3 run covers the length of each request
   - _Requirements: 2.2, 2.6, 2.7, 2.9, 2.10, 3.7, 4.1, 12.2_
 
-- [ ] 37. Test reading and download in the browser
+- [x] 37. Test reading and download in the browser
   - Files: `tests/e2e/books-reading.spec.ts`
   - Tests: read → jump → zoom → replace while open → download with an Arabic name (same bytes) → logout → back; logout in another tab; JPEG, JPEG 2000, JBIG2 and text pages without a violation; 360px upright and sideways without horizontal scrolling; 44px targets and Arabic names; a failed page and "إعادة المحاولة"
   - _Requirements: 7.8, 7.10, 9.1, 9.2, 9.3, 9.15, 10.6, 10.10, 11.1, 11.4_
 
-- [ ] 38. Test large books on a slow connection
+- [x] 38. Test large books on a slow connection
   - Generate the test book of 10.2 (300 pages, 150 MB) and one of 500 pages in a temporary folder. Chromium with 1.6 Mbps and 150 ms. These slow tests run only when asked for (`E2E_LARGE=1`); run them for this task and in task 48.
   - Files: `tests/e2e/books-large.spec.ts`
   - Tests: first page within 15 s; three jumps within 5 s each; no request for the original while reading; 500 pages one after another without a reload, memory shown
