@@ -3,12 +3,9 @@ import { GET as getAlarms } from '@/app/api/health/alarms/route'
 import { GET as getHealth } from '@/app/api/health/route'
 import { db } from '@/lib/db'
 import * as queries from '@/lib/db/queries/operations'
-import { startBuiltServer } from '../setup/built-server'
-import { startDatabaseProxy } from '../setup/database-proxy'
 import { ownerDb } from '../setup/owner-db'
-import { siteDatabaseUrl } from '../setup/test-db'
 
-// The last test needs `npm run build`
+// tests/integration/built-alarms.test.ts asks the production build, also without a database
 
 // The real functions, with their calls recorded
 vi.mock('@/lib/db/queries/operations', { spy: true })
@@ -91,43 +88,3 @@ describe('/api/health/alarms', () => {
     expect(await read(await getAlarms())).toEqual(GOOD)
   }, 20_000)
 })
-
-it('works on the built site without a login, also when the database is off or says nothing', async () => {
-  vi.useRealTimers()
-  await saveBackupNote(new Date())
-  const database = await startDatabaseProxy({ mode: 'refuse' })
-  const server = await startBuiltServer({ DATABASE_URL: database.through(siteDatabaseUrl()) })
-  const headers = { 'x-real-ip': '10.7.0.2' }
-  const ask = async (path: string, init: RequestInit = {}) => {
-    const start = performance.now()
-    const response = await fetch(server.url + path, { ...init, headers })
-    return { ...(await read(response)), ms: performance.now() - start }
-  }
-  try {
-    for (const mode of ['refuse', 'silent'] as const) {
-      database.set(mode)
-      const health = await ask('/api/health')
-      expect(health).toMatchObject({ status: 200, text: 'ok' })
-      expect(health.cache).toContain('no-store')
-      expect(health.ms).toBeLessThan(1_000)
-      const alarms = await ask('/api/health/alarms')
-      expect(alarms).toMatchObject({ status: 503, text: 'alarm' })
-      expect(alarms.cache).toContain('no-store')
-      expect(alarms.ms).toBeLessThan(6_000)
-      // The kept failure ends, so that the next round asks the silent database
-      if (mode === 'refuse') await new Promise((resolve) => setTimeout(resolve, 30_100))
-    }
-    expect((await ask('/api/health/alarms', { method: 'POST' })).status).toBe(405)
-
-    database.set('forward')
-    await vi.waitFor(async () => {
-      expect(await ask('/api/health/alarms')).toMatchObject({ status: 200, text: 'ok' })
-    }, { timeout: 40_000, interval: 1_000 })
-    expect(server.output()).toContain('The alarms cannot be read')
-    expect(server.output()).toContain('The alarms can be read again')
-    expect(server.output()).not.toMatch(/127\.0\.0\.1|alakademia_/)
-  } finally {
-    await server.stop()
-    await database.stop()
-  }
-}, 120_000)

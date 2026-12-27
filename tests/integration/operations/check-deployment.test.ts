@@ -1,0 +1,274 @@
+import { randomUUID } from 'node:crypto'
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { generateX25519Identity, identityToRecipient } from 'age-encryption'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import type { PrismaClient } from '@/generated/prisma/client'
+import { readSiteAddress } from '@/lib/operations/check-deployment'
+import { deployDatabase } from '@/lib/operations/deploy-database'
+import { secretCheckValue } from '@/lib/operations/secret-check'
+import { computeIdNumberHmac } from '@/lib/security'
+import { checkAddOnlyStorage, StorageError, type BookStorage } from '@/lib/storage'
+import { startBuiltServer } from '../setup/built-server'
+import { execute, ROLES, startCluster, withClient, type Cluster, type RoleName } from '../setup/cluster'
+import { startHostProxy, VISITOR, type Mistakes } from '../setup/host-proxy'
+import { findSecrets } from '../setup/no-secrets'
+import { runScript } from '../setup/run-script'
+
+const DATABASE = 'site'
+/** Wrong until `npm run backup` is part of this version. Then this list is empty, and the test needs its settings */
+const NOT_BUILT: string[] = []
+
+let cluster: Cluster
+let server: Awaited<ReturnType<typeof startBuiltServer>>
+let proxy: Awaited<ReturnType<typeof startHostProxy>>
+const publicKey = await identityToRecipient(await generateX25519Identity())
+const backups = mkdtempSync(join(tmpdir(), 'alakademia-check-backups-'))
+const books = mkdtempSync(join(tmpdir(), 'alakademia-check-'))
+
+const asOwner = <T>(work: (client: PrismaClient) => Promise<T>) => withClient(cluster.url('owner', DATABASE), work)
+// The clock of PostgreSQL: this connection does not use UTC, so it would save another time than the one of a Date
+const noteBackup = (hoursAgo: number) => asOwner((db) => db.$executeRaw`
+  INSERT INTO backup_notes (name, bytes, saved_at) VALUES ('database', 1, now() - ${hoursAgo}::float8 * interval '1 hour')
+  ON CONFLICT (name) DO UPDATE SET saved_at = EXCLUDED.saved_at`)
+
+beforeAll(async () => {
+  cluster = await startCluster()
+  await execute(cluster.url('owner', 'postgres'), `CREATE DATABASE ${DATABASE}`)
+  const problem = await deployDatabase({
+    PATH: process.env.PATH, OWNER_DATABASE_URL: cluster.url('owner', DATABASE), DATABASE_URL: cluster.url('app', DATABASE),
+    BACKUP_DATABASE_URL: cluster.url('backup', DATABASE),
+  }, { say: () => {} })
+  expect(problem).toBeNull()
+  server = await startBuiltServer({ DATABASE_URL: cluster.url('app', DATABASE), STORAGE_LOCAL_DIR: books })
+  proxy = await startHostProxy(server.url)
+})
+afterAll(async () => {
+  await proxy?.stop()
+  await server?.stop()
+  await cluster?.stop()
+  rmSync(backups, { recursive: true, force: true })
+  rmSync(books, { recursive: true, force: true })
+})
+beforeEach(async () => {
+  proxy.mistakes = {}
+  await noteBackup(1)
+  const value = secretCheckValue()
+  await asOwner((db) => db.siteState.upsert({
+    where: { name: 'secret_check' }, create: { name: 'secret_check', value, updatedAt: new Date() }, update: { value },
+  }))
+})
+
+/** Runs the command and returns the text of every point that is wrong */
+async function check(mistakes: Mistakes = {}, env: Record<string, string> = {}, role: RoleName = 'app') {
+  proxy.mistakes = mistakes
+  const { status, stdout, stderr } = await runScript('check:deployment', {
+    args: [proxy.url],
+    env: {
+      DATABASE_URL: cluster.url(role, DATABASE), NODE_ENV: 'production', TRUSTED_IP_HEADER: 'x-real-ip',
+      STORAGE_DRIVER: 'local', STORAGE_LOCAL_DIR: books, NODE_EXTRA_CA_CERTS: proxy.certificate,
+      BACKUP_DATABASE_URL: cluster.url('backup', DATABASE), BACKUP_PUBLIC_KEY: publicKey, BACKUP_DRIVER: 'local', BACKUP_LOCAL_DIR: backups, ...env,
+    },
+  })
+  const output = stdout + stderr
+  expect(findSecrets(output)).toEqual([])
+  expect(output).not.toMatch(/postgres(ql)?:\/\/|05\d{8}|alakademia_/)
+  expect(output).not.toContain(books)
+  for (const name of Object.keys(ROLES) as RoleName[]) expect(output).not.toContain(new URL(cluster.url(name, 'x')).password)
+
+  const lines = stdout.split('\n').flatMap((line) => {
+    const [, state, point, text] = /^(ok   |WRONG) ([^:]+): (.*)$/.exec(line) ?? []
+    return state ? [{ isGood: state !== 'WRONG', point, text }] : []
+  })
+  expect(lines).toHaveLength(13)
+  const isWrong = lines.filter(({ isGood }) => !isGood)
+  expect(status).toBe(isWrong.length > 0 ? 1 : 0)
+  return {
+    wrong: Object.fromEntries(isWrong.filter(({ point }) => !NOT_BUILT.includes(point)).map(({ point, text }) => [point, text])),
+    text: (name: string) => lines.find(({ point }) => point === name)!.text,
+  }
+}
+
+describe('npm run check:deployment', () => {
+  it('finds everything good, and leaves only one failed login with its audit entry', async () => {
+    const count = () => asOwner(async (db) => ({
+      attempts: await db.loginAttempt.findMany({ select: { ipAddress: true, successful: true } }),
+      entries: await db.auditLog.findMany({ select: { action: true, userId: true, ipAddress: true, details: true } }),
+      others: [
+        await db.session.count(), await db.rateLimitLock.count(), await db.examAttempt.count(), await db.user.count(),
+        (await db.siteState.findMany()).length, await db.backupNote.count(),
+      ],
+    }))
+    const before = await count()
+    const files = readdirSync(books)
+    const { wrong, text } = await check()
+    expect(wrong).toEqual({})
+    expect(text('Address of the visitor')).toBe('good. Your address starts with 203.0')
+
+    const after = await count()
+    expect(after.attempts).toEqual([...before.attempts, { ipAddress: VISITOR, successful: false }])
+    expect(after.entries).toEqual([...before.entries, { action: 'login_failed', userId: null, ipAddress: VISITOR, details: {} }])
+    expect(after.others).toEqual(before.others)
+    expect(readdirSync(books)).toEqual(files)
+  })
+
+  it.each<[string, Mistakes, string, string]>([
+    ['passes on the address of the visitor', { request: (sent, visitor) => { sent['x-real-ip'] = visitor['x-real-ip'] ?? VISITOR } },
+      'Address of the visitor', 'a visitor chooses the address. The proxy must replace x-real-ip'],
+    ['adds to the address', { request: (sent, visitor) => { sent['x-real-ip'] = [visitor['x-real-ip'], VISITOR].filter(Boolean).join(', ') } },
+      'Address of the visitor', 'no valid address'],
+    ['removes the address', { request: (sent) => { delete sent['x-real-ip'] } }, 'Address of the visitor', 'no valid address'],
+    ['answers http itself', { http: (_, answer) => answer.end('hello') }, 'http', 'The status was 200'],
+    ['sends http to another host', { http: (_, answer) => answer.writeHead(308, { location: 'https://elsewhere.example/login' }).end() }, 'http', 'the same host'],
+    ['sends http to http', { http: ({ headers }, answer) => answer.writeHead(308, { location: `http://${headers.host}/login` }).end() }, 'http', 'to https'],
+    ['sends http to https only for now', { http: ({ headers }, answer) => answer.writeHead(302, { location: `https://${headers.host}/` }).end() }, 'http', '302'],
+    ['removes the security policy', { response: (headers) => { delete headers['content-security-policy'] } }, 'Headers', 'Content-Security-Policy'],
+    ['changes three headers', { response: (headers) => {
+      headers['strict-transport-security'] = 'max-age=31536000; includeSubDomains'
+      headers['referrer-policy'] = 'unsafe-url'
+      headers['cache-control'] = 'public, max-age=60'
+    } }, 'Headers', 'Missing or changed: Strict-Transport-Security, Referrer-Policy, Cache-Control'],
+    ['removes two headers', { response: (headers) => { delete headers['x-content-type-options']; delete headers['permissions-policy'] } },
+      'Headers', 'Missing or changed: X-Content-Type-Options, Permissions-Policy'],
+    ['keeps pages', { cache: true }, 'Cache', 'a page came from a cache'],
+    ['says how old an answer is', { response: (headers) => { headers.age = '0' } }, 'Cache', 'a page came from a cache'],
+    ['passes on the host name of the visitor', { request: (sent, visitor) => { sent['x-forwarded-host'] = visitor['x-forwarded-host'] ?? visitor.host } },
+      'Origin', 'a visitor chooses the host name'],
+  ])('finds a proxy that %s', async (_case, mistakes, point, text) => {
+    const { wrong } = await check(mistakes)
+    expect(wrong).toEqual({ [point]: expect.stringContaining(text) })
+  })
+
+  it('finds a proxy that uses its own host name', async () => {
+    const { wrong } = await check({ request: (sent) => { sent.host = 'localhost:3000'; delete sent['x-forwarded-host'] } })
+    expect(wrong.Origin).toContain('the site refuses its own pages')
+    // Next.js refuses the login form for the same reason
+    expect(Object.keys(wrong)).toEqual(['Origin', 'Address of the visitor'])
+    expect(wrong['Address of the visitor']).toContain('the login did not arrive')
+  })
+
+  it('finds two pages with the same nonce', async () => {
+    const { wrong } = await check({ response: (headers) => {
+      headers['content-security-policy'] = headers['content-security-policy']?.toString().replace(/nonce-[\w+/=]+/g, 'nonce-abc')
+    } })
+    expect(Object.keys(wrong)).toEqual(['Headers', 'Cache'])
+  })
+
+  it('finds the wrong settings of the server', async () => {
+    await noteBackup(3.1)
+    const idNumberHmac = computeIdNumberHmac('000000004')
+    const id = randomUUID()
+    await asOwner((db) => db.user.create({ data: { id, fullName: 'طالب', phoneNumber: '0590000004', idNumberHmac, idNumberLast4: '0004', role: 'STUDENT' } }))
+    await execute(cluster.url('boss', 'postgres'), `ALTER SYSTEM SET log_error_verbosity = 'default'`)
+    await execute(cluster.url('boss', 'postgres'), 'SELECT pg_reload_conf()')
+    const file = join(books, 'a-file')
+    writeFileSync(file, '')
+    try {
+      const { wrong } = await check({}, { STORAGE_LOCAL_DIR: file, TRUSTED_IP_HEADER: '' })
+      expect(wrong).toEqual({
+        'Log of the database': expect.stringContaining('log_error_verbosity = terse'),
+        'Storage of the books': expect.stringMatching(/^failed while writing the test file: [A-Z_]+$/),
+        'Last backup': expect.stringContaining('it is 3 hours old'),
+        'Development accounts': expect.stringContaining('1 accounts of the development seed exist'),
+        'Address of the visitor': expect.stringContaining('TRUSTED_IP_HEADER is not set'),
+      })
+    } finally {
+      rmSync(file)
+      await asOwner((db) => db.user.delete({ where: { id } }))
+      await execute(cluster.url('boss', 'postgres'), 'ALTER SYSTEM RESET log_error_verbosity')
+      await execute(cluster.url('boss', 'postgres'), 'SELECT pg_reload_conf()')
+    }
+  })
+
+  it('finds the role that owns the tables, and a database that was never used or has no backup', async () => {
+    await asOwner(async (db) => { await db.siteState.deleteMany(); await db.backupNote.deleteMany() })
+    const { wrong } = await check({}, {}, 'owner')
+    expect(wrong).toEqual({
+      'Database role': expect.stringContaining('the app role owns tables'),
+      HMAC_SECRET: expect.stringContaining('Start the site once'),
+      'Last backup': expect.stringContaining('there is none'),
+    })
+    // It only looks: the site saves the check value when it starts
+    expect(await asOwner((db) => db.siteState.count())).toBe(0)
+  })
+
+  it('finds another secret', async () => {
+    const { wrong } = await check({}, { HMAC_SECRET: 'another-secret-'.padEnd(40, 'z') })
+    expect(wrong).toEqual({ HMAC_SECRET: expect.stringContaining('is not the one of this database') })
+  })
+
+  it('goes on when the database, or the certificate, does not work, and gives only a code', async () => {
+    const [stopped, untrusted] = await Promise.all([
+      check({}, { DATABASE_URL: 'postgresql://someone:the-password@127.0.0.1:1/site' }),
+      check({}, { NODE_EXTRA_CA_CERTS: '' }),
+    ])
+    for (const point of ['Database role', 'HMAC_SECRET', 'Log of the database', 'Last backup', 'Development accounts', 'Address of the visitor']) {
+      expect(stopped.wrong[point]).toMatch(/^could not be checked: \w+$/)
+    }
+    expect(Object.keys(stopped.wrong)).toHaveLength(6)
+    for (const point of ['Headers', 'Cache', 'Origin', 'Address of the visitor']) {
+      expect(untrusted.wrong[point]).toBe('could not be checked: DEPTH_ZERO_SELF_SIGNED_CERT')
+    }
+    expect(Object.keys(untrusted.wrong)).toHaveLength(4)
+  })
+
+  it('asks for encryption with a checked certificate when the database is on another computer', async () => {
+    // With a dot at the end it is this computer too, but the command does not know that
+    const url = cluster.url('app', DATABASE).replace('127.0.0.1', 'localhost.')
+    const certificate = 'the certificate may not be checked. Add sslmode=verify-full to DATABASE_URL'
+    const point = 'Connection to the database'
+    expect((await check({}, { DATABASE_URL: url })).wrong)
+      .toEqual({ [point]: `the connection to PostgreSQL is not encrypted; ${certificate}` })
+
+    const set = (sql: string) => execute(cluster.url('boss', 'postgres'), sql)
+    await set(`ALTER SYSTEM SET ssl_cert_file = '${proxy.certificate}'`)
+    await set(`ALTER SYSTEM SET ssl_key_file = '${proxy.keyFile}'`)
+    await set('ALTER SYSTEM SET ssl = on')
+    await set('SELECT pg_reload_conf()')
+    try {
+      const { wrong, text } = await check({}, { DATABASE_URL: `${url}?sslmode=verify-full` })
+      expect(wrong).toEqual({})
+      expect(text(point)).toContain('good. With a connection pooler')
+      expect((await check({}, { DATABASE_URL: `${url}?sslmode=no-verify` })).wrong).toEqual({ [point]: certificate })
+    } finally {
+      await set('ALTER SYSTEM RESET ssl')
+      await set('SELECT pg_reload_conf()')
+    }
+  })
+
+  it.each([[[]], [['http://localhost']], [['https://localhost/login']], [['https://a.example', 'https://b.example']], [['0599123456']]])(
+    'refuses the arguments %j without repeating them', async (args) => {
+      const result = await runScript('check:deployment', { args })
+      expect(result).toMatchObject({ status: 1, stdout: '' })
+      expect(result.stderr).toMatch(/^Usage: npm run check:deployment -- https:\/\/the-address-of-the-site[^\n]*\n$/)
+    })
+})
+
+it.each([
+  ['https://site.example', 'https://site.example/'], ['https://site.example:8443/', 'https://site.example:8443/'],
+  ['https://user:pw@site.example', null], ['https://site.example/?a=1', null], ['https://site.example/#a', null], ['ftp://site.example', null], ['', null],
+])('reads the address %j', (text, href) => expect(readSiteAddress(text)?.href ?? null).toBe(href))
+
+describe('the storage of the backups', () => {
+  const calls: string[] = []
+  const storage = (problem: Partial<Record<'put' | 'remove', string>>) => () => {
+    calls.length = 0
+    const call = (name: 'put' | 'remove') => async (key: string) => {
+      calls.push(`${name} ${key.split('-')[0]}`)
+      if (problem[name]) throw new StorageError(problem[name])
+    }
+    return { put: call('put'), remove: call('remove') } as unknown as BookStorage
+  }
+
+  it('is good when the key may only add, and never reads', async () => {
+    expect(await checkAddOnlyStorage(storage({ remove: 'AccessDenied' }))).toBeNull()
+    expect(calls).toEqual(['put hourly/storage', 'remove hourly/storage'])
+    expect(await checkAddOnlyStorage(storage({}))).toBeNull()
+  })
+
+  it('names the code when it cannot write, or has no settings', async () => {
+    expect(await checkAddOnlyStorage(storage({ put: 'AccessDenied' }))).toBe('writing the test file: AccessDenied')
+    expect(await checkAddOnlyStorage(() => { throw new Error('https://secret') })).toBe('writing the test file: FAILED')
+  })
+})

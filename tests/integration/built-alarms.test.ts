@@ -2,10 +2,11 @@ import './setup/next-mocks'
 import { createHash, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { newToken, computeIdNumberHmac } from '@/lib/security'
 import { root, startBuiltServer } from './setup/built-server'
 import { execute, giveSiteRights, startCluster, type Cluster } from './setup/cluster'
+import { startDatabaseProxy } from './setup/database-proxy'
 import { migrate } from './setup/migrate'
 
 // The memory of the alarms in the production build: what one part of the site notes, the others must see.
@@ -29,6 +30,50 @@ beforeAll(async () => {
   await execute(cluster.url('backup', DATABASE), `INSERT INTO backup_notes VALUES ('database', 1, now())`)
 })
 afterAll(() => cluster?.stop())
+
+it('works on the built site without a login, also when the database is off or says nothing', async () => {
+  const database = await startDatabaseProxy({ mode: 'refuse' })
+  const server = await startBuiltServer({ DATABASE_URL: database.through(cluster.url('app', DATABASE)) })
+  const headers = { 'x-real-ip': '10.7.0.2' }
+  const ask = async (path: string, init: RequestInit = {}) => {
+    const start = performance.now()
+    const response = await fetch(server.url + path, { ...init, headers })
+    const text = await response.text()
+    return { status: response.status, text, cache: response.headers.get('cache-control'), ms: performance.now() - start }
+  }
+  try {
+    for (const mode of ['refuse', 'silent'] as const) {
+      database.set(mode)
+      // The fastest of three, because a busy computer can make one answer slow. Waiting for the database would make all three slow
+      const times: number[] = []
+      for (let round = 0; round < 3; round++) {
+        const health = await ask('/api/health')
+        expect(health).toMatchObject({ status: 200, text: 'ok' })
+        expect(health.cache).toContain('no-store')
+        times.push(health.ms)
+      }
+      expect(Math.min(...times)).toBeLessThan(1_000)
+      const alarms = await ask('/api/health/alarms')
+      expect(alarms).toMatchObject({ status: 503, text: 'alarm' })
+      expect(alarms.cache).toContain('no-store')
+      expect(alarms.ms).toBeLessThan(6_000)
+      // The kept failure ends, so that the next round asks the silent database
+      if (mode === 'refuse') await sleep(30_100)
+    }
+    expect((await ask('/api/health/alarms', { method: 'POST' })).status).toBe(405)
+
+    database.set('forward')
+    await vi.waitFor(async () => {
+      expect(await ask('/api/health/alarms')).toMatchObject({ status: 200, text: 'ok' })
+    }, { timeout: 40_000, interval: 1_000 })
+    expect(server.output()).toContain('The alarms cannot be read')
+    expect(server.output()).toContain('The alarms can be read again')
+    expect(server.output()).not.toMatch(/127\.0\.0\.1|alakademia_/)
+  } finally {
+    await server.stop()
+    await database.stop()
+  }
+}, 120_000)
 
 /** So that every page, action and route that needs the table fails */
 const hide = (table: string) => execute(cluster.url('owner', DATABASE), `ALTER TABLE ${table} RENAME TO hidden_${table}`)

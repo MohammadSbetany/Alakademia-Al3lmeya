@@ -1,4 +1,4 @@
-import type { Prisma } from '@/generated/prisma/client'
+import type { Prisma, Role } from '@/generated/prisma/client'
 import { SESSION_SETTINGS, type SessionSetting } from '../session-settings'
 
 type Tx = Prisma.TransactionClient
@@ -174,4 +174,147 @@ export async function saveSiteTime(tx: Tx, name: 'cleanup', now: Date): Promise<
     INSERT INTO site_state (name, value, updated_at) VALUES (${name}, ${now.toISOString()}, ${now}::timestamptz)
     ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at
     WHERE site_state.updated_at < EXCLUDED.updated_at`
+}
+
+// ---- The keys and the sessions (add-secret and end-sessions) ----
+
+export async function readDatabaseName(tx: Tx): Promise<string> {
+  const [{ name }] = await tx.$queryRaw<{ name: string }[]>`SELECT current_database()::text AS name`
+  return name
+}
+
+/** Everything that login reads or writes, and the check value: a site that starts now waits, and then finds the new one */
+export async function lockLoginTables(tx: Tx): Promise<void> {
+  await tx.$executeRaw`LOCK TABLE users, login_attempts, rate_limit_locks, sessions, site_state IN ACCESS EXCLUSIVE MODE`
+}
+
+/** Other connections of this role to this database, for example of the running site */
+export async function countOtherConnections(tx: Tx): Promise<number> {
+  // In one transaction PostgreSQL gives the first answer again and again, without this
+  await tx.$queryRaw`SELECT pg_stat_clear_snapshot()::text`
+  const [{ count }] = await tx.$queryRaw<{ count: number }[]>`
+    SELECT count(*)::int AS count FROM pg_stat_activity
+    WHERE usename = current_user AND datname = current_database() AND pid <> pg_backend_pid()`
+  return count
+}
+
+export async function readSecretCheck(tx: Tx): Promise<string | null> {
+  const row = await tx.siteState.findUnique({ where: { name: 'secret_check' }, select: { value: true } })
+  return row?.value ?? null
+}
+
+export async function replaceSecretCheck(tx: Tx, value: string, now: Date): Promise<void> {
+  await tx.siteState.update({ where: { name: 'secret_check' }, data: { value, updatedAt: now } })
+}
+
+const HMAC_ROWS = 5_000
+type HmacRow = { id: string; hmac: string }
+
+/** Changes the value of the ID number of every account and login attempt, in parts. Returns the number of accounts */
+export async function changeIdNumberHmacs(tx: Tx, change: (hmac: string) => string): Promise<number> {
+  const all = async (read: (after: string | null) => Promise<HmacRow[]>, save: (ids: string[], hmacs: string[]) => Promise<number>) => {
+    let total = 0
+    for (let after: string | null = null; ; ) {
+      const rows = await read(after)
+      if (rows.length === 0) return total
+      total += await save(rows.map(({ id }) => id), rows.map(({ hmac }) => change(hmac)))
+      after = rows.at(-1)!.id
+    }
+  }
+  const accounts = await all(
+    (after) => tx.$queryRaw`
+      SELECT id, id_number_hmac AS hmac FROM users WHERE ${after}::uuid IS NULL OR id > ${after}::uuid ORDER BY id LIMIT ${HMAC_ROWS}`,
+    (ids, hmacs) => tx.$executeRaw`
+      UPDATE users SET id_number_hmac = new.hmac FROM unnest(${ids}::uuid[], ${hmacs}::text[]) AS new (id, hmac) WHERE users.id = new.id`
+  )
+  await all(
+    (after) => tx.$queryRaw`
+      SELECT id, id_number_hmac AS hmac FROM login_attempts
+      WHERE ${after}::uuid IS NULL OR id > ${after}::uuid ORDER BY id LIMIT ${HMAC_ROWS}`,
+    (ids, hmacs) => tx.$executeRaw`
+      UPDATE login_attempts a SET id_number_hmac = new.hmac FROM unnest(${ids}::uuid[], ${hmacs}::text[]) AS new (id, hmac) WHERE a.id = new.id`
+  )
+  return accounts
+}
+
+/** The names of the locks have the values of ID numbers */
+export async function deleteAllLocks(tx: Tx): Promise<void> {
+  await tx.rateLimitLock.deleteMany()
+}
+
+/** Waits for every login that is not saved yet, so its session is seen too. Pages go on reading sessions */
+export async function stopNewSessions(tx: Tx): Promise<void> {
+  await tx.$executeRaw`LOCK TABLE sessions IN SHARE ROW EXCLUSIVE MODE`
+}
+
+/** Without a role: all sessions. Returns how many */
+export async function deleteSessionsOfRole(tx: Tx, role?: Role): Promise<number> {
+  return (await tx.session.deleteMany({ where: role && { user: { role } } })).count
+}
+
+// ---- The checks before and after a deployment ----
+
+export type ServerState = {
+  /** The way to PostgreSQL, or only from a connection pooler to it */
+  encrypted: boolean
+  verbosity: string
+}
+
+export async function readServerState(tx: Tx): Promise<ServerState> {
+  const [row] = await tx.$queryRaw<ServerState[]>`
+    SELECT coalesce((SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()), false) AS encrypted,
+      current_setting('log_error_verbosity') AS verbosity`
+  return row
+}
+
+export async function findLastBackup(tx: Tx): Promise<Date | null> {
+  const note = await tx.backupNote.findUnique({ where: { name: 'database' }, select: { savedAt: true } })
+  return note?.savedAt ?? null
+}
+
+export function countUsersByHmac(tx: Tx, idNumberHmacs: string[]): Promise<number> {
+  return tx.user.count({ where: { idNumberHmac: { in: idNumberHmacs } } })
+}
+
+/** The address of the last login attempt with this phone number. Undefined: there is none */
+export async function findAttemptAddress(tx: Tx, phoneNumber: string): Promise<string | null | undefined> {
+  const attempt = await tx.loginAttempt.findFirst({ where: { phoneNumber }, orderBy: { attemptedAt: 'desc' }, select: { ipAddress: true } })
+  return attempt?.ipAddress
+}
+
+export type ExamsNow = {
+  /** Students who are answering at this moment, and when the last one must be finished */
+  running: number
+  runningUntil: Date | null
+  /** Midterm, final and additional exams, and their makeup exams, that start until `soon` */
+  starting: number
+  firstStart: Date | null
+  /** Exams and makeup exams of every type that a student could start now */
+  open: number
+  openUntil: Date | null
+}
+
+/** What a new version would disturb (security-operations 8.3). A cancelled exam and a withdrawn makeup exam do not count */
+export async function readExamsNow(tx: Tx, now: Date, soon: Date): Promise<ExamsNow> {
+  const [row] = await tx.$queryRaw<ExamsNow[]>`
+    WITH valid AS (SELECT id, type, starts_at, ends_at FROM exams WHERE published_at IS NOT NULL AND cancelled_at IS NULL),
+    periods AS (
+      SELECT type, starts_at, ends_at FROM valid
+      UNION ALL
+      SELECT v.type, m.starts_at, m.ends_at FROM exam_makeups m JOIN valid v ON v.id = m.exam_id WHERE m.withdrawn_at IS NULL
+    ),
+    attempts AS (
+      SELECT count(*)::int AS running, max(a.ends_at) AS until FROM exam_attempts a JOIN valid v ON v.id = a.exam_id
+      WHERE a.end_kind IS NULL AND a.ends_at > ${now}::timestamptz
+    )
+    SELECT a.running, a.until AS "runningUntil",
+      count(*) FILTER (WHERE p.starts)::int AS starting, min(p.starts_at) FILTER (WHERE p.starts) AS "firstStart",
+      count(*) FILTER (WHERE p.is_open)::int AS open, max(p.ends_at) FILTER (WHERE p.is_open) AS "openUntil"
+    FROM attempts a LEFT JOIN (
+      SELECT starts_at, ends_at, type <> 'DEMO' AND starts_at > ${now}::timestamptz AND starts_at <= ${soon}::timestamptz AS starts,
+        starts_at <= ${now}::timestamptz AND ends_at > ${now}::timestamptz AS is_open
+      FROM periods
+    ) p ON true
+    GROUP BY a.running, a.until`
+  return row
 }

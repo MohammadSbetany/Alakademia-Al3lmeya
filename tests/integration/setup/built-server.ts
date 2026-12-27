@@ -8,11 +8,13 @@ import { db } from '@/lib/db'
 
 export const root = fileURLToPath(new URL('../../..', import.meta.url))
 
-/** Starts the production build on a free port, with the test database */
-export async function startBuiltServer(env: Record<string, string> = {}) {
-  if (!existsSync(`${root}/.next/BUILD_ID`)) throw new Error('Run `npm run build` first')
-  const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--port', '0'], {
-    cwd: root,
+export const NEXT = `${root}/node_modules/next/dist/bin/next`
+
+/** Starts the production build on a free port, with the test database. `cwd`: the folder of another build */
+export async function startBuiltServer(env: Record<string, string> = {}, { cwd = root, port = 0 } = {}) {
+  if (!existsSync(`${cwd}/.next/BUILD_ID`)) throw new Error('Run `npm run build` first')
+  const server = spawn(process.execPath, [NEXT, 'start', '--port', String(port)], {
+    cwd,
     env: {
       ...process.env,
       NODE_ENV: 'production',

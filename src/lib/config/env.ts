@@ -23,6 +23,18 @@ const isPublicFolder = (dir: string): boolean =>
 
 const s3Key = z.string().regex(/^[!-~]+$/, { error: 'must have only a-z, 0-9 and signs, without a space or line end' })
 
+/** The extra secrets, the oldest first. Each one is long and has no space, so a list that was typed wrong is refused */
+const extraSecrets = z.preprocess(
+  emptyAsUnset,
+  z
+    .string()
+    .regex(/^[!-+\--~]{32,}(,[!-+\--~]{32,})*$/, {
+      error: 'must be secrets of at least 32 characters without a space, with one comma between two of them',
+    })
+    .transform((list) => list.split(','))
+    .default([])
+)
+
 /** Requests in a minute. A small number would lock out a whole exam, so the site does not start with it */
 const requestLimit = (least: number, normal: number) =>
   z.preprocess(
@@ -50,6 +62,7 @@ const appEnvSchema = z.object({
     emptyAsUnset,
     z.string({ error: 'is missing' }).min(32, { error: 'must be at least 32 characters' })
   ),
+  HMAC_SECRET_EXTRA: extraSecrets,
   TRUSTED_IP_HEADER: z.preprocess(
     emptyAsUnset,
     // Reading a header with any other character throws, so nobody could log in
@@ -119,6 +132,12 @@ function storageProblems(source: Record<string, string | undefined>): string[] {
   return path.isAbsolute(dir) ? [] : ['STORAGE_LOCAL_DIR must be a full path that starts with /']
 }
 
+/** A secret that is there twice was not changed */
+function secretProblems(source: Record<string, string | undefined>): string[] {
+  const secrets = [source.HMAC_SECRET, ...(source.HMAC_SECRET_EXTRA || '').split(',')].filter(Boolean)
+  return new Set(secrets).size < secrets.length ? ['HMAC_SECRET_EXTRA must not have the same secret twice, and not HMAC_SECRET'] : []
+}
+
 export type AppEnv = z.infer<typeof appEnvSchema>
 
 export type EnvResult = { success: true; data: AppEnv } | { success: false; error: string }
@@ -126,7 +145,7 @@ export type EnvResult = { success: true; data: AppEnv } | { success: false; erro
 // The error names each bad variable and never includes a value
 export function parseEnv(source: Record<string, string | undefined>): EnvResult {
   const parsed = appEnvSchema.safeParse(source)
-  const problems = storageProblems(source)
+  const problems = [...storageProblems(source), ...secretProblems(source)]
   if (parsed.success && problems.length === 0) return { success: true, data: parsed.data }
 
   const issues = parsed.error?.issues.map((issue) => `${issue.path.join('.')} ${issue.message}`) ?? []
@@ -164,6 +183,9 @@ export const env: Readonly<AppEnv> = {
   },
   get HMAC_SECRET() {
     return loadEnv().HMAC_SECRET
+  },
+  get HMAC_SECRET_EXTRA() {
+    return loadEnv().HMAC_SECRET_EXTRA
   },
   get TRUSTED_IP_HEADER() {
     return loadEnv().TRUSTED_IP_HEADER

@@ -193,6 +193,16 @@ The site already sends the headers (FA). This spec proves them at the real addre
 
 The other lines of 8.1: the checks of §4.4; `pg_stat_ssl` for a database on another computer; `SHOW log_error_verbosity`; a test file in the book storage, written, read and removed; a test file in the backup storage, which may stay there; the last backup; the six ID numbers of the development seed, compared by their HMAC. Each line is "good", or what to do. One wrong line gives exit code 1.
 
+Built in task 20 with 13 lines, `ok` or `WRONG`. What was decided or found:
+
+- All 18 accounts of the development seed are searched, not only the first six.
+- The origin has a third request: another origin together with the same false `X-Forwarded-Host`. It shows whether a visitor can choose the host name.
+- The phone number of the wrong login is a new one each time and starts with 05000, the ID number with 000, so no real person gets a failure and no lock grows.
+- A database on another computer also needs `sslmode=verify-full` in `DATABASE_URL`. Without it a later version of `pg` may not check the certificate.
+- The test file for the backups goes into `hourly/`, which the storage empties by itself. The command does not read it, because the key may only add.
+- A private address is "good" with a note: on the server itself it can be right. Then the command should run once from another place too.
+- The secret is only compared. When the database has no check value yet, the line says to start the site once.
+
 With a pooler, `pg_stat_ssl` shows only the way from the pooler to PostgreSQL. The command says so, and the guide asks for `sslmode=verify-full` in both addresses.
 
 ## 6. Health, alarms, backups
@@ -280,7 +290,7 @@ Until this is done, the reader shows its message for a storage problem, and ever
 
 1. The site is stopped. The command refuses when another connection of the app role is open.
 2. The new secret is already the last entry of `HMAC_SECRET_EXTRA`. The check value must fit the list without it.
-3. One transaction as the app role: lock `users`, `login_attempts`, `rate_limit_locks` and `sessions`, write the new values into `users` and `login_attempts`, delete locks and sessions, save the check value and the audit entry `login_secret_changed`.
+3. One transaction as the app role: lock `users`, `login_attempts`, `rate_limit_locks`, `sessions` and `site_state`, write the new values into `users` and `login_attempts`, delete locks and sessions, save the check value and the audit entry `login_secret_changed`.
 
 | Lab | Result |
 |-----|--------|
@@ -289,11 +299,19 @@ Until this is done, the reader shows its message for a storage problem, and ever
 | Login with both secrets | Works |
 | Login with only the old one | Refused |
 
+What task 18 found:
+
+- **An idle site has no connection.** The pool closes each one after 10 seconds, so the check of step 1 can miss a site that runs but is not used. The command therefore also says that the site must be stopped. If somebody forgets it, no data becomes wrong: all sessions are ended and nobody can log in with the old secrets, so nobody can add an account.
+- The check runs after the locks. A site that starts in the middle waits at `site_state` and then finds the new check value.
+- The command never needs the text of the check value: the saved one with the new secret around it must be the one of the whole list.
+- When the connection breaks, the command cannot always know whether the change was saved. A second run says so and changes nothing.
+- 200,000 attempts take about half a minute on a busy computer.
+
 **When it helps:** somebody saw the secret, but not the database. Then a later theft of the database is harmless again. **When it does not help:** somebody has the old secret and an old copy of the database. That person can find the ID numbers, whatever is changed later. Then the phone numbers of the admins are changed first, because login needs both numbers. The incident plan says this.
 
 ### 7.3 Ending sessions
 
-`npm run end-sessions`, or `-- --role=STUDENT`. One transaction with the audit entry `all_sessions_ended` and `{ role, count }`. A student in a running exam must log in again; the answers and the time of the attempt stay (ET).
+`npm run end-sessions`, or `-- --role=STUDENT`. One transaction with the audit entry `all_sessions_ended` and `{ role, count }`. A student in a running exam must log in again; the answers and the time of the attempt stay (ET). The site can go on running. The command first locks `sessions` against new rows, so a login that is not saved yet is ended too, and the next one works. Without the first `--`, npm keeps `--role` for itself; the command sees this and refuses, instead of ending all sessions.
 
 ### 7.4 Documents
 
@@ -314,6 +332,8 @@ It has the SQL to read the audit log by time, by user and by action, for a role 
 - **`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is always needed, also with one server.** Without it each build gives the actions other names. In the lab an open login form then ended on the error page after a new version. With one constant key it logged in.
 - **`NEXT_DEPLOYMENT_ID`** is the short Git commit at the build and the start. The next click on an old page then loads the new version with one full load.
 - `npm run check:exams` (8.3) asks for attempts that are not submitted and whose time is not over, and for midterm, final and additional exams that start within 60 minutes. Exams can stay open for days, so an open exam alone is only a warning.
+  Built in task 21: `WAIT` ends with exit code 1, `NOTE` with 0. A running attempt counts for every type, also a demo exam, because the site stops for a moment. Makeup exams count like exams; cancelled exams and withdrawn makeup exams do not. Practice exams do not count.
+- Both settings may be empty: the site then builds and runs as before, without this protection. A test with two builds (about 50 s) proves the open form and the open page; with another key for the second build it fails.
 - Order: `check:exams`, `backup`, build, stop, `db:deploy`, start, `check:deployment`.
 
 ## 9. What the host must offer
@@ -379,7 +399,7 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 
 ## 12. Not proved
 
-- **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. The checks at the start, the health addresses, the alarms and the page are built and proved (Phase 3), and backup and restore too (Phase 4). The rest of §5, §7 and §8 was tried in parts or not at all: `check:deployment`, `check:exams` and `end-sessions`.
+- **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. The checks at the start, the health addresses, the alarms and the page are built and proved (Phase 3), and backup and restore (Phase 4) and the commands for keys, sessions and deployments (Phases 5 and 6) too. Not proved: `check:deployment` against a real host.
 - **A real S3 storage for backups:** a key that only adds, deletion by age, and that nobody can replace a file. Only the small test server of S3 was used.
 - **A real host:** its proxy, HTTPS, limits for floods, scheduler, and a certificate that is checked.
 - **The size of a full year,** and a backup during a rush of 500 students.

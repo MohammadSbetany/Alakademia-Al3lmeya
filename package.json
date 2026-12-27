@@ -30,6 +30,10 @@
     "seed:dev": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/dev-seed.ts",
     "make:test-books": "node --import ./scripts/register-ts.mjs scripts/make-test-books.ts",
     "check:storage": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/check-storage.ts",
+    "add-secret": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/add-secret.ts",
+    "end-sessions": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/end-sessions.ts",
+    "check:deployment": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/check-deployment.ts",
+    "check:exams": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/check-exams.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

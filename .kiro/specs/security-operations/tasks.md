@@ -120,7 +120,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 
 - [x] 11. Add the two health addresses
   - Design: §6.1
-  - Files: `src/app/api/health/route.ts`, `src/app/api/health/alarms/route.ts`, `tests/integration/operations/health.test.ts`, `tests/unit/auth/authorization-coverage.test.ts` (two routes without a login, by name)
+  - Files: `src/app/api/health/route.ts`, `src/app/api/health/alarms/route.ts`, `tests/integration/operations/health.test.ts`, `tests/integration/built-alarms.test.ts`, `tests/unit/auth/authorization-coverage.test.ts` (two routes without a login, by name)
   - Tests: with the database stopped the first gives 200 at once and the second 503 within 6 seconds; 100 requests give one query; the body is one word; `no-store`
   - _Requirements: 5.1, 5.2, 5.8_
 
@@ -173,14 +173,14 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 
 **Model:** Opus.
 
-- [ ] 18. Add the extra secrets and `npm run add-secret`
+- [x] 18. Add the extra secrets and `npm run add-secret`
   - `HMAC_SECRET_EXTRA` in one function for all uses of the secret, and the command.
   - Design: §7.2. Prototype: `add-secret.mjs`, `experiments/secret.sh`. Missing: the list, the check value, the audit entry, parts for many attempts
   - Files: `src/lib/security/hmac.ts`, `session-token.ts`, `src/lib/operations/add-secret.ts`, `src/lib/db/queries/operations.ts`, `src/lib/config/env.ts`, `scripts/add-secret.ts`, `src/lib/audit/index.ts`, `package.json`, `.env.example`, `tests/unit/security/hmac.test.ts`, `tests/integration/operations/add-secret.test.ts`
   - Tests: without an extra secret every value is as before; login after one and after two changes; the connection breaks: nothing changed; another connection of the site: refused; the wrong old secret, the same secret again or a short one: refused; a new account and a second one with the same ID number
   - _Requirements: 7.4, 7.6, 7.7, 7.8_
 
-- [ ] 19. Add `npm run end-sessions`
+- [x] 19. Add `npm run end-sessions`
   - Design: §7.3
   - Files: `src/lib/operations/end-sessions.ts`, `scripts/end-sessions.ts`, `src/lib/audit/index.ts`, `package.json`, `tests/integration/operations/end-sessions.test.ts`
   - Tests: all, and one role; a wrong role name and a wrong database name; no change when the audit entry fails; a login at the same moment; a running attempt continues after the new login
@@ -190,14 +190,14 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 
 **Model:** 20 and 21 Opus, 22 and 23 Sonnet.
 
-- [ ] 20. Add `npm run check:deployment`
+- [x] 20. Add `npm run check:deployment`
   - Every line of §5. The tests use a small proxy that can be right or wrong.
   - Design: §5. Prototype: `ip-check.mjs`
   - Files: `src/lib/operations/check-deployment.ts`, `scripts/check-deployment.ts`, `package.json`, `tests/integration/operations/check-deployment.test.ts`
   - Tests: a right proxy; one that passes on, adds or removes the address; no redirect; a missing header; the same nonce twice; a wrong host name; a cached page; a seed account; the owner role; `log_error_verbosity` default; each gives its line and exit code 1; what the command leaves in the database is one failed login and its audit entry
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 8.1, 8.2, 8.6_
 
-- [ ] 21. Add `npm run check:exams` and the settings for new versions
+- [x] 21. Add `npm run check:exams` and the settings for new versions
   - Design: §8. Prototype: `experiments/skew.sh`
   - Files: `src/lib/operations/check-exams.ts`, `src/lib/db/queries/operations.ts`, `scripts/check-exams.ts`, `package.json`, `.env.example`, `tests/integration/operations/check-exams.test.ts`, `tests/integration/built-new-version.test.ts`
   - Tests: a running, a submitted and an ended attempt; an exam in 59 and in 61 minutes; an open exam without an attempt; a demo exam and a cancelled one; a makeup exam; an open form and an open page over two builds
