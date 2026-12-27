@@ -234,7 +234,7 @@ it.each(changing)('changes nothing for a request of another site: %s', async (na
   const book = await prepare()
   for (const origin of ['https://evil.example', 'null', `${server.url}.evil.example`, server.url.replace(/\d+$/, '1')]) {
     const { answer, text } = await booksUnchanged(() => ask(name, book, cookies.admin, origin))
-    expect([origin, answer]).toEqual([origin, name.startsWith('app/actions/') ? '500' : REFUSED])
+    expect([origin, answer]).toEqual([origin, name.startsWith('app/actions/') ? '403' : REFUSED])
     expect(text).not.toContain(book.name)
   }
 })

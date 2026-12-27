@@ -63,10 +63,11 @@ function fullWindow(request: NextRequest, now: number): number | null {
 
 /**
  * Next.js refuses these too, but as an error of the server. Without an Origin header it is another program and not a form
- * of another site, so Next.js lets it through. The routes under /api also refuse a missing one
+ * of another site, so Next.js lets it through. The routes under /api check the header themselves
  */
-const isForeignForm = ({ method, headers }: NextRequest) =>
-  method === 'POST' && headers.has('origin') && !hasOwnOrigin(headers)
+const isForeignForm = (request: NextRequest) =>
+  request.method === 'POST' && !pathOf(request).startsWith('/api/')
+  && request.headers.has('origin') && !hasOwnOrigin(request.headers)
 
 /** Limits the number of requests, refuses the forms of other sites and adds headers. Permissions are checked in every page, action and route, never here. */
 export function proxy(request: NextRequest) {
