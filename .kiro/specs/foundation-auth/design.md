@@ -718,6 +718,22 @@ COMMIT
 Redirect to dashboard based on role
 ```
 
+### Logout Flow
+
+```
+User clicks "تسجيل الخروج" (in the navigation and on /403)
+  ↓
+Server Action: logoutUser (public, so it also works with an expired session)
+  ↓
+Delete the session of this browser's token
+  → The database fails: log it without its message, and continue
+Clear the cookie
+  ↓
+Redirect to /login
+```
+
+Login, activation and logout replace the page in the browser history. The browser keeps no private page, so the back button shows the login page after a logout.
+
 ### Admin Account Management Flow
 
 Each flow below saves its changes and its audit entry in one transaction. Deactivate, reactivate and reset are buttons on the account list. Each opens a confirmation dialog, and only confirming it submits the Server Action. No page changes data when opened.
