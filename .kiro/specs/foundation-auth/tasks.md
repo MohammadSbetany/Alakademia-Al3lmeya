@@ -320,6 +320,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 ### Phase 13: Final check
 
 - [ ] 41. 👤 **YOU**: Check the pages on your Android phone and iPhone
+  - **One session for all phone tests:** `docs/phone-test.md`, steps 1–5 (and the logout in 29, 36, 44). It covers this task.
   - Connect the phones and the Mac to the same trusted Wi-Fi. The numbers of the test accounts are public and are enough to log in, so stop the server with Control + C when you finish.
 
     ```bash

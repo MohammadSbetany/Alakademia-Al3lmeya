@@ -439,6 +439,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 **Model:** Opus for tasks 57 and 58, a new subagent.
 
 - [ ] 56. 👤 **YOU**: Check the pages on your phones, and the new texts
+  - **One session for all phone tests:** `docs/phone-test.md`, steps 6–9, 36–38 and 57. It covers this task.
   - Fill the local database with test data, then start the site for the phones as in `foundation-auth` task 41. Stop the server with Control + C when you finish.
 
     ```bash

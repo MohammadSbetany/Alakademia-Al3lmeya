@@ -173,6 +173,7 @@ Skill `arabic-rtl-review` before each commit. Look at each page at 360 px and at
   - _Requirements: 4.1_
 
 - [ ] 19. 👤 **YOU**: Try the messages on your phones, in the Wi-Fi
+  - **One session for all phone tests:** `docs/phone-test.md`, steps 26–27. It covers this task.
   - An agent first starts the site for the phone, as in QE 49, and gives you the address.
   1. Open "النتائج الجاهزة" on the Android phone and log in as the test admin.
   2. Open a short message and press "مشاركة في واتساب". Choose a test group and send it. You should see every name on its own line, with its number on the right.

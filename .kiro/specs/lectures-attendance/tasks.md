@@ -333,6 +333,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 **Model:** Opus for tasks 40 and 41, a new subagent.
 
 - [ ] 39. 👤 **YOU**: Test on your phones, and read the new Arabic texts
+  - **One session for all phone tests:** `docs/phone-test.md`, steps 10–11, 30–34, 37 and 57. It covers this task.
   - Do these steps. Use an Android phone and an iPhone. The Mac and the phones must be on the same Wi-Fi at home.
     1. Open Terminal on the Mac. Run:
 

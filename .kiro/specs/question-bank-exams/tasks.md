@@ -447,6 +447,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - _Requirements: 5.1_
 
 - [ ] 49. 👤 **YOU**: Test on your phones, and read the new Arabic texts
+  - **One session for all phone tests:** `docs/phone-test.md`, steps 16–25, 29, 35 and 57. It covers this task.
   - Use an Android phone and an iPhone. The Mac and the phones must be on the same Wi-Fi.
   - Before you start, tell Claude: "prepare the database and the test file".
     1. Open Terminal on the Mac. Run:
