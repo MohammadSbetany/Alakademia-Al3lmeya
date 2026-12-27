@@ -122,7 +122,15 @@ export const PAGES: PageRow[] = [
 export const pathOf = (row: PageRow, ids: Ids) => row.path?.(ids) ?? `/${row.folder}`
 
 /** The folders of route handlers that only change data. There is nothing to open, so they have their own test */
-export const CHANGE_ROUTES = ['api/lectures/[id]/attendance']
+export const CHANGE_ROUTES: { folder: string; allow: 'ADMIN' | 'STUDENT'; wrong: 'ADMIN' | 'STUDENT'; method: 'POST' | 'PUT'; data: object }[] = [
+  { folder: 'api/lectures/[id]/attendance', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
+  { folder: 'api/exams/[id]/attempt', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: { intro: [] } },
+  { folder: 'api/attempts/[id]/page', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: {} },
+  {
+    folder: 'api/attempts/[id]/answers', allow: 'STUDENT', wrong: 'ADMIN', method: 'PUT',
+    data: { page: 1, tag: '', submit: false, choices: [] },
+  },
+]
 
 /** Where this visitor or user ends up when they open the page */
 export function destination(row: PageRow, who: Who, ids: Ids): string {

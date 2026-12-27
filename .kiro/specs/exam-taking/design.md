@@ -41,7 +41,7 @@ src/app/api/attempts/[id]/page/route.ts      # POST: this page is in use
 src/app/api/attempts/[id]/answers/route.ts   # PUT: save, submit, ask for changes
 src/app/exams/[id]/page.tsx, attempt/page.tsx
 src/app/student/exams/page.tsx
-src/components/exam-taking/  # ExamScreen, QuestionPager, SubmitDialog, Dialog, StartExam, EndedHere, ResultView, attempt-client.ts, use-leave-guard.ts
+src/components/exam-taking/  # ExamScreen, ExamBar, QuestionPager, SubmitDialog, StartExam, EndText, EndedHere, ResultView, attempt-client.ts, kept-choices.ts
 src/components/exams/        # ExamLink, AttemptList, AttemptView, IntroAnswers (staff)
 ```
 

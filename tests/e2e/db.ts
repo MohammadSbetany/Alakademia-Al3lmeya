@@ -6,7 +6,10 @@ import { STUDENT, type Account } from './accounts'
 import { e2eDatabase, e2eEnv } from './env'
 
 /** To prepare accounts, and to read what the pages must never show */
-export const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: e2eDatabase().url }) })
+export const db = new PrismaClient({
+  // UTC like the site. Otherwise a moment is saved some hours wrong
+  adapter: new PrismaPg({ connectionString: e2eDatabase().url, options: '-c TimeZone=UTC' }),
+})
 
 const HOMES: Record<Role, string> = {
   ADMIN: '/admin/dashboard',
