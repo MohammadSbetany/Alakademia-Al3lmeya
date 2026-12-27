@@ -35,7 +35,7 @@ function check(file: string, source: string): Entry[] {
   const isActions = /^\s*['"]use server['"]/.test(code)
 
   const entries: Entry[] = []
-  if (/^src\/pages\//.test(file)) return [{ id: file, problem: 'pages and API routes belong in src/app' }]
+  if (/^src\/pages\//.test(file)) return [{ id: file, problem: checkPagesRouter(file, code) }]
   // A hidden action inside another function is easy to forget
   if (directives > (isActions ? 1 : 0)) {
     entries.push({ id: `${file}#inline`, problem: "'use server' must be the first line of its file" })
@@ -55,6 +55,19 @@ function check(file: string, source: string): Entry[] {
   }
   if (entries.length === before) entries.push({ id: file, problem: 'no export was found' })
   return entries
+}
+
+// The one route of the Pages Router (books-library 10.3). requireAuth() does not work there.
+// download.test.ts asks it as a visitor, as every role, with a wrong ID and after a deactivation.
+const DOWNLOAD = 'src/pages/api/books/files/[fileId]/download.ts'
+const DOWNLOAD_ORDER = [
+  'await validateSession(token)', "if (!user) return refuse('session')", 'await fileAccess(user, ',
+  'if (!access.ok) return refuse(access.reason)', 'await send(', 'bookStorage().open(',
+]
+function checkPagesRouter(file: string, code: string): string | null {
+  if (file !== DOWNLOAD) return 'pages and API routes belong in src/app'
+  const places = DOWNLOAD_ORDER.map((text) => code.indexOf(text))
+  return places.every((place, i) => place > (places[i - 1] ?? 0)) ? null : 'must check the session and the file first'
 }
 
 // The checks are the first two statements, so nothing is read or changed before them,
@@ -232,6 +245,18 @@ describe('the scan', () => {
     ['with a check only for the login', ORIGIN + AUTH],
   ])('refuses a route %s', (_case, body) => {
     expect(bad(route, handler('POST', body))).toEqual([`${route}#POST`])
+  })
+
+  it('accepts only the download in the Pages Router, and only with its checks in order', () => {
+    const lines = DOWNLOAD_ORDER.map((text) => `  ${text}`)
+    const source = (parts: string[]) => `export default async function handler() {\n${parts.join('\n')}\n}\n`
+    expect(bad(DOWNLOAD, source(lines))).toEqual([])
+    expect(bad('src/pages/api/books/files/[fileId]/other.ts', source(lines))).toHaveLength(1)
+    for (let i = 0; i < 4; i++) {
+      expect(bad(DOWNLOAD, source(lines.toSpliced(i, 1)))).toEqual([DOWNLOAD])
+      expect(bad(DOWNLOAD, source([...lines.toSpliced(i, 1), lines[i]]))).toEqual([DOWNLOAD])
+      expect(bad(DOWNLOAD, source(lines.with(i, `  //${lines[i]}`)))).toEqual([DOWNLOAD])
+    }
   })
 
   it('refuses the origin check as the only check of an action or a page', () => {

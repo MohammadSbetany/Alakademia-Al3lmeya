@@ -43,6 +43,22 @@ export async function findCheckedUpload(tx: Tx, id: string) {
   return { id: upload.id, sizeBytes: upload.sizeBytes, pageCount: upload.pageCount }
 }
 
+/** For the name of a download. Also for an upload that admin has not published yet. Null: no such file */
+export async function findNameFacts(tx: Tx, fileId: string) {
+  const subject = { select: { name: true } } as const
+  const file = await tx.bookFile.findUnique({
+    where: { id: fileId },
+    select: { edition: { select: { title: true, subject, startYear: { select: { startDate: true, endDate: true } } } } },
+  })
+  if (file) {
+    const { title, startYear } = file.edition
+    const year = startYear && { startDate: fromColumn(startYear.startDate), endDate: fromColumn(startYear.endDate) }
+    return { title, subject: file.edition.subject.name, startYear: year }
+  }
+  const upload = await tx.bookUpload.findUnique({ where: { id: fileId }, select: { subject } })
+  return upload && { title: null, subject: upload.subject.name, startYear: null }
+}
+
 /** The first day of each year, by its ID */
 export async function yearStarts(tx: Tx, ids: string[]): Promise<Map<string, Day>> {
   const rows = await tx.academicYear.findMany({ where: { id: { in: ids } }, select: { id: true, startDate: true } })

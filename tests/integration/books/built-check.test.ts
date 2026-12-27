@@ -1,13 +1,13 @@
-import { createLocalStorage } from '@/lib/storage/local'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createSession } from '@/lib/auth'
 import { pageKey } from '@/lib/books'
 import { db } from '@/lib/db'
+import { createLocalStorage } from '@/lib/storage/local'
 import { createS3Storage } from '@/lib/storage/s3'
 import { cutPdf, testPdf } from '../../../scripts/test-pdf'
 import { subject } from '../academics/world'
 import { startBuiltServer } from '../setup/built-server'
-import { startS3Server } from '../storage/s3-server'
+import { s3Variables, startS3Server } from '../storage/s3-server'
 import { newUpload, uploader } from './world'
 
 // The worker is a file of its own. Only the built site shows whether it and pdfjs are found there
@@ -25,11 +25,7 @@ describe.each(['local', 's3'])('on the built site with the driver %s', (driver) 
   let server: Awaited<ReturnType<typeof startBuiltServer>>
   beforeAll(async () => {
     s3 = await startS3Server()
-    const { endpoint, region, bucket, accessKeyId, secretAccessKey } = s3.config
-    server = await startBuiltServer(driver === 'local' ? {} : {
-      STORAGE_DRIVER: 's3', S3_ENDPOINT: endpoint, S3_REGION: region, S3_BUCKET: bucket,
-      S3_ACCESS_KEY_ID: accessKeyId, S3_SECRET_ACCESS_KEY: secretAccessKey,
-    })
+    server = await startBuiltServer(driver === 'local' ? {} : s3Variables(s3.config))
   }, 30_000)
   afterAll(async () => {
     await server?.stop()

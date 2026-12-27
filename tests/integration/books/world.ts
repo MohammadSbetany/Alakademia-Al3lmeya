@@ -41,8 +41,8 @@ export async function newFile(editionId: string, data: Partial<Prisma.BookFileUn
 }
 
 /** A new current file for the edition. The old one stays */
-export async function replaceFile(editionId: string): Promise<string> {
-  const { id } = await newFile(editionId)
+export async function replaceFile(editionId: string, data: Partial<Prisma.BookFileUncheckedCreateInput> = {}): Promise<string> {
+  const { id } = await newFile(editionId, data)
   await db.bookEdition.update({ where: { id: editionId }, data: { currentFileId: id } })
   return id
 }

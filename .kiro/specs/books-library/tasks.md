@@ -217,7 +217,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: admin and teacher; other teacher, student, visitor, deactivated account and after logout get no byte; unknown ID, no UUID, page 0, past the end; hidden; replaced file gives 409; `no-store`, `X-Accel-Buffering`, length; storage off gives 503 and a log with book ID and page only; the address copied a moment before does not work without the session
   - _Requirements: 4.13, 7.1, 7.3, 7.6, 7.9, 7.11, 10.1, 10.8, 10.9, 10.10, 12.6, 12.7_
 
-- [ ] 19. Download the original file
+- [x] 19. Download the original file
   - The one route of the Pages Router. The default name comes from `messages.books.defaultTitle`, the years from `yearName`. The scan test allows exactly this file in `src/pages/`.
   - Prototype: `src/pages/api/books/files/[fileId]/download.ts`, `findNameFacts`
   - Files: `src/pages/api/books/files/[fileId]/download.ts`, `src/lib/db/queries/books.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/books/download.test.ts`
