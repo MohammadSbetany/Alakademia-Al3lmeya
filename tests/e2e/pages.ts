@@ -242,6 +242,12 @@ export const PAGES: PageRow[] = [
     heading: messages.lectures.new.edit,
   },
   {
+    folder: 'admin/offerings/[id]/percentages',
+    allow: 'ADMIN',
+    path: ({ offering }) => `/admin/offerings/${offering}/percentages`,
+    heading: messages.grades.percentages,
+  },
+  {
     folder: 'admin/offerings/[id]/lectures/add',
     allow: 'ADMIN',
     path: ({ offering }) => `/admin/offerings/${offering}/lectures/add`,

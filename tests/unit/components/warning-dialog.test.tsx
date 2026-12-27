@@ -174,6 +174,17 @@ describe('the warning dialog', () => {
     expect(within(box).getAllByRole('button').map((b) => b.textContent)).toEqual([messages.ui.cancel])
   })
 
+  it('shows each old and new grade below all warnings, also those of a second group (grades 1.3)', async () => {
+    const grade = (name: string, old: string, now: string): WarningGroup =>
+      ({ student: null, warnings: [{ code: 'W49', params: { count: 1, students: [{ name, old, new: now }] } }], fingerprint: name })
+    action.mockResolvedValue(warn(grade('سارة', '75', '65'), grade('عمر', '49', '50'), second))
+    await send()
+    const text = (await screen.findByRole('dialog')).textContent!
+    const change = (name: string, old: string, now: string) => `${name}${old} ← ${messages.grades.becomes} ${now}`
+    expect(text).toContain(change('سارة', '75', '65') + change('عمر', '49', '50'))
+    expect(text.indexOf('سارة')).toBeGreaterThan(text.indexOf(warningText(W9)))
+  })
+
   it('keeps the buttons outside the part that scrolls', async () => {
     action.mockResolvedValue(warn(general, first, second))
     await send()

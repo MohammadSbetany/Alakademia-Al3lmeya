@@ -134,7 +134,7 @@ export function findOffering(tx: Tx, id: string) {
       id: true,
       semester: true,
       subject: { select: { name: true } },
-      academicYear: { select: { startDate: true, endDate: true } },
+      academicYear: { select: { id: true, startDate: true, endDate: true } },
       classSubjects: {
         where: { removedAt: null },
         select: { class: { select: CLASS } },
@@ -166,26 +166,6 @@ export function findTeacherChoices(tx: Tx, search: string, exceptIds: string[]) 
 
 /** Enrollments that did not end early, also completed ones */
 const inOffering = (offeringId: string): Prisma.EnrollmentWhereInput => ({ offeringId, endedOn: null })
-
-export function countOfferingStudents(tx: Tx, offeringId: string): Promise<number> {
-  return tx.enrollment.count({ where: inOffering(offeringId) })
-}
-
-export function findOfferingStudents(tx: Tx, offeringId: string, page: { skip: number; take: number }) {
-  return tx.enrollment.findMany({
-    where: inOffering(offeringId),
-    select: {
-      membership: {
-        select: {
-          student: { select: { id: true, fullName: true, deactivatedAt: true } },
-          class: { select: { name: true } },
-        },
-      },
-    },
-    orderBy: [{ membership: { student: { fullName: 'asc' } } }, { studentId: 'asc' }],
-    ...page,
-  })
-}
 
 /** Every class with its year, for choosing where a student goes. The latest year first */
 export function findAllClasses(tx: Tx) {

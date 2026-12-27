@@ -958,7 +958,7 @@ Two route handlers, `POST /api/offerings/[id]/activities` and `POST /api/classes
 | `GradesTable` | Cards at 360 px, a table from 768 px |
 | `PercentagesForm` | Fields with `inputMode="decimal"`, total in a `role="status"` area |
 | `ActivitiesForm` | One row for each student: name, class, field, "من [max]". The wrong field has `aria-invalid` and its text below |
-| `GradeChanges` | The list of 1.3 inside `WarningDialog`: "[name]: [old] ← [new]", scrolls inside the dialog |
+| `GradeChanges` | The list of 1.3 below all warnings of `WarningDialog`, in every form that uses it: the name, and "[old] ← [new]" under it. It scrolls inside the dialog |
 | `ReleaseList` | Checkboxes stay while filters change, as in AS §10.5 |
 
 - Numbers stand in `<bdi>`, so "17 من 20" keeps its order. The arrow of `GradeChanges` points to the left, from old to new in Arabic.
@@ -1015,6 +1015,7 @@ export const gradesMessages = {
     movedFrom: 'منقولة من {class}', // N
     // Percentages and pass mark
     percentages: 'النسب', // N
+    editPercentages: 'تعديل النسب', // N
     percentage: 'النسبة', total: 'المجموع: {total}%', totalNot100: 'مجموع النسب {total}% وليس 100%', passMark: 'علامة النجاح',
     percentageInvalid: 'النسبة يجب أن تكون رقمًا بين 0 و100، بمنزلتين عشريتين على الأكثر',
     passMarkInvalid: 'علامة النجاح يجب أن تكون رقمًا صحيحًا بين 1 و100',
@@ -1037,7 +1038,7 @@ export const gradesMessages = {
     fillZero: 'احتساب الناقص صفرًا',
     confirmZero: 'سيُحفظ صفر من الإدارة لكل جزء ناقص. عدد الطلاب: {count}.', // N
     endRelease: 'إلغاء الإصدار', nothingReady: 'لا توجد علامات مكتملة لإصدارها',
-    oldNew: '{name}: {old} ← {new}', // N
+    becomes: 'تصبح', // N. For screen readers, in place of the arrow of `GradeChanges`
     // Lists
     pendingTitle: 'نتائج امتحانات بانتظار القرار', inUse: 'العلامة الحالية', newGrade: 'العلامة الجديدة', // N: inUse, newGrade
     useResult: 'اعتماد النتيجة', keepGrade: 'إبقاء العلامة الحالية',
@@ -1047,6 +1048,9 @@ export const gradesMessages = {
     automaticFailed: 'تعذّر النقل التلقائي', tryAgain: 'إعادة المحاولة',
     tookSubjects: 'لهذا الطالب مواد من الصف التالي درسها من قبل. اختر مواده وحده', // N
     placedByMistake: 'سبق أن أُضيف الطالب إلى الصف التالي بالخطأ', // N
+    // The offering and the page of one student, for staff
+    student: 'الطالب', studentsAndGrades: 'الطلاب والعلامات', subjectGrade: 'علامة المادة', activitiesGrades: 'علامات الأنشطة', // N
+    ended: 'انتهى التسجيل', toOffering: 'العودة إلى المقرر', // N
     // History (admin)
     history: 'سجل العلامة', // N
     source: { ADMIN: 'علامة من الإدارة', RESULT: 'نتيجة الامتحان', ACTIVITIES: 'علامة الأنشطة', MOVED: 'منقولة', ZERO: 'لم يُقدَّم الامتحان' }, // N: RESULT, ACTIVITIES

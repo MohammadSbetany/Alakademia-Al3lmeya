@@ -9,6 +9,8 @@ const src = join(import.meta.dirname, '../../../src')
 const MAY_READ = [
   'app/actions/semester-recitations.ts',
   'app/api/classes/[id]/semester-recitations/route.ts',
+  'components/grades/GradesTable.tsx',
+  'components/grades/RecitationText.tsx',
   'lib/audit/index.ts',
   'lib/db/queries/academic-records.ts',
   'lib/db/queries/grade-pages.ts',

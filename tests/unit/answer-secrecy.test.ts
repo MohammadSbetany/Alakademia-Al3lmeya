@@ -23,7 +23,8 @@ const READERS: string[] = [
 
 /** The only files outside app/admin/ and app/teacher/ that may reach them: actions and routes for admin and teachers */
 const STAFF = [
-  'app/actions/exam-intro.ts', 'app/actions/exam-picks.ts', 'app/actions/exam-questions.ts', 'app/actions/exams.ts', 'app/actions/makeups.ts',
+  'app/actions/exam-intro.ts', 'app/actions/exam-picks.ts', 'app/actions/exam-questions.ts', 'app/actions/exams.ts', 'app/actions/grades.ts',
+  'app/actions/makeups.ts',
   'app/actions/question-bank.ts', 'app/actions/question-import.ts',
   'app/actions/question-reports.ts',
   'app/api/offerings/[id]/activities/route.ts',

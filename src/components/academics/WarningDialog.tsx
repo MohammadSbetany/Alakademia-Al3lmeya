@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { GradeChanges } from '@/components/grades/GradeChanges'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import type { Warning, WarningGroup } from '@/lib/academics/warnings'
@@ -59,6 +60,8 @@ export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = 
             </div>
           ))}
           {details}
+          {/* Last, because the list can be long and no warning may hide below it */}
+          <GradeChanges changes={groups.flatMap(({ warnings }) => warnings.flatMap((w) => (w.code === 'W49' ? w.params.students : [])))} />
         </div>
       }
     >

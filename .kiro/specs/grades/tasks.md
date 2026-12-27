@@ -291,7 +291,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: teacher without or with an ended assignment gets nothing; no hidden field in a teacher row; admin also sees students who left; wrong ID; no phone or ID number
   - _Requirements: 13.1, 13.3, 13.4, 13.5, 14.3, 14.4_
 
-- [ ] 28. Build the grades of an offering for admin, and the percentages page (Sonnet)
+- [x] 28. Build the grades of an offering for admin, and the percentages page (Sonnet)
   - `GradesTable`, `PercentagesForm`, `GradeChanges` inside `WarningDialog`. **Needs:** tasks 12, 27
   - Design: §11.3, §11.5
   - Files: `src/app/admin/offerings/[id]/page.tsx`, `.../percentages/page.tsx`, `src/components/grades/`, `src/app/actions/grades.ts`, `tests/integration/grades/pages-admin.test.ts`

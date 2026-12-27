@@ -114,6 +114,14 @@ export async function fill(s: School, student: Student, key: string, midterm: 0 
   await enter(s, student.e[key], ACTIVITIES, activities)
 }
 
+/** Pages and Server Actions use the real clock, and this world is in the future. So its exams move back one year, before the first attempt */
+export async function past({ c }: Pick<School, 'c'>): Promise<void> {
+  const back = (day: Date | null) => new Date(day!.getTime() - 365 * 86_400_000)
+  for (const { id, startsAt, endsAt } of await db.exam.findMany({ where: { offeringId: { in: c.all } } })) {
+    await db.exam.update({ where: { id }, data: { startsAt: back(startsAt), endsAt: back(endsAt) } })
+  }
+}
+
 /** A release, with the points that count from now on (3.7) */
 export async function release(s: Pick<School, 'admin'>, enrollmentId: string, now = NOW): Promise<void> {
   const [fact] = await loadFacts(db, [enrollmentId], now)
