@@ -1,9 +1,11 @@
 'use client'
 
 import { useState, useSyncExternalStore } from 'react'
+import { copyText } from '@/components/share/share'
 import { Button } from '@/components/ui/Button'
 import { BUTTON, VARIANTS } from '@/components/ui/button-style'
 import { fillText, formatDate, formatTime, messages } from '@/lib/i18n'
+import { whatsAppAddress } from '@/lib/share'
 
 const texts = messages.examLink
 const never = () => () => {}
@@ -29,28 +31,23 @@ export function ExamLink({ examId, name, subject, endsAt }: Props) {
     fillText(texts.ends, { date: formatDate(end), time: formatTime(end) }),
     `${site}/exams/${examId}`,
   ].join('\n')
+  const address = whatsAppAddress(message)
 
   async function copy() {
     setResult(null)
-    try {
-      await navigator.clipboard.writeText(message)
-      setResult('copied')
-    } catch {
-      setResult('copyFailed')
-    }
+    setResult((await copyText(message)) ? 'copied' : 'copyFailed')
   }
 
   return (
     <div>
       <div className="flex flex-col gap-3 sm:flex-row">
-        {/* A link, so that no popup blocker stops it. WhatsApp does not learn from which page it came */}
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(message)}`}
-          target="_blank" rel="noopener noreferrer"
-          className={`${BUTTON} ${VARIANTS.primary}`}
-        >
-          {texts.share}
-        </a>
+        {/* A link, so that no popup blocker stops it. WhatsApp does not learn from which page it came.
+            Only names full of rare signs make it too long. Then copying is left */}
+        {address && (
+          <a href={address} target="_blank" rel="noopener noreferrer" className={`${BUTTON} ${VARIANTS.primary}`}>
+            {texts.share}
+          </a>
+        )}
         <Button variant="secondary" onClick={copy}>{texts.copy}</Button>
       </div>
       <p role="status" className="font-bold not-empty:mt-3">{result && texts[result]}</p>

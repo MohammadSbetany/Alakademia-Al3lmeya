@@ -18,6 +18,7 @@ const READERS: string[] = [
   'lib/db/queries/question-imports.ts',
   'lib/db/queries/question-reports.ts',
   'lib/db/queries/question-versions.ts',
+  'lib/db/queries/ready-results.ts',
 ]
 
 /** The only files outside app/admin/ and app/teacher/ that may reach them: actions and routes for admin and teachers */

@@ -88,6 +88,12 @@ describe('attachment', () => {
     expect(new Headers({ 'content-disposition': header }).get('content-disposition')).toBe(header)
   })
 
+  it('has another simple name for a file that is not a book', () => {
+    const header = attachment('الفقه - امتحان نصفي - 2026-2027.pdf', 'answers.pdf')
+    expect(header).toMatch(/^attachment; filename="answers\.pdf"; filename\*=UTF-8''[\w.~%-]+$/)
+    expect(read(header)).toBe('الفقه - امتحان نصفي - 2026-2027.pdf')
+  })
+
   it('cannot be left by a name', () => {
     const name = `a'b(c)*;"d%\r\nx: y.pdf`
     const header = attachment(name)

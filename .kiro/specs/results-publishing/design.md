@@ -83,7 +83,7 @@ getAnswers(examId, now?): Promise<{ data; subject; type; year } | 'NOT_READY' | 
 - `mark` is a hash of everything shown about an exam. `answersMark` is a hash of the content of the PDF only.
 - `ResultsWatch` asks `GET /api/ready-results/marks?exam=…&class=…` every 30 s while visible, when admin returns, and after a logout in another tab. A different mark → `router.refresh()`. A failed request changes nothing. A redirect opens the login.
 - `AnswersFile` has `answersMark` as its key: an old file disappears at once, before the new one is loaded. `ReplacedNote` shows the text of 5.3.
-- **Note of 5.4:** the latest time after the release of: an entered grade (`saved_at`); a later `USED` row with another result; the end of a makeup exam with an attempt; `corrected_at` when a student of the class has a result from the exam. The first `USED` row does not count, because it only writes down what was there. For a moved grade (GR 8.1): the same changes, the correction and the release of the same exam in the old enrollments.
+- **Note of 5.4:** the latest time after the release of: an entered grade (`saved_at`); a later `USED` row with another result; the end of a makeup exam with an attempt, or its withdrawal after that end, because the old result is then back; `corrected_at` when a student of the class has a result from the exam. The first `USED` row does not count, because it only writes down what was there. For a moved grade (GR 8.1): the same changes, the correction and the release of the same exam in the old enrollments.
 
 ## 6. Answers PDF
 

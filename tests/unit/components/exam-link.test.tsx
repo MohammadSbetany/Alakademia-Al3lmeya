@@ -49,3 +49,18 @@ it.each([
   expect(spoken()).toEqual([texts.copyFailed])
   expect(container.querySelector('.select-all')!.textContent).toBe(MESSAGE)
 })
+
+it('copies also without HTTPS, where a browser has only the old way', async () => {
+  vi.stubGlobal('navigator', {})
+  const copied: string[] = []
+  const execCommand = () => {
+    copied.push((document.activeElement as HTMLTextAreaElement).value)
+    return true
+  }
+  Object.assign(document, { execCommand })
+  render(link)
+  await copy()
+  Reflect.deleteProperty(document, 'execCommand')
+  expect(copied).toEqual([MESSAGE])
+  expect(spoken()).toEqual([texts.copied])
+})

@@ -34,21 +34,21 @@ All code that phases 1 to 4 need is in `lane/review-auth` (checked at `8556ea3`)
 
 ### Phase 1: Shared base
 
-- [ ] 1. Add the texts (Sonnet)
+- [x] 1. Add the texts (Sonnet)
   - `readyResults` with every text of the requirements, and the new ones of §11.
   - Design: §11. Prototype: `lib/i18n/messages/ready-results.ts`
   - Files: `src/lib/i18n/messages/ar.ts`, `tests/unit/i18n/messages.test.ts`
   - Tests: every quoted text of the requirements exists exactly; Arabic is still only in the allowed files. The scan also leaves out `.ttf`, as `.png`
   - _Requirements: 1.5, 1.8, 3.4, 3.8, 3.9, 3.10, 4.3, 4.7, 4.14, 4.15, 5.3, 5.4, 5.5, 6.5_
 
-- [ ] 2. Add the link, copying and the share window, and use them in `ExamLink` (Sonnet)
+- [x] 2. Add the link, copying and the share window, and use them in `ExamLink` (Sonnet)
   - `whatsAppAddress()`, `copyText()`, `openShareWindow()`, `saveFile()`, `ShareText`. `ExamLink` keeps its texts and gets copying without HTTPS.
   - Design: §4, §7. Prototype: `lib/share/index.ts`, `components/share/`. Missing: the change of `ExamLink`
   - Files: `src/lib/share/index.ts`, `src/components/share/{share.ts,ShareText.tsx}`, `src/components/exams/ExamLink.tsx`, `tests/unit/share/share.test.ts`, `tests/unit/components/{share-text,exam-link}.test.tsx`
   - Tests: 2,000 characters are a link, 2,001 are not; the link gives back the same text; share window closed, refused, missing; copy refused selects the whole text; no address of the page in the link or the shared text
   - _Requirements: 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 3.12, 4.14_
 
-- [ ] 3. Move the font rule, and prepare the changes in books (Opus)
+- [x] 3. Move the font rule, and prepare the changes in books (Opus)
   - `needsQuranFont()` out of `QuestionText.tsx` into `question-bank/font.ts`; `count` and `pageAt()` in `pdf.ts`; the simple name in `attachment()`.
   - Design: §4, §14. Prototype: `lib/question-bank/font.ts`, `earlier-specs.patch`. Missing: `QuestionText.tsx` still has its own copy of the rule
   - Files: `src/lib/question-bank/font.ts`, `src/components/question-bank/QuestionText.tsx`, `src/components/books/pdf.ts`, `src/lib/books/delivery.ts`, their tests
@@ -59,21 +59,21 @@ All code that phases 1 to 4 need is in `lane/review-auth` (checked at `8556ea3`)
 
 **Model:** Opus. Skill `grade-rules-check` before each commit.
 
-- [ ] 4. Add the queries
+- [x] 4. Add the queries
   - Everything of §3, IDs with `changeInput.id`. The only condition for "released" is `isReleased(now)`. The file joins `READERS`.
   - Design: §3, §5. Prototype: `lib/db/queries/ready-results.ts`
   - Files: `src/lib/db/queries/ready-results.ts`, `tests/unit/answer-secrecy.test.ts`, `tests/integration/ready-results/queries.test.ts`
   - Tests: order by end; draft, running, waiting, cancelled, additional and demo exams are never there, also not in the filter choices; served class and class of a single student; number of open makeup exams; one flat `UNION` (time)
   - _Requirements: 1.1, 1.3, 1.6, 1.7, 1.8, 5.6, 6.4_
 
-- [ ] 5. Decide who has full marks, and write the message
+- [x] 5. Decide who has full marks, and write the message
   - `countedGrade()`, `hasFullMarks()`, `fullMarksMessage()`. Pure. No second calculation of a grade.
   - Design: §4. Prototype: `full-marks.ts`, `message.ts`
   - Files: `src/lib/ready-results/{full-marks,message}.ts`, `tests/unit/ready-results/{full-marks,message}.test.ts`
   - Tests: 5.5 of 5.5 counts, 99.99 of 100 does not; no points; admin grade in both directions; 0%; own makeup exam open; the message byte for byte as 3.1 and 3.2, also with direction characters and line breaks in a name; no other data in it
   - _Requirements: 2.2, 2.3, 2.4, 2.8, 3.1, 3.2, 3.3_
 
-- [ ] 6. Read the page, one exam and the marks from one state
+- [x] 6. Read the page, one exam and the marks from one state
   - `getReadyResults()`, `getReadyExam()`, `getMarks()` in one `RepeatableRead` transaction that is `READ ONLY`. The notes of 5.4 and 5.5, also for moved grades. The comparison with the second program.
   - Design: §1, §4, §5, §12. Prototype: `view.ts`, `tests/ready/{names,state,world}.test.ts`, `second_names.py`
   - Files: `src/lib/ready-results/{index,view}.ts`, `tests/integration/ready-results/{names,state,world}.test.ts`, `tests/integration/ready-results/helpers/second_names.py`
