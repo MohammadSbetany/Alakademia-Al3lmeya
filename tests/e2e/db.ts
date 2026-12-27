@@ -23,11 +23,16 @@ const HOMES: Record<Role, string> = {
 
 /**
  * Numbers and a name that no other test uses, also in the other viewport and in a repeated run.
- * `group` is different in each spec file, `number` in each account of the file.
+ * `group` is different in each spec file (0 to 49, the list is below), `number` in each account of the file.
+ * insertClass() uses `group` + 50 for its student.
+ *
+ * 0 accessibility (courses), 1 account-management, 2 permissions, 3 accessibility, 4 exam-secrecy, 5 exam-taking, 6 books-admin,
+ * 8 books-reading, 10 attendance, 11 lectures, 12 to 14 academic structure, 15 to 19 question bank, exams and practice
  */
 export function newPerson(testInfo: TestInfo, group: number, number: number, role: Role = 'STUDENT'): Account {
   const viewport = { mobile: 1, desktop: 2 }[testInfo.project.name] ?? 3
-  const code = `${group}${viewport}${String(testInfo.repeatEachIndex).padStart(2, '0')}${String(number).padStart(2, '0')}`
+  if (group > 99 || number > 99 || testInfo.repeatEachIndex > 9) throw new Error('These numbers would also be those of another account')
+  const code = `${String(group).padStart(2, '0')}${viewport}${testInfo.repeatEachIndex}${String(number).padStart(2, '0')}`
   return {
     fullName: `حساب فحص ${code}`,
     home: HOMES[role],
@@ -99,7 +104,7 @@ export async function insertClass(testInfo: TestInfo, group: number) {
     data: { classId: klass, offeringId: offering, subjectId, semester: 'FIRST', createdAt: new Date() },
   })
   // A student of the class, for the pages of one student
-  const person = newPerson(testInfo, group + 4, testInfo.workerIndex)
+  const person = newPerson(testInfo, group + 50, testInfo.workerIndex)
   const student = await insertAccount(person)
   const startActionId = (await db.studentAction.create({ data: { studentId: student, createdAt: new Date() } })).id
   const startedOn = day(2026, '09-01')

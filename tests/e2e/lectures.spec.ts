@@ -42,7 +42,7 @@ const selected = (page: Page, count: number) =>
 const create = (page: Page) => page.getByRole('button', { name: n.create })
 
 test('admin adds the weekly lectures of a month, without a holiday', async ({ page }, testInfo) => {
-  const course = await insertCourse(testInfo, 8, 1)
+  const course = await insertCourse(testInfo, 11, 1)
   const month = `${course.startYear}-10`
   const sundays = daysOf(month, 0)
   const holiday = sundays[1]
@@ -82,7 +82,7 @@ test('admin adds the weekly lectures of a month, without a holiday', async ({ pa
 })
 
 test('the warnings come with their dates, in a dialog that the keyboard can close', async ({ page }, testInfo) => {
-  const course = await insertCourse(testInfo, 8, 2)
+  const course = await insertCourse(testInfo, 11, 2)
   // Before the semester and in the past: W19 and W20
   const sundays = daysOf('2025-03', 0)
   await logIn(page, ADMIN)
@@ -117,7 +117,7 @@ test('the warnings come with their dates, in a dialog that the keyboard can clos
 })
 
 test('a date that cannot be saved is refused by the preview', async ({ page }, testInfo) => {
-  const course = await insertCourse(testInfo, 8, 3)
+  const course = await insertCourse(testInfo, 11, 3)
   await logIn(page, ADMIN)
   await preview(page, course.offering, '1999-12-01', '1999-12-31')
   await expect(page.getByText(messages.ui.dateInvalid)).toBeVisible()
@@ -125,7 +125,7 @@ test('a date that cannot be saved is refused by the preview', async ({ page }, t
 })
 
 test('admin selects lectures, cancels them and restores one', async ({ page }, testInfo) => {
-  const course = await insertCourse(testInfo, 8, 4)
+  const course = await insertCourse(testInfo, 11, 4)
   const days = daysOf(`${course.startYear}-11`, 1).concat(daysOf(`${course.startYear}-12`, 1))
   const ids: string[] = []
   for (const day of days) ids.push(await course.lecture(day, '10:00', '11:00'))
@@ -184,7 +184,7 @@ test('admin selects lectures, cancels them and restores one', async ({ page }, t
 })
 
 test('the student sees the lecture, the status and a cancelled one', async ({ page, browser }, testInfo) => {
-  const course = await insertCourse(testInfo, 8, 5)
+  const course = await insertCourse(testInfo, 11, 5)
   const [past, later] = ['2026-10-05', `${course.startYear}-11-02`]
   const now = await course.lecture()
   const before = await course.lecture(past, '10:00', '11:00')

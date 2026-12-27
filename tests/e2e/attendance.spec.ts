@@ -12,7 +12,7 @@ test.afterAll(() => db.$disconnect())
 
 /** A new subject with a lecture of today, and its teacher on the recording page */
 async function open(page: Page, testInfo: TestInfo, number: number, options?: Parameters<typeof insertCourse>[3]) {
-  const course = await insertCourse(testInfo, 4, number, options)
+  const course = await insertCourse(testInfo, 10, number, options)
   const lecture = await course.lecture()
   await logIn(page, course.teacher)
   await page.goto(`/teacher/lectures/${lecture}`)
@@ -298,7 +298,7 @@ test('search and class filter keep the choices', async ({ page }, testInfo) => {
 })
 
 test('leaving with unsaved choices asks first: a link, the back button, reload and logout', async ({ page }, testInfo) => {
-  const course = await insertCourse(testInfo, 4, 10)
+  const course = await insertCourse(testInfo, 10, 10)
   const id = await course.lecture()
   await logIn(page, course.teacher)
   await page.goto('/teacher/lectures')
@@ -372,7 +372,7 @@ test('an ended session: nothing is saved and the login page opens', async ({ pag
 })
 
 test('the recording page in WebKit', async ({ page: chrome, context: chromeContext, baseURL, viewport }, testInfo) => {
-  const course = await insertCourse(testInfo, 4, 12, { students: 14 })
+  const course = await insertCourse(testInfo, 10, 12, { students: 14 })
   const id = await course.lecture()
   const browser = await webkit.launch()
   try {
