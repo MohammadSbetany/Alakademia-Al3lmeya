@@ -16,16 +16,24 @@ const READERS: string[] = [
   'lib/db/queries/question-versions.ts',
 ]
 
-/** What student pages use: queries, actions, routes and operations. All files in app/student/ are added below */
+/** Shows a student the released results. So it reaches this one reader, and studentResult() has the check inside */
+const EXAM_PAGE = 'app/exams/[id]/page.tsx'
+const RESULTS = 'lib/db/queries/exam-results.ts'
+
+/** Everything in these folders is for students */
+const STUDENT_FOLDERS = ['app/student/', 'app/exams/', 'app/api/attempts/', 'components/exam-taking/']
+/** What else student pages use: queries, actions, routes and operations */
 const STUDENT_FILES = [
-  'app/actions/makeup-request.ts', 'app/api/attempts/[id]/answers/route.ts', 'app/api/attempts/[id]/page/route.ts',
-  'app/api/exams/[id]/attempt/route.ts', 'lib/db/queries/exam-intro.ts', 'lib/db/queries/exam-release.ts',
-  'lib/db/queries/exam-view.ts', 'lib/db/queries/makeups.ts', 'lib/db/queries/own-exams.ts',
-  'lib/db/queries/practice-questions.ts', 'lib/exams/intro-rules.ts', 'lib/exams/request-makeup.ts', 'lib/exams/rules.ts',
+  'app/actions/makeup-request.ts', 'app/api/exams/[id]/attempt/route.ts', 'lib/db/queries/exam-attempts.ts',
+  'lib/db/queries/exam-intro.ts', 'lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/makeups.ts',
+  'lib/db/queries/own-exams.ts', 'lib/db/queries/practice-questions.ts', 'lib/exams/attempts.ts', 'lib/exams/intro-rules.ts',
+  'lib/exams/request-makeup.ts', 'lib/exams/rules.ts',
 ]
 
 const readsAnswers = (source: string) => /answer_?keys?\b|import_?previews?\b/i.test(source)
-const studentFiles = [...sourceFiles.filter((file) => file.startsWith('app/student/')), ...STUDENT_FILES]
+const studentFiles = [
+  ...sourceFiles.filter((file) => STUDENT_FOLDERS.some((folder) => file.startsWith(folder))), ...STUDENT_FILES,
+]
 
 /** The files of `readers` that `file` reaches at runtime */
 const leaks = (file: string, readers: string[]) => reachedFrom(file, { values: true }).filter((found) => readers.includes(found))
@@ -45,7 +53,28 @@ describe('the correct answers', () => {
 
   it.each(studentFiles)('are never reached from %s', (file) => {
     expect(sourceFiles).toContain(file)
-    expect(leaks(file, READERS)).toEqual([])
+    expect(leaks(file, READERS)).toEqual(file === EXAM_PAGE ? [RESULTS] : [])
+    // These two export operations of staff (C2 in the tasks of exam-taking)
+    expect(leaks(file, ['lib/exams/index.ts', 'lib/question-bank/index.ts'])).toEqual([])
+  })
+
+  it('reach the page of an exam only directly, so nothing else for students can use them', () => {
+    const importers = studentFiles.filter((file) => importsOf(file, { values: true }).includes(RESULTS))
+    expect(importers.filter((file) => file !== EXAM_PAGE)).toEqual([])
+  })
+})
+
+describe('the end of an attempt', () => {
+  // "Ended" is only `ends_at` (exam-taking D1). A query that asks `end_kind` alone would forget the ones whose time is over
+  it('is read from end_kind only where the kind of the end matters', () => {
+    const files = sourceFiles.filter((file) => {
+      if (file.startsWith('lib/i18n/')) return false
+      const source = readSource(file)
+      return /exam_?attempts?\b|LockedAttempt|AttemptEnd/i.test(source) && /\bend_?kind\b/i.test(source)
+    })
+    expect(files.sort()).toEqual([
+      'lib/db/queries/exam-attempts.ts', 'lib/db/queries/exam-results.ts', 'lib/db/queries/own-exams.ts', 'lib/exams/attempts.ts',
+    ])
   })
 })
 

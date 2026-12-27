@@ -41,8 +41,21 @@ const otherQuestions = () => db.$transaction([
   db.$executeRaw`UPDATE exam_questions SET points = points + 1`,
 ])
 
+/** Turns round the questions of every exam and the options of every question. Each key stays with its text */
+const otherOrder = () => db.$transaction([
+  db.$executeRaw`UPDATE exam_questions SET position = 1000 - position`,
+  db.$executeRaw`ALTER TABLE question_versions DISABLE TRIGGER refuse_update`,
+  db.$executeRaw`UPDATE question_versions SET
+    options = ARRAY(SELECT o FROM unnest(options) WITH ORDINALITY u (o, i) ORDER BY i DESC),
+    option_keys = ARRAY(SELECT o FROM unnest(option_keys) WITH ORDINALITY u (o, i) ORDER BY i DESC)`,
+  db.$executeRaw`ALTER TABLE question_versions ENABLE TRIGGER refuse_update`,
+])
+
 /** For every response to a student before the results are visible (12.5). 12 changes give each pair of values once */
 export const hidesAnswers = (response: Response) => isEqualAfter(otherAnswers, 12, response)
 
 /** Also for every response before the student starts (12.5) */
 export const hidesQuestions = (response: Response) => isEqualAfter(otherQuestions, 1, response)
+
+/** For every response to a student in a shuffled exam before the results are visible (exam-taking 13.4) */
+export const hidesOrder = (response: Response) => isEqualAfter(otherOrder, 1, response)

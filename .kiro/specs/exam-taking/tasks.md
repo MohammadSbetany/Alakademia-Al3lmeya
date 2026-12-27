@@ -145,7 +145,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 9.
 
-- [ ] 11. Extend the secrecy test
+- [x] 11. Extend the secrecy test
   - The changes of §6: `exam-results.ts` may read `answer_keys`, and of the student side only `/exams/[id]/page.tsx` imports it, directly. The second change: turn round the order of questions and options. Add every response of this spec. Add rules: no student-side file imports the two index files (C2); `end_kind` only in the files that show how an attempt ended (§18). Later tasks add their pages here.
   - Design: §6, §18. Prototype: `tests/taking/risky.test.ts` (secrecy), `tests/exams/secrecy.test.ts`. Missing: pages that do not exist yet
   - Files: `tests/unit/answer-secrecy.test.ts`, `tests/integration/exams/secrecy.test.ts`, `tests/integration/exam-taking/secrecy.test.ts`
