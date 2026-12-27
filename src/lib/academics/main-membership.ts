@@ -7,7 +7,7 @@ import type { Day } from './calendar'
 import { fail, recordChange, runChange, type Change, type Confirmed, type Op, type RefusedStudent } from './change'
 import {
   chooseYear, countedYear, countingOfferings, endingWith, hasOffering, isOpen, needsYear3Recitation, openMain,
-  semesterEnded, startDayAllowed, subjectWarnings, yearWithClass,
+  overlapWarnings, semesterEnded, startDayAllowed, subjectWarnings, yearWithClass,
 } from './rules'
 import type { ClassState, EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear } from './state'
 import { groupWarnings, unconfirmed, warningsFor, type Warning, type WarningGroup } from './warnings'
@@ -134,6 +134,9 @@ export function planMain(
   if (!student.active) warnings.push({ code: 'W9', params: {} })
   if (needsYear3Recitation(student, target.studyYear)) warnings.push({ code: 'W11', params: {} })
   if (closes && closes.class.year.id !== target.year.id) warnings.push({ code: 'W12', params: {} })
+  // The old class ends on the day on which the new one starts
+  const others = student.memberships.filter((m) => m !== closes)
+  warnings.push(...overlapWarnings({ class: target, startedOn: date, endedOn: null, endKind: null }, others))
   return {
     student,
     target,

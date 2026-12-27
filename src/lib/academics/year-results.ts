@@ -100,7 +100,7 @@ export const withdrawYearResult: Op<{ membershipId: string; shown?: YearResult }
     const opens = !m.endedOn
     const closing = opens ? planClosing(student, m, c.today) : { closeMoves: [], closeEnds: [] }
     if ('error' in closing) return fail(closing.error)
-    const groups = groupWarnings(student, reopenWarnings(student, m, opens, closing.closes))
+    const groups = groupWarnings(student, reopenWarnings(student, { ...m, result: null }, c.today, closing.closes))
     const stop = unconfirmed(groups, confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
 

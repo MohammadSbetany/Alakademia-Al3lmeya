@@ -644,6 +644,7 @@ export type WarningParams = {
   W16: None
   W17: { class: string }
   W18: { studyYear: number }
+  W55: { class: string; from: Day; to: Day } // W19 to W54 belong to later specs
 }
 export type WarningCode = keyof WarningParams
 export type Warning = { [C in WarningCode]: { code: C; params: WarningParams[C] } }[WarningCode]
@@ -705,6 +706,16 @@ export function unconfirmed(
 1. Add the code and its parameters to `WarningParams`.
 2. Add its text to `messages.warning`. Without it, `warningText()` does not compile.
 3. If automatic changes should ignore it, add it to `AUTOMATIC_GOES_ON`.
+
+### 5.4 Two classes on the same days (W55)
+
+`overlapWarnings(m, others)` in `rules.ts` compares a main membership, as it will be after the action, with the other main memberships of the student. One warning for each period in another class.
+
+- **Days of a membership:** from its start to its last day, as in the attendance list: with a transfer the last day is the day before `ended_on`, with leaving and removal it is `ended_on`. Joining on the day `ended_on` is no overlap.
+- **Only inside the academic year of the class.** Without an end the membership lasts until the last day of semester 2, also with a year result, because a result ends no enrollment and the student stays on the attendance lists. So two classes of different academic years never overlap, for example when admin places a student before semester 2 has ended or records a result late.
+- **Not compared:** mistakes, subject-only memberships, and another membership in the same class, where the student is on the list only once.
+- **Places:** `planMain()` for adding, transfer and placement; `reopenWarnings()` for the undo and the withdrawn result. There the membership that closes today counts until yesterday. So the undo of a transfer after some days shows W55 for these days.
+- An automatic change stops for it (1.11).
 
 **Room for W24 of spec 5:** each operation that creates, reopens or moves an enrollment, or creates an assignment, collects its warnings in one place, directly before `groupWarnings()`, where `c.tx` and the affected student or teacher and offerings are known. Spec 5 adds one call there. Nothing is built for it now. The places are `addStudents`, `transferStudent`, `placeStudent(s)`, `enrollInSubject`, `replaceSubject`, `addClassSubject`, `undoMembership`, `undoEnrollment`, `withdrawYearResult` and `assignTeacher`. `updateClass` is not one of them: it gives no student another offering.
 
@@ -983,7 +994,7 @@ A pure function. It returns an error, or a plan: which membership closes, and wh
 4. For each selected offering of the target class where the student has no counting enrollment yet: a new one starts (13.6, 7.14).
 5. For each single subject: a new enrollment through a subject-only membership of its own class (§7.7).
 6. Counted study year: §8, calculated on `later`, the student as they are after the old class has ended. A moved enrollment with the source `CLASS` takes the study year of the new class. A linked one (13.4) keeps a year from another source.
-7. Warnings from the enrollments before and after: W1, W8, and W9, W11, W12, W18.
+7. Warnings from the enrollments before and after: W1, W8, and W9, W11, W12, W18, W55.
 
 `later` must show what this plan ends and moves. Otherwise a subject that ended early on December 1 would look completed in February, and the same subject in semester 2 of the new class would become a repeat:
 
@@ -1091,7 +1102,7 @@ A subject-only membership that would be empty is not opened: none of its enrollm
 5. Set `result`, `result_action_id` and, only the first time, `result_at` to `c.now`. Enrollments are not touched (§4).
 6. One action and one audit entry per student. The page shows the left-out subjects before saving (14.10).
 
-**`withdrawYearResult`**: clears the result. If the membership is open again, steps 5 to 8 of the undo apply, without an undone action: another open main membership closes with W10 (14.14). If the student had left before the result, the membership is "left" again, and its completed enrollments stay completed. W9 and W11 are checked too. No enrollment is opened, so W1 and W8 cannot happen. With the mark "أُضيف بالخطأ" on top: `staleData`, because admin undoes the mark first. `shown` as above; when the result is gone already, the second request has nothing to do and the answer is "saved".
+**`withdrawYearResult`**: clears the result. If the membership is open again, steps 5 to 8 of the undo apply, without an undone action: another open main membership closes with W10 (14.14). If the student had left before the result, the membership is "left" again, and its completed enrollments stay completed. W9, W11 and W55 are checked too. No enrollment is opened, so W1 and W8 cannot happen. With the mark "أُضيف بالخطأ" on top: `staleData`, because admin undoes the mark first. `shown` as above; when the result is gone already, the second request has nothing to do and the answer is "saved".
 
 ### 7.9 Year 3 recitation
 
@@ -1468,6 +1479,7 @@ export const academicsMessages = {
     W16: 'للطالب حضور أو امتحانات أو علامات في هذا الصف، ولن يراها بعد هذا التغيير.',
     W17: 'للطالب صف أحدث: {class}. لن يتغير تسجيله فيه.',
     W18: 'تُحتسب هذه المادة عادةً في {studyYear}.',
+    W55: 'الطالب مسجَّل في صف «{class}» أيضًا من {from} إلى {to}، وسيظهر في كشف حضور الصفين في هذه الأيام.',
   },
   academics: {
     // Errors: refused for data protection, without a way to continue

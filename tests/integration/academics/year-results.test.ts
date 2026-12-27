@@ -218,7 +218,7 @@ describe('withdrawYearResult', () => {
     expect(codes(await unchanged(() => withdraw(id, FEBRUARY)))).toBe('academics.staleData')
   })
 
-  it('W10: closes the newer class, and takes a shared subject along', async () => {
+  it('W10 and W55: closes the newer class, and takes a shared subject along', async () => {
     const { s, id } = await inClass()
     await saved(insist((confirmed) => record([id], 'PASSED', FEBRUARY, confirmed)))
     const b = await klass(thisYear, 2, ['نحو@1', 'نحو@2', 'صرف@2'])
@@ -226,7 +226,7 @@ describe('withdrawYearResult', () => {
     const added = { classId: c.id, offeringId: b.o['نحو@2'], subjectId: await subject('نحو'), semester: 'SECOND' } as const
     await db.classSubject.create({ data: added })
     const newer = await member(s, b, b.all, '2031-02-11')
-    const { entries } = await entriesOf(() => confirm('W10', (confirmed) => withdraw(id, '2031-02-20', confirmed)))
+    const { entries } = await entriesOf(() => confirm('W10 W55', (confirmed) => withdraw(id, '2031-02-20', confirmed)))
     expect(await membershipsOf(s)).toEqual([
       `${c.name} MAIN ${START}`, `${b.name} MAIN 2031-02-11 TRANSFERRED 2031-02-20`,
     ])
@@ -240,13 +240,18 @@ describe('withdrawYearResult', () => {
     )
     // The entries of one change come in any order
     expect(entries.find((e) => (e as { action: string }).action === 'year_result_withdrawn')).toMatchObject({
-      details: { warnings: [{ code: 'W10', params: { class: b.name } }] },
+      details: {
+        warnings: [
+          { code: 'W10', params: { class: b.name } },
+          { code: 'W55', params: { class: b.name, from: '2031-02-11', to: '2031-02-19' } },
+        ],
+      },
     })
     expect(entries.find((e) => (e as { action: string }).action === 'class_student_transferred')).toMatchObject({
       details: { fromClassId: b.id, classId: c.id, moved: [b.o['نحو@2']], ended: [b.o['صرف@2']], enrolled: [] },
     })
     expect(entries).toHaveLength(2)
-    expect(codes(await undoMembership(at(admin, '2031-02-21'), { membershipId: newer.id, confirmed: [] }))).toBe('W10')
+    expect(codes(await undoMembership(at(admin, '2031-02-21'), { membershipId: newer.id, confirmed: [] }))).toBe('W10 W55')
   })
 
   it('W9 and W11, and an open membership in the same class', async () => {

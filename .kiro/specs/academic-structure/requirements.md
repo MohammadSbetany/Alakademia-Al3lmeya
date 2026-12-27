@@ -71,6 +71,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 | W16 | "أُضيف بالخطأ" is chosen for a student with attendance, an exam or a grade in the class | للطالب حضور أو امتحانات أو علامات في هذا الصف، ولن يراها بعد هذا التغيير. |
 | W17 | A year result changes while the student has a later main membership | للطالب صف أحدث: [class]. لن يتغير تسجيله فيه. |
 | W18 | Admin chooses another counted study year than the one from 10.2 to 10.4 | تُحتسب هذه المادة عادةً في [study year]. |
+| W55 | The student would be in two main classes on the same days (7.18) | الطالب مسجَّل في صف «[class]» أيضًا من [from] إلى [to]، وسيظهر في كشف حضور الصفين في هذه الأيام. |
 
 1.3 WHEN admin chooses "متابعة", THE system SHALL save the change
 
@@ -285,6 +286,8 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 7.16 WHEN this start date is in the future, or is before today and before the start of the academic year of the class, THE system SHALL reject the request with error message "تاريخ البداية غير صحيح"
 
 7.17 WHEN admin confirms W10, THE system SHALL use this start date as the transfer date, and refuse a student whose other main membership started after it with error message "تاريخ النقل غير صحيح"
+
+7.18 WHEN a main membership gets days on which the student is also in another main class, by adding, transfer, undo, withdrawing a result or placement, THE system SHALL show warning W55 with the other class and these days. The day of leaving one class and joining the other is not such a day, and a membership marked "أُضيف بالخطأ" and a subject-only membership do not count
 
 ### Requirement 8: Single Subjects
 

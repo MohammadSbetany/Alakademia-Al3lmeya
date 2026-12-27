@@ -45,6 +45,8 @@ export type WarningParams = {
   W34: None
   W35: None
   W36: None
+  // Two main classes on the same days (7.18)
+  W55: { class: string; from: Day; to: Day }
 }
 export type WarningCode = keyof WarningParams
 export type Warning = { [C in WarningCode]: { code: C; params: WarningParams[C] } }[WarningCode]
