@@ -293,7 +293,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: admin and teacher get only the fields of §12; teacher sees of makeup exams name, class and dates only; class from the saved enrollment; removed questions only for admin; requests undecided first and oldest first, cancelled exams out, "started" mark
   - _Requirements: 2.7, 4.6, 7.7, 8.8, 8.9, 11.9, 11.11, 12.4, 14.3, 14.7_
 
-- [ ] 27. Test changes at the same time
+- [x] 27. Test changes at the same time
   - All rows of §6.2.
   - Design: §6. Prototype: `tests/exams/parallel.test.ts`. Missing: the project world
   - Files: `tests/integration/exams/parallel.test.ts`

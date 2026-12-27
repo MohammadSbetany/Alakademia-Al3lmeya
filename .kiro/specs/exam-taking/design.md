@@ -423,6 +423,8 @@ The current question is remembered by its ID, so a change of the exam never move
 | Opening the page, save, submission | Own user row (`FOR SHARE`), exam (`FOR SHARE`), attempt (`FOR NO KEY UPDATE`) |
 | Every change of staff (QE §6) | User row, subject, exam (`FOR NO KEY UPDATE`), then attempts |
 
+"Exam" also means the queue in front of it (QE §6.1): a request that arrives while a change waits goes behind the change.
+
 Students never wait for each other. A change of admin waits for the requests that are under way, and they wait for it.
 
 | At the same moment | Result |
