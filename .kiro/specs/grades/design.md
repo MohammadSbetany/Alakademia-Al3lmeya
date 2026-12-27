@@ -647,6 +647,7 @@ These operations of spec 6 have no frame: `publishExam` (its end is still to com
 `lockSubjects(c, where)` in `locks.ts` locks the subjects of offerings or of an academic year, and reads the time again. Task 20 adds the subjects of one student, `FOR SHARE`.
 
 - The time is read again after the lock, so a release that waited uses the present state of the exams.
+- `saveActivities`, `openExam()` and `createExam` check the assignment of the teacher before the lock and again after it: it can end during the wait (14.4).
 - **No circle:** nothing that holds a subject row asks for `academic-structure`. This is why automatic results run after the commit and not inside the change.
 - `FOR SHARE`: two students of one subject do not wait for each other, only for a change of a grade.
 - A change of AS takes no subject lock. A student who leaves in the same second as a release has an open release on an ended enrollment. This is harmless: "final" also needs that the enrollment did not end (8.8).

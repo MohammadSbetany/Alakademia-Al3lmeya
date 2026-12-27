@@ -23,12 +23,13 @@ type NewExam = { id: string; offeringId: string; name: string; type: 'ADDITIONAL
 export const createExam: Op<NewExam & Confirmed, { id: string }> = (ctx, { id, offeringId, type, confirmed, ...input }) =>
   runChange(ctx, async (c) => {
     // Also for a wrong ID, so a teacher learns nothing about other offerings (14.2)
-    const allowed = c.role === 'ADMIN'
+    const isAllowed = async () => c.role === 'ADMIN'
       || (c.role === 'TEACHER' && type === 'DEMO' && (await taughtOffering(c.tx, c.actorId!, offeringId)) !== null)
-    if (!allowed) return fail('auth.actionForbidden')
+    if (!(await isAllowed())) return fail('auth.actionForbidden')
     const subjectId = await findSubjectOf(c.tx, offeringId)
     if (subjectId === null) return fail('academics.staleData')
     await lockBank(c, subjectId)
+    if (!(await isAllowed())) return fail('auth.actionForbidden') // The assignment ended during the wait
 
     const name = normalizeName(input.name)
     const percentage = type === 'DEMO' ? '0' : (input.percentage ?? '')

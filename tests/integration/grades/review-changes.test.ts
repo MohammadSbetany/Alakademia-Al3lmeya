@@ -1,16 +1,19 @@
+import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import type { Outcome } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { waitingResults } from '@/lib/db/queries/grade-lists'
 import { gradesInClass } from '@/lib/db/queries/student-grades'
-import { changeMakeup, giveMakeups, setPoints, withdrawMakeup } from '@/lib/exams'
+import { changeMakeup, createExam, giveMakeups, setPoints, unpublishExam, withdrawMakeup } from '@/lib/exams'
 import { ACTIVITIES, hundredths, subjectGrade } from '@/lib/grades'
+import { saveActivities } from '@/lib/grades/activities'
 import { decideResult, fillWithZero } from '@/lib/grades/operations'
 import { resultKey } from '@/lib/grades/staff-view'
 import { totalText } from '@/lib/grades/student-view'
-import { confirm, entriesOf, insist, saved, unchanged } from '../academics/world'
+import { codes, confirm, entriesOf, insist, saved, unchanged } from '../academics/world'
+import { waitingForLocks } from '../setup/locks'
 import {
-  asAdmin, enter, factOf, fill, gradeSchool, gradeStudent, newMakeup, NOW, parts, release, sit, transfer,
+  asAdmin, asTeacher, enter, factOf, fill, gradeSchool, gradeStudent, newMakeup, NOW, parts, release, sit, transfer,
   type School, type Student,
 } from './world'
 
@@ -186,5 +189,35 @@ describe('fillWithZero', () => {
       studentId: late.id, part: midterm, missing: true, warnings: [{ code: 'W49', params: { count: 1 } }],
     }) }))
     expect(await sees(s, late)).toEqual(['PARTIAL', 'علامة جزئية: 40 من 80 حتى الآن'])
+  })
+})
+
+describe('a teacher whose assignment ends while the request waits for the lock (14.4)', () => {
+  it('saves nothing', async () => {
+    const s = await gradeSchool(1)
+    const offeringId = s.c.o[A]
+    const { midterm } = s.exams[A]
+    const { subjectId } = await db.offering.findUniqueOrThrow({ where: { id: offeringId } })
+    const id = s.students[0].e[A]
+    const examId = randomUUID()
+    const requests: (() => Promise<Outcome<unknown>>)[] = [
+      () => saveActivities(asTeacher(s.teacher), { offeringId, percentage: '20', grades: [{ id, value: '5', seen: [null] }] }),
+      () => createExam(asTeacher(s.teacher), { id: examId, offeringId, name: 'تجربة', type: 'DEMO', percentage: null, confirmed: [] }),
+      () => unpublishExam(asTeacher(s.teacher), { examId: midterm, confirmed: [] }),
+    ]
+    for (const request of requests) {
+      const { id: assignment } = await db.teacherAssignment.findFirstOrThrow({ where: { teacherId: s.teacher } })
+      let answer: Promise<Outcome<unknown>> | undefined
+      await db.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM subjects WHERE id = ${subjectId}::uuid FOR NO KEY UPDATE`
+        answer = request()
+        await waitingForLocks(1)
+        await db.teacherAssignment.update({ where: { id: assignment }, data: { endedOn: new Date('2027-06-20'), endedById: s.admin } })
+      })
+      expect(codes(await answer!)).toBe('auth.actionForbidden')
+      await db.teacherAssignment.update({ where: { id: assignment }, data: { endedOn: null, endedById: null } })
+    }
+    expect([await db.enteredGrade.count({ where: { enrollmentId: id } }), await db.exam.count({ where: { id: examId } })]).toEqual([0, 0])
+    expect((await db.exam.findUniqueOrThrow({ where: { id: midterm } })).publishedAt).not.toBeNull()
   })
 })
