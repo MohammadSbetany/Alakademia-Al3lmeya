@@ -129,7 +129,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: W6 also when all students have left; a new study year changes only counted years that came from this class; a new academic year moves offerings, enrollments and assignments; W1 and W8 for each student; refused when an offering serves another class, or has counting enrollments through one; completed enrollments of students who left stay completed after the move
   - _Requirements: 4.7, 4.8, 4.9, 4.10, 4.11, 9.3_
 
-- [ ] 14. Assign teachers
+- [x] 14. Assign teachers
   - Files: `src/lib/academics/structure.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/offerings.ts`, `tests/integration/academics/assignments.test.ts`
   - Tests: several teachers; today, an earlier day, a day before the year, a future day, and today before the year starts; not a teacher; deactivated teacher; a second open assignment, also with parallel requests; assigning again keeps the old row; deactivation changes no assignment
   - _Requirements: 6.1, 6.2, 6.4, 6.5, 6.6, 6.7, 6.9, 6.10, 6.13, 20.11_

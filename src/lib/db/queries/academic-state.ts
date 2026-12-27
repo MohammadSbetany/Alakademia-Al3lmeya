@@ -127,3 +127,16 @@ export async function loadStudents(tx: Tx, ids: string[]): Promise<Map<string, S
   )
   return new Map(students.map((student) => [student.id, student]))
 }
+
+/** From open and ended assignments, each subject and year once */
+export function findTaughtSubjects(
+  tx: Tx,
+  teacherId: string
+): Promise<{ subjectId: string; academicYearId: string }[]> {
+  return tx.offering.findMany({
+    where: { assignments: { some: { teacherId } } },
+    select: { subjectId: true, academicYearId: true },
+    distinct: ['subjectId', 'academicYearId'],
+    orderBy: [{ academicYearId: 'asc' }, { subjectId: 'asc' }],
+  })
+}

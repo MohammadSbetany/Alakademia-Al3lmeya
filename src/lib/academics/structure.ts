@@ -4,10 +4,11 @@ import * as rows from '@/lib/db/queries/academic-changes'
 import { loadClasses, loadOffering, loadStudents, loadYear } from '@/lib/db/queries/academic-state'
 import type { MessageKey } from '@/lib/i18n'
 import { normalizeName } from '@/lib/security'
+import type { Day } from './calendar'
 import { fail, recordChange, runChange, type Change, type ChangeContext, type Outcome } from './change'
 import {
   changedSemesters, classSubjectWarnings, countedYear, endsWithItsLast, enrollmentStatus, fitsAsNextClass, openMain,
-  semesterEnded, subjectWarnings, yearDatesError,
+  semesterEnded, startDayAllowed, subjectWarnings, yearDatesError,
 } from './rules'
 import type { ClassState, OfferingState, StudentState, StudyYear, YearDates, YearState } from './state'
 import { groupWarnings, unconfirmed, type Warning, type WarningGroup } from './warnings'
@@ -379,5 +380,47 @@ export const setNextClass: Op<{ id: string; nextClassId: string | null }> = (ctx
     await rows.saveNextClass(c.tx, id, nextClassId)
     const details = { classId: id, old: { nextClassId: old }, new: { nextClassId } }
     await recordChange(c, [{ action: 'class_updated', details }])
+    return DONE
+  })
+
+// ---- Teachers ----
+
+/** 6.1 to 6.6, 6.9, 6.13. A teacher who comes back gets a new assignment, and the old one stays */
+export const assignTeacher: Op<{ offeringId: string; teacherId: string; startedOn: Day } & Confirmed, { id: string }> = (
+  ctx,
+  { offeringId, teacherId, startedOn, confirmed }
+) =>
+  runChange(ctx, async (c) => {
+    if (c.actorId === null) return fail('auth.actionForbidden') // Never an automatic change
+    const offering = await loadOffering(c.tx, offeringId)
+    const teacher = await rows.findPerson(c.tx, teacherId)
+    if (!offering || !teacher) return fail('academics.staleData')
+    if (teacher.role !== 'TEACHER') return fail('academics.notTeacher', 'teacherId')
+    if (await rows.hasOpenAssignment(c.tx, offeringId, teacherId)) {
+      return fail('academics.teacherAlreadyAssigned', 'teacherId')
+    }
+    if (!startDayAllowed(startedOn, offering.year.startDate, c.today)) {
+      return fail('academics.startDateInvalid', 'startedOn')
+    }
+    const groups = groupWarnings(null, teacher.active ? [] : [{ code: 'W9', params: {} }])
+    const stop = unconfirmed(groups, confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+
+    const id = await rows.insertAssignment(c.tx, { offeringId, teacherId, startedOn, startedById: c.actorId })
+    const details = { assignmentId: id, teacherId, offeringId, date: startedOn, warnings: warningsFor(groups) }
+    await recordChange(c, [{ action: 'teacher_assigned', details }])
+    return { success: true, data: { id } }
+  })
+
+/** 6.7. The teacher loses the access with the next request (6.8) */
+export const endAssignment: Op<{ assignmentId: string }> = (ctx, { assignmentId }) =>
+  runChange(ctx, async (c) => {
+    if (c.actorId === null) return fail('auth.actionForbidden')
+    const assignment = await rows.findOpenAssignment(c.tx, assignmentId)
+    if (!assignment) return fail('academics.staleData')
+    await rows.saveAssignmentEnd(c.tx, assignmentId, c.today, c.actorId)
+    await recordChange(c, [
+      { action: 'teacher_unassigned', details: { assignmentId, ...assignment, date: c.today } },
+    ])
     return DONE
   })

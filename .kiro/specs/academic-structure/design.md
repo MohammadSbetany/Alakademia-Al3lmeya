@@ -957,7 +957,7 @@ The form for a new year fills in September 1 to June 30 with `newYearDates(exist
 
 ### 7.4 Teacher assignments
 
-`assignTeacher`: `notTeacher`, `teacherAlreadyAssigned`, `startDateInvalid` from `startDayAllowed` with the year of the offering (6.13), W9. `endAssignment` sets `ended_on` to today; the row stays forever. Access looks only at `ended_on IS NULL`, never at the start date, so it ends with the next request (6.8). Deactivation changes no assignment (6.10, 6.12). The notes "لا يوجد معلم" and "لا يوجد معلم نشط" are calculated on the page.
+`assignTeacher`: `notTeacher`, `teacherAlreadyAssigned`, `startDateInvalid` from `startDayAllowed` with the year of the offering (6.13), W9. `endAssignment` sets `ended_on` to today; the row stays forever. Both refuse an automatic change, because an assignment always has an admin as its author. Access looks only at `ended_on IS NULL`, never at the start date, so it ends with the next request (6.8). Deactivation changes no assignment (6.10, 6.12). The notes "لا يوجد معلم" and "لا يوجد معلم نشط" are calculated on the page.
 
 ### 7.5 The planner: `planMain(student, targetClass, offeringIds, today, { date, singles })`
 
@@ -1194,7 +1194,7 @@ offeringAccess(tx, studentId, offeringId): Promise<Access>
 taughtOffering(tx, teacherId, offeringId): Promise<Offering | null> // Only with an open assignment
 teachesStudent(tx, teacherId, studentId): Promise<boolean>          // 16.5
 subjectsByClass(state, moves): { classId; subjectId; enrolled }[]   // 21.8, for the books
-taughtSubjects(tx, teacherId): Promise<{ subjectId; academicYearId }[]> // Open and ended assignments, for the books
+taughtSubjects(tx, teacherId): Promise<{ subjectId; academicYearId }[]> // Open and ended assignments, each pair once, for the books. Built with task 14
 hasAcademicRecords(tx, studentId, membershipId): Promise<boolean>   // 21.12, false until specs 5, 7 and 8
 year3Result(tx, studentId): Promise<'PASSED' | 'NOT_PASSED' | null>
 waitingReasons(state, nextClass): WaitingReason[]                   // 15.2

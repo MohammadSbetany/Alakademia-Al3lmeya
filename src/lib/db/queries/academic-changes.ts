@@ -267,3 +267,35 @@ const endingRows = (endings: Ending[]) => Prisma.sql`
     ${endings.map((e) => e.id)}::uuid[], ${endings.map((e) => e.endedOn)}::date[],
     ${endings.map((e) => e.actionId)}::uuid[]
   ) AS v(id, ended_on, action_id)`
+
+// ---- Teacher assignments ----
+
+export async function findPerson(tx: Tx, id: string): Promise<{ role: Role; active: boolean } | null> {
+  const row = await tx.user.findUnique({ where: { id }, select: { role: true, deactivatedAt: true } })
+  return row && { role: row.role, active: row.deactivatedAt === null }
+}
+
+export async function hasOpenAssignment(tx: Tx, offeringId: string, teacherId: string): Promise<boolean> {
+  return (await tx.teacherAssignment.count({ where: { offeringId, teacherId, endedOn: null } })) > 0
+}
+
+export async function insertAssignment(
+  tx: Tx,
+  { startedOn, ...data }: { offeringId: string; teacherId: string; startedOn: Day; startedById: string }
+): Promise<string> {
+  const row = { ...data, startedOn: toColumn(startedOn) }
+  const { id } = await tx.teacherAssignment.create({ data: row, select: { id: true } })
+  return id
+}
+
+/** Null: it does not exist, or has ended already */
+export function findOpenAssignment(tx: Tx, id: string): Promise<{ offeringId: string; teacherId: string } | null> {
+  return tx.teacherAssignment.findUnique({
+    where: { id, endedOn: null },
+    select: { offeringId: true, teacherId: true },
+  })
+}
+
+export async function saveAssignmentEnd(tx: Tx, id: string, endedOn: Day, endedById: string): Promise<void> {
+  await tx.teacherAssignment.update({ where: { id }, data: { endedOn: toColumn(endedOn), endedById } })
+}
