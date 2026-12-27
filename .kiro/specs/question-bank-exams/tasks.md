@@ -433,7 +433,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: all of 15.6; twice does not duplicate; refuses production
   - _Requirements: 15.6_
 
-- [ ] 46. Test the bank and import in the browser
+- [x] 46. Test the bank and import in the browser
   - Files: `tests/e2e/question-bank.spec.ts`
   - Tests: admin imports a generated file, changes the selection, imports; adds, edits, hides; lost connection keeps the form
   - _Requirements: 3.9, 5.1, 6.6, 6.7_
