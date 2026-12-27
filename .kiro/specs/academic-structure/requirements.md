@@ -672,6 +672,8 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 20.11 THE system SHALL refuse a second open main membership, a second enrollment in the same offering and a duplicate assignment also when the requests arrive at the same time
 
+20.12 WHEN the sessions of a user end while a change of this user waits to be saved, for example because another admin changed the phone or ID number of a login that someone else uses, THE system SHALL change nothing and show the message "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى". A newer login of the same user does not stop the change
+
 ### Requirement 21: Audit and Data for Later Specs
 
 **User Story:** As the project team, we need complete history and clear connection points so that later specs use this data without changing its rules.

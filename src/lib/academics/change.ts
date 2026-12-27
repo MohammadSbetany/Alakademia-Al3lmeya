@@ -3,6 +3,7 @@ import { recordAuditLogs, type AuditAction } from '@/lib/audit'
 import { db } from '@/lib/db'
 import { lockActor } from '@/lib/db/queries/academic-changes'
 import { waitForKeys } from '@/lib/db/queries/rate-limits'
+import { hasSession } from '@/lib/db/queries/sessions'
 import type { MessageKey } from '@/lib/i18n'
 import { hebronDay, type Day } from './calendar'
 import type { WarningGroup } from './warnings'
@@ -21,10 +22,11 @@ export type Outcome<T> =
     }
   | { success: false; warnings: WarningGroup[] }
 
-export type Actor = { id: string; role: Role } | 'automatic'
+/** `fromSession`: the change comes from a request, so this user must still have a session when it is saved */
+export type Actor = { id: string; role: Role; fromSession?: true } | 'automatic'
 export type ChangeContext = { actor: Actor; ipAddress: string | null; clock: () => Date }
 /** From authorizeChange(): always a user, never an automatic change */
-export type UserContext = ChangeContext & { actor: { id: string; role: Role } }
+export type UserContext = ChangeContext & { actor: { id: string; role: Role; fromSession: true } }
 
 export type Change = {
   tx: Prisma.TransactionClient
@@ -99,6 +101,10 @@ async function runOnce<T>(
   const automatic = actor === 'automatic'
   // Before any foreign key locks a user row. Otherwise the deactivation of an account could deadlock with it
   if (!automatic && !(await lockActor(tx, actor))) throw new Rollback(fail('auth.actionForbidden'))
+  // Another admin may have ended the sessions during the wait, because someone else uses this login (20.12)
+  if (!automatic && actor.fromSession && !(await hasSession(tx, actor.id))) {
+    throw new Rollback(fail('auth.sessionExpired'))
+  }
 
   const now = clock() // After the wait, so the order of changes and of times is the same
   const outcome = await work({
