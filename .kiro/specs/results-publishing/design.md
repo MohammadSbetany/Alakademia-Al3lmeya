@@ -2,9 +2,9 @@
 
 **Status:** reviewed and corrected, 2026-12-27, waits for approval. Requirements: [requirements.md](requirements.md) (61 criteria). Builds on `foundation-auth` (FA), `academic-structure` (AS), `books-library` (BL), `question-bank-exams` (QE), `exam-taking` (ET) and `grades` (GR).
 
-SQL and long code are not copied here. They are in `prototype/`, with comments. §17 lists what the review changed.
+SQL and long code are not copied here. They are in `src/`, with comments. §17 lists what the review changed.
 
-Numbers such as 3.6 are criteria. "§6" is a section of this document. The code in `prototype/` was type-checked and run inside the joined code of all lanes (`lane/review-auth`, 2026-12-27) on PostgreSQL 16 with Prisma 7.10.1 and Next.js 16.5.3. §13 says what was tested and what was not.
+Numbers such as 3.6 are criteria. "§6" is a section of this document. A trial version of the code was type-checked and run inside the joined code of all lanes (`lane/review-auth`, 2026-12-27) on PostgreSQL 16 with Prisma 7.10.1 and Next.js 16.5.3. §13 says what was tested and what was not.
 
 ## 1. Key decisions
 
@@ -33,11 +33,11 @@ src/app/admin/ready-results/page.tsx and [examId]/page.tsx
 src/app/api/ready-results/[examId]/answers/route.ts and marks/route.ts
 ```
 
-All Arabic texts go into `ar.ts`: a test refuses them in other files, so `ready-results.ts` in `messages/` is only in the prototype. The same test reads every file in `src/` except `.png`: it must also leave out `.ttf`.
+All Arabic texts go into `ar.ts`: a test refuses them in other files. The same test reads every file in `src/` except `.png`: it must also leave out `.ttf`.
 
 ## 3. Data and SQL
 
-All in `prototype/src/lib/db/queries/ready-results.ts`.
+All in `src/lib/db/queries/ready-results.ts`.
 
 | Function | Gives |
 |----------|-------|
@@ -153,7 +153,7 @@ Correct answers and names before the release; grades, points, difficulty, phone 
 
 ## 11. New texts
 
-All in `prototype/src/lib/i18n/messages/ready-results.ts`. Not in the requirements: "المادة", "الصفوف", "الفصل", "العام الأكاديمي" (PDF), "عرض", "عرض ملف الإجابات", "كل النتائج الجاهزة", "عرض الرسالة", "كل الصفوف", "كل المواد", "النصفي والنهائي".
+All in `ar.ts` (`readyResults`). Not in the requirements: "المادة", "الصفوف", "الفصل", "العام الأكاديمي" (PDF), "عرض", "عرض ملف الإجابات", "كل النتائج الجاهزة", "عرض الرسالة", "كل الصفوف", "كل المواد", "النصفي والنهائي".
 
 ## 12. At the same moment
 
@@ -183,11 +183,9 @@ Reading takes no locks, so it never stops a change.
 
 **Not tested:** a real iPhone or Android phone and WhatsApp (6.8), Safari and Firefox, the real share window, the Linux build of Typst (its file needs only an old glibc, but Docker was not running), Node 24, the hosting, the dashboard link, the seed of 6.9 in the real seed file.
 
-**For the tasks:** the tests of `prototype/tests/ready`, the permission matrix, the secrecy lists, end-to-end at 360 px, then 6.8 with the owner.
+**For the tasks:** the tests of the rules, names, PDF and one state, the permission matrix, the secrecy lists, end-to-end at 360 px, then 6.8 with the owner.
 
 ## 14. Changes in earlier specs
-
-`prototype/earlier-specs.patch` has the first one.
 
 | Spec | Change |
 |------|--------|
@@ -205,7 +203,7 @@ Reading takes no locks, so it never stops a change.
 | The compiler can load packages of Typst from the internet | Only when a template imports one. Ours imports nothing, and texts are data. Tried: a question with `#import` stays a text, and no connection was opened |
 | Is there a way without a new package? | No equal one. Printing in the browser gives no file to share (4.13). Pictures of pages have no fonts inside (4.5). Own code would need shaping, two directions and font cutting. Chromium is a much larger package |
 | The template, program and fonts are read from `src/lib/ready-results` | This folder must be on the server |
-| Fonts | The official TTF files with their licences: `ibm-plex-sans-arabic.zip` of the IBM/plex release 1.1.0, `ScheherazadeNew-4.500.zip` of silnrsi (SHA-512 checked). They are in the prototype |
+| Fonts | The official TTF files with their licences: `ibm-plex-sans-arabic.zip` of the IBM/plex release 1.1.0, `ScheherazadeNew-4.500.zip` of silnrsi (SHA-512 checked). They are in `src/lib/ready-results/fonts` |
 | A slow server needs more than 15 s for 200 questions full of Quran text | Not real: an exam of 800,000 characters. Measure on the server |
 | 5.4 after a correction of only a text | The note also appears. Safest reading: rather one note too many |
 | A moved admin grade counts in the new class, also when the old exam is not released yet | As 2.3 and 2.5 say. Admin entered it and sees the preview |
