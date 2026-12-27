@@ -84,6 +84,39 @@ describe('the texts of academic-structure', () => {
   })
 })
 
+describe('the texts of books-library', () => {
+  const spec = (file: string) => readFileSync(join(root, '.kiro/specs/books-library', file), 'utf8')
+  const requirements = spec('requirements.md')
+  const all: string[] = []
+  const collect = (value: object): void =>
+    Object.values(value).forEach((text) => (typeof text === 'string' ? all.push(text) : collect(text)))
+  collect(messages)
+  const toMessage = (text: string) => text.replace(/\[(\w+)\]/g, '{$1}')
+
+  it('has every quoted text, exactly', () => {
+    const quoted = [...requirements.matchAll(/"([^"\n]+)"/g)]
+      .map(([, text]) => toMessage(text))
+      // The name of a downloaded file is a pattern, not a text
+      .filter((text) => /\p{Script=Arabic}/u.test(text) && !text.endsWith('.pdf'))
+    expect(new Set(quoted).size).toBeGreaterThan(40)
+    // 7.10 and 11.1 use the first word of the button, which also shows the size (8.4)
+    const [button] = messages.books.download.split(' (')
+    expect(quoted.filter((text) => text !== button && !all.includes(text))).toEqual([])
+  })
+
+  it('has the two explanations of 4.1', () => {
+    const { replace, replaceHelp, addEdition, addEditionHelp } = messages.books
+    expect(requirements).toContain(`"${replace}" (${replaceHelp})`)
+    expect(requirements).toContain(`"${addEdition}" (${addEditionHelp})`)
+  })
+
+  it('has every error of the design under its key', () => {
+    const errors = [...spec('design.md').matchAll(/^\| `(books\.\w+)` \| ([^|]+) \|/gm)]
+    expect(errors).toHaveLength(10)
+    for (const [, key, text] of errors) expect(getMessage(key as MessageKey)).toBe(toMessage(text.trim()))
+  })
+})
+
 describe('the texts of lectures-attendance', () => {
   const lines = lectureRequirements.split('\n')
   const ARABIC = /\p{Script=Arabic}/u

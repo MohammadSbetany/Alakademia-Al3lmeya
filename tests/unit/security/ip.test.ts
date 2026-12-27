@@ -13,6 +13,9 @@ const read = (headers: Record<string, string>) => getTrustedIpAddress(new Header
 beforeEach(() => {
   vi.stubEnv('DATABASE_URL', 'postgresql://localhost/alakademia_test')
   vi.stubEnv('HMAC_SECRET', 'x'.repeat(32))
+  // Production needs them
+  vi.stubEnv('STORAGE_DRIVER', 'local')
+  vi.stubEnv('STORAGE_LOCAL_DIR', '/var/books')
   logged = vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
