@@ -160,7 +160,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: limits of the input; total not 100 is saved; 17 of 20 stays exact after several changes; all classes of the offering; pass mark changes one year only; old page: `staleData`; same values: no entry
   - _Requirements: 2.2, 2.3, 2.4, 2.6, 2.7, 2.8, 2.9, 5.9, 5.10, 15.4_
 
-- [ ] 13. Save and remove admin grades
+- [x] 13. Save and remove admin grades
   - `saveAdminGrade()`.
   - Design: §7.3. Prototype: `operations.ts`
   - Files: `src/lib/grades/operations.ts`, `tests/integration/grades/admin-grade.test.ts`

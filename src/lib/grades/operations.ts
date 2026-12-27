@@ -1,11 +1,13 @@
 import { DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op, type Outcome } from '@/lib/academics/change'
 import * as rows from '@/lib/db/queries/grade-changes'
+import { loadFacts } from '@/lib/db/queries/grade-facts'
 import { lockExam } from '@/lib/exams/access'
 import { exactText, hundredths, readNumber } from './display'
-import { confirmedFor, withGradeEffects } from './effects'
-import { decimal, equal, sum } from './fraction'
+import { confirmedFor, placeOf, toDecision, withGradeEffects } from './effects'
+import { compare, decimal, equal, sum, ZERO } from './fraction'
 import { lockSubjects } from './locks'
-import { ACTIVITIES } from './subject'
+import { entryKey } from './staff-view'
+import { ACTIVITIES, partsOf, resultNow, samePoints, worth } from './subject'
 
 // The changes of admin. The lock order is in question-bank/locks.ts
 
@@ -78,6 +80,52 @@ export const changePassMark: Op<{ academicYearId: string; seen: number; passMark
       }]),
     }, async () => {
       await rows.savePassMark(c.tx, academicYearId, passMark)
+      return DONE
+    })
+  }, null)
+
+// ---- Admin grades (3.5, 3.6, 7.1, 7.2) ----
+
+/** One part of one student. An empty value is "إزالة علامة الإدارة". `seen`: entryKey() of the page */
+export const saveAdminGrade: Op<{ enrollmentId: string; part: string; seen: string; value: string } & Confirmed> = (ctx, input) =>
+  runChange<null>(ctx, async (c) => {
+    const refused = adminOnly(c)
+    if (refused) return refused
+    const { enrollmentId, confirmed } = input
+    await lockSubjects(c, { offeringIds: await rows.offeringsOf(c.tx, [enrollmentId]) })
+    const [e] = await loadFacts(c.tx, [enrollmentId], c.now)
+    const part = e && partsOf(e.offering).find((p) => p.key === input.part)
+    if (!e || e.mistake || !part || compare(part.percentage, ZERO) === 0) return fail('academics.staleData')
+
+    const max = hundredths(part.percentage)
+    const value = readNumber(input.value, max)
+    if (value === undefined) return { ...fail('grades.valueInvalid', 'value'), params: { max } }
+    const last = e.entered.get(part.key)
+    const had = last?.value ? { points: last.value, total: last.outOf } : null
+    // 15.4. An older entry can be out of another percentage, and the page shows what it is worth now
+    if (value === null ? !had : had && equal(worth(had, part.percentage), decimal(value))) return DONE
+    if (entryKey(e, part.key) !== input.seen) return fail('academics.staleData')
+
+    return withGradeEffects<null>(c, { enrollmentIds: [e.id] }, {
+      confirmed, refresh: part.exam ? [part.key] : [],
+      log: (groups) => recordChange(c, [{
+        action: value === null ? 'admin_grade_removed' : 'admin_grade_saved',
+        details: {
+          ...placeOf(e), part: part.key, old: had && hundredths(had.points), oldOutOf: had && hundredths(had.total),
+          new: value, outOf: max, warnings: confirmedFor(groups, e.studentId),
+        },
+      }]),
+    }, async () => {
+      const by = { by: c.actorId!, now: c.now }
+      // Admin saw this result on the page, so it does not come to the list of 7.5. A later or corrected one does
+      const result = value !== null && part.exam ? resultNow(e, part) : null
+      if (result && !result.missing && !samePoints(e.kept.get(part.key), result)) {
+        await rows.insertDecisions(c.tx, 'KEPT', [toDecision(e, part.key, result)], by)
+      }
+      await rows.insertEntry(c.tx, {
+        enrollmentId: e.id, offeringId: e.offering.id, examId: part.exam?.id ?? null, number: (last?.number ?? 0) + 1,
+        value, outOf: value === null ? hundredths(last!.outOf) : max,
+      }, by)
       return DONE
     })
   }, null)
