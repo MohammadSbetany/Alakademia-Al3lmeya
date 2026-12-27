@@ -18,6 +18,9 @@ export function warningText(warning: Warning): string {
   if (warning.code === 'W15' || warning.code === 'W18') {
     shown.studyYear = messages.academics.studyYear[warning.params.studyYear]
   }
+  if (warning.code === 'W27' || warning.code === 'W32') {
+    shown.date = formatDay(warning.params.date)
+  }
   const texts: Record<Warning['code'], string> = messages.warning
   const dates = datesOf(warning)
   if (dates.length > 1) return fillText(texts[warning.code].replace(DATE_AND_TIME, ''), shown)
