@@ -711,12 +711,12 @@ function readClock(c: Change) {
 | Who | Takes | Waits for |
 |-----|-------|-----------|
 | Every change by admin or a teacher | User row `FOR SHARE` (AS), subject `FOR NO KEY UPDATE`, exam `FOR NO KEY UPDATE` | Other changes in this bank and its exams |
-| Request of a student (11.6) | Exam `FOR NO KEY UPDATE` | Changes of this exam |
+| Request of a student (11.6) | Exam `FOR NO KEY UPDATE`. A request that is sent twice or too late is refused before the lock, so one student cannot stop the saves of all others again and again | Changes of this exam |
 | Start, answer, submission (spec 7) | Exam `FOR SHARE` | Only a change of this exam, also one that is still waiting. Never another student |
 | Pages | Nothing | Nobody |
 
 - **Order:** always user, subject, exam, everything else. So there is no deadlock.
-- **The queue of an exam:** PostgreSQL lets a new `FOR SHARE` pass a change that waits for the row. With 500 starts at once, a correction waited 5 seconds, until the last start. So both first take the advisory lock `exam:<id>` (starts, saves and submissions the shared one), which is first come, first served. The row lock stays, for everything that does not know the queue.
+- **The queue of an exam:** PostgreSQL lets a new `FOR SHARE` pass a change that waits for the row. With 500 starts at once, a correction waited 5 seconds, until the last start. So both first take the advisory lock `exam:<id>` (starts, saves and submissions the shared one), which is first come, first served. The ID is in small letters in it, because a request can write it in capital ones. The row lock stays, for everything that does not know the queue.
 - **After each wait the clock is read again.** The order of the changes and the order of their times are the same.
 - **The lock `academic-structure`** is not used, with one exception: creating the midterm and the final happens inside the operation of AS that creates the offering, which holds it already. Ending an enrollment or an assignment at the same moment as a change here has no bad result: the teacher's right is read inside the transaction, and the next request is refused (14.4).
 - Prisma waits at most 5 seconds for a lock; then the user sees `auth.busy`.
