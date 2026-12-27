@@ -8,7 +8,9 @@ import { db } from '@/lib/db'
 import { examResults, studentResult } from '@/lib/db/queries/exam-results'
 import { studentQuestions } from '@/lib/db/queries/exam-view'
 import { examSize, openExams, ownExam, ownExamPage } from '@/lib/db/queries/own-exams'
-import { addQuestions } from '@/lib/exams'
+import { addQuestions, correctQuestion } from '@/lib/exams'
+import type { Outcome } from '@/lib/academics/change'
+import { loadVersion } from '@/lib/db/queries/question-versions'
 import { insist, saved } from '../academics/world'
 import { hidesAnswers, hidesOrder, hidesQuestions } from '../exams/secrets'
 import { newExam, newQuestion, publish, published, school, T, type School } from '../exams/world'
@@ -163,5 +165,33 @@ it('the audit log has only IDs of the attempt, never a question, an option or po
   for (const { details } of entries) {
     expect(Object.keys(details as object).filter((key) => !allowed.includes(key))).toEqual([])
     for (const id of running.ids) expect(JSON.stringify(details)).not.toContain(id)
+  }
+})
+
+it('the real correction of only the correct answer and the difficulty gives a running attempt no sign (8.5)', async () => {
+  const x = await school(1)
+  await published(x, 3)
+  await publish(x.midterm, { shuffleQuestions: true, shuffleOptions: true })
+  const [a] = x.students
+  const { page, attemptId } = await begin(a, x.midterm, at('09:00'))
+  const responses = async () => {
+    const opened = await open(a, attemptId)
+    const { tag } = JSON.parse(opened.body).data
+    // With the mark that the page has, so new questions would come only after a change
+    return [opened, await save(a, attemptId, { tag: page.tag, choices: [[page.ids[0], 1, 1, 1]] }), tag, await ownExam(db, a, x.midterm, NOW)]
+  }
+  await responses() // Saves the choice
+  const before = await responses()
+  const row = await db.examQuestion.findUniqueOrThrow({ where: { id: page.ids[0] } })
+  for (const bankVersion of [null, 1]) { // Only in this exam, then also in the bank
+    const { version: seenVersion } = await db.examQuestion.findUniqueOrThrow({ where: { id: row.id } })
+    const now = (await loadVersion(db, row.questionId, seenVersion))!
+    const input = {
+      examId: x.midterm, examQuestionId: row.id, seenVersion, bankVersion, addAnyway: true,
+      content: { text: now.text, options: now.options, correct: (now.optionKeys.indexOf(now.correctKey) + 1) % 4, difficulty: 'HARD' as const },
+    }
+    await saved(insist((confirmed) => correctQuestion(admin(x, '09:04'), { ...input, confirmed }) as Promise<Outcome<unknown>>))
+    expect((await db.examQuestion.findUniqueOrThrow({ where: { id: row.id } })).version).toBeGreaterThan(seenVersion)
+    expect(await responses()).toEqual(before)
   }
 })

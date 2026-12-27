@@ -1,11 +1,13 @@
 import '../setup/next-mocks'
 import { randomUUID } from 'node:crypto'
+import { connect } from 'node:net'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { published, publish, school } from '../exams/world'
 import { startBuiltServer } from '../setup/built-server'
-import { answersOf } from './world'
+import { answersOf, newIntro } from './world'
 
 // The three routes in the production build, as a browser reaches them. It needs `npm run build`
 
@@ -17,10 +19,10 @@ afterAll(() => server?.stop())
 
 const NO_STORE = 'private, no-store' // The proxy of the site sets it on every answer
 
-async function exam() {
+async function exam(minutes = 60) {
   const s = await school(2)
   await published(s, 2)
-  await publish(s.midterm, { startsAt: new Date(Date.now() - 60_000), endsAt: new Date(Date.now() + 3_600_000) })
+  await publish(s.midterm, { startsAt: new Date(Date.now() - 3_600_000), endsAt: new Date(Date.now() + minutes * 60_000) })
   const cookies = await Promise.all(s.students.map(async (id) => {
     const { token } = await db.$transaction((tx) => createSession(tx, id, null, false))
     return `session=${token}`
@@ -69,4 +71,54 @@ it('the limit counts over the three routes, which are built as separate files (5
   const errors: string[] = []
   for (const ask of wanted) errors.push((await (await ask()).json()).error)
   expect(errors.filter((error) => error === 'auth.busy').length).toBeGreaterThanOrEqual(1)
+})
+
+/** Sends the parts with a pause between them, as nobody can do it with fetch() */
+function sendSlowly(cookie: string, path: string, body: string, cut: number, pause: number): Promise<string> {
+  const { host, hostname, port } = new URL(server.url)
+  const head = [
+    `PUT ${path} HTTP/1.1`, `Host: ${host}`, `Origin: ${server.url}`, `Cookie: ${cookie}`, 'Connection: close',
+    'Content-Type: application/json', `Content-Length: ${body.length}`, '', '',
+  ].join('\r\n')
+  return new Promise((resolve, reject) => {
+    let response = ''
+    const socket = connect(Number(port), hostname)
+    socket.on('data', (data) => (response += data)).on('end', () => resolve(response)).on('error', reject)
+    socket.write(head + body.slice(0, cut))
+    void sleep(pause).then(() => socket.write(body.slice(cut)))
+  })
+}
+
+it('a request that begins before the deadline and ends after it is late (3.2)', async () => {
+  const { examId, cookies: [a] } = await exam(2.5 / 60)
+  const { data: { attemptId } } = await (await send('POST', `/api/exams/${examId}/attempt`, { intro: [] }, a)).json()
+  const { data: { page, tag, questions, left } } = await (await send('POST', `/api/attempts/${attemptId}/page`, {}, a)).json()
+  expect(left).toBeGreaterThan(500) // The requests below begin in time
+  // The space makes the JSON complete before the body is
+  const body = (submit: boolean) => `${JSON.stringify({ page, tag, submit, choices: [[questions[0].id, 1, page, 1]] })} `
+  const path = `/api/attempts/${attemptId}/answers`
+  const responses = await Promise.all([
+    sendSlowly(a, path, body(false), body(false).length - 1, left + 300), sendSlowly(a, path, body(true), 5, left + 300),
+  ])
+  for (const response of responses) expect(response).toMatch(/"state":"ENDED","by":"TIME",.*"lost":1/)
+  expect(await answersOf(attemptId)).toEqual({})
+}, 15_000)
+
+it('real errors of the database leave no text, choice or ID in the log (13.7)', async () => {
+  const { examId, cookies: [a] } = await exam()
+  const intro = [{ id: await newIntro(examId, 1), text: 'نص سري', boxes: [] }]
+  const start = () => send('POST', `/api/exams/${examId}/attempt`, { intro }, a)
+  const failing = async (table: string, request: () => Promise<Response>) => {
+    // The message of such an error has the whole row
+    await db.$executeRawUnsafe(`ALTER TABLE ${table} ADD CONSTRAINT broken CHECK (false) NOT VALID`)
+    expect(await (await request()).json()).toEqual({ success: false, error: 'auth.busy' })
+    await db.$executeRawUnsafe(`ALTER TABLE ${table} DROP CONSTRAINT broken`)
+  }
+  await failing('exam_intro_answers', start)
+  const { data: { attemptId } } = await (await start()).json()
+  const { data: { page, tag, questions } } = await (await send('POST', `/api/attempts/${attemptId}/page`, {}, a)).json()
+  const choices = [[questions[0].id, 2, page, 1]]
+  await failing('exam_answers', () => send('PUT', `/api/attempts/${attemptId}/answers`, { page, tag, choices, submit: false }, a))
+  expect(server.output().match(/A request of an exam attempt failed/g)).toHaveLength(2)
+  for (const secret of ['نص سري', questions[0].id, questions[0].text, attemptId, a]) expect(server.output()).not.toContain(secret)
 })
