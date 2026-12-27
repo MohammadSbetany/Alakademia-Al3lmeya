@@ -5,6 +5,9 @@ import { normalizeName } from '@/lib/security'
 // The search text can be a phone number, so it is not in the URL: logs and the browser history keep URLs
 const ACCOUNTS = { name: 'account-search', path: '/admin/accounts' }
 const TEACHERS = { name: 'teacher-search', path: '/admin/offerings' }
+// Both for one class only: the value starts with its ID, so another class does not get the text
+const NEW_STUDENTS = { name: 'student-search', path: '/admin/classes' }
+const CLASS_STUDENTS = { name: 'class-search', path: '/admin/classes' }
 const MAX_LENGTH = 100
 const HOUR_SECONDS = 60 * 60
 
@@ -16,7 +19,7 @@ async function read({ name }: typeof ACCOUNTS): Promise<string> {
 /** An empty text ends the search */
 async function save(cookie: typeof ACCOUNTS, search: string): Promise<void> {
   const cookieStore = await cookies()
-  const value = normalizeName(search).slice(0, MAX_LENGTH)
+  const value = normalizeName(search).slice(0, MAX_LENGTH + 40)
   if (!value) {
     cookieStore.delete(cookie)
     return
@@ -36,3 +39,18 @@ export const readTeacherSearch = () => read(TEACHERS)
 // Only in a Server Action
 export const saveAccountSearch = (search: string) => save(ACCOUNTS, search)
 export const saveTeacherSearch = (search: string) => save(TEACHERS, search)
+
+async function readForClass(cookie: typeof ACCOUNTS, classId: string): Promise<string> {
+  const value = (await cookies()).get(cookie.name)?.value ?? ''
+  return value.startsWith(`${classId} `) ? normalizeName(value.slice(classId.length)).slice(0, MAX_LENGTH) : ''
+}
+
+async function saveForClass(cookie: typeof ACCOUNTS, classId: string, search: string): Promise<void> {
+  const text = normalizeName(search).slice(0, MAX_LENGTH)
+  await save(cookie, text && `${classId} ${text}`)
+}
+
+export const readStudentSearch = (classId: string) => readForClass(NEW_STUDENTS, classId)
+export const readClassSearch = (classId: string) => readForClass(CLASS_STUDENTS, classId)
+export const saveStudentSearch = (classId: string, search: string) => saveForClass(NEW_STUDENTS, classId, search)
+export const saveClassSearch = (classId: string, search: string) => saveForClass(CLASS_STUDENTS, classId, search)

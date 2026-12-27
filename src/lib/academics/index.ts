@@ -21,3 +21,4 @@ export {
 } from './structure'
 export type { Warning, WarningCode, WarningGroup } from './warnings'
 export * from './views'
+export * from './student-views'

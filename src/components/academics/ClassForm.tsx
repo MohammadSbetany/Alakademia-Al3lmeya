@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
-import { createClassAction, updateClassAction } from '@/app/actions/classes'
+import { useRef, useState, type FormEvent } from 'react'
+import { createClassAction, offeringChoicesAction, updateClassAction } from '@/app/actions/classes'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
@@ -41,6 +41,9 @@ export function ClassForm({ years, initial, pick, id }: Props) {
   const [nextKey, setNextKey] = useState(0)
   const [mistakes, setMistakes] = useState<Record<string, string>>({})
   const [saved, setSaved] = useState(false)
+  // Only the offerings of the chosen year are here. Null while those of another year are on their way
+  const [offerings, setOfferings] = useState<OfferingChoiceData[] | null>(pick?.offerings ?? [])
+  const wanted = useRef(initial.academicYearId)
   /** As they are sent: the first semester first. The server names a subject by this position */
   const ordered = SEMESTERS.flatMap((semester) => rows.filter((row) => row.semester === semester))
   const change = useChange<NewClass, unknown>(
@@ -50,7 +53,7 @@ export function ClassForm({ years, initial, pick, id }: Props) {
   )
 
   const offeringsFor = (academicYearId: string, semester: Semester, subjectId: string) =>
-    pick?.offerings.filter(
+    offerings?.filter(
       (o) => o.academicYearId === academicYearId && o.semester === semester && o.subjectId === subjectId
     ) ?? []
 
@@ -59,10 +62,22 @@ export function ClassForm({ years, initial, pick, id }: Props) {
     // The note on a field goes away when the field is changed
     setMistakes((now) => ({ ...now, [field]: '' }))
     setValues((now) => ({ ...now, [field]: value }))
-    // The offerings of another year do not fit
-    if (field === 'academicYearId') {
-      setRows(rows.map((row) => ({ ...row, offeringId: offeringsFor(value, row.semester, row.subjectId)[0]?.id ?? null })))
-    }
+    if (field === 'academicYearId' && pick) loadOfferings(value)
+  }
+
+  /** The offerings of another year do not fit: each subject gets the first one of the new year, if there is one */
+  async function loadOfferings(academicYearId: string) {
+    wanted.current = academicYearId
+    setOfferings(null)
+    const found = academicYearId ? await offeringChoicesAction(academicYearId).catch(() => []) : []
+    if (wanted.current !== academicYearId) return // Another year was chosen meanwhile
+    setOfferings(found)
+    setRows((now) =>
+      now.map((row) => ({
+        ...row,
+        offeringId: found.find((o) => o.semester === row.semester && o.subjectId === row.subjectId)?.id ?? null,
+      }))
+    )
   }
 
   function update(key: number, changes: Partial<Row>) {
@@ -84,7 +99,7 @@ export function ClassForm({ years, initial, pick, id }: Props) {
     ].filter((field): field is string => Boolean(field))
     setMistakes(Object.fromEntries(missing.map((field) => [field, messages.ui.fieldRequired])))
     setSaved(false)
-    if (missing.length > 0) return
+    if (missing.length > 0 || !offerings) return
     change.submit({
       ...values,
       studyYear: Number(values.studyYear),
@@ -174,7 +189,7 @@ export function ClassForm({ years, initial, pick, id }: Props) {
       <ErrorMessage>
         {change.error && !shownFields.includes(change.error.field ?? '') ? change.error.text : undefined}
       </ErrorMessage>
-      <Button type="submit" pending={change.pending}>
+      <Button type="submit" pending={change.pending || !offerings}>
         {id ? messages.ui.save : texts.pages.createClass}
       </Button>
       <p role="status" className="font-bold text-primary">

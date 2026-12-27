@@ -2,7 +2,7 @@ import { messages } from '@/lib/i18n'
 
 type Props = { name: string; active: boolean; idLast4?: string }
 
-export function TeacherName({ name, active, idLast4 }: Props) {
+export function PersonName({ name, active, idLast4 }: Props) {
   return (
     <span className="font-bold">
       {name}

@@ -202,7 +202,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §10.1, §10.4, §10.5, §10.6, and the page rules of phase 4.
 
-- [ ] 24. Build the student picker and the page for adding students
+- [x] 24. Build the student picker and the page for adding students
   - The search uses the query of the account list with the role STUDENT. It does not return the phone number.
   - Files: `src/app/admin/classes/[id]/students/add/page.tsx`, `src/components/academics/StudentPicker.tsx`, `src/components/academics/AddStudentsForm.tsx`, `src/lib/db/queries/users.ts`, `tests/integration/academics/student-search.test.ts`, `tests/unit/components/student-picker.test.tsx`
   - Tests: search by part of a name or phone, also with ٠١٢٣; `****1234` tells equal names apart; the selection stays while searching and turning pages; at most 100; students of the class cannot be selected; subjects whose semester has not ended are selected; refused students are shown with their error; W10 links to the results page once task 41 has built it

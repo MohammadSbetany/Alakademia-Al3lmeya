@@ -156,10 +156,14 @@ export const endEnrollment: Op<{ enrollmentId: string } & Ending & Confirmed> = 
   })
 
 /** 12.2 to 12.5. In a class that ended early or was a mistake, the page offers the undo of the membership */
-export const undoEnrollment: Op<{ enrollmentId: string } & Confirmed> = (ctx, { enrollmentId, confirmed }) =>
+export const undoEnrollment: Op<{ enrollmentId: string; undoes?: string } & Confirmed> = (
+  ctx,
+  { enrollmentId, confirmed, undoes }
+) =>
   runChange(ctx, async (c) => {
     const found = await loadByEnrollment(c.tx, enrollmentId)
     if (!found?.enrollment.endedOn) return fail('academics.staleData')
+    if (undoes && undoes !== found.enrollment.endActionId) return fail('academics.staleData')
     const { student, enrollment, membership } = found
     if (membership.endedOn || membership.mistakeActionId) return fail('academics.staleData')
     const { offering } = enrollment

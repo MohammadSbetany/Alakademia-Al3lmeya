@@ -3,7 +3,7 @@
 import { headers } from 'next/headers'
 import { redirect, RedirectType } from 'next/navigation'
 import { z } from 'zod'
-import { saveAccountSearch, saveTeacherSearch } from '@/lib/accounts'
+import { saveAccountSearch, saveClassSearch, saveStudentSearch, saveTeacherSearch } from '@/lib/accounts'
 import {
   clearSessionCookie,
   dashboardPath,
@@ -49,6 +49,8 @@ export async function logoutUser(): Promise<void> {
   // Can be a phone number, and the next person may use the same browser
   await saveAccountSearch('')
   await saveTeacherSearch('')
+  await saveStudentSearch('', '')
+  await saveClassSearch('', '')
   redirect('/login', RedirectType.replace)
 }
 

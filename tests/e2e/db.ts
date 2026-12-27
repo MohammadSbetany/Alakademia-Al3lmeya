@@ -72,5 +72,19 @@ export async function insertClass(testInfo: TestInfo, group: number) {
   await db.classSubject.create({
     data: { classId: klass, offeringId: offering, subjectId, semester: 'FIRST', createdAt: new Date() },
   })
-  return { year, klass, offering, className, subjectName }
+  // A student of the class, for the pages of one student
+  const person = newPerson(testInfo, group + 4, testInfo.workerIndex)
+  const student = await insertAccount(person)
+  const startActionId = (await db.studentAction.create({ data: { studentId: student, createdAt: new Date() } })).id
+  const startedOn = day(2026, '09-01')
+  const { id: membershipId } = await db.classMembership.create({
+    data: { studentId: student, classId: klass, kind: 'MAIN', startedOn, startActionId, openedAt: new Date() },
+  })
+  await db.enrollment.create({
+    data: {
+      studentId: student, membershipId, offeringId: offering, countedStudyYear: 1, countedYearSource: 'CLASS',
+      startedOn, startActionId,
+    },
+  })
+  return { year, klass, offering, student, className, subjectName, studentName: person.fullName }
 }

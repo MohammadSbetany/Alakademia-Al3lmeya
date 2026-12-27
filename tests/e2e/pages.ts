@@ -21,8 +21,10 @@ export type Ids = {
   year: string
   klass: string
   offering: string
+  student: string
   className: string
   subjectName: string
+  studentName: string
 }
 
 export type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -77,6 +79,12 @@ export const PAGES: PageRow[] = [
     allow: 'ADMIN',
     path: ({ offering }) => `/admin/offerings/${offering}`,
     heading: ({ subjectName }) => subjectName,
+  },
+  {
+    folder: 'admin/classes/[id]/students/add',
+    allow: 'ADMIN',
+    path: ({ klass }) => `/admin/classes/${klass}/students/add`,
+    heading: messages.academics.new.addStudents,
   },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },

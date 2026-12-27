@@ -53,7 +53,8 @@ export async function endEnrollmentAction(raw: unknown): Promise<Outcome<null>> 
   return runAction(ctx, ending, raw, endEnrollment)
 }
 
-const oneEnrollment = z.strictObject({ enrollmentId: id, confirmed })
+// `undoes`: the action that the page showed. An old page must not undo a newer one
+const oneEnrollment = z.strictObject({ enrollmentId: id, undoes: id.optional(), confirmed })
 
 export async function undoEnrollmentAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])
