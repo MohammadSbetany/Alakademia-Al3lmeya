@@ -474,7 +474,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Files: none
   - _Requirements: 3.6, 9.1, 12.8, 13.8_
 
-- [ ] 50. Check every requirement
+- [x] 50. Check every requirement
   - **Model:** Opus, a new subagent. Run `npm run check` and all end-to-end tests. Go through all 147 criteria and show the test that proves each. Check the pages of §11 and the files of §1. Write which parts wait for spec 7 (16.3 and 16.7 with real answers, starts, 10.6 with real answers) and for spec 8 (warnings of grades in 10.5). Report anything missing.
   - Files: `.kiro/specs/question-bank-exams/tasks.md`, plus fixes
   - Tests: all unit, integration and end-to-end tests, the production build, `npm audit`

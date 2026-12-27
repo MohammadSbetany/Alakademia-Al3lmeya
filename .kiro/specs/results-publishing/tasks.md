@@ -189,7 +189,7 @@ Skill `arabic-rtl-review` before each commit. Look at each page at 360 px and at
   5. Do the same on the other phone.
   - _Requirements: 4.9, 6.8_
 
-- [ ] 21. Check all 61 criteria, with the one full run (Opus, new agent)
+- [x] 21. Check all 61 criteria, with the one full run (Opus, new agent)
   - `npm run check`, all browser tests, `npm audit`. One row for each criterion: the test that shows it. Say what is not proved. For the deployment guide: the folder `src/lib/ready-results` on the server, native programs and processes allowed, 1.5 GB of free memory for the largest file.
   - Design: §15, §16
   - Files: tests where a criterion has none

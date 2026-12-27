@@ -322,7 +322,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: one test for each problem found
   - _Requirements: 3.3, 4.9, 6.2, 6.3, 7.6, 7.7, 13.5, 15.3, 17.4_
 
-- [ ] 30. Check all 149 criteria, with the one full run (Opus)
+- [x] 30. Check all 149 criteria, with the one full run (Opus)
   - For each criterion: where it is built and which test or step proves it. Then `npm run check` and `npm run test:e2e`, once. Say plainly what is not proved, also the speed on the real hosting.
   - Design: §15 coverage in design.md, §14, §17
   - Files: `.kiro/specs/exam-taking/tasks.md`, `design.md`, fixes

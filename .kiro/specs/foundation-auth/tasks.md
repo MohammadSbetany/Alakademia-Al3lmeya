@@ -333,7 +333,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Check: Arabic text and layout, the number keyboard, "تذكرني", login, logout and the confirmation dialogs
   - _Requirements: 3.1, 3.3, 10.1_
 
-- [ ] 42. Check every requirement
+- [x] 42. Check every requirement
   - Run the full `check` script and all end-to-end tests. Review with the `permission-review` and `arabic-rtl-review` skills.
   - Go through every criterion in `requirements.md` and show in the chat the test or file that proves it. Report anything missing instead of marking it done.
   - Files: `.kiro/specs/foundation-auth/tasks.md`, plus fixes if a check fails

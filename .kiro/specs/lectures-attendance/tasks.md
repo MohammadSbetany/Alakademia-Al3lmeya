@@ -359,7 +359,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Check: Arabic text goes right to left, the date and time boxes work, buttons are easy to press
   - _Requirements: 7.3, 7.10, 7.12, 7.17, 10.3_
 
-- [ ] 40. Check every requirement
+- [x] 40. Check every requirement
   - Run `npm run check`, all end-to-end tests and task 30 with 40 seeds. Go through all 123 criteria and show the test or file that proves each. Check the pages of §8 and the files of §1. Report anything missing instead of marking it done.
   - Files: `.kiro/specs/lectures-attendance/tasks.md`, plus fixes if a check fails
   - Tests: all unit, integration and end-to-end tests, and the production build

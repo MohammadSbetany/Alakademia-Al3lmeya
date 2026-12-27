@@ -377,7 +377,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Design: §13, §18. Files: `src/lib/i18n/messages/ar.ts` for corrections
   - _Requirements: 1.2, 12.7_
 
-- [ ] 40. Check all 141 criteria, with the one full run (Opus)
+- [x] 40. Check all 141 criteria, with the one full run (Opus)
   - One row per criterion: the test or the check that shows it. Then the whole unit, integration and browser suite, once. Update `docs/progress.md`.
   - Design: §16, §17
   - Files: tests where a criterion has none

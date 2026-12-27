@@ -453,7 +453,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Check: add a student to a class, record a leaving and undo it, transfer a student, place a student from the waiting list. Look at the pages of a teacher and a student. Read the texts under "NEW TEXTS" in §12 of the design
   - _Requirements: 18.9, 18.10_
 
-- [ ] 57. Check every requirement
+- [x] 57. Check every requirement
   - Run `npm run check`, all end-to-end tests, and the random actions with 40 seeds. Review with the `permission-review` and `arabic-rtl-review` skills.
   - Go through all 254 criteria in `requirements.md` and show in the chat the test or file that proves each one. Report anything missing instead of marking it done.
   - Files: `.kiro/specs/academic-structure/tasks.md`, plus fixes if a check fails

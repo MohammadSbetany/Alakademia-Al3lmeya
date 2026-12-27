@@ -456,7 +456,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: each scan passes the check and every page is shown, or the reason is reported
   - _Requirements: 3.4, 3.8, 10.2_
 
-- [ ] 48. Check every requirement
+- [x] 48. Check every requirement
   - **Model:** Opus, a new subagent. Run `npm run check`, all end-to-end tests with both drivers, the large tests, and `npm audit`. Review with the `permission-review` and `arabic-rtl-review` skills. Go through all 128 criteria and show the test or file that proves each one. Report anything missing instead of marking it done.
   - Files: `.kiro/specs/books-library/tasks.md`, plus fixes if a check fails
   - Tests: all, and the production build

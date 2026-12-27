@@ -181,7 +181,7 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
   - Files: none
   - _Requirements: 7.10_
 
-- [ ] 18. Check every requirement (Opus, new agent)
+- [x] 18. Check every requirement (Opus, new agent)
   - **The one full run of this spec:** `npm run check`, all browser tests, `npm audit`. Then show for each of the 68 criteria the test or file that proves it. Say what is not proved. Put the advice of §3.3 (write new questions directly in the exam shortly before it starts) into the notes for the user guide.
   - Design: §13
   - Files: `.kiro/specs/practice-exams/tasks.md`, plus fixes
