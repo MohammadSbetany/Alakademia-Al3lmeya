@@ -38,13 +38,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 5. All Arabic texts are in `src/lib/i18n/messages/ar.ts`. A text that is not in the requirements goes into `examsNew` and is listed for the owner.
 6. Never put real questions of the academy into Git, tests, seeds, logs, screenshots or a documentation search.
 
-**The prototype:** `prototype/` is the start for the code, not the finish. "Prototype:" names the files; "Missing:" says what it does not have. Always different:
-
-- It has its own old copies of `change.ts`, `calendar.ts` and `warnings.ts`. Change the project files; do not copy over them. It has its own `recordChange`; use the one of the project.
-- Its operations call Prisma and raw SQL directly. `structure.md` wants queries in `src/lib/db/queries/`. Move them there (`question-versions.ts`, `question-imports.ts`, `exam-changes.ts`, `makeups.ts`), one file per subject.
-- Its message file `messages/exams.ts` goes into `ar.ts`.
-- Its tests are in `tests/docx/` and `tests/exams/` with own settings. Move them to `tests/unit/` and `tests/integration/`. Test people and classes come from `tests/integration/academics/world.ts`; exam helpers go into `tests/integration/exams/world.ts`.
-- It has no page, no component, no Server Action and no `exam-pages.ts`.
+**The prototype** was deleted with task 51; Git keeps it. "Prototype:" in a task below names the files that the task started from, and "Missing:" what they did not have.
 
 **Changes to the design that the tasks include** (correct design.md in the task that is named):
 
@@ -486,7 +480,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: all unit, integration and end-to-end tests, the production build, `npm audit`
   - _Requirements: all_
 
-- [ ] 51. Delete the prototype and update the documents
+- [x] 51. Delete the prototype and update the documents
   - Last task. First check that nothing outside the folder uses it and that each of its tests has an equal test in the project. Add to design.md what spec 7 must do (§17) and the changes F1 to F8.
   - Files: `.kiro/specs/question-bank-exams/prototype/` (deleted), `design.md`, `docs/progress.md` (by the project manager)
   - Tests: `npm run check` passes without the folder; no file mentions it, except this plan

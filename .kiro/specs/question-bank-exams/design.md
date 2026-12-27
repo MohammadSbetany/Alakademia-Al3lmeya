@@ -2,7 +2,7 @@
 
 **Status:** approved, 2026-12-27. Requirements: [requirements.md](requirements.md) (147 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [books-library](../books-library/design.md) (BL) and [lectures-attendance](../lectures-attendance/design.md) (LA).
 
-Numbers such as 12.6 are criteria of the requirements. "§7" is a section of this document, "AS §7" one of that design. Criteria of later specs have their letters: ET 13.4, PE 7.8, RP 5.5, GR 7.4. Code blocks come from `prototype/`, where they were type-checked and run on PostgreSQL 16.16 with Prisma 7.10.1 and Next.js 16.5.3. §15 says what was tested and what was not.
+Numbers such as 12.6 are criteria of the requirements. "§7" is a section of this document, "AS §7" one of that design. Criteria of later specs have their letters: ET 13.4, PE 7.8, RP 5.5, GR 7.4. Code blocks were type-checked and run on PostgreSQL 16.16 with Prisma 7.10.1 and Next.js 16.5.3. §15 says what was tested and what was not.
 
 ## 1. Overview and key decisions
 
@@ -536,7 +536,7 @@ Measured with 100,000 questions in 20 banks, 5,000 of them in this bank, and 6,0
 
 `pg_trgm` saves 1 ms, needs 110 MB for its index and does not help with two letters. It is a trusted extension that most hosts offer, but the site does not need it, so a host without it is no problem.
 
-The search words are not in the URL. They go into a cookie of the page like those of the account list (`search-cookie.ts`), because they are parts of question texts and addresses end up in logs (12.7). One cookie for each area, `admin-question-search` and `teacher-question-search`, with the ID of the bank, so a search does not go on in another bank. The filters are in the URL (`filter.ts`). `actions/auth.ts` imports the cookie file itself and not the index: the logout button is on student pages, which must not reach the correct answers (§9).
+The search words are not in the URL. They go into a cookie of the page like those of the account list (`search-cookie.ts`), because they are parts of question texts and addresses end up in logs (12.7). One cookie for each area, `admin-question-search` and `teacher-question-search`, with the ID of the bank, so a search does not go on in another bank. The filters are in the URL (`filter.ts`). Logout deletes both (12.8). `actions/auth.ts` imports the cookie file itself and not the index: the logout button is on student pages, which must not reach the correct answers (§9).
 
 ### 3.4 Font
 
@@ -843,7 +843,7 @@ export const pickForPractice = (tx: Prisma.TransactionClient, subjectId: string,
     ORDER BY random() LIMIT ${count}`
 ```
 
-The project owner decided on 2026-12-27 that practice exams may contain questions of exams. So nothing is compared with the exams, and creating a practice exam locks nothing here. The prototype still has the older, stricter filter: do not use it.
+The project owner decided on 2026-12-27 that practice exams may contain questions of exams. So nothing is compared with the exams, and creating a practice exam locks nothing here.
 
 ## 8. Operations
 
@@ -986,7 +986,7 @@ export async function studentQuestions(tx: Prisma.TransactionClient, examId: str
 }
 ```
 
-**The test that finds a mistake by itself.** It asks for a response of a student, changes only the correct answers and difficulties in the database, and asks again. The two responses must be equal, byte for byte. So it does not matter under which name, in which order or in which address an answer escapes. The prototype runs it for the preview, the release check, the practice check, a refused action and a request. Then five mistakes were built in on purpose: the query of the teachers, a harmless field name, only the order of the options, only an address, only "right or wrong". It found all five.
+**The test that finds a mistake by itself.** It asks for a response of a student, changes only the correct answers and difficulties in the database, and asks again. The two responses must be equal, byte for byte. So it does not matter under which name, in which order or in which address an answer escapes. A trial version ran it for the preview, the release check, the practice check, a refused action and a request. Then five mistakes were built in on purpose: the query of the teachers, a harmless field name, only the order of the options, only an address, only "right or wrong". It found all five.
 
 The comparison is in `tests/integration/exams/secrets.ts`: `hidesAnswers()` for every response before the results, and `hidesQuestions()`, which changes the texts, options and points, also for every response before the start. The list of files is in `tests/unit/answer-secrecy.test.ts`. A page of a student imports `lib/exams/rules.ts` and not `lib/exams`, as soon as `index.ts` exports operations that read `answer_keys`.
 
@@ -1275,7 +1275,7 @@ No text, option, correct answer, reason or note (12.7, 15.2). One entry per make
 | Speed | 5,000 questions: preview, import, search. 500 starts |
 | End-to-end, 360 px | Admin imports a file, corrects the selection and imports; teacher picks questions, writes one, publishes; admin corrects after a start; request and makeup exam; lost connection keeps the form; logout and back button |
 
-**Already tried** with the prototype on PostgreSQL 16.16:
+**Already tried** with a trial version of the code on PostgreSQL 16.16:
 
 | Test | Result |
 |------|--------|
@@ -1328,7 +1328,7 @@ Each entry: criterion → section. A script checked that all 147 criteria appear
 
 ## 18. Changes of the requirements (approved)
 
-Approved on 2026-12-27, and already in requirements.md. **Build P1 as in the new text**: `unpublishExam` sets `releasedAt: null`, and the row "Returned to a draft after the release" in §7.1 becomes: hidden as a draft; published again: released only when the conditions of 12.1 are true again. The prototype does not have this line yet.
+Approved on 2026-12-27, and already in requirements.md. **Build P1 as in the new text**: `unpublishExam` sets `releasedAt: null`, and the row "Returned to a draft after the release" in §7.1 becomes: hidden as a draft; published again: released only when the conditions of 12.1 are true again.
 
 | Criterion | Problem | New text |
 |-----------|---------|----------|
