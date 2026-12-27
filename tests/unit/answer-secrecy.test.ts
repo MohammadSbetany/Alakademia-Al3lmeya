@@ -9,13 +9,22 @@ import { importsIn, importsOf, reachedFrom, readSource, sourceFiles } from './so
  * The only files that read them: queries and operations for admin and teachers, and later for released results.
  * A task that adds such a file adds it here. A student page, action or query must never import one of them.
  */
-const READERS: string[] = []
+const READERS: string[] = [
+  'lib/db/queries/question-bank.ts',
+  'lib/db/queries/question-imports.ts',
+  'lib/db/queries/question-versions.ts',
+]
 
-/** The queries that student pages use. All files in app/student/ are added below */
-const STUDENT_QUERIES = ['exam-release', 'exam-view', 'own-exams', 'practice-questions'].map((name) => `lib/db/queries/${name}.ts`)
+/** What student pages use: queries, actions, routes and operations. All files in app/student/ are added below */
+const STUDENT_FILES = [
+  'app/actions/makeup-request.ts', 'app/api/attempts/[id]/answers/route.ts', 'app/api/attempts/[id]/page/route.ts',
+  'app/api/exams/[id]/attempt/route.ts', 'lib/db/queries/exam-intro.ts', 'lib/db/queries/exam-release.ts',
+  'lib/db/queries/exam-view.ts', 'lib/db/queries/makeups.ts', 'lib/db/queries/own-exams.ts',
+  'lib/db/queries/practice-questions.ts', 'lib/exams/intro-rules.ts', 'lib/exams/request-makeup.ts', 'lib/exams/rules.ts',
+]
 
 const readsAnswers = (source: string) => /answer_?keys?\b|import_?previews?\b/i.test(source)
-const studentFiles = [...sourceFiles.filter((file) => file.startsWith('app/student/')), ...STUDENT_QUERIES]
+const studentFiles = [...sourceFiles.filter((file) => file.startsWith('app/student/')), ...STUDENT_FILES]
 
 /** The files of `readers` that `file` reaches at runtime */
 const leaks = (file: string, readers: string[]) => reachedFrom(file, { values: true }).filter((found) => readers.includes(found))
@@ -58,10 +67,10 @@ describe('the search', () => {
   })
 
   it('leaves out only the imports that are types', () => {
-    const access = 'lib/exams/access.ts'
+    const locks = 'lib/question-bank/locks.ts'
     expect(importsOf('lib/question-bank/outcome.ts', { values: true })).toEqual([])
     expect(importsOf('lib/question-bank/outcome.ts')).toContain('lib/question-bank/content.ts')
-    expect(importsOf(access, { values: true })).toEqual(importsOf(access)) // `{ fail, type Change }` stays
-    expect(importsIn(`export type A = 'x'\nimport { db } from '@/lib/db'`, access)).toEqual(['lib/db/index.ts'])
+    expect(importsOf(locks, { values: true })).toEqual(importsOf(locks)) // `{ readClock, type Change }` stays
+    expect(importsIn(`export type A = 'x'\nimport { db } from '@/lib/db'`, locks)).toEqual(['lib/db/index.ts'])
   })
 })

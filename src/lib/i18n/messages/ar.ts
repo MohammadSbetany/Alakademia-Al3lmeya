@@ -217,6 +217,7 @@ export const messages = {
     note: {
       similar: 'يشبه سؤالًا آخر', marked: 'لن يظهر الخط تحت الكلمات أو لونها',
       sideText: 'يوجد نص قريب من السؤال لن يُستورد',
+      extraLine: 'راجع النص: قد يكون فيه سطر ليس من السؤال', // New, for the project owner to review
     },
     totals: 'صالحة: {valid}، فيها أخطاء: {errors}، مكررة: {duplicates}، عليها ملاحظات: {notes}',
     fixInWord: 'صحّح هذه الأسئلة في ملف Word وارفعه مرة أخرى. الأسئلة المستوردة لن تتكرر',

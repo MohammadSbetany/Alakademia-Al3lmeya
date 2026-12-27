@@ -1,7 +1,7 @@
-import type { Prisma } from '@/generated/prisma/client'
-import { fromColumn } from '@/lib/academics/calendar'
+import type { Prisma, RecitationResult, YearResult } from '@/generated/prisma/client'
+import { fromColumn, type Day } from '@/lib/academics/calendar'
 import type {
-  ClassState, EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear, YearState,
+  ClassState, EnrollmentState, MembershipState, MoveState, OfferingState, StudentState, StudyYear, YearState,
 } from '@/lib/academics/state'
 
 type Tx = Prisma.TransactionClient
@@ -79,13 +79,7 @@ export async function loadStudents(tx: Tx, ids: string[]): Promise<Map<string, S
     include: { offering: { include: OFFERING }, endAction: { select: { createdAt: true } } },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   })
-  // The entry in use: the latest session, and for the same day the one entered last (16.8)
-  const recitations = await tx.year3Recitation.findMany({
-    where: { ...ofStudents, cancelledAt: null },
-    orderBy: [{ recitedOn: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
-    distinct: ['studentId'],
-    select: { studentId: true, result: true },
-  })
+  const recitations = await findRecitationsInUse(tx, ids)
   const classes = await loadClasses(tx, [...new Set(memberships.map((row) => row.classId))])
 
   const students = users.map(
@@ -130,16 +124,21 @@ export async function loadStudents(tx: Tx, ids: string[]): Promise<Map<string, S
   return new Map(students.map((student) => [student.id, student]))
 }
 
-/** The student with the whole history, found by one membership. Null: there is no such membership */
-export async function loadByMembership(
-  tx: Tx,
-  id: string
-): Promise<{ student: StudentState; membership: MembershipState } | null> {
-  const row = await tx.classMembership.findUnique({ where: { id }, select: { studentId: true } })
-  if (!row) return null
-  const student = (await loadStudents(tx, [row.studentId])).get(row.studentId)!
-  return { student, membership: student.memberships.find((m) => m.id === id)! }
+type WithMembership = { student: StudentState; membership: MembershipState }
+
+/** Each membership with its student and the whole history, in the order of `ids`. Without those that do not exist */
+export async function loadByMemberships(tx: Tx, ids: string[]): Promise<WithMembership[]> {
+  const rows = await tx.classMembership.findMany({ where: { id: { in: ids } }, select: { studentId: true } })
+  const students = await loadStudents(tx, [...new Set(rows.map((row) => row.studentId))])
+  const found = new Map(
+    [...students.values()].flatMap((student) => student.memberships.map((m) => [m.id, { student, membership: m }] as const))
+  )
+  return ids.flatMap((id) => found.get(id) ?? [])
 }
+
+/** Null: there is no such membership */
+export const loadByMembership = async (tx: Tx, id: string): Promise<WithMembership | null> =>
+  (await loadByMemberships(tx, [id]))[0] ?? null
 
 export async function loadByEnrollment(
   tx: Tx,
@@ -150,6 +149,73 @@ export async function loadByEnrollment(
   const student = (await loadStudents(tx, [row.studentId])).get(row.studentId)!
   const enrollment = student.enrollments.find((e) => e.id === id)!
   return { student, enrollment, membership: student.memberships.find((m) => m.id === enrollment.membershipId)! }
+}
+
+/** The year 3 recitation in use: the latest session, and for the same day the one entered last (16.8) */
+export async function findRecitationsInUse(
+  tx: Tx,
+  studentIds: string[]
+): Promise<{ id: string; studentId: string; result: RecitationResult; recitedOn: Day }[]> {
+  const rows = await tx.year3Recitation.findMany({
+    where: { studentId: { in: studentIds }, cancelledAt: null },
+    orderBy: [{ recitedOn: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    distinct: ['studentId'],
+    select: { id: true, studentId: true, result: true, recitedOn: true },
+  })
+  return rows.map((row) => ({ ...row, recitedOn: fromColumn(row.recitedOn) }))
+}
+
+/** The enrollments of these students that moved from one class to another (13.3) */
+export function loadMoves(tx: Tx, studentIds: string[]): Promise<MoveState[]> {
+  return tx.enrollmentMove.findMany({
+    where: { enrollment: { studentId: { in: studentIds } } },
+    select: { enrollmentId: true, fromMembershipId: true },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  })
+}
+
+// ---- What a person may use, for access.ts ----
+
+type Period = { endedOn: Day | null; finished: boolean }
+type PeriodRow = { endedOn: Date | null; result: YearResult | null }
+const toPeriod = (row: PeriodRow): Period => ({ endedOn: day(row.endedOn), finished: row.result !== null })
+
+/** The student's times in the class. A mistake is not one of them */
+export async function findClassPeriods(tx: Tx, studentId: string, classId: string): Promise<Period[]> {
+  const rows = await tx.classMembership.findMany({
+    where: { studentId, classId, mistakeActionId: null },
+    select: { endedOn: true, result: true },
+  })
+  return rows.map(toPeriod)
+}
+
+/** The student's times in the offering, also with an earlier class before a move */
+export async function findOfferingPeriods(tx: Tx, studentId: string, offeringId: string): Promise<Period[]> {
+  const rows = await tx.enrollment.findMany({
+    where: { studentId, offeringId },
+    select: {
+      endedOn: true,
+      membership: { select: { endedOn: true, result: true, mistakeActionId: true } },
+      moves: { where: { fromMembership: { mistakeActionId: null } }, select: { movedOn: true } },
+    },
+  })
+  return rows.flatMap(({ endedOn, membership, moves }) => [
+    ...(membership.mistakeActionId ? [] : [toPeriod(endedOn ? { endedOn, result: null } : membership)]),
+    ...moves.map((move) => ({ endedOn: fromColumn(move.movedOn), finished: false })),
+  ])
+}
+
+const taughtNow = (teacherId: string) => ({ assignments: { some: { teacherId, endedOn: null } } })
+
+/** The permission is part of the query, so an ID of another offering looks like one that does not exist */
+export async function findTaughtOffering(tx: Tx, teacherId: string, offeringId: string): Promise<OfferingState | null> {
+  const row = await tx.offering.findFirst({ where: { id: offeringId, ...taughtNow(teacherId) }, include: OFFERING })
+  return row && toOffering(row)
+}
+
+export async function hasTaughtEnrollment(tx: Tx, teacherId: string, studentId: string): Promise<boolean> {
+  const where = { studentId, endedOn: null, offering: taughtNow(teacherId) }
+  return (await tx.enrollment.findFirst({ where, select: { id: true } })) !== null
 }
 
 /** From open and ended assignments, each subject and year once */
@@ -165,40 +231,8 @@ export function findTaughtSubjects(
   })
 }
 
-export async function findTaughtOffering(tx: Tx, teacherId: string, offeringId: string): Promise<OfferingState | null> {
-  const row = await tx.offering.findFirst({
-    where: { id: offeringId, assignments: { some: { teacherId, endedOn: null } } },
-    include: OFFERING,
-  })
-  return row && toOffering(row)
-}
-
 /** An open assignment in any offering of the subject, also of a past semester */
 export async function teachesSubject(tx: Tx, teacherId: string, subjectId: string): Promise<boolean> {
   const where = { teacherId, endedOn: null, offering: { subjectId } }
   return (await tx.teacherAssignment.findFirst({ where, select: { id: true } })) !== null
-}
-
-/** How each enrollment of the student in this offering ended, with the classes it was moved away from */
-export async function findEnrollmentEnds(tx: Tx, studentId: string, offeringId: string) {
-  const rows = await tx.enrollment.findMany({
-    where: { studentId, offeringId },
-    select: {
-      endedOn: true,
-      membership: { select: { endedOn: true, result: true, mistakeActionId: true } },
-      moves: { select: { movedOn: true, fromMembership: { select: { mistakeActionId: true } } } },
-    },
-  })
-  return rows.map(({ endedOn, membership, moves }) => ({
-    endedOn: day(endedOn),
-    membership: {
-      endedOn: day(membership.endedOn),
-      hasResult: membership.result !== null,
-      byMistake: membership.mistakeActionId !== null,
-    },
-    moves: moves.map((move) => ({
-      movedOn: fromColumn(move.movedOn),
-      byMistake: move.fromMembership.mistakeActionId !== null,
-    })),
-  }))
 }
