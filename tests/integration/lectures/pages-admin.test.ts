@@ -3,8 +3,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import EditLecturePage from '@/app/admin/lectures/[id]/edit/page'
 import AdminLecturePage from '@/app/admin/lectures/[id]/page'
+import MissingLecturesPage from '@/app/admin/lectures/missing/page'
+import AdminLecturesPage from '@/app/admin/lectures/page'
 import AddLecturePage from '@/app/admin/offerings/[id]/lectures/add/page'
-import { messages } from '@/lib/i18n'
+import { MissingCount } from '@/components/lectures/MissingCount'
+import { hebronNow } from '@/lib/academics/calendar'
+import { db } from '@/lib/db'
+import { fillText, messages } from '@/lib/i18n'
+import { getAdminLectures, getMissingLectures } from '@/lib/lectures'
 import { klass, member, unchanged, user, year } from '../academics/world'
 import { itIsOnlyForAdmins, logInAs } from '../setup/log-in'
 import { redirectOf } from '../setup/next-mocks'
@@ -116,5 +122,62 @@ describe('the pages to add and to change a lecture', () => {
         await expect(page(params(id))).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
       }
     }
+  })
+})
+
+describe('the list of lectures and the missing attendance', () => {
+  const search = { searchParams: Promise.resolve({}) }
+  const list = async (query: Record<string, string> = {}) =>
+    renderToStaticMarkup(await AdminLecturesPage({ searchParams: Promise.resolve(query) }))
+  const everyPeriod = { from: '', to: '' }
+  const cards = (page: string) => page.split('<article').length - 1
+
+  itIsOnlyForAdmins(() => AdminLecturesPage(search))
+  itIsOnlyForAdmins(() => MissingLecturesPage(search))
+
+  it('shows today by default, and every period with both dates empty', async () => {
+    const today = hebronNow(new Date()).day
+    await logInAs('ADMIN')
+    expect((await getAdminLectures({})).filter).toMatchObject({ from: today, to: today })
+    expect(await list()).toContain(texts.noLectures)
+    const all = await unchanged(() => list(everyPeriod))
+    expect(cards(all)).toBe(4)
+    for (const text of ['فقه', 'Teacher', texts.state.MISTAKE, texts.state.CANCELLED, texts.state.NOT_STARTED]) {
+      expect(all).toContain(text)
+    }
+    expect(all).toContain(texts.outside)
+  })
+
+  it('filters by state and subject, and ignores wrong values', async () => {
+    await logInAs('ADMIN')
+    expect(cards(await list({ ...everyPeriod, state: 'CANCELLED' }))).toBe(1)
+    expect(cards(await list({ ...everyPeriod, class: 'x', subject: 'x', teacher: "' OR 1", state: 'x', page: '-1' }))).toBe(4)
+    expect((await getAdminLectures({ from: '0000-01-01', to: 'x' })).filter).toMatchObject({ from: '', to: '' })
+    expect(cards(await list({ ...everyPeriod, teacher: NOBODY }))).toBe(0)
+  })
+
+  it('shows the missing attendance with the same number as the dashboard, and 20 per page', async () => {
+    await logInAs('ADMIN')
+    const count = async () => (await MissingCount()) as string
+    // Gone left before the day, and Ali has a status: nothing is missing yet
+    expect(await count()).toBe(fillText(texts.new.missingCount, { count: 0 }))
+    const today = hebronNow(new Date()).day
+    for (let day = 1; day <= 21; day++) {
+      await lecture(offeringId, `2022-01-${String(day).padStart(2, '0')} 10:00-11:00`)
+    }
+    expect(await count()).toBe(fillText(texts.new.missingCount, { count: 21 }))
+    const first = await getMissingLectures({})
+    expect([first.items.length, first.pages, first.items[0].day]).toEqual([20, 2, '2022-01-21'])
+    expect((await getMissingLectures({ page: '2' })).items).toHaveLength(1)
+    const page = renderToStaticMarkup(await MissingLecturesPage(search))
+    expect(page).not.toContain(texts.teacherUntilMidnight)
+    expect(page).toContain('href="/admin/lectures/missing?page=2"')
+
+    // One of today that has ended: the teacher can still record it
+    if (hebronNow(new Date()).time > '00:01') {
+      await lecture(offeringId, `${today} 00:00-00:01`)
+      expect(renderToStaticMarkup(await MissingLecturesPage(search))).toContain(texts.teacherUntilMidnight)
+    }
+    expect(await db.attendanceValue.count()).toBe(4)
   })
 })

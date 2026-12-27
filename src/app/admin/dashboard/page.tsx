@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import { DashboardLinks } from '@/components/layout/DashboardLinks'
 import { Navigation } from '@/components/layout/Navigation'
+import { MissingCount } from '@/components/lectures/MissingCount'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { messages } from '@/lib/i18n'
 
@@ -11,6 +13,18 @@ const SECTIONS = [
   { href: '/admin/classes', label: messages.academics.new.classes, icon: 'classes' as const },
   { href: '/admin/academic-years', label: messages.academics.new.academicYears, icon: 'years' as const },
   { href: '/admin/subjects', label: messages.academics.new.subjects, icon: 'subjects' as const },
+  { href: '/admin/lectures', label: messages.lectures.page.lectures, icon: 'lectures' as const },
+  {
+    href: '/admin/lectures/missing',
+    label: messages.lectures.page.missing,
+    icon: 'attendance' as const,
+    // The count takes a while over all years, and the page does not wait for it
+    note: (
+      <Suspense>
+        <MissingCount />
+      </Suspense>
+    ),
+  },
 ]
 
 export default async function AdminDashboardPage() {

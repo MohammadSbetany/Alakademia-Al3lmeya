@@ -370,3 +370,14 @@ export const findLectureOffering = (tx: Tx, id: string) =>
       classSubjects: { where: { removedAt: null }, select: { class: { select: { name: true } } }, orderBy: { class: { name: 'asc' } } },
     },
   })
+
+/** What the filters of the admin list offer */
+export const findFilterChoices = (tx: Tx) =>
+  Promise.all([
+    tx.class.findMany({
+      select: { id: true, name: true, academicYear: { select: { startDate: true, endDate: true } } },
+      orderBy: [{ academicYear: { startDate: 'desc' } }, { name: 'asc' }],
+    }),
+    tx.subject.findMany({ select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+    tx.user.findMany({ where: { role: 'TEACHER' }, select: { id: true, fullName: true }, orderBy: { fullName: 'asc' } }),
+  ])

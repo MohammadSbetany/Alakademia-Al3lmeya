@@ -237,7 +237,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: only date, start and end; each error beside the form; warnings, "رجوع" keeps the values, "متابعة" saves; a double click saves one; a cancelled lecture has no edit page
   - _Requirements: 1.1, 2.1, 2.3, 2.4, 2.5, 2.6, 4.1, 4.2, 4.3_
 
-- [ ] 25. Build "المحاضرات", the missing list and the number
+- [x] 25. Build "المحاضرات", the missing list and the number
   - Add the links to the admin dashboard; load the number inside `<Suspense>`.
   - Files: `src/app/admin/lectures/page.tsx`, `src/app/admin/lectures/missing/page.tsx`, `src/app/admin/dashboard/page.tsx`, `src/components/lectures/LectureCard.tsx`, `tests/integration/lectures/pages-admin.test.ts`
   - Tests: today by default, both dates empty shows all; wrong URL values are ignored; all fields and states of 8.2; "خارج تواريخ الفصل"; the text of 8.4; the number equals the list; 20 per page; empty text
