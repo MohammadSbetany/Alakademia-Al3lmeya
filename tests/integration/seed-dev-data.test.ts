@@ -3,6 +3,7 @@ import {
   addClassSubject, assignTeacher, createAcademicYear, createClass, createSubject, getStudentClasses, getStudentRecord,
   getWaitingPage, hebronDay, teachesStudent, type ChangeContext,
 } from '@/lib/academics'
+import { myBooks } from '@/lib/books'
 import { db } from '@/lib/db'
 import { getMissingLectures, getStudentAttendance } from '@/lib/lectures'
 import { MORE_STUDENTS, seedPeople } from '../../scripts/dev-seed/people'
@@ -161,5 +162,11 @@ describe('the data of the development seed', { timeout: 120_000 }, () => {
     // Recorded by the teacher on the day itself
     const [value] = await db.attendanceValue.findMany({ take: 1, orderBy: { savedAt: 'asc' } })
     expect(value).toMatchObject({ savedById: people.teacher.id, savedAt: new Date('2026-12-06T08:00:00Z') })
+  })
+
+  it('puts the first student into the class of the sample book', async () => {
+    const { people } = await seed(NOW)
+    const books = await myBooks({ id: people.first.id, role: 'STUDENT' })
+    expect(books).toContainEqual(expect.objectContaining({ subject: 'الفقه (تجريبي)', state: 'ready', pageCount: 12 }))
   })
 })
