@@ -257,7 +257,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: hizb 1 to 60; no hizb set; future date; one student of another teacher refuses all; two teachers at once; same request again; change and cancel with old values, admin only; class of the semester after a transfer; W16; scan test: no grade or move code reads these tables
   - _Requirements: 8.11, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.8, 11.9, 11.11_
 
-- [ ] 24. Build the recitation pages (Sonnet; after task 27)
+- [x] 24. Build the recitation pages (Sonnet; after task 27)
   - Design: §11.2, §11.3, LA §7.5. Prototype: none
   - Files: `src/app/teacher/offerings/[id]/recitations/page.tsx`, `src/app/admin/recitations/page.tsx`, `src/components/grades/`, `tests/integration/grades/pages-recitations.test.ts`
   - Tests: several students with one button and one date; recorded ones as text; admin changes with a confirmation and sees old values

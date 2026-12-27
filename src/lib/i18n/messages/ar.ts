@@ -921,6 +921,15 @@ export const messages = {
     exists: 'سُجّلت نتيجة التسميع من قبل. التعديل للإدارة فقط',
     confirmCancel: 'ستُلغى نتيجة التسميع. تبقى القيمة القديمة في السجل.', // N
     noMainClass: 'لا يحتاج إلى تسميع في هذا الفصل', // N
+    // Pages of staff
+    chosen: 'المختارون: {count}', // N
+    notStarted: 'لم يبدأ هذا الفصل بعد', // N
+    hizbChanged: 'تغيّر الحزب المطلوب. راجع اختياراتك قبل الحفظ', // N
+    requiredTitle: 'الحزب المطلوب لكل فصل', // N
+    requiredHint: 'أرقام الأحزاب من 1 إلى 60، بينها فاصلة أو مسافة', // N
+    requiredSaved: 'تم حفظ الحزب المطلوب', // N
+    chooseClass: 'اختر صفًا لتسجيل التسميع', // N
+    history: 'سجل التسميع', // N
   },
   // Pages that save many values together
   bulk: {
