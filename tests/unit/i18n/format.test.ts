@@ -30,6 +30,37 @@ describe('dates and times in Hebron', () => {
   })
 })
 
+// The texts were once those of Intl. Safari has other ones, so the page of the server and the page of the browser differed
+describe('the texts do not depend on the browser', () => {
+  const old = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('ar-PS', { ...options, timeZone: 'Asia/Hebron', numberingSystem: 'latn' })
+  const date = { day: 'numeric', month: 'long', year: 'numeric' } as const
+  const time = { hour: 'numeric', minute: '2-digit', hour12: true } as const
+  // Every hour of the days around the end of each month, and each weekday
+  const moments = Array.from({ length: 24 * 366 }, (_, hour) => new Date(Date.UTC(2027, 0, 1, hour, 7)))
+
+  it('are the same as the ones of Intl in Node.js', () => {
+    const [dates, times, both, weekdays] = [old(date), old(time), old({ ...date, ...time }), old({ weekday: 'long' })]
+    for (const moment of moments) {
+      expect(formatDate(moment)).toBe(dates.format(moment))
+      expect(formatTime(moment)).toBe(times.format(moment))
+      expect(formatDateTime(moment)).toBe(both.format(moment))
+    }
+    for (const day of ['2027-03-01', '2027-03-02', '2027-03-03', '2027-03-04', '2027-03-05', '2027-03-06', '2027-03-07']) {
+      expect(formatWeekday(day)).toBe(weekdays.format(utc(`${day}T12:00:00Z`)))
+    }
+  })
+
+  it('never ask Intl for Arabic', async () => {
+    const asked = vi.spyOn(Intl, 'DateTimeFormat')
+    vi.resetModules()
+    await import('@/lib/i18n/format')
+    expect(asked.mock.calls.map(([locale]) => locale)).toEqual(['en-US'])
+    asked.mockRestore()
+    vi.resetModules()
+  })
+})
+
 describe('the day and times of a lecture', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
