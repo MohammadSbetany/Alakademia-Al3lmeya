@@ -54,8 +54,8 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 | Code | Situation | Text |
 |------|-----------|------|
 | W1 | The student gets more than 3 subjects in a semester | سيصبح لدى الطالب [count] مواد في هذا الفصل، والحد المعتاد 3 مواد. |
-| W2 | The class gets more than 3 subjects in a semester | سيصبح لدى الصف [count] مواد في هذا الفصل، والحد المعتاد 3 مواد. |
-| W3 | The class already has the subject in its other semester | هذه المادة موجودة في الفصل الآخر لهذا الصف. |
+| W2 | The class gets more than 3 subjects in a semester | سيصبح لدى الصف [count] مواد في [semester]، والحد المعتاد 3 مواد. |
+| W3 | The class already has the subject in its other semester | مادة [subject] موجودة في الفصل الآخر لهذا الصف. |
 | W4 | The semester of the subject has ended | انتهى هذا الفصل الدراسي. |
 | W5 | A class subject with active enrollments is removed | سينتهي تسجيل طلاب الصف في هذه المادة. عدد الطلاب: [count]. |
 | W6 | The study year or academic year changes for a class with subjects or students | لهذا الصف مواد أو طلاب، وسيشملهم هذا التغيير. |
@@ -693,7 +693,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 21.2 THE system SHALL include in each entry the affected student or teacher, the class or offering, the old and new values, and the reason, date and confirmed warnings (1.9) if there are any
 
-21.3 WHEN one action changes several students, THE system SHALL record a separate entry for each student
+21.3 WHEN one action changes several students, THE system SHALL record a separate entry for each student; WHEN a class moves to another academic year (4.10), no data of a student changes, so THE system SHALL record one entry for the class with the students and their warnings
 
 21.4 WHEN the audit entry cannot be saved, THE system SHALL save no part of the change
 

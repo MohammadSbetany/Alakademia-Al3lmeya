@@ -6,7 +6,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 - **Login (2026-12-27, owner):** only phone number + ID number, no password, no activation code, for every role. Built (tasks 45 to 50), on `master`, and the migration is applied to `alakademia_dev`. A separate security reviewer attacks it and the account pages in `lane/review-auth`.
 - Spec 1, `foundation-auth`: tasks 1 to 36, 38, 43 and 44 are on `master` and reviewed. Next: 39 and 40 (browser tests of the account pages and permissions), 37 and 41 (with the project owner), 42.
-- Spec 2, `academic-structure`: tasks 1 to 9 of 58 are on `master` and reviewed, and the migrations are applied to `alakademia_dev`. Next: phase 3 (task 10).
+- Spec 2, `academic-structure`: tasks 1 to 14 of 58 are on `master` and reviewed (no new migration since task 2). Next: phase 4 (pages, Sonnet) and phase 5 (server, Opus). Open for phase 4: W2 names the semester and W3 the subject.
 - Document agents: design of spec 6. All requirements are written.
 - 2026-12-27: nine subagents were restarted after the usage limit. From now on at most 3 at the same time: start a new one only when fewer than 3 are running.
 - Waiting for the project owner: nothing.
@@ -16,7 +16,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Building. Tasks 45 to 50 (new login) are done; 37, 39 to 42 are open |
-| 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building, 9 of 58 tasks done. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
+| 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building, 14 of 58 tasks done. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
 | 3 | books-library | Requirements (128 criteria) and design approved. Next: tasks.md. `prototype/` in the spec folder is the tested start for the code. Host must allow answers of up to 60 minutes, so not Vercel |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements (123 criteria) and design approved. Next: tasks.md. `prototype/` in the spec folder is the tested start for the code. Changes for spec 2 are in design section 15 |
@@ -74,6 +74,8 @@ Browser tests: `npm run test:e2e`, after the build of group 1 has finished, beca
 The project owner may be running `npm run dev` in the main folder. Run builds and tests in a worktree with the same commit, not there.
 
 ## To decide in later specs
+
+- Accepted in spec 2: a teacher who was assigned by mistake keeps the books of that subject, because there is no mark for it. The last of two admins who edit one class wins; both changes are in the audit log.
 
 - Specs 6 to 8: "Admin freedom" also covers the exam lock after the first start and the makeup deadline, so these become warnings for admin. Percentages that do not total 100% give a wrong grade: admin may release anyway after a warning and a confirmation (answer 27).
 
