@@ -1,0 +1,32 @@
+# security-operations: notes of the experiments (WIP)
+
+Not a spec yet. Missing: `requirements.md`, `design.md`, `tasks.md`, and the experiments marked "open". Then the project manager reviews, before anything is built. Tasks 39, 40 and 61 of spec 2 are finished.
+
+## The lab (lost at a restart)
+
+- Own PostgreSQL 16 on 127.0.0.1:55433 (`LC_ALL=C initdb` and `pg_ctl`, otherwise "postmaster became multithreaded"), with the roles `alakademia_owner`, `alakademia_app`, `alakademia_backup`. The local login `alakademia` cannot create roles. The passwords in the scripts are only for this lab.
+- A detached worktree of `lane/academics` with `lane/exam-screen` and `lane/reader` merged, plus `lab-changes.patch`. Site on port 3177. Paths in the scripts must be changed.
+
+## Results
+
+**Role** (`grants.sql`): the app role owns nothing. It reads the rights from the triggers: a table with `refuse_history_change` or `prevent_audit_modifications` gets no DELETE or no UPDATE. Migrations run as the owner, then this script. Login, account, audit tests with the app role: 92 of 96 passed; the other 4 try to change the audit log or a table (`permission denied`, `must be owner`), as wanted. The seed, 500 logins and 500 exams also worked with it. The larger run over the other specs was stopped: `role-errors.txt`, look at it again (open). `FOR UPDATE` needs the UPDATE right, so a history table without it must never be locked.
+
+**General limit** (`request-limit.ts.txt`, proxy part in the patch): one counter per minute in the memory of the server. In `next start` the proxy and the pages share `globalThis`, so `requireAuth()` can tell the proxy which session is known. Known session: counted for the user, idea 600 a minute. Everything else: counted for the IP network, idea 3,000 to 5,000. The three exam routes are not counted for a known session; they keep their own 120 a minute (5.8), which can use the same counter.
+- 500 students behind one address, all logged in and started within 30 s: 500 of 500, 5,000 saves, no refusal (computer busy, so the times say nothing).
+- With a flood from the same address: 7,481 flood requests got 429 and no student did, but the computer was overloaded: 94 logins "busy", 78 pages 500, and no save of a started exam failed. A flood must be stopped before the site too, by the proxy of the host. Repeat on a quiet computer (open).
+- Real pages: login page 1 request, login and dashboard 11, exam page 9, first book page 4.
+- Leave `icon.svg`, `apple-icon.png` and the manifest out of the count.
+- Open: what the browser shows for 429 in a navigation, a Server Action, the login form and the reader.
+
+**Policy (CSP):** exists in `src/proxy.ts`, tested for the reader in spec 3 (design §9). Fonts load in the built site. The browser test stopped at the book: no canvas for the student in `browse.mjs`, reason not looked at (open: the seed, or the page).
+
+**Unit tests after the merge:** 2 of 1,423 failed in `tests/unit/config/env.test.ts` ("the built server"): this worktree has no build. Not checked further.
+
+## Decisions planned
+
+- Cleanup in `startCleanup()`: failed attempts 30 days, successful ones 12 months, locks one day after their end, sessions after their end.
+- `prisma migrate deploy` and the rights in one command, with an address of the owner that the server never gets. At the start the site logs an error if its role may change `audit_logs`.
+- Backups: `pg_dump` with a read-only role, encrypted for a public key, so the server cannot read old ones. `age` is not installed; the package `age-encryption` 0.4.0 (BSD-3-Clause) is possible. Another storage, where the server may only add. Every 6 hours 7 days, daily 35 days, monthly 13 months. Book files only once, because they never change. `HMAC_SECRET` separately. Restore script with row counts, tested by a real restore (open).
+- `/api/health` for the host (site and database), and a second address for alarms (last backup, last cleanup), so a missing backup never restarts the site during an exam.
+- Deployment checklist: no deployment while an exam is open, one server, keys, `log_error_verbosity = terse`.
+- Question for the owner: the host.
