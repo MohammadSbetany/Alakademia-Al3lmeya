@@ -62,6 +62,17 @@
     overflow-wrap: break-word;
   }
 
+  /* Room for the bar of links at the bottom of phones, also when the focus moves to the last field */
+  @media (width < 40rem) {
+    body:has([data-bottom-nav]) {
+      padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+
+    html:has([data-bottom-nav]) {
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+  }
+
   :focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 2px;

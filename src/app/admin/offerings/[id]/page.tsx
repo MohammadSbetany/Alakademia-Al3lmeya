@@ -1,0 +1,92 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { ClassName } from '@/components/academics/ClassName'
+import { OfferingTeachers } from '@/components/academics/OfferingTeachers'
+import { Navigation } from '@/components/layout/Navigation'
+import { Pagination } from '@/components/ui/Pagination'
+import { StatusBadge } from '@/components/ui/StatusBadge'
+import { TextLink } from '@/components/ui/TextLink'
+import { getOfferingPage } from '@/lib/academics'
+import { readTeacherSearch } from '@/lib/accounts'
+import { requireAuth, requireRole } from '@/lib/auth'
+import { messages } from '@/lib/i18n'
+import Link from 'next/link'
+
+export const metadata: Metadata = { title: messages.academics.pages.offeringPage }
+
+type Props = {
+  params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default async function OfferingPage({ params, searchParams }: Props) {
+  const { user } = await requireAuth()
+  requireRole(user, ['ADMIN'])
+
+  const search = await readTeacherSearch()
+  const offering = await getOfferingPage((await params).id, await searchParams, search)
+  if (!offering) notFound()
+  const { id, subject, semester, year, classes, students, page, pages } = offering
+  const texts = messages.academics
+
+  return (
+    <>
+      <Navigation user={user} />
+      <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">
+        <div>
+          <div className="-ms-3">
+            <TextLink href="/admin/classes">{texts.pages.toClasses}</TextLink>
+          </div>
+          <h1 className="text-2xl font-bold">{subject}</h1>
+          <p className="text-muted">
+            {texts.semester[semester]} · <bdi dir="ltr">{year}</bdi>
+          </p>
+        </div>
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl font-bold">{texts.new.classes}</h2>
+          {classes.length === 0 && <p className="text-muted">{texts.pages.offeringNoClass}</p>}
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {classes.map((row) => (
+              <li key={row.id}>
+                <Link
+                  href={`/admin/classes/${row.id}`}
+                  className="flex min-h-11 rounded-xl border border-line bg-surface p-4 hover:bg-tint"
+                >
+                  <ClassName of={row} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <OfferingTeachers
+          key={id}
+          id={id}
+          teachers={offering.teachers}
+          ended={offering.ended}
+          choices={offering.choices}
+          today={offering.today}
+          search={search}
+        />
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl font-bold">{texts.pages.students}</h2>
+          {students.length === 0 && <p className="text-muted">{texts.new.noStudentsInOffering}</p>}
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {students.map((student) => (
+              <li
+                key={student.id}
+                className="flex items-start justify-between gap-2 rounded-lg border border-line bg-surface p-3"
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-bold">{student.name}</span>
+                  <span className="text-sm text-muted">{student.className}</span>
+                </span>
+                {!student.active && <StatusBadge tone="neutral">{texts.inactive}</StatusBadge>}
+              </li>
+            ))}
+          </ul>
+          <Pagination page={page} pages={pages} href={(number) => `/admin/offerings/${id}?page=${number}`} />
+        </section>
+      </main>
+    </>
+  )
+}

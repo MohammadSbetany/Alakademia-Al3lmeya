@@ -138,31 +138,31 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §10.1, §10.4, §10.6. Every page: first `requireAuth()` and `requireRole()`, works at 360px, has an empty text and "الصفحة غير موجودة" for a wrong ID, and links only to pages that exist already.
 
-- [ ] 15. Build the warning dialog and the shared parts
+- [x] 15. Build the warning dialog and the shared parts
   - `ConfirmDialog` gets `children`. Add `useChange`, `WarningDialog`, `Select`, `Pagination` and `StatusBadge`. Reuse a part from the account list if it exists.
   - Prototype: `src/components/academics/use-change.ts`
   - Files: `src/components/ui/ConfirmDialog.tsx`, `src/components/ui/Select.tsx`, `src/components/ui/Pagination.tsx`, `src/components/ui/StatusBadge.tsx`, `src/components/academics/use-change.ts`, `src/components/academics/WarningDialog.tsx`, `tests/unit/components/warning-dialog.test.tsx`, `tests/unit/components/ui.test.tsx`
   - Tests: title, question and both buttons; all warnings in one dialog, under the name of each student; "رجوع" sends nothing and the form keeps its values; "متابعة" sends the same input with the confirmation; a student is taken out; new warnings replace the old ones; an error has no "متابعة"; the badge always has text; the buttons stay visible when the list is long
   - _Requirements: 1.1, 1.3, 1.4, 1.5, 1.6, 1.10, 17.5_
 
-- [ ] 16. Build the pages for academic years and subjects
+- [x] 16. Build the pages for academic years and subjects
   - Add the links of admin to `Navigation` and the dashboard: a bar at the bottom on phones.
   - Files: `src/app/admin/academic-years/page.tsx`, `src/app/admin/academic-years/[id]/page.tsx`, `src/app/admin/subjects/page.tsx`, `src/app/not-found.tsx`, `src/app/admin/dashboard/page.tsx`, `src/components/academics/AcademicYearForm.tsx`, `src/components/academics/SubjectList.tsx`, `src/components/layout/Navigation.tsx`, `src/components/layout/NavLink.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-structure.test.ts`
   - Tests: the form is filled in and two dates are empty; the note without a first-year class; the number of students without a result after the year has ended; the link of the open page is marked, also on pages below it
   - _Requirements: 2.1, 2.3, 2.13, 2.14, 3.1, 3.5, 3.6, 18.1, 18.10, 18.11_
 
-- [ ] 17. Build the class list and the class forms
+- [x] 17. Build the class list and the class forms
   - Files: `src/app/admin/classes/page.tsx`, `src/app/admin/classes/create/page.tsx`, `src/app/admin/classes/[id]/edit/page.tsx`, `src/components/academics/ClassForm.tsx`, `src/components/academics/ClassName.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-classes.test.ts`
   - Tests: the current year by default, else the next one; filters by academic year and study year; 20 per page; a class is always shown with study year and academic year; subjects for both semesters in the form
   - _Requirements: 4.6, 4.7, 5.1, 18.1, 18.2, 18.7_
 
-- [ ] 18. Build the class page with its subjects
+- [x] 18. Build the class page with its subjects
   - Subjects by semester, adding and removing a subject, the next class. Task 25 adds the students.
   - Files: `src/app/admin/classes/[id]/page.tsx`, `src/app/admin/classes/[id]/subjects/add/page.tsx`, `src/components/academics/ClassSubjects.tsx`, `src/components/academics/AddSubjectForm.tsx`, `src/components/academics/NextClassForm.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-classes.test.ts`
   - Tests: existing offerings with their classes and teachers are shown before a new one; students with fewer than 3 subjects are selected; only fitting classes are offered as the next class
   - _Requirements: 5.6, 5.7, 5.11, 15.3, 18.3_
 
-- [ ] 19. Build the offering page with its teachers
+- [x] 19. Build the offering page with its teachers
   - Files: `src/app/admin/offerings/[id]/page.tsx`, `src/components/academics/OfferingTeachers.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-offering.test.ts`
   - Tests: open and ended assignments with dates; "لا يوجد معلم", "لا يوجد معلم نشط" and "غير نشط"; the start date is filled in with today; the students with their class, 20 per page
   - _Requirements: 6.1, 6.3, 6.7, 6.10, 6.11, 18.4, 18.7_

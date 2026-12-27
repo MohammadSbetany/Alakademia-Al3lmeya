@@ -3,7 +3,7 @@ import type { CreateAdminResult } from '@/lib/accounts'
 type Problem = Extract<CreateAdminResult, { success: false }>['error']
 
 const PROBLEMS: Record<Problem, string> = {
-  name: 'The name is missing or longer than 100 characters.',
+  name: 'The name is missing, longer than 100 characters or contains a phone or ID number.',
   phone: 'The phone number is missing or invalid. Use 05XXXXXXXX.',
   id: 'The ID number is missing or invalid. It has 9 digits.',
   duplicate: 'An account with this ID number already exists.',

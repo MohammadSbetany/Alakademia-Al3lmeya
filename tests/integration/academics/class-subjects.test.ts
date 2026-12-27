@@ -156,7 +156,7 @@ describe('addClassSubject', () => {
     const run = (confirmed: string[]) => add(c, 'ث@1', { students, confirmed, day: FEBRUARY })
     const w1 = { code: 'W1', params: { count: 4, semester: 'FIRST', subjects: ['أ', 'ب', 'ت', 'ث'].sort() } }
     const w8 = { code: 'W8', params: { subject: 'ث' } }
-    const general = [{ code: 'W2', params: { count: 4 } }, { code: 'W4', params: { subject: 'ث' } }]
+    const general = [{ code: 'W2', params: { count: 4, semester: 'FIRST' } }, { code: 'W4', params: { subject: 'ث' } }]
     const expected = { '': general, [full]: [w1], [twice]: [w8], [inactive]: [{ code: 'W9', params: {} }] }
     expect(byStudent(await unchanged(() => run([])))).toEqual(expected)
 

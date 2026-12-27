@@ -1,9 +1,12 @@
 'use server'
 
+import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import {
   assignTeacher, authorizeChange, changeInput, endAssignment, fail, runAction, type Outcome,
 } from '@/lib/academics'
+import { saveTeacherSearch } from '@/lib/accounts'
+import { requireAuth, requireRole } from '@/lib/auth'
 
 const { id, day, confirmed } = changeInput
 
@@ -21,4 +24,17 @@ export async function endAssignmentAction(raw: unknown): Promise<Outcome<null>> 
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, endedAssignment, raw, endAssignment)
+}
+
+// A field that is missing, or that is a file, counts as empty
+const searchForm = z.object({ offeringId: id, search: z.string().catch('') })
+
+/** The text can be a phone number, so it goes into a cookie and not into the address */
+export async function searchTeachersAction(form: FormData): Promise<void> {
+  const { user } = await requireAuth()
+  requireRole(user, ['ADMIN'])
+
+  const { offeringId, search } = searchForm.parse(Object.fromEntries(form))
+  await saveTeacherSearch(form.has('all') ? '' : search)
+  redirect(`/admin/offerings/${offeringId}`)
 }

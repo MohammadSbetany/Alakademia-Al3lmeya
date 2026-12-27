@@ -26,7 +26,7 @@ export async function createAccount(
   if (mistake || !phoneNumber || !idNumber || !isNewAccountRole(role)) return mistake!
 
   return changeAccount(async (tx) => {
-    requireActiveAdmin(await lockAccounts(tx, [admin.id]), admin)
+    await requireActiveAdmin(tx, await lockAccounts(tx, [admin.id]), admin)
     const accountId = await insertUser(tx, {
       fullName,
       phoneNumber,
