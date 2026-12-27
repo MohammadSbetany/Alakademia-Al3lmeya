@@ -333,3 +333,76 @@ async function insertPractice(studentId: string, subjectId: string, academicYear
   })
   return { practice, practiceDone }
 }
+
+export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hebron' }).format(new Date())
+
+/** An academic year that other tests reuse, also after a failed test started a new worker */
+async function yearFrom(start: number) {
+  const day = (year: number, month: string) => new Date(`${year}-${month}T00:00:00Z`)
+  const startDate = day(start, '09-01')
+  const found = await db.academicYear.findFirst({ where: { startDate } })
+  return found ?? db.academicYear.create({
+    data: {
+      startDate, endDate: day(start + 1, '06-30'), semester1Start: startDate, semester1End: day(start + 1, '01-15'),
+      semester2Start: day(start + 1, '02-01'), semester2End: day(start + 1, '06-30'),
+    },
+  })
+}
+
+type Course = {
+  students?: number
+  /** One more student, who joins after today and so is not on the list of a lecture of today */
+  late?: boolean
+}
+
+/**
+ * A subject of its own for one lecture test, with a new teacher and a class. `group` is different in each spec file and
+ * from the ones of the other tests, `number` in each test of the file (below 50). Its first semester starts in September of `startYear`.
+ */
+export async function insertCourse(testInfo: TestInfo, group: number, number: number, { students = 3, late = false }: Course = {}) {
+  const viewport = testInfo.project.name === 'mobile' ? 0 : 1
+  const startYear = 2040 + group * 2 + viewport
+  const year = await yearFrom(startYear)
+  const code = `${group}${viewport}${String(testInfo.repeatEachIndex).padStart(2, '0')}${String(number).padStart(2, '0')}`
+  const subjectName = `مادة حضور ${code}`
+  const className = `صف حضور ${code}`
+  const { id: subjectId } = await db.subject.create({ data: { name: subjectName } })
+  const { id: classId } = await db.class.create({ data: { name: className, academicYearId: year.id, studyYear: 1 } })
+  const { id: offering } = await db.offering.create({ data: { subjectId, academicYearId: year.id, semester: 'FIRST' } })
+  await db.classSubject.create({ data: { classId, offeringId: offering, subjectId, semester: 'FIRST', createdAt: new Date() } })
+
+  const teacher = newPerson(testInfo, group, number, 'TEACHER')
+  const teacherId = await insertAccount(teacher, 'TEACHER')
+  const day = new Date('2026-09-01T00:00:00Z')
+  await db.teacherAssignment.create({ data: { offeringId: offering, teacherId, startedById: teacherId, startedOn: day } })
+
+  // Only the first one can log in
+  const login = newPerson(testInfo, group, number + 50)
+  const people: { id: string; name: string }[] = []
+  for (let i = 1; i <= students + (late ? 1 : 0); i++) {
+    const name = `طالب ${code} ${String(i).padStart(2, '0')}`
+    const id = i === 1
+      ? await insertAccount({ ...login, fullName: name })
+      : (await db.user.create({
+          data: { fullName: name, role: 'STUDENT', phoneNumber: '0590000999', idNumberHmac: randomUUID(), idNumberLast4: '0000' },
+          select: { id: true },
+        })).id
+    const startedOn = i > students ? new Date('2099-01-01T00:00:00Z') : day
+    const startActionId = (await db.studentAction.create({ data: { studentId: id, createdAt: new Date() } })).id
+    const { id: membershipId } = await db.classMembership.create({
+      data: { studentId: id, classId, kind: 'MAIN', startedOn, startActionId, openedAt: new Date() },
+    })
+    await db.enrollment.create({
+      data: { studentId: id, membershipId, offeringId: offering, countedStudyYear: 1, countedYearSource: 'CLASS', startedOn, startActionId },
+    })
+    people.push({ id, name })
+  }
+  return {
+    startYear, subject: subjectId, subjectName, className, offering, teacher, teacherId,
+    student: { ...login, fullName: people[0].name },
+    names: people.slice(0, students).map((person) => person.name),
+    lateName: late ? people[students].name : '',
+    /** A lecture of this subject. Without a day: today, the whole day, so it has started */
+    lecture: (on = today(), start = '00:00', end = '23:59') => insertLecture(offering, on, start, end),
+  }
+}
