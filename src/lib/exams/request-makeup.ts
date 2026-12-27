@@ -20,10 +20,18 @@ export const requestMakeup: Op<{ examId: string; reason: string }> = (ctx, input
     if (!reason.ok) return fail(reason.error, 'reason')
     if (reason.text === null) return fail('academics.reasonRequired', 'reason')
 
+    const refusal = async (exam: Parameters<typeof requestDeadline>[0]) => {
+      if (await hasRequest(c.tx, input.examId, studentId)) return fail('makeups.alreadySent')
+      return c.now >= requestDeadline(exam) ? fail('makeups.tooLate') : null
+    }
+    // Also before the lock, because the starts and saves of all students wait for it: one student must not be able to
+    // stop them again and again
+    const early = await refusal(found!)
+    if (early) return early
     const exam = await lockExam(c, input.examId)
     if (!exam.publishedAt || exam.cancelledAt) return fail('auth.actionForbidden') // Changed during the wait
-    if (await hasRequest(c.tx, exam.id, studentId)) return fail('makeups.alreadySent')
-    if (c.now >= requestDeadline(exam)) return fail('makeups.tooLate')
+    const late = await refusal(exam)
+    if (late) return late
     const requestId = await insertRequest(c.tx, { examId: exam.id, studentId, reason: reason.text, createdAt: c.now })
     await logExam(c, 'makeup_requested', exam, { requestId, studentId }) // Never the reason (11.11)
     return DONE

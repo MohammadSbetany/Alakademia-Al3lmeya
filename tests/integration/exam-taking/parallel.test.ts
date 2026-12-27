@@ -8,6 +8,7 @@ import {
   cancelExam, correctQuestion, removeQuestion, restoreExam, unpublishExam, updateExam, withdrawMakeup, type Settings,
 } from '@/lib/exams'
 import { openAttempt, saveAnswers, startAttempt, type AttemptState, type Choice } from '@/lib/exams/attempts'
+import { requestMakeup } from '@/lib/exams/request-makeup'
 import { insist, saved } from '../academics/world'
 import { content, newMakeup, NOVEMBER, published, result, school, type School } from '../exams/world'
 import { waitingForLocks } from '../setup/locks'
@@ -122,6 +123,20 @@ describe('the locks', () => {
     await Promise.all([change, starts])
     const ends = await db.examAttempt.findMany({ where: { examId: x.midterm }, select: { endsAt: true } })
     expect(ends).toEqual(Array(2).fill({ endsAt: at('10:10') }))
+  })
+
+  it('a refused makeup request does not stop the exam of the others', async () => {
+    const x = await exam()
+    const send = (now: Date) => requestMakeup(student(x.a, now), { examId: x.midterm, reason: 'مرض' })
+    await saved(send(at('09:00')))
+    const late = await exam()
+    await db.$transaction(async (tx) => {
+      // Two saves that are under way. A change would wait for them, and every new save for the change
+      for (const examId of [x.midterm, late.midterm]) await shareExamRow(tx, examId)
+      expect(result(await send(at('09:01')))).toBe('makeups.alreadySent')
+      const tooLate = requestMakeup(student(late.a, new Date('2026-11-11T12:00:00Z')), { examId: late.midterm, reason: 'مرض' })
+      expect(result(await tooLate)).toBe('makeups.tooLate')
+    }, { timeout: 15_000 })
   })
 
   it('the start of a makeup exam waits for a save, and ends the first attempt after it (9.3)', async () => {
