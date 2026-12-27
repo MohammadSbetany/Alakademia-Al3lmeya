@@ -394,7 +394,8 @@ export async function getStudentClasses(studentId: string): Promise<StudentClass
 /** 19.7. Null: never in this class, or only by mistake, or no such class */
 export async function getStudentClass(studentId: string, classId: string): Promise<StudentClass | null> {
   const own = await loadOwn(studentId)
-  return (own && (await classesOf(own)).find(({ row }) => row.id === classId)?.row) ?? null
+  const id = classId.toLowerCase() // The spelling of the database
+  return (own && (await classesOf(own)).find(({ row }) => row.id === id)?.row) ?? null
 }
 
 export type StudentClassOffering = { offeringId: string; subject: string; semester: Semester }

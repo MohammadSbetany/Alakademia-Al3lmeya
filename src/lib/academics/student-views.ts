@@ -36,6 +36,7 @@ export type FoundStudent = {
 }
 
 export async function getAddStudentsPage(classId: string, query: Record<string, unknown>, search: string) {
+  classId = classId.toLowerCase() // The spelling of the database. An address in capital letters has the same ID
   const summary = await getClassSummary(classId)
   if (!summary) return null
   const today = hebronDay(new Date())
@@ -154,6 +155,7 @@ export type ClassStudent = {
 
 /** 18.3 and 18.7: by name in Arabic order, 20 per page */
 export async function getClassStudents(classId: string, query: Record<string, unknown>, search: string) {
+  classId = classId.toLowerCase()
   const collator = new Intl.Collator('ar')
   const people = isId(classId) ? await lists.findClassPeople(db, classId, search) : []
   people.sort((a, b) => collator.compare(a.fullName, b.fullName) || a.id.localeCompare(b.id))
@@ -252,6 +254,7 @@ export type ResultRow = {
  * and with every membership that has one, so it can be changed or withdrawn.
  */
 export async function getResultsPage(classId: string, query: Record<string, unknown>) {
+  classId = classId.toLowerCase()
   const summary = await getClassSummary(classId)
   if (!summary) return null
   const today = hebronDay(new Date())
@@ -304,6 +307,7 @@ export type RecordRecitation = {
 }
 
 export async function getStudentRecord(id: string) {
+  id = id.toLowerCase()
   const account = isId(id) ? await lists.findStudentAccount(db, id) : null
   if (!account) return null
   const s = (await loadStudents(db, [id])).get(id)!
@@ -392,6 +396,7 @@ export async function getStudentRecord(id: string) {
 export type PlanSubject = { offeringId: string; subject: string; semester: Semester }
 
 export async function getTransferPage(studentId: string, query: Record<string, unknown>) {
+  studentId = studentId.toLowerCase()
   const account = isId(studentId) ? await lists.findStudentAccount(db, studentId) : null
   if (!account) return null
   const s = (await loadStudents(db, [studentId])).get(studentId)!
@@ -466,6 +471,7 @@ export type SubjectChoice = {
 
 /** 8.2: each offering of the year, with each class that it serves. Only what the student does not have */
 export async function getSingleSubjectPage(studentId: string, query: Record<string, unknown>) {
+  studentId = studentId.toLowerCase()
   const account = isId(studentId) ? await lists.findStudentAccount(db, studentId) : null
   if (!account) return null
   const s = (await loadStudents(db, [studentId])).get(studentId)!
@@ -579,6 +585,7 @@ export type PlacementPlanData = {
 }
 
 export async function getPlacementPage(studentId: string, query: Record<string, unknown>) {
+  studentId = studentId.toLowerCase()
   const account = isId(studentId) ? await lists.findStudentAccount(db, studentId) : null
   if (!account) return null
   const s = (await loadStudents(db, [studentId])).get(studentId)!
