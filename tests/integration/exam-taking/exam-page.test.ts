@@ -1,0 +1,150 @@
+import { clearCookies, redirectOf } from '../setup/next-mocks'
+import { randomUUID } from 'node:crypto'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import ExamPage, { metadata } from '@/app/exams/[id]/page'
+import type { Prisma } from '@/generated/prisma/client'
+import { db } from '@/lib/db'
+import { fillText, formatDateTime, messages } from '@/lib/i18n'
+import { newExam, newMakeup, newRequest, publish, published, school, type School } from '../exams/world'
+import { logIn } from '../setup/log-in'
+import { findSecrets } from '../setup/no-secrets'
+import { newAttempt, newIntro, submitted } from './world'
+
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  usePathname: () => '/exams',
+  useRouter: () => ({}),
+}))
+
+const t = messages.examTaking
+const NOW = Date.now()
+/** Hours from now */
+const at = (hours: number) => new Date(NOW + hours * 3_600_000)
+
+let s: School
+let ali: string
+let sara: string
+beforeAll(async () => {
+  s = await school(2)
+  ;[ali, sara] = s.students
+})
+
+const call = (id: string) => ExamPage({ params: Promise.resolve({ id }) })
+/** The page of this student, as elements with all their props (what the browser gets as data), and as HTML */
+async function open(studentId: string, examId: string) {
+  await logIn(studentId)
+  const page = await call(examId)
+  return { html: renderToStaticMarkup(page), data: JSON.stringify(page) }
+}
+/** An exam with two questions. It started an hour ago and has two hours left */
+async function exam(data: Prisma.ExamUncheckedUpdateInput = {}, id?: string) {
+  const examId = id ?? (await newExam(s.offeringId))
+  await published(s, 2, examId)
+  await publish(examId, { startsAt: at(-1), endsAt: at(2), ...data })
+  return examId
+}
+
+describe('the exam page', () => {
+  it('shows the data, the rules and the button', async () => {
+    const id = await exam({ durationMinutes: 45 })
+    const { html } = await open(ali, id)
+    const { name } = await db.exam.findUniqueOrThrow({ where: { id } })
+    const { name: subject } = await db.subject.findUniqueOrThrow({ where: { id: s.subjectId } })
+    for (const text of [
+      `${name} - ${subject}`, messages.exams.type.DEMO, t.demo, t.state.OPEN, formatDateTime(at(-1)), formatDateTime(at(2)),
+      fillText(messages.examTakingNew.minutes, { count: 45 }), t.rules, t.start, messages.makeups.action.request,
+    ]) expect(html).toContain(text)
+    expect(html).not.toContain(`>${t.makeup}<`)
+    expect(await db.examAttempt.count({ where: { examId: id } })).toBe(0) // 2.4
+  })
+
+  it('holds no question of the exam before the start, and the questions before the exam only when the student can start', async () => {
+    const id = await exam()
+    await newIntro(id, 1, { text: 'Which book?' })
+    const rows = await db.examQuestion.findMany({ where: { examId: id } })
+    const ids = rows.flatMap((row) => [row.id, row.questionId])
+    const versions = await db.questionVersion.findMany({ where: { questionId: { in: rows.map((row) => row.questionId) } } })
+    const texts = versions.flatMap(({ text, options }) => [text, ...options])
+    expect(texts).toHaveLength(10)
+
+    const now = await open(ali, id)
+    expect(now.data).toContain('Which book?')
+    await publish(id, { startsAt: at(1), endsAt: at(3) })
+    const early = await open(ali, id)
+    expect(early.data).not.toContain('Which book?')
+    expect(early.html).toContain(t.state.NOT_YET)
+    expect(early.html).not.toContain(t.start)
+    for (const { html, data } of [now, early]) {
+      for (const secret of [...texts, ...ids]) expect(html + data).not.toContain(secret)
+      expect(findSecrets(data)).toEqual([])
+    }
+  })
+
+  it('has no start button after the end', async () => {
+    const { html } = await open(ali, await exam({ startsAt: at(-30), endsAt: at(-23) }))
+    expect(html).toContain(t.state.VISIBLE) // A demo exam is released at its end
+    expect(html).not.toContain(t.start)
+    expect(html).not.toContain(messages.makeups.action.request)
+  })
+
+  it('continues a running attempt, and shows how the last one ended', async () => {
+    const id = await exam()
+    const attemptId = await newAttempt(id, ali, { startedAt: at(-0.5), endsAt: at(0.5) })
+    const running = await open(ali, id)
+    expect(running.html).toContain(`href="/exams/${id}/attempt"`)
+    expect(running.html).toContain(t.resume)
+    expect(running.html).not.toContain(t.start)
+    expect((await open(sara, id)).html).not.toContain(t.resume)
+
+    await submitted(attemptId, at(-0.1))
+    const { html } = await open(ali, id)
+    expect(html).toContain(t.resultLater)
+    expect(html).not.toContain(t.start)
+    expect(html).not.toContain(t.resume)
+  })
+
+  it('offers a makeup exam in its own period', async () => {
+    const id = await exam({ startsAt: at(-30), endsAt: at(-25), releasedAt: null }, s.midterm)
+    await submitted(await newAttempt(id, ali, { startedAt: at(-30), endsAt: at(-29) }), at(-29))
+    await newMakeup(s, ali, at(-0.5), at(1), { examId: id })
+    const { html } = await open(ali, id)
+    for (const text of [`>${t.makeup}<`, t.start, formatDateTime(at(1))]) expect(html).toContain(text)
+    expect(html).not.toContain(formatDateTime(at(-25)))
+    expect((await open(sara, id)).html).not.toContain(t.start)
+  })
+
+  it('offers the request until 24 hours after the end of the exam, and then shows its state', async () => {
+    const id = await exam({ startsAt: at(-26), endsAt: at(-23) }, s.final)
+    const request = messages.makeups.action.request
+    expect((await open(sara, id)).html).toContain(request)
+    await publish(id, { startsAt: at(-26), endsAt: at(-24.1) })
+    expect((await open(sara, id)).html).not.toContain(request)
+    await newRequest(s, sara, id)
+    const { html, data } = await open(sara, id)
+    expect(html).toContain(messages.makeups.state.WAITING)
+    expect((await open(ali, id)).data).not.toContain('WAITING')
+    expect(data).not.toContain('مرض')
+  })
+
+  it('answers the same for an exam of others, a draft, a cancelled one, an unknown and a wrong ID', async () => {
+    const other = await school(1)
+    const [foreign, draft, cancelled] = [await newExam(other.offeringId), await newExam(s.offeringId), await exam({ cancelledAt: at(-2) })]
+    await publish(foreign, { startsAt: at(-1), endsAt: at(2) })
+    await logIn(ali)
+    for (const id of [foreign, draft, cancelled, randomUUID(), 'x']) expect(await redirectOf(() => call(id))).toBe('/403')
+  })
+
+  it('sends staff to their own page, and visitors to the login without a word about the exam', async () => {
+    const id = await exam()
+    const unknown = randomUUID()
+    for (const [user, area] of [[s.admin, 'admin'], [s.teacher, 'teacher']]) {
+      await logIn(user)
+      for (const examId of [id, unknown]) expect(await redirectOf(() => call(examId))).toBe(`/${area}/exams/${examId}`)
+    }
+    clearCookies()
+    for (const examId of [id, unknown]) expect(await redirectOf(() => call(examId))).toBe(`/login?exam=${examId}`)
+    expect(await redirectOf(() => call('x'))).toBe('/login')
+    expect(metadata).toEqual({ title: messages.examTakingNew.pageTitle })
+  })
+})

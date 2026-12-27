@@ -167,7 +167,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Sonnet. **Needs:** QE 41. **All pages of phases 7 to 10:** 360 px without sideways scrolling, targets of 44 px, question texts through `QuestionText`, checked in a real browser.
 
-- [ ] 13. Build the exam page and the start
+- [x] 13. Build the exam page and the start
   - `/exams/[id]` with data, state, `MakeupRequest`, the questions before the exam and the confirmation. Admin and teachers go to their own page. C1 if QE 23 did not do it.
   - From task 17: show `EndedHere` there when `lastId` is set and nothing runs, with `by={lastEndKind ?? 'TIME'}`, `at={lastEndsAt}` and `onlyLost={state !== 'ENDED'}` (C4). A row in `PAGES` of `tests/e2e/pages.ts`: `Ids.exam` has a running attempt.
   - Design: §10, §9. Prototype: `src/app/exams/[id]/page.tsx`, `StartExam.tsx`, `Dialog.tsx`. Missing: `MakeupRequest`, "لا يُحتسب"/makeup labels check, `QuestionText`, component tests

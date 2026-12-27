@@ -13,6 +13,7 @@ type Props = {
   /** Between the description and the error */
   children?: ReactNode
   confirmLabel?: string
+  cancelLabel?: string
   danger?: boolean
   /** True while the confirmed action runs */
   pending: boolean
@@ -30,6 +31,7 @@ export function ConfirmDialog({
   description,
   children,
   confirmLabel = messages.ui.confirm,
+  cancelLabel = messages.ui.cancel,
   danger = false,
   pending,
   error,
@@ -94,7 +96,7 @@ export function ConfirmDialog({
               </Button>
             )}
             <Button ref={cancelRef} variant="secondary" disabled={pending} onClick={onClose}>
-              {messages.ui.cancel}
+              {cancelLabel}
             </Button>
           </div>
         </div>

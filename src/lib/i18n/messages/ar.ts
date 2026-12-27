@@ -714,7 +714,7 @@ export const messages = {
     toExam: 'العودة إلى صفحة الامتحان', submittedAt: 'وقت الإرسال: {time}',
     startedAt: 'بدأ في', endedAt: 'انتهى في', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
     introAnswers: 'إجابات أسئلة ما قبل الامتحان', noAnswer: 'بلا إجابة', withdrawnExam: 'سُحب الامتحان التعويضي', replaced: 'بدأ امتحانًا تعويضيًا',
-    pageTitle: 'الامتحان', understood: 'فهمت',
+    pageTitle: 'الامتحان', understood: 'فهمت', sendRequest: 'إرسال الطلب',
     offlineAllSaved: 'انقطع الاتصال. كل إجاباتك محفوظة في الموقع، ويمكنك المتابعة.',
     waitingForLogin: 'إجابات لم تُحفظ في الموقع بعد. تبقى على هذا الجهاز وتُرسل بعد تسجيل الدخول ومتابعة الامتحان. عددها: {count}',
     unknownAtEnd: 'إجابات لا نعرف بعد هل وصلت قبل نهاية الوقت. أبقِ هذه الصفحة مفتوحة حتى يعود الاتصال. عددها: {count}',
