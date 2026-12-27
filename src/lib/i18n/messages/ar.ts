@@ -2,6 +2,8 @@
 export const messages = {
   app: {
     name: 'الأكاديمية العلمية للعلوم الشرعية',
+    // Below the icon on the home screen of a phone
+    shortName: 'الأكاديمية العلمية',
   },
   ui: {
     confirm: 'تأكيد',
