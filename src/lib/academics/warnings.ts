@@ -63,3 +63,7 @@ export function unconfirmed(
   const same = now.length === seen.length && now.every((fingerprint, i) => fingerprint === seen[i])
   return same ? null : groups
 }
+
+/** The warnings about the whole action, or about one student, for the audit entry (1.9) */
+export const warningsFor = (groups: WarningGroup[], studentId?: string): Warning[] =>
+  groups.find((group) => group.student?.id === studentId)?.warnings ?? []

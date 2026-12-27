@@ -171,7 +171,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §4, §7.5, §7.6, §8.2. Standard tests for each operation.
 
-- [ ] 20. Write the planner `planMain`
+- [x] 20. Write the planner `planMain`
   - A pure function for adding, transfer and placement.
   - Prototype: first part of `src/lib/academics/main-membership.ts`. Replace the parts that §7.5 shows: `endingWith` on the chosen date, and `later`
   - Files: `src/lib/academics/main-membership.ts`, `tests/unit/academics/plan-main.test.ts`
