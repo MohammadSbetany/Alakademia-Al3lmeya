@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { expect, test as base, type BrowserContext, type TestInfo } from '@playwright/test'
-import { testPdf, type PdfOptions } from '../../scripts/test-pdf'
+import { testPdf, writePdf, type PdfOptions } from '../../scripts/test-pdf'
 import { db, insertStudent, newPerson } from './db'
 import { e2eEnv } from './env'
 
@@ -49,11 +49,22 @@ test.afterAll(async () => {
   await db.$disconnect()
 })
 
+function newPath(name: string): string {
+  folder ??= mkdtempSync(join(tmpdir(), 'e2e-books-'))
+  return join(folder, name)
+}
+
 /** A file in a folder of this run */
 export function bookFile(name: string, content: Buffer): string {
-  folder ??= mkdtempSync(join(tmpdir(), 'e2e-books-'))
-  const path = join(folder, name)
+  const path = newPath(name)
   writeFileSync(path, content)
+  return path
+}
+
+/** A book that is too large to hold in memory */
+export async function largeBook(name: string, options: PdfOptions): Promise<string> {
+  const path = newPath(name)
+  await writePdf(path, options)
   return path
 }
 

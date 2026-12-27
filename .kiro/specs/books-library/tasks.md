@@ -358,7 +358,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: read → jump → zoom → replace while open → download with an Arabic name (same bytes) → logout → back; logout in another tab; JPEG, JPEG 2000, JBIG2 and text pages without a violation; 360px upright and sideways without horizontal scrolling; 44px targets and Arabic names; a failed page and "إعادة المحاولة"
   - _Requirements: 7.8, 7.10, 9.1, 9.2, 9.3, 9.15, 10.6, 10.10, 11.1, 11.4_
 
-- [ ] 38. Test large books on a slow connection
+- [x] 38. Test large books on a slow connection
   - Generate the test book of 10.2 (300 pages, 150 MB) and one of 500 pages in a temporary folder. Chromium with 1.6 Mbps and 150 ms. These slow tests run only when asked for (`E2E_LARGE=1`); run them for this task and in task 48.
   - Files: `tests/e2e/books-large.spec.ts`
   - Tests: first page within 15 s; three jumps within 5 s each; no request for the original while reading; 500 pages one after another without a reload, memory shown
