@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Input } from '@/components/ui/Input'
 import { newId } from '@/components/ui/new-id'
+import { useSafeRefresh } from '@/components/ui/use-safe-refresh'
 import { fillText, getMessage, messages } from '@/lib/i18n'
 import type { Created } from '@/lib/practice/create'
 
@@ -25,6 +26,7 @@ type Form = {
 /** 1.4, 1.6, 1.11: asks for the number, and then what the server asks, in the same dialog */
 export function NewPractice({ subjectId, subject }: { subjectId: string; subject: string }) {
   const router = useRouter()
+  const [refresh] = useSafeRefresh()
   const [form, setForm] = useState<Form | null>(null)
   const [error, setError] = useState<{ text: string; field?: string } | null>(null)
   const [pending, startTransition] = useTransition()
@@ -58,7 +60,7 @@ export function NewPractice({ subjectId, subject }: { subjectId: string; subject
   function close() {
     setForm(null)
     // For example an exam opened: the page shows it now
-    if (error && navigator.onLine) router.refresh()
+    if (error) refresh()
   }
 
   const ask = form?.ask

@@ -1,8 +1,8 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { useSafeRefresh } from '@/components/ui/use-safe-refresh'
 import { messages } from '@/lib/i18n'
 import { clock } from './ExamBar'
 import { useFreshPage } from './use-fresh-page'
@@ -11,7 +11,7 @@ const t = messages.examTaking
 
 /** 1.6. `left`: seconds from `now`, the time of the server. The clock of the device can be wrong */
 export function RunningExam({ title, href, left, now }: { title: string; href: string; left: number; now: string }) {
-  const router = useRouter()
+  const [refresh] = useSafeRefresh()
   useFreshPage(now)
   const [passed, setPassed] = useState(0)
   useEffect(() => {
@@ -25,8 +25,8 @@ export function RunningExam({ title, href, left, now }: { title: string; href: s
 
   const over = passed >= left
   useEffect(() => {
-    if (over && navigator.onLine) router.refresh()
-  }, [over, router])
+    if (over) refresh()
+  }, [over, refresh])
 
   return (
     <section aria-label={t.runningNow} className="flex flex-col gap-3 rounded-xl border-2 border-primary bg-surface p-4">

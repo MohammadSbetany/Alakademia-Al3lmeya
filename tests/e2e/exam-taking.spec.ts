@@ -424,7 +424,25 @@ test('a start without a connection keeps the answers before the exam, and a doub
   await expect(agree).toBeChecked()
   expect(await db.examAttempt.count({ where: { examId: exam } })).toBe(0)
 
+  // The connection is back: the page asks for its new state now, and keeps what was typed
+  const refreshed = page.waitForResponse((r) => r.url().includes(`/exams/${exam}`) && r.request().headers().rsc === '1')
   await context.setOffline(false)
+  await (await refreshed).finished()
+  await expect(agree).toBeChecked()
+
+  // A weak network: the phone says that it is online, and no request arrives
+  await page.route('**/*', (route) => route.abort())
+  await page.getByRole('button', { name: messages.examIntroAnswers.continue }).click()
+  await inDialog(page, t.start).click()
+  await expect(page.getByText(messages.auth.busy)).toBeVisible()
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  // Longer than the first two waits before the site is asked again
+  await page.waitForTimeout(7000)
+  expect(await page.evaluate(() => navigator.onLine)).toBe(true)
+  await expect(agree).toBeChecked()
+  expect(await db.examAttempt.count({ where: { examId: exam } })).toBe(0)
+
+  await page.unroute('**/*')
   await page.getByRole('button', { name: messages.examIntroAnswers.continue }).click()
   await inDialog(page, t.start).dblclick()
   await expect(radio(page)).toBeVisible()

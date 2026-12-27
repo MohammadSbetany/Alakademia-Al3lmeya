@@ -31,6 +31,8 @@ export function browserFetch(route: Route) {
     return route(new Request(`https://${HOST}${url}`, { method: 'POST', headers, body }), { params: Promise.resolve({ id }) })
   }
   vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+    // The question to the site before a form loads the page again
+    if (init.method === 'HEAD') return Promise.resolve(new Response())
     const response = answer(url, init)
     running.push(response)
     return response
