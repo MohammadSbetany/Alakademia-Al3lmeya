@@ -41,8 +41,8 @@ export async function endMembershipAction(raw: unknown): Promise<Outcome<null>> 
 }
 
 const oneMembership = z.strictObject({ membershipId: id, confirmed })
-// `undoes`: the action that the page showed. An old page must not undo a newer one
-const undone = oneMembership.extend({ undoes: id.optional() })
+// `undoes`: the action that the page showed. An old page must not undo a newer one, or the leaving below a mark
+const undone = oneMembership.extend({ undoes: id })
 
 export async function markAddedByMistakeAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])
@@ -59,7 +59,7 @@ export async function undoMembershipAction(raw: unknown): Promise<Outcome<{ gone
 
 // A field that is missing, or that is a file, counts as empty
 const searchForm = z.object({
-  classId: id,
+  classId: id.catch('unknown'),
   search: z.string().catch(''),
   list: z.string().optional().catch(undefined),
   // The page of results that is open

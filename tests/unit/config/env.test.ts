@@ -130,6 +130,8 @@ describe('the storage settings', () => {
     ['STORAGE_LOCAL_DIR', './x/../Public'],
     ['STORAGE_LOCAL_DIR', `${process.cwd()}/public`],
     ['STORAGE_LOCAL_DIR', '.next/static/books'],
+    // The same app through a link, as many servers have it for the newest version
+    ['STORAGE_LOCAL_DIR', '/srv/academy/current/public/books'],
     ['S3_ENDPOINT', 'storage-without-protocol'],
     ['S3_ENDPOINT', 'http://storage.example'],
     ['S3_ENDPOINT', 'http://localhost.evil.example'],
@@ -138,6 +140,10 @@ describe('the storage settings', () => {
     ['S3_REGION', 'eu central/1'],
     ['S3_BUCKET', 'books/../other'],
     ['S3_BUCKET', 'Books'],
+    // Copied with a space or a line end, they would fail only at the first upload
+    ['S3_ACCESS_KEY_ID', 'the-key-id\n'],
+    ['S3_ACCESS_KEY_ID', 'مفتاح'],
+    ['S3_SECRET_ACCESS_KEY', ' the-secret-key'],
   ])('refuse %s=%s, without showing the value', (name, value) => {
     const error = errorFor({ ...s3, [name]: value })
     expect(error).toContain(`${name} must`)
