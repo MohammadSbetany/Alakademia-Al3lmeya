@@ -5,7 +5,7 @@ import { z } from 'zod'
 import {
   assignTeacher, authorizeChange, changeInput, endAssignment, fail, runAction, type Outcome,
 } from '@/lib/academics'
-import { saveTeacherSearch } from '@/lib/accounts/search-cookie'
+import { saveOfferingSearch, saveTeacherSearch } from '@/lib/accounts/search-cookie'
 import { requireAuth, requireRole } from '@/lib/auth'
 
 const { id, day, confirmed } = changeInput
@@ -38,4 +38,16 @@ export async function searchTeachersAction(form: FormData): Promise<void> {
   const { offeringId, search } = searchForm.parse(Object.fromEntries(form))
   await saveTeacherSearch(form.has('all') ? '' : search)
   redirect(`/admin/offerings/${offeringId}`)
+}
+
+const studentSearch = searchForm.extend({ class: id.optional().catch(undefined) })
+
+/** 19.3. The text is the name of a student, so it goes into a cookie and not into the address. The page checks the rights */
+export async function searchOfferingStudentsAction(form: FormData): Promise<void> {
+  const { user } = await requireAuth()
+  requireRole(user, ['TEACHER'])
+
+  const { offeringId, search, class: classId } = studentSearch.parse(Object.fromEntries(form))
+  await saveOfferingSearch(offeringId, search)
+  redirect(`/teacher/offerings/${offeringId}${classId ? `?class=${classId}` : ''}`)
 }

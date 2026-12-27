@@ -1285,10 +1285,10 @@ waitingReasons(state, nextClass): WaitingReason[]                   // 15.2. A n
 | `/admin/subjects` | List, add, rename, stop, make available again |
 | `/admin/classes?year=&studyYear=&page=` | Classes, 20 per page. Default: the year that contains today, else the next one, else the latest |
 | `/admin/classes/create` | Name, years, subjects for each semester with new or existing offering |
-| `/admin/classes/[id]?q=&page=` | Subjects by semester with teachers, students, next class |
+| `/admin/classes/[id]?page=` | Subjects by semester with teachers, students, next class |
 | `/admin/classes/[id]/edit` | Name, study year, academic year |
 | `/admin/classes/[id]/subjects/add?subject=&semester=` | Existing offerings with classes and teachers, students to enroll |
-| `/admin/classes/[id]/students/add?q=&page=` | Student picker, subjects, start date |
+| `/admin/classes/[id]/students/add?page=` | Student picker, subjects, start date |
 | `/admin/classes/[id]/results?page=` | Select students, record one result, left-out subjects beside each name |
 | `/admin/offerings/[id]?page=` | Subject, semester, classes, open and ended assignments, students with class |
 | `/admin/students/[id]` | Academic record (18.5) and its actions |
@@ -1315,7 +1315,7 @@ Details:
 | URL | Content |
 |-----|---------|
 | `/teacher/offerings?page=` | مقرراتي |
-| `/teacher/offerings/[id]?q=&class=&page=` | Names and classes of the students |
+| `/teacher/offerings/[id]?class=&page=` (the name search is in a cookie) | Names and classes of the students |
 | `/teacher/offerings/[id]/students/[studentId]/recitation` | Result in use, form for a new entry |
 | `/student/classes` | صفوفي, newest academic year first |
 | `/student/classes/[id]` | Label, subjects the student took or takes there |
@@ -1433,7 +1433,7 @@ export function useChange<I extends object, T>(
 ### 10.5 The student picker
 
 - A search field for name or phone (with ٠١٢٣ too), 20 results per page, each with a checkbox, `****1234` and "غير نشط" if needed.
-- The search is in the URL (`?q=&page=`), and the server renders the results. The page component stays mounted, so the client keeps the selected students while admin searches and turns pages. No API route is needed.
+- The search text can be a name or a phone number, so an action saves it in a cookie and it is never in the URL. The page number is in the URL (`?page=`), and the server renders the results. The page component stays mounted, so the client keeps the selected students while admin searches and turns pages. No API route is needed.
 - Selected students are shown above the results with their number and can be removed there. At most 100 per action.
 - Students who are already in the class are shown but cannot be selected.
 - Without a search it lists all active students by name, so it is useful with 10 students and with 1,000.

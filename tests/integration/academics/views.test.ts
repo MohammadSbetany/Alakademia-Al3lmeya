@@ -69,8 +69,8 @@ describe('teacher', () => {
     const s = await user('STUDENT', name)
     return { s, ...(await member(s, c, offeringIds, START)) }
   }
-  const namesOf = async (query: Record<string, unknown> = {}) =>
-    (await getTeacherOffering(teacher, a.o[HADITH], query))!.students.map((row) => row.name.replace(/ \d+$/, ''))
+  const namesOf = async (query: Record<string, unknown> = {}, search?: string) =>
+    (await getTeacherOffering(teacher, a.o[HADITH], query, search))!.students.map((row) => row.name.replace(/ \d+$/, ''))
 
   it('sees the offerings with an open assignment, the latest year first, with the number of students', async () => {
     const old = await klass(lastYear, 1, [NAHW])
@@ -128,15 +128,14 @@ describe('teacher', () => {
     await student('أحمد علي', a)
     await student('علي حسن', b)
     await student('سعيد', a)
-    expect(await namesOf({ q: ' علي ' })).toEqual(['أحمد علي', 'علي حسن'])
-    expect(await namesOf({ q: 'علي', class: b.id })).toEqual(['علي حسن'])
+    expect(await namesOf({}, 'علي')).toEqual(['أحمد علي', 'علي حسن'])
+    expect(await namesOf({ class: b.id }, 'علي')).toEqual(['علي حسن'])
     expect(await namesOf({ class: a.id })).toEqual(['أحمد علي', 'سعيد'])
     // Every test user has this number
-    for (const q of ['0599000000', '0599', '%', '_', 'لا أحد']) expect(await namesOf({ q })).toEqual([])
+    for (const q of ['0599000000', '0599', '%', '_', 'لا أحد']) expect(await namesOf({}, q)).toEqual([])
     // Values that no form sends count as not given
-    const wrong = [{ q: ['علي'] }, { q: 'ا'.repeat(101) }, { class: NOBODY }, { class: 'x' }, { class: [a.id] }, { page: '-1' }]
+    const wrong = [{ q: 'علي' }, { class: NOBODY }, { class: 'x' }, { class: [a.id] }, { page: '-1' }]
     for (const query of wrong) expect(await namesOf(query)).toHaveLength(3)
-    expect(await namesOf({ q: '\u0000' })).toBeInstanceOf(Array)
   })
 
   it('has 20 students per page', async () => {

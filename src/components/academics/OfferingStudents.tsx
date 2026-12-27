@@ -1,5 +1,7 @@
 import Link from 'next/link'
+import { searchOfferingStudentsAction } from '@/app/actions/offerings'
 import { TeacherGradeLines } from '@/components/grades/TeacherGradeLines'
+import { ActionForm } from '@/components/ui/ActionForm'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
@@ -29,7 +31,6 @@ export function OfferingStudents({ offering, counts, grades, lecturePage, examPa
   const { id, search, classId, classes, students, page, pages } = offering
   const href = (number: number) =>
     `/teacher/offerings/${id}?${new URLSearchParams({
-      ...(search && { q: search }),
       ...(classId && { class: classId }),
       page: String(number),
       ...(lecturePage > 1 && { lectures: String(lecturePage) }),
@@ -39,12 +40,14 @@ export function OfferingStudents({ offering, counts, grades, lecturePage, examPa
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-xl font-bold">{texts.pages.students}</h2>
-      <form
+      <ActionForm
         // New fields for another filter, because they do not follow a new defaultValue
         key={`${search} ${classId}`}
+        action={searchOfferingStudentsAction}
         className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
       >
-        <Input label={texts.pages.nameSearch} type="search" name="q" maxLength={100} defaultValue={search} />
+        <input type="hidden" name="offeringId" value={id} />
+        <Input label={texts.pages.nameSearch} type="search" name="search" maxLength={100} defaultValue={search} />
         <Select
           label={texts.pages.classFilter}
           name="class"
@@ -55,7 +58,7 @@ export function OfferingStudents({ offering, counts, grades, lecturePage, examPa
           defaultValue={classId ?? ''}
         />
         <Button type="submit">{texts.pages.search}</Button>
-      </form>
+      </ActionForm>
       {students.length === 0 && (
         <p className="rounded-xl border border-line bg-surface p-4">
           {search || classId ? texts.new.nothingFound : texts.new.noStudentsInOffering}

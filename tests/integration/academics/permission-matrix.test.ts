@@ -381,7 +381,7 @@ const ACTIONS: Record<string, Record<string, Row>> = {
 }
 
 /** These change no data. They have their own tests below */
-const READING = ['searchStudentsAction', 'searchTeachersAction', 'offeringChoicesAction']
+const READING = ['searchOfferingStudentsAction', 'searchStudentsAction', 'searchTeachersAction', 'offeringChoicesAction']
 
 /** The files of the other specs, which test them */
 const OTHER_FILES = [
@@ -489,6 +489,18 @@ describe('Server Actions', () => {
     expect(codes(outcomeOf(await send('endEnrollmentAction', end, admins[0])))).toBe('saved')
     expect(outcomeOf(await unchanged(() => record(now, s.id)))).toEqual({ success: false, error: FORBIDDEN })
     expect((await db.classMembership.findUniqueOrThrow({ where: { id } })).endedOn).toBeNull()
+  })
+
+  it('the search for students of an offering is only for teachers, and keeps the name out of the address', async () => {
+    const offeringId = (await klass(thisYear, 1, ['فقه@1'])).all[0]
+    const input = new FormData()
+    for (const [name, value] of Object.entries({ offeringId, search: student.name, class: '' })) input.set(name, value)
+    for (const [viewer, login] of [[admins[0], '/403'], [student, '/403'], [{ cookie: '' }, '/login']] as const) {
+      const { to, cookies } = await unchanged(() => send('searchOfferingStudentsAction', input, viewer))
+      expect([to, cookies]).toEqual([login, []])
+    }
+    const { to } = await unchanged(() => send('searchOfferingStudentsAction', input, teacher))
+    expect(to).toBe(`/teacher/offerings/${offeringId}`)
   })
 
   it('the searches and the choices of an offering are only for admin, and change nothing', async () => {

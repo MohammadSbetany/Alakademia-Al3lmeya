@@ -493,7 +493,7 @@ export type ExamResult = {
 
 | For staff | What |
 |-----------|------|
-| `attemptList(tx, examId, { teacherId, search, classId, state, page }, now)` | 12.1 and 12.2: a page of 20 (`Page`) and `totals` of all states |
+| `attemptList(tx, examId, { teacherId, search, classId, state, page }, now)` | 12.1 and 12.2: a page of 20 (`Page`) and `totals` of all states. `search` comes from a cookie, because names must not be in an address |
 | `studentAttempts(tx, { studentId, examId? }, { teacherId }, now)` | 12.5 and 12.6: all attempts of one student, the newest first, with `counts`. Without `examId` in every exam, with the name of exam and subject |
 | `staffAttempt(tx, attemptId, { teacherId }, now)` | 12.3 to 12.5: one attempt with its `result` |
 | `introAnswerList(tx, questionId, { classId, page })` | 18.8: who answered this question |

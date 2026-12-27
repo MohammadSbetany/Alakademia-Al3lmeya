@@ -8,6 +8,12 @@ const TEACHERS = { name: 'teacher-search', path: '/admin/offerings' }
 // Both for one class only: the value starts with its ID, so another class does not get the text
 const NEW_STUDENTS = { name: 'student-search', path: '/admin/classes' }
 const CLASS_STUDENTS = { name: 'class-search', path: '/admin/classes' }
+// The names of students, for one offering of a teacher or one exam only
+const OFFERING_STUDENTS = { name: 'offering-search', path: '/teacher/offerings' }
+const ATTEMPTS = {
+  admin: { name: 'admin-attempt-search', path: '/admin/exams' },
+  teacher: { name: 'teacher-attempt-search', path: '/teacher/exams' },
+}
 const MAX_LENGTH = 100
 const HOUR_SECONDS = 60 * 60
 
@@ -40,17 +46,27 @@ export const readTeacherSearch = () => read(TEACHERS)
 export const saveAccountSearch = (search: string) => save(ACCOUNTS, search)
 export const saveTeacherSearch = (search: string) => save(TEACHERS, search)
 
-async function readForClass(cookie: typeof ACCOUNTS, classId: string): Promise<string> {
+async function readFor(cookie: typeof ACCOUNTS, id: string): Promise<string> {
   const value = (await cookies()).get(cookie.name)?.value ?? ''
-  return value.startsWith(`${classId} `) ? normalizeName(value.slice(classId.length)).slice(0, MAX_LENGTH) : ''
+  return value.startsWith(`${id} `) ? normalizeName(value.slice(id.length)).slice(0, MAX_LENGTH) : ''
 }
 
-async function saveForClass(cookie: typeof ACCOUNTS, classId: string, search: string): Promise<void> {
+async function saveFor(cookie: typeof ACCOUNTS, id: string, search: string): Promise<void> {
   const text = normalizeName(search).slice(0, MAX_LENGTH)
-  await save(cookie, text && `${classId} ${text}`)
+  await save(cookie, text && `${id} ${text}`)
 }
 
-export const readStudentSearch = (classId: string) => readForClass(NEW_STUDENTS, classId)
-export const readClassSearch = (classId: string) => readForClass(CLASS_STUDENTS, classId)
-export const saveStudentSearch = (classId: string, search: string) => saveForClass(NEW_STUDENTS, classId, search)
-export const saveClassSearch = (classId: string, search: string) => saveForClass(CLASS_STUDENTS, classId, search)
+export const readStudentSearch = (classId: string) => readFor(NEW_STUDENTS, classId)
+export const readClassSearch = (classId: string) => readFor(CLASS_STUDENTS, classId)
+export const saveStudentSearch = (classId: string, search: string) => saveFor(NEW_STUDENTS, classId, search)
+export const saveClassSearch = (classId: string, search: string) => saveFor(CLASS_STUDENTS, classId, search)
+
+export const readOfferingSearch = (offeringId: string) => readFor(OFFERING_STUDENTS, offeringId)
+export const saveOfferingSearch = (offeringId: string, search: string) => saveFor(OFFERING_STUDENTS, offeringId, search)
+export const readAttemptSearch = (area: keyof typeof ATTEMPTS, examId: string) => readFor(ATTEMPTS[area], examId)
+export const saveAttemptSearch = (area: keyof typeof ATTEMPTS, examId: string, search: string) => saveFor(ATTEMPTS[area], examId, search)
+
+/** At the logout: the next person may use the same browser. Only in a Server Action */
+export async function deletePersonSearches(): Promise<void> {
+  for (const cookie of [ACCOUNTS, TEACHERS, NEW_STUDENTS, CLASS_STUDENTS, OFFERING_STUDENTS, ATTEMPTS.admin, ATTEMPTS.teacher]) await save(cookie, '')
+}

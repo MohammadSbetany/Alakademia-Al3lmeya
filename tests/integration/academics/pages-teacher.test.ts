@@ -1,9 +1,11 @@
 import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { searchOfferingStudentsAction } from '@/app/actions/offerings'
 import OfferingPage from '@/app/teacher/offerings/[id]/page'
 import RecitationPage from '@/app/teacher/offerings/[id]/students/[studentId]/recitation/page'
 import OfferingsPage from '@/app/teacher/offerings/page'
+import { readOfferingSearch } from '@/lib/accounts'
 import { db } from '@/lib/db'
 import { formatDay, messages } from '@/lib/i18n'
 import { logIn, logInAs } from '../setup/log-in'
@@ -90,7 +92,23 @@ describe('the pages of a teacher', () => {
       expect(findSecrets(body)).toEqual([])
       expect(body).not.toContain('0599000000')
     }
-    expect(await html(offeringPage(own.o['فقه@1'], { q: 'لا أحد' }))).toContain(texts.new.nothingFound)
+  })
+
+  it('keep the searched name out of the address, for this offering only', async () => {
+    await logIn(teacher)
+    const id = own.o['فقه@1']
+    const search = (text: string, classId = '') => {
+      const form = new FormData()
+      for (const [name, value] of Object.entries({ offeringId: id, search: text, class: classId })) form.set(name, value)
+      return redirectOf(() => searchOfferingStudentsAction(form))
+    }
+    expect(await search('المعلم')).toBe(`/teacher/offerings/${id}`)
+    expect(await html(offeringPage(id))).toContain('طالب المعلم')
+    expect(await readOfferingSearch(own.o['سيرة@1'])).toBe('')
+    expect(await search('لا أحد', own.id)).toBe(`/teacher/offerings/${id}?class=${own.id}`)
+    expect(await html(offeringPage(id, { class: own.id }))).toContain(texts.new.nothingFound)
+    expect(await search('')).toBe(`/teacher/offerings/${id}`)
+    expect(await html(offeringPage(id))).toContain('طالب المعلم')
   })
 
   it('shows the result in use, and no form after a pass', async () => {

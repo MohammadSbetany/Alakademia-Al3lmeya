@@ -13,24 +13,32 @@ import type { Viewer } from '@/lib/db/queries/question-bank'
 const uuid = z.uuid()
 const optionalId = uuid.optional().catch(undefined)
 const listView = z.object({
-  search: z.string().max(100).optional().catch(undefined),
   class: optionalId,
   state: z.enum(['NOT_YET', 'MISSED', 'RUNNING', 'SUBMITTED', 'TIME']).optional().catch(undefined),
   page: pageNumber,
 })
 export type AttemptView = z.infer<typeof listView>
 
+/** The address of the list, also from a form with other values. Without the search, because it is the name of a student */
+export function attemptListPath(area: 'admin' | 'teacher', examId: string, query: Record<string, unknown>) {
+  const { class: classId, state, page } = listView.parse(query)
+  const filters = new URLSearchParams({
+    ...(classId && { class: classId }), ...(state && { state }), ...(page > 1 && { page: String(page) }),
+  })
+  return `/${area}/exams/${examId}${filters.size > 0 ? `?${filters}` : ''}#attempts`
+}
+
 /** Anybody who is not admin is asked for as a teacher, so a wrong role gets nothing */
 const asking = (viewer: Viewer) => ({ teacherId: viewer.role === 'ADMIN' ? null : viewer.id })
 
-/** 12.1, for the page of an exam. `examId` is one that the viewer may open */
-export async function getAttemptList(viewer: Viewer, examId: string, query: Record<string, unknown>) {
+/** 12.1, for the page of an exam. `examId` is one that the viewer may open. `search` comes from its cookie */
+export async function getAttemptList(viewer: Viewer, examId: string, query: Record<string, unknown>, search = '') {
   const now = new Date()
   const view = listView.parse(query)
   const who = asking(viewer)
-  const list = await attemptList(db, examId, { ...who, search: view.search, classId: view.class, state: view.state, page: view.page }, now)
+  const list = await attemptList(db, examId, { ...who, search, classId: view.class, state: view.state, page: view.page }, now)
   const introAnswers = viewer.role === 'ADMIN' && (await askedIntroQuestions(db, examId)).length > 0
-  return { view: { ...view, page: list.page }, list, classes: await attemptClasses(db, examId, who), introAnswers }
+  return { search, view: { ...view, page: list.page }, list, classes: await attemptClasses(db, examId, who), introAnswers }
 }
 
 /**

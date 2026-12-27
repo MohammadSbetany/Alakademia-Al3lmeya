@@ -136,6 +136,7 @@ const ACTIONS: Record<string, Row> = {
   }),
   // The page behind the redirect decides again
   searchExamQuestionsAction: row([...EXAM, 'colleague', 'other teacher', 'left'], examPicks.searchExamQuestionsAction, (s) => form({ examId: s.midterm, search: 'x' })),
+  searchAttemptsAction: row([...EXAM, 'colleague', 'other teacher', 'left'], exams.searchAttemptsAction, (s) => form({ examId: s.midterm, search: 'x' })),
   saveIntroAction: row(ADMIN, examIntro.saveIntroAction, (s) => ({ examId: s.midterm, seen: [], questions: [{ id: null, type: 'OPEN', text: 'سؤال', boxes: [], required: false }] })),
   giveMakeupsAction: row(ADMIN, makeups.giveMakeupsAction, async (s) => {
     await published(s, 1)

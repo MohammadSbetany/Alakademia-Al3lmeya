@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { searchAttemptsAction } from '@/app/actions/exams'
 import IntroAnswersPage from '@/app/admin/exams/[id]/intro-answers/page'
 import AdminExamPage from '@/app/admin/exams/[id]/page'
 import AdminAttemptPage from '@/app/admin/exams/[id]/students/[studentId]/page'
@@ -10,6 +11,7 @@ import MakeupRequestsPage from '@/app/admin/makeup-requests/page'
 import RecordPage from '@/app/admin/students/[id]/page'
 import TeacherExamPage from '@/app/teacher/exams/[id]/page'
 import TeacherAttemptPage from '@/app/teacher/exams/[id]/students/[studentId]/page'
+import { readAttemptSearch, saveAttemptSearch } from '@/lib/accounts'
 import { db } from '@/lib/db'
 import { removeQuestion } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
@@ -104,11 +106,20 @@ describe('the list on the exam page (12.1, 12.2)', () => {
   })
 
   it('searches by name and filters by class and state', async () => {
-    expect(names(await list('teacher', { search: 'جم' }))).toEqual(['جمال'])
+    await logIn(s.teacher)
+    const form = new FormData()
+    for (const [name, value] of Object.entries({ examId: s.midterm, search: 'جم', class: '', state: 'SUBMITTED' })) form.set(name, value)
+    // The name is not in the address
+    expect(await redirectOf(() => searchAttemptsAction(form))).toBe(`/teacher/exams/${s.midterm}?state=SUBMITTED#attempts`)
+    expect(names(await list('teacher'))).toEqual(['جمال'])
+    expect(await readAttemptSearch('teacher', s.final)).toBe('')
+    await saveAttemptSearch('teacher', s.midterm, '')
     expect(names(await list('teacher', { state: 'RUNNING' }))).toEqual(['بلال'])
     expect(names(await list('teacher', { class: s.classId }))).toHaveLength(4)
     expect(await list('teacher', { class: randomUUID() })).toContain(t.none)
-    expect(await list('admin', { search: 'لا أحد' })).toContain(t.none)
+    await saveAttemptSearch('admin', s.midterm, 'لا أحد')
+    expect(await list('admin')).toContain(t.none)
+    await saveAttemptSearch('admin', s.midterm, '')
     // Wrong values count as "all"
     expect(names(await list('admin', { class: 'x', state: 'NOPE', page: '-1' }))).toHaveLength(4)
   })

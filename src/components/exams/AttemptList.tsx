@@ -1,9 +1,11 @@
 import Link from 'next/link'
+import { searchAttemptsAction } from '@/app/actions/exams'
+import { ActionForm } from '@/components/ui/ActionForm'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
-import type { getAttemptList } from '@/lib/exams'
+import { attemptListPath, type getAttemptList } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
 import { AttemptData, Badges } from './AttemptData'
 
@@ -13,14 +15,8 @@ const t = messages.examAttempts
 const filters = messages.lectures.new
 
 /** 12.1, 12.2 and 12.7. A teacher gets here only what their query returns (12.4) */
-export function AttemptList({ area, examId, data: { view, list, classes } }: Props) {
+export function AttemptList({ area, examId, data: { search, view, list, classes } }: Props) {
   const page = `/${area}/exams/${examId}`
-  const address = (number: number) => {
-    const query = new URLSearchParams()
-    for (const name of ['search', 'class', 'state'] as const) if (view[name]) query.set(name, view[name])
-    if (number > 1) query.set('page', String(number))
-    return `${page}${query.size > 0 ? `?${query}` : ''}#attempts`
-  }
 
   return (
     <section aria-labelledby="attempts" className="flex flex-col gap-3">
@@ -34,13 +30,14 @@ export function AttemptList({ area, examId, data: { view, list, classes } }: Pro
           </li>
         ))}
       </ul>
-      <form
+      <ActionForm
         // New fields for another filter, because they do not follow a new defaultValue
-        key={JSON.stringify([view.search, view.class, view.state])}
-        action="#attempts"
+        key={JSON.stringify([search, view.class, view.state])}
+        action={searchAttemptsAction}
         className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-3"
       >
-        <Input label={filters.search} name="search" type="search" maxLength={100} defaultValue={view.search ?? ''} />
+        <input type="hidden" name="examId" value={examId} />
+        <Input label={filters.search} name="search" type="search" maxLength={100} defaultValue={search} />
         <Select
           label={filters.classLabel}
           name="class"
@@ -56,7 +53,7 @@ export function AttemptList({ area, examId, data: { view, list, classes } }: Pro
         <div className="sm:col-span-3">
           <Button type="submit">{filters.filter}</Button>
         </div>
-      </form>
+      </ActionForm>
       {list.items.length === 0 && <p className="rounded-xl border border-line bg-surface p-4">{t.none}</p>}
       <ul className="flex flex-col gap-3">
         {list.items.map((row) => (
@@ -78,7 +75,7 @@ export function AttemptList({ area, examId, data: { view, list, classes } }: Pro
           </li>
         ))}
       </ul>
-      <Pagination page={list.page} pages={list.pages} href={address} />
+      <Pagination page={list.page} pages={list.pages} href={(number) => attemptListPath(area, examId, { ...view, page: String(number) })} />
     </section>
   )
 }

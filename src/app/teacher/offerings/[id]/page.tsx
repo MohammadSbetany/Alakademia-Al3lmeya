@@ -9,6 +9,7 @@ import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Pagination } from '@/components/ui/Pagination'
 import { TextLink } from '@/components/ui/TextLink'
 import { getTeacherOffering } from '@/lib/academics'
+import { readOfferingSearch } from '@/lib/accounts/search-cookie'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { bookFinder } from '@/lib/books'
 import { oneState } from '@/lib/db/one-state'
@@ -31,7 +32,8 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
   requireRole(user, ['TEACHER'])
 
   const query = await searchParams
-  const offering = await getTeacherOffering(user.id, (await params).id, query)
+  const { id } = await params
+  const offering = await getTeacherOffering(user.id, id, query, await readOfferingSearch(id))
   // A wrong ID and the offering of another teacher give the same answer (20.4)
   if (!offering) redirect('/403')
   const studentIds = offering.students.map((student) => student.id)
@@ -43,7 +45,6 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
   // The address of each list keeps what the list of students shows, and the page of the other list
   const href = (ofLectures: number, ofExams: number) =>
     `/teacher/offerings/${offering.id}?${new URLSearchParams({
-      ...(offering.search && { q: offering.search }),
       ...(offering.classId && { class: offering.classId }),
       page: String(offering.page),
       lectures: String(ofLectures),

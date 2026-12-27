@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ExamContent } from '@/components/exams/ExamContent'
 import { Navigation } from '@/components/layout/Navigation'
+import { readAttemptSearch } from '@/lib/accounts/search-cookie'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { getAttemptList, getExamPage } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
@@ -21,7 +22,8 @@ export default async function AdminExamPage({ params, searchParams }: Props) {
   const exam = await getExamPage(viewer, (await params).id)
   if (!exam) notFound()
 
-  const attempts = await getAttemptList(viewer, exam.id, (await searchParams) ?? {})
+  const search = await readAttemptSearch('admin', exam.id)
+  const attempts = await getAttemptList(viewer, exam.id, (await searchParams) ?? {}, search)
 
   return (
     <>
