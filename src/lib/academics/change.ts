@@ -3,6 +3,7 @@ import { recordAuditLogs, type AuditAction } from '@/lib/audit'
 import { db } from '@/lib/db'
 import { lockActor } from '@/lib/db/queries/academic-changes'
 import { waitForKeys } from '@/lib/db/queries/rate-limits'
+import { hasSession } from '@/lib/db/queries/sessions'
 import type { MessageKey } from '@/lib/i18n'
 import { hebronDay, type Day } from './calendar'
 import type { WarningGroup } from './warnings'
@@ -21,10 +22,11 @@ export type Outcome<T> =
     }
   | { success: false; warnings: WarningGroup[] }
 
-export type Actor = { id: string; role: Role } | 'automatic'
+/** `fromSession`: the change comes from a request, so this user must still have a session when it is saved */
+export type Actor = { id: string; role: Role; fromSession?: true } | 'automatic'
 export type ChangeContext = { actor: Actor; ipAddress: string | null; clock: () => Date }
 /** From authorizeChange(): always a user, never an automatic change */
-export type UserContext = ChangeContext & { actor: { id: string; role: Role } }
+export type UserContext = ChangeContext & { actor: { id: string; role: Role; fromSession: true } }
 
 export type Change = {
   tx: Prisma.TransactionClient
@@ -108,6 +110,10 @@ async function runOnce<T>(
   const automatic = actor === 'automatic'
   // Before any foreign key locks a user row. Otherwise the deactivation of an account could deadlock with it
   if (!automatic && !(await lockActor(tx, actor))) throw new Rollback(fail('auth.actionForbidden'))
+  // Another admin may have ended the sessions during the wait, because someone else uses this login (20.12)
+  if (!automatic && actor.fromSession && !(await hasSession(tx, actor.id))) {
+    throw new Rollback(fail('auth.sessionExpired'))
+  }
 
   const now = clock() // After the wait, so the order of changes and of times is the same
   const outcome = await work({
@@ -122,7 +128,7 @@ async function runOnce<T>(
   return outcome
 }
 
-/** Writes the audit entries of a change, in its transaction. `reason` is free text, so long numbers are hidden. */
+/** Writes the audit entries of a change, in its transaction. Reasons and names are free text, so long numbers are hidden. */
 export async function recordChange(
   { tx, actorId, automatic, ipAddress }: Change,
   entries: { action: AuditAction; details: Prisma.InputJsonObject }[]
@@ -133,11 +139,7 @@ export async function recordChange(
       userId: actorId,
       action,
       ipAddress,
-      details: {
-        ...details,
-        ...(typeof details.reason === 'string' && { reason: hideLongNumbers(details.reason) }),
-        ...(automatic && { automatic }),
-      },
+      details: { ...withoutLongNumbers(details), ...(automatic && { automatic }) },
     }))
   )
 }
@@ -147,4 +149,9 @@ export async function recordChange(
  * between them, it is a phone number if it starts with + or 0 (also \u0660 or \u06F0) and has 9 or more. A date has at most 8.
  */
 const LONG_NUMBER = /\p{Nd}{7,}|(?:\+[\s-]?\p{Nd}|[0\u0660\u06F0])(?:[\s-]?\p{Nd}){8,}/gu
-const hideLongNumbers = (text: string) => text.replace(LONG_NUMBER, '…')
+const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
+/** In every text of the entry, also inside `old`, `new` and the warnings */
+const withoutLongNumbers = (details: Prisma.InputJsonObject): Prisma.InputJsonObject =>
+  JSON.parse(JSON.stringify(details), (_key, value) =>
+    typeof value === 'string' && !ID.test(value) ? value.replace(LONG_NUMBER, '…') : value
+  )

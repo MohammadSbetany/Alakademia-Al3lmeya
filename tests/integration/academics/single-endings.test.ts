@@ -162,12 +162,22 @@ describe('undoEnrollment', () => {
     await saved(end(fiqh))
     const link = { classId: c.id, offeringId: c.o['فقه@1'] }
     const old = await db.classSubject.findFirstOrThrow({ where: link })
-    await db.classSubject.update({ where: { id: old.id }, data: { removedAt: new Date() } })
+    await db.classSubject.update({ where: { id: old.id }, data: { removedAt: new Date(`${TODAY}T10:00:00Z`) } })
     expect(await unchanged(() => undo(fiqh))).toEqual({
       success: false, error: 'academics.note.subjectGone', params: { subject: 'فقه' },
     })
     await db.classSubject.create({ data: { ...link, subjectId: old.subjectId, semester: 'FIRST' } })
     expect(codes(await undo(fiqh))).toBe('saved')
+  })
+
+  it('gives back a completed subject that was removed from the class before it was ended', async () => {
+    const { c, s, fiqh } = await inClass()
+    const before = await countingOf(s)
+    const removedAt = new Date('2031-02-01T09:00:00Z')
+    await db.classSubject.updateMany({ where: { classId: c.id, offeringId: c.o['فقه@1'] }, data: { removedAt } })
+    await saved(insist((confirmed) => end(fiqh, { today: FEBRUARY, confirmed })))
+    expect(codes(await undo(fiqh, [], FEBRUARY))).toBe('saved')
+    expect(await countingOf(s)).toEqual(before)
   })
 
   it('refuses a subject that the student takes with another class now (12.4)', async () => {

@@ -134,7 +134,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 3.1 WHEN admin submits a new subject with a name, THE system SHALL add it to the subject list
 
-3.2 WHEN the subject name is empty, THE system SHALL reject the request with error message "اسم المادة مطلوب"
+3.2 WHEN the subject name is empty or has no letter or digit, THE system SHALL reject the request with error message "اسم المادة مطلوب"
 
 3.3 WHEN the subject name already exists, ignoring extra spaces, THE system SHALL reject the request with error message "اسم المادة مستخدم بالفعل"
 
@@ -158,7 +158,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 4.3 THE system SHALL allow admin to create a class at any time, including in the middle of an academic year
 
-4.4 WHEN the class name is empty, THE system SHALL reject the request with error message "اسم الصف مطلوب"
+4.4 WHEN the class name is empty or has no letter or digit, THE system SHALL reject the request with error message "اسم الصف مطلوب"
 
 4.5 WHEN a class with the same name exists in the same academic year and study year, THE system SHALL reject the request with error message "يوجد صف بهذا الاسم في السنة نفسها"
 
@@ -672,6 +672,10 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 20.11 THE system SHALL refuse a second open main membership, a second enrollment in the same offering and a duplicate assignment also when the requests arrive at the same time
 
+20.12 WHEN the sessions of a user end while a change of this user waits to be saved, for example because another admin changed the phone or ID number of a login that someone else uses, THE system SHALL change nothing and show the message "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى". A newer login of the same user does not stop the change
+
+20.13 WHEN another admin changed the dates of an academic year, or the name, study year or academic year of a class, after the page was opened, and saving would bring the old value back, THE system SHALL change nothing and show the message of 20.10
+
 ### Requirement 21: Audit and Data for Later Specs
 
 **User Story:** As the project team, we need complete history and clear connection points so that later specs use this data without changing its rules.
@@ -697,7 +701,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 21.4 WHEN the audit entry cannot be saved, THE system SHALL save no part of the change
 
-21.5 THE system SHALL NOT write phone numbers or any part of ID numbers in these entries. In a reason written by admin, every number of 7 or more digits, and every phone number written with spaces or dashes, SHALL be hidden in the audit entry
+21.5 THE system SHALL NOT write phone numbers or any part of ID numbers in these entries. In every text that a person writes, such as a reason or the name of a class or subject, every number of 7 or more digits, and every phone number written with spaces or dashes, SHALL be hidden in the audit entry
 
 21.6 WHEN a change is automatic, THE system SHALL mark its audit entry as automatic
 
