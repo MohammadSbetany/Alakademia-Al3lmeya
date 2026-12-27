@@ -35,6 +35,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except built files and fonts. Also prefetches: they must not give a page without a policy.
-  matcher: '/((?!_next/static/|fonts/).*)',
+  // Everything except built files, fonts and images of the site. Also prefetches: they must not give a page without a policy.
+  matcher: '/((?!_next/static/|fonts/|images/).*)',
 }

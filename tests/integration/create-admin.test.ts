@@ -30,6 +30,7 @@ describe('create-admin', () => {
     ['a value without its name', [ID], 'Usage:'],
     ['an empty name', args({ ...VALID, name: '   ' }), 'name'],
     ['a long name', args({ ...VALID, name: 'م'.repeat(101) }), 'name'],
+    ['a name with an ID number', args({ ...VALID, name: 'مدير 987654321' }), 'name'],
     ['an invalid phone', args({ ...VALID, phone: '12345' }), 'phone'],
     ['a short ID', args({ ...VALID, id: '12345678' }), 'ID number'],
     ['a long ID', args({ ...VALID, id: '1234567890' }), 'ID number'],

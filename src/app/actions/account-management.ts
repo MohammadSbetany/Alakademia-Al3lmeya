@@ -39,7 +39,15 @@ export async function createAccount(
 }
 
 // The ID comes from a hidden field, so it is checked like everything else from the browser
-const editForm = z.object({ id: z.uuid(), fullName: text, phoneNumber: text, idNumber: text })
+const shown = z.string().optional().catch(undefined)
+const editForm = z.object({
+  id: z.uuid(),
+  fullName: text,
+  phoneNumber: text,
+  idNumber: text,
+  shownName: shown,
+  shownPhone: shown,
+})
 
 export async function editAccount(
   _previous: AccountResult<null> | null,

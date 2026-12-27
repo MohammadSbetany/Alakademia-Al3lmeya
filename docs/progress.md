@@ -4,34 +4,34 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 ## Now
 
-- **Login (2026-12-27, owner):** only phone number + ID number, no password, no activation code, for every role. Built (tasks 45 to 50), on `master`, and the migration is applied to `alakademia_dev`. A separate security reviewer attacks it and the account pages in `lane/review-auth`.
-- Spec 1, `foundation-auth`: tasks 1 to 36, 38, 43 and 44 are on `master` and reviewed. Next: 39 and 40 (browser tests of the account pages and permissions), 37 and 41 (with the project owner), 42.
-- Spec 2, `academic-structure`: tasks 1 to 14 of 58 are on `master` and reviewed (no new migration since task 2). Next: phase 4 (pages, Sonnet) and phase 5 (server, Opus). Open for phase 4: W2 names the semester and W3 the subject.
-- Document agents: tasks.md of spec 3, design of spec 7. All requirements are written.
-- Waiting for the project owner: the logo (`design/logo/`: SVG, large PNG, square icon), and real Word files with questions (`samples/`).
+- **Login (2026-12-27, owner):** only phone number + ID number, no password, no activation code, for every role. Built (tasks 45 to 50), on `master`, and the migration is applied to `alakademia_dev`. A separate security reviewer attacked it and the account pages: 1 serious, 1 medium and 2 low problems, all fixed and merged (task 51).
+- Spec 1, `foundation-auth`: only tasks 39 and 40 (browser tests, being built in `lane/accounts`), 37 and 41 (with the project owner) and 42 are open.
+- Spec 2, `academic-structure`: tasks 1 to 19 of 58 are on `master` and reviewed. Phases 5 and 7 (server, Opus) are being built in `lane/academics`, then the pages of phase 6 (Sonnet).
+- Document agents: designs of specs 7, 8 and 10. The design of spec 8 decides two points for phase 10 of spec 2. Then spec 9. All requirements are written.
+- The logo is in the site (login page, top of each page, browser tab, phone home screen). Waiting for the project owner: green or blue as main color (pictures in `design/colors/`), and the opinion about the sample Word files.
 
 ## Specs
 
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Building. Tasks 45 to 50 (new login) are done; 37, 39 to 42 are open |
-| 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building, 14 of 58 tasks done. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
-| 3 | books-library | Requirements (128 criteria) and design approved. Next: tasks.md. `prototype/` in the spec folder is the tested start for the code. Host must allow answers of up to 60 minutes, so not Vercel |
+| 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building, 19 of 58 tasks done. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
+| 3 | books-library | Requirements (128 criteria), design and tasks (49 in 18 phases) approved. Phases 1 to 13 need nothing open from spec 2; phases 1 to 3 are being built in `lane/books`. `prototype/` in the spec folder is the tested start for the code. Host must allow answers of up to 60 minutes, so not Vercel |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements (123 criteria) and design and tasks (41 in 13 phases) approved. Building phases 1 to 3 in `lane/lectures`; phases 1 to 7 need nothing open from spec 2. `prototype/` in the spec folder is the tested start for the code |
-| 6 | question-bank-exams | Requirements (147 criteria) and design approved. Next: tasks.md. Wanted from the owner before the import is built: 5 to 10 real Word files with questions, in `samples/` outside Git |
+| 6 | question-bank-exams | Requirements (147 criteria), design and tasks (51 in 18 phases) approved. Phases 1 to 10 need nothing open from other specs. Being built: phases 1, 3, 4 in `lane/exams`, tasks 3, 6, 13, 14 in `lane/word`. The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
 | 7 | exam-taking | Requirements approved (149 criteria) |
 | 8 | grades | Requirements approved (141 criteria). Design after spec 6 |
 | 9 | results-publishing | Requirements approved (61 criteria) |
 | 10 | practice-exams | Requirements approved (68 criteria). Questions come from the bank, without AI |
 
-Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. The review of the login, codes and sessions of spec 1 is done (2026-12-27). The account pages (tasks 28 to 33) still need theirs.
+Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. The reviews of spec 1 (login, sessions, account pages) are done (2026-12-27).
 
 After all specs: full journeys as admin, teacher, student and repeating student, a final security review, backups, a deployment guide, a short Arabic user guide, then hosting.
 
 ## How we work
 
-- The main chat is project manager and technical lead. Subagents write requirements, design, tasks, code and tests. More than 3 subagents may run at the same time again (2026-12-27); about 6 is a good number for the usage limit and the computer. There are always separate subagents that test the work of the others and fix the faults. Each one that changes code has its own Git worktree and branch (`lane/...`), and the main chat reviews and merges into `master`. The common rules are in [agent-rules.md](agent-rules.md).
+- The main chat is project manager and technical lead. Subagents write requirements, design, tasks, code and tests. More than 3 subagents may run at the same time again (2026-12-27); the owner asked twice for more, so about 10; each one commits often, because the usage limit can stop them. There are always separate subagents that test the work of the others and fix the faults. Each one that changes code has its own Git worktree and branch (`lane/...`), and the main chat reviews and merges into `master`. The common rules are in [agent-rules.md](agent-rules.md).
 - For each spec: requirements, design, tasks, then code. The main chat reviews and approves each stage.
 - Opus for design, database, security, login, exams and grades. Sonnet for normal pages, seeds and browser tests. Haiku for small text jobs. A separate reviewer checks login, permissions, exams, grades and results.
 - One local commit per finished task. Never delete, skip or weaken a test. If an approved spec is wrong, correct it before the code.
@@ -65,6 +65,10 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 - MCP servers: Playwright and Context7 in both tools, and Fetch in Kiro. GitHub in both, read-only. Its token is in the Mac Keychain as `github-mcp-token`, and `~/.zshrc` puts it in `GITHUB_PAT`. The token works (tested 2026-12-26). It expires after about 90 days. Restart Kiro once, when no subagent is running.
 
 ## Running checks faster
+
+The owner wants few tests (2026-12-27): only the tests of what changed. The full run below only once in a while: after several merges and at the end of each spec.
+
+**Not in a full run yet:** the logo, and everything merged after it. Merged since then: the logo, spec 2 phase 4, the login review. All unit tests passed after these merges.
 
 `npm run check` runs everything in order. To save time, run `prisma:generate`, `typecheck` and `build` first, because some integration tests start the built server. Then at the same time: `test:unit`, two halves of the integration tests (`npx vitest run --project integration --shard=1/2` and `2/2`), and `npm audit`. Two integration runs at the same time need different `TEST_DATABASE_URL` names.
 

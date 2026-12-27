@@ -1,0 +1,127 @@
+'use client'
+
+import { useState, type FormEvent } from 'react'
+import { createSubjectAction, updateSubjectAction } from '@/app/actions/subjects'
+import { Button } from '@/components/ui/Button'
+import { ErrorMessage } from '@/components/ui/ErrorMessage'
+import { Input } from '@/components/ui/Input'
+import { StatusBadge } from '@/components/ui/StatusBadge'
+import type { SubjectRow } from '@/lib/academics'
+import { messages } from '@/lib/i18n'
+import { useChange } from './use-change'
+
+const texts = messages.academics
+
+export function SubjectList({ subjects }: { subjects: SubjectRow[] }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <NewSubject />
+      {subjects.length === 0 && (
+        <p className="rounded-xl border border-line bg-surface p-5">{texts.new.noSubjects}</p>
+      )}
+      <ul className="flex flex-col gap-3">
+        {subjects.map((subject) => (
+          <Subject key={subject.id} subject={subject} />
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function NewSubject() {
+  const [name, setName] = useState('')
+  const change = useChange<{ name: string }, unknown>(
+    ({ name }) => createSubjectAction({ name }),
+    () => setName('')
+  )
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    change.submit({ name })
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+      <Input
+        label={texts.pages.subjectName}
+        required
+        maxLength={100}
+        autoComplete="off"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        error={change.error?.text}
+      />
+      <Button type="submit" pending={change.pending}>
+        {texts.new.addSubject}
+      </Button>
+    </form>
+  )
+}
+
+function Subject({ subject }: { subject: SubjectRow }) {
+  /** The name in the field, or null when the name is not being changed */
+  const [draft, setDraft] = useState<string | null>(null)
+  const rename = useChange<{ name: string }, unknown>(
+    ({ name }) => updateSubjectAction({ id: subject.id, name }),
+    () => setDraft(null)
+  )
+  const stop = useChange<{ stopped: boolean }, unknown>(({ stopped }) =>
+    updateSubjectAction({ id: subject.id, stopped })
+  )
+  const action = subject.stopped ? texts.action.resumeSubject : texts.action.stopSubject
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    if (draft !== null) rename.submit({ name: draft })
+  }
+
+  return (
+    <li className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="min-w-0 text-lg font-bold">{subject.name}</h2>
+        {subject.stopped && <StatusBadge tone="neutral">{texts.pages.stopped}</StatusBadge>}
+      </div>
+      {draft === null ? (
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="secondary"
+            aria-label={`${texts.pages.rename}: ${subject.name}`}
+            onClick={() => setDraft(subject.name)}
+          >
+            {texts.pages.rename}
+          </Button>
+          <Button
+            variant="secondary"
+            aria-label={`${action}: ${subject.name}`}
+            pending={stop.pending}
+            onClick={() => stop.submit({ stopped: !subject.stopped })}
+          >
+            {action}
+          </Button>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          <Input
+            label={texts.pages.subjectName}
+            required
+            autoFocus
+            maxLength={100}
+            autoComplete="off"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            error={rename.error?.text}
+          />
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" pending={rename.pending}>
+              {messages.ui.save}
+            </Button>
+            <Button variant="secondary" onClick={() => setDraft(null)}>
+              {messages.ui.cancel}
+            </Button>
+          </div>
+        </form>
+      )}
+      <ErrorMessage>{stop.error?.text}</ErrorMessage>
+    </li>
+  )
+}

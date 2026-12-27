@@ -38,12 +38,20 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 3. **After all specs:** a full attack test as visitor, student, teacher and deactivated user: see data of other students, see answers early, submit after the deadline, become admin, read private files, find secrets in responses, logs and browser code.
 4. **Before hosting:** the list below.
 
+## Rules from the reviews
+
+- Never show the last 4 digits of an ID number to a teacher or student: together with the phone number they make guessing the login much easier. Only admin sees them.
+- A change that waited for a lock checks again that the admin still has a session, so a thief who was logged out cannot finish a change (found and fixed on 2026-12-27 in the account pages; `runChange` gets the same).
+- A form sends what it showed, and an old page is refused when it would bring back an old phone number or name.
+- A text that can be a phone number is in a cookie, and logout deletes it.
+
 ## Before hosting
 
 - HTTPS only, with HSTS. The trusted IP header is replaced by the proxy
 - New keys for production, never the ones from development; kept in the secret store of the host
 - `HMAC_SECRET` has a separate safe backup: without it nobody can log in, and with it and the database someone could find ID numbers
 - No development accounts on the real site, and no real data in test databases
+- PostgreSQL runs with `log_error_verbosity = terse`. Otherwise a duplicate ID number writes its HMAC into the log of the database
 - The database is not open to the internet, the connection to it is encrypted, and the app uses a role that cannot change `audit_logs` or the tables
 - Storage bucket is private
 - Encrypted backups in another place, with a tested restore

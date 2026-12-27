@@ -1,5 +1,6 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
+import { hasSession } from '@/lib/db/queries/sessions'
 import { lockAccounts, type LockedAccount } from '@/lib/db/queries/users'
 import type { MessageKey } from '@/lib/i18n'
 import type { AccountError, AccountField, AccountResult } from './form-rules'
@@ -48,12 +49,21 @@ export async function lockForChange(
   accountId: string
 ): Promise<LockedAccount> {
   const accounts = await lockAccounts(tx, [admin.id, accountId])
-  requireActiveAdmin(accounts, admin)
+  await requireActiveAdmin(tx, accounts, admin)
   return accounts.find(({ id }) => id === accountId) ?? refuse('account.staleData')
 }
 
-/** The session was checked before the lock, so the admin may have been deactivated since */
-export function requireActiveAdmin(accounts: LockedAccount[], admin: ActingAdmin): void {
+/**
+ * The session was checked before the lock. Since then the admin may have been deactivated, or another
+ * admin changed the numbers of this login because someone else uses it. Both ended every session.
+ * A newer login only replaces the session, and does not stop the change.
+ */
+export async function requireActiveAdmin(
+  tx: Prisma.TransactionClient,
+  accounts: LockedAccount[],
+  admin: ActingAdmin
+): Promise<void> {
   const row = accounts.find(({ id }) => id === admin.id)
   if (!row?.active || row.role !== 'ADMIN') refuse('auth.sessionExpired')
+  if (admin.sessionToken && !(await hasSession(tx, admin.id))) refuse('auth.sessionExpired')
 }

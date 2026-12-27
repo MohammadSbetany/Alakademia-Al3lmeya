@@ -11,3 +11,4 @@ export {
   setNextClass, updateAcademicYear, updateClass, updateSubject, type NewClassSubject, type RefusedStudent,
 } from './structure'
 export type { Warning, WarningCode, WarningGroup } from './warnings'
+export * from './views'
