@@ -32,6 +32,8 @@ export type ExamRow = {
   startsAt: Date | null
   endsAt: Date | null
   durationMinutes: number | null
+  /** 9.4: the start or the end is outside the dates of the semester, which can change after the exam was planned */
+  outside: boolean
   questionCount: number
   /** What a draft needs before it can be published */
   missing: Missing[]
@@ -48,6 +50,15 @@ function pageOf(page: number, total: number) {
 
 const EXAMS = Prisma.sql`exams e JOIN offerings o ON o.id = e.offering_id
   JOIN subjects s ON s.id = o.subject_id JOIN academic_years y ON y.id = o.academic_year_id`
+
+/** One border of the semester of an exam */
+const semesterDay = (side: 'start' | 'end') => side === 'start'
+  ? Prisma.sql`CASE o.semester WHEN 'FIRST' THEN y.semester1_start ELSE y.semester2_start END`
+  : Prisma.sql`CASE o.semester WHEN 'FIRST' THEN y.semester1_end ELSE y.semester2_end END`
+/** False without a date. A draft can have only one of them */
+const isOutside = Prisma.sql`COALESCE(
+  LEAST(e.starts_at, e.ends_at) < ${semesterDay('start')}::timestamp AT TIME ZONE 'Asia/Hebron'
+  OR GREATEST(e.starts_at, e.ends_at) >= (${semesterDay('end')} + 1)::timestamp AT TIME ZONE 'Asia/Hebron', false)`
 
 const WEEK = 7 * 24 * 60 * 60_000
 /** 13.2 */
@@ -78,6 +89,7 @@ async function findRows(tx: Tx, where: Prisma.Sql, now: Date, limit = Prisma.emp
         WHERE cs.offering_id = o.id AND cs.removed_at IS NULL ORDER BY c.name) AS classes,
       o.semester::text, y.start_date::text AS "startDate", y.end_date::text AS "endDate", ${stateOf(now)} AS state,
       e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.duration_minutes AS "durationMinutes",
+      ${isOutside} AS outside,
       (SELECT count(*)::int FROM exam_questions eq WHERE eq.exam_id = e.id AND eq.state = 'IN') AS "questionCount"
     FROM ${EXAMS} WHERE ${where}
     ORDER BY y.start_date DESC, o.semester DESC, e.cancelled_at IS NOT NULL, e.starts_at NULLS FIRST,

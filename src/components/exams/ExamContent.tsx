@@ -43,6 +43,8 @@ export function ExamContent({ area, exam, attempts }: {
           <ExamState state={state} />
         </div>
         <ExamPlace {...exam} />
+        {/* 9.4, as beside a lecture */}
+        {isAdmin && exam.outside && <p className="font-bold">{labels.outsideSemester}</p>}
         {type !== 'DEMO' && (
           <p>
             {labels.percentage}: <bdi dir="ltr">{percentage}%</bdi>
