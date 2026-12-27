@@ -279,10 +279,10 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. **Needs from other specs:** nothing.
 
-- [ ] 25. Add the queries of the exam lists
+- [x] 25. Add the queries of the exam lists
   - In `exam-pages.ts`: the lists of admin and teacher with filters, the current semester of 13.1 (today, else the next, else the last), "تحتاج إلى متابعة" and its number, the exams of one offering, missing parts.
   - Design: §11.1, §11.2, §12. Prototype: `stateOf` in `exam-release.ts`; else none
-  - Files: `src/lib/db/queries/exam-pages.ts`, `tests/integration/exams/lists.test.ts`, `tests/unit/answer-secrecy.test.ts`
+  - Files: `src/lib/db/queries/exam-pages.ts`, `src/lib/exams/filter.ts` (the address and the current semester), `tests/integration/exams/lists.test.ts`
   - Tests: each filter and state; 7 days to the edge; 20 per page; teacher: only open assignments, also past semesters; nothing of others
   - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 14.3, 14.5_
 

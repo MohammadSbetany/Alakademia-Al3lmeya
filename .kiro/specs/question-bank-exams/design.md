@@ -43,6 +43,7 @@ src/lib/exams/
 ├── index.ts
 ├── access.ts           # Lock of an exam, rights and the common beginning of every operation
 ├── rules.ts            # States, dates, what is missing, merging of settings. Pure
+├── filter.ts           # The filters of the lists in the address, and the current semester (13.1). Pure
 ├── operations.ts       # Exams: creating, settings, states
 ├── questions.ts        # The questions of an exam
 ├── input.ts            # Dates, percentages and points from the forms
@@ -1006,7 +1007,7 @@ Spec 7 adds each of its pages, actions and routes to the list of this test, and 
 | `/admin/exams/[id]/preview` | 9.10: the questions of Requirement 16 first, then `studentQuestions()` with the components of the student. It says when an order will be shuffled |
 | `/admin/makeup-requests` | 11.9 |
 
-The current semester of 13.1 is the one that contains today, or the next one, or the last one. Dashboard: links with the number of 13.2 and of undecided requests. The page of an offering (AS 18.4) gets the list of its exams with "إضافة امتحان" and "إضافة امتحان تجريبي".
+The current semester of 13.1 is the one that contains today, or the next one, or the last one. It applies when the address has neither a year nor a semester. Without them, "تحتاج إلى متابعة" is about all semesters, so its list has as many exams as the number on the dashboard says. Dashboard: links with the number of 13.2 and of undecided requests. The page of an offering (AS 18.4) gets the list of its exams with "إضافة امتحان" and "إضافة امتحان تجريبي".
 
 ### 11.2 Teacher
 
