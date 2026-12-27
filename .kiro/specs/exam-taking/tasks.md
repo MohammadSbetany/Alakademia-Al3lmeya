@@ -229,20 +229,20 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Sonnet. **Needs:** QE 35, 40; AS 26. None of these pages is in the prototype. Queries of task 10.
 
-- [ ] 20. Add "محاولات الطلاب" to the exam pages
+- [x] 20. Add "محاولات الطلاب" to the exam pages
   - Design: §10, §11. Prototype: none
   - Files: `src/components/exams/AttemptList.tsx`, `src/app/admin/exams/[id]/page.tsx`, `src/app/teacher/exams/[id]/page.tsx`, `tests/integration/exam-taking/staff-pages.test.ts`
   - Tests: totals, search, both filters, page 2, empty text; a teacher after the assignment ended
   - _Requirements: 12.1, 12.2, 12.4, 12.7, 14.4_
 
-- [ ] 21. Build the attempt pages of one student, and the links to them
+- [x] 21. Build the attempt pages of one student, and the links to them
   - Admin: all attempts, "محتسبة", answers before the exam. Teacher: only the counting one. Links from the list, the makeup requests and the academic record.
   - Design: §10, §11. Prototype: none
   - Files: `src/app/admin/exams/[id]/students/[studentId]/page.tsx`, `src/app/teacher/exams/[id]/students/[studentId]/page.tsx`, `src/components/exams/AttemptView.tsx`, `src/app/admin/makeup-requests/page.tsx`, the academic record page of AS 26, `tests/integration/exam-taking/staff-pages.test.ts`
   - Tests: before the release the note; running without questions; removed questions only for admin; other teacher, student, unknown ID; no button that changes anything
   - _Requirements: 9.6, 12.3, 12.4, 12.5, 12.6, 12.8, 14.4_
 
-- [ ] 22. Build the list of the answers before the exam
+- [x] 22. Build the list of the answers before the exam
   - Design: §10, §8. Prototype: none. The query gives box numbers: show their texts
   - Files: `src/app/admin/exams/[id]/intro-answers/page.tsx`, `src/components/exams/IntroAnswers.tsx`, `src/app/admin/exams/[id]/page.tsx`, `tests/integration/exam-taking/staff-pages.test.ts`
   - Tests: by question, class filter, page 2; plain text with HTML in it; teacher and student refused

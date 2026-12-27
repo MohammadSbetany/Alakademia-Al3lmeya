@@ -574,7 +574,8 @@ beginAttempt: check locks and count the attempt atomically (phone+ID, phone, ID,
   ↓
 BEGIN TRANSACTION (ReadCommitted)
   lockAttempt: the advisory lock of the phone+ID
-  Find the user by (phoneNumber, idNumberHmac) and lock the row (FOR NO KEY UPDATE), in one statement
+  Find the user by (phoneNumber, idNumberHmac) and wait in the queue of this user
+  Find the user again by both numbers and lock the row (FOR NO KEY UPDATE), in one statement
     → No match: "بيانات الدخول غير صحيحة"
     → deactivatedAt is set: "الحساب غير نشط"
   succeedAttempt: clear phone+ID failures and lock
@@ -615,7 +616,7 @@ Login and logout replace the page in the browser history. The browser keeps no p
 
 Each flow below saves its changes and its audit entry in one transaction, through `changeAccount()` in `src/lib/accounts/change.ts`.
 
-**Lock order of all account changes:** one `SELECT ... ORDER BY id FOR NO KEY UPDATE` for all rows that the change needs: the acting admin and the selected user, and for a deactivation also every active admin. Never one row after the other: two admins who change each other would deadlock. Account changes take no advisory lock of the login limits.
+**Lock order of all account changes:** first the queues `user:<id>` in the order of the IDs, then one `SELECT ... ORDER BY id FOR NO KEY UPDATE` for all rows that the change needs: the acting admin and the selected user, and for a deactivation also every active admin. Never one row after the other: two admins who change each other would deadlock. Account changes take no advisory lock of the login limits. The queue keeps many requests of one user from stopping a change of this user. It is explained in §6.1 of `academic-structure`, with one order of all locks of the project.
 
 After the lock, each flow checks again that the acting admin is an active admin. If not, nothing is saved and the answer is `auth.sessionExpired`. `NO KEY` lets new sessions, audit entries and the enrollments of `academic-structure` point to the user while the row is locked.
 
@@ -654,7 +655,7 @@ Admin → /admin/accounts → select active user → "إلغاء التفعيل"
   ↓
 Server Action: deactivateAccount
 BEGIN TRANSACTION
-  Lock the selected user, the acting admin and all active admins with one statement, in id order
+  Lock the selected user, the acting admin and all active admins: first their queues, then the rows with one statement, in id order
     → Unknown user: "تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى"
   Check the selected user is not the acting admin
     → Own account: "لا يمكنك إلغاء تفعيل حسابك"
@@ -951,7 +952,7 @@ export async function succeedAttempt(tx: Prisma.TransactionClient, attempt: Atte
 
 **When the database fails or is too slow:** `beginAttempt` throws, and the account must not be looked up. If `failAttempt` throws, the attempt stays `null` and still counts for 1 minute.
 
-**Lock order:** Always take the advisory locks first (phone + ID, then phone, then ID, then IP) and row locks after them. Each transaction takes at most one key of each kind, so two transactions can never wait for each other in a circle.
+**Lock order:** Always take the advisory locks first (phone + ID, then phone, then ID, then IP), then the queue of the user, and row locks after them. Each transaction takes at most one key of each kind, so two transactions can never wait for each other in a circle.
 
 **Clearing:** The cleared failures also leave the phone, ID and IP counts, because they are the same records. Phone, ID and IP locks that already exist stay until they expire. The audit log keeps every `login_failed` entry.
 

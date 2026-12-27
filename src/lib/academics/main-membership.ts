@@ -3,10 +3,11 @@ import type { CountedYearSource, MembershipKind, Prisma } from '@/generated/pris
 import * as rows from '@/lib/db/queries/academic-changes'
 import { loadByMembership, loadByMemberships, loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
 import type { MessageKey } from '@/lib/i18n'
-import type { Day } from './calendar'
+import { hebronNow, type Day } from './calendar'
 import {
   fail, recordChange, runChange, type Change, type Confirmed, type Op, type Outcome, type RefusedStudent,
 } from './change'
+import { clashWarnings, offeringsTaken, type Taken } from './lecture-clashes'
 import {
   chooseYear, countedYear, countingOfferings, endingWith, hasOffering, isOpen, latestMain, needsYear3Recitation,
   openMain, overlapWarnings, semesterEnded, startDayAllowed, subjectWarnings, yearWithClass,
@@ -39,6 +40,8 @@ export type MainPlan = {
   moves: { enrollment: EnrollmentState; year: StudyYear }[]
   ends: EnrollmentState[]
   creates: PlannedEnrollment[]
+  /** For W24, which needs the database, so it is not in `warnings` yet */
+  takes: Taken
   warnings: Warning[]
 }
 
@@ -133,7 +136,8 @@ export function planMain(
 
   // 4. The rules, from the enrollments before and after
   const added = creates.map((e) => e.offering)
-  warnings.push(...subjectWarnings(before, [...kept, ...added], added))
+  const after = [...kept, ...added]
+  warnings.push(...subjectWarnings(before, after, added))
   if (!student.active) warnings.push({ code: 'W9', params: {} })
   if (needsYear3Recitation(student, target.studyYear)) warnings.push({ code: 'W11', params: {} })
   if (closes && closes.class.year.id !== target.year.id) warnings.push({ code: 'W12', params: {} })
@@ -147,6 +151,7 @@ export function planMain(
     moves: moves.map((enrollment) => ({ enrollment, year: yearWithClass(enrollment, target) })),
     ends,
     creates,
+    takes: offeringsTaken([...moves.map((e) => e.offering), ...added], after),
     warnings,
   }
 }
@@ -238,6 +243,12 @@ function endedSubjects(created: PlannedEnrollment[], today: Day): Warning[] {
     .map((o) => ({ code: 'W4', params: { subject: o.subject } }))
 }
 
+/** W24 (spec 5, 1.6), with one query for all plans */
+async function addClashes(c: Change, plans: MainPlan[]): Promise<void> {
+  const clashes = await clashWarnings(c.tx, plans.map((plan) => plan.takes), hebronNow(c.now))
+  for (const [i, plan] of plans.entries()) plan.warnings.push(...clashes[i])
+}
+
 /** For several students: W4 once for the class, and one group for each student */
 const groupsOf = (plans: MainPlan[], today: Day): WarningGroup[] => [
   ...groupWarnings(null, endedSubjects(plans.flatMap((plan) => plan.creates), today)),
@@ -273,6 +284,7 @@ export const addStudents: Op<NewStudents & Confirmed, AddResult> = (ctx, input) 
     }
     if (plans.length === 0) return fail(refused[0].error)
 
+    await addClashes(c, plans)
     const groups = groupsOf(plans, c.today)
     const stop = unconfirmed(groups, input.confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
@@ -295,6 +307,7 @@ export const transferStudent: Op<Transfer & Confirmed, { membershipId: string }>
     if ('error' in plan) {
       return fail(plan.error, plan.error === 'academics.transferDateInvalid' ? 'date' : undefined)
     }
+    await addClashes(c, [plan])
     const groups = groupWarnings(student, [...plan.warnings, ...endedSubjects(plan.creates, c.today)])
     const stop = unconfirmed(groups, input.confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
@@ -313,7 +326,7 @@ export type Placement = {
 type PlacementPlan = { plan: MainPlan; groups: WarningGroup[] }
 
 /** 15.1: this membership still waits. Null after a new class, a withdrawn result, a mistake, or year 4 */
-function waitingStudyYear(student: StudentState, old: MembershipState): StudyYear | null {
+export function waitingStudyYear(student: StudentState, old: MembershipState): StudyYear | null {
   if (latestMain(student) !== old || !old.result) return null
   if (old.result === 'STAYED') return old.class.studyYear
   return old.class.studyYear < 4 ? ((old.class.studyYear + 1) as StudyYear) : null
@@ -331,7 +344,7 @@ function placementWarnings({ target, closes, warnings }: MainPlan, old: Membersh
 
 /**
  * 15.4 to 15.11: what placeStudentIn() would save, and its warnings, without a change. Spec 8 shows the warnings
- * of an automatic placement that was stopped.
+ * of an automatic placement that was stopped. Without W24, because that never stops one (spec 5, 1.7).
  */
 export async function planPlacement(
   tx: Prisma.TransactionClient,
@@ -364,9 +377,12 @@ export async function placeStudentIn(
 ): Promise<Outcome<{ membershipId: string }>> {
   const planned = await planPlacement(c.tx, input, c.today)
   if ('error' in planned) return fail(planned.error)
-  const stop = unconfirmed(planned.groups, confirmed, c.automatic)
+  const { plan } = planned
+  const [clashes] = await clashWarnings(c.tx, [plan.takes], hebronNow(c.now))
+  const groups = groupWarnings(plan.student, [...warningsFor(planned.groups, plan.student.id), ...clashes])
+  const stop = unconfirmed(groups, confirmed, c.automatic)
   if (stop) return { success: false, warnings: stop }
-  const [membershipId] = await savePlans(c, [planned.plan], c.today, planned.groups)
+  const [membershipId] = await savePlans(c, [plan], c.today, groups)
   return { success: true, data: { membershipId } }
 }
 
@@ -401,6 +417,7 @@ export const placeStudents: Op<Placements & Confirmed, { refused: RefusedStudent
     }
     if (plans.length === 0) return fail(refused[0].error)
 
+    await addClashes(c, plans)
     const groups = groupsOf(plans, c.today)
     const stop = unconfirmed(groups, input.confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }

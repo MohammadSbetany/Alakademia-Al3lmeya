@@ -7,7 +7,7 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SPLIT_LIMITS, splitPages, type SplitInput } from '@/lib/books/split'
 import { env } from '@/lib/config/env'
-import { brokenPage, cutPdf, longListPdf, noPages, picturePdf, testPdf, unpackingBomb, wrongStartxref } from '../../../scripts/test-pdf'
+import { brokenPage, cutPdf, deepPdf, endlessPages, longListPdf, noPages, picturePdf, testPdf, unpackingBomb, wrongStartxref } from '../../../scripts/test-pdf'
 
 const { processes } = vi.hoisted(() => ({ processes: { file: '', options: [] as object[] } }))
 vi.mock('node:child_process', async (original) => {
@@ -184,6 +184,24 @@ describe('the limits', () => {
     expect([pages.size, events.filter((event) => event !== 'read')]).toEqual([0, []])
     expect(await split(testPdf({ pages: 10_000 }), {}, { stepMs: -1 }).result).toEqual({ pageCount: 10_000, nextPage: 2 })
   }, 60_000)
+
+  it('refuses a small file with a million pages', async () => {
+    expect(await split(endlessPages(10)).result).toEqual({ pageCount: 1024, nextPage: 1025 })
+    const { result, pages } = split(endlessPages(20))
+    expect(await result).toEqual({ refused: 'damaged' })
+    expect(pages.size).toBe(0)
+  }, 60_000)
+
+  it('refuses a file with a million lists inside each other', async () => {
+    expect(await split(deepPdf(1_000_000)).result).toEqual({ refused: 'damaged' })
+    expect(await split(deepPdf(10)).result).toEqual({ pageCount: 1, nextPage: 2 })
+  }, 60_000)
+
+  it('does not believe a wrong number of pages', async () => {
+    const wrong = Buffer.from(good.toString('latin1').replace('/Count 12/', '/Count 99/'), 'latin1')
+    expect(wrong.equals(good)).toBe(false)
+    expect(await split(wrong).result).toEqual({ pageCount: 12, nextPage: 13 })
+  })
 
   it('reads a large picture in pieces', async () => {
     const picture = randomBytes(30_000_000)

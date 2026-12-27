@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto'
 import * as rows from '@/lib/db/queries/academic-changes'
 import { loadByEnrollment, loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
 import type { MessageKey } from '@/lib/i18n'
-import type { Day } from './calendar'
+import { hebronNow, type Day } from './calendar'
 import { DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op } from './change'
 import { removedSince, subjectGone, type Ending } from './corrections'
+import { clashWarnings, offeringsTaken, type Taken } from './lecture-clashes'
 import {
   chooseYear, countedYear, countingOfferings, endsWithItsLast, hasOffering, isOpen, semesterEnded, subjectWarnings,
 } from './rules'
@@ -28,6 +29,8 @@ export type SinglePlan = {
   membership?: MembershipState
   year: StudyYear
   source: EnrollmentState['countedYearSource']
+  /** For W24, which needs the database, so it is not in `warnings` yet */
+  takes: Taken
   warnings: Warning[]
 }
 
@@ -62,7 +65,13 @@ export function planSingle(
   const warnings = [...chosen.warnings, ...subjectWarnings(before, after, [offering])]
   if (semesterEnded(offering, today)) warnings.push({ code: 'W4', params: { subject: offering.subject } })
   if (!student.active) warnings.push({ code: 'W9', params: {} })
-  return { offering, class: target, membership, year: chosen.year, source: chosen.source, warnings }
+  const takes = offeringsTaken([offering], after)
+  return { offering, class: target, membership, year: chosen.year, source: chosen.source, takes, warnings }
+}
+
+/** W24 (spec 5, 1.6) */
+async function addClashes(c: Change, plan: SinglePlan): Promise<void> {
+  plan.warnings.push(...(await clashWarnings(c.tx, [plan.takes], hebronNow(c.now)))[0])
 }
 
 /** Saves the plan in its own action, with its audit entry. Returns the new enrollment */
@@ -106,6 +115,7 @@ export const enrollInSubject: Op<{ studentId: string } & SingleSubject & Confirm
     if (!student || !target) return fail('academics.staleData')
     const plan = planSingle(student, target, input, c.today)
     if ('error' in plan) return fail(plan.error, plan.field)
+    await addClashes(c, plan)
     const groups = groupWarnings(student, plan.warnings)
     const stop = unconfirmed(groups, confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
@@ -183,7 +193,8 @@ export const undoEnrollment: Op<{ enrollmentId: string; undoes?: string } & Conf
     if (before.some((o) => o.id === offering.id)) return fail('academics.alreadyInOffering')
     const warnings = subjectWarnings(before, [...before, offering], [offering])
     if (!student.active) warnings.push({ code: 'W9', params: {} })
-    const groups = groupWarnings(student, warnings)
+    const [clashes] = await clashWarnings(c.tx, [offeringsTaken([offering], before)], hebronNow(c.now))
+    const groups = groupWarnings(student, [...warnings, ...clashes])
     const stop = unconfirmed(groups, confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
 
@@ -220,6 +231,7 @@ export const replaceSubject: Op<Replacement & Confirmed, { enrollmentId: string 
     const { student, enrollment, membership } = found
     const plan = planSingle(student, target, input, c.today, enrollment)
     if ('error' in plan) return fail(plan.error, plan.field)
+    await addClashes(c, plan)
     const endWarnings = endedWarnings(enrollment, c.today)
     const groups = groupWarnings(student, [...endWarnings, ...plan.warnings])
     const stop = unconfirmed(groups, confirmed, c.automatic)

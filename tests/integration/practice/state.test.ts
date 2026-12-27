@@ -122,6 +122,12 @@ describe('the exams that close practice (Requirement 2)', () => {
     await newMakeup(x, runner, T('11-20T09:00'), T('11-20T10:00')) // For a later day, during the attempt
     expect(await closing(T('11-10T09:59'), runner, x.subjectId)).toEqual(['امتحان نصفي 11-10T10:00'])
     expect(await closing(T('11-10T10:00'), runner, x.subjectId)).toEqual([])
+    // Admin cancels the exam and can restore it. Practice would show the answers meanwhile
+    await db.exam.update({ where: { id: x.midterm }, data: { cancelledAt: T('11-10T09:30') } })
+    expect(await closing(T('11-10T09:59'), runner, x.subjectId)).toEqual(['امتحان نصفي 11-10T10:00'])
+    expect(await closing(T('11-10T10:00'), runner, x.subjectId)).toEqual([])
+    expect(await closing(T('11-10T09:59'), asks, x.subjectId)).toEqual([])
+    await db.exam.update({ where: { id: x.midterm }, data: { cancelledAt: null } })
 
     await newRequest(x, asks)
     expect(await closing(T('11-10T13:00'), asks, x.subjectId)).toEqual([])

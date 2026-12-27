@@ -35,7 +35,7 @@ const change = async (ctx: ChangeContext, examId: string, changes: Partial<Setti
 
 describe('createExam', () => {
   const input = (s: School, extra: object = {}) =>
-    ({ id: randomUUID(), offeringId: s.offeringId, name: 'اختبار الشهر الأول', type: 'ADDITIONAL' as const, percentage: '12.5', ...extra })
+    ({ id: randomUUID(), offeringId: s.offeringId, name: 'اختبار الشهر الأول', type: 'ADDITIONAL' as const, percentage: '12.5', confirmed: [], ...extra })
 
   it('creates a draft with one entry, and only one when the request is sent twice', async () => {
     const s = await school()
@@ -235,7 +235,7 @@ describe('publishExam and unpublishExam', () => {
     const { entries } = await entriesOf(async () => {
       for (let i = 0; i < 2; i++) expect(result(await publishExam(teacher(s), { examId: s.midterm }))).toBe('saved')
       expect((await row(s.midterm)).publishedAt).toEqual(NOW)
-      for (let i = 0; i < 2; i++) expect(result(await unpublishExam(teacher(s), { examId: s.midterm }))).toBe('saved')
+      for (let i = 0; i < 2; i++) expect(result(await unpublishExam(teacher(s), { examId: s.midterm, confirmed: [] }))).toBe('saved')
     })
     expect((await row(s.midterm)).publishedAt).toBeNull()
     const details = { examId: s.midterm, offeringId: s.offeringId }
@@ -243,7 +243,7 @@ describe('publishExam and unpublishExam', () => {
     expect(entries).toEqual(expect.arrayContaining(['exam_published', 'exam_unpublished'].map((action) => ({ userId: s.teacher, action, details }))))
     await failsWithItsAuditEntry(admin(s), (ctx) => publishExam(ctx, { examId: s.midterm }))
     await publish(s.midterm)
-    await failsWithItsAuditEntry(admin(s), (ctx) => unpublishExam(ctx, { examId: s.midterm }))
+    await failsWithItsAuditEntry(admin(s), (ctx) => unpublishExam(ctx, { examId: s.midterm, confirmed: [] }))
   })
 
   it('says what is missing, and refuses an end that has passed (9.6)', async () => {
@@ -267,7 +267,7 @@ describe('publishExam and unpublishExam', () => {
     await published(s, 1)
     await starts(s.midterm, s.students[0])
     for (const ctx of [admin(s, DURING), teacher(s, DURING)]) {
-      expect(result(await unchanged(() => unpublishExam(ctx, { examId: s.midterm })))).toBe('exams.cannotUnpublish')
+      expect(result(await unchanged(() => unpublishExam(ctx, { examId: s.midterm, confirmed: [] })))).toBe('exams.cannotUnpublish')
     }
   })
 
@@ -278,7 +278,7 @@ describe('publishExam and unpublishExam', () => {
     for (const written of [false, true]) {
       if (written) await confirm('W35', (confirmed) => change(admin(s, RELEASED), s.midterm, { shuffleOptions: true }, confirmed))
       expect(await isReleased(s.midterm, RELEASED)).toBe(true)
-      await saved(unpublishExam(teacher(s, RELEASED), { examId: s.midterm }))
+      await saved(unpublishExam(teacher(s, RELEASED), { examId: s.midterm, confirmed: [] }))
       expect(await row(s.midterm)).toMatchObject({ publishedAt: null, releasedAt: null })
       expect(result(await publishExam(admin(s, RELEASED), { examId: s.midterm }))).toBe('exams.endPassed')
       await saved(change(admin(s, RELEASED), s.midterm, { startsAt: T('11-15T09:00'), endsAt: T('11-15T12:00') }))
@@ -304,7 +304,7 @@ describe('publishExam and unpublishExam', () => {
     for (const ctx of [admin(s), teacher(s)]) {
       expect(result(await unchanged(() => change(ctx, s.midterm, { durationMinutes: 50 })))).toBe('academics.staleData')
       expect(result(await unchanged(() => publishExam(ctx, { examId: s.midterm })))).toBe('academics.staleData')
-      expect(result(await unchanged(() => unpublishExam(ctx, { examId: s.midterm })))).toBe('academics.staleData')
+      expect(result(await unchanged(() => unpublishExam(ctx, { examId: s.midterm, confirmed: [] })))).toBe('academics.staleData')
     }
   })
 })
@@ -315,13 +315,13 @@ const page = { name: null, start: EMPTY, end: EMPTY, duration: '', shuffleQuesti
 describe('createExamAction', () => {
   itIsAnExamAction(
     createExamAction,
-    (s) => ({ id: randomUUID(), offeringId: s.offeringId, name: 'تجريبي', type: 'DEMO', percentage: null }),
-    { target: 'offeringId', teacher: true, wrong: [{ type: 'FINAL' }, { id: 'x' }, { name: 'ا'.repeat(101) }, { percentage: 5 }] }
+    (s) => ({ id: randomUUID(), offeringId: s.offeringId, name: 'تجريبي', type: 'DEMO', percentage: null, confirmed: [] }),
+    { target: 'offeringId', teacher: true, wrong: [{ confirmed: ['x'] }, { confirmed: undefined }, { type: 'FINAL' }, { id: 'x' }, { name: 'ا'.repeat(101) }, { percentage: 5 }] }
   )
 
   it('reads Arabic digits, and refuses an official exam of a teacher', async () => {
     const s = await school()
-    const input = { id: randomUUID(), offeringId: s.offeringId, name: 'شهري', type: 'ADDITIONAL', percentage: ' ١٢٫٥ ' }
+    const input = { id: randomUUID(), offeringId: s.offeringId, name: 'شهري', type: 'ADDITIONAL', percentage: ' ١٢٫٥ ', confirmed: [] }
     await logIn(s.teacher)
     expect(result(await createExamAction(input))).toBe('auth.actionForbidden')
     await logIn(s.admin)
@@ -377,6 +377,6 @@ describe('unpublishExamAction', () => {
   itIsAnExamAction(unpublishExamAction, async (s) => {
     const input = await complete(s)
     await db.exam.update({ where: { id: s.midterm }, data: { publishedAt: new Date() } })
-    return input
-  }, { target: 'examId', teacher: true })
+    return { ...input, confirmed: [] }
+  }, { target: 'examId', teacher: true, wrong: [{ confirmed: ['x'] }, { confirmed: undefined }] })
 })

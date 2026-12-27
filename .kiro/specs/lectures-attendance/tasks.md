@@ -258,20 +258,20 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus. **Design:** §5.3, §11, §15. **Needs from AS:** the tasks named in each task.
 
-- [ ] 28. Call W24 in the other operations of AS (needs AS 21, 23, 28 to 31, 38 to 40)
+- [x] 28. Call W24 in the other operations of AS (needs AS 21, 23, 28 to 31, 38 to 40)
   - One `clashWarnings()` call in `addStudents`, `transferStudent`, `placeStudent`, `placeStudents`, `enrollInSubject`, `replaceSubject`, `undoMembership`, `undoEnrollment`, `withdrawYearResult`. Every write to `enrollment_moves` sets `created_at` to `c.now` (D10). Each operation can be done as soon as its AS task is built.
   - Files: `src/lib/academics/main-membership.ts`, `single-subjects.ts`, `corrections.ts`, `year-results.ts`, `src/lib/db/queries/academic-changes.ts`, `tests/integration/lectures/clashes-operations.test.ts`
   - Tests: each operation with a clash stops and saves after the confirmation, one dialog; an automatic placement and result go on; the statement count does not grow with the students; `created_at` of a move is the time of the change
   - _Requirements: 1.1, 1.6, 1.7_
 
-- [ ] 29. Report recorded attendance to AS (needs AS 22)
+- [x] 29. Report recorded attendance to AS (needs AS 22)
   - The query of §11 in `hasAcademicRecords`.
   - Prototype: `src/lib/academics/later-specs.ts`
   - Files: `src/lib/academics/later-specs.ts`, `src/lib/db/queries/academic-changes.ts`, `tests/integration/lectures/records.test.ts`
   - Tests: W16 appears, also from a cancelled lecture; not for a cleared status or another class
   - _Requirements: 12.10_
 
-- [ ] 30. Test the list with random actions (needs AS 21 to 23, 28 to 30, 37)
+- [x] 30. Test the list with random actions (needs AS 21 to 23, 28 to 30, 37)
   - Prototype: `tests/random-lists.test.ts`, `tests/reference.ts`
   - Files: `tests/integration/lectures/reference.ts`, `random-lists.test.ts`, `list.test.ts`, `parallel.test.ts`
   - Tests: 4 seeds by default, the number can be set; equal to the second implementation; the cases of task 4 again with real operations; 30 rounds of saving against leaving and transfer: a recorded status stays
@@ -307,9 +307,9 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus, a new subagent that wrote none of this code.
 
-- [ ] 35. Try to break phases 1 to 10
+- [x] 35. Try to break phases 1 to 10
   - Use `permission-review`. Call each action and the route as teacher, student, visitor and deactivated account, with other and unknown IDs, extra fields, wrong confirmations, `automatic`, and at the same time. Read every query for data that leaves the server. Change the clock of the request. Look for attendance used in grades.
-  - Files: fixes with a test for each problem, `tests/integration/lectures/permission-matrix.test.ts`, `tests/unit/lectures/boundaries.test.ts`
+  - Files: fixes with a test for each problem, `tests/integration/lectures/permission-matrix.test.ts`, `tests/unit/lectures/boundaries.test.ts`, `tests/integration/lectures/built-attacks.test.ts` (real requests; needs `npm run build`)
   - Tests: every page, action and the route of this spec against the table of §9; a new one without a row makes the test fail; full responses, not only visible text; no phone, ID number or HMAC in entries and logs; no write to the 3 tables outside `queries/`; `lib/grades` imports neither the list nor `lib/lectures`; `lib/academics` does not import `lib/lectures`
   - _Requirements: 6.10, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.9, 11.10, 12.6, 12.7_
 

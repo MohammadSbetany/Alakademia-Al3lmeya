@@ -1,6 +1,7 @@
 import { Prisma } from '@/generated/prisma/client'
 import type { EndKind, ExamType, Semester } from '@/generated/prisma/enums'
 import { fromColumn, hebronDay } from '@/lib/academics/calendar'
+import { yearName } from '@/lib/academics/rules'
 import {
   ACTIVITIES, decimal, type Decision, type EnrollmentFact, type Entered, type ExamFact, type OfferingFact, type ResultFact,
 } from '@/lib/grades'
@@ -23,6 +24,12 @@ type DecisionRow = {
   points: string; total: string; number: number
 }
 
+/**
+ * `e` takes the grades of `o` (8.1). An undone transfer keeps its link in the database, but `o` is open again or ended with
+ * another action. Then nothing moves: a hidden grade of `o` would otherwise show in the class that the student left (8.7, 8.9)
+ */
+const takesFrom = Prisma.sql`o.id = e.transferred_from_id AND o.end_action_id = e.start_action_id`
+
 /** The values of each enrollment, by the part of the grade */
 function byEnrollment<Row extends { enrollmentId: string }, T>(rows: Row[], entry: (row: Row) => [string, T]) {
   const all = new Map<string, Map<string, T>>()
@@ -41,17 +48,17 @@ export async function loadFacts(tx: Tx, enrollmentIds: string[], now: Date): Pro
   const rows = await tx.$queryRaw<EnrollmentRow[]>`
     WITH RECURSIVE wanted (id) AS (
       SELECT unnest(${uuids(enrollmentIds)})
-      UNION SELECT e.transferred_from_id FROM wanted w JOIN enrollments e ON e.id = w.id WHERE e.transferred_from_id IS NOT NULL
+      UNION SELECT o.id FROM wanted w JOIN enrollments e ON e.id = w.id JOIN enrollments o ON ${takesFrom}
     )
     SELECT e.id, e.student_id AS "studentId", e.offering_id AS "offeringId", e.membership_id AS "membershipId",
       m.class_id AS "classId", c.name AS "className", e.started_on AS "startedOn", e.ended_on AS "endedOn", e.end_kind AS "endKind",
-      m.mistake_action_id IS NOT NULL AS mistake, e.created_at AS "createdAt", e.transferred_from_id AS "transferredFromId",
+      m.mistake_action_id IS NOT NULL AS mistake, e.created_at AS "createdAt", o.id AS "transferredFromId",
       r.released_at AS "releasedAt",
       EXISTS (
         SELECT 1 FROM enrollments n JOIN class_memberships nm ON nm.id = n.membership_id
         WHERE n.transferred_from_id = e.id AND n.start_action_id = e.end_action_id AND nm.mistake_action_id IS NULL
       ) AS "transferredTo"
-    FROM wanted w JOIN enrollments e ON e.id = w.id
+    FROM wanted w JOIN enrollments e ON e.id = w.id LEFT JOIN enrollments o ON ${takesFrom}
     JOIN class_memberships m ON m.id = e.membership_id JOIN classes c ON c.id = m.class_id
     LEFT JOIN grade_releases r ON r.enrollment_id = e.id AND r.ended_at IS NULL`
   const ids = uuids(rows.map((r) => r.id))
@@ -98,7 +105,7 @@ export async function loadFacts(tx: Tx, enrollmentIds: string[], now: Date): Pro
 }
 
 type OfferingRow = {
-  id: string; subjectId: string; subject: string; semester: Semester; yearId: string; yearStart: Date; semesterEnd: Date
+  id: string; subjectId: string; subject: string; semester: Semester; yearId: string; yearStart: Date; yearEnd: Date; semesterEnd: Date
   passMark: number; activities: string
 }
 type ExamRow = {
@@ -110,7 +117,7 @@ type ExamRow = {
 export async function loadOfferings(tx: Tx, ids: string[], now: Date): Promise<Map<string, OfferingFact>> {
   const rows = await tx.$queryRaw<OfferingRow[]>`
     SELECT o.id, o.subject_id AS "subjectId", s.name AS subject, o.semester, o.academic_year_id AS "yearId", y.start_date AS "yearStart",
-      CASE o.semester WHEN 'FIRST' THEN y.semester1_end ELSE y.semester2_end END AS "semesterEnd", y.pass_mark AS "passMark",
+      y.end_date AS "yearEnd",      CASE o.semester WHEN 'FIRST' THEN y.semester1_end ELSE y.semester2_end END AS "semesterEnd", y.pass_mark AS "passMark",
       o.activities_percentage::text AS activities
     FROM offerings o JOIN subjects s ON s.id = o.subject_id JOIN academic_years y ON y.id = o.academic_year_id
     WHERE o.id = ANY(${uuids(ids)})`
@@ -124,8 +131,8 @@ export async function loadOfferings(tx: Tx, ids: string[], now: Date): Promise<M
     id: x.id, type: x.type, name: x.name, percentage: decimal(x.percentage), published: x.published, released: x.released,
     endDay: x.endsAt && hebronDay(x.endsAt),
   }))
-  return new Map(rows.map((o) => [o.id, {
-    ...o, yearStart: fromColumn(o.yearStart), semesterEnd: fromColumn(o.semesterEnd), activities: decimal(o.activities), exams: examsOf(o.id),
+  return new Map(rows.map(({ yearEnd, ...o }) => [o.id, {
+    ...o, yearName: yearName({ startDate: fromColumn(o.yearStart), endDate: fromColumn(yearEnd) }), yearStart: fromColumn(o.yearStart), semesterEnd: fromColumn(o.semesterEnd), activities: decimal(o.activities), exams: examsOf(o.id),
   }]))
 }
 

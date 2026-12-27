@@ -146,6 +146,18 @@ export const PAGES: PageRow[] = [
     heading: messages.examsNew.imports.title,
   },
   { folder: 'admin/makeup-requests', allow: 'ADMIN', heading: messages.makeups.requestsTitle },
+  {
+    folder: 'admin/exams/[id]/students/[studentId]',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/exams/${own.runningExam}/students/${own.student}`,
+    heading: STUDENT.fullName,
+  },
+  {
+    folder: 'admin/exams/[id]/intro-answers',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/exams/${own.runningExam}/intro-answers`,
+    heading: messages.examTakingNew.introAnswers,
+  },
   { folder: 'admin/classes', allow: 'ADMIN', heading: messages.academics.new.classes },
   { folder: 'admin/classes/create', allow: 'ADMIN', heading: messages.academics.pages.createClass },
   {
@@ -202,6 +214,13 @@ export const PAGES: PageRow[] = [
     path: ({ student }) => `/admin/students/${student}/transfer`,
     heading: messages.academics.new.transfer,
   },
+  {
+    folder: 'admin/students/[id]/place',
+    allow: 'ADMIN',
+    path: ({ student }) => `/admin/students/${student}/place`,
+    heading: messages.academics.new.place,
+  },
+  { folder: 'admin/waiting', allow: 'ADMIN', heading: messages.academics.page.waiting },
   {
     folder: 'admin/students/[id]/subjects/add',
     allow: 'ADMIN',
@@ -272,6 +291,12 @@ export const PAGES: PageRow[] = [
     allow: 'TEACHER',
     path: ({ own }) => `/teacher/exams/${own.exam}/preview`,
     heading: messages.exams.action.preview,
+  },
+  {
+    folder: 'teacher/exams/[id]/students/[studentId]',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/exams/${own.runningExam}/students/${own.student}`,
+    heading: STUDENT.fullName,
   },
   { folder: 'teacher/lectures', allow: 'TEACHER', heading: messages.lectures.page.mine },
   {
@@ -354,6 +379,7 @@ export const CHANGE_ROUTES: { folder: string; allow: 'ADMIN' | 'STUDENT'; wrong:
     id: ({ own }) => own.practice,
   },
   { folder: 'api/lectures/[id]/attendance', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
+  { folder: 'api/classes/[id]/semester-recitations', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
   { folder: 'api/subjects/[id]/question-imports', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
   { folder: 'api/exams/[id]/attempt', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: { intro: [] } },
   { folder: 'api/attempts/[id]/page', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: {} },

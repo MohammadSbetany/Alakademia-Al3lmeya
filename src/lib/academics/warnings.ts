@@ -101,6 +101,9 @@ export function unconfirmed(
   return same ? null : groups
 }
 
+/** For an audit entry: W49 without the names and grades of the students. The number says the same */
+export const withoutNames = (w: Warning) => (w.code === 'W49' ? { code: w.code, params: { count: w.params.count } } : w)
+
 /** The warnings about the whole action, or about one student, for the audit entry (1.9) */
 export const warningsFor = (groups: WarningGroup[], studentId?: string): Warning[] =>
   groups.find((group) => group.student?.id === studentId)?.warnings ?? []

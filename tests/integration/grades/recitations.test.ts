@@ -85,10 +85,12 @@ describe('recording', () => {
     const row = { semester: 'FIRST', classId: c.id, studyYear: 1, hizbNumbers: HIZB, recordedById: teacher, cancelledAt: null }
     expect(await rowsOf(a)).toEqual([{ ...row, result: 'PASSED' }])
     expect(await rowsOf(b)).toEqual([{ ...row, result: 'NOT_PASSED' }])
-    expect(entries).toEqual(results.map((r) => ({
+    // The entries of one change have no order
+    expect(entries).toHaveLength(2)
+    for (const r of results) expect(entries).toContainEqual({
       userId: teacher, action: 'semester_recitation_recorded',
       details: { recitationId: expect.any(String), ...r, classId: c.id, academicYearId: y, semester: 'FIRST', hizb: HIZB, date: DAY },
-    })))
+    })
   })
 
   it('refuses a missing hizb, other numbers than the page showed, a future date and a semester that has not started', async () => {

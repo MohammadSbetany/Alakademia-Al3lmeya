@@ -1,5 +1,6 @@
 // Browser code imports only types from here, because the rest needs the database.
 // Student pages import './rules' and './request-makeup' directly: operations here read the correct answers
+export { getAttemptList, getIntroAnswerPage, getRecordAttempts, getStudentExamAttempts } from './attempt-views'
 export { addNewQuestion, correctQuestion, refreshQuestion } from './corrections'
 export { currentSemester, examsPath, readExamsView, type ExamFilter, type ExamsView } from './filter'
 export { examInput, halfMoment, missingMoment, toPeriod, toSettings } from './input'

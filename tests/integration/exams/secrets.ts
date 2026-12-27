@@ -23,7 +23,8 @@ async function textOf(ask: Ask): Promise<string> {
   return inspect(answer, whole)
 }
 
-async function isEqualAfter(changes: (() => Promise<unknown>)[], ask: Ask): Promise<boolean> {
+/** Also for the secrets of the grades (tests/integration/grades/secrecy.test.ts) */
+export async function isEqualAfter(changes: (() => Promise<unknown>)[], ask: Ask): Promise<boolean> {
   const all = new Set([await textOf(ask)])
   for (const change of changes) {
     await change()

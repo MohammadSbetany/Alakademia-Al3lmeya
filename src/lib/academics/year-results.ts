@@ -2,12 +2,13 @@ import { randomUUID } from 'node:crypto'
 import type { YearResult } from '@/generated/prisma/client'
 import * as rows from '@/lib/db/queries/academic-changes'
 import { loadByMembership, loadByMemberships } from '@/lib/db/queries/academic-state'
-import type { Day } from './calendar'
+import { hebronNow, type Day } from './calendar'
 import {
   DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op, type Outcome,
 } from './change'
 import { planClosing, reopenWarnings, saveClosing } from './corrections'
 import { resultWarnings } from './later-specs'
+import { clashWarnings, offeringsTaken } from './lecture-clashes'
 import { enrollmentStatus, latestMain } from './rules'
 import type { MembershipState, StudentState } from './state'
 import { groupWarnings, unconfirmed, warningsFor, type Warning } from './warnings'
@@ -128,7 +129,11 @@ async function withdraw(c: Change, { memberships, confirmed }: Withdrawal): Prom
   const warnings = followsGrades(c, m)
     ? []
     : reopenWarnings(student, { ...m, result: null }, c.today, closing.closes)
-  const groups = groupWarnings(student, warnings)
+  // The result ended no enrollment, so only those of the class that closes now move
+  const counting = student.enrollments.filter((e) => !e.endedOn && !closing.closeEnds.includes(e))
+  const takes = offeringsTaken(closing.closeMoves.map((e) => e.offering), counting.map((e) => e.offering))
+  const [clashes] = await clashWarnings(c.tx, [takes], hebronNow(c.now))
+  const groups = groupWarnings(student, [...warnings, ...clashes])
   const stop = unconfirmed(groups, confirmed, c.automatic)
   if (stop) return { success: false, warnings: stop }
 

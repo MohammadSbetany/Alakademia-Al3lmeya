@@ -1,0 +1,377 @@
+# Design Document
+
+**Status:** written 2026-12-27, approved by the project manager 2026-12-27. Requirements: [requirements.md](requirements.md) (84 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [books-library](../books-library/design.md) (BL) and [exam-taking](../exam-taking/design.md) (ET).
+
+Numbers such as 3.7 are criteria of the requirements. "§3" is a section of this document. `prototype/` has the tested start for the code, `experiments/` the scripts that measured it. §11 says what was tested, §12 what was not.
+
+## 1. Overview and key decisions
+
+| # | Decision | Reason |
+|---|----------|--------|
+| D1 | One limit in `src/proxy.ts`, counted in the memory of the server | Every page, action and route passes there before any work. It protects the database, so it must not need it |
+| D2 | The site recognizes its own session token by a mark inside the token | 500 students share one address, so logged-in users must not be counted by address. The proxy knows them without the database, also after a restart. The first try shared a list with the pages through `globalThis`; the Next.js guide of `proxy` warns against this |
+| D3 | Two windows for a session: a minute, and 10 seconds | A limit for a minute alone still lets 600 requests arrive at once |
+| D4 | Pages loaded in advance stop at half of the limit | They are most of the requests (64 of 65 on the largest page), and nobody notices when one is missing |
+| D5 | The rights of the database are a function `set_site_rights()` in a migration | The list changes together with the tables, and the restore calls the same function |
+| D6 | The site stops only for two mistakes: another time zone, and another `HMAC_SECRET` | Both would save wrong data. Everything else is an alarm, because a stopped site is worse during an exam |
+| D7 | The site sends no alarms. It answers an address that a free service watches | No account, no cost, no chosen host, and it also notices a dead server |
+| D8 | Backups are encrypted for a public key, in the `age` format | Who breaks into the server can read no old backup. A backup opens without our code |
+| D9 | A new secret goes around the old one | ID numbers are not saved, so they cannot be hashed again. This way nobody types 500 ID numbers |
+| D10 | One server | The limits and the counter of errors are in its memory. With two servers each has its own, and the real limit is up to twice as high |
+
+```
+src/proxy.ts                         # limit, then the headers as before
+src/lib/security/request-limit.ts    # counters
+src/lib/security/session-token.ts    # newToken, isOwnToken
+src/lib/security/busy-answer.ts      # the answer 429
+src/lib/operations/                  # index.ts, cleanup.ts, alarms.ts, start-checks.ts, secret-check.ts, error-count.ts
+src/lib/db/queries/operations.ts     # all queries of this spec
+src/lib/backup/                      # env.ts, save.ts, restore.ts, books.ts; only for the commands
+src/app/api/health/route.ts, src/app/api/health/alarms/route.ts
+src/app/admin/site-status/page.tsx
+scripts/                             # deploy-database, backup, restore, restore-books, add-secret, end-sessions, check-deployment, check-exams
+docs/deployment.md, docs/incident-plan.md
+```
+
+## 2. The limit
+
+### 2.1 Who is counted
+
+| Request | Counted for | Limits | Setting |
+|---------|-------------|--------|---------|
+| Token with a right mark, `/api/attempts/…` or `/api/exams/<id>/attempt` | Session, own counter `exam:` | 240 a minute | - |
+| Token with a right mark, everything else | Session | 120 in 10 seconds and 600 a minute; half for `next-router-prefetch` | `LIMIT_SESSION_PER_MINUTE`, at least 300 |
+| Everything else | Address, by `getIpNetwork()` | 3,000 a minute | `LIMIT_VISITORS_PER_MINUTE`, at least 1,500 |
+
+Not counted: what the matcher of the proxy already leaves out (`_next/static`, `fonts`, `images`, `pdfjs`), and exactly `/icon.svg`, `/apple-icon.png`, `/manifest.webmanifest` and `/api/health`. These four are a list in the function. The matcher stays as it is, because a mistake there gives pages without a security policy.
+
+Counters are kept by the hash of the token, never the token. FA allows one session for each user, so a session is a user. Someone who logs in again and again collects several right tokens and gets the limit for each one. Each login costs 3 visitor requests and leaves a record, and the page still finds no session. The host must stop a real flood (§9).
+
+### 2.2 The token
+
+It stays 64 hex characters, so the cookie, the hash in the database and the old tests do not change: 32 random (128 bits), and 32 of `HMAC(key, random)`. The key is `HMAC(HMAC_SECRET, 'session token')`, or made from the last extra secret (§7.2), so it is never the key of the ID numbers. The comparison takes the same time for every value. **The mark decides only who is counted.** `requireAuth()` still asks the database.
+
+Sessions from before this change have no mark. Until their next login they count for their address.
+
+### 2.3 The counter
+
+`countRequest(key, max, now, windowMs)` returns false when `max` requests were already answered. A refused request is not counted, so pages loaded in advance cannot fill the other half. A window has a fixed start. At its end the whole map is replaced, so there is no job to clean it. At most 100,000 keys in each map; beyond this, new keys are answered without counting.
+
+The check of the 10 seconds comes first. When it refuses, the minute is not counted.
+
+### 2.4 The answer 429
+
+`Retry-After` until the end of the window that refused, `Cache-Control: no-store`.
+
+- **HTML** when `sec-fetch-mode` is `navigate` or `accept` contains `text/html`: a small page with `lang="ar" dir="rtl"`, the text `auth.busy` and a link to the same page. It has no script and no style, so it needs no nonce, and gets the policy header like every page.
+- **JSON** `{ "success": false, "error": "auth.busy" }` for the rest.
+
+What the browser then does. "Tried" means in Chromium, with an HTML, a JSON and a text answer; the others are read from the code:
+
+| Where | Result |
+|-------|--------|
+| A full load | The small page |
+| Tried: click on a link | Next.js cannot use the answer, loads the page fully and shows the small page |
+| Tried: page loaded in advance | Nothing. The later click works, without a full load |
+| Form with `useChange` or `send` | Its message for a lost connection. The form keeps its values |
+| Tried: login form | The error page with "إعادة المحاولة" (1.7) |
+| Tried: reader | "تعذّر تحميل الصفحة…" with "إعادة المحاولة" |
+| `bulk-save` | The text of `auth.busy` |
+| Exam page | Any answer that is not 200 or 403 counts as lost: it keeps the choices and sends them later (ET 5.4) |
+
+### 2.5 No address
+
+`getTrustedIpAddress()` returns null, the request is answered (1.12), and the configuration error is noted for the alarm. Today it writes a line for every request. It gets a limit of one line a minute.
+
+## 3. Cleanup
+
+One more entry in `JOBS` of `src/instrumentation-node.ts`. Four parts, each fails alone:
+
+| Part | Rows |
+|------|------|
+| Attempts that failed or have no result | `successful IS DISTINCT FROM true` and older than 30 days |
+| Successful attempts | Older than 12 months |
+| Locks | `locked_until` more than one day ago |
+| Sessions | `expires_at` in the past |
+
+Each part deletes 5,000 rows with `FOR UPDATE SKIP LOCKED` in its own transaction, until fewer than 5,000 were found, at most 200 times in a run. Two servers then take different rows. A new index `login_attempts (attempted_at)` serves the cleanup and the alarm. When all parts succeeded, `site_state` gets `cleanup`.
+
+The login limits look 15 minutes back and the oldest deleted row is 30 days old, so they never meet.
+
+## 4. The database
+
+### 4.1 Roles
+
+| Role | Used by | Rights |
+|------|---------|--------|
+| Owner | `db:deploy`, `restore`. Never on the running site | Owns everything. Not a superuser |
+| App | The site, `create-admin`, `end-sessions`, `add-secret` | Below |
+| Backup | `backup` | SELECT on all tables; INSERT and UPDATE on `backup_notes` |
+
+The rule for the app (`prototype/rights.sql`), measured on the 41 tables of the lab:
+
+- SELECT on all, also `_prisma_migrations` and `backup_notes`, where it is the only right.
+- INSERT on the other 39.
+- UPDATE on 29. Not where a trigger refuses every UPDATE: the function finds these by the trigger.
+- DELETE on 6, a list in the function: `sessions`, `login_attempts`, `rate_limit_locks`, `import_previews`, `book_uploads`, `exam_intro_questions`. Parts of an upload go with their upload by the foreign key, which needs no right.
+
+The first version took the DELETE right only from tables with a trigger. The app could then delete rows of `users` and `reading_positions`, which no code does. So the list says what is allowed, not what is forbidden.
+
+`FOR UPDATE` and `FOR SHARE` need the right to UPDATE. A table that never changes must therefore never be locked by a row; its parent is locked instead. No code does it today.
+
+A later migration that adds a table where rows are removed replaces the function with a longer list. The test of 3.12 has the exact list, so a new table fails it until somebody decides.
+
+### 4.2 New tables
+
+`site_state` (`name`, `value`, `updated_at`) has `secret_check` and `cleanup`. `backup_notes` (`name`, `bytes`, `saved_at`) has `database`, `daily:<day>`, `monthly:<month>` and `book:<file id>`. They are two tables, so that the backup role cannot change the check value of the secret.
+
+### 4.3 `npm run db:deploy`
+
+1. Read `OWNER_DATABASE_URL`, `DATABASE_URL` (only its role and name) and `BACKUP_DATABASE_URL` (only its role). Refuse when two roles are equal or the databases differ.
+2. `prisma migrate deploy` with the owner address in the environment of this one process.
+3. `SELECT set_site_rights($app, $backup)` as the owner. One transaction: all rights or the old ones.
+4. As the app role: `ALTER ROLE CURRENT_USER SET` for `TimeZone`, `lock_timeout` and `idle_in_transaction_session_timeout`. A role may do this for itself; the owner of the tables may not do it for another role.
+5. The same checks as at the start of the site (§4.4).
+
+Each step prints its name. An error says the step and the code, never the message, because a message can contain an address.
+
+The three roles are created once, by the steps in the deployment guide, because each host has its own way.
+
+**The pooler.** PgBouncer 1.26.2 in transaction mode refuses `lock_timeout` in the startup options. With `ignore_startup_parameters = options` it accepts the connection, keeps the time zone, and **silently loses both time limits**. With the settings at the role, all cases are right. So the pooler no longer has to accept the options, it may also ignore them. Migrations and backups connect directly, not through a pooler.
+
+### 4.4 Checks at the start
+
+`checkDatabase()` runs in `register()` in production, after `validateEnvOrExit()`:
+
+| Check | When wrong |
+|-------|------------|
+| `SHOW TimeZone` is UTC | Stop |
+| Check value of the secret (§7.1) | Stop |
+| Not superuser, owns no table, cannot UPDATE or DELETE `audit_logs` | Alarm |
+| Both time limits are above 0 | Alarm |
+
+When the database does not answer, the site starts and asks again every minute until it does. PostgreSQL was stopped and started again in the lab: pages failed at once with 500, the login page still worked, and everything worked again without a restart of the site.
+
+## 5. Proxy of the host and HTTPS
+
+The site already sends the headers (FA). This spec proves them at the real address with `npm run check:deployment -- https://…`, which runs on the server:
+
+| Point | How |
+|-------|-----|
+| IP header (4.1) | `prototype/ip-check.mjs`: one login with a phone number and a random ID number, with the false address 192.0.2.66 in the trusted header, `X-Forwarded-For`, `X-Real-IP` and `Forwarded`. Then read `login_attempts`. The false address saved: "a visitor chooses the address". Nothing saved: "no address, no limit for it". Another one: good, and it is printed as "your address starts with …" |
+| http (4.3) | Status 301, 307 or 308, and `Location` with https and the same host |
+| Headers (4.4) | Two requests to `/login`: all six headers, two different nonces |
+| Origin (4.5) | A POST to `/api/exams/<random id>/attempt` without a session, once with the own origin and once with another one. Both change nothing; only the first may reach the login check |
+| Cache | A second request has no `Age` header |
+
+The other lines of 8.1: the checks of §4.4; `pg_stat_ssl` for a database on another computer; `SHOW log_error_verbosity`; a test file in the book storage, written, read and removed; a test file in the backup storage, which may stay there; the last backup; the six ID numbers of the development seed, compared by their HMAC. Each line is "good", or what to do. One wrong line gives exit code 1.
+
+With a pooler, `pg_stat_ssl` shows only the way from the pooler to PostgreSQL. The command says so, and the guide asks for `sslmode=verify-full` in both addresses.
+
+## 6. Health, alarms, backups
+
+### 6.1 Health
+
+`GET /api/health` answers 200 `ok` and does nothing else. The host uses it to see that the site runs. It does not ask the database: during a rush the ten connections can be busy for seconds, and the host would restart the site in the middle of an exam.
+
+`GET /api/health/alarms` answers `ok` with 200 or `alarm` with 503. The answer is kept for 30 seconds, also a failure, and one question runs at a time. It is counted like every visitor request. The word `alarm` without a reason tells an attacker little.
+
+### 6.2 Alarms
+
+`readAlarms(now)` returns six entries `{ name, active, since }`, from one query and the memory of the server:
+
+- **Many failed logins:** 300 rows of `login_attempts` with `successful = false` in the last hour, or a lock whose name starts with `ip:` and that ended less than 45 minutes ago or is still active. A lock lasts 15 minutes, so this is "made in the last hour".
+- **Attack on an admin:** the same time for a lock `phone:<phone>` or `id:<hmac>` of an active admin. The lock for phone + ID (5 failures) does not count, because an admin who mistypes makes one too. The comparison is inside the database; only true or false leaves it.
+- **Server errors:** `error-count.ts` counts in `onRequestError` and `logUnexpectedError`, for each minute, 15 minutes long.
+- **Backup** and **cleanup:** from `backup_notes` and `site_state`.
+- **Configuration:** the result of §4.4, and the last time without an address (§2.5).
+
+After every check that finds a change, one line goes into the log: `Alarm started: backup`. The check runs with each question for the address, and once in 5 minutes with a timer, so the log is also right without a watch service.
+
+**The page** `/admin/site-status`, "حالة الموقع": `requireAuth()`, `requireRole(['ADMIN'])`, `Navigation`, a list of six cards. Each has a name, "سليم" or "تنبيه منذ [time]" as text and not only as a color, and what to do. The dashboard shows the text of 5.5 in its own `Suspense`, and nothing when `readAlarms()` fails. It also gets a card with an icon, like every section.
+
+### 6.3 `npm run backup`
+
+`prototype/backup.mjs`:
+
+1. As the backup role: `REPEATABLE READ READ ONLY`, `pg_export_snapshot()`, count the rows of each table.
+2. `pg_dump --format=custom --no-owner --no-privileges --snapshot=…`. The connection goes through environment variables of this process, never as an argument, which others could see in the list of processes.
+3. Encrypt the stream with `age-encryption` for `BACKUP_PUBLIC_KEY`.
+4. Upload in parts of 5 MB with the storage code of BL (`startUpload`, `putPart`, `finishUpload`). An upload that was not finished is not visible as a file. `finishUpload` runs only after `pg_dump` ended with 0; else `abortUpload`.
+5. Save `<name>.json` with the row counts, then the note `database` in `backup_notes`.
+6. The first backup of a day also goes to `daily/`, the first of a month to `monthly/`, noted the same way. The storage deletes by folder: `hourly/` after 3 days, `daily/` after 35, `monthly/` after 400.
+7. New book files: each `book_files` row without a note `book:<id>` is encrypted and uploaded to `books/<id>.age`, then noted. A failure is an error at the end, after the database is safe.
+
+The backup has its own settings (`src/lib/backup/env.ts`): `BACKUP_DATABASE_URL`, `BACKUP_PUBLIC_KEY`, `BACKUP_DRIVER` (`local` or `s3`), `BACKUP_LOCAL_DIR`, `BACKUP_S3_ENDPOINT`, `_REGION`, `_BUCKET`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY`. The site does not need them and does not get them. The command refuses a storage that is the same as the one of the books.
+
+**New package:** `age-encryption` 0.4.0, BSD-3-Clause, by the author of age. It needs five small packages of `@noble` and `@scure`, `npm audit` found nothing. Not `openssl cms`: it needs certificates, and gives out data before it has checked it. `age` 1.4.0, the official program, opened our file (6.15).
+
+**`pg_dump`** must be on the computer that runs the backup, in the version of the server or newer. The scheduler of the host starts the command every hour. A host without one: any other computer that may connect to the database can run it.
+
+### 6.4 `npm run restore`
+
+`prototype/restore.mjs`, with a downloaded file, the private key from a file, and `OWNER_DATABASE_URL`:
+
+1. Show the name of the database and ask to type it. Refuse when `public` has a table.
+2. Decrypt and send to `pg_restore` (the prototype still gives it the address as an argument: use the environment as in §6.3): `pg_restore --single-transaction --exit-on-error --no-owner --no-privileges`. When the decryption fails, `pg_restore` is stopped before it saves, so nothing is left.
+3. Compare the row counts, call `set_site_rights()`, delete all sessions, save the audit entry.
+4. Say what differs, and that work after the time of the backup is lost: submitted exams, attendance, grades.
+
+Sessions end because the backup may contain a session that was ended after it, for example of a deactivated user.
+
+`npm run restore:books` opens the book files into the book storage and makes the page files again with `splitPages()` of BL. Until this is done, the reader shows its message for a storage problem, and everything else works.
+
+### 6.5 Size
+
+500 students with one exam and few answers: 14 MB in the database, 0.6 MB encrypted. With 200,000 login attempts more: 13 MB. A full year with 300,000 answers is estimated, not measured, at 20 MB for each backup, so about 72 + 35 + 13 files or 2.4 GB. Book files come on top, each once.
+
+## 7. Keys and incidents
+
+### 7.1 Check value
+
+`secret_check` is `HMAC(secrets, 'check value')`, made by the same function as the value of an ID number. No ID number has letters, so it can never be the value of a person. It does not help to find a secret of 32 random bytes. The first start with a reachable database saves it when it is missing, and writes a line in the log. If two servers start together, the first one wins and the second compares.
+
+### 7.2 A new secret
+
+`HMAC_SECRET` never changes. `HMAC_SECRET_EXTRA` is empty, or a list with commas. The value of an ID number is `HMAC(HMAC_SECRET, id)`, then `HMAC(extra, value)` for each entry. So `npm run add-secret` can change the saved values without any ID number:
+
+1. The site is stopped. The command refuses when another connection of the app role is open.
+2. The new secret is already the last entry of `HMAC_SECRET_EXTRA`. The check value must fit the list without it.
+3. One transaction as the app role: lock `users`, `login_attempts`, `rate_limit_locks` and `sessions`, write the new values into `users` and `login_attempts`, delete locks and sessions, save the check value and the audit entry `login_secret_changed`.
+
+| Lab | Result |
+|-----|--------|
+| 502 accounts and 200,000 attempts | 9 s |
+| Connection cut before the end | Nothing changed |
+| Login with both secrets | Works |
+| Login with only the old one | Refused |
+
+**When it helps:** somebody saw the secret, but not the database. Then a later theft of the database is harmless again. **When it does not help:** somebody has the old secret and an old copy of the database. That person can find the ID numbers, whatever is changed later. Then the phone numbers of the admins are changed first, because login needs both numbers. The incident plan says this.
+
+### 7.3 Ending sessions
+
+`npm run end-sessions`, or `-- --role=STUDENT`. One transaction with the audit entry `all_sessions_ended` and `{ role, count }`. A student in a running exam must log in again; the answers and the time of the attempt stay (ET).
+
+### 7.4 Documents
+
+`docs/deployment.md` gets: the table of all secrets, the roles, first deployment, new version, backup and restore, the rehearsal with a table for date and result, the watch service, updates, and the table of §9. `docs/incident-plan.md`, at most two pages:
+
+| Incident | Steps |
+|----------|-------|
+| Somebody uses the login of another person | Change the phone number, which ends the session. Read the audit entries of the account |
+| Many failed logins | Look at the page. The locks work by themselves. Block the address at the host if it goes on |
+| The server or a key was seen | Stop, new passwords of the three roles, new keys of both storages, `add-secret`, `end-sessions`, start |
+| Data was changed or is gone | Stop, keep a copy of the broken database, restore into a new one, compare, start |
+| Data was stolen | As "a key was seen", and inform the academy: which data, since when, what they should do |
+
+It has the SQL to read the audit log by time, by user and by action, for a role that only reads.
+
+## 8. New versions
+
+- **`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is always needed, also with one server.** Without it each build gives the actions other names. In the lab an open login form then ended on the error page after a new version. With one constant key it logged in.
+- **`NEXT_DEPLOYMENT_ID`** is the short Git commit at the build and the start. The next click on an old page then loads the new version with one full load.
+- `npm run check:exams` (8.3) asks for attempts that are not submitted and whose time is not over, and for midterm, final and additional exams that start within 60 minutes. Exams can stay open for days, so an open exam alone is only a warning.
+- Order: `check:exams`, `backup`, build, stop, `db:deploy`, start, `check:deployment`.
+
+## 9. What the host must offer
+
+| Point | Why |
+|-------|-----|
+| A server or container that keeps running, Node.js 24, 2 GB of memory or more | Counters, timers and the splitting of books need one lasting process. Not functions |
+| Answers of up to 60 minutes, bodies of 11 MB, no buffering | Books and Word files (BL, QE). So not Vercel |
+| Exactly one server | D10 |
+| PostgreSQL 16 or newer with three roles, not open to the internet, encrypted, `log_error_verbosity = terse` | §4 |
+| A direct connection for migrations and backups; a pooler is allowed for the site | §4.3 |
+| A proxy that replaces one IP header, redirects http, passes on the host name | §5. A host that only adds to `X-Forwarded-For` needs an own small proxy in front |
+| A limit for floods in front of the site | A refusal costs 0.5 ms of the processor, so about 2,000 a second fill one core |
+| Private storage for books, and another one at another place for backups, with keys that only add and deletion by age | §6.3 |
+| A scheduled command with `pg_dump` | §6.3 |
+| Secrets apart from the code, and separate ones for the build, the site and the backup | 3.7, 6.7 |
+
+All points exist for free or on an own computer. Which host fits is a question for the owner.
+
+## 10. Permissions, messages, audit
+
+| What | Visitor | Student, teacher | Admin |
+|------|---------|------------------|-------|
+| `/api/health`, `/api/health/alarms` | Yes, no details | Yes, no details | Yes, no details |
+| `/admin/site-status` | AS 20.3 | AS 20.4 | Yes |
+| The line on the dashboard | - | - | Yes |
+| All commands | Only in a terminal with the secrets | | |
+
+New texts, `messages.siteStatus`: the title "حالة الموقع"; "سليم"; "تنبيه منذ [time]"; "يوجد تنبيه في حالة الموقع"; "تعذّرت قراءة حالة الموقع"; six names: "محاولات دخول فاشلة كثيرة", "محاولات على حساب مدير", "أخطاء في الموقع", "النسخ الاحتياطي", "حذف السجلات القديمة", "إعدادات الخادم"; and one sentence for each about what to do. The text of 1.6 is `auth.busy`.
+
+New audit actions: `login_secret_changed`, `all_sessions_ended`, `database_restored`. Without a user and an address, because they come from a terminal.
+
+## 11. Proved
+
+On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and busy computer.
+
+| Part | Result |
+|------|--------|
+| 500 students behind one address log in and start an exam within 45 s, final limits | 500 of 500 at each step, 1,500 saves, no 429, no error |
+| 500 logged-in students, answers every 8 s, and 1,000 flood requests a second for 45 s from the same address | 39,000 of 45,000 flood requests refused, no student. 65 of 4,000 saves got no connection from the busy computer; the exam page sends such a save again |
+| The same without a flood, 20,000 saves with one each second for each student | All saved |
+| 1,500 requests at once from one student: how long another student waits | Without a limit up to 3.2 s. With the limit at most 0.9 s, 120 answered and 1,380 refused |
+| Processor time of one request | Refusal 0.5 ms, login page 4 ms, dashboard 6 to 9 ms |
+| Requests of real pages | Login page 1; login and dashboard 11; largest admin page 65, of them 64 in advance; 40 book pages in 1.4 s 41 |
+| Rights | 39 test files with the app role: 820 of 830 passed. 9 failed because the test itself needs the owner, 1 because of the lab merge. No statement of the app was refused |
+| Backup and restore | 40 tables, 8,206 rows, 72 triggers equal, 0.3 s each. Wrong key, half a file, 20 bytes missing, one changed byte, `pg_dump` stopped: refused, database empty |
+| After the restore | The audit log refuses DELETE for the app (no right) and for the owner (trigger). Login works with the same secret and not with another one |
+| Cleanup | 1,000,000 attempts: 148 parts in 62 s. The hourly question 0.6 ms with the index |
+| Security policy | The reader, the fonts and the pages of admin work in the built site without a policy error |
+| IP check | Finds all four ways of a proxy: replaces, passes on, adds, removes |
+| Pooler, new secret, new version | §4.3, §7.2, §8 |
+
+## 12. Not proved
+
+- **The code in its final form.** The limit, the token and the function for the rights ran as written here. Backup and restore wrote to a folder, not through the storage code. Everything else of §3 to §8 was tried in parts or not at all: the four parts of the cleanup in one job and its `SKIP LOCKED`, both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
+- **The 429 in forms with `useChange`, in `bulk-save` and on the exam page.** Read from the code, not tried in a browser.
+- **1.10 with a Server Action and an exam route.** Only pages were measured.
+- **An S3 storage for backups:** a key that only adds, deletion by age, and a cut upload. It needs a real or a test storage.
+- **Book files:** backup, restore and new page files.
+- **A real host:** its proxy, HTTPS, limits for floods, scheduler, and a certificate that is checked.
+- **The size of a full year,** and a backup during a rush of 500 students.
+- **The rights for tables of specs 8, 9 and 10,** which are not in the lab. Each spec that removes rows needs an entry in the list.
+- **Memory of the counters** with 100,000 addresses.
+- **The error counter:** that `register()`, routes and pages share `globalThis` in the built site. ET 5.8 already relies on it for routes.
+
+## 13. Requirements coverage
+
+| Requirement | Criterion → section |
+|---|---|
+| 1. Limit | 1.1 to 1.5 → 2.1; 1.6 to 1.7 → 2.4; 1.8 to 1.10 → 11; 1.11 → 2.2; 1.12 → 2.5; 1.13 → 2.2; 1.14 → 2.3; 1.15 → 2.1 |
+| 2. Cleanup | 2.1 to 2.8 → 3 |
+| 3. Rights | 3.1 to 3.5 → 4.1; 3.6 to 3.8 → 4.3; 3.9 to 3.11 → 4.4; 3.12 → 4.1 |
+| 4. Proxy | 4.1 to 4.5 → 5; 4.6 → 5, 9; 4.7 → 5 |
+| 5. Alarms | 5.1, 5.2, 5.8 → 6.1; 5.3 to 5.5, 5.7, 5.10 → 6.2; 5.6 → 10; 5.9 → 7.4 |
+| 6. Backups | 6.1 to 6.8, 6.15 → 6.3; 6.9 to 6.13 → 6.4; 6.14 → 7.4 |
+| 7. Keys | 7.1, 7.2, 7.9 → 7.4; 7.3 → 7.1; 7.4 → 7.2; 7.5 → 7.3; 7.6 → 7.2, 7.3; 7.7, 7.8 → 4.3, 6.4, 7.2 |
+| 8. Deployment | 8.1, 8.2 → 5; 8.3, 8.4 → 8; 8.5, 8.6 → 9; 8.7 → 7.4; 8.8 → 9 |
+
+## 14. Risks
+
+| Risk | Answer |
+|------|--------|
+| A new version of Next.js runs the proxy in another process | The counters are only in the proxy, so the limit still works. A test on the built server proves it |
+| Students at a school cannot log in during a flood from the same network | Named in the requirements. Known sessions are not affected; the host must stop a flood |
+| A limit is too low for something nobody measured | Two settings of the server, without a new version |
+| The private backup key is lost | All backups are useless. Two copies, and the rehearsal every 3 months uses one of them |
+| Nobody looks at the alarms | The dashboard shows them to each admin; the guide asks for a watch service before the site goes live |
+| `age-encryption` stops being maintained | The format is open, and the official program reads the files |
+
+## 15. Changes to other specs
+
+- **FA:** `createSession()` uses `newToken()`; `computeIdNumberHmac()` uses the extra secrets; `ip.ts` logs once a minute; three audit actions; the scan tests accept two routes without a login.
+- **ET:** `mayAsk()` stays. The proxy adds its own, higher limit in front of it.
+- **BL:** the loop that splits a book becomes a function that `restore:books` can call. BL 12.10 is done by §6.3.
+- **`docs/security-plan.md`** (project manager): `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is needed with one server too, and the pooler may ignore the startup options.
+
+## 16. Decisions
+
+| # | Point | Decision |
+|---|-------|----------|
+| 1 | Tables of a new spec that nobody decided on | The app can read, add and change them, but not delete. The test fails until the list is right |
+| 2 | Is the alarm address secret? | No. It says one word, and many free services cannot send a secret |
+| 3 | Encrypt the books in the backup? | Yes, the same way as the database, so there is only one way to restore |
+| 4 | Should the site run the backup itself? | No. It would need the address of the backup role, the storage and `pg_dump` inside the site |

@@ -11,7 +11,9 @@ export type ExamFact = {
   endDay: Day | null
 }
 export type OfferingFact = {
-  id: string; subjectId: string; subject: string; semester: Semester; yearId: string; yearStart: Day; semesterEnd: Day; passMark: number
+  id: string; subjectId: string; subject: string; semester: Semester; yearId: string
+  /** For example "2026-2027" */
+  yearName: string; yearStart: Day; semesterEnd: Day; passMark: number
   activities: Fraction
   /** Midterm, final, additional ones. Not cancelled ones and never a demo exam */
   exams: ExamFact[]
@@ -61,14 +63,14 @@ function own(e: EnrollmentFact, part: Part): PartGrade | null {
   }
 }
 
-/** Orders 2 to 5 of 3.1 */
-export function resultNow(e: EnrollmentFact, part: Part): PartGrade | null {
+/** Orders 2 to 5 of 3.1. `of`: what counts in the old class of a transfer */
+export function resultNow(e: EnrollmentFact, part: Part, of = gradeInUse): PartGrade | null {
   const r = part.exam ? e.results.get(part.key) : undefined
   const usable = r !== undefined && r.visible && compare(r.total, ZERO) > 0 // 5.1: without points there is no grade
   if (usable && r.kind === 'RESULT') {
     return { source: 'RESULT', points: r.points!, total: r.total, attemptId: r.attemptId, movedFromId: null, missing: false, shown: true }
   }
-  const moved = movedGrade(e, part)
+  const moved = movedGrade(e, part, of)
   if (moved) return moved
   const endDay = part.exam?.endDay
   if (usable && r.kind === 'NO_SUBMISSION' && endDay && e.startedOn <= endDay && !(e.endedOn && e.endedOn < endDay)) {
@@ -78,11 +80,11 @@ export function resultNow(e: EnrollmentFact, part: Part): PartGrade | null {
 }
 
 /** Requirement 8.1 to 8.4 */
-function movedGrade(e: EnrollmentFact, part: Part): PartGrade | null {
+export function movedGrade(e: EnrollmentFact, part: Part, of = gradeInUse): PartGrade | null {
   const old = e.transferredFrom
   if (!old || old.mistake || part.type === 'ADDITIONAL') return null
   const oldPart = partsOf(old.offering).find((p) => p.type === part.type)
-  const grade = oldPart && gradeInUse(old, oldPart)
+  const grade = oldPart && of(old, oldPart)
   if (!grade) return null
   if (grade.missing && !(part.exam?.endDay && part.exam.endDay < e.startedOn)) return null // 8.2
   return { ...grade, source: 'MOVED', attemptId: null, movedFromId: old.id }
@@ -99,6 +101,17 @@ export function gradeInUse(e: EnrollmentFact, part: Part): PartGrade | null {
     source: movedFromId ? 'MOVED' : attemptId ? 'RESULT' : 'ZERO', points, total, attemptId, movedFromId,
     missing: !attemptId && !movedFromId, shown: e.results.get(part.key)?.visible ?? false,
   }
+}
+
+/**
+ * What a student or teacher sees of an exam before the release of the subject grade. A hidden admin grade must leave no sign
+ * (12.3, 14.5), so what would be there without it stays: a grade from the old class does not disappear
+ */
+export function shownGrade(e: EnrollmentFact, part: Part): PartGrade | null {
+  const grade = gradeInUse(e, part)
+  if (!grade || grade.shown) return grade
+  const without = resultNow(e, part, shownGrade)
+  return without?.shown ? without : null
 }
 
 /** 5.1 and 5.2 */

@@ -264,7 +264,7 @@ export async function countWaiting(tx: Tx, withDeactivated: boolean): Promise<nu
 }
 
 /** `nextClassId` is the one of the old class */
-export type WaitingRow = { membershipId: string; studentId: string; nextClassId: string | null }
+export type WaitingRow = { membershipId: string; studentId: string; idLast4: string; nextClassId: string | null }
 
 export function findWaiting(
   tx: Tx,
@@ -272,7 +272,8 @@ export function findWaiting(
   { skip, take }: { skip: number; take: number }
 ): Promise<WaitingRow[]> {
   return tx.$queryRaw<WaitingRow[]>`
-    SELECT m.id AS "membershipId", m.student_id AS "studentId", c.next_class_id AS "nextClassId"
+    SELECT m.id AS "membershipId", m.student_id AS "studentId", u.id_number_last4 AS "idLast4",
+      c.next_class_id AS "nextClassId"
     FROM ${waiting(withDeactivated)}
     ORDER BY u.full_name, u.id LIMIT ${take} OFFSET ${skip}`
 }

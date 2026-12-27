@@ -88,15 +88,25 @@ export const longListPdf = (): Buffer =>
 
 /** The page is in a small packed stream, and behind it are many megabytes of spaces */
 export function unpackingBomb(megabytes: number): Buffer {
-  const page = Buffer.from('3 0       <</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]>>')
-  const content = Buffer.concat([page, Buffer.alloc(megabytes << 20, ' ')])
+  const page = Buffer.from('<</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]>>')
+  return withPacked(Buffer.concat([page, Buffer.alloc(megabytes << 20, ' ')]))
+}
+
+/** Object 3, the page, is the first one inside the packed object 4 */
+function withPacked(page: Buffer): Buffer {
   return packed((places, start) => {
-    // Type, place, number: object 3 is the first one inside object 4
+    // Type, place, number
     const rows = [[0, 0], [1, places[1]], [1, places[2]], [2, 4], [1, places[4]], [1, start]]
     const data = Buffer.alloc(rows.length * 6)
     rows.forEach(([type, place], i) => data.writeUInt32BE(place, data.writeUInt8(type, i * 6)))
     return { dictionary: `/Size ${rows.length}/W[1 4 1]`, data, start }
-  }, content)
+  }, Buffer.concat([Buffer.from('3 0       '), page]))
+}
+
+/** One page, with a value that has `depth` lists inside each other. Reading it can use up the stack */
+export function deepPdf(depth: number): Buffer {
+  const page = `<</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]/X ${'['.repeat(depth)}${']'.repeat(depth)}>>`
+  return withPacked(Buffer.from(page))
 }
 
 type List = { dictionary: string; data: Buffer; start: number }
@@ -118,6 +128,21 @@ function packed(listOf: (places: number[], start: number) => List, content = Buf
   const { dictionary, data, start } = listOf(places, places[4] + pieces[4].length)
   const list = stream(5, `/Type/XRef/Root 1 0 R${dictionary}`, data)
   return Buffer.concat([...pieces, list, Buffer.from(`startxref\n${start}\n%%EOF\n`)])
+}
+
+/** About 1 KB with 2 ** depth pages: each list of pages has the next list twice, down to a single page */
+export function endlessPages(depth: number): Buffer {
+  const lists = Array.from({ length: depth }, (_, i) => `<</Type/Pages/Count ${2 ** (depth - i)}/Kids[${`${i + 3} 0 R `.repeat(2)}]>>`)
+  let body = '%PDF-1.7\n'
+  let list = '' // Of the objects. Without it, pdfjs repairs the file and then finds only 2 pages
+  for (const [i, object] of ['<</Type/Catalog/Pages 2 0 R>>', ...lists, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]>>'].entries()) {
+    list += `${String(body.length).padStart(10, '0')} 00000 n \n`
+    body += `${i + 1} 0 obj\n${object}\nendobj\n`
+  }
+  const size = depth + 3
+  return Buffer.from(
+    `${body}xref\n0 ${size}\n0000000000 65535 f \n${list}trailer\n<</Size ${size}/Root 1 0 R>>\nstartxref\n${body.length}\n%%EOF\n`
+  )
 }
 
 // ---- The format ----

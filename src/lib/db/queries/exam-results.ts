@@ -95,15 +95,39 @@ const people = (teacherId: string | null) => Prisma.sql`
     : Prisma.sql`en.ended_on IS NULL AND cm.mistake_action_id IS NULL`}
   ORDER BY en.student_id, cm.mistake_action_id IS NULL DESC, en.ended_on DESC NULLS FIRST, en.started_on DESC, en.id`
 
+/** `ex` is the exam, if this person may see it, and `people` its students */
+const studentsOf = (examId: string, teacherId: string | null) => Prisma.sql`
+  ex AS (
+    SELECT e.id, e.offering_id AS id_of_offering, e.ends_at FROM exams e
+    WHERE e.id = ${examId}::uuid ${teacherId === null ? Prisma.empty : Prisma.sql`AND ${taughtBy(teacherId)}`}
+  ),
+  people AS (${people(teacherId)})`
+
+/** The classes of the students of the exam, for the filter of the list */
+export const attemptClasses = (tx: Tx, examId: string, { teacherId }: Asking) => tx.$queryRaw<{ id: string; name: string }[]>`
+  WITH ${studentsOf(examId, teacherId)}
+  SELECT DISTINCT k.id, k.name FROM people p JOIN classes k ON k.id = p.class_id ORDER BY k.name, k.id`
+
+/** Name and class of one student of the exam. Null: no such student, or no right to them */
+export async function attemptStudent(
+  tx: Tx,
+  examId: string,
+  studentId: string,
+  { teacherId }: Asking
+): Promise<{ fullName: string; className: string } | null> {
+  const [student] = await tx.$queryRaw<{ fullName: string; className: string }[]>`
+    WITH ${studentsOf(examId, teacherId)}
+    SELECT u.full_name AS "fullName", k.name AS "className"
+    FROM people p JOIN users u ON u.id = p.student_id JOIN classes k ON k.id = p.class_id
+    WHERE p.student_id = ${studentId}::uuid`
+  return student ?? null
+}
+
 /** 12.1. An exam that does not exist, or that this teacher does not teach, has an empty list */
 export async function attemptList(tx: Tx, examId: string, filter: AttemptFilter, now: Date): Promise<AttemptList> {
   const { teacherId, search = '', classId = null, state = null, page } = filter
   const list = Prisma.sql`
-    ex AS (
-      SELECT e.id, e.offering_id AS id_of_offering, e.ends_at FROM exams e
-      WHERE e.id = ${examId}::uuid ${teacherId === null ? Prisma.empty : Prisma.sql`AND ${taughtBy(teacherId)}`}
-    ),
-    people AS (${people(teacherId)}),
+    ${studentsOf(examId, teacherId)},
     counting AS (${countingAttempts(Prisma.sql`a.exam_id = ${examId}::uuid`)}),
     list AS MATERIALIZED (
       SELECT p.student_id, p.class_id, c.id AS attempt_id, c.makeup_id IS NOT NULL AS makeup, c.started_at,
@@ -160,11 +184,15 @@ export type StaffAttempt = {
   subject: string
   studentId: string
   makeup: boolean
+  /** A makeup exam that admin withdrew. It never counts */
+  withdrawn: boolean
   startedAt: Date
   /** Null while it is running */
   endedAt: Date | null
   /** Null: the time was over, or it is running */
   endKind: AttemptEnd | null
+  /** As in the list of an exam (12.1) */
+  state: Extract<ListState, 'RUNNING' | 'SUBMITTED' | 'TIME'>
   /** The attempt that counts (9.4) */
   counts: boolean
   /** The results of the exam are out, for the text of 12.3 */
@@ -177,7 +205,9 @@ export type StaffAttempt = {
 const staffAttempts = (tx: Tx, where: Prisma.Sql, { teacherId }: Asking, now: Date): Promise<StaffAttempt[]> => tx.$queryRaw<StaffAttempt[]>`
   SELECT o.id, o.exam_id AS "examId", e.type AS "examType", e.name AS "examName", s.name AS subject,
     o.student_id AS "studentId", o.makeup_id IS NOT NULL AS makeup, o.started_at AS "startedAt",
+    EXISTS (SELECT 1 FROM exam_makeups w WHERE w.id = o.makeup_id AND w.withdrawn_at IS NOT NULL) AS withdrawn,
     CASE WHEN o.ends_at <= ${now}::timestamptz THEN o.ends_at END AS "endedAt", o.end_kind AS "endKind",
+    CASE WHEN o.ends_at > ${now}::timestamptz THEN 'RUNNING' WHEN o.end_kind = 'SUBMITTED' THEN 'SUBMITTED' ELSE 'TIME' END AS state,
     c.counts, ${isReleased(now)} AS released, x.answers, x."lastSavedAt"
   FROM exam_attempts o JOIN exams e ON e.id = o.exam_id
   JOIN offerings f ON f.id = e.offering_id JOIN subjects s ON s.id = f.subject_id
@@ -243,6 +273,14 @@ async function removedQuestions(tx: Tx, { id: attemptId, examId }: StaffAttempt)
 export type IntroAnswerShown = { text: string | null; boxes: number[] }
 
 export type IntroAnswerRow = IntroAnswerShown & { attemptId: string; studentId: string; fullName: string; className: string; makeup: boolean }
+
+/** The questions of this exam that can have answers: those in use, and removed ones that were answered (16.7) */
+export const askedIntroQuestions = (tx: Tx, examId: string) =>
+  tx.examIntroQuestion.findMany({
+    where: { examId, OR: [{ retiredAt: null }, { answers: { some: {} } }] },
+    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true, text: true, type: true, boxes: true, retiredAt: true },
+  })
 
 /** 18.8: who answered this question, by name */
 export async function introAnswerList(

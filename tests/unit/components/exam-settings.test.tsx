@@ -155,7 +155,7 @@ describe('a new exam', () => {
     fireEvent.click(button(messages.ui.save))
     await waitFor(() => expect(actions.push).toHaveBeenCalledWith('/admin/exams/new'))
     expect(actions.create).toHaveBeenCalledWith({
-      id: expect.stringMatching(/^[0-9a-f-]{36}$/), offeringId: 'o', name: 'الأول', type: 'ADDITIONAL', percentage: '10',
+      id: expect.stringMatching(/^[0-9a-f-]{36}$/), offeringId: 'o', name: 'الأول', type: 'ADDITIONAL', percentage: '10', confirmed: [],
     })
   })
 

@@ -80,6 +80,18 @@ export function RequestCard({ request }: { request: ShownRequest }) {
       </p>
       <p className="text-muted">{fillText(labels.sentAt, { date: request.sentAt })}</p>
       <p>{request.started ? labels.studentStarted : labels.studentNotStarted}</p>
+      {/* exam-taking 12.6. Only admin gets these cards */}
+      {request.started && (
+        <p>
+          <Link
+            href={`/admin/exams/${examId}/students/${studentId}`}
+            aria-label={`${messages.examTakingNew.studentAttempts}: ${name}`}
+            className="inline-flex min-h-11 items-center font-bold text-primary underline"
+          >
+            {messages.examTakingNew.studentAttempts}
+          </Link>
+        </p>
+      )}
       {request.note && (
         <p className="whitespace-pre-wrap wrap-anywhere">
           <span className="font-bold">{messages.makeupRequestNew.note}: </span>
