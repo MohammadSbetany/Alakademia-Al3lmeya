@@ -340,7 +340,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §10.1, and the page rules of phase 4.
 
-- [ ] 41. Build the results page of a class
+- [x] 41. Build the results page of a class
   - Files: `src/app/admin/classes/[id]/results/page.tsx`, `src/components/academics/ResultsForm.tsx`, `src/components/academics/MembershipActions.tsx`, `src/components/academics/AddStudentsForm.tsx`, `tests/integration/academics/pages-results.test.ts`
   - Tests: several students with one result; the left-out subjects are beside each name before saving; change and withdraw a result; the result of a subject-only membership with its note, only when no subject is active; the dialog with W10 links here
   - _Requirements: 7.6, 8.11, 14.1, 14.9, 14.10, 14.11, 14.12_

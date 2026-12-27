@@ -502,6 +502,12 @@ export const messages = {
       toOfferingStudents: 'العودة إلى طلاب المقرر',
       recitationLink: 'تسميع السنة الثالثة',
       toMyClasses: 'العودة إلى صفوفي',
+      changeResult: 'تغيير النتيجة',
+      yearResult: 'النتيجة',
+      selectPage: 'اختيار كل من في هذه الصفحة',
+      resultRequired: 'اختر النتيجة',
+      withdrawResultText: 'ستُلغى النتيجة، ويعود الطالب كما كان قبلها.',
+      noResultStudents: 'لا يوجد طلاب يمكن تسجيل نتيجتهم',
     },
     // Not in the requirements: for the project owner to review
     needsOwnPlacement: 'لهذا الطالب مواد درسها من قبل. اختر مواده وحده',

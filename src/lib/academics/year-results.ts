@@ -11,10 +11,10 @@ import { groupWarnings, unconfirmed, warningsFor, type Warning } from './warning
 
 // The result of a year (Requirement 14). It has no grade: until spec 8, admin decides it by hand.
 
-type Found = { student: StudentState; membership: MembershipState }
+export type Found = { student: StudentState; membership: MembershipState }
 
 /** 8.11: single subjects get a result when all of them are completed */
-function canHaveResult({ student, membership: m }: Found, today: Day): boolean {
+export function canHaveResult({ student, membership: m }: Found, today: Day): boolean {
   if (m.mistakeActionId) return false
   if (m.kind === 'MAIN') return true
   const statuses = student.enrollments.filter((e) => e.membershipId === m.id).map((e) => enrollmentStatus(student, e, today))
