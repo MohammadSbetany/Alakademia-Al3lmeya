@@ -119,7 +119,7 @@ describe('teacher', () => {
     expect(page.classes.map((c) => c.id).sort()).toEqual([a.id, b.id].sort())
     expect(page).toMatchObject({ id: a.o[HADITH], subject: 'حديث', semester: 'SECOND', year: '2030-2031' })
     expect(keysOf(page)).toEqual(
-      ['className', 'classes', 'id', 'name', 'page', 'pages', 'search', 'semester', 'students', 'subject', 'year']
+      ['className', 'classes', 'id', 'name', 'page', 'pages', 'search', 'semester', 'students', 'subject', 'subjectId', 'year']
     )
   })
 

@@ -1,15 +1,20 @@
 import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminOfferingPage from '@/app/admin/offerings/[id]/page'
 import TeacherOfferingPage from '@/app/teacher/offerings/[id]/page'
+import { getOfferingExams } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
 import { logIn } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
+import { subject } from '../academics/world'
 import { newExam, school, type School } from './world'
 import { db } from '@/lib/db'
 
-const dropExams = (offeringId: string) => db.exam.deleteMany({ where: { offeringId } })
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  useRouter: () => ({ refresh: () => {}, push: () => {} }),
+}))
 
 const texts = messages.exams
 type Query = Record<string, string>
@@ -51,10 +56,12 @@ describe('the page of an offering of admin (13.5, 7.2, 7.3)', () => {
   })
 
   it('says when there is no exam (13.6)', async () => {
-    const empty = await school(0)
-    await dropExams(empty.offeringId)
-    await logIn(empty.admin)
-    expect(await asAdmin(empty.offeringId)).toContain(texts.empty)
+    // Exams cannot be deleted, so an offering that never had one
+    const { academicYearId } = await db.offering.findUniqueOrThrow({ where: { id: s.offeringId } })
+    const { id } = await db.offering.create({
+      data: { academicYearId, semester: 'FIRST', subjectId: await subject('مادة بلا امتحان') },
+    })
+    expect(await asAdmin(id)).toContain(texts.empty)
   })
 })
 
@@ -72,5 +79,18 @@ describe('the page of an offering of its teacher', () => {
   it('shows nothing to the teacher of another offering (14.3)', async () => {
     await logIn(other.teacher)
     expect(await redirectOf(() => asTeacher(s.offeringId))).toBe('/403')
+  })
+})
+
+describe('the list of exams of an offering (14.3)', () => {
+  it('is empty for a teacher who does not teach it, or does not anymore', async () => {
+    const own = await school(0)
+    const list = (id: string) => getOfferingExams({ id, role: 'TEACHER' }, own.offeringId, {})
+    expect((await list(own.teacher)).total).toBe(2)
+    expect(await list(other.teacher)).toMatchObject({ total: 0, rows: [] })
+    await db.teacherAssignment.updateMany({
+      where: { offeringId: own.offeringId }, data: { endedOn: new Date('2026-10-01'), endedById: own.admin },
+    })
+    expect(await list(own.teacher)).toMatchObject({ total: 0, rows: [] })
   })
 })

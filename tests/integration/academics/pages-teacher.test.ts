@@ -1,6 +1,6 @@
 import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import OfferingPage from '@/app/teacher/offerings/[id]/page'
 import RecitationPage from '@/app/teacher/offerings/[id]/students/[studentId]/recitation/page'
 import OfferingsPage from '@/app/teacher/offerings/page'
@@ -9,6 +9,11 @@ import { messages } from '@/lib/i18n'
 import { logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { klass, member, user, year, type TestClass } from './world'
+
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  useRouter: () => ({ refresh: () => {}, push: () => {} }),
+}))
 
 const texts = messages.academics
 const NOBODY = '00000000-0000-4000-8000-000000000000'

@@ -406,7 +406,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §11.1, §11.2, §11.5. **Needs:** AS 19, AS 48.
 
-- [ ] 43. Add exams to the offering pages and the teacher navigation
+- [x] 43. Add exams to the offering pages and the teacher navigation
   - The exam list with the add buttons; the link to the bank for the teacher; "الامتحانات" in the bottom bar of the teacher (keep the links of LA 34 if built).
   - Files: `src/app/admin/offerings/[id]/page.tsx`, `src/app/teacher/offerings/[id]/page.tsx`, `src/components/layout/Navigation.tsx`, `tests/integration/exams/pages-offering.test.ts`, `tests/unit/layout/navigation.test.tsx`
   - Tests: exams of this offering only, 20 per page, empty text; admin adds both kinds, teacher only a demo; no horizontal scrolling
