@@ -102,7 +102,7 @@ This plan builds `practice-exams` (spec 10) from [requirements.md](requirements.
   - Tests: foreign origin; bad body, the same place twice; 4, 31, "٥", "5.5" and empty; foreign, unknown and non-UUID ID answer the same; on the built site one save, `no-store`
   - _Requirements: 1.4, 3.2, 7.1, 7.2, 7.4, 7.9_
 
-- [ ] 8. Test the permission table and keep practice out of grades
+- [x] 8. Test the permission table and keep practice out of grades
   - Every action and the route of §9 as student, other student, teacher, admin, visitor and deactivated account. Scan: the three tables are used only in the files of §1.
   - Design: §9. Prototype: `tests/practice/practice.test.ts` (permissions). Missing: real actions and route
   - Files: `tests/integration/practice/permission-matrix.test.ts`, `tests/unit/practice/boundaries.test.ts`
