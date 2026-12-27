@@ -17,6 +17,7 @@ export const messages = {
     save: 'حفظ',
     edit: 'تعديل',
     dateInvalid: 'التاريخ غير صحيح',
+    noFile: 'لم يُختر أي ملف', // New, for the project owner to review
   },
   fields: {
     phoneNumber: 'رقم الهاتف',
@@ -580,7 +581,6 @@ export const messages = {
       pageCount: 'عدد الصفحات',
       fileSize: 'الحجم',
       lastUpload: 'آخر رفع',
-      chooseFile: 'ملف PDF',
       noConnection: 'تعذّر بدء الرفع. تحقق من الاتصال وحاول مرة أخرى',
       leave: 'لم يكتمل رفع الكتاب. هل تريد مغادرة الصفحة؟',
       openLogin: 'تسجيل الدخول في صفحة جديدة',

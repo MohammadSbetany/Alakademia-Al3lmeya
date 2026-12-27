@@ -66,7 +66,7 @@ afterEach(() => {
 const show = () =>
   render(<BookUploader subjectId="s1" choices={[{ key: 'first', label: texts.upload }]} onReady={ready} />)
 const choose = async (file: File) => {
-  await act(async () => void fireEvent.change(screen.getByLabelText(texts.admin.chooseFile), { target: { files: [file] } }))
+  await act(async () => void fireEvent.change(screen.getByLabelText(texts.upload), { target: { files: [file] } }))
 }
 /** 10 bytes: three parts of 4 */
 const book = () => new File(['%PDF-12345'], 'كتاب.pdf', { type: 'application/pdf' })
@@ -187,7 +187,7 @@ describe('the upload', () => {
     await choose(book())
     await answer(200, { success: false, error })
     expect(screen.getByRole('alert').textContent).toBe(text)
-    screen.getByRole('button', { name: texts.upload })
+    screen.getByLabelText(texts.upload)
     expect(ready).not.toHaveBeenCalled()
   })
 
@@ -211,7 +211,7 @@ describe('the upload', () => {
     expect(cancelBookUpload).toHaveBeenCalledExactlyOnceWith({ uploadId: 'u1' })
     await later(60_000)
     expect(FakeRequest.sent).toHaveLength(1)
-    screen.getByRole('button', { name: texts.upload })
+    screen.getByLabelText(texts.upload)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
