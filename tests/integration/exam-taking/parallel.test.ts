@@ -2,13 +2,15 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, expect, it } from 'vitest'
 import type { ChangeContext, Outcome } from '@/lib/academics/change'
 import { db } from '@/lib/db'
+import { lockAttempt, writeAnswers } from '@/lib/db/queries/exam-attempts'
 import {
   cancelExam, correctQuestion, removeQuestion, restoreExam, unpublishExam, updateExam, withdrawMakeup, type Settings,
 } from '@/lib/exams'
 import { openAttempt, saveAnswers, startAttempt, type AttemptState, type Choice } from '@/lib/exams/attempts'
 import { insist, saved } from '../academics/world'
 import { content, newMakeup, NOVEMBER, published, result, school, type School } from '../exams/world'
-import { admin, answersOf, at, attempt, begin, openPage, running, student } from './world'
+import { waitingForLocks } from '../setup/locks'
+import { admin, answersOf, at, attempt, begin, changeExam, openPage, running, student } from './world'
 
 // Requests that arrive at the same moment (§5 of the design), with the real operations of admin
 
@@ -83,6 +85,44 @@ describe('starts', () => {
       if (!isSaved) expect(state).toMatchObject({ state: 'ENDED', by: 'REPLACED', lost: 1 })
       expect(await answersOf(attemptId)).toEqual(isSaved ? { [page.ids[0]]: 2 } : {})
     }
+  })
+})
+
+// The rounds above need luck to hit the right moment. These wait until the other request really waits.
+describe('the locks', () => {
+  it('a start, an opening and a save wait for a change of the exam, and see it (2.9)', async () => {
+    const x = await exam(2)
+    const [a, b] = x.students
+    const { attemptId, page } = await begin(b, x.midterm, at('09:00'))
+    const now = (id: string) => student(id, at('09:10'))
+    let requests: Promise<unknown[]> | undefined
+    await changeExam(admin(x, '09:10'), x.midterm, async (c) => {
+      requests = Promise.all([
+        start(now(a), x.midterm), saved(openAttempt(now(b), { attemptId, arrivedAt: at('09:10') })), page.save(now(b), [page.choice(page.ids[0], 1)]),
+      ])
+      await waitingForLocks(3)
+      await c.tx.exam.update({ where: { id: x.midterm }, data: { cancelledAt: c.now } })
+    })
+    expect(await requests).toEqual([{ success: false, error: 'auth.forbidden' }, { state: 'CANCELLED' }, { state: 'CANCELLED' }])
+    expect([await db.examAttempt.count({ where: { examId: x.midterm } }), await answersOf(attemptId)]).toEqual([1, {}])
+  })
+
+  it('the start of a makeup exam waits for a save, and ends the first attempt after it (9.3)', async () => {
+    const x = await exam()
+    const { attemptId, page } = await begin(x.a, x.midterm, at('09:00'))
+    await newMakeup(x, x.a, at('09:10'), at('12:00'))
+    let time = at('09:20')
+    let started: Promise<unknown> | undefined
+    await db.$transaction(async (tx) => {
+      await lockAttempt(tx, attemptId, x.a)
+      started = saved(start({ ...student(x.a, time), clock: () => time }, x.midterm))
+      await waitingForLocks(1)
+      time = at('09:22')
+      await writeAnswers(tx, { id: attemptId, examId: x.midterm }, [page.choice(page.ids[0], 2)], at('09:21'))
+    }, { timeout: 15_000 })
+    await started
+    expect(await attempt(attemptId)).toMatchObject({ endKind: 'REPLACED', endsAt: at('09:22') })
+    expect(await answersOf(attemptId)).toEqual({ [page.ids[0]]: 2 })
   })
 })
 
