@@ -2,15 +2,17 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import type { Prisma } from '@/generated/prisma/client'
 import type { Semester } from '@/generated/prisma/enums'
-import { changeInput, yearName, type ClassSummary } from '@/lib/academics'
+import { changeInput, hebronDay, yearName, type ClassSummary } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { loadFacts } from '@/lib/db/queries/grade-facts'
 import {
-  answerVersions, changesOfMovedGrades, countReady, findReady, findReadyClasses, findReadyStudents, gradeKey, isMidtermOrFinal,
+  answerVersions, changesOfMovedGrades, countReady, findAnswers, findReady, findReadyClasses, findReadyStudents, gradeKey, isMidtermOrFinal,
   lastGradeChanges, readyChoices, type OfferingClass, type ReadyClass, type ReadyExam, type ReadyFilter, type ReadyType,
 } from '@/lib/db/queries/ready-results'
 import type { EnrollmentFact } from '@/lib/grades'
 import { messages } from '@/lib/i18n'
+import { normalizeName } from '@/lib/security/normalize'
+import { answersData, type AnswersData, type AnswersFacts } from './answers'
 import { countedGrade, hasFullMarks } from './full-marks'
 import { fullMarksMessage } from './message'
 
@@ -161,5 +163,38 @@ export function getMarks(examIds: string[], classId: string | null, now = new Da
   return oneState(async (tx) => {
     const exams = await findReady(tx, {}, now, { examIds })
     return Object.fromEntries((await viewsOf(tx, exams, classId, now)).map((view) => [view.id, view.mark]))
+  })
+}
+
+export type Answers = { data: AnswersData; subject: string; type: ReadyType; year: string }
+
+/** Everything for the PDF, from one state of the data (5.2). The caller makes the file after this, outside the transaction */
+export async function getAnswers(examId: unknown, now = new Date()): Promise<Answers | Refusal> {
+  const input = changeInput.id.safeParse(examId)
+  if (!input.success) return 'NOT_FOUND'
+  const id = input.data
+  return oneState(async (tx) => {
+    const [exam] = await findReady(tx, {}, now, { examIds: [id] })
+    if (!exam) return refusal(tx, id)
+    const classes = servedNames(await findReadyClasses(tx, [exam.offeringId]))
+    const questions = await findAnswers(tx, id, now)
+
+    const { pdf } = messages.readyResults
+    const type = messages.exams.type[exam.type]
+    const year = yearName(exam)
+    const facts: AnswersFacts['facts'] = [[pdf.subject, normalizeName(exam.subject)]]
+    // The invisible marks keep each name, and the two years, in their own order. Without a class there is no such line
+    const names = classes.map((name) => `\u2068${normalizeName(name)}\u2069`)
+    if (names.length > 0) facts.push([pdf.classes, names.join(messages.ui.listSeparator)])
+    facts.push([pdf.semester, messages.academics.semester[exam.semester]], [pdf.year, `\u2066${year}\u2069`])
+
+    const data = answersData(
+      { title: `${pdf.answers} ${type}`, facts, note: exam.shuffled ? pdf.shuffled : null, day: hebronDay(now), questions },
+      {
+        academy: messages.app.name, correct: `${pdf.correct}:`, page: pdf.page,
+        letters: Object.values(messages.examTaking.letters),
+      },
+    )
+    return { data, subject: exam.subject, type: exam.type, year }
   })
 }

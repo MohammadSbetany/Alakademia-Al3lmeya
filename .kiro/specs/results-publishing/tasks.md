@@ -91,7 +91,7 @@ All code that phases 1 to 4 need is in `lane/review-auth` (checked at `8556ea3`)
   - Tests: unknown sign with its question number, also in question 200; a star in a class name; commands of Typst stay text; no text outside of a page (long words, four kinds of line ends, 100 short lines); the longest texts complete; a question on one page; 200 questions below 15 s; six files keep no memory; the program gets no environment; a program that hangs or ends is an error without any text of a question
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 6.7_
 
-- [ ] 8. Read the answers and name the file
+- [x] 8. Read the answers and name the file
   - `getAnswers()` from one state, `answersFileName()`.
   - Design: §3, §4. Prototype: `view.ts`, `file-name.ts`
   - Files: `src/lib/ready-results/{view,file-name,index}.ts`, `tests/integration/ready-results/answers.test.ts`, `tests/unit/ready-results/file-name.test.ts`
