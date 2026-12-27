@@ -433,7 +433,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: record results for several students; waiting list and next class; place several students; place one with a repeat; W11, then the recitation, then no W11; the labels on the student's page
   - _Requirements: 14.9, 15.1, 15.4, 15.7, 15.12, 16.1, 17.1_
 
-- [ ] 55. Test the teacher and student pages, permissions and layout in the browser
+- [x] 55. Test the teacher and student pages, permissions and layout in the browser
   - Files: `tests/e2e/academic-pages.spec.ts`, `tests/e2e/permissions.spec.ts`, `tests/e2e/accessibility.spec.ts`
   - Tests: every page of this spec for every role and without a login; no horizontal scrolling at 360px; touch targets of 44×44px; keyboard, focus and contrast; long names, long lists and dialogs; "الصفحة غير موجودة"; network responses of a teacher and a student without private data
   - _Requirements: 18.1, 18.9, 18.11, 19.3, 19.6, 19.8, 20.3, 20.4_

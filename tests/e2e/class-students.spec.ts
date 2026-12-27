@@ -1,7 +1,9 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { fillText } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages } from './accounts'
-import { currentYear, daysFromToday, db, insertAccount, insertMember, insertStructureClass, newPerson } from './db'
+import {
+  currentYear, daysAgoIn, db, insertAccount, insertMember, insertStructureClass, newPerson,
+} from './db'
 import { expectNoSidewaysScroll, ready } from './lecture-checks'
 
 // Spec 2, task 53: the admin works with the students of a class. The mobile project is 360 × 640
@@ -25,7 +27,7 @@ async function twoClasses(testInfo: TestInfo, number: number) {
     const person = newPerson(testInfo, 13, number * 10 + ++count)
     return { id: await insertAccount(person), name: person.fullName }
   }
-  return { a, b, student }
+  return { a, b, student, ago: (days: number) => daysAgoIn(year, days) }
 }
 
 const membershipsOf = async (studentId: string) =>
@@ -44,7 +46,7 @@ const actionFor = (page: Page, action: string, name: string, className: string) 
 const day = (value: string) => new Date(`${value}T00:00:00Z`).getTime()
 
 test('admin adds students with a warning, records a leaving and undoes it', async ({ page }, testInfo) => {
-  const { a, student } = await twoClasses(testInfo, 0)
+  const { a, student, ago } = await twoClasses(testInfo, 0)
   const [first, second] = [await student(), await student()]
   await logIn(page, ADMIN)
   await page.goto(`/admin/classes/${a.id}/students/add`)
@@ -63,7 +65,7 @@ test('admin adds students with a warning, records a leaving and undoes it', asyn
     await page.getByRole('checkbox', { name: new RegExp(person.name) }).check()
   }
   await expect(page.getByText(fillText(t.new.selected, { count: 2 }))).toBeVisible()
-  await page.getByLabel(t.new.startDate).fill(daysFromToday(-30))
+  await page.getByLabel(t.new.startDate).fill(ago(30))
   await expectNoSidewaysScroll(page)
 
   await submit.click()
@@ -80,7 +82,7 @@ test('admin adds students with a warning, records a leaving and undoes it', asyn
   // Nothing was saved and everything is still chosen
   expect(await membershipsOf(first.id)).toEqual([])
   await expect(page.getByText(fillText(t.new.selected, { count: 2 }))).toBeVisible()
-  await expect(page.getByLabel(t.new.startDate)).toHaveValue(daysFromToday(-30))
+  await expect(page.getByLabel(t.new.startDate)).toHaveValue(ago(30))
 
   await submit.click()
   await dialog.getByRole('button', { name: w.continue }).dblclick()
@@ -99,18 +101,18 @@ test('admin adds students with a warning, records a leaving and undoes it', asyn
   await expect(dialog.getByText(t.reasonRequired)).toBeVisible()
   await dialog.getByLabel(t.new.reason).fill('انتقل إلى مدينة أخرى')
   // A day before the start is refused, and the dialog keeps what was typed
-  await dialog.getByLabel(t.new.endDate).fill(daysFromToday(-31))
+  await dialog.getByLabel(t.new.endDate).fill(new Date(day(ago(30)) - 86_400_000).toISOString().slice(0, 10))
   await dialog.getByRole('button', { name: t.action.left }).click()
   await expect(dialog.getByText(t.endDateInvalid)).toBeVisible()
   await expect(dialog.getByLabel(t.new.reason)).toHaveValue('انتقل إلى مدينة أخرى')
-  await dialog.getByLabel(t.new.endDate).fill(daysFromToday(-10))
+  await dialog.getByLabel(t.new.endDate).fill(ago(10))
   await expectNoSidewaysScroll(page)
   await dialog.getByRole('button', { name: t.action.left }).click()
   await expect(dialog).toBeHidden()
   const card = page.getByRole('listitem').filter({ hasText: first.name }).first()
   await expect(card).toContainText(t.status.LEFT)
   const ended = await db.classMembership.findFirstOrThrow({ where: { studentId: first.id } })
-  expect(ended.endedOn?.getTime()).toBe(day(daysFromToday(-10)))
+  expect(ended.endedOn?.getTime()).toBe(day(ago(10)))
   expect(await activeSubjects(first.id)).toBe(0)
 
   // Undo: the warning of the 4 subjects comes again
@@ -132,15 +134,15 @@ test('admin adds students with a warning, records a leaving and undoes it', asyn
 })
 
 test('admin transfers a student, undoes it, and marks the other class as added by mistake', async ({ page }, testInfo) => {
-  const { a, b, student } = await twoClasses(testInfo, 1)
+  const { a, b, student, ago } = await twoClasses(testInfo, 1)
   const person = await student()
-  await insertMember(person.id, a.id, a.offerings.map((o) => o.id))
+  await insertMember(person.id, a.id, a.offerings.map((o) => o.id), ago(30))
   await logIn(page, ADMIN)
   await page.goto(`/admin/students/${person.id}/transfer`)
   const show = page.getByRole('button', { name: t.pages.showPlan })
   await ready(show)
   await page.getByLabel(t.pages.targetClass).selectOption(b.id)
-  await page.getByLabel(t.new.transferDate).fill(daysFromToday(-5))
+  await page.getByLabel(t.new.transferDate).fill(ago(5))
   await show.click()
 
   // What happens to each subject, before admin confirms (13.8)

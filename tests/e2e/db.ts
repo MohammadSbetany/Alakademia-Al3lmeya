@@ -435,10 +435,7 @@ export async function insertCourse(testInfo: TestInfo, group: number, number: nu
 const DAY_MS = 86_400_000
 export const daysFromToday = (days: number) => new Date(Date.parse(`${today()}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
 
-/**
- * The academic year that holds today, for the tests that need a current one, whatever the day of the run.
- * No other test uses these years
- */
+/** The academic year that holds today: the one of the development seed, or a new one in the summer */
 export async function currentYear() {
   const day = (days: number) => new Date(`${daysFromToday(days)}T00:00:00Z`)
   const found = await db.academicYear.findFirst({ where: { startDate: { lte: day(0) }, endDate: { gte: day(0) } } })
@@ -448,6 +445,12 @@ export async function currentYear() {
       semester2Start: day(61), semester2End: day(200),
     },
   })
+}
+
+/** `count` days before today, but not before the start of the year, which the pages refuse */
+export function daysAgoIn(year: { startDate: Date }, count: number) {
+  const [day, start] = [daysFromToday(-count), year.startDate.toISOString().slice(0, 10)]
+  return day < start ? start : day
 }
 
 /** An academic year from September of `start` */
@@ -464,8 +467,11 @@ export async function insertStructureClass(
 ) {
   const { id } = await db.class.create({ data: { name, academicYearId: yearId, studyYear } })
   const offerings: { id: string; subjectId: string; name: string }[] = []
+  // A semester that has not ended, so the pages offer the subjects to a new student
+  const { semester1End } = await db.academicYear.findUniqueOrThrow({ where: { id: yearId } })
+  const open = semester1End.toISOString().slice(0, 10) < today() ? 'SECOND' : 'FIRST'
   for (const subject of subjects) {
-    const semester = subject.semester ?? 'FIRST'
+    const semester = subject.semester ?? open
     const shared = subject.offeringId
       ? await db.offering.findUniqueOrThrow({ where: { id: subject.offeringId }, include: { subject: true } })
       : null
@@ -496,4 +502,25 @@ export async function insertMember(
     })
   }
   return membershipId
+}
+
+/** Students who never log in, for long lists */
+export async function insertListStudents(names: string[], classId: string, offeringIds: string[]) {
+  for (const fullName of names) {
+    const { id } = await db.user.create({
+      data: { fullName, role: 'STUDENT', phoneNumber: '0590000999', idNumberHmac: randomUUID(), idNumberLast4: '0000' },
+      select: { id: true },
+    })
+    await insertMember(id, classId, offeringIds)
+  }
+}
+
+/** Ends a membership and its subjects, as "left" with a written reason or as "added by mistake" */
+export async function endMember(studentId: string, membershipId: string, kind: 'LEFT' | 'MISTAKE', reason?: string) {
+  const recordedById = (await db.user.findFirstOrThrow({ where: { phoneNumber: ADMIN.phoneNumber } })).id
+  const actionId = (await db.studentAction.create({ data: { studentId, reason, recordedById, createdAt: new Date() } })).id
+  const end = { endedOn: new Date(`${daysFromToday(-2)}T00:00:00Z`), endKind: kind, endActionId: actionId }
+  await db.enrollment.updateMany({ where: { membershipId }, data: end })
+  // The mark of a mistake is not an end of the membership: only its subjects end
+  await db.classMembership.update({ where: { id: membershipId }, data: kind === 'MISTAKE' ? { mistakeActionId: actionId } : end })
 }
