@@ -203,7 +203,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: a running, a submitted and an ended attempt; an exam in 59 and in 61 minutes; an open exam without an attempt; a demo exam and a cancelled one; a makeup exam; an open form and an open page over two builds
   - _Requirements: 8.3, 8.4_
 
-- [ ] 22. Write the deployment guide (Sonnet)
+- [x] 22. Write the deployment guide (Sonnet)
   - Short steps with exact commands and what one should see. The parts of §7.4 and the table of §9. Keep what is there about the first admin and `HMAC_SECRET`; correct "a new secret needs a plan".
   - Design: §4.1, §6.3, §7.4, §8, §9
   - Files: `docs/deployment.md`
