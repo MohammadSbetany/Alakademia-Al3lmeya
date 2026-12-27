@@ -191,6 +191,10 @@ export const confirmedFor = (groups: WarningGroup[], studentId?: string): Prisma
     .flatMap(({ warnings }) => warnings)
     .map((w) => (w.code === 'W49' ? { code: w.code, params: { count: w.params.count } } : w))
 
+/** For one entry about many students, without entries of their own: the warnings of each student, with the ID and no name (AS 1.9) */
+export const confirmedForAll = (groups: WarningGroup[]): Prisma.InputJsonObject[] =>
+  groups.flatMap((group) => confirmedFor([group], group.student?.id).map((w) => (group.student ? { ...w, studentId: group.student.id } : w)))
+
 export const placeOf = (e: EnrollmentFact) => ({
   studentId: e.studentId, enrollmentId: e.id, offeringId: e.offering.id, classId: e.classId,
 })

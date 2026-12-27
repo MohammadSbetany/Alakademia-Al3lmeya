@@ -6,7 +6,7 @@ import { changePassMark, changePercentages, saveAdminGrade } from '@/lib/grades/
 import { recordRecitations, setRequiredHizb } from '@/lib/grades/recitations'
 import { adminRow, teacherRow } from '@/lib/grades/staff-view'
 import { ACTIVITIES } from '@/lib/grades'
-import { at, codes, confirm, insist, klass, member, passed, saved, unchanged } from '../academics/world'
+import { at, codes, confirm, entriesOf, insist, klass, member, passed, saved, unchanged } from '../academics/world'
 import { asAdmin, enter, factOf, fill, gradeExam, gradeSchool, NOW, parts, release, sit, transfer, undoTransfer, type School } from './world'
 
 // The independent review of tasks 1 to 13 and 23. The expected numbers were calculated by hand from the requirements
@@ -97,6 +97,22 @@ describe('an old page of an admin grade is refused (15.8, AS 20.10)', () => {
     expect(codes(await unchanged(() => save(s, id, midterm, seen, '21')([])))).toBe('academics.staleData')
     await confirm('W49', save(s, id, midterm, await entryOf(id, midterm), '21'))
   })
+})
+
+it('the entry of a new pass mark has the confirmed W52 of each student, without a name (AS 1.9, 15.2)', async () => {
+  const s = await gradeSchool(2, ['a@1'], { start: 2033 })
+  for (const student of s.students) {
+    await fill(s, student, 'a@1', 10, 20, '15')
+    await release(s, student.e['a@1'])
+  }
+  const [{ id, membershipId }] = s.students
+  await passed(id, membershipId)
+  const { entries } = await entriesOf(() => confirm('W49 W50 W52', (confirmed) =>
+    changePassMark(asAdmin(s.admin), { academicYearId: s.yearId, seen: 60, passMark: '76', confirmed })))
+  expect(entries).toMatchObject([{ action: 'pass_mark_changed', details: { warnings: [
+    { code: 'W49', params: { count: 2 } }, { code: 'W50', params: { count: 2 } }, { code: 'W52', studentId: id, params: { label: 'PASSED' } },
+  ] } }])
+  expect(JSON.stringify(entries)).not.toContain('STUDENT')
 })
 
 describe('calculated by hand', () => {

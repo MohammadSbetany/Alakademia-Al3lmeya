@@ -3,7 +3,7 @@ import * as rows from '@/lib/db/queries/grade-changes'
 import { loadFacts } from '@/lib/db/queries/grade-facts'
 import { lockExam } from '@/lib/exams/access'
 import { exactText, hundredths, readNumber } from './display'
-import { confirmedFor, placeOf, toDecision, withGradeEffects } from './effects'
+import { confirmedFor, confirmedForAll, placeOf, toDecision, withGradeEffects } from './effects'
 import { compare, decimal, equal, sum, ZERO } from './fraction'
 import { lockSubjects } from './locks'
 import { entryKey } from './staff-view'
@@ -76,7 +76,7 @@ export const changePassMark: Op<{ academicYearId: string; seen: number; passMark
     return withGradeEffects<null>(c, { academicYearId }, {
       confirmed,
       log: (groups) => recordChange(c, [{
-        action: 'pass_mark_changed', details: { academicYearId, old, new: passMark, warnings: confirmedFor(groups) },
+        action: 'pass_mark_changed', details: { academicYearId, old, new: passMark, warnings: confirmedForAll(groups) },
       }]),
     }, async () => {
       await rows.savePassMark(c.tx, academicYearId, passMark)

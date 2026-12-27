@@ -1068,7 +1068,7 @@ The 16 action names of 15.1 join `AuditAction`. Entries are written with `record
 | Action | `details` |
 |--------|-----------|
 | `grade_percentages_changed` | `offeringId`, `old`, `new` (changed ones only), `total` |
-| `pass_mark_changed` | `academicYearId`, `old`, `new` |
+| `pass_mark_changed` | `academicYearId`, `old`, `new`. There are no entries of the students, so this one has the confirmed W52 of each student, with `studentId` |
 | `activities_grade_*` | student, enrollment, offering, class, `old`, `oldOutOf`, `new`, `outOf` |
 | `admin_grade_saved`, `admin_grade_removed` | the same with `part`; `missing: true` from "احتساب الناقص صفرًا" |
 | `exam_result_accepted`, `exam_result_declined` | student, enrollment, offering, class, `examId`, `attemptId`, `points`, `total` |
