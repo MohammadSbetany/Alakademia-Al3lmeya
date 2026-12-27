@@ -11,7 +11,9 @@ export { changeInput } from './input'
 export { addStudents, planMain, transferStudent, type AddResult, type MainPlan, type Single } from './main-membership'
 export { fitsAsNextClass, newYearDates, yearName } from './rules'
 export { authorizeChange, runAction } from './server-context'
-export { enrollInSubject, planSingle, type SinglePlan, type SingleSubject } from './single-subjects'
+export {
+  endEnrollment, enrollInSubject, planSingle, undoEnrollment, type SinglePlan, type SingleSubject,
+} from './single-subjects'
 export type { StudyYear, YearDates } from './state'
 export {
   addClassSubject, assignTeacher, createAcademicYear, createClass, createSubject, endAssignment, removeClassSubject,

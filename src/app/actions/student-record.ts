@@ -2,10 +2,11 @@
 
 import { z } from 'zod'
 import {
-  authorizeChange, changeInput, enrollInSubject, fail, runAction, transferStudent, type Outcome,
+  authorizeChange, changeInput, endEnrollment, enrollInSubject, fail, runAction, transferStudent, undoEnrollment,
+  type Outcome,
 } from '@/lib/academics'
 
-const { id, day, studyYear, confirmed } = changeInput
+const { id, day, reason, studyYear, confirmed } = changeInput
 
 const transfer = z.strictObject({
   membershipId: id,
@@ -35,4 +36,27 @@ export async function enrollInSubjectAction(raw: unknown): Promise<Outcome<{ enr
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, newSubject, raw, enrollInSubject)
+}
+
+const ending = z.strictObject({
+  enrollmentId: id,
+  kind: z.enum(['LEFT', 'REMOVED']),
+  reason,
+  endedOn: day,
+  confirmed,
+})
+
+/** "Left" or "removed" for one subject. The membership and its other subjects stay */
+export async function endEnrollmentAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, ending, raw, endEnrollment)
+}
+
+const oneEnrollment = z.strictObject({ enrollmentId: id, confirmed })
+
+export async function undoEnrollmentAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, oneEnrollment, raw, undoEnrollment)
 }

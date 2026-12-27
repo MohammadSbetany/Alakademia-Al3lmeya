@@ -240,7 +240,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: any study year, with and without a main membership; several subject-only memberships; no class, and a class that the offering does not serve; no counted year; W1, W4, W8, W9 and W18; 8 parallel requests for a student with 2 subjects save one, and parallel confirmations of "4" save one
   - _Requirements: 1.8, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.8, 8.9, 9.1, 9.2, 9.4, 10.5, 10.6_
 
-- [ ] 30. End a single enrollment and undo it
+- [x] 30. End a single enrollment and undo it
   - Prototype: `src/lib/academics/single-endings.ts`
   - Files: `src/lib/academics/single-subjects.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/single-endings.test.ts`
   - Tests: recorded late, with W4; a subject added to a past semester by mistake; a moved enrollment does not end before its membership started; the main membership and its other subjects stay; the last subject ends a subject-only membership, but not while a completed one is left; the undo gives the same back; no undo in a class that has ended; W1, W8 and W9

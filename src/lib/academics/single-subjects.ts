@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import * as rows from '@/lib/db/queries/academic-changes'
-import { loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
+import { loadByEnrollment, loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
 import type { MessageKey } from '@/lib/i18n'
 import type { Day } from './calendar'
-import { fail, recordChange, runChange, type Change, type Confirmed, type Op } from './change'
-import { chooseYear, countedYear, countingOfferings, hasOffering, isOpen, semesterEnded, subjectWarnings } from './rules'
+import { DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op } from './change'
+import { subjectGone, type Ending } from './corrections'
+import {
+  chooseYear, countedYear, countingOfferings, endsWithItsLast, hasOffering, isOpen, semesterEnded, subjectWarnings,
+} from './rules'
 import type { ClassState, EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear } from './state'
 import { groupWarnings, unconfirmed, warningsFor, type Warning } from './warnings'
 
@@ -99,4 +102,88 @@ export const enrollInSubject: Op<{ studentId: string } & SingleSubject & Confirm
     if (stop) return { success: false, warnings: stop }
     const enrollmentId = await saveSingle(c, studentId, plan, warningsFor(groups, studentId))
     return { success: true, data: { enrollmentId } }
+  })
+
+type Found = NonNullable<Awaited<ReturnType<typeof loadByEnrollment>>>
+
+/** W4 (11.1): the semester is over, so this was recorded late, or the subject was added to it by mistake */
+const endedWarnings = ({ offering }: EnrollmentState, today: Day): Warning[] =>
+  semesterEnded(offering, today) ? [{ code: 'W4', params: { subject: offering.subject } }] : []
+
+/** Ends the enrollment, and with `endsMembership` its subject-only membership too, in one action (8.10) */
+async function saveEnd(
+  c: Change,
+  { student, enrollment, membership }: Found,
+  { kind, reason, endedOn }: Ending,
+  endsMembership: boolean,
+  warnings: Warning[]
+): Promise<void> {
+  const actionId = randomUUID()
+  await rows.insertActions(c.tx, [{ id: actionId, studentId: student.id, reason }], c)
+  await rows.endEnrollments(c.tx, kind, [{ id: enrollment.id, endedOn, actionId }])
+  if (endsMembership) await rows.endMemberships(c.tx, kind, [{ id: membership.id, endedOn, actionId }])
+  await recordChange(c, [
+    {
+      action: 'enrollment_ended',
+      details: {
+        actionId, studentId: student.id, classId: membership.class.id, offeringId: enrollment.offering.id,
+        enrollmentId: enrollment.id, kind, reason, date: endedOn, membershipEnded: endsMembership, warnings,
+      },
+    },
+  ])
+}
+
+/** 11.1 to 11.4, 11.8 and 8.10. The chosen enrollment always ends, also a completed one */
+export const endEnrollment: Op<{ enrollmentId: string } & Ending & Confirmed> = (
+  ctx,
+  { enrollmentId, confirmed, ...ending }
+) =>
+  runChange(ctx, async (c) => {
+    const reason = ending.reason.trim()
+    if (!reason) return fail('academics.reasonRequired', 'reason')
+    const found = await loadByEnrollment(c.tx, enrollmentId)
+    if (!found || found.enrollment.endedOn) return fail('academics.staleData')
+    const { student, enrollment, membership } = found
+    // An enrollment that moved is older than its membership
+    const first = enrollment.startedOn > membership.startedOn ? enrollment.startedOn : membership.startedOn
+    if (ending.endedOn > c.today || ending.endedOn < first) return fail('academics.endDateInvalid', 'endedOn')
+    const groups = groupWarnings(student, endedWarnings(enrollment, c.today))
+    const stop = unconfirmed(groups, confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+    const endsMembership = endsWithItsLast(student, membership, [enrollment])
+    await saveEnd(c, found, { ...ending, reason }, endsMembership, warningsFor(groups, student.id))
+    return DONE
+  })
+
+/** 12.2 to 12.5. In a class that ended early or was a mistake, the page offers the undo of the membership */
+export const undoEnrollment: Op<{ enrollmentId: string } & Confirmed> = (ctx, { enrollmentId, confirmed }) =>
+  runChange(ctx, async (c) => {
+    const found = await loadByEnrollment(c.tx, enrollmentId)
+    if (!found?.enrollment.endedOn) return fail('academics.staleData')
+    const { student, enrollment, membership } = found
+    if (membership.endedOn || membership.mistakeActionId) return fail('academics.staleData')
+    const { offering } = enrollment
+    if (!hasOffering(membership.class, offering.id)) return { success: false, ...subjectGone([enrollment]) }
+    const before = countingOfferings(student)
+    if (before.some((o) => o.id === offering.id)) return fail('academics.alreadyInOffering')
+    const warnings = subjectWarnings(before, [...before, offering], [offering])
+    if (!student.active) warnings.push({ code: 'W9', params: {} })
+    const groups = groupWarnings(student, warnings)
+    const stop = unconfirmed(groups, confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+
+    const actionId = randomUUID()
+    await rows.insertActions(c.tx, [{ id: actionId, studentId: student.id }], c)
+    await rows.reopenEnrollments(c.tx, [enrollmentId])
+    await recordChange(c, [
+      {
+        action: 'enrollment_restored',
+        details: {
+          actionId, undoneActionId: enrollment.endActionId, studentId: student.id, classId: membership.class.id,
+          offeringId: offering.id, enrollmentId, date: c.today, old: { endedOn: enrollment.endedOn },
+          warnings: warningsFor(groups, student.id),
+        },
+      },
+    ])
+    return DONE
   })

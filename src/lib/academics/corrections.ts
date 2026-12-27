@@ -91,6 +91,12 @@ export type UndoPlan = {
   warnings: Warning[]
 }
 
+/** 12.5 as an error, when nothing at all can be opened again */
+export const subjectGone = (gone: EnrollmentState[]) => ({
+  error: 'academics.note.subjectGone' as const,
+  params: { subject: new Intl.ListFormat('ar').format(gone.map((e) => e.offering.subject)) },
+})
+
 /** The mark lies on top, so it is undone first */
 const lastAction = (m: MembershipState) => m.mistakeActionId ?? m.endActionId
 
@@ -129,8 +135,7 @@ export function planUndo(
   const back = [...reopens, ...movesBack]
   const isEmpty = back.length === 0 && !s.enrollments.some((e) => e.membershipId === m.id && !e.endedOn)
   if (opens && m.kind === 'SUBJECT_ONLY' && isEmpty) {
-    const subjects = gone.map((e) => e.offering.subject)
-    return { error: 'academics.note.subjectGone', params: { subject: new Intl.ListFormat('ar').format(subjects) } }
+    return subjectGone(gone)
   }
 
   // 2. A student is in one main class, and once in the same class
