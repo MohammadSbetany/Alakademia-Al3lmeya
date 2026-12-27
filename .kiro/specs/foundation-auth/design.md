@@ -601,10 +601,27 @@ Delete the session of this browser's token
   → The database fails: log it without its message, and continue
 Clear the cookie, and the cookie with the search text of the accounts page
   ↓
-Redirect to /login
+Redirect to /login. With JavaScript, LogoutButton loads /login as a new page, so the memory of the router and the data of the old session are gone
 ```
 
-Login and logout replace the page in the browser history. The browser keeps no private page, so the back button shows the login page after a logout.
+Login and logout replace the page in the browser history. When the logout gets no answer (no connection, 429, 5xx), the page stays as it is and says so.
+
+**Private pages after a logout.** `no-store` is not enough: the router of Next.js keeps visited pages for the back button without asking the server, some browsers keep whole pages in memory, and other tabs stay open. One component solves this for all pages with a login: `SessionWatch`, in `Navigation`. Only the page of a running exam has no navigation, and keeps its own rule (exam-taking 13.5).
+
+- It asks `GET /api/session`. The route answers with the account ID of the person who asks, and `requireAuth()` sends everyone else to the login. The component compares the ID with the one its page was made for. No name or number is in the answer, and no ID is in an address, a log or a message between tabs.
+
+| Answer | Open page | Page that comes back |
+|---|---|---|
+| The same person | Stays | Is shown again |
+| Redirect to `/login` | Full load, so the server chooses the address of the login | The same |
+| Another person | Full load of `/`, the dashboard of that person | The same |
+| No connection, 429, 5xx or anything else | Stays, with its unsaved work | Stays covered, with a message and a button |
+
+- After an unclear answer it asks again after 2, 5, 15 and then every 60 seconds, and when the connection is back.
+- **An open page asks** 1 and 5 seconds after a login or a logout in another tab, and when its tab is shown again. The other tab sends only the word `login` or `logout` on `BroadcastChannel('session')`: `LogoutButton` when it is pressed and when the logout is done, `LoginForm` when it goes away. A page that nobody touches asks nothing.
+- **A page that comes back** is covered until the answer is there. `Navigation` gives every answer of the server a new random `stamp`, so a stamp that was already shown comes from the memory of the router. For the memory of the browser, the page is covered when it is left (`pagehide`), and asks at `pageshow`. Covered means `visibility: hidden` for the whole page (`data-covered` in `globals.css`), so typed text and the place on the page stay. The cost is one small request for each use of the back button.
+- **Unsaved work** (`useLeaveGuard`) holds the page only while the answer is not clear. When the session is over, nothing can be saved any more and the data of someone else may be on the screen, so `stopGuarding()` ends the question of the browser and the page goes.
+- `/403` has a logout button but no private data, so it has no `SessionWatch`.
 
 ### Account List
 
