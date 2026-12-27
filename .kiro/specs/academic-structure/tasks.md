@@ -317,21 +317,21 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: back to open, and back to "left"; another open main membership closes with W10; W9 and W11; all orders of leaving, result, mistake, withdrawal and undo
   - _Requirements: 14.12, 14.14, 16.13_
 
-- [ ] 61. Changes for grades
+- [x] 61. Changes for grades
   - What spec 8 needs from the finished tasks 37, 38 and 45, and the hooks of task 40. The texts were corrected in 8.11, 14.13, 15.2 and 21.10, and in §6.1, §7.8, §8.1 and §9.
   - `recordYearResultIn(c, …)` with `result: null` for withdrawing. The empty `resultWarnings()` and `placeAfter()` in `later-specs.ts`. `afterCommit` in `Change`, also for `changeAccount()`. `semester` in `LeftOut`. `placeAfter()` after a passed year 3 recitation, a next class and a reactivation.
   - Files: `src/lib/db/after-commit.ts`, `src/lib/academics/change.ts`, `src/lib/academics/year-results.ts`, `src/lib/academics/later-specs.ts`, `src/lib/academics/rules.ts`, `src/lib/academics/recitations.ts`, `src/lib/academics/structure.ts`, `src/lib/accounts/change.ts`, `src/lib/accounts/account-status.ts`, `tests/integration/academics/for-grades.test.ts`
   - Tests: an automatic result of a subject-only membership with an active subject is saved, the same by admin is `staleData`; an automatic change of it with a later main class goes on, the same for a main class stops with W17; an automatic withdrawal for a subject-only membership, also of a deactivated student; an error in `afterCommit` leaves the saved change and the answer as they are; `afterCommit` runs once after a deadlock, and not after a refused change; the three calls of `placeAfter()`; the semester of a left-out subject
   - _Requirements: 8.11, 14.12, 14.13, 21.10_
 
-- [ ] 39. Place a student in the new year
-  - Also the waiting list query and its reasons. Split `placeStudentIn` into `planPlacement(tx, input)` and saving.
+- [x] 39. Place a student in the new year
+  - Also the waiting list query and its reasons. Split `placeStudentIn` into `planPlacement(tx, input, today)` and saving.
   - Prototype: `placeStudent` in `src/lib/academics/main-membership.ts`, `waitingStudents` in `src/lib/academics/access.ts`, example A and the automatic test in `tests/scenarios.test.ts`
   - Files: `src/lib/academics/main-membership.ts`, `src/lib/academics/access.ts`, `src/lib/db/queries/academic-lists.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/placement.test.ts`
   - Tests: example A of §8.2; every reason of 15.2, also several at once; ناجح in year 4 is not on the list; W1, W4, W8, W9, W10, W11, W15 and W18; an error in one single subject saves nothing; all, some and none of the subjects again; two placements at the same time
   - _Requirements: 15.1, 15.2, 15.6, 15.8, 15.9, 15.10, 15.11, 16.13, 17.3, 20.11_
 
-- [ ] 40. Place several students, and run as an automatic change
+- [x] 40. Place several students, and run as an automatic change
   - Files: `src/lib/academics/main-membership.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/placement.test.ts`, `tests/integration/academics/automatic.test.ts`, `tests/integration/academics/random-actions.test.ts`
   - Tests: a student who took one of the subjects before is refused and the others are placed; an automatic result goes on with W13; an automatic placement stops for each other warning, returns the reasons, and the student stays on the waiting list with the result; the second try works after a passed recitation (the test inserts the entry, because task 45 comes later); automatic changes use today and are marked in the audit entry; no Server Action can start an automatic change; the random actions include results, withdrawal and placement; `planPlacement` gives the same warnings as the stopped placement and changes nothing
   - _Requirements: 1.11, 15.12, 21.6, 21.10, 21.11, 21.13_

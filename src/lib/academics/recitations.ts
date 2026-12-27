@@ -4,6 +4,7 @@ import { findRecitationsInUse } from '@/lib/db/queries/academic-state'
 import { teachesStudent } from './access'
 import type { Day } from './calendar'
 import { changes, DONE, fail, isOldPage, recordChange, runChange, type Change, type Op } from './change'
+import { placeAfter } from './later-specs'
 
 // The year 3 recitation: 2 juz' in one session (Requirement 16). It changes no membership (16.15).
 
@@ -16,6 +17,12 @@ function check({ result, recitedOn }: RecitationForm, { today }: Change): Recita
   if (!result) return fail('academics.recitationResultRequired', 'result')
   if (recitedOn > today) return fail('academics.recitationDateInvalid', 'recitedOn')
   return { result, recitedOn }
+}
+
+/** After every change of the entries. The one in use can be another one than the one that was saved */
+async function placeIfPassed(c: Change, studentId: string): Promise<void> {
+  const [inUse] = await findRecitationsInUse(c.tx, [studentId])
+  if (inUse?.result === 'PASSED') await placeAfter(c, [studentId])
 }
 
 const isSame = (a: Recitation, b: Recitation) => a.result === b.result && a.recitedOn === b.recitedOn
@@ -54,6 +61,7 @@ export const recordRecitation: Op<{ id: string; studentId: string } & Recitation
     await recordChange(c, [
       { action: 'year3_recitation_recorded', details: { recitationId: id, studentId, new: values } },
     ])
+    await placeIfPassed(c, studentId)
     return DONE
   })
 
@@ -82,6 +90,7 @@ export const changeRecitation: Op<{ id: string; shown?: Recitation } & Recitatio
     await recordChange(c, [
       { action: 'year3_recitation_changed', details: { recitationId: id, studentId, old, new: values } },
     ])
+    await placeIfPassed(c, studentId)
     return DONE
   })
 
@@ -93,5 +102,6 @@ export const cancelRecitation: Op<{ id: string }> = (ctx, { id }) =>
     const { adminId, studentId, old } = entry
     await rows.saveRecitation(c.tx, id, old, null, adminId, c.now)
     await recordChange(c, [{ action: 'year3_recitation_cancelled', details: { recitationId: id, studentId, old } }])
+    await placeIfPassed(c, studentId)
     return DONE
   })

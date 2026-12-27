@@ -1231,7 +1231,7 @@ subjectsByClass(state, moves): { classId; subjectId; enrolled }[]   // 21.8, for
 taughtSubjects(tx, teacherId): Promise<{ subjectId; academicYearId }[]> // Open and ended assignments, each pair once, for the books. Built with task 14
 hasAcademicRecords(tx, studentId, membershipId): Promise<boolean>   // 21.12, false until specs 5, 7 and 8
 year3Result(tx, studentId): Promise<'PASSED' | 'NOT_PASSED' | null>
-waitingReasons(state, nextClass): WaitingReason[]                   // 15.2
+waitingReasons(state, nextClass): WaitingReason[]                   // 15.2. A next class that does not fit any more counts as not set
 ```
 
 | 21.7 | `status` |
@@ -1249,7 +1249,7 @@ waitingReasons(state, nextClass): WaitingReason[]                   // 15.2
 **For spec 8**
 
 1. It calls `recordYearResultIn` and `placeStudentIn` inside its own `runChange` with `actor: 'automatic'` and `ipAddress: null`, one student per call. The checks, warnings and audit entries are the same as for admin (21.10). The audit entry has `automatic: true` and no user.
-2. If `placeStudentIn` returns `warnings`, the student stays on the waiting list with these reasons (21.11). The result stays, because it was saved in its own transaction. `planPlacement(tx, input)`, the part of `placeStudentIn` before saving, gives the same warnings without a change: the waiting list shows them for its 20 students.
+2. If `placeStudentIn` returns `warnings`, the student stays on the waiting list with these reasons (21.11). The result stays, because it was saved in its own transaction. `planPlacement(tx, input, today)`, the part of `placeStudentIn` before saving, gives the same warnings without a change: the waiting list shows them for its 20 students.
 3. The target is the valid next class of the old class, with all its subjects. A student who took one of these subjects before is not placed automatically, as in `placeStudents` (15.12).
 4. It tries again after a passed year 3 recitation, a new next class and a reactivated account. These three operations call `placeAfter(c, studentIds)` from `later-specs.ts` before they return; it does nothing until spec 8. It needs only `clock` and `afterCommit`. A reactivation does not run in `runChange()`, so `changeAccount()` of `lib/accounts` has the same list. It runs when the user rows are free again, so rule 3 of §6.1 holds. A second call after a success places nobody twice.
 5. For the grades of a transferred subject it follows `transferred_from_id` from the new enrollment to the old one. A moved enrollment needs nothing.

@@ -1,4 +1,7 @@
-import type { Prisma } from '@/generated/prisma/client'
+import type { Prisma, YearResult } from '@/generated/prisma/client'
+import type { Change } from './change'
+import type { MembershipState, StudentState } from './state'
+import type { Warning } from './warnings'
 
 // What the operations ask about parts of the site that do not exist yet
 
@@ -13,3 +16,19 @@ export async function hasAcademicRecords(
 ): Promise<boolean> {
   return false
 }
+
+/** More warnings before admin records a year result. Spec 8 compares the result with the grades (W53, W54) */
+export async function resultWarnings(
+  _tx: Prisma.TransactionClient,
+  _student: StudentState,
+  _membership: MembershipState,
+  _result: YearResult
+): Promise<Warning[]> {
+  return []
+}
+
+/**
+ * Something changed that these students may have waited for: a passed year 3 recitation, a next class, an active
+ * account. Spec 8 adds its automatic placement to `afterCommit`. It must not run inside the change.
+ */
+export async function placeAfter(_change: Pick<Change, 'clock' | 'afterCommit'>, _studentIds: string[]): Promise<void> {}

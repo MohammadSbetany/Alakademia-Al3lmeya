@@ -1,3 +1,4 @@
+import { placeAfter } from '@/lib/academics/later-specs'
 import { recordAuditLog } from '@/lib/audit'
 import { deleteUserSessions } from '@/lib/auth'
 import { lockAccounts, updateUser } from '@/lib/db/queries/users'
@@ -26,12 +27,13 @@ export function deactivateAccount(admin: ActingAdmin, accountId: string): Promis
 
 /** The user can log in again with the same phone and ID number */
 export function reactivateAccount(admin: ActingAdmin, accountId: string): Promise<AccountResult<null>> {
-  return changeAccount(async (tx) => {
+  return changeAccount(async (tx, afterCommit) => {
     const account = await lockForChange(tx, admin, accountId)
     if (account.active) return null
 
     await updateUser(tx, accountId, { deactivatedAt: null })
     await recordAuditLog(tx, admin.id, 'account_reactivated', { accountId }, admin.ipAddress)
+    if (account.role === 'STUDENT') await placeAfter({ clock: () => new Date(), afterCommit }, [accountId])
     return null
   })
 }
