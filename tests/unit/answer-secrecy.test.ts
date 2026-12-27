@@ -27,6 +27,7 @@ const STAFF = [
 const STUDENT_FILES = [
   'components/exams/MakeupRequest.tsx',
   'lib/db/queries/exam-intro.ts', 'lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/makeups.ts',
+  'lib/db/queries/own-exams.ts',
   'lib/db/queries/practice-questions.ts', 'lib/exams/intro-rules.ts', 'lib/exams/request-makeup.ts', 'lib/exams/rules.ts',
 ]
 

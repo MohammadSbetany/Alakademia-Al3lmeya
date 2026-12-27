@@ -103,6 +103,13 @@ const BEFORE_LOGIN = new RegExp(
     `(\\s*if \\(!hasOwnOrigin\\(request\\.headers\\)\\) return forbidden\\(\\);?(?=\\s))?`
 )
 
+// The three routes of an attempt share one beginning, attemptRoute(). tests/integration/exam-taking/routes.test.ts proves
+// what it checks. The call is the only statement, and nothing is read while its arguments are made.
+const ATTEMPT_ROUTE = new RegExp(
+  `^async function (?:POST|PUT)\\(request: Request, \\{ params \\}: AttemptParams\\) \\{` +
+    `\\s*return attemptRoute\\(request, params, schema, \\(ctx, [^()]*\\) =>\\s*\\w+\\(ctx, \\{[^(){}]*\\}\\)\\)\\s*$`
+)
+
 // The two pages of an exam read the ID first, so the login returns to the exam (exam-taking 17.4).
 // Only this form, so nothing about the exam can be read before the check.
 const EXAM_PAGE = 'src/app/exams/[id]/page.tsx'
@@ -123,6 +130,7 @@ function findProblem(file: string, part: string, { isActions, isRoute }: { isAct
   if (isActions && AUTHORIZE_CHANGE.test(part)) return null
   if (EXAM_FORMS[file]?.test(part)) return null
   if (isRoute) {
+    if (ATTEMPT_ROUTE.test(part)) return null
     const [, , origin] = part.match(BEFORE_LOGIN) ?? []
     if (CHANGES_DATA.test(part) && !origin) return 'must start with `if (!hasOwnOrigin(request.headers)) return forbidden()`'
     part = part.replace(BEFORE_LOGIN, '$1')
@@ -155,6 +163,9 @@ describe('every page, API route and Server Action', () => {
         'src/app/actions/auth.ts#loginUser',
         'src/app/actions/auth.ts#logoutUser',
         'src/app/api/lectures/[id]/attendance/route.ts#POST',
+        'src/app/api/exams/[id]/attempt/route.ts#POST',
+        'src/app/api/attempts/[id]/page/route.ts#POST',
+        'src/app/api/attempts/[id]/answers/route.ts#PUT',
       ])
     )
   })
@@ -268,6 +279,35 @@ describe('the scan', () => {
       expect(bad(DOWNLOAD, source([...lines.toSpliced(i, 1), lines[i]]))).toEqual([DOWNLOAD])
       expect(bad(DOWNLOAD, source(lines.with(i, `  //${lines[i]}`)))).toEqual([DOWNLOAD])
     }
+  })
+
+  const attempt = (body: string, head = 'async function POST(request: Request, { params }: AttemptParams)') =>
+    `export ${head} {\n${body}}\n`
+  const CALL = '  return attemptRoute(request, params, schema, (ctx, { id, arrivedAt }, input) =>\n    save(ctx, { id, arrivedAt, ...input }))\n'
+
+  it('accepts a route that is only a call of attemptRoute()', () => {
+    expect(bad(route, `const schema = z.strictObject({})\n${attempt(CALL)}`)).toEqual([])
+  })
+
+  it.each([
+    ['something before it', `  await save(params)\n${CALL}`],
+    ['the call without return', CALL.replace('return ', '')],
+    ['the call in a comment', `  // ${CALL}`],
+    ['the call in a condition', `  if (request.headers.get('x'))\n${CALL}`],
+    ['a schema that is made from the request', CALL.replace('schema', 'await read(request)')],
+    ['data that is read for the arguments', CALL.replace('...input }', 'exam: await find(id) }')],
+    ['another request', CALL.replace('(request,', '(new Request(url),')],
+    ['work that does not get the person', CALL.replace('save(ctx,', 'save(null,')],
+    ['another helper', CALL.replace('attemptRoute', 'myRoute')],
+    ['something after it', `${CALL}  || await save()\n`],
+  ])('refuses attemptRoute() with %s', (_case, body) => {
+    expect(bad(route, attempt(body))).toEqual([`${route}#POST`])
+  })
+
+  it('refuses attemptRoute() in another method, in an action, and with a default value that reads data', () => {
+    expect(bad(route, attempt(CALL, 'async function GET(request: Request, { params }: AttemptParams)'))).toEqual([`${route}#GET`])
+    expect(bad(route, attempt(CALL, 'async function POST(request: Request, { params }: AttemptParams, x = read())'))).toEqual([`${route}#POST`])
+    expect(bad(actions, `'use server'\n${attempt(CALL)}`)).toEqual([`${actions}#POST`])
   })
 
   it('refuses the origin check as the only check of an action or a page', () => {

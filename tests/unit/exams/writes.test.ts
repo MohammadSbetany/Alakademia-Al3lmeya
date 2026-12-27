@@ -7,6 +7,9 @@ import { describe, expect, it } from 'vitest'
 const MODELS = {
   AnswerKey: 'answer_keys',
   Exam: 'exams',
+  ExamAnswer: 'exam_answers',
+  ExamAttempt: 'exam_attempts',
+  ExamIntroAnswer: 'exam_intro_answers',
   ExamIntroQuestion: 'exam_intro_questions',
   ExamMakeup: 'exam_makeups',
   ExamQuestion: 'exam_questions',
