@@ -128,14 +128,14 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: 24 hours to the millisecond; demo at its end; makeup exams and requests; stays released; only the makeup student waits; cancelled and restored; 60 random stories against a simulation; `stateOf` equals `examState`; 2,000 exams
   - _Requirements: 9.9, 12.1, 12.2, 12.3, 12.4_
 
-- [ ] 8. Add the queries for students and for practice
+- [x] 8. Add the queries for students and for practice
   - `studentQuestions()` and the practice filter of §7.2 with `shareBank()`.
   - Design: §7.2, §9. Prototype: `src/lib/db/queries/exam-view.ts`, `practice-questions.ts`, there still with `stillAllowed()`: build `allAllowed()` of §7.2 instead (`.kiro/specs/practice-exams/prototype/`). Missing: tests with rows
   - Files: `src/lib/db/queries/exam-view.ts`, `practice-questions.ts`, `tests/integration/exams/practice.test.ts`
   - Tests: no difficulty, correct answer, version, position or bank ID in a student question; hidden, draft, demo, published, released, cancelled, removed and dropped questions; a draft after its semester; a makeup exam of this student; similar questions both ways; equal to a second, simple calculation; `allAllowed()` is false when the old version that a student saw has the text of a secret question, and stays true after an edit alone
   - _Requirements: 12.5, 12.6_
 
-- [ ] 9. Add the secrecy test
+- [x] 9. Add the secrecy test
   - The two tests of §9. Behaviour: ask for a response of a student, change only the answer keys, ask again, compare. Files: only listed files read `answerKey`, `answer_keys` or the items of an import preview, and no import from a student query or page reaches them. **Every later task that adds a student response or a file that reads answers adds it here.**
   - Design: §9. Prototype: `tests/exams/secrecy.test.ts`. Missing: `ImportPreview` items (they hold the correct answers); the lists are for files that do not exist yet
   - Files: `tests/integration/exams/secrecy.test.ts`, `tests/unit/answer-secrecy.test.ts`

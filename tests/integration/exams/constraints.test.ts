@@ -80,7 +80,8 @@ describe('the rules in the PostgreSQL catalog', () => {
       SELECT c.collname::text AS "line" FROM pg_attribute a JOIN pg_collation c ON c.oid = a.attcollation
       WHERE a.attrelid = 'questions'::regclass AND a.attname = 'search_text'`)).toEqual(['C'])
     expect(await read(db.$queryRaw`
-      SELECT conname::text AS "line" FROM pg_constraint WHERE condeferred AND conrelid = 'questions'::regclass`)).toEqual(['questions_id_version_fkey'])
+      SELECT conname::text AS "line" FROM pg_constraint
+      WHERE conrelid = 'questions'::regclass AND condeferred`)).toEqual(['questions_id_version_fkey'])
   })
 
   it('protects a question before the exam only against another content', async () => {
