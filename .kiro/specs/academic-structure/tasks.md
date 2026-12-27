@@ -83,7 +83,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: every field of a student with several classes, a result, a mistake and a moved enrollment; the number of queries is the same for 1 and 100 students; only the recitation entry in use counts
   - _Requirements: 16.8, 21.9_
 
-- [ ] 7. Add the status rules
+- [x] 7. Add the status rules
   - `membershipStatus`, `enrollmentStatus`, `endingWith`, the latest main membership, the label of a class for the student, W1 and W8, W11, allowed start days.
   - Prototype: first and last part of `src/lib/academics/rules.ts`. Correct the status and add `endingWith` from §4
   - Files: `src/lib/academics/rules.ts`, `tests/unit/academics/status.test.ts`
