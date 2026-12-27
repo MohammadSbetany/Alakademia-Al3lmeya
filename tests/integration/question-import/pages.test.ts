@@ -1,12 +1,18 @@
 import { clearCookies } from '../setup/next-mocks'
 import { randomUUID } from 'node:crypto'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import UploadPage from '@/app/admin/question-bank/[subjectId]/import/page'
 import { db } from '@/lib/db'
 import { messages } from '@/lib/i18n'
 import { school, type School } from '../exams/world'
 import { itIsOnlyForAdmins, logInAs } from '../setup/log-in'
+
+// The forms need the router of a real page
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  useRouter: () => ({ push: () => {} }),
+}))
 
 const labels = messages.questionImportNew
 const notFound = { digest: expect.stringContaining('404') }
