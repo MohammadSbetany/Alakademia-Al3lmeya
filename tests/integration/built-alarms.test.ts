@@ -106,7 +106,7 @@ it('counts an error of a page, an action and a route once, wherever it happens, 
     for (const table of ['subjects', 'offerings', 'exams', 'book_files']) await hide(table)
     expect((await get('/admin/subjects')).status).toBe(500) // 2. A page
     await get('/admin/subjects', { RSC: '1' }) // 3. A click on its link
-    await act('offeringChoicesAction', 'not an id') // 4. An action that throws
+    await act('offeringChoicesAction', randomUUID()) // 4. An action that throws
     await act('createSubjectAction', { name: 'فقه' }) // 5. An action that catches it
     expect((await get(`/api/ready-results/marks?exam=${randomUUID()}`)).status).toBe(500) // 6. A route that throws
     const grades = { percentage: '20', grades: [{ id: randomUUID(), value: '5', seen: [null] }] }

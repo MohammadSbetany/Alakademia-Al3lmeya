@@ -9,6 +9,7 @@ import {
 import { markAddedByMistake, recordYearResult, undoMembership, withdrawYearResult } from '@/lib/academics/placing'
 import { saveClassSearch, saveStudentSearch } from '@/lib/accounts'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { asForm } from '@/lib/http/as-form'
 
 const { id, day, reason, confirmed } = changeInput
 
@@ -68,9 +69,10 @@ const searchForm = z.object({
 })
 
 /** A search for students to add, or with `list` among the students of a class. It can be a phone number */
-export async function searchStudentsAction(form: FormData): Promise<void> {
+export async function searchStudentsAction(raw: FormData): Promise<void> {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN'])
+  const form = asForm(raw)
 
   const { classId, search, list, page } = searchForm.parse(Object.fromEntries(form))
   const save = list ? saveClassSearch : saveStudentSearch

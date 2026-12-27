@@ -220,7 +220,7 @@ With a pooler, `pg_stat_ssl` shows only the way from the pooler to PostgreSQL. T
 
 - **Many failed logins:** 300 rows of `login_attempts` with `successful = false` in the last hour, or a lock whose name starts with `ip:` and that ended less than 45 minutes ago or is still active. A lock lasts 15 minutes, so this is "made in the last hour".
 - **Attack on an admin:** the same time for a lock `phone:<phone>` or `id:<hmac>` of an active admin. The lock for phone + ID (5 failures) does not count, because an admin who mistypes makes one too. The comparison is inside the database; only true or false leaves it.
-- **Server errors:** `onRequestError` and `logUnexpectedError` note the time, and `error-count.ts` keeps the last ten. The alarm is active while the oldest of them is less than 15 minutes old. So there is nothing to clean, and the limit is exact. A broken or foreign request to a Server Action is an error of Next.js too, so a visitor can cause this alarm with ten of them. It says "look at the log", which is right then.
+- **Server errors:** `onRequestError` and `logUnexpectedError` note the time, and `error-count.ts` keeps the last ten. The alarm is active while the oldest of them is less than 15 minutes old. So there is nothing to clean, and the limit is exact. A request made by hand is no error of the server, and ten of them must not start this alarm: `src/proxy.ts` refuses a POST with a foreign, broken or `null` Origin with 403 (Next.js would answer 500); `onRequestError` does not count a POST whose error has no place outside Next.js and Node.js (`isInsideNext`: a broken text or form, an unknown action, too much data; the status stays the one of Next.js, mostly 500); and actions that take a form read any other value as an empty form (`asForm`). The log gets one line a minute for each kind. `TRACE` and the path `*` fail before `src/proxy.ts` (500, uncounted, the same one line), so the server in front should refuse them.
 - **Backup** and **cleanup:** from `backup_notes` and `site_state`.
 - **Configuration:** the checks of §4.4 without the secret, asked again each time, so the alarm ends when somebody corrected the role; `OWNER_DATABASE_URL` in the environment of the running site (3.7); and the last time without an address (§2.5). The first two only in production: a developer owns the tables.
 
@@ -349,7 +349,8 @@ It has the SQL to read the audit log by time, by user and by action, for a role 
 | PostgreSQL 16 or newer with three roles, not open to the internet, encrypted, `log_error_verbosity = terse` | §4 |
 | A direct connection for migrations and backups; a pooler is allowed for the site | §4.3 |
 | A proxy that replaces one IP header, redirects http, passes on the host name | §5. A host that only adds to `X-Forwarded-For` needs an own small proxy in front |
-| A limit for floods in front of the site | A refusal costs 0.5 ms of the processor, so about 2,000 a second fill one core |
+| A limit for floods and for slow or unfinished requests in front of the site, which also refuses `TRACE` and the path `*` | A refusal costs 0.5 ms of the processor, so about 2,000 a second fill one core. The limit of the site sees neither unfinished requests nor these two |
+| No core dumps (`LimitCORE=0` or the same of the host) | A dump of the memory has the secrets |
 | Private storage for books, and another one at another place for backups, with keys that only add and deletion by age | §6.3 |
 | A scheduled command with `pg_dump` | §6.3 |
 | Secrets apart from the code, and separate ones for the build, the site and the backup | 3.7, 6.7 |

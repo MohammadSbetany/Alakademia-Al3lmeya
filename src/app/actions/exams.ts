@@ -9,6 +9,7 @@ import {
   attemptListPath, cancelExam, createExam, examInput, halfMoment, publishExam, restoreExam, toSettings, unpublishExam, updateExam,
 } from '@/lib/exams'
 import { introOf, introSources } from '@/lib/exams/intro-copy'
+import { asForm } from '@/lib/http/as-form'
 
 const { id, name, confirmed } = changeInput
 
@@ -84,9 +85,10 @@ export async function introOfAction(raw: unknown) {
 const attemptSearch = z.object({ examId: id.catch('unknown'), search: z.string().catch('') })
 
 /** The text is the name of a student, so it goes into a cookie and not into the address. The page checks the rights */
-export async function searchAttemptsAction(form: FormData): Promise<void> {
+export async function searchAttemptsAction(raw: FormData): Promise<void> {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN', 'TEACHER'])
+  const form = asForm(raw)
 
   const area = user.role === 'ADMIN' ? 'admin' : 'teacher'
   const fields = Object.fromEntries(form)

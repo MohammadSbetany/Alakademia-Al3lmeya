@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { authorizeChange, changeInput, fail, runAction, type Outcome } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { asForm } from '@/lib/http/as-form'
 import {
   bankPath, createQuestion, editQuestion, questionInput, readBankView, saveQuestionSearch, setHidden, type SaveOutcome,
 } from '@/lib/question-bank'
@@ -40,9 +41,10 @@ export async function setHiddenAction(raw: unknown): Promise<Outcome<null>> {
 const searchForm = z.object({ subjectId: id.catch('unknown'), search: z.string().catch('') })
 
 /** The words are parts of questions, so they go into a cookie and not into the address. The page checks the rights */
-export async function searchQuestionsAction(form: FormData): Promise<void> {
+export async function searchQuestionsAction(raw: FormData): Promise<void> {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN', 'TEACHER'])
+  const form = asForm(raw)
 
   const area = user.role === 'ADMIN' ? 'admin' : 'teacher'
   const fields = Object.fromEntries(form)

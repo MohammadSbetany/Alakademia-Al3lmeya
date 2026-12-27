@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { authorizeChange, changeInput, fail, runAction, type Outcome } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { MAX_QUESTIONS, pickRandomQuestions } from '@/lib/exams'
+import { asForm } from '@/lib/http/as-form'
 import { bankPath, readBankView, saveQuestionSearch, type BankRow } from '@/lib/question-bank'
 import { convertArabicDigits } from '@/lib/security'
 
@@ -48,9 +49,10 @@ export async function randomQuestionsAction(raw: unknown): Promise<Outcome<{ row
 const searchForm = z.object({ examId: id, search: z.string().catch('') })
 
 /** As the search of the bank: the words go into a cookie and not into the address. The page checks the rights */
-export async function searchExamQuestionsAction(form: FormData): Promise<void> {
+export async function searchExamQuestionsAction(raw: FormData): Promise<void> {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN', 'TEACHER'])
+  const form = asForm(raw)
 
   const area = user.role === 'ADMIN' ? 'admin' : 'teacher'
   const fields = Object.fromEntries(form)

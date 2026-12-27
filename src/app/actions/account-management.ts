@@ -7,6 +7,7 @@ import { z } from 'zod'
 import * as accounts from '@/lib/accounts'
 import type { AccountError, AccountResult, ActingAdmin, CreatedAccount } from '@/lib/accounts'
 import { readSessionCookie, requireAuth, requireRole } from '@/lib/auth'
+import { asForm } from '@/lib/http/as-form'
 import { getTrustedIpAddress, logUnexpectedError } from '@/lib/security'
 
 // A field that is missing, or that is a file, counts as empty
@@ -14,9 +15,10 @@ const text = z.string().catch('')
 
 const STALE: AccountError = { success: false, error: 'account.staleData' }
 
-export async function searchAccounts(form: FormData): Promise<void> {
+export async function searchAccounts(raw: FormData): Promise<void> {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN'])
+  const form = asForm(raw)
 
   const showAll = form.has('all')
   await accounts.saveAccountSearch(showAll ? '' : text.parse(form.get('search')))
@@ -29,10 +31,11 @@ const newAccountForm = z.object({ fullName: text, phoneNumber: text, idNumber: t
 
 export async function createAccount(
   _previous: AccountResult<CreatedAccount> | null,
-  form: FormData
+  raw: FormData
 ): Promise<AccountResult<CreatedAccount>> {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN'])
+  const form = asForm(raw)
 
   const input = newAccountForm.parse(Object.fromEntries(form))
   return run('Creating an account failed:', user.id, (admin) => accounts.createAccount(admin, input))
@@ -51,10 +54,11 @@ const editForm = z.object({
 
 export async function editAccount(
   _previous: AccountResult<null> | null,
-  form: FormData
+  raw: FormData
 ): Promise<AccountResult<null>> {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN'])
+  const form = asForm(raw)
 
   const input = editForm.safeParse(Object.fromEntries(form))
   if (!input.success) return STALE

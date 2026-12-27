@@ -7,6 +7,7 @@ import {
 } from '@/lib/academics'
 import { saveOfferingSearch, saveTeacherSearch } from '@/lib/accounts/search-cookie'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { asForm } from '@/lib/http/as-form'
 
 const { id, day, confirmed } = changeInput
 
@@ -31,9 +32,10 @@ export async function endAssignmentAction(raw: unknown): Promise<Outcome<null>> 
 const searchForm = z.object({ offeringId: id.catch('unknown'), search: z.string().catch('') })
 
 /** The text can be a phone number, so it goes into a cookie and not into the address */
-export async function searchTeachersAction(form: FormData): Promise<void> {
+export async function searchTeachersAction(raw: FormData): Promise<void> {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN'])
+  const form = asForm(raw)
 
   const { offeringId, search } = searchForm.parse(Object.fromEntries(form))
   await saveTeacherSearch(form.has('all') ? '' : search)
@@ -43,9 +45,10 @@ export async function searchTeachersAction(form: FormData): Promise<void> {
 const studentSearch = searchForm.extend({ class: id.optional().catch(undefined) })
 
 /** 19.3. The text is the name of a student, so it goes into a cookie and not into the address. The page checks the rights */
-export async function searchOfferingStudentsAction(form: FormData): Promise<void> {
+export async function searchOfferingStudentsAction(raw: FormData): Promise<void> {
   const { user } = await requireAuth()
   requireRole(user, ['TEACHER'])
+  const form = asForm(raw)
 
   const { offeringId, search, class: classId } = studentSearch.parse(Object.fromEntries(form))
   await saveOfferingSearch(offeringId, search)

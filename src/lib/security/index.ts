@@ -3,7 +3,7 @@
 export { busyAnswer } from './busy-answer'
 export { computeIdNumberHmac, extractLast4Digits, hmacWithSecrets, maskIdNumber, siteSecrets, wrapHmac } from './hmac'
 export { getIpNetwork, getTrustedIpAddress, lastMissingAddress } from './ip'
-export { hideErrorDetails, logUnexpectedError } from './log-error'
+export { hideErrorDetails, logOnceAMinute, logUnexpectedError } from './log-error'
 export { convertArabicDigits, normalizeIdNumber, normalizeName, normalizePhoneNumber } from './normalize'
 export { hasOwnOrigin } from './origin'
 export { countRequest, MINUTE, secondsLeft } from './request-limit'

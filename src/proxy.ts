@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
 import { env } from '@/lib/config/env'
 import {
-  busyAnswer, countRequest, getIpNetwork, getTrustedIpAddress, isOwnToken, MINUTE, secondsLeft, SESSION_COOKIE, tokenKey,
+  busyAnswer, countRequest, getIpNetwork, getTrustedIpAddress, hasOwnOrigin, isOwnToken, logOnceAMinute, MINUTE, secondsLeft,
+  SESSION_COOKIE, tokenKey,
 } from '@/lib/security'
 
 const isDevelopment = process.env.NODE_ENV === 'development'
@@ -60,7 +61,14 @@ function fullWindow(request: NextRequest, now: number): number | null {
   return countRequest(key, env.LIMIT_SESSION_PER_MINUTE * part, now) ? null : MINUTE
 }
 
-/** Limits the number of requests and adds headers. Permissions are checked in every page, action and route, never here. */
+/**
+ * Next.js refuses these too, but as an error of the server. Without an Origin header it is another program and not a form
+ * of another site, so Next.js lets it through. The routes under /api also refuse a missing one
+ */
+const isForeignForm = ({ method, headers }: NextRequest) =>
+  method === 'POST' && headers.has('origin') && !hasOwnOrigin(headers)
+
+/** Limits the number of requests, refuses the forms of other sites and adds headers. Permissions are checked in every page, action and route, never here. */
 export function proxy(request: NextRequest) {
   const policy = contentSecurityPolicy(randomBytes(16).toString('base64'))
   const now = Date.now()
@@ -69,6 +77,11 @@ export function proxy(request: NextRequest) {
     const busy = busyAnswer(request.headers, secondsLeft(now, full))
     busy.headers.set('Content-Security-Policy', policy)
     return busy
+  }
+  if (isForeignForm(request)) {
+    // One line, because a wrong Host header of the server in front would refuse every login
+    logOnceAMinute('A form was refused: its Origin header is not the address of the site')
+    return new NextResponse('Forbidden', { status: 403, headers: { 'Content-Security-Policy': policy, 'Cache-Control': 'no-store' } })
   }
 
   // Next.js reads the nonce from the request, and adds it to its own scripts
