@@ -405,7 +405,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Sonnet. **Needs AS 21 and 44.** Same rules as phase 13.
 
-- [ ] 43. Test the student journey in the browser
+- [x] 43. Test the student journey in the browser
   - The development seed puts the first student into the class of the sample book (done: `scripts/dev-seed/academics.ts`).
   - Files: `scripts/dev-seed.ts`, `tests/integration/seed-dev.test.ts`, `tests/e2e/books-student.spec.ts`
   - Tests with both drivers: "كتبي" → read → last page again in a second browser → download; another student and a teacher of another subject are refused; deactivation while a book is open
