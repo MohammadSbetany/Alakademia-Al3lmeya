@@ -20,8 +20,8 @@ describe('warningText', () => {
   // One of each code, with the values that must be in the text
   const cases: { [C in Warning['code']]: [Extract<Warning, { code: C }>['params'], ...string[]] } = {
     W1: [{ count: 4, semester: 'FIRST', subjects: ['a', 'b', 'c', 'd'] }, ' 4 '],
-    W2: [{ count: 5 }, ' 5 '],
-    W3: [{}],
+    W2: [{ count: 5, semester: 'SECOND' }, ' 5 ', messages.academics.semester.SECOND],
+    W3: [{ subject: 'فقه' }, 'فقه'],
     W4: [{ subject: 'a' }],
     W5: [{ count: 17 }, ' 17.'],
     W6: [{}],

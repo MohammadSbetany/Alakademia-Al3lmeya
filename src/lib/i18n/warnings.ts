@@ -12,6 +12,7 @@ export function warningText(warning: Warning): string {
   for (const [name, value] of Object.entries(warning.params)) {
     if (!Array.isArray(value)) shown[name] = value // The dialog lists the subjects of W1 below the text
   }
+  if (warning.code === 'W2') shown.semester = messages.academics.semester[warning.params.semester]
   if (warning.code === 'W14') shown.label = messages.academics.status[warning.params.label]
   if (warning.code === 'W15' || warning.code === 'W18') {
     shown.studyYear = messages.academics.studyYear[warning.params.studyYear]

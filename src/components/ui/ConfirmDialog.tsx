@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, type SyntheticEvent } from 'react'
+import { useEffect, useId, useRef, type ReactNode, type SyntheticEvent } from 'react'
 import { messages } from '@/lib/i18n'
 import { Button } from './Button'
 import { ErrorMessage } from './ErrorMessage'
@@ -8,7 +8,10 @@ import { ErrorMessage } from './ErrorMessage'
 type Props = {
   open: boolean
   title: string
-  description: string
+  /** A long one scrolls, and the buttons stay visible */
+  description: ReactNode
+  /** Between the description and the error */
+  children?: ReactNode
   confirmLabel?: string
   danger?: boolean
   /** True while the confirmed action runs */
@@ -24,6 +27,7 @@ export function ConfirmDialog({
   open,
   title,
   description,
+  children,
   confirmLabel = messages.ui.confirm,
   danger = false,
   pending,
@@ -73,11 +77,14 @@ export function ConfirmDialog({
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-line bg-surface p-5 text-ink backdrop:bg-ink/60"
     >
       {open && (
-        <div className="flex flex-col gap-4">
+        <div className="flex max-h-[calc(100dvh-5rem)] flex-col gap-4">
           <h2 id={titleId} className="text-xl font-bold">
             {title}
           </h2>
-          <p id={textId}>{description}</p>
+          <div id={textId} className="min-h-0 overflow-y-auto">
+            {description}
+          </div>
+          {children}
           <ErrorMessage>{error}</ErrorMessage>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button variant={danger ? 'danger' : 'primary'} pending={pending} onClick={onConfirm}>

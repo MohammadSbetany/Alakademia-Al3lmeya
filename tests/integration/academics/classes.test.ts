@@ -160,7 +160,7 @@ describe('createClass', () => {
     )
     expect((await stateOf(data.id)).links).toHaveLength(5)
     const w4 = ['فقه', 'تفسير', 'نحو', 'صرف'].map((name) => ({ code: 'W4', params: { subject: name } }))
-    const warnings = [{ code: 'W2', params: { count: 4 } }, { code: 'W3', params: {} }, ...w4]
+    const warnings = [{ code: 'W2', params: { count: 4, semester: 'FIRST' } }, { code: 'W3', params: { subject: 'فقه' } }, ...w4]
     expect(entries).toMatchObject([{ action: 'class_created', details: { warnings } }])
   })
 

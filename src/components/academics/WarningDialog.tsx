@@ -1,0 +1,69 @@
+'use client'
+
+import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import type { Warning, WarningGroup } from '@/lib/academics/warnings'
+import { messages, warningText } from '@/lib/i18n'
+
+type Props = {
+  groups: WarningGroup[]
+  pending: boolean
+  onConfirm: () => void
+  onBack: () => void
+  /** For an action on several students who can be left out of it */
+  onDrop?: (studentId: string) => void
+}
+
+/** Every warning of one action, in one dialog with one confirmation */
+export function WarningDialog({ groups, pending, onConfirm, onBack, onDrop }: Props) {
+  if (groups.length === 0) return null
+
+  return (
+    <ConfirmDialog
+      open
+      title={messages.warning.title}
+      confirmLabel={messages.warning.continue}
+      pending={pending}
+      onConfirm={onConfirm}
+      onClose={onBack}
+      description={
+        <div className="flex flex-col gap-3">
+          {groups.map(({ student, warnings, fingerprint }) => (
+            <div key={fingerprint} className="flex flex-col gap-1">
+              {student && <h3 className="font-bold">{student.name}</h3>}
+              <ul className="flex flex-col gap-1">
+                {warnings.map((warning, index) => (
+                  <Line key={index} warning={warning} />
+                ))}
+              </ul>
+              {student && onDrop && (
+                <div>
+                  <Button
+                    variant="secondary"
+                    disabled={pending}
+                    aria-label={`${messages.academics.new.takeOut}: ${student.name}`}
+                    onClick={() => onDrop(student.id)}
+                  >
+                    {messages.academics.new.takeOut}
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      }
+    >
+      <p className="font-bold">{messages.warning.question}</p>
+    </ConfirmDialog>
+  )
+}
+
+function Line({ warning }: { warning: Warning }) {
+  return (
+    <li>
+      {warningText(warning)}
+      {/* The subjects that the student would have */}
+      {warning.code === 'W1' && <span className="block text-muted">{warning.params.subjects.join(messages.ui.listSeparator)}</span>}
+    </li>
+  )
+}

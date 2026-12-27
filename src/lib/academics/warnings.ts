@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import type { Semester } from '@/generated/prisma/client'
 import type { StudyYear } from './state'
 
 type None = Record<string, never>
@@ -6,8 +7,8 @@ type None = Record<string, never>
 /** The parameters are exactly the numbers and names that admin sees. A later spec adds its codes here. */
 export type WarningParams = {
   W1: { count: number; semester: string; subjects: string[] }
-  W2: { count: number }
-  W3: None
+  W2: { count: number; semester: Semester }
+  W3: { subject: string }
   W4: { subject: string }
   W5: { count: number }
   W6: None
