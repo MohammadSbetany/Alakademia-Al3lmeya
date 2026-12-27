@@ -1,7 +1,7 @@
 import type { Prisma } from '@/generated/prisma/client'
 import type { ExamType } from '@/generated/prisma/enums'
 import { recordChange, type Change, type Outcome } from '@/lib/academics/change'
-import { groupWarnings, type GradeChange, type Warning, type WarningGroup } from '@/lib/academics/warnings'
+import { groupWarnings, withoutNames, type GradeChange, type Warning, type WarningGroup } from '@/lib/academics/warnings'
 import * as rows from '@/lib/db/queries/grade-changes'
 import { loadFacts } from '@/lib/db/queries/grade-facts'
 import { stopFor } from '@/lib/exams/access'
@@ -190,7 +190,7 @@ export const confirmedFor = (groups: WarningGroup[], studentId?: string): Prisma
   groups
     .filter(({ student }) => !student || student.id === studentId)
     .flatMap(({ warnings }) => warnings)
-    .map((w) => (w.code === 'W49' ? { code: w.code, params: { count: w.params.count } } : w))
+    .map(withoutNames)
 
 /** For one entry about many students, without entries of their own: the warnings of each student, with the ID and no name (AS 1.9) */
 export const confirmedForAll = (groups: WarningGroup[]): Prisma.InputJsonObject[] =>

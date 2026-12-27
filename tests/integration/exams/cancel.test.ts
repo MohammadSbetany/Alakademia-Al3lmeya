@@ -58,14 +58,14 @@ describe('restoreExam (10.10)', () => {
     const s = await school()
     await published(s, 1)
     await cancelled(s.midterm)
-    const restore = () => restoreExam(admin(s, DURING), { examId: s.midterm })
+    const restore = () => restoreExam(admin(s, DURING), { examId: s.midterm, confirmed: [] })
     const { data, entries } = await entriesOf(() => Promise.all([restore(), restore()]))
     expect(data.map(result).sort()).toEqual(['academics.staleData', 'saved'])
     expect(await row(s.midterm)).toMatchObject({ cancelledAt: null, publishedAt: null, ...NOVEMBER })
     const details = { examId: s.midterm, offeringId: s.offeringId, published: false }
     expect(entries).toEqual([{ userId: s.admin, action: 'exam_restored', details }])
     await cancelled(s.final)
-    await failsWithItsAuditEntry(admin(s), (ctx) => restoreExam(ctx, { examId: s.final }))
+    await failsWithItsAuditEntry(admin(s), (ctx) => restoreExam(ctx, { examId: s.final, confirmed: [] }))
   })
 
   it('gives a published exam when somebody had started it, with the old release', async () => {
@@ -74,9 +74,10 @@ describe('restoreExam (10.10)', () => {
     await starts(s.midterm, s.students[0])
     const [during, after] = [DURING, T('11-15T09:00')]
     for (const [now, visible] of [[during, false], [after, true]] as const) {
-      await confirm('W31', (confirmed) => cancelExam(admin(s, now), { examId: s.midterm, confirmed }))
+      // After the release the students see a grade (grades 7.2)
+      await confirm(visible ? 'W31 W49' : 'W31', (confirmed) => cancelExam(admin(s, now), { examId: s.midterm, confirmed }))
       expect(await resultsVisible(db, s.midterm, s.students[0], now)).toBe(false)
-      const { entries } = await entriesOf(() => saved(restoreExam(admin(s, now), { examId: s.midterm })))
+      const { entries } = await entriesOf(() => saved(restoreExam(admin(s, now), { examId: s.midterm, confirmed: [] })))
       expect(entries).toMatchObject([{ details: { published: true } }])
       expect((await row(s.midterm)).publishedAt).toEqual(now)
       expect(await resultsVisible(db, s.midterm, s.students[0], now)).toBe(visible)
@@ -87,15 +88,15 @@ describe('restoreExam (10.10)', () => {
   it('refuses a name that another exam has now (7.5)', async () => {
     const s = await school()
     const id = await newExam(s.offeringId, { name: 'شهر أول', cancelledAt: NOW })
-    await saved(createExam(teacher(s), { id: randomUUID(), offeringId: s.offeringId, name: 'شهر أول', type: 'DEMO', percentage: null }))
-    expect(result(await unchanged(() => restoreExam(admin(s), { examId: id })))).toBe('exams.nameTaken')
+    await saved(createExam(teacher(s), { id: randomUUID(), offeringId: s.offeringId, name: 'شهر أول', type: 'DEMO', percentage: null, confirmed: [] }))
+    expect(result(await unchanged(() => restoreExam(admin(s), { examId: id, confirmed: [] })))).toBe('exams.nameTaken')
   })
 
   it('only admin, and only a cancelled exam', async () => {
     const s = await school()
     const demo = await newExam(s.offeringId, { cancelledAt: NOW })
-    expect(result(await unchanged(() => restoreExam(teacher(s), { examId: demo })))).toBe('auth.actionForbidden')
-    expect(result(await unchanged(() => restoreExam(admin(s), { examId: s.midterm })))).toBe('academics.staleData')
+    expect(result(await unchanged(() => restoreExam(teacher(s), { examId: demo, confirmed: [] })))).toBe('auth.actionForbidden')
+    expect(result(await unchanged(() => restoreExam(admin(s), { examId: s.midterm, confirmed: [] })))).toBe('academics.staleData')
   })
 })
 
@@ -105,7 +106,7 @@ it('a cancelled exam takes no other change, whatever arrives at the same time (1
   const settings = { ...NOVEMBER, name: null, shuffleQuestions: false, shuffleOptions: false }
   const changes = () => [
     updateExam(admin(s), { examId: s.midterm, seen: settings, wanted: { ...settings, durationMinutes: 50 }, confirmed: [] }),
-    unpublishExam(teacher(s), { examId: s.midterm }), publishExam(teacher(s), { examId: s.midterm }),
+    unpublishExam(teacher(s), { examId: s.midterm, confirmed: [] }), publishExam(teacher(s), { examId: s.midterm }),
   ]
   await cancelled(s.midterm)
   expect((await unchanged(() => Promise.all(changes()))).map(result)).toEqual(Array(3).fill('academics.staleData'))
@@ -117,7 +118,7 @@ describe('cancelExamAction', () => {
   })
 })
 describe('restoreExamAction', () => {
-  itIsAnExamAction(restoreExamAction, async (s) => ({ examId: await newExam(s.offeringId, { cancelledAt: NOW }) }), {
-    target: 'examId', teacher: false, wrong: [{ confirmed: [] }],
+  itIsAnExamAction(restoreExamAction, async (s) => ({ examId: await newExam(s.offeringId, { cancelledAt: NOW }), confirmed: [] }), {
+    target: 'examId', teacher: false, wrong: [{ confirmed: ['x'] }, { confirmed: undefined }],
   })
 })

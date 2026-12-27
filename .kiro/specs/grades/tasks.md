@@ -171,7 +171,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Opus. **Needs:** phase 5; QE 18 to 22.
 
-- [ ] 14. Put the frame around the ten exam operations
+- [x] 14. Put the frame around the ten exam operations
   - `lib/exams/effects.ts` (C1) in place of `stopFor()` in `createExam`, `addQuestions`, `copyQuestions`, `addNewQuestion`, `removeQuestion`, `setPoints`, `correctQuestion`, `cancelExam`, `restoreExam`, `unpublishExam`. `createExam`, `unpublishExam` and `restoreExam` get `confirmed`, also in their actions, and in their dialogs if QE 35 to 38 are built. The audit entry moves into the callback. A correction after the start must still set `exams.corrected_at`.
   - Design: §5.3, §19. Prototype: the `exams/` parts of `earlier-specs.patch`. Missing: actions, dialogs
   - Files: `src/lib/exams/effects.ts`, `operations.ts`, `questions.ts`, `corrections.ts`, `src/app/actions/exams.ts`, `tests/integration/grades/exam-changes.test.ts`, `tests/unit/grades/writes.test.ts`

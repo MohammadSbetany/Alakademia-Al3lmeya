@@ -119,6 +119,10 @@ export async function insertDecisions(tx: Tx, kind: 'USED' | 'KEPT', rows: NewDe
   })
 }
 
+/** Is the grade of one of them final? */
+export const hasOpenRelease = async (tx: Tx, enrollmentIds: string[]): Promise<boolean> =>
+  (await tx.gradeRelease.findFirst({ where: { enrollmentId: { in: enrollmentIds }, endedAt: null }, select: { id: true } })) !== null
+
 export type OpenEnrollment = { id: string; offeringId: string; released: boolean }
 /** The students of these offerings: without those who left and those who were added by mistake (6.3, 8.8, 8.10) */
 export async function openEnrollments(tx: Tx, offeringIds: string[]): Promise<OpenEnrollment[]> {

@@ -42,7 +42,7 @@ describe('starts', () => {
   type Change = (s: School) => Promise<Outcome<unknown>>
   const cases: [string, string, Change, (s: School, attemptId: string | null) => Promise<unknown>, unknown][] = [
     ['cancelling', 'W31', (s) => cancelExam(admin(s, '09:01'), { examId: s.midterm, confirmed: [] }), async (_, id) => id, null],
-    ['returning to a draft', 'exams.cannotUnpublish', (s) => unpublishExam(admin(s, '09:01'), { examId: s.midterm }), async (_, id) => id, null],
+    ['returning to a draft', 'exams.cannotUnpublish', (s) => unpublishExam(admin(s, '09:01'), { examId: s.midterm, confirmed: [] }), async (_, id) => id, null],
     ['a new duration', 'W29', (s) => update(admin(s, '09:01'), s.midterm, settings, { durationMinutes: 30 }),
       async (_, id) => (await attempt(id!)).endsAt, at('09:31')],
     ['removing a question', 'W28', async (s) => {
@@ -177,7 +177,7 @@ describe('one attempt', () => {
       await saved(insist((confirmed) => cancelExam(admin(x, '09:05'), { examId: x.midterm, confirmed })))
       const now = student(x.a, at('09:10'))
       const [, ...states] = await Promise.all([
-        saved(restoreExam(admin(x, '09:10'), { examId: x.midterm })), ...page.ids.map((id) => page.save(now, [page.choice(id, 3)])),
+        saved(restoreExam(admin(x, '09:10'), { examId: x.midterm, confirmed: [] })), ...page.ids.map((id) => page.save(now, [page.choice(id, 3)])),
       ])
       const accepted = page.ids.filter((_, i) => (states[i] as AttemptState).state === 'RUNNING')
       expect(states.every((state) => ['RUNNING', 'CANCELLED'].includes((state as AttemptState).state))).toBe(true)
@@ -248,7 +248,7 @@ it('a storm: no confirmed choice is lost, nothing is accepted after the end, and
     expect(result(await insist(fix))).toBe('saved')
     await saved(insist((confirmed) => cancelExam(office, { examId: x.midterm, confirmed })))
     await sleep(50)
-    await saved(restoreExam(office, { examId: x.midterm }))
+    await saved(restoreExam(office, { examId: x.midterm, confirmed: [] }))
     await sleep(400)
     expect(await change(() => ({ endsAt: at('12:00') }))).toBe('saved')
   }
