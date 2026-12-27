@@ -543,7 +543,7 @@ The font files of the project (IBM Plex Sans Arabic 1.1.0) have every character 
 
 **Second font: Scheherazade New 4.500** of SIL, OFL 1.1, released 2026-04. One file, `ScheherazadeNew-Regular.woff2` (122 KB), unchanged from the official release, with its `OFL.txt`, into `public/fonts/`. It has all these characters and draws ۝ and ﷻ correctly. Amiri and Noto Naskh Arabic place some marks far above the line.
 
-`QuestionText` uses it for the whole question, its text and its options, when one of them contains a character of `/[\u06D6-\u06ED\u08A0-\u08FF\uFD3E\uFD3F\uFDFB]/`. One question never mixes two fonts, so the component gets all texts of the question: `<QuestionText text={option} question={[text, ...options]} />`. Its letters are smaller than those of the normal font, so the CSS enlarges them to 118%. The browser loads the file only for a page with such a question, and it is not preloaded. The owner should see it once on a real page before the bank is finished.
+`QuestionText` uses it for the whole question, its text and its options, when one of them contains a character of `/[\u06D6-\u06ED\u08A0-\u08FF\uFD3E\uFD3F\uFDFB]/`, or a hadith: a part between « » with tashkeel on at least 2 words (owner: verses and hadiths in this font). One question never mixes two fonts, so the component gets all texts of the question: `<QuestionText text={option} question={[text, ...options]} />`. Its letters are smaller than those of the normal font, so the CSS enlarges them to 118%. The browser loads the file only for a page with such a question, and it is not preloaded. The owner should see it once on a real page before the bank is finished.
 
 ## 4. Word files
 
