@@ -4,7 +4,7 @@ import { unstable_rethrow } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import type { Outcome, RefusedRecord } from '@/lib/academics/change'
 import type { WarningGroup } from '@/lib/academics/warnings'
-import { fillText, getMessage } from '@/lib/i18n'
+import { fillText, getMessage, messages } from '@/lib/i18n'
 import type { Twin } from '@/lib/question-bank/outcome'
 
 type Confirmed = { confirmed: string[] }
@@ -71,11 +71,15 @@ export function useChange<I extends object, T>(
       setWaiting(null)
       setError(null)
     },
-    /** 1.6: takes a student and their warnings out. `without` removes the student from the input */
-    drop: (studentId: string, without: (input: I) => I) =>
-      setWaiting(
-        (now) =>
-          now && { ...now, input: without(now.input), groups: now.groups.filter((group) => group.student?.id !== studentId) }
-      ),
+    /** 1.6: takes a student and their warnings out. `without` removes the student from the input. Null: nobody is left */
+    drop: (studentId: string, without: (input: I) => I | null) => {
+      if (!waiting) return
+      const input = without(waiting.input)
+      const groups = waiting.groups.filter((group) => group.student?.id !== studentId)
+      if (input && groups.length > 0) return setWaiting({ ...waiting, input, groups })
+      // The dialog closes, and without a text it would look saved
+      setWaiting(null)
+      setError({ text: messages.warning.nothingSaved })
+    },
   }
 }

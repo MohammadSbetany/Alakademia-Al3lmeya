@@ -356,6 +356,21 @@ describe('updateSubject', () => {
     expect(codes(await rename('x', '00000000-0000-4000-8000-000000000000'))).toBe('academics.staleData')
   })
 
+  it('saves nothing when another admin has changed the same value since the page was opened (20.13)', async () => {
+    const id = await create('المواريث')
+    const shown = { name: 'المواريث', stopped: false }
+    expect(codes(await updateSubject(today(), { id, name: 'الفرائض', shown }))).toBe('saved')
+    const old = () => updateSubject(today(), { id, name: 'علم المواريث', shown })
+    expect(await unchanged(old)).toEqual({ success: false, error: 'academics.staleData', field: undefined })
+    // Only what this change replaces is compared, and the same name again is no change
+    expect(codes(await unchanged(() => updateSubject(today(), { id, name: 'الفرائض', shown })))).toBe('saved')
+    expect(codes(await updateSubject(today(), { id, stopped: true, shown }))).toBe('saved')
+    // Two old pages at the same time: only one name is saved
+    const now = { name: 'الفرائض', stopped: true }
+    const both = await Promise.all(['فرائض ١', 'فرائض ٢'].map((name) => updateSubject(today(), { id, name, shown: now })))
+    expect(both.map(codes).sort()).toEqual(['academics.staleData', 'saved'])
+  })
+
   it('gives one of two subjects a name that both ask for at the same time', async () => {
     const ids = [await create('أ'), await create('ب')]
     const outcomes = await Promise.all(ids.map((id) => updateSubject(today(), { id, name: 'الحديث الشريف' })))
@@ -436,13 +451,14 @@ describe('Server Actions', () => {
   })
 
   describe('updateSubjectAction', () => {
-    const valid = () => ({ id: ID, stopped: true })
-    itIsAnAdminAction(updateSubjectAction, valid, [{ id: 'x' }, { stopped: 'yes' }, { stoppedAt: null }, { name: null }])
+    const shown = { name: 'المصطلح', stopped: false }
+    const valid = () => ({ id: ID, stopped: true, shown })
+    itIsAnAdminAction(updateSubjectAction, valid, [{ shown: undefined }, { shown: { name: 'x' } }, { id: 'x' }, { stopped: 'yes' }, { stoppedAt: null }, { name: null }])
 
     it('saves and refreshes the page', async () => {
       const { id } = await db.subject.findUniqueOrThrow({ where: { name: 'المصطلح' } })
       await logInAs('ADMIN')
-      expect(codes(await updateSubjectAction({ id, stopped: true }))).toBe('saved')
+      expect(codes(await updateSubjectAction({ id, stopped: true, shown }))).toBe('saved')
       expect(refresh).toHaveBeenCalledTimes(1)
     })
   })

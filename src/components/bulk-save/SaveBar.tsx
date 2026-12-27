@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
+import { pressButton } from '@/components/ui/press-button'
 
 type Props = { totals: string; label: string; pending: boolean; onSave: () => void; children?: ReactNode }
 
@@ -13,7 +14,7 @@ export function SaveBar({ totals, label, pending, onSave, children }: Props) {
       <div role="status" className="max-h-40 overflow-y-auto">{children}</div>
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm">{totals}</p>
-        <Button pending={pending} onClick={onSave} className="shrink-0">{label}</Button>
+        <Button pending={pending} {...pressButton(onSave)} className="shrink-0">{label}</Button>
       </div>
     </div>
   )

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { Textarea } from '@/components/ui/Textarea'
+import { useFocusBack } from '@/components/ui/use-focus-back'
 import { fillText, messages } from '@/lib/i18n'
 import { PeriodFields, type Period } from './PeriodFields'
 
@@ -35,6 +36,13 @@ export type ShownRequest = {
 export function RequestCard({ request }: { request: ShownRequest }) {
   const { id, examId, studentId, name, decision } = request
   const [open, setOpen] = useState<'accept' | 'reject' | null>(null)
+  /** The button of the last form, so the keyboard goes back to it */
+  const [last, setLast] = useState<typeof open>(null)
+  const { ref, back } = useFocusBack(open !== null)
+  const show = (kind: 'accept' | 'reject') => {
+    setOpen(kind)
+    setLast(kind)
+  }
   const [period, setPeriod] = useState<Period>(EMPTY)
   const [note, setNote] = useState('')
   const accept = useChange<{ period: Period }, unknown>(
@@ -108,10 +116,15 @@ export function RequestCard({ request }: { request: ShownRequest }) {
       {decision === null &&
         (open === null ? (
           <div className="flex flex-wrap gap-2">
-            <Button aria-label={`${labels.action.accept}: ${name}`} onClick={() => setOpen('accept')}>
+            <Button ref={last === 'accept' ? ref : undefined} aria-label={`${labels.action.accept}: ${name}`} onClick={() => show('accept')}>
               {labels.action.accept}
             </Button>
-            <Button variant="secondary" aria-label={`${labels.action.reject}: ${name}`} onClick={() => setOpen('reject')}>
+            <Button
+              ref={last === 'reject' ? ref : undefined}
+              variant="secondary"
+              aria-label={`${labels.action.reject}: ${name}`}
+              onClick={() => show('reject')}
+            >
               {labels.action.reject}
             </Button>
           </div>
@@ -139,6 +152,7 @@ export function RequestCard({ request }: { request: ShownRequest }) {
                 disabled={change.pending}
                 onClick={() => {
                   change.back()
+                  back()
                   setOpen(null)
                 }}
               >

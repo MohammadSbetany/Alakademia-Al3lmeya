@@ -82,7 +82,11 @@ export function useBulkSave<V, Extra>(
     /** Takes a student out of the warnings and out of the next request */
     drop: (id: string) => {
       dispatch({ type: 'reset', id })
-      setGroups((all) => all.filter((g) => g.student?.id !== id))
+      const rest = groups.filter((g) => g.student?.id !== id)
+      const nobody = choices.every((choice) => choice.id === id)
+      setGroups(nobody ? [] : rest)
+      // The dialog closes, and without a text it would look saved
+      if (nobody || rest.length === 0) setNotice({ kind: 'error', error: 'warning.nothingSaved' })
     },
   }
 }

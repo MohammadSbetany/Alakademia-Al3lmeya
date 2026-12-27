@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useState, type ReactNode } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -257,6 +257,32 @@ describe('ConfirmDialog', () => {
     expect(textOf(dialog, 'aria-describedby')).toBe('description')
     expect(document.activeElement).toBe(button(messages.ui.cancel))
     expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  // Before the browser paints. In a later effect, one frame has the text in a dialog that is closed, and the keyboard is still outside
+  it('is open, with the focus on cancel, before anything is painted, also when it replaces another dialog', () => {
+    const painted: [string, string][] = []
+    function Two() {
+      const [step, setStep] = useState(0)
+      useLayoutEffect(() => {
+        const open = [...document.querySelectorAll('dialog')].filter((dialog) => dialog.open)
+        const at = document.activeElement!
+        painted.push([open.map((dialog) => dialog.querySelector('h2')?.textContent).join(), at === document.body ? '' : at.textContent])
+      }, [step])
+      return (
+        <>
+          <button onClick={() => setStep(1)}>opener</button>
+          <ConfirmDialog open={step === 1} title="first" description="" cancelLabel="back 1" pending={false} onConfirm={() => setStep(2)} onClose={onClose} />
+          {step === 2 && <ConfirmDialog open title="second" description="" cancelLabel="back 2" pending={false} onClose={() => setStep(3)} />}
+        </>
+      )
+    }
+    render(<Two />)
+    button('opener').focus()
+    fireEvent.click(button('opener'))
+    fireEvent.click(button(messages.ui.confirm))
+    fireEvent.click(button('back 2'))
+    expect(painted).toEqual([['', ''], ['first', 'back 1'], ['second', 'back 2'], ['', 'opener']])
   })
 
   it('confirms without closing itself', () => {

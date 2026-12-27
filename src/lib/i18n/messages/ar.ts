@@ -138,6 +138,7 @@ export const messages = {
     question: 'هل تريد المتابعة؟',
     continue: 'متابعة',
     adminOnly: 'هذا الإجراء للإدارة فقط',
+    nothingSaved: 'لم يُحفظ شيء. راجع اختيارك ثم حاول مرة أخرى', // New, for the project owner to review
     W1: 'سيصبح لدى الطالب {count} مواد في هذا الفصل، والحد المعتاد 3 مواد.',
     W2: 'سيصبح لدى الصف {count} مواد في {semester}، والحد المعتاد 3 مواد.',
     W3: 'مادة {subject} موجودة في الفصل الآخر لهذا الصف.',
@@ -898,6 +899,8 @@ export const messages = {
     notReadyStudents: 'الطلاب غير الجاهزين', // N
     chooseAll: 'اختيار الكل', // N
     chosenOfferings: 'المقررات المختارة: {count}', // N
+    maxOfferings: 'الحد الأقصى في المرة الواحدة: {count} مقررًا. أصدر علامات المختارة أولًا، ثم اختر غيرها', // N
+    maxStudents: 'الحد الأقصى في المرة الواحدة: {count} طالب. أزل بعض المقررات وأصدر علاماتها بعد ذلك', // N
     // The page of one student and the dashboard
     recordTitle: 'العلامات', otherEnrollments: 'تسجيلات أخرى', // N
     savePassMark: 'حفظ علامة النجاح', // N
@@ -1019,6 +1022,7 @@ export const messages = {
     answersFile: 'ملف الإجابات', answersLoading: 'جارٍ إعداد الملف…', download: 'تحميل',
     answersFailed: 'تعذّر إعداد الملف. حاول مرة أخرى', retry: 'إعادة المحاولة',
     downloaded: 'نُزّل الملف على جهازك. افتح مجموعة واتساب وأرفقه من زر الإرفاق',
+    answersTooLong: 'تعذّر إعداد ملف الإجابات لأن نصوص أسئلة هذا الامتحان طويلة جدًا', // N
     unknownSign: 'تعذّر إعداد ملف الإجابات بسبب رمز غير معروف في السؤال رقم {number}',
     pageOf: 'صفحة {number} من {count}',
     /** The words of the message for WhatsApp (3.1) */

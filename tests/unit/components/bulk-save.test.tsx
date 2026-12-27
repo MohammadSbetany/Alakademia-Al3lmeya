@@ -209,6 +209,18 @@ describe('useBulkSave', () => {
     expect(screen.getByText('a: chosen null, saved null')).toBeTruthy()
   })
 
+  it('says that nothing was saved when the last row with a warning is taken out', async () => {
+    send.mockResolvedValueOnce({ success: false, warnings: [group('a')] })
+      .mockResolvedValueOnce({ success: false, warnings: [{ ...group('b'), student: null }, group('b')] })
+    open()
+    await tap('a=5', 'b=6', 'save', 'drop a')
+    expect(state()).toBe('changed error warning.nothingSaved')
+    // Without any choice left, a warning about all of them has no meaning
+    await tap('save', 'drop b')
+    expect(state()).toBe('error warning.nothingSaved')
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
   it('keeps a choice that was made during the request', async () => {
     let finish = (_: Answer) => {}
     send.mockReturnValue(new Promise((resolve) => { finish = resolve }))

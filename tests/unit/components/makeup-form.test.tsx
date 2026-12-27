@@ -68,6 +68,19 @@ describe('giving makeup exams', () => {
     expect(actions.give).toHaveBeenLastCalledWith({ examId: 'e', studentIds: ['b'], period, confirmed: ['b'] })
   })
 
+  it('says that nothing was given after the last student was taken out', async () => {
+    actions.give.mockResolvedValueOnce({
+      success: false, warnings: [{ student: { id: 'a', name: 'أحمد' }, warnings: [{ code: 'W33', params: {} }], fingerprint: 'a' }],
+    })
+    open()
+    fireEvent.click(box('بلال'))
+    fireEvent.click(button(labels.action.give))
+    fireEvent.click(await screen.findByRole('button', { name: `${messages.academics.new.takeOut}: أحمد` }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByText(messages.warning.nothingSaved)).toBeDefined()
+    expect(actions.give).toHaveBeenCalledOnce()
+  })
+
   it('names the refused students, and keeps everything that was entered (11.2)', async () => {
     actions.give.mockResolvedValue({
       success: false, error: 'makeups.notEnrolled', refused: [{ id: 'a', error: 'makeups.notEnrolled' }],
@@ -78,6 +91,16 @@ describe('giving makeup exams', () => {
     expect(screen.getByText('أحمد', { selector: 'li bdi' }).parentElement!.textContent).toContain(messages.makeups.notEnrolled)
     expect(box('أحمد').checked).toBe(true)
   })
+})
+
+it('puts the keyboard back at the button of a form that was closed', async () => {
+  const students = [student('a', 'أحمد')]
+  render(<><GiveMakeups examId="e" students={students} /><MakeupActions makeupId="m" name="أحمد" saved={period} /><RequestCard request={request} /></>)
+  for (const name of [labels.action.give, `${labels.action.change}: أحمد`, `${labels.action.accept}: أحمد`, `${labels.action.reject}: أحمد`]) {
+    fireEvent.click(button(name))
+    fireEvent.click(button(messages.ui.cancel))
+    await waitFor(() => expect(document.activeElement).toBe(button(name)))
+  }
 })
 
 it('changes the dates with what the page showed, and withdraws after a confirmation (11.12)', async () => {

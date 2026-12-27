@@ -12,8 +12,8 @@ import StudentDashboardPage from '@/app/student/dashboard/page'
 import TeacherDashboardPage from '@/app/teacher/dashboard/page'
 import type { Role } from '@/generated/prisma/client'
 import {
-  readAccountSearch, readClassSearch, readStudentSearch, readTeacherSearch,
-  saveAccountSearch, saveClassSearch, saveStudentSearch, saveTeacherSearch,
+  readAccountSearch, readAttemptSearch, readClassSearch, readOfferingSearch, readStudentSearch, readTeacherSearch,
+  saveAccountSearch, saveAttemptSearch, saveClassSearch, saveOfferingSearch, saveStudentSearch, saveTeacherSearch,
 } from '@/lib/accounts'
 import { createSession, readSessionCookie, requireAuth, setSessionCookie, validateSession } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -95,6 +95,16 @@ describe('logout', () => {
     expect(await readStudentSearch('c1')).toBe('')
     expect(await readClassSearch('c1')).toBe('')
     expect(setCookieHeader()).not.toContain('0598887777')
+  })
+
+  it('forgets the names that a teacher or admin searched in an offering or an exam', async () => {
+    await logIn('TEACHER')
+    await saveOfferingSearch('o1', 'word')
+    await saveAttemptSearch('admin', 'e1', 'word')
+    await saveAttemptSearch('teacher', 'e1', 'word')
+    expect(await redirectOf(logoutUser)).toBe('/login')
+    expect([await readOfferingSearch('o1'), await readAttemptSearch('admin', 'e1'), await readAttemptSearch('teacher', 'e1')]).toEqual(['', '', ''])
+    expect(setCookieHeader()).not.toContain('word')
   })
 
   it('forgets the searches in the question banks, which are parts of questions', async () => {

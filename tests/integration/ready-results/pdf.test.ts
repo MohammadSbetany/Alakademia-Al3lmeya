@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { MAX_OPTION, MAX_TEXT } from '@/lib/question-bank'
 import { answersData, type AnswersFacts } from '@/lib/ready-results/answers'
-import { answersPdf } from '@/lib/ready-results/answers-pdf'
+import { answersPdf, AnswersTooLong } from '@/lib/ready-results/answers-pdf'
 import { packed, readPdf } from './helpers/pdf'
 
 const { programs } = vi.hoisted(() => ({ programs: { file: '', maxMs: 0, started: [] as { options: object; pid?: number }[] } }))
@@ -125,6 +125,12 @@ describe('a sign without a shape (4.7)', () => {
 })
 
 describe('200 questions (4.8, 4.9)', () => {
+  it('are ready in time with the longest texts and very many line breaks', async () => {
+    const start = performance.now()
+    await fileOf(facts(many(MAX_TEXT, MAX_OPTION, 'هذا سطر قصير جدًا\n')))
+    expect(performance.now() - start).toBeLessThan(15_000)
+  }, 60_000)
+
   // The last one has 800,000 letters, all of the Quran. No exam is like this: it only must be complete before the program is stopped
   it.each([
     ['usual', 200, 60, undefined, 15_000], ['longest', MAX_TEXT, MAX_OPTION, undefined, 15_000], ['Quran', MAX_TEXT, MAX_OPTION, VERSES, 30_000],
@@ -171,11 +177,13 @@ describe('the program', () => {
     ['stops in the middle', 'process.stdout.write("%PDF"); process.kill(process.pid, "SIGKILL")'],
     ['names no question', 'process.exitCode = 2'],
     ['never ends', 'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000)'],
-  ])('that %s is an error without any text of a question', async (_, code) => {
+  ])('that %s is an error without any text of a question', async (name, code) => {
     useProgram(code)
     programs.maxMs = 1_500
     const error = await answersPdf(facts(many(MAX_TEXT, MAX_OPTION, 'سري '))).catch((e: Error) => e)
     expect(error).toBeInstanceOf(Error)
+    // Admin learns that trying again does not help
+    expect(error instanceof AnswersTooLong).toBe(/never ends|in the middle/.test(name))
     expect(`${error} ${(error as Error).stack} ${JSON.stringify(error)}`).not.toContain('سري')
     expect(isRunning(programs.started[0].pid!)).toBe(false)
     // The next one works
@@ -206,8 +214,9 @@ describe('the program', () => {
     const strange = (start: string, length: number) => `${start}ب${'\u064E'.repeat(length - start.length - 1)}`
     const questions = Array.from({ length: 200 }, (_, i) =>
       question(strange(`${i}`, MAX_TEXT), [1, 2, 3, 4].map((o) => strange(`${i} ${o}`, MAX_OPTION))))
-    const made = await answersPdf(facts(questions)).then(() => 'a file', (error: Error) => error.message)
-    expect(made).toBe('The answers PDF could not be made')
+    const made = await answersPdf(facts(questions)).catch((error: Error) => error)
+    expect(made).toBeInstanceOf(AnswersTooLong)
+    expect((made as Error).message).toBe('The answers PDF could not be made')
     expect(isRunning(programs.started[0].pid!)).toBe(false)
   }, 60_000)
 

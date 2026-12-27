@@ -7,6 +7,8 @@ import { GET as getFile } from '@/app/api/ready-results/[examId]/answers/route'
 import { GET as getMarks } from '@/app/api/ready-results/marks/route'
 import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
+import { messages } from '@/lib/i18n'
+import { AnswersTooLong } from '@/lib/ready-results'
 import { content, newQuestion, publish, putIn } from '../exams/world'
 import { gradeSchool, sit } from '../grades/world'
 import { startBuiltServer } from '../setup/built-server'
@@ -126,6 +128,9 @@ describe('the answers PDF', () => {
     expect(output).toHaveLength(1)
     expect(output[0]).toMatch(new RegExp(`^The answers PDF of exam ${exam} failed: Error`))
     expect(String(output[0])).not.toMatch(/سري|Q3/)
+    program.run = async () => { throw new AnswersTooLong('سري Q3') }
+    expect(await refusal(await file(exam))).toEqual([422, messages.readyResults.answersTooLong])
+    expect(String(output.pop())).not.toMatch(/سري|Q3/)
     program.run = async () => 'BUSY'
     expect(await refusal(await file(exam))).toEqual([503, FAILED])
     expect(output).toHaveLength(1)

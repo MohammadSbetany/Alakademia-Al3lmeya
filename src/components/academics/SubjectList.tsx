@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { createSubjectAction, updateSubjectAction } from '@/app/actions/subjects'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { StatusBadge } from '@/components/ui/StatusBadge'
+import { useFocusBack } from '@/components/ui/use-focus-back'
 import type { SubjectRow } from '@/lib/academics'
 import { messages } from '@/lib/i18n'
 import { useChange } from './use-change'
@@ -61,19 +62,19 @@ function NewSubject() {
 function Subject({ subject }: { subject: SubjectRow }) {
   /** The name in the field, or null when the name is not being changed */
   const [draft, setDraft] = useState<string | null>(null)
-  const renameButton = useRef<HTMLButtonElement>(null)
-  // The button comes back where the field was. Without this the keyboard starts again at the top of the page
-  const edited = useRef(false)
-  useEffect(() => {
-    if (draft !== null) edited.current = true
-    else if (edited.current) renameButton.current?.focus()
-  }, [draft])
+  /** What the page showed when the field was opened. The page can get a newer name meanwhile, and the field not */
+  const [shown, setShown] = useState({ name: subject.name, stopped: subject.stopped })
+  const { ref, back } = useFocusBack(draft !== null)
+  const close = () => {
+    back()
+    setDraft(null)
+  }
   const rename = useChange<{ name: string }, unknown>(
-    ({ name }) => updateSubjectAction({ id: subject.id, name }),
-    () => setDraft(null)
+    ({ name }) => updateSubjectAction({ id: subject.id, name, shown }),
+    close
   )
   const stop = useChange<{ stopped: boolean }, unknown>(({ stopped }) =>
-    updateSubjectAction({ id: subject.id, stopped })
+    updateSubjectAction({ id: subject.id, stopped, shown: { name: subject.name, stopped: subject.stopped } })
   )
   const action = subject.stopped ? texts.action.resumeSubject : texts.action.stopSubject
 
@@ -91,10 +92,14 @@ function Subject({ subject }: { subject: SubjectRow }) {
       {draft === null ? (
         <div className="flex flex-wrap gap-3">
           <Button
-            ref={renameButton}
+            ref={ref}
             variant="secondary"
             aria-label={`${texts.pages.rename}: ${subject.name}`}
-            onClick={() => setDraft(subject.name)}
+            onClick={() => {
+              rename.back()
+              setShown({ name: subject.name, stopped: subject.stopped })
+              setDraft(subject.name)
+            }}
           >
             {texts.pages.rename}
           </Button>
@@ -123,7 +128,7 @@ function Subject({ subject }: { subject: SubjectRow }) {
             <Button type="submit" pending={rename.pending}>
               {messages.ui.save}
             </Button>
-            <Button variant="secondary" onClick={() => setDraft(null)}>
+            <Button variant="secondary" onClick={close}>
               {messages.ui.cancel}
             </Button>
           </div>

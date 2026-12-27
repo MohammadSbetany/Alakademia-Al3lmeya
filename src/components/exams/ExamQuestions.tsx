@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { StatusBadge } from '@/components/ui/StatusBadge'
+import { useFocusBack } from '@/components/ui/use-focus-back'
 import type { ExamPageQuestion } from '@/lib/exams'
 import { fillText, messages } from '@/lib/i18n'
 import { CorrectQuestion } from './CorrectQuestion'
@@ -43,6 +44,13 @@ export function ExamQuestions(props: Props) {
   const { area, examId, subjectId, started, otherInBank, questions, totalPoints, canEdit } = props
   /** The question whose form is open */
   const [editing, setEditing] = useState<string | null>(null)
+  /** The last one, so the keyboard goes back to its button */
+  const [edited, setEdited] = useState<string | null>(null)
+  const { ref, back } = useFocusBack(editing !== null)
+  const close = () => {
+    back()
+    setEditing(null)
+  }
   const [saved, setSaved] = useState(false)
   /** The button that was pressed: it shows the progress, and the error is below it. "all" or a question */
   const [active, setActive] = useState<{ place: string; button: string } | null>(null)
@@ -162,10 +170,10 @@ export function ExamQuestions(props: Props) {
                   sameInBank={!otherInBank.includes(id)}
                   bankPath={`/${area}/question-bank/${subjectId}`}
                   onSaved={() => {
-                    setEditing(null)
+                    close()
                     setSaved(true)
                   }}
-                  onCancel={() => setEditing(null)}
+                  onCancel={close}
                 />
               ) : (
                 <QuestionCard
@@ -217,11 +225,13 @@ export function ExamQuestions(props: Props) {
                     <div className="flex flex-wrap gap-2">
                       {!removed && (
                         <Button
+                          ref={edited === id ? ref : undefined}
                           variant="secondary"
                           aria-label={named(started ? texts.action.correct : messages.ui.edit)}
                           onClick={() => {
                             setSaved(false)
                             setEditing(id)
+                            setEdited(id)
                           }}
                         >
                           {started ? texts.action.correct : messages.ui.edit}

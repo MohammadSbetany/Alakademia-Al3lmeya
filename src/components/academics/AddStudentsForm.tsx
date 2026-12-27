@@ -145,10 +145,10 @@ export function AddStudentsForm({ classId, subjects, today, ...found }: Props) {
         }}
         onDrop={(studentId) => {
           setSelected((now) => now.filter((s) => s.id !== studentId))
-          change.drop(studentId, (input) => ({
-            ...input,
-            studentIds: input.studentIds.filter((id) => id !== studentId),
-          }))
+          change.drop(studentId, (input) => {
+            const studentIds = input.studentIds.filter((id) => id !== studentId)
+            return studentIds.length > 0 ? { ...input, studentIds } : null
+          })
         }}
       />
     </div>

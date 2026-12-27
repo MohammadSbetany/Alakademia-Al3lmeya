@@ -210,7 +210,11 @@ const ACTIONS: Record<string, Record<string, Row>> = {
   subjects: {
     createSubjectAction: { make: async () => ({ name: unique('مادة') }), entries: ['subject_created'] },
     updateSubjectAction: {
-      make: async () => ({ id: await subject(unique('مادة')), name: unique('اسم') }), entries: ['subject_updated'],
+      make: async () => {
+        const name = unique('مادة')
+        return { id: await subject(name), name: unique('اسم'), shown: { name, stopped: false } }
+      },
+      entries: ['subject_updated'],
     },
   },
   classes: {
@@ -377,7 +381,7 @@ const ACTIONS: Record<string, Record<string, Row>> = {
 }
 
 /** These change no data. They have their own tests below */
-const READING = ['searchStudentsAction', 'searchTeachersAction', 'offeringChoicesAction']
+const READING = ['searchOfferingStudentsAction', 'searchStudentsAction', 'searchTeachersAction', 'offeringChoicesAction']
 
 /** The files of the other specs, which test them */
 const OTHER_FILES = [
@@ -487,6 +491,18 @@ describe('Server Actions', () => {
     expect((await db.classMembership.findUniqueOrThrow({ where: { id } })).endedOn).toBeNull()
   })
 
+  it('the search for students of an offering is only for teachers, and keeps the name out of the address', async () => {
+    const offeringId = (await klass(thisYear, 1, ['فقه@1'])).all[0]
+    const input = new FormData()
+    for (const [name, value] of Object.entries({ offeringId, search: student.name, class: '' })) input.set(name, value)
+    for (const [viewer, login] of [[admins[0], '/403'], [student, '/403'], [{ cookie: '' }, '/login']] as const) {
+      const { to, cookies } = await unchanged(() => send('searchOfferingStudentsAction', input, viewer))
+      expect([to, cookies]).toEqual([login, []])
+    }
+    const { to } = await unchanged(() => send('searchOfferingStudentsAction', input, teacher))
+    expect(to).toBe(`/teacher/offerings/${offeringId}`)
+  })
+
   it('the searches and the choices of an offering are only for admin, and change nothing', async () => {
     const c = await klass(thisYear, 1, ['فقه@1'])
     const form = (fields: Record<string, string>) => {
@@ -512,8 +528,12 @@ describe('Server Actions', () => {
       if (name === 'offeringChoicesAction') expect(text).toContain(c.all[0])
     }
     for (const wrong of ['x', randomUUID(), null, {}]) {
-      const { text } = await unchanged(() => send('offeringChoicesAction', wrong, admins[0]))
-      expect(text).not.toMatch(/prisma|zod|select/i)
+      const answer = await unchanged(() => send('offeringChoicesAction', wrong, admins[0]))
+      expect(answer.status).toBe(200)
+      expect(answer.outcome).toEqual(
+        typeof wrong === 'string' && wrong !== 'x' ? { success: true, data: [] } : { success: false, error: 'academics.staleData' }
+      )
+      expect(answer.text).not.toMatch(/prisma|zod|select/i)
     }
   })
 })
@@ -764,7 +784,5 @@ it('no phone or ID number is in the audit log or in the log of the server, which
   await expectNoSecrets([log], { idNumbers })
   const audit = JSON.stringify(await db.auditLog.findMany({ select: { details: true } }))
   for (const text of [log, audit]) expect(text.replace(UUID, '')).not.toMatch(/(?<!\d)05\d{8}(?!\d)/)
-  // Only the three wrong IDs that this file sent to offeringChoicesAction
-  const errors = log.match(/^.*(⨯|failed:).*$/gm) ?? []
-  expect(errors.map((line) => line.trim())).toEqual(Array(3).fill('⨯ ZodError'))
+  expect(log.match(/^.*(⨯|failed:).*$/gm) ?? []).toEqual([])
 })

@@ -7,7 +7,7 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import type { OfferingChoiceData, SubjectRow } from '@/lib/academics'
-import { fillText, messages } from '@/lib/i18n'
+import { fillText, getMessage, messages } from '@/lib/i18n'
 import { OfferingChoice } from './OfferingChoice'
 import { useChange } from './use-change'
 import { WarningDialog } from './WarningDialog'
@@ -70,9 +70,15 @@ export function ClassForm({ years, initial, pick, id }: Props) {
   async function loadOfferings(academicYearId: string) {
     wanted.current = academicYearId
     setOfferings(null)
-    const found = academicYearId ? await offeringChoicesAction(academicYearId).catch(() => []) : []
+    const answer = academicYearId ? await offeringChoicesAction(academicYearId).catch(() => null) : null
+    const found = answer?.success ? answer.data : []
     if (wanted.current !== academicYearId) return // Another year was chosen meanwhile
     setOfferings(found)
+    // Without this it would look as if the year had no offerings
+    if (academicYearId && !answer?.success) {
+      const error = answer && 'error' in answer ? answer.error : 'auth.busy'
+      setMistakes((now) => ({ ...now, academicYearId: getMessage(error) }))
+    }
     setRows((now) =>
       now.map((row) => ({
         ...row,

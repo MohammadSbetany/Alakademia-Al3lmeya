@@ -9,6 +9,7 @@ import { useLeaveGuard } from '@/components/bulk-save/use-leave-guard'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
+import { pressButton } from '@/components/ui/press-button'
 import { ACTIVITIES, decimal, equal, hundredths, readNumber, sum, whole } from '@/lib/grades'
 import { messages } from '@/lib/i18n'
 import { TotalText } from './TotalText'
@@ -83,7 +84,7 @@ export function PercentagesForm({ offeringId, parts }: Props) {
       </p>
       <ErrorMessage>{error?.field ? undefined : error?.text}</ErrorMessage>
       <div>
-        <Button pending={change.pending} onClick={submit}>
+        <Button pending={change.pending} {...pressButton(submit)}>
           {messages.ui.save}
         </Button>
       </div>

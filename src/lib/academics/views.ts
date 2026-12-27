@@ -283,13 +283,12 @@ export async function getTeacherOfferings(teacherId: string, query: Record<strin
 }
 
 const studentQuery = z.object({
-  q: z.string().trim().max(100).catch(''),
   class: z.string().optional().catch(undefined),
   page: pageNumber,
 })
 
-/** 19.3. The search is only by name, because a teacher may not know a phone number */
-export async function getTeacherOffering(teacherId: string, offeringId: string, query: Record<string, unknown>) {
+/** 19.3. The search is only by name, because a teacher may not know a phone number. It comes from its cookie */
+export async function getTeacherOffering(teacherId: string, offeringId: string, query: Record<string, unknown>, search = '') {
   if (!isId(offeringId)) return null
   const taught = { teacherId, offeringId }
   const row = await lists.findTaughtOffering(db, taught)
@@ -297,14 +296,14 @@ export async function getTeacherOffering(teacherId: string, offeringId: string, 
   const input = studentQuery.parse(query)
   const classes = await lists.findTaughtClasses(db, taught)
   const classId = classes.find((c) => c.id === input.class)?.id
-  const filter = { ...taught, search: input.q, classId }
+  const filter = { ...taught, search, classId }
   const found = await pageOf(input.page, await lists.countTaughtStudents(db, filter), (skip, take) =>
     lists.findTaughtStudents(db, filter, { skip, take })
   )
   return {
     ...taughtRow(row),
     subjectId: row.subjectId,
-    search: input.q,
+    search,
     classId,
     classes,
     students: found.rows.map(({ membership: { student, class: c } }) => ({

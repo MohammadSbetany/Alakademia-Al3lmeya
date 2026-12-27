@@ -1,9 +1,10 @@
 'use client'
 
-import type { ButtonHTMLAttributes, MouseEvent, Ref } from 'react'
+import { useImperativeHandle, useRef, type ButtonHTMLAttributes, type MouseEvent, type Ref } from 'react'
 import { useFormStatus } from 'react-dom'
 import { messages } from '@/lib/i18n'
 import { BUTTON, VARIANTS } from './button-style'
+import { useFocusNearby } from './use-focus-back'
 
 const INACTIVE = 'cursor-not-allowed border-disabled bg-disabled text-on-disabled'
 
@@ -22,9 +23,13 @@ export function Button({
   className = '',
   onClick,
   children,
+  ref,
   ...props
 }: Props) {
   const form = useFormStatus()
+  const own = useRef<HTMLButtonElement>(null)
+  useImperativeHandle(ref, () => own.current!, [])
+  useFocusNearby(own, disabled)
   const busy = pending || (type === 'submit' && form.pending)
 
   // A busy button keeps the keyboard focus, so it is not `disabled`; its clicks do nothing instead
@@ -37,6 +42,7 @@ export function Button({
     <>
       <button
         {...props}
+        ref={own}
         type={type}
         disabled={disabled}
         aria-disabled={busy || undefined}

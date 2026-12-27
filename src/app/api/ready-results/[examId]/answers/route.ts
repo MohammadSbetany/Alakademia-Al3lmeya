@@ -2,7 +2,7 @@ import { changeInput } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { attachment, PRIVATE_HEADERS } from '@/lib/books'
 import { fillText, messages } from '@/lib/i18n'
-import { answersFileName, answersPdf, getAnswers } from '@/lib/ready-results'
+import { answersFileName, answersPdf, AnswersTooLong, getAnswers } from '@/lib/ready-results'
 import { logUnexpectedError } from '@/lib/security'
 
 type Context = { params: Promise<{ examId: string }> }
@@ -28,7 +28,7 @@ async function answersFile(examId: string, signal: AbortSignal): Promise<Respons
     })
   } catch (error) {
     logUnexpectedError(`The answers PDF of exam ${examId} failed:`, error)
-    return refuse(texts.answersFailed, 500)
+    return error instanceof AnswersTooLong ? refuse(texts.answersTooLong, 422) : refuse(texts.answersFailed, 500)
   }
 }
 

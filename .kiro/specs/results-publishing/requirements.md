@@ -157,7 +157,7 @@ It builds on `foundation-auth`, `academic-structure`, `books-library` (the reade
 
 4.14 WHEN the browser cannot share this file, THE button SHALL download it and show "نُزّل الملف على جهازك. افتح مجموعة واتساب وأرفقه من زر الإرفاق"; WHEN sharing fails for another reason, except 3.11, THE page SHALL do the same
 
-4.15 WHEN the PDF cannot be prepared or loaded, THE page SHALL show "تعذّر إعداد الملف. حاول مرة أخرى" with the button "إعادة المحاولة", and the messages SHALL stay usable; the log entry SHALL contain only the exam ID
+4.15 WHEN the PDF cannot be prepared or loaded, THE page SHALL show "تعذّر إعداد الملف. حاول مرة أخرى" with the button "إعادة المحاولة", and the messages SHALL stay usable; the log entry SHALL contain only the exam ID. WHEN the texts are too long for a file, THE message SHALL be "تعذّر إعداد ملف الإجابات لأن نصوص أسئلة هذا الامتحان طويلة جدًا"
 
 ### Requirement 5: Always the Current Data
 

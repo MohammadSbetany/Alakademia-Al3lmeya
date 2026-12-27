@@ -174,10 +174,10 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
         onBack={change.back}
         onDrop={(studentId) => {
           setChosen((now) => now.filter((c) => c.studentId !== studentId))
-          change.drop(studentId, (input) => ({
-            ...input,
-            memberships: input.memberships.filter((c) => c.studentId !== studentId),
-          }))
+          change.drop(studentId, (input) => {
+            const memberships = input.memberships.filter((c) => c.studentId !== studentId)
+            return memberships.length > 0 ? { ...input, memberships } : null
+          })
         }}
       />
     </>

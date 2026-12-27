@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { newId } from '@/components/ui/new-id'
+import { useFocusBack } from '@/components/ui/use-focus-back'
 import { messages } from '@/lib/i18n'
 
 const texts = messages.exams
@@ -21,6 +22,9 @@ type NewExam = { id: string; offeringId: string; name: string; type: Type; perce
 export function AddExam({ area, offeringId }: { area: 'admin' | 'teacher'; offeringId: string }) {
   /** The open form. Its ID makes a request that is sent twice add one exam (AS 20.9) */
   const [open, setOpen] = useState<{ type: Type; id: string } | null>(null)
+  /** The button of the last form, so the keyboard goes back to it */
+  const [last, setLast] = useState<Type | null>(null)
+  const { ref, back } = useFocusBack(open !== null)
   const [name, setName] = useState('')
   const [percentage, setPercentage] = useState('')
   const router = useRouter()
@@ -35,6 +39,7 @@ export function AddExam({ area, offeringId }: { area: 'admin' | 'teacher'; offer
     setName('')
     setPercentage('')
     setOpen({ type, id: newId() })
+    setLast(type)
   }
 
   function submit(event: FormEvent) {
@@ -46,8 +51,8 @@ export function AddExam({ area, offeringId }: { area: 'admin' | 'teacher'; offer
   if (!open) {
     return (
       <div className="flex flex-wrap gap-3">
-        {area === 'admin' && <Button onClick={() => show('ADDITIONAL')}>{texts.action.add}</Button>}
-        <Button variant="secondary" onClick={() => show('DEMO')}>
+        {area === 'admin' && <Button ref={last === 'ADDITIONAL' ? ref : undefined} onClick={() => show('ADDITIONAL')}>{texts.action.add}</Button>}
+        <Button ref={last === 'DEMO' ? ref : undefined} variant="secondary" onClick={() => show('DEMO')}>
           {texts.action.addDemo}
         </Button>
       </div>
@@ -85,7 +90,14 @@ export function AddExam({ area, offeringId }: { area: 'admin' | 'teacher'; offer
         <Button type="submit" pending={change.pending}>
           {messages.ui.save}
         </Button>
-        <Button variant="secondary" disabled={change.pending} onClick={() => setOpen(null)}>
+        <Button
+          variant="secondary"
+          disabled={change.pending}
+          onClick={() => {
+            back()
+            setOpen(null)
+          }}
+        >
           {messages.ui.cancel}
         </Button>
       </div>

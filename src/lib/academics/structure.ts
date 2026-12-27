@@ -79,8 +79,10 @@ export const createSubject: Op<{ name: string }, { id: string }> = (ctx, input) 
     return { success: true, data: { id } }
   })
 
+type SubjectValues = { name: string; stopped: boolean }
+
 /** 3.4 to 3.6. A stopped subject is only hidden from the list for picking */
-export const updateSubject: Op<{ id: string; name?: string; stopped?: boolean }> = (ctx, input) =>
+export const updateSubject: Op<{ id: string; shown?: SubjectValues } & Partial<SubjectValues>> = (ctx, input) =>
   runChange(ctx, async (c) => {
     const subject = await rows.findSubject(c.tx, input.id)
     if (!subject) return fail('academics.staleData')
@@ -93,6 +95,7 @@ export const updateSubject: Op<{ id: string; name?: string; stopped?: boolean }>
     if (await rows.subjectNameTaken(c.tx, after.name, input.id)) return fail('academics.subjectNameTaken', 'name')
     const changed = changes(before, after)
     if (!changed) return DONE
+    if (isOldPage(changed, input.shown)) return fail('academics.staleData')
 
     await rows.saveSubject(c.tx, input.id, {
       name: after.name,
