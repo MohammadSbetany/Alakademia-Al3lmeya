@@ -1,6 +1,6 @@
 # Requirements Document
 
-**Status:** approved by the project manager, 2026-12-27, except two points for the project owner. The points marked [OPEN n] follow the recommended answer under "Open questions" until the project owner decides.
+**Status:** approved, 2026-12-27. The former open points are decided, see "Decisions" at the end.
 
 ## Introduction
 
@@ -130,7 +130,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 3.3 THE page SHALL show the remaining time from the server, stay within 2 seconds of it while it has a connection, and correct it when the page becomes visible again; a wrong or changed clock of the device SHALL NOT change it
 
-3.4 WHILE the attempt is running, THE system SHALL let its time continue when the page is closed, the connection is lost, or the student is logged out or deactivated [OPEN 1]
+3.4 WHILE the attempt is running, THE system SHALL let its time continue when the page is closed, the connection is lost, or the student is logged out or deactivated
 
 3.5 WHEN the deadline comes, THE system SHALL treat the attempt as ended and submitted with its saved answers, from this moment, in every page and result, also when no browser is open and no background job has run
 
@@ -232,7 +232,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 7.6 WHEN the remaining time reaches 0, THE page SHALL accept no more choices, send the choices on the device at once, and show "انتهى وقت الامتحان. تُحتسب الإجابات التي حُفظت في الموقع قبل نهايته."
 
-7.7 WHEN choices on the device did not arrive before the deadline, THE page SHALL add to 7.6 "إجابات لم تصل قبل نهاية الوقت ولن تُحتسب. عددها: [count]" when it knows this, also when the student opens the exam later on this device [OPEN 1]
+7.7 WHEN choices on the device did not arrive before the deadline, THE page SHALL add to 7.6 "إجابات لم تصل قبل نهاية الوقت ولن تُحتسب. عددها: [count]" when it knows this, also when the student opens the exam later on this device
 
 7.8 AFTER an attempt has ended and UNTIL the results are visible, THE system SHALL show the student only the exam page with 7.3 or 7.6, and no question, chosen answer, number of answers or points
 
@@ -356,7 +356,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 12.2 THE system SHALL show for the counting attempt its start, its end, the number of saved answers, the time of the last saved answer, and "امتحان تعويضي" for a makeup attempt
 
-12.3 WHEN an attempt has ended, THE system SHALL let admin and the teachers of the offering open it with the questions, the student's answers, the correct answers and the points, also before the release, then with the text "لم تظهر النتائج للطلاب بعد" [OPEN 2]; while it is running it SHALL show only the data of 12.2
+12.3 WHEN an attempt has ended, THE system SHALL let admin and the teachers of the offering open it with the questions, the student's answers, the correct answers and the points, also before the release, then with the text "لم تظهر النتائج للطلاب بعد"; while it is running it SHALL show only the data of 12.2
 
 12.4 THE system SHALL show teachers only the students of AS 19.3 and only counting attempts, without the data of AS 19.5
 
@@ -451,9 +451,59 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 16.7 THE development seed SHALL add a running attempt, a submitted one, one that ended by its deadline, one without answers, a makeup attempt that replaced an earlier one, and a released exam with results
 
-## Open questions
+### Requirement 17: Exam Link
 
-| # | Question | Recommended answer |
+**User Story:** As an admin or teacher, I need to send the link of a running exam to my groups so that every student reaches the exam with one tap.
+
+#### Acceptance Criteria
+
+17.1 THE system SHALL have one address for each exam, the same for all classes, students and makeup exams, that contains only the ID of the exam and no name, class, date or key
+
+17.2 WHILE a published exam has started and not ended, THE exam page of admin and of the teachers of the offering SHALL show the buttons "مشاركة في واتساب" and "نسخ الرابط", with the text "[exam] - [subject]", "ينتهي في [date]، [time]" and the address, each on its own line, and the rules of `results-publishing` 3.6 and 3.9 to 3.11
+
+17.3 WHEN a student with a valid session opens the address, THE system SHALL show the exam page (1.7) with the button of 2.2; the address alone SHALL never start an attempt (2.4)
+
+17.4 WHEN a person without a valid session opens the address, THE system SHALL show the login page and, after a successful login, the exam page in place of the dashboard, as an exception to FA 10.10 and FA 17.3; this SHALL also work after wrong tries and after the activation of a new account
+
+17.5 THE system SHALL return after a login only to an address of this site in exactly the form of 17.1, built again on the server from the checked ID; with anything else, for example the address of another site, it SHALL ignore the value and open the dashboard
+
+17.6 THE address SHALL give no right to anybody: THE system SHALL take the student, class and enrollment from the session and the saved data, and answer a student for whom it is not an own exam (1.2), and an ID that does not exist, with 14.3
+
+17.7 WHEN the address is opened before the start or after the end, THE exam page SHALL show the state of 1.4 and no start button
+
+17.8 WHEN admin or a teacher of the offering opens the address, THE system SHALL show the exam in their own area; another teacher SHALL get the message of AS 20.4
+
+17.9 WHEN a person or a program without a session opens the address, for example the link preview of WhatsApp, THE response SHALL be the same for every ID and contain nothing about the exam, also not whether it exists
+
+### Requirement 18: Answering the Questions before the Exam
+
+**User Story:** As a student, I need to answer the questions of the academy before my time starts so that they cost me no exam time.
+
+#### Acceptance Criteria
+
+18.1 WHEN the exam has questions of QE Requirement 16 and the student may start (2.1), THE system SHALL show them after "بدء الامتحان" on the page "قبل الامتحان", all together, in their order, with "مطلوب" beside each required one, however the student came to the exam
+
+18.2 WHILE the student answers them, THE time of the attempt SHALL NOT run, and THE system SHALL send no question of the exam; THE page SHALL show the texts of 2.2 and 2.3, because the end of the own period does not move
+
+18.3 WHEN the student chooses "متابعة إلى الامتحان" and an answer to a required question is missing (QE 16.3), THE system SHALL start nothing, keep what was entered, mark each of these questions and show "أجب عن الأسئلة المطلوبة للمتابعة"
+
+18.4 WHEN all required answers are there, THE system SHALL ask with the dialog of 2.4 and, after the confirmation, save the answers and start the attempt in one change
+
+18.5 THE system SHALL check the answers on the server and refuse a start without them, also for a direct request; WHEN admin changed the questions after the page was opened, it SHALL start nothing, show the new questions with the message of AS 20.10, and keep the answers that still fit
+
+18.6 WHEN an answer to an open question has more than 1,000 characters, THE system SHALL refuse it with "النص أطول من الحد المسموح"
+
+18.7 THE system SHALL ask once for each attempt, also for a makeup attempt, never again when the student continues, and SHALL NOT let anybody change these answers after the start
+
+18.8 THE system SHALL show these answers only to admin: in the attempt (12.5), and for each question as a list with student, class and answer and a filter by class, in pages of 20; teachers and other students SHALL NOT get them
+
+18.9 THE system SHALL show open answers as plain text, never write them in logs or audit entries, and never use them for points, grades or statistics
+
+## Decisions
+
+The project owner answered or accepted these on 2026-12-27.
+
+| # | Question | Decision |
 |---|----------|--------------------|
 | 1 | The internet of a student stops during the exam. Does the time continue, and what about answers that reach the site only after the time is over? | The time continues, and late answers do not count, because the clock of a phone can be changed. All answers that reached the site before count. The student can ask for a makeup exam, and admin decides |
 | 2 | May teachers and admin see the answers and points of a student who has finished, before the results are released? | Yes. They can then find a wrong question before the students see their results. Students see nothing before the release |

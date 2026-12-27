@@ -277,7 +277,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 7.6 THE system SHALL NOT change the type of an exam after it was created, and SHALL allow a new name only for additional and demo exams
 
-7.7 THE system SHALL use one exam for all classes of the offering, with the same questions and dates, and separate exams for different offerings of the same subject
+7.7 THE system SHALL use one exam and one link for all classes of the offering, with the same questions and dates, take the class of each student from the saved enrollment and never ask for it, and separate exams for different offerings of the same subject
 
 ### Requirement 8: Questions of an Exam
 
@@ -427,7 +427,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 12.4 UNTIL an exam is released, THE exam page SHALL show admin and the teachers of the offering "تظهر النتائج للطلاب في [date]، [time]", or "النتائج متوقفة حتى يُبت في طلبات التعويض. عددها: [count]" while a request is undecided
 
-12.5 THE system SHALL NOT send a student any question of an exam before the student starts it, or, before the exam is released and visible to this student (12.3), the correct answers, the difficulty or whether an answer is right; this SHALL apply to pages, actions, routes, error messages, file names and addresses
+12.5 THE system SHALL NOT send a student any question of an exam before the student starts it (the questions of Requirement 16 are not questions of the exam), or, before the exam is released and visible to this student (12.3), the correct answers, the difficulty or whether an answer is right; this SHALL apply to pages, actions, routes, error messages, file names and addresses
 
 12.6 THE system SHALL leave out of practice exams every hidden question, and every question that is in an exam that is neither cancelled nor released, also in a draft or a demo exam, until all exams with this question are released; a draft SHALL count until its semester ends, or until its own end if this is later; for a student with a makeup exam that has not ended, the questions of that exam SHALL stay out too; a question that is similar to a question left out for an exam (3.8) SHALL stay out as well, so that a near-copy shows no answer
 
@@ -474,6 +474,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 | Choose questions, points, duration and shuffling, publish, preview, return to draft | Yes | With an open assignment to the offering, until the first start | No |
 | Add, date and cancel a demo exam | Yes | The same | No |
 | Correct a locked exam, cancel an exam with a percentage, restore an exam | Yes | No | No |
+| Change the questions before the exam (Requirement 16) | Yes | See them | No |
 | Give, change and withdraw makeup exams, decide requests | Yes | No | No |
 | Request a makeup exam | No | No | Own exams (11.6) |
 
@@ -520,6 +521,30 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 15.5 WHEN the same request is submitted twice, or the data changed after the page was opened, THE system SHALL apply AS 20.9 and AS 20.10, except where 6.9 and 8.12 say otherwise
 
 15.6 THE development seed SHALL add generated questions of all difficulties, one hidden question, exams in every state of 9.9 and one undecided makeup request, and SHALL NOT include real questions of the academy
+
+### Requirement 16: Questions before the Exam
+
+**User Story:** As an admin, I need to ask students something before the exam starts, for example to accept the terms, so that nobody starts without it.
+
+#### Acceptance Criteria
+
+16.1 THE system SHALL let only admin add, edit, order and remove "أسئلة قبل الامتحان" for every exam, also a demo exam; the teachers of the offering SHALL see these questions but not change them
+
+16.2 THE system SHALL offer two types: "سؤال مفتوح", which the student answers with a text, and "مربعات اختيار", which has 1 to 10 boxes with a text each, for example one box "قرأت الشروط وأوافق عليها"
+
+16.3 THE system SHALL let admin mark each question as "مطلوب"; a required open question needs a text that is not only spaces, a required question with one box needs this box, and one with several boxes needs at least one of them
+
+16.4 WHEN a value is wrong, THE system SHALL save nothing, keep the entered values and show the matching error: no text "نص السؤال مطلوب"; no box or an empty one "نص كل مربع مطلوب"; a text of more than 2,000 characters or a box of more than 500 "النص أطول من الحد المسموح"; more than 10 questions "الحد الأقصى 10 أسئلة قبل الامتحان"
+
+16.5 THE system SHALL let admin copy these questions from another exam with "نسخ من امتحان آخر"
+
+16.6 THE system SHALL NOT treat these questions as content of the exam: they have no points and no correct answer, do not count in the number of questions, never enter the bank, practice exams or the answers PDF, and are not needed for publishing
+
+16.7 WHEN admin changes these questions after the first start, THE system SHALL use the change only for later starts, without W28, and keep for each earlier answer the version that the student answered; it SHALL never delete a question that has an answer
+
+16.8 THE dialog of 9.5 SHALL show the number of these questions, and the preview of 9.10 SHALL show them first
+
+16.9 WHEN admin saves a change of these questions, THE system SHALL record the audit action `exam_intro_changed` with the exam and the IDs of the questions only
 
 ## Decisions
 

@@ -1,6 +1,6 @@
 # Requirements Document
 
-**Status:** approved by the project manager, 2026-12-27, except the open points. The point marked [OPEN 1] follows the recommended answer under "Open questions" until the project owner decides.
+**Status:** approved, 2026-12-27. The former open points are decided, see "Decisions" at the end.
 
 ## Introduction
 
@@ -85,7 +85,7 @@ It builds on `foundation-auth`, `academic-structure`, `books-library` (the reade
 
 #### Acceptance Criteria
 
-3.1 THE system SHALL build the message exactly in this form, with an empty line where it is shown, and with "امتحان نهائي" for a final [OPEN 1]:
+3.1 THE system SHALL build the message exactly in this form, with an empty line where it is shown, and with "امتحان نهائي" for a final:
 
 ```text
 السلام عليكم ورحمة الله وبركاته
@@ -98,7 +98,7 @@ It builds on `foundation-auth`, `academic-structure`, `books-library` (the reade
 1. [name]
 2. [name]
 
-بارك الله في الجميع
+بارك الله فيكم
 ```
 
 3.2 THE system SHALL begin every line that has text with the invisible right-to-left mark (U+200F), use single line breaks (LF), digits 0123, and write each name, class and subject on one line without other invisible direction characters
@@ -203,8 +203,10 @@ It builds on `foundation-auth`, `academic-structure`, `books-library` (the reade
 
 6.9 THE development seed SHALL add a ready midterm with two classes, one with and one without full marks, and a ready final with a correction after the release
 
-## Open questions
+## Decisions
 
-| # | Question | Recommended answer |
+The project owner answered or accepted these on 2026-12-27.
+
+| # | Question | Decision |
 |---|----------|--------------------|
-| 1 | Is the text of the message in 3.1 right for your groups, also for women's classes? | Yes. It has a short greeting, class, subject, exam, names and "بارك الله في الجميع", and its words fit men and women |
+| 1 | Is the text of the message in 3.1 right for the groups, also for women's classes? | Yes, with "بارك الله فيكم" as the last line |
