@@ -85,8 +85,8 @@ export function BookUploader({ subjectId, choices, onReady }: Props) {
         type="file"
         accept="application/pdf,.pdf"
         aria-label={texts.admin.chooseFile}
-        tabIndex={-1}
-        className="sr-only"
+        // Opened by the buttons below, which have the texts
+        hidden
         onChange={choose}
       />
       {progress ? (
@@ -122,7 +122,12 @@ function Running({ progress: { phase, percent, trouble }, onCancel, onContinue }
         {text}
       </p>
       <div className="flex items-center gap-3">
-        <progress value={percent} max={100} aria-label={text} className="h-3 min-w-0 flex-1 accent-primary" />
+        <progress
+          value={percent}
+          max={100}
+          aria-label={text}
+          className="h-3 min-w-0 flex-1 appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-primary"
+        />
         <bdi dir="ltr" className="tabular-nums">
           {percent}%
         </bdi>
