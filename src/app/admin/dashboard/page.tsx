@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { FollowUpCount } from '@/components/exams/FollowUpCount'
 import { RequestCount } from '@/components/exams/RequestCount'
+import { DecisionCount, PendingCount, ReadyCount } from '@/components/grades/GradeCounts'
 import { DashboardLinks } from '@/components/layout/DashboardLinks'
 import { Navigation } from '@/components/layout/Navigation'
 import { MissingCount } from '@/components/lectures/MissingCount'
@@ -54,6 +55,38 @@ const sections = (adminId: string) => [
       </Suspense>
     ),
   },
+  {
+    href: '/admin/grades/release?ready=1',
+    label: messages.grades.release,
+    icon: 'grades' as const,
+    // These three calculate over all grades, and the page does not wait for them
+    note: (
+      <Suspense>
+        <ReadyCount />
+      </Suspense>
+    ),
+  },
+  {
+    href: '/admin/grades/results',
+    label: messages.grades.pendingTitle,
+    icon: 'results' as const,
+    note: (
+      <Suspense>
+        <PendingCount />
+      </Suspense>
+    ),
+  },
+  {
+    href: '/admin/grades/decisions',
+    label: messages.grades.decisionsTitle,
+    icon: 'waiting' as const,
+    note: (
+      <Suspense>
+        <DecisionCount />
+      </Suspense>
+    ),
+  },
+  { href: '/admin/recitations', label: messages.semesterRecitation.title, icon: 'practice' as const },
   {
     href: '/admin/question-reports',
     label: messages.questionReports.title,

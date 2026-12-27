@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { ExamActions } from '@/components/exams/ExamActions'
 import { EndRelease } from '@/components/grades/EndRelease'
 import { PartActions } from '@/components/grades/PartActions'
+import { PassMarkForm } from '@/components/grades/PassMarkForm'
 import { PercentagesForm } from '@/components/grades/PercentagesForm'
 import { ReleaseList } from '@/components/grades/ReleaseList'
 import { db } from '@/lib/db'
@@ -213,5 +214,26 @@ describe('the list of the release page', () => {
     goOn()
     await screen.findByText(texts.saved, {}, wait)
     expect((await offerings(s))[0]).toMatchObject({ notReady: [], ready: [{ enrollmentId: late.e[KEY] }] })
+  })
+})
+
+describe('the form of the pass mark', () => {
+  it('refuses a wrong number, and saves after the warnings (5.9, 5.10)', async () => {
+    const s = await finalGrade() // 75
+    const passMark = async () => (await db.academicYear.findUniqueOrThrow({ where: { id: s.yearId } })).passMark
+    render(<PassMarkForm academicYearId={s.yearId} passMark={await passMark()} />)
+    const type = (value: string) => {
+      fireEvent.change(screen.getByRole('textbox'), { target: { value } })
+      fireEvent.click(button(texts.savePassMark))
+    }
+    type('0')
+    expect((await screen.findByRole('alert', {}, wait)).textContent).toBe(texts.passMarkInvalid)
+    type('٨٠')
+    // The year has the students of the tests above too, so the count is not fixed
+    await screen.findByText((text) => text.startsWith(messages.warning.W50.split('{count}')[0]), {}, wait)
+    expect(await passMark()).toBe(60)
+    goOn()
+    await screen.findByText(messages.academics.new.saved, {}, wait)
+    expect(await passMark()).toBe(80)
   })
 })

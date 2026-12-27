@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { authorizeChange, changeInput, fail, runAction, type Outcome } from '@/lib/academics'
 import { ACTIVITIES } from '@/lib/grades'
 import { tryAgain, type Stopped } from '@/lib/grades/automatic'
-import { changePercentages, endRelease, saveAdminGrade } from '@/lib/grades/operations'
+import { changePassMark, changePercentages, endRelease, saveAdminGrade } from '@/lib/grades/operations'
 
 const { id, confirmed } = changeInput
 
@@ -20,12 +20,20 @@ const percentages = z.strictObject({ offeringId: id, seen: shares, wanted: share
 const adminGrade = z.strictObject({
   enrollmentId: id, part: z.union([z.literal(ACTIVITIES), id]), seen: z.string().max(30), seenResult: z.string().max(200).nullable(), value: number, confirmed,
 })
+/** `seen` is the pass mark that the page showed */
+const passMark = z.strictObject({ academicYearId: id, seen: z.number().int().min(1).max(100), passMark: number, confirmed })
 const releases = z.strictObject({ enrollmentIds: z.array(id).min(1).max(1000), confirmed })
 
 export async function changePercentagesAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, percentages, raw, changePercentages)
+}
+
+export async function changePassMarkAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, passMark, raw, changePassMark)
 }
 
 export async function saveAdminGradeAction(raw: unknown): Promise<Outcome<null>> {

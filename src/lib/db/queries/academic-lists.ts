@@ -20,6 +20,10 @@ export async function findYears(tx: Tx) {
   }))
 }
 
+export async function findPassMark(tx: Tx, academicYearId: string): Promise<number> {
+  return (await tx.academicYear.findUniqueOrThrow({ where: { id: academicYearId }, select: { passMark: true } })).passMark
+}
+
 export function countFirstYearClasses(tx: Tx, academicYearId: string): Promise<number> {
   return tx.class.count({ where: { academicYearId, studyYear: 1 } })
 }

@@ -2,11 +2,14 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AcademicRecord } from '@/components/academics/AcademicRecord'
 import { RecordAttempts } from '@/components/exams/RecordAttempts'
+import { RecordGrades } from '@/components/grades/RecordGrades'
 import { Navigation } from '@/components/layout/Navigation'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextLink } from '@/components/ui/TextLink'
 import { getStudentRecord, hebronDay } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { db } from '@/lib/db'
+import { recordGrades } from '@/lib/db/queries/grade-pages'
 import { getRecordAttempts } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
 import { getRecordAttendance } from '@/lib/lectures'
@@ -21,6 +24,12 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
   if (!record) notFound()
   const attendance = await getRecordAttendance(record.student.id)
   const attempts = await getRecordAttempts({ id: user.id, role: 'ADMIN' }, record.student.id)
+  // getStudentRecord() gave null for the ID of a teacher or admin, so this is a student
+  const grades = (await recordGrades(db, record.student.id, new Date()))!
+  const places = Object.fromEntries(
+    record.memberships.flatMap((m) => m.enrollments.map((e) => [e.id, { subject: e.subject, className: m.class.name }]))
+  )
+  const today = hebronDay(new Date())
   const texts = messages.academics
 
   return (
@@ -37,7 +46,8 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
             {!record.student.active && <StatusBadge tone="neutral">{texts.inactive}</StatusBadge>}
           </p>
         </div>
-        <AcademicRecord record={record} attendance={attendance} today={hebronDay(new Date())} />
+        <AcademicRecord record={record} attendance={attendance} today={today} />
+        <RecordGrades grades={grades} places={places} name={record.student.name} today={today} />
         <RecordAttempts attempts={attempts} />
       </main>
     </>
