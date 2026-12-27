@@ -67,7 +67,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: each forbidden statement is refused; no delete or truncate on the history tables; the migrations apply on an empty database and after exam-taking, with no difference to the schema
   - _Requirements: 2.1, 4.1, 5.8, 15.7_
 
-- [ ] 2. Give a new academic year the pass mark of the year before
+- [x] 2. Give a new academic year the pass mark of the year before
   - `insertYear` copies `pass_mark` from the year with the latest earlier start; the first one has 60.
   - Design: §2.3, §19 step 1. Prototype: none. Missing: all of it
   - Files: the query file with `insertYear`, `tests/integration/academics/years-subjects.test.ts`
