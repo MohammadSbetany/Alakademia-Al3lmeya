@@ -1,6 +1,6 @@
 # Requirements Document
 
-**Status:** approved by the project manager, 2026-12-27, except the open points. The points marked [OPEN n] follow the recommended answer under "Open questions" until the project owner decides.
+**Status:** approved, 2026-12-27. The former open points are decided, see "Decisions" at the end.
 
 ## Introduction
 
@@ -70,7 +70,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 #### Acceptance Criteria
 
-2.1 THE system SHALL use the one check of ET 10.8 for "this student has an open exam in this subject", by the time of the server, and count only a midterm, final or additional exam, not a demo exam [OPEN 1]
+2.1 THE system SHALL use the one check of ET 10.8 for "this student has an open exam in this subject", by the time of the server, and count only a midterm, final or additional exam, not a demo exam
 
 2.2 WHEN the student has a makeup exam that was not withdrawn, THE start and end of the latest one SHALL count in place of those of the exam (own period of `exam-taking`), also when the enrollment ended early
 
@@ -120,7 +120,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 4.2 WHEN a question was edited after the creation, THE details SHALL show beside it "عُدّل هذا السؤال بعد إنشاء الاختبار، وقد تكون إجابته هنا غير دقيقة"
 
-4.3 THE system SHALL show the student the details for 24 hours after the submission [OPEN 2], and afterwards only the subject, date, number of questions and score
+4.3 THE system SHALL show the student the details for 24 hours after the submission, and afterwards only the subject, date, number of questions and score
 
 4.4 WHILE one of the questions is not allowed, THE system SHALL refuse the details of the whole practice exam, without the reason and without naming the question
 
@@ -224,9 +224,11 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 8.5 THE development seed SHALL add a submitted and an unfinished practice exam, an open and a closed report, and a subject that is closed by an open exam
 
-## Open questions
+## Decisions
 
-| # | Question | Recommended answer |
+The project owner answered or accepted these on 2026-12-27.
+
+| # | Question | Decision |
 |---|----------|--------------------|
 | 1 | A teacher's demo exam (0%) can stay open for weeks. Does it also stop practice exams in its subject while it is open? | No. Only the midterm, the final and other exams with a percentage stop practice. The questions of the demo exam are left out of practice anyway |
 | 2 | How long can a student open the questions and answers of an old practice exam again? | 24 hours. After that only the score stays. If old questions stayed visible, a question that disappears would show the student that it is in the next official exam |

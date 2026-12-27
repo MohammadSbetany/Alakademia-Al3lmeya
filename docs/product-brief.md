@@ -132,6 +132,10 @@ An exam has a start and end date.
 
 It also has a duration in minutes, one attempt, autosave, auto-submit when time ends, and optional shuffling of questions and answers.
 
+While an exam is open, admin and the offering's teachers can share its link. A student who opens it logs in and then reaches the exam. One exam can be for several classes at the same time, with one link: the site knows the class of each student.
+
+Before an exam, admin can ask questions that are not part of it: open questions and checkboxes, for example to accept the terms. Admin chooses which of them a student must answer to continue. They have no points, and the exam time starts after them.
+
 After the first student starts, exam content is locked. Editing a bank question never changes past exams.
 
 After submitting, a student sees only a confirmation. Students cannot see grades or correct answers, including in API responses, until the results are released: after the exam end date and after the last makeup exam ends, at the same time for everyone. Admin and the offering's teachers can see the correct answers earlier, because they write the exam.
