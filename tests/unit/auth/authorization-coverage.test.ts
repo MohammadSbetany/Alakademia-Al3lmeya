@@ -270,18 +270,6 @@ describe('the scan', () => {
     expect(bad(route, handler('POST', body))).toEqual([`${route}#POST`])
   })
 
-  it('accepts only the download in the Pages Router, and only with its checks in order', () => {
-    const lines = DOWNLOAD_ORDER.map((text) => `  ${text}`)
-    const source = (parts: string[]) => `export default async function handler() {\n${parts.join('\n')}\n}\n`
-    expect(bad(DOWNLOAD, source(lines))).toEqual([])
-    expect(bad('src/pages/api/books/files/[fileId]/other.ts', source(lines))).toHaveLength(1)
-    for (let i = 0; i < 4; i++) {
-      expect(bad(DOWNLOAD, source(lines.toSpliced(i, 1)))).toEqual([DOWNLOAD])
-      expect(bad(DOWNLOAD, source([...lines.toSpliced(i, 1), lines[i]]))).toEqual([DOWNLOAD])
-      expect(bad(DOWNLOAD, source(lines.with(i, `  //${lines[i]}`)))).toEqual([DOWNLOAD])
-    }
-  })
-
   const attempt = (body: string, head = 'async function POST(request: Request, { params }: AttemptParams)') =>
     `export ${head} {\n${body}}\n`
   const CALL = '  return attemptRoute(request, params, schema, (ctx, { id, arrivedAt }, input) =>\n    save(ctx, { id, arrivedAt, ...input }))\n'
@@ -309,6 +297,18 @@ describe('the scan', () => {
     expect(bad(route, attempt(CALL, 'async function GET(request: Request, { params }: AttemptParams)'))).toEqual([`${route}#GET`])
     expect(bad(route, attempt(CALL, 'async function POST(request: Request, { params }: AttemptParams, x = read())'))).toEqual([`${route}#POST`])
     expect(bad(actions, `'use server'\n${attempt(CALL)}`)).toEqual([`${actions}#POST`])
+  })
+
+  it('accepts only the download in the Pages Router, and only with its checks in order', () => {
+    const lines = DOWNLOAD_ORDER.map((text) => `  ${text}`)
+    const source = (parts: string[]) => `export default async function handler() {\n${parts.join('\n')}\n}\n`
+    expect(bad(DOWNLOAD, source(lines))).toEqual([])
+    expect(bad('src/pages/api/books/files/[fileId]/other.ts', source(lines))).toHaveLength(1)
+    for (let i = 0; i < 4; i++) {
+      expect(bad(DOWNLOAD, source(lines.toSpliced(i, 1)))).toEqual([DOWNLOAD])
+      expect(bad(DOWNLOAD, source([...lines.toSpliced(i, 1), lines[i]]))).toEqual([DOWNLOAD])
+      expect(bad(DOWNLOAD, source(lines.with(i, `  //${lines[i]}`)))).toEqual([DOWNLOAD])
+    }
   })
 
   it('refuses the origin check as the only check of an action or a page', () => {

@@ -169,6 +169,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 - [ ] 13. Build the exam page and the start
   - `/exams/[id]` with data, state, `MakeupRequest`, the questions before the exam and the confirmation. Admin and teachers go to their own page. C1 if QE 23 did not do it.
+  - From task 17: show `EndedHere` there when `lastId` is set and nothing runs, with `by={lastEndKind ?? 'TIME'}`, `at={lastEndsAt}` and `onlyLost={state !== 'ENDED'}` (C4). A row in `PAGES` of `tests/e2e/pages.ts`: `Ids.exam` has a running attempt.
   - Design: §10, §9. Prototype: `src/app/exams/[id]/page.tsx`, `StartExam.tsx`, `Dialog.tsx`. Missing: `MakeupRequest`, "لا يُحتسب"/makeup labels check, `QuestionText`, component tests
   - Files: `src/app/exams/[id]/page.tsx`, `src/components/exam-taking/StartExam.tsx`, `Dialog.tsx`, (C1: `lib/exams/request-makeup.ts`, `log.ts`, `app/actions/makeup-request.ts`, `MakeupRequest.tsx`), `tests/unit/components/start-exam.test.tsx`, `tests/integration/exam-taking/exam-page.test.ts`, `tests/unit/answer-secrecy.test.ts`
   - Tests: both texts of time and session; button appears at the start time; required answer marked, entries kept; no create before the confirmation; the page response holds no exam question; not own, unknown, draft answer the same
@@ -199,8 +200,8 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: saves within 1 s, one request at a time; 10 s without answer; retry and `online`; storage holds only IDs and numbers and may throw; `auth.busy` on open and on save; redirect to login keeps choices; time 0; ended with kept choices asks for the lost number first; deadline not moved by a slow answer
   - _Requirements: 3.3, 5.1, 5.3, 6.1, 6.2, 6.3, 6.4, 6.10, 7.4, 7.6, 7.7_
 
-- [ ] 17. Build the exam screen
-  - `ExamScreen`, the page `/exams/[id]/attempt`, `EndedHere` on the exam page also when the state is not "تم إرسال الإجابات" (C4; there it shows only the number of lost answers).
+- [x] 17. Build the exam screen
+  - `ExamScreen`, the page `/exams/[id]/attempt`, `EndedHere` for the exam page (task 13 builds that page and places it there), also when the state is not "تم إرسال الإجابات" (C4; there it shows only the number of lost answers).
   - Design: §10, §6, §4.5. Prototype: `ExamScreen.tsx`, `EndedHere.tsx`, `attempt/page.tsx`, the use of `use-leave-guard.ts`. Missing: `QuestionText`; C4; component tests
   - Files: `src/components/exam-taking/ExamScreen.tsx`, `EndedHere.tsx`, `src/app/exams/[id]/attempt/page.tsx`, `src/app/exams/[id]/page.tsx`, `tests/unit/components/exam-screen.test.tsx`, `tests/unit/answer-secrecy.test.ts`
   - Tests: each phase and its text; corrected, removed, added, new time; spoken only at 10, 5, 1 minutes and on lost or returned connection; `pagehide` empties the page; lost number on a released demo exam

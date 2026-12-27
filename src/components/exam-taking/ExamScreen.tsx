@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { useLeaveGuard } from '@/components/bulk-save/use-leave-guard'
-import { hasQuranSigns } from '@/components/question-bank/QuestionText'
+import { questionFont } from '@/components/question-bank/QuestionText'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
@@ -68,7 +68,7 @@ function useEmptyAfterLeaving(): boolean {
 
 /** 4.8: a browser loads a font only when it draws with it, and then there may be no connection */
 function useQuranFont(questions: Question[]) {
-  const needed = questions.some((q) => hasQuranSigns([q.text, ...q.options.map((option) => option.text)]))
+  const needed = questions.some((q) => questionFont([q.text, ...q.options.map((option) => option.text)]) !== '')
   useEffect(() => {
     if (needed) document.fonts?.load("1em 'Scheherazade New'").catch(() => {}) // Then the normal font shows the text
   }, [needed])

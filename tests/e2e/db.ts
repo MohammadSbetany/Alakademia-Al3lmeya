@@ -7,7 +7,10 @@ import { STUDENT, TEACHER, type Account } from './accounts'
 import { e2eDatabase, e2eEnv } from './env'
 
 /** To prepare accounts, and to read what the pages must never show */
-export const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: e2eDatabase().url }) })
+export const db = new PrismaClient({
+  // UTC like the site. Otherwise a moment is saved some hours wrong
+  adapter: new PrismaPg({ connectionString: e2eDatabase().url, options: '-c TimeZone=UTC' }),
+})
 
 const HOMES: Record<Role, string> = {
   ADMIN: '/admin/dashboard',
@@ -111,7 +114,6 @@ export async function insertClass(testInfo: TestInfo, group: number) {
   return {
     year, klass, offering, student, className, subjectName, studentName: person.fullName,
     foreignLecture, subject: subjectId, question, questionText, own: await insertOwnClass(year, code),
-    exam: await insertRunningExam(year, code),
   }
 }
 
@@ -172,53 +174,26 @@ async function insertOwnClass(year: string, code: string) {
   })
   const questionText = `سؤال المعلم ${code}`
   const question = await insertQuestion(subjectId, teacherId, questionText)
+  const exam = await insertRunningExam({ offeringId, studentId, enrollmentId, questionId: question })
   return {
     klass: classId, offering: offeringId, student: studentId, className, subjectName,
-    subject: subjectId, question, questionText, lecture, earlierLecture: earlier,
+    subject: subjectId, question, questionText, lecture, earlierLecture: earlier, exam,
   }
 }
 
-/** STUDENT takes the final exam of another subject now, for an hour. `code` makes the names unique */
-async function insertRunningExam(academicYearId: string, code: string): Promise<string> {
+type Taking = { offeringId: string; studentId: string; enrollmentId: string; questionId: string }
+
+/** The student started this final exam now, and has an hour */
+async function insertRunningExam({ offeringId, studentId, enrollmentId, questionId }: Taking): Promise<string> {
   const now = new Date()
   const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000)
-  const { id: studentId } = await db.user.findFirstOrThrow({ where: { phoneNumber: STUDENT.phoneNumber }, select: { id: true } })
-  const { id: subjectId } = await db.subject.create({ data: { name: `مادة امتحان ${code}` } })
-  const { id: offeringId } = await db.offering.create({ data: { subjectId, academicYearId, semester: 'FIRST' } })
-  const { id: classId } = await db.class.create({ data: { name: `صف امتحان ${code}`, academicYearId, studyYear: 1 } })
-  await db.classSubject.create({ data: { classId, offeringId, subjectId, semester: 'FIRST', createdAt: now } })
-  const { id: startActionId } = await db.studentAction.create({ data: { studentId, createdAt: now } })
-  const start = { studentId, startActionId, startedOn: new Date('2026-09-01T00:00:00Z') }
-  const { id: membershipId } = await db.classMembership.create({ data: { ...start, classId, kind: 'SUBJECT_ONLY', openedAt: now } })
-  const { id: enrollmentId } = await db.enrollment.create({
-    data: { ...start, membershipId, offeringId, countedStudyYear: 1, countedYearSource: 'CLASS' },
-  })
-
   const { id: examId } = await db.exam.create({ data: { offeringId, type: 'FINAL', percentage: 40, createdAt: now } })
-  const questionOrder: string[] = []
-  for (const position of [1, 2]) {
-    const by = { savedById: studentId, createdAt: now }
-    const keys = { exactKey: `${code}-${position}`, similarKey: `${code}-${position}` }
-    const [questionId, id] = [randomUUID(), randomUUID()]
-    // The question and its version need each other, so the database checks them at the end of the transaction
-    await db.$transaction([
-      db.question.create({ data: { id: questionId, subjectId, version: 1, addedById: studentId, createdAt: now, searchText: '', ...keys } }),
-      db.questionVersion.create({
-        data: {
-          questionId, number: 1, ...by, ...keys,
-          text: `سؤال ${position}`, options: ['أول', 'ثان', 'ثالث', 'رابع'], optionKeys: [1, 2, 3, 4],
-        },
-      }),
-      db.answerKey.create({ data: { questionId, number: 1, correctKey: 1, difficulty: 'EASY' } }),
-      db.examQuestion.create({ data: { id, examId, questionId, version: 1, position, points: 1, addedAt: now } }),
-    ])
-    questionOrder.push(id)
-  }
+  const { id } = await db.examQuestion.create({ data: { examId, questionId, version: 1, position: 1, points: 1, addedAt: now } })
   await db.exam.update({
     where: { id: examId }, data: { startsAt: later(-5), endsAt: later(120), durationMinutes: 60, publishedAt: later(-10) },
   })
   await db.examAttempt.create({
-    data: { examId, studentId, enrollmentId, startedAt: now, endsSetAt: now, endsAt: later(60), questionOrder },
+    data: { examId, studentId, enrollmentId, startedAt: now, endsSetAt: now, endsAt: later(60), questionOrder: [id] },
   })
   return examId
 }

@@ -27,7 +27,7 @@ test('every page of the site has a row in the table', () => {
     .map((file) => (dirname(file) === '.' ? '' : dirname(file)))
     // (groups) are not part of the address
     .map((folder) => folder.split('/').filter((part) => !part.startsWith('(')).join('/'))
-  expect([...PAGES.map((row) => row.folder), ...CHANGE_ROUTES].sort()).toEqual(folders.sort())
+  expect([...PAGES.map((row) => row.folder), ...CHANGE_ROUTES.map((route) => route.folder)].sort()).toEqual(folders.sort())
 })
 
 for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
@@ -114,21 +114,21 @@ test('a teacher gets nothing with the ID of a lecture of another offering', asyn
   }
 })
 
-test('a route that changes data cannot be opened, needs a login, and refuses other sites and students', async ({ page, baseURL }) => {
-  for (const folder of CHANGE_ROUTES) {
+test('a route that changes data cannot be opened, needs a login, and refuses other sites and the wrong role', async ({ page, baseURL }) => {
+  for (const { folder, allow, wrong, method, data } of CHANGE_ROUTES) {
     const path = `/${folder.replace(/\[\w+\]/g, ids.account)}`
-    const post = (origin: string) => page.request.post(path, { data: {}, headers: { origin }, maxRedirects: 0 })
+    const send = (origin: string) => page.request.fetch(path, { method, data, headers: { origin }, maxRedirects: 0 })
     await page.context().clearCookies()
     expect((await page.request.get(path)).status()).toBe(405)
-    const visitor = await post(baseURL!)
+    const visitor = await send(baseURL!)
     expect([visitor.status(), visitor.headers().location]).toEqual([307, '/login'])
 
-    await logIn(page, USERS.STUDENT)
-    expect((await post(baseURL!)).status()).toBe(403)
+    await logIn(page, USERS[wrong])
+    expect((await send(baseURL!)).status()).toBe(403)
     await page.context().clearCookies()
-    await logIn(page, USERS.ADMIN)
-    expect((await post('https://evil.example')).status()).toBe(403)
-    const own = await post(baseURL!)
+    await logIn(page, USERS[allow])
+    expect((await send('https://evil.example')).status()).toBe(403)
+    const own = await send(baseURL!)
     expect(own.status()).toBe(200)
     expect(own.headers()['cache-control']).toContain('no-store')
   }

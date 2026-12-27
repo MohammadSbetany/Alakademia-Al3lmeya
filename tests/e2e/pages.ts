@@ -13,8 +13,8 @@ export type PageRow = {
   path?: (ids: Ids) => string
   /** The <h1> of the page. Not for a page that only sends the user to another one. */
   heading?: string | ((ids: Ids) => string)
-  /** Where a visitor ends up, when the login must return to this page */
-  login?: (ids: Ids) => string
+  /** Where others end up, when it is not the login or /403 */
+  ends?: (ids: Ids) => Partial<Record<Who, string>>
 }
 
 /** Real records, for the addresses with an ID in them */
@@ -45,9 +45,9 @@ export type Ids = {
     /** All day today */
     lecture: string
     earlierLecture: string
+    /** The student takes it now, for an hour */
+    exam: string
   }
-  /** An exam that STUDENT takes now, in a subject of its own */
-  exam: string
 }
 
 export type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -191,6 +191,23 @@ export const PAGES: PageRow[] = [
   { folder: 'student/lectures', allow: 'STUDENT', heading: messages.lectures.page.mine },
   { folder: 'student/attendance', allow: 'STUDENT', heading: messages.lectures.page.attendance },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },
+  {
+    folder: 'exams/[id]',
+    allow: 'STUDENT',
+    path: ({ own }) => `/exams/${own.exam}`,
+    heading: ({ own }) => own.subjectName,
+    // Staff see the exam in their own area
+    ends: ({ own }) => ({
+      visitor: `/login?exam=${own.exam}`, ADMIN: `/admin/exams/${own.exam}`, TEACHER: `/teacher/exams/${own.exam}`,
+    }),
+  },
+  {
+    folder: 'exams/[id]/attempt',
+    allow: 'STUDENT',
+    path: ({ own }) => `/exams/${own.exam}/attempt`,
+    heading: ({ own }) => own.subjectName,
+    ends: ({ own }) => ({ visitor: `/login?exam=${own.exam}` }),
+  },
   { folder: 'student/classes', allow: 'STUDENT', heading: messages.academics.page.myClasses },
   {
     folder: 'student/classes/[id]',
@@ -212,24 +229,29 @@ export const PAGES: PageRow[] = [
     path: ({ own }) => `/teacher/offerings/${own.offering}/students/${own.student}/recitation`,
     heading: STUDENT.fullName,
   },
-  {
-    folder: 'exams/[id]/attempt',
-    allow: 'STUDENT',
-    path: ({ exam }) => `/exams/${exam}/attempt`,
-    heading: messages.exams.type.FINAL,
-    login: ({ exam }) => `/login?exam=${exam}`,
-  },
 ]
 
 export const pathOf = (row: PageRow, ids: Ids) => row.path?.(ids) ?? `/${row.folder}`
 
 /** The folders of route handlers that only change data. There is nothing to open, so they have their own test */
-export const CHANGE_ROUTES = ['api/lectures/[id]/attendance', 'api/subjects/[id]/question-imports']
+export const CHANGE_ROUTES: { folder: string; allow: 'ADMIN' | 'STUDENT'; wrong: 'ADMIN' | 'STUDENT'; method: 'POST' | 'PUT'; data: object }[] = [
+  { folder: 'api/practice-exams/[id]/answers', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: { answers: [], submit: false } },
+  { folder: 'api/lectures/[id]/attendance', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
+  { folder: 'api/subjects/[id]/question-imports', allow: 'ADMIN', wrong: 'STUDENT', method: 'POST', data: {} },
+  { folder: 'api/exams/[id]/attempt', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: { intro: [] } },
+  { folder: 'api/attempts/[id]/page', allow: 'STUDENT', wrong: 'ADMIN', method: 'POST', data: {} },
+  {
+    folder: 'api/attempts/[id]/answers', allow: 'STUDENT', wrong: 'ADMIN', method: 'PUT',
+    data: { page: 1, tag: '', submit: false, choices: [] },
+  },
+]
 
 /** Where this visitor or user ends up when they open the page */
 export function destination(row: PageRow, who: Who, ids: Ids): string {
   const path = pathOf(row, ids)
-  if (who === 'visitor') return row.allow === 'public' ? path : (row.login?.(ids) ?? '/login')
+  const own = row.ends?.(ids)[who]
+  if (own) return own
+  if (who === 'visitor') return row.allow === 'public' ? path : '/login'
   // The login page and the start page send a user to their own dashboard
   if (row.allow === 'public' || !row.folder) return USERS[who].home
   return row.allow === 'any' || row.allow === who ? path : '/403'
