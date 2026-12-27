@@ -320,7 +320,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: filters keep the choices; three numbers; missing parts; fill with zero; several offerings in one action
   - _Requirements: 6.1, 6.2, 6.4, 6.5, 6.6, 6.7_
 
-- [ ] 32. Build the two decision lists, and add to the pages of spec 2 (Sonnet)
+- [x] 32. Build the two decision lists, and add to the pages of spec 2 (Sonnet)
   - "نتائج امتحانات بانتظار القرار", "طلاب بانتظار قرار الإدارة"; grades on the results page of a class (AS 41); warning texts and "إعادة المحاولة" on the waiting list (AS 42), with `stoppedMoves()` of `automatic.ts` for the 20 shown, called by the page itself (C8). **Needs:** tasks 18, 22; AS 41, 42
   - Design: §8.3, §8.5, §11.3
   - Files: `src/app/admin/grades/{results,decisions}/page.tsx`, `src/app/admin/classes/[id]/results/page.tsx`, `src/app/admin/waiting/page.tsx`, `tests/integration/grades/pages-lists.test.ts`

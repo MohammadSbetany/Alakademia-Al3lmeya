@@ -2,12 +2,15 @@
 
 import { useState, type FormEvent } from 'react'
 import { placeStudentsAction } from '@/app/actions/student-record'
+import { StoppedReason } from '@/components/grades/StoppedReason'
+import { TriedMessage, TryAgain, type Tried } from '@/components/grades/TryAgain'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { TextLink } from '@/components/ui/TextLink'
 import type { ClassSummary, RefusedStudent, WaitingStudent } from '@/lib/academics'
+import type { Stopped } from '@/lib/grades/automatic'
 import { fillText, getMessage, messages } from '@/lib/i18n'
 import { ClassName, classText } from './ClassName'
 import { StatusLabel } from './MembershipStatus'
@@ -27,9 +30,13 @@ type Props = {
   withInactive: boolean
   page: number
   pages: number
+  /** By student ID: what stopped the automatic move (grades 10.3) */
+  stopped: Record<string, Stopped>
 }
 
-export function WaitingList({ students, classes, withInactive, page, pages }: Props) {
+export function WaitingList({ students, classes, withInactive, page, pages, stopped }: Props) {
+  // Above the list, because a student who was moved is not on it any more
+  const [tried, setTried] = useState<Tried | null>(null)
   // The choice stays while admin turns pages
   const [chosen, setChosen] = useState<Chosen[]>([])
   const [classId, setClassId] = useState('')
@@ -48,6 +55,12 @@ export function WaitingList({ students, classes, withInactive, page, pages }: Pr
     change.back()
   }
   const takeOut = (id: string) => choose((now) => now.filter((c) => c.membershipId !== id))
+
+  function onTried(studentId: string, answer: Tried | null) {
+    setTried(answer)
+    // A moved student cannot be placed again
+    if (answer && !answer.stopped) choose((now) => now.filter((c) => c.studentId !== studentId))
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -81,6 +94,7 @@ export function WaitingList({ students, classes, withInactive, page, pages }: Pr
   if (students.length === 0) {
     return (
       <>
+        <TriedMessage tried={tried} />
         {result}
         <p className="text-muted">{texts.new.noWaiting}</p>
       </>
@@ -89,6 +103,7 @@ export function WaitingList({ students, classes, withInactive, page, pages }: Pr
 
   return (
     <>
+      <TriedMessage tried={tried} />
       {result}
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <ul className="flex flex-col gap-3">
@@ -127,6 +142,17 @@ export function WaitingList({ students, classes, withInactive, page, pages }: Pr
                   <li key={reason}>{texts.waiting[reason]}</li>
                 ))}
               </ul>
+              {stopped[student.studentId] && (
+                <div className="flex flex-col items-start gap-2 rounded-lg border border-line px-3 py-2 text-sm">
+                  {/* The reason of a missing next class is in the list above already (AS 15.2) */}
+                  {!(stopped[student.studentId].reason === 'NO_CLASS' && student.reasons.includes('nextClass')) && (
+                    <StoppedReason stopped={stopped[student.studentId]} />
+                  )}
+                  {stopped[student.studentId].reason !== 'BY_HAND' && (
+                    <TryAgain studentId={student.studentId} name={student.name} onTried={(answer) => onTried(student.studentId, answer)} />
+                  )}
+                </div>
+              )}
               <div className="-ms-3 flex flex-wrap">
                 <TextLink href={`/admin/students/${student.studentId}/place`}>{texts.new.place}</TextLink>
                 <TextLink href={`/admin/students/${student.studentId}`}>{texts.pages.record}</TextLink>

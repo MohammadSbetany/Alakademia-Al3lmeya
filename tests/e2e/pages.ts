@@ -253,6 +253,8 @@ export const PAGES: PageRow[] = [
     heading: messages.lectures.new.edit,
   },
   { folder: 'admin/recitations', allow: 'ADMIN', heading: messages.semesterRecitation.title },
+  { folder: 'admin/grades/results', allow: 'ADMIN', heading: messages.grades.pendingTitle },
+  { folder: 'admin/grades/decisions', allow: 'ADMIN', heading: messages.grades.decisionsTitle },
   {
     folder: 'admin/offerings/[id]/activities',
     allow: 'ADMIN',
