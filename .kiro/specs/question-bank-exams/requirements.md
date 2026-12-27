@@ -374,7 +374,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 10.8 THE system SHALL allow admin to cancel every exam with "إلغاء الامتحان", and the teachers of the offering to cancel a demo exam before the first start, after confirmation; after the first start it SHALL show warning W31
 
-10.9 WHILE an exam is cancelled, THE system SHALL hide it and its makeup exams from students, except the text of `exam-taking` 8.7 on an open exam page, refuse changes to it, ask for no decision on its requests, and keep showing it to admin and the teachers of the offering
+10.9 WHILE an exam is cancelled, THE system SHALL hide it and its makeup exams from students, except the text of `exam-taking` 8.7 on an open exam page and the text of `practice-exams` 2.5 during a running attempt, refuse changes to it, ask for no decision on its requests, and keep showing it to admin and the teachers of the offering
 
 10.10 WHEN admin chooses "تراجع" on a cancelled exam and confirms, THE system SHALL restore it as a draft, or as published when a student had started it, after the name check of 7.5
 

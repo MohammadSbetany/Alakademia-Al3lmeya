@@ -952,7 +952,7 @@ export async function succeedAttempt(tx: Prisma.TransactionClient, attempt: Atte
 
 **When the database fails or is too slow:** `beginAttempt` throws, and the account must not be looked up. If `failAttempt` throws, the attempt stays `null` and still counts for 1 minute.
 
-**Lock order:** Always take the advisory locks first (phone + ID, then phone, then ID, then IP) then the queue of the user, and row locks after them. Each transaction takes at most one key of each kind, so two transactions can never wait for each other in a circle.
+**Lock order:** Always take the advisory locks first (phone + ID, then phone, then ID, then IP), then the queue of the user, and row locks after them. Each transaction takes at most one key of each kind, so two transactions can never wait for each other in a circle.
 
 **Clearing:** The cleared failures also leave the phone, ID and IP counts, because they are the same records. Phone, ID and IP locks that already exist stay until they expire. The audit log keeps every `login_failed` entry.
 
