@@ -4,27 +4,43 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 
 ## Now
 
-**State on 2026-12-27, 14:50.** `master` is `04a2cca`: all lanes of the morning, spec 8 tasks 9 to 13 without pages, and the approved spec 11. The next version is `lane/next-seed` (it contains `lane/next-pages`). It has the pages, the automatic year results and the reviews of the afternoon, and the seed for all specs.
+**State on 2026-12-27, 15:45. The owner stopped the session. No subagent, server or test runs.** Everything is committed.
 
-Worktrees are in `/private/tmp/claude-501/s/129028838289/scratchpad/wt/` and `/private/tmp/claude-501/s/600476015816/scratchpad/wt/`. If they are gone: `git worktree prune`, `git worktree add <folder> <branch>`, then `npm install` and `npm run prisma:generate` in it. If the project folder is renamed, Git stops working in all of them: run `git worktree repair <folders>` from the main folder.
+- `master` contains `9c12fe7` (pages of students, teachers and admin for grades, automatic year results, ready results, seed) and after it only documents. Checked: all browser and unit tests, and the integration tests of academics, exams, exam-taking, grades, lectures and books. The check script had forgotten the other folders (practice, question-bank, question-import, ready-results, storage, and the files directly in `tests/integration/`). `docs/full-check.sh` now has all.
+- **Next version: `lane/next-release` `a4e9b0d`**, reviewed and joined: release page, all grades on the student's page of admin, dashboard numbers (spec 8 tasks 31, 33), seed for grades (36), browser tests of specs 2, 6, 7, 10, safe refresh on a weak network, security review of spec 9 (14, 17), request limit (spec 11 tasks 1 to 4). Type check and the affected tests pass. **Its full check was stopped at the start and must run again.** Then: `master` moves to it (merge, because `master` has newer documents), `npm install`, `npm run prisma:generate`, and the owner runs `npm run seed:dev`.
 
-**Next round:** a full check runs on `lane/next-pages`. When it passes, `master` moves to it (`npm install`, because of the package for the PDF), then to `lane/next-seed`.
+**First steps of the next session**
 
-| Branch | Work | State |
+1. Read this file and `project-manager.md`. Give new subagents [subagent-brief.md](subagent-brief.md).
+2. Run the full check on `lane/next-release`: `docs/full-check.sh` (copied from the script that was used, not run since the copy).
+3. Finish the branches below. Each has a last commit "WIP", which is not finished and not tested. All start from `lane/next-release` or an older commit of it.
+
+| Branch | Work | State when stopped |
 |---|---|---|
-| `lane/grades-release` | Spec 8 tasks 31 and 33, the text for a 0% part (12.4), `loading.tsx` of the grade pages | Being built |
-| `lane/grades-lists` | Spec 8 task 32 | Being built |
-| `lane/request-limit` | Spec 11 phase 1: the request limit | Being built |
-| `lane/academics-e2e` | Spec 2 tasks 53 to 55 (browser) | Running |
-| `lane/exams-e2e` | Spec 6 tasks 46 and 47, spec 10 task 16, spec 7 task 27 (browser) | Running |
-| `lane/review-results` | Spec 9 tasks 14 and 17 (permission table, security review) | Running |
+| `lane/review-grades-final` | Spec 8 tasks 34, 35 (Opus) | **Two problems proved.** (a) After a transfer, the mark "added by mistake" on the old class silently makes a released grade partial, without warning and audit; undoing an undone transfer has a similar problem. The fix is in the WIP commit (`mistakes.ts`), the affected tests have not run. (b) A teacher whose assignment has just ended can still save a semester recitation. **Not fixed yet**: check the assignment again inside the lock, also for activities. Task 35 is not started |
+| `lane/books-final` | Spec 3 tasks 42 to 44 (Opus) | 44 done, one fix committed. 42 and 43 in the WIP commit. Account group 7 in browser tests |
+| `lane/grades-e2e` | Spec 8 task 38 (Sonnet) | `tests/e2e/grades.spec.ts` written, and fixes of the keyboard focus. Not known whether it passes. Account group 20 |
+| `lane/check-a` | All criteria of specs 2 (57) and 5 (40) (Opus) | Two commits with fixes and tests, WIP. `coverage.md` is not written yet |
+| `lane/check-b` | All criteria of specs 6 (50), 7 (30), 10 (18) (Opus) | Four commits with fixes and tests, WIP. `coverage.md` is not written yet |
+| `lane/db-rights` | Spec 11 phase 2 (tasks 5 to 8): database rights (Opus) | Not started, the branch is empty. All tables of specs 8 and 9 are joined now, so it can begin |
 
-**Open work:** spec 2 tasks 53 to 58; spec 3 tasks 42 to 49 (the seed part of 43 is done); spec 5 tasks 39 to 41; spec 6 tasks 46 to 51; spec 7 tasks 26 to 31; spec 8 tasks 31 to 41; spec 9 tasks 14 to 22; spec 10 tasks 16 to 19; spec 11 all tasks.
+The worktrees are in `/private/tmp/claude-501/s/600476015816/scratchpad/wt/<name of the branch without lane/>`. A restart of the Mac can delete them, but not the branches. Then: `git worktree prune`, `git worktree add <folder> <branch>`, `npm install`, `npm run prisma:generate`. If the project folder is renamed, Git stops working in all of them: run `git worktree repair <folders>` from the main folder.
+
+**Small open points (low)**
+
+- When admin takes the last student with a warning out of an action, the dialog closes, nothing is saved, and no text says so (`useChange.drop`, five forms).
+- After an action that removes its own button, the keyboard focus can go to the top of the page. `use-focus-back.ts` helps. Not checked: `CorrectQuestion`, and `SubjectList` could use it.
+- `ConfirmDialog` then `WarningDialog`: for one frame the old empty dialog is open (`useEffect`).
+- After a logout, names stay in the script data of the tab until the next full load. A full page load at logout would fix it.
+- The answers PDF of 200 questions with about 2,000 line breaks each takes longer than 30 s. The deployment guide must switch core dumps off (`LimitCORE=0`).
+- `updateSubject` has no `shown`; `offeringChoicesAction` answers a wrong ID with a server error; the release page disables more than 60 offerings without a message; the student search in "محاولات الطلاب" puts the name in the address.
+- The request limit is 120 requests in 10 seconds for one login. Tests that send more use `fetchMany()` (`tests/integration/setup/built-server.ts`) or log in again. There is no bypass for tests. New forms with only `action={serverAction}` must use `ActionForm`.
+
+**Open work after `lane/next-release`:** spec 2 tasks 56 to 58; spec 3 tasks 42 to 49; spec 5 tasks 39 to 41; spec 6 tasks 48 to 51; spec 7 tasks 26, 28 to 31; spec 8 tasks 34, 35, 37 to 41; spec 9 tasks 15, 16, 18 to 22; spec 10 tasks 17 to 19; spec 11 tasks 5 to 27.
 
 - Spec 8 task 34 (security review) must also look at tasks 20 to 22, 24 to 30 and 16: they have had only the review of the project manager.
 - The PDF of the answers needs about 2 GB of free memory, the folder `src/lib/ready-results` on the server, and a host that allows native programs. Spec 11 and the deployment guide need this.
 - Two clarified grade rules (spec 8, 3.3 and 7.5), told to the owner: no 0 while the result of the old class can still come; a late result of the old class also comes to the list of admin.
-- **Before the site goes live (medium):** a general request limit. One user with 1,500 parallel requests slows the site for others by up to 10 s. It belongs to `security-operations`.
 - Every lock has one fixed order: §6.1 of `academic-structure/design.md`. A new lock gets its place there first.
 - `useChange` adds `confirmed` to every input: a strict schema without it refuses the form. Test each form with its real action.
 - `entriesOf()` in the tests returns the audit entries of one change in random order.
@@ -40,16 +56,16 @@ Worktrees are in `/private/tmp/claude-501/s/129028838289/scratchpad/wt/` and `/p
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Built and reviewed. 37 and 41 (with the owner) and 42 are open |
-| 2 | academic-structure | Built and reviewed (36, 51: four small problems, fixed), with the seed (52). Open: browser tests (53 to 55), final checks. Task 58 deletes `prototype/` |
+| 2 | academic-structure | Built and reviewed (36, 51: four small problems, fixed), with the seed (52). Browser tests (53 to 55) done in `lane/next-release`. Open: 56 (owner), 57, 58 |
 | 3 | books-library | Built. The security review of the server (22) and the browser tests (35 to 38) are done. Open: 42 to 49. Host must allow answers of up to 60 minutes, so not Vercel |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Built, reviewed (35), with seed (36) and browser tests (37, 38). Open: 39 (owner), 40, 41 |
-| 6 | question-bank-exams | Built and reviewed (44), with seed (45). Open: browser tests (46, 47), 48 to 51. The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
-| 7 | exam-taking | Built and reviewed (24), with seed (25). Open: 26 to 31 |
-| 8 | grades | Tasks 1 to 30 are built. 1 to 19 and 23 are reviewed. Open: the last pages (31 to 33), then 34 to 41 |
-| 9 | results-publishing | Tasks 1 to 13 are built. Open: 14 to 22. One new package: `@myriaddreamin/typst-ts-node-compiler` 0.7.0 (Apache-2.0) |
-| 10 | practice-exams | Built and reviewed for security, with seed (15). Open: 16 to 19 |
-| 11 | security-operations | Requirements (84 criteria), design and tasks (27 in 7 phases) approved. Phase 1 is being built. Phase 2 (database rights) waits until all new tables of specs 8 and 9 are joined. One new package: `age-encryption` 0.4.0 (BSD-3-Clause) |
+| 6 | question-bank-exams | Built and reviewed (44), with seed (45) and browser tests (46, 47). Open: 48 to 51. The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
+| 7 | exam-taking | Built and reviewed (24), with seed (25) and browser tests (27). Open: 26, 28 to 31 |
+| 8 | grades | All pages are built, with seed (1 to 33, 36). Open: 34 (review, two problems proved), 35, 37 to 41 |
+| 9 | results-publishing | Built and reviewed (14, 17: one medium problem, fixed). Open: 15, 16, 18 to 22. One new package: `@myriaddreamin/typst-ts-node-compiler` 0.7.0 (Apache-2.0) |
+| 10 | practice-exams | Built and reviewed for security, with seed (15) and browser tests (16). Open: 17 to 19 |
+| 11 | security-operations | Requirements (84 criteria), design and tasks (27 in 7 phases) approved. Phase 1 (request limit) is built, in `lane/next-release`. Next: phase 2 (database rights). One new package: `age-encryption` 0.4.0 (BSD-3-Clause) |
 
 Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. The reviews of spec 1 (login, sessions, account pages) are done (2026-12-27).
 
