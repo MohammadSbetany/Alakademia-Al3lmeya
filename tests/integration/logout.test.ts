@@ -10,6 +10,7 @@ import AdminDashboardPage from '@/app/admin/dashboard/page'
 import StudentDashboardPage from '@/app/student/dashboard/page'
 import TeacherDashboardPage from '@/app/teacher/dashboard/page'
 import type { Role } from '@/generated/prisma/client'
+import { readAccountSearch, readTeacherSearch, saveAccountSearch, saveTeacherSearch } from '@/lib/accounts'
 import { createSession, readSessionCookie, requireAuth, setSessionCookie, validateSession } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { messages } from '@/lib/i18n'
@@ -42,6 +43,18 @@ describe('logout', () => {
     await setSessionCookie(token, false)
     expect(await redirectOf(requireAuth)).toBe('/login?expired=1')
     expect(await validateSession(other.token)).not.toBeNull()
+  })
+
+  it('forgets the searches for accounts and teachers, which can be a phone number', async () => {
+    await logIn('ADMIN')
+    await saveAccountSearch('0598887777')
+    await saveTeacherSearch('0598887777')
+    expect(await redirectOf(logoutUser)).toBe('/login')
+    expect(await readAccountSearch()).toBe('')
+    expect(await readTeacherSearch()).toBe('')
+    expect(setCookieHeader()).not.toContain('0598887777')
+    expect(setCookieHeader()).toMatch(/teacher-search=; Path=\/admin\/offerings; Expires=Thu, 01 Jan 1970/)
+    expect(setCookieHeader()).toMatch(/account-search=; Path=\/admin\/accounts; Expires=Thu, 01 Jan 1970/)
   })
 
   it('also works twice, without a session and with an expired one', async () => {

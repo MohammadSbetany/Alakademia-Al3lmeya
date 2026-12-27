@@ -67,11 +67,13 @@ export function classSubjectWarnings(existing: OfferingState[], added: OfferingS
   for (const semester of ['FIRST', 'SECOND'] as const) {
     const count = all.filter((o) => o.semester === semester).length
     const grows = added.some((o) => o.semester === semester)
-    if (grows && count > MAX_SUBJECTS_PER_SEMESTER) warnings.push({ code: 'W2', params: { count } })
+    if (grows && count > MAX_SUBJECTS_PER_SEMESTER) warnings.push({ code: 'W2', params: { count, semester } })
   }
   for (const subjectId of new Set(added.map((o) => o.subjectId))) {
-    const semesters = new Set(all.filter((o) => o.subjectId === subjectId).map((o) => o.semester))
-    if (semesters.size > 1) warnings.push({ code: 'W3', params: {} })
+    const same = all.filter((o) => o.subjectId === subjectId)
+    if (new Set(same.map((o) => o.semester)).size > 1) {
+      warnings.push({ code: 'W3', params: { subject: same[0].subject } })
+    }
   }
   for (const o of added) {
     if (semesterEnded(o, today)) warnings.push({ code: 'W4', params: { subject: o.subject } })
@@ -124,6 +126,18 @@ export const endingWith = (s: StudentState, membershipId: string, day: Day): Enr
     (e) =>
       e.membershipId === membershipId && !e.endedOn && e.offering.year.semesterEnd[e.offering.semester] > day
   )
+
+/** The offerings that count for the student in 9.1 */
+export const countingOfferings = (s: StudentState): OfferingState[] =>
+  s.enrollments.filter((e) => !e.endedOn).map((e) => e.offering)
+
+/** The class has this subject now. One that was removed can come back */
+export const hasOffering = (c: ClassState, offeringId: string): boolean =>
+  c.links.some((link) => !link.removedAt && link.offering.id === offeringId)
+
+/** The study year of an enrollment that goes on with another class (13.3) */
+export const yearWithClass = (e: EnrollmentState, c: ClassState): StudyYear =>
+  e.countedYearSource === 'CLASS' ? c.studyYear : e.countedStudyYear
 
 /** 8.10: a subject-only membership ends together with its last enrollment. A completed one keeps it open */
 export const endsWithItsLast = (s: StudentState, m: MembershipState, ending: EnrollmentState[]): boolean =>
@@ -222,6 +236,17 @@ export function countedYear(
   // A subject of the main class itself is the normal case, not a subject left out
   if (missed && !(main && missed.classId === via.classId)) return { year: missed.studyYear, source: 'LEFT_OUT' }
   return main ? { year: via.studyYear, source: 'CLASS' } : null
+}
+
+/** What admin chose for a single subject (10.5, 10.6), or without a choice the year of the rule */
+export function chooseYear(
+  rule: CountedYear | null,
+  choice?: StudyYear
+): (CountedYear & { warnings: Warning[] }) | { error: MessageKey } {
+  if (rule && (choice ?? rule.year) === rule.year) return { ...rule, warnings: [] }
+  if (!choice) return { error: 'academics.studyYearRequired' }
+  const warnings: Warning[] = rule ? [{ code: 'W18', params: { studyYear: rule.year } }] : []
+  return { year: choice, source: 'ADMIN', warnings }
 }
 
 // ---- Warnings, from the enrollments before and after an action ----

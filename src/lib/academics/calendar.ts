@@ -1,5 +1,11 @@
 /** A full day in Asia/Hebron, written YYYY-MM-DD. Two of them compare correctly as text. */
 export type Day = string
+/** What the clock in Hebron shows, written HH:MM. Two of them compare correctly as text. */
+export type Time = string
+/** From hebronNow() */
+export type Now = { day: Day; time: Time }
+/** The time of a lecture */
+export type Slot = { day: Day; start: Time; end: Time }
 
 const PARTS = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Asia/Hebron',
@@ -30,7 +36,7 @@ export function startOfDay(day: Day): Date {
 }
 
 /** What the clock in Hebron shows at this moment, for example { day: '2026-10-05', time: '09:30' } */
-export function hebronNow(instant: Date): { day: Day; time: string } {
+export function hebronNow(instant: Date): Now {
   const { day, asUtc } = hebronClock(instant)
   return { day, time: new Date(asUtc).toISOString().slice(11, 16) }
 }

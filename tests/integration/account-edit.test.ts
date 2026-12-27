@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { editAccount } from '@/app/actions/account-management'
 import { loginUser } from '@/app/actions/auth'
 import EditAccountPage from '@/app/admin/accounts/[id]/edit/page'
-import { editAccount as changeAccount } from '@/lib/accounts'
+import * as accounts from '@/lib/accounts'
 import { recordAuditLog } from '@/lib/audit'
 import { createSession, readSessionCookie, requireAuth, validateSession } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -16,6 +16,7 @@ import { arabicDigits, comeFrom, createUser, formData, idNumbers, newPerson, typ
 
 vi.mock('@/lib/audit', { spy: true })
 
+const changeAccount = accounts.editAccount
 const SAVED = { success: true, data: null }
 const STALE = { success: false, error: 'account.staleData' }
 const NAME = 'مستخدم تجريبي' // The name from createUser
@@ -124,6 +125,7 @@ describe('editing an account', () => {
   it.each([
     ['fullName', '', 'account.nameInvalid'],
     ['fullName', 'ا'.repeat(101), 'account.nameInvalid'],
+    ['fullName', 'مريم 123456789', 'account.nameInvalid'],
     ['phoneNumber', '12', 'account.phoneInvalid'],
     ['idNumber', '12345678', 'account.idNumberInvalid'],
   ])('refuses the %s "%s" and changes nothing', async (field, value, error) => {
@@ -168,6 +170,24 @@ describe('editing an account', () => {
     expect(await submit({ fullName: 'اسم', phoneNumber, idNumber })).toEqual({ success: false, error: 'auth.busy' })
     expect(await reload(user.id)).toEqual(user)
     expect(await entriesOf(admin.id)).toEqual([])
+  })
+
+  // Two admins open the page. Without this check, the second one brings back the old login without knowing it.
+  it('refuses an old page that would undo the change of another admin', async () => {
+    const { person, user, admin, submit } = await setUp()
+    const shown = { shownName: NAME, shownPhone: person.phoneNumber }
+    const next = newPerson().phoneNumber
+    expect(await submit({ ...shown, phoneNumber: next })).toEqual(SAVED)
+
+    expect(await submit({ ...shown, fullName: 'اسم جديد' })).toEqual(STALE)
+    expect(await reload(user.id)).toMatchObject({ fullName: NAME, phoneNumber: next })
+    expect(await login(person)).toBeNull()
+    clearCookies()
+    await logIn(admin.id)
+    // The same change again, for example when the first answer was lost
+    expect(await submit({ ...shown, phoneNumber: next })).toEqual(SAVED)
+    expect(await submit({ shownName: NAME, shownPhone: next, phoneNumber: next, fullName: 'اسم جديد' })).toEqual(SAVED)
+    expect(await submit({ ...shown, phoneNumber: next })).toEqual(STALE) // The name
   })
 
   it('does not deadlock when two admins change the ID numbers of each other', async () => {
@@ -310,6 +330,35 @@ describe('the sessions after an edit', () => {
       expect(await changeAccount({ id: admin.id, ipAddress: null, sessionToken }, changes)).toEqual(SAVED)
       expect(await validateSession(stranger)).toBeNull()
     })
+  })
+
+  // Someone uses the login of an admin, and sends one request after the other to keep it
+  it('cannot change anything when they end while the request waits', async () => {
+    const { admin } = await setUp()
+    const user = await createUser(newPerson())
+    const stolen = { id: admin.id, ipAddress: null, sessionToken: await startSession(admin.id) }
+    const real = { id: (await createUser(newPerson(), { role: 'ADMIN' })).id, ipAddress: null }
+    const { phoneNumber } = newPerson()
+    const numbers = { fullName: NAME, idNumber: '' }
+    let answers!: Promise<unknown>[]
+    let edit!: Promise<unknown>
+    await db.$transaction(async (tx) => {
+      // The real admin has locked the rows, and waits here before the change is saved
+      await tx.$executeRaw`LOCK TABLE audit_logs IN SHARE MODE`
+      edit = changeAccount(real, { id: admin.id, ...numbers, phoneNumber })
+      await waitingForLocks(1)
+      answers = [
+        changeAccount(stolen, { id: admin.id, ...numbers, phoneNumber: newPerson().phoneNumber }),
+        accounts.createAccount(stolen, { ...newPerson(), fullName: 'حساب', role: 'TEACHER' }),
+        accounts.deactivateAccount(stolen, user.id),
+      ]
+      await waitingForLocks(4)
+    })
+    expect(await edit).toEqual(SAVED)
+    const expired = { success: false, error: 'auth.sessionExpired' }
+    expect(await Promise.all(answers)).toEqual([expired, expired, expired])
+    expect((await reload(admin.id)).phoneNumber).toBe(phoneNumber)
+    expect((await reload(user.id)).deactivatedAt).toBeNull()
   })
 
   it('never belong to old numbers, whatever the order of logins and changes is', async () => {

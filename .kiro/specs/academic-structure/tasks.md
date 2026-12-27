@@ -138,31 +138,31 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §10.1, §10.4, §10.6. Every page: first `requireAuth()` and `requireRole()`, works at 360px, has an empty text and "الصفحة غير موجودة" for a wrong ID, and links only to pages that exist already.
 
-- [ ] 15. Build the warning dialog and the shared parts
+- [x] 15. Build the warning dialog and the shared parts
   - `ConfirmDialog` gets `children`. Add `useChange`, `WarningDialog`, `Select`, `Pagination` and `StatusBadge`. Reuse a part from the account list if it exists.
   - Prototype: `src/components/academics/use-change.ts`
   - Files: `src/components/ui/ConfirmDialog.tsx`, `src/components/ui/Select.tsx`, `src/components/ui/Pagination.tsx`, `src/components/ui/StatusBadge.tsx`, `src/components/academics/use-change.ts`, `src/components/academics/WarningDialog.tsx`, `tests/unit/components/warning-dialog.test.tsx`, `tests/unit/components/ui.test.tsx`
   - Tests: title, question and both buttons; all warnings in one dialog, under the name of each student; "رجوع" sends nothing and the form keeps its values; "متابعة" sends the same input with the confirmation; a student is taken out; new warnings replace the old ones; an error has no "متابعة"; the badge always has text; the buttons stay visible when the list is long
   - _Requirements: 1.1, 1.3, 1.4, 1.5, 1.6, 1.10, 17.5_
 
-- [ ] 16. Build the pages for academic years and subjects
+- [x] 16. Build the pages for academic years and subjects
   - Add the links of admin to `Navigation` and the dashboard: a bar at the bottom on phones.
   - Files: `src/app/admin/academic-years/page.tsx`, `src/app/admin/academic-years/[id]/page.tsx`, `src/app/admin/subjects/page.tsx`, `src/app/not-found.tsx`, `src/app/admin/dashboard/page.tsx`, `src/components/academics/AcademicYearForm.tsx`, `src/components/academics/SubjectList.tsx`, `src/components/layout/Navigation.tsx`, `src/components/layout/NavLink.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-structure.test.ts`
   - Tests: the form is filled in and two dates are empty; the note without a first-year class; the number of students without a result after the year has ended; the link of the open page is marked, also on pages below it
   - _Requirements: 2.1, 2.3, 2.13, 2.14, 3.1, 3.5, 3.6, 18.1, 18.10, 18.11_
 
-- [ ] 17. Build the class list and the class forms
+- [x] 17. Build the class list and the class forms
   - Files: `src/app/admin/classes/page.tsx`, `src/app/admin/classes/create/page.tsx`, `src/app/admin/classes/[id]/edit/page.tsx`, `src/components/academics/ClassForm.tsx`, `src/components/academics/ClassName.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-classes.test.ts`
   - Tests: the current year by default, else the next one; filters by academic year and study year; 20 per page; a class is always shown with study year and academic year; subjects for both semesters in the form
   - _Requirements: 4.6, 4.7, 5.1, 18.1, 18.2, 18.7_
 
-- [ ] 18. Build the class page with its subjects
+- [x] 18. Build the class page with its subjects
   - Subjects by semester, adding and removing a subject, the next class. Task 25 adds the students.
   - Files: `src/app/admin/classes/[id]/page.tsx`, `src/app/admin/classes/[id]/subjects/add/page.tsx`, `src/components/academics/ClassSubjects.tsx`, `src/components/academics/AddSubjectForm.tsx`, `src/components/academics/NextClassForm.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-classes.test.ts`
   - Tests: existing offerings with their classes and teachers are shown before a new one; students with fewer than 3 subjects are selected; only fitting classes are offered as the next class
   - _Requirements: 5.6, 5.7, 5.11, 15.3, 18.3_
 
-- [ ] 19. Build the offering page with its teachers
+- [x] 19. Build the offering page with its teachers
   - Files: `src/app/admin/offerings/[id]/page.tsx`, `src/components/academics/OfferingTeachers.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-offering.test.ts`
   - Tests: open and ended assignments with dates; "لا يوجد معلم", "لا يوجد معلم نشط" and "غير نشط"; the start date is filled in with today; the students with their class, 20 per page
   - _Requirements: 6.1, 6.3, 6.7, 6.10, 6.11, 18.4, 18.7_
@@ -171,28 +171,28 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §4, §7.5, §7.6, §8.2. Standard tests for each operation.
 
-- [ ] 20. Write the planner `planMain`
+- [x] 20. Write the planner `planMain`
   - A pure function for adding, transfer and placement.
   - Prototype: first part of `src/lib/academics/main-membership.ts`. Replace the parts that §7.5 shows: `endingWith` on the chosen date, and `later`
   - Files: `src/lib/academics/main-membership.ts`, `tests/unit/academics/plan-main.test.ts`
   - Tests: each row of the table in §7.5; the same with a date before, on and after the last day of semester 1; a subject that ended early is no repeat, a completed one is; a moved and completed enrollment gives a later repeat the new study year; singles; existing single subjects in the same class are kept; W1, W8, W9, W11, W12 and W18
   - _Requirements: 7.7, 7.9, 7.14, 9.2, 10.2, 10.3, 10.4, 13.3, 13.4, 13.5, 13.7_
 
-- [ ] 21. Add students to a class
+- [x] 21. Add students to a class
   - Save the plans with a fixed number of queries.
   - Prototype: `savePlans`, `moveEnrollment` and `addStudents` in `src/lib/academics/main-membership.ts`, `src/app/actions/class-students.ts`, and the tests for several students, start dates, two main memberships and 100 students
   - Files: `src/lib/academics/main-membership.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/class-students.ts`, `tests/integration/academics/add-students.test.ts`, `tests/integration/academics/parallel.test.ts`
   - Tests: one and several students; refused students are listed and the others saved; W4 once per subject, W9 and W10; start dates today, earlier, before the year, in the future, and before the other main membership; W10 with a past date before and after the end of semester 1; a student who left is added again; a student in year 4 without earlier years; 20 rounds of two main memberships at the same time; adding a student while a subject is removed from the class never leaves an active enrollment in it; 100 students in one action
   - _Requirements: 1.6, 1.7, 1.8, 1.9, 1.10, 7.1, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 7.16, 7.17, 9.3, 16.13, 20.9, 20.11, 21.3_
 
-- [ ] 22. Record leaving, removal and "أُضيف بالخطأ"
+- [x] 22. Record leaving, removal and "أُضيف بالخطأ"
   - Also `hasAcademicRecords`, which finds nothing until specs 5, 7 and 8. A test replaces it to see W16.
   - Prototype: `endMembership` and `markAddedByMistake` in `src/lib/academics/corrections.ts`. The leaving uses `endingWith` with the chosen date
   - Files: `src/lib/academics/corrections.ts`, `src/lib/academics/later-specs.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/class-students.ts`, `tests/integration/academics/leaving.test.ts`
   - Tests: the table "Recording a leaving late" of §4, row by row; left on the last day of a semester and recorded on that day; semester dates changed afterwards; an enrollment that started after the chosen day; the semester that has not started ends too; other classes stay; empty reason; a future date and one before the start; a mark on an open class, on one that was left, and on one with a result; W16
   - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.9, 12.7, 12.8, 12.9, 21.2, 21.12_
 
-- [ ] 23. Undo a leaving, a transfer or a mark
+- [x] 23. Undo a leaving, a transfer or a mark
   - Prototype: `planUndo` and `undoMembership` in `src/lib/academics/corrections.ts`, and the undo tests of `tests/scenarios.test.ts`. Replace step 5 with the code of §7.6
   - Files: `src/lib/academics/corrections.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/class-students.ts`, `tests/unit/academics/plan-undo.test.ts`, `tests/integration/academics/undo.test.ts`
   - Tests: each step of §7.6; the undo gives back the same counting enrollments for a leaving, a mark and a transfer through W10, recorded on the same day and late; examples B and C of §8.2; what the undone transfer started ends, also completed subjects; a subject removed from the class before and after the recording; an empty subject-only membership is not opened; a mark on a class that was left gives back "left"; W1, W8, W9, W10 and W11; two undo requests at the same time
@@ -228,19 +228,19 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §4, §7.5, §7.7, §14. Standard tests for each operation.
 
-- [ ] 28. Transfer a student
+- [x] 28. Transfer a student
   - Prototype: `transferStudent` in `src/lib/academics/main-membership.ts`, and the transfer tests of `tests/scenarios.test.ts` and `tests/parallel.test.ts`
   - Files: `src/lib/academics/main-membership.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/transfer.test.ts`, `tests/integration/academics/parallel.test.ts`
   - Tests: the late transfer of §7.5 with a date before, on and after the last day of semester 1, and its undo; W4, W8, W9, W11 and W12; no false W1 when old subjects end; each wrong date; the attendance day of a moved enrollment is the transfer date; 20 opposite transfers with a shared offering without a deadlock; one student to two classes at the same time
   - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.9, 13.10, 13.11, 16.13, 20.11_
 
-- [ ] 29. Enroll a student in a single subject
+- [x] 29. Enroll a student in a single subject
   - Prototype: `src/lib/academics/single-subjects.ts`, and the tests of the limit of 3 in `tests/parallel.test.ts`
   - Files: `src/lib/academics/single-subjects.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/single-subjects.test.ts`, `tests/integration/academics/parallel.test.ts`
   - Tests: any study year, with and without a main membership; several subject-only memberships; no class, and a class that the offering does not serve; no counted year; W1, W4, W8, W9 and W18; 8 parallel requests for a student with 2 subjects save one, and parallel confirmations of "4" save one
   - _Requirements: 1.8, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.8, 8.9, 9.1, 9.2, 9.4, 10.5, 10.6_
 
-- [ ] 30. End a single enrollment and undo it
+- [x] 30. End a single enrollment and undo it
   - Prototype: `src/lib/academics/single-endings.ts`
   - Files: `src/lib/academics/single-subjects.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/single-endings.test.ts`
   - Tests: recorded late, with W4; a subject added to a past semester by mistake; a moved enrollment does not end before its membership started; the main membership and its other subjects stay; the last subject ends a subject-only membership, but not while a completed one is left; the undo gives the same back; no undo in a class that has ended; W1, W8 and W9

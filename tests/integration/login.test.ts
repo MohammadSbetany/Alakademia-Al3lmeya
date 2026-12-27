@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { loginUser } from '@/app/actions/auth'
 import type { Role } from '@/generated/prisma/client'
 import { deactivateAccount, reactivateAccount } from '@/lib/accounts'
-import { beginAttempt, dashboardPath, readSessionCookie, validateSession, type AuthError } from '@/lib/auth'
+import { beginAttempt, dashboardPath, failAttempt, readSessionCookie, validateSession, type AuthError } from '@/lib/auth'
 import { db } from '@/lib/db'
 import * as users from '@/lib/db/queries/users'
 import { computeIdNumberHmac } from '@/lib/security'
@@ -297,6 +297,26 @@ describe('other requests at the same moment', () => {
     expect(await login).toBe('/student/dashboard')
     expect(await change).toEqual({ success: true, data: null })
     expect(await sessionOf(user.id)).toBeNull()
+  })
+
+  it('make a failure with the same numbers wait, so the login does not delete it', async () => {
+    const { person, user } = await member()
+    const { phoneNumber, ipAddress } = person
+    const begun = await beginAttempt({ phoneNumber, idNumberHmac: computeIdNumberHmac(person.idNumber), ipAddress })
+    if (!begun.success) throw new Error(begun.error)
+    let login!: ReturnType<typeof submit>
+    let failure!: Promise<void>
+    await db.$transaction(async (tx) => {
+      // The login waits here for the row of the user
+      await tx.$queryRaw`SELECT 1 FROM users WHERE id = ${user.id}::uuid FOR UPDATE`
+      login = submit(person)
+      await waitingForLocks(1)
+      failure = failAttempt(begun.data, null)
+      await waitingForLocks(2)
+    })
+    await failure
+    expect(await login).toBe('/student/dashboard')
+    expect((await attemptsOf(person)).map(({ successful }) => successful)).toEqual([false, true])
   })
 
   it('leave no session next to a deactivation, and never deadlock', async () => {

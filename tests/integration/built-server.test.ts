@@ -101,7 +101,7 @@ describe('the security headers', () => {
 
   it('are also sent with files, which may be cached', async () => {
     const script = (await (await get('/login')).text()).match(/\/_next\/static\/[^"]+\.js/)![0]
-    for (const path of [script, '/fonts/IBMPlexSansArabic-Regular.woff2']) {
+    for (const path of [script, '/fonts/IBMPlexSansArabic-Regular.woff2', '/images/logo.svg']) {
       const response = await get(path)
       expect(response.status).toBe(200)
       expect(response.headers.get('cache-control')).not.toContain('no-store')

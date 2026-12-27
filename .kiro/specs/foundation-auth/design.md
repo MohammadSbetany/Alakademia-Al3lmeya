@@ -598,7 +598,7 @@ Server Action: logoutUser (public, so it also works with an expired session)
   ↓
 Delete the session of this browser's token
   → The database fails: log it without its message, and continue
-Clear the cookie
+Clear the cookie, and the cookie with the search text of the accounts page
   ↓
 Redirect to /login
 ```
@@ -694,7 +694,8 @@ Form displays:
 - Current ID: ****1234 (read-only display)
 - "رقم هوية جديد" (empty field, optional)
   ↓
-On submit:
+On submit (the form also sends the name and phone that it showed when it was opened):
+- A changed name or phone is not what the page showed, because another admin changed it: save nothing
 - Name changed: update, audit "account_name_updated"
 - Phone changed: normalize, update, audit "account_phone_updated"
 - New ID entered: compute new HMAC/last4, check uniqueness, update, audit "account_id_updated"
@@ -702,6 +703,8 @@ On submit:
   that sent this request. So another user is logged out, and an admin who changes their own numbers stays
 - Neither changed: the sessions stay
 ```
+
+Every account change checks again, after it has locked the rows, that the acting admin is active and still has a session. Without this, someone who uses the login of an admin could send a request at the same moment as the real admin changes the numbers, and take the account back.
 
 **Create Admin Command:**
 
@@ -770,7 +773,7 @@ type ErrorResponse = {
 |----------|-----|---------|
 | Invalid phone format | `account.phoneInvalid` | صيغة رقم الهاتف غير صحيحة |
 | Invalid ID number format | `account.idNumberInvalid` | رقم الهوية يجب أن يتكون من 9 أرقام |
-| Name without letters, or longer than 100 characters | `account.nameInvalid` | اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف |
+| Name without letters, with 7 or more digits in a row, or longer than 100 characters | `account.nameInvalid` | اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف |
 | Role other than teacher or student | `account.roleInvalid` | اختر الدور: معلم أو طالب |
 | Duplicate ID number | `account.idNumberTaken` | رقم الهوية مستخدم بالفعل |
 | Invalid credentials | `auth.invalidCredentials` | بيانات الدخول غير صحيحة |

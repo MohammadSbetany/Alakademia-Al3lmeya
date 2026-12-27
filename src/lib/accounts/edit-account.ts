@@ -8,11 +8,19 @@ import {
   normalizeName,
   normalizePhoneNumber,
 } from '@/lib/security'
-import { changeAccount, lockForChange, type ActingAdmin } from './change'
+import { changeAccount, lockForChange, refuse, type ActingAdmin } from './change'
 import { checkAccountChanges, firstMistake, type AccountResult } from './form-rules'
 
 /** An empty ID number stays as it is. There is no role: it cannot be changed. */
-export type AccountChanges = { id: string; fullName: string; phoneNumber: string; idNumber: string }
+export type AccountChanges = {
+  id: string
+  fullName: string
+  phoneNumber: string
+  idNumber: string
+  /** What the page showed when admin opened it */
+  shownName?: string
+  shownPhone?: string
+}
 
 /**
  * Saves what is different, with one audit entry for each changed field.
@@ -37,6 +45,9 @@ export async function editAccount(admin: ActingAdmin, input: AccountChanges): Pr
       changes.idNumberLast4 = extractLast4Digits(idNumber)
     }
     if (Object.keys(changes).length === 0) return null
+    // Another admin changed this field since the page was opened. Saving would bring back the old login or name.
+    if (changes.fullName && isOld(input.shownName, old.fullName)) refuse('account.staleData')
+    if (changes.phoneNumber && isOld(input.shownPhone, old.phoneNumber)) refuse('account.staleData')
 
     await updateUser(tx, accountId, changes)
     const { id, ipAddress, sessionToken } = admin
@@ -52,3 +63,5 @@ export async function editAccount(admin: ActingAdmin, input: AccountChanges): Pr
     return null
   })
 }
+
+const isOld = (shown: string | undefined, saved: string) => shown !== undefined && shown !== saved

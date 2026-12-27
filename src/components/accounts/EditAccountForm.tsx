@@ -19,6 +19,8 @@ export function EditAccountForm({ account }: Props) {
   return (
     <form {...form} className="flex flex-col gap-5">
       <input type="hidden" name="id" value={account.id} />
+      <input type="hidden" name="shownName" value={account.fullName} />
+      <input type="hidden" name="shownPhone" value={account.phoneNumber} />
       <Input
         name="fullName"
         label={texts.fullName}

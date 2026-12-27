@@ -29,6 +29,14 @@ describe('error messages', () => {
   })
 })
 
+const lectureRequirements = readFileSync(join(root, '.kiro/specs/lectures-attendance/requirements.md'), 'utf8')
+/** W19 to W26, as the messages write them */
+const LECTURE_WARNINGS = Object.fromEntries(
+  [...lectureRequirements.matchAll(/^\| (W\d+) \| .+ \| (.+) \|$/gm)].map(([, code, text]) => [
+    code, text.replace('[other subject]', '{other}').replace(/\[(\w+)\]/g, '{$1}'),
+  ])
+)
+
 describe('the texts of academic-structure', () => {
   const requirements = readFileSync(join(root, '.kiro/specs/academic-structure/requirements.md'), 'utf8')
   const lines = requirements.split('\n')
@@ -52,7 +60,7 @@ describe('the texts of academic-structure', () => {
     const rows = lines.flatMap((line) => line.match(/^\| (W\d+) \| .+ \| (.+) \|$/)?.slice(1) ?? [])
     const expected: Record<string, string> = {}
     for (let i = 0; i < rows.length; i += 2) expected[rows[i]] = toMessage(rows[i + 1])
-    const warnings = Object.entries(messages.warning).filter(([key]) => /^W\d+$/.test(key))
+    const warnings = Object.entries(messages.warning).filter(([key]) => /^W\d+$/.test(key) && !(key in LECTURE_WARNINGS))
     expect(Object.keys(expected)).toHaveLength(18)
     expect(Object.fromEntries(warnings)).toEqual(expected)
   })
@@ -109,12 +117,47 @@ describe('the texts of books-library', () => {
   })
 })
 
+describe('the texts of lectures-attendance', () => {
+  const lines = lectureRequirements.split('\n')
+  const ARABIC = /\p{Script=Arabic}/u
+  const collect = (value: unknown): string[] =>
+    typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
+  // One text can have [count] three times, so its names differ from the messages
+  const withoutNames = (text: string) => text.replace(/\[[^\]]+\]|\{\w+\}/g, '{}')
+  /** The Arabic cells in the last column of the table after a criterion */
+  const table = (criterion: string) => {
+    const first = lines.findIndex((line, i) => line.startsWith('|') && i > lines.findIndex((l) => l.startsWith(`${criterion} `)))
+    const end = lines.findIndex((line, i) => i > first && !line.startsWith('|'))
+    return lines.slice(first, end).map((line) => line.split('|').at(-2)!.trim()).filter((text) => ARABIC.test(text))
+  }
+
+  it('has every quoted text, exactly', () => {
+    const all = collect(messages).map(withoutNames)
+    const quoted = lines.flatMap((line) => [...line.matchAll(/"([^"]+)"/g)].map(([, text]) => text)).filter((text) => ARABIC.test(text))
+    expect(new Set(quoted).size).toBeGreaterThan(40)
+    expect(quoted.filter((text) => !all.includes(withoutNames(text)))).toEqual([])
+  })
+
+  it('has every warning under its code', () => {
+    expect(Object.keys(LECTURE_WARNINGS)).toEqual(['W19', 'W20', 'W21', 'W22', 'W23', 'W24', 'W25', 'W26'])
+    expect(messages.warning).toMatchObject(LECTURE_WARNINGS)
+  })
+
+  it('has every state of a lecture in the order of the table, and the three statuses', () => {
+    expect(table('8.2')).toHaveLength(7)
+    expect(Object.values(messages.lectures.state)).toEqual(table('8.2'))
+    const glossary = lines.find((line) => line.startsWith('| Status '))!
+    for (const status of Object.values(messages.lectures.status)) expect(glossary).toContain(` ${status} (`)
+  })
+})
+
 describe('Arabic text', () => {
   const arabic = /\p{Script_Extensions=Arabic}/u
   const src = join(root, 'src')
   const files = readdirSync(src, { recursive: true, encoding: 'utf8' })
     .map((file) => join(src, file))
-    .filter((file) => statSync(file).isFile())
+    // An image is not text: its bytes can look like Arabic letters
+    .filter((file) => statSync(file).isFile() && !file.endsWith('.png'))
   const withArabic = files
     .filter((file) => arabic.test(readFileSync(file, 'utf8')))
     .map((file) => relative(root, file))

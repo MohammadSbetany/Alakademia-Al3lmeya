@@ -35,7 +35,13 @@ const GROUPS: Record<string, Group> = {
       ReadingPosition: 'reading_positions',
     },
   },
+  // Attendance has its own history table, so its writes are only in the query files
+  lecture: {
+    allowed: ['lib/db/queries/'],
+    models: { Attendance: 'attendance', AttendanceValue: 'attendance_values', Lecture: 'lectures' },
+  },
 }
+
 const root = join(import.meta.dirname, '../../..')
 
 function writesTo({ models }: Group) {
@@ -85,11 +91,24 @@ describe('writes to protected tables', () => {
   })
 
   it.each([
+    'tx.lecture.updateMany({ data })',
+    'await db.attendance.upsert(input)',
+    'tx.attendanceValue.createMany({ data })',
+    'tx.$executeRaw`INSERT INTO attendance (lecture_id) VALUES (1)`',
+    'tx.$executeRaw`UPDATE lectures SET status = 1`',
+    'tx.$executeRaw`DELETE FROM attendance_values`',
+  ])('are found for lectures and attendance: %s', (source) => {
+    expect(writesTo(GROUPS.lecture)(source)).toBe(true)
+  })
+
+  it.each([
     'await db.class.findMany()',
     'db.offering.count()',
     'db.session.deleteMany()',
     'tx.$queryRaw`SELECT 1 FROM classes`',
     'db.bookEdition.findMany()',
+    'tx.lecture.findMany()',
+    'tx.$queryRaw`SELECT 1 FROM attendance`',
   ])('are not found in: %s', (source) => {
     expect(writes(source)).toBe(false)
   })
