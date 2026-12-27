@@ -440,7 +440,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 ### Phase 18: Final check
 
-- [ ] 48. Prepare the phone tests
+- [x] 48. Prepare the phone tests
   - **Use the way of BL 44 if it exists, else build it here:** `allowedDevOrigins` from the variable `PHONE_HOST`, only when set. Make a small made-up Word file for the test in `samples/`. **Model:** Sonnet.
   - Files: `next.config.ts`, `.env.example` (`PHONE_HOST`, empty, if it is not there), `scripts/make-test-questions.ts`, `package.json`
   - Tests: without `PHONE_HOST` the setting is absent; the file imports without errors
