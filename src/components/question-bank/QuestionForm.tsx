@@ -72,7 +72,10 @@ export function QuestionForm<T>({ send, initial = EMPTY, onSaved, onCancel, ques
   const textError = error?.text === texts.textRequired ? error.text : undefined
   const optionsError =
     error && ([texts.optionsRequired, texts.equalOptions, texts.correctRequired] as string[]).includes(error.text) ? error.text : undefined
-  const twinText = { duplicate: texts.duplicate, similar: texts.similar, changed: messages.academics.staleData, changedInBank: messages.exams.changedInBank }
+  const twinText = {
+    duplicate: texts.duplicate, similar: texts.similar, changed: messages.academics.staleData,
+    changedInBank: messages.exams.changedInBank,
+  }
 
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">

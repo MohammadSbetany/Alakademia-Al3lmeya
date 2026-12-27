@@ -40,6 +40,8 @@ export default async function ExamPage({ params }: Props) {
     exam.canStart ? introForStudent(db, examId) : [],
     currentLogin(),
   ])
+  /** 11.6 of question-bank-exams. The server checks it again */
+  const mayRequest = exam.enrolled && now < requestDeadline({ type: exam.type, endsAt: exam.examEndsAt })
   const facts = [
     [n.startsAt, formatDateTime(exam.startsAt)],
     [n.endsAt, formatDateTime(exam.endsAt)],
@@ -91,11 +93,7 @@ export default async function ExamPage({ params }: Props) {
           intro={intro}
           replaces={exam.lastId !== null}
         />
-        <MakeupRequest
-          examId={examId}
-          request={request}
-          open={exam.enrolled && now < requestDeadline({ type: exam.type, endsAt: exam.examEndsAt })}
-        />
+        {(request || mayRequest) && <MakeupRequest examId={examId} request={request} />}
       </main>
     </>
   )

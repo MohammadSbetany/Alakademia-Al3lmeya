@@ -1,66 +1,78 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { requestMakeupAction } from '@/app/actions/makeup-request'
 import { MakeupRequest } from '@/components/exams/MakeupRequest'
-import { formatDateTime, getMessage, messages, type MessageKey } from '@/lib/i18n'
+import { messages } from '@/lib/i18n'
+import { formatDateTime } from '@/lib/i18n/format'
 
+const send = vi.hoisted(() => vi.fn())
+vi.mock('@/app/actions/makeup-request', () => ({ requestMakeupAction: send }))
+vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn() }))
+
+// Tells React that these are tests
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-vi.mock('@/app/actions/makeup-request', () => ({ requestMakeupAction: vi.fn() }))
-const send = vi.mocked(requestMakeupAction)
-beforeEach(() => { send.mockReset() })
+beforeEach(() => vi.resetAllMocks())
 afterEach(cleanup)
 
 const texts = messages.makeups
-const press = (name: string) => act(async () => { fireEvent.click(screen.getByRole('button', { name })) })
-const reason = () => screen.getByRole<HTMLTextAreaElement>('textbox')
-async function sendReason(text: string) {
-  render(<MakeupRequest examId="exam" request={null} open />)
-  await press(texts.action.request)
-  fireEvent.change(reason(), { target: { value: text } })
-  await press(messages.examTakingNew.sendRequest)
+const button = (name: string) => screen.getByRole('button', { name })
+const reason = () => screen.getByRole('textbox') as HTMLTextAreaElement
+
+function ask(value: string) {
+  render(<MakeupRequest examId="exam" request={null} />)
+  fireEvent.click(button(texts.action.request))
+  fireEvent.change(reason(), { target: { value } })
+  fireEvent.click(button(messages.makeupRequestNew.send))
 }
 
-describe('the request of a makeup exam', () => {
-  it('is sent with its reason', async () => {
+describe('MakeupRequest', () => {
+  it('sends the reason and says that the request was sent', async () => {
     send.mockResolvedValue({ success: true, data: null })
-    await sendReason('Ill')
-    expect(send.mock.calls).toEqual([[{ examId: 'exam', reason: 'Ill' }]])
-    expect(screen.getByRole('status').textContent).toBe(texts.sent)
+    ask('سفر')
+    await screen.findByText(texts.sent)
+    expect(send).toHaveBeenCalledWith({ examId: 'exam', reason: 'سفر', confirmed: [] })
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it.each<[MessageKey, string?]>([
-    ['academics.reasonRequired', 'reason'], ['questionBank.tooLong', 'reason'], ['makeups.tooLate'], ['makeups.alreadySent'],
-  ])('shows the refusal %s and keeps the reason', async (error, field) => {
+  it.each([
+    ['makeups.tooLate', texts.tooLate, undefined],
+    ['makeups.alreadySent', texts.alreadySent, undefined],
+    ['auth.actionForbidden', messages.auth.actionForbidden, undefined],
+    ['academics.reasonRequired', messages.academics.reasonRequired, 'reason'],
+    ['questionBank.tooLong', messages.questionBank.tooLong, 'reason'],
+  ])('shows %s and keeps the reason', async (error, text, field) => {
     send.mockResolvedValue({ success: false, error, field })
-    await sendReason('Ill')
-    expect(screen.getByRole('alert').textContent).toBe(getMessage(error))
+    ask('سفر')
+    await screen.findByText(text)
+    expect(reason().value).toBe('سفر')
     expect(reason().getAttribute('aria-invalid')).toBe(field ? 'true' : null)
-    expect(reason().value).toBe('Ill')
   })
 
   it('keeps the reason without a connection', async () => {
-    send.mockRejectedValue(new TypeError('Failed to fetch'))
-    await sendReason('Ill')
-    expect(screen.getByRole('alert').textContent).toBe(messages.questionBank.connectionLost)
-    expect(reason().value).toBe('Ill')
+    send.mockRejectedValue(new Error('offline'))
+    ask('سفر')
+    await screen.findByText(messages.questionBank.connectionLost)
+    await waitFor(() => expect(reason().value).toBe('سفر'))
   })
 
-  it('shows its state, and nothing when it is too late for one', () => {
-    const dates = { startsAt: new Date('2026-12-28T07:00:00Z'), endsAt: new Date('2026-12-28T09:00:00Z') }
-    const text = (request: Parameters<typeof MakeupRequest>[0]['request']) => {
-      cleanup()
-      return render(<MakeupRequest examId="exam" request={request} open={false} />).container.textContent!
-    }
+  const times = { startsAt: new Date('2026-12-28T07:00:00Z'), endsAt: new Date('2026-12-29T07:00:00Z') }
+  const text = (request: Parameters<typeof MakeupRequest>[0]['request']) =>
+    render(<MakeupRequest examId="exam" request={request} />).container.textContent
+
+  it('shows the three states, and only the state once a request exists', () => {
     expect(text({ state: 'WAITING' })).toContain(texts.state.WAITING)
-    const accepted = text({ state: 'ACCEPTED', ...dates })
-    for (const part of [texts.state.ACCEPTED, formatDateTime(dates.startsAt), formatDateTime(dates.endsAt)]) expect(accepted).toContain(part)
-    expect(text({ state: 'REJECTED', note: 'Come to me' })).toContain('Come to me')
-    expect(text({ state: 'REJECTED', note: null })).toContain(texts.state.REJECTED)
-    const withdrawn = text({ state: 'WITHDRAWN', ...dates })
-    expect(withdrawn).toContain(messages.examsNew.withdrawn)
-    expect(withdrawn).not.toContain(texts.state.ACCEPTED)
-    expect(text(null)).toBe('')
+    const accepted = text({ state: 'ACCEPTED', ...times })
+    expect(accepted).toContain(texts.state.ACCEPTED)
+    expect(accepted).toContain(formatDateTime(times.startsAt))
+    expect(accepted).toContain(formatDateTime(times.endsAt))
+    const rejected = text({ state: 'REJECTED', note: 'ملاحظة الاختبار' })
+    expect(rejected).toContain(texts.state.REJECTED)
+    expect(rejected).toContain('ملاحظة الاختبار')
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('says that a makeup exam was taken back, without its times', () => {
+    const shown = text({ state: 'WITHDRAWN', ...times })
+    expect(shown).toBe(messages.examsNew.withdrawn)
   })
 })
