@@ -182,7 +182,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: wrong types whatever the name; password, damaged, 1,500 changed files never throw; ZIP bombs, false sizes, DOCTYPE, too many entries, twin parts; nothing is loaded from a link
   - _Requirements: 6.2, 6.3_
 
-- [ ] 14. Make questions from the lines
+- [x] 14. Make questions from the lines
   - `parseQuestions()`.
   - Design: §4.1. Prototype: `src/lib/question-import/parse-questions.ts`, `tests/docx/parse.test.ts`, `speed.test.ts`. Missing: a check that every row of 5.2 and 5.11 has its test
   - Files: `src/lib/question-import/parse-questions.ts`, `index.ts`, `tests/unit/question-import/parse.test.ts`, `speed.test.ts`

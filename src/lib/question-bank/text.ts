@@ -49,7 +49,11 @@ export const searchWords = (query: string): string[] =>
 export const hasEqualOptions = (options: readonly string[]): boolean => new Set(options.map(exact)).size < options.length
 
 /** Characters as people count them in the database: code points, not UTF-16 units */
-export const lengthOf = (text: string): number => [...text].length
+export function lengthOf(text: string): number {
+  let length = 0
+  for (const _ of text) length += 1 // Without an array, because a text of a file can be very long
+  return length
+}
 
 export const MAX_TEXT = 2000
 export const MAX_OPTION = 500
