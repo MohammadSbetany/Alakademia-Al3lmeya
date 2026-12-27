@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test'
 import { fillText, formatDay } from '../../src/lib/i18n'
 import { messages, type Account } from './accounts'
 import { newPerson } from './db'
-import { closeSite, JOURNEY_URL, look, openSite, rest, timePasses, visit } from './journey-site'
+import { closeSite, JOURNEY_URL, look, neverSends, openSite, rest, timePasses, visit } from './journey-site'
 import {
   acceptRequest, addDemo, addStudents, answer, assignTeacher, button, clock, continueAfter, createAccounts, createClass, createSubjects, createYear, dialog,
-  enterActivities, follow, go, gradeCard, heading, importQuestions, inDays, inDialog, linkTo, main, openClass, openExam,
-  openOffering, pickQuestions, planLectures, press, publishExam, recordAttendance, releaseCard, releaseGrades, requestMakeup, rightly, sendAnswers, setExam, setHizb,
+  enterActivities, follow, go, gradeCard, handIn, heading, importQuestions, inDays, inDialog, linkTo, main, openClass, openExam,
+  openOffering, pickQuestions, planLectures, practise, press, publishExam, recordAttendance, releaseCard, releaseGrades, requestMakeup, rightly, setExam, setHizb,
   startExam, takeExam, uploadBook, wrongly, type Question,
 } from './journey-steps'
 import { ready } from './lecture-checks'
@@ -14,7 +14,7 @@ import { ready } from './lecture-checks'
 // Journey 1: one academic year from the empty site to the next year, as admin, teacher and students live it
 
 test.describe.configure({ mode: 'serial', timeout: 180_000 })
-test.use({ baseURL: JOURNEY_URL })
+test.use({ baseURL: JOURNEY_URL, actionTimeout: 15_000 })
 
 const a = messages.academics
 const e = messages.exams
@@ -39,6 +39,7 @@ const QUESTIONS = [
   question('ما الركن الأعظم في الحج؟', 'الوقوف بعرفة', 'رمي الجمرات', 'المبيت بمنى', 'الحلق'),
   question('ما حكم صلاة الجنازة؟', 'فرض كفاية', 'فرض عين', 'مندوبة', 'جائزة'),
 ]
+const midtermCard = new RegExp(e.type.MIDTERM)
 const [MIDTERM, FINAL] = [QUESTIONS.slice(0, 4), QUESTIONS.slice(4)]
 
 let admin: Account, teacher: Account
@@ -121,10 +122,16 @@ test('lectures, attendance and the book', async ({ browser }) => {
   })
 })
 
-test('questions, a demo exam and the midterm', async ({ browser }) => {
+test('questions, practice, a demo exam and the midterm', async ({ browser }) => {
   await visit(browser, admin, async (page) => {
     await importQuestions(page, FIQH, QUESTIONS)
     await look(page, 'imported')
+  })
+  // Practice works before there is an exam
+  await visit(browser, anas, async (page) => {
+    await practise(page, FIQH, QUESTIONS, 5)
+    await expect(page.getByText('نتيجتك: 5 من 5')).toBeVisible()
+    await look(page, 'practice-result')
   })
   await visit(browser, teacher, async (page) => {
     await go(page, a.page.myOfferings, new RegExp(FIQH))
@@ -146,4 +153,109 @@ test('questions, a demo exam and the midterm', async ({ browser }) => {
     await publishExam(page)
     await look(page, 'midterm-published')
   })
+})
+
+/** What a student must not get before the results: the mark on the right answer, and the other students */
+const SECRET = [t.correctOne, 'correctKey', 'correctOne']
+const others = (who: Account) => [anas, bilal, jaber, dawud].filter((one) => one !== who).map((one) => one.fullName)
+const midterm = new RegExp(`${e.type.MIDTERM}.*${FIQH}`)
+
+test('the day of the midterm: one misses it, and nobody sees a result', async ({ browser }) => {
+  await visit(browser, anas, async (page) => {
+    await go(page, t.listTitle)
+    await look(page, 'student-exams')
+    await takeExam(page, /تدريب على الطهارة/, QUESTIONS, rightly)
+    await look(page, 'demo-sent')
+    await go(page, t.listTitle, midterm)
+    await look(page, 'exam-before-start')
+    await startExam(page)
+    await look(page, 'exam-running')
+    await answer(page, QUESTIONS, rightly)
+    await handIn(page)
+    await look(page, 'exam-sent')
+    const exam = new URL(page.url()).pathname
+    // The subject has an open exam, so there is no practice
+    await go(page, messages.practice.title)
+    await expect(main(page)).toContainText(`لديك امتحان مفتوح في هذه المادة: ${e.type.MIDTERM}`)
+    await expect(button(page, `${messages.practice.action.new}: ${FIQH}`)).toHaveCount(0)
+    await look(page, 'practice-closed')
+    await go(page, g.title)
+    await look(page, 'grades-empty')
+    await neverSends(page, [exam, '/student/grades', '/student/exams', '/student/practice'], [...SECRET, ...others(anas)])
+  })
+  await visit(browser, bilal, (page) => takeExam(page, midterm, QUESTIONS, wrongly))
+  await visit(browser, dawud, (page) => takeExam(page, midterm, QUESTIONS, rightly))
+  await visit(browser, teacher, async (page) => {
+    await go(page, messages.exams.title, midtermCard)
+    await look(page, 'teacher-midterm-taken')
+  })
+})
+
+test('the makeup exam: a request, the answer of admin, and the exam', async ({ browser }) => {
+  // The exam ended 21 hours ago
+  await timePasses(1)
+  await visit(browser, anas, async (page) => {
+    await go(page, t.listTitle, midterm)
+    await expect(page.getByText(t.correctOne)).toHaveCount(0)
+    await look(page, 'midterm-ended-no-result')
+    await go(page, t.listTitle, /تدريب على الطهارة/)
+    await expect(page.getByRole('heading', { name: fillText(t.points, { points: 2, total: 2 }) })).toBeVisible()
+    await go(page, l.page.attendance)
+    await expect(main(page)).toContainText(fillText(l.studentTotals, { present: 1, absent: 0 }))
+    await look(page, 'student-attendance')
+  })
+  await visit(browser, jaber, async (page) => {
+    await go(page, t.listTitle, midterm)
+    await look(page, 'missed-exam')
+    await requestMakeup(page, 'كنت مريضًا يوم الامتحان')
+    await look(page, 'request-sent')
+  })
+  await visit(browser, admin, async (page) => {
+    await look(page, 'admin-with-request')
+    await go(page, new RegExp(messages.makeups.requestsTitle))
+    await acceptRequest(page, jaber, 120)
+    await expect(page.getByRole('article', { name: jaber.fullName }).getByText(messages.makeups.state.ACCEPTED)).toBeVisible()
+    await look(page, 'request-accepted')
+    await go(page, messages.readyResults.title)
+    await look(page, 'ready-results-too-early')
+  })
+  await visit(browser, bilal, async (page) => {
+    await go(page, t.listTitle, midterm)
+    await neverSends(page, [new URL(page.url()).pathname], [...SECRET, jaber.fullName])
+  })
+  await visit(browser, jaber, async (page) => {
+    await go(page, t.listTitle)
+    await look(page, 'makeup-in-list')
+    // One mistake: the first question
+    await takeExam(page, midterm, QUESTIONS, (question) => (question === MIDTERM[0] ? wrongly : rightly)(question))
+    await look(page, 'makeup-sent')
+  })
+})
+
+test('the results of the midterm, and the names of admin for the group of each class', async ({ browser }) => {
+  await timePasses(1)
+  await visit(browser, admin, async (page) => {
+    await go(page, messages.readyResults.title)
+    await look(page, 'ready-results')
+    for (const [name, right, wrong] of [[MORNING, anas, [bilal, jaber, dawud]], [EVENING, dawud, [anas, bilal, jaber]]] as const) {
+      const card = main(page).getByRole('listitem').filter({ hasText: name })
+      await card.getByText(messages.readyResults.openFull).click()
+      const message = card.locator('p[dir="rtl"]')
+      await expect(message).toContainText(`1. ${right.fullName}`)
+      for (const person of wrong) await expect(message).not.toContainText(person.fullName)
+    }
+    await look(page, 'ready-results-open')
+  })
+  for (const [who, points] of [[anas, 4], [bilal, 0], [jaber, 3]] as const) {
+    await visit(browser, who, async (page) => {
+      await go(page, t.listTitle, midterm)
+      await expect(page.getByRole('heading', { name: fillText(t.points, { points, total: 4 }) })).toBeVisible()
+      await expect(page.getByText(t.correctOne)).toHaveCount(4)
+      await look(page, `result-${points}`)
+      await go(page, g.title)
+      await expect(gradeCard(page, FIQH)).toContainText(`${points * 10} من 40`)
+      await look(page, `grades-${points}`)
+      await neverSends(page, ['/student/grades'], others(who))
+    })
+  }
 })

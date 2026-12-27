@@ -338,8 +338,14 @@ export async function takeExam(page: Page, exam: string | RegExp, questions: Que
   await go(page, t.listTitle, exam)
   await startExam(page)
   await answer(page, questions, choose)
+  await handIn(page)
+}
+
+/** Sends the answers and goes back to the page of the exam. There is no result yet */
+export async function handIn(page: Page) {
   await sendAnswers(page)
   await expect(page.getByText(t.resultLater)).toBeVisible()
+  await follow(linkTo(page, messages.examTakingNew.toExam))
 }
 
 export const rightly = (question: Question) => question.right
@@ -351,6 +357,19 @@ export async function addDemo(page: Page, name: string) {
   await page.getByLabel(x.name).fill(name)
   await button(page, messages.ui.save).click()
   await expect(page).toHaveURL(/\/teacher\/exams\//)
+}
+
+/** A practice exam with every question answered rightly */
+export async function practise(page: Page, subject: string, questions: Question[], count: number) {
+  const p = messages.practice
+  await go(page, p.title)
+  await press(button(page, `${p.action.new}: ${subject}`))
+  await page.getByLabel(messages.practiceNew.count).fill(String(count))
+  await inDialog(page, p.action.create).click()
+  await expect(page).toHaveURL(/\/student\/practice\/[\w-]+$/)
+  await answer(page, questions, rightly)
+  await sendAnswers(page)
+  await expect(page).toHaveURL(/\/result$/)
 }
 
 /** On the page of an exam that this student missed */

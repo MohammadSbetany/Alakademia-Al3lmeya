@@ -80,14 +80,16 @@ export async function timePasses(days: number) {
     const FAR = 365_000
     const move = (table: string, by: number) =>
       `UPDATE "${table}" SET ${tables.get(table)!.map(({ column }) => `"${column}" = "${column}" + interval '${by} days'`).join(', ')}`
+    const all = [...tables.keys()]
+    // The rules that protect the history from the site
+    const rules = (state: 'DISABLE' | 'ENABLE') => all.map((table) => `ALTER TABLE "${table}" ${state} TRIGGER USER`)
     await db.$transaction(
-      [...tables.keys()].flatMap((table) => [
-        // The rules that protect the history from the site
-        `ALTER TABLE "${table}" DISABLE TRIGGER USER`,
-        move(table, FAR),
-        move(table, -FAR - Math.trunc(days)),
-        `ALTER TABLE "${table}" ENABLE TRIGGER USER`,
-      ]).map((statement) => db.$executeRawUnsafe(statement))
+      [
+        ...rules('DISABLE'),
+        ...all.flatMap((table) => [move(table, FAR), move(table, -FAR - days)]),
+        'SET CONSTRAINTS ALL IMMEDIATE',
+        ...rules('ENABLE'),
+      ].map((statement) => db.$executeRawUnsafe(statement))
     )
   } finally {
     await db.$disconnect()
@@ -158,5 +160,21 @@ export async function visit<T>(browser: Browser, who: Account, what: (page: Page
     return result
   } finally {
     await context.close()
+  }
+}
+
+/**
+ * Asks for these pages again, as a page and as an answer of the router, and reads everything that is sent: none of `words` may be
+ * in it, also not in a part that the page does not show
+ */
+export async function neverSends(page: Page, paths: string[], words: string[]) {
+  for (const path of paths) {
+    for (const headers of [{}, { RSC: '1' }] as Record<string, string>[]) {
+      await rest(page)
+      const response = await page.request.get(path, { headers })
+      expect(response.ok(), path).toBe(true)
+      const body = await response.text()
+      expect(words.filter((word) => body.includes(word)), `sent by ${path}`).toEqual([])
+    }
   }
 }
