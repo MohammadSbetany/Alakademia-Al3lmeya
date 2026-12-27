@@ -47,7 +47,8 @@ export default async function AdminLecturesPage({ searchParams }: Props) {
             name="class"
             options={[
               all(texts.new.allClasses),
-              ...choices.classes.map((row) => ({ value: row.id, label: `${row.name} (${row.year})` })),
+              // The marks keep the two years in their order, because an <option> cannot hold <bdi>
+              ...choices.classes.map((row) => ({ value: row.id, label: `${row.name} (\u2066${row.year}\u2069)` })),
             ]}
             defaultValue={filter.class}
           />

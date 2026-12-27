@@ -7,10 +7,14 @@ import type { Slot } from '@/lib/lectures/time'
 /** Weekday, date and times. The same everywhere */
 export function LectureWhen({ day, start, end }: Slot) {
   return (
-    <p>
-      {formatWeekday(day)}
-      {messages.ui.listSeparator}
-      {formatDay(day)} · <span className="whitespace-nowrap">{formatSlot({ start, end })}</span>
+    // Two parts, so a narrow screen breaks the line between the day and the times
+    <p className="flex flex-wrap gap-x-3">
+      <span>
+        {formatWeekday(day)}
+        {messages.ui.listSeparator}
+        {formatDay(day)}
+      </span>
+      <span>{formatSlot({ start, end })}</span>
     </p>
   )
 }
