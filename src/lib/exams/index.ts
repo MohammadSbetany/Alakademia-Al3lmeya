@@ -12,3 +12,5 @@ export {
   checkDates, examState, mergeSettings, missingFor, outsideDays, reachesNextSemester, requestDeadline, validShare,
   type ExamFacts, type ExamState, type Missing, type Settings,
 } from './rules'
+export { getExamList, getFollowUpCount } from './views'
+export type { ExamPage, ExamRow } from '@/lib/db/queries/exam-pages'

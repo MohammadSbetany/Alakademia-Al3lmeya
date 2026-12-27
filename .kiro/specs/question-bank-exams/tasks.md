@@ -348,7 +348,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §11. **Needs:** AS 15, AS 16.
 
-- [ ] 34. Build the exam lists and the dashboard links
+- [x] 34. Build the exam lists and the dashboard links
   - Files: `src/app/admin/exams/page.tsx`, `src/app/teacher/exams/page.tsx`, `src/app/admin/dashboard/page.tsx`, `src/app/teacher/dashboard/page.tsx`, `src/components/exams/ExamCard.tsx`, `tests/integration/exams/pages-lists.test.ts`
   - Tests: all fields of 13.4; type and state as text; filters; follow-up and its number; empty text; 20 per page
   - _Requirements: 7.4, 9.9, 13.1, 13.2, 13.3, 13.4, 13.6, 13.8_

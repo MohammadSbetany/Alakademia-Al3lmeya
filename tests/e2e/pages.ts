@@ -86,6 +86,7 @@ export const PAGES: PageRow[] = [
     path: ({ subject, question }) => `/admin/question-bank/${subject}/questions/${question}`,
     heading: messages.questionBankNew.question,
   },
+  { folder: 'admin/exams', allow: 'ADMIN', heading: messages.exams.title },
   { folder: 'admin/classes', allow: 'ADMIN', heading: messages.academics.new.classes },
   { folder: 'admin/classes/create', allow: 'ADMIN', heading: messages.academics.pages.createClass },
   {
@@ -177,6 +178,7 @@ export const PAGES: PageRow[] = [
     path: ({ own }) => `/teacher/question-bank/${own.subject}/questions/${own.question}`,
     heading: messages.questionBankNew.question,
   },
+  { folder: 'teacher/exams', allow: 'TEACHER', heading: messages.exams.title },
   { folder: 'teacher/lectures', allow: 'TEACHER', heading: messages.lectures.page.mine },
   {
     folder: 'teacher/lectures/[id]',
