@@ -353,7 +353,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests with **both drivers**: upload with a lost connection → check → preview → publish; cancel; wrong files; replace; new edition; hide and show; two admins; no policy violation in the console. The S3 run covers the length of each request
   - _Requirements: 2.2, 2.6, 2.7, 2.9, 2.10, 3.7, 4.1, 12.2_
 
-- [ ] 37. Test reading and download in the browser
+- [x] 37. Test reading and download in the browser
   - Files: `tests/e2e/books-reading.spec.ts`
   - Tests: read → jump → zoom → replace while open → download with an Arabic name (same bytes) → logout → back; logout in another tab; JPEG, JPEG 2000, JBIG2 and text pages without a violation; 360px upright and sideways without horizontal scrolling; 44px targets and Arabic names; a failed page and "إعادة المحاولة"
   - _Requirements: 7.8, 7.10, 9.1, 9.2, 9.3, 9.15, 10.6, 10.10, 11.1, 11.4_

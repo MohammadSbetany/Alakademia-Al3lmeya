@@ -47,8 +47,10 @@ export function* pdfPieces({ pages, imageBytes, sharedImage, lock }: PdfOptions)
 export const testPdf = (options: PdfOptions): Buffer => Buffer.concat([...pdfPieces(options)])
 
 /** One page with this picture. `filter` is its format, for example JPXDecode for JPEG 2000 */
-export function picturePdf(data: Buffer, filter: string, width: number, height: number, bits: number): Buffer {
-  const dictionary = `/Width ${width}/Height ${height}/ColorSpace/DeviceGray/BitsPerComponent ${bits}/Filter/${filter}`
+export function picturePdf(
+  data: Buffer, filter: string, width: number, height: number, bits: number, colors = 'DeviceGray'
+): Buffer {
+  const dictionary = `/Width ${width}/Height ${height}/ColorSpace/${colors}/BitsPerComponent ${bits}/Filter/${filter}`
   return Buffer.concat([...build(1, undefined, () => ({ dictionary, data }))])
 }
 
