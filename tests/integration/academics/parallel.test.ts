@@ -1,6 +1,6 @@
 import { Client } from 'pg' // Comes with @prisma/adapter-pg. Only to count the queries
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { addStudents, removeClassSubject, type Outcome } from '@/lib/academics'
+import { addStudents, endMembership, removeClassSubject, transferStudent, type Outcome } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { at, codes, fingerprints, insist, klass, tally, user, year, type TestClass } from './world'
 
@@ -53,6 +53,65 @@ describe('a student who is added to two classes at once', () => {
     const answers = await Promise.all(Array.from({ length: 5 }, () => add(admins[0], c, [s])))
     expect(tally(answers)).toEqual({ saved: 1, 'academics.alreadyInClass': 4 })
     expect(await db.auditLog.count({ where: { details: { path: ['studentId'], equals: s } } })).toBe(1)
+  })
+})
+
+describe('two transfers at once', () => {
+  const openMain = (studentId: string) =>
+    db.classMembership.findFirstOrThrow({ where: { studentId, kind: 'MAIN', endedOn: null } })
+  const clock = vi.fn(at('automatic', TODAY).clock)
+  const move = async (admin: string, s: string, to: TestClass) => {
+    const { id: membershipId } = await openMain(s)
+    return () =>
+      transferStudent({ ...at(admin, TODAY), clock }, {
+        membershipId, classId: to.id, offeringIds: [], date: TODAY, confirmed: [],
+      })
+  }
+  const sharing = async () => {
+    const a = await klass(thisYear, 1, ['فقه@1', 'تفسير@1', 'حديث@2'])
+    const b = await klass(thisYear, 1, ['فقه@1', 'تفسير@1', 'حديث@2'], { 'فقه@1': a.o['فقه@1'] })
+    return { a, b }
+  }
+
+  it('20 opposite ones between classes that share an offering are all saved, without a deadlock', async () => {
+    const { a, b } = await sharing()
+    const [inA, inB] = [await students(10), await students(10)]
+    expect(codes(await add(admins[0], a, inA))).toBe('saved')
+    expect(codes(await add(admins[0], b, inB))).toBe('saved')
+    const runs = [
+      ...(await Promise.all(inA.map((s, i) => move(admins[i % 2], s, b)))),
+      ...(await Promise.all(inB.map((s, i) => move(admins[(i + 1) % 2], s, a)))),
+    ]
+    clock.mockClear()
+    expect(tally(await Promise.all(runs.map((run) => run())))).toEqual({ saved: 20 })
+    // After a deadlock, a change reads the clock again
+    expect(clock).toHaveBeenCalledTimes(20)
+    for (const s of [...inA, ...inB]) {
+      expect(await db.enrollment.count({ where: { studentId: s, endedOn: null } })).toBe(3)
+    }
+  })
+
+  it('of one student to two classes save one, and the other admin sees that the data changed', async () => {
+    const { a, b } = await sharing()
+    const c = await klass(thisYear, 1, ['فقه@1'], { 'فقه@1': a.o['فقه@1'] })
+    for (const s of await students(10)) {
+      await add(admins[0], a, [s])
+      const runs = [await move(admins[0], s, b), await move(admins[1], s, c)]
+      expect(tally(await Promise.all(runs.map((run) => run())))).toEqual({ saved: 1, 'academics.staleData': 1 })
+      await openMain(s)
+    }
+  })
+
+  it('a transfer and a leaving save one of the two', async () => {
+    const { a, b } = await sharing()
+    for (const s of await students(10)) {
+      await add(admins[0], a, [s])
+      const transfer = await move(admins[0], s, b)
+      const { id: membershipId } = await openMain(s)
+      const leaving = { membershipId, kind: 'LEFT', reason: 'x', endedOn: TODAY } as const
+      const both = [transfer(), endMembership(at(admins[1], TODAY), leaving)]
+      expect(tally(await Promise.all<Outcome<unknown>>(both))).toEqual({ saved: 1, 'academics.staleData': 1 })
+    }
   })
 })
 

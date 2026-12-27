@@ -228,7 +228,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §4, §7.5, §7.7, §14. Standard tests for each operation.
 
-- [ ] 28. Transfer a student
+- [x] 28. Transfer a student
   - Prototype: `transferStudent` in `src/lib/academics/main-membership.ts`, and the transfer tests of `tests/scenarios.test.ts` and `tests/parallel.test.ts`
   - Files: `src/lib/academics/main-membership.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/transfer.test.ts`, `tests/integration/academics/parallel.test.ts`
   - Tests: the late transfer of §7.5 with a date before, on and after the last day of semester 1, and its undo; W4, W8, W9, W11 and W12; no false W1 when old subjects end; each wrong date; the attendance day of a moved enrollment is the transfer date; 20 opposite transfers with a shared offering without a deadlock; one student to two classes at the same time

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { CountedYearSource, MembershipKind } from '@/generated/prisma/client'
 import * as rows from '@/lib/db/queries/academic-changes'
-import { loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
+import { loadByMembership, loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
 import type { MessageKey } from '@/lib/i18n'
 import type { Day } from './calendar'
 import { fail, recordChange, runChange, type Change, type Confirmed, type Op, type RefusedStudent } from './change'
@@ -267,4 +267,26 @@ export const addStudents: Op<NewStudents & Confirmed, AddResult> = (ctx, input) 
     if (stop) return { success: false, warnings: stop }
     await savePlans(c, plans, startedOn, groups)
     return { success: true, data: { added: plans.map((plan) => plan.student.id), refused } }
+  })
+
+type Transfer = { membershipId: string; classId: string; offeringIds: string[]; date: Day }
+
+/** 13.1 to 13.11. No W10: closing the old class is what admin asks for */
+export const transferStudent: Op<Transfer & Confirmed, { membershipId: string }> = (ctx, input) =>
+  runChange(ctx, async (c) => {
+    const target = (await loadClasses(c.tx, [input.classId])).get(input.classId)
+    const found = await loadByMembership(c.tx, input.membershipId)
+    if (!target || !found || openMain(found.student) !== found.membership) return fail('academics.staleData')
+    const { student } = found
+    const { date } = input
+    if (!startDayAllowed(date, target.year.startDate, c.today)) return fail('academics.transferDateInvalid', 'date')
+    const plan = planMain(student, target, input.offeringIds, c.today, { date })
+    if ('error' in plan) {
+      return fail(plan.error, plan.error === 'academics.transferDateInvalid' ? 'date' : undefined)
+    }
+    const groups = groupWarnings(student, [...plan.warnings, ...endedSubjects(plan.creates, c.today)])
+    const stop = unconfirmed(groups, input.confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+    const [membershipId] = await savePlans(c, [plan], date, groups)
+    return { success: true, data: { membershipId } }
   })

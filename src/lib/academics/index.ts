@@ -8,7 +8,7 @@ export {
   endMembership, markAddedByMistake, planUndo, undoMembership, type Ending, type UndoPlan,
 } from './corrections'
 export { changeInput } from './input'
-export { addStudents, planMain, type AddResult, type MainPlan, type Single } from './main-membership'
+export { addStudents, planMain, transferStudent, type AddResult, type MainPlan, type Single } from './main-membership'
 export { fitsAsNextClass, newYearDates, yearName } from './rules'
 export { authorizeChange, runAction } from './server-context'
 export type { StudyYear, YearDates } from './state'
