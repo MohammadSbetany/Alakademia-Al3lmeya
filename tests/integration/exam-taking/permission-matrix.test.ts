@@ -1,9 +1,13 @@
 import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { randomUUID } from 'node:crypto'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { globSync } from 'node:fs'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { PUT as saveRoute } from '@/app/api/attempts/[id]/answers/route'
 import { POST as openRoute } from '@/app/api/attempts/[id]/page/route'
 import { POST as startRoute } from '@/app/api/exams/[id]/attempt/route'
+import AttemptPage from '@/app/exams/[id]/attempt/page'
+import ExamPage from '@/app/exams/[id]/page'
+import StudentExamsPage from '@/app/student/exams/page'
 import { db } from '@/lib/db'
 import { attemptList, staffAttempt, studentAttempts, studentResult } from '@/lib/db/queries/exam-results'
 import { ownExam } from '@/lib/db/queries/own-exams'
@@ -12,7 +16,12 @@ import { newStudent, publish, published, school, type School } from '../exams/wo
 import { logIn } from '../setup/log-in'
 import { newAttempt } from './world'
 
-// The table of §11 of the design. The pages join it with the tasks that build them
+// The table of §11 of the design. The pages of staff are in the table of tests/integration/exams/permission-matrix.test.ts
+
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  useRouter: () => ({}),
+}))
 
 const from = (minutes: number) => new Date(Date.now() + minutes * 60_000)
 
@@ -84,6 +93,54 @@ describe('start, open, save and submit', () => {
     await logIn(s.students[0])
     expect(await read(start(s.midterm))).toEqual([200, { success: true, data: { attemptId } }])
     expect(await read(open(attemptId))).toMatchObject([200, { data: { state: 'RUNNING', page: 2 } }])
+  })
+})
+
+describe('the pages of a student', () => {
+  const PAGES = {
+    'student/exams': () => StudentExamsPage({ searchParams: Promise.resolve({}) }),
+    'exams/[id]': (id: string) => ExamPage({ params: Promise.resolve({ id }) }),
+    'exams/[id]/attempt': (id: string) => AttemptPage({ params: Promise.resolve({ id }) }),
+  }
+  const where = async (id: string) => {
+    const all: (string | null)[] = []
+    for (const page of Object.values(PAGES)) all.push(await redirectOf(() => page(id)))
+    return all
+  }
+
+  it('has a row for every page', () => {
+    const found = globSync(['src/app/exams/**/page.tsx', 'src/app/student/exams/**/page.tsx']).map((path) => path.slice(8, -9))
+    expect(found.sort()).toEqual(Object.keys(PAGES).sort())
+  })
+
+  it('open only for the student, and nobody learns which ID exists', async () => {
+    await logIn(s.students[0])
+    expect(await where(s.midterm)).toEqual([null, null, null])
+    await logIn(s.students[1]) // Has not started
+    expect(await where(s.midterm)).toEqual([null, null, `/exams/${s.midterm}`])
+    const nothing = [null, '/403', '/403']
+    for (const id of [s.final, other.midterm, randomUUID(), 'x']) expect(await where(id)).toEqual(nothing)
+    for (const name of ['a student who left', 'a student of another class']) {
+      await logIn(people[name])
+      expect(await where(s.midterm)).toEqual(nothing)
+    }
+  })
+
+  it('send staff to their own page of the exam, which checks their right', async () => {
+    for (const [name, area] of [['admin', 'admin'], ['teacher', 'teacher'], ['another teacher', 'teacher'], ['a teacher who left', 'teacher']]) {
+      await logIn(people[name])
+      for (const id of [s.midterm, randomUUID()]) expect(await where(id)).toEqual(['/403', `/${area}/exams/${id}`, '/403'])
+      expect(await where('x')).toEqual(['/403', '/403', '/403'])
+    }
+  })
+
+  it('send visitors and deactivated accounts to the login', async () => {
+    clearCookies()
+    expect(await where(s.midterm)).toEqual(['/login', ...Array(2).fill(`/login?exam=${s.midterm}`)])
+    const student = await newStudent(s)
+    await logIn(student)
+    await db.user.update({ where: { id: student }, data: { deactivatedAt: new Date() } })
+    for (const path of await where(s.midterm)) expect(path).toMatch(/^\/login\?expired=1/)
   })
 })
 
