@@ -374,7 +374,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §10.2, §10.6, §11. Pages show only what `views.ts` gives. Works at 360px.
 
-- [ ] 47. Build the recitation form and its history for admin
+- [x] 47. Build the recitation form and its history for admin
   - Files: `src/components/academics/RecitationForm.tsx`, `src/components/academics/RecitationHistory.tsx`, `src/components/academics/AcademicRecord.tsx`, `tests/unit/components/recitation-form.test.tsx`, `tests/integration/academics/pages-student-record.test.ts`
   - Tests: title, no result selected, today filled in; the entry ID is made once per form; all entries with who entered them, old values and cancelled ones
   - _Requirements: 16.1, 16.2, 16.10, 16.11, 18.5_
