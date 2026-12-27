@@ -73,7 +73,7 @@ All code that phases 1 to 4 need is in `lane/review-auth` (checked at `8556ea3`)
   - Tests: 5.5 of 5.5 counts, 99.99 of 100 does not; no points; admin grade in both directions; 0%; own makeup exam open; the message byte for byte as 3.1 and 3.2, also with direction characters and line breaks in a name; no other data in it
   - _Requirements: 2.2, 2.3, 2.4, 2.8, 3.1, 3.2, 3.3_
 
-- [ ] 6. Read the page, one exam and the marks from one state
+- [x] 6. Read the page, one exam and the marks from one state
   - `getReadyResults()`, `getReadyExam()`, `getMarks()` in one `RepeatableRead` transaction that is `READ ONLY`. The notes of 5.4 and 5.5, also for moved grades. The comparison with the second program.
   - Design: §1, §4, §5, §12. Prototype: `view.ts`, `tests/ready/{names,state,world}.test.ts`, `second_names.py`
   - Files: `src/lib/ready-results/{index,view}.ts`, `tests/integration/ready-results/{names,state,world}.test.ts`, `tests/integration/ready-results/helpers/second_names.py`
