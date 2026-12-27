@@ -172,6 +172,8 @@ export const messages = {
     W34: 'لم يعد الطالب مسجلًا في هذا المقرر.',
     W35: 'ظهرت نتائج هذا الامتحان للطلاب، وقد تتغير علاماتهم.',
     W36: 'بدأ الطالب الامتحان التعويضي. بعد سحبه لن تُحتسب محاولته فيه.',
+    // Two main classes on the same days (spec 2)
+    W55: 'الطالب مسجَّل في صف «{class}» أيضًا من {from} إلى {to}، وسيظهر في كشف حضور الصفين في هذه الأيام.',
   },
   // Question bank and exams
   questionBank: {
@@ -531,6 +533,12 @@ export const messages = {
       toOfferingStudents: 'العودة إلى طلاب المقرر',
       recitationLink: 'تسميع السنة الثالثة',
       toMyClasses: 'العودة إلى صفوفي',
+      changeResult: 'تغيير النتيجة',
+      yearResult: 'النتيجة',
+      selectPage: 'اختيار كل من في هذه الصفحة',
+      resultRequired: 'اختر النتيجة',
+      withdrawResultText: 'ستُلغى النتيجة، ويعود الطالب كما كان قبلها.',
+      noResultStudents: 'لا يوجد طلاب يمكن تسجيل نتيجتهم',
     },
     // Not in the requirements: for the project owner to review
     needsOwnPlacement: 'لهذا الطالب مواد درسها من قبل. اختر مواده وحده',

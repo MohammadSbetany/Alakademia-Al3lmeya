@@ -71,6 +71,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 | W16 | "أُضيف بالخطأ" is chosen for a student with attendance, an exam or a grade in the class | للطالب حضور أو امتحانات أو علامات في هذا الصف، ولن يراها بعد هذا التغيير. |
 | W17 | A year result changes while the student has a later main membership | للطالب صف أحدث: [class]. لن يتغير تسجيله فيه. |
 | W18 | Admin chooses another counted study year than the one from 10.2 to 10.4 | تُحتسب هذه المادة عادةً في [study year]. |
+| W55 | The student would be in two main classes on the same days (7.18) | الطالب مسجَّل في صف «[class]» أيضًا من [from] إلى [to]، وسيظهر في كشف حضور الصفين في هذه الأيام. |
 
 1.3 WHEN admin chooses "متابعة", THE system SHALL save the change
 
@@ -286,6 +287,8 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 7.17 WHEN admin confirms W10, THE system SHALL use this start date as the transfer date, and refuse a student whose other main membership started after it with error message "تاريخ النقل غير صحيح"
 
+7.18 WHEN a main membership gets days on which the student is also in another main class, by adding, transfer, undo, withdrawing a result or placement, THE system SHALL show warning W55 with the other class and these days. The day of leaving one class and joining the other is not such a day, and a membership marked "أُضيف بالخطأ" and a subject-only membership do not count
+
 ### Requirement 8: Single Subjects
 
 **User Story:** As an admin, I need to give a student any single subject so that the student can repeat a subject or take a subject of another year.
@@ -312,7 +315,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 8.10 WHEN admin ends the last active enrollment of a subject-only membership that has no completed enrollment, THE system SHALL end the membership with the same date and reason
 
-8.11 WHEN a subject-only membership has no active enrollment and at least one completed enrollment, THE system SHALL let admin record its result by hand, and show the note "ناجح فقط إذا نجح الطالب في كل المواد التي أخذها مع هذا الصف"
+8.11 WHEN a subject-only membership has no active enrollment and at least one completed enrollment, THE system SHALL let admin record its result by hand, and show the note "ناجح فقط إذا نجح الطالب في كل المواد التي أخذها مع هذا الصف". An automatic change (spec 8) SHALL record, change or withdraw this result also while the membership has active enrollments, but only when every enrollment that did not end early has a final grade, or to withdraw a result whose grades are no longer all final
 
 ### Requirement 9: Limit of 3 Subjects per Semester
 
@@ -476,7 +479,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 14.12 WHEN admin withdraws a recorded result ("إلغاء النتيجة") and confirms, THE system SHALL return the membership to its status before the result
 
-14.13 WHEN admin changes a result and the student has a later main membership, THE system SHALL show warning W17 and SHALL NOT change the later membership
+14.13 WHEN admin changes a result and the student has a later main membership, THE system SHALL show warning W17 and SHALL NOT change the later membership. This does not apply to an automatic change of the result of a subject-only membership: no class depends on that result
 
 14.14 WHEN admin withdraws a result and the student has an open main membership in another class, THE system SHALL show warning W10 and, after the confirmation, end that membership as in 7.7
 
@@ -496,6 +499,8 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 | ناجح, but the old class has no next class | لم يُحدَّد الصف التالي |
 | The account is deactivated | الحساب غير نشط |
 | None of the above | بانتظار اختيار الصف |
+
+For a student whose automatic placement was stopped, THE system SHALL also show the text of every warning that stopped it (spec 8, 10.3).
 
 15.3 THE system SHALL let admin set for each class its next class ("الصف التالي"), chosen from the classes of the next study year in a later academic year
 
@@ -674,7 +679,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 20.12 WHEN the sessions of a user end while a change of this user waits to be saved, for example because another admin changed the phone or ID number of a login that someone else uses, THE system SHALL change nothing and show the message "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى". A newer login of the same user does not stop the change
 
-20.13 WHEN another admin changed the dates of an academic year, or the name, study year or academic year of a class, after the page was opened, and saving would bring the old value back, THE system SHALL change nothing and show the message of 20.10
+20.13 WHEN another admin changed the dates of an academic year, the name, study year or academic year of a class, a year result, or an entry of the year 3 recitation, after the page was opened, and saving would bring the old value back, THE system SHALL change nothing and show the message of 20.10
 
 ### Requirement 21: Audit and Data for Later Specs
 
@@ -718,7 +723,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 21.9 THE system SHALL keep for each enrollment the offering, the class, the counted study year, the start and end dates and the links to repeated and transferred enrollments, so that specs 5 to 9 can connect attendance, exams, grades and class messages to it
 
-21.10 THE system SHALL have one single operation that records a year result and one that places a student, both used by the admin pages and later by spec 8, with the same checks and audit entries
+21.10 THE system SHALL have one single operation that records, changes or withdraws a year result and one that places a student, both used by the admin pages and later by spec 8, with the same checks and audit entries. Only 8.11 and 14.13 differ for an automatic change
 
 21.11 WHEN one of these operations runs as an automatic change and 1.11 stops it, THE system SHALL return the reasons and leave the student without a new class
 

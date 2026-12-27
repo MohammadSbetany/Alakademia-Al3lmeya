@@ -21,6 +21,10 @@ export function warningText(warning: Warning): string {
   if (warning.code === 'W27' || warning.code === 'W32') {
     shown.date = formatDay(warning.params.date)
   }
+  if (warning.code === 'W55') {
+    shown.from = formatDay(warning.params.from)
+    shown.to = formatDay(warning.params.to)
+  }
   const texts: Record<Warning['code'], string> = messages.warning
   const dates = datesOf(warning)
   if (dates.length > 1) return fillText(texts[warning.code].replace(DATE_AND_TIME, ''), shown)

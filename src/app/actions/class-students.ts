@@ -79,9 +79,11 @@ export async function searchStudentsAction(form: FormData): Promise<void> {
   if (page > 1) redirect(list ? `/admin/classes/${classId}` : `/admin/classes/${classId}/students/add`)
 }
 
+const result = z.enum(['PASSED', 'STAYED'])
+// `shown` is the result that the page showed. Null: none
 const yearResult = z.strictObject({
-  membershipIds: z.array(id).min(1).max(1_000),
-  result: z.enum(['PASSED', 'STAYED']),
+  memberships: z.array(z.strictObject({ id, shown: result.nullable() })).min(1).max(1_000),
+  result,
   confirmed,
 })
 
@@ -92,8 +94,10 @@ export async function recordYearResultAction(raw: unknown): Promise<Outcome<null
   return runAction(ctx, yearResult, raw, recordYearResult)
 }
 
+const withdrawnResult = oneMembership.extend({ shown: result })
+
 export async function withdrawYearResultAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
-  return runAction(ctx, oneMembership, raw, withdrawYearResult)
+  return runAction(ctx, withdrawnResult, raw, withdrawYearResult)
 }

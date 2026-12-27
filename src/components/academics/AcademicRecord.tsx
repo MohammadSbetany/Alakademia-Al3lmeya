@@ -70,7 +70,7 @@ function Membership({ membership, attendance, today }: {
   attendance: Attendance
   today: string
 }) {
-  const { controls, enrollments, history } = membership
+  const { controls, enrollments, history, result } = membership
 
   return (
     <article className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
@@ -83,6 +83,7 @@ function Membership({ membership, attendance, today }: {
       <p className="text-sm">
         {texts.kind[controls.kind]} · <MembershipPeriod {...controls} />
       </p>
+      {result && <ResultLine record={result} />}
       {history.map((entry) => (
         <History key={entry.kind} entry={entry} />
       ))}
@@ -152,6 +153,18 @@ function AttendanceTotals({ studentId, enrollment: { id, subject }, totals }: {
         {lectures.page.attendance}
       </Link>
     </div>
+  )
+}
+
+/** 14.1: the result of the year, with who recorded it */
+export function ResultLine({ record: { result, by, day } }: { record: NonNullable<RecordMembership['result']> }) {
+  return (
+    <p className="rounded-lg bg-tint px-3 py-2 text-sm">
+      <span className="block font-bold">
+        {fillText(texts.pages.endedBy, { what: texts.status[result], date: dayText(day) })}
+      </span>
+      <span className="block">{by ? fillText(texts.pages.recordedBy, { name: by }) : texts.pages.automatic}</span>
+    </p>
   )
 }
 

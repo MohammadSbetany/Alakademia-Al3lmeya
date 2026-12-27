@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import type { ReactNode } from 'react'
 import type { Warning, WarningGroup } from '@/lib/academics/warnings'
 import { messages, warningDates, warningText } from '@/lib/i18n'
 
@@ -14,10 +15,12 @@ type Props = {
   adminOnly?: boolean
   /** For an action on several students who can be left out of it */
   onDrop?: (studentId: string) => void
+  /** Something else that admin can do first about the warnings of one student, for example a link */
+  extra?: (group: WarningGroup) => ReactNode
 }
 
 /** Every warning of one action, in one dialog with one confirmation */
-export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = false, onDrop }: Props) {
+export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = false, onDrop, extra }: Props) {
   if (groups.length === 0) return null
 
   return (
@@ -38,6 +41,7 @@ export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = 
                   <Line key={index} warning={warning} />
                 ))}
               </ul>
+              {extra?.({ student, warnings, fingerprint })}
               {student && onDrop && !adminOnly && (
                 <div>
                   <Button

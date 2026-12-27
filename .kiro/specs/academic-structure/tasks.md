@@ -317,8 +317,15 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: back to open, and back to "left"; another open main membership closes with W10; W9 and W11; all orders of leaving, result, mistake, withdrawal and undo
   - _Requirements: 14.12, 14.14, 16.13_
 
+- [ ] 61. Changes for grades
+  - What spec 8 needs from the finished tasks 37, 38 and 45, and the hooks of task 40. The texts were corrected in 8.11, 14.13, 15.2 and 21.10, and in §6.1, §7.8, §8.1 and §9.
+  - `recordYearResultIn(c, …)` with `result: null` for withdrawing. The empty `resultWarnings()` and `placeAfter()` in `later-specs.ts`. `afterCommit` in `Change`, also for `changeAccount()`. `semester` in `LeftOut`. `placeAfter()` after a passed year 3 recitation, a next class and a reactivation.
+  - Files: `src/lib/db/after-commit.ts`, `src/lib/academics/change.ts`, `src/lib/academics/year-results.ts`, `src/lib/academics/later-specs.ts`, `src/lib/academics/rules.ts`, `src/lib/academics/recitations.ts`, `src/lib/academics/structure.ts`, `src/lib/accounts/change.ts`, `src/lib/accounts/account-status.ts`, `tests/integration/academics/for-grades.test.ts`
+  - Tests: an automatic result of a subject-only membership with an active subject is saved, the same by admin is `staleData`; an automatic change of it with a later main class goes on, the same for a main class stops with W17; an automatic withdrawal for a subject-only membership, also of a deactivated student; an error in `afterCommit` leaves the saved change and the answer as they are; `afterCommit` runs once after a deadlock, and not after a refused change; the three calls of `placeAfter()`; the semester of a left-out subject
+  - _Requirements: 8.11, 14.12, 14.13, 21.10_
+
 - [ ] 39. Place a student in the new year
-  - Also the waiting list query and its reasons.
+  - Also the waiting list query and its reasons. Split `placeStudentIn` into `planPlacement(tx, input)` and saving.
   - Prototype: `placeStudent` in `src/lib/academics/main-membership.ts`, `waitingStudents` in `src/lib/academics/access.ts`, example A and the automatic test in `tests/scenarios.test.ts`
   - Files: `src/lib/academics/main-membership.ts`, `src/lib/academics/access.ts`, `src/lib/db/queries/academic-lists.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/placement.test.ts`
   - Tests: example A of §8.2; every reason of 15.2, also several at once; ناجح in year 4 is not on the list; W1, W4, W8, W9, W10, W11, W15 and W18; an error in one single subject saves nothing; all, some and none of the subjects again; two placements at the same time
@@ -326,14 +333,14 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 - [ ] 40. Place several students, and run as an automatic change
   - Files: `src/lib/academics/main-membership.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/placement.test.ts`, `tests/integration/academics/automatic.test.ts`, `tests/integration/academics/random-actions.test.ts`
-  - Tests: a student who took one of the subjects before is refused and the others are placed; an automatic result goes on with W13; an automatic placement stops for each other warning, returns the reasons, and the student stays on the waiting list with the result; the second try works after a passed recitation (the test inserts the entry, because task 45 comes later); automatic changes use today and are marked in the audit entry; no Server Action can start an automatic change; the random actions include results, withdrawal and placement
+  - Tests: a student who took one of the subjects before is refused and the others are placed; an automatic result goes on with W13; an automatic placement stops for each other warning, returns the reasons, and the student stays on the waiting list with the result; the second try works after a passed recitation (the test inserts the entry, because task 45 comes later); automatic changes use today and are marked in the audit entry; no Server Action can start an automatic change; the random actions include results, withdrawal and placement; `planPlacement` gives the same warnings as the stopped placement and changes nothing
   - _Requirements: 1.11, 15.12, 21.6, 21.10, 21.11, 21.13_
 
 ### Phase 11: Pages for results and placement
 
 **Model:** Sonnet. **Design:** §10.1, and the page rules of phase 4.
 
-- [ ] 41. Build the results page of a class
+- [x] 41. Build the results page of a class
   - Files: `src/app/admin/classes/[id]/results/page.tsx`, `src/components/academics/ResultsForm.tsx`, `src/components/academics/MembershipActions.tsx`, `src/components/academics/AddStudentsForm.tsx`, `tests/integration/academics/pages-results.test.ts`
   - Tests: several students with one result; the left-out subjects are beside each name before saving; change and withdraw a result; the result of a subject-only membership with its note, only when no subject is active; the dialog with W10 links here
   - _Requirements: 7.6, 8.11, 14.1, 14.9, 14.10, 14.11, 14.12_
@@ -474,19 +481,19 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 5. Class Subjects and Offerings | 5.1 → 11, 17, 53; 5.2 → 11; 5.3 → 11; 5.4 → 2, 11; 5.5 → 11; 5.6 → 11, 18; 5.7 → 18; 5.8 → 1, 11; 5.9 → 1, 11; 5.10 → 11; 5.11 → 12, 18; 5.12 → 12; 5.13 → 12; 5.14 → 12; 5.15 → 12; 5.16 → 12 |
 | 6. Teacher Assignment | 6.1 → 14, 19, 53; 6.2 → 1, 14; 6.3 → 19; 6.4 → 2, 14; 6.5 → 14; 6.6 → 14; 6.7 → 14, 19; 6.8 → 44; 6.9 → 14; 6.10 → 14, 19; 6.11 → 19; 6.12 → 44; 6.13 → 14 |
 | 7. Adding Students to a Class | 7.1 → 21, 24, 53; 7.2 → 24; 7.3 → 21; 7.4 → 21; 7.5 → 21; 7.6 → 21, 41; 7.7 → 20, 21, 32; 7.8 → 2, 21; 7.9 → 20, 21; 7.10 → 21; 7.11 → 21, 24; 7.12 → 21, 24; 7.13 → 21; 7.14 → 20; 7.15 → 25; 7.16 → 21; 7.17 → 21 |
-| 8. Single Subjects | 8.1 → 29; 8.2 → 29, 34; 8.3 → 29; 8.4 → 29; 8.5 → 2, 29; 8.6 → 29; 8.7 → 34; 8.8 → 29; 8.9 → 29; 8.10 → 12, 30; 8.11 → 37, 41 |
+| 8. Single Subjects | 8.1 → 29; 8.2 → 29, 34; 8.3 → 29; 8.4 → 29; 8.5 → 2, 29; 8.6 → 29; 8.7 → 34; 8.8 → 29; 8.9 → 29; 8.10 → 12, 30; 8.11 → 37, 41, 61 |
 | 9. Limit of 3 Subjects per Semester | 9.1 → 7, 29; 9.2 → 7, 20, 29; 9.3 → 12, 13, 21, 32; 9.4 → 29; 9.5 → 31, 34 |
 | 10. Counted Study Year, Repeats and Left-out Subjects | 10.1 → 1; 10.2 → 8, 20; 10.3 → 8, 20; 10.4 → 8, 20; 10.5 → 29, 34; 10.6 → 29, 31, 35; 10.7 → 8; 10.8 → 8; 10.9 → 8; 10.10 → 8, 26; 10.11 → 26, 35 |
 | 11. Leaving and Removal | 11.1 → 22, 27, 30, 35; 11.2 → 22, 30; 11.3 → 22, 27; 11.4 → 22, 30; 11.5 → 22; 11.6 → 7, 22, 32; 11.7 → 22, 27; 11.8 → 30, 35; 11.9 → 2, 22; 11.10 → 26; 11.11 → 36, 46, 49, 51; 11.12 → 27, 36, 53 |
 | 12. Correcting Mistakes | 12.1 → 23, 27, 32, 53; 12.2 → 30, 35; 12.3 → 23, 30; 12.4 → 23, 30; 12.5 → 23, 27, 30; 12.6 → 23; 12.7 → 22, 23, 27; 12.8 → 22; 12.9 → 22; 12.10 → 46, 49, 51; 12.11 → 25, 26; 12.12 → 8, 23 |
 | 13. Transfer to Another Class | 13.1 → 28, 33; 13.2 → 28; 13.3 → 20, 28; 13.4 → 20, 28; 13.5 → 20, 28; 13.6 → 28, 33; 13.7 → 7, 20, 28, 32; 13.8 → 33, 53; 13.9 → 28; 13.10 → 28; 13.11 → 28 |
-| 14. Year Result | 14.1 → 37, 41; 14.2 → 1, 37; 14.3 → 37; 14.4 → 37; 14.5 → 37; 14.6 → 37; 14.7 → 37; 14.8 → 37; 14.9 → 37, 41, 54; 14.10 → 41; 14.11 → 37, 41; 14.12 → 38, 41; 14.13 → 37; 14.14 → 38 |
+| 14. Year Result | 14.1 → 37, 41; 14.2 → 1, 37; 14.3 → 37; 14.4 → 37; 14.5 → 37; 14.6 → 37; 14.7 → 37; 14.8 → 37; 14.9 → 37, 41, 54; 14.10 → 41; 14.11 → 37, 41; 14.12 → 38, 41, 61; 14.13 → 37, 61; 14.14 → 38 |
 | 15. Moving to the New Year | 15.1 → 39, 42, 52, 54; 15.2 → 4, 39, 42; 15.3 → 11, 18; 15.4 → 43, 54; 15.5 → 43; 15.6 → 39; 15.7 → 43, 54; 15.8 → 39; 15.9 → 39; 15.10 → 39, 43; 15.11 → 8, 39; 15.12 → 40, 42, 54; 15.13 → 43; 15.14 → 42 |
 | 16. Year 3 Recitation | 16.1 → 47, 48, 54; 16.2 → 45, 47; 16.3 → 45; 16.4 → 45; 16.5 → 45, 51; 16.6 → 45, 51; 16.7 → 45; 16.8 → 6, 45; 16.9 → 45, 48; 16.10 → 45, 47; 16.11 → 45, 47; 16.12 → 7, 45; 16.13 → 21, 23, 28, 38, 39; 16.14 → 7; 16.15 → 45; 16.16 → 1 |
 | 17. Class Labels | 17.1 → 4, 7, 49, 54; 17.2 → 7, 25, 46; 17.3 → 39, 49; 17.4 → 49; 17.5 → 15, 49 |
 | 18. Admin Pages | 18.1 → 16, 17, 26, 42, 55; 18.2 → 17; 18.3 → 18, 25; 18.4 → 19; 18.5 → 26, 35, 47; 18.6 → 26; 18.7 → 17, 19, 24, 25; 18.8 → 24; 18.9 → 48, 49, 50, 55, 56; 18.10 → 4, 16, 25, 42, 56; 18.11 → 16, 26, 55 |
 | 19. Teacher and Student Pages | 19.1 → 46, 48; 19.2 → 48; 19.3 → 46, 48, 55; 19.4 → 48; 19.5 → 46, 48, 51; 19.6 → 46, 49, 55; 19.7 → 49; 19.8 → 46, 50, 55; 19.9 → 50; 19.10 → 50; 19.11 → 50; 19.12 → 50; 19.13 → 49; 19.14 → 46, 49, 51 |
 | 20. Permissions and Safe Changes | 20.1 → 9, 36, 51; 20.2 → 9, 36, 51; 20.3 → 9, 36, 51, 55; 20.4 → 36, 51, 55; 20.5 → 46, 51; 20.6 → 46, 51; 20.7 → 46, 51; 20.8 → 9, 36, 46, 51; 20.9 → 21, 36, 45; 20.10 → 5, 23, 36; 20.11 → 2, 5, 14, 21, 28, 32, 39; 20.12 → 59; 20.13 → 60 |
-| 21. Audit and Data for Later Specs | 21.1 → 5, 10, 31, 52; 21.2 → 10, 22; 21.3 → 12, 21; 21.4 → 5; 21.5 → 5, 36; 21.6 → 5, 40; 21.7 → 44; 21.8 → 12, 44; 21.9 → 1, 6, 44; 21.10 → 37, 40; 21.11 → 40; 21.12 → 22, 44; 21.13 → 5, 40 |
+| 21. Audit and Data for Later Specs | 21.1 → 5, 10, 31, 52; 21.2 → 10, 22; 21.3 → 12, 21; 21.4 → 5; 21.5 → 5, 36; 21.6 → 5, 40; 21.7 → 44; 21.8 → 12, 44; 21.9 → 1, 6, 44; 21.10 → 37, 40, 61; 21.11 → 40; 21.12 → 22, 44; 21.13 → 5, 40 |
 
 **Total:** 253 of 253 criteria in 21 requirements are covered by at least one task.

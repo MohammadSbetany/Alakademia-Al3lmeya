@@ -60,8 +60,8 @@ describe('the texts of academic-structure', () => {
     const rows = lines.flatMap((line) => line.match(/^\| (W\d+) \| .+ \| (.+) \|$/)?.slice(1) ?? [])
     const expected: Record<string, string> = {}
     for (let i = 0; i < rows.length; i += 2) expected[rows[i]] = toMessage(rows[i + 1])
-    const warnings = Object.entries(messages.warning).filter(([key]) => /^W\d+$/.test(key) && Number(key.slice(1)) <= 18)
-    expect(Object.keys(expected)).toHaveLength(18)
+    const warnings = Object.entries(messages.warning).filter(([key]) => /^W(\d|1[0-8]|55)$/.test(key))
+    expect(Object.keys(expected)).toHaveLength(19)
     expect(Object.fromEntries(warnings)).toEqual(expected)
   })
 

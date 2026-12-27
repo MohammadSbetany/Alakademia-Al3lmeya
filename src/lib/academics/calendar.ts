@@ -53,6 +53,8 @@ export function hebronMoment(day: Day, time: string): Date {
   return hebronClock(before).asUtc !== local && hebronClock(after).asUtc === local ? after : before
 }
 
+export const dayBefore = (day: Day): Day => new Date(Date.parse(day) - 86_400_000).toISOString().slice(0, 10)
+
 // Prisma gives a DATE column as midnight UTC. Only the query files use these two
 export const toColumn = (day: Day): Date => new Date(`${day}T00:00:00Z`)
 export const fromColumn = (value: Date): Day => value.toISOString().slice(0, 10)
