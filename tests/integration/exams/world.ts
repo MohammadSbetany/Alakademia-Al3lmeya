@@ -1,0 +1,152 @@
+import { randomUUID } from 'node:crypto'
+import type { ExamQuestionState, Prisma, Role } from '@/generated/prisma/client'
+import type { ChangeContext } from '@/lib/academics'
+import { db } from '@/lib/db'
+import { newKeys, questionKeys, store, type Content } from '@/lib/question-bank'
+import { klass, member, subject, user, year } from '../academics/world'
+
+// Creates rows directly, without the operations. Every test file has its own empty database.
+
+/** T('11-10T09:00') is a moment in UTC in the first semester of 2026 */
+export const T = (text: string) => new Date(`2026-${text}:00Z`)
+
+/** A user whose clock stands still */
+export const as = (id: string, role: Role, now: Date): ChangeContext => ({
+  actor: { id, role },
+  ipAddress: '10.0.0.1',
+  clock: () => now,
+})
+
+const BEFORE = T('09-01T08:00')
+let count = 0
+let yearId: string | undefined
+
+export type School = {
+  admin: string
+  teacher: string
+  students: string[]
+  classId: string
+  subjectId: string
+  offeringId: string
+  midterm: string
+  final: string
+}
+
+/** A subject of its own with one offering in semester 1 of 2026, its teacher, its students and its two official exams */
+export async function school(students = 2): Promise<School> {
+  yearId ??= await year(2026)
+  const [admin, teacher] = [await user('ADMIN'), await user('TEACHER')]
+  const name = `مادة ${(count += 1)}`
+  const c = await klass(yearId, 1, [`${name}@1`])
+  const [offeringId] = c.all
+  await db.teacherAssignment.create({
+    data: { offeringId, teacherId: teacher, startedOn: new Date('2026-09-01'), startedById: admin },
+  })
+  const ids: string[] = []
+  for (let i = 0; i < students; i++) {
+    ids.push(await user('STUDENT'))
+    await member(ids[i], c, c.all, '2026-09-01')
+  }
+  return {
+    admin, teacher, offeringId, students: ids, classId: c.id, subjectId: await subject(name),
+    midterm: await newExam(offeringId, { type: 'MIDTERM', percentage: 40 }),
+    final: await newExam(offeringId, { type: 'FINAL', percentage: 40 }),
+  }
+}
+
+type ExamData = Partial<Omit<Prisma.ExamUncheckedCreateInput, 'offeringId'>>
+
+/** A draft without dates */
+export async function newExam(offeringId: string, data: ExamData = {}): Promise<string> {
+  const type = data.type ?? 'DEMO'
+  const name = type === 'MIDTERM' || type === 'FINAL' ? null : `امتحان ${(count += 1)}`
+  const { id } = await db.exam.create({ data: { type, name, percentage: 0, createdAt: BEFORE, ...data, offeringId } })
+  return id
+}
+
+/** November 10, 09:00 to 12:00 UTC */
+export const NOVEMBER = { startsAt: T('11-10T09:00'), endsAt: T('11-10T12:00'), durationMinutes: 60 }
+
+/** Published on November 1 */
+export async function publish(examId: string, data: Prisma.ExamUncheckedUpdateInput = {}): Promise<void> {
+  await db.exam.update({ where: { id: examId }, data: { ...NOVEMBER, publishedAt: T('11-01T08:00'), ...data } })
+}
+
+/** The four options are different for each text */
+export const content = (text = `سؤال ${(count += 1)}`, extra: Partial<Content> = {}): Content => ({
+  text, options: ['أول', 'ثان', 'ثالث', 'رابع'].map((option) => `${option} ${text}`), correct: 1, difficulty: 'MEDIUM', ...extra,
+})
+
+type Added = Partial<Pick<Prisma.QuestionUncheckedCreateInput, 'id' | 'hiddenAt' | 'createdAt'>>
+
+/** A question of the bank with its first version */
+export async function newQuestion(s: Pick<School, 'subjectId' | 'admin'>, c = content(), data: Added = {}): Promise<string> {
+  const id = data.id ?? randomUUID()
+  await db.$transaction([
+    db.question.create({
+      data: { createdAt: BEFORE, ...data, id, subjectId: s.subjectId, version: 1, addedById: s.admin, ...questionKeys(c) },
+    }),
+    ...versionRows(id, 1, c, s.admin),
+  ])
+  return id
+}
+
+/** Another version. With `onlyForExamId`, the bank keeps the one it has */
+export async function newVersion(s: Pick<School, 'admin'>, questionId: string, c: Content, onlyForExamId?: string): Promise<number> {
+  const number = 1 + (await db.questionVersion.count({ where: { questionId } }))
+  await db.$transaction([
+    ...versionRows(questionId, number, c, s.admin, onlyForExamId),
+    ...(onlyForExamId ? [] : [db.question.update({ where: { id: questionId }, data: { version: number, ...questionKeys(c) } })]),
+  ])
+  return number
+}
+
+function versionRows(questionId: string, number: number, c: Content, savedById: string, onlyForExamId?: string) {
+  const { correctKey, difficulty, ...texts } = store(c, newKeys())
+  const { exactKey, similarKey } = questionKeys(c)
+  return [
+    db.questionVersion.create({
+      data: { questionId, number, ...texts, exactKey, similarKey, savedById, onlyForExamId, createdAt: BEFORE },
+    }),
+    db.answerKey.create({ data: { questionId, number, correctKey, difficulty } }),
+  ]
+}
+
+/** Puts the bank version of a question into an exam, behind the others. Returns the ID of the exam question */
+export async function putIn(
+  examId: string,
+  questionId: string,
+  { state = 'IN', points = 1 }: { state?: ExamQuestionState; points?: number | string } = {}
+): Promise<string> {
+  const { version } = await db.question.findUniqueOrThrow({ where: { id: questionId } })
+  const position = 1 + (await db.examQuestion.count({ where: { examId } }))
+  const { id } = await db.examQuestion.create({ data: { examId, questionId, version, position, points, state, addedAt: BEFORE } })
+  return id
+}
+
+/** An exam that is published, with this many new questions. Returns their IDs in the bank */
+export async function published(s: School, questions = 3, examId = s.midterm): Promise<string[]> {
+  const ids: string[] = []
+  for (let i = 0; i < questions; i++) {
+    ids.push(await newQuestion(s))
+    await putIn(examId, ids[i])
+  }
+  await publish(examId)
+  return ids
+}
+
+export async function newMakeup(
+  s: School,
+  studentId: string,
+  startsAt: Date,
+  endsAt: Date,
+  { examId = s.midterm, withdrawnAt }: { examId?: string; withdrawnAt?: Date } = {}
+): Promise<string> {
+  const data = { examId, studentId, startsAt, endsAt, withdrawnAt, createdById: s.admin, createdAt: BEFORE }
+  return (await db.examMakeup.create({ data })).id
+}
+
+/** Undecided */
+export async function newRequest(s: School, studentId: string, examId = s.midterm): Promise<string> {
+  return (await db.makeupRequest.create({ data: { examId, studentId, reason: 'مرض', createdAt: BEFORE } })).id
+}

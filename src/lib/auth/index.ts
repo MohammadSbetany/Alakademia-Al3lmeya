@@ -1,3 +1,4 @@
+export { examPath, readExamId } from './exam-link'
 export type { AuthError } from './form-rules'
 export { loginWithNumbers, type LoginInput, type LoginResult } from './login-user'
 export { dashboardPath, redirectLoggedIn, requireAuth, requireRole } from './permissions'
@@ -13,6 +14,7 @@ export {
 export {
   clearSessionCookie,
   createSession,
+  currentLogin,
   deleteSession,
   deleteUserSessions,
   readSessionCookie,

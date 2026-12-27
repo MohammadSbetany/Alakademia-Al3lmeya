@@ -46,7 +46,7 @@ export type AuditAction =
   | 'exam_published' | 'exam_unpublished' | 'exam_cancelled' | 'exam_restored'
   | 'makeup_requested' | 'makeup_rejected' | 'makeup_granted' | 'makeup_updated' | 'makeup_withdrawn'
   // Taking exams
-  | 'exam_attempt_started' | 'exam_attempt_submitted' | 'exam_attempt_continued'
+  | 'exam_attempt_started' | 'exam_attempt_submitted'
 
 /**
  * `tx` is the transaction that makes the change, so both are saved or neither is.

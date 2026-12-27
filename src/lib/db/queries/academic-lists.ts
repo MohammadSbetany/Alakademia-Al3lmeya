@@ -61,8 +61,9 @@ export function findClass(tx: Tx, id: string) {
 const TEACHER_NAME = { select: { fullName: true, deactivatedAt: true } } as const
 
 /** What admin sees of an offering before choosing it: its classes and its teachers (5.7) */
-export function findOfferingChoices(tx: Tx) {
+export function findOfferingChoices(tx: Tx, academicYearId: string) {
   return tx.offering.findMany({
+    where: { academicYearId },
     select: {
       id: true,
       subjectId: true,
@@ -184,6 +185,85 @@ export function findOfferingStudents(tx: Tx, offeringId: string, page: { skip: n
     orderBy: [{ membership: { student: { fullName: 'asc' } } }, { studentId: 'asc' }],
     ...page,
   })
+}
+
+/** Every class with its year, for choosing where a student goes. The latest year first */
+export function findAllClasses(tx: Tx) {
+  return tx.class.findMany({
+    select: CLASS,
+    orderBy: [{ academicYear: { startDate: 'desc' } }, { studyYear: 'asc' }, { name: 'asc' }, { id: 'asc' }],
+  })
+}
+
+/** Students by name or phone number. Without a search only the active ones. The phone number is not returned */
+const students = (search: string): Prisma.UserWhereInput =>
+  accountsMatching({ search, role: 'STUDENT', active: search ? undefined : true })
+
+export function countStudents(tx: Tx, search: string): Promise<number> {
+  return tx.user.count({ where: students(search) })
+}
+
+export function findStudents(tx: Tx, search: string, page: { skip: number; take: number }) {
+  return tx.user.findMany({
+    where: students(search),
+    select: { id: true, fullName: true, idNumberLast4: true, deactivatedAt: true },
+    orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+    ...page,
+  })
+}
+
+/** Which of these names more than one student has */
+export async function findSharedNames(tx: Tx, names: string[]): Promise<Set<string>> {
+  const groups = await tx.user.groupBy({
+    by: ['fullName'],
+    where: { role: 'STUDENT', fullName: { in: names } },
+    _count: true,
+  })
+  return new Set(groups.filter((group) => group._count > 1).map((group) => group.fullName))
+}
+
+/** The students who are in the class now with a main membership */
+export async function findMainStudentIds(tx: Tx, classId: string, studentIds: string[]): Promise<Set<string>> {
+  const rows = await tx.classMembership.findMany({
+    where: { classId, studentId: { in: studentIds }, kind: 'MAIN', endedOn: null, result: null, mistakeActionId: null },
+    select: { studentId: true },
+  })
+  return new Set(rows.map((row) => row.studentId))
+}
+
+/** Everyone who ever was in the class, with the name. `search` as in the account list */
+export function findClassPeople(tx: Tx, classId: string, search: string) {
+  return tx.user.findMany({
+    where: { ...accountsMatching({ search }), memberships: { some: { classId } } },
+    select: { id: true, fullName: true, idNumberLast4: true },
+  })
+}
+
+export function findStudentAccount(tx: Tx, id: string) {
+  return tx.user.findUnique({
+    where: { id, role: 'STUDENT' },
+    select: { id: true, fullName: true, deactivatedAt: true },
+  })
+}
+
+/** Who did each action, when, and why. Only for admin */
+export function findActions(tx: Tx, ids: string[]) {
+  return tx.studentAction.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, reason: true, createdAt: true, recordedBy: { select: { fullName: true } } },
+  })
+}
+
+/** The memberships that these actions started: after a transfer, the one in the other class */
+export function findMembershipsStartedBy(tx: Tx, actionIds: string[]) {
+  return tx.classMembership.findMany({
+    where: { startActionId: { in: actionIds }, mistakeActionId: null },
+    select: { id: true, startActionId: true, class: { select: { name: true } } },
+  })
+}
+
+export function findEndKinds(tx: Tx, studentId: string) {
+  return tx.enrollment.findMany({ where: { studentId, endKind: { not: null } }, select: { id: true, endKind: true } })
 }
 
 // ---- For teachers. The permission is part of every query, so there is no way around it (20.5) ----

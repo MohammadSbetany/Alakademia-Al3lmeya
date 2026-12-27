@@ -6,4 +6,7 @@ export { editAccount, type AccountChanges } from './edit-account'
 export type { AccountError, AccountResult } from './form-rules'
 export { getAccount, listAccounts, type Account, type AccountPage } from './list-accounts'
 export { accountListPath, readListView, type ListView } from './list-view'
-export { readAccountSearch, readTeacherSearch, saveAccountSearch, saveTeacherSearch } from './search-cookie'
+export {
+  readAccountSearch, readClassSearch, readStudentSearch, readTeacherSearch,
+  saveAccountSearch, saveClassSearch, saveStudentSearch, saveTeacherSearch,
+} from './search-cookie'

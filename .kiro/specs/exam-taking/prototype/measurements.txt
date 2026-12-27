@@ -29,7 +29,6 @@ ok  6.7 the older page stops
 ok  6.7 and saves nothing
 ok  6.7 "continue here" sends its choice
 ok  6.8 the first device shows the end of its session and stays
-ok  P1 the audit log has the new login: 10.1.1.1,10.1.1.1
 ok  6.8 its choice is saved after the login
 ok  7.2 number of missing answers
 ok  7.4 submission without a connection
@@ -65,7 +64,6 @@ ok  6.7 the older page stops
 ok  6.7 and saves nothing
 ok  6.7 "continue here" sends its choice
 ok  6.8 the first device shows the end of its session and stays
-ok  P1 the audit log has the new login: 10.1.1.1,10.1.1.1
 ok  6.8 its choice is saved after the login
 ok  7.2 number of missing answers
 ok  7.4 submission without a connection

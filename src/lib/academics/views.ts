@@ -15,16 +15,16 @@ import type { StudentState, StudyYear, YearDates } from './state'
 // What the pages show. Nothing here changes data. First the admin pages: their caller has checked that the user is
 // an admin. The pages of teachers and students are at the end.
 
-const PAGE_SIZE = 20
+export const PAGE_SIZE = 20
 
-async function pageOf<T>(page: number, total: number, find: (skip: number, take: number) => Promise<T[]>) {
+export async function pageOf<T>(page: number, total: number, find: (skip: number, take: number) => Promise<T[]>) {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const shown = Math.min(page, pages)
   return { rows: await find((shown - 1) * PAGE_SIZE, PAGE_SIZE), page: shown, pages }
 }
 
 // Unknown values count as not given, and a wrong page number as the first page
-const pageNumber = z.string().regex(/^[1-9]\d{0,8}$/).transform(Number).catch(1)
+export const pageNumber = z.string().regex(/^[1-9]\d{0,8}$/).transform(Number).catch(1)
 
 export type YearSummary = YearDates & { id: string; name: string }
 
@@ -63,7 +63,7 @@ type ClassRow = NonNullable<Awaited<ReturnType<typeof lists.findClass>>>
 const yearOf = ({ academicYear: { startDate, endDate } }: { academicYear: { startDate: Date; endDate: Date } }) =>
   yearName({ startDate: fromColumn(startDate), endDate: fromColumn(endDate) })
 
-const toClass = (row: ClassRow): ClassSummary => ({
+export const toClass = (row: ClassRow): ClassSummary => ({
   id: row.id,
   name: row.name,
   studyYear: row.studyYear as StudyYear, // A check constraint allows only 1 to 4
@@ -116,20 +116,26 @@ const toTeacherName = ({ teacher }: { teacher: { fullName: string; deactivatedAt
   active: !teacher.deactivatedAt,
 })
 
-/** What the forms for classes and their subjects choose from */
-export async function getClassFormData() {
-  const today = hebronDay(new Date())
-  const years = (await lists.findYears(db)).map(named)
-  const offerings: OfferingChoiceData[] = (await lists.findOfferingChoices(db)).map(
+/** The offerings of one year, to choose from */
+export async function getOfferingChoices(academicYearId: string): Promise<OfferingChoiceData[]> {
+  return (await lists.findOfferingChoices(db, academicYearId)).map(
     ({ classSubjects, assignments, ...offering }) => ({
       ...offering,
       classes: classSubjects.map((link) => toClass(link.class)),
       teachers: assignments.map(toTeacherName),
     })
   )
+}
+
+/** What the forms for classes and their subjects choose from, with the offerings of the year shown first */
+export async function getClassFormData() {
+  const today = hebronDay(new Date())
+  const years = (await lists.findYears(db)).map(named)
+  const defaultYearId = defaultYear(years, today)?.id
+  const offerings = defaultYearId ? await getOfferingChoices(defaultYearId) : []
   return {
     years: years.map(({ id, name }) => ({ id, name })),
-    defaultYearId: defaultYear(years, today)?.id,
+    defaultYearId,
     // A stopped subject is not picked for a class (3.5)
     subjects: (await getSubjects()).filter((subject) => !subject.stopped),
     offerings,
@@ -180,7 +186,8 @@ export async function getAddSubjectData(classId: string) {
   const { year } = found.class
   const students = await lists.findClassStudents(db, classId)
   const counting = await lists.findCountingEnrollments(db, students.map((s) => s.id), year.id)
-  const { subjects, offerings } = await getClassFormData()
+  const subjects = (await getSubjects()).filter((subject) => !subject.stopped)
+  const offerings = await getOfferingChoices(year.id)
 
   const choices: StudentChoice[] = students.map((student) => ({
     id: student.id,
@@ -199,7 +206,7 @@ export async function getAddSubjectData(classId: string) {
     class: found.class,
     taken: found.subjects.map(({ semester, subjectId }) => ({ semester, subjectId })),
     subjects,
-    offerings: offerings.filter((offering) => offering.academicYearId === year.id),
+    offerings,
     students: choices,
   }
 }

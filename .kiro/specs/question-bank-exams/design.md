@@ -30,6 +30,8 @@ src/lib/question-bank/
 ├── index.ts            # Public API
 ├── text.ts             # Cleaning, search text, keys for duplicates, limits. Pure
 ├── content.ts          # Checks of 3.3, option keys. Pure
+├── locks.ts            # lockBank, mayUseBank. Not in index.ts, because browser code may import that
+├── outcome.ts          # SaveOutcome, the third answer of §8.1. Only types
 └── operations.ts       # createQuestion, editQuestion, setHidden
 src/lib/question-import/
 ├── index.ts
@@ -38,13 +40,14 @@ src/lib/question-import/
 └── operations.ts       # prepareImport, importQuestions, hideImport, deleteOldPreviews
 src/lib/exams/
 ├── index.ts
-├── access.ts           # Locks, rights and the common beginning of every operation
+├── access.ts           # Lock of an exam, rights and the common beginning of every operation
 ├── rules.ts            # States, dates, what is missing, merging of settings. Pure
 ├── operations.ts       # Exams and their questions
 ├── makeups.ts          # Makeup exams and requests
 ├── intro.ts            # Questions before the exam
 └── started.ts          # 10.12 and 16.7: spec 7 fills it
 src/lib/db/queries/
+├── exam-changes.ts         # The reads and writes of the operations, also the locks
 ├── exam-release.ts         # The one definition of "released" (§7). Also for specs 7 to 10
 ├── practice-questions.ts   # 12.6. For spec 10
 ├── exam-view.ts            # Questions as a student may see them
@@ -56,7 +59,7 @@ src/components/question-bank/   # QuestionText, QuestionCard, QuestionForm, Bank
 src/components/exams/           # ExamCard, ExamSettings, ExamQuestions, QuestionPicker, IntroForm, MakeupForm, MakeupRequest
 ```
 
-`lib/exams` imports `lib/question-bank` and `lib/academics`, never the other way round.
+`lib/exams` imports `lib/question-bank` and `lib/academics`, never the other way round. `createOfficialExams` is in `lib/academics/official-exams.ts` (§8.4).
 
 **New packages**
 
@@ -341,7 +344,9 @@ CREATE UNIQUE INDEX exam_intro_questions_one_current ON exam_intro_questions (se
 CREATE INDEX exam_makeups_valid ON exam_makeups (exam_id, ends_at) WHERE withdrawn_at IS NULL;
 CREATE INDEX makeup_requests_undecided ON makeup_requests (exam_id) WHERE decision IS NULL;
 
--- 4. Values
+-- 4. Values. Prisma leaves its lists nullable, and a check accepts NULL
+ALTER TABLE question_versions ALTER options SET NOT NULL, ALTER option_keys SET NOT NULL;
+ALTER TABLE exam_intro_questions ALTER boxes SET NOT NULL;
 ALTER TABLE question_versions
   ADD CONSTRAINT question_versions_text CHECK (text <> '' AND char_length(text) <= 2000),
   ADD CONSTRAINT question_versions_options CHECK (
@@ -373,7 +378,7 @@ ALTER TABLE makeup_requests
   ADD CONSTRAINT makeup_requests_decision CHECK (
     num_nonnulls(decision, decided_at, decided_by_id) IN (0, 3)
     AND (makeup_id IS NOT NULL) = (decision IS NOT DISTINCT FROM 'ACCEPTED')
-    AND (note IS NULL OR decision = 'REJECTED')
+    AND (note IS NULL OR decision IS NOT DISTINCT FROM 'REJECTED')
   );
 ALTER TABLE exam_intro_questions
   ADD CONSTRAINT exam_intro_questions_text CHECK (text <> '' AND char_length(text) <= 2000),
@@ -636,7 +641,9 @@ If the bank already has exactly the corrected content, the exam gets that versio
 ### 6.1 The locks
 
 ```typescript
-// Lock order: subject (its bank), exam, everything else. All changes of staff go through these functions
+// Lock order: subject (its bank), exam, everything else. All changes of staff go through these functions.
+// lockBank and mayUseBank are in lib/question-bank/locks.ts, so lib/question-bank never imports lib/exams.
+// The rest is in lib/exams/access.ts, readClock in lib/academics/change.ts, the queries in queries/exam-changes.ts
 
 /** Waits for other changes of this bank and its exams, and reads the clock again after the wait */
 export async function lockBank(c: Change, subjectId: string): Promise<boolean> {
@@ -720,8 +727,7 @@ const conditions = (now: Date) => Prisma.sql`(
 
 /** The latest moment that 12.1 waits for, as far as the exam and its makeup exams say now. It can be in the future */
 const moment = Prisma.sql`GREATEST(e.published_at, e.ends_at + ${requestTime},
-  (SELECT max(m.ends_at) FROM exam_makeups m WHERE m.exam_id = e.id AND m.withdrawn_at IS NULL),
-  (SELECT max(LEAST(m.ends_at, m.withdrawn_at)) FROM exam_makeups m WHERE m.exam_id = e.id AND m.withdrawn_at IS NOT NULL),
+  (SELECT max(LEAST(m.ends_at, m.withdrawn_at)) FROM exam_makeups m WHERE m.exam_id = e.id), -- LEAST skips an empty value
   (SELECT max(r.decided_at) FROM makeup_requests r WHERE r.exam_id = e.id))`
 
 /** 12.1: once released, an exam stays released, except while it is cancelled or a draft */
@@ -738,7 +744,7 @@ export const isVisibleTo = (studentId: string, now: Date) => Prisma.sql`(${isRel
  * If the exam is released at this moment, it writes this down, and no later change can take it back.
  */
 export async function writeDownRelease(tx: Tx, examId: string, now: Date): Promise<void> {
-  await tx.$executeRaw`UPDATE exams e SET released_at = ${moment}
+  await tx.$executeRaw`UPDATE exams e SET released_at = ${moment}, updated_at = now()
     WHERE e.id = ${examId}::uuid AND e.released_at IS NULL AND ${conditions(now)}`
 }
 
@@ -873,7 +879,7 @@ Then come the checks of the values, then the warnings, then the change and its a
 
 ### 8.4 Exams
 
-- **`createOfficialExams(c, offeringId)`** creates midterm and final with 40% and two audit entries (7.1). The one function of AS that inserts offerings calls it, for `createClass` and `addClassSubject`. A scan test refuses `offering.create` anywhere else. The migration does the same for existing offerings, with `automatic: true`.
+- **`createOfficialExams(c, offeringId)`** creates midterm and final with 40% and two audit entries (7.1). It is in `lib/academics/official-exams.ts`, so `lib/academics` never imports `lib/exams`. The one function of AS that inserts offerings, `insertOfferings()` in `structure.ts`, calls it, for `createClass` and `addClassSubject`. A scan test refuses `offering.create` anywhere else. The migration does the same for existing offerings, with `automatic: true`.
 - **`createExam`**: name (7.5), percentage as text with at most 2 decimals. A teacher can only create a demo exam (7.3).
 - **`updateExam`**: `mergeSettings` finds the changed fields. A teacher may not change start or end of an exam with a percentage (9.2). Then the checks of 9.3; "the end has passed" only for a new end. A published exam must stay complete (9.6). After the first start, a start in the future is refused (10.7). Changing the shuffling is a change of the content.
 - **`publishExam`**: 9.6 with the list of what is missing. An exam whose end has passed is refused with "موعد نهاية الامتحان مضى" (P2 in §18).
@@ -939,6 +945,8 @@ export async function studentQuestions(tx: Prisma.TransactionClient, examId: str
 ```
 
 **The test that finds a mistake by itself.** It asks for a response of a student, changes only the correct answers and difficulties in the database, and asks again. The two responses must be equal, byte for byte. So it does not matter under which name, in which order or in which address an answer escapes. The prototype runs it for the preview, the release check, the practice check, a refused action and a request. Then five mistakes were built in on purpose: the query of the teachers, a harmless field name, only the order of the options, only an address, only "right or wrong". It found all five.
+
+The comparison is in `tests/integration/exams/secrets.ts`: `hidesAnswers()` for every response before the results, and `hidesQuestions()`, which changes the texts, options and points, also for every response before the start. The list of files is in `tests/unit/answer-secrecy.test.ts`. A page of a student imports `lib/exams/rules.ts` and not `lib/exams`, as soon as `index.ts` exports operations that read `answer_keys`.
 
 Spec 7 adds each of its pages, actions and routes to the list of this test, and a second change for ET 13.4: the original order of questions and options. Rules for the student side:
 
@@ -1323,7 +1331,7 @@ P1 is one line in `unpublishExam`: `releasedAt: null`.
 | Where | Change |
 |-------|--------|
 | The one place that inserts an offering | Calls `createOfficialExams(c, offeringId)` in the same transaction. The tasks for `createClass` and `addClassSubject` are still open on `master` (2026-12-27), so they can build one common function for it from the start |
-| `change.ts` | `Change` gets `clock` and `role`; the warnings of `Outcome` get `adminOnly?: true`. The third parameter `lock` of `runChange` and `refused` are those of LA §15; here `lock` is `null`. The audit entries go through `recordChange()` of `master` |
+| `change.ts` | `Change` gets `clock` and `role`; the warnings of `Outcome` get `adminOnly?: true`; `readClock(change)` for later locks; `runAction` passes on every answer of an operation. The third parameter `lock` of `runChange` and `refused` are those of LA §15; here `lock` is `null`. The audit entries go through `recordChange()` of `master` |
 | `calendar.ts` | `hebronMoment(day, time)`, beside `hebronNow()` of LA (§11.5) |
 | `warnings.ts`, texts | W27 to W36, behind W19 to W26 of LA |
 | `updateAcademicYear` | Nothing. The exam pages show "خارج تواريخ الفصل" (LA 4.11) |

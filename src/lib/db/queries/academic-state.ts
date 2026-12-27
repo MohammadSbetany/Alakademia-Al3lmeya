@@ -230,3 +230,9 @@ export function findTaughtSubjects(
     orderBy: [{ academicYearId: 'asc' }, { subjectId: 'asc' }],
   })
 }
+
+/** An open assignment in any offering of the subject, also of a past semester */
+export async function teachesSubject(tx: Tx, teacherId: string, subjectId: string): Promise<boolean> {
+  const where = { teacherId, endedOn: null, offering: { subjectId } }
+  return (await tx.teacherAssignment.findFirst({ where, select: { id: true } })) !== null
+}

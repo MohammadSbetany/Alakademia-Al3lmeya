@@ -3,9 +3,7 @@ import * as rows from '@/lib/db/queries/academic-changes'
 import { findRecitationsInUse } from '@/lib/db/queries/academic-state'
 import { teachesStudent } from './access'
 import type { Day } from './calendar'
-import {
-  changes, DONE, fail, isOldPage, recordChange, runChange, type Change, type ChangeContext, type Op,
-} from './change'
+import { changes, DONE, fail, isOldPage, recordChange, runChange, type Change, type Op } from './change'
 
 // The year 3 recitation: 2 juz' in one session (Requirement 16). It changes no membership (16.15).
 
@@ -31,17 +29,17 @@ export const recordRecitation: Op<{ id: string; studentId: string } & Recitation
   { id, studentId, ...form }
 ) =>
   runChange(ctx, async (c) => {
-    if (c.actorId === null || ctx.actor === 'automatic') return fail('auth.actionForbidden')
-    const { role } = ctx.actor
+    const { actorId, role } = c
+    if (actorId === null) return fail('auth.actionForbidden')
     // First, so a teacher learns nothing about other students, not even which IDs exist (16.6)
-    const allowed = role === 'ADMIN' || (role === 'TEACHER' && (await teachesStudent(c.tx, c.actorId, studentId)))
+    const allowed = role === 'ADMIN' || (role === 'TEACHER' && (await teachesStudent(c.tx, actorId, studentId)))
     if (!allowed) return fail('auth.actionForbidden')
     const values = check(form, c)
     if ('error' in values) return values
 
     const known = await rows.findRecitation(c.tx, id)
     if (known) {
-      const isRepeat = known.studentId === studentId && known.recordedById === c.actorId && isSame(known, values)
+      const isRepeat = known.studentId === studentId && known.recordedById === actorId && isSame(known, values)
       return isRepeat && !known.cancelled ? DONE : fail('academics.staleData')
     }
     const student = await rows.findPerson(c.tx, studentId)
@@ -52,7 +50,7 @@ export const recordRecitation: Op<{ id: string; studentId: string } & Recitation
       if (inUse?.result === 'PASSED') return fail('academics.recitationAlreadyPassed')
     }
 
-    await rows.insertRecitation(c.tx, { id, studentId, recordedById: c.actorId, ...values }, c.now)
+    await rows.insertRecitation(c.tx, { id, studentId, recordedById: actorId, ...values }, c.now)
     await recordChange(c, [
       { action: 'year3_recitation_recorded', details: { recitationId: id, studentId, new: values } },
     ])
@@ -60,8 +58,8 @@ export const recordRecitation: Op<{ id: string; studentId: string } & Recitation
   })
 
 /** The entry that admin changes or cancels. Not for teachers, also not their own entry (16.10) */
-async function openEntry(c: Change, { actor }: ChangeContext, id: string) {
-  if (c.actorId === null || actor === 'automatic' || actor.role !== 'ADMIN') return fail('auth.actionForbidden')
+async function openEntry(c: Change, id: string) {
+  if (c.actorId === null || c.role !== 'ADMIN') return fail('auth.actionForbidden')
   const found = await rows.findRecitation(c.tx, id)
   if (!found || found.cancelled) return fail('academics.staleData')
   const { studentId, result, recitedOn } = found
@@ -71,7 +69,7 @@ async function openEntry(c: Change, { actor }: ChangeContext, id: string) {
 /** 16.10, 16.11. `shown` is what the page showed when it was opened (20.13) */
 export const changeRecitation: Op<{ id: string; shown?: Recitation } & RecitationForm> = (ctx, { id, shown, ...form }) =>
   runChange(ctx, async (c) => {
-    const entry = await openEntry(c, ctx, id)
+    const entry = await openEntry(c, id)
     if ('error' in entry) return entry
     const values = check(form, c)
     if ('error' in values) return values
@@ -90,7 +88,7 @@ export const changeRecitation: Op<{ id: string; shown?: Recitation } & Recitatio
 /** 16.10, 16.11, for an entry made by mistake. Then the entry before it is in use again */
 export const cancelRecitation: Op<{ id: string }> = (ctx, { id }) =>
   runChange(ctx, async (c) => {
-    const entry = await openEntry(c, ctx, id)
+    const entry = await openEntry(c, id)
     if ('error' in entry) return entry
     const { adminId, studentId, old } = entry
     await rows.saveRecitation(c.tx, id, old, null, adminId, c.now)

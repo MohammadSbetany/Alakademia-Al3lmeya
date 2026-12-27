@@ -314,7 +314,7 @@ Many students can share one address, for example on the Wi-Fi of the academy or 
 | # | Question | Recommended answer | Spec |
 |---|----------|--------------------|------|
 | 42 | Is the text of the full-marks message right for the WhatsApp groups, also for women's classes? | Yes, see `results-publishing` 3.1 | `results-publishing`, open 1 |
-| 43 | Does an open demo exam (0%) also stop practice exams in its subject? | No. It can stay open for weeks, and its questions are left out of practice anyway | `practice-exams`, open 1 |
+| 43 | Does an open demo exam (0%) also stop practice exams in its subject? | No. It can stay open for weeks (its questions may be in practice, see 48) | `practice-exams`, open 1 |
 | 44 | How long can a student open the questions and answers of an old practice exam? | 24 hours, then only the score. Otherwise a question that disappears shows that it is in the next exam | `practice-exams`, open 2 |
 
 ## 45. New wishes of the project owner (2026-12-27)

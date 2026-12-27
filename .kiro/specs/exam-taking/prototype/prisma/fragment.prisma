@@ -18,7 +18,6 @@ model ExamAttempt {
   questionOrder String[]    @map("question_order") @db.Uuid // Exam questions at the start, in the order of this attempt. Later ones come after them
   optionSeed    String?     @map("option_seed") @db.Uuid // Null: the options are not shuffled. Never sent to the browser
   pageNumber    Int         @default(0) @map("page_number") // The page in use: the one that was opened last (6.7)
-  loginAt       DateTime?   @map("login_at") @db.Timestamptz(3) // Only for the proposal in §7.3: the login that opened this page
 
   exam         Exam              @relation(fields: [examId], references: [id], onDelete: Restrict)
   student      User              @relation(fields: [studentId], references: [id], onDelete: Restrict)

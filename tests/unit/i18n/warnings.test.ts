@@ -48,6 +48,16 @@ describe('warningText', () => {
     W24: [{ subject: 'a', other: 'b', count: 9 }, ' a ', ' b.', ' 9.'],
     W25: [{ subject: 'a', count: 31, slots: [first] }, ' 31.'],
     W26: [{}],
+    W27: [{ date: '2027-01-16' }, ': 16 كانون الثاني 2027.'],
+    W28: [{}],
+    W29: [{}],
+    W30: [{}],
+    W31: [{}],
+    W32: [{ date: '2027-07-01' }, ': 1 تموز 2027.'],
+    W33: [{}],
+    W34: [{}],
+    W35: [{}],
+    W36: [{}],
   }
 
   it.each(Object.entries(cases))('fills in the text of %s', (code, [params, ...values]) => {

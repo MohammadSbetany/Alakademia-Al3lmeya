@@ -9,6 +9,7 @@ import {
   changes, DONE, fail, isOldPage, recordChange, runChange, type Change, type Confirmed, type Op, type RefusedStudent,
 } from './change'
 import { clashWarnings } from './lecture-clashes'
+import { createOfficialExams } from './official-exams'
 import {
   changedSemesters, classSubjectWarnings, countedYear, countingOfferings, endsWithItsLast, enrollmentStatus,
   fitsAsNextClass, openMain, semesterEnded, startDayAllowed, subjectWarnings, yearDatesError,
@@ -124,6 +125,12 @@ async function pickOffering(
   return fits ? { isNew: false, offering } : { error: 'academics.offeringDoesNotFit' }
 }
 
+/** The one place that inserts offerings, so each one gets its midterm and final (spec 6) */
+async function insertOfferings(c: Change, offerings: OfferingState[]): Promise<void> {
+  await rows.insertOfferings(c.tx, offerings)
+  for (const { id } of offerings) await createOfficialExams(c, id)
+}
+
 const sameSubject = (a: OfferingState) => (b: OfferingState) =>
   a.subjectId === b.subjectId && a.semester === b.semester
 
@@ -155,7 +162,7 @@ export const createClass: Op<NewClass & Confirmed, { id: string }> = (ctx, input
     if (stop) return { success: false, warnings: stop }
 
     const id = await rows.insertClass(c.tx, values)
-    await rows.insertOfferings(c.tx, picked.filter((p) => p.isNew).map((p) => p.offering))
+    await insertOfferings(c, picked.filter((p) => p.isNew).map((p) => p.offering))
     await rows.insertClassSubjects(c.tx, id, offerings, c.now)
     const subjects = offerings.map((o) => ({ offeringId: o.id, subjectId: o.subjectId, semester: o.semester }))
     const details = { classId: id, new: { ...values, subjects }, warnings: groups.flatMap((g) => g.warnings) }
@@ -211,7 +218,7 @@ export const addClassSubject: Op<
     const stop = unconfirmed(groups, input.confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
 
-    if (pick.isNew) await rows.insertOfferings(c.tx, [offering])
+    if (pick.isNew) await insertOfferings(c, [offering])
     await rows.insertClassSubjects(c.tx, classId, [offering], c.now)
     await rows.insertActions(c.tx, enrollments.map((e) => ({ id: e.startActionId, studentId: e.studentId })), c)
     await rows.insertEnrollments(c.tx, enrollments)

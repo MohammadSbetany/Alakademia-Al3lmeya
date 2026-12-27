@@ -20,9 +20,9 @@ export const running = (from: Date) => { const t0 = Date.now(); return () => new
 
 /** The real start of spec 7. `seen`: the texts that the student gets */
 export const startExam = async (ctx: ChangeContext, examId: string): Promise<Outcome<{ seen: string }>> => {
-  const started = await startAttempt(ctx, { examId, arrivedAt: ctx.clock(), loginAt: null, intro: [] })
+  const started = await startAttempt(ctx, { examId, arrivedAt: ctx.clock(), intro: [] })
   if (!started.success) return started
-  const open = await openAttempt(ctx, { attemptId: started.data.attemptId, arrivedAt: ctx.clock(), loginAt: null })
+  const open = await openAttempt(ctx, { attemptId: started.data.attemptId, arrivedAt: ctx.clock() })
   if (!open.success) return open
   return { success: true, data: { seen: open.data.state === 'RUNNING' ? open.data.questions!.map((q) => q.text).join('|') : open.data.state } }
 }
