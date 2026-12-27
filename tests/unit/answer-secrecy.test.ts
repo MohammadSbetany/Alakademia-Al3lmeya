@@ -23,6 +23,10 @@ const EXAM_PAGE = 'app/exams/[id]/page.tsx'
 const RESULTS = 'lib/db/queries/exam-results.ts'
 /** Returns only points, the total and whether the student may see them (grades C2). exam-results.ts uses it */
 const POINTS = 'lib/db/queries/exam-points.ts'
+/** The only file through which something for students reaches the points: its answers come from lib/grades/student-view.ts */
+const STUDENT_GRADES = 'lib/db/queries/student-grades.ts'
+/** The only pages of students with grades. Before their task they reach nothing */
+const GRADE_PAGES = ['app/student/grades/page.tsx', 'app/student/classes/[id]/page.tsx']
 
 /** The only files outside app/admin/ and app/teacher/ that may reach them: actions and routes for admin and teachers */
 const STAFF = [
@@ -36,6 +40,7 @@ const STUDENT_FILES = [
   'lib/db/queries/exam-attempts.ts', 'lib/db/queries/exam-intro.ts', 'lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts',
   'lib/db/queries/makeups.ts', 'lib/db/queries/own-exams.ts', 'lib/db/queries/practice-questions.ts', 'lib/exams/attempts.ts',
   'lib/exams/intro-rules.ts', 'lib/exams/request-makeup.ts', 'lib/exams/rules.ts',
+  STUDENT_GRADES, 'lib/grades/student-view.ts',
 ]
 
 const readsAnswers = (source: string) => /answer_?keys?\b|import_?previews?\b/i.test(source)
@@ -45,6 +50,7 @@ const studentFiles = [...sourceFiles.filter(isForStudents), ...STUDENT_FILES]
 
 /** The files of `readers` that `file` reaches at runtime */
 const leaks = (file: string, readers: string[]) => reachedFrom(file, { values: true }).filter((found) => readers.includes(found))
+const reaches = (file: string, other: string) => leaks(file, [other]).length > 0
 
 describe('the correct answers', () => {
   it('are only read in the files of the list', () => {
@@ -61,7 +67,8 @@ describe('the correct answers', () => {
 
   it.each(studentFiles)('are never reached from %s', (file) => {
     expect(sourceFiles).toContain(file)
-    expect(leaks(file, READERS)).toEqual(file === EXAM_PAGE ? [POINTS, RESULTS] : [])
+    const allowed = file === EXAM_PAGE ? [POINTS, RESULTS] : reaches(file, STUDENT_GRADES) ? [POINTS] : []
+    expect(leaks(file, READERS)).toEqual(allowed)
     // These two export operations of staff (C2 in the tasks of exam-taking)
     expect(leaks(file, ['lib/exams/index.ts', 'lib/question-bank/index.ts'])).toEqual([])
   })
@@ -69,6 +76,31 @@ describe('the correct answers', () => {
   it('reach the page of an exam only directly, so nothing else for students can use them', () => {
     const importers = studentFiles.filter((file) => importsOf(file, { values: true }).includes(RESULTS))
     expect(importers.filter((file) => file !== EXAM_PAGE)).toEqual([])
+  })
+})
+
+describe('the grades of a student (grades 14.5)', () => {
+  const importersIn = (files: string[], name: string) => files.filter((file) => importsOf(file, { values: true }).includes(name))
+
+  it('are asked only by the two pages with grades', () => {
+    expect(studentFiles.filter((file) => file !== STUDENT_GRADES && !GRADE_PAGES.includes(file) && reaches(file, STUDENT_GRADES))).toEqual([])
+  })
+
+  it.each(['lib/db/queries/grade-facts.ts', 'lib/grades/staff-view.ts', POINTS])('nothing else for students uses %s', (name) => {
+    for (const page of studentFiles.filter((file) => file !== EXAM_PAGE)) {
+      const found = importersIn(reachedFrom(page, { values: true }), name)
+      expect(found.filter((file) => file !== STUDENT_GRADES && file !== 'lib/db/queries/grade-facts.ts')).toEqual([])
+    }
+  })
+
+  // The facts and the calculated grades also hold what the student may not see yet. A type in a page is a sign of it too
+  it('come to a page only as the texts of student-view.ts', () => {
+    const pages = sourceFiles.filter((file) => /^app\/(?:student|exams)\//.test(file))
+    expect(pages.length).toBeGreaterThan(5)
+    for (const page of pages) {
+      const used = importsOf(page).filter((file) => file.startsWith('lib/grades/') || file === 'lib/db/queries/grade-facts.ts')
+      expect([page, used.filter((file) => file !== 'lib/grades/student-view.ts')]).toEqual([page, []])
+    }
   })
 })
 

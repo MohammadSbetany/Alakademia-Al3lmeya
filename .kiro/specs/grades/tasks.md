@@ -135,7 +135,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: before and after the release of an exam and of the grade; draft additional exam (C1 of §18); 0 for nothing submitted; student who left (C2 of §18); moved; marked "أُضيف بالخطأ"; teacher row has no forbidden field
   - _Requirements: 5.7, 8.5, 8.9, 8.10, 12.3, 12.4, 12.5, 12.7, 13.2, 13.3_
 
-- [ ] 10. Extend the secrecy tests
+- [x] 10. Extend the secrecy tests
   - The test of §10: hidden data changes four times, the answer of the student stays the same byte for byte. The seven planted mistakes are found. The same for a teacher before a release. Scan: student pages use only `student-view.ts`, and may reach only `exam-points.ts` of the readers (C2). Every later function that returns something to a student joins here.
   - Design: §10, §15. Prototype: `tests/grades/secrecy.test.ts`. Missing: pages that do not exist yet
   - Files: `tests/unit/answer-secrecy.test.ts`, `tests/integration/grades/secrecy.test.ts`
