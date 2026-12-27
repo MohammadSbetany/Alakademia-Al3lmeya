@@ -168,7 +168,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: each file has the property that its name says (checked with `pdfjs-dist`, added here: 6.5.438, exact version, licence checked on npm; `package.json`, `package-lock.json`); no real book and no personal data
   - _Requirements: 12.1_
 
-- [ ] 13. Cut a PDF into page files in a worker
+- [x] 13. Cut a PDF into page files in a worker
   - `splitPages` and the worker. The worker imports `pdf.worker.mjs` itself (§7.3).
   - Prototype: `src/lib/books/split.ts`, `src/lib/books/split-worker.mjs`
   - Files: `src/lib/books/split.ts`, `src/lib/books/split-worker.mjs`, `tests/integration/books/split.test.ts`
