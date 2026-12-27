@@ -80,10 +80,12 @@ async function checkSecret(): Promise<Finding> {
 
 async function checkConnection(): Promise<Finding> {
   const url = new URL(env.DATABASE_URL)
-  if (['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) return good('good. The database is on this computer')
+  // Like the driver: `?host=` wins over the host before it, and the last one of two settings wins. A path is a socket of this computer
+  const host = url.searchParams.getAll('host').at(-1) || url.hostname
+  if (['localhost', '127.0.0.1', '[::1]', '::1'].includes(host) || host.startsWith('/')) return good('good. The database is on this computer')
   const problems = []
   if (!(await readServerState(db)).encrypted) problems.push('the connection to PostgreSQL is not encrypted')
-  if (url.searchParams.get('sslmode') !== 'verify-full') {
+  if (url.searchParams.getAll('sslmode').at(-1) !== 'verify-full') {
     problems.push('the certificate may not be checked. Add sslmode=verify-full to DATABASE_URL')
   }
   if (problems.length > 0) return goodUnless(problems)

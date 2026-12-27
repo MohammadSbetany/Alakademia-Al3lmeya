@@ -226,6 +226,11 @@ describe('npm run check:deployment', () => {
     expect((await check({}, { DATABASE_URL: url })).wrong)
       .toEqual({ [point]: `the connection to PostgreSQL is not encrypted; ${certificate}` })
 
+    // The driver takes the last one of these, not the first part of the address
+    const local = cluster.url('app', DATABASE)
+    expect((await check({}, { DATABASE_URL: `${local}?host=localhost.` })).wrong[point]).toContain(certificate)
+    expect((await check({}, { DATABASE_URL: `${url}?sslmode=verify-full&sslmode=disable` })).wrong[point]).toContain(certificate)
+
     const set = (sql: string) => execute(cluster.url('boss', 'postgres'), sql)
     await set(`ALTER SYSTEM SET ssl_cert_file = '${proxy.certificate}'`)
     await set(`ALTER SYSTEM SET ssl_key_file = '${proxy.keyFile}'`)
