@@ -4,24 +4,26 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 ## Now
 
-- Spec 1, `foundation-auth`: phases 1 to 7 done and reviewed. Current: phases 8 and 9 (tasks 22 to 27), activation and login. After them, a separate security review.
-- 2026-12-27: the project owner is near the usage limit. Start no new subagents until they say so. Next to start then: requirements of spec 7, requirements of specs 9 and 10, design of spec 6.
+- Spec 1, `foundation-auth`: phases 1 to 9 (tasks 1 to 27) are on `master` and reviewed. In branches, not merged yet: tasks 28 to 33 (`lane/accounts`), 34 to 36 and 38 (`lane/seeds`), the security review with headers (`lane/review-auth`).
+- Spec 2: tasks 1 to 9 in `lane/academics`, not merged yet.
+- Document agents: designs of specs 3, 5 and 6, requirements of specs 7, 9 and 10.
+- 2026-12-27: nine subagents were restarted after the usage limit. From now on at most 3 at the same time: start a new one only when fewer than 3 are running.
 - Waiting for the project owner: nothing.
 
 ## Specs
 
 | # | Spec | Status |
 |---|------|--------|
-| 1 | foundation-auth | Building, tasks 1 to 21 of 42 done |
+| 1 | foundation-auth | Building, tasks 1 to 27 of 42 done |
 | 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building starts when spec 1 is finished. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
 | 3 | books-library | Requirements approved (128 criteria). Design in progress |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements approved (123 criteria). Design in progress |
-| 6 | question-bank-exams | Requirements approved (138 criteria). Design not started |
-| 7 | exam-taking | Not started |
+| 6 | question-bank-exams | Requirements approved (138 criteria). Design in progress |
+| 7 | exam-taking | Requirements in progress |
 | 8 | grades | Requirements approved (141 criteria). Design after spec 6 |
-| 9 | results-publishing | Not started |
-| 10 | practice-exams | Not started. Questions come from the bank, without AI |
+| 9 | results-publishing | Requirements in progress |
+| 10 | practice-exams | Requirements in progress. Questions come from the bank, without AI |
 
 Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. Open now: the app sends no security headers yet (given to the security tester of spec 1).
 
@@ -29,7 +31,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 
 ## How we work
 
-- The main chat is project manager and technical lead. Subagents write requirements, design, tasks, code and tests. Since 2026-12-26 the project owner wants as many subagents at the same time as possible, and separate subagents that test the work of the others and fix the faults. Each one that changes code has its own Git worktree and branch (`lane/...`), and the main chat reviews and merges into `master`. The common rules are in [agent-rules.md](agent-rules.md).
+- The main chat is project manager and technical lead. Subagents write requirements, design, tasks, code and tests. Since 2026-12-27 at most 3 subagents run at the same time. There are always separate subagents that test the work of the others and fix the faults. Each one that changes code has its own Git worktree and branch (`lane/...`), and the main chat reviews and merges into `master`. The common rules are in [agent-rules.md](agent-rules.md).
 - For each spec: requirements, design, tasks, then code. The main chat reviews and approves each stage.
 - Opus for design, database, security, login, exams and grades. Sonnet for normal pages, seeds and browser tests. Haiku for small text jobs. A separate reviewer checks login, permissions, exams, grades and results.
 - One local commit per finished task. Never delete, skip or weaken a test. If an approved spec is wrong, correct it before the code.
