@@ -127,7 +127,9 @@ The other side of each relation is in `User`, `Enrollment`, `Exam`, `ExamQuestio
 -- 1. One attempt in the exam itself, also for parallel requests (9.1). For a makeup exam, the unique makeup_id does it
 CREATE UNIQUE INDEX exam_attempts_one_in_exam ON exam_attempts (exam_id, student_id) WHERE makeup_id IS NULL;
 
--- 2. Values
+-- 2. Values. Prisma leaves its lists nullable, and a check accepts NULL
+ALTER TABLE exam_attempts ALTER question_order SET NOT NULL;
+ALTER TABLE exam_intro_answers ALTER boxes SET NOT NULL;
 ALTER TABLE exam_attempts
   ADD CONSTRAINT exam_attempts_times CHECK (ends_at >= started_at AND ends_set_at >= started_at),
   -- An action ends an attempt at its own moment or, for a request that waited, a little earlier. Never in the future
@@ -161,7 +163,7 @@ CREATE TRIGGER refuse_new_start BEFORE UPDATE OF id, exam_id, student_id, makeup
 CREATE FUNCTION keep_attempt_ended() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF OLD.end_kind IS NOT NULL OR NEW.ends_set_at >= OLD.ends_at AND NEW.ends_at > OLD.ends_at THEN
-    RAISE EXCEPTION 'This attempt has ended' USING ERRCODE = 'restrict_violation';
+    RAISE EXCEPTION 'This attempt has ended';
   END IF;
   RETURN NEW;
 END;
@@ -175,7 +177,7 @@ BEGIN
   IF TG_OP = 'UPDATE' AND (NEW.attempt_id, NEW.exam_question_id) <> (OLD.attempt_id, OLD.exam_question_id)
     OR NOT EXISTS (SELECT 1 FROM exam_attempts a WHERE a.id = NEW.attempt_id AND a.end_kind IS NULL AND NEW.saved_at < a.ends_at)
   THEN
-    RAISE EXCEPTION 'This attempt has ended' USING ERRCODE = 'restrict_violation';
+    RAISE EXCEPTION 'This attempt has ended';
   END IF;
   RETURN NEW;
 END;

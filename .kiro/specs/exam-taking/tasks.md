@@ -59,7 +59,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 1, 2, 3, 5; task 3 also QE 18, 19, 20, 22, 24.
 
-- [ ] 1. Add the three tables, constraints and triggers
+- [x] 1. Add the three tables, constraints and triggers
   - The schema of §2.1 with the relations on the other side, and the raw SQL of §2.2 as a second migration. Name both folders after the newest migration on `master`. Never touch `alakademia_dev`.
   - Design: §2.1, §2.2, §2.3. Prototype: `prisma/fragment.prisma`, `prisma/migrations/`. Missing: the exact lists of the schema test. Leave out: `login_at`
   - Files: `prisma/schema.prisma`, two folders in `prisma/migrations/`, `tests/integration/schema.test.ts`, `tests/integration/exam-taking/constraints.test.ts`
