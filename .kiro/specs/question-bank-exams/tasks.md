@@ -128,7 +128,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: 24 hours to the millisecond; demo at its end; makeup exams and requests; stays released; only the makeup student waits; cancelled and restored; 60 random stories against a simulation; `stateOf` equals `examState`; 2,000 exams
   - _Requirements: 9.9, 12.1, 12.2, 12.3, 12.4_
 
-- [ ] 8. Add the queries for students and for practice
+- [x] 8. Add the queries for students and for practice
   - `studentQuestions()` and the practice filter of §7.2 with `shareBank()`.
   - Design: §7.2, §9. Prototype: `src/lib/db/queries/exam-view.ts`, `practice-questions.ts`, there still with `stillAllowed()`: build `allAllowed()` of §7.2 instead (`.kiro/specs/practice-exams/prototype/`). Missing: tests with rows
   - Files: `src/lib/db/queries/exam-view.ts`, `practice-questions.ts`, `tests/integration/exams/practice.test.ts`
