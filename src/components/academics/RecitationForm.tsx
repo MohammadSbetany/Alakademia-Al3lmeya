@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { recordRecitationAction } from '@/app/actions/recitations'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
+import { newId } from '@/components/ui/new-id'
 import { messages } from '@/lib/i18n'
 import { RecitationFields, type Values } from './RecitationFields'
 import { useChange } from './use-change'
@@ -40,7 +41,7 @@ export function RecitationForm({ studentId, today, closed = false }: Props) {
     const wrong = { result: !values.result, date: !values.recitedOn }
     setMissing(wrong)
     if (wrong.result || wrong.date) return
-    entry.current ??= crypto.randomUUID()
+    entry.current ??= newId()
     change.submit({ ...values, id: entry.current, studentId })
   }
 
