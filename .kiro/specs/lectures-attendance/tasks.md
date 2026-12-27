@@ -146,8 +146,8 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: reload, a link, a form such as logout and the back button ask; a link with a modifier key or `target` does not; nothing asks without unsaved choices; listeners are removed
   - _Requirements: 7.12_
 
-- [ ] 13. Add the bar that stays on the screen
-  - `bottom` comes from a CSS variable for the height of the bottom navigation, 0 until task 34.
+- [x] 13. Add the bar that stays on the screen
+  - `bottom` comes from the CSS variable `--bottom-nav-height` in `globals.css`, 0 without a navigation at the bottom.
   - Prototype: `SaveBar.tsx`. Missing: the variable
   - Files: `src/components/bulk-save/SaveBar.tsx`, `src/app/globals.css`, `tests/unit/components/save-bar.test.tsx`
   - Tests: totals, messages in a `role="status"` area, pending text "جارٍ التنفيذ…", long messages scroll
@@ -298,7 +298,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - _Requirements: 10.5_
 
 - [ ] 34. Add the navigation links (needs AS 16, 48, 49, 50)
-  - Teacher: الرئيسية، محاضراتي، مقرراتي. Student: الرئيسية، محاضراتي، صفوفي، موادي الحالية. Set the height variable of task 13.
+  - Teacher: الرئيسية، محاضراتي، مقرراتي. Student: الرئيسية، محاضراتي، صفوفي، موادي الحالية. Check that `--bottom-nav-height` of task 13 still fits.
   - Files: `src/components/layout/Navigation.tsx`, `src/app/layout.tsx`, `src/app/globals.css`, `tests/unit/layout/navigation.test.tsx`
   - Tests: links per role; the open page is marked; the save bar is above the navigation at 360px (checked in a real browser); no horizontal scrolling with four links
   - _Requirements: 7.6, 8.1, 9.1, 10.1_

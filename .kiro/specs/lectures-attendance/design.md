@@ -795,7 +795,7 @@ Tried in Chromium at 360×640 with 40 students: 5 taps for 3 absent students (7.
 
 - Lectures are cards: subject and state on the first line, weekday, date and times on the second, classes and teachers below, then the button.
 - Bottom navigation of AS §10.6: teacher الرئيسية, محاضراتي, مقرراتي; student الرئيسية, محاضراتي, صفوفي, موادي الحالية. Admin gets "المحاضرات" on the dashboard, because four links are already there.
-- `SaveBar` must be above the bottom navigation. The layout sets the height of the navigation as a CSS variable, and the bar uses it for `bottom`.
+- `SaveBar` must be above the bottom navigation. `globals.css` has the height of the navigation as `--bottom-nav-height` (0 without a navigation at the bottom), and the bar uses it for `bottom`. If the labels of the links ever need two lines, this height must change too.
 
 ## 9. Permissions
 
