@@ -284,7 +284,7 @@ const EXPECTED_INDEXES = [
 
 const EXPECTED_FOREIGN_KEYS = [
   'audit_logs: FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
-  'book_editions: FOREIGN KEY (current_file_id, id) REFERENCES book_files(id, edition_id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'book_editions: FOREIGN KEY (current_file_id, id) REFERENCES book_files(id, edition_id) ON UPDATE CASCADE ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED',
   'book_editions: FOREIGN KEY (start_year_id) REFERENCES academic_years(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'book_editions: FOREIGN KEY (subject_id) REFERENCES subjects(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'book_files: FOREIGN KEY (edition_id) REFERENCES book_editions(id) ON UPDATE CASCADE ON DELETE RESTRICT',

@@ -130,7 +130,7 @@ describe('the rules in the PostgreSQL catalog', () => {
                       substring(pg_get_indexdef(i.indexrelid) FROM '\\([^)]*\\)'),
                       pg_get_expr(i.indpred, i.indrelid)) AS "line"
         FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid
-        WHERE c.relnamespace = 'public'::regnamespace AND i.indpred IS NOT NULL AND i.indisunique`)
+        WHERE c.relname = ANY(${TABLES}) AND i.indpred IS NOT NULL AND i.indisunique`)
     ).toEqual([
       `class_memberships_one_open_main: (student_id) WHERE ((kind = 'MAIN'::"MembershipKind") AND (${open}))`,
       `class_memberships_one_open_subject_only: (student_id, class_id) WHERE ((kind = 'SUBJECT_ONLY'::"MembershipKind") AND (${open}))`,
@@ -169,7 +169,7 @@ describe('the rules in the PostgreSQL catalog', () => {
     expect(
       await read(db.$queryRaw`
         SELECT format('%s %s', tgrelid::regclass, tgname) AS "line" FROM pg_trigger
-        WHERE tgname LIKE 'refuse_%' AND tgenabled = 'O'`)
+        WHERE tgname LIKE 'refuse_%' AND tgenabled = 'O' AND tgrelid::regclass::text = ANY(${TABLES})`)
     ).toEqual([...expected, ...UNCHANGEABLE.map((table) => `${table} refuse_update`)].sort())
   })
 

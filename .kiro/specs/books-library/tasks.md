@@ -100,7 +100,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: the catalog has exactly the designed tables, columns, indexes and foreign keys; every moment is `timestamptz(3)`; the old tests pass. The check of `prisma migrate status` on `alakademia_dev` is for the project manager after the merge
   - _Requirements: 1.6, 1.8, 4.5_
 
-- [ ] 5. Add the constraints and triggers of the books
+- [x] 5. Add the constraints and triggers of the books
   - A second migration with the SQL of §4.2. Also extend the scan of `writes.test.ts`: only `src/lib/books/` and `src/lib/db/queries/` write to the book tables.
   - Prototype: `prisma/books_rules.sql`, the constraint test of `tests/books.test.ts`
   - Files: `prisma/migrations/<timestamp>_books_rules/migration.sql`, `tests/integration/books/constraints.test.ts`, `tests/unit/academics/writes.test.ts`
