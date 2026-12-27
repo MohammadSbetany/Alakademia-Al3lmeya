@@ -589,7 +589,7 @@ The file is never written to the disk or the database.
 
 ### 4.3 Preview
 
-`prepareImport` reads the file, compares it with the bank and saves one row in `import_previews`. The page shows 20 questions of it.
+`prepareImport` reads the file, compares it with the bank and saves one row in `import_previews`. The page shows 20 questions of it, and at most 100 rows with the texts between them.
 
 - "In the bank" (5.11) also finds earlier versions. "Similar" (5.12) compares with what the bank has now, and with earlier questions of the file that have no error.
 - Totals (6.5): "مكررة" are the questions with the errors "موجود في البنك", "موجود في البنك ومخفي" and "مكرر في الملف". "فيها أخطاء" are those with another error. "صالحة" have no error, "عليها ملاحظات" have a note; the same question can be in both.
