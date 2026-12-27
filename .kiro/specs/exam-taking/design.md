@@ -200,7 +200,7 @@ CREATE TRIGGER refuse_late_answer BEFORE INSERT OR UPDATE ON exam_answers
 ```typescript
 /**
  * When this student was in which offering, without what was "added by mistake" (1.3). The same rule as offeringAccess()
- * of academic-structure: the time with an earlier class counts even if the later class was a mistake.
+ * of academic-structure: the time with an earlier class counts, also when the later class was a mistake.
  */
 const periods = (studentId: string) => Prisma.sql`
   SELECT en.id, en.offering_id, en.started_on, COALESCE(en.ended_on, cm.ended_on) AS ended_on
@@ -208,50 +208,87 @@ const periods = (studentId: string) => Prisma.sql`
   WHERE en.student_id = ${studentId}::uuid AND cm.mistake_action_id IS NULL
   UNION ALL
   SELECT en.id, en.offering_id, en.started_on, mv.moved_on
-  FROM enrollment_moves mv JOIN enrollments en ON en.id = mv.enrollment_id JOIN class_memberships fm ON fm.id = mv.from_membership_id
+  FROM enrollment_moves mv
+  JOIN enrollments en ON en.id = mv.enrollment_id
+  JOIN class_memberships fm ON fm.id = mv.from_membership_id
   WHERE en.student_id = ${studentId}::uuid AND fm.mistake_action_id IS NULL`
 
 /** 8.9: false when the only enrollment in this offering was "added by mistake" */
 export const inOffering = (studentId: string, offeringId: Prisma.Sql) => Prisma.sql`EXISTS (
-  SELECT 1 FROM (${periods(studentId)}) p WHERE p.offering_id = ${offeringId})`
+  SELECT 1 FROM (${periods(studentId)}) p WHERE p.offering_id = ${offeringId}
+)`
 
-/** The one definition of "own exam" (1.2, 1.3), its own period, and the attempts of the student */
+/** All exams of the offerings in which the student is or was */
+const everywhere = (studentId: string) =>
+  Prisma.sql`e.offering_id IN (SELECT p.offering_id FROM (${periods(studentId)}) p)`
+
+/**
+ * The own exams among `only`, with the own period (m: the valid makeup exam), the running attempt (r), the attempt in
+ * the own period (here), the one that counts (last), and the enrollment of 10.7 (en).
+ */
 const ownExams = (studentId: string, now: Date, only: Prisma.Sql) => Prisma.sql`
-  SELECT e.id, e.offering_id, e.type, e.name, e.duration_minutes, m.id AS makeup_id, m.id IS NOT NULL AS is_makeup,
+  SELECT e.id, e.offering_id, e.type, e.name, e.duration_minutes,
+    m.id AS makeup_id, m.id IS NOT NULL AS is_makeup,
     COALESCE(m.starts_at, e.starts_at) AS starts_at, COALESCE(m.ends_at, e.ends_at) AS ends_at,
-    r.id AS running_id, r.ends_at AS running_ends_at, here.id AS here_id, here.id IS NOT NULL AS has_here,
+    r.id AS running_id, r.ends_at AS running_ends_at, here.id AS here_id,
     last.id AS last_id, last.ends_at AS last_ends_at, last.end_kind AS last_end_kind,
     en.id AS enrollment_id, en.ended_on IS NULL AS enrolled,
     ${isReleased(now)} AS released, ${isVisibleTo(studentId, now)} AS visible
   FROM exams e
-  LEFT JOIN LATERAL (SELECT x.* FROM exam_makeups x WHERE x.exam_id = e.id AND x.student_id = ${studentId}::uuid
-    AND x.withdrawn_at IS NULL ORDER BY x.created_at DESC, x.id LIMIT 1) m ON true
-  LEFT JOIN LATERAL (SELECT a.* FROM exam_attempts a WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid
-    AND a.end_kind IS NULL AND a.ends_at > ${now}::timestamptz ORDER BY a.started_at DESC LIMIT 1) r ON true
-  LEFT JOIN exam_attempts here ON here.exam_id = e.id AND here.student_id = ${studentId}::uuid AND here.makeup_id IS NOT DISTINCT FROM m.id
-  LEFT JOIN LATERAL (SELECT a.* FROM exam_attempts a LEFT JOIN exam_makeups w ON w.id = a.makeup_id
-    WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid AND w.withdrawn_at IS NULL ORDER BY a.started_at DESC LIMIT 1) last ON true
-  JOIN LATERAL (SELECT p.* FROM (${periods(studentId)}) p WHERE p.offering_id = e.offering_id
-    ORDER BY p.ended_on IS NULL DESC, p.started_on DESC LIMIT 1) en ON true
+  LEFT JOIN LATERAL (
+    SELECT x.* FROM exam_makeups x
+    WHERE x.exam_id = e.id AND x.student_id = ${studentId}::uuid AND x.withdrawn_at IS NULL
+    ORDER BY x.created_at DESC, x.id LIMIT 1
+  ) m ON true
+  LEFT JOIN LATERAL (
+    SELECT a.* FROM exam_attempts a
+    WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid AND a.end_kind IS NULL AND a.ends_at > ${now}::timestamptz
+    ORDER BY a.started_at DESC LIMIT 1
+  ) r ON true
+  LEFT JOIN exam_attempts here
+    ON here.exam_id = e.id AND here.student_id = ${studentId}::uuid AND here.makeup_id IS NOT DISTINCT FROM m.id
+  LEFT JOIN LATERAL (
+    SELECT a.* FROM exam_attempts a LEFT JOIN exam_makeups w ON w.id = a.makeup_id
+    WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid AND w.withdrawn_at IS NULL
+    ORDER BY a.started_at DESC, a.makeup_id NULLS LAST LIMIT 1
+  ) last ON true
+  JOIN LATERAL (
+    SELECT p.* FROM (${periods(studentId)}) p WHERE p.offering_id = e.offering_id
+    ORDER BY p.ended_on DESC NULLS FIRST, p.started_on DESC, p.id LIMIT 1
+  ) en ON true
   WHERE ${only} AND e.published_at IS NOT NULL AND e.cancelled_at IS NULL AND (
-    m.id IS NOT NULL OR EXISTS (SELECT 1 FROM exam_attempts a WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid)
-    OR EXISTS (SELECT 1 FROM (${periods(studentId)}) p WHERE p.offering_id = e.offering_id
-      AND p.started_on <= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date
-      AND COALESCE(p.ended_on >= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date, true)))`
+    m.id IS NOT NULL
+    OR EXISTS (SELECT 1 FROM exam_attempts a WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid)
+    OR EXISTS (
+      SELECT 1 FROM (${periods(studentId)}) p
+      WHERE p.offering_id = e.offering_id AND p.started_on <= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date
+        AND (p.ended_on IS NULL OR p.ended_on >= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date)
+    )
+  )`
+
+/** The own period has started and not ended */
+const isOpen = (now: Date) => Prisma.sql`(o.starts_at <= ${now}::timestamptz AND o.ends_at > ${now}::timestamptz)`
 
 /** 2.1. The operation that starts an attempt asks exactly the same */
-const canStart = (now: Date) => Prisma.sql`(o.starts_at <= ${now}::timestamptz AND o.ends_at > ${now}::timestamptz
-  AND NOT o.has_here AND (o.is_makeup OR (o.enrolled AND NOT o.released)))`
+const canStart = (now: Date) => Prisma.sql`(
+  ${isOpen(now)} AND o.here_id IS NULL AND (o.is_makeup OR (o.enrolled AND NOT o.released))
+)`
 
+/** The table of 1.4, in its order */
 const state = (now: Date) => Prisma.sql`CASE
-  WHEN o.running_id IS NOT NULL THEN 'RUNNING' WHEN o.starts_at > ${now}::timestamptz THEN 'NOT_YET' WHEN ${canStart(now)} THEN 'OPEN'
-  WHEN o.visible THEN 'VISIBLE' WHEN o.last_id IS NOT NULL THEN 'ENDED' ELSE 'MISSED' END`
+  WHEN o.running_id IS NOT NULL THEN 'RUNNING'
+  WHEN o.starts_at > ${now}::timestamptz THEN 'NOT_YET'
+  WHEN ${canStart(now)} THEN 'OPEN'
+  WHEN o.visible THEN 'VISIBLE'
+  WHEN o.last_id IS NOT NULL THEN 'ENDED'
+  ELSE 'MISSED' END`
 ```
 
 - **Periods with a class.** The rule is that of `offeringAccess()` in AS: an enrollment "added by mistake" does not count, but the time in an earlier class does. A student with only such an enrollment has no own exams, whatever else exists (1.3).
+- `ownExamPage()` gives one group in pages of 20: `items`, `total`, `page` and `pages`, as the lists of lectures (`queries/pages.ts` has the shared part). A page number after the last page gives the last page.
 - The states of 1.4 are one `CASE` in SQL, in the order of the table. `canStart` is separate, because a student can have a running attempt in the exam and an open makeup exam at the same time (9.3). The page then shows both buttons.
 - **Groups of 1.1.** "الآن" = running or can start. A submitted exam moves to "السابقة" at once, also before its period ends.
-- `openExams(tx, studentId, now, subjectId?)` is 10.8, for spec 10. One entry for each exam, also a demo exam, with `examId`, `type`, `name` (null for the midterm and the final), `subjectId` and `endsAt`, the latest end first. `endsAt` is the later one of the own period and of a running attempt, so a first attempt that still runs beside a makeup exam is included.
+- `openExams(tx, studentId, now, subjectId?)` in `src/lib/db/queries/own-exams.ts` is 10.8, for spec 10. One entry for each exam, also a demo exam, with `examId`, `type`, `name` (null for the midterm and the final), `subjectId` and `endsAt`, the latest end first. `endsAt` is the later one of the own period and of a running attempt, so a first attempt that still runs beside a makeup exam is included.
 
 ## 4. Starting, saving and submitting
 
