@@ -3,7 +3,8 @@ import { hebronNow } from '@/lib/academics/calendar'
 import { db } from '@/lib/db'
 import { loadRecordable } from '@/lib/db/queries/attendance'
 import {
-  allOf, countMissing, endedLectures, lecturePage, lecturesWith, MISSING, SECTIONS, taughtBy,
+  allOf, countMissing, countsByEnrollment, countsByStudent, endedLectures, lecturePage, lecturesWith, MISSING, SECTIONS,
+  studentLectures, taughtBy,
 } from '@/lib/db/queries/lecture-pages'
 import { user, year } from '../academics/world'
 
@@ -95,6 +96,7 @@ it('has the amounts of the design', async () => {
 })
 
 const oneLecture = async () => (await db.lecture.findFirstOrThrow({ where: { day: new Date('2030-03-15') } })).id
+const oneStudent = async () => (await db.user.findFirstOrThrow({ where: { idNumberHmac: 'big7' } })).id
 
 it.each<[string, number, () => Promise<unknown>]>([
   ['the list of one lecture', 100, async () => loadRecordable(db, await oneLecture(), true)],
@@ -106,6 +108,13 @@ it.each<[string, number, () => Promise<unknown>]>([
     page({ where: lecturesWith({ from: '2030-02-01', to: '2030-06-30' }), states: ['PARTLY'] })],
   ['the missing attendance of all years', 6000, () => page({ where: endedLectures(now), states: MISSING })],
   ['the number of missing attendance', 6000, () => countMissing(db, now)],
+  ['all years of one student', 300, async () =>
+    studentLectures(db, await oneStudent(), { part: 'ENDED', page: 1 }, now)],
+  ['the totals of one student', 300, async () => countsByEnrollment(db, await oneStudent(), now)],
+  ['the numbers beside the students of an offering', 200, async () => {
+    const { offeringId, studentId } = await db.enrollment.findFirstOrThrow()
+    return countsByStudent(db, { offeringId, studentIds: [studentId], teacherId: null }, now)
+  }],
 ])('is fast: %s, below %i ms', async (what, limit, run) => {
   const time = await median(run)
   console.log(`${what}: ${time.toFixed(1)} ms`)

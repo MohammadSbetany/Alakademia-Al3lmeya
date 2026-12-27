@@ -334,10 +334,12 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 | `lecturePage(tx, { where, states?, order, page }, now)` | Every list of lectures, with the state of 8.2. A page number after the last page gives the last page |
 | `lecturesWith(filter)`, `taughtBy(teacherId)`, `SECTIONS`, `endedLectures(now)` | The conditions for `where`, joined with `allOf()`: the filters of 8.1, the permission of a teacher, today, next and past, and 8.3 |
 | `countMissing(tx, now)` | Number on the dashboard |
-| `countsByStudent(tx, offeringId, studentIds, now)` | 8.5, 9.5 |
+| `countsByStudent(tx, { offeringId, studentIds, teacherId }, now)` | 8.5 with `teacherId: null`, 9.5 |
 | `studentLectures(tx, studentId, { part, page, classId?, offeringId? }, now)` | Requirement 10 |
-| `studentInOffering(tx, offeringId, studentId, page, now)` | 9.5, one student for the teacher |
-| `attendanceForAdmin(tx, studentId, now)` | 8.7, also what 5.7 hides |
+| `findTaughtStudent(tx, …)`, `studentInOffering(tx, { offeringId, studentId, teacherId, page }, now)` | 9.5, one student for the teacher. Both need an open assignment and an enrollment that did not end early (AS 19.3) |
+| `countsByEnrollment(tx, studentId, now)` | 8.7: the numbers of each enrollment. What 5.7 hides is in a row of its own with `mistake: true` |
+| `enrollmentLectures(tx, { studentId, enrollmentId, page }, now)` | 8.7: the lectures of one enrollment in pages of 20. A lecture that is a mistake is there only with a recorded status |
+| `savedValues(tx, lectureId)` | 8.6: every value with name and time |
 
 **Later specs** use `withAttendanceList` for lectures only. Attendance never affects grades (6.10): `lib/grades` must not import it, and the final check searches for that.
 

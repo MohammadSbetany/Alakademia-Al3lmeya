@@ -187,7 +187,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: each of the 7 states; each filter and all together; newest first; 20 per page with and without a state filter; "outside the semester" after a change of dates, and no lecture changes; teacher sections today, next, past; `taughtBy` hides mistakes, foreign offerings and ended assignments; lectures from before the assignment; speed of §4.4 with limits that are safe on a busy computer
   - _Requirements: 4.11, 8.1, 8.2, 8.3, 8.8, 9.1, 9.6, 11.4, 11.5, 11.7_
 
-- [ ] 18. Add the totals, the student lists and the admin data
+- [x] 18. Add the totals, the student lists and the admin data
   - Also the query that §8.1 needs and the prototype does not have: the numbers per enrollment of one student, and the lectures of one enrollment in pages of 20.
   - Prototype: `countsByStudent`, `studentLectures`, `studentInOffering`, `attendanceForAdmin`, `savedValues`
   - Files: `src/lib/db/queries/lecture-pages.ts`, `tests/integration/lectures/totals-queries.test.ts`

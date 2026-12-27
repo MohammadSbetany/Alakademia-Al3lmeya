@@ -1,8 +1,8 @@
 import { Prisma } from '@/generated/prisma/client'
-import type { Semester } from '@/generated/prisma/enums'
-import type { Day, Now } from '@/lib/academics/calendar'
+import type { AttendanceStatus, Semester } from '@/generated/prisma/enums'
+import type { Day, Now, Slot } from '@/lib/academics/calendar'
 import { existingLectures, withAttendanceList } from './attendance-list'
-import { LECTURE, type LectureRow } from './lectures'
+import { LECTURE, SLOT, type LectureRow } from './lectures'
 
 // What the pages about lectures show. Every query for a teacher or a student has the permission in its conditions
 
@@ -151,3 +151,208 @@ export async function countMissing(tx: Tx, now: Now): Promise<number> {
     ) AS missing`
   return count
 }
+
+// ---- One student ----
+
+export type Counts = { present: number; absent: number; notRecorded: number }
+
+const COUNTS = Prisma.sql`count(*) FILTER (WHERE status = 'PRESENT')::int AS present,
+  count(*) FILTER (WHERE status = 'ABSENT')::int AS absent, count(*) FILTER (WHERE status IS NULL)::int AS "notRecorded"`
+
+/** Lectures that count in totals: they have started and take place (4.7) */
+const counted = (now: Now) => Prisma.sql`l.status = 'SCHEDULED' AND ${started(now)}`
+
+/**
+ * 8.5, 9.5: a student without such a lecture is not in the result. `teacherId` is null for admin,
+ * and a teacher without an open assignment gets nothing.
+ */
+export const countsByStudent = (
+  tx: Tx,
+  { offeringId, studentIds, teacherId }: { offeringId: string; studentIds: string[]; teacherId: string | null },
+  now: Now
+) => tx.$queryRaw<(Counts & { studentId: string })[]>`
+  ${withAttendanceList(existingLectures(allOf([
+    lecturesWith({ offeringId }), counted(now), ...(teacherId === null ? [] : [taughtBy(teacherId)]),
+  ])))}
+  SELECT student_id::text AS "studentId", ${COUNTS}
+  FROM attendance_list WHERE student_id = ANY(${studentIds}::uuid[]) GROUP BY student_id`
+
+/** 9.5: null, unless the teacher has an open assignment and the offering page shows this student (AS 19.3) */
+export async function findTaughtStudent(
+  tx: Tx,
+  { offeringId, studentId, teacherId }: { offeringId: string; studentId: string; teacherId: string }
+) {
+  const enrollment = await tx.enrollment.findFirst({
+    where: { offeringId, studentId, endedOn: null, offering: { assignments: { some: { teacherId, endedOn: null } } } },
+    select: {
+      membership: { select: { student: { select: { fullName: true } }, class: { select: { name: true } } } },
+      offering: { select: { semester: true, subject: { select: { name: true } } } },
+    },
+  })
+  if (!enrollment) return null
+  const { membership, offering } = enrollment
+  return {
+    name: membership.student.fullName,
+    className: membership.class.name,
+    subject: offering.subject.name,
+    semester: offering.semester,
+  }
+}
+
+export type TaughtLecture = Slot & { attendance: AttendanceStatus | null }
+
+/** 9.5: one student in the lectures of one offering that have started. The conditions are those of findTaughtStudent() */
+export async function studentInOffering(
+  tx: Tx,
+  { offeringId, studentId, teacherId, page }: { offeringId: string; studentId: string; teacherId: string; page: number },
+  now: Now
+): Promise<Page<TaughtLecture>> {
+  const where = allOf([
+    lecturesWith({ offeringId }), counted(now), taughtBy(teacherId),
+    Prisma.sql`EXISTS (SELECT 1 FROM enrollments e
+      WHERE e.offering_id = l.offering_id AND e.student_id = ${studentId}::uuid AND e.ended_on IS NULL)`,
+  ])
+  const rows = await tx.$queryRaw<(TaughtLecture & { total: number })[]>`
+    ${withAttendanceList(existingLectures(where), studentId)}
+    SELECT ${SLOT}, a.status::text AS attendance, (count(*) OVER ())::int AS total
+    FROM attendance_list a JOIN lectures l ON l.id = a.lecture_id
+    ORDER BY l.day DESC, l.start_time DESC, l.id ${range(page, Prisma.sql`SELECT count(*) FROM attendance_list`)}`
+  return toPage(rows, page)
+}
+
+export type StudentLecture = Slot & {
+  cancelled: boolean
+  /** Null while cancelled (4.7) */
+  attendance: AttendanceStatus | null
+  offeringId: string
+  subject: string
+  semester: Semester
+  classId: string
+  className: string
+  /** First and last day of the academic year */
+  startDate: Day
+  endDate: Day
+  /** 10.4: of the whole subject in this class, not only of this page */
+  present: number
+  absent: number
+}
+
+/**
+ * Requirement 10. `part`: the lectures that have not ended, from the nearest, or the ended ones by class and subject.
+ * A student whose enrollment ended sees only what was added to the site until the last day, and what was recorded (10.6).
+ */
+export async function studentLectures(
+  tx: Tx,
+  studentId: string,
+  { part, page, classId, offeringId }: { part: 'NEXT' | 'ENDED'; page: number; classId?: string; offeringId?: string },
+  now: Now
+): Promise<Page<StudentLecture>> {
+  const where = allOf([
+    Prisma.sql`l.status <> 'MISTAKE'`,
+    Prisma.sql`l.offering_id IN (SELECT e.offering_id FROM enrollments e WHERE e.student_id = ${studentId}::uuid)`,
+    lecturesWith({ offeringId }),
+    part === 'NEXT' ? Prisma.sql`NOT ${ended(now)}` : ended(now),
+  ])
+  const order = part === 'NEXT'
+    ? Prisma.sql`v.day, v.start_time, v.id`
+    : Prisma.sql`y.start_date DESC, c.name, c.id, o.semester DESC, s.name, o.id, v.day DESC, v.start_time DESC, v.id`
+  const rows = await tx.$queryRaw<(StudentLecture & { total: number })[]>`
+    ${withAttendanceList(existingLectures(where), studentId)},
+    visible AS (
+      SELECT l.*, m.class_id, CASE WHEN l.status = 'SCHEDULED' THEN a.status END AS attendance
+      FROM attendance_list a
+      JOIN lectures l ON l.id = a.lecture_id
+      JOIN class_memberships m ON m.id = a.membership_id
+      WHERE (a.status IS NOT NULL OR (l.created_at AT TIME ZONE 'Asia/Hebron')::date <= a.until)
+        ${classId ? Prisma.sql`AND m.class_id = ${classId}::uuid` : Prisma.empty}
+    )
+    SELECT v.day::text AS day, to_char(v.start_time, 'HH24:MI') AS start, to_char(v.end_time, 'HH24:MI') AS end,
+      v.status = 'CANCELLED' AS cancelled, v.attendance::text AS attendance, v.offering_id::text AS "offeringId",
+      s.name AS subject, o.semester::text AS semester, c.id::text AS "classId", c.name AS "className",
+      y.start_date::text AS "startDate", y.end_date::text AS "endDate",
+      (count(*) FILTER (WHERE v.attendance = 'PRESENT') OVER one)::int AS present,
+      (count(*) FILTER (WHERE v.attendance = 'ABSENT') OVER one)::int AS absent, (count(*) OVER ())::int AS total
+    FROM visible v
+    JOIN offerings o ON o.id = v.offering_id
+    JOIN subjects s ON s.id = o.subject_id
+    JOIN classes c ON c.id = v.class_id
+    JOIN academic_years y ON y.id = c.academic_year_id
+    WINDOW one AS (PARTITION BY v.class_id, v.offering_id)
+    ORDER BY ${order} ${range(page, Prisma.sql`SELECT count(*) FROM visible`)}`
+  return toPage(rows, page)
+}
+
+// ---- Only for admin ----
+
+/**
+ * 8.7: all attendance of one student, in `everything`. `mistake`: recorded with a class that is marked as a mistake,
+ * so nobody else sees it (5.7). A lecture that is a mistake itself is there only with a recorded status.
+ */
+const everythingOf = (studentId: string, now: Now) => Prisma.sql`
+  ${withAttendanceList(existingLectures(allOf([
+    started(now),
+    Prisma.sql`l.offering_id IN (SELECT e.offering_id FROM enrollments e WHERE e.student_id = ${studentId}::uuid)`,
+  ])), studentId)},
+  everything AS (
+    SELECT a.lecture_id, a.enrollment_id, a.membership_id, a.status, false AS mistake
+    FROM attendance_list a JOIN lectures l ON l.id = a.lecture_id
+    WHERE l.status <> 'MISTAKE' OR a.status IS NOT NULL
+    UNION ALL
+    SELECT r.lecture_id, r.enrollment_id, r.membership_id, r.status, true
+    FROM recorded r WHERE NOT EXISTS (SELECT 1 FROM attendance_list a WHERE a.lecture_id = r.lecture_id)
+  )`
+
+/** 8.7: the totals of every enrollment that has started lectures. Those of a class marked as a mistake are apart */
+export const countsByEnrollment = (tx: Tx, studentId: string, now: Now) =>
+  tx.$queryRaw<(Counts & { enrollmentId: string; mistake: boolean })[]>`
+    ${everythingOf(studentId, now)}
+    SELECT e.enrollment_id::text AS "enrollmentId", e.mistake, ${COUNTS}
+    FROM (
+      SELECT x.* FROM everything x JOIN lectures l ON l.id = x.lecture_id WHERE l.status = 'SCHEDULED'
+    ) e
+    GROUP BY e.enrollment_id, e.mistake ORDER BY e.enrollment_id, e.mistake`
+
+export type EnrollmentLecture = LectureRow & { attendance: AttendanceStatus | null; className: string; mistake: boolean }
+
+/** 8.7: the lectures of one enrollment, newest first. Nothing for an enrollment of another student */
+export async function enrollmentLectures(
+  tx: Tx,
+  { studentId, enrollmentId, page }: { studentId: string; enrollmentId: string; page: number },
+  now: Now
+): Promise<Page<EnrollmentLecture>> {
+  const mine = Prisma.sql`e.enrollment_id = ${enrollmentId}::uuid`
+  const rows = await tx.$queryRaw<(EnrollmentLecture & { total: number })[]>`
+    ${everythingOf(studentId, now)}
+    SELECT ${LECTURE}, e.status::text AS attendance, c.name AS "className", e.mistake, (count(*) OVER ())::int AS total
+    FROM everything e
+    JOIN lectures l ON l.id = e.lecture_id
+    JOIN class_memberships m ON m.id = e.membership_id
+    JOIN classes c ON c.id = m.class_id
+    WHERE ${mine}
+    ORDER BY l.day DESC, l.start_time DESC, l.id ${range(page, Prisma.sql`SELECT count(*) FROM everything e WHERE ${mine}`)}`
+  return toPage(rows, page)
+}
+
+export type SavedValue = {
+  studentId: string
+  name: string
+  status: AttendanceStatus | null
+  savedBy: string
+  savedAt: Date
+  /** 5.7: only admin sees it */
+  mistake: boolean
+}
+
+/** 8.6 and 5.7: every value of one lecture, by student, the last one first */
+export const savedValues = (tx: Tx, lectureId: string) => tx.$queryRaw<SavedValue[]>`
+  ${withAttendanceList(existingLectures(lecturesWith({ id: lectureId })))}
+  SELECT v.student_id::text AS "studentId", s.full_name AS name, v.status::text AS status, u.full_name AS "savedBy",
+    v.saved_at AS "savedAt", m.mistake_action_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM attendance_list a WHERE a.student_id = v.student_id) AS mistake
+  FROM attendance_values v
+  JOIN attendance r USING (lecture_id, student_id)
+  JOIN class_memberships m ON m.id = r.membership_id
+  JOIN users s ON s.id = v.student_id
+  JOIN users u ON u.id = v.saved_by_id
+  WHERE v.lecture_id = ${lectureId}::uuid
+  ORDER BY s.full_name, v.student_id, v.saved_at DESC, v.id`
