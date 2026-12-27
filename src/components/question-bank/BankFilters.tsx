@@ -1,4 +1,5 @@
 import { searchQuestionsAction } from '@/app/actions/question-bank'
+import { ActionForm } from '@/components/ui/ActionForm'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -27,7 +28,7 @@ export function BankFilters({
   const narrowed = Boolean(view.difficulty || view.hidden !== undefined || view.used !== undefined || view.mine)
 
   return (
-    <form
+    <ActionForm
       // New fields after each search, because a <select> does not follow a new defaultValue
       key={[search, view.difficulty, view.hidden, view.used, view.mine].join('|')}
       action={action}
@@ -62,6 +63,6 @@ export function BankFilters({
           </Button>
         )}
       </div>
-    </form>
+    </ActionForm>
   )
 }

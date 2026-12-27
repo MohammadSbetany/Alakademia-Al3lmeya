@@ -7,7 +7,7 @@ import { endMembership, hebronDay, markAddedByMistake, type Outcome } from '@/li
 import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { messages } from '@/lib/i18n'
-import { root, startBuiltServer } from '../setup/built-server'
+import { fetchMany, root, startBuiltServer } from '../setup/built-server'
 import { expectNoSecrets, UUID } from '../setup/no-secrets'
 import { createUser, idNumbers, newPerson } from '../setup/people'
 import {
@@ -86,7 +86,7 @@ afterAll(() => server?.stop())
 /** The answer with everything that a browser gets, so nothing hidden is missed */
 async function get(path: string, { cookie }: Pick<Viewer, 'cookie'>, headers: Record<string, string> = {}) {
   const ask = (to: string) =>
-    fetch(server.url + to, { headers: { cookie, 'x-real-ip': ADDRESS, ...headers }, redirect: 'manual' })
+    fetchMany(server.url + to, cookie, { headers: { 'x-real-ip': ADDRESS, ...headers }, redirect: 'manual' })
   let response = await ask(path)
   // Next.js first sends a request for the data alone to the address that is right for its headers
   const right = response.headers.get('location')
@@ -114,11 +114,11 @@ async function send(name: string, input: unknown, { cookie }: Pick<Viewer, 'cook
     for (const [field, value] of input) body.append(`_1_${field}`, value)
     body.append('0', '["$K1"]')
   }
-  const response = await fetch(server.url + (page ?? from), {
+  const response = await fetchMany(server.url + (page ?? from), cookie, {
     method: 'POST',
     redirect: 'manual',
     headers: {
-      'next-action': id, origin: server.url, cookie, 'x-real-ip': ADDRESS, accept: 'text/x-component',
+      'next-action': id, origin: server.url, 'x-real-ip': ADDRESS, accept: 'text/x-component',
       ...(typeof body === 'string' && { 'content-type': 'text/plain;charset=UTF-8' }),
     },
     body,

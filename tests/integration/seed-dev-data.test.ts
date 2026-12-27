@@ -8,7 +8,10 @@ import { db } from '@/lib/db'
 import { studentResult } from '@/lib/db/queries/exam-results'
 import { practiceList } from '@/lib/db/queries/practice-exams'
 import { reportPage } from '@/lib/db/queries/question-reports'
+import { adminGrades, decisionsPage, percentagesPage, releasePage, waitingResultsPage } from '@/lib/db/queries/grade-pages'
+import { gradesInClass, myGrades } from '@/lib/db/queries/student-grades'
 import { getAttemptList, getExamPage, getRequestCount } from '@/lib/exams'
+import { endRelease } from '@/lib/grades/operations'
 import { getMissingLectures, getStudentAttendance } from '@/lib/lectures'
 import { getBanks, type Viewer } from '@/lib/question-bank'
 import { MORE_STUDENTS, seedPeople } from '../../scripts/dev-seed/people'
@@ -248,6 +251,79 @@ describe('the data of the development seed', { timeout: 120_000 }, () => {
     expect(open.items).toMatchObject([{ open: 1, reports: [{ closedAt: null }] }])
     const done = await reportPage(db, { closed: true }, 1)
     expect(done.items).toMatchObject([{ reports: [{ closedAt: new Date(NOW.getTime() - 80 * 60_000) }] }])
+  })
+
+  it('has every case of the grades, as the pages show them', async () => {
+    const { people, fiqh, tafsir, hadithOfferingId, lastYear } = await seed(NOW)
+    const offerings = (await releasePage(db, { ready: false, page: 1 }, NOW)).offerings
+    const release = offerings.find(({ id }) => id === lastYear.sira)!
+    expect(release.ready.map(({ name }) => name)).toEqual([MORE_STUDENTS.notRecited.fullName])
+    expect((await releasePage(db, { ready: true, page: 1 }, NOW)).offerings.map(({ id }) => id)).toEqual([lastYear.sira])
+    for (const id of [lastYear.hadith, lastYear.aqida]) {
+      expect((await adminGrades(db, id, 1, NOW))!.students.map(({ row }) => row.state)).toEqual(['FINAL', 'FINAL', 'FINAL'])
+    }
+
+    expect((await percentagesPage(db, hadithOfferingId, NOW))).toMatchObject({ total: '90', isFull: false })
+    expect((await percentagesPage(db, fiqh.offeringId, NOW))).toMatchObject({ isFull: true })
+
+    const waiting = (await waitingResultsPage(db, 1, NOW)).rows
+    expect(waiting.map(({ name, oldClass }) => [name, oldClass])).toEqual([[MORE_STUDENTS.fourth.fullName, false]])
+    const decisions = (await decisionsPage(db, 1, NOW)).rows
+    expect(decisions.map(({ name, failed }) => [name, failed.length])).toEqual([[MORE_STUDENTS.undecided.fullName, 1]])
+
+    const subjectsOf = async (name: keyof typeof people) =>
+      (await myGrades(db, people[name].id, NOW)).years.flatMap((year) => year.semesters.flatMap((s) => s.subjects))
+    // A failed subject that is taken again, as a single subject. The student sees the failed grade with the newer one beside it
+    const failed = (await subjectsOf('repeating')).filter(({ subject }) => subject === 'الحديث (تجريبي)')
+    expect(failed).toMatchObject([{ view: { state: 'FINAL', passed: false }, newer: { view: { state: 'PARTIAL' } } }])
+    const again = (await adminGrades(db, hadithOfferingId, 1, NOW))!.students
+      .find(({ name }) => name === MORE_STUDENTS.repeating.fullName)!
+    expect(again.row).toMatchObject({ state: 'NOT_READY', released: false })
+    expect(again.row.grade).not.toBeNull()
+    expect(await db.enrollment.findFirstOrThrow({
+      where: { studentId: people.repeating.id, offeringId: hadithOfferingId },
+    })).toMatchObject({ countedYearSource: 'REPEAT' })
+    expect(await db.classMembership.count({ where: { studentId: people.repeating.id, kind: 'SUBJECT_ONLY' } })).toBe(1)
+
+    // The evening class: the midterm is submitted and hidden, and the student does not see the activities
+    const evening = (await adminGrades(db, tafsir.eveningOfferingId, 1, NOW))!.students
+    const submitted = evening.find(({ name, row }) => name === MORE_STUDENTS.transferred.fullName && row.state !== 'ENDED')!
+    // Submitted, and its result is not out yet, so it is no grade for anybody
+    expect(await db.examAttempt.count({
+      where: { studentId: people.transferred.id, exam: { offeringId: tafsir.eveningOfferingId } },
+    })).toBe(1)
+    expect(submitted.row.parts.find((part) => part.name === 'امتحان نصفي')).toMatchObject({ grade: null, result: null })
+    expect(submitted.row.parts.filter(({ source }) => source !== null).map(({ source }) => source)).toContain('ACTIVITIES')
+    const { id: eveningClass } = await db.class.findFirstOrThrow({ where: { name: 'صف تجريبي مسائي' } })
+    const own = (await gradesInClass(db, people.transferred.id, eveningClass, NOW))
+      .find(({ subject }) => subject === 'التفسير (تجريبي)')
+    const shown = own && own.view.state !== 'MOVED' ? own.view.parts.filter(({ grade }) => grade !== null) : []
+    expect(shown).toEqual([])
+
+    const recitationOf = async (name: keyof typeof people) =>
+      (await db.semesterRecitation.findMany({ where: { studentId: people[name].id } })).map(({ result }) => result)
+    expect([await recitationOf('first'), await recitationOf('second')]).toEqual([['PASSED'], ['NOT_PASSED']])
+    expect(await db.requiredHizb.findMany()).toMatchObject([{ studyYear: 1, semester: 'FIRST' }])
+    for (const action of ['subject_grade_released', 'admin_grade_saved', 'grade_percentages_changed'] as const) {
+      expect(await db.auditLog.count({ where: { action } }), action).toBeGreaterThan(0)
+    }
+  })
+
+  it('leaves alone the grades that admin has changed', async () => {
+    const { people, lastYear, tafsir } = await seed(NOW)
+    const ctx: ChangeContext = { actor: people.admin, ipAddress: null, clock: () => NOW }
+    const released = await db.enrollment.findFirstOrThrow({ where: { studentId: people.waiting.id, offeringId: lastYear.hadith } })
+    await done((confirmed) => endRelease(ctx, { enrollmentIds: [released.id], confirmed }))
+    // A grade that admin has removed
+    const activities = await db.enteredGrade.findFirstOrThrow({
+      where: { offeringId: tafsir.offeringId, examId: null, enrollment: { studentId: people.first.id } },
+    })
+    const { id, number, savedAt, ...row } = activities
+    await db.enteredGrade.create({ data: { ...row, number: number + 1, value: null, savedAt: NOW } })
+
+    const before = await everything()
+    await seed(daysAfter(NOW, 1))
+    expect(await everything()).toEqual(before)
   })
 
   it('has questions with one right answer', () => {

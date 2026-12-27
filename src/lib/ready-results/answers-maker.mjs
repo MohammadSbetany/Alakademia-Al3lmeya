@@ -43,25 +43,33 @@ const empty = { ...data, facts: [], questions: [] }
 const letters = new Intl.Segmenter('ar', { granularity: 'grapheme' })
 const signsOf = (text) => Array.from(letters.segment(text), ({ segment }) => segment)
 
+/**
+ * Every sign once, each in a place of its own. This comes before the file: where a line ends at a sign without a shape,
+ * the compiler does not report it but crashes, and nobody would learn which question it is
+ */
+const place = (sign) => ({ letter: '', text: { ltr: false, lines: [sign] } })
+function allHaveShapes(signs, quran = false) {
+  if (signs.size === 0) return true
+  const question = { number: 0, quran, text: place('').text, options: [...signs].map(place), answer: place('') }
+  return write({ ...empty, questions: [question] }) !== null
+}
+const signsIn = (questions) => new Set(questions.flatMap((question) =>
+  [question.text, ...question.options.map((option) => option.text)].flatMap((text) => text.lines.flatMap(signsOf))))
+
 // The name of a class or subject may have such a sign, for example a star. It is left out there. A question is never changed
-if (!write({ ...data, questions: [] })) {
-  const unknown = new Set(signsOf(data.facts.flat().join('')).filter((sign, i, all) =>
-    all.indexOf(sign) === i && !write({ ...empty, facts: [['', sign]] })))
+const inFacts = new Set(data.facts.flat().flatMap(signsOf))
+if (!allHaveShapes(inFacts)) {
+  const unknown = new Set([...inFacts].filter((sign) => !allHaveShapes(new Set([sign]))))
   const known = (text) => signsOf(text).filter((sign) => !unknown.has(sign)).join('')
   data.facts = data.facts.map(([label, value]) => [label, known(value)])
 }
 
-/** Every sign of a question once. Enough to find the wrong one, and much faster than the whole question */
-function brief(question) {
-  const lines = [question.text, ...question.options.map((option) => option.text)].flatMap((text) => text.lines)
-  const text = { ltr: false, lines: [[...new Set(signsOf(lines.join(' ')))].join(' ')] }
-  return { ...question, text, options: [], answer: { letter: '', text } }
-}
-
-const file = write(data)
+const allKnown = [true, false].every((quran) =>
+  allHaveShapes(signsIn(data.questions.filter((question) => question.quran === quran)), quran))
+const wrong = allKnown ? null : data.questions.find((question) => !allHaveShapes(signsIn([question]), question.quran))
+const file = wrong ? null : write(data)
 if (file) process.stdout.write(file)
 else {
-  const wrong = data.questions.find((question) => !write({ ...empty, questions: [brief(question)] }))
   process.exitCode = wrong ? 2 : 1
   if (wrong) process.stdout.write(String(wrong.number))
 }
