@@ -1,8 +1,9 @@
 import '../setup/next-mocks'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  endMembership, getStudentClass, getStudentClasses, getStudentSubjects, getTeacherOffering, getTeacherOfferings,
-  getTeacherRecitation, markAddedByMistake, transferStudent,
+  endMembership, getAddStudentsPage, getClassStudents, getPlacementPage, getResultsPage, getSingleSubjectPage,
+  getAcademicYear, getStudentClass, getStudentClasses, getStudentRecord, getStudentSubjects, getTeacherOffering, getTeacherOfferings,
+  getTeacherRecitation, getTransferPage, markAddedByMistake, transferStudent,
 } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { at, insist, klass, member, saved, user, year, type TestClass } from './world'
@@ -296,5 +297,37 @@ describe('student', () => {
   it('has empty lists without a class', async () => {
     expect(await getStudentSubjects(s)).toEqual({ semesters: [], leftOut: [], recitation: null })
     expect(await getStudentSubjects(NOBODY)).toBeNull()
+  })
+})
+
+describe('an ID in capital letters', () => {
+  // The database finds it, but in the code it is not equal to the ID of a row
+  it('gives the same page as in small letters', async () => {
+    const c = await klass(thisYear, 1, [FIQH, HADITH])
+    const next = await klass(await year(2040), 2, [HADITH])
+    await db.class.update({ where: { id: c.id }, data: { nextClassId: next.id } })
+    const [s, passed] = [await user('STUDENT'), await user('STUDENT')]
+    await member(s, c, c.all, START)
+    await recordResult(passed, (await member(passed, c, c.all, START)).id, 'PASSED')
+    const pages = {
+      getAddStudentsPage: (id: string) => getAddStudentsPage(id, {}, ''),
+      getClassStudents: (id: string) => getClassStudents(id, {}, ''),
+      getResultsPage: (id: string) => getResultsPage(id, {}),
+      getStudentClass: (id: string) => getStudentClass(s, id),
+    }
+    const ofStudent = {
+      getStudentRecord,
+      getTransferPage: (id: string) => getTransferPage(id, { class: next.id }),
+      getSingleSubjectPage: (id: string) => getSingleSubjectPage(id, {}),
+      getPlacementPage: (id: string) => getPlacementPage(id, {}),
+    }
+    const cases = [[thisYear, { getAcademicYear }], [c.id, pages], [s, ofStudent], [passed, ofStudent]] as const
+    for (const [id, views] of cases) {
+      for (const [name, view] of Object.entries(views)) {
+        const small = await view(id)
+        expect([name, small]).not.toEqual([name, null])
+        expect([name, await view(id.toUpperCase()).catch(String)]).toEqual([name, small])
+      }
+    }
   })
 })

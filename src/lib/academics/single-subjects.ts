@@ -6,6 +6,7 @@ import { hebronNow, type Day } from './calendar'
 import { DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op } from './change'
 import { removedSince, subjectGone, type Ending } from './corrections'
 import { clashWarnings, offeringsTaken, type Taken } from './lecture-clashes'
+import { notBeforeStart } from './main-membership'
 import {
   chooseYear, countedYear, countingOfferings, endsWithItsLast, hasOffering, isOpen, semesterEnded, subjectWarnings,
 } from './rules'
@@ -133,10 +134,13 @@ const endedWarnings = ({ offering }: EnrollmentState, today: Day): Warning[] =>
 async function saveEnd(
   c: Change,
   { student, enrollment, membership }: Found,
-  { kind, reason, endedOn }: Ending,
+  { kind, reason, ...ending }: Ending,
   endsMembership: boolean,
   warnings: Warning[]
 ): Promise<void> {
+  // A completed subject of a class that the student left: a later day would give access again (21.7)
+  const left = membership.endedOn
+  const endedOn = left && left < ending.endedOn ? notBeforeStart(enrollment, left) : ending.endedOn
   const actionId = randomUUID()
   await rows.insertActions(c.tx, [{ id: actionId, studentId: student.id, reason }], c)
   await rows.endEnrollments(c.tx, kind, [{ id: enrollment.id, endedOn, actionId }])

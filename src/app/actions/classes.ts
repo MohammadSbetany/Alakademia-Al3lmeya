@@ -61,7 +61,7 @@ export async function removeClassSubjectAction(raw: unknown): Promise<Outcome<nu
   return runAction(ctx, removedSubject, raw, removeClassSubject)
 }
 
-const nextClass = z.strictObject({ id, nextClassId: id.nullable() })
+const nextClass = z.strictObject({ id, nextClassId: id.nullable(), shown: id.nullable() })
 
 export async function setNextClassAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])

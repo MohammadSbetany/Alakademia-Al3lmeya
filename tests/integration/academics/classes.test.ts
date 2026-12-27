@@ -216,6 +216,21 @@ describe('setNextClass', () => {
     }
   })
 
+  it('does not bring an old value back from an old page (20.13)', async () => {
+    const [first, a, b] = [await klass(thisYear, 1, []), await klass(nextYear, 2, []), await klass(nextYear, 2, [])]
+    const save = (nextClassId: string | null, shown: string | null) =>
+      setNextClass(today(), { id: first.id, nextClassId, shown })
+    expect(codes(await save(a.id, null))).toBe('saved')
+    // This page was opened before
+    for (const old of [b.id, null]) expect(codes(await unchanged(() => save(b.id, old)))).toBe('academics.staleData')
+    expect(codes(await unchanged(() => save(a.id, null)))).toBe('saved') // The same request twice
+    expect(codes(await unchanged(() => save(null, null)))).toBe('academics.staleData')
+    // The page shows a next class that does not fit any more as none
+    await db.class.update({ where: { id: a.id }, data: { studyYear: 3 } })
+    expect(codes(await unchanged(() => save(b.id, a.id)))).toBe('academics.staleData')
+    expect(codes(await save(b.id, null))).toBe('saved')
+  })
+
   it('refuses a class that does not fit', async () => {
     const first = await klass(thisYear, 1, [])
     const wrong: [string, string, StudyYear][] = [
@@ -267,13 +282,13 @@ describe('Server Actions', () => {
   })
 
   describe('setNextClassAction', () => {
-    const wrong = [{ id: 'x' }, { nextClassId: '' }, { nextClassId: undefined }]
-    itIsAnAdminAction(setNextClassAction, () => ({ id: NOBODY, nextClassId: null }), wrong)
+    const wrong = [{ id: 'x' }, { nextClassId: '' }, { nextClassId: undefined }, { shown: undefined }, { shown: 'x' }]
+    itIsAnAdminAction(setNextClassAction, () => ({ id: NOBODY, nextClassId: null, shown: null }), wrong)
 
     it('saves and refreshes the page', async () => {
       const [first, next] = [await klass(thisYear, 1, []), await klass(nextYear, 2, [])]
       await logInAs('ADMIN')
-      expect(codes(await setNextClassAction({ id: first.id, nextClassId: next.id }))).toBe('saved')
+      expect(codes(await setNextClassAction({ id: first.id, nextClassId: next.id, shown: null }))).toBe('saved')
       expect(refresh).toHaveBeenCalledTimes(1)
     })
   })

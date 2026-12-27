@@ -916,7 +916,7 @@ export const createClass: Op<
   { id: string }>
 export const updateClass: Op<
   { id: string; shown?: ClassValues } & ClassValues & Confirmed> // W6, W1 W8 per student
-export const setNextClass: Op<{ id: string; nextClassId: string | null }>
+export const setNextClass: Op<{ id: string; nextClassId: string | null; shown?: string | null }>
 export const addClassSubject: Op<
   { classId: string; studentIds: string[] } & NewClassSubject & Confirmed, { refused: Refused[] }> // W2 W3 W4, W1 W8 W9
 export const removeClassSubject: Op<{ classSubjectId: string } & Confirmed> // W4 W5
@@ -996,7 +996,7 @@ The form for a new year fills in September 1 to June 30 with `newYearDates(exist
 4. Move these offerings: `UPDATE offerings SET academic_year_id`. Offerings that were removed from the class earlier move too if no other class uses them, and stay otherwise. Enrollments and assignments follow, because they point to the offering.
 5. The enrollments are now in another semester, so W1 and W8 are checked for each student with a counting enrollment in a moved offering (9.3).
 
-**`setNextClass`**: the next class must be of the next study year and a later academic year. Otherwise `staleData`, because the page offers only classes that fit. If one of the classes changes later, an unfitting next class counts as not set: `fitsAsNextClass(class, next)`. Audit: `class_updated`.
+**`setNextClass`**: the next class must be of the next study year and a later academic year. Otherwise `staleData`, because the page offers only classes that fit. If one of the classes changes later, an unfitting next class counts as not set: `fitsAsNextClass(class, next)`. `shown` is the next class that the page showed, null for none or for one that does not fit any more. Another one now: `staleData` (20.13). Without this, an old page would bring an old next class back, and spec 8 would place the passed students there. Audit: `class_updated`.
 
 ### 7.4 Teacher assignments
 
@@ -1111,7 +1111,7 @@ A subject-only membership that would be empty is not opened: none of its enrollm
 3. Counted year from §8. If there is no rule and no choice: `studyYearRequired`. A choice that differs from the rule: W18.
 4. W1, W4, W8, W9. The page shows "درس الطالب هذه المادة من قبل" with class and year for a repeat (8.7).
 
-**`endEnrollment`**: like `endMembership`, for one enrollment, with the end date rule of §2.2. The chosen enrollment always ends, whatever the date. W4 if its semester has ended today: this covers a late recording, and a subject that was added to a past semester by mistake. If a subject-only membership then has no enrollment without `ended_on`, it ends too, in the same action and on the same date (8.10).
+**`endEnrollment`**: like `endMembership`, for one enrollment, with the end date rule of §2.2. The chosen enrollment always ends, whatever the date. W4 if its semester has ended today: this covers a late recording, and a subject that was added to a past semester by mistake. A completed subject of a class that the student already left ends on the day of leaving at the latest, whatever later day admin chose: a later day would give access to what was added since then (21.7). If a subject-only membership then has no enrollment without `ended_on`, it ends too, in the same action and on the same date (8.10).
 
 **`replaceSubject`** (9.5): `endEnrollment` as إزالة with today, and `enrollInSubject`, in one transaction. W1 uses the final count, so replacing one of 3 subjects gives no warning.
 
