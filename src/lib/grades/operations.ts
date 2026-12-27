@@ -86,7 +86,7 @@ export const changePassMark: Op<{ academicYearId: string; seen: number; passMark
 
 // ---- Admin grades (3.5, 3.6, 7.1, 7.2) ----
 
-/** One part of one student. An empty value is "إزالة علامة الإدارة". `seen`: entryKey() of the page */
+/** One part of one student. An empty value removes the grade of admin. `seen`: entryKey() of the page */
 export const saveAdminGrade: Op<{ enrollmentId: string; part: string; seen: string; value: string } & Confirmed> = (ctx, input) =>
   runChange<null>(ctx, async (c) => {
     const refused = adminOnly(c)

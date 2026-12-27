@@ -9,7 +9,7 @@ import { loadStudentFacts } from './grade-facts'
 
 type Tx = Prisma.TransactionClient
 
-/** "علاماتي" (12.1 to 12.5) */
+/** The page "my grades" of the student (12.1 to 12.5) */
 export async function gradesOfStudent(tx: Tx, studentId: string, now: Date): Promise<StudentPage> {
   const student = (await loadStudents(tx, [studentId])).get(studentId)
   if (!student) return { overall: null, finishedYears: [], years: [] }

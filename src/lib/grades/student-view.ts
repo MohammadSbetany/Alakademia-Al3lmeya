@@ -16,7 +16,7 @@ const counts = (p: Pick<GradedPart, 'percentage'>) => compare(p.percentage, ZERO
 
 // ---- Texts, also for staff ----
 
-/** 5.5: "72.5 من 90" when the percentages do not total 100 */
+/** 5.5: "72.5 of 90" (in Arabic) when the percentages do not total 100 */
 export function totalText(g: Pick<SubjectGrade, 'value' | 'total'>, passMark: number): string {
   const grade = gradeText(g.value, g.total, passMark)
   return compare(g.total, HUNDRED) === 0 ? grade : fillText(texts.finalOf, { grade, total: hundredths(g.total) })
