@@ -45,6 +45,16 @@ test('admin creates a year, subjects and a class with a warning, and assigns a t
     await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible()
     await expect(field).toHaveValue('')
   }
+  // After the change of a name, saved or not, the focus is back on its button and not at the top of the page
+  const rename = page.getByRole('button', { name: `${t.pages.rename}: ${subjects[3]}` })
+  const editing = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: messages.ui.save }) })
+  await rename.click()
+  await editing.getByRole('button', { name: messages.ui.cancel }).click()
+  await expect(rename).toBeFocused()
+  await rename.click()
+  await editing.getByRole('button', { name: messages.ui.save }).click()
+  await expect(rename).toBeFocused()
+
   await field.fill(subjects[0])
   await add.click()
   await expect(page.getByText(t.subjectNameTaken)).toBeVisible()
