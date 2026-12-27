@@ -413,7 +413,8 @@ Admin sees subject, file name, pages and size, and can open the reader for the u
 
 ```
 transaction (runChange: lock, admin is still active admin)
-  file with this ID already published for this subject → success, nothing more (13.5)
+  file with this ID already published for this subject → success, nothing more (13.5);
+    but published as another edition or in the place of another file → academics.staleData (13.6)
   load editions; version differs → academics.staleData
   SELECT … FOR UPDATE on the upload; not ready, removed or older than 24 h → academics.staleData
   replace: same content hash as the current file → books.sameFile

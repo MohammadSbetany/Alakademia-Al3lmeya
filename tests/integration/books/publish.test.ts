@@ -191,4 +191,25 @@ describe('the upload', () => {
     // But not for another subject
     expect(await refuses(await newSubject(), id, FIRST)).toBe('academics.staleData')
   })
+
+  // Two admins see the same file that waits. The second one must not read "published" for something that did not happen
+  it('says that the data changed when another admin published the file in another way (13.6)', async () => {
+    const { id: editionId, subjectId } = await newEdition(await newSubject())
+    const { id: otherId } = await newEdition(subjectId, { startYearId: year2030 })
+    const version = await versionOf(subjectId)
+    const replace = (edition: string): Target => ({ kind: 'replace', editionId: edition })
+    const edition = (startYearId: string): Target => ({ kind: 'edition', startYearId, title: null })
+
+    const { id: replaced } = await readyUpload(subjectId, { contentHash: 'another way 1' })
+    expect(codes(await publish(subjectId, replaced, replace(editionId), version))).toBe('saved')
+    for (const target of [edition(year2031), replace(otherId)]) {
+      expect(await refuses(subjectId, replaced, target, version)).toBe('academics.staleData')
+    }
+
+    const { id: added } = await readyUpload(subjectId, { contentHash: 'another way 2' })
+    const next = await versionOf(subjectId)
+    expect(codes(await publish(subjectId, added, edition(year2031), next))).toBe('saved')
+    expect(await refuses(subjectId, added, replace(editionId), next)).toBe('academics.staleData')
+    expect(codes(await booksUnchanged(() => publish(subjectId, added, edition(year2031), next)))).toBe('saved')
+  })
 })

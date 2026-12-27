@@ -106,6 +106,42 @@ test('the 6th try with the same wrong numbers is refused, and the right numbers 
   await expect(page).toHaveURL(who.home)
 })
 
+// A phone with a slow connection can send a form before the code of the page is there. A form without an action would then
+// put its fields into the address, where the history of the browser and the logs of servers keep them
+test('without JavaScript the login works, and no form puts a number into an address', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  const addresses: string[] = []
+  page.on('request', (request) => addresses.push(request.url()))
+  const phone = STUDENT.phoneNumber
+  const typed = '123456780'
+
+  await page.goto('/login')
+  await submitLogin(page, STUDENT, typed)
+  await expect(alert(page)).toHaveText(messages.auth.invalidCredentials)
+  await expect(page).toHaveURL('/login')
+  expect(await page.content()).not.toContain(typed)
+  await submitLogin(page, ADMIN)
+  await expect(page).toHaveURL(ADMIN.home)
+
+  const { phoneNumber, idNumber } = messages.fields
+  const texts = messages.accounts
+  await page.goto('/admin/accounts/create')
+  await page.getByLabel(texts.fullName).fill('بلا نص برمجي')
+  await page.getByLabel(phoneNumber).fill(phone)
+  await page.getByLabel(idNumber).fill(typed)
+  await page.getByRole('button', { name: texts.create.title }).click()
+  await page.goto('/admin/accounts')
+  await page.getByLabel(texts.list.search).fill(phone)
+  await page.getByRole('button', { name: texts.list.submit, exact: true }).click()
+  await expect(page.getByLabel(texts.list.search)).toHaveValue(phone)
+
+  for (const address of [...addresses, page.url()]) {
+    for (const number of [phone, typed, ADMIN.phoneNumber, ADMIN.idNumber]) expect(address).not.toContain(number)
+  }
+  await context.close()
+})
+
 test('a second login ends the first session, which then shows that it has expired', async ({ browser, page }) => {
   await logIn(page, OTHER_TEACHER)
 

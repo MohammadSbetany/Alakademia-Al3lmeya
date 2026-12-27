@@ -31,7 +31,7 @@ export const findFile = (tx: Tx, id: string) =>
 
 /** With the facts that a change needs. Only for the operations of admin */
 export const findFullFile = (tx: Tx, id: string) =>
-  tx.bookFile.findUnique({ where: { id }, include: { edition: { select: { subjectId: true } } } })
+  tx.bookFile.findUnique({ where: { id }, include: { edition: { select: { id: true, subjectId: true, startYearId: true } } } })
 
 /** An upload whose check is complete, and that nobody published or removed. Only admin may see it */
 export async function findCheckedUpload(tx: Tx, id: string) {

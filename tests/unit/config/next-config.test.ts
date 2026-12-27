@@ -37,3 +37,13 @@ describe('PHONE_HOST', () => {
     expect(await devOrigins('development', host)).toBeUndefined()
   })
 })
+
+describe('Strict-Transport-Security (17.11)', () => {
+  it.each([['production', 'max-age=31536000'], ['development', undefined], ['test', undefined]])('in %s is %j', async (nodeEnv, expected) => {
+    vi.resetModules()
+    vi.stubEnv('NODE_ENV', nodeEnv)
+    const [all] = await (await import('../../../next.config')).default.headers!()
+    expect(all.source).toBe('/:path*')
+    expect(all.headers.find(({ key }) => key === 'Strict-Transport-Security')?.value).toBe(expected)
+  })
+})
