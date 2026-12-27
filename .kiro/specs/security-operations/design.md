@@ -311,6 +311,8 @@ It has the SQL to read the audit log by time, by user and by action, for a role 
 - **`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is always needed, also with one server.** Without it each build gives the actions other names. In the lab an open login form then ended on the error page after a new version. With one constant key it logged in.
 - **`NEXT_DEPLOYMENT_ID`** is the short Git commit at the build and the start. The next click on an old page then loads the new version with one full load.
 - `npm run check:exams` (8.3) asks for attempts that are not submitted and whose time is not over, and for midterm, final and additional exams that start within 60 minutes. Exams can stay open for days, so an open exam alone is only a warning.
+  Built in task 21: `WAIT` ends with exit code 1, `NOTE` with 0. A running attempt counts for every type, also a demo exam, because the site stops for a moment. Makeup exams count like exams; cancelled exams and withdrawn makeup exams do not. Practice exams do not count.
+- Both settings may be empty: the site then builds and runs as before, without this protection. A test with two builds (about 50 s) proves the open form and the open page; with another key for the second build it fails.
 - Order: `check:exams`, `backup`, build, stop, `db:deploy`, start, `check:deployment`.
 
 ## 9. What the host must offer
@@ -369,7 +371,7 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 
 ## 12. Not proved
 
-- **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. Backup and restore wrote to a folder, not through the storage code. Everything else of §4.4 to §8 was tried in parts or not at all: both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
+- **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. Backup and restore wrote to a folder, not through the storage code. Everything else of §4.4 to §8 was tried in parts or not at all: both health addresses, all alarms, the page, the checks at the start, and `restore`. `add-secret`, `end-sessions`, `check:deployment` and `check:exams` are built and proved on this computer (tasks 18 to 21), except the line of `check:deployment` for the storage of the backups with a real storage.
 - **An S3 storage for backups:** a key that only adds, deletion by age, and a cut upload. It needs a real or a test storage.
 - **Book files:** backup, restore and new page files.
 - **A real host:** its proxy, HTTPS, limits for floods, scheduler, and a certificate that is checked.

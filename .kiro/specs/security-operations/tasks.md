@@ -197,7 +197,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: a right proxy; one that passes on, adds or removes the address; no redirect; a missing header; the same nonce twice; a wrong host name; a cached page; a seed account; the owner role; `log_error_verbosity` default; each gives its line and exit code 1; what the command leaves in the database is one failed login and its audit entry
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 8.1, 8.2, 8.6_
 
-- [ ] 21. Add `npm run check:exams` and the settings for new versions
+- [x] 21. Add `npm run check:exams` and the settings for new versions
   - Design: §8. Prototype: `experiments/skew.sh`
   - Files: `src/lib/operations/check-exams.ts`, `src/lib/db/queries/operations.ts`, `scripts/check-exams.ts`, `package.json`, `.env.example`, `tests/integration/operations/check-exams.test.ts`, `tests/integration/built-new-version.test.ts`
   - Tests: a running, a submitted and an ended attempt; an exam in 59 and in 61 minutes; an open exam without an attempt; a demo exam and a cancelled one; a makeup exam; an open form and an open page over two builds

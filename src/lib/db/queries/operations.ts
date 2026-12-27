@@ -237,3 +237,40 @@ export async function findAttemptAddress(tx: Tx, phoneNumber: string): Promise<s
   const attempt = await tx.loginAttempt.findFirst({ where: { phoneNumber }, orderBy: { attemptedAt: 'desc' }, select: { ipAddress: true } })
   return attempt?.ipAddress
 }
+
+export type ExamsNow = {
+  /** Students who are answering at this moment, and when the last one must be finished */
+  running: number
+  runningUntil: Date | null
+  /** Midterm, final and additional exams, and their makeup exams, that start until `soon` */
+  starting: number
+  firstStart: Date | null
+  /** Exams and makeup exams of every type that a student could start now */
+  open: number
+  openUntil: Date | null
+}
+
+/** What a new version would disturb (security-operations 8.3). A cancelled exam and a withdrawn makeup exam do not count */
+export async function readExamsNow(tx: Tx, now: Date, soon: Date): Promise<ExamsNow> {
+  const [row] = await tx.$queryRaw<ExamsNow[]>`
+    WITH valid AS (SELECT id, type, starts_at, ends_at FROM exams WHERE published_at IS NOT NULL AND cancelled_at IS NULL),
+    periods AS (
+      SELECT type, starts_at, ends_at FROM valid
+      UNION ALL
+      SELECT v.type, m.starts_at, m.ends_at FROM exam_makeups m JOIN valid v ON v.id = m.exam_id WHERE m.withdrawn_at IS NULL
+    ),
+    attempts AS (
+      SELECT count(*)::int AS running, max(a.ends_at) AS until FROM exam_attempts a JOIN valid v ON v.id = a.exam_id
+      WHERE a.end_kind IS NULL AND a.ends_at > ${now}::timestamptz
+    )
+    SELECT a.running, a.until AS "runningUntil",
+      count(*) FILTER (WHERE p.starts)::int AS starting, min(p.starts_at) FILTER (WHERE p.starts) AS "firstStart",
+      count(*) FILTER (WHERE p.is_open)::int AS open, max(p.ends_at) FILTER (WHERE p.is_open) AS "openUntil"
+    FROM attempts a LEFT JOIN (
+      SELECT starts_at, ends_at, type <> 'DEMO' AND starts_at > ${now}::timestamptz AND starts_at <= ${soon}::timestamptz AS starts,
+        starts_at <= ${now}::timestamptz AND ends_at > ${now}::timestamptz AS is_open
+      FROM periods
+    ) p ON true
+    GROUP BY a.running, a.until`
+  return row
+}
