@@ -129,6 +129,10 @@ describe('decideResultAction', () => {
 describe('the students who wait for a decision', () => {
   itIsOnlyForAdmins(decisions)
 
+  it('says when the list is empty (13.7)', () => {
+    expect(renderToStaticMarkup(createElement(Decisions, { rows: [], page: 1, pages: 1 }))).toContain('لا توجد نتائج')
+  })
+
   it('shows the class, the failed subjects with their grades and the way to the result (10.6)', async () => {
     const s = await gradeSchool(1, ['a@1', 'b@2'])
     await past(s)

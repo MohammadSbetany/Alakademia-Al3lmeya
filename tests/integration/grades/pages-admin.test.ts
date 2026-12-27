@@ -149,6 +149,18 @@ describe('the page of one student in one offering', () => {
     expect(findSecrets(page)).toEqual([])
   })
 
+  it('shows a grade out of 100 while its part does not count (2.6)', async () => {
+    const s = await gradeSchool(1)
+    await past(s)
+    await sit(s.students[0].id, s.exams[KEY].midterm, 10)
+    await db.exam.update({ where: { id: s.exams[KEY].midterm }, data: { percentage: 0 } })
+    await logIn(s.admin)
+    const text = (await html(enrollmentGrades(s.students[0].e[KEY]))).replace(/<[^>]*>/g, '')
+    expect(text).toContain(texts.notCounted)
+    expect(text).toContain('50 من 100')
+    expect(text).not.toContain('50 من 0')
+  })
+
   it('leads to the old enrollment of a moved grade (8.5)', async () => {
     const s = await gradeSchool(1)
     await past(s)

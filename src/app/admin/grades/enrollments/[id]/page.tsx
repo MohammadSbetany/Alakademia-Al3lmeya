@@ -128,14 +128,14 @@ function PartSection({ part, enrollmentId, canChange }: { part: DetailPart; enro
 
 /** The grade that counts with its source, and the exam result that stands behind it */
 function GradeNow({ part }: { part: DetailPart }) {
-  const { grade, percentage, points, examResult } = part
+  const { grade, percentage, points, examResult, notCounted } = part
   return (
     <>
       {grade === null ? (
         <p className="text-muted">{texts.noGrade}</p>
       ) : (
         <p>
-          <bdi className="text-lg font-bold">{fillText(texts.outOf, { grade, max: percentage })}</bdi>
+          <bdi className="text-lg font-bold">{fillText(texts.outOf, { grade, max: notCounted ? '100' : percentage })}</bdi>
         </p>
       )}
       {grade !== null && (

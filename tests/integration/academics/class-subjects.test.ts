@@ -62,6 +62,7 @@ describe('addClassSubject', () => {
       where: { classSubjects: { some: { classId: c.id } }, subject: { name: 'نحو' } },
     })
     expect(offering).toMatchObject({ academicYearId: thisYear, semester: 'FIRST' })
+    expect(Number(offering.activitiesPercentage)).toBe(20) // Beside 40 and 40 for the exams (grades 2.1)
     const rows = await db.enrollment.findMany({ where: { offeringId: offering.id }, include: { startAction: true } })
     expect(rows).toHaveLength(2)
     for (const [i, studentId] of [a, b].entries()) {
