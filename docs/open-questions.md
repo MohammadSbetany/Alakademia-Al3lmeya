@@ -339,3 +339,7 @@ Many students can share one address, for example on the Wi-Fi of the academy or 
 - **Practice:** "the bank will have all the questions, the practice exams can have exams questions, if the real exam start, then a student can not do practice exam until the exam end". This replaces the second part of answer 1 and the reason in 43: no question is left out of practice because of an exam. Only hidden questions are left out.
 - What this means: before the exam, a student can meet questions of the exam in practice, with their correct answers. The site does not say which ones they are.
 - **Another login during an exam:** no extra entry, no list for admin and no message for the student (P1 to P3 of the design of `exam-taking`).
+
+## 49. Two classes on the same days (2026-12-27)
+
+A student left class A on a day, and admin adds them to class B from an earlier day, so for some days the student is in both classes and on both attendance lists. Owner: "Show admin a warning, and let them continue. This fits your rule that admin is never blocked."
