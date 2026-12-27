@@ -117,7 +117,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: repeat in the same and in another year; repeat not final; a year with one semester; no finished year; single subject of an unstudied year; left-out subject; only semester 1; failed subject of an older year
   - _Requirements: 7.7, 8.8, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.11, 9.12, 10.1, 10.7, 10.8, 10.9, 10.11_
 
-- [ ] 8. Compare random students with a second calculation
+- [x] 8. Compare random students with a second calculation
   - The Python program reads the tables and shares no code. It needs `python3` and `psql`. Its files go to a temporary folder, and it never prints the database address.
   - Design: §3.7, §15. Prototype: `tests/grades/calculation.test.ts`, `random-world.ts`, `school.ts`, `second_calculation.py`
   - Files: `tests/integration/grades/calculation.test.ts`, `tests/integration/grades/helpers/`
