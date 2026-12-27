@@ -6,7 +6,9 @@ import ClassPage from '@/app/admin/classes/[id]/page'
 import AddSubjectPage from '@/app/admin/classes/[id]/subjects/add/page'
 import CreateClassPage from '@/app/admin/classes/create/page'
 import ClassesPage from '@/app/admin/classes/page'
-import { defaultYear, getAddSubjectData, getClassFormData, getClassList, getClassPage } from '@/lib/academics'
+import {
+  defaultYear, getAddSubjectData, getClassFormData, getClassList, getClassPage, getClassStudents,
+} from '@/lib/academics'
 import { db } from '@/lib/db'
 import { messages } from '@/lib/i18n'
 import { itIsOnlyForAdmins, logInAs } from '../setup/log-in'
@@ -14,7 +16,7 @@ import { findSecrets } from '../setup/no-secrets'
 import { klass, member, subject, user, year } from './world'
 
 const texts = messages.academics
-const params = (id: string) => ({ params: Promise.resolve({ id }) })
+const params = (id: string) => ({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) })
 const openList = async (query: Record<string, string> = {}) =>
   renderToStaticMarkup(await ClassesPage({ searchParams: Promise.resolve(query) }))
 const openEdit = async (id: string) => renderToStaticMarkup(await EditClassPage(params(id)))
@@ -189,5 +191,44 @@ describe('the page of a class', () => {
     for (const open of [openClass, openAdd]) {
       await expect(open(id)).rejects.toMatchObject({ digest: expect.stringContaining('404') })
     }
+  })
+})
+
+describe('the students of a class', () => {
+  let room: Awaited<ReturnType<typeof klass>>
+
+  beforeAll(async () => {
+    room = await klass(await year(2098), 2, ['أدب@1'])
+    const named = async (fullName: string, joined: string, leftOn?: string) => {
+      const id = await user('STUDENT')
+      await db.user.update({ where: { id }, data: { fullName } })
+      await member(id, room, [room.o['أدب@1']], joined, { leftOn })
+      return id
+    }
+    for (let i = 10; i < 30; i++) await named(`ياسر ${i}`, '2098-09-01')
+    const back = await named('أمل', '2098-09-01', '2098-10-01')
+    await member(back, room, [room.o['أدب@1']], '2098-11-01')
+    const gone = await named('إياد', '2098-09-01')
+    await db.user.update({ where: { id: gone }, data: { deactivatedAt: new Date() } })
+  })
+
+  it('are 20 per page in Arabic order, with label, type, subjects and every membership', async () => {
+    const first = await getClassStudents(room.id, {}, '')
+    expect([first.students.length, first.pages]).toEqual([20, 2])
+    expect(first.students.slice(0, 2)).toMatchObject([
+      { name: 'أمل', status: 'CURRENT', kind: 'MAIN', subjects: 1 },
+      { name: 'إياد', active: false },
+    ])
+    expect(first.students[0].memberships.map((m) => m.status)).toEqual(['CURRENT', 'LEFT'])
+    expect((await getClassStudents(room.id, { page: '2' }, '')).students).toHaveLength(2)
+    expect(findSecrets(first)).toEqual([])
+  })
+
+  it('can be searched by name, and an empty class says so', async () => {
+    expect((await getClassStudents(room.id, {}, 'أمل')).students).toHaveLength(1)
+    await logInAs('ADMIN')
+    expect(await openClass(room.id)).toContain(texts.inactive)
+    const empty = await klass(await year(2099), 1, [])
+    expect(await openClass(empty.id)).toContain(texts.note.noStudentsInClass)
   })
 })
