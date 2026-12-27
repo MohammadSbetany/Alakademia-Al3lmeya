@@ -1,6 +1,8 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { env } from '@/lib/config/env'
 
+/** Here, so that the proxy knows it without the code of the database */
+export const SESSION_COOKIE = 'session'
 const HALF = 32
 
 // Another key than the one of the ID numbers, made from the same secret

@@ -54,10 +54,10 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: request 120, 121 and the next window; a refused one is not counted; two keys; 100,000 keys and one more; settings 299, 300, 1,499, 1,500 and empty; 1,000 requests without an address give one log line
   - _Requirements: 1.2, 1.3, 1.12, 1.14, 1.15_
 
-- [ ] 3. Put the limit into the proxy
+- [x] 3. Put the limit into the proxy
   - Who is counted (§2.1), the answer 429 (§2.4). The matcher does not change.
   - Design: §2.1, §2.4. Prototype: `proxy-and-session.patch`. Missing: the counter for exam requests, the four addresses that are not counted, `busy-answer.ts`, the small page
-  - Files: `src/proxy.ts`, `src/lib/security/busy-answer.ts`, `src/lib/i18n/messages/ar.ts`, `tests/unit/security/proxy-limit.test.ts`
+  - Files: `src/proxy.ts`, `next.config.ts`, `src/lib/security/busy-answer.ts`, `tests/unit/security/proxy-limit.test.ts`
   - Tests: each row of the table in §2.1; a page loaded in advance at 60 and a click at 61; exam requests and pages do not use up each other; a false token counts for the address; HTML and JSON, `Retry-After`, `no-store`, the policy header; no ID or token in the answer
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.11, 1.12_
 

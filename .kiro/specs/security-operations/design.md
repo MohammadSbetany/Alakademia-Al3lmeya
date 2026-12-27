@@ -43,7 +43,9 @@ docs/deployment.md, docs/incident-plan.md
 | Token with a right mark, everything else | Session | 120 in 10 seconds and 600 a minute; half for `next-router-prefetch` | `LIMIT_SESSION_PER_MINUTE`, at least 300 |
 | Everything else | Address, by `getIpNetwork()` | 3,000 a minute | `LIMIT_VISITORS_PER_MINUTE`, at least 1,500 |
 
-Not counted: what the matcher of the proxy already leaves out (`_next/static`, `fonts`, `images`, `pdfjs`), and exactly `/icon.svg`, `/apple-icon.png`, `/manifest.webmanifest` and `/api/health`. These four are a list in the function. The matcher stays as it is, because a mistake there gives pages without a security policy.
+Not counted: what the matcher of the proxy already leaves out (`_next/static`, `fonts`, `images`, `pdfjs`), and exactly `/icon.svg`, `/apple-icon.png`, `/manifest.webmanifest` and `/api/health`. These four are a list in the function, only for GET and HEAD, because a Server Action can be sent to any address. The matcher stays as it is, because a mistake there gives pages without a security policy.
+
+**`skipProxyUrlNormalize: true` in `next.config.ts` is needed.** Without it, Next.js removes `next-router-prefetch` before the proxy sees the request, so pages loaded in advance would count like clicks (found in task 3). With it, Next.js builds the address from the Host header. A header such as `x/icon.svg?` would then hide the real path, so the path counts only when the Host header is a plain host name.
 
 Counters are kept by the hash of the token, never the token. FA allows one session for each user, so a session is a user. Someone who logs in again and again collects several right tokens and gets the limit for each one. Each login costs 3 visitor requests and leaves a record, and the page still finds no session. The host must stop a real flood (§9).
 
@@ -63,7 +65,7 @@ The check of the 10 seconds comes first. When it refuses, the minute is not coun
 
 `Retry-After` until the end of the window that refused, `Cache-Control: no-store`.
 
-- **HTML** when `sec-fetch-mode` is `navigate` or `accept` contains `text/html`: a small page with `lang="ar" dir="rtl"`, the text `auth.busy` and a link to the same page. It has no script and no style, so it needs no nonce, and gets the policy header like every page.
+- **HTML** when `sec-fetch-mode` is `navigate` or `accept` contains `text/html`: a small page with `lang="ar" dir="rtl"`, the text `auth.busy` and a link to the same page. The address of the link is empty, so nothing of the request comes back in the answer. It has no script and no style, so it needs no nonce, and gets the policy header like every page.
 - **JSON** `{ "success": false, "error": "auth.busy" }` for the rest.
 
 What the browser then does. "Tried" means in Chromium, with an HTML, a JSON and a text answer; the others are read from the code:

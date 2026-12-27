@@ -10,10 +10,10 @@ import {
   findSessionUser,
   replaceSession,
 } from '@/lib/db/queries/sessions'
-import { newToken } from '@/lib/security'
+import { newToken, SESSION_COOKIE } from '@/lib/security'
 
 /** requireAuth() reads it. Only a route of the Pages Router, where that does not work, needs the name */
-export const SESSION_COOKIE = 'session'
+export { SESSION_COOKIE }
 const DAY_SECONDS = 24 * 60 * 60
 
 const secondsFor = (rememberMe: boolean) => (rememberMe ? 30 : 1) * DAY_SECONDS
