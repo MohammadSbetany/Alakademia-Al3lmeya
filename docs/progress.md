@@ -6,9 +6,10 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 - **Login (2026-12-27, owner):** only phone number + ID number, no password, no activation code, for every role. Built (tasks 45 to 50), on `master`, and the migration is applied to `alakademia_dev`. A separate security reviewer attacked it and the account pages: 1 serious, 1 medium and 2 low problems, all fixed and merged (task 51).
 - Spec 1, `foundation-auth`: open are only tasks 37 and 41 (with the project owner) and 42 (final check).
-- Spec 2, `academic-structure`: tasks 1 to 35, 59 and 60 are on `master` and reviewed. Tasks 44 to 46 are finished in `lane/academics`, and 37 and 38 are being built there. Pages 47 to 50 are being built in `lane/people`. Tasks 39 and 40 wait for the design of spec 8. A security reviewer attacked phases 5 and 7 (5 problems, all fixed).
-- 13 subagents work now (2026-12-27, 08:35), each in its worktree in the scratchpad (`wt/<lane>`): `academics`, `people` (spec 2), `books`, `reader` (spec 3), `lectures` (pages of spec 5), `exams` (phases 8 and 9), `word` (tasks 11, 12, 16, 17), `bank` (pages 28 to 31, spec 6), `accounts` (server of spec 7), `exam-screen` (tasks 15 to 17 of spec 7), `practice` (server of spec 10), `review-exams` (security review of spec 5, spec 6 and the login return), and the design of spec 8.
-- Next for documents: review the design of spec 8, then its tasks, then spec 9. The design of spec 8 decides two points for phase 10 of spec 2. All requirements are written.
+- `lane/review-auth` is the joined branch: the finished work of all lanes is merged there first, tested, and then merged into `master`. In it and in a full test run since 08:50: spec 2 tasks 37, 38, 44 to 50, spec 3 tasks 9 to 21, spec 5 tasks 20 to 27, spec 6 tasks 6, 11 to 20, 22 to 26 and 28 to 31.
+- 14 subagents work now (2026-12-27, 08:55), each in its worktree in the scratchpad (`wt/<lane>`): `academics` (changes for grades, tasks 39, 40, then the small spec "security-operations"), `people` (result pages 41 to 43, spec 2), `books` (admin pages 23 to 26), `reader` (tasks 29 to 31), `review-exams` (security review of the book server), `lectures` (tasks 31 to 34, spec 5), `exams` (task 21), `word` (exam pages 34 to 39), `bank` (import pages 32, 33), `review-word` (security review of bank, import and exams), `accounts` (server of spec 7), `exam-screen` (tasks 15 to 17 of spec 7), and two without a lane: the tasks of spec 8 and the design of spec 9.
+- `lane/practice` (server of spec 10, tasks 1 to 8 and 12) is finished and reviewed by the main chat. It is merged after the full run. Then its pages.
+- Next for documents: tasks of spec 8, design and tasks of spec 9. The design of spec 8 is approved; its changes for spec 2 are in `.kiro/specs/grades/spec2-changes.md`.
 - The logo is in the site (login page, top of each page, browser tab, phone home screen). Main color: a quiet blue (owner, 2026-12-27). The plain Word format (sample 1) is approved. Every section of a dashboard is a card with an icon (owner, 2026-12-27).
 
 ## Specs
@@ -22,7 +23,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | 5 | lectures-attendance | Requirements (123 criteria) and design and tasks (41 in 13 phases) approved. Phases 1 to 6 (tasks 1 to 19) are on `master`; the pages (phases 7 and 8) are being built in `lane/lectures`. Phases 1 to 7 need nothing open from spec 2. `prototype/` in the spec folder is the tested start for the code |
 | 6 | question-bank-exams | Requirements (147 criteria), design and tasks (51 in 18 phases) approved. Phases 1 to 10 need nothing open from other specs. Phases 1, 3 and 4 are on `master`. Phases 8 and 9 are being built in `lane/exams`, tasks 6, 11 to 17 in `lane/word`, the bank pages in `lane/bank`. The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
 | 7 | exam-taking | Requirements (149 criteria) design and tasks (31 in 12 phases) approved. Task 12 (login that returns to the exam) is on `master`. The server is being built in `lane/accounts`, the exam screen in `lane/exam-screen`. `prototype/` in the spec folder is the tested start for the code |
-| 8 | grades | Requirements approved (141 criteria). Design after spec 6 |
+| 8 | grades | Requirements (141 criteria) and design approved. Tasks are being written. `prototype/` in the spec folder is the tested start for the code |
 | 9 | results-publishing | Requirements approved (61 criteria) |
 | 10 | practice-exams | Requirements (68 criteria) design and tasks (19 in 7 phases) approved, also after answer 48. Questions come from the bank, without AI. The server is being built in `lane/practice`. `prototype/` in the spec folder is the tested start for the code |
 
@@ -82,8 +83,6 @@ The project owner may be running `npm run dev` in the main folder. Run builds an
 - Accepted in spec 2: a teacher who was assigned by mistake keeps the books of that subject, because there is no mark for it. The last of two admins who edit one class wins; both changes are in the audit log.
 
 - Specs 6 to 8: "Admin freedom" also covers the exam lock after the first start and the makeup deadline, so these become warnings for admin. Percentages that do not total 100% give a wrong grade: admin may release anyway after a warning and a confirmation (answer 27).
-
-- Spec 2 needs two changes for `grades`: AS 8.11 must accept the result of a subject-only membership before the semester ends (`grades` 10.11), and the automatic move also waits for subjects with other classes (`grades` 10.1). Decide them in the design of `grades`, before spec 2 builds placement.
 
 - Spec 2: the student picker also searches by phone number, so its search text must not be in the URL as in design §10.1 and §10.5. Use the way of the account list (`search-cookie.ts`), and `accountsMatching()` and `PERSON` in `queries/users.ts`.
 - Searching names without hamza ("احمد" finds "أحمد"): add it to the account list together with the Arabic sorting of spec 2.
