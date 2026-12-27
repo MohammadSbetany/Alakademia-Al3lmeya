@@ -1,4 +1,4 @@
-import { downloadName } from '@/lib/books/delivery'
+import { downloadName } from '@/lib/books'
 import type { ReadyType } from '@/lib/db/queries/ready-results'
 import { messages } from '@/lib/i18n'
 

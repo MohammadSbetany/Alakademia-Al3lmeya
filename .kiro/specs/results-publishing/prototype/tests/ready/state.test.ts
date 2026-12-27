@@ -27,9 +27,9 @@ it('reads one state while changes run: never a mix of before and after (5.2)', a
     const text = v.classes[0].message!, name = names.find((x) => text.includes(`الصف: صف ${x}`))!
     expect(text.match(/\d+\. .*/g)).toEqual([`1. ${name}`]); seen.add(name)
     expect(f.data.questions.length).toBe(1)
-    const className = f.data.facts[1][1], q = f.data.questions[0].text.lines[0]
+    const className = f.data.facts[1][1].slice(1, -1), q = f.data.questions[0].text.lines[0]
     const { questionId } = qs[className === 'صف أحمد' ? 0 : 1]
-    expect(q).toBe((await db.questionVersion.findFirstOrThrow({ where: { questionId } })).text)
+    expect(q.replaceAll('\u200D\u200B\u200D', '')).toBe((await db.questionVersion.findFirstOrThrow({ where: { questionId } })).text)
   }
   stop = true; await writer
   expect(changes).toBeGreaterThan(20); expect(seen.size).toBe(2)

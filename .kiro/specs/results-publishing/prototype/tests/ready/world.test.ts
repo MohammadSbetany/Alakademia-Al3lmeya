@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { getMarks, getReadyResults, type ExamView } from '@/lib/ready-results/view'
 import { db } from '@/lib/db'
-import { examResultsOf } from '@/lib/db/queries/exam-results'
+import { examResultsOf } from '@/lib/db/queries/exam-points'
 import { loadFacts } from '@/lib/db/queries/grade-facts'
 import { answerVersions, countReady, findReady, findReadyClasses, findReadyStudents, lastGradeChanges, readyChoices } from '@/lib/db/queries/ready-results'
 import { NOW, randomWorld } from '../grades/random-world'
@@ -37,7 +37,8 @@ it('finds the same names as a second program in Python, for random students', as
   await step('page', () => getReadyResults({}, NOW)); await step('page of one class', () => getReadyResults({ class: exams[0].classes[0].id }, NOW)); await step('marks', () => getMarks(ids, null, NOW))
   const file = join(mkdtempSync(join(tmpdir(), 'ready-')), 'got.json')
   writeFileSync(file, JSON.stringify(Object.fromEntries(exams.map((e) => [e.id, { openMakeups: e.openMakeups, classes: Object.fromEntries(e.classes.map((c) => [c.id, names(c.message)])) }]))))
-  const out = spawnSync('python3', ['tests/ready/second_names.py', process.env.DATABASE_URL!, file, NOW.toISOString()], { encoding: 'utf8', maxBuffer: 1e8 })
+  const url = new URL(process.env.DATABASE_URL!), env = { ...process.env, PGHOST: url.hostname, PGPORT: url.port || '5432', PGDATABASE: url.pathname.slice(1), PGUSER: decodeURIComponent(url.username), PGPASSWORD: decodeURIComponent(url.password) }
+  const out = spawnSync('python3', ['tests/ready/second_names.py', file, NOW.toISOString()], { encoding: 'utf8', env, maxBuffer: 1e8 })
   note(`seed ${seed} ${out.stdout}${out.stderr}`)
   expect(out.status, out.stdout + out.stderr).toBe(0)
 })

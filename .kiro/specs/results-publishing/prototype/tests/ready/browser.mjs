@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { chromium } from 'playwright'
-const live = JSON.parse(readFileSync('live.json', 'utf8')), port = 3219, base = `http://localhost:${port}`
-const sql = (q) => execFileSync('psql', ['postgresql://alakademia:alakademia_local@localhost:5432/alakademia_test_design9_live', '-qAtc', q], { encoding: 'utf8' }).trim()
+import { chromium } from '@playwright/test'
+const live = JSON.parse(readFileSync('live.json', 'utf8')), port = 3139, base = `http://localhost:${port}`
+const sql = (q) => execFileSync('psql', ['postgresql://alakademia:alakademia_local@localhost:5432/alakademia_test_results_live', '-qAtc', q], { encoding: 'utf8' }).trim()
 const browser = await chromium.launch({ args: [`--host-resolver-rules=MAP insecure.test 127.0.0.1`] })
 let bad = 0
 const check = (name, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, more) }
