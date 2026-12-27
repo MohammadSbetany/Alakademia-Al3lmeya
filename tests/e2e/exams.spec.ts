@@ -24,7 +24,7 @@ async function fillPeriod(page: Page, start: [string, string], end: [string, str
 }
 
 test('a teacher picks and writes questions, admin sets the dates, the teacher publishes', async ({ page }, testInfo) => {
-  const course = await insertCourse(testInfo, 9, 1)
+  const course = await insertCourse(testInfo, 16, 20)
   const code = `${testInfo.project.name} ${testInfo.repeatEachIndex} ${testInfo.workerIndex}`
   const banked = [`ما أول أركان الإسلام ${code}؟`, `كم صلاة في اليوم ${code}؟`]
   for (const text of banked) await insertQuestion(course.subject, course.teacherId, text)
@@ -107,7 +107,7 @@ test('a teacher picks and writes questions, admin sets the dates, the teacher pu
 })
 
 test('admin accepts a request and gives a makeup exam', async ({ page }, testInfo) => {
-  const course = await insertCourse(testInfo, 9, 2)
+  const course = await insertCourse(testInfo, 16, 21)
   const hours = (count: number) => new Date(Date.now() + count * 3_600_000)
   const { id } = await db.exam.create({
     data: { offeringId: course.offering, type: 'MIDTERM', percentage: 40, createdAt: hours(-72) },
@@ -148,7 +148,7 @@ test('admin accepts a request and gives a makeup exam', async ({ page }, testInf
 })
 
 test('a correction after the release shows who gets another grade', async ({ page }, testInfo) => {
-  const base = await insertClass(testInfo, 9)
+  const base = await insertClass(testInfo, 15)
   const id = base.readyExam
   const before = await db.answerKey.findFirstOrThrow({ where: { questionId: base.question, number: 1 } })
 
