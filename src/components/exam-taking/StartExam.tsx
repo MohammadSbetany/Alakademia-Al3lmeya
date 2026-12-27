@@ -120,6 +120,12 @@ export function StartExam({ examId, canStart, waits, intro, replaces, minutes, .
         }),
       })
       if (response.type === 'opaqueredirect') return toLogin()
+      // Nothing has changed, and loading the page again could be refused too. Then the browser leaves it with all answers
+      if (response.status === 429) {
+        setError(messages.auth.busy)
+        setPending(false)
+        return setAsking(false)
+      }
       const reply: Reply = await response.json()
       if (reply.success) return router.push(`/exams/${examId}/attempt`)
       if (reply.error === 'auth.sessionExpired') return toLogin()

@@ -1,4 +1,5 @@
 import { searchStudentsAction } from '@/app/actions/class-students'
+import { ActionForm } from '@/components/ui/ActionForm'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Input } from '@/components/ui/Input'
@@ -35,7 +36,7 @@ export function ClassStudents({ classId, students, page, pages, search, today }:
         </div>
       </div>
       {(search || students.length > 0) && (
-        <form action={searchStudentsAction} className="flex max-w-xl flex-col gap-2">
+        <ActionForm action={searchStudentsAction} className="flex max-w-xl flex-col gap-2">
           <input type="hidden" name="classId" value={classId} />
           <input type="hidden" name="page" value={page} />
           <input type="hidden" name="list" value="1" />
@@ -50,7 +51,7 @@ export function ClassStudents({ classId, students, page, pages, search, today }:
               </Button>
             )}
           </div>
-        </form>
+        </ActionForm>
       )}
       {students.length === 0 && (
         <p className="text-muted">{search ? texts.new.nothingFound : texts.note.noStudentsInClass}</p>

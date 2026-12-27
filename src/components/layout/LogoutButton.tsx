@@ -2,6 +2,7 @@
 
 import { logoutUser } from '@/app/actions/auth'
 import { SESSION_CHANNEL } from '@/components/books/session'
+import { ActionForm } from '@/components/ui/ActionForm'
 import { Button } from '@/components/ui/Button'
 import { messages } from '@/lib/i18n'
 
@@ -15,10 +16,10 @@ function tellOtherTabs() {
 
 export function LogoutButton() {
   return (
-    <form action={logoutUser} onSubmit={tellOtherTabs}>
+    <ActionForm action={logoutUser} onSubmit={tellOtherTabs} className="max-w-36">
       <Button type="submit" variant="secondary">
         {messages.navigation.logout}
       </Button>
-    </form>
+    </ActionForm>
   )
 }
