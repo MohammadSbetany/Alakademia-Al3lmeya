@@ -246,12 +246,12 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: recorded late, with W4; a subject added to a past semester by mistake; a moved enrollment does not end before its membership started; the main membership and its other subjects stay; the last subject ends a subject-only membership, but not while a completed one is left; the undo gives the same back; no undo in a class that has ended; W1, W8 and W9
   - _Requirements: 8.10, 11.1, 11.2, 11.4, 11.8, 12.2, 12.3, 12.4, 12.5_
 
-- [ ] 31. Replace a subject and change the counted year
+- [x] 31. Replace a subject and change the counted year
   - Files: `src/lib/academics/single-subjects.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/single-subjects.test.ts`
   - Tests: replacing one of 3 subjects gives no W1; an error in the second half saves nothing; the counted year with and without W18; going back to the year of the rule also restores its source
   - _Requirements: 9.5, 10.6, 21.1_
 
-- [ ] 32. Test random actions
+- [x] 32. Test random actions
   - A fixed seed, a few hundred steps per run, with dates up to 120 days in the past. The three rules of §14 are checked after each step. The number of seeds can be set for task 57.
   - Files: `tests/integration/academics/random-actions.test.ts`
   - Tests: all operations of phases 5 and 7; the test prints how often each one was saved, refused and undone; it fails when `endingWith` uses today instead of the chosen date (try it once, show the output, then change it back)
@@ -288,6 +288,18 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Files: fixes with a test for each problem, and `tests/integration/academics/admin-permissions.test.ts`
   - Tests: a table with every Server Action and admin page of this spec so far, against all five kinds of visitors of §11; a new action without a row in the table makes the test fail; nothing is saved when an action is refused; no phone or ID number in audit entries and logs
   - _Requirements: 1.12, 11.11, 11.12, 20.1, 20.2, 20.3, 20.4, 20.8, 20.9, 20.10, 21.5_
+
+- [x] 59. End waiting changes when the sessions of the user end
+  - Found by the security review of the login. After the wait for the lock, `runChange()` looks for a session of the acting user again, for every context of `authorizeChange()`. Automatic changes, seeds and tests with their own context work without a session.
+  - Files: `src/lib/academics/change.ts`, `src/lib/academics/server-context.ts`, `tests/integration/academics/authorize.test.ts`, `tests/unit/academics/writes.test.ts`
+  - Tests: an action that waits while another admin changes the phone number of its user saves nothing; a newer login does not stop a change; a file in `src/app/` that makes its own context is refused
+  - _Requirements: 20.12_
+
+- [x] 60. Refuse old pages of an academic year and a class
+  - Found by the security review of phases 3 and 4. The forms send all their fields, so an old page brought back the study year, class or dates that another admin had changed. The page now also sends what it showed.
+  - Files: `src/lib/academics/structure.ts`, `src/app/actions/academic-years.ts`, `src/app/actions/classes.ts`, `src/components/academics/AcademicYearForm.tsx`, `src/components/academics/ClassForm.tsx`, `tests/integration/academics/class-changes.test.ts`, `tests/integration/academics/years-subjects.test.ts`
+  - Tests: an old page saves nothing; the same request twice is no mistake; the actions refuse input without `shown`
+  - _Requirements: 20.13_
 
 ### Phase 10: Year result and placement
 
@@ -438,7 +450,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 - [ ] 57. Check every requirement
   - Run `npm run check`, all end-to-end tests, and the random actions with 40 seeds. Review with the `permission-review` and `arabic-rtl-review` skills.
-  - Go through all 251 criteria in `requirements.md` and show in the chat the test or file that proves each one. Report anything missing instead of marking it done.
+  - Go through all 253 criteria in `requirements.md` and show in the chat the test or file that proves each one. Report anything missing instead of marking it done.
   - Files: `.kiro/specs/academic-structure/tasks.md`, plus fixes if a check fails
   - Tests: all unit, integration and end-to-end tests, and the production build
   - _Requirements: all_
@@ -474,7 +486,7 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 17. Class Labels | 17.1 → 4, 7, 49, 54; 17.2 → 7, 25, 46; 17.3 → 39, 49; 17.4 → 49; 17.5 → 15, 49 |
 | 18. Admin Pages | 18.1 → 16, 17, 26, 42, 55; 18.2 → 17; 18.3 → 18, 25; 18.4 → 19; 18.5 → 26, 35, 47; 18.6 → 26; 18.7 → 17, 19, 24, 25; 18.8 → 24; 18.9 → 48, 49, 50, 55, 56; 18.10 → 4, 16, 25, 42, 56; 18.11 → 16, 26, 55 |
 | 19. Teacher and Student Pages | 19.1 → 46, 48; 19.2 → 48; 19.3 → 46, 48, 55; 19.4 → 48; 19.5 → 46, 48, 51; 19.6 → 46, 49, 55; 19.7 → 49; 19.8 → 46, 50, 55; 19.9 → 50; 19.10 → 50; 19.11 → 50; 19.12 → 50; 19.13 → 49; 19.14 → 46, 49, 51 |
-| 20. Permissions and Safe Changes | 20.1 → 9, 36, 51; 20.2 → 9, 36, 51; 20.3 → 9, 36, 51, 55; 20.4 → 36, 51, 55; 20.5 → 46, 51; 20.6 → 46, 51; 20.7 → 46, 51; 20.8 → 9, 36, 46, 51; 20.9 → 21, 36, 45; 20.10 → 5, 23, 36; 20.11 → 2, 5, 14, 21, 28, 32, 39 |
+| 20. Permissions and Safe Changes | 20.1 → 9, 36, 51; 20.2 → 9, 36, 51; 20.3 → 9, 36, 51, 55; 20.4 → 36, 51, 55; 20.5 → 46, 51; 20.6 → 46, 51; 20.7 → 46, 51; 20.8 → 9, 36, 46, 51; 20.9 → 21, 36, 45; 20.10 → 5, 23, 36; 20.11 → 2, 5, 14, 21, 28, 32, 39; 20.12 → 59; 20.13 → 60 |
 | 21. Audit and Data for Later Specs | 21.1 → 5, 10, 31, 52; 21.2 → 10, 22; 21.3 → 12, 21; 21.4 → 5; 21.5 → 5, 36; 21.6 → 5, 40; 21.7 → 44; 21.8 → 12, 44; 21.9 → 1, 6, 44; 21.10 → 37, 40; 21.11 → 40; 21.12 → 22, 44; 21.13 → 5, 40 |
 
-**Total:** 251 of 251 criteria in 21 requirements are covered by at least one task.
+**Total:** 253 of 253 criteria in 21 requirements are covered by at least one task.

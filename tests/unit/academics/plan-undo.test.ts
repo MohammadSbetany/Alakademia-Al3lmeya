@@ -10,7 +10,7 @@ const TODAY = '2031-02-10' // Semester 1 has ended
 const RECORDED = new Date('2031-02-09T09:00:00Z')
 const LEFT = { endedOn: '2030-12-01', endKind: 'LEFT', endActionId: 'leaving' } as const
 const ENDED = { endedOn: '2030-12-01', endedAt: RECORDED, endActionId: 'leaving' }
-const NONE = new Set<string>()
+const NONE = new Map<string, Date>()
 
 function planned(plan: ReturnType<typeof planUndo>): UndoPlan {
   if ('error' in plan) throw new Error(plan.error)
@@ -124,7 +124,7 @@ function transfer(data: Partial<MembershipState> = {}) {
     buildEnrollment(now, b.o['tafsir@1'], { startActionId: 'transfer' }),
     buildEnrollment(now, b.o['nahw@2'], { startActionId: 'transfer' }),
   ]
-  const undo = () => planUndo(buildStudent([old, now], enrollments), old, new Set([fiqh.id]), TODAY)
+  const undo = () => planUndo(buildStudent([old, now], enrollments), old, new Map([[fiqh.id, RECORDED]]), TODAY)
   return { a, b, old, now, enrollments, undo }
 }
 
@@ -158,12 +158,15 @@ describe('the undo of a transfer', () => {
     expect([...names(plan.closeMoves), ...names(plan.closeEnds)]).not.toContain('sira1')
   })
 
-  it('names a moved subject that the class does not have any more', () => {
+  it('names a moved subject that was removed from the class after the transfer', () => {
     const { a, undo } = transfer()
-    a.links[0].removedAt = new Date('2030-10-01T09:00:00Z')
+    a.links[0].removedAt = RECORDED
     const plan = planned(undo())
-    // It ends with the other class only if it is not completed yet
     expect([names(plan.gone), plan.movesBack]).toEqual([['fiqh1'], []])
+    // A completed subject that had been removed before the transfer was recorded was there, so it comes back
+    a.links[0].removedAt = new Date('2031-02-01T09:00:00Z')
+    const before = planned(undo())
+    expect([before.gone, names(before.movesBack)]).toEqual([[], ['fiqh1']])
   })
 
   it('brings a moved subject back that ended only with the mark on the other class (example C)', () => {

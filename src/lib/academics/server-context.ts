@@ -15,7 +15,7 @@ export async function authorizeChange(allowedRoles: Role[]): Promise<UserContext
   const { user } = await requireAuth()
   if (!allowedRoles.includes(user.role)) return null
   return {
-    actor: { id: user.id, role: user.role },
+    actor: { id: user.id, role: user.role, fromSession: true },
     ipAddress: getTrustedIpAddress(await headers()),
     clock: () => new Date(),
   }

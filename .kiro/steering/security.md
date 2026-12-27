@@ -48,7 +48,7 @@ Before any query for student data, verify the requesting user is that student or
 - **No preview** of questions for students before exam starts
 - After exam starts, questions visible but correct answers hidden until the results are released
 - After submission, show only confirmation - no immediate score or feedback
-- Official and practice exams share one question bank per subject. It stays the same when the book gets a new edition. A question in an official or demo exam is left out of practice exams until that exam's results are released
+- Official and practice exams share one question bank per subject. It stays the same when the book gets a new edition. Practice exams may contain questions of official exams and show their answers after the submission (owner, 2026-12-27); practice in a subject is closed while the student has an open exam in it. Never tell a student that a practice question is in an exam
 
 
 ## Secrets Management

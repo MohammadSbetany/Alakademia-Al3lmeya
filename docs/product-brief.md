@@ -128,7 +128,7 @@ The difficulty is سهل, متوسط or صعب. Without this line, it is متو�
 
 Teachers create official exams by viewing the whole bank and selecting questions from it, or by writing their own. Teachers set points per question (default 1).
 
-Students' practice exams use the same bank. To keep official exams secret, a question that is in an official or demo exam is left out of practice exams until that exam's results are released.
+Students' practice exams use the same bank. The bank has all questions, and a practice exam may also contain questions of official exams (owner, 2026-12-27). Practice is closed in a subject while the student has an open exam in it.
 
 An exam has a start and end date.
 
@@ -242,7 +242,7 @@ The student picks a current or past subject and the number of questions, from 5 
 
 Questions are displayed with their multiple-choice options. After submission, students see their score and the correct answers. There are no answer explanations in the app.
 
-While a student has an open exam, the student cannot generate practice exams in the subject of that exam until it closes. Other subjects stay available.
+While a student has an open exam, the student cannot create, open or continue practice exams in the subject of that exam until it closes. Other subjects stay available.
 
 Practice results never affect grades.
 

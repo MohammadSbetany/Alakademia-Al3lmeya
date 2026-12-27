@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** approved by the project manager, 2026-12-26. Requirements: [requirements.md](requirements.md) (251 criteria). Builds on [foundation-auth](../foundation-auth/design.md). Corrected on the same day after the decisions of §16, and compared with the code of `foundation-auth` after its task 21. §17 lists what that spec has not built yet.
+**Status:** approved by the project manager, 2026-12-26. Requirements: [requirements.md](requirements.md) (253 criteria). Builds on [foundation-auth](../foundation-auth/design.md). Corrected on the same day after the decisions of §16, and compared with the code of `foundation-auth` after its task 21. §17 lists what that spec has not built yet.
 
 Numbers such as 13.3 are criteria of the requirements. "§6" is a section of this document. Code blocks were type-checked and run on PostgreSQL 16 with Prisma 7.10.1, except where a block is marked as a sketch or as signatures. The files in `prototype/` include the corrections of §16 (P1, P3). Where they differ, this document is right.
 
@@ -738,10 +738,11 @@ export type Outcome<T> =
     }
   | { success: false; warnings: WarningGroup[] }
 
-export type Actor = { id: string; role: Role } | 'automatic'
+/** `fromSession`: the change comes from a request, so this user must still have a session when it is saved */
+export type Actor = { id: string; role: Role; fromSession?: true } | 'automatic'
 export type ChangeContext = { actor: Actor; ipAddress: string | null; clock: () => Date }
 /** From authorizeChange(): always a user, never an automatic change */
-export type UserContext = ChangeContext & { actor: { id: string; role: Role } }
+export type UserContext = ChangeContext & { actor: { id: string; role: Role; fromSession: true } }
 
 export type Change = {
   tx: Prisma.TransactionClient
@@ -791,6 +792,7 @@ export async function runChange<T>(
             SELECT 1 FROM users WHERE id = ${actor.id}::uuid AND role = ${actor.role}::"Role"
               AND deactivated_at IS NULL FOR SHARE`
           if (rows.length === 0) throw new Rollback(fail('auth.actionForbidden'))
+          if (actor.fromSession && !(await hasSession(tx, actor.id))) throw new Rollback(fail('auth.sessionExpired'))
         }
         const now = ctx.clock() // After the wait, so the order of changes and of times is the same
         const outcome = await work({
@@ -862,9 +864,12 @@ type YearDates = {
 type NewClassSubject = { semester: Semester; subjectId: string; offeringId: string | null } // null: new offering
 type Single = { classId: string; offeringId: string; countedStudyYear?: StudyYear }
 
+type ClassValues = { name: string; academicYearId: string; studyYear: StudyYear }
+
 // Requirement 2
 export const createAcademicYear: Op<YearDates, { id: string }>
-export const updateAcademicYear: Op<YearDates & { id: string } & Confirmed> // W7
+// `shown`: what the page showed. Without it, a change of another admin could be undone by an old page (20.13)
+export const updateAcademicYear: Op<YearDates & { id: string; shown?: YearDates } & Confirmed> // W7
 // Requirement 3
 export const createSubject: Op<{ name: string }, { id: string }>
 export const updateSubject: Op<{ id: string; name?: string; stopped?: boolean }>
@@ -873,7 +878,7 @@ export const createClass: Op<
   { name: string; academicYearId: string; studyYear: StudyYear; subjects: NewClassSubject[] } & Confirmed, // W2 W3 W4
   { id: string }>
 export const updateClass: Op<
-  { id: string; name: string; academicYearId: string; studyYear: StudyYear } & Confirmed> // W6, W1 W8 per student
+  { id: string; shown?: ClassValues } & ClassValues & Confirmed> // W6, W1 W8 per student
 export const setNextClass: Op<{ id: string; nextClassId: string | null }>
 export const addClassSubject: Op<
   { classId: string; studentIds: string[] } & NewClassSubject & Confirmed, { refused: Refused[] }> // W2 W3 W4, W1 W8 W9
@@ -1033,7 +1038,7 @@ Selected by default: subjects whose semester has not ended (7.2, 13.6). A studen
 1. No action to undo: `staleData`. This is also the answer to the second of two equal requests.
 2. Decide whether the membership is open afterwards. It is not if it has a result, or if the mark is removed from a membership that had left before.
 3. **Reopen** the ended enrollments. Their status follows from today, so semester 1 is completed again and semester 2 active. Exception (12.5): the subject was removed from the class at the same time as the enrollment ended, or later, and is not in the class now. Such a subject is returned in `gone`. "Later" compares the moments when admin recorded both, not the chosen end date: a subject that was completed, then removed from the class, and then ended by a late recording comes back as it was.
-4. **Move back** the moved enrollments that still count, or that ended only because the newer class was marked "أُضيف بالخطأ". Exception: the class does not have the offering any more. Then it is in `gone` too.
+4. **Move back** the moved enrollments that still count, or that ended only because the newer class was marked "أُضيف بالخطأ". The exception of step 3 applies here too, with the moment of the move: a subject that was removed from the class after the transfer was recorded is in `gone`. One that was completed and removed before the transfer was recorded for an earlier date comes back.
 5. If the membership will be open: another open main membership closes as a transfer (W10). The transfer date is today. First, every enrollment there that the undone action itself started ends, also a completed one: after a transfer that was recorded late, these can be subjects of a past semester, and they would count twice. Then the usual rule: what is not completed today moves to this class if this class has the offering, and ends otherwise. An open membership in the same class: `alreadyInClass`.
 6. If the student would now count twice in one offering: `alreadyInOffering`, and nothing is saved (12.4).
 7. Warnings: W1, W8, W9, W10, W11. For W11 the reopened membership does not count as an earlier one.
@@ -1057,7 +1062,7 @@ So a leaving, a transfer or a mark that is undone directly gives back the same c
 
 A subject-only membership that would be empty is not opened: none of its enrollments can be opened, and it has no completed one. The answer is the text of 12.5 as an error, `academics.note.subjectGone` with `params.subject`. Removing the mark from one that had left before still works, because nothing is opened.
 
-**`undoEnrollment`**: the membership must not have ended early, otherwise `staleData`; the page offers the undo on the membership then. The offering must still be in the class (12.5). W1, W8, W9.
+**`undoEnrollment`**: the membership must not have ended early, otherwise `staleData`; the page offers the undo on the membership then. If the subject was removed from the class in the same action or after the end was recorded, the answer is the text of 12.5 as an error. A completed subject that was removed from the class before that can come back. W1, W8, W9.
 
 ### 7.7 Single subjects
 
@@ -1308,7 +1313,7 @@ export async function authorizeChange(roles: Role[]): Promise<UserContext | null
   const { user } = await requireAuth()
   if (!roles.includes(user.role)) return null
   return {
-    actor: { id: user.id, role: user.role },
+    actor: { id: user.id, role: user.role, fromSession: true },
     ipAddress: getTrustedIpAddress(await headers()),
     clock: () => new Date(),
   }
@@ -1317,7 +1322,7 @@ export async function authorizeChange(roles: Role[]): Promise<UserContext | null
 
 If the input does not fit the schema, the action returns `staleData`: the forms send only valid values, with `required` on dates and `maxlength` on names. A field that admin can leave empty, such as a name or a reason, passes the schema, and the operation returns its own message, for example `recitationResultRequired`.
 
-`strictObject` refuses unknown fields, so a client cannot send a role, an actor or `automatic`. The actions for a new year and a new class redirect to the new page. The others call `refresh()`; the pages read cookies, so they are never cached.
+`strictObject` refuses unknown fields, so a client cannot send a role, an actor or `automatic`. `fromSession` makes `runChange()` ask for a session again after the wait for the lock (20.12). `runAction()` accepts only a context with it, and a scan test refuses a file in `src/app/` that makes its own context. The actions for a new year and a new class redirect to the new page. The others call `refresh()`; the pages read cookies, so they are never cached.
 
 The scan test `tests/unit/auth/authorization-coverage.test.ts` accepts only `await requireAuth()` followed by `requireRole(user, [...])`. It must also accept an action that starts with these two lines: `const ctx = await authorizeChange([...])` and `if (!ctx) return fail('auth.actionForbidden')`. Pages and routes keep the first form. Another scan test, `tests/unit/academics/writes.test.ts`, refuses writes to the new tables outside the operations and query files, and raw SQL without parameters.
 
@@ -1582,7 +1587,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 
 - One entry per student (21.3). A new study year of a class writes one `class_updated` and one `enrollment_study_year_changed` per student, with `enrollmentIds`. A new academic year of a class changes no row of a student, so it has only the entry of the class. A class subject that is added or removed writes one entry for the class and one `enrollment_created` or `enrollment_ended` per student. The entry of the class has the warnings about the class, and the entry of a student the warnings about this student. `enrollment_ended` has `kind: 'SUBJECT_REMOVED'` instead of a reason, and `membershipEnded` if an empty subject-only membership ended with it.
 - Everything is written in the same transaction, so a failed entry undoes the change (21.4).
-- **Nothing sensitive:** IDs, dates, names of classes and subjects. No phone or ID number (21.5). The reason is free text, so in the audit entry every run of 7 or more digits (0123 or ٠١٢٣) becomes "…". Admin still sees the full reason in the academic record.
+- **Nothing sensitive:** IDs, dates, names of classes and subjects. No phone or ID number (21.5). Reasons and names are free text, so in every text of the audit entry every run of 7 or more digits (0123 or ٠١٢٣) becomes "…". Admin still sees the full reason in the academic record.
 
 ## 14. Testing
 
@@ -1633,7 +1638,7 @@ The prototype covers `addStudents`, `transferStudent`, `placeStudent`, `enrollIn
 
 ## 15. Requirements coverage
 
-Each entry: criterion → section. A script checked that all 251 criteria appear once and that every section exists.
+Each entry: criterion → section. A script checked that all 253 criteria appear once and that every section exists.
 
 | Requirement | Criterion → section |
 |---|---|
@@ -1656,7 +1661,7 @@ Each entry: criterion → section. A script checked that all 251 criteria appear
 | 17. Class Labels | 17.1 to 17.2 → 4; 17.3 → 8.2; 17.4 → 10.2, 11; 17.5 → 10.4 |
 | 18. Admin Pages | 18.1 to 18.5 → 10.1; 18.6 → 10.1; 18.7 → 10.1; 18.8 → 10.5; 18.9 → 10.6; 18.10 → 12; 18.11 → 10.6, 11 |
 | 19. Teacher and Student Pages | 19.1 to 19.4 → 10.2, 11; 19.5 → 11; 19.6 to 19.8 → 10.2; 19.9 → 11; 19.10 to 19.11 → 10.2; 19.12 to 19.13 → 10.2, 12; 19.14 → 11 |
-| 20. Permissions | 20.1 to 20.2 → 10.3, 11; 20.3 → 10.3, 11; 20.4 to 20.7 → 11; 20.8 → 9, 10.3, 11; 20.9 → 6.3; 20.10 → 7.1; 20.11 → 2.3, 6.2 |
+| 20. Permissions | 20.1 to 20.2 → 10.3, 11; 20.3 → 10.3, 11; 20.4 to 20.7 → 11; 20.8 → 9, 10.3, 11; 20.9 → 6.3; 20.10 → 7.1; 20.11 → 2.3, 6.2; 20.12 → 6.1, 10.3; 20.13 → 7.1 |
 | 21. Audit and Later Specs | 21.1 to 21.6 → 13; 21.7 → 9; 21.8 → 9; 21.9 → 2.1; 21.10 to 21.12 → 9; 21.13 → 2.2 |
 
 ## 16. Decisions
@@ -1673,7 +1678,7 @@ All approved by the project manager on 2026-12-26. The requirements and this doc
 | P6 | 12.7 | Undoing "أُضيف بالخطأ" gives back the status from before the mark, also "left" | §7.6 |
 | P7 | 12.5 | An undo never opens an empty subject-only membership | §7.6 |
 | P8 | 11.1 | A completed single enrollment can be ended, with W4 | §7.7 |
-| P9 | 21.5 | Numbers of 7 or more digits in a reason are hidden in the audit entry | §13 |
+| P9 | 21.5 | Numbers of 7 or more digits in a reason or name are hidden in the audit entry | §13 |
 | P10 | 2.11 | Moving the end of a semester to a later day makes the subjects of open memberships active again. W7 is shown | §4 |
 | Dates | 6.1, 6.13, 7.1, 7.16, 7.17, 13.1, 13.11, 21.13 | Admin may choose an earlier start or transfer date inside the academic year. Automatic changes use today | §2.2 |
 

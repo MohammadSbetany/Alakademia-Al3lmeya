@@ -43,9 +43,10 @@ export function ClassForm({ years, initial, pick, id }: Props) {
   const [saved, setSaved] = useState(false)
   /** As they are sent: the first semester first. The server names a subject by this position */
   const ordered = SEMESTERS.flatMap((semester) => rows.filter((row) => row.semester === semester))
+  const shown = { ...initial, studyYear: Number(initial.studyYear) }
   const change = useChange<NewClass, unknown>(
     ({ subjects, confirmed, ...input }) =>
-      id ? updateClassAction({ ...input, id, confirmed }) : createClassAction({ ...input, subjects, confirmed }),
+      id ? updateClassAction({ ...input, id, shown, confirmed }) : createClassAction({ ...input, subjects, confirmed }),
     () => setSaved(true)
   )
 
