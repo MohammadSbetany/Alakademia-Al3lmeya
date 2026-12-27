@@ -1,6 +1,6 @@
 # Progress
 
-A new chat can continue from this file. Read it first, then the files under "Read first".
+A new chat can continue from this file. **Then read [project-manager.md](project-manager.md) completely: it has all rules and instructions of the owner.** After that, the files under "Read first".
 
 ## Now
 
@@ -69,7 +69,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 
 ## Read first
 
-`docs/product-brief.md`, `docs/open-questions.md`, `.kiro/steering/`, `.kiro/skills/`, and the current spec in `.kiro/specs/`.
+`docs/project-manager.md`, `docs/product-brief.md`, `docs/open-questions.md`, `.kiro/steering/`, `.kiro/skills/`, and the current spec in `.kiro/specs/`.
 
 ## Decisions
 
