@@ -46,7 +46,7 @@ function check(file: string, source: string): Entry[] {
     // Next.js calls generateMetadata() on its own, so the check of the page does not protect it
     if (isPage && !/^(default|\W)/.test(part) && !name.startsWith('generate')) continue
     if (isRoute && /^\w+$/.test(name) && !HTTP_METHODS.includes(name)) continue
-    entries.push({ id: isPage && part.startsWith('default') ? file : `${file}#${name}`, problem: findProblem(file, part, isActions) })
+    entries.push({ id: isPage && part.startsWith('default') ? file : `${file}#${name}`, problem: findProblem(file, part, { isActions, isRoute }) })
   }
   if (entries.length === before) entries.push({ id: file, problem: 'no export was found' })
   return entries
@@ -59,13 +59,29 @@ const FIRST = new RegExp(`^(?:default )?async function \\w+${PARAMETERS} \\{\\s*
 
 // An action of the academic structure answers a wrong role with a message instead of a redirect (its 20.2).
 // The answer must follow at once, because authorizeChange() only returns null then.
-const AUTHORIZE_CHANGE = new RegExp(
+const authorizeChangeThen = (stop: string) => new RegExp(
   `^async function \\w+${PARAMETERS} \\{\\s*const (\\w+) = await authorizeChange\\(\\[[^\\]]+\\]\\);?` +
-    `\\s*if \\(!\\1\\) return fail\\('auth\\.actionForbidden'\\)`
+    `\\s*if \\(!\\1\\) return ${stop}`
+)
+const AUTHORIZE_CHANGE = authorizeChangeThen("fail\\('auth\\.actionForbidden'\\)")
+const AUTHORIZE_CHANGE_IN_ROUTE = authorizeChangeThen('forbidden\\(\\)')
+
+// A route that changes data checks the origin first, because Next.js does this only for actions.
+// Before it, a route may note when the request arrived. After it come the checks of a page or of an action.
+const CHANGES_DATA = /^async function (POST|PUT|PATCH|DELETE)\b/
+const BEFORE_LOGIN = new RegExp(
+  `^(async function \\w+${PARAMETERS} \\{)(?:\\s*const arrivedAt = new Date\\(\\);?)?` +
+    `(\\s*if \\(!hasOwnOrigin\\(request\\.headers\\)\\) return forbidden\\(\\);?(?=\\s))?`
 )
 
-function findProblem(file: string, part: string, isAction: boolean): string | null {
-  if (isAction && AUTHORIZE_CHANGE.test(part)) return null
+function findProblem(file: string, part: string, { isActions, isRoute }: { isActions: boolean; isRoute: boolean }): string | null {
+  if (isActions && AUTHORIZE_CHANGE.test(part)) return null
+  if (isRoute) {
+    const [, , origin] = part.match(BEFORE_LOGIN) ?? []
+    if (CHANGES_DATA.test(part) && !origin) return 'must start with `if (!hasOwnOrigin(request.headers)) return forbidden()`'
+    part = part.replace(BEFORE_LOGIN, '$1')
+    if (AUTHORIZE_CHANGE_IN_ROUTE.test(part)) return null
+  }
   const rest = part.match(FIRST)?.[1]
   if (rest === undefined) return 'must be an async function that starts with `const { user } = await requireAuth()`'
   if (!ANY_ROLE.includes(file) && !/^\s*requireRole\(user, \[/.test(rest)) return 'must call `requireRole(user, [...])` next'
@@ -92,6 +108,7 @@ describe('every page, API route and Server Action', () => {
         'src/app/student/dashboard/page.tsx',
         'src/app/actions/auth.ts#loginUser',
         'src/app/actions/auth.ts#logoutUser',
+        'src/app/api/lectures/[id]/attendance/route.ts#POST',
       ])
     )
   })
@@ -147,9 +164,55 @@ describe('the scan', () => {
     expect(bad(actions, `'use server'\n${action('a', body)}`)).toEqual([`${actions}#a`])
   })
 
-  it('refuses authorizeChange() in pages and routes, which must redirect', () => {
+  it('refuses authorizeChange() in pages, which must redirect, and the answer of an action in a route', () => {
     expect(bad(page, `export default async function X() {\n${CHANGE}${STOP}}\n`)).toEqual([page])
+    expect(bad(page, `export default async function X() {\n${CHANGE}${STOP_ROUTE}}\n`)).toEqual([page])
     expect(bad(route, action('GET', CHANGE + STOP))).toEqual([`${route}#GET`])
+  })
+
+  const ARRIVED = '  const arrivedAt = new Date() // Before anything that can wait\n'
+  const ORIGIN = '  if (!hasOwnOrigin(request.headers)) return forbidden()\n'
+  const STOP_ROUTE = '  if (!ctx) return forbidden()\n'
+  const handler = (method: string, body: string) =>
+    `export async function ${method}(request: Request, { params }: { params: Promise<{ id: string }> }) {\n${body}}\n`
+
+  it('accepts a route that checks its origin, and then the login like a page or an action', () => {
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+      expect(bad(route, handler(method, ORIGIN + CHANGE + STOP_ROUTE))).toEqual([])
+      expect(bad(route, handler(method, ARRIVED + ORIGIN + CHANGE + STOP_ROUTE))).toEqual([])
+      expect(bad(route, handler(method, ORIGIN + BOTH))).toEqual([])
+    }
+    // It only reads, so no origin is needed
+    expect(bad(route, handler('GET', CHANGE + STOP_ROUTE))).toEqual([])
+    expect(bad(route, handler('GET', ARRIVED + BOTH))).toEqual([])
+  })
+
+  it.each([
+    ['without the origin check', ARRIVED + CHANGE + STOP_ROUTE],
+    ['without the origin check, with the checks of a page', BOTH],
+    ['with the origin check in a comment', `  // ${ORIGIN}${CHANGE}${STOP_ROUTE}`],
+    ['that goes on after a foreign origin', `  if (!hasOwnOrigin(request.headers)) console.log('no')\n${CHANGE}${STOP_ROUTE}`],
+    ['that calls the origin check without using it', `  hasOwnOrigin(request.headers)\n${CHANGE}${STOP_ROUTE}`],
+    ['that turns the origin check around', `  if (hasOwnOrigin(request.headers)) return forbidden()\n${CHANGE}${STOP_ROUTE}`],
+    ['that checks the origin of something else', `  if (!hasOwnOrigin(other.headers)) return forbidden()\n${CHANGE}${STOP_ROUTE}`],
+    ['that checks the origin after the login', CHANGE + STOP_ROUTE + ORIGIN],
+    ['without a login', ARRIVED + ORIGIN],
+    ['without the answer for a wrong role', ORIGIN + CHANGE],
+    ['with the answer of an action', ORIGIN + CHANGE + STOP],
+    ['that looks at another variable', `${ORIGIN}${CHANGE}  if (!raw) return forbidden()\n`],
+    ['that answers too late', `${ORIGIN}${CHANGE}  await save(ctx)\n${STOP_ROUTE}`],
+    ['that reads the input first', `${ORIGIN}  const input = await request.json()\n${CHANGE}${STOP_ROUTE}`],
+    ['that does more than note the time', `  const arrivedAt = new Date(await now())\n${ORIGIN}${CHANGE}${STOP_ROUTE}`],
+    ['without a role', `${ORIGIN}  const ctx = await authorizeChange([])\n${STOP_ROUTE}`],
+    ['without waiting for the check', `${ORIGIN}  const ctx = authorizeChange(['ADMIN'])\n${STOP_ROUTE}`],
+    ['with a check only for the login', ORIGIN + AUTH],
+  ])('refuses a route %s', (_case, body) => {
+    expect(bad(route, handler('POST', body))).toEqual([`${route}#POST`])
+  })
+
+  it('refuses the origin check as the only check of an action or a page', () => {
+    expect(bad(actions, `'use server'\n${action('a', ORIGIN + CHANGE + STOP)}`)).toEqual([`${actions}#a`])
+    expect(bad(page, `export default async function X() {\n${ORIGIN}${BOTH}}\n`)).toEqual([page])
   })
 
   it.each([

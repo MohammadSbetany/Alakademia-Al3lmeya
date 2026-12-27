@@ -1,0 +1,67 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { importsIn, importsOf, reachedFrom, readSource, sourceFiles } from './source-files'
+
+// The correct answers and difficulties are only in answer_keys, and in the items of an import preview.
+
+/**
+ * The only files that read them: queries and operations for admin and teachers, and later for released results.
+ * A task that adds such a file adds it here. A student page, action or query must never import one of them.
+ */
+const READERS: string[] = []
+
+/** The queries that student pages use. All files in app/student/ are added below */
+const STUDENT_QUERIES = ['lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/practice-questions.ts']
+
+const readsAnswers = (source: string) => /answer_?keys?\b|import_?previews?\b/i.test(source)
+const studentFiles = [...sourceFiles.filter((file) => file.startsWith('app/student/')), ...STUDENT_QUERIES]
+
+/** The files of `readers` that `file` reaches at runtime */
+const leaks = (file: string, readers: string[]) => reachedFrom(file, { values: true }).filter((found) => readers.includes(found))
+
+describe('the correct answers', () => {
+  it('are only read in the files of the list', () => {
+    expect(sourceFiles.length).toBeGreaterThan(50)
+    expect(sourceFiles.filter((file) => readsAnswers(readSource(file))).sort()).toEqual(READERS)
+  })
+
+  it('are only in these columns', () => {
+    const schema = readFileSync(join(import.meta.dirname, '../../prisma/schema.prisma'), 'utf8')
+    const models = [...schema.matchAll(/^model (\w+) \{([^]*?)^\}/gm)]
+    const found = models.filter(([, , body]) => /^\s+\w*(correct(?!ed|ion)|right|difficulty)\w*\s/im.test(body))
+    expect(found.map(([, name]) => name)).toEqual(['AnswerKey'])
+  })
+
+  it.each(studentFiles)('are never reached from %s', (file) => {
+    expect(sourceFiles).toContain(file)
+    expect(leaks(file, READERS)).toEqual([])
+  })
+})
+
+describe('the search', () => {
+  it.each([
+    'tx.answerKey.findMany()',
+    'include: { versions: { include: { answerKey: true } } }',
+    'tx.$queryRaw`SELECT k.correct_key FROM answer_keys k`',
+    'tx.importPreview.findUnique({ where: { id } })',
+    'tx.$queryRaw`SELECT items FROM import_previews`',
+    `import type { AnswerKey } from '@/generated/prisma/client'`,
+  ])('finds %s', (source) => {
+    expect(readsAnswers(source)).toBe(true)
+  })
+
+  it('follows the imports through other files', () => {
+    expect(leaks('app/student/dashboard/page.tsx', ['lib/db/index.ts'])).toEqual(['lib/db/index.ts'])
+    expect(importsOf('app/student/dashboard/page.tsx')).not.toContain('lib/db/index.ts')
+    expect(leaks('lib/exams/access.ts', ['lib/db/queries/rate-limits.ts'])).toHaveLength(1)
+  })
+
+  it('leaves out only the imports that are types', () => {
+    const access = 'lib/exams/access.ts'
+    expect(importsOf('lib/question-bank/outcome.ts', { values: true })).toEqual([])
+    expect(importsOf('lib/question-bank/outcome.ts')).toContain('lib/question-bank/content.ts')
+    expect(importsOf(access, { values: true })).toEqual(importsOf(access)) // `{ fail, type Change }` stays
+    expect(importsIn(`export type A = 'x'\nimport { db } from '@/lib/db'`, access)).toEqual(['lib/db/index.ts'])
+  })
+})

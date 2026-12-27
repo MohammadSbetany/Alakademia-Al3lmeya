@@ -63,15 +63,26 @@
     overflow-wrap: break-word;
   }
 
+  /* A bar that stays above the links uses this height, for example SaveBar */
+  html {
+    --bottom-nav-height: 0px;
+  }
+
   /* Room for the bar of links at the bottom of phones, also when the focus moves to the last field */
   @media (width < 40rem) {
+    html:has([data-bottom-nav]) {
+      --bottom-nav-height: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+
     body:has([data-bottom-nav]) {
       padding-bottom: calc(5rem + env(safe-area-inset-bottom));
     }
+  }
 
-    html:has([data-bottom-nav]) {
-      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
-    }
+  /* The focus must not move behind the bar */
+  html:has([data-save-bar]) {
+    scroll-padding-bottom: calc(6rem + var(--bottom-nav-height));
   }
 
   :focus-visible {

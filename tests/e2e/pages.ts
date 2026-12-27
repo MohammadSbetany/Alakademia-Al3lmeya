@@ -2,7 +2,7 @@ import { ADMIN, messages, STUDENT, TEACHER, type Account } from './accounts'
 
 /**
  * Every page of the site, for the permission and the accessibility tests.
- * A new page.tsx needs a row here, or permissions.spec.ts fails.
+ * A new page.tsx needs a row here, or permissions.spec.ts fails. A route.ts too, here or in CHANGE_ROUTES.
  */
 export type PageRow = {
   /** The folder of its page.tsx in src/app, '' for the start page */
@@ -109,6 +109,9 @@ export const PAGES: PageRow[] = [
 ]
 
 export const pathOf = (row: PageRow, ids: Ids) => row.path?.(ids) ?? `/${row.folder}`
+
+/** The folders of route handlers that only change data. There is nothing to open, so they have their own test */
+export const CHANGE_ROUTES = ['api/lectures/[id]/attendance']
 
 /** Where this visitor or user ends up when they open the page */
 export function destination(row: PageRow, who: Who, ids: Ids): string {
