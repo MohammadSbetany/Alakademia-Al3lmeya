@@ -4,7 +4,8 @@ import type { Prisma } from '@/generated/prisma/client'
 import { bookVersion } from '@/lib/books'
 import { db } from '@/lib/db'
 import { editionsOf } from '@/lib/db/queries/books'
-import { at, user } from '../academics/world'
+import { at, klass, subject, user } from '../academics/world'
+import { logInAs } from '../setup/log-in'
 
 // Creates rows of books directly, without the operations. Subjects, years and classes come from academics/world.ts.
 
@@ -54,6 +55,30 @@ export async function newUpload(subjectId: string, data: Partial<Prisma.BookUplo
       lastActivityAt: new Date(), ...data,
     },
   })
+}
+
+/** Gives the teacher the offering, or an assignment that ended already */
+export async function teach(teacherId: string, offeringId: string, ended = false) {
+  const day = new Date('2030-09-10')
+  const startedById = await uploader()
+  const end = ended ? { endedOn: day, endedById: startedById } : {}
+  await db.teacherAssignment.create({ data: { teacherId, offeringId, startedById, startedOn: day, ...end } })
+}
+
+let bookCount = 0
+
+/** A new subject with its book, and an offering of the year that has this subject */
+export async function newBook(yearId: string, data: Partial<Prisma.BookEditionUncheckedCreateInput> = {}) {
+  const name = `كتاب ${++bookCount}`
+  const { all } = await klass(yearId, 1, [`${name}@1`])
+  return { ...(await newEdition(await subject(name), data)), name, offeringId: all[0] }
+}
+
+/** The next requests come from a teacher of this book. The file needs next-mocks */
+export async function logInAsTeacherOf({ offeringId }: { offeringId: string }) {
+  const teacher = await logInAs('TEACHER')
+  await teach(teacher.id, offeringId)
+  return teacher
 }
 
 /** An upload whose check is complete, so it can be published */

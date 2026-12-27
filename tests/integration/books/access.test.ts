@@ -5,18 +5,11 @@ import { allowedEdition, bookPlaces, editionFor, fileAccess, type Reader } from 
 import { db } from '@/lib/db'
 import { editionsOf } from '@/lib/db/queries/books'
 import { klass, member, subject, user, year } from '../academics/world'
-import { newEdition, newUpload, replaceFile, uploader } from './world'
+import { newEdition, newUpload, replaceFile, teach, uploader } from './world'
 
 type TestEdition = Awaited<ReturnType<typeof newEdition>>
 
-const DAY = new Date('2030-09-10')
 const reader = async (role: Role): Promise<Reader> => ({ id: await user(role), role })
-
-async function teach(teacherId: string, offeringId: string, ended = false) {
-  const startedById = await uploader()
-  const end = ended ? { endedOn: DAY, endedById: startedById } : {}
-  await db.teacherAssignment.create({ data: { teacherId, offeringId, startedById, startedOn: DAY, ...end } })
-}
 
 const editions: Record<string, TestEdition> = {}
 

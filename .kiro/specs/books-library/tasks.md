@@ -210,7 +210,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus. **Design:** §8.1, §8.3, §9, §10.
 
-- [ ] 18. Deliver one page file
+- [x] 18. Deliver one page file
   - The page route with `responses.ts`. The reader checks the access with `HEAD` (§8.4): export a `HEAD` that checks and does not open the storage. Add the route to `ANY_ROLE` of the scan test.
   - Prototype: `src/lib/books/responses.ts`, `src/app/api/books/files/[fileId]/pages/[page]/route.ts`. Missing: `HEAD`.
   - Files: `src/lib/books/responses.ts`, `src/app/api/books/files/[fileId]/pages/[page]/route.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/books/page-route.test.ts`

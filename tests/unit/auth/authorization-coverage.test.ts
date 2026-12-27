@@ -11,7 +11,12 @@ const PUBLIC = [
 ]
 
 // Needs a login, but no special role
-const ANY_ROLE = ['src/app/page.tsx', 'src/app/403/page.tsx']
+const ANY_ROLE = [
+  'src/app/page.tsx',
+  'src/app/403/page.tsx',
+  // Everyone may have books. fileAccess() decides about each one
+  'src/app/api/books/files/[fileId]/pages/[page]/route.ts',
+]
 
 const root = join(import.meta.dirname, '../../..')
 const HTTP_METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
@@ -131,7 +136,8 @@ describe('every page, API route and Server Action', () => {
   })
 
   it('exists, when it is on a list', () => {
-    const ids = entries.map(({ id }) => id)
+    // A route has one entry for each method
+    const ids = entries.flatMap(({ id }) => (id.includes('/route.ts#') ? [id, id.split('#')[0]] : [id]))
     expect([...PUBLIC, ...ANY_ROLE].filter((id) => !ids.includes(id))).toEqual([])
   })
 })
