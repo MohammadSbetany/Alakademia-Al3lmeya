@@ -11,6 +11,7 @@ const SECTIONS = [
   { href: '/student/attendance', label: messages.lectures.page.attendance, icon: 'attendance' as const },
   { href: '/student/classes', label: messages.academics.page.myClasses, icon: 'classes' as const },
   { href: '/student/subjects', label: messages.academics.page.mySubjects, icon: 'books' as const },
+  { href: '/student/practice', label: messages.practice.title, icon: 'practice' as const },
 ]
 
 export default async function StudentDashboardPage() {

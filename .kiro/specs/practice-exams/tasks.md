@@ -115,7 +115,7 @@ This plan builds `practice-exams` (spec 10) from [requirements.md](requirements.
 
 Spec 7 gives these parts ready to share (ET design §10): `usePager` with `QuestionPager` (points optional, the ID is any text, `onChoose` saves), `SubmitDialog`, and `ResultItem` (points optional, `children` below it). They were only type-checked without points, so look at them in the browser. If one does not fit, build a small own view in `components/practice/` and say so (§15).
 
-- [ ] 9. Build "الاختبارات التدريبية" and the new practice dialog
+- [x] 9. Build "الاختبارات التدريبية" and the new practice dialog
   - Design: §8. Prototype: none
   - Files: `src/app/student/practice/page.tsx`, `src/components/practice/NewPractice.tsx`, `src/app/student/dashboard/page.tsx`, `tests/unit/components/new-practice.test.tsx`, `tests/integration/practice/pages.test.ts`
   - Tests: 10 filled in; both questions appear one after the other in the dialog; "رجوع" creates nothing; open exam text in place of the button; no score while an exam is open; empty texts; a teacher gets the message of AS 20.4
