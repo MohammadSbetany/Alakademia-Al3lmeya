@@ -76,7 +76,7 @@ This plan builds `practice-exams` (spec 10) from [requirements.md](requirements.
   - Tests: 4 and 5 questions that are not hidden, one less than wanted; questions of a draft and a published exam are in, hidden ones are out; unfinished: ask, confirm, already over; sent twice; 21 requests with 3 left give exactly 3; the next Hebron day; 5,000 questions within 2 seconds
   - _Requirements: 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 2.5, 7.7, 7.8, 8.3_
 
-- [ ] 5. Save answers, submit, and read the pages
+- [x] 5. Save answers, submit, and read the pages
   - `savePractice`, `countCorrect`, `practicePage`, `practiceList`, `practiceResult`.
   - Design: §3.1, §3.2, §6, §8, §9. Prototype: `savePractice` in `operations.ts`, `practice-exams.ts`, `practice-results.ts`. Missing: writes in query files; the pages' queries have few tests
   - Files: `src/lib/practice/operations.ts`, `src/lib/db/queries/practice-exams.ts`, `practice-results.ts`, `tests/integration/practice/answer.test.ts`
