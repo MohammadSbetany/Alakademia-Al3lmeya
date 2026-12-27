@@ -1,0 +1,155 @@
+file 0.3 MB, document.xml 31 MB
+round 0: read 1303 ms, parse 137 ms, keys 99 ms, questions 5000, errors 0, longest block 236 ms, p99 2.8 ms, memory +-22 MB
+round 1: read 992 ms, parse 111 ms, keys 89 ms, questions 5000, errors 0, longest block 201 ms, p99 2.0 ms, memory +43 MB
+round 2: read 1098 ms, parse 87 ms, keys 61 ms, questions 5000, errors 0, longest block 149 ms, p99 2.0 ms, memory +66 MB
+mammoth: 2506 ms, 1493343 characters
+file 0.3 MB, document.xml 31 MB
+round 0: read 725 ms, parse 87 ms, keys 65 ms, questions 5000, errors 0, longest block 66 ms, p99 1.3 ms, memory +-22 MB
+round 1: read 732 ms, parse 84 ms, keys 63 ms, questions 5000, errors 0, longest block 63 ms, p99 1.4 ms, memory +79 MB
+round 2: read 743 ms, parse 84 ms, keys 62 ms, questions 5000, errors 0, longest block 62 ms, p99 1.4 ms, memory +63 MB
+mammoth: 2413 ms, 1493343 characters
+
+
+
+
+
+--- 2026-12-27: import, search, practice filter, release
+import 0: preview ready 1400 ms, preview read again 44 ms (3.2 M characters), saved 1619 ms, longest block 132 ms
+the same file again: 1387 ms
+import 1: preview ready 1288 ms, preview read again 36 ms (3.2 M characters), saved 1657 ms, longest block 116 ms
+import 2: preview ready 1325 ms, preview read again 33 ms (3.2 M characters), saved 1428 ms, longest block 118 ms
+import 19: preview ready 1317 ms, preview read again 34 ms (3.2 M characters), saved 1577 ms, longest block 118 ms
+analyze 755 ms
+without pg_trgm, no search: median 8.2 ms, slowest 39.9 ms
+without pg_trgm, last page: median 9.2 ms, slowest 36.0 ms
+without pg_trgm, one word: median 4.3 ms, slowest 7.0 ms
+without pg_trgm, two letters: median 5.8 ms, slowest 7.6 ms
+without pg_trgm, three words: median 3.5 ms, slowest 4.5 ms
+without pg_trgm, nothing found: median 3.0 ms, slowest 4.2 ms
+without pg_trgm, teacher, word, not used, easy: median 5.6 ms, slowest 7.6 ms
+pg_trgm index: 9103 ms to build, 112 MB, table with indexes 213 MB
+count with pg_trgm (LIKE), one word: median 0.8 ms, slowest 10.1 ms
+count without (strpos), one word: median 1.8 ms, slowest 3.2 ms
+count with pg_trgm (LIKE), two letters: median 7.1 ms, slowest 8.3 ms
+random selection for an exam: median 8.0 ms, slowest 10.4 ms
+practice: 50 random questions, 60 exams with 100 questions: median 21.5 ms, slowest 30.3 ms
+practice: check 50 questions again: median 18.1 ms, slowest 23.4 ms
+practice: 2505 of 5000 allowed, 2338 in open exams, 157 only similar
+release of 20 exams: median 0.8 ms, slowest 2.5 ms
+release of 2,000 exams with 4,000 makeups: median 14.3 ms, slowest 21.7 ms
+
+
+--- parallel
+start beside an unfinished start: 7 ms
+500 starts at once: 499 ms for all, slowest 139 ms, the correction (2 requests) 123 ms
+1,200 mixed changes from 30 people: 1411 ms, deadlocks 0, results {"saved":755,"academics.staleData":204,"makeups.alreadySent":161,"duplicate":30,"auth.actionForbidden":29,"exams.cannotUnpublish":14,"W33 W33":3,"makeups.stillOpen":2,"W33":2}
+
+--- parallel
+start beside an unfinished start: 16 ms
+500 starts at once: 500 ms for all, slowest 140 ms, the correction (2 requests) 123 ms
+1,200 mixed changes from 30 people: 1414 ms, deadlocks 0, results {"saved":747,"academics.staleData":217,"makeups.alreadySent":146,"duplicate":31,"auth.actionForbidden":27,"exams.cannotUnpublish":27,"changed":2,"makeups.stillOpen":2,"W33 W33":1}
+
+--- parallel
+start beside an unfinished start: 18 ms
+500 starts at once: 500 ms for all, slowest 142 ms, the correction (2 requests) 125 ms
+1,200 mixed changes from 30 people: 1481 ms, deadlocks 0, results {"saved":767,"makeups.alreadySent":173,"academics.staleData":161,"duplicate":29,"auth.actionForbidden":27,"exams.cannotUnpublish":20,"makeups.stillOpen":13,"changed":5,"W33 W33":3,"W33":2}
+
+--- 2026-12-27: import, search, practice filter, release
+import 0: preview ready 1338 ms, preview read again 36 ms (3.2 M characters), saved 1739 ms, longest block 122 ms
+the same file again: 1429 ms
+import 1: preview ready 1302 ms, preview read again 34 ms (3.2 M characters), saved 1746 ms, longest block 126 ms
+import 2: preview ready 1296 ms, preview read again 35 ms (3.2 M characters), saved 1580 ms, longest block 116 ms
+import 19: preview ready 1307 ms, preview read again 35 ms (3.2 M characters), saved 1672 ms, longest block 132 ms
+analyze 3074 ms
+without pg_trgm, no search: median 7.9 ms, slowest 17.5 ms
+without pg_trgm, last page: median 8.6 ms, slowest 12.8 ms
+without pg_trgm, one word: median 3.7 ms, slowest 5.3 ms
+without pg_trgm, two letters: median 5.1 ms, slowest 6.4 ms
+without pg_trgm, three words: median 2.7 ms, slowest 3.5 ms
+without pg_trgm, nothing found: median 3.0 ms, slowest 3.4 ms
+without pg_trgm, teacher, word, not used, easy: median 4.1 ms, slowest 6.0 ms
+pg_trgm index: 7603 ms to build, 111 MB, table with indexes 212 MB
+count with pg_trgm (LIKE), one word: median 1.3 ms, slowest 21.4 ms
+count without (strpos), one word: median 2.4 ms, slowest 6.3 ms
+count with pg_trgm (LIKE), two letters: median 8.3 ms, slowest 8.7 ms
+random selection for an exam: median 10.8 ms, slowest 15.3 ms
+practice: 50 random questions, 60 exams with 100 questions: median 16.8 ms, slowest 20.2 ms
+practice: check 50 questions again: median 14.9 ms, slowest 24.1 ms
+practice: 2541 of 5000 allowed, 2315 in open exams, 144 only similar
+release of 20 exams: median 0.9 ms, slowest 2.4 ms
+release of 2,000 exams with 4,000 makeups: median 13.5 ms, slowest 20.2 ms
+
+--- parallel
+start beside an unfinished start: 18 ms
+500 starts at once: 538 ms for all, slowest 147 ms, the correction (2 requests) 132 ms
+1,200 mixed changes from 30 people: 2047 ms, deadlocks 0, results {"saved":756,"academics.staleData":189,"makeups.alreadySent":174,"duplicate":29,"exams.cannotUnpublish":25,"auth.actionForbidden":21,"makeups.stillOpen":3,"W33 W33":2,"W33":1}
+
+--- 2026-12-27: import, search, practice filter, release
+import 0: preview ready 1528 ms, preview read again 43 ms (3.2 M characters), saved 1697 ms, longest block 140 ms
+the same file again: 1559 ms
+import 1: preview ready 1419 ms, preview read again 35 ms (3.2 M characters), saved 2647 ms, longest block 142 ms
+import 2: preview ready 1656 ms, preview read again 37 ms (3.2 M characters), saved 1695 ms, longest block 156 ms
+import 19: preview ready 1332 ms, preview read again 33 ms (3.2 M characters), saved 1525 ms, longest block 118 ms
+analyze 709 ms
+without pg_trgm, no search: median 8.5 ms, slowest 12.2 ms
+without pg_trgm, last page: median 8.8 ms, slowest 9.9 ms
+without pg_trgm, one word: median 5.0 ms, slowest 10.5 ms
+without pg_trgm, two letters: median 4.9 ms, slowest 6.0 ms
+without pg_trgm, three words: median 2.4 ms, slowest 2.8 ms
+without pg_trgm, nothing found: median 2.5 ms, slowest 3.5 ms
+without pg_trgm, teacher, word, not used, easy: median 4.0 ms, slowest 5.5 ms
+pg_trgm index: 8196 ms to build, 110 MB, table with indexes 209 MB
+count with pg_trgm (LIKE), one word: median 1.5 ms, slowest 10.6 ms
+count without (strpos), one word: median 1.7 ms, slowest 3.3 ms
+count with pg_trgm (LIKE), two letters: median 7.2 ms, slowest 11.5 ms
+random selection for an exam: median 10.5 ms, slowest 20.9 ms
+practice: 50 random questions, 60 exams with 100 questions: median 29.8 ms, slowest 40.3 ms
+practice: check 50 questions again: median 25.0 ms, slowest 32.3 ms
+practice: 2532 of 5000 allowed, 2320 in open exams, 148 only similar
+release of 20 exams: median 0.6 ms, slowest 1.3 ms
+release of 2,000 exams with 4,000 makeups: median 13.3 ms, slowest 21.3 ms
+
+--- parallel
+start beside an unfinished start: 10 ms
+500 starts at once: 500 ms for all, slowest 182 ms, the correction (2 requests) 170 ms
+1,200 mixed changes from 30 people: 2634 ms, deadlocks 0, results {"saved":731,"academics.staleData":204,"makeups.alreadySent":174,"auth.actionForbidden":33,"duplicate":30,"exams.cannotUnpublish":20,"makeups.stillOpen":3,"W33":2,"W33 W33":2,"changed":1}
+file 0.3 MB, document.xml 31 MB
+round 0: read 1149 ms, parse 125 ms, keys 88 ms, questions 5000, errors 0, longest block 89 ms, p99 2.4 ms, memory +-63 MB
+round 1: read 1236 ms, parse 163 ms, keys 91 ms, questions 5000, errors 0, longest block 91 ms, p99 3.0 ms, memory +82 MB
+round 2: read 1188 ms, parse 122 ms, keys 97 ms, questions 5000, errors 0, longest block 97 ms, p99 2.4 ms, memory +64 MB
+mammoth: 3507 ms, 1493343 characters
+
+--- 2026-12-27: import, search, practice filter, release
+import 0: preview ready 1380 ms, preview read again 43 ms (3.2 M characters), saved 1458 ms, longest block 128 ms
+the same file again: 1561 ms
+import 1: preview ready 1294 ms, preview read again 34 ms (3.2 M characters), saved 1702 ms, longest block 132 ms
+import 2: preview ready 1321 ms, preview read again 33 ms (3.2 M characters), saved 1697 ms, longest block 130 ms
+import 19: preview ready 1274 ms, preview read again 35 ms (3.2 M characters), saved 1559 ms, longest block 117 ms
+analyze 717 ms
+without pg_trgm, no search: median 8.3 ms, slowest 19.4 ms
+without pg_trgm, last page: median 9.2 ms, slowest 10.7 ms
+without pg_trgm, one word: median 4.0 ms, slowest 6.5 ms
+without pg_trgm, two letters: median 5.7 ms, slowest 6.3 ms
+without pg_trgm, three words: median 3.7 ms, slowest 4.5 ms
+without pg_trgm, nothing found: median 3.6 ms, slowest 4.2 ms
+without pg_trgm, teacher, word, not used, easy: median 5.0 ms, slowest 7.6 ms
+pg_trgm index: 6651 ms to build, 110 MB, table with indexes 210 MB
+count with pg_trgm (LIKE), one word: median 1.3 ms, slowest 6.4 ms
+count without (strpos), one word: median 2.0 ms, slowest 2.8 ms
+count with pg_trgm (LIKE), two letters: median 6.9 ms, slowest 7.7 ms
+random selection for an exam: median 9.8 ms, slowest 13.3 ms
+practice: 50 random questions, 60 exams with 100 questions: median 15.1 ms, slowest 18.1 ms
+practice: check 50 questions again: median 12.6 ms, slowest 13.4 ms
+practice: 2534 of 5000 allowed, 2320 in open exams, 146 only similar
+release of 20 exams: median 0.9 ms, slowest 2.5 ms
+release of 2,000 exams with 4,000 makeups: median 10.2 ms, slowest 15.1 ms
+
+--- parallel
+start beside an unfinished start: 19 ms
+500 starts at once: 500 ms for all, slowest 134 ms, the correction (2 requests) 118 ms
+1,200 mixed changes from 30 people: 1451 ms, deadlocks 0, results {"saved":771,"academics.staleData":185,"makeups.alreadySent":162,"duplicate":32,"exams.cannotUnpublish":29,"auth.actionForbidden":16,"changed":2,"makeups.stillOpen":1,"W33":1,"W33 W33":1}
+file 0.3 MB, document.xml 31 MB
+round 0: read 833 ms, parse 129 ms, keys 88 ms, questions 5000, errors 0, longest block 88 ms, p99 2.8 ms, memory +-23 MB
+round 1: read 832 ms, parse 111 ms, keys 72 ms, questions 5000, errors 0, longest block 72 ms, p99 2.2 ms, memory +79 MB
+round 2: read 881 ms, parse 118 ms, keys 75 ms, questions 5000, errors 0, longest block 76 ms, p99 2.2 ms, memory +64 MB
+mammoth: 3200 ms, 1493343 characters

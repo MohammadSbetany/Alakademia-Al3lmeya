@@ -332,7 +332,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 9.5 WHEN admin or a teacher of the offering chooses "نشر الامتحان", THE system SHALL show the name, classes, dates, duration, number of questions and total points, and publish after confirmation; WHEN the start has passed, the dialog SHALL also say "سيبدأ الامتحان فورًا"
 
-9.6 WHEN the dates, the duration or all questions are missing, THE system SHALL NOT publish the exam and SHALL show "لا يمكن نشر الامتحان. ينقصه: [list]"; it SHALL refuse with the same text a change that would leave a published exam without one of them
+9.6 WHEN the dates, the duration or all questions are missing, THE system SHALL NOT publish the exam and SHALL show "لا يمكن نشر الامتحان. ينقصه: [list]"; WHEN its end has passed, it SHALL refuse with "موعد نهاية الامتحان مضى"; it SHALL refuse with the first text a change that would leave a published exam without one of them
 
 9.7 THE system SHALL NOT show a draft to students in any response, and no student SHALL be able to start it, also after its start time
 
@@ -419,7 +419,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 #### Acceptance Criteria
 
-12.1 THE system SHALL release an exam at the first moment when all of these are true: it is published and not cancelled; its end has passed, for exams with a percentage by at least 24 hours; every makeup exam that was not withdrawn has ended; no request of 11.6 is undecided. From then on it SHALL stay released, except WHILE it is cancelled or a draft
+12.1 THE system SHALL release an exam at the first moment when all of these are true: it is published and not cancelled; its end has passed, for exams with a percentage by at least 24 hours; every makeup exam that was not withdrawn has ended; no request of 11.6 is undecided. From then on it SHALL stay released, except WHILE it is cancelled or a draft; an exam that was returned to a draft (9.8) SHALL be released again only when all of these are true after it was published again
 
 12.2 THE system SHALL decide 12.1 by the server time of each request, for all students at the same moment, without an action by admin, and with one single check that specs 7 to 10 also use
 

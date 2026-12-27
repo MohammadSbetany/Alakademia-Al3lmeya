@@ -7,8 +7,8 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 - **Login (2026-12-27, owner):** only phone number + ID number, no password, no activation code, for every role. Built (tasks 45 to 50), on `master`, and the migration is applied to `alakademia_dev`. A separate security reviewer attacks it and the account pages in `lane/review-auth`.
 - Spec 1, `foundation-auth`: tasks 1 to 36, 38, 43 and 44 are on `master` and reviewed. Next: 39 and 40 (browser tests of the account pages and permissions), 37 and 41 (with the project owner), 42.
 - Spec 2, `academic-structure`: tasks 1 to 14 of 58 are on `master` and reviewed (no new migration since task 2). Next: phase 4 (pages, Sonnet) and phase 5 (server, Opus). Open for phase 4: W2 names the semester and W3 the subject.
-- Document agents: design of spec 6. All requirements are written.
-- Waiting for the project owner: nothing.
+- Document agents: tasks.md of specs 3 and 5, design of spec 7. All requirements are written.
+- Waiting for the project owner: the logo (`design/logo/`: SVG, large PNG, square icon), and real Word files with questions (`samples/`).
 
 ## Specs
 
@@ -19,7 +19,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | 3 | books-library | Requirements (128 criteria) and design approved. Next: tasks.md. `prototype/` in the spec folder is the tested start for the code. Host must allow answers of up to 60 minutes, so not Vercel |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements (123 criteria) and design approved. Next: tasks.md. `prototype/` in the spec folder is the tested start for the code. Changes for spec 2 are in design section 15 |
-| 6 | question-bank-exams | Requirements approved (147 criteria). Design in progress |
+| 6 | question-bank-exams | Requirements (147 criteria) and design approved. Next: tasks.md. Wanted from the owner before the import is built: 5 to 10 real Word files with questions, in `samples/` outside Git |
 | 7 | exam-taking | Requirements approved (149 criteria) |
 | 8 | grades | Requirements approved (141 criteria). Design after spec 6 |
 | 9 | results-publishing | Requirements approved (61 criteria) |
