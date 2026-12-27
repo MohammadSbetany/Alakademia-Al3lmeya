@@ -313,7 +313,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 8.9 WHEN the student is deactivated, THE system SHALL show warning W9
 
-8.10 WHEN admin ends the last active enrollment of a subject-only membership that has no completed enrollment, THE system SHALL end the membership with the same date and reason
+8.10 WHEN admin ends the last active enrollment of a subject-only membership that has no completed enrollment, THE system SHALL end the membership with the same date and reason, also when it has a year result
 
 8.11 WHEN a subject-only membership has no active enrollment and at least one completed enrollment, THE system SHALL let admin record its result by hand, and show the note "ناجح فقط إذا نجح الطالب في كل المواد التي أخذها مع هذا الصف". An automatic change (spec 8) SHALL record, change or withdraw this result also while the membership has active enrollments, but only when every enrollment that did not end early has a final grade, or to withdraw a result whose grades are no longer all final
 

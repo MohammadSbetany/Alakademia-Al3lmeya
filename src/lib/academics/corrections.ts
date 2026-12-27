@@ -207,7 +207,7 @@ export function planUndo(
   const gone = [...ended, ...moved].filter(isGone)
   const back = [...reopens, ...movesBack]
   const isEmpty = back.length === 0 && !s.enrollments.some((e) => e.membershipId === m.id && !e.endedOn)
-  if (opens && m.kind === 'SUBJECT_ONLY' && isEmpty) return subjectGone(gone)
+  if (!after.endedOn && m.kind === 'SUBJECT_ONLY' && isEmpty) return subjectGone(gone)
 
   // 2. A student is in one main class, and once in the same class
   const closing = opens ? planClosing(s, m, today, { back, movesBack, undoneActionId: actionId }) : NOTHING_CLOSES

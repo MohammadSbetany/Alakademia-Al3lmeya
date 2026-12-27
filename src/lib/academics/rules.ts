@@ -147,10 +147,14 @@ export const hasOffering = (c: ClassState, offeringId: string): boolean =>
 export const yearWithClass = (e: EnrollmentState, c: ClassState): StudyYear =>
   e.countedYearSource === 'CLASS' ? c.studyYear : e.countedStudyYear
 
-/** 8.10: a subject-only membership ends together with its last enrollment. A completed one keeps it open */
+/**
+ * 8.10: a subject-only membership ends together with its last enrollment. A completed one keeps it open. Also with a
+ * result: when that is withdrawn, the membership may not open without a subject.
+ */
 export const endsWithItsLast = (s: StudentState, m: MembershipState, ending: EnrollmentState[]): boolean =>
   m.kind === 'SUBJECT_ONLY' &&
-  isOpen(m) &&
+  !m.endedOn &&
+  !m.mistakeActionId &&
   !s.enrollments.some((e) => e.membershipId === m.id && !e.endedOn && !ending.includes(e))
 
 const latest = (memberships: MembershipState[]): MembershipState | undefined =>

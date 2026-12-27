@@ -3,7 +3,7 @@
 Task 57, 2026-12-27: for each of the 254 criteria, the code and the test were read. All 254 have a proof; "not proved" would stand in the row.
 The files are in `tests/`, without their ending. `%s`, `%j` and `$...` stand for the cases of a table in the test.
 
-Checked with this work: 4.6 and 8.7 were missing on two forms and are built now. New tests: 4.6, 7.15, 8.7, 8.11, 18.1, 18.6, 19.4 and 19.8 to 19.11.
+Checked with this work: 4.6 and 8.7 were missing on two forms and are built now. 8.10 was wrong for a membership with a year result (found by the random test with 40 seeds). New tests: 4.6, 7.15, 8.7, 8.10, 8.11, 18.1, 18.6, 19.4 and 19.8 to 19.11.
 
 | Criterion | Proof |
 |---|---|
@@ -108,7 +108,7 @@ Checked with this work: 4.6 and 8.7 were missing on two forms and are built now.
 | 8.7 | `integration/academics/pages-single-subject`: shows the note about the earlier class and its academic year (8.7) |
 | 8.8 | `integration/academics/single-subjects`: W1, W4, W8, W9 and W18 together, saved with the entry |
 | 8.9 | `integration/academics/single-subjects`: W1, W4, W8, W9 and W18 together, saved with the entry |
-| 8.10 | `integration/academics/single-endings`: ends the membership in the same action, and its undo opens both; `integration/academics/single-endings`: does not end it while a completed subject is left |
+| 8.10 | `integration/academics/single-endings`: ends the membership in the same action, and its undo opens both; `integration/academics/single-endings`: does not end it while a completed subject is left; `integration/academics/single-endings`: ends it also with a year result, so a withdrawn result does not open it without a subject |
 | 8.11 | `integration/academics/year-results`: single subjects: only when all of them are completed, and then without W13; `integration/academics/pages-student-record`: explains the result of single subjects, but not beside a main class (8.11); `integration/academics/for-grades`: is saved while subjects are active. By admin it is refused; `integration/grades/automatic-results`: is recorded before the end of the semester, changes and is withdrawn with the grade; `integration/grades/automatic-results`: the result of single subjects (10.11) > of admin is never touched |
 | 9.1 | `unit/academics/status`: has the real count and the subjects of this semester; `unit/academics/plan-main`: W1 with the real count of the semester, over all classes |
 | 9.2 | `unit/academics/status`: more than 3 subjects (W1) > is shown for each semester; `unit/academics/plan-main`: W1 with the real count of the semester, over all classes; `unit/academics/status`: is not shown when the count stays the same or falls |

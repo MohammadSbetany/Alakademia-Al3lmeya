@@ -52,7 +52,7 @@ function inOrder({ enrollments }: StudentState) {
   return byKey(enrollments, (e) => `${position(e.startActionId)} ${nameOf(e.offering)}`)
 }
 
-/** The first two rules. The third one compares the state before an action and after its undo */
+/** The rules for one moment. The last one compares the state before an action and after its undo */
 function brokenRules(s: StudentState): string[] {
   const broken: string[] = []
   if (s.memberships.filter((m) => m.kind === 'MAIN' && isOpen(m)).length > 1) broken.push('two open main memberships')
@@ -64,6 +64,10 @@ function brokenRules(s: StudentState): string[] {
     if (m.endedOn && e.offering.year.semesterEnd[e.offering.semester] > m.endedOn) {
       broken.push(`counts in a class that ended before its semester (${m.endKind} ${m.endedOn})`)
     }
+  }
+  for (const m of s.memberships) {
+    if (m.kind !== 'SUBJECT_ONLY' || m.endedOn || m.mistakeActionId) continue
+    if (!counts.some((e) => e.membershipId === m.id)) broken.push('subject-only without a subject') // 8.10
   }
   return broken
 }

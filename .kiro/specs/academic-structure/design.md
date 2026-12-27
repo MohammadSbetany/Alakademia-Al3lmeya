@@ -1098,7 +1098,7 @@ So a leaving, a transfer or a mark that is undone directly gives back the same c
 
 **After the undo of a transfer** the student sees "غادر الصف" on the wrong class. The page offers "أُضيف بالخطأ" for that class directly after the undo. This is the normal action of 12.7, not a new rule.
 
-A subject-only membership that would be empty is not opened: none of its enrollments can be opened, and it has no completed one. The answer is the text of 12.5 as an error, `academics.note.subjectGone` with `params.subject`. Removing the mark from one that had left before still works, because nothing is opened.
+A subject-only membership that would be empty does not come back, also not one with a result, because a withdrawn result would open it: none of its enrollments can be opened, and it has no completed one. The answer is the text of 12.5 as an error, `academics.note.subjectGone` with `params.subject`. Removing the mark from one that had left before still works, because nothing is opened.
 
 **`undoEnrollment`**: the membership must not have ended early, otherwise `staleData`; the page offers the undo on the membership then. If the subject was removed from the class in the same action or after the end was recorded, the answer is the text of 12.5 as an error. A completed subject that was removed from the class before that can come back. W1, W8, W9.
 
