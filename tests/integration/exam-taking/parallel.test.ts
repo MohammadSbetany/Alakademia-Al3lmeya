@@ -161,8 +161,7 @@ const deadlocks = async () => {
 
 it('a storm: no confirmed choice is lost, nothing is accepted after the end, and no deadlock (3.2, 5.4, 16.6)', async () => {
   const x = await exam(24, 6)
-  // Every look at the clock takes two seconds of the exam. So the deadline, the changes of admin and the saves fall
-  // together, and a slow computer changes nothing
+  // Every look at the clock takes two seconds of the exam, so the deadline, the changes of admin and the saves fall together
   let time = at('09:00').getTime()
   const clock = () => new Date((time += 2000))
   const before = await deadlocks()
@@ -195,14 +194,19 @@ it('a storm: no confirmed choice is lost, nothing is accepted after the end, and
 
   const staff = async () => {
     let seen = settings
-    // The end comes soon, but not before the duration fits
-    const soon = () => new Date(Math.max(clock().getTime() + 10 * 60_000, at('09:41').getTime()))
-    const steps = [() => ({ durationMinutes: 25 }), () => ({ durationMinutes: 40 }), () => ({ endsAt: soon() }), () => ({ durationMinutes: 30 })]
-    for (const step of steps) {
+    const change = async (next: () => Partial<Settings>) => {
+      const changes = next()
+      const answer = result(await insist((confirmed) => update(office, x.midterm, seen, changes, confirmed)))
+      if (answer === 'saved') seen = { ...seen, ...changes }
+      return answer
+    }
+    // Soon, but not before the duration fits. It is refused when this moment is over before admin gets the lock
+    const endSoon = () => ({ endsAt: new Date(Math.max(clock().getTime() + 10 * 60_000, at('09:41').getTime())) })
+    for (const next of [() => ({ durationMinutes: 25 }), () => ({ durationMinutes: 40 }), endSoon, () => ({ durationMinutes: 30 })]) {
       await sleep(250)
-      const changes = step()
-      expect(result(await insist((confirmed) => update(office, x.midterm, seen, changes, confirmed)))).toBe('saved')
-      seen = { ...seen, ...changes }
+      let answer = await change(next)
+      while (next === endSoon && answer === 'exams.endPassed') answer = await change(next)
+      expect(answer).toBe('saved')
     }
     const [row] = await db.examQuestion.findMany({ where: { examId: x.midterm } })
     const fix = (confirmed: string[]) => correctQuestion(office, {
@@ -214,7 +218,7 @@ it('a storm: no confirmed choice is lost, nothing is accepted after the end, and
     await sleep(50)
     await saved(restoreExam(office, { examId: x.midterm }))
     await sleep(400)
-    expect(result(await insist((confirmed) => update(office, x.midterm, seen, { endsAt: at('12:00') }, confirmed)))).toBe('saved')
+    expect(await change(() => ({ endsAt: at('12:00') }))).toBe('saved')
   }
   const [students] = await Promise.all([Promise.all(people), staff()])
 
