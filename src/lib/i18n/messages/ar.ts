@@ -283,6 +283,8 @@ export const messages = {
     // Lists
     typeLabel: 'نوع الامتحان', allTypes: 'كل الأنواع', allYears: 'كل الأعوام', allSemesters: 'كل الفصول',
     allExams: 'كل الامتحانات', missingLine: 'ينقصه: {list}', examCount: 'عدد الامتحانات: {count}',
+    // The page of an exam
+    settings: 'إعدادات الامتحان', totalPoints: 'مجموع النقاط: {points}', classes: 'الصفوف', saved: 'تم الحفظ',
     // Labels of the forms
     name: 'اسم الامتحان', percentage: 'النسبة', start: 'البداية', end: 'النهاية', day: 'التاريخ', time: 'الساعة',
     duration: 'المدة بالدقائق', questionText: 'نص السؤال', option: 'الخيار {letter}', difficulty: 'الصعوبة',

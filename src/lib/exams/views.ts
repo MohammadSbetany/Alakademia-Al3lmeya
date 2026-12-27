@@ -1,5 +1,5 @@
 import { db } from '@/lib/db'
-import { countFollowUp, examChoices, findExams, withCurrentSemester } from '@/lib/db/queries/exam-pages'
+import { countFollowUp, examChoices, findExamPage, findExams, withCurrentSemester } from '@/lib/db/queries/exam-pages'
 import type { Viewer } from '@/lib/db/queries/question-bank'
 import { readExamsView } from './filter'
 
@@ -19,3 +19,6 @@ export async function getExamList(viewer: Viewer, query: Record<string, unknown>
 
 /** 13.2: the number on the admin dashboard */
 export const getFollowUpCount = (viewer: Viewer) => countFollowUp(db, viewer, new Date())
+
+/** Null: a wrong ID, or an exam that this teacher may not open */
+export const getExamPage = (viewer: Viewer, id: string) => findExamPage(db, viewer, id, new Date())

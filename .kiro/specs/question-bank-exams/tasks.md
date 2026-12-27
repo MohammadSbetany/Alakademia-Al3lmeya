@@ -353,7 +353,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: all fields of 13.4; type and state as text; filters; follow-up and its number; empty text; 20 per page
   - _Requirements: 7.4, 9.9, 13.1, 13.2, 13.3, 13.4, 13.6, 13.8_
 
-- [ ] 35. Build the exam page: settings, publish, cancel
+- [x] 35. Build the exam page: settings, publish, cancel
   - Also the forms "إضافة امتحان" and "إضافة امتحان تجريبي" as a component that task 43 puts on the offering page.
   - Files: `src/app/admin/exams/[id]/page.tsx`, `src/app/teacher/exams/[id]/page.tsx`, `src/components/exams/ExamSettings.tsx`, `tests/unit/components/exam-settings.test.tsx`, `tests/integration/exams/pages-exam.test.ts`
   - Tests: date and time as two fields, shown in Hebron time; teacher sees official dates as text; publish dialog with all of 9.5, number of intro questions and "سيبدأ الامتحان فورًا"; return to draft, cancel, restore; release line; cancelled is read-only; errors and lost connection keep the values; wrong ID

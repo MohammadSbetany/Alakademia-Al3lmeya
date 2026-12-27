@@ -43,6 +43,9 @@ export type Ids = {
     /** All day today */
     lecture: string
     earlierLecture: string
+    /** A published demo exam of `offering` with `question` */
+    exam: string
+    examName: string
   }
 }
 
@@ -87,6 +90,12 @@ export const PAGES: PageRow[] = [
     heading: messages.questionBankNew.question,
   },
   { folder: 'admin/exams', allow: 'ADMIN', heading: messages.exams.title },
+  {
+    folder: 'admin/exams/[id]',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/exams/${own.exam}`,
+    heading: ({ own }) => `${messages.exams.type.DEMO}: ${own.examName}`,
+  },
   { folder: 'admin/classes', allow: 'ADMIN', heading: messages.academics.new.classes },
   { folder: 'admin/classes/create', allow: 'ADMIN', heading: messages.academics.pages.createClass },
   {
@@ -179,6 +188,12 @@ export const PAGES: PageRow[] = [
     heading: messages.questionBankNew.question,
   },
   { folder: 'teacher/exams', allow: 'TEACHER', heading: messages.exams.title },
+  {
+    folder: 'teacher/exams/[id]',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/exams/${own.exam}`,
+    heading: ({ own }) => `${messages.exams.type.DEMO}: ${own.examName}`,
+  },
   { folder: 'teacher/lectures', allow: 'TEACHER', heading: messages.lectures.page.mine },
   {
     folder: 'teacher/lectures/[id]',
