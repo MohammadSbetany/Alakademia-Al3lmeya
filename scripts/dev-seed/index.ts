@@ -8,6 +8,7 @@ import { seedLectures } from './lectures'
 import { seedPeople } from './people'
 import { seedPractice } from './practice'
 import { seedQuestions } from './questions'
+import { seedReadyResults } from './ready-results'
 import { SeedError, type World } from './tools'
 
 /**
@@ -21,6 +22,7 @@ const PARTS: [name: string, run: (world: World) => Promise<void>][] = [
   ['exams', seedExams],
   ['practice', seedPractice],
   ['grades', seedGrades],
+  ['ready results', seedReadyResults],
 ]
 
 /** All test data, with dates relative to `now`. It uses the operations of the site, so rules and audit entries are real */
