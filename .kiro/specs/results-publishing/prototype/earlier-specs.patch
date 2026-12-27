@@ -1,15 +1,3 @@
-diff -ru a/next.config.ts b/next.config.ts
---- a/next.config.ts	2026-12-27 09:25:06
-+++ b/next.config.ts	2026-12-27 09:25:06
-@@ -16,6 +16,8 @@
- 
- const nextConfig: NextConfig = {
-   poweredByHeader: false,
-+  // The compiler of the answers PDF is a native program: it stays in node_modules
-+  serverExternalPackages: ['@myriaddreamin/typst-ts-node-compiler'],
-   headers: async () => [
-     { source: '/:path*', headers },
-     // The version of pdfjs is in the path, so an update gets new addresses
 diff -ru a/src/components/books/pdf.ts b/src/components/books/pdf.ts
 --- a/src/components/books/pdf.ts	2026-12-27 09:25:06
 +++ b/src/components/books/pdf.ts	2026-12-27 09:25:06

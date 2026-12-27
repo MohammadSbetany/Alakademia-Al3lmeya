@@ -80,6 +80,25 @@ it('shows a transferred student only with the new class, for a shared and for an
   await db.enrollment.create({ data: { studentId: b.id, membershipId: m2.id, offeringId: oo, countedStudyYear: 1, countedYearSource: 'CLASS', startedOn: day, startActionId: was.startActionId, transferredFromId: was.id } })
   expect(await names()).toEqual([])
   expect(await names(other.classId, theirs)).toEqual([await nameOf(b.id)])
+  // 5.4 for a moved grade: admin changes it in the old class
+  const changed = async () => (await view(theirs)).classes.find((c) => c.id === other.classId)!.changedAt
+  expect(await changed()).toBeNull()
+  const correctedAt = new Date('2027-05-18T00:00:00Z'), before = new Date('2027-05-01T00:00:00Z')
+  await db.exam.update({ where: { id: exam }, data: { correctedAt: before } }); expect(await changed()).toBeNull()
+  await db.exam.update({ where: { id: exam }, data: { correctedAt } }); expect(await changed()).toEqual(correctedAt)
+  await enter(b.e[0], '39'); expect(await names(other.classId, theirs)).toEqual([]); expect(await changed()).toEqual(NOW)
+})
+it('accepts IDs in capital letters, as the database does', async () => {
+  await sit(s.students[0], exam, 2)
+  const v = await getReadyExam(exam.toUpperCase(), s.classId.toUpperCase(), NOW)
+  expect(typeof v === 'string' ? v : inMessage(v)).toEqual([await nameOf(s.students[0].id)])
+  const list = await getReadyResults({ class: s.classId.toUpperCase() }, NOW); expect(list.exams.every((e) => e.classes.length === 1)).toBe(true)
+})
+it('has no limit for the names: 500 students with full marks, and 0', async () => {
+  const empty = await view(); expect(empty.classes[0].message).toBeNull()
+  for (let i = 0; i < 500; i++) await enter((await student(s.admin, s.classId, [o])).e[0], '40')
+  const message = (await view()).classes[0].message!
+  expect(message.split('\n').filter((l) => /^\u200F\d+\. /.test(l)).length).toBe(500); expect(message).toContain('\u200F500. ')
 })
 it('gives the saved names, sorted, the same name twice', async () => {
   const c = await student(s.admin, s.classId, s.offerings)

@@ -1,5 +1,4 @@
-import { compare, equal, ZERO } from '@/lib/grades/fraction'
-import { gradeInUse, partsOf, type EnrollmentFact, type PartGrade } from '@/lib/grades/subject'
+import { compare, equal, gradeInUse, partsOf, ZERO, type EnrollmentFact, type PartGrade } from '@/lib/grades'
 
 // Pure. Who has full marks, from the grade in use of `grades`. Nothing is calculated a second time
 

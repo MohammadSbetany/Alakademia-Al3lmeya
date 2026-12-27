@@ -13,24 +13,33 @@ export type AnswersWords = { academy: string; correct: string; page: string; let
 
 type Shown = { ltr: boolean; lines: string[] }
 export type AnswersData = AnswersWords & Omit<AnswersFacts, 'questions'> & {
-  questions: { number: number; quran: boolean; long: boolean; text: Shown; options: { letter: string; text: Shown }[]; answer: { letter: string; text: Shown } }[]
+  questions: { number: number; quran: boolean; text: Shown; options: { letter: string; text: Shown }[]; answer: { letter: string; text: Shown } }[]
 }
 
 const RTL = /[\u0590-\u08FF\u200F\uFB1D-\uFDFF\uFE70-\uFEFF]/
 /** As dir="auto" on the pages of the site: the first letter decides, and a text without a letter runs from left to right */
 const runsLeftToRight = (text: string) => { const first = /[\p{L}\u200E\u200F\u061C]/u.exec(text)?.[0]; return !first || !RTL.test(first) }
-const shown = (text: string): Shown => ({ ltr: runsLeftToRight(text), lines: text.split(/\r\n|[\n\r\u2028\u2029]/) })
+const shown = (text: string): Shown => ({ ltr: runsLeftToRight(text), lines: text.split(/\r\n|[\n\r\v\f\u0085\u2028\u2029]/).map(breakable) })
 
-/** Fewer characters always fit on one page, so only longer questions are measured */
-const MAY_NOT_FIT = 700
+/**
+ * As wrap-anywhere on the pages of the site: a word that is longer than a line may break. The compiler breaks only between words,
+ * and the rest would lie outside of the page. No Arabic word has so many letters. The two joiners keep the letters joined at the break.
+ * Other control characters have no shape at all, so they are left out
+ */
+const MAX_WORD = 20
+const letters = new Intl.Segmenter('ar', { granularity: 'grapheme' })
+const breakable = (line: string) => line.replace(/[^\P{Cc}\t]/gu, '').replace(/\S{21,}/g, (word) => {
+  const parts = [...letters.segment(word)].map((l) => l.segment)
+  return Array.from({ length: Math.ceil(parts.length / MAX_WORD) }, (_, i) => parts.slice(i * MAX_WORD, (i + 1) * MAX_WORD).join('')).join('\u200D\u200B\u200D')
+})
 
-export function answersData({ questions, ...facts }: AnswersFacts, words: AnswersWords): AnswersData {
+export function answersData({ questions, facts, ...rest }: AnswersFacts, words: AnswersWords): AnswersData {
   return {
-    ...words, ...facts,
+    ...words, ...rest, facts: facts.map(([label, value]) => [label, breakable(value)]),
     questions: questions.map(({ text, options, correct }, i) => {
       const all = [text, ...options], option = (o: string, at: number) => ({ letter: words.letters[at], text: shown(o) })
       return {
-        number: i + 1, quran: needsQuranFont(all), long: all.join('').length > MAY_NOT_FIT || all.join('\n').split('\n').length > 15,
+        number: i + 1, quran: needsQuranFont(all),
         text: shown(text), options: options.map(option), answer: option(options[correct], correct),
       }
     }),
