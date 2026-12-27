@@ -1,7 +1,7 @@
 'use client'
 
 // What the reader does beside showing pages: it asks whether the book may still be seen, and saves the last page
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { failureOf, pageAddress, type PageFailure } from './page-store'
 
 export const SAVE_AFTER_MS = 2000
@@ -30,6 +30,26 @@ async function checkAccess(fileId: string, page: number): Promise<End | null> {
   }
 }
 
+/** Runs after a logout in another tab. Twice, because a slow logout can end after the first time */
+export function useAfterLogout(run: () => void): void {
+  const latest = useRef(run)
+  useEffect(() => { latest.current = run })
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return
+    const channel = new BroadcastChannel(SESSION_CHANNEL)
+    let timers: ReturnType<typeof setTimeout>[] = []
+    channel.onmessage = () => {
+      timers.forEach(clearTimeout)
+      timers = [AFTER_LOGOUT_MS, 5 * AFTER_LOGOUT_MS].map((wait) => setTimeout(() => latest.current(), wait))
+    }
+    return () => {
+      timers.forEach(clearTimeout)
+      channel.close()
+    }
+  }, [])
+}
+
 /** Asks again when the reader may show a page that the user may not see any more (design 8.4) */
 export function useAccessCheck(fileId: string, page: number, onEnd: (end: End) => void) {
   const latest = useRef({ page, onEnd })
@@ -37,23 +57,23 @@ export function useAccessCheck(fileId: string, page: number, onEnd: (end: End) =
     latest.current = { page, onEnd }
   })
 
+  const check = useCallback(
+    () => void checkAccess(fileId, latest.current.page).then((end) => end && latest.current.onEnd(end)),
+    [fileId]
+  )
+  useAfterLogout(check)
+
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const check = () => void checkAccess(fileId, latest.current.page).then((end) => end && latest.current.onEnd(end))
     // Back from the memory of the browser
     const shown = (event: PageTransitionEvent) => event.persisted && check()
     const visible = () => document.visibilityState === 'visible' && check()
-    const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(SESSION_CHANNEL)
-    if (channel) channel.onmessage = () => (timer = setTimeout(check, AFTER_LOGOUT_MS))
     window.addEventListener('pageshow', shown)
     document.addEventListener('visibilitychange', visible)
     return () => {
-      clearTimeout(timer)
-      channel?.close()
       window.removeEventListener('pageshow', shown)
       document.removeEventListener('visibilitychange', visible)
     }
-  }, [fileId])
+  }, [check])
 }
 
 /** Two seconds after a page is shown, and when the page of the site is left. A failure is silent (design 8.3) */
