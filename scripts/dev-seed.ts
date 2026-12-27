@@ -3,6 +3,7 @@ import { env } from '@/lib/config/env'
 import { seedAll } from './dev-seed/index'
 import { SeedError } from './dev-seed/tools'
 import { runScript } from './run-script'
+import { otherSecret } from './same-secret'
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]']
 // A server can also have its real database on localhost, so the name counts too
@@ -17,6 +18,8 @@ async function seed(): Promise<string | void> {
   if (!SAFE_NAME.test(url.pathname)) {
     return 'Development seed runs only on alakademia_dev or a database whose name starts with alakademia_test'
   }
+  const stop = await otherSecret()
+  if (stop) return stop
   try {
     await seedAll(new Date())
   } catch (error) {
