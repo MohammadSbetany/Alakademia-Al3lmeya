@@ -4,32 +4,28 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 
 ## Now
 
-**Stopped on 2026-12-27 about 09:35, because the computer was turned off.** No subagent runs. All work is in local Git branches, nothing is pushed.
+**State on 2026-12-27, 13:55.** All lanes that were open in the morning are joined and in `master` (`834921b`). On that version 1,908 unit tests, 88 browser tests and the integration tests of every changed area passed. `alakademia_dev` has all 18 migrations.
 
-The worktrees were in `/private/tmp/...` and may be gone after a restart. The branches stay. Make a worktree again with `git worktree prune` and `git worktree add <folder> <branch>`, then `npm install` and `npm run prisma:generate` in it.
+Worktrees are in `/private/tmp/claude-501/s/129028838289/scratchpad/wt/` and `/private/tmp/claude-501/s/600476015816/scratchpad/wt/`. If they are gone: `git worktree prune`, `git worktree add <folder> <branch>`, then `npm install` and `npm run prisma:generate` in it. If the project folder is renamed, Git stops working in all of them: run `git worktree repair <folders>` from the main folder.
 
-**Before books go live:** finish the open medium problems of `lane/review-exams` below.
+**Next round:** `lane/attendance` is the joined branch for the next merge (`master`, spec 5 tasks 28 to 30, spec 8 tasks 9 to 13). `lane/review-exams` (last commits of the book review) comes into it.
 
-**First step: finish the joining.** `lane/review-auth` is the joined branch. Its last commit is `b5d1bc7`: all of `master` plus bank, exams (task 21), lectures, people, reader, academics and accounts. Type check and the changed exam tests pass. No full run and no browser run yet. Merge into it, in this order: `lane/books`, `lane/word`, `lane/practice`, `lane/review-word`, `lane/exam-screen`, `lane/exams`, `lane/review-exams`, `lane/student-books`, `lane/grades`, the newer commits of `lane/accounts` and `lane/academics`. Then one full run, then into `master`. After that, in the main folder: `npm install`, `npm run prisma:generate`, `npx prisma migrate deploy`, and the owner restarts `npm run dev`.
-
-| Branch | Finished | Open |
+| Branch | Work | State |
 |---|---|---|
-| `lane/books` | Spec 3 tasks 23 to 26, 32, 33, 34, 41 | Nothing |
-| `lane/word` | Spec 6 tasks 34 to 40 | 43 is built, but 13 of 957 tests failed in its last run and are not examined. 42 and 43 need the type check and a look at 360 px before they are ticked |
-| `lane/practice` | Spec 10 tasks 1 to 13 | 15 to 19 |
-| `lane/review-practice` | Nothing yet | Spec 10 task 14: the attacks are written in `tests/integration/zz/probe.test.ts` but not run. Correct `OUT` in it, run, fix, delete it. Known low problem: `setReportsClosed()` writes an ID in capital letters to the audit log |
-| `lane/review-word` | Security review of bank, import and exams: 3 medium and 2 low problems fixed | Nothing |
-| `lane/grades` | Spec 8 tasks 1 to 8 and 23 | Next is task 9, then 10 to 13. Task 9 uses `transferredTo` of `grade-facts.ts` |
-| `lane/academics` | Spec 2 tasks 39, 40, 61 and warning W55 | `security-operations`: only notes and experiments, no requirements and design yet |
-| `lane/accounts` | Spec 7 server, tasks 1 to 12 (`7d148f9`) | An independent review (task 24). The prototype of spec 8 still adds `exam_attempt_continued`: do not copy it, the owner refused it |
-| `lane/exam-screen` | Spec 7 tasks 13 to 17, 19, 23. Also a fix: `MakeupRequest` could not save | The last clean commit is `e42861e`. Before merging the WIP commit: run `zz-look`, `permissions` and `accessibility`, look at the result page, delete `tests/e2e/zz-look.spec.ts` |
-| `lane/student-books` | Spec 3 task 39, code and 69 tests | The random comparison takes 56 s and must also find a wrong result date. Then tick the task |
-| `lane/review-exams` | Security review of the book server (spec 3, task 22). Fixed: a 100 KB PDF could stop the whole site (serious), many uploads at once (medium) | **Medium, open:** limit of 10,000 pages (written, its test fails); a picture shared by all pages makes 630 MB of 31 MB (plan: column `pages_bytes`, limit 2 GB). Low: file left after a cancelled upload start, null character in a title, cached 404 under `/pdfjs/`. Not attacked yet: roles, origins, IDs of others, endless bodies, storage failures, headers on the built site. Delete `tests/attack-wip/` at the end |
-| `lane/exams` | Spec 6 tasks 21 and 27, and a queue lock per exam (`4a45eec`): code that locks an exam must use `lockExam()` or `shareExam()` | The tests of spec 7 were not all run with the new lock |
+| `lane/grades` | Spec 8 tasks 17, 18, 15 | Being built |
+| `lane/grades-exams` | Spec 8 task 14 | Being built |
+| `lane/review-grades` | Independent review of spec 8 tasks 1 to 13 and 23 | Running |
+| `lane/results` | Spec 9 phases 1 and 2 | Being built |
+| `lane/academics` | `security-operations`: requirements, design, tasks | Being written |
 
-**Next work after the joining:** spec 2 tasks 42, 43, 36, 51 to 58; spec 3 tasks 35 to 38 (WebKit), 40, 42 to 49; spec 5 tasks 28 to 30, 35 to 41; spec 6 tasks 44 to 51; spec 7 tasks 18, 20 to 22, 24 to 31; spec 9: review the draft design, then tasks.
+**Open work:** spec 2 tasks 36, 51 to 58; spec 3 tasks 35 to 38, 42 to 49; spec 5 tasks 35 to 41; spec 6 tasks 44 to 51; spec 7 tasks 24 (server done; screen, result and staff pages open) to 31; spec 8 tasks 14 to 22 and 24 to 41; spec 9 tasks 1 to 22; spec 10 tasks 15 to 19.
 
-- Run `tests/integration/.../rate-limit.test.ts` ("exactly 200 of 260 for one IP") again on a quiet computer: it failed once at a very high load.
+- **Before the site goes live (medium):** a general request limit. One user with 1,500 parallel requests slows the site for others by up to 10 s. It belongs to `security-operations`.
+- Spec 8 must show on the waiting list the warnings that stopped an automatic placement (spec 2, 15.2), with `planPlacement`.
+- Every lock has one fixed order: §6.1 of `academic-structure/design.md`. A new lock gets its place there first.
+- `useChange` adds `confirmed` to every input: a strict schema without it refuses the form. Test each form with its real action.
+- `entriesOf()` in the tests returns the audit entries of one change in random order.
+- The page of a running exam has no logout button, on purpose (spec 1, 12.7).
 - New Arabic texts wait for the owner at the text tasks of the specs. No question to the owner is open.
 - **Login (owner, final):** only phone number + ID number, no password, no activation code, for every role.
 - Spec 1: open are only tasks 37 and 41 (with the owner) and 42 (final check).
@@ -41,15 +37,15 @@ The worktrees were in `/private/tmp/...` and may be gone after a restart. The br
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Built and reviewed. 37 and 41 (with the owner) and 42 are open |
-| 2 | academic-structure | Requirements (253 criteria), design and tasks (60) approved. Building, 37 of 60 tasks are on `master`. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
-| 3 | books-library | Requirements (128 criteria), design and tasks (49 in 18 phases) approved. Phases 1 to 13 need nothing open from spec 2; phases 1 to 3 (tasks 1 to 8) are on `master` and reviewed; phases 4 to 7 are being built in `lane/books`. `prototype/` in the spec folder is the tested start for the code. Host must allow answers of up to 60 minutes, so not Vercel |
+| 2 | academic-structure | Built: all code tasks are on `master`. Open: reviews (36, 51), seed, browser tests, final checks. Task 58 deletes `prototype/` |
+| 3 | books-library | Server, reader, upload and "كتبي" are built. The security review of the server is done (task 22). Open: 35 to 38, 42 to 49. Host must allow answers of up to 60 minutes, so not Vercel |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
-| 5 | lectures-attendance | Requirements (123 criteria) and design and tasks (41 in 13 phases) approved. Phases 1 to 6 (tasks 1 to 19) are on `master`; the pages (phases 7 and 8) are being built in `lane/lectures`. Phases 1 to 7 need nothing open from spec 2. `prototype/` in the spec folder is the tested start for the code |
-| 6 | question-bank-exams | Requirements (147 criteria), design and tasks (51 in 18 phases) approved. Phases 1 to 10 need nothing open from other specs. Phases 1, 3 and 4 are on `master`. Phases 8 and 9 are being built in `lane/exams`, tasks 6, 11 to 17 in `lane/word`, the bank pages in `lane/bank`. The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
-| 7 | exam-taking | Requirements (149 criteria) design and tasks (31 in 12 phases) approved. Task 12 (login that returns to the exam) is on `master`. The server is being built in `lane/accounts`, the exam screen in `lane/exam-screen`. `prototype/` in the spec folder is the tested start for the code |
-| 8 | grades | Requirements (141 criteria), design and tasks (41 in 14 phases) approved. Being built in `lane/grades`. `prototype/` in the spec folder is the tested start for the code |
-| 9 | results-publishing | Requirements approved (61 criteria). `design.md` is a draft that is not reviewed yet; its `prototype/` was run. It needs one new package, Typst (Apache-2.0) |
-| 10 | practice-exams | Requirements (68 criteria) design and tasks (19 in 7 phases) approved, also after answer 48. Questions come from the bank, without AI. The server is being built in `lane/practice`. `prototype/` in the spec folder is the tested start for the code |
+| 5 | lectures-attendance | Built: tasks 1 to 34. Open: security review (35), seed, browser tests, final checks |
+| 6 | question-bank-exams | Built: tasks 1 to 43. Open: security review (44), seed, browser tests, final checks. The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
+| 7 | exam-taking | Built: tasks 1 to 23. The security review of the server is done. Open: review of the screen, result and staff pages (24), 25 to 31 |
+| 8 | grades | Tasks 1 to 13 and 23 are built. 14, 15, 17 and 18 are being built, and 1 to 13 are being reviewed |
+| 9 | results-publishing | Requirements (61 criteria), design and tasks (22 in 6 phases) approved. Phases 1 and 2 are being built. One new package: `@myriaddreamin/typst-ts-node-compiler` 0.7.0 (Apache-2.0) |
+| 10 | practice-exams | Built and reviewed for security: tasks 1 to 14. Open: 15 to 19 |
 
 Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. The reviews of spec 1 (login, sessions, account pages) are done (2026-12-27).
 
@@ -94,7 +90,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 
 The owner wants few tests (2026-12-27): only the tests of what changed. The full run below only once in a while: after several merges and at the end of each spec.
 
-**Not in a full run yet:** the logo, and everything merged after it. Merged since then: the logo, spec 2 phase 4, the login review, spec 5 phases 1 to 3, the browser tests of spec 1, spec 2 tasks 20 to 23 and 28 to 30, spec 3 phases 1 to 3, the colors, the link on the logo, spec 2 tasks 31, 32, 59, 60 (all unit and academics integration tests passed). Merged at 08:35: spec 6 phases 1, 3, 4, spec 5 phases 4 to 6, spec 2 tasks 24 to 27 and 33 to 35, spec 7 task 12, the security fixes, the dashboard icons. Before that merge all 1,037 unit tests, 1,017 integration tests (classes, lectures, login) and 54 browser tests (permissions, accessibility, login) passed.
+**Last full run:** 2026-12-27 on the joined branch: all unit tests, all 3,145 integration tests (5 failures, all corrected and run again) and all 88 browser tests. Not in a full run yet: spec 5 tasks 28 to 30 and spec 8 tasks 9 to 13.
 
 `npm run check` runs everything in order. To save time, run `prisma:generate`, `typecheck` and `build` first, because some integration tests start the built server. Then at the same time: `test:unit`, two halves of the integration tests (`npx vitest run --project integration --shard=1/2` and `2/2`), and `npm audit`. Two integration runs at the same time need different `TEST_DATABASE_URL` names.
 

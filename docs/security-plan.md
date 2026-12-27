@@ -52,6 +52,7 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 - `HMAC_SECRET` has a separate safe backup: without it nobody can log in, and with it and the database someone could find ID numbers
 - No development accounts on the real site, and no real data in test databases
 - PostgreSQL runs with `log_error_verbosity = terse`. Otherwise a duplicate ID number writes its HMAC into the log of the database
+- The proxy in front of the site limits requests that are not finished: Next.js keeps up to 11 MB of each one in memory before the login check, and 100 requests from visitors used about 700 MB. The settings are in [deployment.md](deployment.md)
 - The database is not open to the internet, the connection to it is encrypted, and the app uses a role that cannot change `audit_logs` or the tables
 - Storage bucket is private
 - Encrypted backups in another place, with a tested restore
