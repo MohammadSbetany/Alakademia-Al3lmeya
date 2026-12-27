@@ -310,6 +310,8 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 13.7 THE system SHALL document that HMAC_SECRET must be backed up securely and never changed, because changing it breaks login for every user
 
+13.8 THE system SHALL refuse a name that contains 7 or more digits in a row, also with spaces or dashes between them, because a name is shown in lists and saved in the audit log, and could hold an ID or phone number typed in the wrong field
+
 ### Requirement 14: Audit Log Foundation
 
 **User Story:** As an admin, I need security-relevant events recorded so that I can investigate suspicious activity.

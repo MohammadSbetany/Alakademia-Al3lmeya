@@ -773,7 +773,7 @@ type ErrorResponse = {
 |----------|-----|---------|
 | Invalid phone format | `account.phoneInvalid` | صيغة رقم الهاتف غير صحيحة |
 | Invalid ID number format | `account.idNumberInvalid` | رقم الهوية يجب أن يتكون من 9 أرقام |
-| Name without letters, or longer than 100 characters | `account.nameInvalid` | اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف |
+| Name without letters, with 7 or more digits in a row, or longer than 100 characters | `account.nameInvalid` | اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف |
 | Role other than teacher or student | `account.roleInvalid` | اختر الدور: معلم أو طالب |
 | Duplicate ID number | `account.idNumberTaken` | رقم الهوية مستخدم بالفعل |
 | Invalid credentials | `auth.invalidCredentials` | بيانات الدخول غير صحيحة |

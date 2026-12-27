@@ -125,6 +125,7 @@ describe('editing an account', () => {
   it.each([
     ['fullName', '', 'account.nameInvalid'],
     ['fullName', 'ا'.repeat(101), 'account.nameInvalid'],
+    ['fullName', 'مريم 123456789', 'account.nameInvalid'],
     ['phoneNumber', '12', 'account.phoneInvalid'],
     ['idNumber', '12345678', 'account.idNumberInvalid'],
   ])('refuses the %s "%s" and changes nothing', async (field, value, error) => {
