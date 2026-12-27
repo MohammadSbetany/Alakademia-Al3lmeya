@@ -6,7 +6,7 @@ export { fitsAsNextClass, newYearDates, yearName } from './rules'
 export { authorizeChange, runAction } from './server-context'
 export type { StudyYear, YearDates } from './state'
 export {
-  createAcademicYear, createClass, createSubject, setNextClass, updateAcademicYear, updateSubject,
-  type NewClassSubject,
+  addClassSubject, createAcademicYear, createClass, createSubject, removeClassSubject, setNextClass,
+  updateAcademicYear, updateSubject, type NewClassSubject, type RefusedStudent,
 } from './structure'
 export type { Warning, WarningCode, WarningGroup } from './warnings'

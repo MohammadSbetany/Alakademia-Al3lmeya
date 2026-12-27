@@ -934,14 +934,14 @@ The form for a new year fills in September 1 to June 30 with `newYearDates(exist
 
 1. The subject must be available, also when an existing offering is chosen, because a stopped subject is not in the list for picking (3.5): `staleData`. An existing offering must fit in academic year, semester and subject: `offeringDoesNotFit`.
 2. The class already has the subject in this semester: `subjectAlreadyInClass`. In the other semester: W3. More than 3: W2. Semester ended: W4.
-3. For each selected student with an open main membership: enroll through that membership, with the counted year of §8. W1, W8 and W9 per student. A student who is already in the offering is refused with `alreadyInOffering`.
+3. For each selected student with an open main membership: enroll through that membership, with the counted year of §8. W1, W8 and W9 per student. A student who is already in the offering is refused with `alreadyInOffering`, and the others are saved. If a selected student has no open main membership in this class any more, the whole request is `staleData`.
 4. The page selects by default all students with fewer than 3 subjects in this semester.
 5. `created_at` of the new row is set to `c.now`, also in `createClass`. §8.1 compares it with `result_at`.
 
 **`removeClassSubject`**
 
-1. Active enrollments through this class today, from main and subject-only memberships: W5 with the number of students. Semester ended and the class has enrollments: W4.
-2. Set `removed_at` to `c.now`. End the active enrollments with the kind `SUBJECT_REMOVED`, one `student_actions` row per student with the same time.
+1. Active enrollments through this class today, from main and subject-only memberships: W5 with the number of students. Semester ended and the class has completed enrollments in it: W4. An enrollment that ended early gives no warning.
+2. Set `removed_at` to `c.now`. End the active enrollments with the kind `SUBJECT_REMOVED`, one `student_actions` row per student with the same time. `endEnrollments` and `endMemberships` in `academic-changes.ts` need one query each for any number of students.
 3. End subject-only memberships that are now empty (8.10).
 4. The offering, its teachers and the enrollments through other classes stay (5.15, 5.16).
 
@@ -1580,7 +1580,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 | `year_result_*` | action, student, class, membership, `old`, `new` |
 | `year3_recitation_*` | entry, student, `old`, `new` with result and date |
 
-- One entry per student (21.3). A class subject that is added or removed writes one entry for the class and one `enrollment_created` or `enrollment_ended` per student.
+- One entry per student (21.3). A class subject that is added or removed writes one entry for the class and one `enrollment_created` or `enrollment_ended` per student. The entry of the class has the warnings about the class, and the entry of a student the warnings about this student. `enrollment_ended` has `kind: 'SUBJECT_REMOVED'` instead of a reason, and `membershipEnded` if an empty subject-only membership ended with it.
 - Everything is written in the same transaction, so a failed entry undoes the change (21.4).
 - **Nothing sensitive:** IDs, dates, names of classes and subjects. No phone or ID number (21.5). The reason is free text, so in the audit entry every run of 7 or more digits (0123 or ٠١٢٣) becomes "…". Admin still sees the full reason in the academic record.
 

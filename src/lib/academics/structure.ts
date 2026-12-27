@@ -1,19 +1,25 @@
 import { randomUUID } from 'node:crypto'
 import type { Semester } from '@/generated/prisma/client'
 import * as rows from '@/lib/db/queries/academic-changes'
-import { loadClasses, loadOffering, loadYear } from '@/lib/db/queries/academic-state'
+import { loadClasses, loadOffering, loadStudents, loadYear } from '@/lib/db/queries/academic-state'
 import type { MessageKey } from '@/lib/i18n'
 import { normalizeName } from '@/lib/security'
 import { fail, recordChange, runChange, type Change, type ChangeContext, type Outcome } from './change'
-import { changedSemesters, classSubjectWarnings, fitsAsNextClass, yearDatesError } from './rules'
-import type { OfferingState, StudyYear, YearDates, YearState } from './state'
-import { groupWarnings, unconfirmed } from './warnings'
+import {
+  changedSemesters, classSubjectWarnings, countedYear, endsWithItsLast, enrollmentStatus, fitsAsNextClass, openMain,
+  semesterEnded, subjectWarnings, yearDatesError,
+} from './rules'
+import type { OfferingState, StudentState, StudyYear, YearDates, YearState } from './state'
+import { groupWarnings, unconfirmed, type Warning, type WarningGroup } from './warnings'
 
 // Years, subjects, classes, offerings and teachers (Requirements 2 to 6).
 
 type Op<I, T = null> = (ctx: ChangeContext, input: I) => Promise<Outcome<T>>
 /** The fingerprints of the warnings that admin saw. Empty on the first try */
 type Confirmed = { confirmed: string[] }
+
+/** A student whom the action leaves out, while it is saved for the others (7.12) */
+export type RefusedStudent = { studentId: string; name: string; error: MessageKey }
 
 const DONE = { success: true as const, data: null }
 
@@ -164,6 +170,121 @@ export const createClass: Op<NewClass & Confirmed, { id: string }> = (ctx, input
     const details = { classId: id, new: { ...values, subjects }, warnings: groups.flatMap((g) => g.warnings) }
     await recordChange(c, [{ action: 'class_created', details }])
     return { success: true, data: { id } }
+  })
+
+/** The warnings about the whole action, or about one student, for the audit entry (1.9) */
+const warningsFor = (groups: WarningGroup[], studentId?: string): Warning[] =>
+  groups.find((group) => group.student?.id === studentId)?.warnings ?? []
+
+/** The offerings that count for the student in 9.1 */
+const countingOfferings = (s: StudentState): OfferingState[] =>
+  s.enrollments.filter((e) => !e.endedOn).map((e) => e.offering)
+
+/** 5.3 to 5.13. Enrolls the selected students, who have an open main membership in the class */
+export const addClassSubject: Op<
+  { classId: string; studentIds: string[] } & NewClassSubject & Confirmed,
+  { refused: RefusedStudent[] }
+> = (ctx, input) =>
+  runChange(ctx, async (c) => {
+    const { classId } = input
+    const target = (await loadClasses(c.tx, [classId])).get(classId)
+    if (!target) return fail('academics.staleData')
+    const pick = await pickOffering(c, target.year, input)
+    if ('error' in pick) return fail(pick.error)
+    const { offering } = pick
+    const existing = target.links.filter((link) => !link.removedAt).map((link) => link.offering)
+    if (existing.some(sameSubject(offering))) return fail('academics.subjectAlreadyInClass', 'subjectId')
+
+    const groups = groupWarnings(null, classSubjectWarnings(existing, [offering], c.today))
+    const students = await loadStudents(c.tx, input.studentIds)
+    const refused: RefusedStudent[] = []
+    const enrollments: rows.NewEnrollment[] = []
+    for (const studentId of new Set(input.studentIds)) {
+      const student = students.get(studentId)
+      const membership = student && openMain(student)
+      if (!student || membership?.class.id !== classId) return fail('academics.staleData')
+      const counting = countingOfferings(student)
+      if (counting.some((o) => o.id === offering.id)) {
+        refused.push({ studentId, name: student.name, error: 'academics.alreadyInOffering' })
+        continue
+      }
+      // Never null for a main membership
+      const counted = countedYear(student, offering, { classId, studyYear: target.studyYear, kind: 'MAIN' }, c.today)!
+      enrollments.push({
+        id: randomUUID(), studentId, membershipId: membership.id, offeringId: offering.id,
+        countedStudyYear: counted.year, countedYearSource: counted.source,
+        startedOn: c.today, startActionId: randomUUID(),
+      })
+      const warnings = subjectWarnings(counting, [...counting, offering], [offering])
+      if (!student.active) warnings.push({ code: 'W9', params: {} })
+      groups.push(...groupWarnings({ id: studentId, name: student.name }, warnings))
+    }
+    const stop = unconfirmed(groups, input.confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+
+    if (pick.isNew) await rows.insertOfferings(c.tx, [offering])
+    await rows.insertClassSubjects(c.tx, classId, [offering], c.now)
+    await rows.insertActions(c.tx, enrollments.map((e) => ({ id: e.startActionId, studentId: e.studentId })), c)
+    await rows.insertEnrollments(c.tx, enrollments)
+    const { id: offeringId, subjectId, semester } = offering
+    await recordChange(c, [
+      {
+        action: 'class_subject_added',
+        details: { classId, offeringId, subjectId, semester, warnings: warningsFor(groups) },
+      },
+      ...enrollments.map((e) => ({
+        action: 'enrollment_created' as const,
+        details: {
+          actionId: e.startActionId, studentId: e.studentId, classId, offeringId, enrollmentId: e.id,
+          countedStudyYear: e.countedStudyYear, date: c.today, warnings: warningsFor(groups, e.studentId),
+        },
+      })),
+    ])
+    return { success: true, data: { refused } }
+  })
+
+/** 5.12 to 5.16. Ends the active enrollments through this class. The offering, its teachers and other classes stay */
+export const removeClassSubject: Op<{ classSubjectId: string } & Confirmed> = (ctx, input) =>
+  runChange(ctx, async (c) => {
+    const link = await rows.findOpenClassSubject(c.tx, input.classSubjectId)
+    if (!link) return fail('academics.staleData')
+    const { classId, offeringId } = link
+    const offering = (await loadOffering(c.tx, offeringId))!
+    const students = await loadStudents(c.tx, await rows.findStudentsThrough(c.tx, classId, offeringId))
+    const ending = [...students.values()].flatMap((student) =>
+      student.enrollments
+        .filter((e) => e.offering.id === offeringId && enrollmentStatus(student, e, c.today) === 'ACTIVE')
+        .map((enrollment) => {
+          const membership = student.memberships.find((m) => m.id === enrollment.membershipId)!
+          return { student, enrollment, membership, actionId: randomUUID(), endedOn: c.today }
+        })
+    )
+    const warnings: Warning[] = []
+    if (students.size > 0 && semesterEnded(offering, c.today)) {
+      warnings.push({ code: 'W4', params: { subject: offering.subject } })
+    }
+    if (ending.length > 0) warnings.push({ code: 'W5', params: { count: ending.length } })
+    const groups = groupWarnings(null, warnings)
+    const stop = unconfirmed(groups, input.confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+
+    const emptied = ending.filter((e) => endsWithItsLast(e.student, e.membership, [e.enrollment]))
+    await rows.markClassSubjectRemoved(c.tx, input.classSubjectId, c.now)
+    await rows.insertActions(c.tx, ending.map((e) => ({ id: e.actionId, studentId: e.student.id })), c)
+    await rows.endEnrollments(c.tx, 'SUBJECT_REMOVED', ending.map((e) => ({ ...e, id: e.enrollment.id })))
+    await rows.endMemberships(c.tx, 'SUBJECT_REMOVED', emptied.map((e) => ({ ...e, id: e.membership.id })))
+    const { subjectId, semester } = offering
+    await recordChange(c, [
+      { action: 'class_subject_removed', details: { classId, offeringId, subjectId, semester, warnings } },
+      ...ending.map((e) => ({
+        action: 'enrollment_ended' as const,
+        details: {
+          actionId: e.actionId, studentId: e.student.id, classId, offeringId, enrollmentId: e.enrollment.id,
+          kind: 'SUBJECT_REMOVED', date: c.today, membershipEnded: emptied.includes(e),
+        },
+      })),
+    ])
+    return DONE
   })
 
 /** 15.3. Null takes the next class away */

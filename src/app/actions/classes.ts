@@ -3,7 +3,8 @@
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import {
-  authorizeChange, changeInput, createClass, fail, runAction, setNextClass, type Outcome,
+  addClassSubject, authorizeChange, changeInput, createClass, fail, removeClassSubject, runAction, setNextClass,
+  type Outcome, type RefusedStudent,
 } from '@/lib/academics'
 
 const { id, name, studyYear, semester, confirmed } = changeInput
@@ -24,6 +25,28 @@ export async function createClassAction(raw: unknown): Promise<Outcome<{ id: str
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, newClass, raw, createClass, (created) => redirect(`/admin/classes/${created.id}`))
+}
+
+const addedSubject = z.strictObject({
+  classId: id,
+  ...classSubject,
+  studentIds: z.array(id).max(1_000),
+  confirmed,
+})
+
+/** The result names the students who were not enrolled, because they are in the offering already */
+export async function addClassSubjectAction(raw: unknown): Promise<Outcome<{ refused: RefusedStudent[] }>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, addedSubject, raw, addClassSubject)
+}
+
+const removedSubject = z.strictObject({ classSubjectId: id, confirmed })
+
+export async function removeClassSubjectAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, removedSubject, raw, removeClassSubject)
 }
 
 const nextClass = z.strictObject({ id, nextClassId: id.nullable() })

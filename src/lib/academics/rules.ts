@@ -123,6 +123,12 @@ export const endingWith = (s: StudentState, membershipId: string, day: Day): Enr
       e.membershipId === membershipId && !e.endedOn && e.offering.year.semesterEnd[e.offering.semester] > day
   )
 
+/** 8.10: a subject-only membership ends together with its last enrollment. A completed one keeps it open */
+export const endsWithItsLast = (s: StudentState, m: MembershipState, ending: EnrollmentState[]): boolean =>
+  m.kind === 'SUBJECT_ONLY' &&
+  isOpen(m) &&
+  !s.enrollments.some((e) => e.membershipId === m.id && !e.endedOn && !ending.includes(e))
+
 const latest = (memberships: MembershipState[]): MembershipState | undefined =>
   memberships.toSorted((a, b) => b.openedAt.getTime() - a.openedAt.getTime())[0]
 

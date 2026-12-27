@@ -1,5 +1,5 @@
-import type { Prisma, Role, Semester } from '@/generated/prisma/client'
-import { fromColumn, toColumn } from '@/lib/academics/calendar'
+import { Prisma, type CountedYearSource, type EndKind, type Role, type Semester } from '@/generated/prisma/client'
+import { fromColumn, toColumn, type Day } from '@/lib/academics/calendar'
 import type { OfferingState, YearDates } from '@/lib/academics/state'
 
 type Tx = Prisma.TransactionClient
@@ -135,3 +135,80 @@ export async function findNextClassId(tx: Tx, id: string): Promise<string | null
 export async function saveNextClass(tx: Tx, id: string, nextClassId: string | null): Promise<void> {
   await tx.class.update({ where: { id }, data: { nextClassId } })
 }
+
+/** Null: it does not exist, or was removed */
+export function findOpenClassSubject(tx: Tx, id: string): Promise<{ classId: string; offeringId: string } | null> {
+  return tx.classSubject.findUnique({
+    where: { id, removedAt: null },
+    select: { classId: true, offeringId: true },
+  })
+}
+
+export async function markClassSubjectRemoved(tx: Tx, id: string, removedAt: Date): Promise<void> {
+  await tx.classSubject.update({ where: { id }, data: { removedAt } })
+}
+
+// ---- Students ----
+
+/** The students with an active or completed enrollment in the offering through this class */
+export async function findStudentsThrough(tx: Tx, classId: string, offeringId: string): Promise<string[]> {
+  const rows = await tx.enrollment.findMany({
+    where: { offeringId, endedOn: null, membership: { classId } },
+    select: { studentId: true },
+    orderBy: { studentId: 'asc' },
+  })
+  return rows.map((row) => row.studentId) // Once each: a student has one such enrollment per offering
+}
+
+/** One row for each student whom a change concerns. Enrollments and memberships point to it */
+export async function insertActions(
+  tx: Tx,
+  actions: { id: string; studentId: string }[],
+  { actorId, now }: { actorId: string | null; now: Date }
+): Promise<void> {
+  await tx.studentAction.createMany({
+    data: actions.map(({ id, studentId }) => ({ id, studentId, recordedById: actorId, createdAt: now })),
+  })
+}
+
+export type NewEnrollment = {
+  id: string
+  studentId: string
+  membershipId: string
+  offeringId: string
+  countedStudyYear: number
+  countedYearSource: CountedYearSource
+  startedOn: Day
+  startActionId: string
+}
+
+export async function insertEnrollments(tx: Tx, enrollments: NewEnrollment[]): Promise<void> {
+  await tx.enrollment.createMany({
+    data: enrollments.map((e) => ({ ...e, startedOn: toColumn(e.startedOn) })),
+  })
+}
+
+export type Ending = { id: string; endedOn: Day; actionId: string }
+
+/** One query for all of them. A row that has already ended stays as it is */
+export async function endEnrollments(tx: Tx, kind: EndKind, endings: Ending[]): Promise<void> {
+  if (endings.length === 0) return
+  await tx.$executeRaw`
+    UPDATE enrollments SET ended_on = v.ended_on, end_kind = ${kind}::"EndKind",
+      end_action_id = v.action_id, updated_at = now()
+    FROM ${endingRows(endings)} WHERE enrollments.id = v.id AND enrollments.ended_on IS NULL`
+}
+
+export async function endMemberships(tx: Tx, kind: EndKind, endings: Ending[]): Promise<void> {
+  if (endings.length === 0) return
+  await tx.$executeRaw`
+    UPDATE class_memberships SET ended_on = v.ended_on, end_kind = ${kind}::"EndKind",
+      end_action_id = v.action_id, updated_at = now()
+    FROM ${endingRows(endings)} WHERE class_memberships.id = v.id AND class_memberships.ended_on IS NULL`
+}
+
+const endingRows = (endings: Ending[]) => Prisma.sql`
+  unnest(
+    ${endings.map((e) => e.id)}::uuid[], ${endings.map((e) => e.endedOn)}::date[],
+    ${endings.map((e) => e.actionId)}::uuid[]
+  ) AS v(id, ended_on, action_id)`

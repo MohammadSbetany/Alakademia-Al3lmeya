@@ -117,7 +117,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: several classes in one study year; a class in the middle of the year, without subjects, and of study year 1 in every academic year; W2, W3 and W4 together in one answer; a new and an existing offering, also shared between study years; an offering of another year, semester or subject; a stopped subject cannot be picked; a next class of the wrong study year or an earlier year
   - _Requirements: 2.12, 3.5, 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.8, 5.9, 5.10, 15.3_
 
-- [ ] 12. Add and remove class subjects with students
+- [x] 12. Add and remove class subjects with students
   - Prototype: `endRows` in `src/lib/academics/main-membership.ts`
   - Files: `src/lib/academics/structure.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/classes.ts`, `tests/integration/academics/class-subjects.test.ts`
   - Tests: only the selected students are enrolled, with the right counted year; W1 and W8 per student; removing ends active enrollments, keeps completed ones and does not touch other classes; an empty subject-only membership ends; an offering without a class stays; one audit entry per student
