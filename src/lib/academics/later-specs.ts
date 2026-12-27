@@ -1,4 +1,5 @@
 import type { Prisma, YearResult } from '@/generated/prisma/client'
+import { hasGradeRecords } from '@/lib/db/queries/academic-records'
 import type { Change } from './change'
 import type { MembershipState, StudentState } from './state'
 import type { Warning } from './warnings'
@@ -7,14 +8,14 @@ import type { Warning } from './warnings'
 
 /**
  * W16 (12.9): the student has attendance, an exam or a grade through this membership.
- * Specs 5, 7 and 8 fill it in. Until then there is nothing to find.
+ * Each spec adds its own query: so far spec 8 with the entered grades and the semester recitations.
  */
 export async function hasAcademicRecords(
-  _tx: Prisma.TransactionClient,
+  tx: Prisma.TransactionClient,
   _studentId: string,
-  _membershipId: string
+  membershipId: string
 ): Promise<boolean> {
-  return false
+  return hasGradeRecords(tx, membershipId)
 }
 
 /** More warnings before admin records a year result. Spec 8 compares the result with the grades (W53, W54) */

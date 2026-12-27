@@ -250,8 +250,8 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Needs:** tasks 1 and 3.
 
-- [ ] 23. Record, change and configure the semester recitation (Opus)
-  - `recordRecitations()`, `changeRecitation()`, `setRequiredHizb()`, the route, and the query of `hasAcademicRecords` (add to what other specs put there).
+- [x] 23. Record, change and configure the semester recitation (Opus)
+  - `recordRecitations()`, `changeSemesterRecitation()`, `setRequiredHizb()`, the route, and the query of `hasAcademicRecords` (add to what other specs put there).
   - Design: §9.1, §9.2, §11.4, §12. Prototype: `lib/grades/recitations.ts`. Missing: route, actions, `hasAcademicRecords`
   - Files: `src/lib/grades/recitations.ts`, `src/app/api/classes/[id]/semester-recitations/route.ts`, `src/app/actions/semester-recitations.ts`, `src/lib/academics/later-specs.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/grades/recitations.test.ts`
   - Tests: hizb 1 to 60; no hizb set; future date; one student of another teacher refuses all; two teachers at once; same request again; change and cancel with old values, admin only; class of the semester after a transfer; W16; scan test: no grade or move code reads these tables

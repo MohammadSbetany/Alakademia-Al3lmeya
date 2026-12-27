@@ -678,8 +678,8 @@ decideResult:      Op<{ enrollmentId; examId; use: boolean; result: { points: st
 saveActivities:    Op<{ offeringId; percentage: string; grades: { id; value: string; seen: (string | null)[] }[] }, ActivitiesSaved>
 
 // recitations.ts
-recordRecitations: Op<{ academicYearId; semester; recitedOn: Day; results: { studentId; result }[] }, { saved: string[]; refused: { id; name }[] }>   // Admin, teacher
-changeRecitation:  Op<{ id; seen: { result; recitedOn }; result: RecitationResult | null; recitedOn: Day }>   // Admin. Null: cancelled
+recordRecitations: Op<{ classId; semester; recitedOn: Day; hizb: number[]; results: { studentId; result }[] }, { saved: string[]; refused: { id; name }[] }>   // Admin, teacher. classId: from the URL. hizb: what the page showed
+changeSemesterRecitation: Op<{ id; seen: { result; recitedOn }; result: RecitationResult | null; recitedOn: Day }>   // Admin. Null: cancelled
 setRequiredHizb:   Op<{ studyYear; semester; seen: number[]; numbers: number[] }>                              // Admin
 
 // automatic.ts. Not a Server Action, except through tryAgain
@@ -823,10 +823,11 @@ The list shows 20 students, so it calls `planPlacement()` of AS for these 20 and
 ### 9.1 Recitation
 
 - The class of the student is the main class in that semester; after a transfer the later one (11.3). It gives the study year, and the hizb numbers of that year are copied into the row (11.4).
+- So the page has one group for each main class of that semester, and sends one request for one class. A student whose main class is another one now, or other hizb numbers than the page showed: `staleData`.
 - No hizb set: nothing is saved, with 11.5. A semester that has not started, or a student without a main class then: `staleData`, because the page does not offer it. A future date: the message of AS 16.3.
 - `INSERT … ON CONFLICT DO NOTHING` on the partial unique index: the first one wins (11.8). The same person with the same result again, after a lost answer, is a success.
 - A teacher may record only for students with an enrollment that did not end early in an offering of that semester with an open assignment of the teacher (11.6). One other student in the request refuses the request.
-- No function of §3 and §8 reads these tables. A scan test checks it (11.11).
+- No function of §3 and §8 reads these tables. The scan test `tests/unit/grades/recitation-scan.test.ts` has the list of the files that know them (11.11).
 
 ### 9.2 Links to spec 2
 
@@ -961,7 +962,7 @@ A = allowed, F = forbidden (page `/403`, or the text of AS 20.2), L = `/login`, 
 | `/student/grades`, `/student/classes/[id]` | F | F | F | A, own data | L |
 | `saveActivities` | A | A; released: text of 4.11 | F | F | L |
 | `recordRecitations` | A | A for own students of 11.6; recorded: text of 11.8 | F | F | L |
-| `changePercentages`, `changePassMark`, `saveAdminGrade`, `fillWithZero`, `releaseGrades`, `endRelease`, `decideResult`, `setRequiredHizb`, `changeRecitation`, `tryAgain` | A | F | F | F | L |
+| `changePercentages`, `changePassMark`, `saveAdminGrade`, `fillWithZero`, `releaseGrades`, `endRelease`, `decideResult`, `setRequiredHizb`, `changeSemesterRecitation`, `tryAgain` | A | F | F | F | L |
 | Wrong ID | N, action `staleData` | F | F | F | L |
 
 - Queries for a teacher have the open assignment inside the query, as in AS §11. An ended assignment closes the page and the action with the next request (14.4).

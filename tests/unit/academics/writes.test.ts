@@ -40,6 +40,18 @@ const GROUPS: Record<string, Group> = {
     allowed: ['lib/db/queries/'],
     models: { Attendance: 'attendance', AttendanceValue: 'attendance_values', Lecture: 'lectures' },
   },
+  // Grades keep every old value
+  grade: {
+    allowed: ['lib/db/queries/'],
+    models: {
+      EnteredGrade: 'entered_grades',
+      ExamResultDecision: 'exam_result_decisions',
+      GradeRelease: 'grade_releases',
+      RequiredHizb: 'required_hizb',
+      SemesterRecitation: 'semester_recitations',
+      SemesterRecitationChange: 'semester_recitation_changes',
+    },
+  },
 }
 
 const root = join(import.meta.dirname, '../../..')

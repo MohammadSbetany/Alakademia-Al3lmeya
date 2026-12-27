@@ -232,6 +232,12 @@ export const everything = async () => ({
   attempts: await db.examAttempt.findMany({ orderBy: { id: 'asc' } }),
   examAnswers: await db.examAnswer.findMany({ orderBy: [{ attemptId: 'asc' }, { questionId: 'asc' }] }),
   introAnswers: await db.examIntroAnswer.findMany({ orderBy: [{ attemptId: 'asc' }, { questionId: 'asc' }] }),
+  enteredGrades: await db.enteredGrade.findMany({ orderBy: { id: 'asc' } }),
+  gradeDecisions: await db.examResultDecision.findMany({ orderBy: { id: 'asc' } }),
+  gradeReleases: await db.gradeRelease.findMany({ orderBy: { id: 'asc' } }),
+  requiredHizb: await db.requiredHizb.findMany({ orderBy: [{ studyYear: 'asc' }, { semester: 'asc' }] }),
+  semesterRecitations: await db.semesterRecitation.findMany({ orderBy: { id: 'asc' } }),
+  semesterRecitationChanges: await db.semesterRecitationChange.findMany({ orderBy: { id: 'asc' } }),
   audit: await db.auditLog.findMany({ orderBy: { id: 'asc' } }),
 })
 
