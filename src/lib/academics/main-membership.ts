@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { CountedYearSource, MembershipKind, Prisma } from '@/generated/prisma/client'
 import * as rows from '@/lib/db/queries/academic-changes'
-import { loadByMembership, loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
+import { loadByMembership, loadByMemberships, loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
 import type { MessageKey } from '@/lib/i18n'
 import type { Day } from './calendar'
 import {
@@ -238,6 +238,12 @@ function endedSubjects(created: PlannedEnrollment[], today: Day): Warning[] {
     .map((o) => ({ code: 'W4', params: { subject: o.subject } }))
 }
 
+/** For several students: W4 once for the class, and one group for each student */
+const groupsOf = (plans: MainPlan[], today: Day): WarningGroup[] => [
+  ...groupWarnings(null, endedSubjects(plans.flatMap((plan) => plan.creates), today)),
+  ...plans.flatMap(({ student, warnings }) => groupWarnings(student, warnings)),
+]
+
 type NewStudents = { classId: string; studentIds: string[]; offeringIds: string[]; startedOn: Day }
 export type AddResult = { added: string[]; refused: RefusedStudent[] }
 
@@ -267,8 +273,7 @@ export const addStudents: Op<NewStudents & Confirmed, AddResult> = (ctx, input) 
     }
     if (plans.length === 0) return fail(refused[0].error)
 
-    const groups = groupWarnings(null, endedSubjects(plans.flatMap((plan) => plan.creates), c.today))
-    for (const { student, warnings } of plans) groups.push(...groupWarnings(student, warnings))
+    const groups = groupsOf(plans, c.today)
     const stop = unconfirmed(groups, input.confirmed, c.automatic)
     if (stop) return { success: false, warnings: stop }
     await savePlans(c, plans, startedOn, groups)
@@ -368,3 +373,37 @@ export async function placeStudentIn(
 /** 15.4 to 15.11. Everything together or nothing. A student who was placed since then does not wait any more */
 export const placeStudent: Op<Placement & Confirmed, { membershipId: string }> = (ctx, input) =>
   runChange(ctx, (c) => placeStudentIn(c, input))
+
+type Placements = { membershipIds: string[]; classId: string }
+
+/**
+ * 15.12: every student gets all subjects of the class. Someone who took one of them before is refused, because
+ * admin must decide which ones to repeat. The others are placed.
+ */
+export const placeStudents: Op<Placements & Confirmed, { refused: RefusedStudent[] }> = (ctx, input) =>
+  runChange(ctx, async (c) => {
+    const ids = [...new Set(input.membershipIds)]
+    const target = (await loadClasses(c.tx, [input.classId])).get(input.classId)
+    const all = await loadByMemberships(c.tx, ids)
+    if (!target || all.length < ids.length) return fail('academics.staleData')
+    const offerings = target.links.filter((link) => !link.removedAt).map((link) => link.offering)
+    const refused: RefusedStudent[] = []
+    const plans: MainPlan[] = []
+    for (const { student, membership } of all) {
+      const studyYear = waitingStudyYear(student, membership)
+      if (!studyYear) return fail('academics.staleData') // Placed since the page was opened, for example
+      const taken = new Set(countingOfferings(student).map((o) => o.subjectId))
+      const plan = offerings.some((o) => taken.has(o.subjectId))
+        ? { error: 'academics.needsOwnPlacement' as const }
+        : planMain(student, target, offerings.map((o) => o.id), c.today)
+      if ('error' in plan) refused.push({ studentId: student.id, name: student.name, error: plan.error })
+      else plans.push({ ...plan, warnings: placementWarnings(plan, membership, studyYear) })
+    }
+    if (plans.length === 0) return fail(refused[0].error)
+
+    const groups = groupsOf(plans, c.today)
+    const stop = unconfirmed(groups, input.confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+    await savePlans(c, plans, c.today, groups)
+    return { success: true, data: { refused } }
+  })

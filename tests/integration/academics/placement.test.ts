@@ -1,9 +1,9 @@
 import '../setup/next-mocks'
 import { refresh } from 'next/cache'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { placeStudentAction } from '@/app/actions/student-record'
+import { placeStudentAction, placeStudentsAction } from '@/app/actions/student-record'
 import {
-  getStudentClasses, markAddedByMistake, placeStudent, recordRecitation, recordYearResult, setNextClass, waitingReasons,
+  getStudentClasses, markAddedByMistake, placeStudent, placeStudents, recordRecitation, recordYearResult, setNextClass, waitingReasons,
   withdrawYearResult, type Placement,
 } from '@/lib/academics'
 import { leftOutSubjects } from '@/lib/academics/rules'
@@ -248,6 +248,76 @@ describe('placeStudent', () => {
   })
 })
 
+describe('placeStudents', () => {
+  const placeAll = (membershipIds: string[], to: { id: string }, confirmed: string[] = [], today = SEPTEMBER) =>
+    placeStudents(at(admin, today), { membershipIds, classId: to.id, confirmed })
+
+  it('gives each student all subjects. Someone who took one of them before is refused, and named', async () => {
+    const [a, b] = [await klass(thisYear, 1, ['فقه@1', 'حديث@2']), await klass(nextYear, 2, ['نحو@1', 'صرف@2'])]
+    const [first, second, took] = [await finished(a), await finished(a), await finished(a)]
+    const early = await klass(thisYear, 3, ['نحو@2'])
+    await member(took.s, early, early.all, START, { kind: 'SUBJECT_ONLY', source: 'ADMIN' })
+    const ids = [first.id, second.id, took.id, first.id]
+    const { data, entries } = await entriesOf(() => saved(placeAll(ids, b)))
+    const { fullName } = await db.user.findUniqueOrThrow({ where: { id: took.s } })
+    expect(data).toEqual({ refused: [{ studentId: took.s, name: fullName, error: 'academics.needsOwnPlacement' }] })
+    expect(entries).toHaveLength(2)
+    for (const { s } of [first, second]) {
+      expect(await membershipsOf(s)).toEqual([`${a.name} MAIN ${START} PASSED`, `${b.name} MAIN ${SEPTEMBER}`])
+      expect((await countingOf(s)).filter((text) => text.startsWith(`${b.name} `))).toHaveLength(2)
+      expect(entries).toContainEqual({
+        userId: admin, action: 'class_student_added',
+        details: expect.objectContaining({ studentId: s, enrolled: b.all, warnings: [] }),
+      })
+    }
+    expect(await membershipsOf(took.s)).toHaveLength(2)
+    expect(codes(await unchanged(() => placeAll([took.id], b)))).toBe('academics.needsOwnPlacement')
+  })
+
+  it('repeating a year is a decision for each student. A subject that ended early was not taken', async () => {
+    const [a, b] = [await klass(thisYear, 1, ['فقه@1']), await klass(nextYear, 1, ['فقه@1'])]
+    const [repeats, left] = [await finished(a, 'STAYED'), await user('STUDENT')]
+    const old = await member(left, a, a.all, START, { leftOn: '2030-10-01' })
+    await saved(insist((confirmed) => recordYearResult(at(admin, JULY), { memberships: [{ id: old.id }], result: 'STAYED', confirmed })))
+    expect((await saved(placeAll([repeats.id, old.id], b))).refused).toMatchObject([{ studentId: repeats.s }])
+    expect(await countingOf(left)).toEqual([`${b.name} فقه@1 y1:CLASS counts`])
+  })
+
+  it('shows W4 once, and the other warnings for each student', async () => {
+    const [a, b] = [await klass(thisYear, 1, []), await klass(nextYear, 2, ['نحو@1', 'صرف@2'])]
+    const [first, second] = [await finished(a), await finished(a, 'STAYED')]
+    await db.user.update({ where: { id: first.s }, data: { deactivatedAt: new Date() } })
+    const run = (confirmed: string[]) => placeAll([first.id, second.id], b, confirmed, '2032-02-10')
+    const outcome = await unchanged(() => run([]))
+    if (outcome.success || !('warnings' in outcome)) throw new Error('no warnings')
+    expect(outcome.warnings.map((g) => [g.student?.id, ...g.warnings.map((w) => w.code)])).toEqual([
+      [undefined, 'W4'], [first.s, 'W9'], [second.s, 'W15'],
+    ])
+    await confirm('W15 W4 W9', run)
+  })
+
+  it('saves nobody when one of them does not wait any more, also at the same time', async () => {
+    const [a, b] = [await klass(thisYear, 1, []), await klass(nextYear, 2, ['نحو@1'])]
+    const all = [await finished(a), await finished(a), await finished(a)]
+    const ids = all.map((x) => x.id)
+    for (const [wrong, to] of [[NOBODY, b.id], [ids[1], NOBODY]]) {
+      expect(codes(await unchanged(() => placeAll([ids[0], wrong], { id: to })))).toBe('academics.staleData')
+    }
+    const answers = await Promise.all([placeAll(ids, b), placeAll(ids, b), place(ids[0], b)])
+    expect(answers.some((answer) => answer.success)).toBe(true)
+    for (const { s } of all) expect((await membershipsOf(s)).length).toBeLessThanOrEqual(2)
+    expect(codes(await unchanged(() => placeAll(ids, b)))).toBe('academics.staleData')
+  })
+
+  it('saves nothing without the audit entries', async () => {
+    const [a, b] = [await klass(thisYear, 1, []), await klass(nextYear, 2, ['نحو@1'])]
+    const membershipIds = [(await finished(a)).id, (await finished(a)).id]
+    await failsWithItsAuditEntry(at(admin, SEPTEMBER), (ctx) =>
+      placeStudents(ctx, { membershipIds, classId: b.id, confirmed: [] })
+    )
+  })
+})
+
 describe('the waiting list', () => {
   /** The reasons of these students, by the ID of their old membership. Undefined: not on the list */
   const reasonsOf = async (ids: string[], withDeactivated = true) => {
@@ -333,6 +403,24 @@ describe('placeStudentAction', () => {
     const outcome = await placeStudentAction(valid)
     // It uses the real clock, and the academic year is later. So nothing warns
     expect(outcome).toEqual({ success: true, data: { membershipId: expect.stringMatching(/^[0-9a-f-]{36}$/) } })
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+})
+
+describe('placeStudentsAction', () => {
+  let valid: object
+  beforeAll(async () => {
+    const [a, b] = [await klass(thisYear, 1, []), await klass(nextYear, 2, ['نحو@1'])]
+    valid = { membershipIds: [(await finished(a)).id, (await finished(a)).id], classId: b.id, confirmed: [] }
+  })
+  itIsAnAdminAction(placeStudentsAction, () => valid, [
+    { membershipIds: [] }, { membershipIds: ['x'] }, { membershipIds: Array(101).fill(NOBODY) }, { classId: 'x' },
+    { offeringIds: [] }, { singles: [] }, { confirmed: ['x'] },
+  ])
+
+  it('saves', async () => {
+    await logInAs('ADMIN')
+    expect(await placeStudentsAction(valid)).toEqual({ success: true, data: { refused: [] } })
     expect(refresh).toHaveBeenCalledOnce()
   })
 })
