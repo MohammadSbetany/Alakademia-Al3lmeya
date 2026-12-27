@@ -3,10 +3,13 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loginUser } from '@/app/actions/auth'
 import type { Role } from '@/generated/prisma/client'
-import { deactivateAccount, reactivateAccount } from '@/lib/accounts'
+import {
+  deactivateAccount, reactivateAccount, readAccountSearch, readOfferingSearch, saveAccountSearch, saveOfferingSearch,
+} from '@/lib/accounts'
 import { beginAttempt, dashboardPath, failAttempt, readSessionCookie, validateSession, type AuthError } from '@/lib/auth'
 import { db } from '@/lib/db'
 import * as users from '@/lib/db/queries/users'
+import { readQuestionSearch, saveQuestionSearch } from '@/lib/question-bank'
 import { computeIdNumberHmac } from '@/lib/security'
 import { waitingForLocks } from './setup/locks'
 import { captureOutput, expectNoSecrets } from './setup/no-secrets'
@@ -70,6 +73,22 @@ afterAll(() => {
 })
 
 describe('a successful login', () => {
+  it('forgets the searches of the person before, whose session ended without a logout', async () => {
+    const { person: before } = await member({ role: 'ADMIN' })
+    await submit(before)
+    await saveAccountSearch('word')
+    await saveOfferingSearch('o1', 'word')
+    await saveQuestionSearch('admin', 'a', 'word')
+    // A login that fails is not a new person
+    await submit(wrongId(before))
+    expect(await readAccountSearch()).toBe('word')
+
+    const { person, user } = await member({ role: 'ADMIN' })
+    await submit(person)
+    expect([await readAccountSearch(), await readOfferingSearch('o1'), await readQuestionSearch('admin', 'a')]).toEqual(['', '', ''])
+    expect((await currentUser())?.id).toBe(user.id)
+  })
+
   it.each(['ADMIN', 'TEACHER', 'STUDENT'] as Role[])('lets the %s in immediately, also the first time', async (role) => {
     const { person, user } = await member({ role })
     expect(await submit(person)).toBe(dashboardPath(role))
