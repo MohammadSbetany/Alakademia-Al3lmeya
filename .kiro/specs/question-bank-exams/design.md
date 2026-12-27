@@ -999,6 +999,8 @@ export async function studentQuestions(tx: Prisma.TransactionClient, examId: str
 
 **The test that finds a mistake by itself.** It asks for a response of a student, changes only the correct answers and difficulties in the database, and asks again. The two responses must be equal, byte for byte. So it does not matter under which name, in which order or in which address an answer escapes. The prototype runs it for the preview, the release check, the practice check, a refused action and a request. Then five mistakes were built in on purpose: the query of the teachers, a harmless field name, only the order of the options, only an address, only "right or wrong". It found all five.
 
+The comparison is in `tests/integration/exams/secrets.ts`: `hidesAnswers()` for every response before the results, and `hidesQuestions()`, which changes the texts, options and points, also for every response before the start. The list of files is in `tests/unit/answer-secrecy.test.ts`. A page of a student imports `lib/exams/rules.ts` and not `lib/exams`, as soon as `index.ts` exports operations that read `answer_keys`.
+
 Spec 7 adds each of its pages, actions and routes to the list of this test, and a second change for ET 13.4: the original order of questions and options. Rules for the student side:
 
 - An exam question is sent with its own ID, not the ID of the bank, and never with version, position, `added_at` or state.

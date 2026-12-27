@@ -135,7 +135,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: no difficulty, correct answer, version, position or bank ID in a student question; hidden, draft, demo, published, released, cancelled, removed and dropped questions; a draft after its semester; a makeup exam of this student; similar questions both ways; equal to a second, simple calculation; `allAllowed()` is false when the old version that a student saw has the text of a secret question, and stays true after an edit alone
   - _Requirements: 12.5, 12.6_
 
-- [ ] 9. Add the secrecy test
+- [x] 9. Add the secrecy test
   - The two tests of §9. Behaviour: ask for a response of a student, change only the answer keys, ask again, compare. Files: only listed files read `answerKey`, `answer_keys` or the items of an import preview, and no import from a student query or page reaches them. **Every later task that adds a student response or a file that reads answers adds it here.**
   - Design: §9. Prototype: `tests/exams/secrecy.test.ts`. Missing: `ImportPreview` items (they hold the correct answers); the lists are for files that do not exist yet
   - Files: `tests/integration/exams/secrecy.test.ts`, `tests/unit/answer-secrecy.test.ts`
