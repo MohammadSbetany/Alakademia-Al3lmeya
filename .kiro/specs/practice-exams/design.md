@@ -328,9 +328,9 @@ An option is saved with its key, as in ET. The key belongs to the version of the
 
 ## 7. Reports
 
-- `reportQuestion` accepts a report only when `practiceState()` shows the details (5.5). Then come the text (cleaned with `cleanText()` of QE, at most 500 characters), "already reported", and the limit of 20.
+- `reportQuestion` accepts a report only when `practiceState()` shows the details (5.5). Then come the text (cleaned with `cleanText()` of QE, at most 500 characters; one with U+0000 or half a surrogate is refused with `academics.staleData`, as in QE §3.1), "already reported", and the limit of 20.
 - `setReportsClosed` gets the IDs that admin saw. A report that arrived later is not among them and stays open (6.5). If all of them already have the wanted state, the answer is "saved" without a second entry.
-- `reportPage()` loads 20 questions with their reports, the present bank version with its correct answer, and the reported version only when it differs (6.3). Open: the oldest open report first. Closed: the one closed last first.
+- `reportPage()` loads 20 questions with their reports, the present bank version with its correct answer, and the reported version, also with its correct answer, only when it is another one (6.3). Without the answer, an edit of only the answer would look like no change. Open: the oldest open report first. Closed: the one closed last first.
 - "تراجع" stands beside each group of reports that were closed together, and opens exactly these.
 - "تعديل السؤال" is a link to the question page of QE §11.1, "إخفاء السؤال" is `setHidden` of QE §8.3. Neither closes a report.
 

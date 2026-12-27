@@ -9,7 +9,7 @@ import { importsIn, importsOf, reachedFrom, readSource, sourceFiles } from './so
  * The only files that read them: queries and operations for admin and teachers, and later for released results.
  * A task that adds such a file adds it here. A student page, action or query must never import one of them.
  */
-const READERS = ['lib/db/queries/practice-results.ts']
+const READERS = ['lib/db/queries/practice-results.ts', 'lib/db/queries/question-reports.ts']
 
 /** What student pages use. All files in app/student/ are added below */
 const STUDENT_QUERIES = ['exam-release', 'exam-view', 'own-exams', 'practice-exams', 'practice-questions'].map((name) => `lib/db/queries/${name}.ts`)

@@ -135,10 +135,10 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
 
 ### Phase 5: Reports
 
-- [ ] 12. Report a question and close reports (Opus)
+- [x] 12. Report a question and close reports (Opus)
   - `reportQuestion`, `setReportsClosed`, `openReportCount`, `reportPage`, their actions.
   - Design: §7, §11, §2.1. Prototype: the end of `operations.ts`, `src/lib/db/queries/question-reports.ts`. Missing: C3, C4; writes in the query file; the limit of 20; rollback
-  - Files: `src/lib/practice/operations.ts`, `src/lib/db/queries/question-reports.ts`, `src/app/actions/question-reports.ts`, `design.md`, `tests/integration/practice/reports.test.ts`
+  - Files: `src/lib/practice/reports.ts`, `src/lib/db/queries/question-reports.ts`, `src/app/actions/question-reports.ts`, `design.md`, `tests/integration/practice/reports.test.ts`
   - Tests: empty, 501, U+0000; three equal reports give one; the 20th and 21st; refused after 24 hours and while an exam is open; close keeps a later report; twice gives one entry; reopen; entry without text; failed entry saves nothing; 25 reported questions give pages of 20, oldest first (not proved by the design)
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 6.1, 6.2, 6.3, 6.5, 6.6, 6.8, 7.1, 8.1, 8.2, 8.4_
 
