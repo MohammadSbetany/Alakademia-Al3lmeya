@@ -1,4 +1,4 @@
-import { ClassName } from '@/components/ready-results/ClassName'
+import { ClassName } from '@/components/academics/ClassName'
 import { ShareText } from '@/components/share/ShareText'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { fillText, formatDate, formatTime, messages } from '@/lib/i18n'

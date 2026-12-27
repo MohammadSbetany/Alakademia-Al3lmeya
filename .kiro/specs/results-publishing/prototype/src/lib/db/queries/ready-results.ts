@@ -1,5 +1,7 @@
 import { Prisma } from '@/generated/prisma/client'
 import type { Semester } from '@/generated/prisma/enums'
+import type { ClassSummary } from '@/lib/academics'
+import type { EnrollmentFact } from '@/lib/grades'
 import { examReleases, isReleased } from './exam-release'
 
 // Released midterms and finals, for admin. This file reads answer_keys, so no file for students may import it.
@@ -46,10 +48,10 @@ export async function findReady(tx: Tx, f: ReadyFilter, now: Date, at: { skip: n
   return rows.map((r) => ({ ...r, releasedAt: releases.get(r.id)!.at! }))
 }
 
-export type ReadyClass = { /** The offering serves it, not only one of its students */ serves: boolean; offeringId: string; id: string; name: string; studyYear: number; startDate: string; endDate: string }
+export type ReadyClass = { /** The offering serves it, not only one of its students */ serves: boolean; offeringId: string; id: string; name: string; studyYear: ClassSummary['studyYear']; yearId: string; startDate: string; endDate: string }
 export function findReadyClasses(tx: Tx, offeringIds: string[]): Promise<ReadyClass[]> {
   return tx.$queryRaw<ReadyClass[]>`
-    SELECT x.offering_id AS "offeringId", c.id, c.name, bool_or(x.serves) AS serves, c.study_year AS "studyYear", y.start_date::text AS "startDate", y.end_date::text AS "endDate"
+    SELECT x.offering_id AS "offeringId", c.id, c.name, bool_or(x.serves) AS serves, c.study_year AS "studyYear", y.id AS "yearId", y.start_date::text AS "startDate", y.end_date::text AS "endDate"
     FROM (${servedBy} AND cs.offering_id = ANY(${uuids(offeringIds)}) UNION ${takenWith} AND n.offering_id = ANY(${uuids(offeringIds)})) x
     JOIN classes c ON c.id = x.class_id JOIN academic_years y ON y.id = c.academic_year_id
     GROUP BY x.offering_id, c.id, y.id ORDER BY c.study_year, c.name, c.id`
@@ -83,6 +85,30 @@ export async function lastGradeChanges(tx: Tx, examIds: string[], enrollmentIds:
   return new Map(rows.map((r) => [`${r.examId} ${r.enrollmentId}`, r.at]))
 }
 
+/** 5.4 for a grade that came with a transfer: the latest change, correction or release of the same exam in the old enrollments */
+export async function changesOfMovedGrades(tx: Tx, exams: ReadyExam[], facts: EnrollmentFact[], now: Date): Promise<Map<string, Date>> {
+  const pairs = exams.flatMap((exam) => facts.filter((e) => e.offering.id === exam.offeringId).flatMap((e) => {
+    const found: { key: string; examId: string; enrollmentId: string }[] = []
+    for (let old = e.transferredFrom; old; old = old.transferredFrom) {
+      const same = old.offering.exams.find((x) => x.type === exam.type)
+      if (same) found.push({ key: `${exam.id} ${e.id}`, examId: same.id, enrollmentId: old.id })
+    }
+    return found
+  }))
+  const last = new Map<string, Date>()
+  if (pairs.length === 0) return last
+  const examIds = [...new Set(pairs.map((p) => p.examId))]
+  const changes = await lastGradeChanges(tx, examIds, pairs.map((p) => p.enrollmentId)), releases = await examReleases(tx, examIds, now)
+  const corrected = new Map((await tx.exam.findMany({ where: { id: { in: examIds } }, select: { id: true, correctedAt: true } })).map((x) => [x.id, x.correctedAt]))
+  for (const { key, examId, enrollmentId } of pairs) {
+    const release = releases.get(examId)
+    for (const at of [changes.get(`${examId} ${enrollmentId}`), corrected.get(examId), release?.released ? release.at : null]) {
+      if (at && at <= now && at > (last.get(key) ?? 0)) last.set(key, at)
+    }
+  }
+  return last
+}
+
 /**
  * Which content the answers PDF of each exam has: the IDs and versions of its questions in their order. A version never
  * changes (question-bank-exams 2.1), so two equal texts here mean two equal lists of questions, options and answers
@@ -109,7 +135,7 @@ export async function readyChoices(tx: Tx, now: Date): Promise<{ classes: Omit<R
   const offerings = Prisma.sql`SELECT e.offering_id FROM exams e WHERE e.type IN ('MIDTERM', 'FINAL') AND ${isReleased(now)}`
   return {
     classes: await tx.$queryRaw`
-      SELECT c.id, c.name, c.study_year AS "studyYear", y.start_date::text AS "startDate", y.end_date::text AS "endDate"
+      SELECT c.id, c.name, c.study_year AS "studyYear", y.id AS "yearId", y.start_date::text AS "startDate", y.end_date::text AS "endDate"
       FROM classes c JOIN academic_years y ON y.id = c.academic_year_id
       WHERE c.id IN (SELECT x.class_id FROM (${servedBy} AND cs.offering_id IN (${offerings}) UNION ${takenWith} AND n.offering_id IN (${offerings})) x)
       ORDER BY y.start_date DESC, c.study_year, c.name, c.id`,

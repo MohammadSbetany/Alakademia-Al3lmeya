@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { classText } from '@/components/academics/ClassName'
 import { ReadyExam } from '@/components/ready-results/ReadyExam'
 import { ResultsWatch } from '@/components/ready-results/ResultsWatch'
 import { Navigation } from '@/components/layout/Navigation'
@@ -28,7 +29,7 @@ export default async function ReadyResultsPage({ searchParams }: Props) {
         {empty !== 'NONE' && (
           <form key={JSON.stringify(chosen)} className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-3">
             <Select label={texts.message.className} name="class" defaultValue={filter.class}
-              options={[{ value: '', label: texts.allClasses }, ...choices.classes.map((c) => ({ value: c.id, label: [c.name, messages.academics.studyYear[c.studyYear as 1], c.year].join(messages.ui.listSeparator) }))]} />
+              options={[{ value: '', label: texts.allClasses }, ...choices.classes.map((c) => ({ value: c.id, label: classText(c) }))]} />
             <Select label={texts.message.subject} name="subject" defaultValue={filter.subject} options={[{ value: '', label: texts.allSubjects }, ...choices.subjects.map((s) => ({ value: s.id, label: s.name }))]} />
             <Select label={texts.message.exam} name="exam" defaultValue={filter.exam}
               options={[{ value: '', label: texts.allExams }, ...(['MIDTERM', 'FINAL'] as const).map((value) => ({ value, label: messages.exams.type[value] }))]} />

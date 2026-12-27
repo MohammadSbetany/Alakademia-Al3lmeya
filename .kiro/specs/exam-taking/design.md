@@ -20,7 +20,7 @@ One attempt is one row. It says when it ends, and everything else follows from t
 | D8 | The order of the questions is stored at the start, also without shuffling. The order of the options is calculated from a random seed that never leaves the server | A removed question returns to its old place, an added one comes last, and moving a question in the exam changes no running attempt (4.7, 8.3, 8.4) |
 | D9 | Every answer of the server says how long the attempt still runs, and has a short mark (`tag`) for the content. Only when the mark is new, the questions come again | A correction reaches the page with the next answer (8.1). The mark does not change when only the correct answer changes (8.5) |
 | D10 | Points are calculated when somebody reads them, by one SQL query. Nothing is stored | Corrections apply at once (10.4), and saving never touches a correct answer (13.3) |
-| D11 | The limit of 120 requests is counted in the memory of the server | It protects the database, so it must not need it. With several servers the real limit is a little higher |
+| D11 | The limit of 120 requests is counted in the memory of the server. The makeup request of QE 11.6 counts too | It protects the database, so it must not need it. With several servers the real limit is a little higher. Every change holds the row of its user, so a flood of an action without a limit keeps admin from deactivating this user |
 
 **Files**
 
@@ -703,6 +703,16 @@ First of 50 questions at 1.6 Mbps and 150 ms delay, measured from the confirmati
 - The pages that are not in the prototype: `/student/exams`, all pages of staff, `ExamLink`.
 - The removal of P1 to P3 (§17) from the prototype. After it only the type check ran.
 - The tests of spec 6 ran once with real attempts, in task 3 of this spec.
+
+**Task 18, on the built site** (`tests/e2e/exam-taking.spec.ts`, 360 × 640 and desktop):
+
+- Chromium, and one run of the exam in WebKit and in Firefox. WebKit gets its session from a login in Chromium, because it drops a `Secure` cookie over `http://localhost`. So the login itself is not proved in Safari.
+- First of 50 questions at 1.6 Mbps and 150 ms delay: 0.8 s.
+- Text of 200% (the font size setting of the browser). It found two faults, both fixed: a confirm dialog lost its question, and the links and the logout button stuck out.
+- Back button: Chromium keeps no exam page (`response-cache-control-no-store`, so `pageshow.persisted` is never true). The empty page on `pagehide` has only its unit test.
+- A new version under an open exam, tried once by hand (build, open, change a text, build, restart): a choice made during the restart was saved, then choosing, submitting and the link to the exam page worked.
+
+The points below about Safari and Firefox, the back button, a new version, the result view and the pages outside the prototype are from before this task and task 14 to 19. Real phones and real Safari are still not proved.
 
 **Seed** (16.7): the attempts of the criterion, made with the real operations and a clock in the past, so that no trigger must be switched off.
 

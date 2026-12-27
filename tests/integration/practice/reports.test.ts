@@ -99,12 +99,13 @@ describe('closing reports (Requirement 6)', () => {
     const s = await submitted()
     const [question, unrelated] = s.questions
     await saved(report(s.student, s.id, 1))
-    await saved(report(s.student, s.id, 2))
+    // Later than the first one, because the page shows the oldest first
+    await saved(report(s.student, s.id, 2, undefined, after(1)))
     const [entry] = (await open(s.subjectId)).items
     const seen = entry.reports.map(({ id }) => id)
     // It arrived later
     const late = await db.questionReport.create({
-      data: { studentId: await user('STUDENT'), questionId: question, version: 1, day: new Date('2026-11-01'), text: 'لاحقًا', createdAt: after(1) },
+      data: { studentId: await user('STUDENT'), questionId: question, version: 1, day: new Date('2026-11-01'), text: 'لاحقًا', createdAt: after(2) },
     })
     expect((await openReportCount(db))).toBeGreaterThanOrEqual(2)
 

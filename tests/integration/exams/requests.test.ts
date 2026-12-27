@@ -7,6 +7,7 @@ import { db } from '@/lib/db'
 import { examReleases } from '@/lib/db/queries/exam-release'
 import { ownRequest } from '@/lib/db/queries/makeups'
 import { giveMakeups, rejectRequest, requestDeadline, withdrawMakeup } from '@/lib/exams'
+import { mayAsk } from '@/lib/exams/request-limit'
 import { requestMakeup } from '@/lib/exams/request-makeup'
 import { entriesOf, failsWithItsAuditEntry, saved, unchanged, user } from '../academics/world'
 import { logIn } from '../setup/log-in'
@@ -198,6 +199,16 @@ describe('requestMakeupAction', () => {
     for (const raw of [undefined, null, []]) expect(result(await unchanged(() => requestMakeupAction(raw)))).toBe('academics.staleData')
     expect(result(await requestMakeupAction(input))).toBe('saved')
     expect((await requestsOf(s.midterm))[0].studentId).toBe(s.students[0])
+  })
+
+  it('counts in the limit of the exam requests: a flood of them kept admin from deactivating the student', async () => {
+    const s = await running()
+    await logIn(s.students[0])
+    const input = { examId: s.midterm, reason: 'مرض' }
+    for (let i = 0; i < 120; i++) mayAsk(s.students[0], Date.now())
+    expect(result(await unchanged(() => requestMakeupAction(input)))).toBe('auth.busy')
+    await logIn(await newStudent(s))
+    expect(result(await requestMakeupAction(input))).toBe('saved')
   })
 })
 

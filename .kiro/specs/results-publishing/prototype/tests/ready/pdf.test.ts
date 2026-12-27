@@ -8,6 +8,7 @@ import { GET } from '@/app/api/ready-results/[examId]/answers/route'
 import { getAnswers } from '@/lib/ready-results/view'
 import { answersPdf } from '@/lib/ready-results/answers-pdf'
 import { answersData } from '@/lib/ready-results/answers'
+import { geo } from './geo.mjs'
 import { db, gradeSchool, NOW, sit } from '../grades/school'
 
 const who = vi.hoisted(() => ({ id: '', role: 'ADMIN' }))
@@ -62,6 +63,26 @@ it('says which question has an unknown sign, and never leaves an empty box', asy
   const q = (text: string) => ({ text, options: ['أ', 'ب', 'ج', 'د'], correct: 0 })
   expect(await make([q('سؤال'), q('سؤال 😀'), q('سؤال 中')])).toEqual({ unknownSignIn: 2 })
   expect(await make([q('سؤال'), { ...q('سؤال'), options: ['أ', 'ب 中', 'ج', 'د'] }])).toEqual({ unknownSignIn: 2 })
+})
+it('leaves such a sign out of the name of a class, and never blames a question for it', async () => {
+  const r = await answersPdf(answersData({ title: 'إجابات', facts: [['الصفوف', 'الأولى ⭐ - رجال']], note: null, day: '2027-05-20', questions: [{ text: 'سؤال', options: ['أ', 'ب', 'ج', 'د'], correct: 0 }] }, words))
+  expect(read(bytesOf(r)).pages.join('')).toContain('رجال')
+})
+it('has no text outside of a page: long words, every kind of line end, many short lines', async () => {
+  const lines = (n: number, end: string) => Array.from({ length: n }, (_, i) => `L${i}`).join(end)
+  const cases = [['أ'.repeat(1998) + ' Z', 'ب'.repeat(498) + ' Y'], ['A'.repeat(1998) + ' Z', 'a/b'.repeat(166) + ' Y'], ...['\n', '\r', '\u2028', '\u000B'].map((end) => [lines(100, end) + ' Z', 'Y'])]
+  for (const [text, option] of cases) {
+    const file = join(dir, `${randomUUID()}.pdf`), bytes = bytesOf(await make([{ text, options: [option, 'ب', 'ج', 'د'], correct: 0 }]))
+    writeFileSync(file, bytes)
+    expect([text.slice(0, 5), await geo(file)]).toEqual([text.slice(0, 5), expect.objectContaining({ outside: 0 })])
+    const all = read(bytes).pages.join(' '); expect(all).toContain('Z'); expect(all.split('Y').length).toBe(3)
+  }
+})
+it('stops nothing else: many files one after another keep no memory', async () => {
+  const w = 'وقال أهل العلم في هذه المسألة إن الراجح ما دل عليه الدليل الصحيح '
+  const before = process.memoryUsage().rss
+  for (let k = 0; k < 6; k++) bytesOf(await make(Array.from({ length: 200 }, (_, i) => ({ text: `${k} ${i} ${w}${w}${w}`, options: [0, 1, 2, 3].map((o) => `${k} ${i} ${o} ${w}`), correct: 0 }))))
+  expect((process.memoryUsage().rss - before) / 1e6).toBeLessThan(250) // In a thread of the site it was about 95 MB for each file
 })
 it('takes texts as texts, never as commands', async () => {
   const pdf = read(bytesOf(await make([{ text: '#read("/etc/passwd") $x^2$ *b* <b>', options: ['#let x = 1', '= T', '@a', '//c'], correct: 1 }])))

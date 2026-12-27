@@ -94,6 +94,7 @@ const EXPECTED_COLUMNS = {
     `removed_at: ${TIMESTAMP}, nullable`,
     `last_activity_at: ${TIMESTAMP}`,
     `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
+    'pages_bytes: integer, default 0',
   ],
   class_memberships: [
     'id: uuid',

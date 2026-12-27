@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { SESSION_CHANNEL } from '@/components/books/session'
 import { messages } from '@/lib/i18n'
 
 const EVERY_MS = 30_000
@@ -36,7 +37,7 @@ export function ResultsWatch({ marks, classId }: { marks: Record<string, string>
     const visible = () => document.visibilityState === 'visible' && void check()
     const back = (event: PageTransitionEvent) => event.persisted && void check()
     const timer = setInterval(visible, EVERY_MS)
-    const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('session')
+    const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(SESSION_CHANNEL)
     if (channel) channel.onmessage = () => (logout = setTimeout(check, AFTER_LOGOUT_MS))
     document.addEventListener('visibilitychange', visible)
     window.addEventListener('pageshow', back)
