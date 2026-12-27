@@ -54,7 +54,7 @@ export const messages = {
     toStart: 'العودة إلى الصفحة الرئيسية',
   },
   failed: {
-    title: 'تعذر فتح الصفحة',
+    title: 'تعذّر فتح الصفحة',
     text: 'حدث خطأ غير متوقع. حاول مرة أخرى بعد لحظات.',
     retry: 'إعادة المحاولة',
   },
@@ -71,7 +71,7 @@ export const messages = {
     retry: 'إعادة المحاولة',
   },
   dashboard: {
-    welcome: 'مرحباً',
+    welcome: 'مرحبًا',
   },
   roles: {
     ADMIN: 'مدير',
