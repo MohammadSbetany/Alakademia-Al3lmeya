@@ -14,16 +14,29 @@ const t = messages.academics
 
 test.afterAll(() => db.$disconnect())
 
+/**
+ * Chromium reads an answer of the router (text/x-component has no charset) as Windows-1252, so an Arabic name in it
+ * looks different. Latin-1 only differs in a few signs, and which of the two comes depends on the version
+ */
+const spellings = (value: string) => {
+  const bytes = Buffer.from(value, 'utf8')
+  return [value, bytes.toString('latin1'), new TextDecoder('windows-1252').decode(bytes)]
+}
+
 /** Keeps the text of every answer to this page, without the built files, which hold every message */
 function watchBodies(page: Page) {
-  const bodies: Promise<string>[] = []
+  const bodies: { router: boolean; body: Promise<string> }[] = []
   page.on('response', (response) => {
-    if (!response.url().includes('/_next/static/')) bodies.push(response.text().catch(() => ''))
+    if (response.url().includes('/_next/static/')) return
+    const router = (response.headers()['content-type'] ?? '').includes('text/x-component')
+    bodies.push({ router, body: response.text().catch(() => '') })
   })
-  return async (hidden: string[]) => {
-    const all = (await Promise.all(bodies)).join('\n')
-    expect(all.length).toBeGreaterThan(1000)
-    expect(hidden.filter((value) => all.includes(value)), 'data that this role must not get').toEqual([])
+  /** `routed`: a name that the page got by a click. It proves that the search would find a hidden one there too */
+  return async (hidden: string[], routed: string) => {
+    const texts = await Promise.all(bodies.map(async ({ router, body }) => ({ router, text: await body })))
+    const has = (all: typeof texts, value: string) => all.some(({ text }) => spellings(value).some((x) => text.includes(x)))
+    expect(has(texts.filter(({ router }) => router), routed), 'a name in an answer of the router').toBe(true)
+    expect(hidden.filter((value) => has(texts, value)), 'data that this role must not get').toEqual([])
   }
 }
 
@@ -128,7 +141,7 @@ test('a teacher sees the own offering and its students, and nothing else', async
   await expectNoSidewaysScroll(page)
 
   const hidden = [s.other.name, s.left.name, s.mistake.name, s.reason, ...contact([s.student])]
-  await check(hidden)
+  await check(hidden, s.taught.name)
   await secrets.check([s.student.idNumber])
 
   // Without an assignment there is a message only
@@ -172,7 +185,7 @@ test('a student sees the own classes and subjects with their labels, and nothing
   }
 
   const admin = await db.user.findFirstOrThrow({ where: { phoneNumber: ADMIN.phoneNumber } })
-  await check([s.reason, s.mistake.name, s.names[0], s.inSecond, s.second.name, admin.fullName, '0590000999', s.teacher.phoneNumber])
+  await check([s.reason, s.mistake.name, s.names[0], s.inSecond, s.second.name, admin.fullName, '0590000999', s.teacher.phoneNumber], s.first.name)
   await secrets.check([s.student.idNumber, s.teacher.idNumber, ADMIN.idNumber])
 
   const fresh = await s.account(3)
