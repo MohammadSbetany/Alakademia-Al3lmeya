@@ -36,7 +36,6 @@ export default async function StudentDashboardPage() {
         </h1>
         <RunningExams exams={running} now={now} />
         <DashboardLinks sections={SECTIONS} />
-        <p className="rounded-xl border border-line bg-surface p-5">{messages.dashboard.studentSoon}</p>
       </main>
     </>
   )

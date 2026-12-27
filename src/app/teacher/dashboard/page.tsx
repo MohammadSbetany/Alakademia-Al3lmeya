@@ -26,7 +26,6 @@ export default async function TeacherDashboardPage() {
           {messages.dashboard.welcome} {user.fullName}
         </h1>
         <DashboardLinks sections={SECTIONS} />
-        <p className="rounded-xl border border-line bg-surface p-5">{messages.dashboard.teacherSoon}</p>
       </main>
     </>
   )

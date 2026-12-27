@@ -121,7 +121,7 @@ describe('the security headers', () => {
 describe('the answers of pages', () => {
   it('show a private page without private data', async () => {
     const html = await (await get('/student/dashboard', { cookie })).text()
-    expect(html).toContain(messages.dashboard.studentSoon)
+    expect(html).toContain(messages.dashboard.welcome)
     expect(html).not.toContain(person.phoneNumber)
     expect(html).not.toContain(person.idNumber)
     expect(html).not.toContain(computeIdNumberHmac(person.idNumber))

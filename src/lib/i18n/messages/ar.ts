@@ -49,9 +49,6 @@ export const messages = {
   },
   dashboard: {
     welcome: 'مرحباً',
-    adminSoon: 'ستظهر هنا أدوات إدارة الأكاديمية.',
-    teacherSoon: 'ستظهر هنا موادك ومحاضراتك وامتحاناتك.',
-    studentSoon: 'ستظهر هنا درجاتك.',
   },
   roles: {
     ADMIN: 'مدير',
