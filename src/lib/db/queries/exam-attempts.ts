@@ -1,4 +1,5 @@
-import type { Prisma } from '@/generated/prisma/client'
+import { Prisma, type AttemptEnd } from '@/generated/prisma/client'
+import { inOffering } from './own-exams'
 
 type Tx = Prisma.TransactionClient
 
@@ -60,4 +61,137 @@ export async function replaceRunning(
     select: { id: true },
   })
   return ended?.id ?? null
+}
+
+// ---- Page, saving and submitting ----
+
+export const findOwnAttempt = (tx: Tx, id: string, studentId: string) =>
+  tx.examAttempt.findFirst({ where: { id, studentId }, select: { examId: true } })
+
+export type LockedAttempt = {
+  id: string
+  examId: string
+  offeringId: string
+  makeupId: string | null
+  startedAt: Date
+  endsAt: Date
+  endKind: AttemptEnd | null
+  pageNumber: number
+  questionOrder: string[]
+  optionSeed: string | null
+  cancelled: boolean
+  /** False: the student was in this offering only by mistake (8.9) */
+  allowed: boolean
+}
+
+export async function lockAttempt(tx: Tx, id: string, studentId: string): Promise<LockedAttempt> {
+  const [attempt] = await tx.$queryRaw<LockedAttempt[]>`
+    SELECT a.id, a.exam_id AS "examId", e.offering_id AS "offeringId", a.makeup_id AS "makeupId",
+      a.started_at AS "startedAt", a.ends_at AS "endsAt", a.end_kind AS "endKind", a.page_number AS "pageNumber",
+      a.question_order AS "questionOrder", a.option_seed AS "optionSeed",
+      e.cancelled_at IS NOT NULL AS cancelled, ${inOffering(studentId, Prisma.sql`e.offering_id`)} AS allowed
+    FROM exam_attempts a JOIN exams e ON e.id = a.exam_id
+    WHERE a.id = ${id}::uuid AND a.student_id = ${studentId}::uuid FOR NO KEY UPDATE OF a`
+  return attempt
+}
+
+export async function setPageNumber(tx: Tx, id: string, pageNumber: number): Promise<void> {
+  await tx.examAttempt.update({ where: { id }, data: { pageNumber } })
+}
+
+/** What can change in a running attempt, without the texts */
+export const findContent = (tx: Tx, examId: string) =>
+  tx.examQuestion.findMany({
+    where: { examId, state: 'IN' },
+    select: { id: true, points: true, addedAt: true, textCorrectedAt: true },
+  })
+
+/** Which of these are questions of this exam. A removed one is still known, one that never reached a student is not (5.6) */
+export const findKnown = (tx: Tx, examId: string, ids: string[]) =>
+  tx.examQuestion.findMany({
+    where: { examId, id: { in: ids }, state: { not: 'DROPPED' } },
+    select: { id: true, state: true },
+  })
+
+/** [question, option, page, place]: the page and the place in it say which of two choices is newer (6.6) */
+export type Choice = [questionId: string, optionKey: number, page: number, place: number]
+
+export async function findAnswers(tx: Tx, attemptId: string, questionIds?: string[]): Promise<Choice[]> {
+  const answers = await tx.examAnswer.findMany({ where: { attemptId, questionId: { in: questionIds } } })
+  return answers.map(({ questionId, optionKey, page, place }) => [questionId, optionKey, page, place])
+}
+
+const listsOf = (choices: Choice[]) => ({
+  questions: choices.map(([question]) => question),
+  options: choices.map(([, option]) => option),
+  pages: choices.map(([, , page]) => page),
+  places: choices.map(([, , , place]) => place),
+})
+
+/**
+ * The newer choice wins, in whatever order the requests arrive (5.4), and the same one again changes nothing (5.5).
+ * Returns how many were written.
+ */
+export function writeAnswers(
+  tx: Tx,
+  { id, examId }: { id: string; examId: string },
+  choices: Choice[],
+  savedAt: Date
+): Promise<number> {
+  const { questions, options, pages, places } = listsOf(choices)
+  return tx.$executeRaw`
+    INSERT INTO exam_answers (attempt_id, exam_id, exam_question_id, option_key, page, place, saved_at)
+    SELECT ${id}::uuid, ${examId}::uuid, n.*, ${savedAt}::timestamptz
+    FROM unnest(${questions}::uuid[], ${options}::smallint[], ${pages}::int[], ${places}::int[]) n
+    ON CONFLICT (attempt_id, exam_question_id) DO UPDATE
+    SET option_key = EXCLUDED.option_key, page = EXCLUDED.page, place = EXCLUDED.place, saved_at = EXCLUDED.saved_at
+    WHERE (exam_answers.page, exam_answers.place) < (EXCLUDED.page, EXCLUDED.place)`
+}
+
+/** For how many of these choices this one or a newer one is saved */
+export async function countSaved(tx: Tx, attemptId: string, choices: Choice[]): Promise<number> {
+  const { questions, pages, places } = listsOf(choices)
+  const [{ count }] = await tx.$queryRaw<{ count: number }[]>`
+    SELECT count(*)::int AS count
+    FROM unnest(${questions}::uuid[], ${pages}::int[], ${places}::int[]) n (question, page, place)
+    JOIN exam_answers x ON x.attempt_id = ${attemptId}::uuid AND x.exam_question_id = n.question
+      AND (x.page, x.place) >= (n.page, n.place)`
+  return count
+}
+
+/** The end is the arrival of the submission. A save that arrived a moment later but was faster counts, so it is not after the end */
+export async function submitAttempt(tx: Tx, id: string, arrivedAt: Date, now: Date): Promise<Date> {
+  const [{ endsAt }] = await tx.$queryRaw<{ endsAt: Date }[]>`
+    UPDATE exam_attempts a SET end_kind = 'SUBMITTED', ends_set_at = ${now}::timestamptz, ends_at = GREATEST(
+      ${arrivedAt}::timestamptz, (SELECT max(x.saved_at) FROM exam_answers x WHERE x.attempt_id = a.id)
+    ) WHERE a.id = ${id}::uuid RETURNING a.ends_at AS "endsAt"`
+  return endsAt
+}
+
+// ---- Changes of admin, with the exam locked by lockExam() ----
+
+/**
+ * 3.7: after a change of the duration, the end of the exam or a makeup exam. Only running attempts move, so an ended one
+ * never opens again (3.8). A deadline that has passed becomes the moment of this change.
+ */
+export async function moveDeadlines(tx: Tx, examId: string, now: Date): Promise<void> {
+  await tx.$executeRaw`
+    UPDATE exam_attempts a SET ends_at = n.ends_at, ends_set_at = ${now}::timestamptz
+    FROM (
+      SELECT x.id, GREATEST(
+        ${now}::timestamptz,
+        LEAST(x.started_at + e.duration_minutes * interval '1 minute', COALESCE(m.ends_at, e.ends_at))
+      ) AS ends_at
+      FROM exam_attempts x JOIN exams e ON e.id = x.exam_id LEFT JOIN exam_makeups m ON m.id = x.makeup_id
+      WHERE x.exam_id = ${examId}::uuid AND x.end_kind IS NULL AND x.ends_at > ${now}::timestamptz
+    ) n
+    WHERE n.id = a.id AND n.ends_at <> a.ends_at`
+}
+
+/** 9.5: only a running attempt. An ended one keeps how it ended */
+export async function endWithdrawn(tx: Tx, makeupId: string, now: Date): Promise<void> {
+  await tx.examAttempt.updateMany({
+    where: { makeupId, endKind: null, endsAt: { gt: now } },
+    data: { endsAt: now, endsSetAt: now, endKind: 'WITHDRAWN' },
+  })
 }
