@@ -6,3 +6,5 @@ export {
   checkContent, keepKeys, newKeys, sameContent, sameTexts, store,
   type Content, type ContentError, type ContentInput, type Difficulty, type StoredContent,
 } from './content'
+export { createQuestion, editQuestion, setHidden } from './operations'
+export type { BankQuestion, SaveOutcome, Twin } from './outcome'

@@ -713,7 +713,7 @@ function readClock(c: Change) {
 
 ### 6.3 The same request twice, and old pages
 
-- New questions, exams and imports get their ID from the form. A second request finds it and answers "saved".
+- New questions, exams and imports get their ID from the form. A second request finds it and answers "saved". For a question, only when text, options in their order, correct answer and difficulty are those of version 1. Otherwise the person corrected the form after a lost answer, and "saved" would be wrong: `academics.staleData`.
 - An edit sends `seenVersion`. If the content is already as wanted, the answer is "saved", also after a lost answer.
 - Settings and points send what the page showed (`seen`) and what the user wants. Only fields that the user changed are saved.
 - "Move" sends the neighbour that the page showed. The list of Requirement 16 sends the IDs it showed.

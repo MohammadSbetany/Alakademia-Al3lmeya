@@ -157,7 +157,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. Standard tests. **Needs from other specs:** nothing.
 
-- [ ] 11. Add, edit and hide questions
+- [x] 11. Add, edit and hide questions
   - `createQuestion`, `editQuestion`, `setHidden`, `writeVersion`, and their actions.
   - Design: §5, §8.3, §11.4, §14. Prototype: `src/lib/question-bank/operations.ts`, the first tests of `tests/exams/questions.test.ts`. Missing: queries in `queries/`; the actions with Zod
   - Files: `src/lib/question-bank/operations.ts`, `index.ts`, `src/lib/db/queries/question-versions.ts`, `src/app/actions/question-bank.ts`, `tests/integration/question-bank/operations.test.ts`, `tests/unit/answer-secrecy.test.ts`
