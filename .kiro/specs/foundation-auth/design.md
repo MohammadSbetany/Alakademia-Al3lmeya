@@ -871,9 +871,15 @@ The dialog warns about it. The page is refreshed only when the dialog with the c
 **Create Admin Command:**
 
 ```
-Server console/script: npm run create-admin -- --name="Name" --phone="05..." --id="123456789"
+Server console: npm run create-admin
+(for scripts: npm run create-admin -- --name="Name" --phone="05..." --id="123456789")
   ↓
-Validate arguments
+Ask on stderr for every value that was not given as an argument
+  → Terminal: the ID number is not shown while it is typed
+  → Not a terminal: read one line per value, and give up after 5 seconds
+  → Input ends early: exit with error
+  ↓
+Validate the values
 Normalize phone, compute ID HMAC and last4
 Check uniqueness
   → Duplicate: exit with error

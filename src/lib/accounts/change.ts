@@ -8,8 +8,11 @@ import type { AccountError, AccountField, AccountResult } from './form-rules'
 export type ActingAdmin = { id: string; ipAddress: string | null }
 
 class Refusal extends Error {
-  constructor(readonly answer: AccountError) {
+  // Not `constructor(readonly answer)`: Node.js runs the scripts, which import this file, without that syntax
+  readonly answer: AccountError
+  constructor(answer: AccountError) {
     super('refused')
+    this.answer = answer
   }
 }
 
