@@ -46,7 +46,7 @@ const without = (p: GradedPart): GradedPart => ({ ...p, grade: null, worth: null
 
 // ---- The student ----
 
-export type StudentPart = { name: string; percentage: string; grade: string | null; note: 'NOT_COUNTED' | 'NOT_SUBMITTED' | null }
+export type StudentPart = { name: string; percentage: string; grade: string | null; notCounted: boolean; notSubmitted: boolean }
 export type StudentSubject =
   | { state: 'MOVED' }
   | {
@@ -81,7 +81,7 @@ export function studentSubject(e: EnrollmentFact, g = subjectGrade(e)): StudentS
     passed: g.passed,
     parts: parts.map((p) => ({
       name: partName(p), percentage: hundredths(p.percentage), grade: partText(p),
-      note: !counts(p) ? 'NOT_COUNTED' : p.grade?.missing ? 'NOT_SUBMITTED' : null,
+      notCounted: !counts(p), notSubmitted: p.grade?.missing ?? false,
     })),
   }
 }
