@@ -25,7 +25,7 @@ The worktrees were in `/private/tmp/...` and may be gone after a restart. The br
 | `lane/exam-screen` | Spec 7 tasks 13 to 17, 19, 23. Also a fix: `MakeupRequest` could not save | The last clean commit is `e42861e`. Before merging the WIP commit: run `zz-look`, `permissions` and `accessibility`, look at the result page, delete `tests/e2e/zz-look.spec.ts` |
 | `lane/student-books` | Spec 3 task 39, code and 69 tests | The random comparison takes 56 s and must also find a wrong result date. Then tick the task |
 | `lane/review-exams` | Security review of the book server (spec 3, task 22). Fixed: a 100 KB PDF could stop the whole site (serious), many uploads at once (medium) | **Medium, open:** limit of 10,000 pages (written, its test fails); a picture shared by all pages makes 630 MB of 31 MB (plan: column `pages_bytes`, limit 2 GB). Low: file left after a cancelled upload start, null character in a title, cached 404 under `/pdfjs/`. Not attacked yet: roles, origins, IDs of others, endless bodies, storage failures, headers on the built site. Delete `tests/attack-wip/` at the end |
-| `lane/exams` | Spec 6 task 21 | Task 27 (integration tests), see its last commit |
+| `lane/exams` | Spec 6 tasks 21 and 27, and a queue lock per exam (`4a45eec`): code that locks an exam must use `lockExam()` or `shareExam()` | The tests of spec 7 were not all run with the new lock |
 
 **Next work after the joining:** spec 2 tasks 42, 43, 36, 51 to 58; spec 3 tasks 35 to 38 (WebKit), 40, 42 to 49; spec 5 tasks 28 to 30, 35 to 41; spec 6 tasks 44 to 51; spec 7 tasks 18, 20 to 22, 24 to 31; spec 9: review the draft design, then tasks.
 
