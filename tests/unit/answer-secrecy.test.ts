@@ -11,6 +11,7 @@ import { importsIn, importsOf, reachedFrom, readSource, sourceFiles } from './so
  */
 const READERS: string[] = [
   'lib/db/queries/exam-pages.ts',
+  'lib/db/queries/exam-points.ts',
   'lib/db/queries/exam-results.ts',
   'lib/db/queries/practice-results.ts',
   'lib/db/queries/question-bank.ts',
@@ -39,6 +40,8 @@ const STUDENT_FILES = [
 /** Shows a student the released results. So it reaches this one reader, and studentResult() has the check inside */
 const EXAM_PAGE = 'app/exams/[id]/page.tsx'
 const RESULTS = 'lib/db/queries/exam-results.ts'
+/** Returns only points, the total and whether the student may see them (grades C2). exam-results.ts uses it */
+const POINTS = 'lib/db/queries/exam-points.ts'
 
 /**
  * Practice exams (spec 10, 4.1): the page that shows the correct answers after the submission, and the route that only
@@ -70,7 +73,7 @@ describe('the correct answers', () => {
 
   it.each(studentFiles)('are never reached from %s', (file) => {
     expect(sourceFiles).toContain(file)
-    expect(leaks(file, READERS).filter((reader) => file !== EXAM_PAGE || reader !== RESULTS)).toEqual([])
+    expect(leaks(file, READERS).sort()).toEqual(file === EXAM_PAGE ? [POINTS, RESULTS] : [])
     // These two export operations of staff (C2 in the tasks of exam-taking)
     expect(leaks(file, ['lib/exams/index.ts', 'lib/question-bank/index.ts'])).toEqual([])
   })

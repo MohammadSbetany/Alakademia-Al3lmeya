@@ -14,7 +14,8 @@ export function warningText(warning: Warning): string {
     if (!Array.isArray(value)) shown[name] = value // The dialog lists the subjects of W1 and warningDates() below the text
   }
   if (warning.code === 'W2') shown.semester = messages.academics.semester[warning.params.semester]
-  if (warning.code === 'W14') shown.label = messages.academics.status[warning.params.label]
+  if (warning.code === 'W53') shown.subjects = warning.params.subjects.join(messages.ui.listSeparator)
+  if (warning.code === 'W14' || warning.code === 'W52') shown.label = messages.academics.status[warning.params.label]
   if (warning.code === 'W15' || warning.code === 'W18') {
     shown.studyYear = messages.academics.studyYear[warning.params.studyYear]
   }

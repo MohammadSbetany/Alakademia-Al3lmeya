@@ -60,7 +60,11 @@ export async function yearOverlaps(tx: Tx, dates: YearDates, exceptId?: string):
 }
 
 export async function insertYear(tx: Tx, dates: YearDates): Promise<string> {
-  const { id } = await tx.academicYear.create({ data: yearColumns(dates), select: { id: true } })
+  // The pass mark of the year before (spec 8, 5.8). The first year has the default of the column
+  const before = await tx.academicYear.findFirst({
+    where: { startDate: { lt: toColumn(dates.startDate) } }, orderBy: { startDate: 'desc' }, select: { passMark: true },
+  })
+  const { id } = await tx.academicYear.create({ data: { ...yearColumns(dates), ...before }, select: { id: true } })
   return id
 }
 

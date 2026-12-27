@@ -60,21 +60,21 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Opus. **Needs:** tasks 1 and 2: ET 1 on `master`, because a decision points to `exam_attempts`. Task 3: nothing, it can start now.
 
-- [ ] 1. Add the tables, the two migrations and the constraint tests
+- [x] 1. Add the tables, the two migrations and the constraint tests
   - `pass_mark`, `activities_percentage` (default 20), the two new unique keys, the six new models, then the raw SQL (checks, partial indexes, triggers). Load the skill `supabase-postgres-best-practices` first.
   - Design: §2.1, §2.2, §2.3. Prototype: `prisma/schema.prisma`, `prisma/migrations/`, `tests/grades/constraints.sql`. Missing: the run behind the newest `master`
   - Files: `prisma/schema.prisma`, `prisma/migrations/20261227160000_grades/`, `prisma/migrations/20261227160100_grades_rules/`, `tests/integration/grades/constraints.test.ts`
   - Tests: each forbidden statement is refused; no delete or truncate on the history tables; the migrations apply on an empty database and after exam-taking, with no difference to the schema
   - _Requirements: 2.1, 4.1, 5.8, 15.7_
 
-- [ ] 2. Give a new academic year the pass mark of the year before
+- [x] 2. Give a new academic year the pass mark of the year before
   - `insertYear` copies `pass_mark` from the year with the latest earlier start; the first one has 60.
   - Design: §2.3, §19 step 1. Prototype: none. Missing: all of it
   - Files: the query file with `insertYear`, `tests/integration/academics/years-subjects.test.ts`
   - Tests: first year 60; copy from the year before, also when years are created out of order
   - _Requirements: 5.8_
 
-- [ ] 3. Add the texts, the warnings W46 to W54 and the 16 audit actions
+- [x] 3. Add the texts, the warnings W46 to W54 and the 16 audit actions
   - `gradesMessages` and `semesterRecitation`; `WarningParams` and `GradeChange`; the names in `AuditAction`. All texts exactly as in §13.
   - Design: §5.2, §13, §14. Prototype: `lib/i18n/messages/grades.ts`, `earlier-specs.patch` (`warnings.ts`, `audit/index.ts`). Leave out: `exam_attempt_continued` (C7)
   - Files: `src/lib/i18n/messages/ar.ts`, `src/lib/academics/warnings.ts`, `src/lib/audit/index.ts`, their tests
@@ -85,21 +85,21 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Opus. **Needs:** task 4: nothing, it can start now. Task 5: ET 9. Task 6: tasks 1, 4, 5.
 
-- [ ] 4. Add the exact numbers, the display and the subject grade
+- [x] 4. Add the exact numbers, the display and the subject grade
   - `fraction.ts`, `display.ts`, `subject.ts` (types of the facts, grade in use, moved grade, subject grade, list of 7.5). All pure. `index.ts` exports pure functions only.
   - Design: §1, §3.1 to §3.4, §3.6, §3.7, §4. Prototype: these three files, `tests/grades/examples.test.ts`. Missing: `index.ts`
   - Files: `src/lib/grades/{index,fraction,display,subject}.ts`, `tests/unit/grades/subject.test.ts`, `tests/unit/grades/display.test.ts`
   - Tests: the examples of 5.11, exact text; every limit of rounding and input and one step beside it; the order of 3.1 with 0% parts; each rule of a moved grade; a scan test: no rounding outside `display.ts`
   - _Requirements: 3.1, 3.2, 3.4, 3.6, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.11, 6.3, 8.2, 8.3, 8.4_
 
-- [ ] 5. Add `examResultsOf()` for a list of students and exams
+- [x] 5. Add `examResultsOf()` for a list of students and exams
   - In its own file (C2), from the same SQL as `examResults()`, which calls it.
   - Design: §19 (`exam-taking`). Prototype: the `exam-results.ts` part of `earlier-specs.patch`
   - Files: `src/lib/db/queries/exam-points.ts`, `src/lib/db/queries/exam-results.ts`, `tests/unit/answer-secrecy.test.ts`, `tests/integration/grades/exam-points.test.ts`
   - Tests: same rows as `examResults()`; own makeup open: not visible; the result of ET 9 is unchanged (its tests); the file is in `READERS`
   - _Requirements: 3.3_
 
-- [ ] 6. Load the facts of enrollments
+- [x] 6. Load the facts of enrollments
   - `loadFacts()`, `loadStudentFacts()`, `loadOfferings()`: a fixed number of queries, old enrollments of a transfer too.
   - Design: §3.2, §3.3. Prototype: `lib/db/queries/grade-facts.ts`. Missing: nothing known
   - Files: `src/lib/db/queries/grade-facts.ts`, `tests/integration/grades/facts.test.ts`
@@ -110,14 +110,14 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Opus. **Needs:** task 4; AS 61 (`LeftOut.semester`); task 8 also task 6.
 
-- [ ] 7. Add the averages and the year situation
+- [x] 7. Add the averages and the year situation
   - `averages.ts` and `situation.ts`. Pure.
   - Design: §3.5, §8.1. Prototype: these two files
   - Files: `src/lib/grades/averages.ts`, `src/lib/grades/situation.ts`, `tests/unit/grades/averages.test.ts`, `tests/unit/grades/situation.test.ts`
   - Tests: repeat in the same and in another year; repeat not final; a year with one semester; no finished year; single subject of an unstudied year; left-out subject; only semester 1; failed subject of an older year
   - _Requirements: 7.7, 8.8, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.11, 9.12, 10.1, 10.7, 10.8, 10.9, 10.11_
 
-- [ ] 8. Compare random students with a second calculation
+- [x] 8. Compare random students with a second calculation
   - The Python program reads the tables and shares no code. It needs `python3` and `psql`. Its files go to a temporary folder, and it never prints the database address.
   - Design: §3.7, §15. Prototype: `tests/grades/calculation.test.ts`, `random-world.ts`, `school.ts`, `second_calculation.py`
   - Files: `tests/integration/grades/calculation.test.ts`, `tests/integration/grades/helpers/`
@@ -250,8 +250,8 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Needs:** tasks 1 and 3.
 
-- [ ] 23. Record, change and configure the semester recitation (Opus)
-  - `recordRecitations()`, `changeRecitation()`, `setRequiredHizb()`, the route, and the query of `hasAcademicRecords` (add to what other specs put there).
+- [x] 23. Record, change and configure the semester recitation (Opus)
+  - `recordRecitations()`, `changeSemesterRecitation()`, `setRequiredHizb()`, the route, and the query of `hasAcademicRecords` (add to what other specs put there).
   - Design: §9.1, §9.2, §11.4, §12. Prototype: `lib/grades/recitations.ts`. Missing: route, actions, `hasAcademicRecords`
   - Files: `src/lib/grades/recitations.ts`, `src/app/api/classes/[id]/semester-recitations/route.ts`, `src/app/actions/semester-recitations.ts`, `src/lib/academics/later-specs.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/grades/recitations.test.ts`
   - Tests: hizb 1 to 60; no hizb set; future date; one student of another teacher refuses all; two teachers at once; same request again; change and cancel with old values, admin only; class of the semester after a transfer; W16; scan test: no grade or move code reads these tables

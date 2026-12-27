@@ -208,7 +208,7 @@ model SemesterRecitationChange {
 
 ### 2.2 Raw SQL
 
-The generated migration creates the tables. The second one adds what Prisma cannot say:
+The generated migration `20261227160000_grades` creates the tables. The second one, `20261227160100_grades_rules`, adds what Prisma cannot say (the dates of the prototype are not used):
 
 ```sql
 -- 1. Duplicates that must be impossible, also for parallel requests
@@ -216,7 +216,9 @@ CREATE UNIQUE INDEX entered_grades_activities ON entered_grades (enrollment_id, 
 CREATE UNIQUE INDEX grade_releases_one_open ON grade_releases (enrollment_id) WHERE ended_at IS NULL;
 CREATE UNIQUE INDEX semester_recitations_one ON semester_recitations (student_id, academic_year_id, semester) WHERE cancelled_at IS NULL;
 
--- 2. Values
+-- 2. Values. Prisma leaves its lists nullable, and a check accepts NULL
+ALTER TABLE required_hizb ALTER numbers SET NOT NULL;
+ALTER TABLE semester_recitations ALTER hizb_numbers SET NOT NULL;
 ALTER TABLE academic_years ADD CONSTRAINT academic_years_pass_mark CHECK (pass_mark BETWEEN 1 AND 100);
 ALTER TABLE offerings ADD CONSTRAINT offerings_activities_percentage CHECK (activities_percentage BETWEEN 0 AND 100);
 ALTER TABLE entered_grades ADD CONSTRAINT entered_grades_values
@@ -227,9 +229,11 @@ ALTER TABLE exam_result_decisions ADD CONSTRAINT exam_result_decisions_values
 ALTER TABLE grade_releases ADD CONSTRAINT grade_releases_end
   CHECK ((ended_at IS NULL) = (ended_by_id IS NULL));
 ALTER TABLE required_hizb ADD CONSTRAINT required_hizb_values
-  CHECK (study_year BETWEEN 1 AND 4 AND cardinality(numbers) BETWEEN 1 AND 60 AND 1 <= ALL (numbers) AND 60 >= ALL (numbers));
+  CHECK (study_year BETWEEN 1 AND 4 AND cardinality(numbers) BETWEEN 1 AND 60 AND 1 <= ALL (numbers) AND 60 >= ALL (numbers)
+    AND array_position(numbers, NULL) IS NULL);
 ALTER TABLE semester_recitations ADD CONSTRAINT semester_recitations_values
-  CHECK (study_year BETWEEN 1 AND 4 AND cardinality(hizb_numbers) BETWEEN 1 AND 60 AND 1 <= ALL (hizb_numbers) AND 60 >= ALL (hizb_numbers));
+  CHECK (study_year BETWEEN 1 AND 4 AND cardinality(hizb_numbers) BETWEEN 1 AND 60 AND 1 <= ALL (hizb_numbers) AND 60 >= ALL (hizb_numbers)
+    AND array_position(hizb_numbers, NULL) IS NULL);
 
 -- 3. Nothing is deleted (15.7). The function exists since academic-structure
 DO $$
@@ -251,9 +255,10 @@ $$;
 CREATE TRIGGER refuse_change BEFORE UPDATE ON grade_releases FOR EACH ROW
   WHEN (OLD.ended_at IS NOT NULL OR (NEW.id, NEW.enrollment_id, NEW.released_at, NEW.released_by_id) IS DISTINCT FROM (OLD.id, OLD.enrollment_id, OLD.released_at, OLD.released_by_id))
   EXECUTE FUNCTION refuse_history_change();
--- A cancelled recitation stays cancelled, and it never moves to another student or semester
+-- A cancelled recitation stays cancelled, and it never moves to another student, semester or class
 CREATE TRIGGER refuse_change BEFORE UPDATE ON semester_recitations FOR EACH ROW
-  WHEN (OLD.cancelled_at IS NOT NULL OR (NEW.student_id, NEW.academic_year_id, NEW.semester, NEW.hizb_numbers, NEW.created_at) IS DISTINCT FROM (OLD.student_id, OLD.academic_year_id, OLD.semester, OLD.hizb_numbers, OLD.created_at))
+  WHEN (OLD.cancelled_at IS NOT NULL OR (NEW.id, NEW.student_id, NEW.academic_year_id, NEW.semester, NEW.class_id, NEW.study_year, NEW.hizb_numbers, NEW.created_at)
+    IS DISTINCT FROM (OLD.id, OLD.student_id, OLD.academic_year_id, OLD.semester, OLD.class_id, OLD.study_year, OLD.hizb_numbers, OLD.created_at))
   EXECUTE FUNCTION refuse_history_change();
 ```
 
@@ -337,6 +342,8 @@ export type EnrollmentFact = {
   releasedAt: Date | null
 }
 ```
+
+`transferredTo`: the enrollment ended, and the same action started the linked one, whose membership is no mistake. After an undone transfer the link stays in the database (AS 12.1), so the link alone is not enough: a student who then leaves would see "انتقلت علامات هذه المادة" instead of the grades of 8.9.
 
 Demo exams and cancelled exams are never in `exams` (2.10, 9.12). A cancelled exam keeps its rows, so a restored exam has its grades again.
 
@@ -446,6 +453,7 @@ A part with 0% stays in `parts`, for the pages, and is not in the sum (2.6).
 3. The place is the counted study year of AS and the semester of 9.2: for a repeat the semester of the first completed enrollment, for a left-out subject the semester in which the class had it.
 4. Subjects without a final grade and left-out subjects count in "[count] من [total]", not in the average (9.6).
 5. Year = average of its semesters, overall = average of the finished years (9.5, 9.8, 9.9). A year is finished with the conditions of 9.7; a single subject of a year that the student did not study in the site never finishes it (9.11).
+6. "Latest year result" (9.7) is the one of the later academic year, then of the membership that was opened last: admin may add an older class later. For a left-out subject, the class that has it now gives the semester; when no class has it any more, the first one that had it.
 
 ```typescript
 export function studentGrades(s: StudentState, facts: EnrollmentFact[], today: Day): StudentGrades {
@@ -673,8 +681,8 @@ decideResult:      Op<{ enrollmentId; examId; use: boolean; result: { points: st
 saveActivities:    Op<{ offeringId; percentage: string; grades: { id; value: string; seen: (string | null)[] }[] }, ActivitiesSaved>
 
 // recitations.ts
-recordRecitations: Op<{ academicYearId; semester; recitedOn: Day; results: { studentId; result }[] }, { saved: string[]; refused: { id; name }[] }>   // Admin, teacher
-changeRecitation:  Op<{ id; seen: { result; recitedOn }; result: RecitationResult | null; recitedOn: Day }>   // Admin. Null: cancelled
+recordRecitations: Op<{ classId; semester; recitedOn: Day; hizb: number[]; results: { studentId; result }[] }, { saved: string[]; refused: { id; name }[] }>   // Admin, teacher. classId: from the URL. hizb: what the page showed
+changeSemesterRecitation: Op<{ id; seen: { result; recitedOn }; result: RecitationResult | null; recitedOn: Day }>   // Admin. Null: cancelled
 setRequiredHizb:   Op<{ studyYear; semester; seen: number[]; numbers: number[] }>                              // Admin
 
 // automatic.ts. Not a Server Action, except through tryAgain
@@ -818,10 +826,11 @@ The list shows 20 students, so it calls `planPlacement()` of AS for these 20 and
 ### 9.1 Recitation
 
 - The class of the student is the main class in that semester; after a transfer the later one (11.3). It gives the study year, and the hizb numbers of that year are copied into the row (11.4).
+- So the page has one group for each main class of that semester, and sends one request for one class. A student whose main class is another one now, or other hizb numbers than the page showed: `staleData`.
 - No hizb set: nothing is saved, with 11.5. A semester that has not started, or a student without a main class then: `staleData`, because the page does not offer it. A future date: the message of AS 16.3.
 - `INSERT … ON CONFLICT DO NOTHING` on the partial unique index: the first one wins (11.8). The same person with the same result again, after a lost answer, is a success.
 - A teacher may record only for students with an enrollment that did not end early in an offering of that semester with an open assignment of the teacher (11.6). One other student in the request refuses the request.
-- No function of §3 and §8 reads these tables. A scan test checks it (11.11).
+- No function of §3 and §8 reads these tables. The scan test `tests/unit/grades/recitation-scan.test.ts` has the list of the files that know them (11.11).
 
 ### 9.2 Links to spec 2
 
@@ -956,7 +965,7 @@ A = allowed, F = forbidden (page `/403`, or the text of AS 20.2), L = `/login`, 
 | `/student/grades`, `/student/classes/[id]` | F | F | F | A, own data | L |
 | `saveActivities` | A | A; released: text of 4.11 | F | F | L |
 | `recordRecitations` | A | A for own students of 11.6; recorded: text of 11.8 | F | F | L |
-| `changePercentages`, `changePassMark`, `saveAdminGrade`, `fillWithZero`, `releaseGrades`, `endRelease`, `decideResult`, `setRequiredHizb`, `changeRecitation`, `tryAgain` | A | F | F | F | L |
+| `changePercentages`, `changePassMark`, `saveAdminGrade`, `fillWithZero`, `releaseGrades`, `endRelease`, `decideResult`, `setRequiredHizb`, `changeSemesterRecitation`, `tryAgain` | A | F | F | F | L |
 | Wrong ID | N, action `staleData` | F | F | F | L |
 
 - Queries for a teacher have the open assignment inside the query, as in AS §11. An ended assignment closes the page and the action with the next request (14.4).
@@ -1148,7 +1157,7 @@ None of them needs a decision before the tasks. C4 to C6 are the ones that admin
 
 ## 19. Changes to earlier specs, risks, build order
 
-All changes that were run are in `prototype/earlier-specs.patch`, 9 files.
+All changes that were run are in `prototype/earlier-specs.patch`, 9 files. Its audit action `exam_attempt_continued` is left out: the owner refused it (ET §17).
 
 **`academic-structure`:** [spec2-changes.md](spec2-changes.md), W46 to W54 in `WarningParams` and in the texts.
 
@@ -1162,7 +1171,7 @@ All changes that were run are in `prototype/earlier-specs.patch`, 9 files.
 | Test "cancelled and restored" | Expects W31 and W49 when students already saw a 0 |
 | `createOfficialExams` | Nothing, the 20% is a column default |
 
-**`exam-taking`:** `examResultsOf(tx, pairs, now)` beside `examResults()`: the same rows for a list of pairs of exam and student, from the same SQL. If ET keeps one function, `examResults` can call it. Every correction after the start must set `exams.corrected_at`; it does today, and the list of 7.5 depends on it.
+**`exam-taking`:** `examResultsOf(tx, pairs, now)` in its own file `lib/db/queries/exam-points.ts`, with the SQL of the points: one row for each pair of exam and student, with points, total and `visible`, never a key. `examResults()` in `exam-results.ts` calls it. The file is one of the `READERS` of `tests/unit/answer-secrecy.test.ts`: of the student side only the exam page (through `exam-results.ts`) and the two grade pages may reach it, and the grade pages never reach `exam-results.ts`. Its test is in `tests/integration/exam-taking/results.test.ts`. Every correction after the start must set `exams.corrected_at`; it does today, and the list of 7.5 depends on it.
 
 **`lectures-attendance`:** nothing. `planBulk` and the form are used as they are.
 
