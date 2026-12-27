@@ -4,9 +4,9 @@ import { messages, type Account } from './accounts'
 import { newPerson } from './db'
 import { closeSite, JOURNEY_URL, look, openSite, rest, timePasses, visit } from './journey-site'
 import {
-  addStudents, answer, assignTeacher, button, clock, continueAfter, createAccounts, createClass, createSubjects, createYear, dialog,
+  acceptRequest, addDemo, addStudents, answer, assignTeacher, button, clock, continueAfter, createAccounts, createClass, createSubjects, createYear, dialog,
   enterActivities, follow, go, gradeCard, heading, importQuestions, inDays, inDialog, linkTo, main, openClass, openExam,
-  openOffering, pickQuestions, press, publishExam, releaseCard, releaseGrades, rightly, sendAnswers, setExam, setHizb,
+  openOffering, pickQuestions, planLectures, press, publishExam, recordAttendance, releaseCard, releaseGrades, requestMakeup, rightly, sendAnswers, setExam, setHizb,
   startExam, takeExam, uploadBook, wrongly, type Question,
 } from './journey-steps'
 import { ready } from './lecture-checks'
@@ -92,5 +92,58 @@ test('admin prepares the year on an empty site', async ({ browser }) => {
     await look(page, 'book')
     await setHizb(page, 2, 'FIRST', '5 6')
     await look(page, 'hizb')
+  })
+})
+
+test('lectures, attendance and the book', async ({ browser }) => {
+  await visit(browser, admin, async (page) => {
+    await openOffering(page, MORNING, FIQH)
+    await planLectures(page, 4)
+    await look(page, 'lectures')
+  })
+  await visit(browser, teacher, async (page) => {
+    await look(page, 'teacher-home')
+    await recordAttendance(page, FIQH, [bilal])
+    await look(page, 'attendance')
+    // The teacher sees the students of both classes, but no ID number
+    await go(page, messages.academics.page.myOfferings, new RegExp(FIQH))
+    for (const person of [anas, bilal, jaber, dawud]) await expect(main(page)).toContainText(person.fullName)
+    expect(await page.content()).not.toContain(anas.idNumber.slice(-4))
+    await look(page, 'teacher-offering')
+  })
+  await visit(browser, anas, async (page) => {
+    await look(page, 'student-home')
+    await go(page, l.page.mine)
+    await expect(main(page).getByRole('heading', { name: FIQH })).not.toHaveCount(0)
+    await look(page, 'student-lectures')
+    await go(page, messages.books.myBooks)
+    await look(page, 'student-books')
+  })
+})
+
+test('questions, a demo exam and the midterm', async ({ browser }) => {
+  await visit(browser, admin, async (page) => {
+    await importQuestions(page, FIQH, QUESTIONS)
+    await look(page, 'imported')
+  })
+  await visit(browser, teacher, async (page) => {
+    await go(page, a.page.myOfferings, new RegExp(FIQH))
+    await addDemo(page, 'تدريب على الطهارة')
+    await pickQuestions(page, FINAL.slice(0, 2))
+    await setExam(page, { from: 0, to: 180, minutes: 20 })
+    await look(page, 'demo-draft')
+    await publishExam(page)
+    await look(page, 'demo-published')
+    // The midterm: the teacher prepares it, and only admin publishes it
+    await go(page, a.page.myOfferings, new RegExp(FIQH), e.type.MIDTERM)
+    await look(page, 'teacher-midterm')
+  })
+  await visit(browser, admin, async (page) => {
+    await openOffering(page, MORNING, FIQH)
+    await openExam(page, e.type.MIDTERM)
+    await pickQuestions(page, MIDTERM)
+    await setExam(page, { from: 0, to: 180, minutes: 30 })
+    await publishExam(page)
+    await look(page, 'midterm-published')
   })
 })

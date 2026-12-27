@@ -210,6 +210,39 @@ export async function setHizb(page: Page, studyYear: 1 | 2 | 3 | 4, semester: 'F
   await expect(page.getByText(r.requiredSaved)).toBeVisible()
 }
 
+/** On the page of the offering: every week on the weekday of today, for `weeks` weeks. Today's lecture runs now (W20) */
+export async function planLectures(page: Page, weeks: number) {
+  const l = messages.lectures
+  const today = clock(0)
+  const minute = Number(today.time.slice(0, 2)) * 60 + Number(today.time.slice(3))
+  const time = (at: number) => [Math.floor(at / 60), at % 60].map((part) => String(part).padStart(2, '0')).join(':')
+  await follow(linkTo(page, l.action.addWeekly))
+  const show = button(page, l.new.preview)
+  await ready(show)
+  await page.getByLabel(l.new.from).fill(today.day)
+  await page.getByLabel(l.new.to).fill(inDays((weeks - 1) * 7))
+  await page.getByLabel(l.new.weekday).selectOption(String(new Date(`${today.day}T00:00:00Z`).getUTCDay()))
+  await page.getByLabel(l.new.start).fill(time(Math.max(0, minute - 10)))
+  await page.getByLabel(l.new.end).fill(time(Math.min(1439, minute + 60)))
+  await show.click()
+  await expect(main(page).getByRole('checkbox')).toHaveCount(weeks)
+  await button(page, l.new.create).click()
+  await continueAfter(page, l.new.warningName.W20)
+  await expect(page).toHaveURL(/\/admin\/lectures\?/)
+}
+
+/** The teacher, for the lecture of today */
+export async function recordAttendance(page: Page, subject: string, absent: Account[]) {
+  const l = messages.lectures
+  await go(page, l.page.mine)
+  await follow(linkTo(page, `${l.action.record}: ${subject}`))
+  for (const person of absent) await press(button(page, `${l.status.ABSENT}: ${person.fullName}`))
+  await press(button(page, l.action.restPresent))
+  await button(page, l.action.save).click()
+  await expect(page.getByText(l.saved)).toBeVisible()
+  await expect(page.getByText(l.state.RECORDED)).toBeVisible()
+}
+
 // ---- Admin and teachers: questions and exams ----
 
 export type Question = { text: string; right: string; wrong: string[] }
@@ -270,7 +303,7 @@ export const openExam = (page: Page, name: string | RegExp) => follow(linkTo(pag
 
 // ---- Students ----
 
-/** Answers every question of the exam that is open, and sends it */
+/** Goes through every question of the exam that is open. Returns how many there are */
 export async function answer(page: Page, questions: Question[], choose: (question: Question, index: number) => string | null) {
   await expect(page.getByRole('radio').first()).toBeVisible()
   const count = Number((await page.getByRole('heading', { level: 2, name: /^السؤال 1 من/ }).innerText()).match(/من (\d+)/)![1])
@@ -311,6 +344,33 @@ export async function takeExam(page: Page, exam: string | RegExp, questions: Que
 
 export const rightly = (question: Question) => question.right
 export const wrongly = (question: Question) => question.wrong[0]
+
+/** A demo exam: a draft with a name, from the page of the offering */
+export async function addDemo(page: Page, name: string) {
+  await press(button(page, messages.exams.action.addDemo))
+  await page.getByLabel(x.name).fill(name)
+  await button(page, messages.ui.save).click()
+  await expect(page).toHaveURL(/\/teacher\/exams\//)
+}
+
+/** On the page of an exam that this student missed */
+export async function requestMakeup(page: Page, reason: string) {
+  await press(button(page, messages.makeups.action.request))
+  await page.getByLabel(x.reason).fill(reason)
+  await button(page, messages.makeupRequestNew.send).click()
+  await expect(page.getByText(messages.makeups.sent)).toBeVisible()
+}
+
+/** On the page with the requests of all exams. The makeup begins now and lasts `minutes` */
+export async function acceptRequest(page: Page, student: Account, minutes: number) {
+  const card = page.getByRole('article', { name: student.fullName })
+  await press(button(card, `${x.action.accept}: ${student.fullName}`))
+  for (const [part, at] of [[x.start, 0], [x.end, minutes]] as const) {
+    await card.getByLabel(`${x.day}: ${part}`).fill(clock(at).day)
+    await card.getByLabel(`${x.time}: ${part}`).fill(clock(at).time)
+  }
+  await button(card, x.action.accept).click()
+}
 
 // ---- Grades ----
 

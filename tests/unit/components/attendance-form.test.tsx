@@ -55,7 +55,7 @@ describe('the recording form', () => {
     expect(sent().lecture).toEqual({ day: '2030-10-10', start: '10:00', end: '11:00' })
     expect(screen.getByText(texts.saved)).toBeTruthy()
     expect(screen.queryByText(fillText(texts.stillMissing, { count: 0 }))).toBeNull()
-    expect(refresh).not.toHaveBeenCalled()
+    expect(refresh, 'the state above the form').toHaveBeenCalledOnce()
   })
 
   it('clears a status with a second tap, and keeps choices through search and class filter', () => {
@@ -119,7 +119,7 @@ describe('the second list of admin', () => {
   const second = () => screen.getByRole('heading', { name: texts.others }).closest('section')!
 
   it('moves a saved student up, and down again when cleared', async () => {
-    render(<AttendanceForm lecture={lecture} rows={rows} reload />)
+    render(<AttendanceForm lecture={lecture} rows={rows} />)
     expect(within(second()).getByText('عمر')).toBeTruthy()
     totals(0, 0, 1) // the other student does not count without a status
 
@@ -139,7 +139,7 @@ describe('the second list of admin', () => {
   })
 
   it('lets admin take a student out of the warning W26', async () => {
-    render(<AttendanceForm lecture={lecture} rows={rows} reload />)
+    render(<AttendanceForm lecture={lecture} rows={rows} />)
     fireEvent.click(button('PRESENT', 'أحمد'))
     fireEvent.click(button('PRESENT', 'عمر'))
     answer({
@@ -158,9 +158,9 @@ describe('the second list of admin', () => {
   })
 
   it('takes new rows after a reload', () => {
-    const page = render(<AttendanceForm lecture={lecture} rows={rows} reload />)
+    const page = render(<AttendanceForm lecture={lecture} rows={rows} />)
     fireEvent.click(button('PRESENT', 'أحمد'))
-    page.rerender(<AttendanceForm lecture={lecture} rows={[...rows, row('n', 'نادر')]} reload />)
+    page.rerender(<AttendanceForm lecture={lecture} rows={[...rows, row('n', 'نادر')]} />)
     expect(button('PRESENT', 'أحمد').getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(button('ABSENT', 'نادر'))
     totals(1, 1, 0)
