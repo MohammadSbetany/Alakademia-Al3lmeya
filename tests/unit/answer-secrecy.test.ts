@@ -26,7 +26,7 @@ const STAFF = [
 /** What student pages use: queries and operations. All other files in app/ are added below, so no page, action or route is forgotten */
 const STUDENT_FILES = [
   'components/exams/ExamPreview.tsx', // The preview, and later the exam screen of spec 7
-  'lib/db/queries/exam-intro.ts', 'lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/makeups.ts',
+  'lib/db/queries/exam-intro.ts', 'lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/makeups.ts', 'lib/db/queries/own-exams.ts',
   'lib/db/queries/practice-questions.ts', 'lib/exams/intro-rules.ts', 'lib/exams/request-makeup.ts', 'lib/exams/rules.ts',
 ]
 

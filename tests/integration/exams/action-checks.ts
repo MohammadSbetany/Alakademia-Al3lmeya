@@ -60,10 +60,15 @@ export function itIsAnExamAction(
     const s = await school()
     const input = await valid(s)
     await logInAs('ADMIN')
-    for (const extra of [{ actor: 'automatic' }, { role: 'ADMIN' }, { [target]: 'x' }, { [target]: randomUUID() }, ...wrong]) {
-      expect([extra, result(await unchanged(() => action({ ...input, ...extra })))]).toEqual([extra, 'academics.staleData'])
-    }
-    for (const raw of [undefined, null, 'x', []]) expect(result(await unchanged(() => action(raw)))).toBe('academics.staleData')
+    const extras = [{ actor: 'automatic' }, { role: 'ADMIN' }, { [target]: 'x' }, { [target]: randomUUID() }, ...wrong]
+    const inputs = [...extras.map((extra) => ({ ...input, ...extra })), undefined, null, 'x', []]
+    // One look at the database for all of them, because it is slow
+    const answers = await unchanged(async () => {
+      const all: unknown[] = []
+      for (const raw of inputs) all.push([raw, result(await action(raw))])
+      return all
+    })
+    expect(answers).toEqual(inputs.map((raw) => [raw, 'academics.staleData']))
     expect(refresh).not.toHaveBeenCalled()
 
     if (teacher) await logIn(s.teacher)

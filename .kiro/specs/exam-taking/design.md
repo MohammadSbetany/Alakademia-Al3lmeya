@@ -29,7 +29,6 @@ src/lib/exams/
 ├── attempts.ts         # startAttempt, openAttempt, saveAnswers (also submits)
 ├── attempt-rules.ts    # Shuffling, order, content mark. Pure
 ├── intro-answers.ts    # Check of the answers before the exam. Pure
-├── deadlines.ts        # moveDeadlines, endWithdrawn. Called by spec 6
 ├── attempt-route.ts    # The common beginning of the three routes
 ├── request-limit.ts    # 120 requests per minute
 └── started.ts          # Of QE: now with the real queries
@@ -127,7 +126,9 @@ The other side of each relation is in `User`, `Enrollment`, `Exam`, `ExamQuestio
 -- 1. One attempt in the exam itself, also for parallel requests (9.1). For a makeup exam, the unique makeup_id does it
 CREATE UNIQUE INDEX exam_attempts_one_in_exam ON exam_attempts (exam_id, student_id) WHERE makeup_id IS NULL;
 
--- 2. Values
+-- 2. Values. Prisma leaves its lists nullable, and a check accepts NULL
+ALTER TABLE exam_attempts ALTER question_order SET NOT NULL;
+ALTER TABLE exam_intro_answers ALTER boxes SET NOT NULL;
 ALTER TABLE exam_attempts
   ADD CONSTRAINT exam_attempts_times CHECK (ends_at >= started_at AND ends_set_at >= started_at),
   -- An action ends an attempt at its own moment or, for a request that waited, a little earlier. Never in the future
@@ -161,7 +162,7 @@ CREATE TRIGGER refuse_new_start BEFORE UPDATE OF id, exam_id, student_id, makeup
 CREATE FUNCTION keep_attempt_ended() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF OLD.end_kind IS NOT NULL OR NEW.ends_set_at >= OLD.ends_at AND NEW.ends_at > OLD.ends_at THEN
-    RAISE EXCEPTION 'This attempt has ended' USING ERRCODE = 'restrict_violation';
+    RAISE EXCEPTION 'This attempt has ended';
   END IF;
   RETURN NEW;
 END;
@@ -175,7 +176,7 @@ BEGIN
   IF TG_OP = 'UPDATE' AND (NEW.attempt_id, NEW.exam_question_id) <> (OLD.attempt_id, OLD.exam_question_id)
     OR NOT EXISTS (SELECT 1 FROM exam_attempts a WHERE a.id = NEW.attempt_id AND a.end_kind IS NULL AND NEW.saved_at < a.ends_at)
   THEN
-    RAISE EXCEPTION 'This attempt has ended' USING ERRCODE = 'restrict_violation';
+    RAISE EXCEPTION 'This attempt has ended';
   END IF;
   RETURN NEW;
 END;
@@ -198,7 +199,7 @@ CREATE TRIGGER refuse_late_answer BEFORE INSERT OR UPDATE ON exam_answers
 ```typescript
 /**
  * When this student was in which offering, without what was "added by mistake" (1.3). The same rule as offeringAccess()
- * of academic-structure: the time with an earlier class counts even if the later class was a mistake.
+ * of academic-structure: the time with an earlier class counts, also when the later class was a mistake.
  */
 const periods = (studentId: string) => Prisma.sql`
   SELECT en.id, en.offering_id, en.started_on, COALESCE(en.ended_on, cm.ended_on) AS ended_on
@@ -206,50 +207,87 @@ const periods = (studentId: string) => Prisma.sql`
   WHERE en.student_id = ${studentId}::uuid AND cm.mistake_action_id IS NULL
   UNION ALL
   SELECT en.id, en.offering_id, en.started_on, mv.moved_on
-  FROM enrollment_moves mv JOIN enrollments en ON en.id = mv.enrollment_id JOIN class_memberships fm ON fm.id = mv.from_membership_id
+  FROM enrollment_moves mv
+  JOIN enrollments en ON en.id = mv.enrollment_id
+  JOIN class_memberships fm ON fm.id = mv.from_membership_id
   WHERE en.student_id = ${studentId}::uuid AND fm.mistake_action_id IS NULL`
 
 /** 8.9: false when the only enrollment in this offering was "added by mistake" */
 export const inOffering = (studentId: string, offeringId: Prisma.Sql) => Prisma.sql`EXISTS (
-  SELECT 1 FROM (${periods(studentId)}) p WHERE p.offering_id = ${offeringId})`
+  SELECT 1 FROM (${periods(studentId)}) p WHERE p.offering_id = ${offeringId}
+)`
 
-/** The one definition of "own exam" (1.2, 1.3), its own period, and the attempts of the student */
+/** All exams of the offerings in which the student is or was */
+const everywhere = (studentId: string) =>
+  Prisma.sql`e.offering_id IN (SELECT p.offering_id FROM (${periods(studentId)}) p)`
+
+/**
+ * The own exams among `only`, with the own period (m: the valid makeup exam), the running attempt (r), the attempt in
+ * the own period (here), the one that counts (last), and the enrollment of 10.7 (en).
+ */
 const ownExams = (studentId: string, now: Date, only: Prisma.Sql) => Prisma.sql`
-  SELECT e.id, e.offering_id, e.type, e.name, e.duration_minutes, m.id AS makeup_id, m.id IS NOT NULL AS is_makeup,
+  SELECT e.id, e.offering_id, e.type, e.name, e.duration_minutes,
+    m.id AS makeup_id, m.id IS NOT NULL AS is_makeup,
     COALESCE(m.starts_at, e.starts_at) AS starts_at, COALESCE(m.ends_at, e.ends_at) AS ends_at,
-    r.id AS running_id, r.ends_at AS running_ends_at, here.id AS here_id, here.id IS NOT NULL AS has_here,
+    r.id AS running_id, r.ends_at AS running_ends_at, here.id AS here_id,
     last.id AS last_id, last.ends_at AS last_ends_at, last.end_kind AS last_end_kind,
     en.id AS enrollment_id, en.ended_on IS NULL AS enrolled,
     ${isReleased(now)} AS released, ${isVisibleTo(studentId, now)} AS visible
   FROM exams e
-  LEFT JOIN LATERAL (SELECT x.* FROM exam_makeups x WHERE x.exam_id = e.id AND x.student_id = ${studentId}::uuid
-    AND x.withdrawn_at IS NULL ORDER BY x.created_at DESC, x.id LIMIT 1) m ON true
-  LEFT JOIN LATERAL (SELECT a.* FROM exam_attempts a WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid
-    AND a.end_kind IS NULL AND a.ends_at > ${now}::timestamptz ORDER BY a.started_at DESC LIMIT 1) r ON true
-  LEFT JOIN exam_attempts here ON here.exam_id = e.id AND here.student_id = ${studentId}::uuid AND here.makeup_id IS NOT DISTINCT FROM m.id
-  LEFT JOIN LATERAL (SELECT a.* FROM exam_attempts a LEFT JOIN exam_makeups w ON w.id = a.makeup_id
-    WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid AND w.withdrawn_at IS NULL ORDER BY a.started_at DESC LIMIT 1) last ON true
-  JOIN LATERAL (SELECT p.* FROM (${periods(studentId)}) p WHERE p.offering_id = e.offering_id
-    ORDER BY p.ended_on IS NULL DESC, p.started_on DESC LIMIT 1) en ON true
+  LEFT JOIN LATERAL (
+    SELECT x.* FROM exam_makeups x
+    WHERE x.exam_id = e.id AND x.student_id = ${studentId}::uuid AND x.withdrawn_at IS NULL
+    ORDER BY x.created_at DESC, x.id LIMIT 1
+  ) m ON true
+  LEFT JOIN LATERAL (
+    SELECT a.* FROM exam_attempts a
+    WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid AND a.end_kind IS NULL AND a.ends_at > ${now}::timestamptz
+    ORDER BY a.started_at DESC LIMIT 1
+  ) r ON true
+  LEFT JOIN exam_attempts here
+    ON here.exam_id = e.id AND here.student_id = ${studentId}::uuid AND here.makeup_id IS NOT DISTINCT FROM m.id
+  LEFT JOIN LATERAL (
+    SELECT a.* FROM exam_attempts a LEFT JOIN exam_makeups w ON w.id = a.makeup_id
+    WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid AND w.withdrawn_at IS NULL
+    ORDER BY a.started_at DESC, a.makeup_id NULLS LAST LIMIT 1
+  ) last ON true
+  JOIN LATERAL (
+    SELECT p.* FROM (${periods(studentId)}) p WHERE p.offering_id = e.offering_id
+    ORDER BY p.ended_on DESC NULLS FIRST, p.started_on DESC, p.id LIMIT 1
+  ) en ON true
   WHERE ${only} AND e.published_at IS NOT NULL AND e.cancelled_at IS NULL AND (
-    m.id IS NOT NULL OR EXISTS (SELECT 1 FROM exam_attempts a WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid)
-    OR EXISTS (SELECT 1 FROM (${periods(studentId)}) p WHERE p.offering_id = e.offering_id
-      AND p.started_on <= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date
-      AND COALESCE(p.ended_on >= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date, true)))`
+    m.id IS NOT NULL
+    OR EXISTS (SELECT 1 FROM exam_attempts a WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid)
+    OR EXISTS (
+      SELECT 1 FROM (${periods(studentId)}) p
+      WHERE p.offering_id = e.offering_id AND p.started_on <= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date
+        AND (p.ended_on IS NULL OR p.ended_on >= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date)
+    )
+  )`
+
+/** The own period has started and not ended */
+const isOpen = (now: Date) => Prisma.sql`(o.starts_at <= ${now}::timestamptz AND o.ends_at > ${now}::timestamptz)`
 
 /** 2.1. The operation that starts an attempt asks exactly the same */
-const canStart = (now: Date) => Prisma.sql`(o.starts_at <= ${now}::timestamptz AND o.ends_at > ${now}::timestamptz
-  AND NOT o.has_here AND (o.is_makeup OR (o.enrolled AND NOT o.released)))`
+const canStart = (now: Date) => Prisma.sql`(
+  ${isOpen(now)} AND o.here_id IS NULL AND (o.is_makeup OR (o.enrolled AND NOT o.released))
+)`
 
+/** The table of 1.4, in its order */
 const state = (now: Date) => Prisma.sql`CASE
-  WHEN o.running_id IS NOT NULL THEN 'RUNNING' WHEN o.starts_at > ${now}::timestamptz THEN 'NOT_YET' WHEN ${canStart(now)} THEN 'OPEN'
-  WHEN o.visible THEN 'VISIBLE' WHEN o.last_id IS NOT NULL THEN 'ENDED' ELSE 'MISSED' END`
+  WHEN o.running_id IS NOT NULL THEN 'RUNNING'
+  WHEN o.starts_at > ${now}::timestamptz THEN 'NOT_YET'
+  WHEN ${canStart(now)} THEN 'OPEN'
+  WHEN o.visible THEN 'VISIBLE'
+  WHEN o.last_id IS NOT NULL THEN 'ENDED'
+  ELSE 'MISSED' END`
 ```
 
 - **Periods with a class.** The rule is that of `offeringAccess()` in AS: an enrollment "added by mistake" does not count, but the time in an earlier class does. A student with only such an enrollment has no own exams, whatever else exists (1.3).
+- `ownExamPage()` gives one group in pages of 20: `items`, `total`, `page` and `pages`, as the lists of lectures (`queries/pages.ts` has the shared part). A page number after the last page gives the last page.
 - The states of 1.4 are one `CASE` in SQL, in the order of the table. `canStart` is separate, because a student can have a running attempt in the exam and an open makeup exam at the same time (9.3). The page then shows both buttons.
 - **Groups of 1.1.** "الآن" = running or can start. A submitted exam moves to "السابقة" at once, also before its period ends.
-- `openExams(tx, studentId, now, subjectId?)` is 10.8, for spec 10. One entry for each exam, also a demo exam, with `examId`, `type`, `name` (null for the midterm and the final), `subjectId` and `endsAt`, the latest end first. `endsAt` is the later one of the own period and of a running attempt, so a first attempt that still runs beside a makeup exam is included.
+- `openExams(tx, studentId, now, subjectId?)` in `src/lib/db/queries/own-exams.ts` is 10.8, for spec 10. One entry for each exam, also a demo exam, with `examId`, `type`, `name` (null for the midterm and the final), `subjectId` and `endsAt`, the latest end first. `endsAt` is the later one of the own period and of a running attempt, so a first attempt that still runs beside a makeup exam is included.
 
 ## 4. Starting, saving and submitting
 
@@ -275,8 +313,9 @@ export async function attemptRoute<S>(
   // Before the database: waiting for it costs the student no time
   const arrivedAt = new Date()
   const ctx = await authorizeChange(['STUDENT']) // Without a session: a redirect, which the page understands (6.8)
-  if (!ctx || !input) return forbidden()
-  if (!mayAsk(ctx.actor.id, arrivedAt.getTime())) return answer(fail('auth.busy'))
+  if (!ctx) return forbidden()
+  if (!mayAsk(ctx.actor.id, arrivedAt.getTime())) return answer(fail('auth.busy')) // Also counts a request with wrong input
+  if (!input) return forbidden()
   const id = z.uuid().safeParse((await params).id)
   if (!id.success) return answer(fail('auth.forbidden'))
   try {
@@ -314,7 +353,7 @@ export type AttemptState =
 
 ### 4.2 `startAttempt`
 
-1. Only students. `shareExam()`: from here nobody can change the exam, its questions, makeup exams or questions before the exam (2.9).
+1. Only students. `shareExam()`: from here nobody can change the exam, its questions, makeup exams or questions before the exam (2.9). Then the own attempts of this exam are locked, so the start of a makeup exam waits for a save in the first attempt. The time is read after both locks.
 2. `ownExam()`. Null gives the text of AS 20.4, the same for a draft, a cancelled exam, the exam of others and an unknown ID (14.3).
 3. An attempt in the own period exists: running gives its ID (2.7, 2.8), ended gives "أرسلت إجابات هذا الامتحان من قبل".
 4. The start is compared with the arrival of the request, the rest of 2.1 with the time after the lock. The difference matters only for a request that waited over the end of the period: it would get an attempt of 0 seconds, so it is refused.
@@ -343,34 +382,18 @@ INSERT INTO exam_answers (attempt_id, exam_id, exam_question_id, option_key, pag
 ```
 
 7. If the database kept a newer answer for one of them, the page gets it (`newer`) and shows it (6.6).
-8. `submit`: `ends_at` = arrival, `SUBMITTED`, audit entry.
+8. `submit`: `SUBMITTED`, audit entry. `ends_at` = arrival, or the time of the last saved answer if that is later: a save that arrived a moment after the submission but got the lock first counts, and no saved answer may lie after the end.
 
 A submission that is sent twice finds the ended attempt and gets the same confirmation (7.5). A save that arrived before the submission but was slower is refused as well: an ended attempt never gets an answer (16.6).
 
 ### 4.4 Deadlines after a change of admin
 
-```typescript
-/**
- * 3.7: after a change of the duration, the end of the exam or a makeup exam, with the exam locked by lockExam().
- * Only running attempts move, so an ended one never opens again (3.8). A deadline that has passed becomes the moment of this change.
- */
-export async function moveDeadlines(c: Change, examId: string): Promise<void> {
-  await c.tx.$executeRaw`
-    UPDATE exam_attempts a SET ends_at = n.ends_at, ends_set_at = ${c.now}::timestamptz
-    FROM (
-      SELECT x.id, GREATEST(${c.now}::timestamptz, LEAST(x.started_at + e.duration_minutes * interval '1 minute', COALESCE(m.ends_at, e.ends_at))) AS ends_at
-      FROM exam_attempts x JOIN exams e ON e.id = x.exam_id LEFT JOIN exam_makeups m ON m.id = x.makeup_id
-      WHERE x.exam_id = ${examId}::uuid AND x.end_kind IS NULL AND x.ends_at > ${c.now}::timestamptz
-    ) n WHERE n.id = a.id AND n.ends_at <> a.ends_at`
-}
+Both are in `src/lib/db/queries/exam-attempts.ts`, and run with the exam locked by `lockExam()`.
 
-/** 9.5: only for a running attempt. An ended one keeps how it ended */
-export async function endWithdrawn(c: Change, makeupId: string): Promise<void> {
-  await c.tx.examAttempt.updateMany({
-    where: { makeupId, endKind: null, endsAt: { gt: c.now } }, data: { endsAt: c.now, endsSetAt: c.now, endKind: 'WITHDRAWN' },
-  })
-}
-```
+| Function | What it does |
+|----------|--------------|
+| `moveDeadlines(tx, examId, now)` | 3.7: calculates the deadline of every **running** attempt again: start + duration, at most the end of its period, never before `now`. An ended one never opens again (3.8) |
+| `endWithdrawn(tx, makeupId, now)` | 9.5: ends a running attempt of this makeup exam with `WITHDRAWN`. An ended one keeps how it ended |
 
 `updateExam` and `changeMakeup` of QE call `moveDeadlines` after their update, `withdrawMakeup` calls `endWithdrawn`. They hold the lock of the exam, so no start or save is under way. An attempt keeps the period in which it was started: a makeup exam that admin gives meanwhile does not move the deadline of the running first attempt (9.2).
 
@@ -396,7 +419,7 @@ The current question is remembered by its ID, so a change of the exam never move
 
 | Who | Locks, in this order |
 |-----|----------------------|
-| Start | Own user row (`FOR SHARE`), exam (`FOR SHARE`), new attempt, earlier attempt |
+| Start | Own user row (`FOR SHARE`), exam (`FOR SHARE`), own attempts of this exam (`FOR NO KEY UPDATE`), new attempt |
 | Opening the page, save, submission | Own user row (`FOR SHARE`), exam (`FOR SHARE`), attempt (`FOR NO KEY UPDATE`) |
 | Every change of staff (QE §6) | User row, subject, exam (`FOR NO KEY UPDATE`), then attempts |
 
@@ -716,8 +739,8 @@ Approved on 2026-12-27, and already in requirements.md:
 
 | Where | Change |
 |-------|--------|
-| `updateExam`, `changeMakeup` | `moveDeadlines(c, examId)` after the update |
-| `withdrawMakeup` | `endWithdrawn(c, makeupId)` |
+| `updateExam`, `changeMakeup` | `moveDeadlines(c.tx, examId, c.now)` after the update |
+| `withdrawMakeup` | `endWithdrawn(c.tx, makeupId, c.now)` |
 | `started.ts` | The two real queries. `setStarted` and `setAnswered` disappear, the tests use real attempts |
 | `isVisibleTo` | Accepts a column too, not only one ID, so that `examResults` uses the same definition for many students |
 | Secrecy test | §6 |
