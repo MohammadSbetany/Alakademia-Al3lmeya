@@ -1,4 +1,6 @@
 import type { YearResult } from '@/generated/prisma/client'
+import { loadStudentFacts } from '@/lib/db/queries/grade-facts'
+import { resultByHandWarnings } from '@/lib/grades'
 import { placeWaiting } from '@/lib/grades/automatic'
 import type { Change } from './change'
 import type { MembershipState, StudentState } from './state'
@@ -7,14 +9,14 @@ import type { Warning } from './warnings'
 // What the operations ask the grades (spec 8). This file reaches them, so only operations of admin and teachers may use it:
 // see placing.ts
 
-/** More warnings before admin records a year result. Spec 8 compares the result with the grades (W53, W54) */
+/** More warnings before admin records a year result: it does not fit the released grades (W53, W54, grades 10.10) */
 export async function resultWarnings(
-  _change: Pick<Change, 'tx' | 'now' | 'today'>,
-  _student: StudentState,
-  _membership: MembershipState,
-  _result: YearResult
+  { tx, now, today }: Pick<Change, 'tx' | 'now' | 'today'>,
+  student: StudentState,
+  membership: MembershipState,
+  result: YearResult
 ): Promise<Warning[]> {
-  return []
+  return resultByHandWarnings(student, await loadStudentFacts(tx, [student.id], now), membership, result, today)
 }
 
 /**

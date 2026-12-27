@@ -688,6 +688,8 @@ setRequiredHizb:   Op<{ studyYear; semester; seen: number[]; numbers: number[] }
 // automatic.ts. Not a Server Action, except through tryAgain
 settleStudents(ids: string[], clock): Promise<void>
 placeAutomatically(studentId: string, clock): Promise<Stopped | null>
+placeWaiting(ids: string[], clock): Promise<void>                                        // For placeAfter() of AS
+stoppedMoves(tx, studentIds, today): Promise<Map<string, Stopped>>                       // For the waiting list (10.3)
 tryAgain: Op<{ studentId }, Stopped | null>                                              // Admin: settleResults, then placeAutomatically
 ```
 
@@ -808,13 +810,13 @@ The list shows 20 students, so it calls `stoppedMoves()` for these 20, which sav
 
 ### 8.4 Trying again
 
-`placeAutomatically` runs again after the commit when the year 3 recitation becomes اجتاز, when admin sets or changes the next class (for its students who wait), and when an account is reactivated (10.4). The three operations of AS call `placeAfter(c, studentIds)`; it adds `placeWaiting()` to `afterCommit`. "إعادة المحاولة" is `tryAgain`. After a success, the latest main class is the new one and has no result, so a second try does nothing.
+`placeAutomatically` runs again after the commit when the year 3 recitation becomes اجتاز, when admin sets or changes the next class (for its students who wait), and when an account is reactivated (10.4). The three operations of AS call `placeAfter(c, studentIds)`; it adds `placeWaiting()` to `afterCommit`. "إعادة المحاولة" is `tryAgain`: it checks admin in an own short transaction, then the two automatic changes run as always. Its audit entries are automatic ones, without a user. After a success, the latest main class is the new one and has no result, so a second try does nothing.
 
 ### 8.5 Lists, and a result by hand
 
-- **"طلاب بانتظار قرار الإدارة"** (10.6): `waitingForResult()` finds candidates in SQL and decides with the pure functions of §8.1. It has students with a failed subject, and students whose automatic result is missing although nothing is missing for it, with "تعذّر النقل التلقائي" and "إعادة المحاولة" (10.12).
+- **"طلاب بانتظار قرار الإدارة"** (10.6): `waitingForResult()` finds candidates in SQL and decides with the pure functions of §8.1. It gives the main class, or for single subjects their class, sorted by name. It has students with a failed subject, and students whose automatic result is missing although nothing is missing for it, with "تعذّر النقل التلقائي" and "إعادة المحاولة" (10.12).
 - The second group also has students who reach the situation without a change of a grade, for example because the last open subject was left. AS changes do not record a year result by themselves: admin sees the student here and decides with one tap (§18).
-- **By hand** (10.10): the results page of AS shows for each student the final grades, the failed subjects and those without a final grade. `resultWarnings()` in `later-specs.ts` gives W53 with the subjects of that academic year without a final grade, for a single-subject membership only its own ones. It gives W54 when admin chooses لم ينجح and no subject has لم ينجح as its counting grade, or when the result of single subjects differs from `subjectOnlyResult()`. While that is null, only W53 comes.
+- **By hand** (10.10): the results page of AS shows for each student the final grades, the failed subjects and those without a final grade. `resultWarnings()` in `later-specs.ts` gives W53 with the subjects of that academic year without a final grade, for a single-subject membership only its own ones. It gives W54 when admin chooses لم ينجح and no subject has لم ينجح as its counting grade, or when the result of single subjects differs from `subjectOnlyResult()`. While that is null, only W53 comes. For a main class W53 and W54 can come together. The rule is `resultByHandWarnings()` in `situation.ts`.
 
 ## 9. Semester recitation and links to spec 2
 

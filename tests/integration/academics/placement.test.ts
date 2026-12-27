@@ -33,7 +33,8 @@ beforeAll(async () => {
 
 type Result = 'PASSED' | 'STAYED'
 const give = (membershipId: string, result: Result, today = JULY) =>
-  saved(recordYearResult(at(admin, today), { memberships: [{ id: membershipId }], result, confirmed: [] }))
+  // The students have no grades, so admin confirms W53 or W54 (spec 8)
+  saved(insist((confirmed) => recordYearResult(at(admin, today), { memberships: [{ id: membershipId }], result, confirmed })))
 
 /** A student who finished this class, with all its subjects or only some of them */
 const finished = async (from: TestClass, result: Result = 'PASSED', offeringIds = from.all) => {

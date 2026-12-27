@@ -1,6 +1,6 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { hebronDay, type Day } from '@/lib/academics/calendar'
-import { fail, runChange, type Change, type ChangeContext, type Outcome } from '@/lib/academics/change'
+import { DONE, fail, runChange, type Change, type ChangeContext, type Op, type Outcome } from '@/lib/academics/change'
 import { placeStudentIn, planPlacement, waitingStudyYear, type Placement } from '@/lib/academics/main-membership'
 import { countingOfferings, fitsAsNextClass, latestMain } from '@/lib/academics/rules'
 import type { StudentState } from '@/lib/academics/state'
@@ -17,7 +17,7 @@ import { lockSubjectsOf } from './locks'
 import { mainSituation, subjectOnlyChanges } from './situation'
 
 // Year results and moves that follow from the grades (Requirement 10). Everything in here runs in its own transactions, after the commit
-// of the change that made them possible. No Server Action calls it directly
+// of the change that made them possible. Only tryAgain() is for a Server Action
 
 /** These changes have no user. A change that waits for another one never holds a subject (AS §6.1) */
 const automatic = (clock: () => Date): ChangeContext => ({ actor: 'automatic', ipAddress: null, clock })
@@ -149,6 +149,20 @@ export async function placeAutomatically(studentId: string, clock: () => Date): 
   })
   if (outcome.success) return outcome.data
   return 'error' in outcome ? { reason: 'ERROR', error: outcome.error } : { reason: 'WARNINGS', warnings: outcome.warnings }
+}
+
+/**
+ * "Try again" of admin, on the list of 10.6 and on the waiting list: first the results, then the move. Both stay automatic changes,
+ * so the student moves on by itself later too. The answer is why the student still waits. Null: placed, or nothing to place
+ */
+export const tryAgain: Op<{ studentId: string }, Stopped | null> = async (ctx, { studentId }) => {
+  // Its own transaction, because the automatic changes must not start inside of one
+  const allowed = await runChange<null>(ctx, async (c) => (c.role === 'ADMIN' ? DONE : fail('auth.actionForbidden')), null)
+  if (!allowed.success) return allowed
+  const settled = await settleResults(studentId, ctx.clock)
+  // The warnings of an automatic change are not for a confirmation
+  if (!settled.success) return 'error' in settled ? settled : fail('academics.staleData')
+  return { success: true, data: await placeAutomatically(studentId, ctx.clock) }
 }
 
 /**

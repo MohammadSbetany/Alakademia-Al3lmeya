@@ -240,7 +240,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: move for years 1 to 3; each reason of §8.3; result by hand and mistake membership are not placed; passed year 3 recitation, new next class and reactivation move the student; a second run does nothing; the secrecy test still passes (`later-specs.ts` now reaches the grades)
   - _Requirements: 10.2, 10.3, 10.4, 10.5, 15.3_
 
-- [ ] 22. Add the lists, "إعادة المحاولة" and W53, W54
+- [x] 22. Add the lists, "إعادة المحاولة" and W53, W54
   - `readyEnrollments()`, `waitingForResult()`, `tryAgain`, and fill `resultWarnings()` in `later-specs.ts`.
   - Design: §8.5, §11.3. Prototype: `grade-lists.ts`. Missing: `tryAgain`, W53, W54
   - Files: `src/lib/db/queries/grade-lists.ts`, `src/lib/grades/automatic.ts`, `src/lib/academics/later-specs.ts`, `src/app/actions/grades.ts`, `tests/integration/grades/lists.test.ts`
@@ -321,7 +321,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - _Requirements: 6.1, 6.2, 6.4, 6.5, 6.6, 6.7_
 
 - [ ] 32. Build the two decision lists, and add to the pages of spec 2 (Sonnet)
-  - "نتائج امتحانات بانتظار القرار", "طلاب بانتظار قرار الإدارة"; grades on the results page of a class (AS 41); warning texts and "إعادة المحاولة" on the waiting list (AS 42), with `planPlacement()` for the 20 shown. **Needs:** tasks 18, 22; AS 41, 42
+  - "نتائج امتحانات بانتظار القرار", "طلاب بانتظار قرار الإدارة"; grades on the results page of a class (AS 41); warning texts and "إعادة المحاولة" on the waiting list (AS 42), with `stoppedMoves()` of `automatic.ts` for the 20 shown, called by the page itself (C8). **Needs:** tasks 18, 22; AS 41, 42
   - Design: §8.3, §8.5, §11.3
   - Files: `src/app/admin/grades/{results,decisions}/page.tsx`, `src/app/admin/classes/[id]/results/page.tsx`, `src/app/admin/waiting/page.tsx`, `tests/integration/grades/pages-lists.test.ts`
   - Tests: both buttons; each stop reason with its text; W53 and W54 in the dialog

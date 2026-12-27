@@ -1,6 +1,6 @@
 import '../setup/next-mocks'
 import { refresh } from 'next/cache'
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordYearResultAction, withdrawYearResultAction } from '@/app/actions/class-students'
 import {
   addStudents, endMembership, getStudentClasses, markAddedByMistake, undoMembership, type Outcome,
@@ -15,6 +15,10 @@ import {
   at, codes, confirm, countingOf, enrollmentsOf, entriesOf, failsWithItsAuditEntry, insist, klass, member,
   membershipsOf, saved, subject, tally, unchanged, user, year, type TestClass,
 } from './world'
+
+// The rules of this spec alone. The students here have no grades, so every result would also get W53 or W54:
+// tests/integration/grades/lists.test.ts has these two with the real grades
+vi.mock('@/lib/academics/later-specs', () => ({ resultWarnings: vi.fn(async () => []), placeAfter: vi.fn(async () => {}) }))
 
 const NOBODY = '00000000-0000-4000-8000-000000000000'
 const START = '2030-09-01'
