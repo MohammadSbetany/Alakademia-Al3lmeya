@@ -518,14 +518,14 @@ requireRole(user, ['STUDENT'])
 | Component | Use |
 |-----------|-----|
 | `usePager(questions, answers)` with `QuestionPager` | One question, "السابق", "التالي", "كل الأسئلة". The ID of a question is any text. Without `points` none are shown. `onChoose(id, key)` does the saving, `note` puts something above a question |
-| `SubmitDialog` | 7.1, 7.2 and the text of 7.4. It gets `sending` and `failed`, and calls `onSubmit` |
+| `SubmitDialog` | 7.1, 7.2 and the text of 7.4, in the `ConfirmDialog` of the site. It gets `sending` and `failed`, and calls `onSubmit` |
 | `ResultItem` | One question of a result. `points` is optional, `children` stand below it, for example a button |
 
 - The remaining time is a `timer` without announcements. Only the three texts of 15.4 are announced. The save state is announced only when the connection is lost or returns (15.3).
 - `Message` takes the focus when the exam ends or stops, because the question with the focus is gone. This is the only move of the focus by the page.
 - `StartExam` shows the button at the start time by a timer of the page and refreshes the data (2.6). The server checks the start anyway.
 - `useLeaveGuard` of LA asks before leaving while choices are only on the device (4.9).
-- `QuestionText` of QE replaces the plain text of the prototype (4.8).
+- `QuestionText` of QE replaces the plain text of the prototype (4.8). Its font for Quran signs is loaded when the questions arrive, so it is there without a connection.
 - With `cacheComponents`, Next.js would keep left pages in memory. It is off. If somebody turns it on, `ExamScreen` must be checked again (13.5).
 
 ## 11. Permissions

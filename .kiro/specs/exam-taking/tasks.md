@@ -185,7 +185,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus for 15 to 17, Sonnet for 18. **Needs:** QE 6, LA 12 (`useLeaveGuard`).
 
-- [ ] 15. Build the shared question pager and submit dialog
+- [x] 15. Build the shared question pager and submit dialog
   - `usePager`, `QuestionPager`, `SubmitDialog`. They know nothing about saving, time or attempts; spec 10 uses them.
   - Design: §10. Prototype: `QuestionPager.tsx`, `SubmitDialog.tsx`. Missing: `QuestionText`; never tried without points; component tests
   - Files: `src/components/exam-taking/QuestionPager.tsx`, `SubmitDialog.tsx`, `tests/unit/components/question-pager.test.tsx`
