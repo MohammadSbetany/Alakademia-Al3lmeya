@@ -27,15 +27,18 @@ const box = (n: number) => screen.getByRole<HTMLInputElement>('checkbox', { name
 it('says why no other offering can be chosen after 60, and lets admin choose another one instead', () => {
   render(<ReleaseList offerings={Array.from({ length: 62 }, (_, i) => offering(i))} />)
   const limit = fillText(texts.maxOfferings, { count: 60 })
-  for (let n = 0; n < 59; n++) fireEvent.click(box(n))
+  // Found only once, because the search by role is slow
+  const boxes = screen.getAllByRole<HTMLInputElement>('checkbox').filter((one) => one.closest('label')?.textContent?.includes('مادة-'))
+  expect(boxes).toHaveLength(62)
+  for (const one of boxes.slice(0, 59)) fireEvent.click(one)
   expect(screen.queryByText(limit)).toBeNull()
-  fireEvent.click(box(59))
+  fireEvent.click(boxes[59])
   // Beside the button, and in each of the two that cannot be chosen now
   expect(screen.getAllByText(limit)).toHaveLength(3)
-  expect([box(60).disabled, box(0).disabled]).toEqual([true, false])
-  fireEvent.click(box(0))
+  expect([boxes[60].disabled, boxes[0].disabled]).toEqual([true, false])
+  fireEvent.click(boxes[0])
   expect(screen.queryByText(limit)).toBeNull()
-  expect(box(60).disabled).toBe(false)
+  expect(boxes[60].disabled).toBe(false)
 })
 
 it('says that there are more students than one release takes, and asks nothing', () => {
