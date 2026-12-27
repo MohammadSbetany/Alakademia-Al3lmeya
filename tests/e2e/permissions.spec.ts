@@ -116,8 +116,8 @@ test('a teacher gets nothing with the ID of a lecture of another offering', asyn
 })
 
 test('a route that changes data cannot be opened, needs a login, and refuses other sites and the wrong role', async ({ page, baseURL }) => {
-  for (const { folder, allow, wrong, method, data } of CHANGE_ROUTES) {
-    const path = `/${folder.replace(/\[\w+\]/g, ids.account)}`
+  for (const { folder, allow, wrong, method, data, id } of CHANGE_ROUTES) {
+    const path = `/${folder.replace(/\[\w+\]/g, id?.(ids) ?? ids.account)}`
     const send = (origin: string) => page.request.fetch(path, { method, data, headers: { origin }, maxRedirects: 0 })
     await page.context().clearCookies()
     expect((await page.request.get(path)).status()).toBe(405)

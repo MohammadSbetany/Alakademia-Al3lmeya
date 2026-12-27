@@ -15,6 +15,7 @@ import { as, content, newStudent, published, school, T, type School } from './wo
 
 // Every task that adds a response to a student about an exam adds it here, or for an attempt in exam-taking/secrecy.test.ts:
 // pages, actions, routes and errors.
+// Practice exams have their own file: tests/integration/practice/secrecy.test.ts
 
 const DURING = T('11-10T10:00')
 let s: School

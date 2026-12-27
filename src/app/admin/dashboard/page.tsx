@@ -6,8 +6,10 @@ import { DashboardLinks } from '@/components/layout/DashboardLinks'
 import { Navigation } from '@/components/layout/Navigation'
 import { MissingCount } from '@/components/lectures/MissingCount'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { db } from '@/lib/db'
+import { openReportCount } from '@/lib/db/queries/question-reports'
 import { examsPath } from '@/lib/exams'
-import { messages } from '@/lib/i18n'
+import { fillText, messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.navigation.dashboard }
 
@@ -51,7 +53,22 @@ const sections = (adminId: string) => [
       </Suspense>
     ),
   },
+  {
+    href: '/admin/question-reports',
+    label: messages.questionReports.title,
+    icon: 'reports' as const,
+    note: (
+      <Suspense>
+        <ReportCount />
+      </Suspense>
+    ),
+  },
 ]
+
+/** 6.1. The page has checked that the user is an admin */
+async function ReportCount() {
+  return fillText(messages.practiceNew.openReports, { count: await openReportCount(db) })
+}
 
 export default async function AdminDashboardPage() {
   const { user } = await requireAuth()

@@ -24,9 +24,12 @@ A practice exam is one row with 5 to 30 rows of questions. One function decides 
 
 ```
 src/lib/practice/
-├── index.ts            # Public API
-├── rules.ts            # Limits and the 24 hours. Pure
-└── operations.ts       # createPractice, savePractice, reportQuestion, setReportsClosed
+├── index.ts            # Public API. Student pages and their actions import the exact files
+├── rules.ts            # Limits, the 24 hours, the name of an exam. Pure
+├── student.ts          # The lock of all changes of a student, and the text of 2.5
+├── create.ts           # createPractice. Apart, so the list page never reaches the correct answers
+├── operations.ts       # savePractice. Reads the correct answers for the score
+└── reports.ts          # reportQuestion, setReportsClosed
 src/lib/db/queries/
 ├── practice-questions.ts   # Of QE: pickForPractice
 ├── practice-exams.ts       # practiceSubjects, practiceState, page and list. Never reads answer_keys
@@ -46,7 +49,7 @@ No new package. New variable `PRACTICE_EXAMS_PER_DAY` in `env.ts` and `.env.exam
 ### 2.1 Prisma schema additions
 
 ```prisma
-// "اختبار تدريبي". Never a grade. The rows are never deleted: they are the count of the day and the list of scores
+// A practice exam is never a grade. The rows are never deleted: they are the count of the day and the list of scores
 model PracticeExam {
   id            String    @id @db.Uuid // From the form, so sending it twice creates it once
   studentId     String    @map("student_id") @db.Uuid
@@ -56,7 +59,7 @@ model PracticeExam {
   questionCount Int       @map("question_count") @db.SmallInt
   createdAt     DateTime  @map("created_at") @db.Timestamptz(3)
   submittedAt   DateTime? @map("submitted_at") @db.Timestamptz(3)
-  correct       Int?      @db.SmallInt // The score, written with the submission
+  score         Int?      @db.SmallInt // How many answers were right. Written with the submission
   replacedAt    DateTime? @map("replaced_at") @db.Timestamptz(3) // Ended for good by a newer one. The end of 3.6 is never written
 
   student   User               @relation(fields: [studentId], references: [id], onDelete: Restrict)
@@ -123,7 +126,7 @@ CREATE INDEX question_reports_open ON question_reports (question_id, created_at)
 -- 3. Values
 ALTER TABLE practice_exams
   ADD CONSTRAINT practice_exams_numbers CHECK (question_count BETWEEN 5 AND 30 AND day_number >= 1),
-  ADD CONSTRAINT practice_exams_score CHECK ((submitted_at IS NULL) = (correct IS NULL) AND correct BETWEEN 0 AND question_count),
+  ADD CONSTRAINT practice_exams_score CHECK ((submitted_at IS NULL) = (score IS NULL) AND score BETWEEN 0 AND question_count),
   ADD CONSTRAINT practice_exams_end CHECK (
     num_nonnulls(submitted_at, replaced_at) <= 1 AND replaced_at >= created_at
     AND submitted_at >= created_at AND submitted_at < created_at + interval '24 hours'
@@ -157,7 +160,7 @@ CREATE TRIGGER refuse_new_content BEFORE UPDATE OF practice_exam_id, place, ques
 CREATE FUNCTION refuse_late_practice_answer() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM practice_exams p WHERE p.id = NEW.practice_exam_id AND p.submitted_at IS NULL AND p.replaced_at IS NULL) THEN
-    RAISE EXCEPTION 'This practice exam has ended' USING ERRCODE = 'restrict_violation';
+    RAISE EXCEPTION 'This practice exam has ended';
   END IF;
   RETURN NEW;
 END;
@@ -205,6 +208,7 @@ export async function practiceState(tx: Tx, studentId: string, id: string, now: 
 
 - **The order matters.** An open exam is asked first. While it is open, every practice exam of the subject gives the same text (2.5), whether it is unfinished, over or submitted.
 - `practiceSubjects()` is the rule of `offeringAccess()` of AS for whole subjects: every enrollment, also ended, completed or before a change of class, but not a membership "أُضيف بالخطأ" (1.2).
+- `closingExams()` is `openExams()` of ET without demo exams. `examName()` in `rules.ts` gives the name, or the type for the midterm and the final. It is not in `operations.ts`, because a page that uses it would reach the correct answers.
 - Pages need no transaction and no lock: the versions of the questions never change, and the next request decides again (2.8).
 
 ### 3.2 What a practice exam keeps
@@ -260,46 +264,42 @@ A teacher who wants to be sure writes new questions directly in the exam shortly
 ## 5. Creating
 
 ```typescript
+export type NewPractice = { id: string; subjectId: string; count: number; ends: string | null }
 export type Created = { id: string } | { ask: 'FEWER'; count: number } | { ask: 'UNFINISHED'; unfinishedId: string }
 
 /**
- * `id` comes from the form, so sending it twice creates one. An `ask` saves nothing: the student confirms FEWER by sending this count,
- * and UNFINISHED by sending the ID of the practice exam that ends.
+ * `id` comes from the form, so sending it twice creates one. An `ask` saves nothing: the student confirms FEWER by sending
+ * this count, and UNFINISHED by sending the ID of the practice exam that ends in `ends`. `limit`: for one day (1.8).
  */
-export const createPractice = (ctx: ChangeContext, limit: number, input: { id: string; subjectId: string; count: number; ends: string | null }) =>
+export const createPractice = (ctx: ChangeContext, limit: number, input: NewPractice): Promise<Outcome<Created>> =>
   byStudent<Created>(ctx, async (c, studentId) => {
-    if ((await practiceSubjects(c.tx, studentId, input.subjectId)).length === 0) return fail('auth.actionForbidden')
-    const [exam] = await closingExams(c.tx, studentId, c.now, input.subjectId)
+    const { id, subjectId, count, ends } = input
+    if ((await rows.practiceSubjects(c.tx, studentId, subjectId)).length === 0) return fail('auth.actionForbidden')
+    const [exam] = await rows.closingExams(c.tx, studentId, c.now, subjectId)
     if (exam) return closedBy(exam)
-    const same = await c.tx.practiceExam.findUnique({ where: { id: input.id }, select: { studentId: true } })
-    if (same) return same.studentId === studentId ? { success: true, data: { id: input.id } } : fail('auth.actionForbidden')
+    const owner = await rows.practiceOwner(c.tx, id)
+    if (owner) return owner === studentId ? { success: true, data: { id } } : fail('auth.actionForbidden')
 
     const day = toColumn(c.today)
-    const { _max } = await c.tx.practiceExam.aggregate({ where: { studentId, day }, _max: { dayNumber: true } })
-    const before = _max.dayNumber ?? 0
+    const before = await rows.lastNumber(c.tx, studentId, day)
     if (before >= limit) return { ...fail('practice.dayLimit'), params: { count: String(limit) } }
 
-    const picked = await pickForPractice(c.tx, input.subjectId, input.count)
+    const picked = await pickForPractice(c.tx, subjectId, count)
     if (picked.length < MIN_QUESTIONS) return fail('practice.notEnough')
-    if (picked.length < input.count) return { success: true, data: { ask: 'FEWER', count: picked.length } }
+    if (picked.length < count) return { success: true, data: { ask: 'FEWER', count: picked.length } }
 
-    const old = await c.tx.practiceExam.findFirst({
-      where: { studentId, subjectId: input.subjectId, submittedAt: null, replacedAt: null },
-      select: { id: true, createdAt: true },
-    })
+    const old = await rows.findUnfinished(c.tx, studentId, subjectId)
     if (old) {
-      if (!timeIsOver(old.createdAt, c.now) && old.id !== input.ends) return { success: true, data: { ask: 'UNFINISHED', unfinishedId: old.id } }
-      await c.tx.practiceExam.update({ where: { id: old.id }, data: { replacedAt: c.now } })
+      if (!timeIsOver(old.createdAt, c.now) && old.id !== ends) return { success: true, data: { ask: 'UNFINISHED', unfinishedId: old.id } }
+      await rows.replacePractice(c.tx, old.id, c.now)
     }
-    await c.tx.practiceExam.create({ data: {
-      id: input.id, studentId, subjectId: input.subjectId, day, dayNumber: before + 1, questionCount: picked.length, createdAt: c.now,
-    } })
-    await c.tx.practiceQuestion.createMany({ data: picked.map((q, i) => ({ practiceExamId: input.id, place: i + 1, questionId: q.id, version: q.version })) })
-    return { success: true, data: { id: input.id } }
+    await rows.insertPractice(c.tx, { id, studentId, subjectId, day, dayNumber: before + 1, createdAt: c.now }, picked)
+    return { success: true, data: { id } }
   })
 ```
 
 - **The questions of the site** (1.6, 1.11) are answers of the operation that save nothing. The student confirms the first by sending the number that was shown, and the second by sending the ID of the practice exam that ends. If the number or the exam changed meanwhile, the site asks again.
+- `rows` is `src/lib/db/queries/practice-exams.ts`: all reads and writes are in the query files.
 - The order of the checks: subject, open exam, sent twice, limit, enough questions, unfinished one.
 - `pickForPractice()` orders all questions that are not hidden with `random()`, also those of exams. Each has the same chance (1.5), and the order of the selection is `place` (3.1).
 - The number arrives as text. The action changes the digits with `convertArabicDigits()`, accepts only a whole number from 5 to 30, and otherwise answers `practice.countInvalid` (1.4).
@@ -318,7 +318,7 @@ export const createPractice = (ctx: ChangeContext, limit: number, input: { id: s
 | A redirect (`redirect: 'manual'`) | `/login?expired=1` |
 | No answer after 10 seconds, or an error | "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى" (3.3) |
 
-**Lost connection.** The page keeps every choice that was made on it. One request runs at a time. What was not confirmed goes with the next answer. The submission sends **all choices made on this page**, not only the unconfirmed ones: a request that was lost and arrives late can then not change the result. When the submission gets no answer, the dialog stays open with the text of 3.3; sending again is safe, because the first submission counts (3.5). Choices are not stored on the device: 3.3 does not ask for it, and there is no time to lose.
+**Lost connection.** The page keeps every choice that was made on it. One request runs at a time. What was not confirmed goes with the next answer. The submission sends **all choices made on this page**, not only the unconfirmed ones: a request that was lost and arrives late can then not change the result. When the submission gets no answer, the shared `SubmitDialog` stays open with its own text for a failed submission (ET 7.4); sending again is safe, because the first submission counts (3.5). What was not confirmed is also sent when the connection comes back (`online`). Choices are not stored on the device: 3.3 does not ask for it, and there is no time to lose.
 
 **Two devices.** The last answer to a question wins. A submission sends only the choices of its own page, so it does not overwrite newer answers of the other device to other questions.
 
@@ -328,9 +328,9 @@ An option is saved with its key, as in ET. The key belongs to the version of the
 
 ## 7. Reports
 
-- `reportQuestion` accepts a report only when `practiceState()` shows the details (5.5). Then come the text (cleaned with `cleanText()` of QE, at most 500 characters), "already reported", and the limit of 20.
+- `reportQuestion` accepts a report only when `practiceState()` shows the details (5.5). Then come the text (cleaned with `cleanText()` of QE, at most 500 characters; one with U+0000 or half a surrogate is refused with `academics.staleData`, as in QE §3.1), "already reported", and the limit of 20.
 - `setReportsClosed` gets the IDs that admin saw. A report that arrived later is not among them and stays open (6.5). If all of them already have the wanted state, the answer is "saved" without a second entry.
-- `reportPage()` loads 20 questions with their reports, the present bank version with its correct answer, and the reported version only when it differs (6.3). Open: the oldest open report first. Closed: the one closed last first.
+- `reportPage()` loads 20 questions with their reports, the present bank version with its correct answer, and the reported version, also with its correct answer, only when it is another one (6.3). Without the answer, an edit of only the answer would look like no change. Open: the oldest open report first. Closed: the one closed last first.
 - "تراجع" stands beside each group of reports that were closed together, and opens exactly these.
 - "تعديل السؤال" is a link to the question page of QE §11.1, "إخفاء السؤال" is `setHidden` of QE §8.3. Neither closes a report.
 
@@ -349,7 +349,8 @@ Links: student dashboard; admin dashboard with `openReportCount()`.
 |-----------|---------|
 | `NewPractice` | A dialog with the number, 10 filled in. The questions of 1.6 and 1.11 appear in the same dialog, one after the other. The ID of the new practice exam is made when the dialog opens |
 | `PracticeScreen` | The question view of ET without points and time (§15), plus the saving of §6 |
-| `PracticeResult` | The result view of ET without points, with `ReportQuestion` below each question |
+| `PracticeResult` | An own view, because ET has no `ResultItem` yet: every option with "إجابتك" and "الإجابة الصحيحة", with `ReportQuestion` below each question |
+| `FreshOnReturn` | On the list, the questions, the result and the admin page: the back button shows a page from the memory of the browser, so it is loaded again |
 | `ReportQuestion` | Opens a text area in place, keeps the text after an error |
 | `ReportEntry` | Card for admin: question with "الإجابة الصحيحة" as text, reports, three buttons |
 
@@ -357,7 +358,7 @@ Links: student dashboard; admin dashboard with `openReportCount()`.
 - "Right", "wrong" and "chosen" are words, not only colors. Options are radio buttons, so the arrow keys work. After "التالي" the focus goes to the question, and the save state is a polite live region, but only for changes to and from the text of 3.3 (ET 15.2, 15.3).
 - `no-store` comes from `src/proxy.ts`. Logout and back button as in QE §9.
 
-**Server Actions**, each with `authorizeChange()`, `z.strictObject`, one operation, `refresh()`: `createPracticeAction`, `reportQuestionAction` (student), `setReportsClosedAction` (admin, at most 500 IDs).
+**Server Actions**, each with `authorizeChange()`, `z.strictObject`, one operation, `refresh()`: `createPracticeAction`, `reportQuestionAction` (student), `setReportsClosedAction` (admin, at most 1,000 IDs).
 
 ## 9. Permissions
 
@@ -412,13 +413,14 @@ export const practiceMessages = {
     edited: 'عُدّل السؤال بعد هذا الإبلاغ',
     empty: 'لا توجد إبلاغات',
     state: { OPEN: 'مفتوحة', CLOSED: 'تمت مراجعتها' },
-    action: { report: 'الإبلاغ عن خطأ', close: 'تمت المراجعة' },
+    action: { report: 'الإبلاغ عن خطأ', close: 'تمت المراجعة', edit: 'تعديل السؤال' },
   },
   // NEW TEXTS: not in the requirements, for the project owner to review
   practiceNew: {
     count: 'عدد الأسئلة', history: 'الاختبارات السابقة', answered: 'أُجيب عن {done} من {total}', showResult: 'عرض النتيجة',
     closeTitle: 'هل راجعت هذه الإبلاغات؟ عددها: {count}', openReports: 'أسئلة عليها إبلاغات مفتوحة. عددها: {count}',
     reportedText: 'النص الذي رآه الطالب', closedBy: 'راجعها {name} بتاريخ {date}', send: 'إرسال الإبلاغ',
+    openCount: 'الإبلاغات المفتوحة: {count}', subject: 'المادة', state: 'الحالة',
   },
 } as const
 ```
@@ -462,9 +464,9 @@ The project owner asked on 2026-12-27 for few tests. The prototype therefore pro
 | Save one answer | 35 ms | 104 ms |
 | Submit | 36 ms | 74 ms |
 
-**Not proved:** the route over HTTP, the Server Actions, every page and component, the lost connection in a browser, the back button, the makeup exam and the running attempt of 2.2 and 2.3 (they are inside `openExams()` of ET), a list with many reports, and the limit of 20 reports (the same code pattern as the limit of 50).
+**Proved by the tests of the server** (`tests/integration/practice/`, tasks 1 to 8 and 12), with the real `openExams()` of ET: also the makeup exam and the running attempt of 2.2 and 2.3, the limits of 1.4 to 1.7, 24 hours and one millisecond before it, 20 reports, the rollback when the audit entry fails, the table of §9 through the real actions and the route, and one save over HTTP on the built site.
 
-**The builder adds:** the matrix of §9 through the real actions and the route; 1.4 to 1.7 at their limits; 24 hours and one millisecond beside it, for 3.6 and 4.3; the 20 reports; a rollback when the audit entry fails; one browser test at 360 px with a lost connection, submission, result, report and closing by admin.
+**Not proved yet:** every page and component, the lost connection in a browser, and the back button. The page tasks add these, and one browser test at 360 px with a lost connection, submission, result, report and closing by admin.
 
 **Seed** (8.5): a submitted and an unfinished practice exam, an open and a closed report, and a subject whose running midterm closes practice, relative to the real date.
 
@@ -514,8 +516,6 @@ Each entry: criterion → section. A script checked that all 68 criteria appear 
 If one of them does not fit in the browser, this spec builds a small own view; no other part changes.
 
 **`foundation-auth`:** three names in `AuditAction`; `PRACTICE_EXAMS_PER_DAY`; the scan test accepts the new route; links on two dashboards; seed. **`academic-structure`:** nothing.
-
-**For the tasks:** the prototype writes with Prisma inside `operations.ts`; `structure.md` wants these queries in `src/lib/db/queries/`. The texts go into `ar.ts`. `Change` with `role` and `clock` comes from QE.
 
 **Build order**
 

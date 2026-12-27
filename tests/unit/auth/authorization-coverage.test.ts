@@ -165,6 +165,7 @@ describe('every page, API route and Server Action', () => {
         'src/app/actions/auth.ts#loginUser',
         'src/app/actions/auth.ts#logoutUser',
         'src/app/api/lectures/[id]/attendance/route.ts#POST',
+        'src/app/api/practice-exams/[id]/answers/route.ts#POST',
         'src/app/api/exams/[id]/attempt/route.ts#POST',
         'src/app/api/attempts/[id]/page/route.ts#POST',
         'src/app/api/attempts/[id]/answers/route.ts#PUT',

@@ -220,10 +220,21 @@ async function insertOwnClass(year: string, code: string) {
     },
   })
   await db.examQuestion.create({ data: { examId: exam, questionId: question, version: 1, position: 1, points: 1, addedAt: now } })
+  // Practice is closed in the subject of the running exam, so the practice exams are in one more subject
+  const practiceSubject = `مادة تدريب ${code}`
+  const { id: practiceSubjectId } = await db.subject.create({ data: { name: practiceSubject } })
+  const { id: other } = await db.offering.create({ data: { subjectId: practiceSubjectId, academicYearId: year, semester: 'FIRST' } })
+  await db.classSubject.create({
+    data: { classId, offeringId: other, subjectId: practiceSubjectId, semester: 'FIRST', createdAt: new Date() },
+  })
+  await db.enrollment.create({
+    data: { studentId, membershipId, offeringId: other, countedStudyYear: 1, countedYearSource: 'CLASS', startedOn, startActionId },
+  })
+  const practice = await insertPractice(studentId, practiceSubjectId, year, code)
   return {
     exam, examName,
     klass: classId, offering: offeringId, student: studentId, className, subjectName,
-    subject: subjectId, question, questionText, lecture, earlierLecture: earlier, runningExam,
+    subject: subjectId, question, questionText, lecture, earlierLecture: earlier, runningExam, practiceSubject, ...practice,
   }
 }
 
@@ -242,4 +253,30 @@ async function insertRunningExam({ offeringId, studentId, enrollmentId, question
     data: { examId, studentId, enrollmentId, startedAt: now, endsSetAt: now, endsAt: later(60), questionOrder: [id] },
   })
   return examId
+}
+
+/** An unfinished practice exam of this subject, a submitted one, and a report about its first question */
+async function insertPractice(studentId: string, subjectId: string, academicYearId: string, code: string) {
+  const questions: string[] = []
+  for (let i = 1; i <= 5; i++) questions.push(await insertQuestion(subjectId, studentId, `سؤال تدريب ${i} ${code}`))
+  // Numbers count over one day of a student, so each call has its own day
+  const { startDate: day } = await db.academicYear.findUniqueOrThrow({ where: { id: academicYearId } })
+  const insert = async (dayNumber: number) => {
+    const id = randomUUID()
+    await db.practiceExam.create({
+      data: { id, studentId, subjectId, day, dayNumber, questionCount: questions.length, createdAt: new Date() },
+    })
+    await db.practiceQuestion.createMany({
+      data: questions.map((questionId, i) => ({ practiceExamId: id, place: i + 1, questionId, version: 1 })),
+    })
+    return id
+  }
+  // Submitted first: a subject has at most one unfinished one
+  const practiceDone = await insert(1)
+  await db.practiceExam.update({ where: { id: practiceDone }, data: { submittedAt: new Date(), score: 0 } })
+  const practice = await insert(2)
+  await db.questionReport.create({
+    data: { studentId, questionId: questions[0], version: 1, day, text: 'الإجابة غير صحيحة', createdAt: new Date() },
+  })
+  return { practice, practiceDone }
 }

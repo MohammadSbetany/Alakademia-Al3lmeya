@@ -13,7 +13,7 @@ export type ShownQuestion = {
   options: string[]
   optionKeys: number[]
   correctKey: number
-  difficulty: keyof typeof texts.difficulty
+  difficulty?: keyof typeof texts.difficulty
   hidden: boolean
 }
 
@@ -44,7 +44,7 @@ export function QuestionCard({ question, uses = [], usedElsewhere = false, examH
   return (
     <article aria-labelledby={textId} className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4">
       <div className="flex flex-wrap gap-2">
-        <StatusBadge tone="neutral">{texts.difficulty[difficulty]}</StatusBadge>
+        {difficulty && <StatusBadge tone="neutral">{texts.difficulty[difficulty]}</StatusBadge>}
         {hidden && <StatusBadge tone="neutral">{texts.hidden}</StatusBadge>}
         {(uses.length > 0 || usedElsewhere) && <StatusBadge tone="neutral">{texts.used}</StatusBadge>}
         {badges}

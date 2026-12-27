@@ -12,8 +12,10 @@ import { importsIn, importsOf, reachedFrom, readSource, sourceFiles } from './so
 const READERS: string[] = [
   'lib/db/queries/exam-pages.ts',
   'lib/db/queries/exam-results.ts',
+  'lib/db/queries/practice-results.ts',
   'lib/db/queries/question-bank.ts',
   'lib/db/queries/question-imports.ts',
+  'lib/db/queries/question-reports.ts',
   'lib/db/queries/question-versions.ts',
 ]
 
@@ -21,6 +23,7 @@ const READERS: string[] = [
 const STAFF = [
   'app/actions/exam-intro.ts', 'app/actions/exam-picks.ts', 'app/actions/exam-questions.ts', 'app/actions/exams.ts', 'app/actions/makeups.ts',
   'app/actions/question-bank.ts', 'app/actions/question-import.ts',
+  'app/actions/question-reports.ts',
   'app/api/subjects/[id]/question-imports/route.ts',
 ]
 
@@ -29,7 +32,7 @@ const STUDENT_FILES = [
   'components/exams/ExamPreview.tsx', // The preview, and later the exam screen of spec 7
   'components/exams/MakeupRequest.tsx',
   'lib/db/queries/exam-attempts.ts', 'lib/db/queries/exam-intro.ts', 'lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/makeups.ts',
-  'lib/db/queries/own-exams.ts',
+  'lib/db/queries/own-exams.ts', 'lib/db/queries/practice-exams.ts',
   'lib/db/queries/practice-questions.ts', 'lib/exams/attempts.ts', 'lib/exams/intro-rules.ts', 'lib/exams/request-makeup.ts', 'lib/exams/rules.ts',
 ]
 
@@ -37,8 +40,14 @@ const STUDENT_FILES = [
 const EXAM_PAGE = 'app/exams/[id]/page.tsx'
 const RESULTS = 'lib/db/queries/exam-results.ts'
 
+/**
+ * Practice exams (spec 10, 4.1): the page that shows the correct answers after the submission, and the route that only
+ * counts the right ones for the score. Its answer has no score: tests/integration/practice/route.test.ts
+ */
+const PRACTICE_RESULT = ['app/student/practice/[id]/result/page.tsx', 'app/api/practice-exams/[id]/answers/route.ts']
+
 const readsAnswers = (source: string) => /answer_?keys?\b|import_?previews?\b/i.test(source)
-const isForStudents = (file: string) => /^app\/(?!admin\/|teacher\/)/.test(file) && !STAFF.includes(file)
+const isForStudents = (file: string) => /^app\/(?!admin\/|teacher\/)/.test(file) && !STAFF.includes(file) && !PRACTICE_RESULT.includes(file)
 const studentFiles = [
   ...sourceFiles.filter((file) => isForStudents(file) || file.startsWith('components/exam-taking/')), ...STUDENT_FILES,
 ]
