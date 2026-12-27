@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, webkit, type Page } from '@playwright/test'
 import { ADMIN, logIn, messages, STUDENT, submitLogin, WRONG_ID } from './accounts'
 import {
   currentYear, db, insertAccount, insertClass, insertCourse, insertListStudents, insertMember, insertStructureClass, newPerson,
@@ -191,6 +191,24 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
     }
   })
 }
+
+// The browser of iPhones ignores the smallest height of a <select> that has its own look
+test('the lists to choose from are large enough in WebKit too', async ({ page: chrome, context: chromeContext, baseURL, viewport }) => {
+  await logIn(chrome, ADMIN)
+  const browser = await webkit.launch()
+  try {
+    const context = await browser.newContext({ baseURL, viewport, extraHTTPHeaders: { 'x-real-ip': '127.0.0.1' } })
+    // WebKit drops a Secure cookie over http, so it gets the session of Chromium
+    await context.addCookies((await chromeContext.cookies()).map((cookie) => ({ ...cookie, secure: false })))
+    const page = await context.newPage()
+    await page.goto('/admin/exams')
+    expect(await page.getByRole('combobox').count()).toBeGreaterThan(1)
+    expect(await smallTargets(page)).toEqual([])
+    await expectNoSidewaysScroll(page)
+  } finally {
+    await browser.close()
+  }
+})
 
 test('the messages of the login, and the pages for a missing page and a wrong role', async ({ page }) => {
   await page.goto('/login?expired=1')

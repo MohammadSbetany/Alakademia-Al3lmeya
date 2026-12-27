@@ -16,6 +16,7 @@ const ICONS = {
   requests: 'M3 13.5 6 4.5h12l3 9v6H3zM3 13.5h5l1.5 2.5h5l1.5-2.5h5',
   reports: 'M5 21V4M5 4.5c4-2 7 2 14 0v9c-7 2-10-2-14 0',
   waiting: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5.3l3.3 2',
+  down: 'm6 9.5 6 6 6-6',
 } as const
 
 export type IconName = keyof typeof ICONS
