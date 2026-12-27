@@ -2,7 +2,8 @@ import type { Prisma, RecitationResult } from '@/generated/prisma/client'
 import * as queries from '@/lib/db/queries/academic-state'
 import { hebronDay, type Day } from './calendar'
 import { isId } from './input'
-import type { ClassLink, MembershipState, MoveState, OfferingState, StudentState } from './state'
+import { fitsAsNextClass, latestMain } from './rules'
+import type { ClassLink, ClassState, MembershipState, MoveState, OfferingState, StudentState } from './state'
 
 // What a person may use, for this spec and the later ones. The callers take the teacher or student from the
 // session (20.8), and check the role. An ID that is wrong, or no ID at all, gives the same answer as a forbidden one.
@@ -50,6 +51,23 @@ export async function year3Result(tx: Tx, studentId: string): Promise<Recitation
   if (!isId(studentId)) return null
   const [entry] = await queries.findRecitationsInUse(tx, [studentId])
   return entry?.result ?? null
+}
+
+export type WaitingReason = 'recitation' | 'nextClass' | 'inactive' | 'chooseClass'
+
+/**
+ * 15.2: every reason why the student waits for a new class. The texts are in `academics.waiting`.
+ * `nextClass` is the one of the old class. One that does not fit any more counts as not set (15.3).
+ */
+export function waitingReasons(s: StudentState, nextClass: Pick<ClassState, 'studyYear' | 'year'> | null): WaitingReason[] {
+  const old = latestMain(s)
+  const reasons: WaitingReason[] = []
+  if (old?.result === 'PASSED') {
+    if (old.class.studyYear === 2 && !s.year3Passed) reasons.push('recitation')
+    if (!nextClass || !fitsAsNextClass(old.class, nextClass)) reasons.push('nextClass')
+  }
+  if (!s.active) reasons.push('inactive')
+  return reasons.length > 0 ? reasons : ['chooseClass']
 }
 
 export type StudentSubject = {

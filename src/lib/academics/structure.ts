@@ -8,6 +8,7 @@ import { hebronNow, type Day } from './calendar'
 import {
   changes, DONE, fail, isOldPage, recordChange, runChange, type Change, type Confirmed, type Op, type RefusedStudent,
 } from './change'
+import { placeAfter } from './later-specs'
 import { clashWarnings } from './lecture-clashes'
 import { createOfficialExams } from './official-exams'
 import {
@@ -379,6 +380,7 @@ export const setNextClass: Op<{ id: string; nextClassId: string | null }> = (ctx
     await rows.saveNextClass(c.tx, id, nextClassId)
     const details = { classId: id, old: { nextClassId: old }, new: { nextClassId } }
     await recordChange(c, [{ action: 'class_updated', details }])
+    if (nextClassId !== null) await placeAfter(c, await rows.findPassedStudents(c.tx, id))
     return DONE
   })
 

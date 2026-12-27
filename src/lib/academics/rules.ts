@@ -191,6 +191,7 @@ export type LeftOut = {
   subjectId: string
   subject: string
   studyYear: StudyYear
+  semester: Semester
   classId: string
   className: string
 }
@@ -213,10 +214,10 @@ export function leftOutSubjects(s: StudentState, exceptEnrollmentId?: string): L
     )
   for (const { class: c, resultAt } of mains) {
     for (const { offering, addedAt, removedAt } of c.links) {
-      const { subjectId, subject } = offering
+      const { subjectId, subject, semester } = offering
       if (removedAt || taken.has(subjectId) || found.has(subjectId)) continue
       if (resultAt && addedAt > resultAt) continue // Added after the year result
-      found.set(subjectId, { subjectId, subject, studyYear: c.studyYear, classId: c.id, className: c.name })
+      found.set(subjectId, { subjectId, subject, studyYear: c.studyYear, semester, classId: c.id, className: c.name })
     }
   }
   return [...found.values()]

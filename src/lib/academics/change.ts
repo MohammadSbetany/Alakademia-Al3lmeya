@@ -1,6 +1,7 @@
 import { Prisma, type Role } from '@/generated/prisma/client'
 import { recordAuditLogs, type AuditAction } from '@/lib/audit'
 import { db } from '@/lib/db'
+import { runAfterCommit, type AfterCommit } from '@/lib/db/after-commit'
 import { lockActor } from '@/lib/db/queries/academic-changes'
 import { waitForKeys } from '@/lib/db/queries/rate-limits'
 import { hasSession } from '@/lib/db/queries/sessions'
@@ -40,6 +41,8 @@ export type Change = {
   role: Role | null
   automatic: boolean
   ipAddress: string | null
+  /** Runs after the commit, before the answer. An error in here changes neither the answer nor what was saved */
+  afterCommit: AfterCommit
 }
 
 /** An operation: it runs in runChange(), and is what a Server Action calls */
@@ -90,9 +93,13 @@ export async function runChange<T>(
   lock: string | null = 'academic-structure'
 ): Promise<Outcome<T>> {
   for (let attempt = 1; ; attempt++) {
+    const afterCommit: AfterCommit = [] // New for every try, because a lost one saved nothing
+    let saved: Outcome<T>
     try {
       // READ COMMITTED: a transaction that waited must see what the one before it saved
-      return await db.$transaction((tx) => runOnce(tx, ctx, work, lock), { isolationLevel: 'ReadCommitted' })
+      saved = await db.$transaction((tx) => runOnce(tx, ctx, work, lock, afterCommit), {
+        isolationLevel: 'ReadCommitted',
+      })
     } catch (error) {
       if (error instanceof Rollback) return error.outcome
       const cause = findCause(error)
@@ -101,6 +108,8 @@ export async function runChange<T>(
       if (cause === 'busy') return fail('auth.busy')
       throw error
     }
+    await runAfterCommit(afterCommit) // Outside the try, so a deadlock in there does not repeat the change
+    return saved
   }
 }
 
@@ -108,7 +117,8 @@ async function runOnce<T>(
   tx: Prisma.TransactionClient,
   { actor, ipAddress, clock }: ChangeContext,
   work: (change: Change) => Promise<Outcome<T>>,
-  lock: string | null
+  lock: string | null,
+  afterCommit: AfterCommit
 ): Promise<Outcome<T>> {
   if (lock !== null) await waitForKeys(tx, [lock])
   const automatic = actor === 'automatic'
@@ -129,6 +139,7 @@ async function runOnce<T>(
     role: automatic ? null : actor.role,
     automatic,
     ipAddress,
+    afterCommit,
   })
   if (!outcome.success) throw new Rollback(outcome)
   return outcome

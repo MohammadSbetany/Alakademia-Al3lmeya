@@ -1,14 +1,17 @@
 import { randomUUID } from 'node:crypto'
-import type { CountedYearSource, MembershipKind } from '@/generated/prisma/client'
+import type { CountedYearSource, MembershipKind, Prisma } from '@/generated/prisma/client'
 import * as rows from '@/lib/db/queries/academic-changes'
 import { loadByMembership, loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
 import type { MessageKey } from '@/lib/i18n'
 import type { Day } from './calendar'
-import { fail, recordChange, runChange, type Change, type Confirmed, type Op, type RefusedStudent } from './change'
 import {
-  chooseYear, countedYear, countingOfferings, endingWith, hasOffering, isOpen, needsYear3Recitation, openMain,
-  overlapWarnings, semesterEnded, startDayAllowed, subjectWarnings, yearWithClass,
+  fail, recordChange, runChange, type Change, type Confirmed, type Op, type Outcome, type RefusedStudent,
+} from './change'
+import {
+  chooseYear, countedYear, countingOfferings, endingWith, hasOffering, isOpen, latestMain, needsYear3Recitation,
+  openMain, overlapWarnings, semesterEnded, startDayAllowed, subjectWarnings, yearWithClass,
 } from './rules'
+import type { SingleSubject } from './single-subjects'
 import type { ClassState, EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear } from './state'
 import { groupWarnings, unconfirmed, warningsFor, type Warning, type WarningGroup } from './warnings'
 
@@ -293,3 +296,75 @@ export const transferStudent: Op<Transfer & Confirmed, { membershipId: string }>
     const [membershipId] = await savePlans(c, [plan], date, groups)
     return { success: true, data: { membershipId } }
   })
+
+export type Placement = {
+  /** The old membership with the year result */
+  membershipId: string
+  classId: string
+  offeringIds: string[]
+  /** Subjects with other classes, for example to repeat them (15.7) */
+  singles: SingleSubject[]
+}
+type PlacementPlan = { plan: MainPlan; groups: WarningGroup[] }
+
+/** 15.1: this membership still waits. Null after a new class, a withdrawn result, a mistake, or year 4 */
+function waitingStudyYear(student: StudentState, old: MembershipState): StudyYear | null {
+  if (latestMain(student) !== old || !old.result) return null
+  if (old.result === 'STAYED') return old.class.studyYear
+  return old.class.studyYear < 4 ? ((old.class.studyYear + 1) as StudyYear) : null
+}
+
+/** W10 and W15, with the warnings of the plan */
+function placementWarnings({ target, closes, warnings }: MainPlan, old: MembershipState, studyYear: StudyYear): Warning[] {
+  const all = [...warnings]
+  if (closes) all.push({ code: 'W10', params: { class: closes.class.name } })
+  if (target.studyYear !== studyYear || target.year.startDate <= old.class.year.startDate) {
+    all.push({ code: 'W15', params: { studyYear } })
+  }
+  return all
+}
+
+/**
+ * 15.4 to 15.11: what placeStudentIn() would save, and its warnings, without a change. Spec 8 shows the warnings
+ * of an automatic placement that was stopped.
+ */
+export async function planPlacement(
+  tx: Prisma.TransactionClient,
+  { membershipId, classId, offeringIds, singles }: Placement,
+  today: Day
+): Promise<PlacementPlan | { error: MessageKey }> {
+  const found = await loadByMembership(tx, membershipId)
+  const classes = await loadClasses(tx, [...new Set([classId, ...singles.flatMap((s) => s.classId ?? [])])])
+  const target = classes.get(classId)
+  const studyYear = found && waitingStudyYear(found.student, found.membership)
+  if (!target || !studyYear) return { error: 'academics.staleData' }
+  const chosen: Single[] = []
+  for (const { classId: id, offeringId, countedStudyYear } of singles) {
+    const singleClass = id === null ? undefined : classes.get(id)
+    const offering = singleClass?.links.find((link) => link.offering.id === offeringId)?.offering
+    if (!singleClass || !offering) return { error: 'academics.classRequired' }
+    chosen.push({ class: singleClass, offering, countedStudyYear })
+  }
+  const { student, membership } = found
+  const plan = planMain(student, target, offeringIds, today, { singles: chosen })
+  if ('error' in plan) return plan
+  const warnings = [...placementWarnings(plan, membership, studyYear), ...endedSubjects(plan.creates, today)]
+  return { plan, groups: groupWarnings(student, warnings) }
+}
+
+/** Inside a change that is open already, for spec 8 (21.10). Not for Server Actions */
+export async function placeStudentIn(
+  c: Change,
+  { confirmed, ...input }: Placement & Confirmed
+): Promise<Outcome<{ membershipId: string }>> {
+  const planned = await planPlacement(c.tx, input, c.today)
+  if ('error' in planned) return fail(planned.error)
+  const stop = unconfirmed(planned.groups, confirmed, c.automatic)
+  if (stop) return { success: false, warnings: stop }
+  const [membershipId] = await savePlans(c, [planned.plan], c.today, planned.groups)
+  return { success: true, data: { membershipId } }
+}
+
+/** 15.4 to 15.11. Everything together or nothing. A student who was placed since then does not wait any more */
+export const placeStudent: Op<Placement & Confirmed, { membershipId: string }> = (ctx, input) =>
+  runChange(ctx, (c) => placeStudentIn(c, input))
