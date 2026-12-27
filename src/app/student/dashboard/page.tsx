@@ -7,6 +7,8 @@ import { messages } from '@/lib/i18n'
 export const metadata: Metadata = { title: messages.navigation.dashboard }
 
 const SECTIONS = [
+  { href: '/student/lectures', label: messages.lectures.page.mine, icon: 'lectures' as const },
+  { href: '/student/attendance', label: messages.lectures.page.attendance, icon: 'attendance' as const },
   { href: '/student/classes', label: messages.academics.page.myClasses, icon: 'classes' as const },
   { href: '/student/subjects', label: messages.academics.page.mySubjects, icon: 'books' as const },
 ]

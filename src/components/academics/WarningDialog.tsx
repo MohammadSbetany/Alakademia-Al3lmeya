@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import type { Warning, WarningGroup } from '@/lib/academics/warnings'
-import { messages, warningText } from '@/lib/i18n'
+import { messages, warningDates, warningText } from '@/lib/i18n'
 
 type Props = {
   groups: WarningGroup[]
@@ -61,9 +61,18 @@ export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = 
 }
 
 function Line({ warning }: { warning: Warning }) {
+  const dates = warningDates(warning)
   return (
     <li>
       {warningText(warning)}
+      {/* The lectures that the warning is about */}
+      {dates.length > 0 && (
+        <ul className="text-muted">
+          {dates.map((line, index) => (
+            <li key={index}>{line}</li>
+          ))}
+        </ul>
+      )}
       {/* The subjects that the student would have */}
       {warning.code === 'W1' && <span className="block text-muted">{warning.params.subjects.join(messages.ui.listSeparator)}</span>}
     </li>

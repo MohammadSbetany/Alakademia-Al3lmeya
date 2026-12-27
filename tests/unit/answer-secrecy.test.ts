@@ -17,7 +17,9 @@ const READERS: string[] = [
 ]
 
 /** The only files outside app/admin/ and app/teacher/ that may reach them: actions and routes for admin and teachers */
-const STAFF = ['app/actions/question-bank.ts']
+const STAFF = [
+  'app/actions/question-bank.ts', 'app/actions/question-import.ts', 'app/api/subjects/[id]/question-imports/route.ts',
+]
 
 /** The queries that student pages use. All other files in app/ are added below, so no page, action or route is forgotten */
 const STUDENT_QUERIES = ['lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/practice-questions.ts']

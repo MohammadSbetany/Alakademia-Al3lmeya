@@ -136,6 +136,33 @@ export const PAGES: PageRow[] = [
     path: ({ student }) => `/admin/students/${student}/subjects/add`,
     heading: messages.academics.new.addSubject,
   },
+  { folder: 'admin/lectures', allow: 'ADMIN', heading: messages.lectures.page.lectures },
+  { folder: 'admin/lectures/missing', allow: 'ADMIN', heading: messages.lectures.page.missing },
+  {
+    folder: 'admin/lectures/[id]',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/lectures/${own.earlierLecture}`,
+    heading: ({ own }) => own.subjectName,
+  },
+  {
+    folder: 'admin/lectures/[id]/edit',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/lectures/${own.lecture}/edit`,
+    heading: messages.lectures.new.edit,
+  },
+  {
+    folder: 'admin/offerings/[id]/lectures/add',
+    allow: 'ADMIN',
+    path: ({ offering }) => `/admin/offerings/${offering}/lectures/add`,
+    heading: messages.lectures.action.add,
+  },
+  {
+    folder: 'admin/offerings/[id]/lectures/weekly',
+    allow: 'ADMIN',
+    // With a weekly time, so the preview with its boxes is checked too
+    path: ({ offering }) => `/admin/offerings/${offering}/lectures/weekly?t=0-1000-1100`,
+    heading: messages.lectures.action.addWeekly,
+  },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
   { folder: 'teacher/question-bank', allow: 'TEACHER', heading: messages.questionBank.title },
   {
@@ -150,6 +177,15 @@ export const PAGES: PageRow[] = [
     path: ({ own }) => `/teacher/question-bank/${own.subject}/questions/${own.question}`,
     heading: messages.questionBankNew.question,
   },
+  { folder: 'teacher/lectures', allow: 'TEACHER', heading: messages.lectures.page.mine },
+  {
+    folder: 'teacher/lectures/[id]',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/lectures/${own.lecture}`,
+    heading: ({ own }) => own.subjectName,
+  },
+  { folder: 'student/lectures', allow: 'STUDENT', heading: messages.lectures.page.mine },
+  { folder: 'student/attendance', allow: 'STUDENT', heading: messages.lectures.page.attendance },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },
   { folder: 'student/classes', allow: 'STUDENT', heading: messages.academics.page.myClasses },
   {
@@ -177,7 +213,7 @@ export const PAGES: PageRow[] = [
 export const pathOf = (row: PageRow, ids: Ids) => row.path?.(ids) ?? `/${row.folder}`
 
 /** The folders of route handlers that only change data. There is nothing to open, so they have their own test */
-export const CHANGE_ROUTES = ['api/lectures/[id]/attendance']
+export const CHANGE_ROUTES = ['api/lectures/[id]/attendance', 'api/subjects/[id]/question-imports']
 
 /** Where this visitor or user ends up when they open the page */
 export function destination(row: PageRow, who: Who, ids: Ids): string {
