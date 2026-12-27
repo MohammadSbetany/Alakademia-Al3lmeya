@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { toColumn } from '@/lib/academics/calendar'
 import { db } from '@/lib/db'
-import { examSize, openExams, ownExam, ownExamPage } from '@/lib/db/queries/own-exams'
+import { examSize, openExams, ownExam, ownExamPage, runningExams } from '@/lib/db/queries/own-exams'
 import { newExam, newMakeup, newRequest, published, publish, school, T } from '../exams/world'
 import { addedByMistake, at, enrollmentOf, leaves, newAttempt, submitted } from './world'
 
@@ -222,6 +222,27 @@ describe('an open exam (10.8)', () => {
     await db.exam.update({ where: { id: s.midterm }, data: { releasedAt: RELEASED, endsAt: T('11-14T12:00') } })
     expect(await openExams(db, b, T('11-13T09:00'))).toMatchObject([{ endsAt: T('11-13T12:00') }])
     expect(await openExams(db, a, T('11-13T09:00'))).toEqual([])
+  })
+
+  it('is a cancelled exam only while an attempt is running in it, because a restore would let the student go on', async () => {
+    const s = await school(3)
+    const [runs, done, never] = s.students
+    await published(s)
+    await newAttempt(s.midterm, runs)
+    await submitted(await newAttempt(s.midterm, done), at('09:10'))
+    await db.exam.update({ where: { id: s.midterm }, data: { cancelledAt: at('09:20') } })
+    const open = (id: string, time: string, subjectId?: string) => openExams(db, id, at(time), subjectId)
+
+    // The end of the attempt, not of the period: nobody can start a cancelled exam
+    expect(await open(runs, '09:59', s.subjectId)).toMatchObject([{ examId: s.midterm, endsAt: at('10:00') }])
+    expect(await open(runs, '10:00')).toEqual([])
+    for (const id of [done, never]) expect(await open(id, '09:30')).toEqual([])
+    await newMakeup(s, never, at('09:00'), at('12:00'))
+    expect(await open(never, '09:30')).toEqual([])
+    // Everywhere else it stays hidden (14.3)
+    expect(await stateOf(s.midterm, runs, at('09:30'))).toBe('none')
+    expect(await runningExams(db, runs, at('09:30'))).toEqual([])
+    expect((await ownExamPage(db, runs, 'NOW', 1, at('09:30'))).items).toEqual([])
   })
 
   it('is not open while it is only waiting for a decision about a makeup exam', async () => {

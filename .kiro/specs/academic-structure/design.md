@@ -724,10 +724,25 @@ export function unconfirmed(
 ### 6.1 The rules
 
 1. Every change of this spec goes through `runChange()`.
-2. **Lock order:** (1) the advisory lock `academic-structure`, (2) the row of the acting user `FOR SHARE`, (3) everything else. A change of a later spec that does not touch this structure can name another lock, or null for none, in the third parameter of `runChange()`. Saving attendance (spec 5) locks only its lecture. Everything else stays the same. Every change of this spec uses the default.
+2. **Lock order:** (1) the advisory lock `academic-structure`, (2) the queue and the row of the acting user (`FOR SHARE`), (3) everything else. A change of a later spec that does not touch this structure can name another lock, or null for none, in the third parameter of `runChange()`. Saving attendance (spec 5) locks only its lecture. Everything else stays the same. Every change of this spec uses the default. The table "One order of all locks" below has the locks of all specs.
 3. No code that holds a user row or a lock of `foundation-auth` may call `runChange()`. A later spec that needs its own locks takes them after (2). Spec 8 takes the subject rows of the student `FOR SHARE` after the lock `academic-structure`. No operation of spec 6 or 8 may ask for the lock `academic-structure` while it holds a subject row.
 4. Isolation level: `READ COMMITTED`, set explicitly.
 5. No side effects inside `work`, because it can run again. What must happen after the change goes into `afterCommit`. `runChange` makes this list new for every try, and runs it after `$transaction` has returned, before the answer. It catches and logs an error of each function by itself, outside the handling of deadlocks. Otherwise a deadlock in there would run the saved change a second time.
+
+**One order of all locks.** Every transaction of the project takes its locks in this order and leaves out what it does not need. A new lock gets its place here first.
+
+| Place | Lock | Taken by |
+|-------|------|----------|
+| 1 | One advisory lock of the operation: `academic-structure`, `practice:<student>`, the login keys (phone + ID, phone, ID, IP, in this order) or `create-admin` | `runChange()`, `beginAttempt()`, `failAttempt()`, `lockAttempt()`, `lockAdminCreation()` |
+| 2 | The queues `user:<id>`, sorted by ID. Shared by `lockActor()`, exclusive by `lockAccounts()` and `lockLoginUser()` | Every change, every change of an account, every login |
+| 3 | The rows of these users, sorted by ID | The same functions, directly after place 2 |
+| 4 | The row of the subject (its bank) | `lockBank()` |
+| 5 | The queue `exam:<id>`, then the row of the exam. Only one exam in a transaction | `lockExam()`, `shareExam()` |
+| 6 | The attempts of one student, sorted by ID. Or the rows of another area, which no transaction mixes: lectures, required hizb, semester recitation, upload of a book, reports of a question | The operations of each spec |
+
+Three rules keep it free of circles: nobody takes a lock of place 1, 2 or 3 after place 4. Several locks of one place are taken in the order of the table or sorted by ID. A foreign key to a user (`FOR KEY SHARE`) waits only for a change of the ID number, and that transaction waits for nothing after it has changed the row.
+
+**The queue of a user:** PostgreSQL lets a new `FOR SHARE` pass a stronger lock that waits for the same row. So requests of one user that overlap could stop the deactivation, a new ID number and the login of this user for as long as they came, and `lock_timeout` did not end it. The queue has a fixed order of arrival: the change waits only for the requests that are already running. A deactivation takes the queues of all active admins, as it takes their rows.
 
 ```typescript
 import { Prisma } from '@/generated/prisma/client'

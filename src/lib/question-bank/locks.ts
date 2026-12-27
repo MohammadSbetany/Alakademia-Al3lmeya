@@ -2,7 +2,8 @@ import { readClock, type Change } from '@/lib/academics/change'
 import { teachesSubject } from '@/lib/db/queries/academic-state'
 import { lockSubject } from '@/lib/db/queries/exam-changes'
 
-// Lock order: the acting user, the subject (its bank), the exam, everything else
+// Lock order: the acting user, the subject (its bank), the exam, everything else.
+// The one order of all locks is in §6.1 of the design of academic-structure
 
 /** Waits for other changes of this bank and of its exams. False: there is no such subject */
 export async function lockBank(c: Change, subjectId: string): Promise<boolean> {
