@@ -1,12 +1,23 @@
 import type { Prisma, Role } from '@/generated/prisma/client'
 import { convertArabicDigits, normalizeName, normalizePhoneNumber } from '@/lib/security/normalize'
+import { shareKey, waitForKeys } from './rate-limits'
 
 type Tx = Prisma.TransactionClient
 
 /**
+ * Before every lock of a user row. PostgreSQL lets a new share lock pass a waiting stronger lock on the same row, so
+ * requests of one user that overlap could stop a deactivation, a new ID number and a login for as long as they come.
+ * In this queue, whoever comes first is first. The order of all locks is in §6.1 of the design of academic-structure.
+ */
+const queueOf = (userId: string) => `user:${userId.toLowerCase()}`
+
+/** For the changes that this user makes. They do not wait for each other */
+export const shareUserQueue = (tx: Tx, userId: string): Promise<void> => shareKey(tx, queueOf(userId))
+
+/**
  * Finds the user with both numbers, and locks the row until the transaction ends, so a login, an edit
- * and a deactivation of one user wait for each other. After waiting, PostgreSQL compares both numbers
- * with the changed row, so a login with old numbers finds nobody (only with ReadCommitted).
+ * and a deactivation of one user wait for each other. The numbers are compared again after every wait,
+ * so a login with old numbers finds nobody (only with ReadCommitted).
  * Phones can be shared, but an ID number belongs to one person.
  * NO KEY: a plain FOR UPDATE could deadlock with new sessions and audit entries, which point to the user.
  */
@@ -15,6 +26,9 @@ export async function lockLoginUser(
   phoneNumber: string,
   idNumberHmac: string
 ): Promise<{ id: string; role: Role; active: boolean } | null> {
+  const found = await tx.user.findFirst({ where: { phoneNumber, idNumberHmac }, select: { id: true } })
+  if (!found) return null
+  await waitForKeys(tx, [queueOf(found.id)])
   const rows = await tx.$queryRaw<{ id: string; role: Role; active: boolean }[]>`
     SELECT id, role, deactivated_at IS NULL AS "active" FROM users
     WHERE phone_number = ${phoneNumber} AND id_number_hmac = ${idNumberHmac} FOR NO KEY UPDATE`
@@ -120,9 +134,15 @@ export type LockedAccount = {
 
 /**
  * Locks these users until the transaction ends, and with `allAdmins` also every active admin.
- * One statement, always in the order of the IDs, so two admins who change each other cannot deadlock.
+ * First all queues, then all rows with one statement, both in the order of the IDs. So two admins who change
+ * each other cannot deadlock.
  */
-export function lockAccounts(tx: Tx, ids: string[], { allAdmins = false } = {}): Promise<LockedAccount[]> {
+export async function lockAccounts(tx: Tx, ids: string[], { allAdmins = false } = {}): Promise<LockedAccount[]> {
+  // An admin who becomes active after this has only the row lock, which is enough for a correct result
+  const admins = allAdmins
+    ? await tx.user.findMany({ where: { role: 'ADMIN', deactivatedAt: null }, select: { id: true } })
+    : []
+  await waitForKeys(tx, [...new Set([...ids, ...admins.map(({ id }) => id)].map(queueOf))].sort())
   return tx.$queryRaw<LockedAccount[]>`
     SELECT id, full_name AS "fullName", phone_number AS "phoneNumber", id_number_hmac AS "idNumberHmac",
       role, deactivated_at IS NULL AS "active"
