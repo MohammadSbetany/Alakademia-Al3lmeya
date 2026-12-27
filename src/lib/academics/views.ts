@@ -2,15 +2,13 @@ import { z } from 'zod'
 import { db } from '@/lib/db'
 import * as lists from '@/lib/db/queries/academic-lists'
 import { fromColumn, hebronDay } from './calendar'
+import { isId } from './input'
 import { MAX_SUBJECTS_PER_SEMESTER, newYearDates, yearName } from './rules'
 import type { StudyYear, YearDates } from './state'
 
 // What the admin pages show. The caller has checked that the user is an admin. Nothing here changes data.
 
 const PAGE_SIZE = 20
-
-/** A text from the address that is no ID would make the database fail */
-const isId = (id: string) => z.uuid().safeParse(id).success
 
 async function pageOf<T>(page: number, total: number, find: (skip: number, take: number) => Promise<T[]>) {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))

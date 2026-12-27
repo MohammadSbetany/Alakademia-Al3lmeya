@@ -1077,7 +1077,7 @@ A subject-only membership that would be empty is not opened: none of its enrollm
 
 **`replaceSubject`** (9.5): `endEnrollment` as إزالة with today, and `enrollInSubject`, in one transaction. W1 uses the final count, so replacing one of 3 subjects gives no warning.
 
-**`changeCountedYear`** (10.6): the expected year is calculated without this enrollment. Different: W18 and source `ADMIN`. Equal: the source of the rule.
+**`changeCountedYear`** (10.6): the expected year is calculated without this enrollment. Different: W18 and source `ADMIN`. Equal: the source of the rule. Later repeats of the subject keep their own saved year; admin can change each of them.
 
 ### 7.8 Year result
 
@@ -1191,14 +1191,14 @@ After "تراجع" two days later, the counting enrollments are exactly the same
 ## 9. Access functions for later specs
 
 ```typescript
-// Signatures. Implemented and tested in the experiments, except the last four
+// Signatures. `src/lib/academics/access.ts`. An ID that is wrong or no ID at all gives NONE, null or false
 type Access = { status: 'CURRENT' | 'FINISHED' | 'NONE' } | { status: 'LEFT'; endedOn: Day }
 
 classAccess(tx, studentId, classId): Promise<Access>
 offeringAccess(tx, studentId, offeringId): Promise<Access>
 taughtOffering(tx, teacherId, offeringId): Promise<Offering | null> // Only with an open assignment
 teachesStudent(tx, teacherId, studentId): Promise<boolean>          // 16.5
-subjectsByClass(state, moves): { classId; subjectId; enrolled }[]   // 21.8, for the books
+subjectsByClass(state, moves): { classId; subjectId; enrolled }[]   // 21.8, for the books. moves: loadMoves(tx, [studentId])
 taughtSubjects(tx, teacherId): Promise<{ subjectId; academicYearId }[]> // Open and ended assignments, each pair once, for the books. Built with task 14
 hasAcademicRecords(tx, studentId, membershipId): Promise<boolean>   // 21.12, false until specs 5, 7 and 8
 year3Result(tx, studentId): Promise<'PASSED' | 'NOT_PASSED' | null>

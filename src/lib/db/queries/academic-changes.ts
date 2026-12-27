@@ -247,7 +247,7 @@ export type NewMembership = {
 
 export async function insertMemberships(tx: Tx, memberships: NewMembership[]): Promise<void> {
   await tx.classMembership.createMany({
-    data: memberships.map((m) => ({ ...m, startedOn: toColumn(m.startedOn) })),
+    data: memberships.map((m) => ({ ...m, startedOn: toColumn(m.startedOn), createdAt: m.openedAt })),
   })
 }
 

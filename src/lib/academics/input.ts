@@ -14,3 +14,6 @@ export const changeInput = {
   /** The fingerprints of the warnings that admin saw: one group per student, and one for the whole action */
   confirmed: z.array(z.string().length(64)).max(1_001),
 }
+
+/** The database throws for a text that is no ID, for example one from an address. It must look like an unknown ID */
+export const isId = (id: unknown): id is string => changeInput.id.safeParse(id).success

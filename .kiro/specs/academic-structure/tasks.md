@@ -352,7 +352,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §7.9, §9, §11.
 
-- [ ] 44. Add the access functions for later specs
+- [x] 44. Add the access functions for later specs
   - Prototype: `src/lib/academics/access.ts`, `tests/access.test.ts`. `subjectsByClass` compares with `result_at`
   - Files: `src/lib/academics/access.ts`, `src/lib/academics/index.ts`, `src/lib/db/queries/academic-state.ts`, `tests/integration/academics/access.test.ts`
   - Tests: each row of 21.7 for a class and an offering, also after a transfer whose new class was a mistake; a removed subject stays connected to the class, one added after the result does not; a teacher loses access with the end of the assignment, not with a deactivation, and has it again after a reactivation; the books of ended assignments; a wrong ID
