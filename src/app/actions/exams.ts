@@ -5,6 +5,7 @@ import { authorizeChange, changeInput, fail, runAction, type Outcome } from '@/l
 import {
   cancelExam, createExam, examInput, halfMoment, publishExam, restoreExam, toSettings, unpublishExam, updateExam,
 } from '@/lib/exams'
+import { introOf, introSources } from '@/lib/exams/intro-copy'
 
 const { id, name, confirmed } = changeInput
 
@@ -54,4 +55,25 @@ export async function restoreExamAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, oneExam, raw, restoreExam)
+}
+
+const sources = z.strictObject({ examId: id, allSubjects: z.boolean(), page: z.int().positive().max(100_000) })
+
+/** Changes nothing (16.5). The answer is like the one of a change, so the page treats errors the same way */
+export async function introSourcesAction(raw: unknown) {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, sources, raw, async (ctx, { examId, allSubjects, page }) => {
+    const data = await introSources({ id: ctx.actor.id, role: 'ADMIN' }, examId, allSubjects, page)
+    return data ? { success: true as const, data } : fail('academics.staleData')
+  }, () => {})
+}
+
+export async function introOfAction(raw: unknown) {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, oneExam, raw, async (ctx, { examId }) => {
+    const data = await introOf({ id: ctx.actor.id, role: 'ADMIN' }, examId)
+    return data ? { success: true as const, data } : fail('academics.staleData')
+  }, () => {})
 }

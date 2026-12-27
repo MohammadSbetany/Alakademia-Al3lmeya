@@ -272,6 +272,19 @@ export const messages = {
     title: 'أسئلة قبل الامتحان', open: 'سؤال مفتوح', checkboxes: 'مربعات اختيار', required: 'مطلوب',
     boxRequired: 'نص كل مربع مطلوب', tooMany: 'الحد الأقصى 10 أسئلة قبل الامتحان', copy: 'نسخ من امتحان آخر',
   },
+  // NEW TEXTS of the form of the questions before the exam, for the project owner to review
+  examIntroNew: {
+    type: 'نوع السؤال',
+    question: 'السؤال {number}',
+    box: 'المربع {number}',
+    removeBox: 'حذف المربع',
+    remove: 'حذف السؤال',
+    none: 'لا توجد أسئلة قبل الامتحان',
+    saved: 'تم حفظ الأسئلة',
+    chooseExam: 'اختر الامتحان الذي تنسخ منه',
+    allSubjects: 'عرض امتحانات كل المواد',
+    noExams: 'لا توجد امتحانات أخرى',
+  },
   // NEW TEXTS: not in the requirements, for the project owner to review
   examsNew: {
     missing: { dates: 'البداية والنهاية', duration: 'المدة', questions: 'الأسئلة' },
