@@ -94,6 +94,8 @@ test('a teacher sees the own offering and its students, and nothing else', async
   await page.getByRole('combobox', { name: t.pages.classFilter }).selectOption('')
   await page.getByLabel(t.pages.nameSearch).fill(s.student.fullName)
   await page.getByRole('button', { name: t.pages.search }).click()
+  // The answer of this search, not the one card of the search before: a new text would be typed into the old form
+  await expect(page.getByText(s.inSecond)).toHaveCount(0)
   await expect(cards).toHaveCount(1)
   await page.getByLabel(t.pages.nameSearch).fill('لا أحد بهذا الاسم')
   await page.getByRole('button', { name: t.pages.search }).click()
