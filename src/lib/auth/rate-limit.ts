@@ -46,7 +46,7 @@ type Limit = { tier: string; key: string; max: number; where: Prisma.LoginAttemp
 const phoneIdKey = (phoneNumber: string, idNumberHmac: string) =>
   `phone-id:${phoneNumber}:${idNumberHmac}`
 
-// Always in this order: phone + ID, phone, IP. Keys taken in another order could deadlock.
+// Always in this order: phone + ID, phone, ID, IP. Keys taken in another order could deadlock.
 function limitsFor({ phoneNumber, idNumberHmac, ipAddress }: AttemptInput) {
   const limits: Limit[] = [
     {
@@ -56,6 +56,8 @@ function limitsFor({ phoneNumber, idNumberHmac, ipAddress }: AttemptInput) {
       where: { phoneNumber, idNumberHmac },
     },
     { tier: 'phone', key: `phone:${phoneNumber}`, max: 20, where: { phoneNumber } },
+    // The key holds the HMAC, so only the tier may go into the audit log
+    { tier: 'id_number', key: `id:${idNumberHmac}`, max: 20, where: { idNumberHmac } },
   ]
   if (ipAddress !== null) {
     const network = getIpNetwork(ipAddress)

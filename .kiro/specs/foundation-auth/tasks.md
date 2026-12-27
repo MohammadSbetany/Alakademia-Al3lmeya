@@ -361,7 +361,7 @@ The project owner decided that the phone number and the ID number are the whole 
   - Tests: none; the requirements were changed before
   - _Requirements: none of its own_
 
-- [ ] 46. Lock an ID number after 20 failures
+- [x] 46. Lock an ID number after 20 failures
   - The key order becomes phone + ID, phone, ID, IP.
   - Files: `src/lib/auth/rate-limit.ts`, `tests/integration/rate-limit.test.ts`
   - Tests: the 20th failure with different phones locks the ID number, and the right phone is then refused too; other ID numbers are free; 40 parallel requests check at most 20; mixed parallel requests do not deadlock; the audit entry has neither the ID number nor its HMAC
