@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** for approval, 2026-12-27. Requirements: [requirements.md](requirements.md) (147 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [books-library](../books-library/design.md) (BL) and [lectures-attendance](../lectures-attendance/design.md) (LA).
+**Status:** approved, 2026-12-27. Requirements: [requirements.md](requirements.md) (147 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [books-library](../books-library/design.md) (BL) and [lectures-attendance](../lectures-attendance/design.md) (LA).
 
 Numbers such as 12.6 are criteria of the requirements. "§7" is a section of this document, "AS §7" one of that design. Criteria of later specs have their letters: ET 13.4, PE 7.8, RP 5.5, GR 7.4. Code blocks come from `prototype/`, where they were type-checked and run on PostgreSQL 16.16 with Prisma 7.10.1 and Next.js 16.5.3. §15 says what was tested and what was not.
 
