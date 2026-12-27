@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import type { TestInfo } from '@playwright/test'
 import { PrismaClient, type Role } from '../../src/generated/prisma/client'
@@ -86,5 +86,17 @@ export async function insertClass(testInfo: TestInfo, group: number) {
       startedOn, startActionId,
     },
   })
-  return { year, klass, offering, student, className, subjectName, studentName: person.fullName }
+  // A book of the subject, without page files: for the permissions of the reader pages
+  const [edition, file] = [randomUUID(), randomUUID()]
+  const uploadedById = (await db.user.findFirstOrThrow({ where: { role: 'ADMIN' }, select: { id: true } })).id
+  await db.$transaction([
+    db.bookEdition.create({ data: { id: edition, subjectId, currentFileId: file } }),
+    db.bookFile.create({
+      data: {
+        id: file, editionId: edition, originalName: 'book.pdf', sizeBytes: 1000, pageCount: 3, contentHash: 'hash',
+        uploadedById, uploadedAt: new Date(),
+      },
+    }),
+  ])
+  return { year, klass, offering, student, className, subjectName, studentName: person.fullName, edition, file }
 }

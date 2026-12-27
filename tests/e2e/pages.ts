@@ -25,6 +25,8 @@ export type Ids = {
   className: string
   subjectName: string
   studentName: string
+  edition: string
+  file: string
 }
 
 export type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -104,6 +106,9 @@ export const PAGES: PageRow[] = [
     path: ({ student }) => `/admin/students/${student}/subjects/add`,
     heading: messages.academics.new.addSubject,
   },
+  // Admin reads every book. The teacher and the student of these tests have none
+  { folder: 'books/[editionId]', allow: 'ADMIN', path: ({ edition }) => `/books/${edition}` },
+  { folder: 'admin/books/files/[fileId]', allow: 'ADMIN', path: ({ file }) => `/admin/books/files/${file}` },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },
 ]

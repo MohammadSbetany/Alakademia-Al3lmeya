@@ -294,7 +294,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: swipe of 49 and 50px, more high than wide; direction; no page change when zoomed; limits of moving; pinch and buttons stop at 1 and 4; the pixel limit
   - _Requirements: 9.4, 9.10, 9.11, 9.15_
 
-- [ ] 29. Build the two reader pages
+- [x] 29. Build the two reader pages
   - `/books/[editionId]` gives the reader only the file ID, page count, title and start page. `/admin/books/files/[fileId]` shows any file, also an unpublished one, and saves no position. Add the first to `ANY_ROLE`.
   - Files: `src/app/books/[editionId]/page.tsx`, `src/app/admin/books/files/[fileId]/page.tsx`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/books/pages-reader.test.ts`
   - Tests: the saved page, and the last page when the file got shorter; not allowed, unknown and invalid ID give `/403`; hidden shows the text; visitor to `/login`; the response has no key and no other position

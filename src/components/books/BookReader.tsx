@@ -20,7 +20,14 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowRight: [-MOVE_PX, 0],
 }
 
-type Props = { fileId: string; pageCount: number; title: string; startPage: number }
+type Props = {
+  fileId: string
+  pageCount: number
+  title: string
+  startPage: number
+  /** Where the last page is saved. Without it, nothing is saved */
+  editionId?: string
+}
 
 /** What is known about one try to load one page */
 type Load = { key: string; bytes?: Uint8Array; drawn?: boolean; failure?: PageFailure }
@@ -152,26 +159,6 @@ function Reader({ fileId, pageCount, title, startPage }: Props) {
           </Button>
         </div>
       </div>
-      <form onSubmit={goTo} noValidate className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <Input
-            label={texts.goTo}
-            value={wanted}
-            onChange={(event) => setWanted(event.target.value)}
-            error={invalid ? fillText(texts.pageInvalid, { count: pageCount }) : undefined}
-            inputMode="numeric"
-            autoComplete="off"
-            enterKeyHint="go"
-            dir="ltr"
-            className="text-end"
-          />
-        </div>
-        {/* mt-8: beside the field, below its label */}
-        <Button type="submit" variant="secondary" className="mt-8">
-          {texts.readerExtra.go}
-        </Button>
-      </form>
-
       <PageCanvas
         ref={controls}
         engine={getEngine}
@@ -204,6 +191,25 @@ function Reader({ fileId, pageCount, title, startPage }: Props) {
           {texts.nextPage}
         </Button>
       </nav>
+      <form onSubmit={goTo} noValidate className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <Input
+            label={texts.goTo}
+            value={wanted}
+            onChange={(event) => setWanted(event.target.value)}
+            error={invalid ? fillText(texts.pageInvalid, { count: pageCount }) : undefined}
+            inputMode="numeric"
+            autoComplete="off"
+            enterKeyHint="go"
+            dir="ltr"
+            className="text-end"
+          />
+        </div>
+        {/* mt-8: beside the field, below its label */}
+        <Button type="submit" variant="secondary" className="mt-8">
+          {texts.readerExtra.go}
+        </Button>
+      </form>
     </div>
   )
 }
