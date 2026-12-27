@@ -71,14 +71,14 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. **Needs from other specs:** nothing.
 
-- [ ] 1. Add the tables, constraints, triggers and the backfill
+- [x] 1. Add the tables, constraints, triggers and the backfill
   - The schema of §2.1 with the new relation fields on `User`, `Subject` and `Offering`, and the raw SQL of §2.2 as a second migration, with step 7 (midterm and final for existing offerings, with audit entries). Name both folders after the newest migration on `master`, not with the dates of the prototype. Never touch `alakademia_dev`.
   - Design: §2. Prototype: `prisma/fragment.prisma`, `prisma/migrations/`, `tests/exams/database.test.ts`. Missing: the exact lists of the old schema test; the scan for writes to the new tables
   - Files: `prisma/schema.prisma`, two new folders in `prisma/migrations/`, `tests/integration/schema.test.ts`, `tests/integration/exams/constraints.test.ts`, `tests/integration/exams/backfill.test.ts`, `tests/unit/exams/writes.test.ts`
   - Tests: the exact catalog; every check of §2.2; one midterm and one final per offering; names unique among exams that are not cancelled; DELETE and TRUNCATE refused on 8 tables, UPDATE on 3; the content of an intro row cannot change; backfill on a database with offerings from before; `prisma migrate diff` finds no difference; a write to the 10 tables outside `src/lib/db/queries/` makes the scan fail
   - _Requirements: 2.1, 3.1, 4.7, 7.1, 7.6, 7.7, 8.11, 10.11, 11.1_
 
-- [ ] 2. Add the texts, warning codes and audit actions
+- [x] 2. Add the texts, warning codes and audit actions
   - The groups of §13 into `ar.ts` (`warning.W27` to `W36` and `adminOnly` join the group `warning`). W27 to W36 into `WarningParams` and `warningText()`. The actions of 15.1 and `exam_intro_changed` into `AuditAction`. Also add to `examsNew` the texts that §13 does not have: form labels (name, percentage, start, end, duration, difficulty, options أ to د), "بدأ طلاب هذا الامتحان", the buttons up, down, remove, give, change, accept, reject, the note about shuffling in the preview, the columns of the import list, and the titles and questions of the confirmations.
   - Design: §13, §14, §8.7. Prototype: `src/lib/i18n/messages/exams.ts`, `src/lib/academics/warnings.ts`. Missing: the texts above
   - Files: `src/lib/i18n/messages/ar.ts`, `src/lib/i18n/warnings.ts`, `src/lib/academics/warnings.ts`, `src/lib/audit/index.ts`, `tests/unit/i18n/messages.test.ts`, `tests/unit/i18n/warnings.test.ts`
@@ -92,14 +92,14 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: texts come back character by character (shadda and fatha in both orders, Quran marks, tabs, lines, `<script>`); U+0000 and half a surrogate refused; each error of 3.3 and one step beside each limit; tashkeel makes options different; exact and similar keys; search text ignores what 2.5 lists; `keepKeys` for moved, new and swapped texts
   - _Requirements: 2.5, 3.3, 3.4, 3.5, 3.7, 3.8, 10.6_
 
-- [ ] 4. Add the exam rules and Hebron moments
+- [x] 4. Add the exam rules and Hebron moments
   - `rules.ts` of §8 and `hebronMoment()` of §19 beside `hebronNow()`.
   - Design: §8.4, §11.5, §19. Prototype: `src/lib/exams/rules.ts`, `src/lib/academics/calendar.ts`, `tests/exams/clock.test.ts`. Missing: unit tests of the rules
   - Files: `src/lib/exams/rules.ts`, `src/lib/exams/index.ts`, `src/lib/academics/calendar.ts`, `tests/unit/exams/rules.test.ts`, `tests/unit/academics/calendar.test.ts`
   - Tests: every state of 9.9 and missing part; each row of 9.3 in order, limits 1 and 600; percentage and points (0, 100, 2 and 3 decimals); merging of settings; days outside a semester; W32 edge; every day of 5 years and every minute around both clock changes
   - _Requirements: 7.2, 8.7, 9.1, 9.3, 9.6, 9.9_
 
-- [ ] 5. Extend the change base, add the access functions and the locks
+- [x] 5. Extend the change base, add the access functions and the locks
   - `Change` gets `clock` and `role`; the warnings of `Outcome` get `adminOnly`; `runAction` accepts `SaveOutcome` (the third answer of §8.1). `taughtOffering()` and `offeringAccess()`: use them if AS 44 built them, else build only these two here (AS 44 keeps them). `lockBank`, `mayUseBank` in `lib/question-bank/locks.ts` (F1); `lockExam`, `shareExam`, `openExam`, `stopFor`, `contentWarnings` in `lib/exams/access.ts`; `started.ts`. `lockExam` calls `writeDownRelease` (§7.1): start `exam-release.ts` here with this function and `conditions()`; task 7 completes and tests the file.
   - Design: §6, §8.2, §10, §19. Prototype: `src/lib/exams/access.ts`, `started.ts`, `src/lib/academics/change.ts`; for the two access functions `academic-structure/prototype/src/lib/academics/access.ts`. Missing: `runAction` for `SaveOutcome`; queries in `queries/`
   - Files: `src/lib/academics/change.ts`, `server-context.ts`, `access.ts`, `index.ts`, `src/lib/question-bank/locks.ts`, `src/lib/exams/access.ts`, `started.ts`, `src/lib/db/queries/exam-changes.ts`, `exam-release.ts`, `academic-state.ts`, `tests/integration/exams/access.test.ts`, `tests/unit/exams/boundaries.test.ts`
@@ -121,7 +121,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. **Needs from other specs:** nothing. These come before any page.
 
-- [ ] 7. Add the one definition of "released"
+- [x] 7. Add the one definition of "released"
   - All of §7.1: `isReleased`, `isVisibleTo`, `writeDownRelease`, `stateOf`, `examReleases`, `resultsVisible`.
   - Design: §7.1, §18 P1. Prototype: `src/lib/db/queries/exam-release.ts`, `tests/exams/release.test.ts`. Missing: P1 (the test of "back to a draft" must follow the new 12.1); tests that build rows without the operations of phase 8
   - Files: `src/lib/db/queries/exam-release.ts`, `tests/integration/exams/world.ts`, `tests/integration/exams/release.test.ts`

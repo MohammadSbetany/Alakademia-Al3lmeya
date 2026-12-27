@@ -19,7 +19,8 @@ export type Outcome<T> =
       params?: Record<string, string>
       refused?: RefusedRecord[]
     }
-  | { success: false; warnings: WarningGroup[] }
+  /** `adminOnly`: a teacher sees the warnings, but only admin can go on (spec 6, 1.3) */
+  | { success: false; warnings: WarningGroup[]; adminOnly?: true }
 
 export type Actor = { id: string; role: Role } | 'automatic'
 export type ChangeContext = { actor: Actor; ipAddress: string | null; clock: () => Date }
@@ -28,10 +29,13 @@ export type UserContext = ChangeContext & { actor: { id: string; role: Role } }
 
 export type Change = {
   tx: Prisma.TransactionClient
+  /** The moment after the wait for the locks of runChange(). readClock() moves it after a later lock */
   now: Date
   today: Day
-  /** Null for an automatic change */
+  clock: () => Date
+  /** Null for an automatic change, as the role */
   actorId: string | null
+  role: Role | null
   automatic: boolean
   ipAddress: string | null
 }
@@ -114,12 +118,20 @@ async function runOnce<T>(
     tx,
     now,
     today: hebronDay(now),
+    clock,
     actorId: automatic ? null : actor.id,
+    role: automatic ? null : actor.role,
     automatic,
     ipAddress,
   })
   if (!outcome.success) throw new Rollback(outcome)
   return outcome
+}
+
+/** After every other wait for a lock, so the order of changes and of times stays the same */
+export function readClock(change: Change): void {
+  change.now = change.clock()
+  change.today = hebronDay(change.now)
 }
 
 /** Writes the audit entries of a change, in its transaction. `reason` is free text, so long numbers are hidden. */
