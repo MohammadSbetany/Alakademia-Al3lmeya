@@ -2,7 +2,8 @@ import { z } from 'zod'
 
 /** The parts of the input of the Server Actions. Use them in a z.strictObject(), which refuses unknown fields. */
 export const changeInput = {
-  id: z.uuid(),
+  /** In small letters, as the database gives it. Then IDs can be compared, and be in a storage key or an audit entry */
+  id: z.uuid().toLowerCase(),
   // A typing mistake such as the year 0202 must not become an academic year
   day: z.iso.date().refine((day) => day >= '2000-01-01' && day <= '2100-12-31'),
   /** Spaces are cleaned up later. An empty name gets its own message from the operation */

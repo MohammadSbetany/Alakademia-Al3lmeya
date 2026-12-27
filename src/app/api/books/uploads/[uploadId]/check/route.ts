@@ -1,5 +1,4 @@
-import { z } from 'zod'
-import { authorizeChange, fail } from '@/lib/academics'
+import { authorizeChange, changeInput, fail } from '@/lib/academics'
 import { checkUpload, finishUpload } from '@/lib/books'
 import { answer, forbidden } from '@/lib/http/save-route'
 import { hasOwnOrigin, logUnexpectedError } from '@/lib/security'
@@ -12,7 +11,7 @@ export async function POST(request: Request, { params }: Context) {
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return forbidden()
 
-  const id = z.uuid().safeParse((await params).uploadId)
+  const id = changeInput.id.safeParse((await params).uploadId)
   if (!id.success) return answer(fail('academics.staleData'))
   try {
     const joined = await finishUpload(id.data)

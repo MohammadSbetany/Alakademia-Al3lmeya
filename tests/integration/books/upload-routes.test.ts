@@ -247,6 +247,19 @@ withEachStorage((files) => {
       log.mockRestore()
     })
 
+    // Otherwise the removal could not build the names of the files
+    it('and the routes know an ID in capital letters', async () => {
+      const uploadId = await waiting()
+      const capitals = uploadId.toUpperCase()
+      await logInAs('ADMIN')
+      expect((await send(capitals)).answer).toEqual({ success: true, data: null })
+      expect((await sendCheck(capitals)).answer).toMatchObject({ error: 'books.damaged' }) // It is only 21 bytes of text
+      const second = await waiting()
+      await logInAs('ADMIN')
+      expect(codes(await cancelBookUpload({ uploadId: second.toUpperCase() }))).toBe('saved')
+      expect((await files()).filter((key) => key.includes(uploadId) || key.includes(second))).toEqual([])
+    })
+
     it('cancel an upload once', async () => {
       const uploadId = await waiting()
       await logInAs('ADMIN')
