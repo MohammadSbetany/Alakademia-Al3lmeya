@@ -2,7 +2,7 @@ import '../setup/next-mocks'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   endMembership, getAddStudentsPage, getClassStudents, getPlacementPage, getResultsPage, getSingleSubjectPage,
-  getStudentClass, getStudentClasses, getStudentRecord, getStudentSubjects, getTeacherOffering, getTeacherOfferings,
+  getAcademicYear, getStudentClass, getStudentClasses, getStudentRecord, getStudentSubjects, getTeacherOffering, getTeacherOfferings,
   getTeacherRecitation, getTransferPage, markAddedByMistake, transferStudent,
 } from '@/lib/academics'
 import { db } from '@/lib/db'
@@ -321,7 +321,8 @@ describe('an ID in capital letters', () => {
       getSingleSubjectPage: (id: string) => getSingleSubjectPage(id, {}),
       getPlacementPage: (id: string) => getPlacementPage(id, {}),
     }
-    for (const [id, views] of [[c.id, pages], [s, ofStudent], [passed, ofStudent]] as const) {
+    const cases = [[thisYear, { getAcademicYear }], [c.id, pages], [s, ofStudent], [passed, ofStudent]] as const
+    for (const [id, views] of cases) {
       for (const [name, view] of Object.entries(views)) {
         const small = await view(id)
         expect([name, small]).not.toEqual([name, null])

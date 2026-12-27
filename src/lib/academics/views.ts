@@ -37,6 +37,7 @@ export async function getAcademicYears() {
 
 /** Null: no such year */
 export async function getAcademicYear(id: string) {
+  id = id.toLowerCase() // The spelling of the database
   const year = (await lists.findYears(db)).find((row) => row.id === id)
   if (!year) return null
   const ended = hebronDay(new Date()) > year.endDate
