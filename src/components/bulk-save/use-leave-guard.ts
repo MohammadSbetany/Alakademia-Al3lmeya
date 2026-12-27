@@ -6,6 +6,10 @@ import { messages } from '@/lib/i18n'
 // How many parts of the open page hold choices that are not saved
 let guarding = 0
 
+/** The session is over: nothing can be saved any more, and the page must go without a question */
+let stopped = false
+export const stopGuarding = () => { stopped = true }
+
 /** For a button on the same page that would remove such a part. True: nothing is lost, or the user agrees */
 export const mayLose = (question: string) => guarding === 0 || window.confirm(question)
 
@@ -22,7 +26,7 @@ export function useLeaveGuard(active: boolean, question: string = messages.bulk.
     }
 
     // Closing, reloading and other sites: the browser shows its own text
-    const onUnload = (event: BeforeUnloadEvent) => event.preventDefault()
+    const onUnload = (event: BeforeUnloadEvent) => { if (!stopped) event.preventDefault() }
     // Before next/link sees the click, so no link needs to know about this
     const onClick = (event: MouseEvent) => {
       const link = (event.target as Element).closest?.('a[href]')

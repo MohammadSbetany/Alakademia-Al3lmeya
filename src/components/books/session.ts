@@ -7,8 +7,15 @@ import { failureOf, pageAddress, type PageFailure } from './page-store'
 export const SAVE_AFTER_MS = 2000
 // The other tab needs a moment to end the session
 export const AFTER_LOGOUT_MS = 1000
-/** LogoutButton tells the reader and the pages with questions (SessionWatch) on this channel */
+/** A login or a logout tells the other tabs on this channel. Only the word: never who it was */
 export const SESSION_CHANNEL = 'session'
+
+export function tellOtherTabs(news: 'login' | 'logout'): void {
+  if (typeof BroadcastChannel === 'undefined') return
+  const channel = new BroadcastChannel(SESSION_CHANNEL)
+  channel.postMessage(news)
+  channel.close()
+}
 
 /** A refusal that ends the reading. A lost connection or a storage that fails does not */
 export type End = Exclude<PageFailure, 'network' | 'storage'>
@@ -30,8 +37,8 @@ async function checkAccess(fileId: string, page: number): Promise<End | null> {
   }
 }
 
-/** Runs after a logout in another tab. Twice, because a slow logout can end after the first time */
-export function useAfterLogout(run: () => void): void {
+/** Runs after a login or a logout in another tab. Twice, because a slow logout can end after the first time */
+export function useSessionMessage(run: (news: unknown) => void): void {
   const latest = useRef(run)
   useEffect(() => { latest.current = run })
 
@@ -39,9 +46,9 @@ export function useAfterLogout(run: () => void): void {
     if (typeof BroadcastChannel === 'undefined') return
     const channel = new BroadcastChannel(SESSION_CHANNEL)
     let timers: ReturnType<typeof setTimeout>[] = []
-    channel.onmessage = () => {
+    channel.onmessage = ({ data }) => {
       timers.forEach(clearTimeout)
-      timers = [AFTER_LOGOUT_MS, 5 * AFTER_LOGOUT_MS].map((wait) => setTimeout(() => latest.current(), wait))
+      timers = [AFTER_LOGOUT_MS, 5 * AFTER_LOGOUT_MS].map((wait) => setTimeout(() => latest.current(data), wait))
     }
     return () => {
       timers.forEach(clearTimeout)
@@ -49,6 +56,9 @@ export function useAfterLogout(run: () => void): void {
     }
   }, [])
 }
+
+export const useAfterLogout = (run: () => void): void =>
+  useSessionMessage((news) => { if (news === 'logout') run() })
 
 /** Asks again when the reader may show a page that the user may not see any more (design 8.4) */
 export function useAccessCheck(fileId: string, page: number, onEnd: (end: End) => void) {
