@@ -10,7 +10,7 @@ import { introOf, introSources } from '@/lib/exams/intro-copy'
 const { id, name, confirmed } = changeInput
 
 const newExam = z.strictObject({
-  id, offeringId: id, name, type: z.enum(['ADDITIONAL', 'DEMO']), percentage: examInput.share.nullable(),
+  id, offeringId: id, name, type: z.enum(['ADDITIONAL', 'DEMO']), percentage: examInput.share.nullable(), confirmed,
 })
 
 export async function createExamAction(raw: unknown): Promise<Outcome<{ id: string }>> {
@@ -30,6 +30,7 @@ export async function updateExamAction(raw: unknown): Promise<Outcome<null>> {
 }
 
 const oneExam = z.strictObject({ examId: id })
+const confirmedExam = z.strictObject({ examId: id, confirmed })
 
 export async function publishExamAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN', 'TEACHER'])
@@ -40,21 +41,19 @@ export async function publishExamAction(raw: unknown): Promise<Outcome<null>> {
 export async function unpublishExamAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN', 'TEACHER'])
   if (!ctx) return fail('auth.actionForbidden')
-  return runAction(ctx, oneExam, raw, unpublishExam)
+  return runAction(ctx, confirmedExam, raw, unpublishExam)
 }
-
-const cancelledExam = z.strictObject({ examId: id, confirmed })
 
 export async function cancelExamAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN', 'TEACHER'])
   if (!ctx) return fail('auth.actionForbidden')
-  return runAction(ctx, cancelledExam, raw, cancelExam)
+  return runAction(ctx, confirmedExam, raw, cancelExam)
 }
 
 export async function restoreExamAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
-  return runAction(ctx, oneExam, raw, restoreExam)
+  return runAction(ctx, confirmedExam, raw, restoreExam)
 }
 
 const sources = z.strictObject({ examId: id, allSubjects: z.boolean(), page: z.int().positive().max(100_000) })

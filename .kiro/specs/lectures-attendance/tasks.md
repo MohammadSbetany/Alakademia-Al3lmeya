@@ -307,9 +307,9 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus, a new subagent that wrote none of this code.
 
-- [ ] 35. Try to break phases 1 to 10
+- [x] 35. Try to break phases 1 to 10
   - Use `permission-review`. Call each action and the route as teacher, student, visitor and deactivated account, with other and unknown IDs, extra fields, wrong confirmations, `automatic`, and at the same time. Read every query for data that leaves the server. Change the clock of the request. Look for attendance used in grades.
-  - Files: fixes with a test for each problem, `tests/integration/lectures/permission-matrix.test.ts`, `tests/unit/lectures/boundaries.test.ts`
+  - Files: fixes with a test for each problem, `tests/integration/lectures/permission-matrix.test.ts`, `tests/unit/lectures/boundaries.test.ts`, `tests/integration/lectures/built-attacks.test.ts` (real requests; needs `npm run build`)
   - Tests: every page, action and the route of this spec against the table of §9; a new one without a row makes the test fail; full responses, not only visible text; no phone, ID number or HMAC in entries and logs; no write to the 3 tables outside `queries/`; `lib/grades` imports neither the list nor `lib/lectures`; `lib/academics` does not import `lib/lectures`
   - _Requirements: 6.10, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.9, 11.10, 12.6, 12.7_
 

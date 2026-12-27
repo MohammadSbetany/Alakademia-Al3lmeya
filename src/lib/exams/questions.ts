@@ -7,6 +7,7 @@ import {
   bankVersions, examRows, insertRows, rowsToCopy, savePoints, saveRow, type NewRow,
 } from '@/lib/db/queries/exam-questions'
 import { contentWarnings, logExam, openExam, stopFor, type OpenExam } from './access'
+import { withExamEffects } from './effects'
 import { cannotPublish } from './operations'
 import { validShare } from './rules'
 
@@ -21,11 +22,10 @@ export async function logContent(c: Change, x: OpenExam, details: Prisma.InputJs
 }
 
 type Added = { added: number }
-const NONE = { success: true as const, data: { added: 0 } }
 
 /**
  * For every operation that adds questions: the rows that are not in the exam yet, with the version that the bank has
- * now, behind the others. All or none (8.11). The operation confirms the warnings and then calls insertRows().
+ * now, behind the others. All or none (8.11). Then the operation calls addRows().
  */
 export async function newRows(
   c: Change,
@@ -49,7 +49,14 @@ export async function newRows(
   }
 }
 
-export const idsOf = (rows: { questionId: string }[]): string[] => rows.map(({ questionId }) => questionId)
+/** Saves the rows of newRows(), after the warnings */
+export async function addRows(c: Change, x: OpenExam, rows: NewRow[], confirmed: string[]): Promise<Outcome<Added>> {
+  if (rows.length === 0) return { success: true, data: { added: 0 } } // Sent twice
+  return withExamEffects<Added>(c, x.exam, { groups: contentWarnings(x), confirmed, released: x.released }, async () => {
+    await insertRows(c.tx, x.exam.id, rows, c.now)
+    return { success: true, data: { added: rows.length } }
+  }, (groups) => logContent(c, x, { added: rows.map(({ questionId }) => questionId) }, groups))
+}
 
 /** 8.1 and 8.2: also the random questions arrive as IDs, because the user saw them first. 1 point each (8.7) */
 export const addQuestions: Op<{ examId: string; questionIds: string[] } & Confirmed, Added> = (ctx, input) =>
@@ -57,14 +64,7 @@ export const addQuestions: Op<{ examId: string; questionIds: string[] } & Confir
     const opened = await openExam(c, input.examId)
     if (opened.stop) return opened.stop
     const rows = await newRows(c, opened.x, [...new Set(input.questionIds)].map((questionId) => ({ questionId, points: '1' })))
-    if (!rows.success) return rows
-    if (rows.data.length === 0) return NONE
-    const groups = contentWarnings(opened.x)
-    const stop = stopFor(c, groups, input.confirmed)
-    if (stop) return stop
-    await insertRows(c.tx, input.examId, rows.data, c.now)
-    await logContent(c, opened.x, { added: idsOf(rows.data) }, groups)
-    return { success: true, data: { added: rows.data.length } }
+    return rows.success ? addRows(c, opened.x, rows.data, input.confirmed) : rows
   }, null)
 
 /** 8.6: from another exam of the subject that the user may open, with its points */
@@ -77,14 +77,7 @@ export const copyQuestions: Op<{ examId: string; fromExamId: string } & Confirme
     if (!mayOpen) return fail('auth.actionForbidden') // Also for a wrong ID (14.2)
     if (from?.subjectId !== opened.x.subjectId) return fail('academics.staleData')
     const rows = await newRows(c, opened.x, await rowsToCopy(c.tx, input.fromExamId))
-    if (!rows.success) return rows
-    if (rows.data.length === 0) return NONE
-    const groups = contentWarnings(opened.x)
-    const stop = stopFor(c, groups, input.confirmed)
-    if (stop) return stop
-    await insertRows(c.tx, input.examId, rows.data, c.now)
-    await logContent(c, opened.x, { added: idsOf(rows.data) }, groups)
-    return { success: true, data: { added: rows.data.length } }
+    return rows.success ? addRows(c, opened.x, rows.data, input.confirmed) : rows
   }, null)
 
 /**
@@ -103,12 +96,11 @@ export const removeQuestion: Op<{ examId: string; examQuestionId: string; take: 
     const count = rows.filter(({ state }) => state === 'IN').length
     if (input.take && exam.publishedAt && count === 1) return cannotPublish(['questions']) // 9.6
     if (!input.take && count >= MAX_QUESTIONS) return fail('exams.tooManyQuestions')
-    const groups = contentWarnings(opened.x)
-    const stop = stopFor(c, groups, input.confirmed)
-    if (stop) return stop
-    await saveRow(c.tx, row.id, { state: !input.take ? 'IN' : started ? 'REMOVED' : 'DROPPED' })
-    await logContent(c, opened.x, { [input.take ? 'removed' : 'returned']: [row.questionId] }, groups)
-    return DONE
+    const options = { groups: contentWarnings(opened.x), confirmed: input.confirmed, released: opened.x.released }
+    return withExamEffects<null>(c, exam, options, async () => {
+      await saveRow(c.tx, row.id, { state: !input.take ? 'IN' : started ? 'REMOVED' : 'DROPPED' })
+      return DONE
+    }, (groups) => logContent(c, opened.x, { [input.take ? 'removed' : 'returned']: [row.questionId] }, groups))
   }, null)
 
 /** 8.8 and 8.12: `up` moves it before the neighbour that the page showed above it, otherwise behind the one below it */
@@ -143,11 +135,10 @@ export const setPoints: Op<{ examId: string; seen: Record<string, string>; point
     if (other.length === 0) return DONE
     // Another person changed one of them to something else (8.12)
     if (other.some(({ id, points }) => !points.equals(seen.get(id)!))) return fail('academics.staleData')
-    const groups = contentWarnings(opened.x)
-    const stop = stopFor(c, groups, input.confirmed)
-    if (stop) return stop
-    await savePoints(c.tx, other.map(({ id }) => id), input.points)
     const points = other.map((row) => ({ questionId: row.questionId, old: row.points.toString(), new: input.points }))
-    await logContent(c, opened.x, { points }, groups)
-    return DONE
+    const options = { groups: contentWarnings(opened.x), confirmed: input.confirmed, released: opened.x.released }
+    return withExamEffects<null>(c, opened.x.exam, options, async () => {
+      await savePoints(c.tx, other.map(({ id }) => id), input.points)
+      return DONE
+    }, (groups) => logContent(c, opened.x, { points }, groups))
   }, null)

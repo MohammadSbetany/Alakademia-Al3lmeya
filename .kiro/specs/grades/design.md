@@ -596,29 +596,30 @@ W49 to W51 count students, not enrollments. The dialog, the fingerprints and the
 | `changePassMark` | - | -, only `pass_mark_changed` |
 | `saveAdminGrade`, `decideResult` | this exam | - |
 | `endRelease`, without W49 (6.10) | - | `subject_grade_release_ended` |
-| Spec 6: `createExam`, `addQuestions`, `copyQuestions`, `addNewQuestion`, `removeQuestion`, `setPoints`, `correctQuestion`, `cancelExam`, `restoreExam`, `unpublishExam` | this exam | `subject_grade_recalculated` |
+| Spec 6: `createExam`, `addQuestions`, `copyQuestions`, `addNewQuestion`, `removeQuestion`, `setPoints`, `correctQuestion`, `cancelExam`, `restoreExam`, `unpublishExam`, `updateExam` | this exam | `subject_grade_recalculated` |
 
 Every operation that makes a final grade partial also writes `subject_grade_release_ended`, also for the open release of a student who left.
 
-Spec 6 calls it through `withExamEffects()` in `exams/access.ts`, in place of `stopFor()`. The warnings of spec 6 and W49 to W52 are one dialog. For a teacher and for demo exams it does what `stopFor()` did: W35 stops a teacher before any grade can be visible.
+Spec 6 calls it through `withExamEffects()` in its own file `exams/effects.ts`, in place of `stopFor()`. Not in `access.ts`: the student side imports that file, and must never reach the grades. The warnings of spec 6 and W49 to W52 are one dialog. A demo exam has only the warnings of spec 6.
 
-`unpublishExam` is not in the list of QE §8.7, but it is needed: an exam that nobody started and whose results are released gave every student a 0. Back to a draft, this 0 disappears.
+A teacher never comes into the frame. For a teacher `withExamEffects()` does what `stopFor()` did: W35 stops a change of the content after the release, before a grade that a student sees could change.
+
+`unpublishExam` is not in the list of QE §8.7, but it is needed: an exam that nobody started and whose results are released gave every student a 0. Back to a draft, this 0 disappears. It has no W35, so a teacher can do this too (QE 9.8). When a final grade of the offering uses these results, only admin may do it (7.1): a teacher gets the text of 4.11, without a name or a grade.
 
 ```typescript
 export async function withExamEffects<T, Other extends { success: false } = never>(
-  c: Change, exam: { id: string; offeringId: string; type: string }, groups: WarningGroup[], confirmed: string[],
-  change: () => Promise<Outcome<T> | Other>, log: (confirmed: WarningGroup[], saved: T) => Promise<void>
-): Promise<Outcome<T> | Other> {
-  if (c.role === 'ADMIN' && exam.type !== 'DEMO') {
-    return withGradeEffects<T, Other>(c, { offeringId: exam.offeringId }, { groups, confirmed, refresh: [exam.id], recalculated: true, log }, change)
-  }
-  const stopped = stopFor(c, groups, confirmed)
-  if (stopped) return stopped
-  const outcome = await change()
-  if (outcome.success) await log(groups, outcome.data)
-  return outcome
-}
+  c: Change, exam: { id: string; offeringId: string; type: string }, options: { groups?: WarningGroup[]; confirmed: string[]; released?: boolean },
+  change: () => Promise<Outcome<T> | Other>, log: (groups: WarningGroup[], saved: T) => Promise<void>
+): Promise<Outcome<T> | Other>
 ```
+
+`released: false` compares nothing: no grade uses the results of an exam before their release (3.3). Every change that adds and takes away no part sends it. Only `createExam`, `cancelExam` and `restoreExam` always compare, because they change the total. Without this, every preparation of an exam holds the lock of the subject longer: the test with 1,200 mixed changes then reached its limit of 30 s on a busy computer.
+
+`log` writes the audit entry of the exam. It gets the warnings about the whole action; W52 is about one student and is only in the entry of that student. `logExam()` takes the names out of W49 (`withoutNames()`).
+
+`updateExam` was missing here, and it can change a grade: when admin moves the end of a released exam, a student who came after the old end gets a 0 (3.2). It has W30 and now W49 too.
+
+These operations of spec 6 have no frame: `publishExam` (its end is still to come), `moveQuestion` and `refreshQuestion` (only before the first start). A test (`tests/unit/grades/writes.test.ts`) finds a new operation that writes without the frame.
 
 ## 6. Concurrency
 
@@ -1176,7 +1177,7 @@ All changes that were run are in `prototype/earlier-specs.patch`, 9 files. Its a
 
 | Where | Change |
 |-------|--------|
-| `exams/access.ts` | `withExamEffects()` (§5.3) |
+| `exams/effects.ts` | `withExamEffects()` (§5.3) |
 | The ten operations of §5.3 | Call it in place of `stopFor()`. `createExam`, `unpublishExam` and `restoreExam` get `confirmed`, and their dialogs too. The three operations that add questions share `addRows()` |
 | Audit entries of these operations | Written in the callback `log`, so that they have all confirmed warnings |
 | Test "cancelled and restored" | Expects W31 and W49 when students already saw a 0 |

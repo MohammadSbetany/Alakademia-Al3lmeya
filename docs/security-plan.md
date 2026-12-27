@@ -48,6 +48,7 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 ## Before hosting
 
 - HTTPS only, with HSTS. The trusted IP header is replaced by the proxy
+- The proxy also replaces `X-Forwarded-Host` with the real host name and never passes on the one of a visitor: `hasOwnOrigin()` trusts it
 - New keys for production, never the ones from development; kept in the secret store of the host
 - `HMAC_SECRET` has a separate safe backup: without it nobody can log in, and with it and the database someone could find ID numbers
 - No development accounts on the real site, and no real data in test databases

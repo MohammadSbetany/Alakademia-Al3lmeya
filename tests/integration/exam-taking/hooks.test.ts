@@ -93,7 +93,7 @@ describe('a started exam', () => {
     await begin(x.b, x.midterm, at('13:00'))
     expect(await startedStudents(db, x.midterm)).toEqual([{ studentId: x.b, makeupId }])
     expect(await startedStudents(db, x.final)).toEqual([])
-    expect(result(await unpublishExam(admin(x, '13:10'), { examId: x.midterm }))).toBe('exams.cannotUnpublish')
+    expect(result(await unpublishExam(admin(x, '13:10'), { examId: x.midterm, confirmed: [] }))).toBe('exams.cannotUnpublish')
   })
 
   it('comes back published after cancelling, and the attempt goes on (8.7)', async () => {
@@ -101,7 +101,7 @@ describe('a started exam', () => {
     const { attemptId, page } = await begin(x.a, x.midterm, at('09:00'))
     await saved(insist((confirmed) => cancelExam(admin(x, '09:10'), { examId: x.midterm, confirmed })))
     expect(await page.save(student(x.a, at('09:11')), [page.choice(page.ids[0], 1)])).toEqual({ state: 'CANCELLED' })
-    await saved(restoreExam(admin(x, '09:20'), { examId: x.midterm }))
+    await saved(restoreExam(admin(x, '09:20'), { examId: x.midterm, confirmed: [] }))
     expect(await page.save(student(x.a, at('09:21')), [page.choice(page.ids[0], 1)])).toMatchObject({ state: 'RUNNING', left: 39 * 60_000 })
     expect(await answersOf(attemptId)).toEqual({ [page.ids[0]]: 1 })
   })
