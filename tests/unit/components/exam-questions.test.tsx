@@ -42,6 +42,13 @@ const number = (n: number) => fillText(labels.questionNumber, { number: n })
 const button = (action: string, n: number) => screen.getByRole<HTMLButtonElement>('button', { name: `${action}: ${number(n)}` })
 
 describe('the questions of an exam', () => {
+  it('puts the keyboard back at the button of the question whose form was closed', async () => {
+    show([question('a'), question('b')])
+    fireEvent.click(button(messages.ui.edit, 2))
+    fireEvent.click(screen.getByRole('button', { name: messages.ui.cancel }))
+    await vi.waitFor(() => expect(document.activeElement).toBe(button(messages.ui.edit, 2)))
+  })
+
   it('moves a question past the neighbour that the page shows, without the removed one', async () => {
     actions.move.mockResolvedValue(OK)
     show([question('a'), question('r', { removed: true }), question('b')])

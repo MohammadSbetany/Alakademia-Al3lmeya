@@ -6,6 +6,7 @@ import { useChange } from '@/components/academics/use-change'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Textarea } from '@/components/ui/Textarea'
+import { useFocusBack } from '@/components/ui/use-focus-back'
 import type { OwnRequest } from '@/lib/db/queries/makeups'
 import { messages } from '@/lib/i18n'
 import { formatDateTime } from '@/lib/i18n/format'
@@ -16,6 +17,7 @@ import { formatDateTime } from '@/lib/i18n/format'
  */
 export function MakeupRequest({ examId, request }: { examId: string; request: OwnRequest | null }) {
   const [open, setOpen] = useState(false)
+  const focus = useFocusBack(open)
   const [reason, setReason] = useState('')
   const [sent, setSent] = useState(false)
   const { pending, error, submit, back } = useChange<{ examId: string; reason: string }, null>(
@@ -39,7 +41,7 @@ export function MakeupRequest({ examId, request }: { examId: string; request: Ow
   if (!open) {
     return (
       <div className="flex flex-col items-start">
-        <Button variant="secondary" onClick={() => setOpen(true)}>{texts.action.request}</Button>
+        <Button ref={focus.ref} variant="secondary" onClick={() => setOpen(true)}>{texts.action.request}</Button>
       </div>
     )
   }
@@ -69,6 +71,7 @@ export function MakeupRequest({ examId, request }: { examId: string; request: Ow
           disabled={pending}
           onClick={() => {
             setOpen(false)
+            focus.back()
             back()
           }}
         >

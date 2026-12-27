@@ -4,6 +4,7 @@ import { useId, useLayoutEffect, useRef, type ReactNode, type SyntheticEvent } f
 import { messages } from '@/lib/i18n'
 import { Button } from './Button'
 import { ErrorMessage } from './ErrorMessage'
+import { focusNearby } from './use-focus-back'
 
 type Props = {
   open: boolean
@@ -49,6 +50,7 @@ export function ConfirmDialog({
     const dialog = dialogRef.current
     if (!open || !dialog) return
     const opener = document.activeElement as HTMLElement | null
+    const path = location.pathname
     dialog.showModal()
     // The safe choice, so a quick Enter changes nothing. With large text the dialog still shows its title first
     cancelRef.current?.focus({ preventScroll: true })
@@ -56,6 +58,8 @@ export function ConfirmDialog({
     return () => {
       dialog.close()
       opener?.focus()
+      // The new page can come before the dialog closes, without the button that opened it
+      if (!opener?.isConnected) focusNearby(dialog, path)
     }
   }, [open])
 

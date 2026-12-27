@@ -40,6 +40,19 @@ const press = (action: string) => screen.queryByRole('button', { name: new RegEx
 const inDialog = () => within(screen.getByRole('dialog'))
 
 describe('the actions of a membership', () => {
+  it('keeps the keyboard at the actions after leaving, whose button is gone', async () => {
+    vi.mocked(endMembershipAction).mockResolvedValue({ success: true, data: null })
+    const view = show(OPEN)
+    press(texts.action.left)!.focus()
+    fireEvent.click(press(texts.action.left)!)
+    fireEvent.change(inDialog().getByRole('textbox'), { target: { value: 'سبب' } })
+    fireEvent.click(inDialog().getByRole('button', { name: texts.action.left }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    view.rerender(<MembershipActions membership={LEFT} today="2026-12-01" />)
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body))
+    expect(document.activeElement!.contains(press(texts.action.undo))).toBe(true)
+  })
+
   it('offers leaving, removal, transfer and mistake while it is open', () => {
     show(OPEN)
     for (const action of [texts.action.left, texts.action.removed, texts.action.mistake]) {

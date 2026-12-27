@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
+import { useFocusBack } from '@/components/ui/use-focus-back'
 import type { RefusedStudent } from '@/lib/academics/change'
 import type { MakeupStudent } from '@/lib/exams'
 import { fillText, getMessage, messages } from '@/lib/i18n'
@@ -22,6 +23,7 @@ type Given = { given: string[]; refused: RefusedStudent[] }
 /** 11.2 to 11.5: one or several students, with the same dates */
 export function GiveMakeups({ examId, students }: { examId: string; students: MakeupStudent[] }) {
   const [open, setOpen] = useState(false)
+  const { ref, back } = useFocusBack(open)
   const [chosen, setChosen] = useState<string[]>([])
   const [period, setPeriod] = useState<Period>(EMPTY)
   const [search, setSearch] = useState('')
@@ -31,10 +33,14 @@ export function GiveMakeups({ examId, students }: { examId: string; students: Ma
     (data) => {
       setResult(data)
       setChosen([])
-      setOpen(false)
+      close()
     }
   )
   const { error } = change
+  function close() {
+    back()
+    setOpen(false)
+  }
   const nameOf = (id: string) => students.find((student) => student.id === id)?.name
 
   function submit(event: FormEvent) {
@@ -72,6 +78,7 @@ export function GiveMakeups({ examId, students }: { examId: string; students: Ma
       {!open ? (
         <div>
           <Button
+            ref={ref}
             variant="secondary"
             onClick={() => {
               change.back()
@@ -139,7 +146,7 @@ export function GiveMakeups({ examId, students }: { examId: string; students: Ma
             <Button type="submit" pending={change.pending} disabled={chosen.length === 0}>
               {labels.action.give}
             </Button>
-            <Button variant="secondary" disabled={change.pending} onClick={() => setOpen(false)}>
+            <Button variant="secondary" disabled={change.pending} onClick={close}>
               {messages.ui.cancel}
             </Button>
           </div>
@@ -160,10 +167,15 @@ export function GiveMakeups({ examId, students }: { examId: string; students: Ma
 export function MakeupActions({ makeupId, name, saved }: { makeupId: string; name: string; saved: Period }) {
   /** The open form, with the dates that the page showed when it was opened */
   const [form, setForm] = useState<{ seen: Period; period: Period } | null>(null)
+  const { ref, back } = useFocusBack(form !== null)
+  const close = () => {
+    back()
+    setForm(null)
+  }
   const [asked, setAsked] = useState(false)
   const update = useChange<{ seen: Period; period: Period }, null>(
     ({ seen, period, confirmed }) => changeMakeupAction({ makeupId, seen, period, confirmed }),
-    () => setForm(null)
+    close
   )
   const withdraw = useChange<object, null>(
     ({ confirmed }) => withdrawMakeupAction({ makeupId, confirmed }),
@@ -189,7 +201,7 @@ export function MakeupActions({ makeupId, name, saved }: { makeupId: string; nam
             <Button type="submit" pending={update.pending}>
               {messages.ui.save}
             </Button>
-            <Button variant="secondary" disabled={update.pending} onClick={() => setForm(null)}>
+            <Button variant="secondary" disabled={update.pending} onClick={close}>
               {messages.ui.cancel}
             </Button>
           </div>
@@ -197,6 +209,7 @@ export function MakeupActions({ makeupId, name, saved }: { makeupId: string; nam
       ) : (
         <div className="flex flex-wrap gap-2">
           <Button
+            ref={ref}
             variant="secondary"
             aria-label={`${labels.action.change}: ${name}`}
             onClick={() => {

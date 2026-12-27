@@ -93,6 +93,16 @@ describe('giving makeup exams', () => {
   })
 })
 
+it('puts the keyboard back at the button of a form that was closed', async () => {
+  const students = [student('a', 'أحمد')]
+  render(<><GiveMakeups examId="e" students={students} /><MakeupActions makeupId="m" name="أحمد" saved={period} /><RequestCard request={request} /></>)
+  for (const name of [labels.action.give, `${labels.action.change}: أحمد`, `${labels.action.accept}: أحمد`, `${labels.action.reject}: أحمد`]) {
+    fireEvent.click(button(name))
+    fireEvent.click(button(messages.ui.cancel))
+    await waitFor(() => expect(document.activeElement).toBe(button(name)))
+  }
+})
+
 it('changes the dates with what the page showed, and withdraws after a confirmation (11.12)', async () => {
   actions.change.mockResolvedValue(OK)
   actions.withdraw.mockResolvedValue(OK)

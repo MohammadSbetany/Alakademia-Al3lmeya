@@ -6,6 +6,7 @@ import { reportQuestionAction } from '@/app/actions/question-reports'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Textarea } from '@/components/ui/Textarea'
+import { useFocusBack } from '@/components/ui/use-focus-back'
 import { fillText, getMessage, messages } from '@/lib/i18n'
 
 const t = messages.questionReports
@@ -17,6 +18,7 @@ type Props = { practiceExamId: string; place: number; name: string; reported: bo
 export function ReportQuestion({ practiceExamId, place, name, reported }: Props) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
+  const { ref, back } = useFocusBack(open)
   const [text, setText] = useState('')
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<{ text: string; field?: string } | null>(null)
@@ -60,7 +62,7 @@ export function ReportQuestion({ practiceExamId, place, name, reported }: Props)
   if (!open) {
     return (
       <div className="border-t border-line pt-3">
-        <Button variant="secondary" aria-label={`${t.action.report}: ${name}`} onClick={() => setOpen(true)}>
+        <Button ref={ref} variant="secondary" aria-label={`${t.action.report}: ${name}`} onClick={() => setOpen(true)}>
           {t.action.report}
         </Button>
       </div>
@@ -84,6 +86,7 @@ export function ReportQuestion({ practiceExamId, place, name, reported }: Props)
         <Button
           variant="secondary" disabled={pending}
           onClick={() => {
+            back()
             setOpen(false)
             setError(null)
           }}
