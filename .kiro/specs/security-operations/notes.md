@@ -46,3 +46,8 @@ Not a spec yet. Missing: `requirements.md`, `design.md`, `tasks.md`, and the exp
 - PgBouncer 1.26.2, transaction mode: refuses `lock_timeout` in the options, or with `ignore_startup_parameters = options` keeps TimeZone only and loses both timeouts. Settings at the role: right in every case.
 - Cleanup of 1,000,000 attempts: 148 batches of 5,000 in 62 s; the hourly question 6 ms without and 0.6 ms with an index.
 - Another `HMAC_SECRET` after a restore: nobody can log in. A second secret around the first (HMAC of the HMAC): 502 accounts in 37 ms, login works, no ID number typed again.
+- Role, second list (`grants-2.sql`): 39 files of accounts, books, import, exams, attempts and lectures, 820 of 830 passed. 9 failed because the test itself needs the owner (`LOCK TABLE`, `ADD CONSTRAINT`, forbidden DELETE and UPDATE with another error text), 1 is a list of pages that the lab merge changed. No statement of the app was refused.
+- A role may change its own settings (`ALTER ROLE CURRENT_USER SET`), the owner of the tables may not do it for the app.
+- New PostgreSQL cluster with two roles for a test: 1.4 s, no right of the computer's owner needed.
+- `ip-check.mjs`: one wrong login with a false header shows all four cases (replaced, passed on, added to, removed).
+- PostgreSQL stopped: pages that need it give 500 in 14 ms, the login page works; after its start the site works again without a restart.
