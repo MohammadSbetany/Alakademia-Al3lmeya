@@ -162,7 +162,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: existing offerings with their classes and teachers are shown before a new one; students with fewer than 3 subjects are selected; only fitting classes are offered as the next class
   - _Requirements: 5.6, 5.7, 5.11, 15.3, 18.3_
 
-- [ ] 19. Build the offering page with its teachers
+- [x] 19. Build the offering page with its teachers
   - Files: `src/app/admin/offerings/[id]/page.tsx`, `src/components/academics/OfferingTeachers.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-offering.test.ts`
   - Tests: open and ended assignments with dates; "لا يوجد معلم", "لا يوجد معلم نشط" and "غير نشط"; the start date is filled in with today; the students with their class, 20 per page
   - _Requirements: 6.1, 6.3, 6.7, 6.10, 6.11, 18.4, 18.7_

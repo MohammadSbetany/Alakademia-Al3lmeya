@@ -198,3 +198,59 @@ export async function getAddSubjectData(classId: string) {
     students: choices,
   }
 }
+
+type Teacher = {
+  name: string
+  active: boolean
+  /** Only when another teacher on the page has the same name */
+  idLast4?: string
+}
+
+export async function getOfferingPage(id: string, query: Record<string, unknown>, teacherSearch: string) {
+  const row = isId(id) ? await lists.findOffering(db, id) : null
+  if (!row) return null
+
+  const open = row.assignments.filter((a) => !a.endedOn)
+  const found = await lists.findTeacherChoices(db, teacherSearch, open.map((a) => a.teacherId))
+  const people = new Map([
+    ...row.assignments.map((a) => [a.teacherId, a.teacher] as const),
+    ...found.map((teacher) => [teacher.id, teacher] as const),
+  ])
+  const teacherOf = (teacherId: string): Teacher => {
+    const { fullName, idNumberLast4, deactivatedAt } = people.get(teacherId)!
+    const shared = [...people].some(([other, person]) => other !== teacherId && person.fullName === fullName)
+    return { name: fullName, active: !deactivatedAt, idLast4: shared ? idNumberLast4 : undefined }
+  }
+
+  const students = await pageOf(
+    pageNumber.parse(query.page),
+    await lists.countOfferingStudents(db, id),
+    (skip, take) => lists.findOfferingStudents(db, id, { skip, take })
+  )
+  const { academicYear } = row
+  return {
+    id: row.id,
+    subject: row.subject.name,
+    semester: row.semester,
+    year: yearName({ startDate: fromColumn(academicYear.startDate), endDate: fromColumn(academicYear.endDate) }),
+    today: hebronDay(new Date()),
+    classes: row.classSubjects.map((link) => toClass(link.class)),
+    teachers: open.map((a) => ({ assignmentId: a.id, ...teacherOf(a.teacherId), startedOn: fromColumn(a.startedOn) })),
+    ended: row.assignments.flatMap((a) =>
+      a.endedOn
+        ? [{ assignmentId: a.id, ...teacherOf(a.teacherId), startedOn: fromColumn(a.startedOn), endedOn: fromColumn(a.endedOn) }]
+        : []
+    ),
+    choices: found.map((teacher) => ({ id: teacher.id, ...teacherOf(teacher.id) })),
+    students: students.rows.map(({ membership }) => ({
+      id: membership.student.id,
+      name: membership.student.fullName,
+      active: !membership.student.deactivatedAt,
+      className: membership.class.name,
+    })),
+    page: students.page,
+    pages: students.pages,
+  }
+}
+
+export type OfferingPage = NonNullable<Awaited<ReturnType<typeof getOfferingPage>>>

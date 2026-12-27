@@ -1,5 +1,6 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { fromColumn } from '@/lib/academics/calendar'
+import { accountsMatching } from './users'
 
 type Tx = Prisma.TransactionClient
 
@@ -122,5 +123,65 @@ export function findCountingEnrollments(tx: Tx, studentIds: string[], academicYe
   return tx.enrollment.findMany({
     where: { studentId: { in: studentIds }, endedOn: null, offering: { academicYearId } },
     select: { studentId: true, offering: { select: { semester: true } } },
+  })
+}
+
+export function findOffering(tx: Tx, id: string) {
+  return tx.offering.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      semester: true,
+      subject: { select: { name: true } },
+      academicYear: { select: { startDate: true, endDate: true } },
+      classSubjects: {
+        where: { removedAt: null },
+        select: { class: { select: CLASS } },
+        orderBy: { class: { name: 'asc' } },
+      },
+      assignments: {
+        select: {
+          id: true,
+          teacherId: true,
+          startedOn: true,
+          endedOn: true,
+          teacher: { select: { fullName: true, idNumberLast4: true, deactivatedAt: true } },
+        },
+        orderBy: [{ startedOn: 'asc' }, { createdAt: 'asc' }],
+      },
+    },
+  })
+}
+
+/** Teachers who can be assigned: not those who already are. `search` is a part of the name or phone number */
+export function findTeacherChoices(tx: Tx, search: string, exceptIds: string[]) {
+  return tx.user.findMany({
+    where: { ...accountsMatching({ search, role: 'TEACHER' }), id: { notIn: exceptIds } },
+    select: { id: true, fullName: true, idNumberLast4: true, deactivatedAt: true },
+    orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+    take: 20,
+  })
+}
+
+/** Enrollments that did not end early, also completed ones */
+const inOffering = (offeringId: string): Prisma.EnrollmentWhereInput => ({ offeringId, endedOn: null })
+
+export function countOfferingStudents(tx: Tx, offeringId: string): Promise<number> {
+  return tx.enrollment.count({ where: inOffering(offeringId) })
+}
+
+export function findOfferingStudents(tx: Tx, offeringId: string, page: { skip: number; take: number }) {
+  return tx.enrollment.findMany({
+    where: inOffering(offeringId),
+    select: {
+      membership: {
+        select: {
+          student: { select: { id: true, fullName: true, deactivatedAt: true } },
+          class: { select: { name: true } },
+        },
+      },
+    },
+    orderBy: [{ membership: { student: { fullName: 'asc' } } }, { studentId: 'asc' }],
+    ...page,
   })
 }

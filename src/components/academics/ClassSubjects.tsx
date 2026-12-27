@@ -38,6 +38,9 @@ export function ClassSubjects({ classId, subjects }: { classId: string; subjects
                   <span className="font-bold">{row.subject}</span>
                   <TeacherNames teachers={row.teachers} />
                   <div className="mt-auto flex flex-wrap gap-2">
+                    <ButtonLink href={`/admin/offerings/${row.offeringId}`} variant="secondary">
+                      {texts.pages.offeringPage}
+                    </ButtonLink>
                     <Button
                       variant="secondary"
                       aria-label={`${texts.pages.removeSubject}: ${row.subject}`}
