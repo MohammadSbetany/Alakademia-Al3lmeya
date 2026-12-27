@@ -20,6 +20,14 @@ describe('SaveBar', () => {
     expect(save).toHaveBeenCalledOnce()
   })
 
+  it('leaves the focus in the field until the click, so an error text of the field cannot move the button away', () => {
+    bar()
+    const button = screen.getByRole('button', { name: 'save' })
+    expect(fireEvent.mouseDown(button)).toBe(false) // The browser does not move the focus
+    fireEvent.click(button)
+    expect(document.activeElement).toBe(button)
+  })
+
   it('tells screen readers the messages: the area exists before the text comes', () => {
     const page = bar()
     const before = area()

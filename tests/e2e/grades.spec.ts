@@ -265,8 +265,8 @@ test('a teacher enters activities: both kinds of digits, a wrong value, a confli
   await field(page, first).fill('17.5')
   await field(page, second).fill('١٨٫٢٥')
   await field(page, third).fill('21')
-  // Leaving the field shows its message first. On a short list this moves the button, so a click from inside the field misses it
-  await field(page, third).press('Tab')
+  // From inside the wrong field. On a short list its message moves the button, and one click must still be enough
+  await expect(field(page, third)).toBeFocused()
   await save(page).click()
   const invalid = texts(t.valueInvalid, { max: 20 })
   await expect(field(page, third)).toHaveAttribute('aria-invalid', 'true')
@@ -539,6 +539,12 @@ test('a released grade is corrected, then the percentages and the pass mark chan
   await page.goto(`/admin/offerings/${w.offering.id}/percentages`)
   const save = page.getByRole('button', { name: messages.ui.save, exact: true })
   await ready(save)
+  // The message under a wrong field moves the button, and one click must still be enough
+  const last = page.getByLabel(`${t.activities} (%)`)
+  await last.fill('')
+  await save.click()
+  await expect(last).toHaveAttribute('aria-invalid', 'true')
+  await expect(last).toBeFocused()
   for (const [name, value] of [[midterm.name, '30'], [final.name, '30'], [extra.name, '10'], [t.activities, '30']]) {
     await page.getByLabel(`${name} (%)`).fill(value)
   }
