@@ -109,6 +109,7 @@ export const PAGES: PageRow[] = [
   // Admin reads every book. The teacher and the student of these tests have none
   { folder: 'books/[editionId]', allow: 'ADMIN', path: ({ edition }) => `/books/${edition}` },
   { folder: 'admin/books/files/[fileId]', allow: 'ADMIN', path: ({ file }) => `/admin/books/files/${file}` },
+  { folder: 'books/problem', allow: 'any', heading: messages.books.openFailed },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },
 ]

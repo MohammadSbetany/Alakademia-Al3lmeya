@@ -306,7 +306,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: redirect to `/login?expired=1`; 403, 409, 503 and no network, each with its text and button; the canvas is cleared before a message; "فتح الكتاب" loads the page again; a failed save is silent; logout message; back from the memory of the browser
   - _Requirements: 4.13, 7.8, 7.10, 9.12, 10.6, 10.8, 10.9, 10.10, 12.6_
 
-- [ ] 31. Build the page after a refused download
+- [x] 31. Build the page after a refused download
   - One of three fixed texts from the reason, with a link back. No data. Add it to `ANY_ROLE`.
   - Files: `src/app/books/problem/page.tsx`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/books/pages-problem.test.ts`
   - Tests: each reason; an unknown reason; visitor to `/login`

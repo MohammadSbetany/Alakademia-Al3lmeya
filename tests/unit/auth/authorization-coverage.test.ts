@@ -18,6 +18,7 @@ const ANY_ROLE = [
   'src/app/api/books/files/[fileId]/pages/[page]/route.ts',
   'src/app/api/books/editions/[editionId]/position/route.ts',
   'src/app/books/[editionId]/page.tsx',
+  'src/app/books/problem/page.tsx',
 ]
 
 const root = join(import.meta.dirname, '../../..')
