@@ -107,13 +107,15 @@ export async function member(
   return { id, enrollments }
 }
 
-/** An admin, or the system, who works on this day. Each look at the clock is a millisecond later */
+let looks = 0
+
+/** An admin, or the system, who works on this day. Each look at a clock is a millisecond later, so the order is clear */
 export function at(actor: string | 'automatic', day: string): ChangeContext {
-  let time = Date.parse(`${day}T09:00:00Z`)
+  const start = Date.parse(`${day}T09:00:00Z`)
   return {
     actor: actor === 'automatic' ? actor : { id: actor, role: 'ADMIN' },
     ipAddress: null,
-    clock: () => new Date(time++),
+    clock: () => new Date(start + looks++),
   }
 }
 
@@ -210,12 +212,20 @@ export const everything = async () => ({
   classes: await db.class.findMany({ orderBy: { id: 'asc' } }),
   offerings: await db.offering.findMany({ orderBy: { id: 'asc' } }),
   exams: await db.exam.findMany({ orderBy: { id: 'asc' } }),
+  examQuestions: await db.examQuestion.findMany({ orderBy: { id: 'asc' } }),
+  makeups: await db.examMakeup.findMany({ orderBy: { id: 'asc' } }),
+  makeupRequests: await db.makeupRequest.findMany({ orderBy: { id: 'asc' } }),
+  introQuestions: await db.examIntroQuestion.findMany({ orderBy: { id: 'asc' } }),
+  questions: await db.question.findMany({ orderBy: { id: 'asc' } }),
+  versions: await db.questionVersion.findMany({ orderBy: [{ questionId: 'asc' }, { number: 'asc' }], include: { answerKey: true } }),
   classSubjects: await db.classSubject.findMany({ orderBy: { id: 'asc' } }),
   assignments: await db.teacherAssignment.findMany({ orderBy: { id: 'asc' } }),
   actions: await db.studentAction.findMany({ orderBy: { id: 'asc' } }),
   memberships: await db.classMembership.findMany({ orderBy: { id: 'asc' } }),
   enrollments: await db.enrollment.findMany({ orderBy: { id: 'asc' } }),
   moves: await db.enrollmentMove.findMany({ orderBy: { id: 'asc' } }),
+  recitations: await db.year3Recitation.findMany({ orderBy: { id: 'asc' } }),
+  recitationChanges: await db.year3RecitationChange.findMany({ orderBy: { id: 'asc' } }),
   lectures: await db.lecture.findMany({ orderBy: { id: 'asc' } }),
   attendance: await db.attendance.findMany({ orderBy: [{ lectureId: 'asc' }, { studentId: 'asc' }] }),
   attendanceValues: await db.attendanceValue.findMany({ orderBy: { id: 'asc' } }),

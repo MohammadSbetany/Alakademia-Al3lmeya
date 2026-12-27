@@ -1,8 +1,9 @@
-import { createHmac } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import type { TestInfo } from '@playwright/test'
 import { PrismaClient, type Role } from '../../src/generated/prisma/client'
-import type { Account } from './accounts'
+import { questionKeys } from '../../src/lib/question-bank/text'
+import { STUDENT, TEACHER, type Account } from './accounts'
 import { e2eDatabase, e2eEnv } from './env'
 
 /** To prepare accounts, and to read what the pages must never show */
@@ -41,6 +42,23 @@ export async function insertAccount(person: Account, role: Role = 'STUDENT'): Pr
     },
     select: { id: true },
   })
+  return id
+}
+
+/** A question of the bank with its first version. A version and its answer belong together */
+async function insertQuestion(subjectId: string, addedById: string, text: string): Promise<string> {
+  const id = randomUUID()
+  const content = { text, options: ['الخيار الأول', 'الخيار الثاني', 'الخيار الثالث', 'الخيار الرابع'] }
+  const keys = questionKeys(content)
+  const createdAt = new Date()
+  const version = { questionId: id, number: 1 }
+  await db.$transaction([
+    db.question.create({ data: { id, subjectId, version: 1, addedById, createdAt, ...keys } }),
+    db.questionVersion.create({
+      data: { ...version, ...content, exactKey: keys.exactKey, similarKey: keys.similarKey, optionKeys: [1, 2, 3, 4], savedById: addedById, createdAt },
+    }),
+    db.answerKey.create({ data: { ...version, correctKey: 2, difficulty: 'MEDIUM' } }),
+  ])
   return id
 }
 
@@ -86,5 +104,75 @@ export async function insertClass(testInfo: TestInfo, group: number) {
       startedOn, startActionId,
     },
   })
-  return { year, klass, offering, student, className, subjectName, studentName: person.fullName }
+  // Of this offering and subject, which nobody teaches
+  const foreignLecture = await insertLecture(offering, '2026-10-04', '10:00', '11:00')
+  const questionText = `سؤال فحص ${code}`
+  const question = await insertQuestion(subjectId, student, questionText)
+  return {
+    year, klass, offering, student, className, subjectName, studentName: person.fullName,
+    foreignLecture, subject: subjectId, question, questionText, own: await insertOwnClass(year, code),
+  }
+}
+
+async function insertLecture(offeringId: string, on: string, start: string, end: string): Promise<string> {
+  const time = (value: string) => new Date(`1970-01-01T${value}:00Z`)
+  const { id } = await db.lecture.create({
+    data: {
+      offeringId, day: new Date(`${on}T00:00:00Z`), startTime: time(start), endTime: time(end),
+      createdAt: new Date('2026-09-01T00:00:00Z'),
+    },
+  })
+  return id
+}
+
+/**
+ * Another class, whose subject the teacher of the tests teaches and the student of the tests takes, with lectures and
+ * a question. Their pages show its names, so they are not the ones of the class above, which only admin may see
+ */
+async function insertOwnClass(year: string, code: string) {
+  const startedOn = new Date('2026-09-01T00:00:00Z')
+  const subjectName = `مادة خاصة ${code}`
+  const className = `صف خاص ${code}`
+  const { id: subjectId } = await db.subject.create({ data: { name: subjectName } })
+  const { id: classId } = await db.class.create({
+    data: { name: className, academicYearId: year, studyYear: 1 },
+  })
+  const { id: offeringId } = await db.offering.create({ data: { subjectId, academicYearId: year, semester: 'FIRST' } })
+  await db.classSubject.create({ data: { classId, offeringId, subjectId, semester: 'FIRST', createdAt: new Date() } })
+
+  const idOf = async (phoneNumber: string) => (await db.user.findFirstOrThrow({ where: { phoneNumber } })).id
+  const teacherId = await idOf(TEACHER.phoneNumber)
+  const studentId = await idOf(STUDENT.phoneNumber)
+  await db.teacherAssignment.create({ data: { offeringId, teacherId, startedById: teacherId, startedOn } })
+  const startActionId = (await db.studentAction.create({ data: { studentId, createdAt: new Date() } })).id
+  const { id: membershipId } = await db.classMembership.create({
+    data: { studentId, classId, kind: 'SUBJECT_ONLY', startedOn, startActionId, openedAt: new Date() },
+  })
+  const { id: enrollmentId } = await db.enrollment.create({
+    data: {
+      studentId, membershipId, offeringId, countedStudyYear: 1, countedYearSource: 'CLASS', startedOn, startActionId,
+    },
+  })
+
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hebron' }).format(new Date())
+  // One that runs all day, so the teacher has the form
+  const lecture = await insertLecture(offeringId, today, '00:00', '23:59')
+  const earlier = await insertLecture(offeringId, '2026-10-05', '10:00', '11:00')
+  await insertLecture(offeringId, '2090-01-05', '10:00', '11:00')
+  // With a saved value, so the history of admin is there
+  const now = new Date()
+  await db.attendance.create({
+    data: {
+      lectureId: earlier, studentId, enrollmentId, membershipId, status: 'PRESENT', createdAt: now, updatedAt: now,
+    },
+  })
+  await db.attendanceValue.create({
+    data: { lectureId: earlier, studentId, status: 'PRESENT', savedById: teacherId, savedAt: now },
+  })
+  const questionText = `سؤال المعلم ${code}`
+  const question = await insertQuestion(subjectId, teacherId, questionText)
+  return {
+    klass: classId, offering: offeringId, student: studentId, className, subjectName,
+    subject: subjectId, question, questionText, lecture, earlierLecture: earlier,
+  }
 }

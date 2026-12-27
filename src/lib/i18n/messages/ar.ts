@@ -217,6 +217,7 @@ export const messages = {
     note: {
       similar: 'يشبه سؤالًا آخر', marked: 'لن يظهر الخط تحت الكلمات أو لونها',
       sideText: 'يوجد نص قريب من السؤال لن يُستورد',
+      extraLine: 'راجع النص: قد يكون فيه سطر ليس من السؤال', // New, for the project owner to review
     },
     totals: 'صالحة: {valid}، فيها أخطاء: {errors}، مكررة: {duplicates}، عليها ملاحظات: {notes}',
     fixInWord: 'صحّح هذه الأسئلة في ملف Word وارفعه مرة أخرى. الأسئلة المستوردة لن تتكرر',
@@ -309,6 +310,25 @@ export const messages = {
       correct: 'سيشمل التصحيح كل طلاب هذا الامتحان. قارن الخيارات قبل المتابعة.',
       withdraw: 'لن يستطيع الطالب تقديم الامتحان التعويضي.',
     },
+  },
+  // NEW TEXTS of the bank pages: not in the requirements, for the project owner to review
+  questionBankNew: {
+    search: 'البحث في الأسئلة والخيارات',
+    filter: 'تصفية',
+    visibility: 'الظهور',
+    visible: 'الظاهرة',
+    hidden: 'المخفية',
+    usage: 'الاستخدام',
+    used: 'المستخدمة في امتحان',
+    unused: 'غير المستخدمة في امتحان',
+    showAll: 'عرض كل الأسئلة',
+    count: 'عدد الأسئلة: {count}',
+    toBanks: 'كل بنوك الأسئلة',
+    open: 'فتح السؤال',
+    question: 'السؤال',
+    saved: 'تم حفظ السؤال',
+    versions: 'نسخ السؤال',
+    version: 'النسخة {number}',
   },
   academics: {
     // Errors: refused for data protection, without a way to continue
@@ -462,6 +482,24 @@ export const messages = {
       notInClass: 'الطالب ليس في صف حالي',
       changeYear: 'تغيير السنة المحتسبة',
       replacing: 'بدل مادة {subject}',
+      recitationResult: 'النتيجة',
+      recitationDate: 'تاريخ التسميع',
+      recordRecitation: 'تسجيل التسميع',
+      editEntry: 'تعديل',
+      cancelEntry: 'إلغاء الإدخال',
+      cancelEntryText: 'سيُلغى هذا الإدخال لأنه سُجّل بالخطأ.',
+      entryInUse: 'المعتمدة',
+      entryCancelled: 'ملغى',
+      enteredBy: 'سجّلها: {name} بتاريخ {date}',
+      entryWas: 'كانت: {result} بتاريخ {date}. عدّلها: {name} بتاريخ {on}',
+      entryCancelledBy: 'ألغاها: {name} بتاريخ {on}',
+      studentCount: 'عدد الطلاب: {count}',
+      nameSearch: 'ابحث بالاسم',
+      classFilter: 'الصف',
+      toOfferings: 'العودة إلى مقرراتي',
+      toOfferingStudents: 'العودة إلى طلاب المقرر',
+      recitationLink: 'تسميع السنة الثالثة',
+      toMyClasses: 'العودة إلى صفوفي',
     },
     // Not in the requirements: for the project owner to review
     needsOwnPlacement: 'لهذا الطالب مواد درسها من قبل. اختر مواده وحده',
@@ -583,6 +621,9 @@ export const messages = {
       selected: 'عدد المحاضرات المختارة: {count}', changeTimes: 'تغيير الوقت', edit: 'تعديل الموعد',
       search: 'ابحث بالاسم', allClasses: 'كل الصفوف', allStates: 'كل الحالات', filter: 'تصفية',
       history: 'سجل التغييرات', savedBy: 'سجّله {name} في {date}',
+      // Added for the pages (tasks 20 to 27)
+      classLabel: 'الصف', toMine: 'العودة إلى محاضراتي', toLectures: 'العودة إلى المحاضرات',
+      missingCount: 'عددها: {count}', weeklyTimes: 'المواعيد الأسبوعية',
       allSubjects: 'كل المواد', allTeachers: 'كل المعلمين', takeOut: 'إزالة من الاختيار',
       // One line for each date of a warning
       warningDate: '{date}، {time}', warningSubjectDate: '{subject}: {date}، {time}',

@@ -37,22 +37,34 @@ src/lib/question-import/
 ├── index.ts
 ├── read-docx.ts        # .docx to lines
 ├── parse-questions.ts  # Lines to questions. Pure
-└── operations.ts       # prepareImport, importQuestions, hideImport, deleteOldPreviews
+├── preview.ts          # Compares with the bank, selection, totals, filters and pages of a preview. Pure
+└── operations.ts       # prepareImport, getPreview, importQuestions, hideImport, deleteOldPreviews
 src/lib/exams/
 ├── index.ts
 ├── access.ts           # Lock of an exam, rights and the common beginning of every operation
 ├── rules.ts            # States, dates, what is missing, merging of settings. Pure
-├── operations.ts       # Exams and their questions
-├── makeups.ts          # Makeup exams and requests
-├── intro.ts            # Questions before the exam
+├── filter.ts           # The filters of the lists in the address, and the current semester (13.1). Pure
+├── operations.ts       # Exams: creating, settings, states
+├── questions.ts        # The questions of an exam
+├── input.ts            # Dates, percentages and points from the forms
+├── makeups.ts          # Makeup exams, rejecting requests. Only admin
+├── request-makeup.ts   # The request of a student. Reaches no file that reads answer_keys
+├── note.ts             # The check of a reason and of a note
+├── intro.ts            # Questions before the exam: saving
+├── intro-rules.ts      # Their checks, and whether an answer is complete (16.3). Pure, also for spec 7
 └── started.ts          # 10.12 and 16.7: spec 7 fills it
 src/lib/db/queries/
 ├── exam-changes.ts         # The reads and writes of the operations, also the locks
+├── makeups.ts              # Makeup exams and requests, also the own request of a student
+├── exam-questions.ts       # The questions of an exam as rows, without texts and answers
+├── exam-intro.ts           # Questions before the exam
 ├── exam-release.ts         # The one definition of "released" (§7). Also for specs 7 to 10
 ├── practice-questions.ts   # 12.6. For spec 10
 ├── exam-view.ts            # Questions as a student may see them
+├── question-versions.ts    # The questions and versions that the operations read and write. Reads answer_keys: staff only
+├── question-imports.ts     # Previews and imports. With the correct answers: admin only
 ├── question-bank.ts        # Bank pages, random selection. Reads answer_keys: staff only
-└── exam-pages.ts           # Exam lists and exam page. Reads answer_keys: staff only
+└── exam-pages.ts           # Exam lists, exam page, requests for admin. Reads answer_keys: staff only
 src/app/api/subjects/[id]/question-imports/route.ts
 src/app/actions/{question-bank,question-import,exams,makeups,exam-intro}.ts
 src/components/question-bank/   # QuestionText, QuestionCard, QuestionForm, BankFilters, ImportPreview
@@ -523,7 +535,7 @@ Measured with 100,000 questions in 20 banks, 5,000 of them in this bank, and 6,0
 
 `pg_trgm` saves 1 ms, needs 110 MB for its index and does not help with two letters. It is a trusted extension that most hosts offer, but the site does not need it, so a host without it is no problem.
 
-The search words are not in the URL. They go into a cookie of the page like those of the account list (`search-cookie.ts`), because they are parts of question texts and addresses end up in logs (12.7).
+The search words are not in the URL. They go into a cookie of the page like those of the account list (`search-cookie.ts`), because they are parts of question texts and addresses end up in logs (12.7). One cookie for each area, `admin-question-search` and `teacher-question-search`, with the ID of the bank, so a search does not go on in another bank. The filters are in the URL (`filter.ts`). `actions/auth.ts` imports the cookie file itself and not the index: the logout button is on student pages, which must not reach the correct answers (§9).
 
 ### 3.4 Font
 
@@ -531,7 +543,7 @@ The font files of the project (IBM Plex Sans Arabic 1.1.0) have every character 
 
 **Second font: Scheherazade New 4.500** of SIL, OFL 1.1, released 2026-04. One file, `ScheherazadeNew-Regular.woff2` (122 KB), unchanged from the official release, with its `OFL.txt`, into `public/fonts/`. It has all these characters and draws ۝ and ﷻ correctly. Amiri and Noto Naskh Arabic place some marks far above the line.
 
-`QuestionText` uses it for the whole question, its text and its options, when one of them contains a character of `/[\u06D6-\u06ED\u08A0-\u08FF\uFD3E\uFD3F\uFDFB]/`. One question never mixes two fonts. The browser loads the file only for a page with such a question, and it is not preloaded. The owner should see it once on a real page before the bank is finished.
+`QuestionText` uses it for the whole question, its text and its options, when one of them contains a character of `/[\u06D6-\u06ED\u08A0-\u08FF\uFD3E\uFD3F\uFDFB]/`. One question never mixes two fonts, so the component gets all texts of the question: `<QuestionText text={option} question={[text, ...options]} />`. Its letters are smaller than those of the normal font, so the CSS enlarges them to 118%. The browser loads the file only for a page with such a question, and it is not preloaded. The owner should see it once on a real page before the bank is finished.
 
 ## 4. Word files
 
@@ -550,6 +562,14 @@ A line has its text and what the parser must know: automatic Arabic letter or nu
 | The dash that Word puts in place of a typed "-" | Counts as "-" |
 | A fifth option (`هـ`) directly after four | Counts as an option, so 5.11 finds five. Otherwise it would silently become a part of the fourth |
 | An object between two empty lines | Shown alone in its place, like 5.10 |
+| Everything in a table or text box | Not read, only shown as an object. Without another question: "no question found" |
+| A line that people mean as an answer or a difficulty, but that is not in 5.2, such as "الجواب: ب", "الصعوبة سهل" or "سهل" | Error "الإجابة غير موجودة" or the one of a wrong difficulty. Otherwise it would become a part of the next question |
+| Old presentation letters, as copied from a PDF | Recognized as letters in the parts of 5.2. The text keeps them |
+| An empty line with an automatic letter before other options | Counts as an empty option, because Word gives the next letter to the next line |
+| A later line of the text begins with a typed or automatic number, or an option has more than one line | The note `extraLine`. Not split at the number, because a question can contain its own list "1. … 2. …" |
+| A line through words, color behind words, small raised or lowered signs | The same note as for underlined words |
+| Fractions and signs as a field (`EQ`, `SYMBOL`), a file inside the file | Errors of 5.11 |
+| A page break inside a paragraph | A new line, but never an empty one |
 
 ### 4.2 Safety
 
@@ -561,6 +581,8 @@ A line has its text and what the parser must know: automatic Arabic letter or nu
 | Links to other files or addresses | Relationships are never read, so there is nothing to load (6.3) |
 | Macros, embedded objects | Never opened |
 | Two parts with the same name | Refused as damaged, because programs disagree about which one counts |
+| A damaged part that can still be unpacked | The checksum of the ZIP file is compared, because `yauzl` does not do it. Otherwise one changed byte could change a text silently |
+| Small file with very much work | Also limited: 6,000,000 tags, 50,000 styles or lists, 1,000,000 characters in one line. Above it: "too large" |
 | Slow patterns | The patterns see only the first 300 characters of a line, and no pattern has two neighbours that match the same character. A line of 200,000 tatweels takes milliseconds |
 
 The file is never written to the disk or the database.
@@ -574,10 +596,13 @@ The file is never written to the disk or the database.
 - The page keeps only the numbers whose selection differs from 6.6. It stays mounted while admin turns pages.
 - 6.10: the same `file_hash` in `question_imports` of this bank gives the date. When every question has the error "in the bank", the button is missing.
 - Only the admin who uploaded the file can open its preview.
+- A preview with more than 25,000,000 characters is refused as "too large". 5,000 questions of the full length have 20,000,000.
 
 ### 4.4 Import
 
-`importQuestions` locks the bank, compares the exact keys again and writes everything in one transaction, in parts of 500 rows, so that Prisma never blocks the server for long. A question that entered the bank meanwhile is left out and counted (6.9). Then the preview is deleted. A second confirmation finds the finished import with this ID and gives the same answer.
+`importQuestions` locks the bank, and only then reads the preview, because the same request could have been faster. It compares the exact keys again and writes everything in one transaction, with one `INSERT` for each table from one JSON text: a transaction may take only 10 seconds, also on a slow server. A question that entered the bank meanwhile is left out and counted (6.9). Then the preview is deleted. A second confirmation finds the finished import with this ID and gives the same answer, only without the number of skipped questions, which nothing stores.
+
+When every selected question entered the bank meanwhile, the answer is "0 imported, n skipped", nothing is written and the preview stays (F7). Without a selected question the answer is `academics.staleData`: the page has no button then. The action does not refresh the page after an import, because the preview is gone and the page still has to show the numbers.
 
 Old previews: `deleteOldPreviews` removes everything older than 23 hours, at each upload and once an hour in the timer of BL (`src/instrumentation-node.ts`).
 
@@ -702,7 +727,7 @@ function readClock(c: Change) {
 
 ### 6.3 The same request twice, and old pages
 
-- New questions, exams and imports get their ID from the form. A second request finds it and answers "saved".
+- New questions, exams and imports get their ID from the form. A second request finds it and answers "saved". For a question, only when text, options in their order, correct answer and difficulty are those of version 1. Otherwise the person corrected the form after a lost answer, and "saved" would be wrong: `academics.staleData`.
 - An edit sends `seenVersion`. If the content is already as wanted, the answer is "saved", also after a lost answer.
 - Settings and points send what the page showed (`seen`) and what the user wants. Only fields that the user changed are saved.
 - "Move" sends the neighbour that the page showed. The list of Requirement 16 sends the IDs it showed.
@@ -784,8 +809,9 @@ export async function resultsVisible(tx: Tx, examId: string, studentId: string, 
 |------|--------|
 | Nothing changes after the end | Released by the clock alone. `released_at` stays empty for ever |
 | A makeup exam or a later end after the release | The lock writes the release first. Results stay visible; only the student with the makeup exam waits (12.3) |
-| Cancelled after the release | Hidden while cancelled. Restored: visible at once, with the old moment |
+| Cancelled after the release, somebody had started | Hidden while cancelled. Restored: visible at once, with the old moment |
 | Cancelled before the release, restored later | Released at the moment of the restore, if the time is over |
+| Cancelled after the release and restored as a draft (nobody started) | The same as the next row (F3) |
 | Returned to a draft after the release (nobody started) | Hidden as a draft, and `released_at` is emptied. Published again: released only when the conditions are true again (P1 in §18) |
 | Undecided request | Waits (12.1). A request that comes after the release, because admin set a later end, changes nothing |
 
@@ -837,7 +863,7 @@ type Exams = {
   copyQuestions: Op<{ examId: string; fromExamId: string } & Confirmed, { added: number }>
   addNewQuestion: Save<{ examId: string; id: string; content: ContentInput; addAnyway: boolean } & Confirmed, { added: number }>
   removeQuestion: Op<{ examId: string; examQuestionId: string; take: boolean } & Confirmed> // take: false is "تراجع"
-  moveQuestion: Op<{ examId: string; examQuestionId: string; neighbourId: string } & Confirmed>
+  moveQuestion: Op<{ examId: string; examQuestionId: string; neighbourId: string; up: boolean } & Confirmed>
   setPoints: Op<{ examId: string; seen: Record<string, string>; points: string } & Confirmed>
   correctQuestion: Save<{ examId: string; examQuestionId: string; alsoInBank: boolean } & Edit & Confirmed, { version: number }>
   refreshQuestion: Op<{ examId: string; examQuestionId: string; seenVersion: number }>
@@ -884,22 +910,24 @@ Then come the checks of the values, then the warnings, then the change and its a
 - **`updateExam`**: `mergeSettings` finds the changed fields. A teacher may not change start or end of an exam with a percentage (9.2). Then the checks of 9.3; "the end has passed" only for a new end. A published exam must stay complete (9.6). After the first start, a start in the future is refused (10.7). Changing the shuffling is a change of the content.
 - **`publishExam`**: 9.6 with the list of what is missing. An exam whose end has passed is refused with "موعد نهاية الامتحان مضى" (P2 in §18).
 - **`unpublishExam`**: until the first start (9.8).
-- **`cancelExam`**, **`restoreExam`**: 10.8 to 10.10. Restoring checks the name again.
+- **`cancelExam`**, **`restoreExam`**: 10.8 to 10.10. Restoring checks the name again. A restore that gives a draft empties `released_at`, like `unpublishExam`.
 
 ### 8.5 Questions of an exam
 
 - `addQuestions` takes IDs, also for the random selection: `randomQuestions()` only reads and shows them first (8.2). A question that is hidden meanwhile gives `academics.staleData` and adds nothing. Questions already in the exam are skipped.
 - `randomQuestions` leaves out hidden questions, those of this exam, and by default those of other exams of the offering that are not cancelled (8.3). If one difficulty has too few, it returns what is available (8.4).
 - `copyQuestions` takes points and order from the other exam, but the version of the bank, as 8.9 asks for every added question.
+- `moveQuestion` gets the direction too. Without it, the same request sent twice would move the question back (15.5).
+- `addQuestions` leaves out a question that was removed after the first start: it comes back only with "تراجع", with the answers of the students.
 - `removeQuestion`: `DROPPED` before the first start, `REMOVED` afterwards. The last question of a published exam cannot be removed (9.6).
 - After the first start every one of these operations writes `exam_corrected` and sets `corrected_at` (15.1).
 
 ### 8.6 Makeup exams
 
 - `giveMakeups` checks each student: `offeringAccess()` of AS gives `NONE` for "never" and for "only by mistake" (11.2). Refused students are listed; the others go on after the confirmation. With no student left, the answer is the first error, with all of them in `refused` (LA).
-- It accepts an undecided request of the student, and also a rejected one, because admin changed the decision (11.10).
+- The request of the student, if there is one, is accepted and gets the new makeup exam: an undecided one, a rejected one, because admin changed the decision (11.10), and one that was accepted with an older makeup exam. Otherwise the student would see the old dates, or "سُحب الامتحان التعويضي", beside a new makeup exam (11.8).
 - `changeMakeup` cannot reopen an old makeup exam while the student has a newer one that has not ended (11.5).
-- `requestMakeup`: the only operation of a student. An exam that is not the student's own, a draft, a cancelled exam and a wrong ID get the same answer. The time of 11.6 is `requestDeadline()`; at this moment the exam can be released, so there is no gap and no overlap.
+- `requestMakeup`: the only operation of a student, in its own file, and `ownRequest()` is the query for 11.8. The page of the student imports both directly, not `lib/exams`. An exam that is not the student's own, a draft, a cancelled exam and a wrong ID get the same answer. The time of 11.6 is `requestDeadline()`; at this moment the exam can be released, so there is no gap and no overlap.
 - W32: the end is after midnight at the beginning of the next semester. No next academic year in the site: no warning (11.4).
 
 ### 8.7 Warnings
@@ -924,7 +952,7 @@ W27 to W36 join `WarningParams` of AS §5.3. W27 and W32 have a date, the others
 |-------|--------------|
 | Table | Correct answer and difficulty are only in `answer_keys` (D5) |
 | Type | `StudentQuestion` has no field for them. The student components accept only this type |
-| Files | Only `question-bank.ts`, `exam-pages.ts` and the operations read `answer_keys`. A test searches `src/` and compares with this list, and follows all imports from the student pages and student queries: none may reach one of these files |
+| Files | Only `question-bank.ts`, `question-versions.ts`, `question-imports.ts` and `exam-pages.ts` read `answer_keys` or the items of a preview. A test searches `src/` and compares with this list, and follows all imports from the student pages and student queries: none may reach one of these files |
 | Behaviour | The test below |
 
 ```typescript
@@ -968,7 +996,7 @@ Spec 7 adds each of its pages, actions and routes to the list of this test, and 
 
 - The student sends the IDs of the rows with the answers. If admin changed the list meanwhile, the IDs do not fit, and ET 18.5 applies without a version number.
 - "نسخ من امتحان آخر" (16.5) only fills the form with the questions of the other exam and `id: null`. Nothing is saved before admin saves.
-- They cannot be mixed up with exam questions: another table, other names (`IntroInput`, `ExamIntroQuestion`), no relation to the bank, and no function of `lib/exams/operations.ts` accepts them (16.6). No warning W28 (16.7). `missingFor` does not know them.
+- They cannot be mixed up with exam questions: another table, other names (`IntroInput`, `ExamIntroQuestion`), no relation to the bank, and no function of `lib/exams/questions.ts` accepts them (16.6). No warning W28 (16.7). `missingFor` does not know them.
 - Boxes are identified by their place in the row, because a row never changes.
 
 ## 11. Pages and actions
@@ -987,11 +1015,18 @@ Spec 7 adds each of its pages, actions and routes to the list of this test, and 
 | `/admin/exams/[id]/preview` | 9.10: the questions of Requirement 16 first, then `studentQuestions()` with the components of the student. It says when an order will be shuffled |
 | `/admin/makeup-requests` | 11.9 |
 
-The current semester of 13.1 is the one that contains today, or the next one, or the last one. Dashboard: links with the number of 13.2 and of undecided requests. The page of an offering (AS 18.4) gets the list of its exams with "إضافة امتحان" and "إضافة امتحان تجريبي".
+The current semester of 13.1 is the one that contains today, or the next one, or the last one. It applies when the address has neither a year nor a semester. Without them, "تحتاج إلى متابعة" is about all semesters, so its list has as many exams as the number on the dashboard says. Dashboard: links with the number of 13.2 and of undecided requests. The page of an offering (AS 18.4) gets the list of its exams with "إضافة امتحان" and "إضافة امتحان تجريبي".
 
 ### 11.2 Teacher
 
 The same components below `/teacher/question-bank` (only banks of 2.3) and `/teacher/exams` (13.3), without import, versions, cancelling an exam with a percentage, and makeup actions. The exam page shows start and end as text for exams with a percentage, the questions of Requirement 16 as text, and of makeup exams only name, class and dates (11.11). The page of the offering (AS 19.3) shows its exams. After the first start the buttons for the content are missing and "بدأ طلاب هذا الامتحان" stands there; a request from an old page gets the text of 1.3.
+
+**The queries** of both areas are in `exam-pages.ts`. Each takes the `Viewer` from the session and has the rights in its SQL.
+
+- `findExams`, `findExamPage` and `copySources` give admin and teachers the same fields. For a teacher `requests` is empty, `makeups[].admin` is null, and removed questions and withdrawn makeup exams are left out.
+- `makeupStudents`, `makeupRequests` and `countRequests` give a teacher nothing.
+- The class of a student is the class of the enrollment now, or the last one, with the same times as `offeringAccess()` (7.7).
+- The requests of a cancelled exam are not in the list and not in the number (10.9). The page of that exam still shows them.
 
 ### 11.3 Student
 
@@ -1003,51 +1038,14 @@ One thin Server Action per operation of §8.1, in the form of AS §10.3: `author
 
 `POST /api/subjects/[id]/question-imports` takes the file as the body, because a Server Action accepts only 1 MB:
 
-```typescript
-import { z } from 'zod'
-import { fail } from '@/lib/academics/change'
-import { authorizeChange } from '@/lib/academics/server-context'
-import { db } from '@/lib/db'
-import { answer, forbidden } from '@/lib/http/save-route'
-import { deleteOldPreviews, prepareImport } from '@/lib/question-import/operations'
-import { MAX_FILE_BYTES } from '@/lib/question-import/read-docx'
-import { hasOwnOrigin } from '@/lib/security/origin'
+1. Another or no origin, then every role except admin: 403, before anything is read.
+2. The ID, the content type `application/octet-stream` (another site cannot send it without asking first) and the subject: `academics.staleData`, also without reading the body.
+3. `Content-Length` above 10 MB: refused at once. Otherwise the route counts the bytes itself and stops at the limit, because a stream has no known size.
+4. `deleteOldPreviews`, then `prepareImport`. The name of the file comes from the header `x-file-name`, encoded with `encodeURIComponent`: only the last part, without control and direction signs, at most 200 characters, and only for showing.
+5. An unexpected error gives status 500 without content (`answerTo`), so the page shows the text for a lost connection.
 
-/** Null: larger than 10 MB. It counts the bytes itself and stops reading at the limit */
-async function readFile(request: Request): Promise<Buffer | null> {
-  if (Number(request.headers.get('content-length')) > MAX_FILE_BYTES) return null
-  const parts: Uint8Array[] = []
-  let size = 0
-  for await (const part of (request.body ?? []) as AsyncIterable<Uint8Array>) {
-    size += part.length
-    if (size > MAX_FILE_BYTES) return null
-    parts.push(part)
-  }
-  return Buffer.concat(parts)
-}
-
-/** Only for showing. The type is decided by the content */
-function shownName(header: string | null): string {
-  let name = ''
-  try { name = decodeURIComponent(header ?? '') } catch { /* Not encoded by our page */ }
-  return name.replace(/^.*[\\/]/s, '').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 200) || 'Word'
-}
-
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!hasOwnOrigin(request.headers)) return forbidden()
-  const ctx = await authorizeChange(['ADMIN'])
-  if (!ctx) return forbidden()
-  const id = z.uuid().safeParse((await params).id)
-  const isFile = request.headers.get('content-type') === 'application/octet-stream' // Another site cannot send it without asking first
-  if (!id.success || !isFile || !(await db.subject.findUnique({ where: { id: id.data } }))) return answer(fail('academics.staleData'))
-  const file = await readFile(request)
-  if (!file) return answer(fail('questionImport.tooLarge'))
-  await deleteOldPreviews(ctx.clock())
-  return answer(await prepareImport(ctx.actor, { subjectId: id.data, fileName: shownName(request.headers.get('x-file-name')), file }, ctx.clock()))
-}
-```
-
-- `hasOwnOrigin` is from BL, `answer` and `forbidden` from LA §7.3, `authorizeChange` from AS. Nothing of this is new. The name is cleaned like in BL and is only shown.
+- `hasOwnOrigin`, `answer`, `answerTo` and `forbidden` are those of LA §7.3, `authorizeChange` is from AS.
+- The hourly timer `startCleanup()` in `src/instrumentation-node.ts` has a list of jobs. Each one fails alone and is only logged. BL adds its cleanup of uploads to this list.
 - The upload in parts of BL is not used: the file has at most 10 MB and is never stored.
 - The page opens the preview with the ID of the answer. Without an answer it shows "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى"; the lost preview is deleted later.
 
@@ -1057,14 +1055,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
 | Component | Purpose |
 |-----------|---------|
-| `QuestionText` | The only place that shows a text of a question or an option: `pre-wrap`, `dir="auto"`, the second font (§3.4) |
+| `QuestionText` | The only place that shows a text of a question or an option: `pre-wrap`, `dir="auto"`, the second font (§3.4). `dir="auto"` is on an inner element, so a number or a Latin option still starts on the right |
 | `QuestionForm` | Five text areas, radio buttons, difficulty. Bank, exam and correction. Shows the twin of 3.7 or 3.8, or the saved version of 4.8, above the entered values |
 | `QuestionPicker` | The bank with checkboxes. Stays mounted while the user searches and turns pages, as in AS §10.5, so the selection stays (8.1) |
 | `ExamQuestions` | Order with "up" and "down" buttons, no dragging. Points, remove, correct |
 | `useChange` (AS) | Gets the third result of `SaveOutcome`, `adminOnly`, and "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى" when the request fails, with all values kept (3.9) |
 
 - All as cards at 360 px. The correct option has the words "الإجابة الصحيحة", never only a color (13.8). State and difficulty are `StatusBadge` with text.
-- Date and time are two fields, as in LA. The action changes them into a moment with `hebronMoment(day, time)`, and pages show the moment as Hebron time again, so the shown time stays the same after a clock change (9.1). In the night of the clock change, an hour that comes twice means the first one, and a skipped time becomes one hour later; the confirmation of 9.5 shows it. Tested for every day of 5 years and every minute around both changes of 2026.
+- Date and time are two fields, as in LA. Both empty: no date yet. Only one of them: "التاريخ ووقت البداية ووقت النهاية مطلوبة" (LA 2.3). The action changes them into a moment with `hebronMoment(day, time)`, and pages show the moment as Hebron time again, so the shown time stays the same after a clock change (9.1). In the night of the clock change, an hour that comes twice means the first one, and a skipped time becomes one hour later; the confirmation of 9.5 shows it. Tested for every day of 5 years and every minute around both changes of 2026.
 - Links in the bottom navigation: teacher "الامتحانات"; everything else on the dashboard.
 
 ## 12. Permissions
@@ -1089,7 +1087,7 @@ A = allowed, F = forbidden (page `/403`, or the text of AS 20.2), W = the texts 
 | `requestMakeup` | F | F | F | A, own exam | L |
 | Wrong ID | N, action `staleData` | F | F | F | L |
 
-Queries for teachers have the right inside the query, as in AS §11. What each role gets:
+Queries for teachers have the right inside the query, as in AS §11. This also counts for the exam that is being filled: `bankPage` marks "موجود في الامتحان" only when the viewer may open this exam, because otherwise the ID of a draft in the address would tell its questions. `randomQuestions` takes only the ID of the exam and finds subject and offering itself. What each role gets:
 
 | View | Not included |
 |------|--------------|
@@ -1160,6 +1158,7 @@ export const examsMessages = {
     note: {
       similar: 'يشبه سؤالًا آخر', marked: 'لن يظهر الخط تحت الكلمات أو لونها',
       sideText: 'يوجد نص قريب من السؤال لن يُستورد',
+      extraLine: 'راجع النص: قد يكون فيه سطر ليس من السؤال',
     },
     totals: 'صالحة: {valid}، فيها أخطاء: {errors}، مكررة: {duplicates}، عليها ملاحظات: {notes}',
     fixInWord: 'صحّح هذه الأسئلة في ملف Word وارفعه مرة أخرى. الأسئلة المستوردة لن تتكرر',
@@ -1271,7 +1270,7 @@ No text, option, correct answer, reason or note (12.7, 15.2). One entry per make
 | Operations, release, parallel, secrecy, database, clock, upload route | 51 tests; the numbers are in §3 to §11 |
 | Texts, body size | In Chromium with a production build (§3.1, §11.4) |
 
-**Not tried:** files made by Word itself, because the project has no sample (§19). The pages and Server Actions of §11, Safari and Firefox, the second font on real phones, `exam-pages.ts`, and everything of spec 7 except a replacement for its attempts.
+**Not tried:** files made by Word itself. The owner has none: there are six made-up samples and made-up variants (`tests/unit/question-import/word-habits.test.ts`). The pages and Server Actions of §11, Safari and Firefox, the second font on real phones, and everything of spec 7 except a replacement for its attempts.
 
 **Seed** (15.6): 60 generated questions of all difficulties in two banks, one hidden, one import, exams in each of the six states relative to the real date, one with questions before the exam, one makeup exam, one undecided request.
 
@@ -1322,7 +1321,7 @@ Approved on 2026-12-27, and already in requirements.md. **Build P1 as in the new
 | P1: 12.1, last sentence | An exam was released, but nobody took it. Admin or a teacher returns it to a draft, sets new dates and publishes it again. By the present text it is released at once: students see the answers before the new exam, and nobody can start it. Admin sees only W30 | From then on it SHALL stay released, except WHILE it is cancelled or a draft; an exam that was returned to a draft (9.8) SHALL be released again only when all of these are true after it was published again |
 | P2: 9.6 | A draft whose end has passed could be published, and an exam that nobody can take would exist | WHEN the dates, the duration or all questions are missing, THE system SHALL NOT publish the exam and SHALL show "لا يمكن نشر الامتحان. ينقصه: [list]"; WHEN its end has passed, it SHALL refuse with "موعد نهاية الامتحان مضى"; it SHALL refuse with the first text a change that would leave a published exam without one of them |
 
-P1 is one line in `unpublishExam`: `releasedAt: null`.
+P1 is `releasedAt: null` in `unpublishExam`, and in `restoreExam` when it gives a draft.
 
 ## 19. Changes to earlier specs, risks, build order
 
@@ -1345,7 +1344,7 @@ P1 is one line in `unpublishExam`: `releasedAt: null`.
 
 | Risk | Answer |
 |------|--------|
-| Files of the academy look different from the generated ones | Test 5 to 10 real files with admin before the import page is finished, in `samples/` outside Git. The preview shows every problem and changes nothing |
+| Files of the academy look different from the generated ones | The owner decided on 2026-12-27: the site shows the format of 5.1, and there are no real files to test. The preview shows every problem and changes nothing |
 | `saxes` had no release since 2021 | It is small and complete, and `jsdom` depends on it. It sits behind one function, `parseXml()`, so it can be replaced |
 | Somebody adds a student page that reads the wrong query | The three tests of §9 |
 | A correction puts another meaning into an option | §5: the dialog shows both texts |

@@ -18,6 +18,7 @@ export {
   deleteSession,
   deleteUserSessions,
   readSessionCookie,
+  SESSION_COOKIE,
   setSessionCookie,
   validateSession,
   type CurrentUser,

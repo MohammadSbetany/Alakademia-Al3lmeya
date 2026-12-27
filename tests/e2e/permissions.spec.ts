@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { logIn, messages } from './accounts'
 import { db, insertAccount, insertClass, newPerson } from './db'
-import { CHANGE_ROUTES, destination, PAGES, pathOf, USERS, type Ids, type Who } from './pages'
+import { BOOK_ROUTES, CHANGE_ROUTES, destination, PAGES, pathOf, USERS, type Ids, type Who } from './pages'
 import { watchResponses } from './secrets'
 
 // A teacher that no other page or test names, so what appears of them came from the admin pages
@@ -27,7 +27,7 @@ test('every page of the site has a row in the table', () => {
     .map((file) => (dirname(file) === '.' ? '' : dirname(file)))
     // (groups) are not part of the address
     .map((folder) => folder.split('/').filter((part) => !part.startsWith('(')).join('/'))
-  expect([...PAGES.map((row) => row.folder), ...CHANGE_ROUTES].sort()).toEqual(folders.sort())
+  expect([...PAGES.map((row) => row.folder), ...CHANGE_ROUTES, ...BOOK_ROUTES].sort()).toEqual(folders.sort())
 })
 
 for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
@@ -56,9 +56,10 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
           const response = await page.request.get(path, { headers: extra })
           const body = await response.text()
           if (who !== 'ADMIN') {
-            const leaked = [other.fullName, ids.className, ids.subjectName, ids.studentName, ...phoneNumbers].filter((value) => body.includes(value))
+            const leaked = [other.fullName, ids.className, ids.subjectName, ids.studentName, ids.questionText, ...phoneNumbers].filter((value) => body.includes(value))
             expect(leaked, 'data that only admin may see').toEqual([])
           }
+          if (who === 'STUDENT' || who === 'visitor') expect(body, 'a question of the teacher').not.toContain(ids.own.questionText)
           const hmacs = await db.user.findMany({ select: { idNumberHmac: true } })
           expect(hmacs.filter(({ idNumberHmac }) => body.includes(idNumberHmac)).length, 'an HMAC').toBe(0)
           const idNumbers = [other, ...Object.values(USERS)].map((user) => user.idNumber)
@@ -100,6 +101,16 @@ test('an ID in the address of another account gives nothing to a teacher or stud
       await page.goto(`/admin/accounts/${account}/edit`)
       await expect(page).toHaveURL('/403')
     }
+  }
+})
+
+test('a teacher gets nothing with the ID of a lecture of another offering', async ({ page }) => {
+  await logIn(page, USERS.TEACHER)
+  await page.goto(`/teacher/lectures/${ids.foreignLecture}`)
+  await expect(page).toHaveURL('/403')
+  for (const extra of [{}, { RSC: '1' }] as Record<string, string>[]) {
+    const body = await (await page.request.get(`/teacher/lectures/${ids.foreignLecture}`, { headers: extra })).text()
+    expect([ids.subjectName, ids.studentName, ids.className].filter((value) => body.includes(value))).toEqual([])
   }
 })
 

@@ -35,6 +35,7 @@ export async function startBuiltServer(env: Record<string, string> = {}) {
 
   return {
     url,
+    pid: server.pid!,
     output: () => output,
     async stop() {
       server.kill()
