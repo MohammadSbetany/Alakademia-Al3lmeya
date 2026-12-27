@@ -127,7 +127,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 7, 8. `taughtOffering` from AS 44 or QE 5.
 
-- [ ] 9. Calculate the result of a student
+- [x] 9. Calculate the result of a student
   - `examResults`, `examResultsOf` (GR §19), `studentResult`.
   - Design: §8, §16. Prototype: `src/lib/db/queries/exam-results.ts` (first part), `tests/taking/lifecycle.test.ts`, `risky.test.ts` (makeup). Missing: nothing known
   - Files: `src/lib/db/queries/exam-results.ts`, `tests/integration/exam-taking/results.test.ts`

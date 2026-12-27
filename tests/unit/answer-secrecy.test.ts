@@ -10,6 +10,7 @@ import { importsIn, importsOf, reachedFrom, readSource, sourceFiles } from './so
  * A task that adds such a file adds it here. A student page, action or query must never import one of them.
  */
 const READERS: string[] = [
+  'lib/db/queries/exam-results.ts',
   'lib/db/queries/question-bank.ts',
   'lib/db/queries/question-imports.ts',
   'lib/db/queries/question-versions.ts',
