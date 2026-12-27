@@ -26,7 +26,7 @@ const HOMES: Record<Role, string> = {
  * `group` is different in each spec file, `number` in each account of the file.
  */
 export function newPerson(testInfo: TestInfo, group: number, number: number, role: Role = 'STUDENT'): Account {
-  const viewport = testInfo.project.name === 'mobile' ? 1 : 2
+  const viewport = { mobile: 1, desktop: 2 }[testInfo.project.name] ?? 3
   const code = `${group}${viewport}${String(testInfo.repeatEachIndex).padStart(2, '0')}${String(number).padStart(2, '0')}`
   return {
     fullName: `حساب فحص ${code}`,

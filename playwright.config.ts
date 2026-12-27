@@ -1,8 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
-import { e2eEnv } from './tests/e2e/env'
+import { e2eEnv, HTTPS_PORT, PORT } from './tests/e2e/env'
 
-// E2E_PORT, when something else uses 3100
-const PORT = Number(process.env.E2E_PORT || 3100)
 const BASE_URL = `http://localhost:${PORT}`
 
 export default defineConfig({
@@ -20,6 +18,18 @@ export default defineConfig({
   projects: [
     { name: 'mobile', use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 640 } } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } } },
+    // The books also in the browser of iPhones. It drops the Secure session cookie over http, so it goes through the
+    // HTTPS proxy of the setup, with a test certificate
+    {
+      name: 'webkit',
+      testMatch: /books-.*\.spec\.ts/,
+      use: {
+        ...devices['Desktop Safari'],
+        viewport: { width: 360, height: 640 },
+        baseURL: `https://localhost:${HTTPS_PORT}`,
+        ignoreHTTPSErrors: true,
+      },
+    },
   ],
   webServer: {
     command: `npm run build && npm run start -- --port ${PORT}`,

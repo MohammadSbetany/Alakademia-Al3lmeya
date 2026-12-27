@@ -342,7 +342,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Sonnet. **Design:** §13. Always on the built site (two mistakes of the experiment appeared only there), in Chromium and WebKit at 360×640, plus the desktop project. Wait for `domcontentloaded`.
 
-- [ ] 35. Add WebKit and the book test setup
+- [x] 35. Add WebKit and the book test setup
   - Add a WebKit project for the book tests (`npx playwright install webkit`, a one-time download). The session cookie is `Secure` in production: first check that WebKit keeps it on `http://localhost`; if not, put a local HTTPS proxy with a test certificate in front, and never make the cookie less safe. The setup makes the books with `scripts/test-pdf.ts`, and an environment value chooses the local driver or the test S3 server.
   - Files: `playwright.config.ts`, `tests/e2e/env.ts`, `tests/e2e/global-setup.ts`, `tests/e2e/books-setup.ts`
   - Tests: login and the sample book open in both browsers, with each driver; no internet used

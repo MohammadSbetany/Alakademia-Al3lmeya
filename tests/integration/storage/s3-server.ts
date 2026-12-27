@@ -73,7 +73,12 @@ export const s3Variables = ({ endpoint, region, bucket, accessKeyId, secretAcces
   S3_ACCESS_KEY_ID: accessKeyId, S3_SECRET_ACCESS_KEY: secretAccessKey,
 })
 
-export async function startS3Server() {
+/** The configuration of a server on this port */
+export const s3Config = (port: number): S3Config => ({
+  endpoint: `http://127.0.0.1:${port}`, region: REGION, bucket: BUCKET, accessKeyId: ACCESS_KEY, secretAccessKey: SECRET_KEY,
+})
+
+export async function startS3Server(onPort = 0) {
   const files = new Map<string, Buffer>()
   const uploads = new Map<string, Upload>()
   let problems: Problem[] = []
@@ -172,12 +177,10 @@ export async function startS3Server() {
       response.end(`<Error><Code>${error.code}</Code><Resource>${url.pathname}</Resource></Error>`)
     }
   })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  await new Promise<void>((resolve) => server.listen(onPort, '127.0.0.1', resolve))
   const { port } = server.address() as AddressInfo
 
-  const config: S3Config = {
-    endpoint: `http://127.0.0.1:${port}`, region: REGION, bucket: BUCKET, accessKeyId: ACCESS_KEY, secretAccessKey: SECRET_KEY,
-  }
+  const config = s3Config(port)
   return {
     config,
     files,
