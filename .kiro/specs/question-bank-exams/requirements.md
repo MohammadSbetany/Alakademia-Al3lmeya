@@ -429,7 +429,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 12.5 THE system SHALL NOT send a student any question of an exam before the student starts it, or, before the exam is released and visible to this student (12.3), the correct answers, the difficulty or whether an answer is right; this SHALL apply to pages, actions, routes, error messages, file names and addresses
 
-12.6 THE system SHALL leave out of practice exams every hidden question, and every question that is in an exam that is neither cancelled nor released, also in a draft or a demo exam, until all exams with this question are released; a draft SHALL count until its semester ends, or until its own end if this is later; for a student with a makeup exam that has not ended, the questions of that exam SHALL stay out too
+12.6 THE system SHALL leave out of practice exams every hidden question, and every question that is in an exam that is neither cancelled nor released, also in a draft or a demo exam, until all exams with this question are released; a draft SHALL count until its semester ends, or until its own end if this is later; for a student with a makeup exam that has not ended, the questions of that exam SHALL stay out too; a question that is similar to a question left out for an exam (3.8) SHALL stay out as well, so that a near-copy shows no answer
 
 12.7 THE system SHALL NOT write question texts, options or correct answers in application logs or audit entries
 

@@ -96,7 +96,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 #### Acceptance Criteria
 
-3.1 THE system SHALL use for each part and student the first grade that exists in this order:
+3.1 THE system SHALL use for each part and student, and also for a midterm or final with 0%, the first grade that exists in this order:
 
 | Order | Source |
 |-------|--------|

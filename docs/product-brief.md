@@ -208,7 +208,7 @@ After the exam end date (and after any makeup exams end), the site automatically
 
 (b) one Arabic answers PDF per exam, with every question and its correct answer. Classes that share the exam use the same PDF.
 
-Admin has a "النتائج الجاهزة" page, designed for mobile first, filterable by class, subject and exam. The page shows nothing for an exam until all regular and makeup attempts have ended.
+Admin has a "النتائج الجاهزة" page, designed for mobile first, filterable by class, subject and exam. The page shows nothing for an exam until its results are released. A makeup exam that admin gives later does not hide it again; the page then shows a note.
 
 Each class message has a preview, a "مشاركة في واتساب" button and a "نسخ" button. The WhatsApp button opens https://wa.me/?text=... with the full message URL-encoded, so admin only chooses the group and presses send. If the text is too long for a reliable link, use the Web Share API or copy instead.
 
