@@ -21,7 +21,7 @@ index 2693c04..ef6647a 100644
    const expiresAt = new Date(createdAt.getTime() + secondsFor(rememberMe) * 1000)
    await replaceSession(tx, {
 diff --git a/src/proxy.ts b/src/proxy.ts
-index 29be82d..c713100 100644
+index 29be82d..fb2ad5c 100644
 --- a/src/proxy.ts
 +++ b/src/proxy.ts
 @@ -1,5 +1,8 @@
@@ -33,11 +33,12 @@ index 29be82d..c713100 100644
  
  const isDevelopment = process.env.NODE_ENV === 'development'
  
-@@ -21,7 +24,30 @@ function contentSecurityPolicy(nonce: string): string {
+@@ -21,7 +24,32 @@ function contentSecurityPolicy(nonce: string): string {
  }
  
  /** Only adds headers. Permissions are checked in every page, action and route, never here. */
 +const EXAM = /^\/api\/(attempts|exams)\//
++const BURST_MAX = Number(process.env.LAB_BURST_MAX ?? 120)
 +const USER_MAX = Number(process.env.LAB_USER_MAX ?? 600), VISITOR_MAX = Number(process.env.LAB_VISITOR_MAX ?? 3000)
 +function overLimit(request: NextRequest): boolean {
 +  const now = Date.now()
@@ -47,7 +48,8 @@ index 29be82d..c713100 100644
 +  if (own) {
 +    if (EXAM.test(request.nextUrl.pathname)) return false
 +    const prefetch = request.headers.has('next-router-prefetch')
-+    return !countRequest(tokenKey(token), prefetch ? USER_MAX / 2 : USER_MAX, now)
++    const part = prefetch ? 0.5 : 1, key = tokenKey(token)
++    return !countRequest(key, BURST_MAX * part, now, 10_000) || !countRequest(key, USER_MAX * part, now)
 +  }
 +  const ip = getTrustedIpAddress(request.headers)
 +  return ip !== null && !countRequest(`ip:${getIpNetwork(ip)}`, VISITOR_MAX, now)

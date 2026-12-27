@@ -40,3 +40,9 @@ Not a spec yet. Missing: `requirements.md`, `design.md`, `tasks.md`, and the exp
 - Session token = 32 hex random + 32 hex mark (HMAC). The proxy knows its own tokens without a shared memory; the Next.js docs warn against shared globals in the proxy. `session-token.ts.txt`.
 - CPU of one refusal 0.5 ms, login page 4 ms, dashboard 6 to 9 ms.
 - 500 logged-in students, 8 answers each about every 8 s, 1,000 flood requests a second for 45 s from the same address: no 429 for a student, 65 of 4,000 saves without a connection (busy computer).
+- 1,500 parallel requests of one student: the other student waits up to 3.2 s; with 120 in 10 seconds at most 0.9 s. Page loads count too.
+- `grants.sql` allowed DELETE on `users` and `reading_positions`. `grants-2.sql` has a list of the tables with DELETE.
+- Backup with one snapshot, age, restore: wrong key, half file, 20 bytes missing, one changed byte, stopped `pg_dump`: all refused, target stays empty. 40 tables, 8,206 rows, 72 triggers equal, 0.3 s. The official age 1.4.0 opens the file.
+- PgBouncer 1.26.2, transaction mode: refuses `lock_timeout` in the options, or with `ignore_startup_parameters = options` keeps TimeZone only and loses both timeouts. Settings at the role: right in every case.
+- Cleanup of 1,000,000 attempts: 148 batches of 5,000 in 62 s; the hourly question 6 ms without and 0.6 ms with an index.
+- Another `HMAC_SECRET` after a restore: nobody can log in. A second secret around the first (HMAC of the HMAC): 502 accounts in 37 ms, login works, no ID number typed again.

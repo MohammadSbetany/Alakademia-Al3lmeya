@@ -2,16 +2,16 @@ import { createHash } from 'node:crypto'
 
 const MINUTE = 60_000
 const MAX_KEYS = 100_000
-let minute = 0
-let counts = new Map<string, number>()
+const windows = new Map<number, { index: number; counts: Map<string, number> }>()
 
-/** Counts one request of this minute. False: `max` were already answered. A refused one is not counted */
-export function countRequest(key: string, max: number, now: number): boolean {
-  const current = Math.floor(now / MINUTE)
-  if (minute !== current) { minute = current; counts = new Map() }
-  const count = counts.get(key) ?? 0
+/** Counts one request in the present window. False: `max` were already answered. A refused one is not counted */
+export function countRequest(key: string, max: number, now: number, windowMs = MINUTE): boolean {
+  const index = Math.floor(now / windowMs)
+  let w = windows.get(windowMs)
+  if (w?.index !== index) windows.set(windowMs, (w = { index, counts: new Map() }))
+  const count = w.counts.get(key) ?? 0
   if (count >= max) return false
-  if (count > 0 || counts.size < MAX_KEYS) counts.set(key, count + 1)
+  if (count > 0 || w.counts.size < MAX_KEYS) w.counts.set(key, count + 1)
   return true
 }
 export const tokenKey = (token: string) => `session:${createHash('sha256').update(token).digest('base64')}`
