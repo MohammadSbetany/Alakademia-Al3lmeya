@@ -893,6 +893,8 @@ export const messages = {
     notReadyStudents: 'الطلاب غير الجاهزين', // N
     chooseAll: 'اختيار الكل', // N
     chosenOfferings: 'المقررات المختارة: {count}', // N
+    maxOfferings: 'الحد الأقصى في المرة الواحدة: {count} مقررًا. أصدر علامات المختارة أولًا، ثم اختر غيرها', // N
+    maxStudents: 'الحد الأقصى في المرة الواحدة: {count} طالب. أزل بعض المقررات وأصدر علاماتها بعد ذلك', // N
     // The page of one student and the dashboard
     recordTitle: 'العلامات', otherEnrollments: 'تسجيلات أخرى', // N
     savePassMark: 'حفظ علامة النجاح', // N

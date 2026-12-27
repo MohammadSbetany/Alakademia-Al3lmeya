@@ -12,8 +12,9 @@ import { fillText, messages } from '@/lib/i18n'
 import { TotalText } from './TotalText'
 
 const texts = messages.grades
-/** The limit of one release (design 11.4) */
+/** The limits of one release (design 11.4) */
 const MAX_OFFERINGS = 60
+const MAX_STUDENTS = 1000
 
 type Offerings = { offerings: { offeringId: string; ready: string[] }[] }
 type Missing = { offeringId: string; missing: Record<string, string[]> }
@@ -59,6 +60,8 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
   const releasing = selected
     .map((o) => ({ offering: o, ready: o.ready.map((s) => s.enrollmentId).filter((id) => !takenOut.has(id)) }))
     .filter(({ ready }) => ready.length > 0)
+  const isFull = selected.length >= MAX_OFFERINGS
+  const tooMany = releasing.reduce((sum, { ready }) => sum + ready.length, 0) > MAX_STUDENTS
   const input: Offerings = { offerings: releasing.map(({ offering, ready }) => ({ offeringId: offering.id, ready })) }
 
   const flipped = (set: ReadonlySet<string>, id: string) => {
@@ -83,6 +86,7 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
   function askRelease() {
     setDone('')
     release.back()
+    if (tooMany) return // The text is above the button
     // With nothing to release there is nothing to confirm: the server answers with 6.7
     if (releasing.length === 0) release.submit(input)
     else setAsking('RELEASE')
@@ -112,7 +116,7 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
                   type="checkbox"
                   className={`${BOX} mt-1`}
                   checked={!!chosen[o.id]}
-                  disabled={!chosen[o.id] && (o.ready.length === 0 || selected.length >= MAX_OFFERINGS)}
+                  disabled={!chosen[o.id] && (o.ready.length === 0 || isFull)}
                   onChange={() => choose(o)}
                 />
                 <span className="min-w-0 break-words">
@@ -123,6 +127,9 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
                   {o.classes.length > 0 && <span className="block text-sm text-muted">{o.classes.join(messages.ui.listSeparator)}</span>}
                 </span>
               </label>
+              {isFull && !chosen[o.id] && o.ready.length > 0 && (
+                <p className="text-sm text-muted">{fillText(texts.maxOfferings, { count: MAX_OFFERINGS })}</p>
+              )}
               <p className={o.isFull ? '' : 'text-danger'}>
                 <TotalText total={o.total} isFull={o.isFull} />
               </p>
@@ -212,6 +219,8 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
       <div className="flex flex-col items-start gap-2 border-t border-line pt-3">
         <p role="status" className="font-bold">
           {fillText(texts.chosenOfferings, { count: selected.length })}
+          {isFull && <span className="block">{fillText(texts.maxOfferings, { count: MAX_OFFERINGS })}</span>}
+          {tooMany && <span className="block text-danger">{fillText(texts.maxStudents, { count: MAX_STUDENTS })}</span>}
         </p>
         <Button pending={release.pending} onClick={askRelease}>
           {texts.release}
