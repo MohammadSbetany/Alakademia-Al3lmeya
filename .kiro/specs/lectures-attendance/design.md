@@ -792,7 +792,7 @@ Tried in Chromium at 360×640 with 40 students: 5 taps for 3 absent students (7.
 
 | URL | Content |
 |-----|---------|
-| `/teacher/lectures?next=&past=` | "محاضراتي": اليوم, القادمة, السابقة. Each part has its own pages |
+| `/teacher/lectures?today=&next=&past=` | "محاضراتي": اليوم, القادمة, السابقة. Each part has its own pages |
 | `/teacher/lectures/[id]` | Recording form, or the list to read |
 | `/teacher/offerings/[id]?lectures=` | Existing page: gets the lectures, and three numbers beside each student (9.5) |
 | `/teacher/offerings/[id]/students/[studentId]/attendance?page=` | One student in this offering |
@@ -848,10 +848,14 @@ There is no student page for a single lecture, so there is nothing to guess (11.
 
 | View | Fields |
 |------|--------|
-| Teacher, lecture | ID, subject, semester, classes, day, start, end, state |
-| Teacher, row of the form | student ID, full name, class, status |
-| Teacher, student | three numbers; lectures with day, times and status |
-| Student, lecture | day, start, end, cancelled, status, subject, semester, class, academic year, two totals |
+| `getTeacherLectures`, `getTeacherOfferingLectures`: lecture | ID, subject, semester, classes, day, start, end, state |
+| `getTeacherLecture`: the form | The lecture as above, the reason why the teacher cannot record now (or null), and the rows: student ID, full name, class, status. No rows while it is cancelled (4.7) |
+| `getTeacherOfferingLectures`, `getTeacherStudent`: numbers | Three numbers for each student of the page |
+| `getTeacherStudent` | Name, class, subject and semester for the title; lectures with day, times and status |
+| `getStudentLectures` | day, start, end, cancelled, status, subject, semester, class, academic year; and once the day of today |
+| `getStudentAttendance` | The same, grouped: subject, semester, class, academic year and two totals once, then the lectures |
+
+A view for a teacher gives null for a wrong ID, a foreign one, a mistake and an ended assignment, and the page then answers `/403`. The first argument of every view is the ID of the user from the session.
 
 The student gets no lecture ID, no state of 8.2 (it tells whether others are recorded) and no number of students (10.9). `listed` goes only to admin, because it tells that a student left (9.4). The teachers' names are only on admin pages.
 

@@ -8,3 +8,7 @@ export {
   dayHasEnded, defaultPeriod, hasEnded, hasStarted, MAX_LECTURES, overlap, recordingRefused, sameSlot, weeklySlots,
   type Period, type Slot, type WeeklyTime,
 } from './time'
+export {
+  getStudentAttendance, getStudentLectures, getTeacherLecture, getTeacherLectures, getTeacherOfferingLectures,
+  getTeacherStudent, type AttendanceRow, type PageOf, type StudentLectureView, type StudentSubject, type TeacherLecture,
+} from './views'

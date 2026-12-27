@@ -36,6 +36,10 @@ export const taughtBy = (teacherId: string) => Prisma.sql`l.status <> 'MISTAKE' 
   SELECT 1 FROM teacher_assignments a
   WHERE a.offering_id = l.offering_id AND a.teacher_id = ${teacherId}::uuid AND a.ended_on IS NULL)`
 
+/** An open assignment to this offering, or without it to any offering */
+export const teaches = async (tx: Tx, teacherId: string, offeringId?: string): Promise<boolean> =>
+  (await tx.teacherAssignment.findFirst({ where: { teacherId, offeringId, endedOn: null }, select: { id: true } })) !== null
+
 export type LectureFilter = {
   id?: string
   offeringId?: string

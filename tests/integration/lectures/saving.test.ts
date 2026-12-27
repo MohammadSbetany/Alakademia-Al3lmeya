@@ -174,15 +174,15 @@ describe('what is saved', () => {
       old, new: status, warnings: [],
     })
     const entry = (action: string, ...rest: Parameters<typeof details>) => ({ userId: t1.id, action, details: details(...rest) })
-    const sorted = (entries: unknown[]) => [...entries].sort((x, z) => JSON.stringify(x).localeCompare(JSON.stringify(z)))
+    // The entries of one request have no order
+    const expectBoth = ({ entries }: { entries: unknown[] }, both: [object, object]) => {
+      expect(entries).toHaveLength(2)
+      expect(entries).toEqual(expect.arrayContaining(both))
+    }
     const first = await entriesOf(() => save(l, t1, [mark(a, 'PRESENT'), mark(b, 'ABSENT'), mark(d, null, 'PRESENT')]))
-    expect(sorted(first.entries)).toEqual(sorted([
-      entry('attendance_recorded', a, null, 'PRESENT'), entry('attendance_recorded', b, null, 'ABSENT'),
-    ]))
+    expectBoth(first, [entry('attendance_recorded', a, null, 'PRESENT'), entry('attendance_recorded', b, null, 'ABSENT')])
     const second = await entriesOf(() => save(l, t1, [mark(a, 'ABSENT', 'PRESENT'), mark(b, null, 'ABSENT')]))
-    expect(sorted(second.entries)).toEqual(sorted([
-      entry('attendance_changed', a, 'PRESENT', 'ABSENT'), entry('attendance_cleared', b, 'ABSENT', null),
-    ]))
+    expectBoth(second, [entry('attendance_changed', a, 'PRESENT', 'ABSENT'), entry('attendance_cleared', b, 'ABSENT', null)])
   })
 
   it('changes nothing when the same request comes again after a lost answer', async () => {

@@ -194,7 +194,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: only started lectures that take place count; next and ended lists; 10.6 with a lecture added before and after the last day; a recorded lecture stays visible; hidden by mistake; repeats apart; totals of the whole subject on page 2; earlier attendance after a transfer to the same subject; admin sees what 5.7 hides, per enrollment; all saved values with name and time
   - _Requirements: 5.7, 5.11, 8.5, 8.6, 8.7, 8.8, 9.5, 10.1, 10.2, 10.3, 10.4, 10.6, 10.7, 10.8_
 
-- [ ] 19. Add the views for teachers and students
+- [x] 19. Add the views for teachers and students
   - `views.ts` returns only the fields of the table in §9. The prototype has no `views.ts`.
   - Files: `src/lib/lectures/views.ts`, `src/lib/lectures/index.ts`, `tests/integration/lectures/views.test.ts`
   - Tests: the exact keys of each view; no `listed`, lecture ID for a student, state or number of students for a student, no names of others, no who or when; a wrong ID, a foreign one and a mistake give the same answer; the student comes only from the session, and a foreign `class` or `offering` gives an empty list
