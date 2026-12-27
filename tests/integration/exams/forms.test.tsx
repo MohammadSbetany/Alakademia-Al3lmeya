@@ -32,6 +32,8 @@ afterEach(cleanup)
 const { action } = messages.exams
 const button = (name: string) => screen.getByRole('button', { name })
 const inDialog = (name: string) => within(screen.getByRole('dialog')).getByRole('button', { name })
+// A text of the warning can be on the page a moment before its dialog opens, while the empty first dialog is still open
+const goOn = async () => fireEvent.click(await waitFor(() => inDialog(messages.warning.continue), wait))
 const exam = (id: string) => db.exam.findUniqueOrThrow({ where: { id } })
 const seesGrades = (count: number) => messages.warning.W49.replace('{count}', String(count))
 const wait = { timeout: 15_000 }
@@ -53,7 +55,7 @@ it('back to a draft, cancel and restore: the warnings of the grades, and then it
   fireEvent.click(inDialog(action.cancel))
   await screen.findByText(seesGrades(2), {}, wait)
   expect((await exam(s.midterm)).cancelledAt).toBeNull()
-  fireEvent.click(inDialog(messages.warning.continue))
+  await goOn()
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), wait)
   expect((await exam(s.midterm)).cancelledAt).not.toBeNull()
 
@@ -70,7 +72,7 @@ it('back to a draft, cancel and restore: the warnings of the grades, and then it
   fireEvent.click(button(action.unpublish))
   fireEvent.click(inDialog(action.unpublish))
   await screen.findByText(seesGrades(2), {}, wait)
-  fireEvent.click(inDialog(messages.warning.continue))
+  await goOn()
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), wait)
   expect((await exam(s.midterm)).publishedAt).toBeNull()
 })
@@ -101,7 +103,7 @@ it('a new exam with a percentage: the dialog, and then the page of the new exam'
   await screen.findByText(messages.warning.W51.replace('{count}', '1'), {}, wait)
   const added = () => db.exam.findMany({ where: { offeringId: s.offeringId, type: 'ADDITIONAL' } })
   expect(await added()).toEqual([])
-  fireEvent.click(inDialog(messages.warning.continue))
+  await goOn()
   await waitFor(() => expect(push).toHaveBeenCalledOnce(), wait)
   const [{ id, percentage }] = await added()
   expect([push.mock.calls[0][0], percentage.toString()]).toEqual([`/admin/exams/${id}`, '10'])

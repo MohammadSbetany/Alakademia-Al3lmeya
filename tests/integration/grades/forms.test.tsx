@@ -36,7 +36,10 @@ const KEY = 'a@1'
 const texts = messages.grades
 const wait = { timeout: 15_000 }
 const button = (name: string) => screen.getByRole('button', { name })
-const goOn = () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: messages.warning.continue }))
+// A text of the warning can be on the page a moment before its dialog opens, while the empty first dialog is still open
+const goOn = async () => fireEvent.click(
+  await waitFor(() => within(screen.getByRole('dialog')).getByRole('button', { name: messages.warning.continue }), wait)
+)
 
 /** One final grade: midterm 20 of 40, final 40 of 40, activities 15 of 20. */
 async function finalGrade(): Promise<School> {
@@ -49,7 +52,7 @@ async function finalGrade(): Promise<School> {
 }
 const nameOf = async (s: School) => (await db.user.findUniqueOrThrow({ where: { id: s.students[0].id } })).fullName
 /** The rows of GradeChanges: the name, and the old and the new grade */
-const changesShown = () => within(screen.getByRole('dialog')).getAllByRole('listitem')
+const changesShown = async () => (await waitFor(() => within(screen.getByRole('dialog')).getAllByRole('listitem'), wait))
   .flatMap((row) => { const values = [...row.querySelectorAll('bdi')].map((x) => x.textContent); return values.length === 2 ? [[row.querySelector('p')!.textContent, ...values]] : [] })
 
 describe('the form of the percentages', () => {
@@ -73,8 +76,8 @@ describe('the form of the percentages', () => {
     fireEvent.change(final, { target: { value: '20' } })
     fireEvent.click(button(messages.ui.save))
     await screen.findByText(fillText(messages.warning.W49, { count: 1 }), {}, wait)
-    expect(changesShown()).toEqual([[await nameOf(s), '75', '65']])
-    goOn()
+    expect(await changesShown()).toEqual([[await nameOf(s), '75', '65']])
+    await goOn()
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/admin/offerings/${s.c.o[KEY]}`), wait)
     expect((await percentagesPage(db, s.c.o[KEY], new Date()))!.parts.map((p) => p.percentage)).toEqual(['60', '20', '20'])
   })
@@ -92,7 +95,7 @@ describe('the dialog of the exams', () => {
     fireEvent.click(button(messages.exams.action.cancel))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: messages.exams.action.cancel }))
     await screen.findByText(fillText(messages.warning.W49, { count: 1 }), {}, wait)
-    expect(changesShown()).toEqual([[await nameOf(s), '75', '55 من 60']])
+    expect(await changesShown()).toEqual([[await nameOf(s), '75', '55 من 60']])
   })
 })
 
@@ -124,8 +127,8 @@ describe('the forms on the page of one student', () => {
     fireEvent.change(field, { target: { value: '٣٧,٢٥' } })
     fireEvent.click(inDialog(messages.ui.save))
     await screen.findByText(fillText(messages.warning.W49, { count: 1 }), {}, wait)
-    expect(changesShown()).toEqual([[await nameOf(s), '75', '92.3']])
-    goOn()
+    expect(await changesShown()).toEqual([[await nameOf(s), '75', '92.3']])
+    await goOn()
     await noDialog()
 
     const entered = await showPart(s, midterm)
@@ -135,7 +138,7 @@ describe('the forms on the page of one student', () => {
     fireEvent.click(named(texts.removeAdminGrade, name))
     fireEvent.click(inDialog(texts.removeAdminGrade))
     await screen.findByText(fillText(messages.warning.W49, { count: 1 }), {}, wait)
-    goOn()
+    await goOn()
     await noDialog()
     expect(await showPart(s, midterm)).toMatchObject({ source: 'RESULT', entered: false })
   })
@@ -157,7 +160,7 @@ describe('the forms on the page of one student', () => {
     fireEvent.click(button(texts.endRelease))
     await screen.findByText(fillText(messages.warning.W51, { count: 1 }), {}, wait)
     expect(await isFinal()).toBe(true)
-    goOn()
+    await goOn()
     await noDialog()
     expect(await isFinal()).toBe(false)
   })
@@ -191,7 +194,7 @@ describe('the list of the release page', () => {
     inDialog(texts.release)
     await screen.findByText(fillText(messages.warning.W47, { count: 1 }), {}, wait)
     expect(await releases(s)).toEqual([])
-    goOn()
+    await goOn()
     await screen.findByText(texts.releaseDone, {}, wait)
     expect((await releases(s)).map((r) => r.enrollmentId)).toEqual([one.e[KEY]])
   })
@@ -211,7 +214,7 @@ describe('the list of the release page', () => {
     inDialog(texts.fillZero)
     await screen.findByText(fillText(messages.warning.W49, { count: 1 }), {}, wait)
     expect(await db.enteredGrade.count({ where: { examId: s.exams[KEY].midterm } })).toBe(0)
-    goOn()
+    await goOn()
     await screen.findByText(texts.saved, {}, wait)
     expect((await offerings(s))[0]).toMatchObject({ notReady: [], ready: [{ enrollmentId: late.e[KEY] }] })
   })
@@ -232,7 +235,7 @@ describe('the form of the pass mark', () => {
     // The year has the students of the tests above too, so the count is not fixed
     await screen.findByText((text) => text.startsWith(messages.warning.W50.split('{count}')[0]), {}, wait)
     expect(await passMark()).toBe(60)
-    goOn()
+    await goOn()
     await screen.findByText(messages.academics.new.saved, {}, wait)
     expect(await passMark()).toBe(80)
   })
