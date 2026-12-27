@@ -49,7 +49,7 @@ function Result({ row, onDecided }: { row: WaitingResult; onDecided: (saved: boo
     onDecided(false)
     change.submit({ enrollmentId: row.enrollmentId, examId: row.examId, use: next, result: row.key })
   }
-  const label = (action: string) => fillText(texts.actionFor, { action, part: `${row.name}، ${row.subject}، ${row.exam}` })
+  const label = (action: string) => fillText(texts.actionFor, { action, part: [row.name, row.subject, row.exam].join(messages.ui.listSeparator) })
 
   return (
     <li className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
