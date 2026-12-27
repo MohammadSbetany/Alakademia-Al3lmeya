@@ -197,6 +197,13 @@ test('the first of 50 questions within 5 seconds at 1.6 Mbps', async ({ page, co
   console.log(`${testInfo.project.name}: first of 50 questions after ${took} ms`)
   expect(took).toBeLessThan(5000)
   await atQuestion(page, 1, 50)
+
+  // 4.3: the time, the save state and the button stay on the screen while the student scrolls
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  if (testInfo.project.name === 'mobile') expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(50)
+  for (const part of [page.getByRole('timer'), saveState(page), page.getByRole('button', { name: t.submit })]) {
+    await expect(part).toBeInViewport({ ratio: 1 })
+  }
 })
 
 /** A browser of its own, with the settings of the project */

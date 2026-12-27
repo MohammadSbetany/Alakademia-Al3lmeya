@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
-import { QuestionText } from '@/components/question-bank/QuestionText'
+import { questionFont, QuestionText } from '@/components/question-bank/QuestionText'
 import { Button } from '@/components/ui/Button'
 import { fillText, messages } from '@/lib/i18n'
 
@@ -24,10 +24,19 @@ export type Pager<Q extends ShownQuestion = ShownQuestion> = {
   heading: RefObject<HTMLHeadingElement | null>
 }
 
+/** 4.8: a browser loads a font only when it draws with it, and then there may be no connection */
+function useQuranFont(questions: ShownQuestion[]) {
+  const needed = questions.some((q) => questionFont([q.text, ...q.options.map((option) => option.text)]) !== '')
+  useEffect(() => {
+    if (needed) document.fonts?.load("1em 'Scheherazade New'").catch(() => {}) // Then the normal font shows the text
+  }, [needed])
+}
+
 /** Begins at the first question without an answer (6.5). The questions may come later, and may change */
 export function usePager<Q extends ShownQuestion>(questions: Q[], answers: ReadonlyMap<string, number>): Pager<Q> {
   const [current, setCurrent] = useState<{ id: string; index: number }>()
   const heading = useRef<HTMLHeadingElement>(null)
+  useQuranFont(questions)
 
   // By ID, so a removed or added question does not change what the student reads (15.5)
   const found = questions.findIndex((q) => q.id === current?.id)

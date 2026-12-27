@@ -108,3 +108,15 @@ describe('saving', () => {
     expect(assign).toHaveBeenCalledWith('/login?expired=1')
   })
 })
+
+it('loads the second font before the connection can be lost (3.1)', () => {
+  const load = vi.fn(async () => [])
+  Object.defineProperty(document, 'fonts', { value: { load }, configurable: true })
+  open()
+  expect(load).not.toHaveBeenCalled()
+  cleanup()
+  // It is not the question on the screen
+  render(<PracticeScreen id="p" questions={[questions[0], { ...questions[1], text: '\uFDFB' }]} />)
+  expect(load).toHaveBeenCalledOnce()
+  Reflect.deleteProperty(document, 'fonts')
+})

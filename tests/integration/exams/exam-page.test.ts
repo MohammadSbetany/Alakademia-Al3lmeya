@@ -195,7 +195,7 @@ describe('makeup exams, requests and questions before the exam', () => {
     const s = await school(1)
     await published(s, 1)
     const fields = [
-      'classes', 'durationMinutes', 'endsAt', 'id', 'intro', 'makeups', 'missing', 'name', 'offeringId', 'percentage',
+      'classes', 'durationMinutes', 'endsAt', 'id', 'intro', 'makeups', 'missing', 'name', 'offeringId', 'outside', 'percentage',
       'questionCount', 'questions', 'release', 'requests', 'semester', 'shuffleOptions', 'shuffleQuestions', 'started', 'startsAt',
       'state', 'subject', 'subjectId', 'totalPoints', 'type', 'year',
     ]

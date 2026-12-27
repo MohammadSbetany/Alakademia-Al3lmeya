@@ -50,6 +50,7 @@ export function ExamCard({ area, exam }: { area: 'admin' | 'teacher'; exam: Exam
         <ExamState state={exam.state} />
       </span>
       <ExamPlace {...exam} />
+      {area === 'admin' && exam.outside && <span className="font-bold">{texts.outsideSemester}</span>}
       <span>
         <ExamTimes {...exam} />
         <span className="block">{fillText(messages.questionBankNew.count, { count: exam.questionCount })}</span>

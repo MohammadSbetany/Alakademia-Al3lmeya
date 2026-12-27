@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import StudentDashboardPage from '@/app/student/dashboard/page'
 import StudentExamsPage from '@/app/student/exams/page'
 import { db } from '@/lib/db'
-import { formatDateTime, messages } from '@/lib/i18n'
+import { fillText, formatDateTime, messages } from '@/lib/i18n'
 import { newExam, newMakeup, publish, school, type School } from '../exams/world'
 import { logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
@@ -65,7 +65,7 @@ describe('the exams of a student', () => {
     const html = await list()
     const midterm = messages.exams.type.MIDTERM
     expect(order(html)).toEqual([t.group.NOW, midterm, 'open', t.group.NEXT, 'near', 'far', t.group.PAST, ...old.slice(0, 20)])
-    for (const text of [t.makeup, t.demo, t.state.OPEN, t.state.NOT_YET, t.state.VISIBLE, formatDateTime(at(5))]) expect(html).toContain(text)
+    for (const text of [t.makeup, t.demo, t.state.OPEN, t.state.NOT_YET, t.state.VISIBLE, formatDateTime(at(5)), formatDateTime(at(6)), `${messages.examTakingNew.duration}: ${fillText(messages.examTakingNew.minutes, { count: 30 })}`]) expect(html).toContain(text)
     expect(html).toContain('href="/student/exams?past=2"')
     expect(html).not.toContain(t.none)
     expect(order(await list({ past: '2' })).at(-1)).toBe('old 21.')
