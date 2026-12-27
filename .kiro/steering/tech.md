@@ -39,8 +39,7 @@ src/
 │   ├── grades/    # Grade calculation
 │   ├── storage/   # S3 file operations
 │   └── ...
-├── components/    # Shared UI components
-└── types/         # Shared TypeScript types
+└── components/    # Shared UI components
 
 prisma/
 ├── schema.prisma
