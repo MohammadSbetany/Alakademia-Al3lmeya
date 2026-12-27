@@ -1,4 +1,0 @@
-   ❯ nothing is saved (2)
-     × when the exams cannot be saved: no class and no offering without them 6ms
-(node:30264) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
-(Use `node --trace-deprecation ...` to show where the warning was created)
