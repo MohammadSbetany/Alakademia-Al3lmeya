@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { db } from '@/lib/db'
-import { getMarks, getReadyExam, getReadyResults } from '@/lib/ready-results'
+import { getAnswers, getMarks, getReadyExam, getReadyResults } from '@/lib/ready-results'
 import { gradeSchool, NOW, sit } from '../grades/world'
 import { rename, viewOf } from './helpers/read'
 
@@ -12,7 +12,11 @@ vi.mock('@/lib/db/queries/ready-results', async (original) => {
     await inside.run(tx as never)
     return real.answerVersions(tx, ids)
   }
-  return { ...real, answerVersions }
+  const findAnswers: typeof real.findAnswers = async (tx, ...rest) => {
+    await inside.run(tx as never)
+    return real.findAnswers(tx, ...rest)
+  }
+  return { ...real, answerVersions, findAnswers }
 })
 afterEach(() => { inside.run = async () => {} })
 
@@ -44,8 +48,11 @@ it('reads one state while changes run, never a mix of before and after (5.2)', a
   }
   await change()
   const states = [await viewOf(exam)]
+  const files = [JSON.stringify(await getAnswers(exam, NOW))]
   await change()
   states.push(await viewOf(exam))
+  files.push(JSON.stringify(await getAnswers(exam, NOW)))
+  expect(files.map((file) => /صف (ألف|باء)/.exec(file)?.[1])).toEqual(['ألف', 'باء'])
   // The mark has everything: the names, the class, the notes and the content of the file
   const marks = states.map((view) => view.mark)
   expect(new Set(marks).size).toBe(2)
@@ -54,11 +61,13 @@ it('reads one state while changes run, never a mix of before and after (5.2)', a
   let stop = false
   const writer = (async () => { while (!stop) await change() })()
   const seen = new Set<string>()
+  const seenFiles = new Set<string>()
   try {
     for (let i = 0; i < 60; i++) {
-      const [view, list, own] = await Promise.all([
-        getReadyExam(exam, undefined, NOW), getReadyResults({ exam: 'MIDTERM' }, NOW), getMarks([exam], null, NOW),
+      const [view, list, own, answers] = await Promise.all([
+        getReadyExam(exam, undefined, NOW), getReadyResults({ exam: 'MIDTERM' }, NOW), getMarks([exam], null, NOW), getAnswers(exam, NOW),
       ])
+      seenFiles.add(JSON.stringify(answers))
       if (typeof view === 'string') throw new Error(view)
       for (const mark of [view.mark, list.exams[0].mark, own[exam]]) seen.add(mark)
     }
@@ -68,6 +77,7 @@ it('reads one state while changes run, never a mix of before and after (5.2)', a
   }
   expect(changes).toBeGreaterThan(20)
   expect([...seen].sort()).toEqual([...marks].sort())
+  expect([...seenFiles].sort()).toEqual(files.sort())
 })
 
 it('cannot change anything (5.7)', async () => {
@@ -78,5 +88,6 @@ it('cannot change anything (5.7)', async () => {
   await expect(getReadyExam(exam, undefined, NOW)).rejects.toThrow(refused)
   await expect(getReadyResults({}, NOW)).rejects.toThrow(refused)
   await expect(getMarks([exam], null, NOW)).rejects.toThrow(refused)
+  await expect(getAnswers(exam, NOW)).rejects.toThrow(refused)
   expect(await db.user.count({ where: { fullName: 'changed' } })).toBe(0)
 })

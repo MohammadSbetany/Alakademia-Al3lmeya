@@ -1,3 +1,6 @@
+export { answersPdf, type AnswersPdf } from './answers-pdf'
+export { answersFileName } from './file-name'
 export {
-  getMarks, getReadyExam, getReadyResults, type ClassView, type ExamView, type ReadyPage, type ReadyQuery, type Refusal,
+  getAnswers, getMarks, getReadyExam, getReadyResults, type Answers, type ClassView, type ExamView, type ReadyPage, type ReadyQuery,
+  type Refusal,
 } from './view'
