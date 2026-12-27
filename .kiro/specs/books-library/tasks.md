@@ -348,7 +348,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: login and the sample book open in both browsers, with each driver; no internet used
   - _Requirements: 9.1, 12.1, 12.2_
 
-- [ ] 36. Test upload and publishing in the browser
+- [x] 36. Test upload and publishing in the browser
   - Files: `tests/e2e/books-admin.spec.ts`
   - Tests with **both drivers**: upload with a lost connection → check → preview → publish; cancel; wrong files; replace; new edition; hide and show; two admins; no policy violation in the console. The S3 run covers the length of each request
   - _Requirements: 2.2, 2.6, 2.7, 2.9, 2.10, 3.7, 4.1, 12.2_
