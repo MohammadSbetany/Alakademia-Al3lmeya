@@ -93,7 +93,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus. **Design:** §4.
 
-- [ ] 4. Add the tables of the books
+- [x] 4. Add the tables of the books
   - Copy the five models of §4.1 and the new relation fields. Create the migration. If Prisma asks to reset `alakademia_dev`, stop and ask.
   - Prototype: `prisma/books.prisma`
   - Files: `prisma/schema.prisma`, `prisma/migrations/<timestamp>_books/migration.sql`, `tests/integration/schema.test.ts`

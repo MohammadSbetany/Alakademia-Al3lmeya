@@ -112,7 +112,7 @@ model BookEdition {
   id            String    @id @default(uuid()) @db.Uuid
   subjectId     String    @map("subject_id") @db.Uuid
   startYearId   String?   @map("start_year_id") @db.Uuid // Null: the first edition, for all classes before the second one
-  title         String? // Null: the page shows "كتاب [subject]"
+  title         String? // Null: the page shows the standard title with the name of the subject
   currentFileId String    @map("current_file_id") @db.Uuid
   hiddenAt      DateTime? @map("hidden_at") @db.Timestamptz(3)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
