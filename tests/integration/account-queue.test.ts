@@ -127,7 +127,7 @@ it('has no deadlock beside exams, practice exams and the academic structure', as
         createPractice(as(id, 'STUDENT', now), 50, { id: randomUUID(), subjectId: s.subjectId, count: 5, ends: null }),
       ]),
       updateExam(teacher, { examId, seen: settings, wanted: { ...settings, durationMinutes: 70 }, confirmed: [] }),
-      (round % 2 ? restoreExam(boss, { examId }) : cancelExam(boss, { examId, confirmed: [] })),
+      (round % 2 ? restoreExam(boss, { examId, confirmed: [] }) : cancelExam(boss, { examId, confirmed: [] })),
       // A change of the structure that writes rows about both students, in both orders
       ...[[a, b], [b, a]].map((ids, i) => runChange(i ? boss : as(other.id, 'ADMIN', now), async ({ tx }) => {
         for (const id of ids) await recordAuditLog(tx, id, 'class_updated', {}, null)

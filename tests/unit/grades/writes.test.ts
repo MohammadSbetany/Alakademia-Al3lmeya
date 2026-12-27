@@ -26,6 +26,7 @@ const WITHOUT = [
   'lib/exams/operations.ts publishExam', // Its end is still to come
   'lib/exams/questions.ts logContent', // Only the time of the correction
   'lib/exams/questions.ts moveQuestion',
+  'lib/grades/activities.ts saveActivities', // Refuses final grades, and no student sees these grades before the release
   'lib/grades/operations.ts fillWithZero', // Has its own dialog, and refuses final grades
   'lib/grades/operations.ts releaseGrades', // The beginning of a final grade, with W46 to W48
 ]
