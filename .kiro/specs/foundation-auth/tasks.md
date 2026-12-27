@@ -291,17 +291,17 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 11: Admin command and seeds
 
-- [ ] 34. Add the create-admin command
+- [x] 34. Add the create-admin command
   - Files: `scripts/create-admin.ts`, `src/lib/accounts/create-admin.ts`, `src/lib/accounts/index.ts`, `package.json`, `package-lock.json`, `tests/integration/create-admin.test.ts`
   - Integration tests: the script runs as a separate process, creates an admin and prints the code once; the code works in the activation flow; missing or invalid arguments and a duplicate ID exit with an error and save nothing; `admin_created` has no secrets
   - _Requirements: 13.3, 16.1, 16.2, 16.3, 16.4_
 
-- [ ] 35. Add the production seed
+- [x] 35. Add the production seed
   - Files: `prisma/seed.ts`, `package.json`, `docs/deployment.md`, `tests/integration/seed-prod.test.ts`
   - Integration tests: creates one admin and prints the code to stdout only; refuses if any admin exists, also a deactivated one; missing or invalid `ADMIN_*` saves nothing; writes `system_initialized`
   - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 18.4_
 
-- [ ] 36. Add the development seed
+- [x] 36. Add the development seed
   - Files: `scripts/dev-seed.ts`, `package.json`, `tests/integration/seed-dev.test.ts`
   - Integration tests: creates one admin, two teachers and three students who can log in; running it twice does not fail or duplicate; refuses with the exact error when `NODE_ENV=production`
   - _Requirements: 15.6, 15.7_
@@ -326,7 +326,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 12: End-to-end tests
 
-- [ ] 38. Set up Playwright and test login and RTL
+- [x] 38. Set up Playwright and test login and RTL
   - Run against the production build on port 3100 with its own `alakademia_test_e2e` database, never `alakademia_dev`. Test at 360×640 and 1280×720.
   - Files: `playwright.config.ts`, `tests/e2e/global-setup.ts`, `tests/e2e/login-flow.spec.ts`, `tests/e2e/arabic-rtl.spec.ts`, `package.json`, `.gitignore`
   - Tests: login and logout for each role; wrong password; lockout on the 6th try; expired session message; RTL, Arabic font, number fields left-to-right and no horizontal scrolling
