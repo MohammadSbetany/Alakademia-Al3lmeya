@@ -2,8 +2,10 @@ import type { Metadata } from 'next'
 import { WaitingList } from '@/components/academics/WaitingList'
 import { Navigation } from '@/components/layout/Navigation'
 import { TextLink } from '@/components/ui/TextLink'
-import { getWaitingPage } from '@/lib/academics'
+import { getWaitingPage, hebronDay } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { db } from '@/lib/db'
+import { stoppedMoves } from '@/lib/grades/automatic'
 import { messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.academics.page.waiting }
@@ -16,6 +18,9 @@ export default async function WaitingPage({ searchParams }: Props) {
 
   const data = await getWaitingPage(await searchParams)
   const texts = messages.academics
+  // Spec 8, 10.3: asked here, because pages of students also use the file of getWaitingPage(). A deactivated student is tried again on return (10.4)
+  const active = data.students.filter((s) => s.active).map((s) => s.studentId)
+  const stopped = Object.fromEntries(await stoppedMoves(db, active, hebronDay(new Date())))
 
   return (
     <>
@@ -30,7 +35,7 @@ export default async function WaitingPage({ searchParams }: Props) {
           </div>
         </div>
         {/* A choice made with the deactivated students is not kept without them */}
-        <WaitingList key={String(data.withInactive)} {...data} />
+        <WaitingList key={String(data.withInactive)} {...data} stopped={stopped} />
       </main>
     </>
   )

@@ -277,7 +277,7 @@ It has the SQL to read the audit log by time, by user and by action, for a role 
 
 | Point | Why |
 |-------|-----|
-| A server or container that keeps running, Node.js 24, 2 GB of memory or more | Counters, timers and the splitting of books need one lasting process. Not functions |
+| A server or container that keeps running, Node.js 24, 2 GB of free memory for the site or more, native programs allowed | Counters, timers and the splitting of books need one lasting process. Not functions. The PDF of the answers (spec 9) needs the memory and a native package, and the folder `src/lib/ready-results` on the server |
 | Answers of up to 60 minutes, bodies of 11 MB, no buffering | Books and Word files (BL, QE). So not Vercel |
 | Exactly one server | D10 |
 | PostgreSQL 16 or newer with three roles, not open to the internet, encrypted, `log_error_verbosity = terse` | §4 |

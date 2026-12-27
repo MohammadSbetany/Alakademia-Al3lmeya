@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { recordYearResultAction, withdrawYearResultAction } from '@/app/actions/class-students'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -22,7 +22,11 @@ type Result = 'PASSED' | 'STAYED'
 /** `shown` is the result at the time of the choice, so an old page does not replace another one (20.13) */
 type Chosen = { id: string; studentId: string; shown: Result | null }
 
-type Props = { classId: string; rows: ResultRow[]; page: number; pages: number }
+type Props = {
+  classId: string; rows: ResultRow[]; page: number; pages: number
+  /** By membership ID: what the page shows below a student, the grades */
+  below?: Record<string, ReactNode>
+}
 
 const chosenOf = (row: ResultRow): Chosen => ({
   id: row.membershipId,
@@ -30,7 +34,7 @@ const chosenOf = (row: ResultRow): Chosen => ({
   shown: row.record?.result ?? null,
 })
 
-export function ResultsForm({ classId, rows, page, pages }: Props) {
+export function ResultsForm({ classId, rows, page, pages, below }: Props) {
   // The choice stays while admin turns pages
   const [chosen, setChosen] = useState<Chosen[]>([])
   const [result, setResult] = useState<Result | null>(null)
@@ -118,6 +122,7 @@ export function ResultsForm({ classId, rows, page, pages }: Props) {
                     .join(messages.ui.listSeparator)}
                 </p>
               )}
+              {below?.[row.membershipId]}
               {row.record && <Recorded row={row} record={row.record} onChange={() => choose(() => [])} />}
               <div className="-ms-3">
                 <TextLink href={`/admin/students/${row.studentId}`}>{texts.pages.record}</TextLink>
