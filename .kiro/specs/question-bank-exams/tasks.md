@@ -376,7 +376,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: before a start "edit" saves into the bank; after it "تصحيح السؤال" with the box chosen only when the bank still has this version; old and new option side by side in the dialog; W28, W35; a teacher from an old page gets the text of 1.3
   - _Requirements: 1.3, 8.10, 10.1, 10.4, 10.5_
 
-- [ ] 39. Build the preview
+- [x] 39. Build the preview
   - A student-style view from `studentQuestions()`; spec 7 will reuse it. Intro questions first. Says when an order will be shuffled.
   - Files: `src/app/admin/exams/[id]/preview/page.tsx`, `src/app/teacher/exams/[id]/preview/page.tsx`, `tests/integration/exams/pages-preview.test.ts`, `tests/integration/exams/secrecy.test.ts`, `tests/unit/answer-secrecy.test.ts`
   - Tests: the full response does not change when the answers change; the component imports no file that reads answers; no attempt is created; teacher of another offering refused

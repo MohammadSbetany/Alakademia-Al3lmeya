@@ -1,5 +1,7 @@
 import { db } from '@/lib/db'
+import { introQuestions } from '@/lib/db/queries/exam-intro'
 import { copySources, countFollowUp, examChoices, findExam, findExamPage, findExams, withCurrentSemester } from '@/lib/db/queries/exam-pages'
+import { studentQuestions } from '@/lib/db/queries/exam-view'
 import { bankPage, bankRows, randomQuestions, type Viewer } from '@/lib/db/queries/question-bank'
 import { readBankView } from '@/lib/question-bank/filter'
 import type { Difficulty } from '@/lib/question-bank/content'
@@ -62,4 +64,14 @@ export async function pickRandomQuestions(
   const picked = await randomQuestions(db, viewer, { examId, includeUsed, counts })
   if ('available' in picked) return picked
   return { rows: await bankRows(db, picked.ids, viewer, { examId, now }) }
+}
+
+/** 9.10. Null as in getExamPage(). The questions are those of the students, without answers, and no attempt is made */
+export async function getPreview(viewer: Viewer, id: string) {
+  const exam = await findExam(db, viewer, id, new Date())
+  if (!exam) return null
+  const { shuffleQuestions, shuffleOptions } = await db.exam.findUniqueOrThrow({
+    where: { id }, select: { shuffleQuestions: true, shuffleOptions: true },
+  })
+  return { exam, shuffleQuestions, shuffleOptions, intro: await introQuestions(db, id), questions: await studentQuestions(db, id) }
 }

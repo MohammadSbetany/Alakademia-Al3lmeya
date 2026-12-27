@@ -103,11 +103,12 @@ export function ExamContent({ area, exam }: { area: 'admin' | 'teacher'; exam: E
         />
       </section>
 
-      {canEdit && (
-        <div>
-          <ButtonLink href={`/${area}/exams/${id}/questions/add`}>{labels.addQuestions}</ButtonLink>
-        </div>
-      )}
+      <div className="flex flex-wrap gap-3">
+        {canEdit && <ButtonLink href={`/${area}/exams/${id}/questions/add`}>{labels.addQuestions}</ButtonLink>}
+        <ButtonLink href={`/${area}/exams/${id}/preview`} variant="secondary">
+          {texts.action.preview}
+        </ButtonLink>
+      </div>
       <ExamQuestions area={area} examId={id} questions={exam.questions} totalPoints={exam.totalPoints} canEdit={canEdit} />
     </main>
   )

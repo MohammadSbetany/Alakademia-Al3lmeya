@@ -293,6 +293,8 @@ export const messages = {
     choose: 'اختيار السؤال', added: 'تمت إضافة الأسئلة. عددها: {count}', pickAgain: 'اختيار أسئلة أخرى',
     picked: 'الأسئلة التي ستُضاف', countOf: 'عدد الأسئلة: {level}', toAdd: 'ستُضاف: {count}',
     noSources: 'لا يوجد امتحان آخر فيه أسئلة', sources: 'الامتحان المنسوخ منه', newQuestion: 'سؤال جديد',
+    // The preview
+    previewNote: 'هكذا سيرى الطلاب هذا الامتحان. لا يُحفظ شيء هنا.', openAnswer: 'إجابتك',
     allPoints: 'النقاط لكل سؤال', savePoints: 'حفظ النقاط', setAll: 'تطبيق على كل الأسئلة',
     // Labels of the forms
     name: 'اسم الامتحان', percentage: 'النسبة', start: 'البداية', end: 'النهاية', day: 'التاريخ', time: 'الساعة',
