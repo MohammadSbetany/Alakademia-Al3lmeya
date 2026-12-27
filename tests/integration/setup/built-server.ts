@@ -77,6 +77,8 @@ async function startAgain(login: Login): Promise<void> {
  * fetch() for tests that send more requests with one login than the site answers in 10 seconds: 120, and only 60 when it is a page
  * loaded in advance (src/proxy.ts).
  * The person logs in again before that, also when the test sends hundreds of requests at once.
+ * A request that is no GET counts twice: after a Server Action that ends with a redirect, the server itself asks for the
+ * next page with the same cookie, and the limit counts that too.
  * `cookie` is always the first one of the person.
  */
 export async function fetchMany(address: string, cookie: string, init: RequestInit = {}): Promise<Response> {
@@ -86,7 +88,7 @@ export async function fetchMany(address: string, cookie: string, init: RequestIn
     login.renewed ??= startAgain(login).finally(() => { login.renewed = undefined })
     await login.renewed
   }
-  login.sent++
+  login.sent += ['GET', 'HEAD', undefined].includes(init.method) ? 1 : 2
   login.open++
   try {
     return await fetch(address, { ...init, headers: { ...(init.headers as Record<string, string>), cookie: login.cookie } })
