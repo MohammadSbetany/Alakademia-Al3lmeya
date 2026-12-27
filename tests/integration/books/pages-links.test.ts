@@ -5,14 +5,13 @@ import ClassPage from '@/app/student/classes/[id]/page'
 import SubjectsPage from '@/app/student/subjects/page'
 import OfferingPage from '@/app/teacher/offerings/[id]/page'
 import OfferingsPage from '@/app/teacher/offerings/page'
-import { bookPlaces, type Place } from '@/lib/books/access'
-import { db } from '@/lib/db'
+import { bookPlaces } from '@/lib/books/access'
 import { messages } from '@/lib/i18n'
 import { klass, member, subject, year, type TestClass } from '../academics/world'
 import { logIn, logInAs } from '../setup/log-in'
 import { newEdition, teach } from './world'
 
-// Students get their places with task 39. Until then this test gives them some, to check their pages
+// Only the test without any place replaces it. All others use the real rules
 vi.mock('@/lib/books/access', async (actual) => {
   const real = await actual<typeof import('@/lib/books/access')>()
   return { ...real, bookPlaces: vi.fn(real.bookPlaces) }
@@ -20,15 +19,15 @@ vi.mock('@/lib/books/access', async (actual) => {
 
 const texts = messages.books
 let own: TestClass
-let yearId: string
 const edition: Record<string, string> = {}
 
 beforeEach(clearCookies)
 beforeAll(async () => {
-  yearId = await year(2026) // The year of now, so the subjects are current
+  // Far away, so its semesters have not ended and the subjects stay on "موادي الحالية"
+  const yearId = await year(2090)
   own = await klass(yearId, 1, ['فقه@1', 'سيرة@1', 'تفسير@1'])
   const first = await newEdition(await subject('فقه'))
-  const later = await newEdition(await subject('فقه'), { startYearId: await year(2030) })
+  const later = await newEdition(await subject('فقه'), { startYearId: await year(2094) })
   const hidden = await newEdition(await subject('تفسير'), { hiddenAt: new Date() })
   Object.assign(edition, { first: first.id, later: later.id, hidden: hidden.id })
 })
@@ -75,7 +74,7 @@ describe('the pages of a student', () => {
   beforeAll(async () => {
     clearCookies()
     student = (await logInAs('STUDENT')).id
-    await member(student, own, own.all, '2026-09-01')
+    await member(student, own, own.all, '2090-09-01')
   })
 
   it('show nothing about a book that the student may not read', async () => {
@@ -86,20 +85,17 @@ describe('the pages of a student', () => {
       expect(html).toContain('فقه')
       for (const text of ['href="/books/', '/api/books/', texts.notUploaded, texts.hidden]) expect(html).not.toContain(text)
     }
+    vi.mocked(bookPlaces).mockReset() // The real function again
   })
 
-  it('link each subject of the places of the student', async () => {
-    const { startDate } = await db.academicYear.findUniqueOrThrow({ where: { id: yearId } })
-    const places: Place[] = [{
-      subjectId: await subject('فقه'), yearStart: startDate.toISOString().slice(0, 10) as Place['yearStart'],
-      classId: own.id,
-    }]
-    vi.mocked(bookPlaces).mockResolvedValue(places)
+  it('link each subject to the edition of the year, or say why there is no link', async () => {
     await logIn(student)
     for (const page of pages) {
       const html = await page()
       expect(html).toContain(`href="/books/${edition.first}"`)
       expect(html.match(/href="\/books\//g)).toHaveLength(1)
+      for (const text of [texts.notUploaded, texts.hidden]) expect(html).toContain(text)
+      for (const id of [edition.later, edition.hidden]) expect(html).not.toContain(id)
     }
   })
 })

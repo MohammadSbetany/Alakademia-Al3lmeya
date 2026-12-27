@@ -9,7 +9,7 @@ import { startPage } from '@/lib/books'
 import { db } from '@/lib/db'
 import { year } from '../academics/world'
 import { logInAs } from '../setup/log-in'
-import { logInAsTeacherOf, newBook, replaceFile } from './world'
+import { logInAsStudentOf, logInAsTeacherOf, newBook, replaceFile } from './world'
 
 let yearId: string
 beforeAll(async () => {
@@ -59,6 +59,19 @@ describe('the last page', () => {
     // Nobody can name another user
     expect(await save(id, { fileId, page: 1, userId: first.id })).toEqual(STALE)
     expect(await startPage(as(first.id), id, 3)).toBe(2)
+  })
+
+  it('of a student is saved for the own book, and never for the book of another class', async () => {
+    const [own, other] = [await newBook(yearId), await newBook(yearId)]
+    const classmate = await logInAsStudentOf(own)
+    expect(await save(own.id, { fileId: own.fileId, page: 3 })).toEqual(SAVED)
+    const student = await logInAsStudentOf(own)
+    expect(await save(other.id, { fileId: other.fileId, page: 2 })).toEqual(FORBIDDEN)
+    expect(await save(own.id, { fileId: other.fileId, page: 2 })).toEqual(STALE)
+    expect(await startPage(as(student.id, 'STUDENT'), own.id, 3)).toBe(1) // Not the page of the classmate
+    expect(await save(own.id, { fileId: own.fileId, page: 2 })).toEqual(SAVED)
+    expect(await startPage(as(classmate.id, 'STUDENT'), own.id, 3)).toBe(3)
+    expect(await positions(other.id)).toEqual([])
   })
 
   // Only these two files may touch the table, and both ask only with the ID of the reader

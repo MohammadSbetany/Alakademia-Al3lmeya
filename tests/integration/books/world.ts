@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { expect } from 'vitest'
-import type { Prisma } from '@/generated/prisma/client'
-import { bookVersion } from '@/lib/books'
+import type { Prisma, Role } from '@/generated/prisma/client'
+import { allowedEdition, bookPlaces, bookVersion, editionFor, fileAccess, type Reader } from '@/lib/books'
 import { db } from '@/lib/db'
 import { editionsOf } from '@/lib/db/queries/books'
-import { at, klass, subject, user } from '../academics/world'
+import { at, klass, member, subject, user, type TestClass } from '../academics/world'
 import { logInAs } from '../setup/log-in'
 
 // Creates rows of books directly, without the operations. Subjects, years and classes come from academics/world.ts.
@@ -70,8 +70,8 @@ let bookCount = 0
 /** A new subject with its book, and an offering of the year that has this subject */
 export async function newBook(yearId: string, data: Partial<Prisma.BookEditionUncheckedCreateInput> = {}) {
   const name = `كتاب ${++bookCount}`
-  const { all } = await klass(yearId, 1, [`${name}@1`])
-  return { ...(await newEdition(await subject(name), data)), name, offeringId: all[0] }
+  const group = await klass(yearId, 1, [`${name}@1`])
+  return { ...(await newEdition(await subject(name), data)), name, group, offeringId: group.all[0] }
 }
 
 /** The next requests come from a teacher of this book. The file needs next-mocks */
@@ -79,6 +79,51 @@ export async function logInAsTeacherOf({ offeringId }: { offeringId: string }) {
   const teacher = await logInAs('TEACHER')
   await teach(teacher.id, offeringId)
   return teacher
+}
+
+/** The next requests come from a student who takes this book in the class */
+export async function logInAsStudentOf({ group }: { group: TestClass }) {
+  const student = await logInAs('STUDENT')
+  const membership = await member(student.id, group, group.all, '2030-09-01')
+  return { ...student, membershipId: membership.id }
+}
+
+export const reader = async (role: Role): Promise<Reader> => ({ id: await user(role), role })
+
+export type TestEdition = { id: string; fileId: string; subjectId: string }
+
+/** What the user gets for the current file of the edition. All three functions of access.ts must agree */
+export async function bookAnswer(who: Reader, edition: TestEdition): Promise<'reads' | 'hidden' | 'forbidden'> {
+  const { currentFileId, hiddenAt } = await db.bookEdition.findUniqueOrThrow({ where: { id: edition.id } })
+  const access = await fileAccess(who, currentFileId)
+  const result = access.ok ? 'reads' : access.reason
+  if (result === 'updated') throw new Error('the current file cannot be out of date')
+  if (access.ok) {
+    expect(access.file).toEqual({ id: currentFileId, sizeBytes: 1000, pageCount: 3, editionId: edition.id })
+  }
+
+  const allowed = await allowedEdition(who, edition)
+  expect(allowed?.id).toBe(result === 'forbidden' ? undefined : edition.id)
+  // The caller sees that it is hidden
+  expect(allowed?.hiddenAt ?? null).toEqual(allowed && hiddenAt)
+
+  const places = await bookPlaces(who)
+  if (who.role === 'ADMIN') {
+    expect(places).toEqual([])
+  } else {
+    const all = await editionsOf(db, [edition.subjectId])
+    const mine = places.filter((place) => place.subjectId === edition.subjectId)
+    const inPlaces = mine.some((place) => editionFor(all, place.yearStart)?.id === edition.id)
+    expect(inPlaces).toBe(result !== 'forbidden')
+  }
+  return result
+}
+
+/** The names of the editions that the user may read */
+export async function readable(who: Reader, editions: Record<string, TestEdition>): Promise<string[]> {
+  const names: string[] = []
+  for (const [name, edition] of Object.entries(editions)) if ((await bookAnswer(who, edition)) === 'reads') names.push(name)
+  return names
 }
 
 /** An upload whose check is complete, so it can be published */
