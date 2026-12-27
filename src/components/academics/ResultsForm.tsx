@@ -74,7 +74,13 @@ export function ResultsForm({ classId, rows, page, pages }: Props) {
         <div>
           <Button
             variant="secondary"
-            onClick={() => choose((now) => [...now.filter((c) => !rows.some((r) => r.membershipId === c.id)), ...rows.map(chosenOf)])}
+            // Those of other pages stay chosen
+            onClick={() =>
+              choose((now) => [
+                ...now.filter((c) => !rows.some((r) => r.membershipId === c.id)),
+                ...rows.map(chosenOf),
+              ])
+            }
           >
             {texts.pages.selectPage}
           </Button>
