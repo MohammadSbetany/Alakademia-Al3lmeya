@@ -292,7 +292,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: numbers for every enrollment, also ended and "أُضيف بالخطأ"; the list in pages of 20; a foreign `enrollment` shows nothing
   - _Requirements: 5.11, 8.7_
 
-- [ ] 33. Link the subjects of the student's class page (needs AS 49)
+- [x] 33. Link the subjects of the student's class page (needs AS 49)
   - Files: `src/app/student/classes/[id]/page.tsx`, `tests/integration/lectures/pages-student.test.ts`
   - Tests: current and past classes with every label; the link shows only this class and subject
   - _Requirements: 10.5_
