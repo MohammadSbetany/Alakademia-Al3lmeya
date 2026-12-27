@@ -92,9 +92,9 @@ const withMakeup = async (s: World) => {
 }
 
 const ACTIONS: Record<string, Row> = {
-  createExamAction: row(EXAM, exams.createExamAction, (s) => ({ id: randomUUID(), offeringId: s.offeringId, name: 'تجريبي', type: 'DEMO', percentage: null })),
+  createExamAction: row(EXAM, exams.createExamAction, (s) => ({ id: randomUUID(), offeringId: s.offeringId, name: 'تجريبي', type: 'DEMO', percentage: null, confirmed: [] })),
   'createExamAction, with a percentage': row(ADMIN, exams.createExamAction, (s) =>
-    ({ id: randomUUID(), offeringId: s.offeringId, name: 'شهري', type: 'ADDITIONAL', percentage: '5' })),
+    ({ id: randomUUID(), offeringId: s.offeringId, name: 'شهري', type: 'ADDITIONAL', percentage: '5', confirmed: [] })),
   updateExamAction: row(EXAM, exams.updateExamAction, (s) => ({ examId: s.midterm, seen: settings, wanted: { ...settings, duration: '45' }, confirmed: [] })),
   'updateExamAction, the dates': row(ADMIN, exams.updateExamAction, (s) =>
     ({ examId: s.midterm, seen: settings, wanted: { ...settings, ...day('2098-01-10') }, confirmed: [] })),
@@ -102,11 +102,11 @@ const ACTIONS: Record<string, Row> = {
   unpublishExamAction: row(EXAM, exams.unpublishExamAction, async (s) => {
     await published(s, 1)
     await db.exam.update({ where: { id: s.midterm }, data: { startsAt: new Date('2098-01-10T07:00Z'), endsAt: new Date('2098-01-10T10:00Z') } })
-    return { examId: s.midterm }
+    return { examId: s.midterm, confirmed: [] }
   }),
   cancelExamAction: row(EXAM, exams.cancelExamAction, async (s) => ({ examId: await newExam(s.offeringId), confirmed: [] })),
   'cancelExamAction, with a percentage': row(ADMIN, exams.cancelExamAction, (s) => ({ examId: s.midterm, confirmed: [] })),
-  restoreExamAction: row(ADMIN, exams.restoreExamAction, async (s) => ({ examId: await newExam(s.offeringId, { cancelledAt: new Date() }) })),
+  restoreExamAction: row(ADMIN, exams.restoreExamAction, async (s) => ({ examId: await newExam(s.offeringId, { cancelledAt: new Date() }), confirmed: [] })),
   introSourcesAction: row(ADMIN, exams.introSourcesAction, (s) => ({ examId: s.midterm, allSubjects: true, page: 1 })),
   introOfAction: row(ADMIN, exams.introOfAction, (s) => ({ examId: s.midterm })),
   addQuestionsAction: row(EXAM, examQuestions.addQuestionsAction, async (s) => ({ examId: s.midterm, questionIds: [await newQuestion(s)], confirmed: [] })),
