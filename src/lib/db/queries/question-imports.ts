@@ -4,10 +4,13 @@ import type { StoredContent } from '@/lib/question-bank/content'
 import type { QuestionKeys } from '@/lib/question-bank/text'
 import type { Known, PreviewItem } from '@/lib/question-import/preview'
 
-// The previews and imports of Word files. Only for admin: previews and imports have the correct answers.
+// The previews and imports of Word files. Only for admin, which the caller has checked: they have the correct answers.
 // No file for students or teachers may import it
 
 type Tx = Prisma.TransactionClient
+
+export const hasSubject = async (tx: Tx, id: string): Promise<boolean> =>
+  (await tx.subject.findUnique({ where: { id }, select: { id: true } })) !== null
 
 /** 5.11 also finds earlier versions. 5.12 compares only with what the bank has now */
 export async function findKnownKeys(tx: Tx, subjectId: string, exact: string[], similar: string[]): Promise<Known> {

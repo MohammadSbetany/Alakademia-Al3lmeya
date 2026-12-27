@@ -1019,51 +1019,14 @@ One thin Server Action per operation of §8.1, in the form of AS §10.3: `author
 
 `POST /api/subjects/[id]/question-imports` takes the file as the body, because a Server Action accepts only 1 MB:
 
-```typescript
-import { z } from 'zod'
-import { fail } from '@/lib/academics/change'
-import { authorizeChange } from '@/lib/academics/server-context'
-import { db } from '@/lib/db'
-import { answer, forbidden } from '@/lib/http/save-route'
-import { deleteOldPreviews, prepareImport } from '@/lib/question-import/operations'
-import { MAX_FILE_BYTES } from '@/lib/question-import/read-docx'
-import { hasOwnOrigin } from '@/lib/security/origin'
+1. Another or no origin, then every role except admin: 403, before anything is read.
+2. The ID, the content type `application/octet-stream` (another site cannot send it without asking first) and the subject: `academics.staleData`, also without reading the body.
+3. `Content-Length` above 10 MB: refused at once. Otherwise the route counts the bytes itself and stops at the limit, because a stream has no known size.
+4. `deleteOldPreviews`, then `prepareImport`. The name of the file comes from the header `x-file-name`, encoded with `encodeURIComponent`: only the last part, without control and direction signs, at most 200 characters, and only for showing.
+5. An unexpected error gives status 500 without content (`answerTo`), so the page shows the text for a lost connection.
 
-/** Null: larger than 10 MB. It counts the bytes itself and stops reading at the limit */
-async function readFile(request: Request): Promise<Buffer | null> {
-  if (Number(request.headers.get('content-length')) > MAX_FILE_BYTES) return null
-  const parts: Uint8Array[] = []
-  let size = 0
-  for await (const part of (request.body ?? []) as AsyncIterable<Uint8Array>) {
-    size += part.length
-    if (size > MAX_FILE_BYTES) return null
-    parts.push(part)
-  }
-  return Buffer.concat(parts)
-}
-
-/** Only for showing. The type is decided by the content */
-function shownName(header: string | null): string {
-  let name = ''
-  try { name = decodeURIComponent(header ?? '') } catch { /* Not encoded by our page */ }
-  return name.replace(/^.*[\\/]/s, '').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 200) || 'Word'
-}
-
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!hasOwnOrigin(request.headers)) return forbidden()
-  const ctx = await authorizeChange(['ADMIN'])
-  if (!ctx) return forbidden()
-  const id = z.uuid().safeParse((await params).id)
-  const isFile = request.headers.get('content-type') === 'application/octet-stream' // Another site cannot send it without asking first
-  if (!id.success || !isFile || !(await db.subject.findUnique({ where: { id: id.data } }))) return answer(fail('academics.staleData'))
-  const file = await readFile(request)
-  if (!file) return answer(fail('questionImport.tooLarge'))
-  await deleteOldPreviews(ctx.clock())
-  return answer(await prepareImport(ctx.actor, { subjectId: id.data, fileName: shownName(request.headers.get('x-file-name')), file }, ctx.clock()))
-}
-```
-
-- `hasOwnOrigin` is from BL, `answer` and `forbidden` from LA §7.3, `authorizeChange` from AS. Nothing of this is new. The name is cleaned like in BL and is only shown.
+- `hasOwnOrigin`, `answer`, `answerTo` and `forbidden` are those of LA §7.3, `authorizeChange` is from AS.
+- The hourly timer `startCleanup()` in `src/instrumentation-node.ts` has a list of jobs. Each one fails alone and is only logged. BL adds its cleanup of uploads to this list.
 - The upload in parts of BL is not used: the file has at most 10 MB and is never stored.
 - The page opens the preview with the ID of the answer. Without an answer it shows "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى"; the lost preview is deleted later.
 

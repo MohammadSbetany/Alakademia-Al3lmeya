@@ -11,7 +11,7 @@ Admin uploads a PDF in parts of 5 MiB through the site. The server joins the par
 | # | Decision | Reason |
 |---|----------|--------|
 | D1 | At upload, the server makes one small PDF per page. The reader loads only these. The original stays unchanged for the download | Reading the original in pieces took 105 s to the first page for an ordinary 150 MB file. Page files need 6 s, whatever program made the PDF (§2) |
-| D2 | Upload in parts of 5 MiB through the site, not directly to the storage | One way for development, tests and production. No storage address or key ever leaves the server, also not to admin. 5 MiB is the smallest part S3 accepts, and it is below the 10 MB that Next.js keeps of a body when `proxy.ts` exists |
+| D2 | Upload in parts of 5 MiB through the site, not directly to the storage | One way for development, tests and production. No storage address or key ever leaves the server, also not to admin. 5 MiB is the smallest part S3 accepts, and it is below the 11 MB that Next.js keeps of a body when `proxy.ts` exists |
 | D3 | The check runs in steps: one request, at most about 15 s or 64 MB, in a worker thread | A damaged PDF can neither stop the site nor keep it busy. Works on hosts with short time limits. Admin sees progress |
 | D4 | One small storage interface with two drivers: local folder and S3 | 12.1 and 12.2. The S3 driver needs 8 calls, so a signing library of 0 dependencies is enough |
 | D5 | The file ID is the ID of its upload. Storage keys and all addresses contain it | Publishing copies nothing. An address always means the same bytes, so pages of two files can never mix (10.10, 11.6) |
@@ -508,7 +508,7 @@ Three rules follow from the policy:
 2. **Every page of this spec is dynamic.** In a static page the policy blocks all scripts (seen in the experiment).
 3. **No `style` attribute** in HTML made by the server. The reader sets the size of the canvas with JavaScript, which is allowed.
 
-`proxy.ts` also makes Next.js keep each request body in memory, up to 10 MB, and cut a larger one. Parts of 5 MiB pass. Do not raise the part size.
+`proxy.ts` also makes Next.js keep each request body in memory, up to 11 MB (`next.config.ts`, for the Word files of `question-bank-exams`), and cut a larger one. Parts of 5 MiB pass. Do not raise the part size.
 
 ### 10.2 The points of `docs/security-plan.md`
 

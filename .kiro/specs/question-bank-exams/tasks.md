@@ -210,7 +210,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: standard; errors "in the bank" (also earlier version, hidden) and "in file"; similar not selected; totals and filters; confirmed twice imports once; all or nothing; skipped count; same file again; only the uploading admin opens a preview; a teacher gets nothing; 23 hours; 5,000 questions preview and save within 30 seconds each
   - _Requirements: 5.11, 5.12, 6.4, 6.5, 6.6, 6.7, 6.9, 6.10, 6.11, 6.12, 6.13, 14.1, 15.1_
 
-- [ ] 17. Add the upload route
+- [x] 17. Add the upload route
   - `POST /api/subjects/[id]/question-imports` and `experimental.proxyClientMaxBodySize: '11mb'`. Shared parts, **use each if it exists, else build it here**: `hasOwnOrigin` (BL 11, LA 10); `answer` and `forbidden` in `save-route.ts` (LA 10); the scan test that accepts a route starting with `authorizeChange` and a 403 (BL 11, LA 15); the hourly timer (BL 10), which also calls `deleteOldPreviews`. If BL changed its note "Next.js keeps 10 MB", it is 11 MB now.
   - Design: §11.4, §19. Prototype: the route, `src/lib/security/origin.ts`, `src/lib/http/save-route.ts`, `tests/exams/route.test.ts`
   - Files: `src/app/api/subjects/[id]/question-imports/route.ts`, `next.config.ts`, `src/lib/security/origin.ts`, `index.ts`, `src/lib/http/save-route.ts`, `src/instrumentation-node.ts`, `src/instrumentation.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/question-import/route.test.ts`
