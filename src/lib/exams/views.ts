@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 import { introQuestions } from '@/lib/db/queries/exam-intro'
 import { copySources, countFollowUp, examChoices, findExam, findExamPage, findExams, withCurrentSemester } from '@/lib/db/queries/exam-pages'
+import { otherVersionInBank } from '@/lib/db/queries/exam-questions'
 import { studentQuestions } from '@/lib/db/queries/exam-view'
 import { bankPage, bankRows, randomQuestions, type Viewer } from '@/lib/db/queries/question-bank'
 import { readBankView } from '@/lib/question-bank/filter'
@@ -26,7 +27,10 @@ export async function getExamList(viewer: Viewer, query: Record<string, unknown>
 export const getFollowUpCount = (viewer: Viewer) => countFollowUp(db, viewer, new Date())
 
 /** Null: a wrong ID, or an exam that this teacher may not open */
-export const getExamPage = (viewer: Viewer, id: string) => findExamPage(db, viewer, id, new Date())
+export async function getExamPage(viewer: Viewer, id: string) {
+  const exam = await findExamPage(db, viewer, id, new Date())
+  return exam && { ...exam, otherInBank: exam.started ? await otherVersionInBank(db, id) : [] }
+}
 
 /**
  * The exam whose questions this person may change now, for the page that adds them. Null as in getExamPage().

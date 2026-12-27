@@ -371,7 +371,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: selection stays through search, filters and pages; "موجود في الامتحان"; no hidden ones; random shows them first, both texts of 8.4, the box for other exams; copy offers only exams the user may open; new question with twin; W28 dialog
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6_
 
-- [ ] 38. Add the correction of a question
+- [x] 38. Add the correction of a question
   - Files: `src/components/exams/ExamQuestions.tsx`, `src/components/question-bank/QuestionForm.tsx`, both exam pages, `tests/unit/components/exam-questions.test.tsx`
   - Tests: before a start "edit" saves into the bank; after it "تصحيح السؤال" with the box chosen only when the bank still has this version; old and new option side by side in the dialog; W28, W35; a teacher from an old page gets the text of 1.3
   - _Requirements: 1.3, 8.10, 10.1, 10.4, 10.5_

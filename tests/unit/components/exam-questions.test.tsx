@@ -5,10 +5,10 @@ import { ExamQuestions } from '@/components/exams/ExamQuestions'
 import type { ExamPageQuestion } from '@/lib/exams'
 import { fillText, messages } from '@/lib/i18n'
 
-const actions = vi.hoisted(() => ({ move: vi.fn(), remove: vi.fn(), points: vi.fn(), refresh: vi.fn() }))
+const actions = vi.hoisted(() => ({ move: vi.fn(), remove: vi.fn(), points: vi.fn(), refresh: vi.fn(), correct: vi.fn() }))
 vi.mock('@/app/actions/exam-questions', () => ({
   moveQuestionAction: actions.move, removeQuestionAction: actions.remove, setPointsAction: actions.points,
-  refreshQuestionAction: actions.refresh,
+  refreshQuestionAction: actions.refresh, correctQuestionAction: actions.correct,
 }))
 vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn() }))
 
@@ -33,8 +33,11 @@ const question = (id: string, extra: Partial<ExamPageQuestion> = {}): ExamPageQu
   optionKeys: [1, 2, 3, 4], correctKey: 1, difficulty: 'EASY', hidden: false, removed: false, uses: [], usedElsewhere: false,
   ...extra,
 })
-const show = (questions: ExamPageQuestion[], canEdit = true) =>
-  render(<ExamQuestions area="admin" examId="e" questions={questions} totalPoints="3" canEdit={canEdit} />)
+const show = (questions: ExamPageQuestion[], canEdit = true, started = false, otherInBank: string[] = []) =>
+  render(
+    <ExamQuestions area="admin" examId="e" subjectId="s" started={started} otherInBank={otherInBank}
+      questions={questions} totalPoints="3" canEdit={canEdit} />
+  )
 const number = (n: number) => fillText(labels.questionNumber, { number: n })
 const button = (action: string, n: number) => screen.getByRole<HTMLButtonElement>('button', { name: `${action}: ${number(n)}` })
 
@@ -96,5 +99,63 @@ describe('the questions of an exam', () => {
     show([question('a', { newerVersion: 2 })], false)
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByRole('textbox')).toBeNull()
+  })
+})
+
+describe('the correction of a question', () => {
+  const save = () => fireEvent.click(screen.getByRole('button', { name: messages.ui.save }))
+  const typeOption = (value: string) =>
+    fireEvent.change(screen.getByLabelText(fillText(labels.option, { letter: 'ب' }), { exact: false }), { target: { value } })
+  const alsoInBank = () => screen.getByRole<HTMLInputElement>('checkbox', { name: texts.alsoInBank })
+  const sent = () => actions.correct.mock.lastCall![0]
+
+  it('saves into the bank before a start, after the user saw the newer one there (8.10)', async () => {
+    const bank = { ...question('a'), id: 'q-a', version: 5, text: 'نص البنك' }
+    actions.correct
+      .mockResolvedValueOnce({ success: false, reason: 'changedInBank', question: bank })
+      .mockResolvedValueOnce({ success: true, data: { version: 6 } })
+    show([question('a', { version: 3 })])
+    fireEvent.click(button(messages.ui.edit, 1))
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    typeOption('خيار جديد')
+    save()
+    await screen.findByText(texts.changedInBank)
+    expect(sent()).toMatchObject({ examId: 'e', examQuestionId: 'a', seenVersion: 3, bankVersion: 3 })
+    save()
+    await screen.findByText(messages.questionBankNew.saved)
+    expect(sent()).toMatchObject({ seenVersion: 3, bankVersion: 5 })
+  })
+
+  it('compares the options and the warnings after a start (10.4)', async () => {
+    const warnings = ['W28', 'W35'].map((code) => ({ code, params: {} }))
+    actions.correct
+      .mockResolvedValueOnce({ success: false, warnings: [{ student: null, warnings, fingerprint: 'f' }] })
+      .mockResolvedValueOnce({ success: true, data: { version: 2 } })
+    show([question('a')], true, true)
+    fireEvent.click(button(texts.action.correct, 1))
+    expect(alsoInBank().checked).toBe(true)
+    typeOption('خيار مصحح')
+    save()
+    const dialog = within(await screen.findByRole('dialog'))
+    dialog.getByText(messages.warning.W28)
+    dialog.getByText(messages.warning.W35)
+    const rows = dialog.getAllByRole('row').map((row) => row.textContent)
+    expect(rows.find((row) => row!.includes('خيار مصحح'))).toContain('ب') // The old and the new one side by side
+    dialog.getByText(labels.oldOption)
+    dialog.getByText(labels.newOption)
+    fireEvent.click(dialog.getByRole('button', { name: messages.warning.continue }))
+    await screen.findByText(messages.questionBankNew.saved)
+    expect(sent()).toMatchObject({ bankVersion: 1, confirmed: ['f'] })
+  })
+
+  it('does not choose the bank when it has another version', async () => {
+    actions.correct.mockResolvedValue({ success: true, data: { version: 2 } })
+    show([question('a')], true, true, ['a'])
+    fireEvent.click(button(texts.action.correct, 1))
+    expect(alsoInBank().checked).toBe(false)
+    typeOption('خيار مصحح')
+    save()
+    await screen.findByText(messages.questionBankNew.saved)
+    expect(sent().bankVersion).toBeNull()
   })
 })

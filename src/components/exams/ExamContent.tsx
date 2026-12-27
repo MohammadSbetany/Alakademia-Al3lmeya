@@ -1,7 +1,7 @@
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { TextLink } from '@/components/ui/TextLink'
 import { hebronNow } from '@/lib/academics/calendar'
-import { examsPath, type ExamDetails } from '@/lib/exams'
+import { examsPath, type getExamPage } from '@/lib/exams'
 import { fillText, formatDate, formatDateTime, formatTime, messages } from '@/lib/i18n'
 import { ExamActions } from './ExamActions'
 import { examName, ExamPlace, ExamState, ExamTimes } from './ExamCard'
@@ -14,7 +14,7 @@ const labels = messages.examsNew
 const fields = (moment: Date | null) => (moment ? hebronNow(moment) : { day: '', time: '' })
 
 /** The page of one exam, for admin and for the teachers of its offering */
-export function ExamContent({ area, exam }: { area: 'admin' | 'teacher'; exam: ExamDetails }) {
+export function ExamContent({ area, exam }: { area: 'admin' | 'teacher'; exam: NonNullable<Awaited<ReturnType<typeof getExamPage>>> }) {
   const { id, type, state, started, release, intro, percentage } = exam
   const isAdmin = area === 'admin'
   const cancelled = state === 'CANCELLED'
@@ -109,7 +109,16 @@ export function ExamContent({ area, exam }: { area: 'admin' | 'teacher'; exam: E
           {texts.action.preview}
         </ButtonLink>
       </div>
-      <ExamQuestions area={area} examId={id} questions={exam.questions} totalPoints={exam.totalPoints} canEdit={canEdit} />
+      <ExamQuestions
+        area={area}
+        examId={id}
+        subjectId={exam.subjectId}
+        started={started}
+        otherInBank={exam.otherInBank}
+        questions={exam.questions}
+        totalPoints={exam.totalPoints}
+        canEdit={canEdit}
+      />
     </main>
   )
 }

@@ -57,3 +57,11 @@ export async function saveRow(tx: Tx, id: string, data: RowChanges): Promise<voi
 export async function savePoints(tx: Tx, ids: string[], points: string): Promise<void> {
   await tx.examQuestion.updateMany({ where: { id: { in: ids } }, data: { points } })
 }
+
+/** 10.4: the questions of this exam whose bank has another version than the exam. For the page of admin */
+export async function otherVersionInBank(tx: Prisma.TransactionClient, examId: string): Promise<string[]> {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT i.id FROM exam_questions i JOIN questions q ON q.id = i.question_id
+    WHERE i.exam_id = ${examId}::uuid AND q.version <> i.version`
+  return rows.map(({ id }) => id)
+}

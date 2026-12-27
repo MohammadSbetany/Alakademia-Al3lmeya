@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import type { Warning, WarningGroup } from '@/lib/academics/warnings'
@@ -14,10 +15,12 @@ type Props = {
   adminOnly?: boolean
   /** For an action on several students who can be left out of it */
   onDrop?: (studentId: string) => void
+  /** Above the warnings, what they are about */
+  details?: ReactNode
 }
 
 /** Every warning of one action, in one dialog with one confirmation */
-export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = false, onDrop }: Props) {
+export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = false, onDrop, details }: Props) {
   if (groups.length === 0) return null
 
   return (
@@ -30,6 +33,7 @@ export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = 
       onClose={onBack}
       description={
         <div className="flex flex-col gap-3">
+          {details}
           {groups.map(({ student, warnings, fingerprint }) => (
             <div key={fingerprint} className="flex flex-col gap-1">
               {student && <h3 className="font-bold">{student.name}</h3>}

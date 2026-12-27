@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
 import { Button } from '@/components/ui/Button'
@@ -32,9 +32,13 @@ type Props<T> = {
   onCancel: () => void
   /** The page of the question that stops the save */
   questionHref: (id: string) => string
+  /** Above the buttons */
+  extra?: ReactNode
+  /** In the dialog of the warnings: what would change */
+  compare?: (content: ContentInput) => ReactNode
 }
 
-export function QuestionForm<T>({ send, initial = EMPTY, onSaved, onCancel, questionHref }: Props<T>) {
+export function QuestionForm<T>({ send, initial = EMPTY, onSaved, onCancel, questionHref, extra, compare }: Props<T>) {
   const [content, setContent] = useState(initial)
   /** What was sent last: "add anyway" is only for exactly these values */
   const [sent, setSent] = useState<ContentInput | null>(null)
@@ -131,6 +135,7 @@ export function QuestionForm<T>({ send, initial = EMPTY, onSaved, onCancel, ques
         value={difficulty}
         onChange={(event) => set({ difficulty: event.target.value as Difficulty })}
       />
+      {extra}
       <ErrorMessage>{textError || optionsError ? undefined : error?.text}</ErrorMessage>
       <div className="flex flex-wrap gap-3">
         <Button type="submit" pending={change.pending}>
@@ -144,6 +149,7 @@ export function QuestionForm<T>({ send, initial = EMPTY, onSaved, onCancel, ques
         groups={change.groups}
         pending={change.pending}
         adminOnly={change.adminOnly}
+        details={change.groups.length > 0 ? compare?.(content) : undefined}
         onConfirm={change.confirm}
         onBack={change.back}
       />

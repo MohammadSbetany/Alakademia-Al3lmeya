@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/Input'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import type { ExamPageQuestion } from '@/lib/exams'
 import { fillText, messages } from '@/lib/i18n'
+import { CorrectQuestion } from './CorrectQuestion'
 
 const texts = messages.exams
 const labels = messages.examsNew
@@ -26,6 +27,11 @@ type Step =
 type Props = {
   area: 'admin' | 'teacher'
   examId: string
+  subjectId: string
+  /** A student has started: a change is a correction now (10.4) */
+  started: boolean
+  /** The questions whose bank has another version */
+  otherInBank: string[]
   /** In the order of the exam. Removed ones are only here for admin */
   questions: ExamPageQuestion[]
   totalPoints: string
@@ -33,7 +39,11 @@ type Props = {
   canEdit: boolean
 }
 
-export function ExamQuestions({ area, examId, questions, totalPoints, canEdit }: Props) {
+export function ExamQuestions(props: Props) {
+  const { area, examId, subjectId, started, otherInBank, questions, totalPoints, canEdit } = props
+  /** The question whose form is open */
+  const [editing, setEditing] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
   /** The button that was pressed: it shows the progress, and the error is below it. "all" or a question */
   const [active, setActive] = useState<{ place: string; button: string } | null>(null)
   /** Points that are typed and not saved, by question. "all": the field for all of them */
@@ -99,6 +109,9 @@ export function ExamQuestions({ area, examId, questions, totalPoints, canEdit }:
         <span className="block">{fillText(messages.questionBankNew.count, { count: counted.length })}</span>
         <span className="block">{fillText(labels.totalPoints, { points: totalPoints })}</span>
       </p>
+      <p role="status" className="font-bold">
+        {saved ? messages.questionBankNew.saved : ''}
+      </p>
       {questions.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{labels.noExamQuestions}</p>}
       {canEdit && counted.length > 1 && (
         <form
@@ -141,80 +154,107 @@ export function ExamQuestions({ area, examId, questions, totalPoints, canEdit }:
           return (
             <li key={id} className="flex flex-col gap-2">
               {number && <h3 className="font-bold">{number}</h3>}
-              <QuestionCard
-                question={{ ...question, hidden: false }}
-                uses={question.uses}
-                usedElsewhere={question.usedElsewhere}
-                examHref={(other) => `/${area}/exams/${other}`}
-                badges={
-                  <>
-                    {question.hidden && <StatusBadge tone="neutral">{messages.questionBank.hiddenInBank}</StatusBadge>}
-                    {removed && <StatusBadge tone="neutral">{labels.removed}</StatusBadge>}
-                  </>
-                }
-              >
-                {newerVersion !== null && !removed && (
-                  <div className="flex flex-col items-start gap-2 rounded-lg border border-field-border p-3">
-                    <p className="font-bold">{texts.changedInBank}</p>
-                    {canEdit && (
-                      <Button
-                        variant="secondary"
-                        aria-label={named(texts.action.refreshQuestion)}
-                        pending={busy(id, 'refresh')}
-                        onClick={() => send(id, 'refresh', { kind: 'refresh', examQuestionId: id, seenVersion: question.version })}
-                      >
-                        {texts.action.refreshQuestion}
-                      </Button>
-                    )}
-                  </div>
-                )}
-                {!removed &&
-                  (canEdit ? (
-                    <form onSubmit={(event) => setPoints(event, id, [question])} noValidate className="flex flex-wrap items-end gap-3">
-                      {pointsField(id, labels.points, question.points, named(labels.points))}
-                      <Button
-                        type="submit"
-                        variant="secondary"
-                        aria-label={named(labels.savePoints)}
-                        pending={busy(id, 'points')}
-                      >
-                        {labels.savePoints}
-                      </Button>
-                    </form>
-                  ) : (
-                    <p className="font-bold">
-                      {labels.points}: <bdi>{question.points}</bdi>
-                    </p>
-                  ))}
-                {canEdit && (
-                  <div className="flex flex-wrap gap-2">
-                    {removed ? (
-                      <Button
-                        variant="secondary"
-                        aria-label={named(texts.action.undo)}
-                        pending={busy(id, 'remove')}
-                        onClick={() => send(id, 'remove', { kind: 'remove', examQuestionId: id, take: false })}
-                      >
-                        {texts.action.undo}
-                      </Button>
-                    ) : (
-                      <>
-                        {arrow(true)}
-                        {arrow(false)}
+              {editing === id ? (
+                <CorrectQuestion
+                  examId={examId}
+                  question={question}
+                  started={started}
+                  sameInBank={!otherInBank.includes(id)}
+                  bankPath={`/${area}/question-bank/${subjectId}`}
+                  onSaved={() => {
+                    setEditing(null)
+                    setSaved(true)
+                  }}
+                  onCancel={() => setEditing(null)}
+                />
+              ) : (
+                <QuestionCard
+                  question={{ ...question, hidden: false }}
+                  uses={question.uses}
+                  usedElsewhere={question.usedElsewhere}
+                  examHref={(other) => `/${area}/exams/${other}`}
+                  badges={
+                    <>
+                      {question.hidden && <StatusBadge tone="neutral">{messages.questionBank.hiddenInBank}</StatusBadge>}
+                      {removed && <StatusBadge tone="neutral">{labels.removed}</StatusBadge>}
+                    </>
+                  }
+                >
+                  {newerVersion !== null && !removed && (
+                    <div className="flex flex-col items-start gap-2 rounded-lg border border-field-border p-3">
+                      <p className="font-bold">{texts.changedInBank}</p>
+                      {canEdit && (
                         <Button
                           variant="secondary"
-                          aria-label={named(labels.action.remove)}
-                          pending={busy(id, 'remove')}
-                          onClick={() => send(id, 'remove', { kind: 'remove', examQuestionId: id, take: true })}
+                          aria-label={named(texts.action.refreshQuestion)}
+                          pending={busy(id, 'refresh')}
+                          onClick={() => send(id, 'refresh', { kind: 'refresh', examQuestionId: id, seenVersion: question.version })}
                         >
-                          {labels.action.remove}
+                          {texts.action.refreshQuestion}
                         </Button>
-                      </>
-                    )}
-                  </div>
-                )}
-                <ErrorMessage>{errorAt(id)}</ErrorMessage>
-              </QuestionCard>
+                      )}
+                    </div>
+                  )}
+                  {!removed &&
+                    (canEdit ? (
+                      <form onSubmit={(event) => setPoints(event, id, [question])} noValidate className="flex flex-wrap items-end gap-3">
+                        {pointsField(id, labels.points, question.points, named(labels.points))}
+                        <Button
+                          type="submit"
+                          variant="secondary"
+                          aria-label={named(labels.savePoints)}
+                          pending={busy(id, 'points')}
+                        >
+                          {labels.savePoints}
+                        </Button>
+                      </form>
+                    ) : (
+                      <p className="font-bold">
+                        {labels.points}: <bdi>{question.points}</bdi>
+                      </p>
+                    ))}
+                  {canEdit && (
+                    <div className="flex flex-wrap gap-2">
+                      {!removed && (
+                        <Button
+                          variant="secondary"
+                          aria-label={named(started ? texts.action.correct : messages.ui.edit)}
+                          onClick={() => {
+                            setSaved(false)
+                            setEditing(id)
+                          }}
+                        >
+                          {started ? texts.action.correct : messages.ui.edit}
+                        </Button>
+                      )}
+                      {removed ? (
+                        <Button
+                          variant="secondary"
+                          aria-label={named(texts.action.undo)}
+                          pending={busy(id, 'remove')}
+                          onClick={() => send(id, 'remove', { kind: 'remove', examQuestionId: id, take: false })}
+                        >
+                          {texts.action.undo}
+                        </Button>
+                      ) : (
+                        <>
+                          {arrow(true)}
+                          {arrow(false)}
+                          <Button
+                            variant="secondary"
+                            aria-label={named(labels.action.remove)}
+                            pending={busy(id, 'remove')}
+                            onClick={() => send(id, 'remove', { kind: 'remove', examQuestionId: id, take: true })}
+                          >
+                            {labels.action.remove}
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  <ErrorMessage>{errorAt(id)}</ErrorMessage>
+                </QuestionCard>
+              )}
             </li>
           )
         })}
