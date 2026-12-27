@@ -10,7 +10,7 @@ import { editQuestion, type Content, type SaveOutcome } from '@/lib/question-ban
 import { entriesOf, failsWithItsAuditEntry, unchanged } from '../academics/world'
 import { itIsAnExamAction } from './action-checks'
 import {
-  as, content, newExam, newQuestion, newQuestions, newVersion, nobodyStarts, published, putIn, result, school, starts, T, type School,
+  as, content, newExam, newQuestion, newQuestions, newVersion, published, putIn, result, school, starts, T, type School,
 } from './world'
 
 const NOW = T('11-01T08:00')
@@ -50,8 +50,6 @@ const correct = (ctx: ChangeContext, w: Awaited<ReturnType<typeof ready>>, c: Co
     examId: w.s.midterm, examQuestionId: w.id, content: c, seenVersion: 1, bankVersion: 1, addAnyway: false, confirmed: [], ...extra,
   })
 
-afterEach(nobodyStarts)
-
 describe('addNewQuestion (8.5)', () => {
   const add = (ctx: ChangeContext, s: School, id: string, c: Content, confirmed: string[] = [], addAnyway = false) =>
     addNewQuestion(ctx, { examId: s.midterm, id, content: c, addAnyway, confirmed })
@@ -83,12 +81,11 @@ describe('addNewQuestion (8.5)', () => {
     expect(result(await make({ text: 'ما حُكم النية؟' }, true))).toBe('saved')
 
     // Warnings and the limit of 200 take the question out of the bank again
-    starts(s.midterm, s.students[0])
+    await starts(s.midterm, s.students[0])
     expect(result(await unchanged(() => add(teacher(s, DURING), s, randomUUID(), content())))).toBe('W28 admin only')
     const id = randomUUID()
     const text = content()
     await confirm('W28 W35', (confirmed) => add(admin(s, RELEASED), s, id, text, confirmed))
-    nobodyStarts()
     const full = await school()
     await addQuestions(admin(full), { examId: full.midterm, questionIds: await newQuestions(full, 200), confirmed: [] })
     expect(result(await unchanged(() => add(admin(full), full, randomUUID(), content())))).toBe('exams.tooManyQuestions')
@@ -167,7 +164,7 @@ describe('correctQuestion before the first start (8.10)', () => {
 describe('correctQuestion after the first start (10.4)', () => {
   const started = async (c?: Content) => {
     const w = await ready(c)
-    starts(w.s.midterm, w.s.students[0])
+    await starts(w.s.midterm, w.s.students[0])
     return w
   }
 
@@ -276,12 +273,13 @@ describe('refreshQuestion (8.9)', () => {
     const w = await ready()
     await newVersion(w.s, w.questionId, content())
     expect(result(await unchanged(() => refresh(teacher(w.s, RELEASED), w)))).toBe('W35 admin only')
-    starts(w.s.midterm, w.s.students[0])
+    await starts(w.s.midterm, w.s.students[0])
     expect(result(await unchanged(() => refresh(teacher(w.s, DURING), w)))).toBe('W28 admin only')
     expect(result(await unchanged(() => refresh(admin(w.s, DURING), w)))).toBe('academics.staleData')
-    nobodyStarts()
-    await confirm('W35', (confirmed) => refresh(admin(w.s, RELEASED), w, 1, confirmed))
-    for (const id of [w.other, randomUUID()]) expect(result(await unchanged(() => refresh(admin(w.s), { ...w, id })))).toBe('academics.staleData')
+    const v = await ready() // Nobody started this one
+    await newVersion(v.s, v.questionId, content())
+    await confirm('W35', (confirmed) => refresh(admin(v.s, RELEASED), v, 1, confirmed))
+    for (const id of [v.other, randomUUID()]) expect(result(await unchanged(() => refresh(admin(v.s), { ...v, id })))).toBe('academics.staleData')
   })
 })
 

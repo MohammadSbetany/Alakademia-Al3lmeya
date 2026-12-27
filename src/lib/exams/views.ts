@@ -7,7 +7,7 @@ import { bankPage, bankRows, randomQuestions, type Viewer } from '@/lib/db/queri
 import { readBankView } from '@/lib/question-bank/filter'
 import type { Difficulty } from '@/lib/question-bank/content'
 import { readExamsView } from './filter'
-import { startedStudents } from './started'
+import { startedStudents } from '@/lib/db/queries/exam-attempts'
 
 // What the pages of the exams show. Every query has the right of the viewer inside (14.3)
 

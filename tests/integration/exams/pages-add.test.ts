@@ -10,7 +10,7 @@ import { fillText, messages } from '@/lib/i18n'
 import { itIsOnlyForAdmins, logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { formData } from '../setup/people'
-import { content, newExam, newQuestion, nobodyStarts, putIn, school, starts, T, type School } from './world'
+import { content, newExam, newQuestion, putIn, school, starts, T, type School } from './world'
 
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
@@ -41,10 +41,7 @@ beforeAll(async () => {
   await putIn(other.midterm, await newQuestion(other, content('سؤال غيري')))
 })
 
-beforeEach(async () => {
-  clearCookies()
-  await nobodyStarts()
-})
+beforeEach(clearCookies)
 
 describe('the bank on the page that adds questions', () => {
   it('has no hidden question, marks those in the exam, and searches without the address (8.1)', async () => {
@@ -66,11 +63,12 @@ describe('the bank on the page that adds questions', () => {
   })
 
   it('is closed for a teacher after a start and for a cancelled exam (10.1)', async () => {
-    await starts(exam, s.students[0])
+    const started = await newExam(s.offeringId)
+    await starts(started, s.students[0])
     await logIn(s.teacher)
-    expect(await redirectOf(() => asTeacher(exam))).toBe(`/teacher/exams/${exam}`)
+    expect(await redirectOf(() => asTeacher(started))).toBe(`/teacher/exams/${started}`)
     await logInAs('ADMIN')
-    expect(await asAdmin(exam)).toContain(texts.action.random)
+    expect(await asAdmin(started)).toContain(texts.action.random)
     const cancelled = await newExam(s.offeringId, { cancelledAt: T('11-02T09:00') })
     expect(await redirectOf(() => asAdmin(cancelled))).toBe(`/admin/exams/${cancelled}`)
   })
@@ -130,9 +128,10 @@ describe('the random selection (8.2 to 8.4)', () => {
     await logIn(s.teacher)
     expect(await pick({ easy: '1' }, other.midterm)).toEqual(refused)
     expect(await pick({ easy: '1' }, randomUUID())).toEqual(refused)
-    await starts(exam, s.students[0])
-    expect(await pick({ easy: '1' })).toEqual(refused)
-    await nobodyStarts()
+    const started = await newExam(s.offeringId)
+    expect(await pick({ easy: '1' }, started)).toMatchObject({ success: true })
+    await starts(started, s.students[0])
+    expect(await pick({ easy: '1' }, started)).toEqual(refused)
     await logInAs('STUDENT')
     expect(await pick({ easy: '1' })).toEqual(refused)
     clearCookies()

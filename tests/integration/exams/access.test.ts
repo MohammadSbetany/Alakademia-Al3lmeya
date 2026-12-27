@@ -2,7 +2,7 @@ import { clearCookies } from '../setup/next-mocks'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { refresh } from 'next/cache'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { Role } from '@/generated/prisma/client'
 import {
@@ -12,12 +12,11 @@ import { runChange, type Change } from '@/lib/academics/change'
 import { groupWarnings } from '@/lib/academics/warnings'
 import { db } from '@/lib/db'
 import { contentWarnings, lockExam, openExam, shareExam, stopFor, type OpenExam } from '@/lib/exams/access'
-import { answeredIntro, setAnswered, setStarted, startedStudents, type StartedStudent } from '@/lib/exams/started'
 import { lockBank, mayUseBank } from '@/lib/question-bank/locks'
 import type { SaveOutcome } from '@/lib/question-bank/outcome'
 import { klass, member, user, year } from '../academics/world'
 import { logInAs } from '../setup/log-in'
-import { as, content, newExam, newMakeup, newRequest, publish, school, T, type School } from './world'
+import { as, content, newExam, newMakeup, newRequest, publish, school, starts, T, type School } from './world'
 
 const date = (day: string) => new Date(`${day}T00:00:00Z`)
 const NOW = T('11-20T09:00')
@@ -46,11 +45,6 @@ async function teacherOf(offeringId: string, endedOn?: string): Promise<string> 
   await db.teacherAssignment.create({ data: { offeringId, teacherId, startedOn: date('2026-09-01'), startedById, ...end } })
   return teacherId
 }
-
-afterEach(() => {
-  setStarted(async () => [])
-  setAnswered(async () => new Set())
-})
 
 describe('offeringAccess (AS 21.7)', () => {
   it('gives the status of the enrollment', async () => {
@@ -179,8 +173,8 @@ describe('openExam', () => {
   it('knows whether a student started, and whether the exam is released', async () => {
     const s = await school()
     await publish(s.midterm)
-    const attempts: StartedStudent[] = [{ studentId: s.students[0], makeupId: null }]
-    setStarted(async (_tx, examId) => (examId === s.midterm ? attempts : []))
+    await starts(s.midterm, s.students[0])
+    const attempts = [{ studentId: s.students[0], makeupId: null }]
     const { x } = (await open(as(s.admin, 'ADMIN', NOW), s.midterm)) as { x: OpenExam }
     expect(x).toMatchObject({ attempts, started: true, released: true })
     expect(await stopped(as(s.admin, 'ADMIN', NOW), s.final)).toBeNull()
@@ -340,12 +334,6 @@ describe('the warnings', () => {
     expect(outcome).toEqual({ success: false, warnings: groups, adminOnly: true })
     expect((await db.exam.findUniqueOrThrow({ where: { id: s.midterm } })).percentage.toString()).toBe('40')
   })
-})
-
-it('nobody has started an exam before spec 7', async () => {
-  const s = await school()
-  expect(await startedStudents(db, s.midterm)).toEqual([])
-  expect(await answeredIntro(db, [randomUUID()])).toEqual(new Set())
 })
 
 describe('runAction with the third answer of a save', () => {

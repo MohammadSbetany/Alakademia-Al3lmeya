@@ -10,7 +10,7 @@ import { addQuestions, copyQuestions, moveQuestion, removeQuestion, setPoints } 
 import { confirm, entriesOf, failsWithItsAuditEntry, saved, unchanged } from '../academics/world'
 import { itIsAnExamAction } from './action-checks'
 import {
-  as, content, newExam, newQuestion, newQuestions, newVersion, nobodyStarts, publish, published, putIn, result, school, starts, T, type School,
+  as, content, newExam, newQuestion, newQuestions, newVersion, publish, published, putIn, result, school, starts, T, type School,
 } from './world'
 
 const NOW = T('11-01T08:00')
@@ -25,8 +25,6 @@ const add = (ctx: ChangeContext, examId: string, questionIds: string[], confirme
 const bank = async () => [await db.question.findMany({ orderBy: { id: 'asc' } }), await db.questionVersion.count()]
 const entry = (s: School, action: string, details: object, userId = s.teacher) =>
   ({ userId, action, details: { examId: s.midterm, offeringId: s.offeringId, ...details } })
-
-afterEach(nobodyStarts)
 
 describe('addQuestions (8.1, 8.2)', () => {
   it('adds them in their order with 1 point and the version of the bank, which does not change', async () => {
@@ -90,7 +88,7 @@ describe('addQuestions (8.1, 8.2)', () => {
     await published(s, 1)
     const [a, b] = await newQuestions(s, 2)
     expect(result(await unchanged(() => add(teacher(s, RELEASED), s.midterm, [a])))).toBe('W35 admin only')
-    starts(s.midterm, s.students[0])
+    await starts(s.midterm, s.students[0])
     expect(result(await unchanged(() => add(teacher(s, DURING), s.midterm, [a])))).toBe('W28 admin only')
     const { entries } = await entriesOf(() => confirm('W28', (confirmed) => add(admin(s, DURING), s.midterm, [a], confirmed)))
     expect(entries).toEqual([entry(s, 'exam_corrected', { added: [a], warnings: [{ code: 'W28', params: {} }] }, s.admin)])
@@ -140,7 +138,7 @@ describe('copyQuestions (8.6)', () => {
     const s = await school()
     await published(s, 1)
     await putIn(s.final, await newQuestion(s))
-    starts(s.midterm, s.students[0])
+    await starts(s.midterm, s.students[0])
     expect(result(await unchanged(() => copy(teacher(s, DURING), s.midterm, s.final)))).toBe('W28 admin only')
     await confirm('W28', (confirmed) => copy(admin(s, DURING), s.midterm, s.final, confirmed))
   })
@@ -172,7 +170,7 @@ describe('removeQuestion (8.8, 10.5)', () => {
     const s = await school()
     const [a, b] = await published(s, 2)
     const [row] = await inside(s.midterm)
-    starts(s.midterm, s.students[0])
+    await starts(s.midterm, s.students[0])
     const { entries } = await entriesOf(() => confirm('W28', (confirmed) => remove(admin(s, DURING), s.midterm, row.id, true, confirmed)))
     expect(entries).toMatchObject([{ action: 'exam_corrected', details: { removed: [a] } }])
     expect(await state(row.id)).toBe('REMOVED')
@@ -247,7 +245,7 @@ describe('moveQuestion (8.8, 8.12)', () => {
     const s = await school()
     await published(s, 2)
     const [a, b] = await inside(s.midterm)
-    starts(s.midterm, s.students[0])
+    await starts(s.midterm, s.students[0])
     expect(result(await unchanged(() => move(teacher(s, DURING), s.midterm, b.id, a.id, true)))).toBe('W28 admin only')
     await confirm('W28', (confirmed) => move(admin(s, DURING), s.midterm, b.id, a.id, true, confirmed))
   })
@@ -301,7 +299,7 @@ describe('setPoints (8.7, 8.12)', () => {
     const s = await school()
     await published(s, 1)
     const [{ id }] = await inside(s.midterm)
-    starts(s.midterm, s.students[0])
+    await starts(s.midterm, s.students[0])
     expect(result(await unchanged(() => set(teacher(s, DURING), s.midterm, { [id]: '1' }, '2')))).toBe('W28 admin only')
     await confirm('W28 W35', (confirmed) => set(admin(s, RELEASED), s.midterm, { [id]: '1' }, '2', confirmed))
   })

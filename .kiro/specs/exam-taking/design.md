@@ -30,10 +30,10 @@ src/lib/exams/
 ├── attempt-rules.ts    # Shuffling, order, content mark. Pure
 ├── intro-answers.ts    # Check of the answers before the exam. Pure
 ├── attempt-route.ts    # The common beginning of the three routes
-├── request-limit.ts    # 120 requests per minute
-└── started.ts          # Of QE: now with the real queries
+└── request-limit.ts    # 120 requests per minute
 src/lib/db/queries/
 ├── own-exams.ts        # Own exam, own period, states, open exams. No correct answers
+├── exam-attempts.ts    # Reads and writes of attempts, also for spec 6: startedStudents, answeredIntro, moveDeadlines, endWithdrawn, hasAttempts. No correct answers
 └── exam-results.ts     # Points, results, lists for staff. Reads answer_keys
 src/lib/auth/exam-link.ts    # The only address a login may return to
 src/app/api/exams/[id]/attempt/route.ts      # POST: start
@@ -469,7 +469,7 @@ Phone number and ID number are the whole login. A person who knows both can log 
 
 ## 8. Points and results
 
-`examResults(tx, examIds, studentIds, now)` is the one operation of 10.5. It returns one row for every pair:
+`examResults(tx, examIds, studentIds, now)` is the one operation of 10.5. It returns one row for every pair. `examResultsOf(tx, pairs, now)` returns the same rows for a list of pairs `{ examId, studentId }`, for grades (GR §19): one query for many offerings with different students. Both only make the list of pairs, the SQL behind it is one. An exam that does not exist has no row.
 
 ```typescript
 export type ExamResult = {
@@ -487,10 +487,20 @@ export type ExamResult = {
 - Counting attempt: started last, without withdrawn makeup exams (9.4). Points: sum over the questions with state `IN` where the key of the answer is the correct key of the version in the exam. PostgreSQL adds the decimals exactly.
 - `RUNNING` is not in the text of 10.5: the counting attempt has not ended, so there are no points and it is not "no submission" either. Specs 8 and 9 treat it as "not yet".
 - `visible` is QE 12.3. A page for a student shows nothing without it.
-- `studentResult()` adds the questions in the order of the attempt, the own and the correct option (11.2), or without an attempt the order of the exam (11.3).
-- `attemptList()` is 12.1, `staffAttempt()` is 12.3 to 12.5, `introAnswerList()` is 18.8. The right of a teacher is inside the query: an open assignment, students whose enrollment did not end early, counting attempts only.
+- `studentResult()` adds the questions in the order of the attempt, the own and the correct option (11.2), or without an attempt the order of the exam (11.3). It asks `ownExam()` and `visible` itself, so no page can forget one of them.
+
+| For staff | What |
+|-----------|------|
+| `attemptList(tx, examId, { teacherId, search, classId, state, page }, now)` | 12.1 and 12.2: a page of 20 (`Page`) and `totals` of all states |
+| `studentAttempts(tx, { studentId, examId? }, { teacherId }, now)` | 12.5 and 12.6: all attempts of one student, the newest first, with `counts`. Without `examId` in every exam, with the name of exam and subject |
+| `staffAttempt(tx, attemptId, { teacherId }, now)` | 12.3 to 12.5: one attempt with its `result` |
+| `introAnswerList(tx, questionId, { classId, page })` | 18.8: who answered this question |
+| `introAnswersOf(tx, attemptId)` | 18.8: the answers in one attempt, with the texts of the questions and boxes |
+
+- `teacherId` is the teacher of the session, or null for admin. The right of a teacher is inside the query: an open assignment, students whose enrollment did not end early, counting attempts only. The two functions for the answers before the exam have no `teacherId`: only pages of admin may call them.
 - **A teacher and a running attempt:** `staffAttempt` gives no question and no answer while it runs.
-- `hasAcademicRecords` of AS (21.12) gets `EXISTS (SELECT 1 FROM exam_attempts WHERE enrollment_id = …)`, for W16 (10.7).
+- `hasAcademicRecords` of AS (21.12) asks `hasAttempts(tx, membershipId)`: an attempt through an enrollment that belongs to this membership, or belonged to it before the subject moved to another class. For W16 (10.7).
+- Every correction after the first start sets `exams.corrected_at` (QE 15.1). Grades needs it for its waiting results. `hooks.test.ts` proves it for every operation.
 
 ## 9. Exam link
 
@@ -690,7 +700,7 @@ First of 50 questions at 1.6 Mbps and 150 ms delay, measured from the confirmati
 - The result view in a browser, and `QuestionPager` and `ResultItem` without points. They are only type-checked.
 - The pages that are not in the prototype: `/student/exams`, all pages of staff, `ExamLink`.
 - The removal of P1 to P3 (§17) from the prototype. After it only the type check ran.
-- The tests of spec 6 were not run again after its three new calls of §4.4, the real `started.ts` and the change of `unpublishExam` (QE §18). They belong to the first task.
+- The tests of spec 6 ran once with real attempts, in task 3 of this spec.
 
 **Seed** (16.7): the attempts of the criterion, made with the real operations and a clock in the past, so that no trigger must be switched off.
 
@@ -721,7 +731,7 @@ First of 50 questions at 1.6 Mbps and 150 ms delay, measured from the confirmati
 
 | Spec | Gets |
 |------|------|
-| 8 `grades` | `examResults()`. `NO_SUBMISSION` after the release is its 0; `RUNNING` or not `visible` is "not yet" |
+| 8 `grades` | `examResults()` and `examResultsOf()`, `exams.corrected_at`. `NO_SUBMISSION` after the release is its 0; `RUNNING` or not `visible` is "not yet" |
 | 9 `results-publishing` | `examResults()` with `points` = `total`; `studentResult()` for the answers PDF of one student. It brings the share functions for `ExamLink`, or takes them from here |
 | 10 `practice-exams` | `openExams()` (§3). `usePager`, `QuestionPager`, `SubmitDialog`, `ResultItem` (§10). `attempt-client.ts` as a pattern. Practice exams may contain questions of exams, so closing practice while `openExams()` returns an exam is what keeps them apart during the exam |
 
@@ -745,7 +755,7 @@ Approved on 2026-12-27, and already in requirements.md:
 |-------|--------|
 | `updateExam`, `changeMakeup` | `moveDeadlines(c.tx, examId, c.now)` after the update |
 | `withdrawMakeup` | `endWithdrawn(c.tx, makeupId, c.now)` |
-| `started.ts` | The two real queries. `setStarted` and `setAnswered` disappear, the tests use real attempts |
+| `started.ts` | Is gone. `startedStudents` and `answeredIntro` are in `exam-attempts.ts`, and the tests use real attempts |
 | `isVisibleTo` | Accepts a column too, not only one ID, so that `examResults` uses the same definition for many students |
 | Secrecy test | §6 |
 | Exam page of staff | "محاولات الطلاب" and `ExamLink` |

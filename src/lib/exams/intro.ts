@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { fail, runChange, type Op } from '@/lib/academics/change'
+import { answeredIntro } from '@/lib/db/queries/exam-attempts'
 import { insertIntro, introQuestions, moveIntro, removeIntro } from '@/lib/db/queries/exam-intro'
 import { logExam, openExam } from './access'
 import { checkIntro, MAX_INTRO, type IntroContent } from './intro-rules'
-import { answeredIntro } from './started'
 
 /** `id`: the row that the page showed. Null: a new question, also one that was copied from another exam (16.5) */
 export type IntroInput = IntroContent & { id: string | null }

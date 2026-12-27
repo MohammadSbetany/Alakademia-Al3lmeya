@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { YearResult } from '@/generated/prisma/client'
 import * as rows from '@/lib/db/queries/academic-changes'
 import { loadByMembership, loadByMemberships } from '@/lib/db/queries/academic-state'
+import type { Day } from './calendar'
 import {
   DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op, type Outcome,
 } from './change'

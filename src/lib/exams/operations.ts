@@ -4,6 +4,7 @@ import {
   DONE, fail, runChange, type Change, type Confirmed, type Op, type Outcome,
 } from '@/lib/academics/change'
 import { groupWarnings, type Warning } from '@/lib/academics/warnings'
+import { moveDeadlines } from '@/lib/db/queries/exam-attempts'
 import {
   countQuestions, findExam, findSubjectOf, insertExam, nameIsTaken, saveExam, semesterOf,
 } from '@/lib/db/queries/exam-changes'
@@ -95,6 +96,7 @@ export const updateExam: Op<{ examId: string; seen: Settings; wanted: Settings }
     if (stop) return stop
 
     await saveExam(c.tx, exam.id, changes)
+    if ('endsAt' in changes || 'durationMinutes' in changes) await moveDeadlines(c.tx, exam.id, c.now)
     const values = (from: Settings): Prisma.InputJsonObject =>
       Object.fromEntries(fields.map((field) => [field, from[field] instanceof Date ? from[field].toISOString() : from[field]]))
     await logExam(c, 'exam_updated', exam, { old: values(exam), new: values(next) }, groups)

@@ -1,20 +1,21 @@
 import type { Prisma, YearResult } from '@/generated/prisma/client'
+import { hasAttempts } from '@/lib/db/queries/exam-attempts'
 import type { Change } from './change'
 import type { MembershipState, StudentState } from './state'
 import type { Warning } from './warnings'
 
-// What the operations ask about parts of the site that do not exist yet
+// What the operations ask about parts of the site that later specs build
 
 /**
  * W16 (12.9): the student has attendance, an exam or a grade through this membership.
- * Specs 5, 7 and 8 fill it in. Until then there is nothing to find.
+ * Today only exams: specs 5 and 8 add their queries.
  */
-export async function hasAcademicRecords(
-  _tx: Prisma.TransactionClient,
+export function hasAcademicRecords(
+  tx: Prisma.TransactionClient,
   _studentId: string,
-  _membershipId: string
+  membershipId: string
 ): Promise<boolean> {
-  return false
+  return hasAttempts(tx, membershipId)
 }
 
 /** More warnings before admin records a year result. Spec 8 compares the result with the grades (W53, W54) */

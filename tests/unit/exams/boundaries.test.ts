@@ -21,7 +21,7 @@ describe('the folders', () => {
 describe('the search', () => {
   it('finds the imports that are allowed', () => {
     const access = 'lib/exams/access.ts'
-    expect(importsOf(access)).toEqual(expect.arrayContaining(['lib/academics/change.ts', 'lib/question-bank/locks.ts', 'lib/exams/started.ts']))
+    expect(importsOf(access)).toEqual(expect.arrayContaining(['lib/academics/change.ts', 'lib/question-bank/locks.ts', 'lib/db/queries/exam-attempts.ts']))
     expect(reachedFrom(access)).toContain('lib/db/index.ts')
     expect(reachedFrom('lib/question-bank/locks.ts')).toContain('lib/academics/calendar.ts')
   })

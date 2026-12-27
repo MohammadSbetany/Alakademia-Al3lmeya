@@ -9,7 +9,7 @@ import { fillText, formatDate, formatTime, messages } from '@/lib/i18n'
 import { itIsOnlyForAdmins, logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import {
-  content, newExam, newQuestion, newRequest, newVersion, nobodyStarts, publish, published, putIn, school, starts, T, type School,
+  content, newExam, newQuestion, newRequest, newVersion, publish, published, putIn, school, starts, T, type School,
 } from './world'
 
 vi.mock('next/navigation', async (original) => ({
@@ -37,10 +37,7 @@ beforeAll(async () => {
   await publish(s.midterm, LATER)
 })
 
-beforeEach(async () => {
-  clearCookies()
-  await nobodyStarts()
-})
+beforeEach(clearCookies)
 
 describe('the exam page of admin', () => {
   beforeEach(async () => {
@@ -102,8 +99,9 @@ describe('the exam page of a teacher', () => {
   })
 
   it('only shows an exam that a student has started (10.1)', async () => {
-    await starts(s.midterm, s.students[0])
-    const html = await asTeacher(s.midterm)
+    const started = await newExam(s.offeringId)
+    await starts(started, s.students[0])
+    const html = await asTeacher(started)
     expect(html).toContain(labels.started)
     expect(has(html, messages.ui.save)).toBe(false)
     for (const action of [texts.action.publish, texts.action.unpublish, texts.action.cancel]) expect(has(html, action)).toBe(false)

@@ -63,6 +63,9 @@ const containing = (text: string) => ({ contains: escapeLike(text), mode: 'insen
 /** Only by name: a teacher must not find out with a search which phone number a student has */
 export const namedLike = (search: string): Prisma.UserWhereInput => ({ fullName: containing(normalizeName(search)) })
 
+/** The same search for ILIKE in a raw query */
+export const namePattern = (search: string): string => `%${escapeLike(normalizeName(search))}%`
+
 export function countAccounts(tx: Tx, filter: AccountFilter): Promise<number> {
   return tx.user.count({ where: accountsMatching(filter) })
 }
