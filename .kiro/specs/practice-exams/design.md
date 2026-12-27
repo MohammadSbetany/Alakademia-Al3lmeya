@@ -2,7 +2,7 @@
 
 **Status:** approved, 2026-12-27, and changed on the same day after the owner decided that practice exams may contain questions of exams (§16). Requirements: [requirements.md](requirements.md) (68 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [lectures-attendance](../lectures-attendance/design.md) (LA), [question-bank-exams](../question-bank-exams/design.md) (QE) and `exam-taking` (ET).
 
-Numbers such as 3.7 are criteria of the requirements. "§3" is a section of this document, "QE §7" one of that design. Code blocks come from `prototype/`, where they were type-checked and run on PostgreSQL 16 with Prisma 7.10.1. §12 says what was tested and what was not. The prototype ran with a copy of the code of ET, when that was not finished. §15 lists what this spec uses from it.
+Numbers such as 3.7 are criteria of the requirements. "§3" is a section of this document, "QE §7" one of that design. Code blocks were type-checked and run on PostgreSQL 16 with Prisma 7.10.1. §12 says what was tested and what was not. The prototype ran with a copy of the code of ET, when that was not finished. §15 lists what this spec uses from it.
 
 ## 1. Overview and key decisions
 
@@ -440,9 +440,9 @@ Written with `recordChange()` in the same transaction. Never the text of a repor
 
 ## 12. Testing
 
-The project owner asked on 2026-12-27 for few tests. The prototype therefore proves only the risky parts, each once.
+The project owner asked on 2026-12-27 for few tests. A trial version of the code therefore proved only the risky parts, each once.
 
-**Proved on PostgreSQL 16** (`prototype/tests/practice/`, 7 tests and one measurement). The tests ran once more after the change of the owner.
+**Proved on PostgreSQL 16** (7 tests and one measurement of the trial version). The tests ran once more after the change of the owner.
 
 | Part | Result |
 |------|--------|

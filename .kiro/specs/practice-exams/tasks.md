@@ -22,9 +22,9 @@ This plan builds `practice-exams` (spec 10) from [requirements.md](requirements.
 4. If the design or a requirement is wrong, correct it first and say so. Never weaken a test. Adding tables, rows or audit actions to an exact list in an old test is not weakening.
 5. Queries are in `src/lib/db/queries/`. All Arabic texts are in `src/lib/i18n/messages/ar.ts`. A text that is not in the requirements goes into `practiceNew`.
 
-**The prototype:** `prototype/` is the start for the code, not the finish. "Missing:" says what it does not have. Its operations write with Prisma in `lib/practice`: move these writes to the query files. Its message file goes into `ar.ts`. `Change` with `role` and `clock` comes from QE 5; do not copy an old `change.ts`.
+**The prototype** was deleted with task 19; Git keeps it. "Missing:" in a task below says what it did not have.
 
-**The rule of the owner (2026-12-27):** practice exams may contain questions of exams. Only hidden questions stay out of new ones. While an exam of the student is open, practice in its subject gives nothing. No code of this spec looks at the questions of an exam. The prototype is already changed; the prototypes of specs 6 and 7 still have the old filter (`stillAllowed`, `shareBank`): do not copy it.
+**The rule of the owner (2026-12-27):** practice exams may contain questions of exams. Only hidden questions stay out of new ones. While an exam of the student is open, practice in its subject gives nothing. No code of this spec looks at the questions of an exam.
 
 **Corrections to the design that the tasks include** (correct design.md in the task named):
 
@@ -188,7 +188,7 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
   - Tests: everything
   - _Requirements: all_
 
-- [ ] 19. Delete the prototype and update the documents
+- [x] 19. Delete the prototype and update the documents
   - Last task. First check that nothing uses the folder and that each of its tests has an equal test in the project. Put C1 to C5 into design.md, if not done.
   - Design: §15
   - Files: `.kiro/specs/practice-exams/prototype/` (deleted), `design.md`, `docs/progress.md` (by the project manager)

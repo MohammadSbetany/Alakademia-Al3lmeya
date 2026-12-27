@@ -1,7 +1,0 @@
-practice_questions: 570000 rows, 106 MB
-create, 30 questions, one after the other: median 55 ms, slowest 119 ms (20)
-create, 40 students at once: median 511 ms, slowest 667 ms (40), 40 saved
-open the page: median 39 ms, slowest 108 ms (20)
-list: median 45 ms, slowest 194 ms (20)
-save one answer: median 35 ms, slowest 104 ms (20)
-submit: median 36 ms, slowest 74 ms (20)
