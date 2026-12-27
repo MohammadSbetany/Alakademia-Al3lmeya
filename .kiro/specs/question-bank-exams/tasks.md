@@ -203,7 +203,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. Standard tests. **Needs from other specs:** nothing; it shares parts with BL and LA.
 
-- [ ] 16. Preview, import and hide an import
+- [x] 16. Preview, import and hide an import
   - `prepareImport`, `importQuestions` (with F7), `hideImport`, `deleteOldPreviews`, their actions and the queries for the preview pages and the import list.
   - Design: §4.3, §4.4, §8.3. Prototype: `src/lib/question-import/operations.ts`, `tests/exams/speed.test.ts`. Missing: queries in `queries/`; actions; the queries for pages; F7
   - Files: `src/lib/question-import/operations.ts`, `index.ts`, `src/lib/db/queries/question-imports.ts`, `src/app/actions/question-import.ts`, `tests/integration/question-import/operations.test.ts`, `speed.test.ts`, `tests/unit/answer-secrecy.test.ts`

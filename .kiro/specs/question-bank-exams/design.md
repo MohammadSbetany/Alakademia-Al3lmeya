@@ -37,7 +37,8 @@ src/lib/question-import/
 ├── index.ts
 ├── read-docx.ts        # .docx to lines
 ├── parse-questions.ts  # Lines to questions. Pure
-└── operations.ts       # prepareImport, importQuestions, hideImport, deleteOldPreviews
+├── preview.ts          # Compares with the bank, selection, totals, filters and pages of a preview. Pure
+└── operations.ts       # prepareImport, getPreview, importQuestions, hideImport, deleteOldPreviews
 src/lib/exams/
 ├── index.ts
 ├── access.ts           # Lock of an exam, rights and the common beginning of every operation
@@ -51,6 +52,8 @@ src/lib/db/queries/
 ├── exam-release.ts         # The one definition of "released" (§7). Also for specs 7 to 10
 ├── practice-questions.ts   # 12.6. For spec 10
 ├── exam-view.ts            # Questions as a student may see them
+├── question-versions.ts    # The questions and versions that the operations read and write. Reads answer_keys: staff only
+├── question-imports.ts     # Previews and imports. With the correct answers: admin only
 ├── question-bank.ts        # Bank pages, random selection. Reads answer_keys: staff only
 └── exam-pages.ts           # Exam lists and exam page. Reads answer_keys: staff only
 src/app/api/subjects/[id]/question-imports/route.ts
@@ -584,10 +587,13 @@ The file is never written to the disk or the database.
 - The page keeps only the numbers whose selection differs from 6.6. It stays mounted while admin turns pages.
 - 6.10: the same `file_hash` in `question_imports` of this bank gives the date. When every question has the error "in the bank", the button is missing.
 - Only the admin who uploaded the file can open its preview.
+- A preview with more than 25,000,000 characters is refused as "too large". 5,000 questions of the full length have 20,000,000.
 
 ### 4.4 Import
 
-`importQuestions` locks the bank, compares the exact keys again and writes everything in one transaction, in parts of 500 rows, so that Prisma never blocks the server for long. A question that entered the bank meanwhile is left out and counted (6.9). Then the preview is deleted. A second confirmation finds the finished import with this ID and gives the same answer.
+`importQuestions` locks the bank, and only then reads the preview, because the same request could have been faster. It compares the exact keys again and writes everything in one transaction, with one `INSERT` for each table from one JSON text: a transaction may take only 10 seconds, also on a slow server. A question that entered the bank meanwhile is left out and counted (6.9). Then the preview is deleted. A second confirmation finds the finished import with this ID and gives the same answer, only without the number of skipped questions, which nothing stores.
+
+When every selected question entered the bank meanwhile, the answer is "0 imported, n skipped", nothing is written and the preview stays (F7). Without a selected question the answer is `academics.staleData`: the page has no button then. The action does not refresh the page after an import, because the preview is gone and the page still has to show the numbers.
 
 Old previews: `deleteOldPreviews` removes everything older than 23 hours, at each upload and once an hour in the timer of BL (`src/instrumentation-node.ts`).
 
