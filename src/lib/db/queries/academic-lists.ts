@@ -1,10 +1,10 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { fromColumn } from '@/lib/academics/calendar'
-import { accountsMatching } from './users'
+import { accountsMatching, namedLike } from './users'
 
 type Tx = Prisma.TransactionClient
 
-// What the admin pages of the academic structure show. Only reads: changes are in academic-changes.ts
+// What the pages of the academic structure show. Only reads: changes are in academic-changes.ts
 
 /** The latest year first */
 export async function findYears(tx: Tx) {
@@ -264,4 +264,87 @@ export function findMembershipsStartedBy(tx: Tx, actionIds: string[]) {
 
 export function findEndKinds(tx: Tx, studentId: string) {
   return tx.enrollment.findMany({ where: { studentId, endKind: { not: null } }, select: { id: true, endKind: true } })
+}
+
+// ---- For teachers. The permission is part of every query, so there is no way around it (20.5) ----
+
+const taughtBy = (teacherId: string): Prisma.OfferingWhereInput => ({ assignments: { some: { teacherId, endedOn: null } } })
+
+const TAUGHT = {
+  id: true,
+  semester: true,
+  subject: { select: { name: true } },
+  academicYear: { select: { startDate: true, endDate: true } },
+} satisfies Prisma.OfferingSelect
+
+export function countTaughtOfferings(tx: Tx, teacherId: string): Promise<number> {
+  return tx.offering.count({ where: taughtBy(teacherId) })
+}
+
+/** The latest year first, then by semester and subject */
+export function findTaughtOfferings(tx: Tx, teacherId: string, page: { skip: number; take: number }) {
+  return tx.offering.findMany({
+    where: taughtBy(teacherId),
+    select: {
+      ...TAUGHT,
+      classSubjects: {
+        where: { removedAt: null },
+        select: { class: { select: { name: true, studyYear: true } } },
+        orderBy: { class: { name: 'asc' } },
+      },
+      _count: { select: { enrollments: { where: { endedOn: null } } } },
+    },
+    orderBy: [{ academicYear: { startDate: 'desc' } }, { semester: 'asc' }, { subject: { name: 'asc' } }, { id: 'asc' }],
+    ...page,
+  })
+}
+
+type Taught = { teacherId: string; offeringId: string }
+
+export function findTaughtOffering(tx: Tx, { teacherId, offeringId }: Taught) {
+  return tx.offering.findFirst({ where: { ...taughtBy(teacherId), id: offeringId }, select: TAUGHT })
+}
+
+const taughtStudents = ({ teacherId, offeringId }: Taught): Prisma.EnrollmentWhereInput => ({
+  ...inOffering(offeringId),
+  offering: taughtBy(teacherId),
+})
+
+/** The classes that the students of the offering take it with */
+export function findTaughtClasses(tx: Tx, taught: Taught) {
+  return tx.class.findMany({
+    where: { memberships: { some: { enrollments: { some: taughtStudents(taught) } } } },
+    select: { id: true, name: true },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+  })
+}
+
+type StudentFilter = Taught & { search: string; classId?: string }
+const matching = ({ search, classId, ...taught }: StudentFilter): Prisma.EnrollmentWhereInput => ({
+  ...taughtStudents(taught),
+  membership: { student: namedLike(search), classId },
+})
+
+export function countTaughtStudents(tx: Tx, filter: StudentFilter): Promise<number> {
+  return tx.enrollment.count({ where: matching(filter) })
+}
+
+export function findTaughtStudents(tx: Tx, filter: StudentFilter, page: { skip: number; take: number }) {
+  return tx.enrollment.findMany({
+    where: matching(filter),
+    select: {
+      membership: { select: { student: { select: { id: true, fullName: true } }, class: { select: { name: true } } } },
+    },
+    orderBy: [{ membership: { student: { fullName: 'asc' } } }, { studentId: 'asc' }],
+    ...page,
+  })
+}
+
+/** Null: not a student of this offering, or not an offering of this teacher */
+export async function findTaughtStudent(tx: Tx, taught: Taught, studentId: string): Promise<{ fullName: string } | null> {
+  const row = await tx.enrollment.findFirst({
+    where: { ...taughtStudents(taught), studentId },
+    select: { membership: { select: { student: { select: { fullName: true } } } } },
+  })
+  return row && row.membership.student
 }

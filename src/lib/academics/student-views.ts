@@ -3,6 +3,7 @@ import { loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
 import { db } from '@/lib/db'
 import type { MessageKey } from '@/lib/i18n'
 import { hebronDay, type Day } from './calendar'
+import { isId } from './input'
 import { planMain } from './main-membership'
 import {
   countedYear, earlierEnrollments, enrollmentStatus, hasOffering, isOpen, leftOutSubjects, membershipStatus,
@@ -10,7 +11,7 @@ import {
 } from './rules'
 import { planSingle } from './single-subjects'
 import type { EnrollmentState, MembershipState, StudentState, StudyYear } from './state'
-import { getClassSummary, isId, pageNumber, PAGE_SIZE, pageOf, toClass, type ClassSummary } from './views'
+import { getClassSummary, pageNumber, PAGE_SIZE, pageOf, toClass, type ClassSummary } from './views'
 
 // What the admin pages show about students. The caller has checked that the user is an admin.
 // The state of a student never leaves this file: each function returns only what its page shows.
