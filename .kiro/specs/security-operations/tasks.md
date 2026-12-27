@@ -30,7 +30,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 6. No command prints or logs a secret, an address of a database, a phone number or an ID number, also not in an error (7.8). Each command has a test for it.
 7. Never add a step to the login, and no record or message about a login during an exam.
 
-**The prototype:** `prototype/` is the start for the code, not the finish. It has plain JavaScript with `pg`; the site uses Prisma and TypeScript. "Missing:" says what it does not have.
+**The prototype** was deleted with task 26; Git keeps it. "Prototype:" in a task below names the files that the task started from, and "Missing:" says what they did not have.
 
 **Marks:** 👤 **YOU** is a step for the project owner.
 
@@ -236,7 +236,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: everything
   - _Requirements: all_
 
-- [ ] 26. Delete the prototype and the experiments
+- [x] 26. Delete the prototype and the experiments
   - First check that nothing uses the folders and that each result has an equal test or a line in the design.
   - Files: `prototype/` and `experiments/` in this folder (deleted), `design.md`
   - Tests: type check; no file names the folders, except this plan
