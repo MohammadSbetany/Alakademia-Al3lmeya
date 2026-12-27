@@ -79,7 +79,7 @@ describe('logout', () => {
     expect(await redirectOf(logoutUser)).toBe('/login')
     expect(await readAccountSearch()).toBe('')
     expect(await readTeacherSearch()).toBe('')
-    expect(setCookieHeader()).not.toContain('0598887777')
+    expect(setCookieHeader()).not.toMatch(/-search=[^;]/)
     expect(setCookieHeader()).toMatch(/teacher-search=; Path=\/admin\/offerings; Expires=Thu, 01 Jan 1970/)
     expect(setCookieHeader()).toMatch(/account-search=; Path=\/admin\/accounts; Expires=Thu, 01 Jan 1970/)
   })
@@ -94,7 +94,7 @@ describe('logout', () => {
     expect(await redirectOf(logoutUser)).toBe('/login')
     expect(await readStudentSearch('c1')).toBe('')
     expect(await readClassSearch('c1')).toBe('')
-    expect(setCookieHeader()).not.toContain('0598887777')
+    expect(setCookieHeader()).not.toMatch(/-search=[^;]/)
   })
 
   it('forgets the names that a teacher or admin searched in an offering or an exam', async () => {
@@ -104,7 +104,7 @@ describe('logout', () => {
     await saveAttemptSearch('teacher', 'e1', 'word')
     expect(await redirectOf(logoutUser)).toBe('/login')
     expect([await readOfferingSearch('o1'), await readAttemptSearch('admin', 'e1'), await readAttemptSearch('teacher', 'e1')]).toEqual(['', '', ''])
-    expect(setCookieHeader()).not.toContain('word')
+    expect(setCookieHeader()).not.toMatch(/-search=[^;]/)
   })
 
   it('forgets the searches in the question banks, which are parts of questions', async () => {
@@ -114,7 +114,7 @@ describe('logout', () => {
     expect(await redirectOf(logoutUser)).toBe('/login')
     expect(await readQuestionSearch('admin', 'a')).toBe('')
     expect(await readQuestionSearch('teacher', 'b')).toBe('')
-    expect(setCookieHeader()).not.toContain('word')
+    expect(setCookieHeader()).not.toMatch(/-search=[^;]/)
     for (const area of ['admin', 'teacher']) {
       const gone = `${area}-question-search=; Path=/${area}/question-bank; Expires=Thu, 01 Jan 1970`
       expect(setCookieHeader()).toContain(gone)
@@ -141,6 +141,16 @@ describe('logout', () => {
     expect(log).toHaveBeenCalledOnce()
     expect(findSecrets(log.mock.calls)).toEqual([])
   })
+})
+
+// Next.js decodes a new cookie twice before it renders the page after a redirect, and "50%" stopped it with an error
+it('a search is saved without the sign %, whatever was typed', async () => {
+  await saveAccountSearch('50% علي')
+  await saveClassSearch('c1', '%41')
+  await saveQuestionSearch('teacher', 'b', '100%، 😀')
+  expect(setCookieHeader()).not.toContain('%')
+  expect([await readAccountSearch(), await readClassSearch('c1'), await readQuestionSearch('teacher', 'b')])
+    .toEqual(['50% علي', '%41', '100%، 😀'])
 })
 
 describe('the logout button', () => {
