@@ -120,6 +120,21 @@ function packed(listOf: (places: number[], start: number) => List, content = Buf
   return Buffer.concat([...pieces, list, Buffer.from(`startxref\n${start}\n%%EOF\n`)])
 }
 
+/** About 1 KB with 2 ** depth pages: each list of pages has the next list twice, down to a single page */
+export function endlessPages(depth: number): Buffer {
+  const lists = Array.from({ length: depth }, (_, i) => `<</Type/Pages/Count ${2 ** (depth - i)}/Kids[${`${i + 3} 0 R `.repeat(2)}]>>`)
+  let body = '%PDF-1.7\n'
+  let list = '' // Of the objects. Without it, pdfjs repairs the file and then finds only 2 pages
+  for (const [i, object] of ['<</Type/Catalog/Pages 2 0 R>>', ...lists, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]>>'].entries()) {
+    list += `${String(body.length).padStart(10, '0')} 00000 n \n`
+    body += `${i + 1} 0 obj\n${object}\nendobj\n`
+  }
+  const size = depth + 3
+  return Buffer.from(
+    `${body}xref\n0 ${size}\n0000000000 65535 f \n${list}trailer\n<</Size ${size}/Root 1 0 R>>\nstartxref\n${body.length}\n%%EOF\n`
+  )
+}
+
 // ---- The format ----
 
 function* build(

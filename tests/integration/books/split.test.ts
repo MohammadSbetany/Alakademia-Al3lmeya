@@ -7,7 +7,7 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SPLIT_LIMITS, splitPages, type SplitInput } from '@/lib/books/split'
 import { env } from '@/lib/config/env'
-import { brokenPage, cutPdf, longListPdf, noPages, picturePdf, testPdf, unpackingBomb, wrongStartxref } from '../../../scripts/test-pdf'
+import { brokenPage, cutPdf, endlessPages, longListPdf, noPages, picturePdf, testPdf, unpackingBomb, wrongStartxref } from '../../../scripts/test-pdf'
 
 const { processes } = vi.hoisted(() => ({ processes: { file: '', options: [] as object[] } }))
 vi.mock('node:child_process', async (original) => {
@@ -183,6 +183,13 @@ describe('the limits', () => {
     expect(await result).toEqual({ refused: 'damaged' })
     expect([pages.size, events.filter((event) => event !== 'read')]).toEqual([0, []])
     expect(await split(testPdf({ pages: 10_000 }), {}, { stepMs: -1 }).result).toEqual({ pageCount: 10_000, nextPage: 2 })
+  }, 60_000)
+
+  it('refuses a small file with a million pages', async () => {
+    expect(await split(endlessPages(10)).result).toEqual({ pageCount: 1024, nextPage: 1025 })
+    const { result, pages } = split(endlessPages(20))
+    expect(await result).toEqual({ refused: 'damaged' })
+    expect(pages.size).toBe(0)
   }, 60_000)
 
   it('reads a large picture in pieces', async () => {
