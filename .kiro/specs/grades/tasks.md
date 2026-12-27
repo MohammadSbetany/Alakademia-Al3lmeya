@@ -200,7 +200,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Opus. **Needs:** phase 5; task 19 also tasks 14 and 15.
 
-- [ ] 17. Release, fill the missing with zero, and end a release
+- [x] 17. Release, fill the missing with zero, and end a release
   - `releaseGrades()`, `fillWithZero()`, `endRelease()`.
   - Design: §7.5, §5.3. Prototype: `operations.ts`, `tests/grades/stories.test.ts`
   - Files: `src/lib/grades/operations.ts`, `tests/integration/grades/release.test.ts`

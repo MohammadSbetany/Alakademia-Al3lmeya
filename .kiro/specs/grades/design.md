@@ -722,9 +722,12 @@ All run in `runChange(ctx, work, null)`: no lock `academic-structure`. The first
 
 - The dialog sends, for each offering, the enrollments that it showed as ready, without those that admin took out (6.4). If one of them is not ready any more: `staleData`. Somebody who became ready meanwhile is not released unseen.
 - Nobody ready: 6.7. Everybody already released: success, nothing saved.
+- The operations check the limits of §11.4 too: 60 offerings, 1,000 students. With both at the limit, the dialog and the release together took 0.7 s.
+- The group of W46 to W48 has the name of the subject. When two offerings of one release have the same subject, the names of their classes follow it.
 - Each release writes the `USED` points, the release and one entry per student with the final grade.
 - Later students use the same action; the others are not touched (6.9). There is no check of dates (6.11).
-- `fillWithZero` saves an admin grade of 0 for each missing part. It sends the missing parts that the page showed; others now: `staleData`. No warning is needed, because a grade that is not ready is not final. The student sees nothing of it before the release, except where 12.3 shows the exam already.
+- `fillWithZero` saves an admin grade of 0 for each missing part. It sends the missing parts that the page showed; others now: `staleData`. No warning is needed, because a grade that is not ready is not final. The student sees nothing of it before the release, except where 12.3 shows the exam already. A student who left cannot be filled.
+- `endRelease` leaves W49 out only for the grades whose release it ends (6.10).
 
 ### 7.6 Waiting results
 
