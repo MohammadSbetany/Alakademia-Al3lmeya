@@ -4,7 +4,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 ## Now
 
-- **Login changes (2026-12-27, owner):** only phone number + ID number, no password, no activation code, for every role. The brief and the requirements are changed. The accounts subagent changes design, tasks, database, code and tests in `lane/accounts`. Do this before other work on accounts.
+- **Login (2026-12-27, owner):** only phone number + ID number, no password, no activation code, for every role. Built (tasks 45 to 50), on `master`, and the migration is applied to `alakademia_dev`. A separate security reviewer attacks it and the account pages in `lane/review-auth`.
 - Spec 1, `foundation-auth`: tasks 1 to 36, 38, 43 and 44 are on `master` and reviewed. Next: 39 and 40 (browser tests of the account pages and permissions), 37 and 41 (with the project owner), 42.
 - Spec 2, `academic-structure`: tasks 1 to 9 of 58 are on `master` and reviewed, and the migrations are applied to `alakademia_dev`. Next: phase 3 (task 10).
 - Document agents: design of spec 6. All requirements are written.
@@ -15,7 +15,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 | # | Spec | Status |
 |---|------|--------|
-| 1 | foundation-auth | Building, 39 of 44 tasks done |
+| 1 | foundation-auth | Building. Tasks 45 to 50 (new login) are done; 37, 39 to 42 are open |
 | 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building, 9 of 58 tasks done. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
 | 3 | books-library | Requirements (128 criteria) and design approved. Next: tasks.md. `prototype/` in the spec folder is the tested start for the code. Host must allow answers of up to 60 minutes, so not Vercel |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
@@ -84,6 +84,8 @@ The project owner may be running `npm run dev` in the main folder. Run builds an
 
 ## To check before hosting
 
+- When old `login_attempts` are cleaned up, keep the successful ones longer: they are the only record of who logged in from where, and login has no password.
+- `VACUUM FULL users` is not needed on a new production database. Old password hashes existed only on the development computer.
 - The connection pooler must accept the startup options `TimeZone`, `lock_timeout` and `idle_in_transaction_session_timeout`.
 - The proxy must replace the trusted IP header, not add to it.
 - `login_attempts` and `rate_limit_locks` grow forever: add a cleanup job.
