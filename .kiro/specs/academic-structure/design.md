@@ -71,7 +71,7 @@ New fields in `User`:
   recitationChanges   Year3RecitationChange[]
 ```
 
-New enums and models:
+New enums and models. In `schema.prisma` the comments are in English: the generated client in `src/` contains the schema, and `ar.ts` must stay the only file there with Arabic text.
 
 ```prisma
 enum Semester {
@@ -741,7 +741,9 @@ export type Change = {
 export const fail = (error: MessageKey, field?: string) => ({ success: false as const, error, field })
 
 class Rollback extends Error {
-  constructor(readonly outcome: Outcome<never>) { super('rollback') }
+  // Not `constructor(readonly outcome)`: Node.js runs the scripts, such as the seed, without that syntax
+  readonly outcome: Outcome<never>
+  constructor(outcome: Outcome<never>) { super('rollback'); this.outcome = outcome }
 }
 
 type AdapterCause = { kind?: string; originalCode?: string }
@@ -752,6 +754,8 @@ function findCause(error: unknown): 'deadlock' | 'busy' | 'duplicate' | null {
   const { cause } = (error.meta?.driverAdapterError ?? {}) as { cause?: AdapterCause }
   if (error.code === 'P2034' || cause?.kind === 'TransactionWriteConflict') return 'deadlock'
   if (cause?.originalCode === '55P03') return 'busy' // Waited longer than lock_timeout
+  // Other changes that wait used up all connections
+  if (error.code === 'P2028' && error.message.includes('Unable to start a transaction')) return 'busy'
   return error.code === 'P2002' ? 'duplicate' : null
 }
 
@@ -806,13 +810,13 @@ export async function runChange<T>(
 | Class subject removed while a student is added | Either the student is enrolled first and the removal ends it, or the subject is gone and the answer is `staleData` |
 | Shared offerings, year change of a class | "Serves another class" cannot change between check and save |
 
-**With `foundation-auth`:** deactivating an account locks all admin rows and then the selected user. An operation of this spec needs share locks on users for its foreign keys. Without rule 2 both could wait for each other: the test produced a deadlock in 5 of 5 rounds. With rule 2 there were none in 60 mixed rounds, measured with PostgreSQL's own counter. The `FOR SHARE` also means that an admin or teacher who was just deactivated changes nothing.
+**With `foundation-auth`:** deactivating an account locks all admin rows and then the selected user. An operation of this spec needs share locks on users for its foreign keys. Without rule 2 both could wait for each other: the test produced a deadlock in 5 of 5 rounds. With rule 2 there were none in 60 mixed rounds, measured with PostgreSQL's own counter. The `FOR SHARE` also means that an admin or teacher who was just deactivated changes nothing. The real `deactivateAccount` locks the rows with `FOR NO KEY UPDATE`, which does not block foreign keys, so the deadlock above needs a stronger lock such as `FOR UPDATE`. Rule 2 covers both, and the tests run 60 rounds with each.
 
 **Why `READ COMMITTED`:** with `REPEATABLE READ`, PostgreSQL takes the snapshot before the wait for the lock. The waiting transaction would then not see what the one before it saved. The test shows it: the third transaction saw 0 earlier rows instead of 2.
 
 **Repeating:** a deadlock rolls everything back, so `runChange` tries up to 3 times. It should never happen; the retry is for mistakes in later specs. A deadlock in a raw query arrives as `P2010`, not `P2034`, so both are checked.
 
-**Waiting:** `lock_timeout` is 5 seconds in the shared database client. After that admin sees `auth.busy`, "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات".
+**Waiting:** `lock_timeout` is 5 seconds in the shared database client. After that admin sees `auth.busy`, "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات". The same happens when waiting changes used up all connections and no new transaction can start for 5 seconds.
 
 **Reading pages** takes no lock. A page can be old by the time admin clicks, and the operation checks again.
 
@@ -1084,7 +1088,7 @@ An enrollment **counts** when `ended_on` is empty. Since "أُضيف بالخط�
 
 - **Repeat:** the student has a completed enrollment in the same subject in an earlier semester. "Earlier" compares the start of the academic year, then the semester. The links of 10.7 are these enrollments. They are not stored, because student and subject already connect them, and a stored link would be wrong after a correction.
 - **Left out:** an open subject of a main class, where the membership has not ended early and is not a mistake, and the student has no counting enrollment in this subject in any class. A subject that was added after the year result is not left out (10.9). If the result is withdrawn, the student is in the class again and the subject is left out from then on.
-- **Counted year:** repeat → the year of the first completed enrollment; else left out in **another** class → the study year of that class; else main membership → the study year of the class; else admin chooses.
+- **Counted year:** repeat → the year of the first completed enrollment; else left out → the study year of that class, except for a main membership in this same class, which is the next case; else main membership → the study year of the class; else admin chooses.
 
 ```typescript
 const semesterKey = (o: OfferingState) => `${o.year.startDate} ${o.semester === 'FIRST' ? 1 : 2}`
@@ -1130,11 +1134,11 @@ export function countedYear(
 ): CountedYear | null {
   const first = earlierEnrollments(s, offering, today).find((e) => e.id !== exceptEnrollmentId)
   if (first) return { year: first.countedStudyYear, source: 'REPEAT' }
-  // The class of the enrollment itself is the normal case 10.4, not a left-out subject
-  const missed = leftOutSubjects(s, exceptEnrollmentId)
-    .find((l) => l.subjectId === offering.subjectId && l.classId !== via.classId)
-  if (missed) return { year: missed.studyYear, source: 'LEFT_OUT' }
-  return via.kind === 'MAIN' ? { year: via.studyYear, source: 'CLASS' } : null
+  const main = via.kind === 'MAIN'
+  const missed = leftOutSubjects(s, exceptEnrollmentId).find((l) => l.subjectId === offering.subjectId)
+  // A subject of the main class itself is the normal case 10.4, not a left-out subject
+  if (missed && !(main && missed.classId === via.classId)) return { year: missed.studyYear, source: 'LEFT_OUT' }
+  return main ? { year: via.studyYear, source: 'CLASS' } : null
 }
 ```
 
@@ -1261,9 +1265,7 @@ One thin action per operation. Example:
 
 import { refresh } from 'next/cache'
 import { z } from 'zod'
-import { fail, type Outcome } from '@/lib/academics/change'
-import { addStudents, type AddResult } from '@/lib/academics/main-membership'
-import { authorizeChange } from '@/lib/academics/server-context'
+import { addStudents, authorizeChange, fail, type AddResult, type Outcome } from '@/lib/academics'
 
 const input = z.strictObject({
   classId: z.uuid(),
@@ -1303,7 +1305,7 @@ If the check of a field fails, the action returns the message of this field, for
 
 `strictObject` refuses unknown fields, so a client cannot send a role, an actor or `automatic`. Create actions redirect to the new page. The others call `refresh()`; the pages read cookies, so they are never cached.
 
-The scan test `tests/unit/auth/authorization-coverage.test.ts` accepts only `await requireAuth()` followed by `requireRole(user, [...])`. It must also accept an action that starts with `await authorizeChange([...])` and returns when the result is null. Pages keep the first form.
+The scan test `tests/unit/auth/authorization-coverage.test.ts` accepts only `await requireAuth()` followed by `requireRole(user, [...])`. It must also accept an action that starts with these two lines: `const ctx = await authorizeChange([...])` and `if (!ctx) return fail('auth.actionForbidden')`. Pages and routes keep the first form. Another scan test, `tests/unit/academics/writes.test.ts`, refuses writes to the new tables outside the operations and query files, and raw SQL without parameters.
 
 No operation runs when a page opens (11.12). Previews on pages use only the pure functions.
 
@@ -1543,6 +1545,8 @@ export const academicsMessages = {
 Everything after "NEW TEXTS" is not in the requirements and needs the review of the project owner.
 
 ## 13. Audit entries
+
+The operations write their entries with `recordChange(change, entries)` in `change.ts`. It adds the user, the IP address and `automatic`, and hides long numbers in `reason`.
 
 The actions of 21.1 join the type `AuditAction`. A new `recordAuditLogs(tx, entries)` writes many entries with one `createMany`, through a new `createAuditLogs` in `src/lib/db/queries/audit-logs.ts`; `recordAuditLog` stays.
 

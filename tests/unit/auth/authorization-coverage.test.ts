@@ -48,7 +48,7 @@ function check(file: string, source: string): Entry[] {
     // Next.js calls generateMetadata() on its own, so the check of the page does not protect it
     if (isPage && !/^(default|\W)/.test(part) && !name.startsWith('generate')) continue
     if (isRoute && /^\w+$/.test(name) && !HTTP_METHODS.includes(name)) continue
-    entries.push({ id: isPage && part.startsWith('default') ? file : `${file}#${name}`, problem: findProblem(file, part) })
+    entries.push({ id: isPage && part.startsWith('default') ? file : `${file}#${name}`, problem: findProblem(file, part, isActions) })
   }
   if (entries.length === before) entries.push({ id: file, problem: 'no export was found' })
   return entries
@@ -59,7 +59,15 @@ function check(file: string, source: string): Entry[] {
 const PARAMETERS = /\((?:[^()]|\([^()]*\))*\)(?:: Promise<[^()]*?>)?/.source
 const FIRST = new RegExp(`^(?:default )?async function \\w+${PARAMETERS} \\{\\s*const \\{ user \\} = await requireAuth\\(\\);?(.*)`, 's')
 
-function findProblem(file: string, part: string): string | null {
+// An action of the academic structure answers a wrong role with a message instead of a redirect (its 20.2).
+// The answer must follow at once, because authorizeChange() only returns null then.
+const AUTHORIZE_CHANGE = new RegExp(
+  `^async function \\w+${PARAMETERS} \\{\\s*const (\\w+) = await authorizeChange\\(\\[[^\\]]+\\]\\);?` +
+    `\\s*if \\(!\\1\\) return fail\\('auth\\.actionForbidden'\\)`
+)
+
+function findProblem(file: string, part: string, isAction: boolean): string | null {
+  if (isAction && AUTHORIZE_CHANGE.test(part)) return null
   const rest = part.match(FIRST)?.[1]
   if (rest === undefined) return 'must be an async function that starts with `const { user } = await requireAuth()`'
   if (!ANY_ROLE.includes(file) && !/^\s*requireRole\(user, \[/.test(rest)) return 'must call `requireRole(user, [...])` next'
@@ -116,6 +124,35 @@ describe('the scan', () => {
     expect(bad(actions, `'use server'\nexport async function a(\n  _: E | null,\n  form: FormData\n): Promise<Result<{ id: string }>> {\n${BOTH}}\n`)).toEqual([])
     expect(check('src/app/x/layout.tsx', 'export default function X({ children }) {\n}\n')).toEqual([])
     expect(check('src/lib/x.ts', action('a', ''))).toEqual([])
+  })
+
+  const CHANGE = `  const ctx = await authorizeChange(['ADMIN'])\n`
+  const STOP = `  if (!ctx) return fail('auth.actionForbidden')\n`
+
+  it('accepts an action that starts with authorizeChange() and stops for a wrong role', () => {
+    const long = `export async function b(\n  raw: unknown\n): Promise<Outcome<null>> {\n${CHANGE}${STOP}  return save(ctx, raw)\n}\n`
+    expect(bad(actions, `'use server'\n${action('a', CHANGE + STOP)}${long}`)).toEqual([])
+  })
+
+  it.each([
+    ['without the answer for a wrong role', CHANGE],
+    ['with a check in a comment', `  // const ctx = await authorizeChange(['ADMIN'])\n${STOP}`],
+    ['with the answer in a comment', `${CHANGE}  // if (!ctx) return fail('auth.actionForbidden')\n`],
+    ['that goes on when the result is null', `${CHANGE}  if (!ctx) console.log('no')\n`],
+    ['that looks at another variable', `${CHANGE}  if (!raw) return fail('auth.actionForbidden')\n`],
+    ['that answers too late', `${CHANGE}  await save(ctx)\n${STOP}`],
+    ['that changes data first', `  await save()\n${CHANGE}${STOP}`],
+    ['that starts a change first', `  save()\n${CHANGE}${STOP}`],
+    ['with the check inside a condition', `  if (raw) {\n  ${CHANGE}  ${STOP}  }\n`],
+    ['without a role', `  const ctx = await authorizeChange([])\n${STOP}`],
+    ['that does not wait for the check', `  const ctx = authorizeChange(['ADMIN'])\n${STOP}`],
+  ])('refuses an action %s', (_case, body) => {
+    expect(bad(actions, `'use server'\n${action('a', body)}`)).toEqual([`${actions}#a`])
+  })
+
+  it('refuses authorizeChange() in pages and routes, which must redirect', () => {
+    expect(bad(page, `export default async function X() {\n${CHANGE}${STOP}}\n`)).toEqual([page])
+    expect(bad(route, action('GET', CHANGE + STOP))).toEqual([`${route}#GET`])
   })
 
   it.each([

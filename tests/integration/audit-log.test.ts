@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { recordAuditLog } from '@/lib/audit'
+import { recordAuditLog, recordAuditLogs, type AuditEntry } from '@/lib/audit'
 import { db } from '@/lib/db'
 import { computeIdNumberHmac } from '@/lib/security'
 import { captureOutput, expectNoSecrets, findSecrets } from './setup/no-secrets'
@@ -125,6 +127,42 @@ describe('recordAuditLog', () => {
     expect(
       await db.auditLog.findFirst({ where: { action: 'account_name_updated' } })
     ).toMatchObject({ userId: null, ipAddress: null, details: {} })
+  })
+})
+
+it('knows every audit action of academic-structure', () => {
+  const read = (file: string) => readFileSync(join(import.meta.dirname, '../..', file), 'utf8')
+  const requirements = read('.kiro/specs/academic-structure/requirements.md')
+  const table = requirements.slice(requirements.indexOf('\n21.1 '), requirements.indexOf('\n21.2 '))
+  const actions = [...table.matchAll(/`(\w+)`/g)].map(([, action]) => action)
+  expect(actions).toHaveLength(26)
+  const known = read('src/lib/audit/index.ts')
+  expect(actions.filter((action) => !known.includes(`| '${action}'\n`))).toEqual([])
+})
+
+describe('recordAuditLogs', () => {
+  const entry = (details: AuditEntry['details'], userId: string | null = null): AuditEntry => ({
+    userId,
+    action: 'class_student_added',
+    details,
+    ipAddress: '203.0.113.6',
+  })
+  const saved = () => db.auditLog.findMany({ where: { action: 'class_student_added' } })
+
+  it('saves all entries', async () => {
+    await db.$transaction((tx) => recordAuditLogs(tx, [entry({ n: 1 }), entry({ n: 2 })]))
+    const entries = await saved()
+    expect(entries.map(({ details }) => details)).toEqual(expect.arrayContaining([{ n: 1 }, { n: 2 }]))
+    expect(entries).toHaveLength(2)
+    expect(entries[0]).toMatchObject({ userId: null, ipAddress: '203.0.113.6' })
+  })
+
+  it('saves none when one of them fails', async () => {
+    const before = await saved()
+    const noSuchUser = '00000000-0000-4000-8000-000000000000'
+    const change = db.$transaction((tx) => recordAuditLogs(tx, [entry({ n: 3 }), entry({ n: 4 }, noSuchUser)]))
+    await expect(change).rejects.toMatchObject({ code: 'P2003' })
+    expect(await saved()).toEqual(before)
   })
 })
 

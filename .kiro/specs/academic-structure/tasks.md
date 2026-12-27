@@ -37,34 +37,35 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §2, §5, §6, §12, §13.
 
-- [ ] 1. Add the tables of the academic structure
+- [x] 1. Add the tables of the academic structure
   - Copy the schema of §2.1 and create the migration. Also write the exception for calendar days in `database.md`. If Prisma asks to reset `alakademia_dev`, stop and ask.
   - Prototype: `prisma/schema.prisma`, `prisma/migrations/20270101000000_academic_structure/`. In both, `result_on` becomes `result_at`
   - Files: `prisma/schema.prisma`, `prisma/migrations/<timestamp>_academic_structure/migration.sql`, `.kiro/steering/database.md`, `tests/integration/schema.test.ts`
   - Tests: the catalog has exactly the designed tables, columns, indexes, foreign keys and enums; every moment is `timestamptz(3)`, and only the calendar days are `date`; `prisma migrate status` is up to date on `alakademia_dev`; the old tests still pass
+  - Still open: the check of `prisma migrate status` on `alakademia_dev`. The project manager applies the migrations there after the merge. The builder checked it only on an own test database
   - _Requirements: 2.2, 5.8, 5.9, 6.2, 10.1, 14.2, 16.16, 21.9_
 
-- [ ] 2. Add the constraints, triggers and Arabic sorting
+- [x] 2. Add the constraints, triggers and Arabic sorting
   - Copy the SQL of §2.3 into its own migration. From `world.ts` take only the helpers that create rows; the others need `change.ts` and follow in task 5.
   - Prototype: `prisma/migrations/20270101000100_academic_structure_rules/`, `tests/constraints.test.ts`, `tests/world.ts`
   - Files: `prisma/migrations/<timestamp>_academic_structure_rules/migration.sql`, `tests/integration/academics/world.ts`, `tests/integration/academics/constraints.test.ts`
   - Tests: each constraint and partial unique index refuses bad data; parallel inserts without the lock save only one row; DELETE and TRUNCATE fail on all 12 tables, UPDATE on the 3 unchangeable ones; a user with history cannot be deleted; أحمد and إبراهيم are sorted correctly; `prisma migrate diff` finds no difference
   - _Requirements: 2.6, 2.7, 2.8, 2.9, 3.3, 3.7, 4.5, 4.12, 5.4, 6.4, 7.8, 8.5, 11.9, 20.11_
 
-- [ ] 3. Add calendar days and the warning logic
+- [x] 3. Add calendar days and the warning logic
   - Prototype: `src/lib/academics/calendar.ts`, `src/lib/academics/warnings.ts`, the first test of `tests/scenarios.test.ts`
   - Files: `src/lib/academics/calendar.ts`, `src/lib/academics/warnings.ts`, `tests/unit/academics/calendar.test.ts`, `tests/unit/academics/warnings.test.ts`, `tests/integration/academics/calendar.test.ts`
   - Tests: the day in Hebron just before and after midnight, in summer, in winter and when the clock changes; `startOfDay` is equal to PostgreSQL for all days from 2024 to 2035; the same warnings are accepted, other numbers or names are not; a student taken out; warnings that are gone; an automatic change goes on only with W13
   - _Requirements: 1.2, 1.3, 1.5, 1.6, 1.8, 1.11, 2.5_
 
-- [ ] 4. Add the texts and the warning texts
+- [x] 4. Add the texts and the warning texts
   - Add the messages of §12, `fillText` and `warningText`. Add `auth.actionForbidden` to the error table in the design of `foundation-auth`, because a test compares both.
   - Prototype: `src/lib/i18n/messages/academics.ts` (goes into `ar.ts`), `src/lib/i18n/warnings.ts`
   - Files: `src/lib/i18n/messages/ar.ts`, `src/lib/i18n/warnings.ts`, `src/lib/i18n/index.ts`, `.kiro/specs/foundation-auth/design.md`, `tests/unit/i18n/messages.test.ts`, `tests/unit/i18n/warnings.test.ts`
   - Tests: every quoted Arabic text, warning, reason and label of the requirements exists exactly; each warning text gets its numbers and names; no `{…}` is left over
   - _Requirements: 1.2, 15.2, 17.1, 18.10_
 
-- [ ] 5. Add `runChange` and the audit entries
+- [x] 5. Add `runChange` and the audit entries
   - One transaction, the lock through `waitForKeys`, the row of the acting user, up to 3 tries (§6.1). Add the audit actions of 21.1 and `recordAuditLogs`. Hide long numbers in a reason.
   - Prototype: `src/lib/academics/change.ts`, `tests/parallel.test.ts`, `at`, `codes` and `confirm` in `tests/world.ts`
   - Files: `src/lib/academics/change.ts`, `src/lib/academics/index.ts`, `src/lib/audit/index.ts`, `src/lib/db/queries/audit-logs.ts`, `src/lib/db/queries/academic-changes.ts`, `tests/integration/academics/world.ts`, `tests/integration/academics/change.test.ts`, `tests/integration/audit-log.test.ts`
@@ -75,26 +76,26 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §4, §8, §9, §10.3, §11.
 
-- [ ] 6. Load the state of students and classes
+- [x] 6. Load the state of students and classes
   - Prototype: `src/lib/academics/state.ts`. Correct it: `resultAt` is a moment, and an enrollment has `startActionId`
   - Files: `src/lib/db/queries/academic-state.ts`, `src/lib/academics/state.ts` (types only), `tests/integration/academics/state.test.ts`
   - Tests: every field of a student with several classes, a result, a mistake and a moved enrollment; the number of queries is the same for 1 and 100 students; only the recitation entry in use counts
   - _Requirements: 16.8, 21.9_
 
-- [ ] 7. Add the status rules
+- [x] 7. Add the status rules
   - `membershipStatus`, `enrollmentStatus`, `endingWith`, the latest main membership, the label of a class for the student, W1 and W8, W11, allowed start days.
   - Prototype: first and last part of `src/lib/academics/rules.ts`. Correct the status and add `endingWith` from §4
   - Files: `src/lib/academics/rules.ts`, `tests/unit/academics/status.test.ts`
   - Tests: each row of 17.1, also a result after a leaving; `endingWith` one day before, on and after the last day of a semester; an ended membership has no active enrollment, on the last day itself and after a later change of the semester dates; a class with an open and an ended membership; W1 with the real count, and none when the count stays the same or falls; W11 only for the first main membership in year 3; start days before, in and after the year
   - _Requirements: 2.5, 2.11, 9.1, 9.2, 11.6, 13.7, 16.12, 16.14, 17.1, 17.2_
 
-- [ ] 8. Add repeats, left-out subjects and the counted study year
+- [x] 8. Add repeats, left-out subjects and the counted study year
   - Prototype: middle part of `src/lib/academics/rules.ts`. Correct `leftOutSubjects` from §8.1
   - Files: `src/lib/academics/rules.ts`, `tests/unit/academics/counted-year.test.ts`
   - Tests: all four sources of the counted year; a subject that ended early is no repeat; mistakes are ignored; a subject left out in two classes is listed once; not left out when it was removed, when the membership ended early, or when it was added after the result, also on the same day; left out again when the result is withdrawn
   - _Requirements: 10.2, 10.3, 10.4, 10.7, 10.8, 10.9, 10.10, 12.12, 15.11_
 
-- [ ] 9. Check permissions for actions of this spec
+- [x] 9. Check permissions for actions of this spec
   - Add `authorizeChange`. The scan test accepts it only at the start of a Server Action, and only if the action stops when the result is null. `next-mocks.ts` gets `headers()` and `refresh()` if they are missing. Add a test that finds writes to the new tables outside `src/lib/academics/` and `src/lib/db/queries/`.
   - Prototype: `src/lib/academics/server-context.ts`
   - Files: `src/lib/academics/server-context.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/unit/academics/writes.test.ts`, `tests/integration/setup/next-mocks.ts`, `tests/integration/academics/authorize.test.ts`
