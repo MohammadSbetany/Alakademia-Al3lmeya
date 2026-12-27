@@ -124,6 +124,15 @@ describe('history', () => {
     await expect(exam(submitted, { score: 5 })).rejects.toThrow(REFUSED)
   })
 
+  it('refuses a late answer also when a temporary table has the name of the practice exams', async () => {
+    const run = db.$transaction(async (tx) => {
+      await tx.$executeRaw`CREATE TEMPORARY TABLE practice_exams ON COMMIT DROP AS
+        SELECT id, NULL::timestamptz AS submitted_at, NULL::timestamptz AS replaced_at FROM practice_exams`
+      await tx.$executeRaw`UPDATE practice_questions SET option_key = 3 WHERE practice_exam_id = ${submitted}::uuid`
+    })
+    await expect(run).rejects.toThrow('This practice exam has ended')
+  })
+
   it('refuses other questions, another student or another text', async () => {
     const changes: (() => Promise<unknown>)[] = [
       () => answer(open, { version: 2 }), () => answer(open, { place: 2 }), () => exam(open, { studentId: s.students[1] }),

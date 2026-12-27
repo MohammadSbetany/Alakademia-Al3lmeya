@@ -94,6 +94,7 @@ model LoginAttempt {
   @@index([phoneNumber, attemptedAt])
   @@index([idNumberHmac, attemptedAt])
   @@index([ipAddress, attemptedAt])
+  @@index([attemptedAt]) // For the cleanup
   @@map("login_attempts")
 }
 
@@ -1121,4 +1122,24 @@ model SemesterRecitationChange {
 
   @@index([recitationId])
   @@map("semester_recitation_changes")
+}
+
+// ---- Operation of the site ----
+
+/// What the site remembers about itself. The backup role can read it, but not change it
+model SiteState {
+  name      String   @id // "cleanup": the last run without a failure. "secret_check": the check value of HMAC_SECRET
+  value     String
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+
+  @@map("site_state")
+}
+
+/// The only table that the backup role can write. The site only reads it
+model BackupNote {
+  name    String   @id // "database", "daily:2026-12-27", "monthly:2026-12" or "book:<file id>"
+  bytes   BigInt
+  savedAt DateTime @map("saved_at") @db.Timestamptz(3)
+
+  @@map("backup_notes")
 }

@@ -122,3 +122,12 @@ it('allows a later end while it runs, and an answer one millisecond before the d
   await newAnswer(runs, { savedAt: new Date(at('11:00').getTime() - 1) })
   await newIntro({ text: 'ا'.repeat(1000) })
 })
+
+it('refuses a late answer also when a temporary table has the name of the attempts', async () => {
+  const run = db.$transaction(async (tx) => {
+    await tx.$executeRaw`CREATE TEMPORARY TABLE exam_attempts ON COMMIT DROP AS
+      SELECT id, NULL::text AS end_kind, 'infinity'::timestamptz AS ends_at FROM exam_attempts`
+    await tx.$executeRaw`UPDATE exam_answers SET option_key = 3 WHERE attempt_id = ${sent}::uuid`
+  })
+  await expect(run).rejects.toThrow('This attempt has ended')
+})

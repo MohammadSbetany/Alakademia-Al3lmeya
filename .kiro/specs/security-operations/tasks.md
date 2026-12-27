@@ -72,7 +72,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 
 **Model:** Opus. Use the skill `supabase-postgres-best-practices`.
 
-- [ ] 5. Add the two tables, the index and the function for the rights
+- [x] 5. Add the two tables, the index and the function for the rights
   - `site_state`, `backup_notes`, the index, `set_site_rights()`. Look for every `delete` in `src/lib/db/queries` of all specs, also 8 to 10, and complete the list.
   - Design: §4.1, §4.2. Prototype: `rights.sql`. Missing: the Prisma models, the tables of the later specs
   - Files: `prisma/schema.prisma`, one folder in `prisma/migrations/`, `tests/integration/schema.test.ts`

@@ -117,16 +117,21 @@ The login limits look 15 minutes back and the oldest deleted row is 30 days old,
 | App | The site, `create-admin`, `end-sessions`, `add-secret` | Below |
 | Backup | `backup` | SELECT on all tables; INSERT and UPDATE on `backup_notes` |
 
-The rule for the app (`prototype/rights.sql`), measured on the 41 tables of the lab:
+The rule for the app, with the 50 tables of all specs (task 5):
 
 - SELECT on all, also `_prisma_migrations` and `backup_notes`, where it is the only right.
-- INSERT on the other 39.
-- UPDATE on 29. Not where a trigger refuses every UPDATE: the function finds these by the trigger.
+- INSERT on the other 48.
+- UPDATE on 35. Not where a trigger refuses every UPDATE: the function finds these by the trigger.
 - DELETE on 6, a list in the function: `sessions`, `login_attempts`, `rate_limit_locks`, `import_previews`, `book_uploads`, `exam_intro_questions`. Parts of an upload go with their upload by the foreign key, which needs no right.
 
 The first version took the DELETE right only from tables with a trigger. The app could then delete rows of `users` and `reading_positions`, which no code does. So the list says what is allowed, not what is forbidden.
 
 `FOR UPDATE` and `FOR SHARE` need the right to UPDATE. A table that never changes must therefore never be locked by a row; its parent is locked instead. No code does it today.
+
+Two more things that task 5 found:
+
+- **Temporary tables.** Every role may create them by default, and a temporary table comes before a real one with the same name. The triggers `refuse_late_answer` and `refuse_late_practice_answer` look into another table with the rights of the caller, so a false `exam_attempts` made the database accept an answer after the deadline. Now these two functions have a fixed `search_path` with `pg_temp` at the end, and the function for the rights also takes away TEMPORARY and CREATE on the database and CREATE on the schema, from everybody. A new trigger function that reads a table needs the fixed `search_path` too.
+- **The owner of the tables may not own the database** on some hosts. Then PostgreSQL answers the REVOKE on the database only with a warning, and everything else works.
 
 A later migration that adds a table where rows are removed replaces the function with a longer list. The test of 3.12 has the exact list, so a new table fails it until somebody decides.
 
