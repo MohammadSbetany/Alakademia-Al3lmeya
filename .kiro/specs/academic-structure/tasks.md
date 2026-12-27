@@ -324,8 +324,8 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: an automatic result of a subject-only membership with an active subject is saved, the same by admin is `staleData`; an automatic change of it with a later main class goes on, the same for a main class stops with W17; an automatic withdrawal for a subject-only membership, also of a deactivated student; an error in `afterCommit` leaves the saved change and the answer as they are; `afterCommit` runs once after a deadlock, and not after a refused change; the three calls of `placeAfter()`; the semester of a left-out subject
   - _Requirements: 8.11, 14.12, 14.13, 21.10_
 
-- [ ] 39. Place a student in the new year
-  - Also the waiting list query and its reasons. Split `placeStudentIn` into `planPlacement(tx, input)` and saving.
+- [x] 39. Place a student in the new year
+  - Also the waiting list query and its reasons. Split `placeStudentIn` into `planPlacement(tx, input, today)` and saving.
   - Prototype: `placeStudent` in `src/lib/academics/main-membership.ts`, `waitingStudents` in `src/lib/academics/access.ts`, example A and the automatic test in `tests/scenarios.test.ts`
   - Files: `src/lib/academics/main-membership.ts`, `src/lib/academics/access.ts`, `src/lib/db/queries/academic-lists.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/placement.test.ts`
   - Tests: example A of §8.2; every reason of 15.2, also several at once; ناجح in year 4 is not on the list; W1, W4, W8, W9, W10, W11, W15 and W18; an error in one single subject saves nothing; all, some and none of the subjects again; two placements at the same time

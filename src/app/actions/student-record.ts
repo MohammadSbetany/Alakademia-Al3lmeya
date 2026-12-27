@@ -2,7 +2,7 @@
 
 import { z } from 'zod'
 import {
-  authorizeChange, changeCountedYear, changeInput, endEnrollment, enrollInSubject, fail, replaceSubject, runAction,
+  authorizeChange, changeCountedYear, changeInput, endEnrollment, enrollInSubject, fail, placeStudent, replaceSubject, runAction,
   transferStudent, undoEnrollment, type Outcome,
 } from '@/lib/academics'
 
@@ -30,6 +30,21 @@ const singleSubject = {
 }
 
 const newSubject = z.strictObject({ studentId: id, ...singleSubject, confirmed })
+
+const placement = z.strictObject({
+  membershipId: id,
+  classId: id,
+  offeringIds: z.array(id).max(20),
+  singles: z.array(z.strictObject(singleSubject)).max(20),
+  confirmed,
+})
+
+/** `membershipId` is the old main membership with the year result. The result has the new one */
+export async function placeStudentAction(raw: unknown): Promise<Outcome<{ membershipId: string }>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, placement, raw, placeStudent)
+}
 
 /** One subject, also of another class or study year */
 export async function enrollInSubjectAction(raw: unknown): Promise<Outcome<{ enrollmentId: string }>> {

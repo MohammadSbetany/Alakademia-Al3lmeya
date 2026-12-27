@@ -1,4 +1,4 @@
-import type { Prisma } from '@/generated/prisma/client'
+import { Prisma } from '@/generated/prisma/client'
 import { fromColumn } from '@/lib/academics/calendar'
 import { accountsMatching, namedLike } from './users'
 
@@ -244,6 +244,37 @@ export function findStudentAccount(tx: Tx, id: string) {
     where: { id, role: 'STUDENT' },
     select: { id: true, fullName: true, deactivatedAt: true },
   })
+}
+
+/**
+ * 15.1: the students whose latest main class has a year result, without those who passed study year 4.
+ * The latest one is chosen first: an older class with a result does not make a student wait.
+ */
+const waiting = (withDeactivated: boolean) => Prisma.sql`
+  (SELECT DISTINCT ON (student_id) id, student_id, class_id, result FROM class_memberships
+    WHERE kind = 'MAIN' AND mistake_action_id IS NULL ORDER BY student_id, opened_at DESC) m
+  JOIN classes c ON c.id = m.class_id
+  JOIN users u ON u.id = m.student_id
+  WHERE m.result IS NOT NULL AND NOT (m.result = 'PASSED' AND c.study_year = 4)
+    AND (${withDeactivated} OR u.deactivated_at IS NULL)`
+
+export async function countWaiting(tx: Tx, withDeactivated: boolean): Promise<number> {
+  const [{ total }] = await tx.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM ${waiting(withDeactivated)}`
+  return total
+}
+
+/** `nextClassId` is the one of the old class */
+export type WaitingRow = { membershipId: string; studentId: string; nextClassId: string | null }
+
+export function findWaiting(
+  tx: Tx,
+  withDeactivated: boolean,
+  { skip, take }: { skip: number; take: number }
+): Promise<WaitingRow[]> {
+  return tx.$queryRaw<WaitingRow[]>`
+    SELECT m.id AS "membershipId", m.student_id AS "studentId", c.next_class_id AS "nextClassId"
+    FROM ${waiting(withDeactivated)}
+    ORDER BY u.full_name, u.id LIMIT ${take} OFFSET ${skip}`
 }
 
 /** Who did each action, when, and why. Only for admin */
