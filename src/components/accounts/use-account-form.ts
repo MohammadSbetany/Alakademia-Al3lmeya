@@ -1,6 +1,7 @@
 import { useActionState, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { AccountField, AccountFieldErrors, AccountResult } from '@/lib/accounts/form-rules'
 import { getMessage } from '@/lib/i18n'
+import { send } from './send'
 
 export type AccountForm = Record<AccountField, string>
 
@@ -20,7 +21,10 @@ export function useAccountForm<T>(
   findMistakes: (form: AccountForm) => AccountFieldErrors
 ) {
   const formRef = useRef<HTMLFormElement>(null)
-  const [answer, formAction] = useActionState(action, null)
+  const [answer, formAction] = useActionState(
+    (previous: AccountResult<T> | null, form: FormData) => send(() => action(previous, form)),
+    null
+  )
   // An answer is old as soon as the form is submitted again
   const [oldAnswer, setOldAnswer] = useState<typeof answer>(null)
   const [mistakes, setMistakes] = useState<AccountFieldErrors>({})

@@ -131,6 +131,8 @@ alakademia-al3lmeya/
 │   │   │   ├── Input.tsx
 │   │   │   ├── ErrorMessage.tsx
 │   │   │   ├── TextLink.tsx
+│   │   │   ├── ButtonLink.tsx
+│   │   │   ├── Select.tsx, Pagination.tsx, StatusBadge.tsx
 │   │   │   └── ConfirmDialog.tsx
 │   │   ├── auth/
 │   │   │   ├── AuthPage.tsx    # Frame of the login and activation pages
@@ -138,7 +140,13 @@ alakademia-al3lmeya/
 │   │   │   ├── LoginForm.tsx
 │   │   │   └── use-auth-form.ts # Browser checks, errors and focus of both forms
 │   │   ├── accounts/
-│   │   │   └── AccountActions.tsx # Deactivate, reactivate and reset buttons
+│   │   │   ├── AccountFilters.tsx
+│   │   │   ├── AccountList.tsx
+│   │   │   ├── AccountActions.tsx # Deactivate, reactivate and reset buttons
+│   │   │   ├── CreateAccountForm.tsx, EditAccountForm.tsx
+│   │   │   ├── ActivationCodeNotice.tsx # Shows a code once, after creating and after a reset
+│   │   │   ├── use-account-form.ts # Browser checks, errors and focus of both forms
+│   │   │   └── send.ts         # A lost connection gives an error message, not a crash
 │   │   └── layout/
 │   │       ├── Navigation.tsx
 │   │       ├── NavLink.tsx     # Marks the current page

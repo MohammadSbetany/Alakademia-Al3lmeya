@@ -59,6 +59,14 @@ describe('the create account form', () => {
     expect(document.activeElement).toBe(field(messages.fields.idNumber))
   })
 
+  it('keeps everything that was typed when the connection is lost', async () => {
+    vi.mocked(createAccount).mockRejectedValue(new TypeError('Failed to fetch'))
+    fill()
+    fireEvent.click(button(texts.create.title))
+    await waitFor(() => expect(alerts()).toEqual([messages.auth.busy]))
+    await waitFor(() => expect(values()).toEqual(GOOD))
+  })
+
   it('shows the code once in place of the form, left to right, and then an empty form', async () => {
     vi.mocked(createAccount).mockResolvedValue({ success: true, data: { fullName: GOOD[0], code: '012345' } })
     const address = window.location.href

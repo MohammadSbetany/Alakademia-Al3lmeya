@@ -159,12 +159,14 @@ describe('the page', () => {
 
   it('keeps the filters in the links to the other pages, but never the search text', async () => {
     await logIn(adminId)
-    await redirectOf(() => searchAccounts(formData({ search: '05', role: 'STUDENT', status: 'active' })))
+    await redirectOf(() => searchAccounts(formData({ search: 'طالب', role: 'STUDENT', status: 'active' })))
     const html = await open({ role: 'STUDENT', status: 'active', page: '2' })
     expect(html).toContain('href="/admin/accounts?role=STUDENT&amp;status=active&amp;page=3"')
     expect(html).toContain('href="/admin/accounts?role=STUDENT&amp;status=active"')
-    expect(html).toContain('value="05"')
-    expect(html).not.toMatch(/href="[^"]*(search|05)[^"]*"/)
+    expect(html).toContain('value="طالب"')
+    const links = [...html.matchAll(/href="([^"]*)"/g)].map(([, link]) => decodeURIComponent(link))
+    expect(links.length).toBeGreaterThan(20)
+    expect(links.filter((link) => /search|طالب/.test(link))).toEqual([])
   })
 
   const wrongQueries: Record<string, string | string[]>[] = [
