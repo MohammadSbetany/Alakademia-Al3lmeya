@@ -283,9 +283,9 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus, a new subagent that wrote none of this code.
 
-- [ ] 36. Review phases 1 to 8
+- [x] 36. Review phases 1 to 8
   - Use the `permission-review` skill. Try to break it: call each action as teacher, student, visitor and deactivated admin; send extra fields, other IDs, a wrong confirmation, `automatic`; send requests at the same time. Read every query for data that leaves the server.
-  - Files: fixes with a test for each problem, and `tests/integration/academics/admin-permissions.test.ts`
+  - Files: fixes with a test for each problem. Its table is part of `tests/integration/academics/permission-matrix.test.ts` (task 51), because both reviews were done together
   - Tests: a table with every Server Action and admin page of this spec so far, against all five kinds of visitors of §11; a new action without a row in the table makes the test fail; nothing is saved when an action is refused; no phone or ID number in audit entries and logs
   - _Requirements: 1.12, 11.11, 11.12, 20.1, 20.2, 20.3, 20.4, 20.8, 20.9, 20.10, 21.5_
 
@@ -405,9 +405,10 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus, a new subagent that wrote none of this code.
 
-- [ ] 51. Review phases 10 to 13 and complete the permission matrix
+- [x] 51. Review phases 10 to 13 and complete the permission matrix
+  - Found and fixed: several admin pages failed with an ID in capital letters; a completed subject could end after the day of leaving, which gave access again (21.7); an old page could bring an old next class back (20.13)
   - Use the `permission-review` skill, as in task 36, and compare each page and action with §11.
-  - Files: fixes with a test for each problem, and `tests/integration/academics/permission-matrix.test.ts` (replaces `admin-permissions.test.ts`, with all its cases)
+  - Files: fixes with a test for each problem, and `tests/integration/academics/permission-matrix.test.ts` (with all cases of task 36). It sends real requests, so it needs `npm run build`
   - Tests: every page and action of this spec against admin, teacher, student, visitor and deactivated account; own, other and unknown IDs; a teacher whose assignment has just ended; a page or action without a row makes the test fail; the full responses of the teacher and student pages, not only the visible text
   - _Requirements: 11.11, 12.10, 16.5, 16.6, 19.5, 19.14, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8_
 
