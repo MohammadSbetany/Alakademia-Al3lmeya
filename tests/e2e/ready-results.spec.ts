@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
-import { chromium, expect, test as base, type BrowserContext, type Page } from '@playwright/test'
+import { chromium, expect, type BrowserContext, type Page } from '@playwright/test'
 import { fillText } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages } from './accounts'
 import { db, insertClass, insertQuestion, insertStudent, newPerson } from './db'
 import { PORT } from './env'
 import { expectNoSidewaysScroll } from './lecture-checks'
+import { test as base } from './test'
 
 // The whole way of the ready results (results-publishing, task 16). What is left of them after a logout and what the
 // site sends outside are also in ready-results-secrecy.spec.ts, which runs in Chromium

@@ -30,7 +30,8 @@ export async function refreshed(page: Page) {
 
 /** Nothing lies over the middle of the focused control, such as a bar that stays on the screen */
 export async function expectFocusVisible(page: Page) {
-  const covered = await page.evaluate(() => {
+  // Safari scrolls to the focused control a moment later
+  await expect.poll(() => page.evaluate(() => {
     const element = document.activeElement as HTMLElement
     const { x, y, width, height } = element.getBoundingClientRect()
     const top = document.elementFromPoint(x + width / 2, y + height / 2)
@@ -38,6 +39,5 @@ export async function expectFocusVisible(page: Page) {
     return element === top || element.contains(top)
       ? null
       : `${element.getAttribute('aria-label') ?? element.outerHTML.slice(0, 80)} at ${Math.round(y)}-${Math.round(y + height)}, bar ${Math.round(bar?.top ?? -1)}, scrolled ${window.scrollY}`
-  })
-  expect(covered, 'the focus is behind something').toBeNull()
+  }), { message: 'the focus is behind something' }).toBeNull()
 }

@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { expect, test, type Page, type TestInfo } from '@playwright/test'
+import { expect, type Page, type TestInfo } from '@playwright/test'
 import { ADMIN, logIn, messages, STUDENT, TEACHER, type Account } from './accounts'
 import { PORT } from './env'
 import { db, insertClass, insertExam, insertStudent, newPerson, projectNumber } from './db'
+import { test } from './test'
 
 // What a person sees when the site answers 429 (security-operations 1.6 and 1.7). Every 429 here is a real one: the test
 // first uses up the limit with other requests of the same session. The mobile project is 360 × 640

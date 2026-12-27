@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import {
   ADMIN,
   logIn,
@@ -10,6 +10,7 @@ import {
   WRONG_ID,
 } from './accounts'
 import { db, insertAccount, newPerson } from './db'
+import { test } from './test'
 
 test.afterAll(() => db.$disconnect())
 

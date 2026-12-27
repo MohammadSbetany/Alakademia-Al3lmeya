@@ -1,6 +1,7 @@
-import { chromium, expect, test, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
+import { chromium, expect, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import { logIn, messages, submitLogin, type Account } from './accounts'
 import { db, insertAccount, insertClass, insertStudent, newPerson } from './db'
+import { test } from './test'
 
 // After a logout or another login in one tab, no other tab keeps or brings back a private page (foundation-auth, Logout Flow)
 

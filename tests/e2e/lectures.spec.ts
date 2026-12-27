@@ -1,8 +1,9 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { formatDay, formatWeekday } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages } from './accounts'
 import { db, insertCourse, today } from './db'
 import { expectFocusVisible, expectNoSidewaysScroll, pressTab, ready, refreshed } from './lecture-checks'
+import { test } from './test'
 
 // What admin and students do with lectures (spec 5, task 38). The mobile project is 360 × 640
 

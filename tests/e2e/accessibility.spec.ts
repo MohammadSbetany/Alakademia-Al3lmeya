@@ -1,10 +1,11 @@
-import { expect, test, webkit, type Page } from '@playwright/test'
+import { expect, webkit, type Page } from '@playwright/test'
 import { ADMIN, logIn, messages, STUDENT, submitLogin, WRONG_ID } from './accounts'
 import {
   currentYear, db, insertAccount, insertClass, insertCourse, insertListStudents, insertMember, insertStructureClass, newPerson, projectNumber,
 } from './db'
 import { expectNoSidewaysScroll, pressTab, ready } from './lecture-checks'
 import { destination, PAGES, pathOf, USERS, type Ids, type Who } from './pages'
+import { test } from './test'
 
 let ids: Ids
 let other: ReturnType<typeof newPerson>

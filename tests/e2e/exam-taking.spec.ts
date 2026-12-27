@@ -1,7 +1,8 @@
-import { chromium, expect, firefox, test, webkit, type Page, type TestInfo } from '@playwright/test'
+import { chromium, expect, firefox, webkit, type Page, type TestInfo } from '@playwright/test'
 import { logIn, messages, OTHER_TEACHER, submitLogin, TEACHER, WRONG_ID, type Account } from './accounts'
 import { db, insertAccount, insertClass, insertExam, insertStudent, newPerson } from './db'
 import { expectFocusVisible, expectNoSidewaysScroll, pressTab, ready } from './lecture-checks'
+import { test } from './test'
 
 // Only the risky parts of the exam screen (spec 7, design §14). The mobile project is 360 × 640
 
