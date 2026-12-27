@@ -12,7 +12,7 @@ import { importsIn, importsOf, reachedFrom, readSource, sourceFiles } from './so
 const READERS: string[] = []
 
 /** The queries that student pages use. All files in app/student/ are added below */
-const STUDENT_QUERIES = ['lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/practice-questions.ts']
+const STUDENT_QUERIES = ['exam-release', 'exam-view', 'own-exams', 'practice-questions'].map((name) => `lib/db/queries/${name}.ts`)
 
 const readsAnswers = (source: string) => /answer_?keys?\b|import_?previews?\b/i.test(source)
 const studentFiles = [...sourceFiles.filter((file) => file.startsWith('app/student/')), ...STUDENT_QUERIES]

@@ -84,7 +84,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 7.
 
-- [ ] 4. Add the one definition of "own exam", the states and the open exams
+- [x] 4. Add the one definition of "own exam", the states and the open exams
   - `ownExam`, `ownExamPage`, `examSize`, `openExams` (with `name`, for spec 10); `isVisibleTo` accepts a column.
   - Design: §3. Prototype: `src/lib/db/queries/own-exams.ts`, `tests/taking/lifecycle.test.ts` (first block). Missing: pages of 20; a running attempt beside a makeup exam
   - Files: `src/lib/db/queries/own-exams.ts`, `exam-release.ts`, `tests/integration/exam-taking/own-exams.test.ts`
