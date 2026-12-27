@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** written 2026-12-27, waits for the review of the project manager. Requirements: [requirements.md](requirements.md) (84 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [books-library](../books-library/design.md) (BL) and [exam-taking](../exam-taking/design.md) (ET).
+**Status:** written 2026-12-27, approved by the project manager 2026-12-27. Requirements: [requirements.md](requirements.md) (84 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [books-library](../books-library/design.md) (BL) and [exam-taking](../exam-taking/design.md) (ET).
 
 Numbers such as 3.7 are criteria of the requirements. "§3" is a section of this document. `prototype/` has the tested start for the code, `experiments/` the scripts that measured it. §11 says what was tested, §12 what was not.
 

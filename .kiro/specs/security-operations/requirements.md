@@ -1,6 +1,6 @@
 # Requirements Document
 
-**Status:** written 2026-12-27, waits for the review of the project manager. Open points: see "Decisions" at the end.
+**Status:** written 2026-12-27, approved by the project manager 2026-12-27. Open points: see "Decisions" at the end.
 
 ## Introduction
 

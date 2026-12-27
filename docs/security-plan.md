@@ -60,5 +60,7 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 - Admins keep their ID number private and lock their phones. No second login step for admins: the owner decided on 2026-12-27 that admins enter immediately, like everyone else. Do not ask again
 - A short plan for an incident: end all sessions, change the keys, read the audit log, restore, inform the academy
 - Limits against floods of requests, also for logged-in users, and a cleanup of `login_attempts`
-- `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` if the site runs on several servers
+- `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is always set, also with one server: without it an open form fails after each new version
+- The two time limits of the database connection and the time zone are saved at the database role, because a connection pooler can silently drop the startup options
+- How each of these points is built and checked: `.kiro/specs/security-operations/`
 - Critical security fixes of Next.js at once, other updates of packages every month
