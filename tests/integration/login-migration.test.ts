@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { Prisma } from '@/generated/prisma/client'
-import { db } from '@/lib/db'
 import { runScript } from './setup/run-script'
+import { giveSiteRights } from './setup/cluster'
+import { ownerDb as db } from './setup/owner-db' // Before the last migration, the app role has no rights
 import { recreateDatabase, testDatabase } from './setup/test-db'
 
 // The migration on a database that is already in use, with the data of the login with passwords
@@ -108,7 +109,8 @@ it('keeps the audit log protected, and makes the index for the ID number', async
 it('is ready for new accounts, after all later migrations', async () => {
   await db.$disconnect()
   migrate(() => true)
+  if (process.env.TEST_SITE_DATABASE_URL) await giveSiteRights(testDatabase().url)
   expect(await runScript('seed:dev')).toMatchObject({ status: 0, stderr: '' })
-  // 30 from before, and the 15 of the seed
-  expect(await db.user.count()).toBe(45)
+  // 30 from before, and the 16 of the seed
+  expect(await db.user.count()).toBe(46)
 })

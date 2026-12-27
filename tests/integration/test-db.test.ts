@@ -4,6 +4,7 @@ import {
   checkTestDatabase,
   dropDatabase,
   recreateDatabase,
+  siteDatabaseUrl,
   templateDatabase,
   testDatabase,
 } from './setup/test-db'
@@ -84,6 +85,12 @@ describe('the test database', () => {
     const [row] = await db.$queryRaw<{ name: string }[]>`SELECT current_database()::text AS name`
     expect(row.name).toBe(testDatabase().name)
     expect(row.name).toMatch(/^alakademia_test/)
+  })
+
+  it('is used by the app role with few rights, when the tests run like that', async () => {
+    const [row] = await db.$queryRaw<{ role: string; owns: boolean }[]>`
+      SELECT current_user::text AS role, EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tableowner = current_user) AS owns`
+    expect(row).toEqual({ role: new URL(siteDatabaseUrl()).username, owns: !process.env.TEST_APP_ROLE })
   })
 
   it('is empty again after it is recreated from the template', async () => {

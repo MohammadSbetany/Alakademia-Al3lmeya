@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { testDatabase } from './test-db'
+import { siteDatabaseUrl } from './test-db'
 
 const root = fileURLToPath(new URL('../../..', import.meta.url))
 const ENV_FILE = '--env-file-if-exists=.env'
@@ -35,7 +35,7 @@ export function runScript(name: string, { args = [], env = {}, cwd = root, input
   return new Promise<ScriptResult>((resolve) => {
     const childEnv: Record<string, string | undefined> = {
       PATH: process.env.PATH,
-      DATABASE_URL: testDatabase().url,
+      DATABASE_URL: siteDatabaseUrl(),
       HMAC_SECRET: process.env.HMAC_SECRET,
       ...env,
     }

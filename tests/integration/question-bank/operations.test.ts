@@ -10,6 +10,7 @@ import { createQuestion, editQuestion, setHidden, type ContentInput, type SaveOu
 import { entriesOf, user } from '../academics/world'
 import { as, content, newQuestion, newVersion, published, school, T, type School } from '../exams/world'
 import { logIn, logInAs } from '../setup/log-in'
+import { ownerDb } from '../setup/owner-db'
 import { bankUnchanged, dataOf, resultOf } from './bank'
 
 const NOW = T('11-20T09:00')
@@ -289,9 +290,9 @@ describe('setHidden', () => {
 
 it('no version, answer or question can be changed or deleted in the database (4.7)', async () => {
   const id = await newQuestion(await school(0))
-  await expect(db.questionVersion.updateMany({ where: { questionId: id }, data: { text: 'x' } })).rejects.toThrow(/History/)
-  await expect(db.answerKey.updateMany({ where: { questionId: id }, data: { correctKey: 1 } })).rejects.toThrow(/History/)
-  await expect(db.question.deleteMany({ where: { id } })).rejects.toThrow(/History/)
+  await expect(ownerDb.questionVersion.updateMany({ where: { questionId: id }, data: { text: 'x' } })).rejects.toThrow(/History/)
+  await expect(ownerDb.answerKey.updateMany({ where: { questionId: id }, data: { correctKey: 1 } })).rejects.toThrow(/History/)
+  await expect(ownerDb.question.deleteMany({ where: { id } })).rejects.toThrow(/History/)
 })
 
 it('no audit entry has a text or an option (12.7)', async () => {

@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
 import { newMakeup, published, school, T, type School } from '../exams/world'
+import { ownerDb } from '../setup/owner-db'
 
 const TABLES = ['exam_answers', 'exam_attempts', 'exam_intro_answers']
 const at = (time: string) => T(`11-10T${time}`)
@@ -94,18 +95,18 @@ describe('the database refuses', () => {
     ['another order', HISTORY, () => change(runs, { questionOrder: [] })],
     ['an end before the start', 'exam_attempts_times', () => change(runs, { endsAt: at('08:59') })],
     ['an action that ends it in the future', 'exam_attempts_end', () => change(runs, { endKind: 'WITHDRAWN', endsSetAt: at('09:30') })],
-    ['another answer before the exam', HISTORY, () => db.examIntroAnswer.updateMany({ data: { text: 'y' } })],
+    ['another answer before the exam', HISTORY, () => ownerDb.examIntroAnswer.updateMany({ data: { text: 'y' } })],
     ['an empty answer before the exam', 'exam_intro_answers_one', () => newIntro({ text: '' })],
     ['one of 1,001 characters', 'exam_intro_answers_one', () => newIntro({ text: 'ا'.repeat(1001) })],
     ['one without text and boxes', 'exam_intro_answers_one', () => newIntro({ boxes: [] })],
     ['one with both', 'exam_intro_answers_one', () => newIntro({ text: 'x', boxes: [1] })],
     ['box 11', 'exam_intro_answers_one', () => newIntro({ boxes: [10] })],
-    ['deleting an answer', HISTORY, () => db.examAnswer.deleteMany()],
-    ['deleting an attempt', HISTORY, () => db.examAttempt.deleteMany()],
-    ['deleting an answer before the exam', HISTORY, () => db.examIntroAnswer.deleteMany()],
-    ['emptying the answers', HISTORY, () => db.$executeRaw`TRUNCATE exam_answers`],
-    ['emptying the attempts', HISTORY, () => db.$executeRaw`TRUNCATE exam_attempts CASCADE`],
-    ['emptying the answers before the exam', HISTORY, () => db.$executeRaw`TRUNCATE exam_intro_answers`],
+    ['deleting an answer', HISTORY, () => ownerDb.examAnswer.deleteMany()],
+    ['deleting an attempt', HISTORY, () => ownerDb.examAttempt.deleteMany()],
+    ['deleting an answer before the exam', HISTORY, () => ownerDb.examIntroAnswer.deleteMany()],
+    ['emptying the answers', HISTORY, () => ownerDb.$executeRaw`TRUNCATE exam_answers`],
+    ['emptying the attempts', HISTORY, () => ownerDb.$executeRaw`TRUNCATE exam_attempts CASCADE`],
+    ['emptying the answers before the exam', HISTORY, () => ownerDb.$executeRaw`TRUNCATE exam_intro_answers`],
   ])('%s', async (_case, message, run) => {
     await expect(run()).rejects.toThrow(message)
   })
@@ -124,7 +125,7 @@ it('allows a later end while it runs, and an answer one millisecond before the d
 })
 
 it('refuses a late answer also when a temporary table has the name of the attempts', async () => {
-  const run = db.$transaction(async (tx) => {
+  const run = ownerDb.$transaction(async (tx) => {
     await tx.$executeRaw`CREATE TEMPORARY TABLE exam_attempts ON COMMIT DROP AS
       SELECT id, NULL::text AS end_kind, 'infinity'::timestamptz AS ends_at FROM exam_attempts`
     await tx.$executeRaw`UPDATE exam_answers SET option_key = 3 WHERE attempt_id = ${sent}::uuid`

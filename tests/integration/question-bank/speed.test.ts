@@ -4,6 +4,7 @@ import { bankPage, findBanks, randomQuestions, type Viewer } from '@/lib/db/quer
 import type { BankFilter } from '@/lib/question-bank'
 import { subject } from '../academics/world'
 import { school, T, type School } from '../exams/world'
+import { ownerDb } from '../setup/owner-db'
 
 // 2.9: 5,000 questions of this bank among 100,000, and 6,000 questions in 60 exams
 
@@ -42,7 +43,7 @@ beforeAll(async () => {
         SELECT id FROM questions WHERE subject_id = ${s.subjectId}::uuid ORDER BY md5(id::text || e.id::text) LIMIT 100
       ) picked
     ) q WHERE e.type = 'DEMO'`
-  await db.$executeRaw`ANALYZE`
+  await ownerDb.$executeRaw`ANALYZE`
 }, 120_000)
 
 async function slowest(run: () => Promise<unknown>): Promise<number> {

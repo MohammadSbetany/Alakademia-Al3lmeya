@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
+import { ownerDb } from '../setup/owner-db'
 import { content, newExam, newMakeup, newQuestion, newRequest, newVersion, published, putIn, school, T, type School } from './world'
 
 const TABLES = [
@@ -207,14 +208,14 @@ describe('history', () => {
 
   // Written out, because raw SQL may never contain a variable name
   it.each<[string, () => Promise<number>, () => Promise<unknown>, () => Promise<unknown>]>([
-    ['questions', () => db.question.count(), () => db.question.deleteMany(), () => db.$executeRaw`TRUNCATE questions CASCADE`],
-    ['question_versions', () => db.questionVersion.count(), () => db.questionVersion.deleteMany(), () => db.$executeRaw`TRUNCATE question_versions CASCADE`],
-    ['answer_keys', () => db.answerKey.count(), () => db.answerKey.deleteMany(), () => db.$executeRaw`TRUNCATE answer_keys CASCADE`],
-    ['question_imports', () => db.questionImport.count(), () => db.questionImport.deleteMany(), () => db.$executeRaw`TRUNCATE question_imports CASCADE`],
-    ['exams', () => db.exam.count(), () => db.exam.deleteMany(), () => db.$executeRaw`TRUNCATE exams CASCADE`],
-    ['exam_questions', () => db.examQuestion.count(), () => db.examQuestion.deleteMany(), () => db.$executeRaw`TRUNCATE exam_questions CASCADE`],
-    ['exam_makeups', () => db.examMakeup.count(), () => db.examMakeup.deleteMany(), () => db.$executeRaw`TRUNCATE exam_makeups CASCADE`],
-    ['makeup_requests', () => db.makeupRequest.count(), () => db.makeupRequest.deleteMany(), () => db.$executeRaw`TRUNCATE makeup_requests CASCADE`],
+    ['questions', () => db.question.count(), () => ownerDb.question.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE questions CASCADE`],
+    ['question_versions', () => db.questionVersion.count(), () => ownerDb.questionVersion.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE question_versions CASCADE`],
+    ['answer_keys', () => db.answerKey.count(), () => ownerDb.answerKey.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE answer_keys CASCADE`],
+    ['question_imports', () => db.questionImport.count(), () => ownerDb.questionImport.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE question_imports CASCADE`],
+    ['exams', () => db.exam.count(), () => ownerDb.exam.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE exams CASCADE`],
+    ['exam_questions', () => db.examQuestion.count(), () => ownerDb.examQuestion.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE exam_questions CASCADE`],
+    ['exam_makeups', () => db.examMakeup.count(), () => ownerDb.examMakeup.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE exam_makeups CASCADE`],
+    ['makeup_requests', () => db.makeupRequest.count(), () => ownerDb.makeupRequest.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE makeup_requests CASCADE`],
   ])('refuses DELETE and TRUNCATE on %s', async (_table, count, remove, truncate) => {
     const before = await count()
     expect(before).toBeGreaterThan(0)
@@ -224,9 +225,9 @@ describe('history', () => {
   })
 
   it.each<[string, () => Promise<unknown>]>([
-    ['question_versions', () => db.questionVersion.updateMany({ data: { text: 'x' } })],
-    ['answer_keys', () => db.answerKey.updateMany({ data: { correctKey: 1 } })],
-    ['question_imports', () => db.questionImport.updateMany({ data: { count: 2 } })],
+    ['question_versions', () => ownerDb.questionVersion.updateMany({ data: { text: 'x' } })],
+    ['answer_keys', () => ownerDb.answerKey.updateMany({ data: { correctKey: 1 } })],
+    ['question_imports', () => ownerDb.questionImport.updateMany({ data: { count: 2 } })],
   ])('refuses UPDATE on %s', async (table, update) => {
     await expect(update()).rejects.toThrow(`${REFUSED}: UPDATE on ${table}`)
   })

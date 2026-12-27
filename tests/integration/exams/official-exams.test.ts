@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { addClassSubject, createClass, type NewClassSubject } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { at, codes, examEntriesOf, entriesOf, failsWithItsAuditEntry, klass, saved, subject, unchanged, user, year } from '../academics/world'
+import { ownerDb } from '../setup/owner-db'
 
 let admin: string
 let yearId: string
@@ -90,9 +91,9 @@ describe('nothing is saved', () => {
 
   it('when the exams cannot be saved: no class and no offering without them', async () => {
     const subjects = [await pick('فقه')]
-    await db.$executeRaw`ALTER TABLE exams ADD CONSTRAINT exams_stop CHECK (type <> 'FINAL') NOT VALID`
+    await ownerDb.$executeRaw`ALTER TABLE exams ADD CONSTRAINT exams_stop CHECK (type <> 'FINAL') NOT VALID`
     await unchanged(() => expect(createClass(ctx(), input(subjects))).rejects.toThrow())
-    await db.$executeRaw`ALTER TABLE exams DROP CONSTRAINT exams_stop`
+    await ownerDb.$executeRaw`ALTER TABLE exams DROP CONSTRAINT exams_stop`
     await saved(createClass(ctx(), input(subjects)))
   })
 })

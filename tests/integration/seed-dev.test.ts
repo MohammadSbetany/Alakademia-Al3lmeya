@@ -8,6 +8,7 @@ import { dashboardPath } from '@/lib/auth'
 import { myBooks } from '@/lib/books'
 import { db } from '@/lib/db'
 import { createLocalStorage } from '@/lib/storage/local'
+import { ownerDb } from './setup/owner-db'
 import { comeFrom, formData } from './setup/people'
 import { runScript } from './setup/run-script'
 
@@ -101,7 +102,7 @@ describe('the development seed', { timeout: 60_000 }, () => {
     // The student without a class. The others have a history, which nobody can delete
     const all = await users()
     const newcomer = all.find((user) => user.fullName === 'طالب تجريبي بلا صف')!
-    await db.user.delete({ where: { id: newcomer.id } })
+    await ownerDb.user.delete({ where: { id: newcomer.id } })
     expect(await seed()).toMatchObject({ status: 0 })
     const again = await users()
     const others = (list: typeof all) => list.filter((user) => user.phoneNumber !== newcomer.phoneNumber)

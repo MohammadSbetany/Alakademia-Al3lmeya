@@ -135,6 +135,8 @@ Two more things that task 5 found:
 
 A later migration that adds a table where rows are removed replaces the function with a longer list. The test of 3.12 has the exact list, so a new table fails it until somebody decides.
 
+**Tests as the app role:** `npm run test:app-role -- <files>` runs integration tests in an own PostgreSQL with the three roles. `db` is then the app role. `ownerDb` of the test setup is the owner, for what the site must not be able to do. The run fails when the log of PostgreSQL has a refused statement of the app role, also when every test passed. A guard process stops the cluster and deletes its folder in every case, also after a kill.
+
 ### 4.2 New tables
 
 `site_state` (`name`, `value`, `updated_at`) has `secret_check` and `cleanup`. `backup_notes` (`name`, `bytes`, `saved_at`) has `database`, `daily:<day>`, `monthly:<month>` and `book:<file id>`. They are two tables, so that the backup role cannot change the check value of the secret.

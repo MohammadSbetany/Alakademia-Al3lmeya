@@ -9,6 +9,7 @@ import { db } from '@/lib/db'
 import { klass, member, unchanged, year } from '../academics/world'
 import { root, startBuiltServer } from '../setup/built-server'
 import { findSecrets } from '../setup/no-secrets'
+import { ownerDb } from '../setup/owner-db'
 import { createUser, idNumbers, newPerson } from '../setup/people'
 import { lecture, mark, markAsMistake, record, teach, type TestLecture } from './world'
 
@@ -226,9 +227,9 @@ it('real errors of the database leave no name, status or ID in the answer and in
   const day = `${thisYear + 1}-05-20`
   const failing = async (table: string, request: () => Promise<Response>) => {
     // The message of such an error has the whole row
-    await db.$executeRawUnsafe(`ALTER TABLE ${table} ADD CONSTRAINT broken CHECK (false) NOT VALID`)
+    await ownerDb.$executeRawUnsafe(`ALTER TABLE ${table} ADD CONSTRAINT broken CHECK (false) NOT VALID`)
     const response = await request()
-    await db.$executeRawUnsafe(`ALTER TABLE ${table} DROP CONSTRAINT broken`)
+    await ownerDb.$executeRawUnsafe(`ALTER TABLE ${table} DROP CONSTRAINT broken`)
     return [response.status, await response.text()] as const
   }
   const x = await lecture(offeringId, `${today} 00:01-23:58`)

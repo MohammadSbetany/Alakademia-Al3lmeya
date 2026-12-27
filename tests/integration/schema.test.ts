@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
+import { ownerDb } from './setup/owner-db'
 
 const TIMESTAMP = 'timestamp(3) with time zone'
 
@@ -891,8 +892,8 @@ describe('set_site_rights()', () => {
     ['the app is the owner', null, 'some_role'],
     ['the backup is the owner', 'some_role', null],
   ])('refuses when %s', async (_name, app, backup) => {
-    const [{ owner }] = await db.$queryRaw<{ owner: string }[]>`SELECT current_user::text AS owner`
-    await expect(db.$queryRaw`SELECT set_site_rights(${app ?? owner}, ${backup ?? owner})::text`).rejects.toThrow(
+    const [{ owner }] = await ownerDb.$queryRaw<{ owner: string }[]>`SELECT current_user::text AS owner`
+    await expect(ownerDb.$queryRaw`SELECT set_site_rights(${app ?? owner}, ${backup ?? owner})::text`).rejects.toThrow(
       'three different roles'
     )
   })
@@ -900,7 +901,7 @@ describe('set_site_rights()', () => {
   it('cannot be called by every role', async () => {
     const rights = await readLines(db.$queryRaw`
       SELECT a.grantee::regrole::text AS "line" FROM pg_proc p, aclexplode(p.proacl) a WHERE p.proname = 'set_site_rights'`)
-    const [{ owner }] = await db.$queryRaw<{ owner: string }[]>`SELECT quote_ident(current_user) AS owner`
+    const [{ owner }] = await ownerDb.$queryRaw<{ owner: string }[]>`SELECT quote_ident(current_user) AS owner`
     expect(rights).toEqual([owner])
   })
 })
@@ -941,14 +942,14 @@ describe('the schema rules', () => {
   it('deletes the session with its user', async () => {
     const { id } = await newUser()
     await newSession(id, 'token-d')
-    await db.user.delete({ where: { id } })
+    await ownerDb.user.delete({ where: { id } })
     expect(await db.session.count({ where: { userId: id } })).toBe(0)
   })
 
   it('refuses to delete a user who has audit log entries', async () => {
     const { id } = await newUser()
     await db.auditLog.create({ data: { userId: id, action: 'test', details: {} } })
-    await expect(db.user.delete({ where: { id } })).rejects.toMatchObject({ code: 'P2003' })
+    await expect(ownerDb.user.delete({ where: { id } })).rejects.toMatchObject({ code: 'P2003' })
     expect(await db.user.count({ where: { id } })).toBe(1)
   })
 

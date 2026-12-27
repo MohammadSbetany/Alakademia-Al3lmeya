@@ -7,6 +7,7 @@ import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { published, publish, school } from '../exams/world'
 import { startBuiltServer } from '../setup/built-server'
+import { ownerDb } from '../setup/owner-db'
 import { answersOf, newIntro } from './world'
 
 // The three routes in the production build, as a browser reaches them. It needs `npm run build`
@@ -110,9 +111,9 @@ it('real errors of the database leave no text, choice or ID in the log (13.7)', 
   const start = () => send('POST', `/api/exams/${examId}/attempt`, { intro }, a)
   const failing = async (table: string, request: () => Promise<Response>) => {
     // The message of such an error has the whole row
-    await db.$executeRawUnsafe(`ALTER TABLE ${table} ADD CONSTRAINT broken CHECK (false) NOT VALID`)
+    await ownerDb.$executeRawUnsafe(`ALTER TABLE ${table} ADD CONSTRAINT broken CHECK (false) NOT VALID`)
     expect(await (await request()).json()).toEqual({ success: false, error: 'auth.busy' })
-    await db.$executeRawUnsafe(`ALTER TABLE ${table} DROP CONSTRAINT broken`)
+    await ownerDb.$executeRawUnsafe(`ALTER TABLE ${table} DROP CONSTRAINT broken`)
   }
   await failing('exam_intro_answers', start)
   const { data: { attemptId } } = await (await start()).json()

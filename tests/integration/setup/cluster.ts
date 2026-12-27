@@ -36,6 +36,10 @@ export async function withClient<T>(url: string, work: (client: PrismaClient) =>
 /** One statement in its own connection. For tests only */
 export const execute = (url: string, sql: string) => withClient(url, (client) => client.$executeRawUnsafe(sql))
 
+/** All rights of the app and the backup in this database. The address is the one of the owner */
+export const giveSiteRights = (ownerUrl: string) =>
+  withClient(ownerUrl, (owner) => owner.$queryRaw`SELECT set_site_rights(${ROLES.app}, ${ROLES.backup})::text`)
+
 async function freePort(): Promise<number> {
   const server = createServer().listen(0, '127.0.0.1')
   await once(server, 'listening')

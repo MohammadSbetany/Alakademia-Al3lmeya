@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
 import { newQuestion, newVersion, content, school, T, type School } from '../exams/world'
+import { ownerDb } from '../setup/owner-db'
 
 const TABLES = ['practice_exams', 'practice_questions', 'question_reports']
 const NOW = T('11-01T08:00')
@@ -108,9 +109,9 @@ describe('values', () => {
 
 describe('history', () => {
   it.each<[string, () => Promise<unknown>, () => Promise<unknown>]>([
-    ['practice_exams', () => db.practiceExam.deleteMany(), () => db.$executeRaw`TRUNCATE practice_exams CASCADE`],
-    ['practice_questions', () => db.practiceQuestion.deleteMany(), () => db.$executeRaw`TRUNCATE practice_questions`],
-    ['question_reports', () => db.questionReport.deleteMany(), () => db.$executeRaw`TRUNCATE question_reports`],
+    ['practice_exams', () => ownerDb.practiceExam.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE practice_exams CASCADE`],
+    ['practice_questions', () => ownerDb.practiceQuestion.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE practice_questions`],
+    ['question_reports', () => ownerDb.questionReport.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE question_reports`],
   ])('refuses DELETE and TRUNCATE on %s', async (table, remove, truncate) => {
     await expect(remove()).rejects.toThrow(`${REFUSED}: DELETE on ${table}`)
     await expect(truncate()).rejects.toThrow(`${REFUSED}: TRUNCATE on`)
@@ -125,7 +126,7 @@ describe('history', () => {
   })
 
   it('refuses a late answer also when a temporary table has the name of the practice exams', async () => {
-    const run = db.$transaction(async (tx) => {
+    const run = ownerDb.$transaction(async (tx) => {
       await tx.$executeRaw`CREATE TEMPORARY TABLE practice_exams ON COMMIT DROP AS
         SELECT id, NULL::timestamptz AS submitted_at, NULL::timestamptz AS replaced_at FROM practice_exams`
       await tx.$executeRaw`UPDATE practice_questions SET option_key = 3 WHERE practice_exam_id = ${submitted}::uuid`

@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, write
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
-import { db } from '@/lib/db'
+import { ownerDb as db } from '../setup/owner-db' // Before the last migration, the app role has no rights
 import { recreateDatabase, testDatabase } from '../setup/test-db'
 
 // The migrations of the exams on a database that already has offerings (7.1)

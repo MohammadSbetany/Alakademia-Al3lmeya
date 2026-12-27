@@ -86,7 +86,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: the exact rights of each table and role; the app cannot create, drop, truncate, switch off a trigger, make a role; `audit_logs` cannot be changed; the backup role can only write its notes; a new table without an entry makes the test fail
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.12_
 
-- [ ] 7. Run the site with the app role
+- [x] 7. Run the site with the app role
   - A setting for the tests, so that the integration tests of login, accounts, books, import, exams, attempts, attendance, grades and practice can run as the app role in the cluster of task 6. Tests that need the owner on purpose (`LOCK TABLE`, `ADD CONSTRAINT`, forbidden changes) get an own owner connection. Do not weaken them.
   - Design: §4.1, §11. Prototype: `experiments/lab-changes.patch`
   - Files: `tests/integration/setup/each-file.ts`, `global-setup.ts`, the test files that need the owner

@@ -3,6 +3,7 @@ import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
 import { newAttempt } from '../exam-taking/world'
 import { published, school, T, type School } from '../exams/world'
+import { ownerDb } from '../setup/owner-db'
 
 const TABLES = ['entered_grades', 'exam_result_decisions', 'grade_releases', 'required_hizb', 'semester_recitations', 'semester_recitation_changes']
 const NOW = T('12-01T10:00')
@@ -90,7 +91,7 @@ describe('the database refuses', () => {
     ['a grade out of 0', 'entered_grades_values', () => enter({ number: 2, value: '0', outOf: '0' })],
     ['a grade out of more than 100', 'entered_grades_values', () => enter({ number: 2, outOf: '100.01' })],
     ['number 0', 'entered_grades_values', () => enter({ number: 0 })],
-    ['another value in a saved grade', HISTORY, () => db.enteredGrade.updateMany({ data: { value: '1' } })],
+    ['another value in a saved grade', HISTORY, () => ownerDb.enteredGrade.updateMany({ data: { value: '1' } })],
     ['the same number of a decision twice', DUPLICATE, () => decide()],
     ['points without an attempt', 'exam_result_decisions_values', () => decide({ number: 2, points: '1' })],
     ['an attempt and an old enrollment together', 'exam_result_decisions_values', () => decide({ number: 2, attemptId, movedFromId: e.id })],
@@ -98,7 +99,7 @@ describe('the database refuses', () => {
     ['a total of 0', 'exam_result_decisions_values', () => decide({ number: 2, total: '0' })],
     ['an attempt of another exam', 'exam_result_decisions_attempt_id_exam_id_fkey', () => decide({ number: 2, examId: s.final, attemptId })],
     ['a decision about an exam of another offering', 'exam_result_decisions_exam_id_offering_id_fkey', () => decide({ examId: other.midterm })],
-    ['other points in a decision', HISTORY, () => db.examResultDecision.updateMany({ data: { total: '10' } })],
+    ['other points in a decision', HISTORY, () => ownerDb.examResultDecision.updateMany({ data: { total: '10' } })],
     ['a second open release', DUPLICATE, () => release()],
     ['the end of a release without a person', 'grade_releases_end', () => change(released, { endedAt: NOW })],
     ['another moment of a release', HISTORY, () => change(released, { releasedAt: T('12-02T10:00') })],
@@ -108,7 +109,7 @@ describe('the database refuses', () => {
     ['another hizb in a recitation', HISTORY, () => setRecitation({ hizbNumbers: [2] })],
     ['another semester of a recitation', HISTORY, () => setRecitation({ semester: 'SECOND' })],
     ['another student of a recitation', HISTORY, () => setRecitation({ studentId: s.students[1] })],
-    ['another old value of a recitation', HISTORY, () => db.semesterRecitationChange.updateMany({ data: { cancelled: true } })],
+    ['another old value of a recitation', HISTORY, () => ownerDb.semesterRecitationChange.updateMany({ data: { cancelled: true } })],
     ['a required hizb 0', 'required_hizb_values', () => newHizb([0], 2)],
     ['a required hizb 61', 'required_hizb_values', () => newHizb([61], 2)],
     ['no required hizb', 'required_hizb_values', () => newHizb([], 2)],
@@ -124,12 +125,12 @@ describe('the database refuses', () => {
   })
 
   it.each<[string, () => Promise<unknown>, () => Promise<unknown>]>([
-    ['entered_grades', () => db.enteredGrade.deleteMany(), () => db.$executeRaw`TRUNCATE entered_grades`],
-    ['exam_result_decisions', () => db.examResultDecision.deleteMany(), () => db.$executeRaw`TRUNCATE exam_result_decisions`],
-    ['grade_releases', () => db.gradeRelease.deleteMany(), () => db.$executeRaw`TRUNCATE grade_releases`],
-    ['required_hizb', () => db.requiredHizb.deleteMany(), () => db.$executeRaw`TRUNCATE required_hizb`],
-    ['semester_recitations', () => db.semesterRecitation.deleteMany(), () => db.$executeRaw`TRUNCATE semester_recitations CASCADE`],
-    ['semester_recitation_changes', () => db.semesterRecitationChange.deleteMany(), () => db.$executeRaw`TRUNCATE semester_recitation_changes`],
+    ['entered_grades', () => ownerDb.enteredGrade.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE entered_grades`],
+    ['exam_result_decisions', () => ownerDb.examResultDecision.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE exam_result_decisions`],
+    ['grade_releases', () => ownerDb.gradeRelease.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE grade_releases`],
+    ['required_hizb', () => ownerDb.requiredHizb.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE required_hizb`],
+    ['semester_recitations', () => ownerDb.semesterRecitation.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE semester_recitations CASCADE`],
+    ['semester_recitation_changes', () => ownerDb.semesterRecitationChange.deleteMany(), () => ownerDb.$executeRaw`TRUNCATE semester_recitation_changes`],
   ])('deleting or emptying %s (15.7)', async (_table, remove, empty) => {
     await expect(remove()).rejects.toThrow(HISTORY)
     await expect(empty()).rejects.toThrow(HISTORY)

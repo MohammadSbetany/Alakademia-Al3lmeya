@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
+    "test:app-role": "TEST_APP_ROLE=1 vitest run --project integration",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate",
     "check": "npm run prisma:generate && npm run typecheck && npm run build && npm test",

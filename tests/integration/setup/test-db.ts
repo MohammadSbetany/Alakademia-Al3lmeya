@@ -34,6 +34,14 @@ export function testDatabase(): TestDatabase {
   return checkTestDatabase(process.env.TEST_DATABASE_URL || DEFAULT_URL)
 }
 
+/**
+ * How the site itself connects. With `npm run test:app-role` it has only the rights of the app role, in the cluster that
+ * global-setup.ts started. Otherwise it is the owner of the tables, like on the computer of a developer.
+ */
+export function siteDatabaseUrl(): string {
+  return process.env.TEST_SITE_DATABASE_URL || testDatabase().url
+}
+
 export function templateDatabase(): TestDatabase {
   return checkTestDatabase(`${testDatabase().url}_template`)
 }

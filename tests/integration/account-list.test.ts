@@ -9,6 +9,7 @@ import { accountsMatching, PERSON } from '@/lib/db/queries/users'
 import { messages } from '@/lib/i18n'
 import { itIsOnlyForAdmins, logIn, logInAs } from './setup/log-in'
 import { findSecrets } from './setup/no-secrets'
+import { ownerDb } from './setup/owner-db'
 import { arabicDigits, createUser, formData, idNumbers, newPerson } from './setup/people'
 
 const START = Date.UTC(2026, 0, 1)
@@ -70,7 +71,7 @@ describe('the list', () => {
     const seen = []
     for (const page of [1, 2, 3]) seen.push(...(await listAccounts({ search: '0560000000' }, page)).accounts)
     expect(new Set(seen.map(({ id }) => id)).size).toBe(45)
-    await db.user.deleteMany({ where: { id: { in: ids } } })
+    await ownerDb.user.deleteMany({ where: { id: { in: ids } } })
   })
 
   it('shows the last page for a page after the end, and an empty first page without results', async () => {
@@ -130,7 +131,7 @@ describe('the search', () => {
     const id = await add('صاحب الرقم')
     const { idNumberLast4, idNumberHmac } = await db.user.findUniqueOrThrow({ where: { id } })
     for (const search of [`****${idNumberLast4}`, idNumberHmac]) expect(await find(search)).toEqual([])
-    await db.user.delete({ where: { id } })
+    await ownerDb.user.delete({ where: { id } })
   })
 })
 

@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest'
 import { db } from '@/lib/db'
 import { school } from '../exams/world'
+import { ownerDb } from '../setup/owner-db'
 import { made, NOW, questionsOf } from './world'
 
 it('creates a practice exam within 2 seconds when the bank has 5,000 questions (1.12)', async () => {
   const s = await school(1)
-  await db.$transaction(async (tx) => {
+  await ownerDb.$transaction(async (tx) => {
     await tx.$executeRaw`CREATE TEMP TABLE n ON COMMIT DROP AS SELECT i, gen_random_uuid() AS id FROM generate_series(1, 5000) i`
     await tx.$executeRaw`
       INSERT INTO questions (id, subject_id, version, exact_key, similar_key, search_text, added_by_id, created_at, updated_at)

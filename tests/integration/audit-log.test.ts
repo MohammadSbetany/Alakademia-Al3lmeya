@@ -5,6 +5,7 @@ import { recordAuditLog, recordAuditLogs, type AuditEntry } from '@/lib/audit'
 import { db } from '@/lib/db'
 import { computeIdNumberHmac } from '@/lib/security'
 import { captureOutput, expectNoSecrets, findSecrets } from './setup/no-secrets'
+import { ownerDb } from './setup/owner-db'
 
 const BLOCKED = 'Audit logs cannot be modified or deleted'
 
@@ -37,18 +38,18 @@ describe('the audit log', () => {
   })
 
   it('refuses UPDATE', async () => {
-    await expectBlocked(() => db.$executeRaw`UPDATE audit_logs SET action = 'modified'`)
-    await expectBlocked(() => db.auditLog.update({ where: { id }, data: { action: 'modified' } }))
+    await expectBlocked(() => ownerDb.$executeRaw`UPDATE audit_logs SET action = 'modified'`)
+    await expectBlocked(() => ownerDb.auditLog.update({ where: { id }, data: { action: 'modified' } }))
   })
 
   it('refuses DELETE', async () => {
-    await expectBlocked(() => db.$executeRaw`DELETE FROM audit_logs`)
-    await expectBlocked(() => db.auditLog.delete({ where: { id } }))
+    await expectBlocked(() => ownerDb.$executeRaw`DELETE FROM audit_logs`)
+    await expectBlocked(() => ownerDb.auditLog.delete({ where: { id } }))
   })
 
   it('refuses TRUNCATE, also through the users table', async () => {
-    await expectBlocked(() => db.$executeRaw`TRUNCATE audit_logs`)
-    await expectBlocked(() => db.$executeRaw`TRUNCATE users CASCADE`)
+    await expectBlocked(() => ownerDb.$executeRaw`TRUNCATE audit_logs`)
+    await expectBlocked(() => ownerDb.$executeRaw`TRUNCATE users CASCADE`)
   })
 })
 

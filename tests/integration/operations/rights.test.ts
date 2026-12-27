@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { execute, ROLES, startCluster, withClient, type Cluster, type RoleName } from '../setup/cluster'
+import { execute, giveSiteRights, ROLES, startCluster, withClient, type Cluster, type RoleName } from '../setup/cluster'
 import { migrate } from '../setup/migrate'
 
 const READ = 'SELECT'
@@ -74,8 +74,7 @@ beforeAll(async () => { cluster = await startCluster() })
 afterAll(() => cluster?.stop())
 
 const DATABASE = 'site'
-const setRights = (database: string) =>
-  withClient(cluster.url('owner', database), (owner) => owner.$queryRaw`SELECT set_site_rights(${ROLES.app}, ${ROLES.backup})::text`)
+const setRights = (database: string) => giveSiteRights(cluster.url('owner', database))
 
 /** What a role can really do with each table, view and sequence, also through PUBLIC or another role */
 async function readRights(role: 'app' | 'backup', database = DATABASE): Promise<Record<string, string>> {
