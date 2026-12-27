@@ -215,6 +215,8 @@ test('a question is corrected and a grade is changed after the release', async (
     await page.locator('form').filter({ has: page.getByLabel(messages.examsNew.questionText) }).getByRole('button', { name: messages.ui.save, exact: true }).click()
     await expect(dialog(page)).toBeVisible()
     await look(page, 'correction-warning')
+    // The students are below the edge of the dialog, and a shadow there says that it goes on
+    await expect(dialog(page).locator('[id]').filter({ hasText: huda.fullName }).last()).toHaveCSS('background-attachment', /local/)
     // هدى is in the other class now, and has the grade there
     await continueAfter(page, huda.fullName, omar.fullName, fillText(w.W49, { count: 2 }), fillText(w.W50, { count: 1 }))
     await expect(page.getByText(messages.questionBankNew.saved)).toBeVisible()

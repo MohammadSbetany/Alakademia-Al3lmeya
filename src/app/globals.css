@@ -62,6 +62,17 @@
   --text-2xl--line-height: 1.6;
 }
 
+/* For a part that scrolls: a shadow at the edge where it goes on, because phones show no scrollbar. The first two layers move
+   with the text, and cover the shadow at the beginning and at the end */
+@utility scroll-shadows {
+  background:
+    linear-gradient(var(--color-surface) 40%, transparent) top / 100% 2.5rem local,
+    linear-gradient(transparent, var(--color-surface) 60%) bottom / 100% 2.5rem local,
+    linear-gradient(rgb(32 38 43 / 0.3), transparent) top / 100% 0.75rem scroll,
+    linear-gradient(transparent, rgb(32 38 43 / 0.3)) bottom / 100% 0.75rem scroll;
+  background-repeat: no-repeat;
+}
+
 @layer base {
   html {
     color-scheme: light;
