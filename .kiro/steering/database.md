@@ -118,3 +118,9 @@ export async function getStudentWithGrades(studentId: string) {
 ```
 
 Avoid inline Prisma queries in Server Actions or components. Centralize for consistency and testing.
+
+## Migrations with several statements
+
+Prisma 7 saves each statement of a migration for itself, so a migration that fails stays half applied. Start a new migration that has more than one statement with `BEGIN;` and end it with `COMMIT;`. Never change a migration that is already committed.
+
+A new table needs an entry in `tests/integration/operations/rights.test.ts`. If the site deletes rows from it, the migration must also replace `set_site_rights()` with a longer list of tables.
