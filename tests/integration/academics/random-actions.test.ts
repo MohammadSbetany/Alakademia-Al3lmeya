@@ -1,10 +1,10 @@
 import { beforeAll, expect, it } from 'vitest'
 import {
   addClassSubject, addStudents, changeCountedYear, endEnrollment, endMembership, enrollInSubject, markAddedByMistake,
-  removeClassSubject, replaceSubject, transferStudent, undoEnrollment, undoMembership, type ChangeContext, type Outcome,
-  type StudyYear,
+  placeStudent, recordYearResult, removeClassSubject, replaceSubject, transferStudent, undoEnrollment, undoMembership,
+  withdrawYearResult, type ChangeContext, type Outcome, type StudyYear,
 } from '@/lib/academics'
-import { isOpen, openMain } from '@/lib/academics/rules'
+import { isOpen, latestMain, openMain } from '@/lib/academics/rules'
 import type { OfferingState, StudentState } from '@/lib/academics/state'
 import { db } from '@/lib/db'
 import { loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
@@ -74,7 +74,7 @@ function note(name: string, answer: 'saved' | 'refused' | 'undone') {
   answers[name][answer] += 1
 }
 
-type Ids = { membershipId: string } | { enrollmentId: string }
+type Ids = { membershipId: string } | { enrollmentId: string } | { resultOf: string }
 type Step = {
   name: string
   run: (confirmed: string[]) => Promise<Outcome<unknown>>
@@ -128,11 +128,24 @@ async function runSeed(seed: number) {
     const ended = mostly(enrollments, (e) => e.endedOn !== null)
     const enrolledIn = s.memberships.find((m) => m.id === enrollment?.membershipId)
     const main = openMain(s)
+    const last = latestMain(s)
+    const withResult = mostly(s.memberships, (m) => m.result !== null)
+    const result = random() < 0.6 ? 'PASSED' : 'STAYED'
     const kind = random() < 0.5 ? 'LEFT' : 'REMOVED'
     const ending = { kind, reason: 'x', endedOn: random() < 0.7 ? date : today() } as const
     const single = { classId: target.id, offeringId: pick(offered) ?? target.id, countedStudyYear }
+    // One more subject for a placement, often a repeat with another class
+    const extra = classes.get(pick(classIds)!)!
+    const extraLink = pick(byKey(extra.links, (l) => `${nameOf(l.offering)} ${l.removedAt?.toISOString() ?? ''}`))!
+    const singles = random() < 0.4 ? [{ classId: extra.id, offeringId: extraLink.offering.id, countedStudyYear }] : []
 
+    const place: Step | false = !!last?.result && {
+      name: 'place',
+      run: (confirmed) =>
+        placeStudent(ctx, { membershipId: last.id, classId: target.id, offeringIds: selected, singles, confirmed }),
+    }
     const steps: (Step | false | undefined)[] = [
+      place, place, place, place, // More often, because a student seldom waits
       {
         name: 'add',
         undo: main && { membershipId: main.id },
@@ -183,6 +196,15 @@ async function runSeed(seed: number) {
         name: 'counted year',
         run: (confirmed) => changeCountedYear(ctx, { enrollmentId: enrollment.id, countedStudyYear, confirmed }),
       },
+      membership && {
+        name: 'result',
+        undo: membership.result || membership.mistakeActionId ? undefined : { resultOf: membership.id },
+        run: (confirmed) => recordYearResult(ctx, { memberships: [{ id: membership.id }], result, confirmed }),
+      },
+      withResult && {
+        name: 'withdraw',
+        run: (confirmed) => withdrawYearResult(ctx, { membershipId: withResult.id, confirmed }),
+      },
       random() < 0.3 && {
         name: 'class subject',
         run: async (confirmed) => {
@@ -222,6 +244,9 @@ async function undoDirectly(ctx: ChangeContext, ids: Ids): Promise<Outcome<unkno
   if ('membershipId' in ids) {
     return insist((confirmed) => undoMembership(ctx, { membershipId: ids.membershipId, confirmed }))
   }
+  if ('resultOf' in ids) {
+    return insist((confirmed) => withdrawYearResult(ctx, { membershipId: ids.resultOf, confirmed }))
+  }
   const { enrollmentId } = ids
   const { membership } = await db.enrollment.findUniqueOrThrow({
     where: { id: enrollmentId }, include: { membership: true },
@@ -240,7 +265,7 @@ it.each(Array.from({ length: SEEDS }, (_, i) => i + 1))(
 it('really tried, saved and undid each action', () => {
   console.table(answers)
   for (const [name, { saved }] of Object.entries(answers)) expect([name, saved > 0]).toEqual([name, true])
-  for (const name of ['add', 'transfer', 'leave', 'mistake', 'end subject']) {
+  for (const name of ['add', 'transfer', 'leave', 'mistake', 'end subject', 'result']) {
     expect([name, answers[name].undone > 0]).toEqual([name, true])
   }
 })

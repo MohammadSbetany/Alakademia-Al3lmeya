@@ -43,6 +43,7 @@ src/lib/exams/
 ├── index.ts
 ├── access.ts           # Lock of an exam, rights and the common beginning of every operation
 ├── rules.ts            # States, dates, what is missing, merging of settings. Pure
+├── filter.ts           # The filters of the lists in the address, and the current semester (13.1). Pure
 ├── operations.ts       # Exams: creating, settings, states
 ├── questions.ts        # The questions of an exam
 ├── corrections.ts      # New and corrected questions in an exam: together with the bank
@@ -64,7 +65,7 @@ src/lib/db/queries/
 ├── question-versions.ts    # The questions and versions that the operations read and write. Reads answer_keys: staff only
 ├── question-imports.ts     # Previews and imports. With the correct answers: admin only
 ├── question-bank.ts        # Bank pages, random selection. Reads answer_keys: staff only
-└── exam-pages.ts           # Exam lists and exam page. Reads answer_keys: staff only
+└── exam-pages.ts           # Exam lists, exam page, requests for admin. Reads answer_keys: staff only
 src/app/api/subjects/[id]/question-imports/route.ts
 src/app/actions/{question-bank,question-import,exams,makeups,exam-intro}.ts
 src/components/question-bank/   # QuestionText, QuestionCard, QuestionForm, BankFilters, ImportPreview
@@ -543,7 +544,7 @@ The font files of the project (IBM Plex Sans Arabic 1.1.0) have every character 
 
 **Second font: Scheherazade New 4.500** of SIL, OFL 1.1, released 2026-04. One file, `ScheherazadeNew-Regular.woff2` (122 KB), unchanged from the official release, with its `OFL.txt`, into `public/fonts/`. It has all these characters and draws ۝ and ﷻ correctly. Amiri and Noto Naskh Arabic place some marks far above the line.
 
-`QuestionText` uses it for the whole question, its text and its options, when one of them contains a character of `/[\u06D6-\u06ED\u08A0-\u08FF\uFD3E\uFD3F\uFDFB]/`. One question never mixes two fonts, so the component gets all texts of the question: `<QuestionText text={option} question={[text, ...options]} />`. Its letters are smaller than those of the normal font, so the CSS enlarges them to 118%. The browser loads the file only for a page with such a question, and it is not preloaded. The owner should see it once on a real page before the bank is finished.
+`QuestionText` uses it for the whole question, its text and its options, when one of them contains a character of `/[\u06D6-\u06ED\u08A0-\u08FF\uFD3E\uFD3F\uFDFB]/`, or a hadith: a part between « » with tashkeel on at least 2 words (owner: verses and hadiths in this font). One question never mixes two fonts, so the component gets all texts of the question: `<QuestionText text={option} question={[text, ...options]} />`. Its letters are smaller than those of the normal font, so the CSS enlarges them to 118%. The browser loads the file only for a page with such a question, and it is not preloaded. The owner should see it once on a real page before the bank is finished.
 
 ## 4. Word files
 
@@ -589,7 +590,7 @@ The file is never written to the disk or the database.
 
 ### 4.3 Preview
 
-`prepareImport` reads the file, compares it with the bank and saves one row in `import_previews`. The page shows 20 questions of it.
+`prepareImport` reads the file, compares it with the bank and saves one row in `import_previews`. The page shows 20 questions of it, and at most 100 rows with the texts between them.
 
 - "In the bank" (5.11) also finds earlier versions. "Similar" (5.12) compares with what the bank has now, and with earlier questions of the file that have no error.
 - Totals (6.5): "مكررة" are the questions with the errors "موجود في البنك", "موجود في البنك ومخفي" and "مكرر في الملف". "فيها أخطاء" are those with another error. "صالحة" have no error, "عليها ملاحظات" have a note; the same question can be in both.
@@ -1028,11 +1029,18 @@ Spec 7 adds each of its pages, actions and routes to the list of this test, and 
 | `/admin/exams/[id]/preview` | 9.10: the questions of Requirement 16 first, then `studentQuestions()` with the components of the student. It says when an order will be shuffled |
 | `/admin/makeup-requests` | 11.9 |
 
-The current semester of 13.1 is the one that contains today, or the next one, or the last one. Dashboard: links with the number of 13.2 and of undecided requests. The page of an offering (AS 18.4) gets the list of its exams with "إضافة امتحان" and "إضافة امتحان تجريبي".
+The current semester of 13.1 is the one that contains today, or the next one, or the last one. It applies when the address has neither a year nor a semester. Without them, "تحتاج إلى متابعة" is about all semesters, so its list has as many exams as the number on the dashboard says. Dashboard: links with the number of 13.2 and of undecided requests. The page of an offering (AS 18.4) gets the list of its exams with "إضافة امتحان" and "إضافة امتحان تجريبي".
 
 ### 11.2 Teacher
 
 The same components below `/teacher/question-bank` (only banks of 2.3) and `/teacher/exams` (13.3), without import, versions, cancelling an exam with a percentage, and makeup actions. The exam page shows start and end as text for exams with a percentage, the questions of Requirement 16 as text, and of makeup exams only name, class and dates (11.11). The page of the offering (AS 19.3) shows its exams. After the first start the buttons for the content are missing and "بدأ طلاب هذا الامتحان" stands there; a request from an old page gets the text of 1.3.
+
+**The queries** of both areas are in `exam-pages.ts`. Each takes the `Viewer` from the session and has the rights in its SQL.
+
+- `findExams`, `findExamPage` and `copySources` give admin and teachers the same fields. For a teacher `requests` is empty, `makeups[].admin` is null, and removed questions and withdrawn makeup exams are left out.
+- `makeupStudents`, `makeupRequests` and `countRequests` give a teacher nothing.
+- The class of a student is the class of the enrollment now, or the last one, with the same times as `offeringAccess()` (7.7).
+- The requests of a cancelled exam are not in the list and not in the number (10.9). The page of that exam still shows them.
 
 ### 11.3 Student
 
@@ -1276,7 +1284,7 @@ No text, option, correct answer, reason or note (12.7, 15.2). One entry per make
 | Operations, release, parallel, secrecy, database, clock, upload route | 51 tests; the numbers are in §3 to §11 |
 | Texts, body size | In Chromium with a production build (§3.1, §11.4) |
 
-**Not tried:** files made by Word itself. The owner has none: there are six made-up samples and made-up variants (`tests/unit/question-import/word-habits.test.ts`). The pages and Server Actions of §11, Safari and Firefox, the second font on real phones, `exam-pages.ts`, and everything of spec 7 except a replacement for its attempts.
+**Not tried:** files made by Word itself. The owner has none: there are six made-up samples and made-up variants (`tests/unit/question-import/word-habits.test.ts`). The pages and Server Actions of §11, Safari and Firefox, the second font on real phones, and everything of spec 7 except a replacement for its attempts.
 
 **Seed** (15.6): 60 generated questions of all difficulties in two banks, one hidden, one import, exams in each of the six states relative to the real date, one with questions before the exam, one makeup exam, one undecided request.
 
@@ -1355,7 +1363,7 @@ P1 is `releasedAt: null` in `unpublishExam`, and in `restoreExam` when it gives 
 | Somebody adds a student page that reads the wrong query | The three tests of §9 |
 | A correction puts another meaning into an option | §5: the dialog shows both texts |
 | Law changes the summer time | D11: a note in the guide for admin |
-| Uploads of several admins at once | Up to about 130 MB of memory each. Only admins can upload |
+| Uploads of several admins at once | Up to about 130 MB of memory each. Only admins can upload, and each one at most 3 files at the same time: the next one gets `auth.busy` |
 
 **Build order for the tasks**
 

@@ -1,0 +1,88 @@
+import Link from 'next/link'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
+import { Pagination } from '@/components/ui/Pagination'
+import { Select } from '@/components/ui/Select'
+import type { getTeacherOffering } from '@/lib/academics'
+import { fillText, messages } from '@/lib/i18n'
+import type { getTeacherOfferingLectures } from '@/lib/lectures'
+
+const texts = messages.academics
+
+type Props = {
+  offering: NonNullable<Awaited<ReturnType<typeof getTeacherOffering>>>
+  /** The attendance numbers of the students that the page shows */
+  counts: NonNullable<Awaited<ReturnType<typeof getTeacherOfferingLectures>>>['counts']
+  /** The open page of the lectures, which the pages of students keep */
+  lecturePage: number
+  examPage: number
+}
+
+const LINK = 'inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4'
+
+/** The students of an offering as its teacher sees them: name and class only (19.3, 19.5) */
+export function OfferingStudents({ offering, counts, lecturePage, examPage }: Props) {
+  const { id, search, classId, classes, students, page, pages } = offering
+  const href = (number: number) =>
+    `/teacher/offerings/${id}?${new URLSearchParams({
+      ...(search && { q: search }),
+      ...(classId && { class: classId }),
+      page: String(number),
+      ...(lecturePage > 1 && { lectures: String(lecturePage) }),
+      ...(examPage > 1 && { exams: String(examPage) }),
+    })}`
+
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-xl font-bold">{texts.pages.students}</h2>
+      <form
+        // New fields for another filter, because they do not follow a new defaultValue
+        key={`${search} ${classId}`}
+        className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+      >
+        <Input label={texts.pages.nameSearch} type="search" name="q" maxLength={100} defaultValue={search} />
+        <Select
+          label={texts.pages.classFilter}
+          name="class"
+          options={[
+            { value: '', label: messages.accounts.list.all },
+            ...classes.map((row) => ({ value: row.id, label: row.name })),
+          ]}
+          defaultValue={classId ?? ''}
+        />
+        <Button type="submit">{texts.pages.search}</Button>
+      </form>
+      {students.length === 0 && (
+        <p className="rounded-xl border border-line bg-surface p-4">
+          {search || classId ? texts.new.nothingFound : texts.new.noStudentsInOffering}
+        </p>
+      )}
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {students.map((student) => (
+          <li key={student.id} className="flex flex-col rounded-xl border border-line bg-surface p-4">
+            <span className="font-bold">{student.name}</span>
+            <span className="text-sm text-muted">{student.className}</span>
+            <span className="text-sm">{fillText(messages.lectures.totals, counts[student.id])}</span>
+            <span className="flex flex-wrap gap-x-5">
+              <Link
+                href={`/teacher/offerings/${id}/students/${student.id}/attendance`}
+                aria-label={`${messages.lectures.page.attendance}: ${student.name}`}
+                className={LINK}
+              >
+                {messages.lectures.page.attendance}
+              </Link>
+              <Link
+                href={`/teacher/offerings/${id}/students/${student.id}/recitation`}
+                aria-label={`${texts.pages.recitationLink}: ${student.name}`}
+                className={LINK}
+              >
+                {texts.pages.recitationLink}
+              </Link>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Pagination page={page} pages={pages} href={href} />
+    </section>
+  )
+}

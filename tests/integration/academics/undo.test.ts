@@ -20,6 +20,7 @@ const START = '2030-09-01'
 const NOVEMBER = '2030-11-10'
 const FEBRUARY = '2031-02-10' // Semester 1 ended on January 15
 const NEXT_DAY = '2031-02-11'
+const DAY_BEFORE = '2031-02-10' // The last day in a class that closes on NEXT_DAY
 
 let admin: string
 let thisYear: string
@@ -103,7 +104,7 @@ describe('an undo gives back the same subjects', () => {
     const before = await countingOf(s)
     await transfer(s, b, [b.o['نحو@1'], b.o['سيرة@2']], today, date)
     const open = await inClass(s, b)
-    const { entries } = await entriesOf(() => confirm('W10', (confirmed) => undo(id, NEXT_DAY, confirmed)))
+    const { entries } = await entriesOf(() => confirm('W10 W55', (confirmed) => undo(id, NEXT_DAY, confirmed)))
     expect(await countingOf(s)).toEqual(before)
     expect(await membershipsOf(s)).toEqual([
       `${a.name} MAIN ${START}`, `${b.name} MAIN ${date} TRANSFERRED ${NEXT_DAY}`,
@@ -116,7 +117,10 @@ describe('an undo gives back the same subjects', () => {
     expect(entries).toHaveLength(2)
     const restored = {
       actionId, undoneActionId: open.startActionId, movedBack: moves.map(() => a.o['فقه@1']),
-      warnings: [{ code: 'W10', params: { class: b.name } }],
+      warnings: [
+        { code: 'W10', params: { class: b.name } },
+        { code: 'W55', params: { class: b.name, from: date, to: DAY_BEFORE } },
+      ],
     }
     expect(entries).toContainEqual(
       expect.objectContaining({ action: 'class_student_restored', details: expect.objectContaining(restored) })

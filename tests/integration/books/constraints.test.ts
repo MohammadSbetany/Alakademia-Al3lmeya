@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { MAX_PAGES_BYTES } from '@/lib/books/form-rules'
 import { db } from '@/lib/db'
 import { subject, user, year } from '../academics/world'
 import { newEdition, newFile, newUpload, uploader } from './world'
@@ -43,7 +44,7 @@ describe('the rules in the PostgreSQL catalog', () => {
         SELECT conname::text AS "line" FROM pg_constraint
         WHERE contype IN ('c', 'x') AND conrelid::regclass::text = ANY(${TABLES})`)
     ).toEqual([
-      'book_editions_title', 'book_files_values', 'book_upload_parts_part', 'book_uploads_values', 'reading_positions_page',
+      'book_editions_title', 'book_files_values', 'book_upload_parts_part', 'book_uploads_pages_bytes', 'book_uploads_values', 'reading_positions_page',
     ])
     expect(
       await read(db.$queryRaw`
@@ -120,6 +121,8 @@ describe('values', () => {
     ['more ready pages than pages', 'book_uploads_values', () => newUpload(fiqh, { pageCount: 3, pagesReady: 4 })],
     ['ready pages before the pages are counted', 'book_uploads_values', () => newUpload(fiqh, { pagesReady: 1 })],
     ['less than 0 ready pages', 'book_uploads_values', () => newUpload(fiqh, { pageCount: 3, pagesReady: -1 })],
+    ['less than 0 bytes of pages', 'book_uploads_pages_bytes', () => newUpload(fiqh, { pagesBytes: -1 })],
+    ['more than 2,000 MB of pages', 'book_uploads_pages_bytes', () => newUpload(fiqh, { pagesBytes: MAX_PAGES_BYTES + 1 })],
     ['part 0', 'book_upload_parts_part', () => newPart(0)],
     ['part 101', 'book_upload_parts_part', () => newPart(101)],
     ['the position 0', 'reading_positions_page', () => newPosition(0)],
@@ -129,7 +132,7 @@ describe('values', () => {
 
   it('accepts the limits', async () => {
     await newFile(first.id, { sizeBytes: MAX_BYTES, pageCount: 1 })
-    await newUpload(fiqh, { sizeBytes: MAX_BYTES, pageCount: 3, pagesReady: 3 })
+    await newUpload(fiqh, { sizeBytes: MAX_BYTES, pageCount: 3, pagesReady: 3, pagesBytes: MAX_PAGES_BYTES })
     await newPart(1)
     await newPart(100)
   })

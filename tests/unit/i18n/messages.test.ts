@@ -60,8 +60,8 @@ describe('the texts of academic-structure', () => {
     const rows = lines.flatMap((line) => line.match(/^\| (W\d+) \| .+ \| (.+) \|$/)?.slice(1) ?? [])
     const expected: Record<string, string> = {}
     for (let i = 0; i < rows.length; i += 2) expected[rows[i]] = toMessage(rows[i + 1])
-    const warnings = Object.entries(messages.warning).filter(([key]) => /^W\d+$/.test(key) && Number(key.slice(1)) <= 18)
-    expect(Object.keys(expected)).toHaveLength(18)
+    const warnings = Object.entries(messages.warning).filter(([key]) => /^W(\d|1[0-8]|55)$/.test(key))
+    expect(Object.keys(expected)).toHaveLength(19)
     expect(Object.fromEntries(warnings)).toEqual(expected)
   })
 
@@ -212,6 +212,27 @@ it('every audit action of question-bank-exams is known (15.1, 16.9)', () => {
   expect(actions.filter((action) => !audit.includes(`| '${action}'`))).toEqual([])
 })
 
+describe('the texts of practice-exams', () => {
+  const text = readFileSync(join(root, '.kiro/specs/practice-exams/requirements.md'), 'utf8')
+  const collect = (value: unknown): string[] =>
+    typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
+  const withoutNames = (part: string) => part.replace(/\[[^\]]+\]|\{\w+\}/g, '{}')
+
+  it('has every quoted text, exactly', () => {
+    const all = collect(messages).map(withoutNames)
+    const quoted = [...text.matchAll(/"([^"\n]+)"/g)].map(([, part]) => part).filter((part) => /\p{Script=Arabic}/u.test(part))
+    expect(new Set(quoted).size).toBeGreaterThan(40)
+    expect(quoted.filter((part) => !all.includes(withoutNames(part)))).toEqual([])
+  })
+
+  it('has every audit action of 8.1', () => {
+    const actions = [...text.matchAll(/^\|[^|]+\| `(\w+)` \|$/gm)].map(([, action]) => action)
+    expect(actions).toHaveLength(3)
+    const audit = readFileSync(join(root, 'src/lib/audit/index.ts'), 'utf8')
+    expect(actions.filter((action) => !audit.includes(`| '${action}'`))).toEqual([])
+  })
+})
+
 describe('the texts of exam-taking', () => {
   const text = readFileSync(join(root, '.kiro/specs/exam-taking/requirements.md'), 'utf8')
   const requirements = text.slice(0, text.indexOf('## Decisions'))
@@ -248,6 +269,42 @@ describe('the texts of exam-taking', () => {
     expect(actions).toHaveLength(2)
     const audit = readFileSync(join(root, 'src/lib/audit/index.ts'), 'utf8')
     expect(actions.filter((action) => !audit.includes(`| '${action}'`))).toEqual([])
+  })
+})
+
+describe('the texts of grades', () => {
+  const text = readFileSync(join(root, '.kiro/specs/grades/requirements.md'), 'utf8')
+  const requirements = text.slice(0, text.indexOf('## Decisions'))
+  const collect = (value: unknown): string[] =>
+    typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
+  const withoutNames = (value: string) => value.replace(/\[[^\]]+\]|\{\w+\}/g, '{}')
+  const all = collect(messages).map(withoutNames)
+  // An example of {grade} من {max} (4.1), and the decimal sign that a person types (4.3)
+  const EXAMPLES = ['17 من 20', '\u066B']
+
+  it('has every quoted text, exactly', () => {
+    const quoted = requirements.split('\n').filter((line) => !/^\| W\d/.test(line))
+      .flatMap((line) => [...line.matchAll(/"([^"]+)"/g)].map(([, quote]) => quote))
+      .filter((quote) => /\p{Script=Arabic}/u.test(quote) && !EXAMPLES.includes(quote))
+    expect(new Set(quoted).size).toBeGreaterThan(45)
+    expect(quoted.filter((quote) => !all.includes(withoutNames(quote)))).toEqual([])
+  })
+
+  it('has every warning under its code', () => {
+    const rows = [...requirements.matchAll(/^\| (W\d+) \| .+ \| (.+) \|$/gm)]
+    expect(rows.map(([, code]) => code)).toEqual(['W46', 'W47', 'W48', 'W49', 'W50', 'W51', 'W52', 'W53', 'W54'])
+    expect(messages.warning).toMatchObject(
+      Object.fromEntries(rows.map(([, code, value]) => [code, value.replace(/\[(\w+)\]/g, '{$1}')]))
+    )
+  })
+
+  it('knows the 16 audit actions of 15.1, and no other one', () => {
+    const table = requirements.slice(requirements.indexOf('15.1 WHEN'), requirements.indexOf('15.2 THE'))
+    const actions = [...table.matchAll(/`(\w+)`/g)].map(([, action]) => action)
+    expect(actions).toHaveLength(16)
+    const audit = readFileSync(join(root, 'src/lib/audit/index.ts'), 'utf8')
+    const group = audit.slice(audit.indexOf('  // Grades\n'), audit.indexOf('/**'))
+    expect([...group.matchAll(/\| '(\w+)'/g)].map(([, action]) => action)).toEqual(actions)
   })
 })
 

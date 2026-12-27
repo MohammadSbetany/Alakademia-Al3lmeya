@@ -3,11 +3,18 @@
 import { useEffect } from 'react'
 import { messages } from '@/lib/i18n'
 
+// How many parts of the open page hold choices that are not saved
+let guarding = 0
+
+/** For a button on the same page that would remove such a part. True: nothing is lost, or the user agrees */
+export const mayLose = (question: string) => guarding === 0 || window.confirm(question)
+
 /** Asks before the page is left, where the browser allows it (7.12) */
-export function useLeaveGuard(active: boolean) {
+export function useLeaveGuard(active: boolean, question: string = messages.bulk.new.leave) {
   useEffect(() => {
     if (!active) return
-    const stays = () => !window.confirm(messages.bulk.new.leave)
+    guarding++
+    const stays = () => !window.confirm(question)
     const askBefore = (event: Event) => {
       if (!stays()) return
       event.preventDefault()
@@ -35,10 +42,11 @@ export function useLeaveGuard(active: boolean) {
     document.addEventListener('submit', onSubmit, true)
     navigation?.addEventListener('navigate', onNavigate)
     return () => {
+      guarding--
       window.removeEventListener('beforeunload', onUnload)
       document.removeEventListener('click', onClick, true)
       document.removeEventListener('submit', onSubmit, true)
       navigation?.removeEventListener('navigate', onNavigate)
     }
-  }, [active])
+  }, [active, question])
 }

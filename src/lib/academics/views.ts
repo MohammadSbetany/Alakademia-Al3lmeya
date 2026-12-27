@@ -312,6 +312,7 @@ export async function getTeacherOffering(teacherId: string, offeringId: string, 
   )
   return {
     ...taughtRow(row),
+    subjectId: row.subjectId,
     search: input.q,
     classId,
     classes,
@@ -394,6 +395,27 @@ export async function getStudentClasses(studentId: string): Promise<StudentClass
 export async function getStudentClass(studentId: string, classId: string): Promise<StudentClass | null> {
   const own = await loadOwn(studentId)
   return (own && (await classesOf(own)).find(({ row }) => row.id === classId)?.row) ?? null
+}
+
+export type StudentClassOffering = { offeringId: string; subject: string; semester: Semester }
+
+/**
+ * 10.5 of the lectures spec: the offerings behind the subjects of getStudentClass(), to link each to its attendance.
+ * Also an enrollment that moved to another class since.
+ */
+export async function getStudentClassOfferings(studentId: string, classId: string): Promise<StudentClassOffering[]> {
+  const own = await loadOwn(studentId)
+  if (!own) return []
+  const { s } = own
+  const here = new Set(s.memberships.filter((m) => m.class.id === classId && !m.mistakeActionId).map((m) => m.id))
+  const moves = await loadMoves(db, [s.id])
+  const moved = new Set(moves.filter((x) => here.has(x.fromMembershipId)).map((x) => x.enrollmentId))
+  const found = new Map(
+    s.enrollments
+      .filter((e) => here.has(e.membershipId) || moved.has(e.id))
+      .map(({ offering: { id, subject, semester } }) => [id, { offeringId: id, subject, semester }])
+  )
+  return [...found.values()].sort((a, b) => a.subject.localeCompare(b.subject, 'ar') || a.semester.localeCompare(b.semester))
 }
 
 export type StudentSemester = {

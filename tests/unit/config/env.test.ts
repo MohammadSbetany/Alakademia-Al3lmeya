@@ -84,6 +84,16 @@ describe('parseEnv', () => {
   })
 })
 
+describe('PRACTICE_EXAMS_PER_DAY', () => {
+  it.each([[undefined, 50], ['', 50], ['1', 1], ['1000', 1000]])('accepts %j as %d', (value, expected) => {
+    expect(parseEnv({ ...valid, PRACTICE_EXAMS_PER_DAY: value })).toMatchObject({ data: { PRACTICE_EXAMS_PER_DAY: expected } })
+  })
+
+  it.each(['0', '1001', '-1', '5.5', '1e2', ' 5', 'many'])('refuses %j', (value) => {
+    expect(errorFor({ ...valid, PRACTICE_EXAMS_PER_DAY: value })).toContain('PRACTICE_EXAMS_PER_DAY must be a whole number from 1 to 1000')
+  })
+})
+
 describe('the storage settings', () => {
   const s3 = {
     ...valid,

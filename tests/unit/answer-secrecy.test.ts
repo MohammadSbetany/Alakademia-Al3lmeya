@@ -10,29 +10,49 @@ import { importsIn, importsOf, reachedFrom, readSource, sourceFiles } from './so
  * A task that adds such a file adds it here. A student page, action or query must never import one of them.
  */
 const READERS: string[] = [
+  'lib/db/queries/exam-pages.ts',
+  'lib/db/queries/exam-points.ts',
   'lib/db/queries/exam-results.ts',
+  'lib/db/queries/practice-results.ts',
   'lib/db/queries/question-bank.ts',
   'lib/db/queries/question-imports.ts',
+  'lib/db/queries/question-reports.ts',
   'lib/db/queries/question-versions.ts',
+]
+
+/** The only files outside app/admin/ and app/teacher/ that may reach them: actions and routes for admin and teachers */
+const STAFF = [
+  'app/actions/exam-intro.ts', 'app/actions/exam-picks.ts', 'app/actions/exam-questions.ts', 'app/actions/exams.ts', 'app/actions/makeups.ts',
+  'app/actions/question-bank.ts', 'app/actions/question-import.ts',
+  'app/actions/question-reports.ts',
+  'app/api/subjects/[id]/question-imports/route.ts',
+]
+
+/** What student pages use: queries and operations. All other files in app/ are added below, so no page, action or route is forgotten */
+const STUDENT_FILES = [
+  'components/exams/ExamPreview.tsx', // The preview, and later the exam screen of spec 7
+  'components/exams/MakeupRequest.tsx',
+  'lib/db/queries/exam-attempts.ts', 'lib/db/queries/exam-intro.ts', 'lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/makeups.ts',
+  'lib/db/queries/own-exams.ts', 'lib/db/queries/practice-exams.ts',
+  'lib/db/queries/practice-questions.ts', 'lib/exams/attempts.ts', 'lib/exams/intro-rules.ts', 'lib/exams/request-makeup.ts', 'lib/exams/rules.ts',
 ]
 
 /** Shows a student the released results. So it reaches this one reader, and studentResult() has the check inside */
 const EXAM_PAGE = 'app/exams/[id]/page.tsx'
 const RESULTS = 'lib/db/queries/exam-results.ts'
+/** Returns only points, the total and whether the student may see them (grades C2). exam-results.ts uses it */
+const POINTS = 'lib/db/queries/exam-points.ts'
 
-/** Everything in these folders is for students */
-const STUDENT_FOLDERS = ['app/student/', 'app/exams/', 'app/api/attempts/', 'components/exam-taking/']
-/** What else student pages use: queries, actions, routes and operations */
-const STUDENT_FILES = [
-  'app/actions/makeup-request.ts', 'app/api/exams/[id]/attempt/route.ts', 'lib/db/queries/exam-attempts.ts',
-  'lib/db/queries/exam-intro.ts', 'lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/makeups.ts',
-  'lib/db/queries/own-exams.ts', 'lib/db/queries/practice-questions.ts', 'lib/exams/attempts.ts', 'lib/exams/intro-rules.ts',
-  'lib/exams/request-makeup.ts', 'lib/exams/rules.ts',
-]
+/**
+ * Practice exams (spec 10, 4.1): the page that shows the correct answers after the submission, and the route that only
+ * counts the right ones for the score. Its answer has no score: tests/integration/practice/route.test.ts
+ */
+const PRACTICE_RESULT = ['app/student/practice/[id]/result/page.tsx', 'app/api/practice-exams/[id]/answers/route.ts']
 
 const readsAnswers = (source: string) => /answer_?keys?\b|import_?previews?\b/i.test(source)
+const isForStudents = (file: string) => /^app\/(?!admin\/|teacher\/)/.test(file) && !STAFF.includes(file) && !PRACTICE_RESULT.includes(file)
 const studentFiles = [
-  ...sourceFiles.filter((file) => STUDENT_FOLDERS.some((folder) => file.startsWith(folder))), ...STUDENT_FILES,
+  ...sourceFiles.filter((file) => isForStudents(file) || file.startsWith('components/exam-taking/')), ...STUDENT_FILES,
 ]
 
 /** The files of `readers` that `file` reaches at runtime */
@@ -53,7 +73,7 @@ describe('the correct answers', () => {
 
   it.each(studentFiles)('are never reached from %s', (file) => {
     expect(sourceFiles).toContain(file)
-    expect(leaks(file, READERS)).toEqual(file === EXAM_PAGE ? [RESULTS] : [])
+    expect(leaks(file, READERS).sort()).toEqual(file === EXAM_PAGE ? [POINTS, RESULTS] : [])
     // These two export operations of staff (C2 in the tasks of exam-taking)
     expect(leaks(file, ['lib/exams/index.ts', 'lib/question-bank/index.ts'])).toEqual([])
   })
@@ -80,6 +100,13 @@ describe('the end of an attempt', () => {
 
 describe('the search', () => {
   it.each([
+    'app/student/dashboard/page.tsx', 'app/exams/[id]/page.tsx', 'app/exams/[id]/attempt/page.tsx', 'app/actions/attempts.ts',
+    'app/api/attempts/[id]/route.ts', 'app/layout.tsx',
+  ])('counts %s as a file for students', (file) => {
+    expect(isForStudents(file)).toBe(true)
+  })
+
+  it.each([
     'tx.answerKey.findMany()',
     'include: { versions: { include: { answerKey: true } } }',
     'tx.$queryRaw`SELECT k.correct_key FROM answer_keys k`',
@@ -91,8 +118,8 @@ describe('the search', () => {
   })
 
   it('follows the imports through other files', () => {
-    expect(leaks('app/student/dashboard/page.tsx', ['lib/db/index.ts'])).toEqual(['lib/db/index.ts'])
-    expect(importsOf('app/student/dashboard/page.tsx')).not.toContain('lib/db/index.ts')
+    expect(leaks('app/student/lectures/page.tsx', ['lib/db/index.ts'])).toEqual(['lib/db/index.ts'])
+    expect(importsOf('app/student/lectures/page.tsx')).not.toContain('lib/db/index.ts')
     expect(leaks('lib/exams/access.ts', ['lib/db/queries/rate-limits.ts'])).toHaveLength(1)
   })
 

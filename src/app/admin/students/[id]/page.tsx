@@ -7,6 +7,7 @@ import { TextLink } from '@/components/ui/TextLink'
 import { getStudentRecord, hebronDay } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { messages } from '@/lib/i18n'
+import { getRecordAttendance } from '@/lib/lectures'
 
 export const metadata: Metadata = { title: messages.academics.pages.record }
 
@@ -16,6 +17,7 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
 
   const record = await getStudentRecord((await params).id)
   if (!record) notFound()
+  const attendance = await getRecordAttendance(record.student.id)
   const texts = messages.academics
 
   return (
@@ -32,7 +34,7 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
             {!record.student.active && <StatusBadge tone="neutral">{texts.inactive}</StatusBadge>}
           </p>
         </div>
-        <AcademicRecord record={record} today={hebronDay(new Date())} />
+        <AcademicRecord record={record} attendance={attendance} today={hebronDay(new Date())} />
       </main>
     </>
   )

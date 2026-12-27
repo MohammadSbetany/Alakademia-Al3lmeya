@@ -1,6 +1,7 @@
 import { Prisma, type AttemptEnd, type ExamType, type IntroType } from '@/generated/prisma/client'
 import { inOrder } from '@/lib/exams/attempt-rules'
-import { isReleased, isVisibleTo } from './exam-release'
+import { countingAttempts, examResultsOf, pointsOf, TOTAL, type ExamResult } from './exam-points'
+import { isReleased } from './exam-release'
 import { studentQuestions, type StudentQuestion } from './exam-view'
 import { ownExam } from './own-exams'
 import { range, toPage, type Page } from './pages'
@@ -10,69 +11,10 @@ import { namePattern } from './users'
 // /exams/[id] may import it, for studentResult(). tests/unit/answer-secrecy.test.ts checks this.
 
 type Tx = Prisma.TransactionClient
-const uuids = (list: string[]) => Prisma.sql`${list}::uuid[]`
-
-/** 9.4: of each student in each exam the attempt that started last, without withdrawn makeup exams. `a` is the attempt */
-const counting = (where: Prisma.Sql) => Prisma.sql`
-  SELECT DISTINCT ON (a.exam_id, a.student_id) a.*
-  FROM exam_attempts a LEFT JOIN exam_makeups w ON w.id = a.makeup_id
-  WHERE w.withdrawn_at IS NULL AND ${where}
-  ORDER BY a.exam_id, a.student_id, a.started_at DESC, a.makeup_id NULLS LAST`
-
-/** 10.1 to 10.3: over the questions that are in the exam now. An attempt without a right answer has no row */
-const pointsOf = (attemptIds: Prisma.Sql) => Prisma.sql`
-  SELECT x.attempt_id, sum(q.points) AS points
-  FROM exam_answers x
-  JOIN exam_questions q ON q.id = x.exam_question_id AND q.state = 'IN'
-  JOIN answer_keys k ON k.question_id = q.question_id AND k.number = q.version AND k.correct_key = x.option_key
-  WHERE x.attempt_id IN (${attemptIds})
-  GROUP BY x.attempt_id`
-
-/** The highest possible points of the exam `e`, the same for every student */
-const TOTAL = Prisma.sql`(
-  SELECT trim_scale(COALESCE(sum(q.points), 0))::text FROM exam_questions q WHERE q.exam_id = e.id AND q.state = 'IN'
-)`
-
-export type ExamResult = {
-  examId: string
-  studentId: string
-  /** RUNNING: the counting attempt has not ended, so it has no points yet */
-  kind: 'RESULT' | 'NO_SUBMISSION' | 'RUNNING'
-  attemptId: string | null
-  /** Exact decimals as text, without zeros at the end. Only with RESULT */
-  points: string | null
-  total: string
-  /** May this student see it now (QE 12.3)? Specs 8 and 9 show a student nothing before */
-  visible: boolean
-}
-
-/** 10.5: the one query for the result of a student in an exam. `pairs` has the columns exam_id and student_id */
-const results = (tx: Tx, pairs: Prisma.Sql, now: Date): Promise<ExamResult[]> => tx.$queryRaw<ExamResult[]>`
-  WITH pairs AS MATERIALIZED (${pairs}),
-  ex AS MATERIALIZED (SELECT e.id, ${TOTAL} AS total FROM exams e WHERE e.id IN (SELECT exam_id FROM pairs)),
-  counting AS MATERIALIZED (${counting(Prisma.sql`(a.exam_id, a.student_id) IN (SELECT exam_id, student_id FROM pairs)`)}),
-  points AS MATERIALIZED (${pointsOf(Prisma.sql`SELECT id FROM counting`)})
-  SELECT e.id AS "examId", p.student_id AS "studentId", c.id AS "attemptId",
-    CASE WHEN c.id IS NULL THEN 'NO_SUBMISSION' WHEN c.ends_at > ${now}::timestamptz THEN 'RUNNING' ELSE 'RESULT' END AS kind,
-    CASE WHEN c.ends_at <= ${now}::timestamptz THEN trim_scale(COALESCE(r.points, 0))::text END AS points,
-    ex.total, ${isVisibleTo(Prisma.sql`p.student_id`, now)} AS visible
-  FROM pairs p JOIN exams e ON e.id = p.exam_id JOIN ex ON ex.id = e.id
-  LEFT JOIN counting c ON c.exam_id = p.exam_id AND c.student_id = p.student_id
-  LEFT JOIN points r ON r.attempt_id = c.id
-  ORDER BY e.id, p.student_id`
 
 /** One row for every one of these students in every one of these exams */
 export const examResults = (tx: Tx, examIds: string[], studentIds: string[], now: Date): Promise<ExamResult[]> =>
-  results(tx, Prisma.sql`
-    SELECT DISTINCT e.exam_id, s.student_id
-    FROM unnest(${uuids(examIds)}) e (exam_id) CROSS JOIN unnest(${uuids(studentIds)}) s (student_id)`, now)
-
-/** The same for a list of pairs, for grades (spec 8): one query for many offerings with different students */
-export const examResultsOf = (tx: Tx, pairs: { examId: string; studentId: string }[], now: Date): Promise<ExamResult[]> =>
-  results(tx, Prisma.sql`
-    SELECT DISTINCT * FROM unnest(
-      ${uuids(pairs.map((pair) => pair.examId))}, ${uuids(pairs.map((pair) => pair.studentId))}
-    ) p (exam_id, student_id)`, now)
+  examResultsOf(tx, examIds.flatMap((examId) => studentIds.map((studentId) => ({ examId, studentId }))), now)
 
 export type ResultQuestion = StudentQuestion & { correctKey: number; chosenKey: number | null }
 /** `points` is null without an attempt (11.3) */
@@ -162,7 +104,7 @@ export async function attemptList(tx: Tx, examId: string, filter: AttemptFilter,
       WHERE e.id = ${examId}::uuid ${teacherId === null ? Prisma.empty : Prisma.sql`AND ${taughtBy(teacherId)}`}
     ),
     people AS (${people(teacherId)}),
-    counting AS (${counting(Prisma.sql`a.exam_id = ${examId}::uuid`)}),
+    counting AS (${countingAttempts(Prisma.sql`a.exam_id = ${examId}::uuid`)}),
     list AS MATERIALIZED (
       SELECT p.student_id, p.class_id, c.id AS attempt_id, c.makeup_id IS NOT NULL AS makeup, c.started_at,
         CASE WHEN c.ends_at <= ${now}::timestamptz THEN c.ends_at END AS ended_at,
@@ -240,7 +182,7 @@ const staffAttempts = (tx: Tx, where: Prisma.Sql, { teacherId }: Asking, now: Da
   FROM exam_attempts o JOIN exams e ON e.id = o.exam_id
   JOIN offerings f ON f.id = e.offering_id JOIN subjects s ON s.id = f.subject_id
   CROSS JOIN LATERAL (SELECT EXISTS (
-    SELECT 1 FROM (${counting(Prisma.sql`a.exam_id = o.exam_id AND a.student_id = o.student_id`)}) n WHERE n.id = o.id
+    SELECT 1 FROM (${countingAttempts(Prisma.sql`a.exam_id = o.exam_id AND a.student_id = o.student_id`)}) n WHERE n.id = o.id
   ) AS counts) c
   CROSS JOIN LATERAL (${savedOf(Prisma.sql`o.id`)}) x
   WHERE ${where} ${teacherId === null ? Prisma.empty : Prisma.sql`AND c.counts AND ${taughtBy(teacherId)} AND EXISTS (

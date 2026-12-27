@@ -1,17 +1,74 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
+import { FollowUpCount } from '@/components/exams/FollowUpCount'
+import { RequestCount } from '@/components/exams/RequestCount'
 import { DashboardLinks } from '@/components/layout/DashboardLinks'
 import { Navigation } from '@/components/layout/Navigation'
+import { MissingCount } from '@/components/lectures/MissingCount'
 import { requireAuth, requireRole } from '@/lib/auth'
-import { messages } from '@/lib/i18n'
+import { db } from '@/lib/db'
+import { openReportCount } from '@/lib/db/queries/question-reports'
+import { examsPath } from '@/lib/exams'
+import { fillText, messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.navigation.dashboard }
 
-const SECTIONS = [
+const sections = (adminId: string) => [
   { href: '/admin/accounts', label: messages.navigation.accounts, icon: 'accounts' as const },
   { href: '/admin/classes', label: messages.academics.new.classes, icon: 'classes' as const },
   { href: '/admin/academic-years', label: messages.academics.new.academicYears, icon: 'years' as const },
   { href: '/admin/subjects', label: messages.academics.new.subjects, icon: 'subjects' as const },
+  { href: '/admin/books', label: messages.books.title, icon: 'books' as const },
+  { href: '/admin/lectures', label: messages.lectures.page.lectures, icon: 'lectures' as const },
+  {
+    href: '/admin/lectures/missing',
+    label: messages.lectures.page.missing,
+    icon: 'attendance' as const,
+    // The count takes a while over all years, and the page does not wait for it
+    note: (
+      <Suspense>
+        <MissingCount />
+      </Suspense>
+    ),
+  },
+  { href: '/admin/question-bank', label: messages.questionBank.title, icon: 'questions' as const },
+  { href: examsPath('admin'), label: messages.exams.title, icon: 'exams' as const },
+  {
+    href: examsPath('admin', { followUp: true }),
+    label: messages.exams.followUp,
+    icon: 'waiting' as const,
+    note: (
+      <Suspense>
+        <FollowUpCount adminId={adminId} />
+      </Suspense>
+    ),
+  },
+  {
+    href: '/admin/makeup-requests',
+    label: messages.makeups.requestsTitle,
+    icon: 'requests' as const,
+    note: (
+      <Suspense>
+        <RequestCount adminId={adminId} />
+      </Suspense>
+    ),
+  },
+  {
+    href: '/admin/question-reports',
+    label: messages.questionReports.title,
+    icon: 'reports' as const,
+    note: (
+      <Suspense>
+        <ReportCount />
+      </Suspense>
+    ),
+  },
 ]
+
+/** 6.1. The page has checked that the user is an admin */
+async function ReportCount() {
+  return fillText(messages.practiceNew.openReports, { count: await openReportCount(db) })
+}
 
 export default async function AdminDashboardPage() {
   const { user } = await requireAuth()
@@ -24,7 +81,7 @@ export default async function AdminDashboardPage() {
         <h1 className="text-2xl font-bold">
           {messages.dashboard.welcome} {user.fullName}
         </h1>
-        <DashboardLinks sections={SECTIONS} />
+        <DashboardLinks sections={sections(user.id)} />
       </main>
     </>
   )

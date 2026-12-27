@@ -12,7 +12,7 @@ import { PersonName } from './PersonName'
 const texts = messages.academics
 export const MAX_STUDENTS = 100
 
-export type Picked = Pick<FoundStudent, 'id' | 'name' | 'idLast4'>
+export type Picked = Pick<FoundStudent, 'id' | 'name' | 'idLast4' | 'otherClassId'>
 
 type Props = {
   classId: string
@@ -81,7 +81,10 @@ export function StudentPicker({ classId, search, students, page, pages, selected
                   className="size-5 shrink-0 accent-primary"
                   checked={checked}
                   disabled={disabled}
-                  onChange={() => onToggle({ id: student.id, name: student.name, idLast4: student.idLast4 })}
+                  onChange={() => {
+                    const { id, name, idLast4, otherClassId } = student
+                    onToggle({ id, name, idLast4, otherClassId })
+                  }}
                 />
                 <span className="min-w-0 flex-1">
                   <PersonName name={student.name} active idLast4={student.idLast4} />

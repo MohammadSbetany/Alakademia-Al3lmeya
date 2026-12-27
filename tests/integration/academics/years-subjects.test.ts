@@ -102,6 +102,27 @@ describe('createAcademicYear', () => {
     expect(codes(await createAcademicYear(today(), dates))).toBe('saved')
   })
 
+  it('has the pass mark of the year before it, also when the years are created out of order (grades 5.8)', async () => {
+    const create = async (start: number) => {
+      const outcome = await createAcademicYear(today(), datesOf(start))
+      if (!outcome.success) throw new Error(codes(outcome))
+      return outcome.data.id
+    }
+    const passMark = async (id: string) => (await db.academicYear.findUniqueOrThrow({ where: { id } })).passMark
+    const set = (id: string, value: number) => db.academicYear.update({ where: { id }, data: { passMark: value } })
+    // Long before the years of the other tests
+    const first = await create(1990)
+    expect(await passMark(first)).toBe(60)
+    await set(first, 55)
+    const later = await create(1994)
+    expect(await passMark(later)).toBe(55)
+    await set(later, 70)
+    expect(await passMark(await create(1992))).toBe(55) // Not the one that was created last
+    expect(await passMark(await create(1995))).toBe(70)
+    expect(await passMark(await create(1988))).toBe(60) // No year before it
+    expect([await passMark(first), await passMark(later)]).toEqual([55, 70])
+  })
+
   describe('next to the year 2044-2045', () => {
     beforeAll(() => year(2044))
 

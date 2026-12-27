@@ -1,9 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { z } from 'zod'
 import { fail, recordChange, runChange, type Op, type Outcome } from '@/lib/academics/change'
 import { db } from '@/lib/db'
 import {
-  addImport, findImport, findKnownKeys, findPreview, findPreviewPlace, findSameFile, hideQuestionsOf, removePreview,
-  removePreviewsBefore, savePreview,
+  addImport, findImport, findImports, findKnownKeys, findPreview, findPreviewPlace, findSameFile, findSubject,
+  hideQuestionsOf, removePreview, removePreviewsBefore, savePreview,
 } from '@/lib/db/queries/question-imports'
 import { newKeys, store } from '@/lib/question-bank/content'
 import { lockBank } from '@/lib/question-bank/locks'
@@ -45,6 +46,7 @@ export async function prepareImport(
 
 /** 6.4 to 6.10. Null: no such preview, or one of another admin */
 export async function getPreview(admin: { id: string }, id: string, view: PreviewView) {
+  if (!z.uuid().safeParse(id).success) return null
   const preview = await findPreview(db, id, admin.id)
   if (!preview) return null
   const { subjectId, subject, fileName, fileHash, items } = preview
@@ -54,6 +56,16 @@ export async function getPreview(admin: { id: string }, id: string, view: Previe
     importedBefore: await findSameFile(db, subjectId, fileHash),
     ...pageOf(items, view),
   }
+}
+
+/** The bank that the pages of the import are about. Null: a wrong ID */
+export const getImportSubject = (subjectId: string) =>
+  z.uuid().safeParse(subjectId).success ? findSubject(db, subjectId) : Promise.resolve(null)
+
+/** 6.13. Null: a wrong ID */
+export async function getImports(subjectId: string) {
+  const subject = await getImportSubject(subjectId)
+  return subject && { subject, imports: await findImports(db, subjectId) }
 }
 
 /** `changed`: the numbers whose selection is not the one of the beginning, so the request stays small */

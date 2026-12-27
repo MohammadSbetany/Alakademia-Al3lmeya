@@ -77,9 +77,30 @@ export type AuditAction =
   | 'makeup_updated'
   | 'makeup_withdrawn'
   | 'exam_intro_changed'
+  // Practice exams
+  | 'question_reported'
+  | 'question_reports_closed'
+  | 'question_reports_reopened'
   // Taking exams
   | 'exam_attempt_started'
   | 'exam_attempt_submitted'
+  // Grades
+  | 'grade_percentages_changed'
+  | 'pass_mark_changed'
+  | 'activities_grade_recorded'
+  | 'activities_grade_changed'
+  | 'activities_grade_cleared'
+  | 'admin_grade_saved'
+  | 'admin_grade_removed'
+  | 'exam_result_accepted'
+  | 'exam_result_declined'
+  | 'subject_grade_released'
+  | 'subject_grade_release_ended'
+  | 'subject_grade_recalculated'
+  | 'recitation_hizb_changed'
+  | 'semester_recitation_recorded'
+  | 'semester_recitation_changed'
+  | 'semester_recitation_cancelled'
 
 /**
  * `tx` is the transaction that makes the change, so both are saved or neither is.

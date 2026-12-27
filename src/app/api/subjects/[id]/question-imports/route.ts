@@ -32,6 +32,24 @@ function shownName(header: string | null): string {
   return [...clean].slice(0, 200).join('') || 'Word'
 }
 
+/** One file can need 130 MB of memory while it is read. Without a limit, one admin could stop the whole site */
+const MAX_AT_ONCE = 3
+const reading = new Map<string, number>()
+
+/** Null: this admin has too many uploads that are not finished */
+async function oneOfFew<T>(adminId: string, read: () => Promise<T>): Promise<T | null> {
+  const others = reading.get(adminId) ?? 0
+  if (others >= MAX_AT_ONCE) return null
+  reading.set(adminId, others + 1)
+  try {
+    return await read()
+  } finally {
+    const left = reading.get(adminId)! - 1
+    if (left > 0) reading.set(adminId, left)
+    else reading.delete(adminId)
+  }
+}
+
 /** Reads a Word file and saves only its preview (6.12). A route, because a Server Action accepts only 1 MB */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!hasOwnOrigin(request.headers)) return forbidden()
@@ -44,11 +62,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!id.success || !isFile) return answer(fail('academics.staleData'))
   return answerTo('Reading a Word file failed:', async (): Promise<Outcome<{ previewId: string }>> => {
     if (!(await hasSubject(db, id.data))) return fail('academics.staleData')
-    const file = await readFile(request)
-    if (!file) return fail('questionImport.tooLarge')
-    const now = ctx.clock()
-    await deleteOldPreviews(now)
-    const fileName = shownName(request.headers.get('x-file-name'))
-    return prepareImport(ctx.actor, { subjectId: id.data, fileName, file }, now)
+    const admin = ctx.actor
+    const outcome = await oneOfFew(admin.id, async () => {
+      const file = await readFile(request)
+      if (!file) return fail('questionImport.tooLarge')
+      const now = new Date()
+      await deleteOldPreviews(now)
+      const fileName = shownName(request.headers.get('x-file-name'))
+      return prepareImport(admin, { subjectId: id.data, fileName, file }, now)
+    })
+    return outcome ?? fail('auth.busy')
   })
 }

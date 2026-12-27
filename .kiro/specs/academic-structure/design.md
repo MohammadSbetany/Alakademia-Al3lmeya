@@ -644,6 +644,7 @@ export type WarningParams = {
   W16: None
   W17: { class: string }
   W18: { studyYear: number }
+  W55: { class: string; from: Day; to: Day } // W19 to W54 belong to later specs
 }
 export type WarningCode = keyof WarningParams
 export type Warning = { [C in WarningCode]: { code: C; params: WarningParams[C] } }[WarningCode]
@@ -706,6 +707,16 @@ export function unconfirmed(
 2. Add its text to `messages.warning`. Without it, `warningText()` does not compile.
 3. If automatic changes should ignore it, add it to `AUTOMATIC_GOES_ON`.
 
+### 5.4 Two classes on the same days (W55)
+
+`overlapWarnings(m, others)` in `rules.ts` compares a main membership, as it will be after the action, with the other main memberships of the student. One warning for each period in another class.
+
+- **Days of a membership:** from its start to its last day, as in the attendance list: with a transfer the last day is the day before `ended_on`, with leaving and removal it is `ended_on`. Joining on the day `ended_on` is no overlap.
+- **Only inside the academic year of the class.** Without an end the membership lasts until the last day of semester 2, also with a year result, because a result ends no enrollment and the student stays on the attendance lists. So two classes of different academic years never overlap, for example when admin places a student before semester 2 has ended or records a result late.
+- **Not compared:** mistakes, subject-only memberships, and another membership in the same class, where the student is on the list only once.
+- **Places:** `planMain()` for adding, transfer and placement; `reopenWarnings()` for the undo and the withdrawn result. There the membership that closes today counts until yesterday. So the undo of a transfer after some days shows W55 for these days.
+- An automatic change stops for it (1.11).
+
 **Room for W24 of spec 5:** each operation that creates, reopens or moves an enrollment, or creates an assignment, collects its warnings in one place, directly before `groupWarnings()`, where `c.tx` and the affected student or teacher and offerings are known. Spec 5 adds one call there. Nothing is built for it now. The places are `addStudents`, `transferStudent`, `placeStudent(s)`, `enrollInSubject`, `replaceSubject`, `addClassSubject`, `undoMembership`, `undoEnrollment`, `withdrawYearResult` and `assignTeacher`. `updateClass` is not one of them: it gives no student another offering.
 
 ## 6. Concurrency
@@ -714,9 +725,9 @@ export function unconfirmed(
 
 1. Every change of this spec goes through `runChange()`.
 2. **Lock order:** (1) the advisory lock `academic-structure`, (2) the row of the acting user `FOR SHARE`, (3) everything else. A change of a later spec that does not touch this structure can name another lock, or null for none, in the third parameter of `runChange()`. Saving attendance (spec 5) locks only its lecture. Everything else stays the same. Every change of this spec uses the default.
-3. No code that holds a user row or a lock of `foundation-auth` may call `runChange()`. A later spec that needs its own locks takes them after (2).
+3. No code that holds a user row or a lock of `foundation-auth` may call `runChange()`. A later spec that needs its own locks takes them after (2). Spec 8 takes the subject rows of the student `FOR SHARE` after the lock `academic-structure`. No operation of spec 6 or 8 may ask for the lock `academic-structure` while it holds a subject row.
 4. Isolation level: `READ COMMITTED`, set explicitly.
-5. No side effects inside `work`, because it can run again.
+5. No side effects inside `work`, because it can run again. What must happen after the change goes into `afterCommit`. `runChange` makes this list new for every try, and runs it after `$transaction` has returned, before the answer. It catches and logs an error of each function by itself, outside the handling of deadlocks. Otherwise a deadlock in there would run the saved change a second time.
 
 ```typescript
 import { Prisma } from '@/generated/prisma/client'
@@ -752,6 +763,8 @@ export type Change = {
   actorId: string | null
   automatic: boolean
   ipAddress: string | null
+  /** Runs after the commit, one after the other. An error in here changes neither the answer nor what was saved (grades 10.12) */
+  afterCommit: (() => Promise<void>)[]
 }
 
 export const fail = (error: MessageKey, field?: string) => ({ success: false as const, error, field })
@@ -782,8 +795,10 @@ export async function runChange<T>(
   ctx: ChangeContext, work: (change: Change) => Promise<Outcome<T>>, lock: string | null = 'academic-structure'
 ): Promise<Outcome<T>> {
   for (let attempt = 1; ; attempt++) {
+    const afterCommit: Change['afterCommit'] = []
+    let saved: Outcome<T>
     try {
-      return await db.$transaction(async (tx) => {
+      saved = await db.$transaction(async (tx) => {
         if (lock !== null) await waitForKeys(tx, [lock])
         const { actor } = ctx
         if (actor !== 'automatic') {
@@ -797,7 +812,7 @@ export async function runChange<T>(
         const now = ctx.clock() // After the wait, so the order of changes and of times is the same
         const outcome = await work({
           tx, now, today: hebronDay(now), ipAddress: ctx.ipAddress,
-          actorId: actor === 'automatic' ? null : actor.id, automatic: actor === 'automatic',
+          actorId: actor === 'automatic' ? null : actor.id, automatic: actor === 'automatic', afterCommit,
         })
         if (!outcome.success) throw new Rollback(outcome)
         return outcome
@@ -810,9 +825,13 @@ export async function runChange<T>(
       if (cause === 'busy') return fail('auth.busy')
       throw error
     }
+    await runAfterCommit(afterCommit) // Never a second try of the change
+    return saved
   }
 }
 ```
+
+`runAfterCommit(list)` in `src/lib/db/after-commit.ts` runs the functions one after the other, and logs an error of each one with `logUnexpectedError()`.
 
 `waitForKeys` is the function that the login limits use already. Their keys start with `phone-id:`, `phone:`, `id:` or `ip:`, so they never meet this one. `error` is a `MessageKey`, so an error without a text does not compile, and pages pass it to `getMessage()`.
 
@@ -911,8 +930,8 @@ export const undoMembership: Op<{ membershipId: string; undoes?: string } & Conf
 export const undoEnrollment: Op<{ enrollmentId: string } & Confirmed> // W1 W8 W9
 export const markAddedByMistake: Op<{ membershipId: string } & Confirmed> // W16
 // Requirement 14
-export const recordYearResult: Op<{ membershipIds: string[]; result: 'PASSED' | 'STAYED' } & Confirmed> // W13 W14 W17
-export const withdrawYearResult: Op<{ membershipId: string } & Confirmed> // W9 W10 W11
+export const recordYearResult: Op<{ memberships: { id: string; shown?: YearResult | null }[]; result: YearResult } & Confirmed> // W13 W14 W17
+export const withdrawYearResult: Op<{ membershipId: string; shown?: YearResult } & Confirmed> // W9 W10 W11
 // Requirement 16
 type Recitation = { result: 'PASSED' | 'NOT_PASSED'; recitedOn: Day }
 export const recordRecitation: Op<{ id: string; studentId: string } & Recitation> // id from the form (20.9)
@@ -983,7 +1002,7 @@ A pure function. It returns an error, or a plan: which membership closes, and wh
 4. For each selected offering of the target class where the student has no counting enrollment yet: a new one starts (13.6, 7.14).
 5. For each single subject: a new enrollment through a subject-only membership of its own class (§7.7).
 6. Counted study year: §8, calculated on `later`, the student as they are after the old class has ended. A moved enrollment with the source `CLASS` takes the study year of the new class. A linked one (13.4) keeps a year from another source.
-7. Warnings from the enrollments before and after: W1, W8, and W9, W11, W12, W18.
+7. Warnings from the enrollments before and after: W1, W8, and W9, W11, W12, W18, W55.
 
 `later` must show what this plan ends and moves. Otherwise a subject that ended early on December 1 would look completed in February, and the same subject in semester 2 of the new class would become a repeat:
 
@@ -1084,13 +1103,18 @@ A subject-only membership that would be empty is not opened: none of its enrollm
 
 **`recordYearResult`**, for one or several memberships
 
-1. Not for a membership marked as a mistake. A subject-only membership needs no active and at least one completed enrollment (8.11). Otherwise `staleData`, for the whole action.
-2. Same result as before: nothing to do for this membership.
-3. W13: first result of a main membership, and semester 2 has not ended. W14: first result of a membership that ended early. W17: the result changes and there is a later main membership.
-4. Set `result`, `result_action_id` and, only the first time, `result_at` to `c.now`. Enrollments are not touched (§4).
-5. One action and one audit entry per student. The page shows the left-out subjects before saving (14.10).
+1. Not for a membership marked as a mistake. A subject-only membership needs no active and at least one completed enrollment (8.11). Otherwise `staleData`, for the whole action. An automatic change skips this condition: `grades` has checked under the same locks that every grade is final.
+2. Same result as before: nothing to do for this membership. So the same request sent twice is saved once, and both answers are "saved".
+3. `shown` is the result that the page showed for this membership, null for none. If it is not the current result, another admin changed it since: `staleData` for the whole action (20.13). The Server Action always sends it, the automatic call of spec 8 does not.
+4. W13: first result of a main membership, and semester 2 has not ended. W14: first result of a membership that ended early. W17: the result changes and there is a later main membership, except for an automatic change of a subject-only membership (14.13).
+5. Set `result`, `result_action_id` and, only the first time, `result_at` to `c.now`. Enrollments are not touched (§4).
+6. One action and one audit entry per student. The page shows the left-out subjects before saving (14.10).
+7. Two forms. `recordYearResult(ctx, input)` opens the change. `recordYearResultIn(c, input)` does the work inside a change that is open already; `result: null` withdraws, for one membership. `grades` uses the second one, because it must read the grades under the same lock. The same for `placeStudent` and `placeStudentIn`. No Server Action may use the second forms.
+8. For admin, the warnings of `resultWarnings(tx, student, membership, result)` from `later-specs.ts` are added before `groupWarnings()`. It returns nothing until spec 8 adds W53 and W54.
 
-**`withdrawYearResult`**: clears the result. If the membership is open again, steps 5 to 8 of the undo apply, without an undone action: another open main membership closes with W10 (14.14). If the student had left before the result, the membership is "left" again, and its completed enrollments stay completed. W9 and W11 are checked too. No enrollment is opened, so W1 and W8 cannot happen. With the mark "أُضيف بالخطأ" on top: `staleData`, because admin undoes the mark first.
+**`withdrawYearResult`**: clears the result. If the membership is open again, steps 5 to 8 of the undo apply, without an undone action: another open main membership closes with W10 (14.14). If the student had left before the result, the membership is "left" again, and its completed enrollments stay completed. W9, W11 and W55 are checked too. No enrollment is opened, so W1 and W8 cannot happen. With the mark "أُضيف بالخطأ" on top: `staleData`, because admin undoes the mark first. `shown` as above; when the result is gone already, the second request has nothing to do and the answer is "saved".
+
+For a subject-only membership in an automatic change, only the three result columns are cleared and W9 is not checked: no class and no place depends on it. If admin opened another subject-only membership in the same class since then, the unique index refuses it with `staleData`, and the student is on the list of `grades` 10.6.
 
 ### 7.9 Year 3 recitation
 
@@ -1122,7 +1146,10 @@ export function earlierEnrollments(s: StudentState, offering: OfferingState, tod
     .sort((a, b) => semesterKey(a.offering).localeCompare(semesterKey(b.offering)))
 }
 
-export type LeftOut = { subjectId: string; subject: string; studyYear: number; classId: string; className: string }
+/** `semester`: of the class subject. Spec 8 needs it (grades 9.2) */
+export type LeftOut = {
+  subjectId: string; subject: string; studyYear: number; semester: Semester; classId: string; className: string
+}
 
 /** Once per subject, from the first class where it was left out */
 export function leftOutSubjects(s: StudentState, exceptEnrollmentId?: string): LeftOut[] {
@@ -1138,7 +1165,8 @@ export function leftOutSubjects(s: StudentState, exceptEnrollmentId?: string): L
       if (resultAt && addedAt > resultAt) continue // 10.9: added after the year result
       if (removedAt || taken.has(o.subjectId) || found.has(o.subjectId)) continue
       found.set(o.subjectId, {
-        subjectId: o.subjectId, subject: o.subject, studyYear: c.studyYear, classId: c.id, className: c.name,
+        subjectId: o.subjectId, subject: o.subject, studyYear: c.studyYear, semester: o.semester,
+        classId: c.id, className: c.name,
       })
     }
   }
@@ -1203,7 +1231,7 @@ subjectsByClass(state, moves): { classId; subjectId; enrolled }[]   // 21.8, for
 taughtSubjects(tx, teacherId): Promise<{ subjectId; academicYearId }[]> // Open and ended assignments, each pair once, for the books. Built with task 14
 hasAcademicRecords(tx, studentId, membershipId): Promise<boolean>   // 21.12, false until specs 5, 7 and 8
 year3Result(tx, studentId): Promise<'PASSED' | 'NOT_PASSED' | null>
-waitingReasons(state, nextClass): WaitingReason[]                   // 15.2
+waitingReasons(state, nextClass): WaitingReason[]                   // 15.2. A next class that does not fit any more counts as not set
 ```
 
 | 21.7 | `status` |
@@ -1220,10 +1248,10 @@ waitingReasons(state, nextClass): WaitingReason[]                   // 15.2
 
 **For spec 8**
 
-1. It calls `recordYearResult` and `placeStudent` with `actor: 'automatic'` and `ipAddress: null`, one student per call. The checks, warnings and audit entries are the same as for admin (21.10). The audit entry has `automatic: true` and no user.
-2. If `placeStudent` returns `warnings`, the student stays on the waiting list with these reasons (21.11). The result stays, because it was saved in its own transaction.
-3. The target is the valid next class of the old class, with all its subjects.
-4. To try again after a recitation, spec 8 calls `placeStudent` again. A second call after a success returns `staleData`, so it is safe.
+1. It calls `recordYearResultIn` and `placeStudentIn` inside its own `runChange` with `actor: 'automatic'` and `ipAddress: null`, one student per call. The checks, warnings and audit entries are the same as for admin (21.10). The audit entry has `automatic: true` and no user.
+2. If `placeStudentIn` returns `warnings`, the student stays on the waiting list with these reasons (21.11). The result stays, because it was saved in its own transaction. `planPlacement(tx, input, today)`, the part of `placeStudentIn` before saving, gives the same warnings without a change: the waiting list shows them for its 20 students.
+3. The target is the valid next class of the old class, with all its subjects. A student who took one of these subjects before is not placed automatically, as in `placeStudents` (15.12).
+4. It tries again after a passed year 3 recitation, a new next class and a reactivated account. These three operations call `placeAfter(c, studentIds)` from `later-specs.ts` before they return; it does nothing until spec 8. It needs only `clock` and `afterCommit`. A reactivation does not run in `runChange()`, so `changeAccount()` of `lib/accounts` has the same list. It runs when the user rows are free again, so rule 3 of §6.1 holds. A second call after a success places nobody twice.
 5. For the grades of a transferred subject it follows `transferred_from_id` from the new enrollment to the old one. A moved enrollment needs nothing.
 6. Specs 5, 7 and 8 add one query each to `hasAcademicRecords`.
 
@@ -1467,6 +1495,7 @@ export const academicsMessages = {
     W16: 'للطالب حضور أو امتحانات أو علامات في هذا الصف، ولن يراها بعد هذا التغيير.',
     W17: 'للطالب صف أحدث: {class}. لن يتغير تسجيله فيه.',
     W18: 'تُحتسب هذه المادة عادةً في {studyYear}.',
+    W55: 'الطالب مسجَّل في صف «{class}» أيضًا من {from} إلى {to}، وسيظهر في كشف حضور الصفين في هذه الأيام.',
   },
   academics: {
     // Errors: refused for data protection, without a way to continue

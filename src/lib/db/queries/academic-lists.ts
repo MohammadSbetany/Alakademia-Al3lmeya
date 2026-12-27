@@ -1,4 +1,4 @@
-import type { Prisma } from '@/generated/prisma/client'
+import { Prisma } from '@/generated/prisma/client'
 import { fromColumn } from '@/lib/academics/calendar'
 import { accountsMatching, namedLike } from './users'
 
@@ -246,6 +246,37 @@ export function findStudentAccount(tx: Tx, id: string) {
   })
 }
 
+/**
+ * 15.1: the students whose latest main class has a year result, without those who passed study year 4.
+ * The latest one is chosen first: an older class with a result does not make a student wait.
+ */
+const waiting = (withDeactivated: boolean) => Prisma.sql`
+  (SELECT DISTINCT ON (student_id) id, student_id, class_id, result FROM class_memberships
+    WHERE kind = 'MAIN' AND mistake_action_id IS NULL ORDER BY student_id, opened_at DESC) m
+  JOIN classes c ON c.id = m.class_id
+  JOIN users u ON u.id = m.student_id
+  WHERE m.result IS NOT NULL AND NOT (m.result = 'PASSED' AND c.study_year = 4)
+    AND (${withDeactivated} OR u.deactivated_at IS NULL)`
+
+export async function countWaiting(tx: Tx, withDeactivated: boolean): Promise<number> {
+  const [{ total }] = await tx.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM ${waiting(withDeactivated)}`
+  return total
+}
+
+/** `nextClassId` is the one of the old class */
+export type WaitingRow = { membershipId: string; studentId: string; nextClassId: string | null }
+
+export function findWaiting(
+  tx: Tx,
+  withDeactivated: boolean,
+  { skip, take }: { skip: number; take: number }
+): Promise<WaitingRow[]> {
+  return tx.$queryRaw<WaitingRow[]>`
+    SELECT m.id AS "membershipId", m.student_id AS "studentId", c.next_class_id AS "nextClassId"
+    FROM ${waiting(withDeactivated)}
+    ORDER BY u.full_name, u.id LIMIT ${take} OFFSET ${skip}`
+}
+
 /** Who did each action, when, and why. Only for admin */
 export function findActions(tx: Tx, ids: string[]) {
   return tx.studentAction.findMany({
@@ -272,6 +303,7 @@ const taughtBy = (teacherId: string): Prisma.OfferingWhereInput => ({ assignment
 
 const TAUGHT = {
   id: true,
+  subjectId: true,
   semester: true,
   subject: { select: { name: true } },
   academicYear: { select: { startDate: true, endDate: true } },
@@ -347,4 +379,51 @@ export async function findTaughtStudent(tx: Tx, taught: Taught, studentId: strin
     select: { membership: { select: { student: { select: { fullName: true } } } } },
   })
   return row && row.membership.student
+}
+
+/** Every entry of the year 3 recitation of one student, with its history, for admin. The one in use is the first
+ * that is not cancelled (16.8) */
+export function findStudentRecitations(tx: Tx, studentId: string) {
+  return tx.year3Recitation.findMany({
+    where: { studentId },
+    orderBy: [{ recitedOn: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: {
+      id: true,
+      result: true,
+      recitedOn: true,
+      createdAt: true,
+      cancelledAt: true,
+      recordedBy: { select: { fullName: true } },
+      changes: {
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: {
+          oldResult: true,
+          oldRecitedOn: true,
+          cancelled: true,
+          createdAt: true,
+          changedBy: { select: { fullName: true } },
+        },
+      },
+    },
+  })
+}
+
+/** Who recorded or last changed each year result, and when. Only for admin. Null: an automatic change */
+export function findResultRecords(tx: Tx, membershipIds: string[]) {
+  return tx.classMembership.findMany({
+    where: { id: { in: membershipIds }, result: { not: null } },
+    select: { id: true, resultAction: { select: { createdAt: true, recordedBy: { select: { fullName: true } } } } },
+  })
+}
+
+/** For each of these students: the class of an open main membership, when it is not `classId` */
+export async function findOpenMainClasses(tx: Tx, classId: string, studentIds: string[]): Promise<Map<string, string>> {
+  const rows = await tx.classMembership.findMany({
+    where: {
+      studentId: { in: studentIds }, classId: { not: classId }, kind: 'MAIN', endedOn: null, result: null,
+      mistakeActionId: null,
+    },
+    select: { studentId: true, classId: true },
+  })
+  return new Map(rows.map((row) => [row.studentId, row.classId]))
 }

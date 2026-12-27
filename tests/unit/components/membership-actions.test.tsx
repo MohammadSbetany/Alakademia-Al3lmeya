@@ -27,7 +27,7 @@ afterEach(cleanup)
 
 const texts = messages.academics
 const OPEN: MembershipControls = {
-  id: 'm1', studentId: 's1', studentName: 'مريم', className: 'صف أ', kind: 'MAIN', status: 'CURRENT',
+  id: 'm1', classId: 'c1', canHaveResult: true, hasResult: false, studentId: 's1', studentName: 'مريم', className: 'صف أ', kind: 'MAIN', status: 'CURRENT',
   startedOn: '2026-09-01', endedOn: null, undoes: null, kept: [{ subject: 'نحو', className: 'صف ب' }],
 }
 const LEFT: MembershipControls = {
@@ -49,6 +49,18 @@ describe('the actions of a membership', () => {
     expect(screen.getByRole('link', { name: texts.new.transfer }).getAttribute('href')).toBe(
       '/admin/students/s1/transfer'
     )
+  })
+
+  it('links to the results page of the class, only while a result is possible', () => {
+    const result = () => screen.queryByRole('link', { name: texts.new.recordResult })
+    show(OPEN)
+    expect(result()!.getAttribute('href')).toBe('/admin/classes/c1/results')
+    cleanup()
+    show({ ...OPEN, hasResult: true })
+    expect(screen.getByRole('link', { name: texts.pages.changeResult })).toBeTruthy()
+    cleanup()
+    show({ ...OPEN, canHaveResult: false })
+    expect(result()).toBeNull()
   })
 
   it('offers undo and mistake after it ended, and only undo for a mistake', () => {

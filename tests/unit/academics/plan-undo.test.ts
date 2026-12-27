@@ -136,7 +136,11 @@ describe('the undo of a transfer', () => {
     expect(names(plan.movesBack)).toEqual(['fiqh1'])
     expect(plan.closes).toBe(now)
     expect([names(plan.closeEnds), plan.closeMoves]).toEqual([['tafsir1', 'nahw2'], []])
-    expect(plan.warnings).toEqual([{ code: 'W10', params: { class: now.class.name } }])
+    expect(plan.warnings).toEqual([
+      { code: 'W10', params: { class: now.class.name } },
+      // The old class has these days again, and the new one keeps them
+      { code: 'W55', params: { class: now.class.name, from: '2030-12-01', to: '2031-02-09' } },
+    ])
   })
 
   it('moves what came later into the class if it has the subject, and ends the rest', () => {

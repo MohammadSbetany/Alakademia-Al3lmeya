@@ -41,7 +41,7 @@ src/app/api/attempts/[id]/page/route.ts      # POST: this page is in use
 src/app/api/attempts/[id]/answers/route.ts   # PUT: save, submit, ask for changes
 src/app/exams/[id]/page.tsx, attempt/page.tsx
 src/app/student/exams/page.tsx
-src/components/exam-taking/  # ExamScreen, QuestionPager, SubmitDialog, Dialog, StartExam, EndedHere, ResultView, attempt-client.ts, use-leave-guard.ts
+src/components/exam-taking/  # ExamScreen, ExamBar, QuestionPager, SubmitDialog, StartExam, EndText, EndedHere, ResultView, attempt-client.ts, kept-choices.ts
 src/components/exams/        # ExamLink, AttemptList, AttemptView, IntroAnswers (staff)
 ```
 
@@ -403,15 +403,18 @@ Both are in `src/lib/db/queries/exam-attempts.ts`, and run with the exam locked 
 
 | Situation | What it does |
 |-----------|--------------|
-| A choice | Into the memory, into `localStorage` (IDs and numbers only), and out at once. One request at a time; choices made meanwhile go together with the next one |
-| No answer within 10 s, or no connection | Text of 6.1 with the number, again after 5 s, on `online`, and when the page becomes visible |
+| A choice | Into the memory, into `localStorage` (IDs and numbers only), and out at once. One request at a time; choices made meanwhile go together with the next one. A request without choices does not hold one back, and a slow one only for a second (5.1): then a second request goes beside it, never a third. Each answer confirms only what its own request contained |
+| No answer within 10 s, or no connection | Text of 6.1 with the number, again after 5 s (at once when the try took 10 s), on `online`, and when the page becomes visible |
 | Nothing to save | Asks every 45 s for changes (8.1) |
-| Remaining time | The server sends milliseconds. The page adds them to `performance.now()`, which a changed clock does not touch, at the middle between sending and receiving. An answer that took more than 3 s does not correct it |
+| Remaining time | The server sends milliseconds. The page adds them to `performance.now()`, which a changed clock does not touch, at the middle between sending and receiving. An answer that took more than 3 s only corrects what cannot be true, for example after the phone slept. After a slow opening it asks once more |
 | Phone slept | On `visibilitychange` it asks the server again (3.3) |
-| Time is 0 | No more choices, everything waiting goes out, text of 7.6. The server decides |
+| Time is 0 | No more choices, everything waiting goes out, also beside a running request, text of 7.6. The server decides. If the page was a moment too early, it stays closed and asks again |
+| Submission | Contains everything that is not saved, and does not wait for a running save. Without an answer nobody knows whether it arrived: the page asks at once. Choices made after a submission that did arrive are counted and shown as lost |
+| A question that admin removes while its choice is on the way | The server skips it, so it is not called saved. It waits on the device, and goes out if the question returns (8.3) |
+| Several tabs | They share the storage, so each change touches only its own questions |
 | Redirect to the login | `fetch` with `redirect: 'manual'` sees it. The page stays, keeps the choices and shows the link of 6.8, with the ID of the exam |
-| Page opened again | Choices of the device that are newer than the saved ones are sent (6.5), older ones are dropped |
-| Ended | The choices on the device are deleted, after the server has said how many did not arrive. `EndedHere` does the same when the student opens the exam only later (7.7) |
+| Page opened again | Choices of the device that are newer than the saved ones are sent (6.5), older ones are dropped, also with "المتابعة هنا" |
+| Ended | The choices on the device are deleted, after the server has said how many did not arrive. If one of them was not in the last request, the page asks again with all. `EndedHere` does the same when the student opens the exam only later (7.7) |
 
 The current question is remembered by its ID, so a change of the exam never moves the student to another one, except when this question was removed (15.5).
 
@@ -553,14 +556,15 @@ requireRole(user, ['STUDENT'])
 | Component | Use |
 |-----------|-----|
 | `usePager(questions, answers)` with `QuestionPager` | One question, "السابق", "التالي", "كل الأسئلة". The ID of a question is any text. Without `points` none are shown. `onChoose(id, key)` does the saving, `note` puts something above a question |
-| `SubmitDialog` | 7.1, 7.2 and the text of 7.4. It gets `sending` and `failed`, and calls `onSubmit` |
+| `SubmitDialog` | 7.1, 7.2 and the text of 7.4, in the `ConfirmDialog` of the site. It gets `sending` and `failed`, and calls `onSubmit` |
 | `ResultItem` | One question of a result. `points` is optional, `children` stand below it, for example a button |
 
-- The remaining time is a `timer` without announcements. Only the three texts of 15.4 are announced. The save state is announced only when the connection is lost or returns (15.3).
+- The remaining time is a `timer` without announcements. Only the three texts of 15.4 are announced, and stay on the screen for 30 seconds beside the save state. The save state is announced only when the connection is lost or returns (15.3).
+- What admin removed, added or changed about the time stays on the screen until the student presses "فهمت".
 - `Message` takes the focus when the exam ends or stops, because the question with the focus is gone. This is the only move of the focus by the page.
 - `StartExam` shows the button at the start time by a timer of the page and refreshes the data (2.6). The server checks the start anyway.
 - `useLeaveGuard` of LA asks before leaving while choices are only on the device (4.9).
-- `QuestionText` of QE replaces the plain text of the prototype (4.8).
+- `QuestionText` of QE replaces the plain text of the prototype (4.8). Its font for Quran signs is loaded when the questions arrive, so it is there without a connection.
 - With `cacheComponents`, Next.js would keep left pages in memory. It is off. If somebody turns it on, `ExamScreen` must be checked again (13.5).
 
 ## 11. Permissions

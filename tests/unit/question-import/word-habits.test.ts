@@ -131,6 +131,10 @@ describe('content that is no text', () => {
     ['a fraction as a field', p(r(TEXT) + field(' EQ \\f(1;2) ')), 'object'], ['a sign as a field', p(r(TEXT) + field('SYMBOL 74 \\f Wingdings', r('J'))), 'unreadable'],
     ['a file inside the file', `${t(TEXT)}<w:altChunk r:id="rId9"/>`, 'object'],
   ])('%s', async (_, body, problem) => expect(await one(body + rest)).toContain(problem))
+  it('an emoji, which newer versions of Word write as a sign with a replacement beside it', async () => {
+    const emoji = `<w:r><mc:AlternateContent xmlns:w16se="http://schemas.microsoft.com/office/word/2015/wordml/symex"><mc:Choice Requires="w16se"><w16se:symEx w16se:font="Segoe UI Emoji" w16se:char="1F54C"/></mc:Choice><mc:Fallback><w:t>🕌</w:t></mc:Fallback></mc:AlternateContent></w:r>`
+    expect(await one(p(r(`${TEXT} `) + emoji) + rest)).toContain('unreadable')
+  })
   it('a text box around the question', async () => {
     const box = `<w:r><w:pict><v:textbox><w:txbxContent>${lines(Q)}</w:txbxContent></v:textbox></w:pict></w:r>`
     expect(await read(p(box))).toEqual([{ kind: 'other', text: '', object: true }])

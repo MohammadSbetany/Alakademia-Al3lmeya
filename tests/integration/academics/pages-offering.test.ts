@@ -1,6 +1,6 @@
 import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { searchTeachersAction } from '@/app/actions/offerings'
 import OfferingPage from '@/app/admin/offerings/[id]/page'
 import { getOfferingPage, hebronDay } from '@/lib/academics'
@@ -10,6 +10,11 @@ import { messages } from '@/lib/i18n'
 import { itIsOnlyForAdmins, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { klass, member, user, year, type TestClass } from './world'
+
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  useRouter: () => ({ refresh: () => {}, push: () => {} }),
+}))
 
 const texts = messages.academics
 const run = (id: string, query: Record<string, string> = {}) => () =>

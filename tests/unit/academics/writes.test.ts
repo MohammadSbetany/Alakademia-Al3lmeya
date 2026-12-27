@@ -40,6 +40,18 @@ const GROUPS: Record<string, Group> = {
     allowed: ['lib/db/queries/'],
     models: { Attendance: 'attendance', AttendanceValue: 'attendance_values', Lecture: 'lectures' },
   },
+  // Grades keep every old value
+  grade: {
+    allowed: ['lib/db/queries/'],
+    models: {
+      EnteredGrade: 'entered_grades',
+      ExamResultDecision: 'exam_result_decisions',
+      GradeRelease: 'grade_releases',
+      RequiredHizb: 'required_hizb',
+      SemesterRecitation: 'semester_recitations',
+      SemesterRecitationChange: 'semester_recitation_changes',
+    },
+  },
 }
 
 const root = join(import.meta.dirname, '../../..')
@@ -114,13 +126,15 @@ describe('writes to protected tables', () => {
   })
 })
 
-// Only the context of authorizeChange() says that the change needs a session (20.12)
-const OWN_CONTEXT = /\bactor\s*[:,]|\bclock\s*[:,(]|\brunChange\b|['"]automatic['"]/
+// Only the context of authorizeChange() says that the change needs a session (20.12). To read ctx.actor is fine
+const OWN_CONTEXT = /(?<!\w\.)\bactor\s*[:,]|(?<!\w\.)\bclock\s*[:,(]|\brunChange\b|['"]automatic['"]/
 
 it('nothing in src/app/ makes its own context for a change', () => {
   expect(files.filter((file) => file.startsWith('app/') && OWN_CONTEXT.test(read(file)))).toEqual([])
   expect(OWN_CONTEXT.test('save({ ...ctx, actor: { id, role } }, input)')).toBe(true)
   expect(OWN_CONTEXT.test("save({ actor, ipAddress: null, clock: () => new Date() }, input)")).toBe(true)
+  expect(OWN_CONTEXT.test('save({ ...actor, clock() { return now } }, input)')).toBe(true)
+  expect(OWN_CONTEXT.test('prepareImport(ctx.actor, input, ctx.clock())')).toBe(false)
 })
 
 it('raw SQL has parameters only: the "Unsafe" functions and Prisma.raw() are nowhere in src/', () => {

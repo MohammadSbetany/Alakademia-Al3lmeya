@@ -69,6 +69,11 @@ export function MembershipActions({ membership, today }: { membership: Membershi
             {texts.new.transfer}
           </ButtonLink>
         )}
+        {membership.canHaveResult && (
+          <ButtonLink href={`/admin/classes/${membership.classId}/results`} variant="secondary">
+            {membership.hasResult ? texts.pages.changeResult : texts.new.recordResult}
+          </ButtonLink>
+        )}
         {canUndo && membership.undoes && button('UNDO', texts.action.undo)}
         {status !== 'MISTAKE' && button('MISTAKE', texts.action.mistake)}
       </div>

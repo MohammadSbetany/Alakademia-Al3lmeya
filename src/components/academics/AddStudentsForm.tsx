@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
+import { TextLink } from '@/components/ui/TextLink'
 import type { AddResult, FoundStudent } from '@/lib/academics'
 import { fillText, getMessage, messages } from '@/lib/i18n'
 import { StudentPicker, type Picked } from './StudentPicker'
@@ -132,6 +133,16 @@ export function AddStudentsForm({ classId, subjects, today, ...found }: Props) {
         pending={change.pending}
         onConfirm={change.confirm}
         onBack={change.back}
+        // 7.6: admin can record the result of the other class first
+        extra={({ student, warnings }) => {
+          const other = selected.find((s) => s.id === student?.id)?.otherClassId
+          if (!other || !warnings.some((warning) => warning.code === 'W10')) return null
+          return (
+            <div className="-ms-3">
+              <TextLink href={`/admin/classes/${other}/results`}>{texts.new.chooseResultFirst}</TextLink>
+            </div>
+          )
+        }}
         onDrop={(studentId) => {
           setSelected((now) => now.filter((s) => s.id !== studentId))
           change.drop(studentId, (input) => ({

@@ -347,3 +347,35 @@ export const savedValues = (tx: Tx, lectureId: string) => tx.$queryRaw<SavedValu
   JOIN users u ON u.id = v.saved_by_id
   WHERE v.lecture_id = ${lectureId}::uuid
   ORDER BY s.full_name, v.student_id, v.saved_at DESC, v.id`
+
+/** The title of the page of one enrollment. Null: no student with this ID. No subject: not an enrollment of theirs */
+export async function findStudentEnrollment(tx: Tx, studentId: string, enrollmentId: string | null) {
+  const student = await tx.user.findFirst({ where: { id: studentId, role: 'STUDENT' }, select: { fullName: true } })
+  if (!student) return null
+  const enrollment = enrollmentId === null ? null : await tx.enrollment.findFirst({
+    where: { id: enrollmentId, studentId },
+    select: { offering: { select: { semester: true, subject: { select: { name: true } } } } },
+  })
+  return { name: student.fullName, offering: enrollment?.offering }
+}
+
+/** The title of the pages that add lectures. Classes as in the list of lectures */
+export const findLectureOffering = (tx: Tx, id: string) =>
+  tx.offering.findUnique({
+    where: { id },
+    select: {
+      id: true, semester: true, subjectId: true, subject: { select: { name: true } },
+      classSubjects: { where: { removedAt: null }, select: { class: { select: { name: true } } }, orderBy: { class: { name: 'asc' } } },
+    },
+  })
+
+/** What the filters of the admin list offer */
+export const findFilterChoices = (tx: Tx) =>
+  Promise.all([
+    tx.class.findMany({
+      select: { id: true, name: true, academicYear: { select: { startDate: true, endDate: true } } },
+      orderBy: [{ academicYear: { startDate: 'desc' } }, { name: 'asc' }],
+    }),
+    tx.subject.findMany({ select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+    tx.user.findMany({ where: { role: 'TEACHER' }, select: { id: true, fullName: true }, orderBy: { fullName: 'asc' } }),
+  ])

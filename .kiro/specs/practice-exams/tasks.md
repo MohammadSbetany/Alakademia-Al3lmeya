@@ -44,14 +44,14 @@ This plan builds `practice-exams` (spec 10) from [requirements.md](requirements.
 
 **Model:** Opus. **Needs:** QE 1, 2.
 
-- [ ] 1. Add the three tables, constraints and triggers
+- [x] 1. Add the three tables, constraints and triggers
   - The schema of §2.1 with the relations on `User`, `Subject` and `QuestionVersion`, and the raw SQL of §2.2 as a second migration. Name both folders after the newest migration on `master`. Never touch `alakademia_dev`.
   - Design: §2. Prototype: `prisma/fragment-practice.prisma`, `prisma/migrations/`. Missing: the exact lists of the schema test
   - Files: `prisma/schema.prisma`, two folders in `prisma/migrations/`, `tests/integration/schema.test.ts`, `tests/integration/practice/constraints.test.ts`
   - Tests: the catalog; no DELETE or TRUNCATE; no change after submitted or replaced; a second unfinished one and a second report refused
   - _Requirements: 1.11, 5.4, 6.8_
 
-- [ ] 2. Add the texts, audit actions, limits and the setting
+- [x] 2. Add the texts, audit actions, limits and the setting
   - §10 into `ar.ts`, also "تعديل السؤال" (C5). The three actions of §11. `rules.ts`. `PRACTICE_EXAMS_PER_DAY` (1 to 1000, default 50).
   - Design: §1, §10, §11. Prototype: `src/lib/i18n/messages/practice.ts`, `src/lib/practice/rules.ts`. Missing: C5, the setting
   - Files: `src/lib/i18n/messages/ar.ts`, `src/lib/audit/index.ts`, `src/lib/practice/rules.ts`, `src/lib/config/env.ts`, `.env.example`, `tests/unit/practice/rules.test.ts`, `tests/unit/i18n/messages.test.ts`, `tests/unit/config/env.test.ts`
@@ -62,28 +62,28 @@ This plan builds `practice-exams` (spec 10) from [requirements.md](requirements.
 
 **Model:** Opus. **Needs:** QE 3, 5, 7, 8, 9 and ET step 2. `openExams()` gives `name` (null for the midterm and the final, whose name is their type).
 
-- [ ] 3. Add the one decision about a practice exam
+- [x] 3. Add the one decision about a practice exam
   - `practiceSubjects`, `closingExams` (without demo exams), `practiceState`; `examName` in `rules.ts` (C1). An open exam comes before every other state.
   - Design: §3.1, §15. Prototype: `src/lib/db/queries/practice-exams.ts` (first part), `own-exams.ts` of spec 7. Missing: tests of 2.2 and 2.3, which the design did not prove
   - Files: `src/lib/db/queries/practice-exams.ts`, `src/lib/practice/rules.ts`, `tests/integration/practice/state.test.ts`
   - Tests: subjects of 1.2 (ended, moved, stopped, by mistake); each state; an open exam beats over and submitted; exactly 24 hours and one millisecond before, for 3.6 and 4.3; a demo closes nothing; a later makeup exam and a running attempt close; after the release without a makeup it does not; an undecided request does not
   - _Requirements: 1.1, 1.2, 2.1, 2.2, 2.3, 2.4, 2.6, 2.8, 3.6, 4.3, 7.3, 7.7, 8.4_
 
-- [ ] 4. Create a practice exam
+- [x] 4. Create a practice exam
   - `createPractice` with the lock `practice:<student>` and the two questions that save nothing. Nothing of the bank is locked.
   - Design: §4, §5, §2.3. Prototype: `createPractice` in `src/lib/practice/operations.ts`, `tests/practice/practice.test.ts`, `help.ts`, `speed.test.ts`. Missing: `create.ts` (C2); writes in the query file; 1.6 and 1.7 at their limits
   - Files: `src/lib/practice/create.ts`, `index.ts`, `src/lib/db/queries/practice-exams.ts`, `tests/integration/practice/create.test.ts`, `speed.test.ts`
   - Tests: 4 and 5 questions that are not hidden, one less than wanted; questions of a draft and a published exam are in, hidden ones are out; unfinished: ask, confirm, already over; sent twice; 21 requests with 3 left give exactly 3; the next Hebron day; 5,000 questions within 2 seconds
   - _Requirements: 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 2.5, 7.7, 7.8, 8.3_
 
-- [ ] 5. Save answers, submit, and read the pages
+- [x] 5. Save answers, submit, and read the pages
   - `savePractice`, `countCorrect`, `practicePage`, `practiceList`, `practiceResult`.
   - Design: §3.1, §3.2, §6, §8, §9. Prototype: `savePractice` in `operations.ts`, `practice-exams.ts`, `practice-results.ts`. Missing: writes in query files; the pages' queries have few tests
   - Files: `src/lib/practice/operations.ts`, `src/lib/db/queries/practice-exams.ts`, `practice-results.ts`, `tests/integration/practice/answer.test.ts`
   - Tests: score with missing answers; a question that was edited or hidden after the creation keeps text, answer and score, and only the edited one has the note; second submission keeps the first; save after it; submit against single saves at the same time; details at 24 hours; list order, 20 per page, over ones missing
   - _Requirements: 2.7, 3.2, 3.4, 3.5, 3.7, 3.8, 3.9, 4.1, 4.2, 4.3, 4.4, 4.5, 4.7, 4.9, 7.5_
 
-- [ ] 6. Prove the two main secrecy tests
+- [x] 6. Prove the two main secrecy tests
   - (1) No response says that a practice question is in an exam or hidden. (2) From the start of an open exam nothing is saved or shown in its subject. Each later page, action and route of this spec joins both tests.
   - Also in the secrecy tests of QE: `practice-results.ts` and `question-reports.ts` may read `answer_keys`; the list page, the page `[id]` and `practice-exams.ts` never reach them.
   - Design: §3.3, §3.4, §4. Prototype: `tests/practice/practice.test.ts` has both. Missing: the lists of the QE test
@@ -95,14 +95,14 @@ This plan builds `practice-exams` (spec 10) from [requirements.md](requirements.
 
 **Model:** Opus. **Needs:** `hasOwnOrigin`, `answer`/`forbidden`/`readInput` and the scan test that accepts such a route. Use them if they exist, else build them here as LA tasks 10 and 15 describe.
 
-- [ ] 7. Add the answers route and the create action
+- [x] 7. Add the answers route and the create action
   - §6 route; `createPracticeAction` (text to number with `convertArabicDigits`).
   - Design: §5, §6, §8. Prototype: `src/app/api/practice-exams/[id]/answers/route.ts`. Missing: the action; no test over HTTP
   - Files: `src/app/api/practice-exams/[id]/answers/route.ts`, `src/app/actions/practice-exams.ts`, `tests/unit/auth/authorization-coverage.test.ts`, `tests/integration/practice/route.test.ts`
   - Tests: foreign origin; bad body, the same place twice; 4, 31, "٥", "5.5" and empty; foreign, unknown and non-UUID ID answer the same; on the built site one save, `no-store`
   - _Requirements: 1.4, 3.2, 7.1, 7.2, 7.4, 7.9_
 
-- [ ] 8. Test the permission table and keep practice out of grades
+- [x] 8. Test the permission table and keep practice out of grades
   - Every action and the route of §9 as student, other student, teacher, admin, visitor and deactivated account. Scan: the three tables are used only in the files of §1.
   - Design: §9. Prototype: `tests/practice/practice.test.ts` (permissions). Missing: real actions and route
   - Files: `tests/integration/practice/permission-matrix.test.ts`, `tests/unit/practice/boundaries.test.ts`
@@ -115,19 +115,19 @@ This plan builds `practice-exams` (spec 10) from [requirements.md](requirements.
 
 Spec 7 gives these parts ready to share (ET design §10): `usePager` with `QuestionPager` (points optional, the ID is any text, `onChoose` saves), `SubmitDialog`, and `ResultItem` (points optional, `children` below it). They were only type-checked without points, so look at them in the browser. If one does not fit, build a small own view in `components/practice/` and say so (§15).
 
-- [ ] 9. Build "الاختبارات التدريبية" and the new practice dialog
+- [x] 9. Build "الاختبارات التدريبية" and the new practice dialog
   - Design: §8. Prototype: none
   - Files: `src/app/student/practice/page.tsx`, `src/components/practice/NewPractice.tsx`, `src/app/student/dashboard/page.tsx`, `tests/unit/components/new-practice.test.tsx`, `tests/integration/practice/pages.test.ts`
   - Tests: 10 filled in; both questions appear one after the other in the dialog; "رجوع" creates nothing; open exam text in place of the button; no score while an exam is open; empty texts; a teacher gets the message of AS 20.4
   - _Requirements: 1.1, 1.3, 1.4, 1.6, 1.11, 2.5, 3.9, 4.7, 7.2, 7.10_
 
-- [ ] 10. Build the answering page
+- [x] 10. Build the answering page
   - Design: §6, §8. Prototype: none; `attempt-client.ts` of spec 7 is the pattern
   - Files: `src/app/student/practice/[id]/page.tsx`, `src/components/practice/PracticeScreen.tsx`, `QuestionPager` and `SubmitDialog` of spec 7, `tests/unit/components/practice-screen.test.tsx`
   - Tests: save states; lost request kept and sent with the next; submission sends all choices of this page; dialog with the number without answer; `over` and `openExam` remove the questions; 403 and redirect; arrow keys; foreign ID shows AS 20.4
   - _Requirements: 2.7, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 7.3, 7.9, 7.10_
 
-- [ ] 11. Build the result page
+- [x] 11. Build the result page
   - Design: §3.2, §8. Prototype: none; `ResultItem` of spec 7 shows one question
   - Files: `src/app/student/practice/[id]/result/page.tsx`, `src/components/practice/PracticeResult.tsx`, `ResultItem` of spec 7, `tests/unit/components/practice-result.test.tsx`, `tests/integration/practice/pages.test.ts`
   - Tests: score; "right", "wrong", "no answer" as words; the note of an edit; after 24 hours the score with the text of 4.5; during an open exam only the text of 2.5; unfinished goes to the questions
@@ -135,14 +135,14 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
 
 ### Phase 5: Reports
 
-- [ ] 12. Report a question and close reports (Opus)
+- [x] 12. Report a question and close reports (Opus)
   - `reportQuestion`, `setReportsClosed`, `openReportCount`, `reportPage`, their actions.
   - Design: §7, §11, §2.1. Prototype: the end of `operations.ts`, `src/lib/db/queries/question-reports.ts`. Missing: C3, C4; writes in the query file; the limit of 20; rollback
-  - Files: `src/lib/practice/operations.ts`, `src/lib/db/queries/question-reports.ts`, `src/app/actions/question-reports.ts`, `design.md`, `tests/integration/practice/reports.test.ts`
+  - Files: `src/lib/practice/reports.ts`, `src/lib/db/queries/question-reports.ts`, `src/app/actions/question-reports.ts`, `design.md`, `tests/integration/practice/reports.test.ts`
   - Tests: empty, 501, U+0000; three equal reports give one; the 20th and 21st; refused after 24 hours and while an exam is open; close keeps a later report; twice gives one entry; reopen; entry without text; failed entry saves nothing; 25 reported questions give pages of 20, oldest first (not proved by the design)
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 6.1, 6.2, 6.3, 6.5, 6.6, 6.8, 7.1, 8.1, 8.2, 8.4_
 
-- [ ] 13. Build the report button and the admin page (Sonnet)
+- [x] 13. Build the report button and the admin page (Sonnet)
   - `ReportQuestion` on the result page; "الإبلاغات عن الأسئلة" with filters and the dashboard number. "تعديل السؤال" links to the question page of QE, "إخفاء السؤال" uses `setHidden`.
   - Design: §7, §8. Prototype: none
   - Files: `src/components/practice/ReportQuestion.tsx`, `PracticeResult.tsx`, `ReportEntry.tsx`, `src/app/admin/question-reports/page.tsx`, `src/app/admin/dashboard/page.tsx`, `tests/unit/components/report-question.test.tsx`, `tests/integration/practice/pages-reports.test.ts`
@@ -151,7 +151,7 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
 
 ### Phase 6: Review, seed, browser test
 
-- [ ] 14. Security review by another agent (Opus, wrote none of this code)
+- [x] 14. Security review by another agent (Opus, wrote none of this code)
   - Use `permission-review`, on a local server. Try: (1) to find out whether a practice question is in an exam or hidden, by comparing responses, the list, the errors, the numbers of 1.6 and the notes of 4.2; to see or save anything in the subject from the start of an open exam, also with an old page, a second sending, a waiting request, a makeup exam and a running attempt; (2) to see a correct answer before the submission; (3) to read, answer or report another student's practice exam; (4) to create more than 50 a day, by parallel requests, around midnight and with reused IDs; (5) to submit twice, from two devices, or to change an answer after it. Also: logs, audit entries, caches, back button after logout.
   - Design: §3, §4, §9, §14
   - Files: fixes, with a failing test first, in `tests/integration/practice/`

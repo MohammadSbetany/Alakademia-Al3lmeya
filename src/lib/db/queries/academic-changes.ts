@@ -60,7 +60,11 @@ export async function yearOverlaps(tx: Tx, dates: YearDates, exceptId?: string):
 }
 
 export async function insertYear(tx: Tx, dates: YearDates): Promise<string> {
-  const { id } = await tx.academicYear.create({ data: yearColumns(dates), select: { id: true } })
+  // The pass mark of the year before (spec 8, 5.8). The first year has the default of the column
+  const before = await tx.academicYear.findFirst({
+    where: { startDate: { lt: toColumn(dates.startDate) } }, orderBy: { startDate: 'desc' }, select: { passMark: true },
+  })
+  const { id } = await tx.academicYear.create({ data: { ...yearColumns(dates), ...before }, select: { id: true } })
   return id
 }
 
@@ -165,6 +169,18 @@ export async function findNextClassId(tx: Tx, id: string): Promise<string | null
 
 export async function saveNextClass(tx: Tx, id: string, nextClassId: string | null): Promise<void> {
   await tx.class.update({ where: { id }, data: { nextClassId } })
+}
+
+/** The students who passed in this class and have no later main class */
+export async function findPassedStudents(tx: Tx, classId: string): Promise<string[]> {
+  const rows = await tx.$queryRaw<{ studentId: string }[]>`
+    SELECT m.student_id AS "studentId" FROM class_memberships m
+    WHERE m.class_id = ${classId}::uuid AND m.kind = 'MAIN' AND m.mistake_action_id IS NULL AND m.result = 'PASSED'
+      AND NOT EXISTS (
+        SELECT 1 FROM class_memberships later
+        WHERE later.student_id = m.student_id AND later.kind = 'MAIN' AND later.mistake_action_id IS NULL
+          AND later.opened_at > m.opened_at)`
+  return rows.map((row) => row.studentId)
 }
 
 /** Null: it does not exist, or was removed */

@@ -7,6 +7,7 @@ import { WarningDialog } from '@/components/academics/WarningDialog'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import type { Outcome } from '@/lib/academics/change'
 import type { WarningGroup } from '@/lib/academics/warnings'
+import type { BankQuestion, SaveOutcome } from '@/lib/question-bank/outcome'
 import { messages, warningText } from '@/lib/i18n'
 
 vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn() }))
@@ -25,7 +26,7 @@ beforeAll(() => {
 afterEach(cleanup)
 
 type Input = { name: string; students: string[]; confirmed: string[] }
-const action = vi.fn<(input: Input) => Promise<Outcome<null>>>()
+const action = vi.fn<(input: Input) => Promise<SaveOutcome<null>>>()
 const saved = vi.fn()
 beforeEach(() => {
   action.mockReset()
@@ -41,10 +42,12 @@ function Form() {
       <input aria-label="name" value={name} onChange={(event) => setName(event.target.value)} />
       <button onClick={() => change.submit({ name, students })}>send</button>
       <p>{change.error?.text}</p>
+      <p>{change.twin && `${change.twin.reason}: ${change.twin.question.text}`}</p>
       <p>{students.join()}</p>
       <WarningDialog
         groups={change.groups}
         pending={change.pending}
+        adminOnly={change.adminOnly}
         onConfirm={change.confirm}
         onBack={change.back}
         onDrop={(id) => {
@@ -138,10 +141,37 @@ describe('the warning dialog', () => {
     expect(screen.queryByRole('button', { name: messages.warning.continue })).toBeNull()
   })
 
-  it('shows the busy message when there is no answer', async () => {
+  it('says that the connection is lost when there is no answer, and keeps the values', async () => {
     action.mockRejectedValue(new Error('offline'))
     await send()
-    await screen.findByText(messages.auth.busy)
+    await screen.findByText(messages.questionBank.connectionLost)
+    expect((screen.getByLabelText('name') as HTMLInputElement).value).toBe('typed')
+  })
+
+  it.each(['duplicate', 'similar', 'changed'] as const)('passes on a %s question, without a dialog', async (reason) => {
+    const question: BankQuestion = {
+      id: 'q', version: 2, hidden: false, text: 'سؤال آخر', options: ['1', '2', '3', '4'],
+      optionKeys: [1, 2, 3, 4], correctKey: 1, difficulty: 'EASY',
+    }
+    action.mockResolvedValueOnce({ success: false, reason, question }).mockResolvedValueOnce(OK)
+    await send()
+    await screen.findByText(`${reason}: ${question.text}`)
+    expect(dialog()).toBeNull()
+    expect(saved).not.toHaveBeenCalled()
+    // It is gone with the next try
+    fireEvent.click(button('send'))
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce())
+    expect(screen.queryByText(`${reason}: ${question.text}`)).toBeNull()
+  })
+
+  it('gives a teacher no button to go on', async () => {
+    action.mockResolvedValue({ success: false, warnings: [general, first], adminOnly: true })
+    await send()
+    const box = await screen.findByRole('dialog')
+    expect(box.textContent).toContain(warningText(W2))
+    expect(box.textContent).toContain(messages.warning.adminOnly)
+    expect(box.textContent).not.toContain(messages.warning.question)
+    expect(within(box).getAllByRole('button').map((b) => b.textContent)).toEqual([messages.ui.cancel])
   })
 
   it('keeps the buttons outside the part that scrolls', async () => {

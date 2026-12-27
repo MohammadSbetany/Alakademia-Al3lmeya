@@ -23,6 +23,9 @@ export default defineConfig({
           setupFiles: 'tests/integration/setup/each-file.ts',
           // Test files share one database, so they run one at a time
           fileParallelism: false,
+          // Making a database takes long while other work runs on the computer. Tests about speed have their own limits
+          hookTimeout: 90_000,
+          testTimeout: 30_000,
         },
       },
     ],

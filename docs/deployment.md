@@ -85,3 +85,50 @@ It asks for the full name, the phone number and the ID number. The ID number is 
 The new admin can log in immediately with the phone number and ID number. The command does not show them.
 
 Only for scripts: the values can also be given as `--name`, `--phone` and `--id`. Do not type an ID number like this: npm logs, the terminal history and the list of running processes can keep or show it.
+
+## The book files
+
+The books are not in the database. They are files in a private storage, and the database only knows their names.
+
+### The server
+
+- Use a server or container that does not limit how long an answer may take. A book of 500 MB needs about 42 minutes at 1.6 Mbps. Vercel does not fit: it ends a function after 300 to 800 seconds and refuses bodies over 4.5 MB, which is less than one part of an upload. Cloud Run allows 60 minutes.
+- A proxy in front of the site (for example nginx) must accept bodies of 11 MB (a book is sent in parts of 5 MB; the question import needs up to 11 MB), must not collect an answer before it sends it on, and must not end a running answer before 60 minutes.
+- Every book passes through the site: from the storage to the site and from there to the reader. When 100 students download a book of 150 MB, this is 15 GB in each direction. Check what the hosting charges for traffic.
+- A book needs about twice its size in the storage: the original and the single pages.
+
+### The storage
+
+Choose one of the two with `STORAGE_DRIVER`. In production it must be set.
+
+**S3 (`STORAGE_DRIVER=s3`)**, any storage with the protocol of S3:
+
+- The bucket is private: no public access, no CORS rule.
+- The site has its own key, which may use only this bucket.
+- Add a lifecycle rule that removes unfinished uploads after 2 days. The site removes them itself after 24 hours; the rule is a second safety.
+- Set `S3_ENDPOINT` (`https://…`), `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
+
+**A folder of the server (`STORAGE_DRIVER=local`)**, only for one single server:
+
+- Set `STORAGE_LOCAL_DIR` to a full path outside the folder of the app, because a deployment replaces that folder.
+- Never put it inside `public/` or `.next/`: these files are given to everybody.
+- The folder is backed up (see below).
+
+### Check the storage
+
+Run this on the server, with the same environment variables and **as the same user as the site**, before the first book is uploaded and after every change of the storage settings:
+
+```bash
+npm run check:storage
+```
+
+It writes a test file, reads it and removes it. When it fails, it names the step and a short code, never a key or an address. The site also starts when the storage does not work, so only this command shows it early.
+
+With the local folder, running it as another user (such as `root`) can create the folder with the wrong owner. Then the site cannot save books.
+
+### Backup
+
+- Back up the book files together with the database. A database backup alone has no books.
+- Back up the whole storage. The single pages could be made again from the original PDF files, but there is no command for this yet.
+- Restore the database and the files of the same day. A file that is newer than the database does no harm.
+- Test a restore once: open one book in the reader and download it.

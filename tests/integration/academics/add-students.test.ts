@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { refresh } from 'next/cache'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { addStudentsAction } from '@/app/actions/class-students'
-import { addStudents, type Outcome } from '@/lib/academics'
+import { addStudents, markAddedByMistake, transferStudent, undoMembership, type Outcome } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { logInAs } from '../setup/log-in'
 import { itIsAnAdminAction } from './action-checks'
@@ -236,6 +236,57 @@ describe('warnings', () => {
     const input = { classId: c.id, studentIds: [await user('STUDENT')], offeringIds: [], startedOn: TODAY }
     const run = () => addStudents(at('automatic', TODAY), { ...input, confirmed: [] })
     expect(codes(await unchanged(run))).toBe('W11')
+  })
+})
+
+describe('two main classes on the same days (W55)', () => {
+  const [OCTOBER_1, OCTOBER_10] = ['2030-10-01', '2030-10-10']
+  const later = { offeringIds: [], today: '2030-10-20' }
+
+  it('for each student who left the other class after the start date, with the days', async () => {
+    const [a, b] = [await klass(thisYear, 1, []), await klass(thisYear, 1, [])]
+    const [left, sameDay, single, mistake, never] = await Promise.all(Array.from({ length: 5 }, () => user('STUDENT')))
+    await member(left, a, [], START, { leftOn: OCTOBER_10 })
+    await member(sameDay, a, [], START, { leftOn: OCTOBER_1 })
+    await member(single, a, [], START, { kind: 'SUBJECT_ONLY' })
+    const wrong = await member(mistake, a, [], START)
+    await markAddedByMistake(at(admin, OCTOBER_10), { membershipId: wrong.id, confirmed: [] })
+
+    const all = [left, sameDay, single, mistake, never]
+    const warning = { code: 'W55', params: { class: a.name, from: OCTOBER_1, to: OCTOBER_10 } }
+    const run = (confirmed: string[]) => add(b, all, { ...later, startedOn: OCTOBER_1, confirmed })
+    expect(byStudent(await unchanged(() => run([])))).toEqual({ [left]: [warning] })
+    const { data, entries } = await entriesOf(() => confirm('W55', run))
+    expect(data.added).toEqual(all)
+    expect(entries).toHaveLength(5)
+    for (const [studentId, warnings] of [[left, [warning]], [sameDay, []]]) {
+      expect(entries).toContainEqual(
+        expect.objectContaining({ details: expect.objectContaining({ studentId, warnings }) })
+      )
+    }
+    expect(await membershipsOf(left)).toEqual([
+      `${a.name} MAIN ${START} LEFT ${OCTOBER_10}`, `${b.name} MAIN ${OCTOBER_1}`,
+    ])
+  })
+
+  it('stops an automatic change', async () => {
+    const [a, b, s] = [await klass(thisYear, 1, []), await klass(thisYear, 1, []), await user('STUDENT')]
+    await member(s, a, [], START, { leftOn: OCTOBER_10 })
+    const input = { classId: b.id, studentIds: [s], offeringIds: [], startedOn: OCTOBER_1, confirmed: [] }
+    expect(codes(await unchanged(() => addStudents(at('automatic', '2030-10-20'), input)))).toBe('W55')
+  })
+
+  it('comes with a transfer to an earlier date and with the undo of a mistake', async () => {
+    const [a, b, c] = [await klass(thisYear, 1, []), await klass(thisYear, 1, []), await klass(thisYear, 1, [])]
+    const s = await user('STUDENT')
+    const first = await member(s, a, [], START, { leftOn: OCTOBER_10 })
+    await markAddedByMistake(at(admin, OCTOBER_10), { membershipId: first.id, confirmed: [] })
+    const second = await member(s, b, [], OCTOBER_1)
+    const undo = (confirmed: string[]) =>
+      undoMembership(at(admin, '2030-10-20'), { membershipId: first.id, confirmed })
+    await confirm('W55', undo) // The first class stays ended
+    const transfer = { membershipId: second.id, classId: c.id, offeringIds: [], date: '2030-10-05' }
+    await confirm('W55', (confirmed) => transferStudent(at(admin, '2030-10-20'), { ...transfer, confirmed }))
   })
 })
 
