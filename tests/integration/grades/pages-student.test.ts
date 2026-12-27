@@ -71,6 +71,8 @@ describe('"علاماتي"', () => {
     expect(body.indexOf(semesters.SECOND)).toBeLessThan(body.indexOf(semesters.FIRST))
     expect(body.indexOf(semesters.SECOND)).toBeGreaterThan(-1)
     expect(body).toContain(texts.overallLater)
+    expect(body).toContain('علامة جزئية (المواد المحسوبة: 0 من 1)') // Semester 2, without a number (9.6)
+    expect(body.split(texts.semesterGrade)).toHaveLength(2)
     expect(body).toContain('15 من 20') // The activities of a
     expect(body).toContain(texts.notSubmitted) // b: nothing submitted
     expect(body).toContain(texts.passed)
