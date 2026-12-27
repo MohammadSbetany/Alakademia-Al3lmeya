@@ -52,8 +52,14 @@ export function publishUpload(
   return runChange(ctx, async (c) => {
     const { uploadId, subjectId, target } = input
     const published = { success: true as const, data: { fileId: uploadId } }
-    // The same request a second time (13.5)
-    if ((await findFullFile(c.tx, uploadId))?.edition.subjectId === subjectId) return published
+    const known = (await findFullFile(c.tx, uploadId))?.edition
+    if (known?.subjectId === subjectId) {
+      // The same request a second time (13.5), or another admin published this file in another way (13.6)
+      const same = target.kind === 'replace'
+        ? known.id === target.editionId
+        : known.startYearId === (target.kind === 'first' ? null : target.startYearId)
+      return same ? published : stale
+    }
 
     const editions = await loadBook(c, input)
     if (!editions) return stale
