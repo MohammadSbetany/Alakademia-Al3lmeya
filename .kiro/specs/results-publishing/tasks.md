@@ -41,7 +41,7 @@ All code that phases 1 to 4 need is in `lane/review-auth` (checked at `8556ea3`)
   - Tests: every quoted text of the requirements exists exactly; Arabic is still only in the allowed files. The scan also leaves out `.ttf`, as `.png`
   - _Requirements: 1.5, 1.8, 3.4, 3.8, 3.9, 3.10, 4.3, 4.7, 4.14, 4.15, 5.3, 5.4, 5.5, 6.5_
 
-- [ ] 2. Add the link, copying and the share window, and use them in `ExamLink` (Sonnet)
+- [x] 2. Add the link, copying and the share window, and use them in `ExamLink` (Sonnet)
   - `whatsAppAddress()`, `copyText()`, `openShareWindow()`, `saveFile()`, `ShareText`. `ExamLink` keeps its texts and gets copying without HTTPS.
   - Design: §4, §7. Prototype: `lib/share/index.ts`, `components/share/`. Missing: the change of `ExamLink`
   - Files: `src/lib/share/index.ts`, `src/components/share/{share.ts,ShareText.tsx}`, `src/components/exams/ExamLink.tsx`, `tests/unit/share/share.test.ts`, `tests/unit/components/{share-text,exam-link}.test.tsx`
