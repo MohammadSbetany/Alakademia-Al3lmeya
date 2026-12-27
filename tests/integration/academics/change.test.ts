@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { hebronDay, type Outcome } from '@/lib/academics'
 import { recordChange, runChange, type Change } from '@/lib/academics/change'
 import { groupWarnings } from '@/lib/academics/warnings'
+import { deactivateAccount } from '@/lib/accounts'
 import { db } from '@/lib/db'
 import { waitForKeys } from '@/lib/db/queries/rate-limits'
 import { at, codes, klass, user, year } from './world'
@@ -33,9 +34,8 @@ async function assignAndRecord(change: Change, teacherId: string): Promise<Outco
   return SAVED
 }
 
-// TODO after the merge of task 32 of foundation-auth: use its real deactivation here instead.
-// Same lock order as its design: all active admins in id order, then the selected user.
-const deactivate = (actor: string, target: string) =>
+/** The strongest lock that a change of accounts could take: it also blocks foreign keys to the user */
+const deactivateStrictly = (actor: string, target: string) =>
   db.$transaction(async (tx) => {
     await tx.$queryRaw`
       SELECT id FROM users WHERE role = 'ADMIN' AND deactivated_at IS NULL ORDER BY id FOR UPDATE`
@@ -217,7 +217,12 @@ describe('next to the deactivation of accounts', () => {
     return n
   }
 
-  it('has no deadlock in 60 rounds', async () => {
+  const deactivate = (actor: string, target: string) => deactivateAccount({ id: actor, ipAddress: null }, target)
+
+  it.each<[string, (actor: string, target: string) => Promise<unknown>]>([
+    ['the real deactivation', async (actor, target) => expect(await deactivate(actor, target)).toEqual(SAVED)],
+    ['a deactivation with stronger locks', deactivateStrictly],
+  ])('has no deadlock in 60 rounds: %s', async (_case, run) => {
     const admins = [await user('ADMIN'), await user('ADMIN'), await user('ADMIN')]
     const before = await readDeadlocks()
     const seen = new Set<string>()
@@ -225,7 +230,7 @@ describe('next to the deactivation of accounts', () => {
       const teacher = await user('TEACHER')
       const [outcome] = await Promise.all([
         runChange(at(admins[i % 3], '2030-09-01'), (change) => assignAndRecord(change, teacher)),
-        sleep(i % 12).then(() => deactivate(admins[(i + 1) % 3], teacher)),
+        sleep(i % 12).then(() => run(admins[(i + 1) % 3], teacher)),
       ])
       seen.add(codes(outcome))
     }
@@ -233,7 +238,24 @@ describe('next to the deactivation of accounts', () => {
     expect(await readDeadlocks()).toBe(before)
   }, 60_000)
 
-  // Shows that the test above can find a deadlock
+  it('saves a change of an admin who is deactivated at the same time completely, or not at all', async () => {
+    const before = await readDeadlocks()
+    for (let i = 0; i < 20; i++) {
+      const [acting, teacher] = [await user('ADMIN'), await user('TEACHER')]
+      const [outcome, deactivated] = await Promise.all([
+        sleep(i % 5).then(() => runChange(at(acting, '2030-09-01'), (change) => assignAndRecord(change, teacher))),
+        sleep(i % 3).then(() => deactivate(admin, acting)),
+      ])
+      expect(deactivated).toEqual(SAVED)
+      const saved = codes(outcome) === 'saved'
+      if (!saved) expect(codes(outcome)).toBe('auth.actionForbidden')
+      expect(await db.teacherAssignment.count({ where: { teacherId: teacher } })).toBe(saved ? 1 : 0)
+      expect(await db.auditLog.count({ where: { userId: acting } })).toBe(saved ? 1 : 0)
+    }
+    expect(await readDeadlocks()).toBe(before)
+  }, 30_000)
+
+  // Shows that the 60 rounds with stronger locks can find a deadlock
   it('would have deadlocks without the lock on the acting user', async () => {
     const teacher = await user('TEACHER')
     let lost = 0
@@ -247,7 +269,7 @@ describe('next to the deactivation of accounts', () => {
           await sleep(30)
           await tx.auditLog.create({ data: { userId: admin, action: 'test', details: {} } })
         }),
-        sleep(8).then(() => deactivate(admin, teacher)),
+        sleep(8).then(() => deactivateStrictly(admin, teacher)),
       ])
       lost += results.filter((result) => result.status === 'rejected').length
       await db.user.update({ where: { id: teacher }, data: { deactivatedAt: null } })

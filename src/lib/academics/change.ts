@@ -29,8 +29,11 @@ export const fail = (error: MessageKey, field?: string) => ({ success: false as 
 
 /** Undoes the transaction, and carries the answer out of it */
 class Rollback extends Error {
-  constructor(readonly outcome: Outcome<never>) {
+  // Not `constructor(readonly outcome)`: Node.js runs the scripts, such as the seed, without that syntax
+  readonly outcome: Outcome<never>
+  constructor(outcome: Outcome<never>) {
     super('rollback')
+    this.outcome = outcome
   }
 }
 

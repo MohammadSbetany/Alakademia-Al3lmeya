@@ -70,7 +70,6 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Prototype: `src/lib/academics/change.ts`, `tests/parallel.test.ts`, `at`, `codes` and `confirm` in `tests/world.ts`
   - Files: `src/lib/academics/change.ts`, `src/lib/academics/index.ts`, `src/lib/audit/index.ts`, `src/lib/db/queries/audit-logs.ts`, `src/lib/db/queries/academic-changes.ts`, `tests/integration/academics/world.ts`, `tests/integration/academics/change.test.ts`, `tests/integration/audit-log.test.ts`
   - Tests: parallel changes run one after the other and each sees what the one before saved; the busy message after 5 seconds; a lost deadlock is repeated and saved once; 60 rounds next to the real deactivation of accounts without a deadlock; a deactivated admin changes nothing; a failed audit entry leaves nothing saved; an automatic entry has no user and `automatic: true`; 7 or more digits (0123 or ٠١٢٣) in a reason are hidden
-  - Still open: the 60 rounds use a small `deactivate` helper in `change.test.ts` with the lock order of the foundation-auth design. After the merge of its task 32, replace the helper with the real deactivation
   - _Requirements: 1.7, 20.10, 20.11, 21.1, 21.4, 21.5, 21.6, 21.13_
 
 ### Phase 2: Rules and permissions

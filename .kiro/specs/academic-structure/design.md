@@ -741,7 +741,9 @@ export type Change = {
 export const fail = (error: MessageKey, field?: string) => ({ success: false as const, error, field })
 
 class Rollback extends Error {
-  constructor(readonly outcome: Outcome<never>) { super('rollback') }
+  // Not `constructor(readonly outcome)`: Node.js runs the scripts, such as the seed, without that syntax
+  readonly outcome: Outcome<never>
+  constructor(outcome: Outcome<never>) { super('rollback'); this.outcome = outcome }
 }
 
 type AdapterCause = { kind?: string; originalCode?: string }
@@ -808,7 +810,7 @@ export async function runChange<T>(
 | Class subject removed while a student is added | Either the student is enrolled first and the removal ends it, or the subject is gone and the answer is `staleData` |
 | Shared offerings, year change of a class | "Serves another class" cannot change between check and save |
 
-**With `foundation-auth`:** deactivating an account locks all admin rows and then the selected user. An operation of this spec needs share locks on users for its foreign keys. Without rule 2 both could wait for each other: the test produced a deadlock in 5 of 5 rounds. With rule 2 there were none in 60 mixed rounds, measured with PostgreSQL's own counter. The `FOR SHARE` also means that an admin or teacher who was just deactivated changes nothing.
+**With `foundation-auth`:** deactivating an account locks all admin rows and then the selected user. An operation of this spec needs share locks on users for its foreign keys. Without rule 2 both could wait for each other: the test produced a deadlock in 5 of 5 rounds. With rule 2 there were none in 60 mixed rounds, measured with PostgreSQL's own counter. The `FOR SHARE` also means that an admin or teacher who was just deactivated changes nothing. The real `deactivateAccount` locks the rows with `FOR NO KEY UPDATE`, which does not block foreign keys, so the deadlock above needs a stronger lock such as `FOR UPDATE`. Rule 2 covers both, and the tests run 60 rounds with each.
 
 **Why `READ COMMITTED`:** with `REPEATABLE READ`, PostgreSQL takes the snapshot before the wait for the lock. The waiting transaction would then not see what the one before it saved. The test shows it: the third transaction saw 0 earlier rows instead of 2.
 
