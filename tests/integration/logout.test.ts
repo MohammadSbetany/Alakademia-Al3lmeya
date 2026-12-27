@@ -122,9 +122,9 @@ describe('the logout button', () => {
     expect(html).toMatch(new RegExp(`<button type="submit"[^>]*>${messages.navigation.logout}</button>`))
   })
 
-  it('is on every page that needs a login', () => {
+  it('is on every page that needs a login, except the running exam (12.7)', () => {
     // `/` only redirects
-    const withoutButton = ['page.tsx', 'login/page.tsx']
+    const withoutButton = ['page.tsx', 'login/page.tsx', 'exams/[id]/attempt/page.tsx']
     const app = join(import.meta.dirname, '../../src/app')
     const pages = readdirSync(app, { recursive: true, encoding: 'utf8' }).filter((file) => /(^|\/)page\.tsx$/.test(file))
     const missing = pages.filter((file) => !/<(Navigation|LogoutButton)\b/.test(readFileSync(join(app, file), 'utf8')))
