@@ -234,7 +234,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: the late transfer of §7.5 with a date before, on and after the last day of semester 1, and its undo; W4, W8, W9, W11 and W12; no false W1 when old subjects end; each wrong date; the attendance day of a moved enrollment is the transfer date; 20 opposite transfers with a shared offering without a deadlock; one student to two classes at the same time
   - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.9, 13.10, 13.11, 16.13, 20.11_
 
-- [ ] 29. Enroll a student in a single subject
+- [x] 29. Enroll a student in a single subject
   - Prototype: `src/lib/academics/single-subjects.ts`, and the tests of the limit of 3 in `tests/parallel.test.ts`
   - Files: `src/lib/academics/single-subjects.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/student-record.ts`, `tests/integration/academics/single-subjects.test.ts`, `tests/integration/academics/parallel.test.ts`
   - Tests: any study year, with and without a main membership; several subject-only memberships; no class, and a class that the offering does not serve; no counted year; W1, W4, W8, W9 and W18; 8 parallel requests for a student with 2 subjects save one, and parallel confirmations of "4" save one

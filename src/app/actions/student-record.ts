@@ -1,9 +1,11 @@
 'use server'
 
 import { z } from 'zod'
-import { authorizeChange, changeInput, fail, runAction, transferStudent, type Outcome } from '@/lib/academics'
+import {
+  authorizeChange, changeInput, enrollInSubject, fail, runAction, transferStudent, type Outcome,
+} from '@/lib/academics'
 
-const { id, day, confirmed } = changeInput
+const { id, day, studyYear, confirmed } = changeInput
 
 const transfer = z.strictObject({
   membershipId: id,
@@ -18,4 +20,19 @@ export async function transferStudentAction(raw: unknown): Promise<Outcome<{ mem
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, transfer, raw, transferStudent)
+}
+
+const singleSubject = {
+  classId: id.nullable(), // Without a class, the operation asks for one
+  offeringId: id,
+  countedStudyYear: studyYear.optional(),
+}
+
+const newSubject = z.strictObject({ studentId: id, ...singleSubject, confirmed })
+
+/** One subject, also of another class or study year */
+export async function enrollInSubjectAction(raw: unknown): Promise<Outcome<{ enrollmentId: string }>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, newSubject, raw, enrollInSubject)
 }

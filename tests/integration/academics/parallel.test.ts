@@ -1,6 +1,8 @@
 import { Client } from 'pg' // Comes with @prisma/adapter-pg. Only to count the queries
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { addStudents, endMembership, removeClassSubject, transferStudent, type Outcome } from '@/lib/academics'
+import {
+  addStudents, endMembership, enrollInSubject, removeClassSubject, transferStudent, type Outcome,
+} from '@/lib/academics'
 import { db } from '@/lib/db'
 import { at, codes, fingerprints, insist, klass, tally, user, year, type TestClass } from './world'
 
@@ -113,6 +115,37 @@ describe('two transfers at once', () => {
       expect(tally(await Promise.all<Outcome<unknown>>(both))).toEqual({ saved: 1, 'academics.staleData': 1 })
     }
   })
+})
+
+it('the limit of 3 holds for 8 requests at once, also when admin confirms the number 4 (9.4)', async () => {
+  const c = await klass(thisYear, 1, ['فقه@1', 'تفسير@1'])
+  const names = ['نحو', 'سيرة', 'أصول', 'حديث', 'عقيدة', 'تجويد', 'سلوك', 'تاريخ']
+  const extra = await klass(thisYear, 2, names.map((name) => `${name}@1`))
+  const [s] = await students(1)
+  await add(admins[0], c, [s])
+  const enroll = (offeringId: string, confirmed: string[] = []) =>
+    enrollInSubject(at(admins[1], TODAY), {
+      studentId: s, classId: extra.id, offeringId, countedStudyYear: 2, confirmed,
+    })
+  const counting = () => db.enrollment.count({ where: { studentId: s, endedOn: null } })
+
+  const first = await Promise.all(extra.all.map((o) => enroll(o)))
+  expect(tally(first)).toEqual({ saved: 1, W1: 7 })
+  expect(await counting()).toBe(3)
+
+  // Each admin saw 'the 4th subject is ...', and only one of them is still right
+  const left = extra.all.filter((_, i) => !first[i].success)
+  const seen = await Promise.all(left.map((o) => enroll(o)))
+  const second = await Promise.all(left.map((o, i) => enroll(o, fingerprints(seen[i]))))
+  expect(tally(second)).toEqual({ saved: 1, W1: 6 })
+  expect(await counting()).toBe(4)
+  const entries = await db.auditLog.findMany({
+    where: { action: 'enrollment_created', details: { path: ['studentId'], equals: s } },
+  })
+  const counts = entries.flatMap(({ details }) =>
+    (details as { warnings: { params: { count: number } }[] }).warnings.map((w) => w.params.count)
+  )
+  expect(counts).toEqual([4])
 })
 
 it('a subject that is removed while students are added never keeps an active enrollment', async () => {
