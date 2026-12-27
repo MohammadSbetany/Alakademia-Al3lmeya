@@ -400,7 +400,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 15.6 THE system SHALL provide a separate development seed script that creates test accounts: one admin, two teachers, and three students with known credentials
 
-15.7 WHEN the development seed script runs in a production environment (NODE_ENV=production), THE system SHALL refuse to execute and show error "Development seed cannot run in production"
+15.7 WHEN the development seed script runs in a production environment (NODE_ENV=production), THE system SHALL refuse to execute and show error "Development seed cannot run in production"; it SHALL also refuse a database on another computer, and every database except alakademia_dev and those whose names start with alakademia_test
 
 ### Requirement 16: Admin Creation Command
 

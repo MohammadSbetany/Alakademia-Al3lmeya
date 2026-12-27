@@ -10,6 +10,8 @@ import { runScript } from './run-script'
 
 const PASSWORD = 'test-pass-1234'
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]']
+// A server can also have its real database on localhost, so the name counts too
+const SAFE_NAME = /^\/(alakademia_dev|alakademia_test\w*)$/
 
 // Not real people. No real ID number starts with these zeros.
 const ACCOUNTS = [
@@ -48,6 +50,9 @@ async function seed(): Promise<string | void> {
   const url = new URL(env.DATABASE_URL)
   if (!LOCAL_HOSTS.includes(url.hostname) || url.searchParams.has('host')) {
     return 'Development seed runs only on a database of this computer (localhost)'
+  }
+  if (!SAFE_NAME.test(url.pathname)) {
+    return 'Development seed runs only on alakademia_dev or a database whose name starts with alakademia_test'
   }
   await seedAccounts()
   console.log(`Password of every account that was created: ${PASSWORD}`)

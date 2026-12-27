@@ -33,6 +33,16 @@ describe('the development seed', () => {
     expect(result.stderr).not.toContain('secret-pass')
   })
 
+  it.each(['alakademia', 'alakademia_prod', 'alakademia_dev_copy'])(
+    'refuses the local database %s, which could be a real one',
+    async (name) => {
+      const result = await seed({ DATABASE_URL: `postgresql://user:secret-pass@localhost:5432/${name}` })
+      expect(result).toMatchObject({ status: 1, stdout: '' })
+      expect(result.stderr).toContain('only on alakademia_dev')
+      expect(result.stderr).not.toContain('secret-pass')
+    }
+  )
+
   it('creates one admin, two teachers and three students with a password', async () => {
     const result = await seed()
     expect(result).toMatchObject({ status: 0, stderr: '' })
