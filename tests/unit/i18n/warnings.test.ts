@@ -67,6 +67,9 @@ describe('warningText', () => {
     W52: [{ label: 'PASSED' }, `: ${messages.academics.status.PASSED}.`],
     W53: [{ subjects: ['a', 'b'] }, ': a، b.'],
     W54: [{}],
+    W55: [
+      { class: 'Class A', from: '2030-10-01', to: '2030-10-10' }, '«Class A»', '1 تشرين الأول 2030', '10 تشرين الأول 2030',
+    ],
   }
 
   it.each(Object.entries(cases))('fills in the text of %s', (code, [params, ...values]) => {

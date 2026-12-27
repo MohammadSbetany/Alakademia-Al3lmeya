@@ -1,6 +1,6 @@
 import type { CountedYearSource, MembershipKind, Semester } from '@/generated/prisma/client'
 import type { MessageKey } from '@/lib/i18n'
-import type { Day } from './calendar'
+import { dayBefore, type Day } from './calendar'
 import type {
   ClassState, EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear, YearDates,
 } from './state'
@@ -191,6 +191,7 @@ export type LeftOut = {
   subjectId: string
   subject: string
   studyYear: StudyYear
+  semester: Semester
   classId: string
   className: string
 }
@@ -213,10 +214,10 @@ export function leftOutSubjects(s: StudentState, exceptEnrollmentId?: string): L
     )
   for (const { class: c, resultAt } of mains) {
     for (const { offering, addedAt, removedAt } of c.links) {
-      const { subjectId, subject } = offering
+      const { subjectId, subject, semester } = offering
       if (removedAt || taken.has(subjectId) || found.has(subjectId)) continue
       if (resultAt && addedAt > resultAt) continue // Added after the year result
-      found.set(subjectId, { subjectId, subject, studyYear: c.studyYear, classId: c.id, className: c.name })
+      found.set(subjectId, { subjectId, subject, studyYear: c.studyYear, semester, classId: c.id, className: c.name })
     }
   }
   return [...found.values()]
@@ -301,3 +302,34 @@ export const needsYear3Recitation = (s: StudentState, studyYear: number, reopene
 /** Today is always allowed, also before the academic year starts. An earlier day only inside the year. */
 export const startDayAllowed = (day: Day, yearStart: Day, today: Day): boolean =>
   day === today || (day < today && day >= yearStart)
+
+type Period = Pick<MembershipState, 'class' | 'startedOn' | 'endedOn' | 'endKind'>
+
+/**
+ * The days on which the student is on the attendance lists of the class. A year result ends no enrollment, and the
+ * lectures of a class are in its academic year.
+ */
+function daysOf({ class: { year }, startedOn, endedOn, endKind }: Period): { from: Day; to: Day } {
+  const last = endedOn && endKind === 'TRANSFERRED' ? dayBefore(endedOn) : endedOn
+  const yearEnd = year.semesterEnd.SECOND
+  return {
+    from: startedOn > year.startDate ? startedOn : year.startDate,
+    to: last && last < yearEnd ? last : yearEnd,
+  }
+}
+
+/**
+ * W55 (7.18): the main membership `m`, as it is after the action, has days on which the student is in another main
+ * class of `others`. Leaving one class and joining the other on the same day is no overlap.
+ */
+export function overlapWarnings(m: Period, others: MembershipState[]): Warning[] {
+  return others
+    .filter((other) => other.kind === 'MAIN' && !other.mistakeActionId && other.class.id !== m.class.id)
+    .flatMap((other): Warning[] => {
+      const [a, b] = [daysOf(m), daysOf(other)]
+      const from = a.from > b.from ? a.from : b.from
+      const to = a.to < b.to ? a.to : b.to
+      if (from > to || from === m.endedOn || from === other.endedOn) return []
+      return [{ code: 'W55', params: { class: other.class.name, from, to } }]
+    })
+}

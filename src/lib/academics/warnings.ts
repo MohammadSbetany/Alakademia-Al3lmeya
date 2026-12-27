@@ -55,6 +55,8 @@ export type WarningParams = {
   W52: { label: 'PASSED' | 'STAYED' }
   W53: { subjects: string[] }
   W54: None
+  // Two main classes on the same days (7.18)
+  W55: { class: string; from: Day; to: Day }
 }
 export type GradeChange = { name: string; old: string; new: string }
 export type WarningCode = keyof WarningParams

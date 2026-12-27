@@ -99,6 +99,7 @@ describe('an automatic change', () => {
     W27: { date: slot.day }, W28: {}, W29: {}, W30: {}, W31: {}, W32: { date: slot.day }, W33: {}, W34: {}, W35: {}, W36: {},
     W46: { total: '90' }, W47: { count: 1 }, W48: { exam: 'E', subject: 'a' }, W49: { count: 1, students: [] }, W50: { count: 1 }, W51: { count: 1 },
     W52: { label: 'PASSED' }, W53: { subjects: ['a'] }, W54: {},
+    W55: { class: 'A', from: slot.day, to: slot.day },
   }
 
   it('goes on with W13 and W24 only', () => {

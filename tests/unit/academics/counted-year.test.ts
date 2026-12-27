@@ -67,8 +67,8 @@ describe('left-out subjects (10.8 to 10.10)', () => {
   it('are the subjects of a main class without a counting enrollment', () => {
     const m = buildMembership(a)
     expect(leftOutSubjects(buildStudent([m], [buildEnrollment(m, a.o['fiqh@1'])]))).toEqual([
-      { subjectId: 'subject-tafsir', subject: 'tafsir', studyYear: 1, classId: a.id, className: a.name },
-      { subjectId: 'subject-hadith', subject: 'hadith', studyYear: 1, classId: a.id, className: a.name },
+      { subjectId: 'subject-tafsir', subject: 'tafsir', studyYear: 1, semester: 'FIRST', classId: a.id, className: a.name },
+      { subjectId: 'subject-hadith', subject: 'hadith', studyYear: 1, semester: 'SECOND', classId: a.id, className: a.name },
     ])
   })
 

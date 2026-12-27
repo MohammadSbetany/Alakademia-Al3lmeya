@@ -167,6 +167,18 @@ export async function saveNextClass(tx: Tx, id: string, nextClassId: string | nu
   await tx.class.update({ where: { id }, data: { nextClassId } })
 }
 
+/** The students who passed in this class and have no later main class */
+export async function findPassedStudents(tx: Tx, classId: string): Promise<string[]> {
+  const rows = await tx.$queryRaw<{ studentId: string }[]>`
+    SELECT m.student_id AS "studentId" FROM class_memberships m
+    WHERE m.class_id = ${classId}::uuid AND m.kind = 'MAIN' AND m.mistake_action_id IS NULL AND m.result = 'PASSED'
+      AND NOT EXISTS (
+        SELECT 1 FROM class_memberships later
+        WHERE later.student_id = m.student_id AND later.kind = 'MAIN' AND later.mistake_action_id IS NULL
+          AND later.opened_at > m.opened_at)`
+  return rows.map((row) => row.studentId)
+}
+
 /** Null: it does not exist, or was removed */
 export function findOpenClassSubject(tx: Tx, id: string): Promise<{ classId: string; offeringId: string } | null> {
   return tx.classSubject.findUnique({

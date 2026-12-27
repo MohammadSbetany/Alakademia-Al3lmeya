@@ -181,6 +181,8 @@ export const messages = {
     W52: 'سُجّلت نتيجة السنة: {label}. لن تتغير مع هذا التغيير.',
     W53: 'لم تصدر كل علامات الطالب في هذه السنة: {subjects}.',
     W54: 'هذه النتيجة لا توافق علامات الطالب الصادرة.',
+    // Two main classes on the same days (spec 2)
+    W55: 'الطالب مسجَّل في صف «{class}» أيضًا من {from} إلى {to}، وسيظهر في كشف حضور الصفين في هذه الأيام.',
   },
   // Question bank and exams
   questionBank: {
