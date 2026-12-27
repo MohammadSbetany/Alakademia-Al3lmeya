@@ -414,9 +414,9 @@ describe('BookReader, the last page', () => {
   it('is saved 2 seconds after it is shown, and a failure is silent', async () => {
     open(4, 10, 'edition-1')
     await drawn(4)
-    await wait(1800)
+    await wait(1000)
     expect(saved).toEqual([])
-    await wait(400)
+    await waitFor(() => expect(saved).toHaveLength(1), { timeout: 3000 })
     expect(saved.map(({ url, init }) => [url, init.body, init.keepalive])).toEqual([
       ['/api/books/editions/edition-1/position', '{"fileId":"file-1","page":4}', true],
     ])

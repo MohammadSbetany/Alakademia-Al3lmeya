@@ -79,6 +79,12 @@ function Reader({ fileId, pageCount, title, startPage, editionId }: Props) {
   const zoomOutButton = useRef<HTMLButtonElement>(null)
   const { store, getEngine } = useResources(fileId, pageCount)
 
+  // A new page starts at its top, also when the user turned it at the end of a long one
+  const pageTop = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (pageTop.current && pageTop.current.getBoundingClientRect().top < 0) pageTop.current.scrollIntoView()
+  }, [page])
+
   const key = `${page}:${attempt}`
   // Everything of another page or an earlier try does not count
   const current: Load = load.key === key ? load : { key }
@@ -190,30 +196,36 @@ function Reader({ fileId, pageCount, title, startPage, editionId }: Props) {
           </Button>
         </div>
       </div>
-      <PageCanvas
-        ref={controls}
-        engine={getEngine}
-        bytes={current.bytes ?? null}
-        label={position}
-        onZoom={setZoom}
-        onSwipe={turn}
-        onDrawn={() => {
-          setLoad({ ...current, drawn: true })
-          void store.loadAhead(page).then((failure) => failure && isEnd(failure) && end(failure))
-        }}
-        onFailed={() => setLoad({ key, failure: 'network' })}
-      >
-        {current.failure ? (
-          <>
-            <p role="alert">{current.failure === 'storage' ? texts.openFailed : texts.pageFailed}</p>
-            <Button onClick={() => setAttempt((tried) => tried + 1)}>{texts.retry}</Button>
-          </>
-        ) : (
-          !current.drawn && <p role="status">{texts.pageLoading}</p>
-        )}
-      </PageCanvas>
+      <div ref={pageTop}>
+        <PageCanvas
+          ref={controls}
+          engine={getEngine}
+          bytes={current.bytes ?? null}
+          label={position}
+          onZoom={setZoom}
+          onSwipe={turn}
+          onDrawn={() => {
+            setLoad({ ...current, drawn: true })
+            void store.loadAhead(page).then((failure) => failure && isEnd(failure) && end(failure))
+          }}
+          onFailed={() => setLoad({ key, failure: 'network' })}
+        >
+          {current.failure ? (
+            <>
+              <p role="alert">{current.failure === 'storage' ? texts.openFailed : texts.pageFailed}</p>
+              <Button onClick={() => setAttempt((tried) => tried + 1)}>{texts.retry}</Button>
+            </>
+          ) : (
+            !current.drawn && <p role="status">{texts.pageLoading}</p>
+          )}
+        </PageCanvas>
+      </div>
 
-      <nav aria-label={texts.readerExtra.pages} className="sticky bottom-(--bottom-nav-height) flex gap-2 bg-page py-2">
+      {/* Within reach of the thumb on phones, also turned sideways. A large screen needs no bar over the page */}
+      <nav
+        aria-label={texts.readerExtra.pages}
+        className="sticky bottom-(--bottom-nav-height) flex gap-2 bg-page py-2 [@media_(min-width:40rem)_and_(min-height:32rem)]:static"
+      >
         {/* In a right-to-left row the first button is on the right */}
         <Button ref={previousButton} variant="secondary" className="flex-1" disabled={page <= 1} onClick={() => press(-1)}>
           {texts.previousPage}
