@@ -38,6 +38,8 @@ export async function endMembershipAction(raw: unknown): Promise<Outcome<null>> 
 }
 
 const oneMembership = z.strictObject({ membershipId: id, confirmed })
+// `undoes`: the action that the page showed. An old page must not undo a newer one, or the leaving below a mark
+const undone = oneMembership.extend({ undoes: id })
 
 export async function markAddedByMistakeAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])
@@ -45,12 +47,9 @@ export async function markAddedByMistakeAction(raw: unknown): Promise<Outcome<nu
   return runAction(ctx, oneMembership, raw, markAddedByMistake)
 }
 
-// The mark or the ending that the page showed: `mistakeActionId`, or without one `endActionId`
-const undo = oneMembership.extend({ undoneActionId: id })
-
 /** The result names the subjects that did not come back, because the class does not have them any more */
 export async function undoMembershipAction(raw: unknown): Promise<Outcome<{ gone: string[] }>> {
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
-  return runAction(ctx, undo, raw, undoMembership)
+  return runAction(ctx, undone, raw, undoMembership)
 }

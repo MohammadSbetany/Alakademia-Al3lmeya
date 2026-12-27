@@ -278,7 +278,7 @@ describe('two requests at once', () => {
     await saved(mark(id, NOVEMBER))
     const { mistakeActionId } = await db.classMembership.findUniqueOrThrow({ where: { id } })
     const again = () =>
-      undoMembership(at(admin, NOVEMBER), { membershipId: id, undoneActionId: mistakeActionId!, confirmed: [] })
+      undoMembership(at(admin, NOVEMBER), { membershipId: id, undoes: mistakeActionId!, confirmed: [] })
     expect(tally(await Promise.all([again(), again(), again()]))).toEqual({ saved: 1, 'academics.staleData': 2 })
     expect(codes(await unchanged(again))).toBe('academics.staleData')
     expect(await countingOf(s)).toEqual([])
@@ -299,14 +299,14 @@ describe('two requests at once', () => {
 
 describe('undoMembershipAction', () => {
   let id: string
-  let undoneActionId: string
+  let undoes: string
   beforeAll(async () => {
     const c = await klass(await year(2026), 1, ['فقه@2'])
     id = (await member(await user('STUDENT'), c, c.all, '2026-09-01', { leftOn: '2026-10-01' })).id
-    undoneActionId = (await db.classMembership.findUniqueOrThrow({ where: { id } })).endActionId!
+    undoes = (await db.classMembership.findUniqueOrThrow({ where: { id } })).endActionId!
   })
-  const valid = () => ({ membershipId: id, undoneActionId, confirmed: [] })
-  itIsAnAdminAction(undoMembershipAction, valid, [{ membershipId: 'x' }, { confirmed: 'x' }, { date: '2026-10-01' }, { undoneActionId: undefined }])
+  const valid = () => ({ membershipId: id, undoes, confirmed: [] })
+  itIsAnAdminAction(undoMembershipAction, valid, [{ membershipId: 'x' }, { confirmed: 'x' }, { date: '2026-10-01' }, { undoes: undefined }])
 
   it('saves', async () => {
     await logInAs('ADMIN')
