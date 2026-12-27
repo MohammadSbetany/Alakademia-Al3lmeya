@@ -613,7 +613,7 @@ Login and logout replace the page in the browser history. When the logout gets n
 | Answer | Open page | Page that comes back |
 |---|---|---|
 | The same person | Stays | Is shown again |
-| Redirect to `/login` | Full load, so the server chooses the address of the login | The same |
+| Redirect to `/login` | Full load of `/login?expired=1`, from the page of an exam also with `exam` | The same |
 | Another person | Full load of `/`, the dashboard of that person | The same |
 | No connection, 429, 5xx or anything else | Stays, with its unsaved work | Stays covered, with a message and a button |
 

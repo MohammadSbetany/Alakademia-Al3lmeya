@@ -7,7 +7,7 @@ import { messages } from '@/lib/i18n'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
-const browser = vi.hoisted(() => ({ replacePage: vi.fn(), reloadPage: vi.fn() }))
+const browser = vi.hoisted(() => ({ replacePage: vi.fn() }))
 vi.mock('@/components/books/navigate', () => browser)
 
 const t = messages.session
@@ -22,7 +22,6 @@ beforeEach(() => {
   requests = []
   stamp = `page ${(count += 1)}`
   browser.replacePage.mockReset()
-  browser.reloadPage.mockReset()
   listeners = new Set()
   vi.stubGlobal('BroadcastChannel', Channel)
   vi.stubGlobal('fetch', (url: string) => new Promise((resolve, reject) => {
@@ -92,7 +91,16 @@ describe('an open page', () => {
     expect(covered()).toBe(false)
     await requests[0].answer(redirected('/login?expired=1'))
     expect(covered()).toBe(true)
-    expect(browser.reloadPage).toHaveBeenCalledOnce()
+    expect(browser.replacePage).toHaveBeenCalledExactlyOnceWith('/login?expired=1')
+  })
+
+  it('returns to its exam after the login', async () => {
+    history.replaceState(null, '', '/exams/abc')
+    await open()
+    fireEvent(document, new Event('visibilitychange'))
+    await requests[0].answer(redirected('/login'))
+    history.replaceState(null, '', '/')
+    expect(browser.replacePage).toHaveBeenCalledExactlyOnceWith('/login?expired=1&exam=abc')
   })
 
   it('goes to the start page when someone else is logged in now', async () => {
@@ -101,7 +109,6 @@ describe('an open page', () => {
     await requests[0].answer(Response.json({ user: 'other' }))
     expect(covered()).toBe(true)
     expect(browser.replacePage).toHaveBeenCalledExactlyOnceWith('/')
-    expect(browser.reloadPage).not.toHaveBeenCalled()
   })
 
   it.each(UNCLEAR)('stays with its unsaved work after %s, and asks again later', async (_case, answer) => {
@@ -117,7 +124,6 @@ describe('an open page', () => {
     await wait(600_000)
     expect(requests).toHaveLength(2)
     expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('typed')
-    expect(browser.reloadPage).not.toHaveBeenCalled()
     expect(browser.replacePage).not.toHaveBeenCalled()
   })
 
@@ -148,7 +154,7 @@ describe('an open page', () => {
     await wait(4000)
     expect(requests).toHaveLength(2)
     await requests[1].answer(redirected('/login'))
-    expect(browser.reloadPage).toHaveBeenCalledOnce()
+    expect(browser.replacePage).toHaveBeenCalledExactlyOnceWith('/login?expired=1')
   })
 })
 
@@ -170,7 +176,7 @@ describe('a page that comes back from the memory of the router', () => {
     await back()
     await requests[0].answer(redirected('/login'))
     expect(covered()).toBe(true)
-    expect(browser.reloadPage).toHaveBeenCalledOnce()
+    expect(browser.replacePage).toHaveBeenCalledExactlyOnceWith('/login?expired=1')
   })
 
   it.each(UNCLEAR)('stays covered after %s, with a button to ask again', async (_case, answer) => {
@@ -190,7 +196,7 @@ describe('a page that comes back from the memory of the router', () => {
     view.rerender(page(`${stamp} new`))
     expect(covered()).toBe(false)
     await requests[0].answer(redirected('/login'))
-    expect(browser.reloadPage).not.toHaveBeenCalled()
+    expect(browser.replacePage).not.toHaveBeenCalled()
     expect(covered()).toBe(false)
   })
 
@@ -224,6 +230,6 @@ describe('a page that comes back from the memory of the browser', () => {
     fireEvent(window, new Event('pagehide'))
     await show(true)
     await requests[0].answer(redirected('/login'))
-    expect(browser.reloadPage).toHaveBeenCalledOnce()
+    expect(browser.replacePage).toHaveBeenCalledExactlyOnceWith('/login?expired=1')
   })
 })

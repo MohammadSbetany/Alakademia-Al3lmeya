@@ -1,7 +1,7 @@
 'use client'
 
 import { useLayoutEffect, useRef, useState } from 'react'
-import { reloadPage, replacePage } from '@/components/books/navigate'
+import { replacePage } from '@/components/books/navigate'
 import { useSessionMessage } from '@/components/books/session'
 import { stopGuarding } from '@/components/bulk-save/use-leave-guard'
 import { Button } from '@/components/ui/Button'
@@ -29,6 +29,12 @@ async function askServer(userId: string): Promise<Answer> {
   } catch {
     return 'unknown'
   }
+}
+
+/** With the message that the session is over. From the page of an exam, the login returns to it (exam-taking 17.4) */
+function loginAddress(): string {
+  const exam = /^\/exams\/([^/]+)/.exec(location.pathname)?.[1]
+  return `/login?expired=1${exam ? `&exam=${exam}` : ''}`
 }
 
 type Props = {
@@ -79,8 +85,7 @@ export function SessionWatch({ stamp, userId }: Props) {
       // Nothing can be saved any more, so unsaved work does not hold the page
       cover()
       stopGuarding()
-      if (answer === 'over') reloadPage() // The server chooses the address of the login
-      else replacePage('/') // To the dashboard of the new person
+      replacePage(answer === 'over' ? loginAddress() : '/') // The start page leads to the dashboard of the new person
     }
     ask.current = () => void check()
 
