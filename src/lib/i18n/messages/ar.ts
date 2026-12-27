@@ -588,6 +588,11 @@ export const messages = {
       noSubjects: 'لا توجد مواد', noClassesYet: 'لا توجد صفوف', noYears: 'لا توجد أعوام أكاديمية',
       noStudentsInOffering: 'لا يوجد طلاب في هذا المقرر', noWaiting: 'لا يوجد طلاب بانتظار صف جديد',
       noRecitation: 'لم يُسجَّل تسميع السنة الثالثة',
+      notWaiting: 'الطالب ليس بانتظار صف جديد', hideInactive: 'إخفاء الحسابات غير النشطة',
+      placedCount: 'تم تسكين الطلاب. عددهم: {count}', placed: 'تم تسكين الطالب',
+      placeSelected: 'تسكين المختارين', toWaiting: 'العودة إلى قائمة الانتظار', oldClass: 'الصف السابق',
+      takenSubjects: 'مواد درسها من قبل', noRepeat: 'لا يعيدها', repeatWith: 'يعيدها مع: {name}',
+      noRepeatOffering: 'لا يوجد لها مقرر في عام الصف الجديد',
     },
   },
   // Books. {name} is filled in by fillText()

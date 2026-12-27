@@ -313,7 +313,7 @@ export type Placement = {
 type PlacementPlan = { plan: MainPlan; groups: WarningGroup[] }
 
 /** 15.1: this membership still waits. Null after a new class, a withdrawn result, a mistake, or year 4 */
-function waitingStudyYear(student: StudentState, old: MembershipState): StudyYear | null {
+export function waitingStudyYear(student: StudentState, old: MembershipState): StudyYear | null {
   if (latestMain(student) !== old || !old.result) return null
   if (old.result === 'STAYED') return old.class.studyYear
   return old.class.studyYear < 4 ? ((old.class.studyYear + 1) as StudyYear) : null

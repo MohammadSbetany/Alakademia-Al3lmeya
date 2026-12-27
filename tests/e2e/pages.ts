@@ -203,6 +203,13 @@ export const PAGES: PageRow[] = [
     heading: messages.academics.new.transfer,
   },
   {
+    folder: 'admin/students/[id]/place',
+    allow: 'ADMIN',
+    path: ({ student }) => `/admin/students/${student}/place`,
+    heading: messages.academics.new.place,
+  },
+  { folder: 'admin/waiting', allow: 'ADMIN', heading: messages.academics.page.waiting },
+  {
     folder: 'admin/students/[id]/subjects/add',
     allow: 'ADMIN',
     path: ({ student }) => `/admin/students/${student}/subjects/add`,
