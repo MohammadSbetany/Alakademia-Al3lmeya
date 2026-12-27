@@ -122,7 +122,7 @@ export async function recordChange(
 
 /**
  * 7 or more digits can be a phone or ID number, in the digits of any keyboard (21.5). With spaces or dashes
- * between them, it is a phone number if it starts with + or 0 and has 9 or more. A date has at most 8.
+ * between them, it is a phone number if it starts with + or 0 (also \u0660 or \u06F0) and has 9 or more. A date has at most 8.
  */
-const LONG_NUMBER = /\p{Nd}{7,}|(?:\+[\s-]?\p{Nd}|[0٠۰])(?:[\s-]?\p{Nd}){8,}/gu
+const LONG_NUMBER = /\p{Nd}{7,}|(?:\+[\s-]?\p{Nd}|[0\u0660\u06F0])(?:[\s-]?\p{Nd}){8,}/gu
 const hideLongNumbers = (text: string) => text.replace(LONG_NUMBER, '…')

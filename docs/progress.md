@@ -5,7 +5,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 ## Now
 
 - Spec 1, `foundation-auth`: tasks 1 to 36, 38, 43 and 44 are on `master` and reviewed. Next: 39 and 40 (browser tests of the account pages and permissions), 37 and 41 (with the project owner), 42.
-- Spec 2: tasks 1 to 9 in `lane/academics`, not merged yet.
+- Spec 2, `academic-structure`: tasks 1 to 9 of 58 are on `master` and reviewed, and the migrations are applied to `alakademia_dev`. Next: phase 3 (task 10).
 - Document agents: designs of specs 3, 5 and 6. All requirements are written.
 - 2026-12-27: nine subagents were restarted after the usage limit. From now on at most 3 at the same time: start a new one only when fewer than 3 are running.
 - Waiting for the project owner: nothing.
@@ -15,7 +15,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Building, 39 of 44 tasks done |
-| 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building starts when spec 1 is finished. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
+| 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building, 9 of 58 tasks done. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
 | 3 | books-library | Requirements approved (128 criteria). Design in progress |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements approved (123 criteria). Design in progress |
@@ -69,6 +69,8 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 `npm run check` runs everything in order. To save time, run `prisma:generate`, `typecheck` and `build` first, because some integration tests start the built server. Then at the same time: `test:unit`, two halves of the integration tests (`npx vitest run --project integration --shard=1/2` and `2/2`), and `npm audit`. Two integration runs at the same time need different `TEST_DATABASE_URL` names.
 
 Browser tests: `npm run test:e2e`, after the build of group 1 has finished, because both write to `.next`. It uses port 3100 and its own database (`E2E_DATABASE_URL`). To save time, start it together with the end of group 2.
+
+The project owner may be running `npm run dev` in the main folder. Run builds and tests in a worktree with the same commit, not there.
 
 ## To decide in later specs
 
