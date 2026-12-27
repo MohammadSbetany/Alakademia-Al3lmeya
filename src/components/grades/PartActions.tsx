@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { saveAdminGradeAction } from '@/app/actions/grades'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
@@ -25,10 +25,21 @@ export function PartActions({ enrollmentId, part, children }: Props) {
   const [asked, setAsked] = useState<'ENTER' | 'REMOVE' | null>(null)
   const [value, setValue] = useState('')
   const [isWrong, setIsWrong] = useState(false)
+  // After a removal its button is gone, and the keyboard goes to the other one and not to the start of the page
+  const enterButton = useRef<HTMLButtonElement>(null)
+  const removed = useRef(false)
+  useEffect(() => {
+    if (part.entered || !removed.current) return
+    removed.current = false
+    enterButton.current?.focus()
+  }, [part.entered])
   const change = useChange<{ value: string }, null>(
     ({ value, confirmed }) =>
       saveAdminGradeAction({ enrollmentId, part: part.key, seen: part.entry, seenResult: part.result, value, confirmed }),
-    () => setAsked(null)
+    () => {
+      removed.current = asked === 'REMOVE'
+      setAsked(null)
+    }
   )
   const { error } = change
   const isActivities = part.key === ACTIVITIES
@@ -53,7 +64,7 @@ export function PartActions({ enrollmentId, part, children }: Props) {
     else setIsWrong(true)
   }
   const button = (kind: 'ENTER' | 'REMOVE') => (
-    <Button variant="secondary" aria-label={fillText(texts.actionFor, { action: names[kind], part: part.name })} onClick={() => ask(kind)}>
+    <Button ref={kind === 'ENTER' ? enterButton : undefined} variant="secondary" aria-label={fillText(texts.actionFor, { action: names[kind], part: part.name })} onClick={() => ask(kind)}>
       {names[kind]}
     </Button>
   )

@@ -49,8 +49,7 @@ export default async function AdminRecitationsPage({ searchParams }: Props) {
             {STUDY_YEARS.flatMap((studyYear) =>
               SEMESTERS.map((half) => {
                 const numbers = required.find((r) => r.studyYear === studyYear && r.semester === half)?.numbers ?? []
-                // New fields when another admin saved something else
-                return <RequiredHizbForm key={`${studyYear} ${half} ${numbers}`} studyYear={studyYear} semester={half} numbers={numbers} />
+                return <RequiredHizbForm key={`${studyYear} ${half}`} studyYear={studyYear} semester={half} numbers={numbers} />
               })
             )}
           </div>
