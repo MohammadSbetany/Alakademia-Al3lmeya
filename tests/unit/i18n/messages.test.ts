@@ -81,7 +81,8 @@ describe('Arabic text', () => {
   const src = join(root, 'src')
   const files = readdirSync(src, { recursive: true, encoding: 'utf8' })
     .map((file) => join(src, file))
-    .filter((file) => statSync(file).isFile())
+    // An image is not text: its bytes can look like Arabic letters
+    .filter((file) => statSync(file).isFile() && !file.endsWith('.png'))
   const withArabic = files
     .filter((file) => arabic.test(readFileSync(file, 'utf8')))
     .map((file) => relative(root, file))

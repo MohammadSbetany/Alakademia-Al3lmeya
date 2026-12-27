@@ -58,7 +58,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 1.4 THE system SHALL check W22 for teachers with an open assignment to both offerings, and W23 for students on the attendance lists of both lectures
 
-1.5 WHEN one action concerns several lectures, THE system SHALL show each warning text once for the same teacher or subject, with all its dates
+1.5 WHEN one action concerns several lectures, THE system SHALL show each warning text once for the same teacher or subject, with all its dates; W24 SHALL show only the number of lectures
 
 1.6 WHEN an admin action of `academic-structure` creates, reopens or moves an enrollment, or creates an assignment, THE system SHALL check W24 for lectures that have not ended, and show it in the same dialog as the other warnings
 

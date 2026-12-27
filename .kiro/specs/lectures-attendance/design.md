@@ -961,6 +961,8 @@ Each entry: criterion → section. A script checked that all 123 criteria appear
 | 11. Permissions | 11.1 to 11.2 → 9; 11.3 to 11.5 → 7.2, 9; 11.6 → 6, 7.2; 11.7 → 8.2, 9; 11.8 → 7.3, 9; 11.9 → 7.2; 11.10 → 7.3, 9 |
 | 12. Audit and Safe Changes | 12.1 to 12.3 → 11; 12.4 → 7.1; 12.5 to 12.6 → 11; 12.7 → 5.2, 8.4; 12.8 → 5.1, 7.1; 12.9 → 2.1, 2.2; 12.10 → 11; 12.11 → 12 |
 
+**One function for the origin check:** `hasOwnOrigin(headers)` in `src/lib/security/origin.ts` (books-library §10) replaces `isSameOrigin` of §7.3 (decided 2026-12-27).
+
 ## 14. Changes of the requirements (approved 2026-12-27)
 
 | Criterion | Problem | New text |
