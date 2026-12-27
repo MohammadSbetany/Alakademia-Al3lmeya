@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { placeStudentAction } from '@/app/actions/student-record'
 import PlacementPage from '@/app/admin/students/[id]/place/page'
+import { classText } from '@/components/academics/ClassName'
 import { getPlacementPage } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { messages } from '@/lib/i18n'
@@ -88,6 +89,11 @@ describe('the placement page', () => {
     await logInAs('ADMIN')
     const html = renderToStaticMarkup(await run(stayed, { class: same.id })())
     for (const text of [old.name, texts.new.takenSubjects, texts.new.noRepeat, 'حديث']) expect(html).toContain(text)
+    // The class of a repeat has its study year and academic year too (4.6)
+    for (const c of [same, repeatClass]) {
+      const label = classText({ id: c.id, name: c.name, studyYear: 1, year: { id: '', name: '2040-2041' } })
+      expect(html).toContain(texts.new.repeatWith.replace('{name}', label))
+    }
     expect(html).not.toContain('countedYearSource')
     expect(findSecrets(html)).toEqual([])
   })
