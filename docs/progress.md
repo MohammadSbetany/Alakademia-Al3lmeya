@@ -15,15 +15,15 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Built and reviewed. 37 and 41 (with the owner) and 42 are open |
-| 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building, 26 of 58 tasks done. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
+| 2 | academic-structure | Requirements (253 criteria), design and tasks (60) approved. Building, 26 of 58 tasks done. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
 | 3 | books-library | Requirements (128 criteria), design and tasks (49 in 18 phases) approved. Phases 1 to 13 need nothing open from spec 2; phases 1 to 3 (tasks 1 to 8) are on `master` and reviewed; phases 4 to 7 are being built in `lane/books`. `prototype/` in the spec folder is the tested start for the code. Host must allow answers of up to 60 minutes, so not Vercel |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements (123 criteria) and design and tasks (41 in 13 phases) approved. Phases 1 to 3 (tasks 1 to 8) are on `master` and reviewed; phases 4 to 6 are being built in `lane/lectures`. Phases 1 to 7 need nothing open from spec 2. `prototype/` in the spec folder is the tested start for the code |
 | 6 | question-bank-exams | Requirements (147 criteria), design and tasks (51 in 18 phases) approved. Phases 1 to 10 need nothing open from other specs. Being built: phases 1, 3, 4 in `lane/exams`, tasks 3, 6, 13, 14 in `lane/word`. The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
-| 7 | exam-taking | Requirements approved (149 criteria) |
+| 7 | exam-taking | Requirements (149 criteria) and design approved, tasks being written. `prototype/` in the spec folder is the tested start for the code |
 | 8 | grades | Requirements approved (141 criteria). Design after spec 6 |
 | 9 | results-publishing | Requirements approved (61 criteria) |
-| 10 | practice-exams | Requirements (68 criteria) and design approved, tasks being written. Questions come from the bank, without AI. Server parts need spec 6 (phases 1 to 9) and the queries of spec 7. `prototype/` in the spec folder is the tested start for the code |
+| 10 | practice-exams | Requirements (68 criteria) and design approved; design and tasks (19) are being corrected after answer 48. Questions come from the bank, without AI. Server parts need spec 6 (phases 1 to 9) and the queries of spec 7. `prototype/` in the spec folder is the tested start for the code |
 
 Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. The reviews of spec 1 (login, sessions, account pages) are done (2026-12-27).
 
@@ -89,7 +89,7 @@ The project owner may be running `npm run dev` in the main folder. Run builds an
 
 ## To check before hosting
 
-- User guide for teachers: write a part of each midterm and final as new questions directly in the exam. A student who writes down practice questions for days can see which ones no longer come (design of `practice-exams` §3.3; the owner still decides). Questions of a cancelled exam return to practice at once.
+- User guide for teachers: practice exams can show questions of a coming exam with their answers (owner, answer 48). Who wants a question to be new for the students adds it to the exam shortly before the exam.
 - Deployment guide: production does not start without `STORAGE_DRIVER`, also not `create-admin` and `seed:prod`.
 - `security.md` asks for a general rate limit per IP and user for actions and routes. Only the login and practice exams have one so far. Build one shared limit in the final security phase.
 - When old `login_attempts` are cleaned up, keep the successful ones longer: they are the only record of who logged in from where, and login has no password.

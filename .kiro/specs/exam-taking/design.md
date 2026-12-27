@@ -1,0 +1,766 @@
+# Design Document
+
+**Status:** approved, 2026-12-27; P1 to P3 of §17 wait for the project owner, P4 to P6 are in the requirements. Requirements: [requirements.md](requirements.md) (149 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [lectures-attendance](../lectures-attendance/design.md) (LA) and [question-bank-exams](../question-bank-exams/design.md) (QE).
+
+Numbers such as 6.7 are criteria of the requirements. "§5" is a section of this document, "QE §6" one of that design. GR, RP and PE are `grades`, `results-publishing` and `practice-exams`. Code blocks come from `prototype/`, where they were type-checked and run on PostgreSQL 16.16 with Prisma 7.10.1 and Next.js 16.5.3. §14 says what was tested and what was not.
+
+## 1. Overview and key decisions
+
+One attempt is one row. It says when it ends, and everything else follows from that. The browser gets all questions at once, keeps choices that are not saved, and sends them again until the server confirms them. The server alone decides what counts.
+
+| # | Decision | Reason |
+|---|----------|--------|
+| D1 | One column `ends_at` says when an attempt ends. At the start it is the deadline. A submission, a makeup exam or a withdrawal moves it back to that moment and writes `end_kind`. **Running means: now is before `ends_at`** | The automatic end needs no job and no second condition that somebody can forget (3.5). At the deadline nothing happens in the database, and nothing can fail |
+| D2 | A change of the duration, the end or a makeup exam moves `ends_at` of the running attempts in the same transaction | An ended attempt never opens again, also after a later end (3.8). Calculating the deadline from the exam at each request could not do this |
+| D3 | A request counts from the moment its whole body has reached the server, before any wait for the database | A slow database costs the student nothing. A request that was opened before the deadline and filled in later is late |
+| D4 | Every choice has two numbers: the number of the page that made it, and its place in this page. The larger pair wins, in the database | One rule for quick changes, wrong order, repetition, two tabs and a phone that comes back (5.4, 5.5, 6.6). No clock of a device is used |
+| D5 | Opening the running exam raises the page number of the attempt. Only a request with this number may save or submit | "The page that was opened last" (6.7) without a connection that stays open |
+| D6 | Three route handlers, no Server Action | Server Actions of one page run one after the other and stop working after a new version of the site is installed. An exam must survive both. LA §7 has the same reason |
+| D7 | The page of the running exam contains no question. A `POST` brings them, and they live only in the memory of the component | Preloading, the back button and a cache can show nothing, and opening a page never changes data (13.5, 16.5) |
+| D8 | The order of the questions is stored at the start, also without shuffling. The order of the options is calculated from a random seed that never leaves the server | A removed question returns to its old place, an added one comes last, and moving a question in the exam changes no running attempt (4.7, 8.3, 8.4) |
+| D9 | Every answer of the server says how long the attempt still runs, and has a short mark (`tag`) for the content. Only when the mark is new, the questions come again | A correction reaches the page with the next answer (8.1). The mark does not change when only the correct answer changes (8.5) |
+| D10 | Points are calculated when somebody reads them, by one SQL query. Nothing is stored | Corrections apply at once (10.4), and saving never touches a correct answer (13.3) |
+| D11 | The limit of 120 requests is counted in the memory of the server | It protects the database, so it must not need it. With several servers the real limit is a little higher |
+
+**Files**
+
+```
+src/lib/exams/
+├── attempts.ts         # startAttempt, openAttempt, saveAnswers (also submits)
+├── attempt-rules.ts    # Shuffling, order, content mark. Pure
+├── intro-answers.ts    # Check of the answers before the exam. Pure
+├── deadlines.ts        # moveDeadlines, endWithdrawn. Called by spec 6
+├── attempt-route.ts    # The common beginning of the three routes
+├── request-limit.ts    # 120 requests per minute
+└── started.ts          # Of QE: now with the real queries
+src/lib/db/queries/
+├── own-exams.ts        # Own exam, own period, states, open exams. No correct answers
+└── exam-results.ts     # Points, results, lists for staff. Reads answer_keys
+src/lib/auth/exam-link.ts    # The only address a login may return to
+src/app/api/exams/[id]/attempt/route.ts      # POST: start
+src/app/api/attempts/[id]/page/route.ts      # POST: this page is in use
+src/app/api/attempts/[id]/answers/route.ts   # PUT: save, submit, ask for changes
+src/app/exams/[id]/page.tsx, attempt/page.tsx
+src/app/student/exams/page.tsx
+src/components/exam-taking/  # ExamScreen, QuestionPager, SubmitDialog, Dialog, StartExam, EndedHere, ResultView, attempt-client.ts, use-leave-guard.ts
+src/components/exams/        # ExamLink, AttemptList, AttemptView, IntroAnswers (staff)
+```
+
+## 2. Data model
+
+### 2.1 Prisma schema additions
+
+```prisma
+enum AttemptEnd {
+  SUBMITTED // By the student
+  REPLACED // The student started a makeup exam (9.3)
+  WITHDRAWN // Admin withdrew the makeup exam (9.5)
+}
+
+// One student takes one exam or makeup exam once
+model ExamAttempt {
+  id            String      @id @default(uuid()) @db.Uuid
+  examId        String      @map("exam_id") @db.Uuid
+  studentId     String      @map("student_id") @db.Uuid
+  makeupId      String?     @unique @map("makeup_id") @db.Uuid
+  enrollmentId  String      @map("enrollment_id") @db.Uuid // 10.7
+  startedAt     DateTime    @map("started_at") @db.Timestamptz(3)
+  endsAt        DateTime    @map("ends_at") @db.Timestamptz(3) // The deadline. A submission moves it back to its own moment. Running = before it
+  endKind       AttemptEnd? @map("end_kind") // Null: running, or ended by the time
+  endsSetAt     DateTime    @map("ends_set_at") @db.Timestamptz(3) // When ends_at was written last
+  questionOrder String[]    @map("question_order") @db.Uuid // Exam questions at the start, in the order of this attempt. Later ones come after them
+  optionSeed    String?     @map("option_seed") @db.Uuid // Null: the options are not shuffled. Never sent to the browser
+  pageNumber    Int         @default(0) @map("page_number") // The page in use: the one that was opened last (6.7)
+  loginAt       DateTime?   @map("login_at") @db.Timestamptz(3) // Only for the proposal in §7.3: the login that opened this page
+
+  exam         Exam              @relation(fields: [examId], references: [id], onDelete: Restrict)
+  student      User              @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  makeup       ExamMakeup?       @relation(fields: [makeupId, examId, studentId], references: [id, examId, studentId], onDelete: Restrict)
+  enrollment   Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  answers      ExamAnswer[]
+  introAnswers ExamIntroAnswer[]
+
+  @@unique([id, examId]) // Target for the answers
+  @@index([examId, studentId, startedAt])
+  @@index([studentId, endsAt])
+  @@index([enrollmentId])
+  @@map("exam_attempts")
+}
+
+model ExamAnswer {
+  attemptId  String   @map("attempt_id") @db.Uuid
+  questionId String   @map("exam_question_id") @db.Uuid
+  examId     String   @map("exam_id") @db.Uuid // So that the database refuses a question of another exam
+  optionKey  Int      @map("option_key") @db.SmallInt
+  page       Int // With `place`: the order of the choices (6.6)
+  place      Int
+  savedAt    DateTime @map("saved_at") @db.Timestamptz(3) // When the request had arrived
+
+  attempt  ExamAttempt  @relation(fields: [attemptId, examId], references: [id, examId], onDelete: Restrict)
+  question ExamQuestion @relation(fields: [questionId, examId], references: [id, examId], onDelete: Restrict)
+
+  @@id([attemptId, questionId])
+  @@index([questionId])
+  @@map("exam_answers")
+}
+
+// Written with the start and never changed (18.7). Only admin reads it (18.8)
+model ExamIntroAnswer {
+  attemptId  String @map("attempt_id") @db.Uuid
+  questionId String @map("intro_question_id") @db.Uuid
+  text       String? // Open question
+  boxes      Int[]   @db.SmallInt // Checkboxes: places in ExamIntroQuestion.boxes, from 0
+
+  attempt  ExamAttempt       @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  question ExamIntroQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([attemptId, questionId])
+  @@index([questionId])
+  @@map("exam_intro_answers")
+}
+```
+
+The other side of each relation is in `User`, `Enrollment`, `Exam`, `ExamQuestion`, `ExamMakeup` and `ExamIntroQuestion`.
+
+### 2.2 Raw SQL
+
+```sql
+-- 1. One attempt in the exam itself, also for parallel requests (9.1). For a makeup exam, the unique makeup_id does it
+CREATE UNIQUE INDEX exam_attempts_one_in_exam ON exam_attempts (exam_id, student_id) WHERE makeup_id IS NULL;
+
+-- 2. Values
+ALTER TABLE exam_attempts
+  ADD CONSTRAINT exam_attempts_times CHECK (ends_at >= started_at AND ends_set_at >= started_at),
+  -- An action ends an attempt at its own moment or, for a request that waited, a little earlier. Never in the future
+  ADD CONSTRAINT exam_attempts_end CHECK (end_kind IS NULL OR ends_at <= ends_set_at);
+ALTER TABLE exam_answers
+  ADD CONSTRAINT exam_answers_values CHECK (option_key BETWEEN 1 AND 4 AND page >= 1 AND place >= 1);
+ALTER TABLE exam_intro_answers
+  ADD CONSTRAINT exam_intro_answers_one CHECK (
+    CASE WHEN text IS NULL THEN cardinality(boxes) BETWEEN 1 AND 10 AND boxes <@ '{0,1,2,3,4,5,6,7,8,9}'::smallint[]
+    ELSE cardinality(boxes) = 0 AND text <> '' AND char_length(text) <= 1000 END
+  );
+
+-- 3. Nothing is deleted (16.4). The function exists since academic-structure
+DO $$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['exam_attempts', 'exam_answers', 'exam_intro_answers'] LOOP
+    EXECUTE format('CREATE TRIGGER refuse_delete BEFORE DELETE ON %I
+      FOR EACH ROW EXECUTE FUNCTION refuse_history_change()', t);
+    EXECUTE format('CREATE TRIGGER refuse_truncate BEFORE TRUNCATE ON %I
+      FOR EACH STATEMENT EXECUTE FUNCTION refuse_history_change()', t);
+  END LOOP;
+END;
+$$;
+CREATE TRIGGER refuse_update BEFORE UPDATE ON exam_intro_answers
+  FOR EACH ROW EXECUTE FUNCTION refuse_history_change();
+CREATE TRIGGER refuse_new_start BEFORE UPDATE OF id, exam_id, student_id, makeup_id, enrollment_id, started_at, question_order, option_seed
+  ON exam_attempts FOR EACH ROW EXECUTE FUNCTION refuse_history_change();
+
+-- 4. An ended attempt never runs again (3.8)
+CREATE FUNCTION keep_attempt_ended() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD.end_kind IS NOT NULL OR NEW.ends_set_at >= OLD.ends_at AND NEW.ends_at > OLD.ends_at THEN
+    RAISE EXCEPTION 'This attempt has ended' USING ERRCODE = 'restrict_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER keep_attempt_ended BEFORE UPDATE OF ends_at, end_kind, ends_set_at ON exam_attempts
+  FOR EACH ROW EXECUTE FUNCTION keep_attempt_ended();
+
+-- 5. An ended attempt gets no answer (16.6). `saved_at` is the time that decides
+CREATE FUNCTION refuse_late_answer() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' AND (NEW.attempt_id, NEW.exam_question_id) <> (OLD.attempt_id, OLD.exam_question_id)
+    OR NOT EXISTS (SELECT 1 FROM exam_attempts a WHERE a.id = NEW.attempt_id AND a.end_kind IS NULL AND NEW.saved_at < a.ends_at)
+  THEN
+    RAISE EXCEPTION 'This attempt has ended' USING ERRCODE = 'restrict_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER refuse_late_answer BEFORE INSERT OR UPDATE ON exam_answers
+  FOR EACH ROW EXECUTE FUNCTION refuse_late_answer();
+```
+
+### 2.3 Notes
+
+- `ends_at` before `now()` cannot be a check of the database, because time passes without a change. The trigger compares with `ends_set_at` instead, which is written with every change of `ends_at`. So the database itself refuses to open an ended attempt again.
+- The foreign key `(makeup_id, exam_id, student_id)` makes an attempt in the makeup exam of somebody else impossible. `(exam_question_id, exam_id)` does the same for a question of another exam.
+- `exam_intro_answers.intro_question_id` is `Restrict`: this is the refusal that QE §10 waits for.
+- `login_at` belongs only to the proposal of §7.3. Without it, leave the column out.
+- 500 students with 50 answers are 25,000 short rows for one exam. No old rows are deleted (16.4).
+
+## 3. Own exams and states
+
+`own-exams.ts` has the one definition of "own exam" with its period, and everything asks it: list, exam page, start, dashboard, and the check for spec 10.
+
+```typescript
+/**
+ * When this student was in which offering, without what was "added by mistake" (1.3). The same rule as offeringAccess()
+ * of academic-structure: the time with an earlier class counts even if the later class was a mistake.
+ */
+const periods = (studentId: string) => Prisma.sql`
+  SELECT en.id, en.offering_id, en.started_on, COALESCE(en.ended_on, cm.ended_on) AS ended_on
+  FROM enrollments en JOIN class_memberships cm ON cm.id = en.membership_id
+  WHERE en.student_id = ${studentId}::uuid AND cm.mistake_action_id IS NULL
+  UNION ALL
+  SELECT en.id, en.offering_id, en.started_on, mv.moved_on
+  FROM enrollment_moves mv JOIN enrollments en ON en.id = mv.enrollment_id JOIN class_memberships fm ON fm.id = mv.from_membership_id
+  WHERE en.student_id = ${studentId}::uuid AND fm.mistake_action_id IS NULL`
+
+/** 8.9: false when the only enrollment in this offering was "added by mistake" */
+export const inOffering = (studentId: string, offeringId: Prisma.Sql) => Prisma.sql`EXISTS (
+  SELECT 1 FROM (${periods(studentId)}) p WHERE p.offering_id = ${offeringId})`
+
+/** The one definition of "own exam" (1.2, 1.3), its own period, and the attempts of the student */
+const ownExams = (studentId: string, now: Date, only: Prisma.Sql) => Prisma.sql`
+  SELECT e.id, e.offering_id, e.type, e.name, e.duration_minutes, m.id AS makeup_id, m.id IS NOT NULL AS is_makeup,
+    COALESCE(m.starts_at, e.starts_at) AS starts_at, COALESCE(m.ends_at, e.ends_at) AS ends_at,
+    r.id AS running_id, r.ends_at AS running_ends_at, here.id AS here_id, here.id IS NOT NULL AS has_here,
+    last.id AS last_id, last.ends_at AS last_ends_at, last.end_kind AS last_end_kind,
+    en.id AS enrollment_id, en.ended_on IS NULL AS enrolled,
+    ${isReleased(now)} AS released, ${isVisibleTo(studentId, now)} AS visible
+  FROM exams e
+  LEFT JOIN LATERAL (SELECT x.* FROM exam_makeups x WHERE x.exam_id = e.id AND x.student_id = ${studentId}::uuid
+    AND x.withdrawn_at IS NULL ORDER BY x.created_at DESC, x.id LIMIT 1) m ON true
+  LEFT JOIN LATERAL (SELECT a.* FROM exam_attempts a WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid
+    AND a.end_kind IS NULL AND a.ends_at > ${now}::timestamptz ORDER BY a.started_at DESC LIMIT 1) r ON true
+  LEFT JOIN exam_attempts here ON here.exam_id = e.id AND here.student_id = ${studentId}::uuid AND here.makeup_id IS NOT DISTINCT FROM m.id
+  LEFT JOIN LATERAL (SELECT a.* FROM exam_attempts a LEFT JOIN exam_makeups w ON w.id = a.makeup_id
+    WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid AND w.withdrawn_at IS NULL ORDER BY a.started_at DESC LIMIT 1) last ON true
+  JOIN LATERAL (SELECT p.* FROM (${periods(studentId)}) p WHERE p.offering_id = e.offering_id
+    ORDER BY p.ended_on IS NULL DESC, p.started_on DESC LIMIT 1) en ON true
+  WHERE ${only} AND e.published_at IS NOT NULL AND e.cancelled_at IS NULL AND (
+    m.id IS NOT NULL OR EXISTS (SELECT 1 FROM exam_attempts a WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid)
+    OR EXISTS (SELECT 1 FROM (${periods(studentId)}) p WHERE p.offering_id = e.offering_id
+      AND p.started_on <= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date
+      AND COALESCE(p.ended_on >= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date, true)))`
+
+/** 2.1. The operation that starts an attempt asks exactly the same */
+const canStart = (now: Date) => Prisma.sql`(o.starts_at <= ${now}::timestamptz AND o.ends_at > ${now}::timestamptz
+  AND NOT o.has_here AND (o.is_makeup OR (o.enrolled AND NOT o.released)))`
+
+const state = (now: Date) => Prisma.sql`CASE
+  WHEN o.running_id IS NOT NULL THEN 'RUNNING' WHEN o.starts_at > ${now}::timestamptz THEN 'NOT_YET' WHEN ${canStart(now)} THEN 'OPEN'
+  WHEN o.visible THEN 'VISIBLE' WHEN o.last_id IS NOT NULL THEN 'ENDED' ELSE 'MISSED' END`
+```
+
+- **Periods with a class.** The rule is that of `offeringAccess()` in AS: an enrollment "added by mistake" does not count, but the time in an earlier class does. A student with only such an enrollment has no own exams, whatever else exists (1.3).
+- The states of 1.4 are one `CASE` in SQL, in the order of the table. `canStart` is separate, because a student can have a running attempt in the exam and an open makeup exam at the same time (9.3). The page then shows both buttons.
+- **Groups of 1.1.** "الآن" = running or can start. A submitted exam moves to "السابقة" at once, also before its period ends.
+- `openExams(tx, studentId, now, subjectId?)` is 10.8, for spec 10. One entry for each exam, also a demo exam, with `examId`, `type`, `name` (null for the midterm and the final), `subjectId` and `endsAt`, the latest end first. `endsAt` is the later one of the own period and of a running attempt, so a first attempt that still runs beside a makeup exam is included.
+
+## 4. Starting, saving and submitting
+
+### 4.1 The three requests
+
+| Request | Body | What it does |
+|---------|------|--------------|
+| `POST /api/exams/[id]/attempt` | Answers of Requirement 18 | `startAttempt`: returns the ID of the attempt |
+| `POST /api/attempts/[id]/page` | `{}` | `openAttempt`: next page number, all questions in the order of the attempt, saved answers, remaining time |
+| `PUT /api/attempts/[id]/answers` | `page`, `tag`, `choices`, `submit` | `saveAnswers`: saves the choices, and with `submit` ends the attempt in the same transaction. With an empty list it only asks for changes |
+
+```typescript
+export type Arrived = { id: string; arrivedAt: Date; loginAt: Date | null }
+
+/** The common beginning of the three routes of an attempt */
+export async function attemptRoute<S>(
+  request: Request, params: Promise<{ id: string }>, schema: z.ZodType<S>,
+  work: (ctx: ChangeContext, arrived: Arrived, input: S) => Promise<Outcome<unknown>>
+): Promise<Response> {
+  if (!hasOwnOrigin(request.headers)) return forbidden()
+  const input = await readInput(request, schema)
+  // After the whole body: nobody can open a request before the deadline and choose the answers later.
+  // Before the database: waiting for it costs the student no time
+  const arrivedAt = new Date()
+  const ctx = await authorizeChange(['STUDENT']) // Without a session: a redirect, which the page understands (6.8)
+  if (!ctx || !input) return forbidden()
+  if (!mayAsk(ctx.actor.id, arrivedAt.getTime())) return answer(fail('auth.busy'))
+  const id = z.uuid().safeParse((await params).id)
+  if (!id.success) return answer(fail('auth.forbidden'))
+  const login = await currentLogin()
+  try {
+    return answer(await work(ctx, { id: id.data, arrivedAt, loginAt: login?.startedAt ?? null }, input))
+  } catch (error) {
+    logUnexpectedError('A request of an exam attempt failed:', error)
+    return answer(fail('auth.busy'))
+  }
+}
+```
+
+The body is read **before** `arrivedAt`. LA takes its time first, which is right for a list of attendance. Here a student could open a request one second before the deadline and send the body minutes later. Reading without a session is harmless: `readInput` accepts at most 256 KB.
+
+What the page gets back:
+
+```typescript
+/** [question, option, page, place]: the page and the place in it say which of two choices is newer (6.6) */
+export type Choice = [questionId: string, optionKey: number, page: number, place: number]
+export type AttemptState =
+  | {
+      state: 'RUNNING'
+      /** Milliseconds until the deadline. Never a time of the day, because the clock of the device can be wrong (3.3) */
+      left: number; endsAt: string; tag: string
+      /** Only when `tag` is not what the page has (8.1) */
+      questions?: Shown[]
+      /** Only for a page that was just opened (6.5) */
+      page?: number; answers?: Choice[]
+      /** Saved answers that are newer than what the page sent (6.6) */
+      newer?: Choice[]
+    }
+  /** `lost`: how many of the choices in this request are not saved (7.7) */
+  | { state: 'ENDED'; by: 'SUBMITTED' | 'TIME' | 'REPLACED' | 'WITHDRAWN'; at: string; lost: number }
+  | { state: 'CANCELLED' } | { state: 'OTHER_PAGE' }
+```
+
+### 4.2 `startAttempt`
+
+1. Only students. `shareExam()`: from here nobody can change the exam, its questions, makeup exams or questions before the exam (2.9).
+2. `ownExam()`. Null gives the text of AS 20.4, the same for a draft, a cancelled exam, the exam of others and an unknown ID (14.3).
+3. An attempt in the own period exists: running gives its ID (2.7, 2.8), ended gives "أرسلت إجابات هذا الامتحان من قبل".
+4. The start is compared with the arrival of the request, the rest of 2.1 with the time after the lock. The difference matters only for a request that waited over the end of the period: it would get an attempt of 0 seconds, so it is refused.
+5. `checkIntroAnswers()`: the IDs must be those of now, else AS 20.10. Missing and too long answers come back with the ID of their question, for the marks of 18.3.
+6. `INSERT … ON CONFLICT DO NOTHING`. If the same start was faster on another connection, its attempt is returned.
+7. A running earlier attempt gets `REPLACED` (9.3). One audit entry.
+
+`started_at` is the time after the lock, so waiting in a crowd costs no exam time.
+
+### 4.3 `saveAnswers`
+
+1. `shareExam()`, then the attempt with `FOR NO KEY UPDATE`. Not the own attempt, or only "added by mistake": AS 20.4 (8.9).
+2. `end_kind` is set, or the request arrived at or after `ends_at`: nothing is saved. The answer says how it ended, and how many of the sent choices are not saved (7.7).
+3. Cancelled: refused, the time goes on (8.7).
+4. A question that does not belong to the exam, or a page number that was never given: nothing is saved, AS 20.2 (5.6). A removed question is only skipped.
+5. Another page is in use: `OTHER_PAGE` (6.7).
+6. One statement saves everything:
+
+```sql
+INSERT INTO exam_answers (attempt_id, exam_id, exam_question_id, option_key, page, place, saved_at)
+    SELECT ${a.id}::uuid, ${a.examId}::uuid, n.*, ${arrivedAt}::timestamptz
+    FROM unnest(${questions}::uuid[], ${options}::smallint[], ${pages}::int[], ${places}::int[]) n
+    ON CONFLICT (attempt_id, exam_question_id) DO UPDATE
+    SET option_key = EXCLUDED.option_key, page = EXCLUDED.page, place = EXCLUDED.place, saved_at = EXCLUDED.saved_at
+    WHERE (exam_answers.page, exam_answers.place) < (EXCLUDED.page, EXCLUDED.place)
+```
+
+7. If the database kept a newer answer for one of them, the page gets it (`newer`) and shows it (6.6).
+8. `submit`: `ends_at` = arrival, `SUBMITTED`, audit entry.
+
+A submission that is sent twice finds the ended attempt and gets the same confirmation (7.5). A save that arrived before the submission but was slower is refused as well: an ended attempt never gets an answer (16.6).
+
+### 4.4 Deadlines after a change of admin
+
+```typescript
+/**
+ * 3.7: after a change of the duration, the end of the exam or a makeup exam, with the exam locked by lockExam().
+ * Only running attempts move, so an ended one never opens again (3.8). A deadline that has passed becomes the moment of this change.
+ */
+export async function moveDeadlines(c: Change, examId: string): Promise<void> {
+  await c.tx.$executeRaw`
+    UPDATE exam_attempts a SET ends_at = n.ends_at, ends_set_at = ${c.now}::timestamptz
+    FROM (
+      SELECT x.id, GREATEST(${c.now}::timestamptz, LEAST(x.started_at + e.duration_minutes * interval '1 minute', COALESCE(m.ends_at, e.ends_at))) AS ends_at
+      FROM exam_attempts x JOIN exams e ON e.id = x.exam_id LEFT JOIN exam_makeups m ON m.id = x.makeup_id
+      WHERE x.exam_id = ${examId}::uuid AND x.end_kind IS NULL AND x.ends_at > ${c.now}::timestamptz
+    ) n WHERE n.id = a.id AND n.ends_at <> a.ends_at`
+}
+
+/** 9.5: only for a running attempt. An ended one keeps how it ended */
+export async function endWithdrawn(c: Change, makeupId: string): Promise<void> {
+  await c.tx.examAttempt.updateMany({
+    where: { makeupId, endKind: null, endsAt: { gt: c.now } }, data: { endsAt: c.now, endsSetAt: c.now, endKind: 'WITHDRAWN' },
+  })
+}
+```
+
+`updateExam` and `changeMakeup` of QE call `moveDeadlines` after their update, `withdrawMakeup` calls `endWithdrawn`. They hold the lock of the exam, so no start or save is under way. An attempt keeps the period in which it was started: a makeup exam that admin gives meanwhile does not move the deadline of the running first attempt (9.2).
+
+### 4.5 In the browser
+
+`attempt-client.ts` is one class without React.
+
+| Situation | What it does |
+|-----------|--------------|
+| A choice | Into the memory, into `localStorage` (IDs and numbers only), and out at once. One request at a time; choices made meanwhile go together with the next one |
+| No answer within 10 s, or no connection | Text of 6.1 with the number, again after 5 s, on `online`, and when the page becomes visible |
+| Nothing to save | Asks every 45 s for changes (8.1) |
+| Remaining time | The server sends milliseconds. The page adds them to `performance.now()`, which a changed clock does not touch, at the middle between sending and receiving. An answer that took more than 3 s does not correct it |
+| Phone slept | On `visibilitychange` it asks the server again (3.3) |
+| Time is 0 | No more choices, everything waiting goes out, text of 7.6. The server decides |
+| Redirect to the login | `fetch` with `redirect: 'manual'` sees it. The page stays, keeps the choices and shows the link of 6.8, with the ID of the exam |
+| Page opened again | Choices of the device that are newer than the saved ones are sent (6.5), older ones are dropped |
+| Ended | The choices on the device are deleted, after the server has said how many did not arrive. `EndedHere` does the same when the student opens the exam only later (7.7) |
+
+The current question is remembered by its ID, so a change of the exam never moves the student to another one, except when this question was removed (15.5).
+
+## 5. Concurrency
+
+| Who | Locks, in this order |
+|-----|----------------------|
+| Start | Own user row (`FOR SHARE`), exam (`FOR SHARE`), new attempt, earlier attempt |
+| Opening the page, save, submission | Own user row (`FOR SHARE`), exam (`FOR SHARE`), attempt (`FOR NO KEY UPDATE`) |
+| Every change of staff (QE §6) | User row, subject, exam (`FOR NO KEY UPDATE`), then attempts |
+
+Students never wait for each other. A change of admin waits for the requests that are under way, and they wait for it.
+
+| At the same moment | Result |
+|--------------------|--------|
+| Two starts of one student | One attempt, one entry (partial unique index) |
+| Start and correction, cancelling, new dates, withdrawal | One after the other. The student gets the exam from before or from after |
+| Save and submission | If the save is first, it counts. If not, it is refused |
+| Save and deadline | The arrival decides (D3). A save that arrived in time and waited is still saved |
+| Save and shorter time | The new end is the moment of the change. A save that arrived before it counts |
+| Two pages | The one with the last number saves. The other gets `OTHER_PAGE` |
+| Start of a makeup exam and save in the first attempt | One after the other on the row of the first attempt |
+
+**Not closed:** AS marks an enrollment "added by mistake" while the student starts in the same milliseconds. Then W16 is missing in the dialog. The attempt stays, admin can restore the student, so no lock was added for it.
+
+## 6. Secrecy
+
+| Rule | How |
+|------|-----|
+| No question before the start | Before it, only `examSize()` runs: a number and a sum (13.6) |
+| No question after the end | `openAttempt` and `saveAnswers` answer with `ENDED` and nothing else. The one exception is the number of lost choices, which the device itself sent (7.7, 7.8) |
+| No correct answer before the release | `attempts.ts`, `own-exams.ts`, the routes and all client components never reach `answer_keys`. `studentResult()` has the check of QE 12.3 inside, and returns null |
+| No sign in time or form | Saving reads no correct answer (13.3). The mark of the content is made from IDs, points and the time of a text correction, and is hashed |
+| No original order | Questions have random IDs, options random keys. Questions that were added at the same moment are ordered by ID, not by place. The seed is never sent |
+| After the end or a logout | D7. `pagehide` empties the page before the browser can keep it for its back button, and `pageshow` loads it again |
+
+**Changes in the secrecy test of QE §9:**
+
+- `exam-results.ts` joins the list of files that may read `answer_keys`. Of the student side, only `src/app/exams/[id]/page.tsx` may import it.
+- The list of responses gets: the three groups of the list, the exam page, the result before the release, start, opening, save, a wrong question, the attempt of somebody else, and a request after the submission.
+- **A second change** beside the correct answers: the places of all questions and the order of all options are turned round, and each key stays with its text. With shuffling, every response must stay the same byte for byte (13.4).
+- Two leaks were built in on purpose, the result for staff and the questions without shuffling. The test found both.
+
+## 7. Another person with the same two numbers
+
+Phone number and ID number are the whole login. A person who knows both can log in as a classmate during an exam. The site cannot see who holds the phone. It can make sure that this does not stay unnoticed.
+
+### 7.1 What the approved requirements already give
+
+- The login on the second device ends the first session (FA 12.5). The page of the student stops and shows that the session ended (6.8). It keeps the choices.
+- When the student logs in again, the other person is out, and the student continues with the saved answers.
+- The entries `exam_attempt_started` and `exam_attempt_submitted` have the time and the IP address, as every entry of FA. So admin can see from where somebody started and submitted.
+
+### 7.2 What is missing
+
+Between start and submission nothing remembers that another login took over. `login_attempts` keeps the successful logins, but no page shows them, and nothing connects them to the exam. The student gets the same text as after 24 hours, and does not learn that somebody else was in the exam. If the other person changed answers and left, only a guess remains.
+
+### 7.3 Proposal
+
+| | What | Cost |
+|---|------|------|
+| P1 | When a running attempt is opened with **another login** than before, an audit entry `exam_attempt_continued` with time and IP address. Reloading or a second tab writes nothing | Column `login_at`, one entry. Built and tested in the prototype |
+| P2 | In the attempt, admin sees "الدخول أثناء الامتحان": start, each new login, submission, with time and IP address, and "عنوان مختلف عن السابق" where it changes | One query on the audit log, one small table |
+| P3 | When a login finds an attempt that was already continued by another new login, the exam shows once: "تابع أحدٌ هذا الامتحان بتسجيل دخول جديد إلى حسابك في [time]. إن لم تكن أنت، فأخبر الإدارة الآن." | The time comes with `openAttempt` |
+
+**What this proves and what not.** Two devices in one house have the same address, and one phone that changes from Wi-Fi to mobile data has two. So this is a hint for a talk, never a reason for an automatic punishment, and the texts say no more than that. If somebody submitted for the student, admin gives a makeup exam (QE 11.2), and its result counts.
+
+**Not recommended:** binding the attempt to the first device until admin unlocks it. A student with an empty battery would lose the exam time, and this happens far more often.
+
+## 8. Points and results
+
+`examResults(tx, examIds, studentIds, now)` is the one operation of 10.5. It returns one row for every pair:
+
+```typescript
+export type ExamResult = {
+  examId: string; studentId: string
+  /** RUNNING: the counting attempt has not ended, so it has no points yet */
+  kind: 'RESULT' | 'NO_SUBMISSION' | 'RUNNING'
+  attemptId: string | null
+  /** Exact decimals as text, without zeros at the end. `points` only with RESULT */
+  points: string | null; total: string
+  /** May this student see it now (QE 12.3)? Specs 8 and 9 show a student nothing before */
+  visible: boolean
+}
+```
+
+- Counting attempt: started last, without withdrawn makeup exams (9.4). Points: sum over the questions with state `IN` where the key of the answer is the correct key of the version in the exam. PostgreSQL adds the decimals exactly.
+- `RUNNING` is not in the text of 10.5: the counting attempt has not ended, so there are no points and it is not "no submission" either. Specs 8 and 9 treat it as "not yet".
+- `visible` is QE 12.3. A page for a student shows nothing without it.
+- `studentResult()` adds the questions in the order of the attempt, the own and the correct option (11.2), or without an attempt the order of the exam (11.3).
+- `attemptList()` is 12.1, `staffAttempt()` is 12.3 to 12.5, `introAnswerList()` is 18.8. The right of a teacher is inside the query: an open assignment, students whose enrollment did not end early, counting attempts only.
+- **A teacher and a running attempt:** `staffAttempt` gives no question and no answer while it runs.
+- `hasAcademicRecords` of AS (21.12) gets `EXISTS (SELECT 1 FROM exam_attempts WHERE enrollment_id = …)`, for W16 (10.7).
+
+## 9. Exam link
+
+- The address is `/exams/[id]`, for everybody. Students see the exam there. Admin and teachers are sent to `/admin/exams/[id]` or `/teacher/exams/[id]`, where QE checks their rights (17.8).
+- Without a session the page redirects before it reads anything about the exam, so a real and an unknown ID get the same response (17.9).
+
+```typescript
+// The only address to which a login may return (exam-taking 17.5). The value from outside is checked as an ID,
+// and the address is built here again, so no other site and no other page of this site is possible
+
+const id = z.uuid()
+
+/** Null for everything that is not exactly one ID */
+export const readExamId = (value: unknown): string | null => id.safeParse(value).data?.toLowerCase() ?? null
+
+export const examPath = (examId: string) => `/exams/${examId}`
+```
+
+- `requireAuth(examId)` redirects to `/login?exam=[id]`. The form keeps the ID in a hidden field, so it survives wrong tries. `loginUser` reads it with `readExamId()` and redirects to `examPath()`. **No address ever travels**, only an ID, so there is nothing that could point to another site (17.5).
+- The session is checked before anything else, so the address gives no right (17.6).
+- `ExamLink` for staff builds the text of 17.2 and uses the share functions of RP 3.6 to 3.11. If this spec is built first, it brings them.
+
+## 10. Pages and components
+
+| Page | Content |
+|------|---------|
+| `/student/exams` | "امتحاناتي": three groups, 20 per page |
+| `/student/dashboard` | "لديك امتحان جارٍ" and links |
+| `/exams/[id]` | Data of 1.7, `MakeupRequest` of QE, start with the questions before the exam, end, result |
+| `/exams/[id]/attempt` | `ExamScreen`. Redirects to `/exams/[id]` without a running attempt |
+| `/admin/exams/[id]`, `/teacher/exams/[id]` | Get "محاولات الطلاب" and, while the exam runs, `ExamLink` |
+| `/admin/exams/[id]/students/[studentId]` | All attempts of one student, "محتسبة", answers before the exam, logins (P2). Linked from the requests and the academic record (12.6) |
+| `/teacher/exams/[id]/students/[studentId]` | Only the counting attempt |
+| `/admin/exams/[id]/intro-answers` | Requirement 18.8 |
+
+- **`ExamScreen`:** the bar with time, save state and "إرسال الإجابات" stays at the top while scrolling. On a window lower than 30 rem it does not stick, so that it never covers the question with very large text (P6). One question is a `fieldset` with radio buttons: one tap, arrow keys, and the words of the screen reader come from the browser.
+- **Shared with practice exams** (PE §15), so these three know nothing about saving, time or attempts:
+
+| Component | Use |
+|-----------|-----|
+| `usePager(questions, answers)` with `QuestionPager` | One question, "السابق", "التالي", "كل الأسئلة". The ID of a question is any text. Without `points` none are shown. `onChoose(id, key)` does the saving, `note` puts something above a question |
+| `SubmitDialog` | 7.1, 7.2 and the text of 7.4. It gets `sending` and `failed`, and calls `onSubmit` |
+| `ResultItem` | One question of a result. `points` is optional, `children` stand below it, for example a button |
+
+- The remaining time is a `timer` without announcements. Only the three texts of 15.4 are announced. The save state is announced only when the connection is lost or returns (15.3).
+- `Message` takes the focus when the exam ends or stops, because the question with the focus is gone. This is the only move of the focus by the page.
+- `StartExam` shows the button at the start time by a timer of the page and refreshes the data (2.6). The server checks the start anyway.
+- `useLeaveGuard` of LA asks before leaving while choices are only on the device (4.9).
+- `QuestionText` of QE replaces the plain text of the prototype (4.8).
+- With `cacheComponents`, Next.js would keep left pages in memory. It is off. If somebody turns it on, `ExamScreen` must be checked again (13.5).
+
+## 11. Permissions
+
+A = allowed, F = forbidden (page `/403`, or the text of AS 20.2), G = the text of AS 20.4, L = login, N = "الصفحة غير موجودة".
+
+| Page or action | Admin | Teacher of the offering | Other teacher | The student | Another student | Visitor, deactivated |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| `/student/exams` | F | F | F | A | own list | L |
+| `/exams/[id]` | to `/admin` | to `/teacher` | to `/teacher`, F | A | G | L |
+| `/exams/[id]/attempt` | F | F | F | A | G | L |
+| `startAttempt`, `openAttempt`, `saveAnswers` | F | F | F | A | G | L |
+| "محاولات الطلاب", attempt | A | A, counting attempts | F | F | F | L |
+| Answers before the exam | A | F | F | F | F | L |
+| Wrong ID | N | F | F | G | G | L |
+
+A teacher sees no phone number, no ID number, no earlier attempt and no answer before the exam. Nobody changes an attempt: there is no such operation.
+
+## 12. Messages
+
+`src/lib/i18n/messages/exam-taking.ts`. The block "NEW TEXTS" is not in the requirements and needs a look by the project owner.
+
+```typescript
+export const examTakingMessages = {
+  examTaking: {
+    listTitle: 'امتحاناتي', none: 'لا توجد امتحانات',
+    group: { NOW: 'الآن', NEXT: 'القادمة', PAST: 'السابقة' },
+    state: {
+      RUNNING: 'جارٍ', NOT_YET: 'لم يبدأ بعد', OPEN: 'متاح الآن', VISIBLE: 'ظهرت النتائج',
+      ENDED: 'تم إرسال الإجابات', MISSED: 'لم يُقدَّم الامتحان',
+    },
+    makeup: 'امتحان تعويضي', demo: 'لا يُحتسب في العلامة',
+    runningNow: 'لديك امتحان جارٍ', resume: 'متابعة الامتحان',
+    start: 'بدء الامتحان', back: 'رجوع',
+    rules: 'لك محاولة واحدة. يستمر الوقت حتى لو أغلقت الصفحة أو انقطع الاتصال.',
+    lessTime: 'ينتهي الامتحان في {time}، والوقت المتاح لك {minutes} دقيقة فقط.',
+    confirmStart: 'هل تريد بدء الامتحان الآن؟', onlyNewCounts: 'ستُحتسب محاولتك الجديدة فقط.',
+    notStarted: 'لم يبدأ الامتحان بعد. يبدأ في {date}، {time}',
+    over: 'انتهى هذا الامتحان', alreadySent: 'أرسلت إجابات هذا الامتحان من قبل',
+    sessionTooShort: 'ستنتهي جلستك قبل نهاية الامتحان. سجّل الخروج ثم ادخل من جديد قبل أن تبدأ.',
+    question: 'السؤال {number} من {count}', previous: 'السابق', next: 'التالي',
+    letters: { a: 'أ', b: 'ب', c: 'ج', d: 'د' },
+    all: 'كل الأسئلة', answered: 'أُجيب', unanswered: 'بلا إجابة',
+    saving: 'جارٍ الحفظ…', saved: 'تم الحفظ',
+    offline: 'انقطع الاتصال. إجاباتك على هذا الجهاز، وستُحفظ في الموقع عند عودته. عددها: {count}',
+    otherPage: 'فُتح الامتحان في صفحة أخرى', continueHere: 'المتابعة هنا',
+    submit: 'إرسال الإجابات', confirmSubmit: 'هل تريد إرسال الإجابات؟ لن تستطيع تغييرها بعد الإرسال.',
+    missing: 'أسئلة بلا إجابة. عددها: {count}',
+    submitted: 'تم إرسال الإجابات', resultLater: 'تظهر النتيجة بعد انتهاء الامتحان لجميع الطلاب.',
+    submitFailed: 'تعذّر الإرسال. تحقق من الاتصال وحاول مرة أخرى',
+    timeOver: 'انتهى وقت الامتحان. تُحتسب الإجابات التي حُفظت في الموقع قبل نهايته.',
+    lost: 'إجابات لم تصل قبل نهاية الوقت ولن تُحتسب. عددها: {count}',
+    corrected: 'صحّحت الإدارة هذا السؤال. راجع إجابتك.',
+    removed: 'حذفت الإدارة سؤالًا من الامتحان.', added: 'أضافت الإدارة سؤالًا إلى الامتحان.',
+    timeChanged: 'تغيّر وقت الامتحان. ينتهي وقتك في {time}.',
+    cancelled: 'أُلغي هذا الامتحان.', withdrawn: 'سحبت الإدارة هذا الامتحان التعويضي.',
+    left: { ten: 'الوقت المتبقي: 10 دقائق', five: 'الوقت المتبقي: 5 دقائق', one: 'الوقت المتبقي: دقيقة واحدة' },
+    points: 'نقاطك: {points} من {total}', yours: 'إجابتك', correctOne: 'الإجابة الصحيحة',
+    right: 'إجابة صحيحة', wrong: 'إجابة خاطئة',
+  },
+  examIntroAnswers: {
+    title: 'قبل الامتحان', required: 'مطلوب', continue: 'متابعة إلى الامتحان',
+    missing: 'أجب عن الأسئلة المطلوبة للمتابعة', tooLong: 'النص أطول من الحد المسموح',
+  },
+  examAttempts: {
+    title: 'محاولات الطلاب', none: 'لا يوجد طلاب في هذا الامتحان', counts: 'محتسبة',
+    notVisible: 'لم تظهر النتائج للطلاب بعد',
+    state: { NOT_YET: 'لم يبدأ', MISSED: 'لم يُقدَّم الامتحان', RUNNING: 'جارٍ', SUBMITTED: 'أرسل الإجابات', TIME: 'انتهى الوقت' },
+  },
+  examLink: {
+    share: 'مشاركة في واتساب', copy: 'نسخ الرابط', name: '{exam} - {subject}', ends: 'ينتهي في {date}، {time}',
+    copied: 'تم النسخ', copyFailed: 'تعذّر النسخ. حدّد النص وانسخه بنفسك',
+  },
+  // NEW TEXTS: not in the requirements, for the project owner to review
+  examTakingNew: {
+    timeLeft: 'الوقت المتبقي', loading: 'جارٍ فتح الامتحان…', startsAt: 'البداية', endsAt: 'النهاية', duration: 'المدة',
+    minutes: '{count} دقيقة', questionCount: 'عدد الأسئلة', totalPoints: 'مجموع النقاط', questionPoints: 'النقاط: {points}',
+    firstMissing: 'اذهب إلى أول سؤال بلا إجابة', openFailed: 'تعذّر فتح الامتحان. تحقق من الاتصال وحاول مرة أخرى', retry: 'حاول مرة أخرى',
+    toExam: 'العودة إلى صفحة الامتحان', submittedAt: 'وقت الإرسال: {time}',
+    startedAt: 'بدأ في', endedAt: 'انتهى في', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
+    introAnswers: 'إجابات أسئلة ما قبل الامتحان', noAnswer: 'بلا إجابة', withdrawnExam: 'سُحب الامتحان التعويضي', replaced: 'بدأ امتحانًا تعويضيًا',
+    // Only with P1 to P3
+    otherLogin: 'تابع أحدٌ هذا الامتحان بتسجيل دخول جديد إلى حسابك في {time}. إن لم تكن أنت، فأخبر الإدارة الآن.',
+    logins: 'الدخول أثناء الامتحان', event: { STARTED: 'بدأ الامتحان', CONTINUED: 'تابع بتسجيل دخول جديد', SUBMITTED: 'أرسل الإجابات' },
+    address: 'عنوان الشبكة (IP)', differentAddress: 'عنوان مختلف عن السابق',
+  },
+} as const
+```
+
+## 13. Audit entries
+
+| Action | Details |
+|--------|---------|
+| `exam_attempt_started` | `attemptId`, `examId`, `offeringId`, `makeupId`, `endedAttemptId` |
+| `exam_attempt_submitted` | `attemptId`, `examId`, `offeringId`, `makeupId` |
+| `exam_attempt_continued`, only with P1 | The same as submitted |
+
+Person, time and IP address are columns of every entry (FA). The end by the time, a replaced and a withdrawn attempt have no own entry: `ends_at` and `end_kind` keep them, and the change of admin has its entry in QE.
+
+## 14. Testing
+
+| Level | Scenarios |
+|-------|-----------|
+| Unit | `attempt-rules.ts`, `intro-answers.ts`, `request-limit.ts`, `readExamId`: each limit and one step beside it. Exact texts |
+| Integration | Each operation with success, each refusal, its entry, and a rollback when the entry fails. Triggers. Examples of 10.9 |
+| Integration, parallel | The table of §5 |
+| Integration | Secrecy (§6), matrix of §11 with the IDs of others |
+| Speed | 500 students through HTTP (`live/speed.mjs`), about half a minute without the setup |
+| End-to-end, 360 px | `live/browser.mjs`, about two minutes because one exam runs to its end, and one screen reader by hand |
+
+**Tried once** with the prototype. The project owner asked for few tests, so only risky parts were run:
+
+| Experiment | Result |
+|------------|--------|
+| Start, deadline to the millisecond, longer and shorter time, cancelled and restored, makeup exams, all examples of 10.9, triggers, questions before the exam | 13 tests on PostgreSQL, all pass |
+| 20 starts of one student at once | One attempt, one entry |
+| 24 students with 40 requests each in random order, new pages, submissions, 4 changes of the duration and a correction | 766 saves confirmed, each still there or replaced by a newer choice; 166 refused after a submission; no deadlock |
+| Order of an attempt after a removal, an addition, a return and a new setting | Stays, and the result view has the same |
+| Secrecy with changed correct answers and changed original order | 9 kinds of responses unchanged, 2 built-in leaks found |
+| Lists and attempts for admin and teachers, request limit | 1 test, passes |
+| 500 students, HTTP, production build, one computer with 10 cores | See below |
+| Chromium, 360 × 640, 34 checks | All pass. Run a second time after `ExamScreen` was split into the shared components and a mistake in the check of the timer was corrected |
+
+| 500 students | Median | 95% | Slowest | Limit |
+|--------------|--------|-----|---------|-------|
+| All start at the same moment | 1.33 s | 1.75 s | 1.80 s | 3 s and 10 s, within one minute (2.11) |
+| All open the exam with 50 questions | 0.86 s | 1.33 s | 1.40 s | - |
+| Each saves every 10 seconds, two rounds | 12 ms | 64 ms | 244 ms | 1 s (5.7) |
+| All submit at the same moment | 2.45 s | 2.89 s | 2.93 s | - |
+
+First of 50 questions at 1.6 Mbps and 150 ms delay, measured from the confirmation: 0.8 s (4.10, limit 5 s).
+
+**Not proved:**
+
+- Real phones, Safari and Firefox, a phone that sleeps for minutes, a changed clock of the device, a screen reader.
+- Whether Chromium really kept the page for its back button in the test. It showed no question, but this can also come from `no-store`.
+- That an open page survives the installation of a new version. The reason for D6 is the documentation, not a test.
+- The hosting: measured without a network, with the database on the same computer, and only two rounds of saves. Measure again before the first real exam.
+- A correction of admin during the 500 HTTP requests. It ran only beside 24 students.
+- The result view in a browser, and `QuestionPager` and `ResultItem` without points. They are only type-checked.
+- The pages that are not in the prototype: `/student/exams`, all pages of staff, `ExamLink`, P2 and P3.
+- The tests of spec 6 were not run again after its three new calls of §4.4, the real `started.ts` and P1 of QE. They belong to the first task.
+
+**Seed** (16.7): the attempts of the criterion, made with the real operations and a clock in the past, so that no trigger must be switched off.
+
+## 15. Requirements coverage
+
+| Requirement | Criterion → section |
+|---|---|
+| 1 | 1.1 → 3, 10; 1.2 to 1.3 → 3, 17; 1.4 to 1.5 → 3; 1.6 to 1.8 → 10 |
+| 2 | 2.1 → 3, 4.2; 2.2 to 2.4 → 10; 2.5 → 4.2; 2.6 → 10; 2.7 to 2.9 → 4.2, 5; 2.10 → 10, 18; 2.11 → 14 |
+| 3 | 3.1 → 4.2, 4.4; 3.2 → 4.1; 3.3 → 4.5; 3.4 to 3.5 → 1; 3.6 → 4.3; 3.7 to 3.8 → 4.4 |
+| 4 | 4.1 → 4.1; 4.2 → 10; 4.3 → 10, 17; 4.4 to 4.5 → 10; 4.6 to 4.7 → 1; 4.8 to 4.9 → 10; 4.10 → 14 |
+| 5 | 5.1 → 4.5; 5.2 → 4.3; 5.3 → 4.5; 5.4 to 5.6 → 4.3; 5.7 → 14; 5.8 → 1, 4.5 |
+| 6 | 6.1 to 6.4 → 4.5; 6.5 → 4.1, 4.5; 6.6 to 6.7 → 4.3; 6.8 → 4.5, 7; 6.9 → 10; 6.10 → 4.5 |
+| 7 | 7.1 to 7.2 → 10; 7.3 → 4.3; 7.4 → 4.5; 7.5 → 4.3; 7.6 to 7.7 → 4.5; 7.8 → 6 |
+| 8 | 8.1 → 1, 4.5; 8.2 to 8.4 → 1, 4.1; 8.5 → 6; 8.6 → 4.4, 4.5; 8.7 → 4.3; 8.8 → 3; 8.9 → 3, 4.3; 8.10 → 1, 5 |
+| 9 | 9.1 → 2.2, 5; 9.2 → 3, 4.4; 9.3 → 4.2; 9.4 → 8; 9.5 → 4.4; 9.6 → 2.2, 8; 9.7 → 1, 4.2 |
+| 10 | 10.1 to 10.6 → 8; 10.7 → 4.2, 8; 10.8 → 3; 10.9 → 8, 14 |
+| 11 | 11.1 to 11.4 → 8; 11.5 → 8; 11.6 → 3; 11.7 → 8, 6 |
+| 12 | 12.1 to 12.5 → 8; 12.6 → 10; 12.7 → 12; 12.8 → 2.2, 11 |
+| 13 | 13.1 to 13.6 → 6; 13.7 → 13, 6 |
+| 14 | 14.1 to 14.6 → 11 |
+| 15 | 15.1 to 15.7 → 10 |
+| 16 | 16.1 to 16.2 → 13; 16.3 → 2.1, 13; 16.4 → 2.2; 16.5 → 1; 16.6 → 5; 16.7 → 14 |
+| 17 | 17.1 → 9; 17.2 to 17.9 → 9 |
+| 18 | 18.1 to 18.2 → 10; 18.3 to 18.7 → 4.2, 2.2; 18.8 → 8, 11; 18.9 → 6, 8 |
+
+## 16. What later specs get
+
+| Spec | Gets |
+|------|------|
+| 8 `grades` | `examResults()`. `NO_SUBMISSION` after the release is its 0; `RUNNING` or not `visible` is "not yet" |
+| 9 `results-publishing` | `examResults()` with `points` = `total`; `studentResult()` for the answers PDF of one student. It brings the share functions for `ExamLink`, or takes them from here |
+| 10 `practice-exams` | `openExams()` (§3). `usePager`, `QuestionPager`, `SubmitDialog`, `ResultItem` (§10). `attempt-client.ts` as a pattern |
+
+## 17. Proposed changes of the requirements
+
+| # | Criterion | Problem | Proposal |
+|---|-----------|---------|----------|
+| P1 | 16.1, 16.3 | §7.2: nobody can see that another login took over an attempt | New row in 16.1: "A student continued a running attempt with a new login" → `exam_attempt_continued`. **Recommended: yes** |
+| P2 | 12.5 | The entries exist, but admin has no page for them | Add: "and the time and IP address of the start, of each new login during the attempt and of the submission, with 'عنوان مختلف عن السابق' where the address changes". Only admin. **Recommended: yes** |
+| P3 | 6.8 or new 6.11 | The student does not learn that somebody else was in the exam | New 6.11: "WHEN a student opens a running attempt that another new login continued before, THE page SHALL show the time of that login and the text of §7.3". **Recommended: yes** |
+| P4 | 17.4 | "and after the activation of a new account": activation does not exist any more | Delete these words. **Recommended: yes** |
+| P5 | 1.2, second case | By the text, a student who came after the exam and left later would own the exam | "… ended early, on or after the day the exam ended, **and started on or before that day**". The prototype does this. **Recommended: yes** |
+| P6 | 4.3 | "always … also while the student scrolls" and 15.6 "SHALL NOT cover the question" cannot both be true on a very low window with very large text | Add to 4.3: "except when the window is too low for it (15.6)". The prototype does this. **Recommended: yes** |
+
+P1 to P3 belong together, but P1 alone already keeps the facts for later. Without P1, delete `login_at` and one `if` in `openAttempt`.
+
+## 18. Changes to earlier specs, risks, build order
+
+**`question-bank-exams`**
+
+| Where | Change |
+|-------|--------|
+| `updateExam`, `changeMakeup` | `moveDeadlines(c, examId)` after the update |
+| `withdrawMakeup` | `endWithdrawn(c, makeupId)` |
+| `started.ts` | The two real queries. `setStarted` and `setAnswered` disappear, the tests use real attempts |
+| `isVisibleTo` | Accepts a column too, not only one ID, so that `examResults` uses the same definition for many students |
+| Secrecy test | §6 |
+| Exam page of staff | "محاولات الطلاب" and `ExamLink` |
+
+**`foundation-auth`:** `requireAuth(examId)`, `redirectLoggedIn(examId)`, the hidden field of `LoginForm`, `loginUser`, `currentLogin()` for 2.10 and P1, the names in `AuditAction`, the scan test accepts the three routes, dashboard and navigation of the student. **`academic-structure`:** the query of §8 in `hasAcademicRecords`; the academic record links to the attempts. **`lectures-attendance`:** nothing; `readInput`, `answer`, `forbidden` and `useLeaveGuard` are used as they are.
+
+**Risks**
+
+| Risk | Answer |
+|------|--------|
+| Somebody takes the exam for another person | Not preventable (requirements, introduction). §7 makes a takeover visible |
+| The hosting is slower than the test computer | `live/speed.mjs` is part of the check before the first real exam |
+| All students submit in the last second | Measured: 2.9 s, and the arrival counts, so nobody loses anything by waiting |
+| A new column for "ended" is added later, and one query forgets it | Everything reads `ends_at` (D1). A code review rule, and a scan for `end_kind` outside the files that show how an attempt ended |
+| A browser deletes `localStorage` | The open page still has the choices (6.10). After closing they are lost, as the requirements say |
+| The exam is changed by hand in the database | Then nobody calls `moveDeadlines`. Never do this during an exam |
+
+**Build order for the tasks**
+
+1. Schema, raw SQL, tests of the triggers; `started.ts` and the hooks in QE; all tests of QE again
+2. `own-exams.ts` with the cases of 1.2 to 1.4 and 10.8
+3. `startAttempt` with the questions before the exam
+4. `openAttempt`, `saveAnswers`, routes, limit; parallel test
+5. `exam-results.ts` with the examples of 10.9
+6. Secrecy test with both changes
+7. Login that returns to the exam
+8. Exam page, `StartExam`, `/student/exams`, dashboard
+9. `QuestionPager`, `SubmitDialog`, `attempt-client.ts` and `ExamScreen`; browser test
+10. Result view
+11. Lists and attempts for staff, answers before the exam, `ExamLink`
+12. P1 to P3, if approved
+13. Permission matrix, seed, speed, end-to-end, check of all criteria
