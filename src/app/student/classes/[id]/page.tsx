@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ClassPeriod } from '@/components/academics/ClassName'
 import { StatusLabel } from '@/components/academics/MembershipStatus'
@@ -57,16 +56,18 @@ export default async function StudentClassPage({ params }: Props) {
           <ul className="flex flex-col gap-2">
             {offerings.map(({ offeringId, subject, semester }) => (
               <li key={offeringId} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
-                <Link
-                  href={`/student/attendance?class=${found.id}&offering=${offeringId}`}
-                  className="-m-2 flex min-h-11 flex-col rounded-xl p-2 hover:bg-tint"
-                >
-                  <span className="font-bold">
-                    {subject}
-                    {twice(subject) && ` · ${texts.semester[semester]}`}
-                  </span>
-                  <span className="text-sm font-bold text-primary">{messages.lectures.page.attendance}</span>
-                </Link>
+                <span className="font-bold">
+                  {subject}
+                  {twice(subject) && ` · ${texts.semester[semester]}`}
+                </span>
+                <span className="-ms-3">
+                  <TextLink
+                    href={`/student/attendance?class=${found.id}&offering=${offeringId}`}
+                    label={`${messages.lectures.page.attendance}: ${subject}`}
+                  >
+                    {messages.lectures.page.attendance}
+                  </TextLink>
+                </span>
                 <BookButtons book={bookOf(subject, found.year)} />
               </li>
             ))}

@@ -78,7 +78,7 @@ export function QuestionCard({ question, uses = [], usedElsewhere = false, examH
       {uses.length > 0 && (
         <ul aria-label={texts.used} className="text-sm text-muted">
           {uses.map((use) => (
-            <li key={use.examId}>
+            <li key={use.examId} className={examHref && '-mx-3'}>
               {examHref ? <TextLink href={examHref(use.examId)}>{examLabel(use)}</TextLink> : examLabel(use)}
             </li>
           ))}

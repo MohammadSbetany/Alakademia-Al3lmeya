@@ -28,11 +28,11 @@ export default async function TeacherActivitiesPage({ params }: Props) {
       <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
         <div>
           <div className="-ms-3">
-            <TextLink href={`/teacher/offerings/${offering.id}`}>{offering.subject}</TextLink>
+            <TextLink href={`/teacher/offerings/${offering.id}`}>{messages.grades.toOffering}</TextLink>
           </div>
           <h1 className="text-2xl font-bold">{messages.grades.activitiesTitle}</h1>
           <p className="text-muted">
-            {messages.academics.semester[offering.semester]} · <bdi dir="ltr">{offering.year}</bdi>
+            {offering.subject} · {messages.academics.semester[offering.semester]} · <bdi dir="ltr">{offering.year}</bdi>
           </p>
         </div>
         <ActivitiesForm key={offering.id} offeringId={offering.id} percentage={percentage} rows={rows} />

@@ -7,6 +7,7 @@ import { StartExam } from '@/components/exam-taking/StartExam'
 import { MakeupRequest } from '@/components/exams/MakeupRequest'
 import { Navigation } from '@/components/layout/Navigation'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { TextLink } from '@/components/ui/TextLink'
 import { currentLogin, examPath, readExamId, requireAuth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { introForStudent } from '@/lib/db/queries/exam-intro'
@@ -59,6 +60,9 @@ export default async function ExamPage({ params }: Props) {
       <Navigation user={user} />
       <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6">
         <div className="flex flex-col gap-2">
+          <div className="-ms-3 -mb-2">
+            <TextLink href="/student/exams">{t.listTitle}</TextLink>
+          </div>
           <h1 className="text-2xl font-bold wrap-anywhere">{examTitle(exam)}</h1>
           {exam.name && <p>{messages.exams.type[exam.type]}</p>}
           <ExamBadges exam={exam} />

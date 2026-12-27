@@ -33,7 +33,7 @@ export default async function StudentEnrollmentAttendancePage({ params, searchPa
       <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6">
         <div>
           <div className="-ms-3">
-            <TextLink href={`/admin/students/${id}`}>{messages.academics.pages.record}</TextLink>
+            <TextLink href={`/admin/students/${id}`}>{messages.academics.pages.toRecord}</TextLink>
           </div>
           <h1 className="text-2xl font-bold">{name}</h1>
           {subject && semester && (
