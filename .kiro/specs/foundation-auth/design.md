@@ -694,7 +694,8 @@ Form displays:
 - Current ID: ****1234 (read-only display)
 - "رقم هوية جديد" (empty field, optional)
   ↓
-On submit:
+On submit (the form also sends the name and phone that it showed when it was opened):
+- A changed name or phone is not what the page showed, because another admin changed it: save nothing
 - Name changed: update, audit "account_name_updated"
 - Phone changed: normalize, update, audit "account_phone_updated"
 - New ID entered: compute new HMAC/last4, check uniqueness, update, audit "account_id_updated"

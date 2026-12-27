@@ -170,6 +170,24 @@ describe('editing an account', () => {
     expect(await entriesOf(admin.id)).toEqual([])
   })
 
+  // Two admins open the page. Without this check, the second one brings back the old login without knowing it.
+  it('refuses an old page that would undo the change of another admin', async () => {
+    const { person, user, admin, submit } = await setUp()
+    const shown = { shownName: NAME, shownPhone: person.phoneNumber }
+    const next = newPerson().phoneNumber
+    expect(await submit({ ...shown, phoneNumber: next })).toEqual(SAVED)
+
+    expect(await submit({ ...shown, fullName: 'اسم جديد' })).toEqual(STALE)
+    expect(await reload(user.id)).toMatchObject({ fullName: NAME, phoneNumber: next })
+    expect(await login(person)).toBeNull()
+    clearCookies()
+    await logIn(admin.id)
+    // The same change again, for example when the first answer was lost
+    expect(await submit({ ...shown, phoneNumber: next })).toEqual(SAVED)
+    expect(await submit({ shownName: NAME, shownPhone: next, phoneNumber: next, fullName: 'اسم جديد' })).toEqual(SAVED)
+    expect(await submit({ ...shown, phoneNumber: next })).toEqual(STALE) // The name
+  })
+
   it('does not deadlock when two admins change the ID numbers of each other', async () => {
     const [a, b] = [await logInAs('ADMIN'), await logInAs('ADMIN')]
     const edit = async (adminId: string, id: string) => {

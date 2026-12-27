@@ -188,6 +188,8 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 7.6 WHEN admin saves the edit form without changing the phone number or ID number, THE system SHALL keep the sessions
 
+7.7 WHEN another admin changed the name or phone number after the edit page was opened, and saving would overwrite that change, THE system SHALL save nothing and show "تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى"
+
 ### Requirement 8: Password Reset (removed)
 
 Removed on 2026-12-27 by the owner: the site has no passwords, so there is nothing to reset. The numbers 8.1 to 8.6 are not used again. A person whose phone number or ID number is wrong or misused gets help with Requirement 7.

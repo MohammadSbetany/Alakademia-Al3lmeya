@@ -390,6 +390,11 @@ The project owner decided that the phone number and the ID number are the whole 
   - Tests: the accounts made by each script can log in; `create-admin` and `seed:prod` print neither the phone number nor the ID number
   - _Requirements: 15.1, 16.2, 16.3_
 
+- [x] 51. Fix what the security review of the new login found
+  - Files: `src/lib/accounts/`, `src/app/actions/`, `src/components/accounts/EditAccountForm.tsx`, `src/lib/db/queries/sessions.ts`
+  - Tests: in `account-edit.test.ts`, `account-create.test.ts`, `create-admin.test.ts` and `logout.test.ts`; each failed before the fix
+  - _Requirements: 7.7_
+
 ## Requirements Coverage
 
 Each entry shows a requirement criterion and the tasks that build or test it. Task 42 checks all of them again and is not counted here.
@@ -402,7 +407,7 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 4. Admin Account Creation | 4.1 → 30, 39; 4.2 → 29, 39, 47; 4.3 → 29; 4.4 → 29; 4.5 → 30, 39, 47; 4.6 → 29; 4.7 → 12, 29; 4.8 → 12, 29; 4.9 → 12, 29; 4.10 → 7, 29; 4.11 → 29, 30 |
 | 5. Account Deactivation | 5.1 → 32; 5.2 → 32; 5.3 → 25, 32; 5.4 → 32; 5.5 → 32; 5.6 → 28, 39; 5.7 → 32; 5.8 → 32; 5.9 → 32, 39 |
 | 6. Account Reactivation | 6.1 → 32; 6.2 → 32; 6.3 → 32, 47; 6.4 → 32, 39 |
-| 7. Account Editing | 7.1 → 31; 7.2 → 31; 7.3 → 31; 7.4 → 31; 7.5 → 39, 49; 7.6 → 49 |
+| 7. Account Editing | 7.1 → 31; 7.2 → 31; 7.3 → 31; 7.4 → 31; 7.5 → 39, 49; 7.6 → 49; 7.7 → 51 |
 | 8. Password Reset | removed on 2026-12-27 |
 | 9. First Login and Password Setup | removed on 2026-12-27 |
 | 10. User Authentication | 10.1 → 26, 38, 41, 47; 10.2 → 25, 47; 10.3 → 19, 25, 47; 10.4 → 19, 25, 47; 10.5 → 25, 47; 10.6 removed; 10.7 → 25, 47; 10.8 → 18, 25; 10.9 → 17, 25, 47; 10.10 → 25, 38; 10.11 → 19; 10.12 → 19; 10.13 → 19; 10.14 removed; 10.15 → 47 |
@@ -418,4 +423,4 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 20. Role Dashboards | 20.1 → 25; 20.2 → 25; 20.3 → 25; 20.4 → 21, 27, 28; 20.5 → 21, 27; 20.6 → 21, 27; 20.7 → 21, 40 |
 | 21. Phone Number Formats | 21.1 → 12; 21.2 → 12; 21.3 → 12; 21.4 → 12; 21.5 → 12 |
 
-**Total:** 170 of 170 criteria in 19 requirements are covered by at least one task. Requirements 8 and 9 and the criteria 10.6, 10.14, 14.8, 14.9, 15.2 are removed.
+**Total:** 171 of 171 criteria in 19 requirements are covered by at least one task. Requirements 8 and 9 and the criteria 10.6, 10.14, 14.8, 14.9, 15.2 are removed.
