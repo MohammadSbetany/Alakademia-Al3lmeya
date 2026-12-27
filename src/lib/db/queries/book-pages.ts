@@ -2,8 +2,8 @@ import type { Prisma } from '@/generated/prisma/client'
 
 type Tx = Prisma.TransactionClient
 
-// What the admin pages of the books read. Their caller has checked that the user is an admin.
-// No storage key and no content hash is selected
+// What the lists of books read: the admin pages, whose caller has checked that the user is an admin,
+// and the lists of a reader, whose subjects come from bookPlaces(). No storage key and no content hash is selected
 
 const FILE = { id: true, originalName: true, pageCount: true, sizeBytes: true, uploadedAt: true } as const
 const START = { select: { id: true, startDate: true, endDate: true } } as const
@@ -56,3 +56,9 @@ export async function findWaitingUploads(tx: Tx, subjectId: string, activeSince:
     pageCount !== null && pagesReady === pageCount ? [{ ...upload, pageCount }] : []
   )
 }
+
+export const findSubjectNames = (tx: Tx, ids: string[]) =>
+  tx.subject.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
+
+export const findFileSizes = (tx: Tx, ids: string[]) =>
+  tx.bookFile.findMany({ where: { id: { in: ids } }, select: { id: true, sizeBytes: true, pageCount: true } })

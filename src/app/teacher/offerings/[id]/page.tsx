@@ -1,12 +1,14 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { OfferingStudents } from '@/components/academics/OfferingStudents'
+import { BookButtons } from '@/components/books/BookButtons'
 import { LectureCard } from '@/components/lectures/LectureCard'
 import { Navigation } from '@/components/layout/Navigation'
 import { Pagination } from '@/components/ui/Pagination'
 import { TextLink } from '@/components/ui/TextLink'
 import { getTeacherOffering } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { bookFinder } from '@/lib/books'
 import { messages } from '@/lib/i18n'
 import { getTeacherOfferingLectures } from '@/lib/lectures'
 
@@ -39,6 +41,7 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
       page: String(offering.page),
       lectures: String(number),
     })}`
+  const bookOf = await bookFinder(user)
 
   return (
     <>
@@ -53,6 +56,7 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
             {texts.semester[offering.semester]} · <bdi dir="ltr">{offering.year}</bdi>
           </p>
         </div>
+        <BookButtons book={bookOf(offering.subject, offering.year)} />
         <OfferingStudents offering={offering} counts={counts} lecturePage={lectures.page} />
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold">{messages.lectures.page.lectures}</h2>

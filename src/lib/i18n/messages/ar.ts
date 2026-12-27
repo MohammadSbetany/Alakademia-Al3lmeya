@@ -612,6 +612,7 @@ export const messages = {
     notUploaded: 'لم يُرفع كتاب هذه المادة بعد',
     hidden: 'هذا الكتاب غير متاح حاليًا',
     empty: 'لا توجد كتب متاحة لك حاليًا',
+    pageTotal: 'عدد الصفحات: {count}', // New, for the project owner to review
     // Reader
     nextPage: 'الصفحة التالية',
     previousPage: 'الصفحة السابقة',

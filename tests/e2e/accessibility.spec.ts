@@ -173,7 +173,7 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
     if (who !== 'visitor') await logIn(page, USERS[who])
     // Each page once, with a role that may open it
     const rows = PAGES.filter((row) => {
-      const first = row.allow === 'public' ? 'visitor' : row.allow === 'any' ? 'STUDENT' : row.allow
+      const first = row.allow === 'public' ? 'visitor' : row.allow === 'any' ? 'STUDENT' : Array.isArray(row.allow) ? row.allow[0] : row.allow
       return first === who && destination(row, who, ids) === pathOf(row, ids)
     })
     for (const row of rows) {

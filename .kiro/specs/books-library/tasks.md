@@ -316,9 +316,9 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Sonnet. **Design:** §11.
 
-- [ ] 32. Build "كتبي" with the books of a teacher
+- [x] 32. Build "كتبي" with the books of a teacher
   - `teacherBooks` from `bookPlaces`, the page, `BookButtons`, and the link on the teacher and student dashboards. A student sees the empty text until task 40.
-  - Files: `src/lib/books/lists.ts`, `src/lib/db/queries/books.ts`, `src/app/books/page.tsx`, `src/components/books/BookButtons.tsx`, `src/app/teacher/dashboard/page.tsx`, `src/app/student/dashboard/page.tsx`, `tests/integration/books/pages-my-books.test.ts`
+  - Files: `src/lib/books/lists.ts`, `src/lib/db/queries/book-pages.ts`, `src/app/books/page.tsx`, `src/components/books/BookButtons.tsx`, `src/app/teacher/dashboard/page.tsx`, `src/app/student/dashboard/page.tsx`, `tests/integration/books/pages-my-books.test.ts`
   - Tests: groups by year, newest first; each edition once per year; past assignments; no book, hidden and no subject texts; the download button with the size; the download is a plain link without `download`; admin gets `/403`
   - _Requirements: 6.1, 6.3, 8.1, 8.3, 8.4, 8.5, 8.6, 8.7, 11.1_
 
@@ -326,13 +326,13 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Sonnet. **Design:** §13.
 
-- [ ] 33. Add a sample book to the development seed
+- [x] 33. Add a sample book to the development seed
   - A generated book of 12 pages for one subject, and one subject without a book, both taught by the first teacher account. Create the year, subjects, class and assignment with the operations if they are missing, and publish through `startUpload` … `publishUpload`.
   - Files: `scripts/dev-seed.ts`, `scripts/test-pdf.ts`, `tests/integration/seed-dev.test.ts`
   - Tests: running twice adds nothing; it still refuses production; the teacher sees both subjects in "كتبي"
   - _Requirements: 12.9_
 
-- [ ] 34. Write the deployment notes and the storage check command
+- [x] 34. Write the deployment notes and the storage check command
   - §14 of the design: private bucket, a key for this bucket only, no public access, lifecycle rule, host and proxy limits, traffic, **backup of the book files together with the database** (12.10), and one command that writes, reads and removes a test file.
   - Files: `docs/deployment.md`, `scripts/check-storage.ts`, `package.json`, `tests/integration/books/check-storage.test.ts`
   - Tests: the command with both drivers; a failure names the code, never a key or an address
@@ -385,7 +385,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Sonnet. **Needs AS 48, 49 and 50.**
 
-- [ ] 41. Link each subject and offering to its book
+- [x] 41. Link each subject and offering to its book
   - The student's class page and "موادي الحالية", and the teacher's offering pages. The links come from `lists.ts`; without a book, the text of 8.5 stands there.
   - Files: `src/lib/books/lists.ts`, `src/components/books/BookButtons.tsx`, `src/app/student/classes/[id]/page.tsx`, `src/app/student/subjects/page.tsx`, `src/app/teacher/offerings/page.tsx`, `src/app/teacher/offerings/[id]/page.tsx`, `tests/integration/books/pages-links.test.ts`
   - Tests: the edition of that class or year; no book and hidden; no link that the reader would refuse
