@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { hideImportAction } from '@/app/actions/question-import'
 import { useChange } from '@/components/academics/use-change'
 import { Button } from '@/components/ui/Button'
@@ -39,10 +39,18 @@ function Row({ row }: { row: ShownImport }) {
     ({ importId }) => hideImportAction({ importId }),
     () => setAsked(false)
   )
+  // After hiding, the button is gone. The keyboard goes to the name of the file, and not to the start of the page
+  const title = useRef<HTMLHeadingElement>(null)
+  const confirmed = useRef(false)
+  useEffect(() => {
+    if (!confirmed.current || asked || row.visible > 0) return
+    confirmed.current = false
+    title.current?.focus()
+  }, [asked, row.visible])
 
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
-      <h2 className="text-lg font-bold wrap-anywhere">
+      <h2 ref={title} tabIndex={-1} className="text-lg font-bold wrap-anywhere">
         <bdi>{row.fileName}</bdi>
       </h2>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3">
@@ -74,8 +82,14 @@ function Row({ row }: { row: ShownImport }) {
         description={messages.examsNew.confirm.hideImport}
         pending={change.pending}
         error={change.error?.text}
-        onConfirm={() => change.submit({ importId: row.id })}
-        onClose={() => setAsked(false)}
+        onConfirm={() => {
+          confirmed.current = true
+          change.submit({ importId: row.id })
+        }}
+        onClose={() => {
+          confirmed.current = false
+          setAsked(false)
+        }}
       />
     </li>
   )

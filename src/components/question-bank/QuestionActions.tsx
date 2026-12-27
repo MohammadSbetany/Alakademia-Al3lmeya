@@ -6,6 +6,7 @@ import { useChange } from '@/components/academics/use-change'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { TextLink } from '@/components/ui/TextLink'
+import { useFocusBack } from '@/components/ui/use-focus-back'
 import { messages } from '@/lib/i18n'
 import type { ContentInput } from '@/lib/question-bank/content'
 import { QuestionForm } from './QuestionForm'
@@ -35,6 +36,11 @@ export function QuestionActions({ id, version, content, hidden, canHide, exams, 
     ({ hidden }) => setHiddenAction({ id, hidden }),
     () => setAsked(false)
   )
+  const { ref, back } = useFocusBack(seen !== null)
+  const close = () => {
+    back()
+    setSeen(null)
+  }
   const action = hidden ? texts.action.show : texts.action.hide
   // 4.4: an edit changes no exam
   const unchanged = saved ? exams.filter((exam) => exam.version !== version) : []
@@ -59,6 +65,7 @@ export function QuestionActions({ id, version, content, hidden, canHide, exams, 
       {seen === null ? (
         <div className="flex flex-wrap gap-3">
           <Button
+            ref={ref}
             onClick={() => {
               setSaved(false)
               setSeen(version)
@@ -83,10 +90,10 @@ export function QuestionActions({ id, version, content, hidden, canHide, exams, 
           initial={content}
           send={({ content, addAnyway }) => editQuestionAction({ id, seenVersion: seen, content, addAnyway })}
           onSaved={() => {
-            setSeen(null)
+            close()
             setSaved(true)
           }}
-          onCancel={() => setSeen(null)}
+          onCancel={close}
           questionHref={(questionId) => `${questionsPath}/${questionId}`}
         />
       )}
