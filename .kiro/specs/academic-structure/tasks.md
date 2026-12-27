@@ -381,22 +381,22 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Sonnet. **Design:** §10.2, §10.6, §11. Pages show only what `views.ts` gives. Works at 360px.
 
-- [ ] 47. Build the recitation form and its history for admin
+- [x] 47. Build the recitation form and its history for admin
   - Files: `src/components/academics/RecitationForm.tsx`, `src/components/academics/RecitationHistory.tsx`, `src/components/academics/AcademicRecord.tsx`, `tests/unit/components/recitation-form.test.tsx`, `tests/integration/academics/pages-student-record.test.ts`
   - Tests: title, no result selected, today filled in; the entry ID is made once per form; all entries with who entered them, old values and cancelled ones
   - _Requirements: 16.1, 16.2, 16.10, 16.11, 18.5_
 
-- [ ] 48. Build the teacher pages
+- [x] 48. Build the teacher pages
   - Files: `src/app/teacher/offerings/page.tsx`, `src/app/teacher/offerings/[id]/page.tsx`, `src/app/teacher/offerings/[id]/students/[studentId]/recitation/page.tsx`, `src/components/academics/OfferingStudents.tsx`, `src/app/teacher/dashboard/page.tsx`, `src/components/layout/Navigation.tsx`, `tests/integration/academics/pages-teacher.test.ts`
   - Tests: subject, semester, year, classes and number of students; search by name, filter by class, 20 per page; the result in use and its date only; the form is hidden after اجتاز; the empty text; the page source has no phone, ID number or other subject
   - _Requirements: 16.1, 16.9, 18.9, 19.1, 19.2, 19.3, 19.4, 19.5_
 
-- [ ] 49. Build the class pages of the student
+- [x] 49. Build the class pages of the student
   - Files: `src/app/student/classes/page.tsx`, `src/app/student/classes/[id]/page.tsx`, `src/app/student/dashboard/page.tsx`, `src/components/academics/StudentClasses.tsx`, `src/components/layout/Navigation.tsx`, `tests/integration/academics/pages-student.test.ts`
   - Tests: newest year first, one label per class as text; the old and the new class of a repeated year; the subjects of a subject-only membership in the list too; the empty text; no action, reason, recorder or other student in the page source
   - _Requirements: 11.11, 12.10, 17.1, 17.3, 17.4, 17.5, 18.9, 19.6, 19.7, 19.13, 19.14_
 
-- [ ] 50. Build the page "موادي الحالية"
+- [x] 50. Build the page "موادي الحالية"
   - Files: `src/app/student/subjects/page.tsx`, `src/components/academics/StudentSubjects.tsx`, `src/components/layout/Navigation.tsx`, `tests/integration/academics/pages-student.test.ts`
   - Tests: subjects by semester with dates and class; "إعادة" with the counted year; "مواد مؤجلة"; the recitation without who entered it; the empty text
   - _Requirements: 18.9, 19.8, 19.9, 19.10, 19.11, 19.12_

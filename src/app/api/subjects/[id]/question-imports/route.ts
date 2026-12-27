@@ -46,9 +46,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!(await hasSubject(db, id.data))) return fail('academics.staleData')
     const file = await readFile(request)
     if (!file) return fail('questionImport.tooLarge')
-    const now = ctx.clock()
+    const now = new Date()
     await deleteOldPreviews(now)
     const fileName = shownName(request.headers.get('x-file-name'))
-    return prepareImport(ctx.actor, { subjectId: id.data, fileName, file }, now)
+    const admin = ctx.actor
+    return prepareImport(admin, { subjectId: id.data, fileName, file }, now)
   })
 }

@@ -52,7 +52,7 @@ const mayUse = (v: Viewer, subjectId: Prisma.Sql) =>
         WHERE oo.subject_id = ${subjectId} AND ta.teacher_id = ${v.id}::uuid AND ta.ended_on IS NULL)`
 
 /** The exam `e`: admin, or an open assignment to its offering */
-const mayOpen = (v: Viewer) =>
+export const mayOpen = (v: Viewer) =>
   v.role === 'ADMIN'
     ? Prisma.sql`TRUE`
     : Prisma.sql`EXISTS (
@@ -95,30 +95,33 @@ function conditions(subjectId: string, f: BankFilter, v: Viewer): Prisma.Sql {
   )
 }
 
-/** Everything that a card shows, for the questions of the list `found`, which gives their ID and their order */
-const cards = (v: Viewer, examId: string | null, now: Date) => Prisma.sql`
-  SELECT q.id, q.version, x.text, x.options, x.option_keys AS "optionKeys", k.correct_key AS "correctKey",
-    k.difficulty::text, q.hidden_at IS NOT NULL AS hidden, q.added_by_id = ${v.id}::uuid AS mine,
-    EXISTS (SELECT 1 FROM ${examsOf(Prisma.sql`q.id`)} WHERE e.id = ${examId}::uuid AND ${mayOpen(v)}) AS "inExam",
+/** 2.7, for the question `q`: `uses` and `usedElsewhere`, without the exam `examId` that the page shows */
+export const usesOf = (v: Viewer, examId: string | null, now: Date) => Prisma.sql`
     COALESCE((
       SELECT jsonb_agg(jsonb_build_object('examId', e.id, 'type', e.type, 'name', e.name, 'version', eq.version,
         'semester', o.semester, 'startDate', y.start_date, 'endDate', y.end_date) ORDER BY e.created_at DESC, e.id)
       FROM ${examsOf(Prisma.sql`q.id`)} JOIN offerings o ON o.id = e.offering_id JOIN academic_years y ON y.id = o.academic_year_id
       WHERE e.id IS DISTINCT FROM ${examId}::uuid AND ${mayOpen(v)}
     ), '[]') AS uses,
-    EXISTS (SELECT 1 FROM ${examsOf(Prisma.sql`q.id`)} WHERE NOT ${mayOpen(v)} AND ${isReleased(now)}) AS "usedElsewhere"
+    EXISTS (SELECT 1 FROM ${examsOf(Prisma.sql`q.id`)} WHERE NOT ${mayOpen(v)} AND ${isReleased(now)}) AS "usedElsewhere"`
+
+/** Everything that a card shows, for the questions of the list `found`, which gives their ID and their order */
+const cards = (v: Viewer, examId: string | null, now: Date) => Prisma.sql`
+  SELECT q.id, q.version, x.text, x.options, x.option_keys AS "optionKeys", k.correct_key AS "correctKey",
+    k.difficulty::text, q.hidden_at IS NOT NULL AS hidden, q.added_by_id = ${v.id}::uuid AS mine,
+    EXISTS (SELECT 1 FROM ${examsOf(Prisma.sql`q.id`)} WHERE e.id = ${examId}::uuid AND ${mayOpen(v)}) AS "inExam",
+    ${usesOf(v, examId, now)}
   FROM found
   JOIN questions q ON q.id = found.id
   JOIN question_versions x ON x.question_id = q.id AND x.number = q.version
   JOIN answer_keys k ON k.question_id = q.id AND k.number = q.version`
 
-type RawUse = Omit<ExamUse, 'year'> & { startDate: string; endDate: string }
-type RawRow = Omit<BankRow, 'uses'> & { uses: RawUse[] }
-
-const toRow = ({ uses, ...row }: RawRow): BankRow => ({
-  ...row,
-  uses: uses.map(({ startDate, endDate, ...use }) => ({ ...use, year: yearName({ startDate, endDate }) })),
-})
+/** The dates of the academic year instead of its name */
+export type RawYear<T> = Omit<T, 'year'> & { startDate: string; endDate: string }
+export const withYear = <T extends { startDate: string; endDate: string }>({ startDate, endDate, ...row }: T) =>
+  ({ ...row, year: yearName({ startDate, endDate }) })
+type RawRow = Omit<BankRow, 'uses'> & { uses: RawYear<ExamUse>[] }
+const toRow = ({ uses, ...row }: RawRow): BankRow => ({ ...row, uses: uses.map(withYear) })
 
 export type BankPage = { rows: BankRow[]; total: number; page: number; pages: number }
 
