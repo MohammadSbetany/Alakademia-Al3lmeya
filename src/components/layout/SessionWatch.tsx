@@ -25,7 +25,7 @@ export function useAfterLogout(run: () => void): void {
 }
 
 /** Pages that can show questions, answers or results. Other pages stay, because they can hold unsaved work */
-const WITH_QUESTIONS = /\/(question-bank|question-reports|exams|makeup-requests|practice)(\/|$)/
+const WITH_QUESTIONS = /\/(question-bank|question-reports|exams|makeup-requests|practice|ready-results|student\/grades)(\/|$)/
 
 /** question-bank-exams 12.8. A page that the server still gives stays as it is, for example after a logout that failed */
 async function leave() {

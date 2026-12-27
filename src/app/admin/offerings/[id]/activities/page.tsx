@@ -1,0 +1,41 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { ActivitiesForm } from '@/components/grades/ActivitiesForm'
+import { Navigation } from '@/components/layout/Navigation'
+import { TextLink } from '@/components/ui/TextLink'
+import { requireAuth, requireRole } from '@/lib/auth'
+import { db } from '@/lib/db'
+import { activitiesPage } from '@/lib/db/queries/grade-pages'
+import { messages } from '@/lib/i18n'
+
+export const metadata: Metadata = { title: messages.grades.activitiesTitle }
+
+type Props = { params: Promise<{ id: string }> }
+
+export default async function AdminActivitiesPage({ params }: Props) {
+  const { user } = await requireAuth()
+  requireRole(user, ['ADMIN'])
+
+  const found = await activitiesPage(db, { id: user.id, role: 'ADMIN' }, (await params).id, new Date())
+  // 13.7
+  if (!found) notFound()
+  const { offering, percentage, rows } = found
+
+  return (
+    <>
+      <Navigation user={user} />
+      <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
+        <div>
+          <div className="-ms-3">
+            <TextLink href={`/admin/offerings/${offering.id}`}>{offering.subject}</TextLink>
+          </div>
+          <h1 className="text-2xl font-bold">{messages.grades.activitiesTitle}</h1>
+          <p className="text-muted">
+            {messages.academics.semester[offering.semester]} · <bdi dir="ltr">{offering.year}</bdi>
+          </p>
+        </div>
+        <ActivitiesForm key={offering.id} offeringId={offering.id} percentage={percentage} rows={rows} />
+      </main>
+    </>
+  )
+}

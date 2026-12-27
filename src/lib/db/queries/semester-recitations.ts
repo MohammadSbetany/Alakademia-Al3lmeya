@@ -135,3 +135,53 @@ export async function saveRecitationChange(
     where: { id }, data: values ? { result: values.result, recitedOn: toColumn(values.recitedOn) } : { cancelledAt: now },
   })
 }
+
+// ---- For pages ----
+
+export type SemesterResult = SemesterRecitationValues & { studentId: string; hizb: number[] }
+
+/** The results in use, for teachers too: without the person who recorded them */
+export async function semesterResults(tx: Tx, studentIds: string[], { academicYearId, semester }: Period): Promise<Map<string, SemesterResult>> {
+  const rows = await tx.semesterRecitation.findMany({
+    where: { studentId: { in: studentIds }, academicYearId, semester, cancelledAt: null },
+    select: { studentId: true, hizbNumbers: true, result: true, recitedOn: true },
+  })
+  return new Map(rows.map(({ hizbNumbers, recitedOn, ...row }) => [row.studentId, { ...row, hizb: hizbNumbers, recitedOn: fromColumn(recitedOn) }]))
+}
+
+export type RecitationEntry = SemesterResult & {
+  id: string; academicYearId: string; semester: Semester; className: string; recordedBy: string; recordedAt: Date; cancelled: boolean
+  /** The old values, the last change first (11.9) */
+  changes: (SemesterRecitationValues & { cancelled: boolean; by: string; at: Date })[]
+}
+
+/** Only for admin: every entry of these students with its history, also cancelled ones. The latest first */
+export async function recitationHistory(tx: Tx, studentIds: string[], period: Partial<Period> = {}): Promise<RecitationEntry[]> {
+  const rows = await tx.semesterRecitation.findMany({
+    where: { studentId: { in: studentIds }, academicYearId: period.academicYearId, semester: period.semester },
+    select: {
+      id: true, studentId: true, academicYearId: true, semester: true, hizbNumbers: true, result: true, recitedOn: true, createdAt: true,
+      cancelledAt: true, class: { select: { name: true } }, recordedBy: { select: { fullName: true } },
+      changes: {
+        select: { oldResult: true, oldRecitedOn: true, cancelled: true, createdAt: true, changedBy: { select: { fullName: true } } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      },
+    },
+    orderBy: [{ academicYear: { startDate: 'desc' } }, { semester: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+  })
+  return rows.map((row) => ({
+    id: row.id, studentId: row.studentId, academicYearId: row.academicYearId, semester: row.semester, hizb: row.hizbNumbers,
+    result: row.result, recitedOn: fromColumn(row.recitedOn), className: row.class.name, recordedBy: row.recordedBy.fullName,
+    recordedAt: row.createdAt, cancelled: row.cancelledAt !== null,
+    changes: row.changes.map((x) => ({
+      result: x.oldResult, recitedOn: fromColumn(x.oldRecitedOn), cancelled: x.cancelled, by: x.changedBy.fullName, at: x.createdAt,
+    })),
+  }))
+}
+
+/** What admin chose for the study years and semesters (11.1). A pair without numbers is not in the list */
+export async function allRequiredHizb(tx: Tx): Promise<{ studyYear: number; semester: Semester; numbers: number[] }[]> {
+  return tx.requiredHizb.findMany({
+    select: { studyYear: true, semester: true, numbers: true }, orderBy: [{ studyYear: 'asc' }, { semester: 'asc' }],
+  })
+}

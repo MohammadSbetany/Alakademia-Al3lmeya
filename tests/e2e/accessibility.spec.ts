@@ -176,6 +176,7 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
       const first = row.allow === 'public' ? 'visitor' : row.allow === 'any' ? 'STUDENT' : Array.isArray(row.allow) ? row.allow[0] : row.allow
       return first === who && destination(row, who, ids) === pathOf(row, ids)
     })
+    test.setTimeout(30_000 + rows.length * 3000) // The table grows with the site. Each check has its own limit
     for (const row of rows) {
       await test.step(pathOf(row, ids), async () => {
         await page.goto(pathOf(row, ids))

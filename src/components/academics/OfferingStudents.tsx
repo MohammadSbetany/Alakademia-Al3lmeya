@@ -1,9 +1,11 @@
 import Link from 'next/link'
+import { TeacherGradeLines } from '@/components/grades/TeacherGradeLines'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import type { getTeacherOffering } from '@/lib/academics'
+import type { TeacherGrades } from '@/lib/db/queries/grade-pages'
 import { fillText, messages } from '@/lib/i18n'
 import type { getTeacherOfferingLectures } from '@/lib/lectures'
 
@@ -13,6 +15,8 @@ type Props = {
   offering: NonNullable<Awaited<ReturnType<typeof getTeacherOffering>>>
   /** The attendance numbers of the students that the page shows */
   counts: NonNullable<Awaited<ReturnType<typeof getTeacherOfferingLectures>>>['counts']
+  /** By student ID, of the same students */
+  grades: TeacherGrades
   /** The open page of the lectures, which the pages of students keep */
   lecturePage: number
   examPage: number
@@ -20,8 +24,8 @@ type Props = {
 
 const LINK = 'inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4'
 
-/** The students of an offering as its teacher sees them: name and class only (19.3, 19.5) */
-export function OfferingStudents({ offering, counts, lecturePage, examPage }: Props) {
+/** The students of an offering as its teacher sees them: name, class and what they have in this offering (19.3, 19.5) */
+export function OfferingStudents({ offering, counts, grades, lecturePage, examPage }: Props) {
   const { id, search, classId, classes, students, page, pages } = offering
   const href = (number: number) =>
     `/teacher/offerings/${id}?${new URLSearchParams({
@@ -79,6 +83,7 @@ export function OfferingStudents({ offering, counts, lecturePage, examPage }: Pr
                 {texts.pages.recitationLink}
               </Link>
             </span>
+            {grades[student.id] && <TeacherGradeLines {...grades[student.id]} />}
           </li>
         ))}
       </ul>

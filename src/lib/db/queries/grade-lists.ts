@@ -9,7 +9,7 @@ import { loadFacts } from './grade-facts'
 type Tx = Prisma.TransactionClient
 
 /** In pieces, so one query never gets all enrollments of many years */
-async function factsOf(tx: Tx, ids: string[], now: Date): Promise<EnrollmentFact[]> {
+export async function factsOf(tx: Tx, ids: string[], now: Date): Promise<EnrollmentFact[]> {
   const found: EnrollmentFact[] = []
   for (let i = 0; i < ids.length; i += 2000) found.push(...(await loadFacts(tx, ids.slice(i, i + 2000), now)))
   return found

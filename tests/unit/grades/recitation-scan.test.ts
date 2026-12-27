@@ -8,10 +8,18 @@ const src = join(import.meta.dirname, '../../../src')
 // A page that shows it, and the student's file of grades, are added here with their task
 const MAY_READ = [
   'app/actions/semester-recitations.ts',
+  'app/admin/recitations/page.tsx',
   'app/api/classes/[id]/semester-recitations/route.ts',
   'app/student/grades/page.tsx',
+  'app/teacher/offerings/[id]/page.tsx',
+  'app/teacher/offerings/[id]/recitations/page.tsx',
+  'components/grades/RequiredHizbForm.tsx',
+  'components/grades/SemesterRecitationForm.tsx',
+  'components/grades/SemesterRecitationHistory.tsx',
+  'components/grades/TeacherGradeLines.tsx',
   'lib/audit/index.ts',
   'lib/db/queries/academic-records.ts',
+  'lib/db/queries/grade-pages.ts',
   'lib/db/queries/semester-recitations.ts',
   'lib/db/queries/student-grades.ts',
   'lib/grades/recitations.ts',

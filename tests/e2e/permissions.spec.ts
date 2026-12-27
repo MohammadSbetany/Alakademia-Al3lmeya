@@ -33,6 +33,7 @@ test('every page of the site has a row in the table', () => {
 
 for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
   test(`what ${who} gets from every page`, async ({ page }) => {
+    test.setTimeout(30_000 + PAGES.length * 3000) // The table grows with the site. Each check has its own limit
     const responses = watchResponses(page)
     if (who !== 'visitor') await logIn(page, USERS[who])
 

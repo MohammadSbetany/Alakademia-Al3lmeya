@@ -1,0 +1,41 @@
+import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
+import { ActivitiesForm } from '@/components/grades/ActivitiesForm'
+import { Navigation } from '@/components/layout/Navigation'
+import { TextLink } from '@/components/ui/TextLink'
+import { requireAuth, requireRole } from '@/lib/auth'
+import { db } from '@/lib/db'
+import { activitiesPage } from '@/lib/db/queries/grade-pages'
+import { messages } from '@/lib/i18n'
+
+export const metadata: Metadata = { title: messages.grades.activitiesTitle }
+
+type Props = { params: Promise<{ id: string }> }
+
+export default async function TeacherActivitiesPage({ params }: Props) {
+  const { user } = await requireAuth()
+  requireRole(user, ['TEACHER'])
+
+  const found = await activitiesPage(db, { id: user.id, role: 'TEACHER' }, (await params).id, new Date())
+  // A wrong ID and the offering of another teacher give the same answer (14.3)
+  if (!found) redirect('/403')
+  const { offering, percentage, rows } = found
+
+  return (
+    <>
+      <Navigation user={user} />
+      <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
+        <div>
+          <div className="-ms-3">
+            <TextLink href={`/teacher/offerings/${offering.id}`}>{offering.subject}</TextLink>
+          </div>
+          <h1 className="text-2xl font-bold">{messages.grades.activitiesTitle}</h1>
+          <p className="text-muted">
+            {messages.academics.semester[offering.semester]} · <bdi dir="ltr">{offering.year}</bdi>
+          </p>
+        </div>
+        <ActivitiesForm key={offering.id} offeringId={offering.id} percentage={percentage} rows={rows} />
+      </main>
+    </>
+  )
+}

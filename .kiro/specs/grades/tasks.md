@@ -189,7 +189,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: admin and teacher with an open assignment; another or ended teacher; one wrong value saves nothing; empty is no grade; conflict; percentage changed; released student named; 0%; more than 500 students refused; another origin refused
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.7, 4.9, 4.10, 4.11, 4.12, 14.2_
 
-- [ ] 16. Build the activities form and its two pages (Sonnet; after task 27)
+- [x] 16. Build the activities form and its two pages (Sonnet; after task 27)
   - `ActivitiesForm` with `useBulkSave`, `SaveBar` and the leave guard of LA.
   - Design: §11.2, §11.3, §11.5. Prototype: none
   - Files: `src/components/grades/ActivitiesForm.tsx`, `src/app/teacher/offerings/[id]/activities/page.tsx`, `src/app/admin/offerings/[id]/activities/page.tsx`, `tests/integration/grades/pages-activities.test.ts`
@@ -257,7 +257,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: hizb 1 to 60; no hizb set; future date; one student of another teacher refuses all; two teachers at once; same request again; change and cancel with old values, admin only; class of the semester after a transfer; W16; scan test: no grade or move code reads these tables
   - _Requirements: 8.11, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.8, 11.9, 11.11_
 
-- [ ] 24. Build the recitation pages (Sonnet; after task 27)
+- [x] 24. Build the recitation pages (Sonnet; after task 27)
   - Design: §11.2, §11.3, LA §7.5. Prototype: none
   - Files: `src/app/teacher/offerings/[id]/recitations/page.tsx`, `src/app/admin/recitations/page.tsx`, `src/components/grades/`, `tests/integration/grades/pages-recitations.test.ts`
   - Tests: several students with one button and one date; recorded ones as text; admin changes with a confirmation and sees old values
@@ -284,7 +284,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Needs:** as each task says. Pages in pages of 20, "لا توجد نتائج", "الصفحة غير موجودة" (13.7). Run `arabic-rtl-review` and `permission-review`.
 
-- [ ] 27. Add the page queries of staff (Opus)
+- [x] 27. Add the page queries of staff (Opus)
   - Offering rows for teacher and admin, history of one enrollment, release page, recitation pages. The open assignment is inside each query of a teacher.
   - Design: §11.2, §11.3, §12. Prototype: none (`grade-pages.ts` was not built). **Needs:** phase 4
   - Files: `src/lib/db/queries/grade-pages.ts`, `tests/integration/grades/page-queries.test.ts`
@@ -298,7 +298,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: total while typing; the line of 2.4; old and new grade in the dialog; source of each grade
   - _Requirements: 1.3, 2.2, 2.4, 5.7, 13.4_
 
-- [ ] 29. Show the grades on the offering page of the teacher (Sonnet)
+- [x] 29. Show the grades on the offering page of the teacher (Sonnet)
   - **Needs:** tasks 23, 27; AS 48 or the offering page of LA
   - Design: §11.2
   - Files: `src/app/teacher/offerings/[id]/page.tsx`, `tests/integration/grades/pages-teacher.test.ts`
