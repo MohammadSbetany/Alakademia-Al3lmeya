@@ -1,6 +1,10 @@
+import { env } from '@/lib/config/env'
 import { db } from '@/lib/db'
-import { readAlarmFacts } from '@/lib/db/queries/operations'
+import { readAlarmFacts, readDatabaseState } from '@/lib/db/queries/operations'
+import { lastMissingAddress } from '@/lib/security'
 import { describeError } from '@/lib/security/log-error'
+import { manyErrorsSince } from './error-count'
+import { findDatabaseProblems, knowsOwnerAddress } from './start-checks'
 
 const HOUR_MS = 60 * 60 * 1000
 /** A backup and a cleanup run every hour, so three of them are missing */
@@ -9,7 +13,7 @@ const KEEP_MS = 30_000
 const MAX_WAIT_MS = 5_000
 
 /** In the order of the page. The log uses these names too */
-export type AlarmName = 'failedLogins' | 'adminAttack' | 'backup' | 'cleanup'
+export type AlarmName = 'failedLogins' | 'adminAttack' | 'errors' | 'backup' | 'cleanup' | 'configuration'
 /** `since` null: not active */
 export type Alarm = { name: AlarmName; since: Date | null }
 
@@ -30,10 +34,23 @@ async function readAlarms(now: Date): Promise<Alarm[]> {
   const since: Record<AlarmName, Date | null> = {
     failedLogins: earliest(facts.failuresSince, facts.addressLockSince),
     adminAttack: facts.adminLockSince,
+    errors: manyErrorsSince(now),
     backup: facts.backupAt ? missingSince(facts.backupAt, now) : startedAt,
     cleanup: missingSince(facts.cleanupAt ?? startedAt, now),
+    configuration: earliest((await hasWrongSettings()) ? now : null, missingAddressSince(now)),
   }
   return (Object.keys(since) as AlarmName[]).map((name) => ({ name, since: since[name] }))
+}
+
+/** Asked each time, so the alarm ends when somebody corrected the role. A developer owns the tables, so only in production */
+async function hasWrongSettings(): Promise<boolean> {
+  if (env.NODE_ENV !== 'production') return false
+  return knowsOwnerAddress() || findDatabaseProblems(await readDatabaseState(db)).length > 0
+}
+
+function missingAddressSince(now: Date): Date | null {
+  const last = lastMissingAddress()
+  return last !== null && last > now.getTime() - HOUR_MS ? new Date(last) : null
 }
 
 function earliest(...times: (Date | null)[]): Date | null {

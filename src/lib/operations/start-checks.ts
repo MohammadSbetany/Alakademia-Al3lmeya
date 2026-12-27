@@ -45,5 +45,6 @@ export async function checkDatabase(): Promise<string | null> {
   }
   if (secret === 'saved') console.log('The check value of HMAC_SECRET is saved now. From now on the site starts only with this secret')
   for (const problem of problems) console.error(`Configuration error: ${PROBLEMS[problem]}`)
+  if (knowsOwnerAddress()) console.error('Configuration error: the site has OWNER_DATABASE_URL. Set it only for npm run db:deploy')
   return null
 }

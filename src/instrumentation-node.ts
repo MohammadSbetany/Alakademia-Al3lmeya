@@ -73,3 +73,16 @@ export function startCleanup() {
   }
   later(FIRST_CLEANUP_MS)
 }
+
+const ALARM_CHECK_MS = 5 * 60 * 1000
+
+/** So that the log says when an alarm starts and ends, also when nobody watches the site (security-operations 5.10) */
+export function startAlarmChecks() {
+  if (process.env.NODE_ENV !== 'production') return
+  const later = () => void setTimeout(check, ALARM_CHECK_MS).unref()
+  const check = async () => {
+    await (await import('@/lib/operations')).currentAlarms() // Never throws
+    later()
+  }
+  later()
+}

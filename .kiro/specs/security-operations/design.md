@@ -200,19 +200,21 @@ With a pooler, `pg_stat_ssl` shows only the way from the pooler to PostgreSQL. T
 
 `GET /api/health` answers 200 `ok` and does nothing else. The host uses it to see that the site runs. It does not ask the database: during a rush the ten connections can be busy for seconds, and the host would restart the site in the middle of an exam.
 
-`GET /api/health/alarms` answers `ok` with 200 or `alarm` with 503. The answer is kept for 30 seconds, also a failure, and one question runs at a time. It is counted like every visitor request. The word `alarm` without a reason tells an attacker little.
+`GET /api/health/alarms` answers `ok` with 200 or `alarm` with 503. The answer is kept for 30 seconds, also a failure, and one question runs at a time. A database that says nothing gives 503 after 5 seconds, and no second question starts before the first one ended. It is counted like every visitor request. The word `alarm` without a reason tells an attacker little.
 
 ### 6.2 Alarms
 
-`readAlarms(now)` returns six entries `{ name, active, since }`, from one query and the memory of the server:
+`currentAlarms()` returns six entries `{ name, since }` (`since` null: not active), or null when they cannot be read. They come from the database (one query for the facts and one for the role) and the memory of the server. The address and the dashboard share the answer of 30 seconds, the page always asks (`fresh`):
 
 - **Many failed logins:** 300 rows of `login_attempts` with `successful = false` in the last hour, or a lock whose name starts with `ip:` and that ended less than 45 minutes ago or is still active. A lock lasts 15 minutes, so this is "made in the last hour".
 - **Attack on an admin:** the same time for a lock `phone:<phone>` or `id:<hmac>` of an active admin. The lock for phone + ID (5 failures) does not count, because an admin who mistypes makes one too. The comparison is inside the database; only true or false leaves it.
-- **Server errors:** `error-count.ts` counts in `onRequestError` and `logUnexpectedError`, for each minute, 15 minutes long.
+- **Server errors:** `onRequestError` and `logUnexpectedError` note the time, and `error-count.ts` keeps the last ten. The alarm is active while the oldest of them is less than 15 minutes old. So there is nothing to clean, and the limit is exact. A broken or foreign request to a Server Action is an error of Next.js too, so a visitor can cause this alarm with ten of them. It says "look at the log", which is right then.
 - **Backup** and **cleanup:** from `backup_notes` and `site_state`.
-- **Configuration:** the result of §4.4, and the last time without an address (§2.5).
+- **Configuration:** the checks of §4.4 without the secret, asked again each time, so the alarm ends when somebody corrected the role; `OWNER_DATABASE_URL` in the environment of the running site (3.7); and the last time without an address (§2.5). The first two only in production: a developer owns the tables.
 
-After every check that finds a change, one line goes into the log: `Alarm started: backup`. The check runs with each question for the address, and once in 5 minutes with a timer, so the log is also right without a watch service.
+An active alarm keeps the time of its start in the memory of the server. After a restart it is what the database can prove: the 300th failure of the last hour, the first lock, three hours after the last backup or cleanup. When there was never a backup, it is the start of the server.
+
+After every check that finds a change, one line goes into the log: `Alarm started: backup`. The check runs with each question, and in production once in 5 minutes with a timer, so the log is also right without a watch service. When the alarms cannot be read, one line says so, and one when they can again.
 
 **The page** `/admin/site-status`, "حالة الموقع": `requireAuth()`, `requireRole(['ADMIN'])`, `Navigation`, a list of six cards. Each has a name, "سليم" or "تنبيه منذ [time]" as text and not only as a color, and what to do. The dashboard shows the text of 5.5 in its own `Suspense`, and nothing when `readAlarms()` fails. It also gets a card with an icon, like every section.
 
@@ -351,16 +353,17 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 | Cleanup | Final code, 1,000,000 attempts: 149 rounds in 7 s, the longest 0.3 s. A run with nothing to delete takes 0.08 s. In the lab, on a busy computer: 62 s |
 | Security policy | The reader, the fonts and the pages of admin work in the built site without a policy error |
 | IP check | Finds all four ways of a proxy: replaces, passes on, adds, removes |
+| Memory of the alarms | On the built site, `globalThis` is the same for `register()`, the proxy, pages, actions, routes and the route of the Pages Router. Nine errors, one of each kind, are nine, and one more starts the alarm |
+| Checks at the start | On the built site: another time zone and another secret stop it before the first answer. Without a database, and with one that says nothing, it starts, and stops within 65 s after a database with another secret answers |
 | Pooler, new secret, new version | §4.3, §7.2, §8 |
 
 ## 12. Not proved
 
-- **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. Backup and restore wrote to a folder, not through the storage code. Everything else of §4.4 to §8 was tried in parts or not at all: both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
+- **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. Backup and restore wrote to a folder, not through the storage code. Everything else of §5 to §8, except the health addresses and the alarms (Phase 3), was tried in parts or not at all: `check:deployment`, `check:exams` and `end-sessions`.
 - **An S3 storage for backups:** a key that only adds, deletion by age, and a cut upload. It needs a real or a test storage.
 - **Book files:** backup, restore and new page files.
 - **A real host:** its proxy, HTTPS, limits for floods, scheduler, and a certificate that is checked.
 - **The size of a full year,** and a backup during a rush of 500 students.
-- **The error counter:** that `register()`, routes and pages share `globalThis` in the built site. ET 5.8 already relies on it for routes.
 
 ## 13. Requirements coverage
 

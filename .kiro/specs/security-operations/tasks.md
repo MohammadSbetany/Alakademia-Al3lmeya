@@ -124,7 +124,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: with the database stopped the first gives 200 at once and the second 503 within 6 seconds; 100 requests give one query; the body is one word; `no-store`
   - _Requirements: 5.1, 5.2, 5.8_
 
-- [ ] 12. Add the alarms
+- [x] 12. Add the alarms
   - `readAlarms()`, the counter of errors, the lines in the log, the timer of 5 minutes.
   - Design: §6.2. Missing: a proof that the counter is the same for `register()`, routes and pages in the built site. If it is not, count in the database
   - Files: `src/lib/operations/alarms.ts`, `error-count.ts`, `src/lib/db/queries/operations.ts`, `src/lib/security/log-error.ts`, `src/instrumentation.ts`, `src/instrumentation-node.ts`, `tests/integration/operations/alarms.test.ts`, `tests/integration/built-alarms.test.ts`

@@ -1,3 +1,5 @@
+import { countError } from '@/lib/operations/error-count'
+
 // The message of an error is left out, because an error of Prisma can contain the values of the query
 export function describeError(error: unknown): string {
   const { name, message, code, stack } = (error ?? {}) as Partial<Error & { code: unknown }>
@@ -10,8 +12,9 @@ export function describeError(error: unknown): string {
   return [`${name} ${typeof code === 'string' ? code : ''}`, ...places].join('\n')
 }
 
-/** Logs what is safe to know about an unexpected error: its name, its code and where it happened */
+/** Logs what is safe to know about an unexpected error: its name, its code and where it happened. Counts it for the alarm */
 export function logUnexpectedError(what: string, error: unknown): void {
+  countError()
   console.error(`${what} ${describeError(error)}`)
 }
 
