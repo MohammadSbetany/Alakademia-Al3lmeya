@@ -44,8 +44,9 @@ export function halfMoment({ start, end }: PeriodInput): ReturnType<typeof fail>
   return half(end) ? fail('lectures.timesRequired', 'end') : null
 }
 
-/** For a makeup exam, which always needs both. Null: something is empty */
+/** For a makeup exam, which always needs both. Null: something is empty, and missingMoment() is the answer */
 export function toPeriod({ start, end }: PeriodInput): { startsAt: Date; endsAt: Date } | null {
   const [startsAt, endsAt] = [toMoment(start), toMoment(end)]
   return startsAt && endsAt && { startsAt, endsAt }
 }
+export const missingMoment = ({ start }: PeriodInput) => fail('lectures.timesRequired', toMoment(start) ? 'end' : 'start')

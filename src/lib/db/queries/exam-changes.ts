@@ -76,3 +76,12 @@ export function semesterOf({ offering: { semester, academicYear: y } }: OfExam):
   const [start, end] = semester === 'FIRST' ? [y.semester1Start, y.semester1End] : [y.semester2Start, y.semester2End]
   return { start: fromColumn(start), end: fromColumn(end) }
 }
+
+/** W32: when the next semester starts (11.4). Null: the next academic year is not in the site yet */
+export async function nextSemesterStart(tx: Tx, { offering: { semester, academicYear } }: OfExam): Promise<Day | null> {
+  if (semester === 'FIRST') return fromColumn(academicYear.semester2Start)
+  const next = await tx.academicYear.findFirst({
+    where: { startDate: { gt: academicYear.startDate } }, orderBy: { startDate: 'asc' }, select: { semester1Start: true },
+  })
+  return next && fromColumn(next.semester1Start)
+}

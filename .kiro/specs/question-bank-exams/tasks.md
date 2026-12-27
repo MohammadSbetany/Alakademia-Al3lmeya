@@ -250,7 +250,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Opus. Standard tests. **Needs from other specs:** nothing (tests insert enrollments as rows).
 
-- [ ] 22. Give, change and withdraw makeup exams
+- [x] 22. Give, change and withdraw makeup exams
   - `giveMakeups`, `changeMakeup`, `withdrawMakeup` and actions (at most 100 students).
   - Design: §8.6, §8.7. Prototype: `src/lib/exams/makeups.ts`. Missing: actions; queries in `queries/`
   - Files: `src/lib/exams/makeups.ts`, `index.ts`, `src/lib/db/queries/makeups.ts`, `src/app/actions/makeups.ts`, `tests/integration/exams/makeups.test.ts`

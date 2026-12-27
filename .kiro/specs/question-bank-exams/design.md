@@ -900,7 +900,7 @@ Then come the checks of the values, then the warnings, then the change and its a
 ### 8.6 Makeup exams
 
 - `giveMakeups` checks each student: `offeringAccess()` of AS gives `NONE` for "never" and for "only by mistake" (11.2). Refused students are listed; the others go on after the confirmation. With no student left, the answer is the first error, with all of them in `refused` (LA).
-- It accepts an undecided request of the student, and also a rejected one, because admin changed the decision (11.10).
+- The request of the student, if there is one, is accepted and gets the new makeup exam: an undecided one, a rejected one, because admin changed the decision (11.10), and one that was accepted with an older makeup exam. Otherwise the student would see the old dates, or "سُحب الامتحان التعويضي", beside a new makeup exam (11.8).
 - `changeMakeup` cannot reopen an old makeup exam while the student has a newer one that has not ended (11.5).
 - `requestMakeup`: the only operation of a student. An exam that is not the student's own, a draft, a cancelled exam and a wrong ID get the same answer. The time of 11.6 is `requestDeadline()`; at this moment the exam can be released, so there is no gap and no overlap.
 - W32: the end is after midnight at the beginning of the next semester. No next academic year in the site: no warning (11.4).
