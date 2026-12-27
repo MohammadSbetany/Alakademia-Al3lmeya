@@ -25,7 +25,7 @@ export function Navigation({ user }: { user: CurrentUser }) {
                   <NavLink href="/admin/accounts">{messages.navigation.accounts}</NavLink>
                 </li>
                 <li>
-                  <NavLink href="/admin/classes">{messages.academics.new.classes}</NavLink>
+                  <NavLink href="/admin/classes" also={['/admin/offerings']}>{messages.academics.new.classes}</NavLink>
                 </li>
               </>
             )}

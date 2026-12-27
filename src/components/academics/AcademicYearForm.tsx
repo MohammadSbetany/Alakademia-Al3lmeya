@@ -38,6 +38,8 @@ export function AcademicYearForm({ id, initial }: { id?: string; initial: Partia
 
   function set(field: keyof YearDates, value: string) {
     setSaved(false)
+    // The note on a field goes away when the field is changed
+    setMistakes((now) => ({ ...now, [field]: undefined }))
     setDates((now) => {
       const follower = FOLLOWS[field as keyof typeof FOLLOWS]
       const follows = !id && follower && now[follower] === now[field]

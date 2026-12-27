@@ -56,6 +56,8 @@ export function ClassForm({ years, initial, pick, id }: Props) {
 
   function set(field: keyof Values, value: string) {
     setSaved(false)
+    // The note on a field goes away when the field is changed
+    setMistakes((now) => ({ ...now, [field]: '' }))
     setValues((now) => ({ ...now, [field]: value }))
     // The offerings of another year do not fit
     if (field === 'academicYearId') {
@@ -63,8 +65,10 @@ export function ClassForm({ years, initial, pick, id }: Props) {
     }
   }
 
-  const update = (key: number, changes: Partial<Row>) =>
+  function update(key: number, changes: Partial<Row>) {
+    setMistakes((now) => ({ ...now, [`row-${key}`]: '' }))
     setRows(rows.map((row) => (row.key === key ? { ...row, ...changes } : row)))
+  }
 
   function add(semester: Semester) {
     setRows([...rows, { key: nextKey, semester, subjectId: '', offeringId: null }])
@@ -88,7 +92,7 @@ export function ClassForm({ years, initial, pick, id }: Props) {
     })
   }
 
-  const errorOf = (field: string) => mistakes[field] ?? (change.error?.field === field ? change.error.text : undefined)
+  const errorOf = (field: string) => mistakes[field] || (change.error?.field === field ? change.error.text : undefined)
   const shownFields = ['name', 'academicYearId', 'studyYear', ...ordered.map((_row, i) => `subjects.${i}`)]
 
   return (
@@ -140,7 +144,7 @@ export function ClassForm({ years, initial, pick, id }: Props) {
                       const offeringId = offeringsFor(values.academicYearId, semester, subjectId)[0]?.id ?? null
                       update(row.key, { subjectId, offeringId })
                     }}
-                    error={mistakes[`row-${row.key}`] ?? errorOf(`subjects.${index}`)}
+                    error={mistakes[`row-${row.key}`] || errorOf(`subjects.${index}`)}
                   />
                   {row.subjectId && (
                     <OfferingChoice

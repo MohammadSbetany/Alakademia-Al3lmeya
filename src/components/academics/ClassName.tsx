@@ -5,7 +5,9 @@ import { messages } from '@/lib/i18n'
 export function ClassPeriod({ studyYear, year }: Pick<ClassSummary, 'studyYear' | 'year'>) {
   return (
     <>
-      {messages.academics.studyYear[studyYear]} · <bdi dir="ltr">{year.name}</bdi>
+      {messages.academics.studyYear[studyYear]} · <bdi dir="ltr" className="whitespace-nowrap">
+        {year.name}
+      </bdi>
     </>
   )
 }
