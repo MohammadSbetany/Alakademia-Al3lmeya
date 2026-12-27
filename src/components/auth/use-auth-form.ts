@@ -17,6 +17,7 @@ export function useAuthForm(action: AuthAction, findMistakes: (form: FormData) =
   const [mistakes, setMistakes] = useState<FieldErrors>({})
   const [kept, setKept] = useState<Kept>({})
   const [sent, setSent] = useState(false)
+  const [offline, setOffline] = useState(false)
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     const form = new FormData(event.currentTarget)
@@ -28,8 +29,12 @@ export function useAuthForm(action: AuthAction, findMistakes: (form: FormData) =
       idNumber: textOf(form, 'idNumber'),
       rememberMe: form.has('rememberMe'),
     })
+    // Without a connection the action fails, and the page would be replaced by the error page.
+    // The action is not wrapped for this, because then the form would not work before the page has loaded.
+    const lost = !navigator.onLine
+    setOffline(lost)
     // Not sent, so React does not empty the form
-    if (Object.keys(found).length > 0) event.preventDefault()
+    if (lost || Object.keys(found).length > 0) event.preventDefault()
     else setSent(true)
   }
 
@@ -43,6 +48,6 @@ export function useAuthForm(action: AuthAction, findMistakes: (form: FormData) =
     sent,
     kept,
     fieldErrors: error?.field ? { [error.field]: error.error } : mistakes,
-    formError: error?.field ? undefined : error?.error,
+    formError: offline ? 'auth.busy' : error?.field ? undefined : error?.error,
   } as const
 }

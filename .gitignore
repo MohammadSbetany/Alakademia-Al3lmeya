@@ -28,3 +28,6 @@ npm-debug.log*
 
 # Private sample books and question files
 samples/
+
+# Python cache of the skills
+__pycache__/

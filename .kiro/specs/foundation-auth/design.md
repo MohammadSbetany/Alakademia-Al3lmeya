@@ -120,6 +120,7 @@ alakademia-al3lmeya/
 │   │   │   ├── normalize.ts    # Phone and ID number normalization
 │   │   │   ├── ip.ts           # Trusted client IP address
 │   │   │   └── log-error.ts    # Keeps the details of errors out of the log
+│   │   ├── accounts/           # Account list, create, edit, deactivate, reactivate, reset
 │   │   ├── audit/
 │   │   │   └── index.ts        # Audit logging
 │   │   ├── config/
@@ -134,6 +135,8 @@ alakademia-al3lmeya/
 │   │   │   ├── Input.tsx
 │   │   │   ├── ErrorMessage.tsx
 │   │   │   ├── TextLink.tsx
+│   │   │   ├── ButtonLink.tsx
+│   │   │   ├── Select.tsx, Pagination.tsx, StatusBadge.tsx
 │   │   │   └── ConfirmDialog.tsx
 │   │   ├── auth/
 │   │   │   ├── AuthPage.tsx    # Frame of the login and activation pages
@@ -141,7 +144,13 @@ alakademia-al3lmeya/
 │   │   │   ├── LoginForm.tsx
 │   │   │   └── use-auth-form.ts # Browser checks, errors and focus of both forms
 │   │   ├── accounts/
-│   │   │   └── AccountActions.tsx # Deactivate, reactivate and reset buttons
+│   │   │   ├── AccountFilters.tsx
+│   │   │   ├── AccountList.tsx
+│   │   │   ├── AccountActions.tsx # Deactivate, reactivate and reset buttons
+│   │   │   ├── CreateAccountForm.tsx, EditAccountForm.tsx
+│   │   │   ├── ActivationCodeNotice.tsx # Shows a code once, after creating and after a reset
+│   │   │   ├── use-account-form.ts # Browser checks, errors and focus of both forms
+│   │   │   └── send.ts         # A lost connection gives an error message, not a crash
 │   │   └── layout/
 │   │       ├── Navigation.tsx
 │   │       ├── NavLink.tsx     # Marks the current page
@@ -738,9 +747,32 @@ Redirect to /login
 
 Login, activation and logout replace the page in the browser history. The browser keeps no private page, so the back button shows the login page after a logout.
 
+### Account List
+
+`/admin/accounts` is rendered on the server, 20 accounts per page. The role, the status and the page number are in the URL. The search text is a name or a phone number, so it is not in the URL, where logs and the browser history would keep it: the form sends it with a Server Action, which saves it for one hour in an HTTP-only cookie that only this page gets.
+
+`accountsMatching()` in `queries/users.ts` builds the filter, and `PERSON` is what a list may show of a person: without the phone number. The student picker of `academic-structure` uses both.
+
 ### Admin Account Management Flow
 
-Each flow below saves its changes and its audit entry in one transaction. Deactivate, reactivate and reset are buttons on the account list. Each opens a confirmation dialog, and only confirming it submits the Server Action. No page changes data when opened.
+Each flow below saves its changes and its audit entry in one transaction, through `changeAccount()` in `src/lib/accounts/change.ts`.
+
+**Lock order of all account changes:**
+
+1. Only the login reset: the advisory lock of the phone + ID, through `clearPhoneIdFailures`.
+2. One `SELECT ... ORDER BY id FOR NO KEY UPDATE` for all rows that the change needs: the acting admin and the selected user, and for a deactivation also every active admin. Never one row after the other: two admins who change each other would deadlock.
+
+After the lock, each flow checks again that the acting admin is an active admin. If not, nothing is saved and the answer is `auth.sessionExpired`. `NO KEY` lets new sessions, audit entries and the enrollments of `academic-structure` point to the user while the row is locked.
+
+**Audit entries:** `userId` is the acting admin. `details` has `accountId`, the ID of the changed account, because names are not unique, and besides it only:
+
+| Action | Details |
+|--------|---------|
+| `account_created` | name, role |
+| `account_name_updated` | old name, new name |
+| `account_phone_updated`, `account_id_updated`, `account_deactivated`, `account_reactivated`, `password_reset` | nothing |
+
+ Deactivate, reactivate and reset are buttons on the account list. Each opens a confirmation dialog, and only confirming it submits the Server Action. No page changes data when opened.
 
 **Create Account:**
 
@@ -769,11 +801,14 @@ Admin → /admin/accounts → select active user → "إلغاء التفعيل"
   ↓
 Server Action: deactivateAccount
 BEGIN TRANSACTION
-  Lock all active admin rows, in id order
-  Check the acting admin is still active and is not the selected user
+  Lock the selected user, the acting admin and all active admins with one statement, in id order
+    → Unknown user: "تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى"
+  Check the selected user is not the acting admin
     → Own account: "لا يمكنك إلغاء تفعيل حسابك"
   Check at least one other active admin remains
     → Last admin: "لا يمكن إلغاء تفعيل آخر مدير"
+  Check the acting admin is still active
+  Already deactivated: end here with success. The first date stays, and there is no second audit entry
   Set deactivatedAt = now
   Delete all sessions for the user
   Record audit log: account_deactivated
@@ -788,6 +823,7 @@ Refresh account list with success message
 Admin → /admin/accounts → select deactivated user → "إعادة التفعيل" → confirm in dialog
   ↓
 Server Action: reactivateAccount
+Already active: end here with success, without an audit entry
 Set deactivatedAt = null
 Record audit log: account_reactivated
   ↓
@@ -817,14 +853,23 @@ On submit:
 Admin → user → "إعادة تعيين كلمة المرور" → confirm in dialog
   ↓
 Server Action: resetLogin
+Read the phone and the ID HMAC of the user
+BEGIN TRANSACTION
 Clear all failures and the lock for the user's phone+ID
+Lock the acting admin and the user
+  → Phone or ID changed meanwhile: "تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى"
+  → Deactivated, so a code would not work: "الحساب غير نشط"
 Set passwordHash = null
 Cancel older unused activation codes (set cancelledAt)
 Generate new 6-digit code
 Delete all active sessions for user
 Record audit log: password_reset
+COMMIT
   ↓
 Display code once in the dialog: "رمز التفعيل الجديد (صالح لمدة 7 أيام): 789012"
+  ↓
+An admin may reset their own login, because the site has no other way to change a password.
+The dialog warns about it. The page is refreshed only when the dialog with the code is closed.
 ```
 
 **Create Admin Command:**
@@ -897,6 +942,8 @@ type ErrorResponse = {
 |----------|-----|---------|
 | Invalid phone format | `account.phoneInvalid` | صيغة رقم الهاتف غير صحيحة |
 | Invalid ID number format | `account.idNumberInvalid` | رقم الهوية يجب أن يتكون من 9 أرقام |
+| Name without letters, or longer than 100 characters | `account.nameInvalid` | اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف |
+| Role other than teacher or student | `account.roleInvalid` | اختر الدور: معلم أو طالب |
 | Duplicate ID number | `account.idNumberTaken` | رقم الهوية مستخدم بالفعل |
 | Invalid credentials | `auth.invalidCredentials` | بيانات الدخول غير صحيحة |
 | Account deactivated | `auth.accountInactive` | الحساب غير نشط |
@@ -910,6 +957,7 @@ type ErrorResponse = {
 | Passwords don't match | `activation.passwordMismatch` | كلمات المرور غير متطابقة |
 | Session expired | `auth.sessionExpired` | انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى |
 | Unauthorized access | `auth.forbidden` | ليس لديك صلاحية للوصول إلى هذه الصفحة |
+| Account that does not exist, or that changed during the request | `account.staleData` | تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى |
 | Deactivating own account | `account.cannotDeactivateSelf` | لا يمكنك إلغاء تفعيل حسابك |
 | Deactivating the last admin | `account.cannotDeactivateLastAdmin` | لا يمكن إلغاء تفعيل آخر مدير |
 

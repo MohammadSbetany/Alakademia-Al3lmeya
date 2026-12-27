@@ -252,39 +252,39 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 ### Phase 10: Admin account pages
 
-- [ ] 28. Build the account list
+- [x] 28. Build the account list
   - Add the link to it in the navigation of admins. Before this task, the page does not exist.
-  - Files: `src/app/admin/accounts/page.tsx`, `src/components/accounts/AccountList.tsx`, `src/components/layout/Navigation.tsx`, `src/lib/db/queries/users.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-list.test.ts`
+  - Files: `src/app/admin/accounts/page.tsx`, `src/components/accounts/AccountList.tsx`, `src/components/accounts/AccountFilters.tsx`, `src/components/ui/Select.tsx`, `src/components/ui/Pagination.tsx`, `src/components/ui/StatusBadge.tsx`, `src/components/layout/Navigation.tsx`, `src/app/actions/account-management.ts`, `src/lib/accounts/`, `src/lib/db/queries/users.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-list.test.ts`
   - Integration tests: 20 per page; sort order; search by part of a name or phone, also with Arabic digits; role and status filters, alone and together; deactivated accounts are marked; only `****1234` is returned, never the HMAC; teachers and students are refused
   - _Requirements: 5.6, 13.1, 13.2, 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 20.4_
 
-- [ ] 29. Build the create account Server Action
-  - Files: `src/app/actions/account-management.ts`, `src/lib/accounts/create-account.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `tests/integration/account-create.test.ts`
+- [x] 29. Build the create account Server Action
+  - Files: `src/app/actions/account-management.ts`, `src/lib/accounts/create-account.ts`, `src/lib/accounts/change.ts`, `src/lib/accounts/form-rules.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `tests/integration/account-create.test.ts`
   - Integration tests on the real database:
     - creates a teacher and a student without a password, with a code that then works in the activation flow
     - duplicate ID, also with two parallel requests; invalid phone and ID; a shared phone is accepted
     - role ADMIN is refused even if the request is changed by hand
     - teachers, students and visitors are refused
-    - `account_created` has only name and role; the user, code and audit entry are saved together or not at all
+    - `account_created` has only the account's ID, name and role; the user, code and audit entry are saved together or not at all
   - _Requirements: 4.2, 4.3, 4.4, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11, 13.3, 13.6, 14.2, 14.16, 16.5, 17.6_
 
-- [ ] 30. Build the create account page
+- [x] 30. Build the create account page
   - Show the code once, and never in the URL.
-  - Files: `src/app/admin/accounts/create/page.tsx`, `src/components/accounts/CreateAccountForm.tsx`, `src/components/accounts/ActivationCodeNotice.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/create-account-form.test.tsx`
+  - Files: `src/app/admin/accounts/create/page.tsx`, `src/components/accounts/CreateAccountForm.tsx`, `src/components/accounts/ActivationCodeNotice.tsx`, `src/components/accounts/use-account-form.ts`, `src/components/ui/ButtonLink.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/create-account-form.test.tsx`
   - Tests: the role list has only teacher and student; the code message matches the requirement; review with the `arabic-rtl-review` skill
   - _Requirements: 4.1, 4.5, 4.11_
 
-- [ ] 31. Edit accounts
+- [x] 31. Edit accounts
   - Files: `src/app/admin/accounts/[id]/edit/page.tsx`, `src/components/accounts/EditAccountForm.tsx`, `src/app/actions/account-management.ts`, `src/lib/accounts/edit-account.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-edit.test.ts`
   - Integration tests on the real database: name, phone and ID changes each write their own audit entry; unchanged fields write none; the user can log in with the new phone or ID and not the old one; duplicate ID and invalid formats change nothing; a role sent by hand is ignored; the page shows only the masked ID; other roles are refused
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 13.1, 13.3, 14.5, 14.6, 14.7, 14.16_
 
-- [ ] 32. Deactivate and reactivate accounts
+- [x] 32. Deactivate and reactivate accounts
   - Files: `src/components/accounts/AccountActions.tsx`, `src/components/accounts/AccountList.tsx`, `src/app/actions/account-management.ts`, `src/lib/accounts/account-status.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-status.test.ts`
   - Integration tests on the real database: deactivation ends the session at once, blocks login, deletes no other records and writes its audit entry; admins cannot deactivate themselves; two admins deactivating each other at the same time leave one active; reactivation restores login with the old password; opening pages changes nothing; other roles are refused
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 5.8, 5.9, 6.1, 6.2, 6.3, 6.4, 14.3, 14.4, 14.16_
 
-- [ ] 33. Reset a user's login
+- [x] 33. Reset a user's login
   - Files: `src/components/accounts/AccountActions.tsx`, `src/app/actions/account-management.ts`, `src/lib/accounts/reset-login.ts`, `src/lib/accounts/index.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-reset.test.ts`
   - Integration tests on the real database: the old password, old session and old code stop working; the new code works; failures and the phone + ID lock are cleared; the code is shown once in the dialog; `password_reset` is written without secrets; other roles are refused; then review all account actions with the `permission-review` skill
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 13.3, 14.8, 14.16_

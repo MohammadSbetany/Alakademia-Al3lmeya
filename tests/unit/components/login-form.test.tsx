@@ -57,6 +57,21 @@ describe('the login page', () => {
     expect(Object.fromEntries(form)).toEqual({ phoneNumber, idNumber, password, ...(remember && { rememberMe: 'on' }) })
   })
 
+  it('sends nothing and keeps everything that was typed while there is no connection', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    await open()
+    fill()
+    submit()
+    await waitFor(() => expect(alerts()).toEqual([messages.auth.busy]))
+    expect(values()).toEqual(GOOD)
+    expect(loginUser).not.toHaveBeenCalled()
+
+    online.mockReturnValue(true)
+    submit()
+    await waitFor(() => expect(loginUser).toHaveBeenCalledOnce())
+    online.mockRestore()
+  })
+
   it('shows every mistake at its field, and sends nothing', async () => {
     await open()
     submit()

@@ -13,6 +13,15 @@ vi.mock('next/headers', () => ({
   headers: async () => request.headers,
 }))
 
+// It works only inside a request too
+vi.mock('next/cache', () => ({ refresh: vi.fn() }))
+
+// Pages are rendered without the router of the browser. Everything else, such as redirect(), is real.
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ refresh: vi.fn() }),
+}))
+
 /** Call it before each test */
 export function clearCookies(): void {
   jar.headers = new Headers()

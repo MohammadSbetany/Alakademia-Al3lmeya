@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { convertArabicDigits, normalizeIdNumber, normalizePhoneNumber } from '@/lib/security'
+import { convertArabicDigits, normalizeIdNumber, normalizeName, normalizePhoneNumber } from '@/lib/security'
 
 const PHONE = '0599123456'
 
@@ -14,6 +14,18 @@ describe('convertArabicDigits', () => {
     const others = '\u065f\u066a\u066b\u066c\u06ef\u06fa१२３'
     expect(convertArabicDigits(others)).toBe(others)
     expect(convertArabicDigits('٠a۹ب').length).toBe(4)
+  })
+})
+
+describe('normalizeName', () => {
+  it('leaves one space between the words, and removes hidden signs', () => {
+    expect(normalizeName(' \u202bعبد\u00a0 \n الله\u202c\0\t')).toBe('عبد الله')
+    expect(normalizeName(' \u200f\n')).toBe('')
+  })
+
+  it('writes the same letters in the same way, and keeps the tashkeel', () => {
+    expect(normalizeName('\u0627\u0654حمد')).toBe('\u0623حمد')
+    expect(normalizeName('مُحَمَّد')).toBe('مُحَمَّد'.normalize('NFC'))
   })
 })
 
