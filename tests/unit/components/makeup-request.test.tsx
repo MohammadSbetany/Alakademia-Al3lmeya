@@ -30,7 +30,8 @@ describe('MakeupRequest', () => {
     send.mockResolvedValue({ success: true, data: null })
     ask('سفر')
     await screen.findByText(texts.sent)
-    expect(send).toHaveBeenCalledWith({ examId: 'exam', reason: 'سفر', confirmed: [] })
+    // The schema of the action refuses every other field
+    expect(send.mock.calls).toEqual([[{ examId: 'exam', reason: 'سفر' }]])
     expect(screen.queryByRole('button')).toBeNull()
   })
 

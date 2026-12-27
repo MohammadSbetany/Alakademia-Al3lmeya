@@ -59,11 +59,11 @@ export default async function ExamPage({ params }: Props) {
           {exam.name && <p>{messages.exams.type[exam.type]}</p>}
           <ExamBadges exam={exam} />
         </div>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl border border-line bg-surface p-4">
+        <dl className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-4">
           {facts.map(([name, value]) => (
-            <div key={name} className="contents">
-              <dt className="text-muted">{name}</dt>
-              <dd className="font-bold">{value}</dd>
+            <div key={name} className="flex flex-wrap gap-x-2">
+              <dt className="text-muted">{name}:</dt>
+              <dd>{value}</dd>
             </div>
           ))}
         </dl>

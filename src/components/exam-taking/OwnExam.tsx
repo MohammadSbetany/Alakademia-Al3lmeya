@@ -51,6 +51,7 @@ export function RunningExams({ exams, now }: { exams: OwnExam[]; now: Date }) {
       title={examTitle(exam)}
       href={`/exams/${exam.id}/attempt`}
       left={Math.ceil((exam.runningEndsAt!.getTime() - now.getTime()) / 1000)}
+      now={now.toISOString()}
     />
   ))
 }

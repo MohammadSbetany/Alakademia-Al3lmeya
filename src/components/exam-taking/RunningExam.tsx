@@ -5,12 +5,14 @@ import { useEffect, useState } from 'react'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { messages } from '@/lib/i18n'
 import { clock } from './ExamBar'
+import { useFreshPage } from './use-fresh-page'
 
 const t = messages.examTaking
 
-/** 1.6. `left`: seconds. The clock of the device can be wrong */
-export function RunningExam({ title, href, left }: { title: string; href: string; left: number }) {
+/** 1.6. `left`: seconds from `now`, the time of the server. The clock of the device can be wrong */
+export function RunningExam({ title, href, left, now }: { title: string; href: string; left: number; now: string }) {
   const router = useRouter()
+  useFreshPage(now)
   const [passed, setPassed] = useState(0)
   useEffect(() => {
     const start = Date.now()
@@ -19,7 +21,7 @@ export function RunningExam({ title, href, left }: { title: string; href: string
       clearInterval(timer)
       setPassed(0)
     }
-  }, [left])
+  }, [left, now])
 
   const over = passed >= left
   useEffect(() => {
