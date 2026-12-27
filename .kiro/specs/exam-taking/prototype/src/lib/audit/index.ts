@@ -1,0 +1,76 @@
+import type { Prisma } from '@/generated/prisma/client'
+import { createAuditLog, createAuditLogs } from '@/lib/db/queries/audit-logs'
+
+export type AuditAction =
+  | 'account_created'
+  | 'account_deactivated'
+  | 'account_reactivated'
+  | 'account_name_updated'
+  | 'account_phone_updated'
+  | 'account_id_updated'
+  | 'admin_created'
+  | 'login_rate_limited'
+  | 'login_failed'
+  | 'system_initialized'
+  // Academic structure
+  | 'academic_year_created'
+  | 'academic_year_updated'
+  | 'subject_created'
+  | 'subject_updated'
+  | 'class_created'
+  | 'class_updated'
+  | 'class_subject_added'
+  | 'class_subject_removed'
+  | 'teacher_assigned'
+  | 'teacher_unassigned'
+  | 'class_student_added'
+  | 'class_student_left'
+  | 'class_student_removed'
+  | 'class_student_added_by_mistake'
+  | 'class_student_restored'
+  | 'class_student_transferred'
+  | 'enrollment_created'
+  | 'enrollment_ended'
+  | 'enrollment_restored'
+  | 'enrollment_study_year_changed'
+  | 'year_result_recorded'
+  | 'year_result_changed'
+  | 'year_result_withdrawn'
+  | 'year3_recitation_recorded'
+  | 'year3_recitation_changed'
+  | 'year3_recitation_cancelled'
+  // Question bank and exams
+  | 'question_created' | 'question_updated' | 'question_hidden' | 'question_shown'
+  | 'questions_imported' | 'questions_import_hidden'
+  | 'exam_created' | 'exam_updated' | 'exam_questions_changed' | 'exam_corrected' | 'exam_intro_changed'
+  | 'exam_published' | 'exam_unpublished' | 'exam_cancelled' | 'exam_restored'
+  | 'makeup_requested' | 'makeup_rejected' | 'makeup_granted' | 'makeup_updated' | 'makeup_withdrawn'
+  // Taking exams
+  | 'exam_attempt_started' | 'exam_attempt_submitted' | 'exam_attempt_continued'
+
+/**
+ * `tx` is the transaction that makes the change, so both are saved or neither is.
+ * Never put ID numbers or HMAC values in `details`:
+ * an audit entry can never be changed or deleted.
+ */
+export async function recordAuditLog(
+  tx: Prisma.TransactionClient,
+  userId: string | null,
+  action: AuditAction,
+  details: Prisma.InputJsonObject,
+  ipAddress: string | null
+): Promise<void> {
+  await createAuditLog(tx, { userId, action, details, ipAddress })
+}
+
+export type AuditEntry = {
+  userId: string | null
+  action: AuditAction
+  details: Prisma.InputJsonObject
+  ipAddress: string | null
+}
+
+/** Many entries with one query, for example one for each student. The rules of recordAuditLog apply. */
+export async function recordAuditLogs(tx: Prisma.TransactionClient, entries: AuditEntry[]): Promise<void> {
+  await createAuditLogs(tx, entries)
+}

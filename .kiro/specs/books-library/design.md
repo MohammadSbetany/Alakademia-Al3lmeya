@@ -73,6 +73,7 @@ src/lib/books/
 ├── split.ts            # splitPages: runs the worker, limits its time
 ├── split-worker.mjs    # Opens the PDF, returns one PDF per page. Knows nothing about storage
 ├── delivery.ts         # parseRange, downloadName, attachment. Pure
+├── form-rules.ts       # Limits and size in megabytes, safe for the browser
 ├── keys.ts             # originalKey, pageKey
 ├── lists.ts            # Data of the admin pages and of "كتبي"
 └── responses.ts        # problem(), headers of private answers
@@ -83,7 +84,6 @@ src/lib/storage/
 └── s3.ts
 src/lib/security/origin.ts                        # hasOwnOrigin
 src/lib/db/queries/books.ts
-src/lib/i18n/messages/books.ts
 src/app/actions/books.ts
 src/app/admin/books/page.tsx                      # List
 src/app/admin/books/[subjectId]/page.tsx          # Editions, files, upload
@@ -112,7 +112,7 @@ model BookEdition {
   id            String    @id @default(uuid()) @db.Uuid
   subjectId     String    @map("subject_id") @db.Uuid
   startYearId   String?   @map("start_year_id") @db.Uuid // Null: the first edition, for all classes before the second one
-  title         String? // Null: the page shows "كتاب [subject]"
+  title         String? // Null: the page shows the standard title with the name of the subject
   currentFileId String    @map("current_file_id") @db.Uuid
   hiddenAt      DateTime? @map("hidden_at") @db.Timestamptz(3)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -313,9 +313,10 @@ interface BookStorage {
 }
 ```
 
-- **Local:** parts are written at their place in one file, which gets its final name at the end. Other files are written under a temporary name first. Keys that lead outside the folder are refused.
+- **Local:** parts are written at their place in one file, which gets its final name at the end. At the end the etag of each part, its SHA-256, is compared with the bytes on the disk, as S3 does it, so a missing part never becomes a hole of zeros. Other files are written under a temporary name first. Only the user of the server can read the folder. An error has only the code of the system, such as `ENOENT`, never the path.
+- **Both drivers** refuse a key that is not made of plain names between `/`, before anything else happens. `..` would also leave the bucket in an S3 address.
 - **Both** pass the same tests. Changing the driver changes only the configuration.
-- **S3:** addresses of the form `endpoint/bucket/key`. Three tries for answers of 500 and above, 30 s until an answer starts. `StorageError` has a `code` such as `GET_404_NoSuchKey`: the method, the status and the code of S3, never an address or a key.
+- **S3:** addresses of the form `endpoint/bucket/key`. Three tries for answers of 500 and above, and for a lost connection except after a `POST`, because nobody knows whether that one worked. 30 s until an answer starts. A redirect is not followed. The SHA-256 of a body is signed, so S3 refuses bytes that changed on the way. `StorageError` has a `code` such as `GET_404_NoSuchKey` or `PUT_ECONNREFUSED`: the method, the status and the code, never an address or a key.
 - **Use `AwsV4Signer` and call `fetch(url, { headers, body })`. Do not use `AwsClient.fetch()`.** It sends a `Request` object, and the changed `fetch` of Next.js sends that without its length. S3 answers 411. This works in Vitest and fails only inside Next.js, so an E2E test covers it.
 
 ### 6.2 Configuration
@@ -325,8 +326,8 @@ Added to `src/lib/config/env.ts`:
 | Variable | Value |
 |----------|-------|
 | `STORAGE_DRIVER` | `local` or `s3`. Required in production; `local` otherwise |
-| `STORAGE_LOCAL_DIR` | Folder of the local driver. Default `.storage`, which is added to `.gitignore`. In production it must be set, because the folder of the app is replaced at each deployment |
-| `S3_ENDPOINT` | `https://…`; `http://` only for `localhost` and `127.0.0.1` |
+| `STORAGE_LOCAL_DIR` | Folder of the local driver. Default `.storage`, which is added to `.gitignore`. In production it must be set, as a full path, because the folder of the app is replaced at each deployment. A folder inside `public/` or `.next/` is refused, because Next.js serves these files |
+| `S3_ENDPOINT` | `https://…`; `http://` only for `localhost` and `127.0.0.1`. No login, `?` or `#` in it |
 | `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Required when the driver is `s3` |
 
 `validateEnvOrExit()` already stops the start and names the variable without its value (12.3). The start does not contact the storage: the site must also start while the storage is down (12.8). The deployment guide has one command that writes, reads and removes a test file.
@@ -538,7 +539,7 @@ A downloaded original is the file that admin uploaded, with everything inside it
 
 **Server Actions** in `src/app/actions/books.ts`, all for admin, all with Zod: `startBookUpload`, `cancelBookUpload`, `previewBookChange` (the classes for the dialog), `publishBook`, `restoreBookFile`, `updateBookEdition`, `setBookEditionHidden`. The last four are sent only from `ConfirmDialog` with the version of the page (13.4).
 
-**Texts** in `messages/books.ts`, exactly as in the requirements: `title`, `none`, `upload`, `filterMissing`, `noResults`, `bookTitle`, `defaultTitle`, `uploading`, `cancelUpload`, `offline`, `checking`, `publish`, `replace`, `replaceHelp`, `addEdition`, `addEditionHelp`, `restore`, `hide`, `show`, `myBooks`, `read`, `download`, `notUploaded`, `hidden`, `empty`, `nextPage`, `previousPage`, `position`, `goTo`, `pageInvalid`, `zoomIn`, `zoomOut`, `pageLoading`, `pageFailed`, `retry`, `updated`, `openBook`.
+**Texts** in the group `books` of `src/lib/i18n/messages/ar.ts`, the only file with Arabic text, exactly as in the requirements: `title`, `none`, `upload`, `filterMissing`, `noResults`, `bookTitle`, `defaultTitle`, `uploading`, `cancelUpload`, `offline`, `checking`, `publish`, `replace`, `replaceHelp`, `addEdition`, `addEditionHelp`, `restore`, `hide`, `show`, `myBooks`, `read`, `download`, `size` ("{size} ميغابايت", for the admin pages), `notUploaded`, `hidden`, `empty`, `nextPage`, `previousPage`, `position`, `goTo`, `pageInvalid`, `zoomIn`, `zoomOut`, `pageLoading`, `pageFailed`, `retry`, `updated`, `openBook`.
 
 | Error key | Text | When |
 |-----------|------|------|
