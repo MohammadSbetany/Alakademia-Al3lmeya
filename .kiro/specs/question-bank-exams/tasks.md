@@ -99,7 +99,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: every state of 9.9 and missing part; each row of 9.3 in order, limits 1 and 600; percentage and points (0, 100, 2 and 3 decimals); merging of settings; days outside a semester; W32 edge; every day of 5 years and every minute around both clock changes
   - _Requirements: 7.2, 8.7, 9.1, 9.3, 9.6, 9.9_
 
-- [ ] 5. Extend the change base, add the access functions and the locks
+- [x] 5. Extend the change base, add the access functions and the locks
   - `Change` gets `clock` and `role`; the warnings of `Outcome` get `adminOnly`; `runAction` accepts `SaveOutcome` (the third answer of §8.1). `taughtOffering()` and `offeringAccess()`: use them if AS 44 built them, else build only these two here (AS 44 keeps them). `lockBank`, `mayUseBank` in `lib/question-bank/locks.ts` (F1); `lockExam`, `shareExam`, `openExam`, `stopFor`, `contentWarnings` in `lib/exams/access.ts`; `started.ts`. `lockExam` calls `writeDownRelease` (§7.1): start `exam-release.ts` here with this function and `conditions()`; task 7 completes and tests the file.
   - Design: §6, §8.2, §10, §19. Prototype: `src/lib/exams/access.ts`, `started.ts`, `src/lib/academics/change.ts`; for the two access functions `academic-structure/prototype/src/lib/academics/access.ts`. Missing: `runAction` for `SaveOutcome`; queries in `queries/`
   - Files: `src/lib/academics/change.ts`, `server-context.ts`, `access.ts`, `index.ts`, `src/lib/question-bank/locks.ts`, `src/lib/exams/access.ts`, `started.ts`, `src/lib/db/queries/exam-changes.ts`, `exam-release.ts`, `academic-state.ts`, `tests/integration/exams/access.test.ts`, `tests/unit/exams/boundaries.test.ts`

@@ -164,3 +164,41 @@ export function findTaughtSubjects(
     orderBy: [{ academicYearId: 'asc' }, { subjectId: 'asc' }],
   })
 }
+
+export async function findTaughtOffering(tx: Tx, teacherId: string, offeringId: string): Promise<OfferingState | null> {
+  const row = await tx.offering.findFirst({
+    where: { id: offeringId, assignments: { some: { teacherId, endedOn: null } } },
+    include: OFFERING,
+  })
+  return row && toOffering(row)
+}
+
+/** An open assignment in any offering of the subject, also of a past semester */
+export async function teachesSubject(tx: Tx, teacherId: string, subjectId: string): Promise<boolean> {
+  const where = { teacherId, endedOn: null, offering: { subjectId } }
+  return (await tx.teacherAssignment.findFirst({ where, select: { id: true } })) !== null
+}
+
+/** How each enrollment of the student in this offering ended, with the classes it was moved away from */
+export async function findEnrollmentEnds(tx: Tx, studentId: string, offeringId: string) {
+  const rows = await tx.enrollment.findMany({
+    where: { studentId, offeringId },
+    select: {
+      endedOn: true,
+      membership: { select: { endedOn: true, result: true, mistakeActionId: true } },
+      moves: { select: { movedOn: true, fromMembership: { select: { mistakeActionId: true } } } },
+    },
+  })
+  return rows.map(({ endedOn, membership, moves }) => ({
+    endedOn: day(endedOn),
+    membership: {
+      endedOn: day(membership.endedOn),
+      hasResult: membership.result !== null,
+      byMistake: membership.mistakeActionId !== null,
+    },
+    moves: moves.map((move) => ({
+      movedOn: fromColumn(move.movedOn),
+      byMistake: move.fromMembership.mistakeActionId !== null,
+    })),
+  }))
+}
