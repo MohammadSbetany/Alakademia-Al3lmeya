@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { AdminLectureCard } from '@/components/lectures/AdminLectureCard'
+import { LectureSelection } from '@/components/lectures/LectureSelection'
 import { Navigation } from '@/components/layout/Navigation'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -74,13 +74,8 @@ export default async function AdminLecturesPage({ searchParams }: Props) {
           </div>
         </form>
         {items.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{texts.noLectures}</p>}
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {items.map((lecture) => (
-            <li key={lecture.id}>
-              <AdminLectureCard lecture={lecture} />
-            </li>
-          ))}
-        </ul>
+        {/* A new one for another page or filter, so the choice is empty then */}
+        <LectureSelection key={href(page)} lectures={items} />
         <Pagination page={page} pages={pages} href={href} />
       </main>
     </>

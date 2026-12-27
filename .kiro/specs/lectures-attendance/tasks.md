@@ -243,7 +243,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: today by default, both dates empty shows all; wrong URL values are ignored; all fields and states of 8.2; "خارج تواريخ الفصل"; the text of 8.4; the number equals the list; 20 per page; empty text
   - _Requirements: 4.11, 8.1, 8.2, 8.3, 8.4, 8.8_
 
-- [ ] 26. Add the selection of several lectures
+- [x] 26. Add the selection of several lectures
   - Files: `src/components/lectures/LectureSelection.tsx`, `src/app/admin/lectures/page.tsx`, `tests/unit/components/lecture-selection.test.tsx`
   - Tests: new times, cancel, mistake; only the shown page; a change of page or filter empties it; refused lectures are marked with the reason and can be taken out
   - _Requirements: 4.9, 4.10_

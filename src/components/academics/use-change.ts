@@ -2,12 +2,13 @@
 
 import { unstable_rethrow } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import type { Outcome } from '@/lib/academics/change'
+import type { Outcome, RefusedRecord } from '@/lib/academics/change'
 import type { WarningGroup } from '@/lib/academics/warnings'
 import { getMessage } from '@/lib/i18n'
 
 type Confirmed = { confirmed: string[] }
-export type ChangeError = { text: string; field?: string }
+/** `refused`: the records that are the reason, when an action on several was refused */
+export type ChangeError = { text: string; field?: string; refused?: RefusedRecord[] }
 
 /** Sends an input, keeps the warnings that come back, and sends the same input again with the confirmation */
 export function useChange<I extends object, T>(
@@ -36,7 +37,10 @@ export function useChange<I extends object, T>(
       startTransition(() => {
         setWaiting(!answer.success && 'warnings' in answer ? { input, groups: answer.warnings } : null)
         if (answer.success) return onSaved(answer.data)
-        if ('error' in answer) setError({ text: getMessage(answer.error), field: answer.field })
+        if ('error' in answer) {
+          const refused = 'refused' in answer ? answer.refused : undefined
+          setError({ text: getMessage(answer.error), field: answer.field, refused })
+        }
       })
     })
   }
@@ -48,7 +52,10 @@ export function useChange<I extends object, T>(
     submit: (input: I) => send(input, []),
     confirm: () => waiting && send(waiting.input, waiting.groups.map((group) => group.fingerprint)),
     /** The form keeps its values: nothing was sent or saved */
-    back: () => setWaiting(null),
+    back: () => {
+      setWaiting(null)
+      setError(null)
+    },
     /** 1.6: takes a student and their warnings out. `without` removes the student from the input */
     drop: (studentId: string, without: (input: I) => I) =>
       setWaiting(
