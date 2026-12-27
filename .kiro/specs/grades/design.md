@@ -695,8 +695,11 @@ All run in `runChange(ctx, work, null)`: no lock `academic-structure`. The first
 
 - The page sends all percentages. The keys must be exactly the parts that exist now, otherwise an exam was added or cancelled: `staleData`.
 - One entry for the offering with old and new values and the total, and one `subject_grade_recalculated` for each final grade that changed (15.2).
+- After the subject, `lockExam()` for every exam whose percentage changes, in the order of the IDs, as for every change of an exam (QE §6.1).
+- W49 counts everybody whose text changes, also a full grade whose parts have other percentages now, and a student who sees only the 0 of an exam that they did not take.
 - A total other than 100 is saved. The page shows 2.4 whenever the total is not 100, also after spec 6 added, cancelled or restored an exam (2.5, 2.10).
 - The percentages belong to the offering, so all classes have the same (2.9).
+- The pass mark also locks the row of its year after the subjects: a year without subjects has no other row to wait for.
 - The pass mark changes W50 and W52 for every offering of the year. W49 comes too where a final grade that a student sees changes its result: this is a visible change (7.2).
 
 ### 7.3 Admin grade

@@ -1,5 +1,6 @@
 import type { Prisma } from '@/generated/prisma/client'
 import type { YearResult } from '@/generated/prisma/enums'
+import { ACTIVITIES } from '@/lib/grades/subject'
 
 type Tx = Prisma.TransactionClient
 
@@ -50,6 +51,41 @@ export async function mainResults(tx: Tx, studentIds: string[]): Promise<Map<str
     orderBy: [{ openedAt: 'asc' }, { id: 'asc' }],
   })
   return new Map(rows.map((row) => [`${row.studentId} ${row.class.academicYearId}`, row.result!]))
+}
+
+// ---- Percentages, pass mark ----
+
+/** By exam ID or `activities`, without demo and cancelled exams. Null: there is no such offering */
+export async function percentagesOf(tx: Tx, offeringId: string): Promise<Map<string, string> | null> {
+  const offering = await tx.offering.findUnique({
+    where: { id: offeringId },
+    select: {
+      activitiesPercentage: true,
+      exams: { where: { type: { not: 'DEMO' }, cancelledAt: null }, select: { id: true, percentage: true }, orderBy: { id: 'asc' } },
+    },
+  })
+  return offering && new Map([
+    ...offering.exams.map((exam) => [exam.id, exam.percentage.toString()] as const),
+    [ACTIVITIES, offering.activitiesPercentage.toString()],
+  ])
+}
+
+/** Only the parts that change, as percentagesOf() names them */
+export async function savePercentages(tx: Tx, offeringId: string, changed: Map<string, string>): Promise<void> {
+  for (const [key, value] of changed) {
+    if (key === ACTIVITIES) await tx.offering.update({ where: { id: offeringId }, data: { activitiesPercentage: value } })
+    else await tx.exam.update({ where: { id: key, offeringId }, data: { percentage: value } })
+  }
+}
+
+/** A year without subjects has no row that lockSubjectRows() could lock. Null: there is no such year */
+export async function lockPassMark(tx: Tx, academicYearId: string): Promise<number | null> {
+  const [year] = await tx.$queryRaw<{ passMark: number }[]>`
+    SELECT pass_mark AS "passMark" FROM academic_years WHERE id = ${academicYearId}::uuid FOR NO KEY UPDATE`
+  return year?.passMark ?? null
+}
+export async function savePassMark(tx: Tx, academicYearId: string, passMark: number): Promise<void> {
+  await tx.academicYear.update({ where: { id: academicYearId }, data: { passMark } })
 }
 
 // ---- Entries, decisions, releases ----

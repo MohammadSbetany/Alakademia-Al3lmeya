@@ -153,7 +153,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: each warning with and without confirmation; other grades give the dialog again; a failed audit entry saves nothing; no phone, ID number, question or answer in an entry
   - _Requirements: 1.3, 7.2, 7.3, 15.2, 15.5, 15.6_
 
-- [ ] 12. Change percentages and the pass mark
+- [x] 12. Change percentages and the pass mark
   - `changePercentages()`, `changePassMark()`.
   - Design: §7.2, §5.3. Prototype: `operations.ts`, `tests/grades/stories.test.ts`
   - Files: `src/lib/grades/operations.ts`, `tests/integration/grades/percentages.test.ts`

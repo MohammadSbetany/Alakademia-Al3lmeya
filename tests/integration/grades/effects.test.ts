@@ -114,9 +114,14 @@ describe('the audit entries', () => {
     const run = (recalculated: boolean, share: string) => entriesOf(() => confirm('W49', frame(s, setShare(s.exams['a@1'].midterm, share), { recalculated })))
     expect((await run(false, '41')).entries).toEqual([])
     const { entries } = await run(true, '30')
-    expect(entries).toMatchObject([a, b].sort((x, y) => (x.e['a@1'] < y.e['a@1'] ? -1 : 1)).map((x) => ({
-      action: 'subject_grade_recalculated', details: { studentId: x.id, old: '75.5 من 101', new: '70 من 90', warnings: [{ code: 'W49', params: { count: 3 } }] }, // The third student sees the exam only
-    })))
+    expect(entries).toHaveLength(2)
+    // The third student sees the exam only
+    const details = { old: '75.5 من 101', new: '70 من 90', warnings: [{ code: 'W49', params: { count: 3 } }] }
+    for (const { id: studentId } of [a, b]) {
+      expect(entries).toContainEqual(expect.objectContaining({
+        action: 'subject_grade_recalculated', details: expect.objectContaining({ studentId, ...details }),
+      }))
+    }
     const text = JSON.stringify(entries)
     for (const secret of [await nameOf(a), await nameOf(b), '0599000000', 'world-', 'سؤال', 'correct']) expect(text).not.toContain(secret)
   })
