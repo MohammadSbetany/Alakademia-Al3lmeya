@@ -95,6 +95,37 @@ export async function saveOrCompareSecret(tx: Tx, value: string, now: Date): Pro
   return rows.length === 1 ? 'same' : 'other'
 }
 
+/** Since when each reason of an alarm is there, or null. The backup and the cleanup: the last good one */
+export type AlarmFacts = Record<'failuresSince' | 'addressLockSince' | 'adminLockSince' | 'backupAt' | 'cleanupAt', Date | null>
+
+/**
+ * What the alarms need from the database, in one query (design §6.2). Only times leave the database, never a number or an address.
+ * A lock lasts 15 minutes (rate-limit.ts), so one that ended less than 45 minutes ago was made in the last hour.
+ * The lock of a phone number and an ID number together does not count: an admin who mistypes makes one too
+ */
+export async function readAlarmFacts(tx: Tx, now: Date): Promise<AlarmFacts> {
+  const [row] = await tx.$queryRaw<AlarmFacts[]>`
+    WITH new_locks AS (
+      SELECT identifier, locked_until - interval '15 minutes' AS locked_at FROM rate_limit_locks
+      WHERE locked_until > ${now}::timestamptz - interval '45 minutes'
+    )
+    SELECT
+      ( -- The 300th failure of the last hour
+        SELECT attempted_at FROM login_attempts
+        WHERE attempted_at > ${now}::timestamptz - interval '1 hour' AND successful = false
+        ORDER BY attempted_at OFFSET 299 LIMIT 1
+      ) AS "failuresSince",
+      (SELECT min(locked_at) FROM new_locks WHERE identifier LIKE 'ip:%') AS "addressLockSince",
+      (
+        SELECT min(locked_at) FROM new_locks
+        JOIN users ON identifier IN ('phone:' || phone_number, 'id:' || id_number_hmac)
+        WHERE role = 'ADMIN' AND deactivated_at IS NULL
+      ) AS "adminLockSince",
+      (SELECT saved_at FROM backup_notes WHERE name = 'database') AS "backupAt",
+      (SELECT updated_at FROM site_state WHERE name = 'cleanup') AS "cleanupAt"`
+  return row
+}
+
 // ---- The cleanup of the login records ----
 
 /** At most this many rows in one transaction, so that a login never waits long */

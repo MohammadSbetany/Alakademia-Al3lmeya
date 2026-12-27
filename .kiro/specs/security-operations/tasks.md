@@ -118,7 +118,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: the built site with another time zone and with another secret stops with a message; as the owner and without time limits it runs and has an alarm; without a database it starts and finds a wrong secret later; two first starts at once; the check value is in no log
   - _Requirements: 3.9, 3.10, 3.11, 7.3, 7.8_
 
-- [ ] 11. Add the two health addresses
+- [x] 11. Add the two health addresses
   - Design: §6.1
   - Files: `src/app/api/health/route.ts`, `src/app/api/health/alarms/route.ts`, `tests/integration/operations/health.test.ts`, `tests/unit/auth/authorization-coverage.test.ts` (two routes without a login, by name)
   - Tests: with the database stopped the first gives 200 at once and the second 503 within 6 seconds; 100 requests give one query; the body is one word; `no-store`
