@@ -6,6 +6,7 @@ import { db } from '@/lib/db'
 import { examReleases, resultsVisible, stateOf } from '@/lib/db/queries/exam-release'
 import { studentQuestions } from '@/lib/db/queries/exam-view'
 import { ownRequest } from '@/lib/db/queries/makeups'
+import { addNewQuestion, correctQuestion, refreshQuestion } from '@/lib/exams'
 import { openExam } from '@/lib/exams/access'
 import { requestMakeup } from '@/lib/exams/request-makeup'
 import { createQuestion, editQuestion, setHidden } from '@/lib/question-bank'
@@ -28,6 +29,19 @@ const refused = (examId: string) => runChange(as(s.students[0], 'STUDENT', DURIN
   const { stop } = await openExam(c, examId)
   return stop ?? { success: true, data: null }
 }, null)
+
+/** The same for the operations of an exam that answer staff with a question */
+async function refusedInExam() {
+  const ctx = as(s.students[0], 'STUDENT', DURING)
+  const { text, options } = await db.questionVersion.findFirstOrThrow({ where: { questionId: ids[0] } })
+  const row = await db.examQuestion.findFirstOrThrow({ where: { examId: s.midterm, questionId: ids[0] } })
+  const input = { examId: s.midterm, content: { ...content(text), options }, addAnyway: false, confirmed: [] }
+  return [
+    await addNewQuestion(ctx, { ...input, id: randomUUID() }),
+    await correctQuestion(ctx, { ...input, examQuestionId: row.id, seenVersion: 9, bankVersion: 9 }),
+    await refreshQuestion(ctx, { examId: s.midterm, examQuestionId: row.id, seenVersion: 9, confirmed: [] }),
+  ]
+}
 
 /** A new student each time, because a request is possible only once */
 async function request() {
@@ -57,6 +71,7 @@ const BEFORE_START: Responses = {
   'whether results are visible': () => resultsVisible(db, s.midterm, s.students[0], DURING),
   'an action that is not allowed': () => refused(s.midterm),
   'the request of a makeup exam': request,
+  'the corrections in an exam, which are not allowed': refusedInExam,
   'the actions of the bank, which are not allowed': refusedInBank,
 }
 const AFTER_START: Responses = {

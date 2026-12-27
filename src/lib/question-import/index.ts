@@ -7,4 +7,6 @@ export {
   readPreviewView,
   type PreviewFilter, type PreviewItem, type PreviewProblem, type PreviewQuestion, type PreviewView,
 } from './preview'
-export { deleteOldPreviews, getPreview, hideImport, importQuestions, prepareImport } from './operations'
+export {
+  deleteOldPreviews, getImports, getImportSubject, getPreview, hideImport, importQuestions, prepareImport,
+} from './operations'

@@ -17,6 +17,7 @@ export const messages = {
     save: 'حفظ',
     edit: 'تعديل',
     dateInvalid: 'التاريخ غير صحيح',
+    noFile: 'لم يُختر أي ملف', // New, for the project owner to review
   },
   fields: {
     phoneNumber: 'رقم الهاتف',
@@ -271,6 +272,21 @@ export const messages = {
     title: 'أسئلة قبل الامتحان', open: 'سؤال مفتوح', checkboxes: 'مربعات اختيار', required: 'مطلوب',
     boxRequired: 'نص كل مربع مطلوب', tooMany: 'الحد الأقصى 10 أسئلة قبل الامتحان', copy: 'نسخ من امتحان آخر',
   },
+  // NEW TEXTS of the makeup request of a student, for the project owner to review
+  makeupRequestNew: { send: 'إرسال الطلب', state: 'حالة الطلب', note: 'ملاحظة الإدارة' },
+  // NEW TEXTS of the form of the questions before the exam, for the project owner to review
+  examIntroNew: {
+    type: 'نوع السؤال',
+    question: 'السؤال {number}',
+    box: 'المربع {number}',
+    removeBox: 'حذف المربع',
+    remove: 'حذف السؤال',
+    none: 'لا توجد أسئلة قبل الامتحان',
+    saved: 'تم حفظ الأسئلة',
+    chooseExam: 'اختر الامتحان الذي تنسخ منه',
+    allSubjects: 'عرض امتحانات كل المواد',
+    noExams: 'لا توجد امتحانات أخرى',
+  },
   // NEW TEXTS: not in the requirements, for the project owner to review
   examsNew: {
     missing: { dates: 'البداية والنهاية', duration: 'المدة', questions: 'الأسئلة' },
@@ -329,6 +345,21 @@ export const messages = {
     saved: 'تم حفظ السؤال',
     versions: 'نسخ السؤال',
     version: 'النسخة {number}',
+  },
+  // NEW TEXTS of the import pages: not in the requirements (except the example of 5.1), for the project owner to review
+  questionImportNew: {
+    formatTitle: 'طريقة كتابة الأسئلة في الملف',
+    // 5.1
+    example: 'ما حكم النية في الوضوء عند جمهور الفقهاء؟\nأ) سنة\nب) فرض\nج) مكروهة\nد) مباحة\nالإجابة: ب\nالصعوبة: سهل',
+    preview: 'معاينة الأسئلة',
+    filterLabel: 'تصفية الأسئلة',
+    filter: { valid: 'صالحة', errors: 'فيها أخطاء', duplicates: 'مكررة', notes: 'عليها ملاحظات' },
+    number: 'السؤال رقم {number} في الملف',
+    select: 'استيراد هذا السؤال',
+    selected: 'الأسئلة المختارة: {count}',
+    again: 'رفع ملف آخر',
+    visible: 'الظاهرة منها: {count}',
+    empty: 'لم يُستورد أي ملف',
   },
   academics: {
     // Errors: refused for data protection, without a way to continue

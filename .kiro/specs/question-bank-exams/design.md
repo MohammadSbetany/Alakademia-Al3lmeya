@@ -46,6 +46,7 @@ src/lib/exams/
 ├── filter.ts           # The filters of the lists in the address, and the current semester (13.1). Pure
 ├── operations.ts       # Exams: creating, settings, states
 ├── questions.ts        # The questions of an exam
+├── corrections.ts      # New and corrected questions in an exam: together with the bank
 ├── input.ts            # Dates, percentages and points from the forms
 ├── makeups.ts          # Makeup exams, rejecting requests. Only admin
 ├── request-makeup.ts   # The request of a student. Reaches no file that reads answer_keys
@@ -543,7 +544,7 @@ The font files of the project (IBM Plex Sans Arabic 1.1.0) have every character 
 
 **Second font: Scheherazade New 4.500** of SIL, OFL 1.1, released 2026-04. One file, `ScheherazadeNew-Regular.woff2` (122 KB), unchanged from the official release, with its `OFL.txt`, into `public/fonts/`. It has all these characters and draws ۝ and ﷻ correctly. Amiri and Noto Naskh Arabic place some marks far above the line.
 
-`QuestionText` uses it for the whole question, its text and its options, when one of them contains a character of `/[\u06D6-\u06ED\u08A0-\u08FF\uFD3E\uFD3F\uFDFB]/`. One question never mixes two fonts, so the component gets all texts of the question: `<QuestionText text={option} question={[text, ...options]} />`. Its letters are smaller than those of the normal font, so the CSS enlarges them to 118%. The browser loads the file only for a page with such a question, and it is not preloaded. The owner should see it once on a real page before the bank is finished.
+`QuestionText` uses it for the whole question, its text and its options, when one of them contains a character of `/[\u06D6-\u06ED\u08A0-\u08FF\uFD3E\uFD3F\uFDFB]/`, or a hadith: a part between « » with tashkeel on at least 2 words (owner: verses and hadiths in this font). One question never mixes two fonts, so the component gets all texts of the question: `<QuestionText text={option} question={[text, ...options]} />`. Its letters are smaller than those of the normal font, so the CSS enlarges them to 118%. The browser loads the file only for a page with such a question, and it is not preloaded. The owner should see it once on a real page before the bank is finished.
 
 ## 4. Word files
 
@@ -659,7 +660,15 @@ So admin can correct a spelling mistake in option ب, and everybody who chose it
 | The same, checkbox on | New version | The same version | Stay |
 | "تحديث السؤال" (8.9) | - | The version of the bank | Stay |
 
-If the bank already has exactly the corrected content, the exam gets that version, and nothing new is written. The check for duplicates of 3.7 and 3.8 runs whenever the bank changes.
+If the bank already has exactly the corrected content, the exam gets that version, and nothing new is written. After the first start only when the options have the same keys too (F5): after some edits the same text can have another key in the bank, and the answers of the students would then point to other options. In that case the exam gets an own version.
+
+**What the page showed.** `seenVersion` is the version in the exam, `bankVersion` the version of the bank that the user has seen, or null for "only in this exam". The page starts with `bankVersion` equal to `seenVersion`, because it shows the text of that version.
+
+| Situation | Answer |
+|-----------|--------|
+| The exam has another version now | `changed`, with the question of the exam |
+| The bank would change, and it has another version than `bankVersion` (F6, also after the first start) | `changedInBank`, with the question of the bank. The user compares and saves again with its version |
+ The check for duplicates of 3.7 and 3.8 runs whenever the bank changes.
 
 ## 6. Concurrency
 
@@ -840,7 +849,7 @@ The project owner decided on 2026-12-27 that practice exams may contain question
 ```typescript
 type Confirmed = { confirmed: string[] } // Fingerprints of the warnings that admin saw
 type Op<I, T = null> = (ctx: ChangeContext, input: I) => Promise<Outcome<T>>
-/** Can also answer with the question that stops the save: duplicate (3.7), similar (3.8), changed (4.8) */
+/** Can also answer with the question that stops the save: duplicate (3.7), similar (3.8), changed (4.8), changedInBank (§5) */
 type Save<I, T> = (ctx: ChangeContext, input: I) => Promise<SaveOutcome<T>>
 type Period = { startsAt: Date; endsAt: Date }
 type Refused = { studentId: string; name: string; error: MessageKey }
@@ -865,8 +874,8 @@ type Exams = {
   removeQuestion: Op<{ examId: string; examQuestionId: string; take: boolean } & Confirmed> // take: false is "تراجع"
   moveQuestion: Op<{ examId: string; examQuestionId: string; neighbourId: string; up: boolean } & Confirmed>
   setPoints: Op<{ examId: string; seen: Record<string, string>; points: string } & Confirmed>
-  correctQuestion: Save<{ examId: string; examQuestionId: string; alsoInBank: boolean } & Edit & Confirmed, { version: number }>
-  refreshQuestion: Op<{ examId: string; examQuestionId: string; seenVersion: number }>
+  correctQuestion: Save<{ examId: string; examQuestionId: string; bankVersion: number | null } & Edit & Confirmed, { version: number }> // null: only in this exam
+  refreshQuestion: Op<{ examId: string; examQuestionId: string; seenVersion: number } & Confirmed> // F4
   publishExam: Op<{ examId: string }>
   unpublishExam: Op<{ examId: string }>
   cancelExam: Op<{ examId: string } & Confirmed> // W31

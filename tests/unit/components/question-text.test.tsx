@@ -19,6 +19,12 @@ describe('QuestionText', () => {
     expect(html(`نص ${sign}`)).toContain('font-quran'))
   it.each(['مَنْ رَاوِي الْحَدِيثِ؟', 'النبي ﷺ', 'ٱلرَّحْمَٰن', 'abc 123'])('uses the normal font for %s', (text) =>
     expect(html(text)).not.toContain('font-quran'))
+  // Sahih al-Bukhari 1, the beginning, as in the sample file of the owner
+  it('uses the second font for a hadith between « » with tashkeel', () =>
+    expect(html('من راوي حديث «إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ»؟')).toContain('font-quran'))
+  it.each(['من صاحب كتاب «الموطأ»؟', 'ما معنى «السُّنَّة»؟', 'قال: «هذا نص بلا تشكيل»', 'مَنْ قَالَ هَذَا الْقَوْلَ؟ «نعم»'])(
+    'keeps the normal font for %s', (text) => expect(html(text)).not.toContain('font-quran'))
+
   it('uses one font for the whole question', () => {
     const question = ['ما معنى ﷻ؟', 'سنة']
     for (const text of question) expect(html(text, question)).toContain('font-quran')
