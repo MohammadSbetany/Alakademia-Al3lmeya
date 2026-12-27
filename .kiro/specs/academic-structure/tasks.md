@@ -267,7 +267,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: both classes with their study years; what stays, moves, ends and is new, today and with a date in the past semester; new subjects are selected if their semester has not ended; no internal data in the page response
   - _Requirements: 4.6, 13.1, 13.6, 13.8_
 
-- [ ] 34. Build the page for a single subject
+- [x] 34. Build the page for a single subject
   - Also used for replacing a subject.
   - Files: `src/app/admin/students/[id]/subjects/add/page.tsx`, `src/components/academics/SingleSubjectForm.tsx`, `tests/integration/academics/pages-single-subject.test.ts`
   - Tests: only classes that the offering serves; the note about an earlier class for a repeat; the counted year has no value when no rule gives one, and shows the year of the rule otherwise

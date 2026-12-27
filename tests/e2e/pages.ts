@@ -98,6 +98,12 @@ export const PAGES: PageRow[] = [
     path: ({ student }) => `/admin/students/${student}/transfer`,
     heading: messages.academics.new.transfer,
   },
+  {
+    folder: 'admin/students/[id]/subjects/add',
+    allow: 'ADMIN',
+    path: ({ student }) => `/admin/students/${student}/subjects/add`,
+    heading: messages.academics.new.addSubject,
+  },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },
 ]
