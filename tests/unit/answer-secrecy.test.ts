@@ -58,10 +58,10 @@ describe('the search', () => {
   })
 
   it('leaves out only the imports that are types', () => {
-    const access = 'lib/exams/access.ts'
+    const locks = 'lib/question-bank/locks.ts'
     expect(importsOf('lib/question-bank/outcome.ts', { values: true })).toEqual([])
     expect(importsOf('lib/question-bank/outcome.ts')).toContain('lib/question-bank/content.ts')
-    expect(importsOf(access, { values: true })).toEqual(importsOf(access)) // `{ fail, type Change }` stays
-    expect(importsIn(`export type A = 'x'\nimport { db } from '@/lib/db'`, access)).toEqual(['lib/db/index.ts'])
+    expect(importsOf(locks, { values: true })).toEqual(importsOf(locks)) // `{ readClock, type Change }` stays
+    expect(importsIn(`export type A = 'x'\nimport { db } from '@/lib/db'`, locks)).toEqual(['lib/db/index.ts'])
   })
 })

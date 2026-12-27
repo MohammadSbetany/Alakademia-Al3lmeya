@@ -42,7 +42,9 @@ src/lib/exams/
 ├── index.ts
 ├── access.ts           # Lock of an exam, rights and the common beginning of every operation
 ├── rules.ts            # States, dates, what is missing, merging of settings. Pure
-├── operations.ts       # Exams and their questions
+├── operations.ts       # Exams: creating, settings, states
+├── questions.ts        # The questions of an exam
+├── input.ts            # Dates, percentages and points from the forms
 ├── makeups.ts          # Makeup exams and requests
 ├── intro.ts            # Questions before the exam
 └── started.ts          # 10.12 and 16.7: spec 7 fills it
@@ -968,7 +970,7 @@ Spec 7 adds each of its pages, actions and routes to the list of this test, and 
 
 - The student sends the IDs of the rows with the answers. If admin changed the list meanwhile, the IDs do not fit, and ET 18.5 applies without a version number.
 - "نسخ من امتحان آخر" (16.5) only fills the form with the questions of the other exam and `id: null`. Nothing is saved before admin saves.
-- They cannot be mixed up with exam questions: another table, other names (`IntroInput`, `ExamIntroQuestion`), no relation to the bank, and no function of `lib/exams/operations.ts` accepts them (16.6). No warning W28 (16.7). `missingFor` does not know them.
+- They cannot be mixed up with exam questions: another table, other names (`IntroInput`, `ExamIntroQuestion`), no relation to the bank, and no function of `lib/exams/questions.ts` accepts them (16.6). No warning W28 (16.7). `missingFor` does not know them.
 - Boxes are identified by their place in the row, because a row never changes.
 
 ## 11. Pages and actions
@@ -1064,7 +1066,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 | `useChange` (AS) | Gets the third result of `SaveOutcome`, `adminOnly`, and "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى" when the request fails, with all values kept (3.9) |
 
 - All as cards at 360 px. The correct option has the words "الإجابة الصحيحة", never only a color (13.8). State and difficulty are `StatusBadge` with text.
-- Date and time are two fields, as in LA. The action changes them into a moment with `hebronMoment(day, time)`, and pages show the moment as Hebron time again, so the shown time stays the same after a clock change (9.1). In the night of the clock change, an hour that comes twice means the first one, and a skipped time becomes one hour later; the confirmation of 9.5 shows it. Tested for every day of 5 years and every minute around both changes of 2026.
+- Date and time are two fields, as in LA. Both empty: no date yet. Only one of them: "التاريخ ووقت البداية ووقت النهاية مطلوبة" (LA 2.3). The action changes them into a moment with `hebronMoment(day, time)`, and pages show the moment as Hebron time again, so the shown time stays the same after a clock change (9.1). In the night of the clock change, an hour that comes twice means the first one, and a skipped time becomes one hour later; the confirmation of 9.5 shows it. Tested for every day of 5 years and every minute around both changes of 2026.
 - Links in the bottom navigation: teacher "الامتحانات"; everything else on the dashboard.
 
 ## 12. Permissions
