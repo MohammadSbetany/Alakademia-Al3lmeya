@@ -291,7 +291,7 @@ const ACTIONS: Record<string, Record<string, Row>> = {
     },
     recordYearResultAction: {
       make: async () => ({ memberships: [{ id: (await inClass()).id, shown: null }], result: 'PASSED' }),
-      warns: 'W13', entries: ['year_result_recorded'],
+      warns: 'W13 W53', entries: ['year_result_recorded'],
     },
     withdrawYearResultAction: {
       make: async () => ({ membershipId: await waiting(), shown: 'PASSED' }), warns: '',
