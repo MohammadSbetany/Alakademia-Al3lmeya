@@ -8,7 +8,6 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 - Spec 1, `foundation-auth`: tasks 1 to 36, 38, 43 and 44 are on `master` and reviewed. Next: 39 and 40 (browser tests of the account pages and permissions), 37 and 41 (with the project owner), 42.
 - Spec 2, `academic-structure`: tasks 1 to 14 of 58 are on `master` and reviewed (no new migration since task 2). Next: phase 4 (pages, Sonnet) and phase 5 (server, Opus). Open for phase 4: W2 names the semester and W3 the subject.
 - Document agents: design of spec 6. All requirements are written.
-- 2026-12-27: nine subagents were restarted after the usage limit. From now on at most 3 at the same time: start a new one only when fewer than 3 are running.
 - Waiting for the project owner: nothing.
 
 ## Specs
@@ -32,7 +31,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 
 ## How we work
 
-- The main chat is project manager and technical lead. Subagents write requirements, design, tasks, code and tests. Since 2026-12-27 at most 3 subagents run at the same time. There are always separate subagents that test the work of the others and fix the faults. Each one that changes code has its own Git worktree and branch (`lane/...`), and the main chat reviews and merges into `master`. The common rules are in [agent-rules.md](agent-rules.md).
+- The main chat is project manager and technical lead. Subagents write requirements, design, tasks, code and tests. More than 3 subagents may run at the same time again (2026-12-27); about 6 is a good number for the usage limit and the computer. There are always separate subagents that test the work of the others and fix the faults. Each one that changes code has its own Git worktree and branch (`lane/...`), and the main chat reviews and merges into `master`. The common rules are in [agent-rules.md](agent-rules.md).
 - For each spec: requirements, design, tasks, then code. The main chat reviews and approves each stage.
 - Opus for design, database, security, login, exams and grades. Sonnet for normal pages, seeds and browser tests. Haiku for small text jobs. A separate reviewer checks login, permissions, exams, grades and results.
 - One local commit per finished task. Never delete, skip or weaken a test. If an approved spec is wrong, correct it before the code.
