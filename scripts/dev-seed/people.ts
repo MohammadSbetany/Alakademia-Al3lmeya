@@ -35,6 +35,8 @@ export const MORE_STUDENTS = {
   notRecited: account(14, 'STUDENT', 'طالب تجريبي لم يسمّع'),
   newcomer: account(15, 'STUDENT', 'طالب تجريبي بلا صف'),
   undecided: account(16, 'STUDENT', 'طالب تجريبي ينتظر القرار'),
+  topScorer: account(17, 'STUDENT', 'طالب تجريبي متفوق'),
+  secondYearEvening: account(18, 'STUDENT', 'طالب تجريبي سنة ثانية مسائي'),
 }
 
 type Name = keyof typeof ACCOUNTS | keyof typeof MORE_STUDENTS

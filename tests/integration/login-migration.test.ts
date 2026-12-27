@@ -111,6 +111,6 @@ it('is ready for new accounts, after all later migrations', async () => {
   migrate(() => true)
   if (process.env.TEST_SITE_DATABASE_URL) await giveSiteRights(testDatabase().url)
   expect(await runScript('seed:dev')).toMatchObject({ status: 0, stderr: '' })
-  // 30 from before, and the 16 of the seed
-  expect(await db.user.count()).toBe(46)
+  // 30 from before, and the 18 of the seed
+  expect(await db.user.count()).toBe(48)
 })

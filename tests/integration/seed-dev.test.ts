@@ -69,7 +69,7 @@ describe('the development seed', { timeout: 60_000 }, () => {
       'STUDENT',
       'STUDENT',
     ])
-    expect(all.slice(6).map((user) => user.role)).toEqual(Array(10).fill('STUDENT'))
+    expect(all.slice(6).map((user) => user.role)).toEqual(Array(12).fill('STUDENT'))
     for (const user of all) expect(user.deactivatedAt).toBeNull()
     for (const user of all.slice(0, 6)) expect(result.stdout).toContain(user.phoneNumber)
     // Nothing was left out
@@ -129,7 +129,7 @@ describe('the development seed', { timeout: 60_000 }, () => {
         db.bookUpload.count(), db.auditLog.count(),
       ])
     const before = await counts()
-    expect(before.slice(0, 9)).toEqual([2, 6, 5, 10, 11, 10, 1, 1, 0])
+    expect(before.slice(0, 9)).toEqual([2, 6, 6, 11, 13, 10, 1, 1, 0])
     expect(await seed()).toMatchObject({ status: 0, stderr: '' })
     expect(await counts()).toEqual(before)
   })

@@ -34,7 +34,7 @@ const SUBJECTS = {
   sira: 'السيرة (تجريبي)',
   nahw: 'النحو (تجريبي)',
 }
-const CLASSES = {
+export const CLASSES = {
   main: 'صف تجريبي',
   evening: 'صف تجريبي مسائي',
   second: 'صف تجريبي سنة ثانية',
@@ -84,7 +84,7 @@ async function subject(ctx: ChangeContext, name: string): Promise<string> {
   return found?.id ?? (await done(() => createSubject(ctx, { name }))).id
 }
 
-async function klass(ctx: ChangeContext, name: string, academicYearId: string, studyYear: StudyYear): Promise<string> {
+export async function klass(ctx: ChangeContext, name: string, academicYearId: string, studyYear: StudyYear): Promise<string> {
   const values = { name, academicYearId, studyYear, subjects: [] }
   return (await findClass(name))?.id ?? (await done((confirmed) => createClass(ctx, { ...values, confirmed }))).id
 }
@@ -92,7 +92,7 @@ async function klass(ctx: ChangeContext, name: string, academicYearId: string, s
 type Wanted = { classId: string; subjectId: string; semester: Semester; shared?: string; moveOn?: boolean }
 
 /** The offering of this subject in the class. `moveOn`: one in an earlier semester is not enough */
-async function offering(
+export async function offering(
   ctx: ChangeContext,
   { classId, subjectId, semester, shared, moveOn = false }: Wanted
 ): Promise<string> {
@@ -120,7 +120,7 @@ async function teacher(ctx: ChangeContext, { id: teacherId }: Person, offeringId
 const hasClass = async ({ id }: Person) => (await db.classMembership.findFirst({ where: { studentId: id } })) !== null
 
 /** A student whom someone has put into a class by hand stays there, and gets the subjects that are missing one by one */
-async function join(ctx: ChangeContext, student: Person, classId: string, offeringIds: string[]): Promise<void> {
+export async function join(ctx: ChangeContext, student: Person, classId: string, offeringIds: string[]): Promise<void> {
   const studentId = student.id
   const had = await db.enrollment.findMany({ where: { studentId, offeringId: { in: offeringIds } } })
   const missing = offeringIds.filter((id) => !had.some((enrollment) => enrollment.offeringId === id))
