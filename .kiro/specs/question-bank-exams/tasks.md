@@ -323,7 +323,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: medium chosen and no correct answer; errors keep the values; twin and saved version shown above the values; "إضافة السؤال"; lost connection; after an edit the list of exams with links; versions with person, time and "صُحّح في امتحان فقط"; hide and show with confirmation
   - _Requirements: 3.2, 3.3, 3.7, 3.8, 3.9, 4.2, 4.4, 4.5, 4.8_
 
-- [ ] 31. Build the bank pages of the teacher
+- [x] 31. Build the bank pages of the teacher
   - The link on the dashboard now; the link on the offering page when AS 48 is built (else task 43 adds it).
   - Files: `src/app/teacher/question-bank/page.tsx`, `src/app/teacher/question-bank/[subjectId]/page.tsx`, `src/app/teacher/question-bank/[subjectId]/questions/[id]/page.tsx`, `src/app/teacher/dashboard/page.tsx`, `tests/integration/question-bank/pages-teacher.test.ts`
   - Tests: only banks of open assignments; no import and no versions in the response; hide only own; foreign and unknown subject give the same answer

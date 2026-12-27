@@ -3,7 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import type { TestInfo } from '@playwright/test'
 import { PrismaClient, type Role } from '../../src/generated/prisma/client'
 import { questionKeys } from '../../src/lib/question-bank/text'
-import type { Account } from './accounts'
+import { ADMIN, TEACHER, type Account } from './accounts'
 import { e2eDatabase, e2eEnv } from './env'
 
 /** To prepare accounts, and to read what the pages must never show */
@@ -106,8 +106,19 @@ export async function insertClass(testInfo: TestInfo, group: number) {
   })
   const questionText = `سؤال فحص ${code}`
   const question = await insertQuestion(subjectId, student, questionText)
+  // Another subject, that TEACHER teaches, so what only admin may see stays without a teacher
+  const { id: teacherSubject } = await db.subject.create({ data: { name: `مادة المعلم ${code}` } })
+  const taught = await db.offering.create({ data: { subjectId: teacherSubject, academicYearId: year, semester: 'FIRST' } })
+  const [teacher, admin] = await Promise.all(
+    [TEACHER, ADMIN].map(({ phoneNumber }) => db.user.findFirstOrThrow({ where: { phoneNumber }, select: { id: true } }))
+  )
+  await db.teacherAssignment.create({
+    data: { offeringId: taught.id, teacherId: teacher.id, startedOn: day(2026, '09-01'), startedById: admin.id },
+  })
+  const teacherQuestionText = `سؤال المعلم ${code}`
+  const teacherQuestion = await insertQuestion(teacherSubject, teacher.id, teacherQuestionText)
   return {
     year, klass, offering, student, className, subjectName, studentName: person.fullName, subject: subjectId, question,
-    questionText,
+    questionText, teacherSubject, teacherQuestion, teacherQuestionText,
   }
 }

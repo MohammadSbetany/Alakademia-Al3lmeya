@@ -29,6 +29,10 @@ export type Ids = {
   subject: string
   question: string
   questionText: string
+  /** A bank of a subject that TEACHER teaches */
+  teacherSubject: string
+  teacherQuestion: string
+  teacherQuestionText: string
 }
 
 export type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -122,6 +126,19 @@ export const PAGES: PageRow[] = [
     heading: messages.academics.new.addSubject,
   },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
+  { folder: 'teacher/question-bank', allow: 'TEACHER', heading: messages.questionBank.title },
+  {
+    folder: 'teacher/question-bank/[subjectId]',
+    allow: 'TEACHER',
+    path: ({ teacherSubject }) => `/teacher/question-bank/${teacherSubject}`,
+    heading: messages.questionBank.title,
+  },
+  {
+    folder: 'teacher/question-bank/[subjectId]/questions/[id]',
+    allow: 'TEACHER',
+    path: ({ teacherSubject, teacherQuestion }) => `/teacher/question-bank/${teacherSubject}/questions/${teacherQuestion}`,
+    heading: messages.questionBankNew.question,
+  },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },
 ]
 
