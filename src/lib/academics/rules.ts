@@ -1,7 +1,9 @@
 import type { CountedYearSource, MembershipKind, Semester } from '@/generated/prisma/client'
 import type { MessageKey } from '@/lib/i18n'
 import type { Day } from './calendar'
-import type { ClassState, EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear, YearDates } from './state'
+import type {
+  ClassState, EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear, YearDates,
+} from './state'
 import type { Warning } from './warnings'
 
 // Pure functions: the pages, the previews and the operations use the same rules.

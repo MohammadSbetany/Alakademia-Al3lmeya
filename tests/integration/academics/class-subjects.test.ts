@@ -110,6 +110,12 @@ describe('addClassSubject', () => {
     await confirm('W3', (confirmed) => add(c, 'فقه@2', { confirmed }))
   })
 
+  it('does not show W2 again when the other semester has more than 3 subjects', async () => {
+    const c = await klass(thisYear, 1, ['أ@1', 'ب@1', 'ت@1', 'ث@1'])
+    expect(codes(await add(c, 'ج@2'))).toBe('saved')
+    expect(codes(await unchanged(() => add(c, 'ج@1')))).toBe('W2 W3')
+  })
+
   it('refuses an offering that does not fit, a stopped subject, and IDs that do not exist', async () => {
     const [c, past] = [await klass(thisYear, 1, []), await klass(lastYear, 1, ['صرف@1'])]
     expect(codes(await unchanged(() => add(c, 'صرف@1', { offeringId: past.o['صرف@1'] })))).toBe('academics.offeringDoesNotFit')

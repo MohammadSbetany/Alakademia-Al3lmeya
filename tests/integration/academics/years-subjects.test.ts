@@ -292,8 +292,9 @@ describe('updateSubject', () => {
     expect(stoppedAt?.toISOString()).toMatch(/^2030-10-01T/)
     expect(codes(await unchanged(stop))).toBe('saved') // The same request twice
 
-    expect((await entriesOf(() => updateSubject(today(), { id, name: 'البلاغة' }))).entries).toHaveLength(1)
-    expect(await db.subject.findUnique({ where: { id } })).toMatchObject({ stoppedAt }) // Still stopped
+    const later = at(admin, '2030-11-01')
+    expect((await entriesOf(() => updateSubject(later, { id, name: 'البلاغة' }))).entries).toHaveLength(1)
+    expect(await db.subject.findUnique({ where: { id } })).toMatchObject({ stoppedAt }) // Still stopped since then
 
     const again = await entriesOf(() => updateSubject(today(), { id, stopped: false }))
     const back = { subjectId: id, old: { stopped: true }, new: { stopped: false } }
