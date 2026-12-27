@@ -288,7 +288,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: first and last page buttons; arrow keys; 0123 and ٠١٢٣ (with `convertArabicDigits`); wrong numbers; never more than 2 pages ahead, and a jump cancels them; `isImageDecoderSupported` is one constant
   - _Requirements: 9.2, 9.3, 9.5, 9.6, 9.7, 9.8, 9.9, 10.1, 10.4, 10.5_
 
-- [ ] 28. Add zoom, moving and swipes
+- [x] 28. Add zoom, moving and swipes
   - Own code with pointer events, 1 to 4 times, `touch-action: none`. Redraw after zooming, at most 16 million pixels. Put the gesture arithmetic in pure functions.
   - Files: `src/components/books/gestures.ts`, `src/components/books/PageCanvas.tsx`, `src/components/books/BookReader.tsx`, `tests/unit/books/gestures.test.ts`
   - Tests: swipe of 49 and 50px, more high than wide; direction; no page change when zoomed; limits of moving; pinch and buttons stop at 1 and 4; the pixel limit

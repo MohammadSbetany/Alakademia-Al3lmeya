@@ -73,7 +73,7 @@ describe('BookReader', () => {
     await drawn(3)
     expect(screen.getByRole('img', { name: position(3) })).toBeTruthy()
     expect(screen.getByText(position(3)).getAttribute('aria-live')).toBe('polite')
-    expect(screen.queryByText(texts.pageLoading)).toBeNull()
+    await waitFor(() => expect(screen.queryByText(texts.pageLoading)).toBeNull())
   })
 
   it('disables the previous button on the first page and the next one on the last', async () => {
@@ -198,6 +198,63 @@ describe('BookReader', () => {
     await settle()
     expect(engine).toEqual({ created: 1, destroyed: 1, closed: 2 })
     expect([canvas.width, canvas.height]).toEqual([0, 0])
+  })
+})
+
+describe('BookReader, zoom and swipes', () => {
+  const area = () => screen.getByRole('img').parentElement!
+  // jsdom has no PointerEvent
+  const pointer = (type: string, x: number, y: number, id = 1) => {
+    const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 })
+    Object.defineProperty(event, 'pointerId', { value: id })
+    act(() => void area().dispatchEvent(event))
+  }
+  const swipe = (dx: number, dy = 0) => {
+    pointer('pointerdown', 200, 200)
+    pointer('pointermove', 200 + dx, 200 + dy)
+    pointer('pointerup', 200 + dx, 200 + dy)
+  }
+
+  it('turns the page with a swipe, from left to right to the next one', async () => {
+    open(3)
+    await drawn(3)
+    swipe(80)
+    await drawn(4)
+    swipe(-80)
+    await drawn(3)
+    swipe(49)
+    swipe(60, 90)
+    expect(screen.getByText(position(3))).toBeTruthy()
+  })
+
+  it('zooms with the buttons up to 4 times, and then a drag does not turn the page', async () => {
+    open(3)
+    await drawn(3)
+    expect(button(texts.zoomOut).disabled).toBe(true)
+    fireEvent.click(button(texts.zoomIn))
+    expect(button(texts.zoomOut).disabled).toBe(false)
+    expect(area().className).toContain('touch-none')
+    swipe(200)
+    expect(screen.getByText(position(3))).toBeTruthy()
+    for (let i = 0; i < 4; i++) fireEvent.click(button(texts.zoomIn))
+    expect(button(texts.zoomIn).disabled).toBe(true)
+    expect(document.activeElement).toBe(button(texts.zoomOut))
+    // Another page is not zoomed
+    fireEvent.click(button(texts.nextPage))
+    expect(button(texts.zoomOut).disabled).toBe(true)
+    expect(area().className).toContain('touch-pan-y')
+  })
+
+  it('zooms with two fingers without turning the page', async () => {
+    open(3)
+    await drawn(3)
+    pointer('pointerdown', 100, 200, 1)
+    pointer('pointerdown', 200, 200, 2)
+    pointer('pointermove', 300, 200, 2)
+    pointer('pointerup', 300, 200, 2)
+    pointer('pointerup', 100, 200, 1)
+    expect(button(texts.zoomOut).disabled).toBe(false)
+    expect(screen.getByText(position(3))).toBeTruthy()
   })
 })
 

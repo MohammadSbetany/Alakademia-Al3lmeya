@@ -5,11 +5,20 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { fillText, messages } from '@/lib/i18n'
 import { convertArabicDigits } from '@/lib/security/normalize'
-import { PageCanvas } from './PageCanvas'
+import { MAX_ZOOM, ZOOM_STEP } from './gestures'
+import { PageCanvas, type PageControls } from './PageCanvas'
 import { createPageStore, type PageFailure } from './page-store'
 import { createPdfEngine, type PdfEngine } from './pdf'
 
 const texts = messages.books
+// One press of an arrow key on a zoomed page
+const MOVE_PX = 80
+const ARROWS: Record<string, [number, number]> = {
+  ArrowUp: [0, MOVE_PX],
+  ArrowDown: [0, -MOVE_PX],
+  ArrowLeft: [MOVE_PX, 0],
+  ArrowRight: [-MOVE_PX, 0],
+}
 
 type Props = { fileId: string; pageCount: number; title: string; startPage: number }
 
@@ -54,6 +63,10 @@ function Reader({ fileId, pageCount, title, startPage }: Props) {
   const [invalid, setInvalid] = useState(false)
   const previousButton = useRef<HTMLButtonElement>(null)
   const nextButton = useRef<HTMLButtonElement>(null)
+  const [zoom, setZoom] = useState(1)
+  const controls = useRef<PageControls>(null)
+  const zoomInButton = useRef<HTMLButtonElement>(null)
+  const zoomOutButton = useRef<HTMLButtonElement>(null)
   const { store, getEngine } = useResources(fileId, pageCount)
 
   const key = `${page}:${attempt}`
@@ -76,18 +89,31 @@ function Reader({ fileId, pageCount, title, startPage }: Props) {
     [pageCount]
   )
 
-  // Arabic order: the next page is on the left
+  // Arabic order: the next page is on the left. On a zoomed page, up and down move inside the page,
+  // and with Shift also left and right
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
       if (event.target instanceof HTMLInputElement) return
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      const arrow = ARROWS[event.key]
+      const sideways = event.key === 'ArrowLeft' || event.key === 'ArrowRight'
+      if (event.key === '+' || event.key === '=') controls.current?.zoomBy(ZOOM_STEP)
+      else if (event.key === '-') controls.current?.zoomBy(1 / ZOOM_STEP)
+      else if (sideways && !event.shiftKey) turn(event.key === 'ArrowLeft' ? 1 : -1)
+      else if (arrow && zoom > 1) controls.current?.move(...arrow)
+      else return
       event.preventDefault()
-      turn(event.key === 'ArrowLeft' ? 1 : -1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [turn])
+  }, [turn, zoom])
+
+  function pressZoom(factor: number) {
+    // As with the page buttons: the focus must not stay on a button that becomes disabled
+    if (zoom * factor >= MAX_ZOOM) zoomOutButton.current?.focus()
+    if (zoom * factor <= 1) zoomInButton.current?.focus()
+    controls.current?.zoomBy(factor)
+  }
 
   function press(step: number) {
     // A button that becomes disabled loses the focus, so the other one takes it
@@ -113,9 +139,19 @@ function Reader({ fileId, pageCount, title, startPage }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <h1 className="text-xl font-bold">{title}</h1>
-      <p aria-live="polite" className="font-bold">
-        {position}
-      </p>
+      <div className="flex items-center justify-between gap-2">
+        <p aria-live="polite" className="font-bold">
+          {position}
+        </p>
+        <div className="flex gap-2">
+          <Button ref={zoomOutButton} variant="secondary" disabled={zoom <= 1} onClick={() => pressZoom(1 / ZOOM_STEP)}>
+            {texts.zoomOut}
+          </Button>
+          <Button ref={zoomInButton} variant="secondary" disabled={zoom >= MAX_ZOOM} onClick={() => pressZoom(ZOOM_STEP)}>
+            {texts.zoomIn}
+          </Button>
+        </div>
+      </div>
       <form onSubmit={goTo} noValidate className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <Input
@@ -137,9 +173,12 @@ function Reader({ fileId, pageCount, title, startPage }: Props) {
       </form>
 
       <PageCanvas
+        ref={controls}
         engine={getEngine}
         bytes={current.bytes ?? null}
         label={position}
+        onZoom={setZoom}
+        onSwipe={turn}
         onDrawn={() => {
           setLoad({ ...current, drawn: true })
           void store.loadAhead(page)
