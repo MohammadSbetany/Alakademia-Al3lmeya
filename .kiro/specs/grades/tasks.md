@@ -298,7 +298,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: total while typing; the line of 2.4; old and new grade in the dialog; source of each grade
   - _Requirements: 1.3, 2.2, 2.4, 5.7, 13.4_
 
-- [ ] 29. Show the grades on the offering page of the teacher (Sonnet)
+- [x] 29. Show the grades on the offering page of the teacher (Sonnet)
   - **Needs:** tasks 23, 27; AS 48 or the offering page of LA
   - Design: §11.2
   - Files: `src/app/teacher/offerings/[id]/page.tsx`, `tests/integration/grades/pages-teacher.test.ts`

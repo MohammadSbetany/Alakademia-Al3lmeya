@@ -908,6 +908,7 @@ export const messages = {
     cleared: 'أُزيلت العلامة', // N
     noSubmissionInList: 'لم يُقدَّم الامتحان: 0', // N
     // Pages of staff
+    subjectGrade: 'علامة المادة', // N
     activitiesTitle: 'علامات الأنشطة', // N
     notSaved: 'لم تُحفظ: {grade}', // N
     maxChanged: 'تغيّرت نسبة الأنشطة إلى {max}%. راجع العلامات المكتوبة ثم احفظها', // N

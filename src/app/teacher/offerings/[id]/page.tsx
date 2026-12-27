@@ -11,6 +11,8 @@ import { TextLink } from '@/components/ui/TextLink'
 import { getTeacherOffering } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { bookFinder } from '@/lib/books'
+import { db } from '@/lib/db'
+import { teacherGrades } from '@/lib/db/queries/grade-pages'
 import { getOfferingExams } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
 import { getTeacherOfferingLectures } from '@/lib/lectures'
@@ -36,6 +38,7 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
   const found = await getTeacherOfferingLectures(user.id, offering.id, studentIds, query)
   if (!found) redirect('/403')
   const { lectures, counts } = found
+  const grades = await teacherGrades(db, user.id, offering.id, studentIds, new Date())
   const exams = await getOfferingExams({ id: user.id, role: 'TEACHER' }, offering.id, query)
   // The address of each list keeps what the list of students shows, and the page of the other list
   const href = (ofLectures: number, ofExams: number) =>
@@ -70,7 +73,7 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
           {messages.grades.activitiesTitle}
         </ButtonLink>
         <OfferingExams area="teacher" offeringId={offering.id} exams={exams} href={(number) => href(lectures.page, number)} />
-        <OfferingStudents offering={offering} counts={counts} lecturePage={lectures.page} examPage={exams.page} />
+        <OfferingStudents offering={offering} counts={counts} grades={grades} lecturePage={lectures.page} examPage={exams.page} />
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold">{messages.lectures.page.lectures}</h2>
           {lectures.items.length === 0 && <p className="text-muted">{messages.lectures.noLectures}</p>}
