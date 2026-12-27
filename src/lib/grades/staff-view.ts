@@ -1,6 +1,6 @@
 import { hundredths } from './display'
 import { compare, ZERO } from './fraction'
-import { partialText, partName, partText, totalText } from './student-view'
+import { partialText, partName, partText, totalText, withShownGrade } from './student-view'
 import { isReady, subjectGrade, type EnrollmentFact, type GradedPart, type Source, type SubjectGrade } from './subject'
 
 // The rows of an offering for a teacher and for admin (Requirement 13). A new field for a teacher needs a look at 13.3 first
@@ -31,7 +31,7 @@ const toRow = (e: EnrollmentFact, g: SubjectGrade, parts: GradedPart[]) => ({
 export function teacherRow(e: EnrollmentFact): TeacherRow | null {
   if (e.endedOn || e.mistake) return null
   const g = subjectGrade(e)
-  const parts = g.parts.map((p) => (!p.exam || g.final || p.grade?.shown ? p : { ...p, grade: null, worth: null }))
+  const parts = g.parts.map((p) => (!p.exam || g.final ? p : withShownGrade(e, p)))
   return { ...toRow(e, g, parts), parts: parts.map(toPart) }
 }
 

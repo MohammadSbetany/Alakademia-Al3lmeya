@@ -5,7 +5,7 @@ import { fillText, messages } from '@/lib/i18n'
 import { newestFirst, studentGrades } from './averages'
 import { gradeText, hundredths } from './display'
 import { compare, sum, whole, ZERO, type Fraction } from './fraction'
-import { subjectGrade, worth, type EnrollmentFact, type GradedPart, type SubjectGrade } from './subject'
+import { shownGrade, subjectGrade, worth, type EnrollmentFact, type GradedPart, type SubjectGrade } from './subject'
 
 // The only file that turns facts into something for a student (12.3, 14.5). It returns texts, never a fact, a fraction or an ID.
 // Everything that a student gets, and the question "does a student see this change" (W49), come from studentSubject()
@@ -37,6 +37,13 @@ export function partText({ grade, percentage }: Pick<GradedPart, 'grade' | 'perc
   return gradeText(worth(grade, max), max)
 }
 
+/** An exam with the grade that a student or teacher may see before the release of the subject grade */
+export function withShownGrade(e: EnrollmentFact, p: GradedPart): GradedPart {
+  const grade = shownGrade(e, p)
+  return { ...p, grade, worth: grade && worth(grade, p.percentage) }
+}
+const without = (p: GradedPart): GradedPart => ({ ...p, grade: null, worth: null })
+
 // ---- The student ----
 
 export type StudentPart = { name: string; percentage: string; grade: string | null; note: 'NOT_COUNTED' | 'NOT_SUBMITTED' | null }
@@ -54,17 +61,17 @@ export type StudentSubject =
 export function studentSubject(e: EnrollmentFact, g = subjectGrade(e)): StudentSubject | null {
   if (e.mistake) return null
   if (e.endedOn && e.transferredTo) return { state: 'MOVED' }
-  const maySee = ({ grade, exam }: GradedPart) => {
-    if (!grade) return false
-    if (g.final) return true
-    // 8.9: what the student submitted, and the activities. A missing submission of a student who left is not shown as 0
-    if (e.endedOn) return exam ? grade.shown && !grade.missing : true
-    return grade.shown
+  const seen = (p: GradedPart): GradedPart => {
+    if (g.final) return p
+    if (!p.exam) return e.endedOn ? p : without(p) // 8.9
+    const shown = withShownGrade(e, p)
+    // 8.9: only what the student submitted. A missing submission of a student who left is not shown as 0
+    return e.endedOn && shown.grade?.missing ? without(p) : shown
   }
   const parts = g.parts
     // A draft is not mentioned (QE 9.7), unless it is a part of the final grade
     .filter((p) => p.type !== 'ADDITIONAL' || p.exam!.published || (g.final && counts(p)))
-    .map((p) => (maySee(p) ? p : { ...p, grade: null, worth: null }))
+    .map(seen)
   return {
     state: g.final ? 'FINAL' : 'PARTIAL',
     grade: g.final ? totalText(g, e.offering.passMark) : partialText(parts),

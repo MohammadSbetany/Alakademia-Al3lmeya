@@ -855,7 +855,7 @@ The exact texts for AS are in [spec2-changes.md](spec2-changes.md): 8.11 and 14.
 | One file for students | Pages of students call only `studentPage()` and `studentSubject()`. They return texts, no fact, no fraction, no ID of an exam |
 | Averages | Use only final grades. A student who has a final grade already sees all its parts, so an average shows nothing new |
 | No trace of a preparation | A student sees no "ready", no number of missing parts, no draft of an additional exam, no time and no person (12.7, 14.5) |
-| Hidden admin grade | An admin grade of an exam without released results is hidden from the student until the release of the subject grade (12.3), and from teachers too, because the source would show who entered it (13.3) |
+| Hidden admin grade | An admin grade of an exam without released results is hidden from the student until the release of the subject grade (12.3), and from teachers too, because the source would show who entered it (13.3). What would be there without it stays visible (`shownGrade()`): a grade from the old class must not disappear at the moment when admin enters one (14.5) |
 | Teachers | `teacherRow()` has a fixed list of fields, and is null for a student who left or was added by mistake. No average, repeat, other offering or person (13.3) |
 | Answers of refused actions | The text only, the same for an ID that does not exist (14.3) |
 
@@ -865,6 +865,7 @@ export function studentSubject(e: EnrollmentFact, g = subjectGrade(e)): StudentS
   if (e.mistake) return null
   if (e.endedOn && e.transferredTo) return { state: 'MOVED' }
   const left = e.endedOn !== null
+  // The code asks shownGrade() for exams, see the table above
   const visible = (p: GradedPart) => {
     if (!p.grade) return false
     if (g.final) return true
