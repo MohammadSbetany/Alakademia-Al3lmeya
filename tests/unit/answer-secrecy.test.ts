@@ -15,11 +15,15 @@ const READERS: string[] = [
   'lib/db/queries/question-versions.ts',
 ]
 
-/** The queries that student pages use. All files in app/student/ are added below */
+/** The only files outside app/admin/ and app/teacher/ that may reach them: actions and routes for admin and teachers */
+const STAFF = ['app/actions/question-bank.ts']
+
+/** The queries that student pages use. All other files in app/ are added below, so no page, action or route is forgotten */
 const STUDENT_QUERIES = ['lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/practice-questions.ts']
 
 const readsAnswers = (source: string) => /answer_?keys?\b|import_?previews?\b/i.test(source)
-const studentFiles = [...sourceFiles.filter((file) => file.startsWith('app/student/')), ...STUDENT_QUERIES]
+const isForStudents = (file: string) => /^app\/(?!admin\/|teacher\/)/.test(file) && !STAFF.includes(file)
+const studentFiles = [...sourceFiles.filter(isForStudents), ...STUDENT_QUERIES]
 
 /** The files of `readers` that `file` reaches at runtime */
 const leaks = (file: string, readers: string[]) => reachedFrom(file, { values: true }).filter((found) => readers.includes(found))
@@ -44,6 +48,13 @@ describe('the correct answers', () => {
 })
 
 describe('the search', () => {
+  it.each([
+    'app/student/dashboard/page.tsx', 'app/exams/[id]/page.tsx', 'app/exams/[id]/attempt/page.tsx', 'app/actions/attempts.ts',
+    'app/api/attempts/[id]/route.ts', 'app/layout.tsx',
+  ])('counts %s as a file for students', (file) => {
+    expect(isForStudents(file)).toBe(true)
+  })
+
   it.each([
     'tx.answerKey.findMany()',
     'include: { versions: { include: { answerKey: true } } }',
