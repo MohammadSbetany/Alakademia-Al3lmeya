@@ -3,8 +3,8 @@
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import {
-  addStudents, authorizeChange, changeInput, endMembership, fail, markAddedByMistake, runAction, undoMembership,
-  type AddResult, type Outcome,
+  addStudents, authorizeChange, changeInput, endMembership, fail, markAddedByMistake, recordYearResult, runAction,
+  undoMembership, withdrawYearResult, type AddResult, type Outcome,
 } from '@/lib/academics'
 import { saveClassSearch, saveStudentSearch } from '@/lib/accounts'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -77,4 +77,23 @@ export async function searchStudentsAction(form: FormData): Promise<void> {
   // A new search starts on the first page. There, the new cookie alone renders the page again, and the
   // students who are chosen stay chosen: a redirect would empty the form
   if (page > 1) redirect(list ? `/admin/classes/${classId}` : `/admin/classes/${classId}/students/add`)
+}
+
+const yearResult = z.strictObject({
+  membershipIds: z.array(id).min(1).max(1_000),
+  result: z.enum(['PASSED', 'STAYED']),
+  confirmed,
+})
+
+/** The first result, or another one, for one or several students */
+export async function recordYearResultAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, yearResult, raw, recordYearResult)
+}
+
+export async function withdrawYearResultAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, oneMembership, raw, withdrawYearResult)
 }

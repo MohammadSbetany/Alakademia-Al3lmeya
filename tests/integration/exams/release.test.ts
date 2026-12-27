@@ -4,9 +4,10 @@ import { runChange } from '@/lib/academics/change'
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
 import { examReleases, resultsVisible, stateOf } from '@/lib/db/queries/exam-release'
-import { examState } from '@/lib/exams'
+import { cancelExam, examState, publishExam, restoreExam, unpublishExam } from '@/lib/exams'
 import { lockExam } from '@/lib/exams/access'
-import { as, newExam, newMakeup, newRequest, publish, school, T, type School } from './world'
+import { codes, saved } from '../academics/world'
+import { as, newExam, newMakeup, newQuestion, newRequest, publish, putIn, school, T, type School } from './world'
 
 const HOUR = 3_600_000
 const release = async (id: string, now: Date) => (await examReleases(db, [id], now)).get(id)!
@@ -154,18 +155,26 @@ describe('12.1 and 12.3: once released, it stays released', () => {
   })
 
   it.each([
-    ['returned to a draft', [{ publishedAt: null, releasedAt: null }]],
-    ['cancelled and restored as a draft', [{ cancelledAt: T('11-15T09:00') }, { cancelledAt: null, publishedAt: null, releasedAt: null }]],
-  ])('%s after the release: it waits for its new end again (P1)', async (_name, steps) => {
-    const s = await published()
-    for (const data of steps) await setExam(s, '11-15T09:00', data)
-    expect(await release(s.midterm, T('11-15T09:00'))).toMatchObject({ released: false, at: null })
-    await setExam(s, '11-15T10:00', { startsAt: T('11-29T09:00'), endsAt: T('11-29T12:00') })
-    await setExam(s, '11-15T11:00', { publishedAt: T('11-15T11:00') })
-    for (const now of ['11-15T11:00', '11-29T10:00', '11-30T11:59']) {
-      expect([now, await released(s.midterm, now), await sees(s, 0, now)]).toEqual([now, false, false])
+    ['returned to a draft', [unpublishExam]],
+    ['cancelled and restored as a draft', [cancelExam, restoreExam]],
+  ])('%s after the release: it waits for its new end again (P1)', async (_name, operations) => {
+    // Also when an earlier change had written the release down
+    for (const written of [false, true]) {
+      const s = await published()
+      await putIn(s.midterm, await newQuestion(s))
+      if (written) await setExam(s, '11-14T09:00', { durationMinutes: 50 })
+      expect(await released(s.midterm, '11-15T09:00')).toBe(true)
+      const admin = (now: string) => as(s.admin, 'ADMIN', T(now))
+      for (const run of operations) await saved(run(admin('11-15T09:00'), { examId: s.midterm, confirmed: [] }))
+      expect(await release(s.midterm, T('11-15T09:00'))).toMatchObject({ released: false, at: null })
+      expect(codes(await publishExam(admin('11-15T09:30'), { examId: s.midterm }))).toBe('exams.endPassed')
+      await setExam(s, '11-15T10:00', { startsAt: T('11-29T09:00'), endsAt: T('11-29T12:00') })
+      await saved(publishExam(admin('11-15T11:00'), { examId: s.midterm }))
+      for (const now of ['11-15T11:00', '11-29T10:00', '11-30T11:59']) {
+        expect([now, await released(s.midterm, now), await sees(s, 0, now)]).toEqual([now, false, false])
+      }
+      expect(await release(s.midterm, T('11-30T12:00'))).toMatchObject({ released: true, at: T('11-30T12:00') })
     }
-    expect(await release(s.midterm, T('11-30T12:00'))).toMatchObject({ released: true, at: T('11-30T12:00') })
   })
 
   it('a draft that keeps an old release in the database stays hidden all the same', async () => {

@@ -9,7 +9,7 @@ Every subagent reads this file first. It starts without memory of the project.
 ## Several agents work at the same time
 
 - Each builder and each reviewer that fixes code has its own Git worktree and branch. Work only there. Never change files in another worktree or in the main project folder.
-- Use your own database names, set with `TEST_DATABASE_URL`. They start with `alakademia_test_` and the name of your lane. The login is the one in `.env.example`. Never touch the databases of others, and never use `alakademia_dev`.
+- Use your own database names, set with `TEST_DATABASE_URL`. They start with `alakademia_test_` and the name of your lane. The login is the one in `.env.example`. Write `TEST_DATABASE_URL=…` in front of **every** test command, or use a small script that sets it: an `export` does not last until the next command, and without it the tests use the shared default database and disturb the others. Never touch the databases of others, and never use `alakademia_dev`.
 - Use your own port, never 3000. Stop only processes that you started, by their process ID. Never use `pkill` or `killall`.
 - The computer is shared. If a test about time fails, run it again alone before you decide. Never make a test weaker because of this.
 - If you need newer work from `master`, merge `master` into your branch. Never commit to `master`, never rebase, never push. The project manager merges your branch.

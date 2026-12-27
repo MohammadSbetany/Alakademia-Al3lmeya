@@ -72,6 +72,9 @@ export type EnrollmentState = {
   endActionId: string | null
 }
 
+/** The enrollment was with this earlier membership before it moved */
+export type MoveState = { enrollmentId: string; fromMembershipId: string }
+
 export type StudentState = {
   id: string
   name: string

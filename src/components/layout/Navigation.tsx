@@ -26,6 +26,21 @@ export function Navigation({ user }: { user: CurrentUser }) {
             <li>
               <NavLink href={dashboardPath(user.role)}>{messages.navigation.dashboard}</NavLink>
             </li>
+            {user.role === 'TEACHER' && (
+              <li>
+                <NavLink href="/teacher/offerings">{messages.academics.page.myOfferings}</NavLink>
+              </li>
+            )}
+            {user.role === 'STUDENT' && (
+              <>
+                <li>
+                  <NavLink href="/student/classes">{messages.academics.page.myClasses}</NavLink>
+                </li>
+                <li>
+                  <NavLink href="/student/subjects">{messages.academics.page.mySubjects}</NavLink>
+                </li>
+              </>
+            )}
             {user.role === 'ADMIN' && (
               <>
                 <li>

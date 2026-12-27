@@ -18,15 +18,22 @@ export function validateEnvOrExit() {
 const FIRST_CLEANUP_MS = 5 * 60 * 1000
 const CLEANUP_MS = 60 * 60 * 1000
 
-/** Removes old uploads of books every hour. A failure is only logged, and the next run tries again */
+/** Each one with what the log says when it fails. The imports are late, so a server without a database still starts */
+const JOBS: [string, (now: Date) => Promise<unknown>][] = [
+  ['The cleanup of import previews failed:', async (now) => (await import('@/lib/question-import')).deleteOldPreviews(now)],
+  ['The cleanup of book uploads failed:', async (now) => (await import('@/lib/books')).removeExpiredUploads(now)],
+]
+
+/** Removes old data every hour. A failure is only logged: the other jobs go on, and the next run tries again */
 export function startCleanup() {
   const later = (ms: number) => void setTimeout(run, ms).unref()
   const run = async () => {
-    try {
-      const { removeExpiredUploads } = await import('@/lib/books')
-      await removeExpiredUploads(new Date())
-    } catch (error) {
-      logUnexpectedError('The cleanup of book uploads failed:', error)
+    for (const [failure, job] of JOBS) {
+      try {
+        await job(new Date())
+      } catch (error) {
+        logUnexpectedError(failure, error)
+      }
     }
     later(CLEANUP_MS)
   }

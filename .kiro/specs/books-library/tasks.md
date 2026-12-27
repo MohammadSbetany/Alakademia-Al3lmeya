@@ -251,28 +251,28 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Sonnet. **Design:** §7.2, §7.4, §11. Every page: first `requireAuth()` and `requireRole()`, dynamic, no `style` attribute in server HTML, works at 360px, touch targets of 44px.
 
-- [ ] 23. Build the list of books
+- [x] 23. Build the list of books
   - `adminBooks` and the page, linked from the admin dashboard. Reuse `Pagination` and `StatusBadge`.
   - Missing: all of it.
-  - Files: `src/lib/books/lists.ts`, `src/lib/db/queries/books.ts`, `src/app/admin/books/page.tsx`, `src/app/admin/dashboard/page.tsx`, `tests/integration/books/pages-admin-list.test.ts`
+  - Files: `src/lib/book-admin/`, `src/lib/db/queries/book-pages.ts`, `src/app/admin/books/page.tsx`, `src/app/admin/dashboard/page.tsx`, `tests/integration/books/pages-admin-list.test.tsx`
   - Tests: every subject, also stopped ones; pages, size and date of the newest edition; "لا يوجد كتاب" with its button; filter, search and 20 per page together; "لا توجد نتائج"; teacher and student get `/403`
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 7.4_
 
-- [ ] 24. Build the upload component
+- [x] 24. Build the upload component
   - Choose a file, check name and size, send the parts with `XMLHttpRequest`, percentage, cancel, retry after 1, 2, 4 … 30 seconds and at once when online again, wake lock where it exists, the question before leaving (also for links in the site), the message and new-tab login when the session ends, then call the check until it is ready.
   - Missing: all of it.
-  - Files: `src/components/books/BookUploader.tsx`, `tests/unit/components/book-uploader.test.tsx`
+  - Files: `src/components/books/BookUploader.tsx`, `src/components/books/upload-job.ts`, `src/components/bulk-save/use-leave-guard.ts`, `tests/unit/components/book-uploader.test.tsx`
   - Tests: each text and state of 2.2 to 2.8 and 3.1 to 3.7; a lost part is sent again and the upload does not start over; cancel calls the action; the session ends and the upload goes on after login (§7.2, not tested in the experiment)
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.1, 3.2, 3.7_
 
-- [ ] 25. Build the book page of a subject and the publish dialog
+- [x] 25. Build the book page of a subject and the publish dialog
   - Editions newest first with files and uploader; uploads of the last 24 hours that wait; the two actions of 4.1; the start year; the title; the dialog with the changed classes. After "تغيّرت البيانات" the page reloads and still offers the upload. `ConfirmDialog` needs `children`: if AS 15 has not added it, add only that prop here with its test.
   - Missing: all of it.
-  - Files: `src/app/admin/books/[subjectId]/page.tsx`, `src/components/books/PublishDialog.tsx`, `src/lib/books/lists.ts`, `src/lib/db/queries/books.ts`, `src/components/ui/ConfirmDialog.tsx`, `tests/integration/books/pages-admin-subject.test.ts`, `tests/unit/components/publish-dialog.test.tsx`
+  - Files: `src/app/admin/books/[subjectId]/page.tsx`, `src/components/books/{SubjectBookManager,PublishDialog,ChangedClasses,FileFacts}.tsx`, `src/components/books/use-book-change.ts`, `src/lib/book-admin/subject.ts`, `src/lib/db/queries/book-pages.ts`, `tests/integration/books/pages-admin-subject.test.ts`, `tests/unit/components/publish-dialog.test.tsx`
   - Tests: subject, file name, pages and size before publishing; opening the page or a dialog changes nothing; no storage key in the page response; wrong ID; a second selection after a refused file
   - _Requirements: 1.7, 2.9, 2.10, 3.7, 4.1, 4.2, 4.4, 4.7, 7.11, 13.4, 13.7_
 
-- [ ] 26. Add the actions for an edition and its files
+- [x] 26. Add the actions for an edition and its files
   - Title and start year, hide and show, use an older file again, download of older files.
   - Files: `src/components/books/EditionCard.tsx`, `src/app/admin/books/[subjectId]/page.tsx`, `tests/unit/components/edition-card.test.tsx`
   - Tests: each action only from a confirmation; no delete button; the first edition has no start year field; error texts beside the field; the view link of each file (the page comes with task 29)

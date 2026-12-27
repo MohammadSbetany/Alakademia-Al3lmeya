@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
     // The version of pdfjs is in the path, so an update gets new addresses
     { source: '/pdfjs/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
   ],
+  // With proxy.ts, Next.js silently cuts a body after 10 MB. A Word file may have exactly 10 MB, and the route must
+  // see that a larger one is larger. It still reads at most 10 MB and one part
+  experimental: { proxyClientMaxBodySize: '11mb' },
 }
 
 // To try the development server on a phone (task 41): the address of this computer, as the phone opens it.
