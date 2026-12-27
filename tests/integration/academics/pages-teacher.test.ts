@@ -5,7 +5,7 @@ import OfferingPage from '@/app/teacher/offerings/[id]/page'
 import RecitationPage from '@/app/teacher/offerings/[id]/students/[studentId]/recitation/page'
 import OfferingsPage from '@/app/teacher/offerings/page'
 import { db } from '@/lib/db'
-import { messages } from '@/lib/i18n'
+import { formatDay, messages } from '@/lib/i18n'
 import { logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { klass, member, user, year, type TestClass } from './world'
@@ -106,6 +106,7 @@ describe('the pages of a teacher', () => {
     })
     const after = await html(page)
     expect(after).toContain(texts.recitation.PASSED)
+    expect(after).toContain(formatDay('2025-01-10'))
     expect(after).not.toContain(texts.pages.recordRecitation)
   })
 })

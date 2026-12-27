@@ -8,7 +8,8 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import type { SubjectChoice } from '@/lib/academics'
-import { fillText, messages } from '@/lib/i18n'
+import { messages } from '@/lib/i18n'
+import { classText } from './ClassName'
 import { useChange } from './use-change'
 import { WarningDialog } from './WarningDialog'
 
@@ -104,11 +105,12 @@ export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }
             <span className="flex min-w-0 flex-col">
               <span className="font-bold">{option.subject}</span>
               <span className="text-sm">
-                {texts.semester[option.semester]} · {option.className} · {texts.studyYear[option.studyYear]}
+                {texts.semester[option.semester]} · {option.className} · {texts.studyYear[option.studyYear]} ·{' '}
+                <bdi dir="ltr" className="whitespace-nowrap">{option.year}</bdi>
               </span>
               {option.earlier.length > 0 && (
                 <span className="text-sm font-bold">
-                  {texts.repeat}: {fillText(texts.pages.earlier, { names: option.earlier.join(messages.ui.listSeparator) })}
+                  {texts.note.takenBefore}: {option.earlier.map(classText).join(' · ')}
                 </span>
               )}
             </span>

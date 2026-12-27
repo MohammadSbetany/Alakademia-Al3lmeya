@@ -32,6 +32,8 @@ src/lib/lectures/
 ├── checks.ts         # W19 to W23, for one or many lectures
 ├── lectures.ts       # createLectures, previewWeekly, updateLectures, closeLectures, restoreLecture
 ├── attendance.ts     # saveAttendance
+├── admin-views.ts    # What admin sees
+├── input.ts          # Zod schemas
 └── views.ts          # What a teacher or student may see
 src/lib/bulk-save/    # plan.ts (server), state.ts (page). Both pure
 src/lib/http/save-route.ts        # Origin, size, Zod and answer of a route handler

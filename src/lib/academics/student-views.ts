@@ -464,8 +464,8 @@ export type SubjectChoice = {
   studyYear: StudyYear
   /** The counted study year that the rules give. Null: admin must choose it (10.5) */
   rule: StudyYear | null
-  /** Where the student completed the subject before */
-  earlier: string[]
+  /** Where the student completed the subject before (8.7) */
+  earlier: ClassSummary[]
 }
 
 /** 8.2: each offering of the year, with each class that it serves. Only what the student does not have */
@@ -481,6 +481,7 @@ export async function getSingleSubjectPage(studentId: string, query: Record<stri
 
   const offerings = chosen ? await lists.findOfferingChoices(db, chosen.id) : []
   const classes = await loadClasses(db, [...new Set(offerings.flatMap((o) => o.classSubjects.map((l) => l.class.id)))])
+  const summaries = new Map((await lists.findAllClasses(db)).map((row) => [row.id, toClass(row)]))
   const subjectId = typeof query.subject === 'string' ? query.subject : ''
   // 9.5: only an active or completed subject of this student can be replaced
   const replaced = s.enrollments.find((e) => e.id === query.replace && !e.endedOn)
@@ -508,10 +509,10 @@ export async function getSingleSubjectPage(studentId: string, query: Record<stri
             earlier: [
               ...new Set(
                 earlierEnrollments(s, offering, today).map(
-                  (e) => s.memberships.find((m) => m.id === e.membershipId)!.class.name
+                  (e) => s.memberships.find((m) => m.id === e.membershipId)!.class.id
                 )
               ),
-            ],
+            ].map((id) => summaries.get(id)!),
           },
         ]
       })
@@ -574,7 +575,7 @@ export async function getWaitingPage(query: Record<string, unknown>) {
   return { students, classes, withInactive, page: found.page, pages: found.pages }
 }
 
-export type RepeatOption = { offeringId: string; classId: string; className: string; semester: Semester; ended: boolean }
+export type RepeatOption = { offeringId: string; classId: string; class: ClassSummary; semester: Semester; ended: boolean }
 
 export type PlacementPlanData = {
   /** Subjects of the new class that the student never took */
@@ -633,7 +634,7 @@ export async function getPlacementPage(studentId: string, query: Record<string, 
   const option = (offering: OfferingState, c: ClassState): RepeatOption => ({
     offeringId: offering.id,
     classId: c.id,
-    className: c.name,
+    class: toClass(rows.find((row) => row.id === c.id)!),
     semester: offering.semester,
     ended: semesterEnded(offering, today),
   })

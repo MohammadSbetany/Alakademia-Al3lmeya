@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** approved by the project manager, 2026-12-26. Requirements: [requirements.md](requirements.md) (253 criteria). Builds on [foundation-auth](../foundation-auth/design.md). Corrected on the same day after the decisions of §16, and compared with the code of `foundation-auth` after its task 21. §17 lists what that spec has not built yet.
+**Status:** approved by the project manager, 2026-12-26. Requirements: [requirements.md](requirements.md) (254 criteria). Builds on [foundation-auth](../foundation-auth/design.md). Corrected on the same day after the decisions of §16, and compared with the code of `foundation-auth` after its task 21. §17 lists what that spec has not built yet.
 
 Numbers such as 13.3 are criteria of the requirements. "§6" is a section of this document. Code blocks were type-checked and run on PostgreSQL 16 with Prisma 7.10.1, except where a block is marked as a sketch or as signatures. The files in `prototype/` include the corrections of §16 (P1, P3). Where they differ, this document is right.
 
@@ -1098,7 +1098,7 @@ So a leaving, a transfer or a mark that is undone directly gives back the same c
 
 **After the undo of a transfer** the student sees "غادر الصف" on the wrong class. The page offers "أُضيف بالخطأ" for that class directly after the undo. This is the normal action of 12.7, not a new rule.
 
-A subject-only membership that would be empty is not opened: none of its enrollments can be opened, and it has no completed one. The answer is the text of 12.5 as an error, `academics.note.subjectGone` with `params.subject`. Removing the mark from one that had left before still works, because nothing is opened.
+A subject-only membership that would be empty does not come back, also not one with a result, because a withdrawn result would open it: none of its enrollments can be opened, and it has no completed one. The answer is the text of 12.5 as an error, `academics.note.subjectGone` with `params.subject`. Removing the mark from one that had left before still works, because nothing is opened.
 
 **`undoEnrollment`**: the membership must not have ended early, otherwise `staleData`; the page offers the undo on the membership then. If the subject was removed from the class in the same action or after the end was recorded, the answer is the text of 12.5 as an error. A completed subject that was removed from the class before that can come back. W1, W8, W9.
 
@@ -1688,7 +1688,7 @@ The prototype covers `addStudents`, `transferStudent`, `placeStudent`, `enrollIn
 
 ## 15. Requirements coverage
 
-Each entry: criterion → section. A script checked that all 253 criteria appear once and that every section exists.
+Each entry: criterion → section. A script checked that all criteria appear once and that every section exists.
 
 | Requirement | Criterion → section |
 |---|---|
@@ -1698,7 +1698,7 @@ Each entry: criterion → section. A script checked that all 253 criteria appear
 | 4. Classes | 4.1 to 4.3 → 7.3; 4.4 to 4.5 → 2.3, 7.3; 4.6 → 10.1; 4.7 to 4.11 → 7.3; 4.12 → 2.3 |
 | 5. Class Subjects | 5.1 to 5.3 → 7.3; 5.4 → 2.3, 7.3; 5.5 to 5.6 → 7.3; 5.7 → 10.1; 5.8 to 5.9 → 2.1; 5.10 to 5.16 → 7.3 |
 | 6. Teacher Assignment | 6.1 → 2.2, 7.4; 6.2 to 6.3 → 2.1, 7.4; 6.4 → 2.3, 7.4; 6.5 to 6.12 → 7.4; 6.13 → 2.2, 7.4 |
-| 7. Adding Students | 7.1 → 2.2, 7.5; 7.2 to 7.3 → 7.5; 7.4 → 7.5; 7.5 → 2.1, 8.1; 7.6 to 7.7 → 7.5; 7.8 → 2.3, 7.5; 7.9 to 7.12 → 7.5; 7.13 → 2.1, 7.5; 7.14 → 7.5; 7.15 → 4, 10.5; 7.16 → 2.2, 7.5; 7.17 → 2.2, 7.5 |
+| 7. Adding Students | 7.1 → 2.2, 7.5; 7.2 to 7.3 → 7.5; 7.4 → 7.5; 7.5 → 2.1, 8.1; 7.6 to 7.7 → 7.5; 7.8 → 2.3, 7.5; 7.9 to 7.12 → 7.5; 7.13 → 2.1, 7.5; 7.14 → 7.5; 7.15 → 4, 10.5; 7.16 → 2.2, 7.5; 7.17 → 2.2, 7.5; 7.18 → 5.4 |
 | 8. Single Subjects | 8.1 to 8.4 → 7.7; 8.5 → 2.3, 7.7; 8.6 to 8.9 → 7.7; 8.10 → 7.7; 8.11 → 7.8 |
 | 9. Limit of 3 | 9.1 → 4; 9.2 → 5.1, 7.5; 9.3 → 7.3, 7.5, 7.6, 7.7; 9.4 → 6.2; 9.5 → 7.7 |
 | 10. Counted Study Year | 10.1 → 2.1, 8.1; 10.2 to 10.4 → 8.1; 10.5 → 7.7, 8.1; 10.6 → 7.7; 10.7 to 10.11 → 8.1 |

@@ -10,7 +10,7 @@ It builds on `foundation-auth` and uses its accounts, permission checks, audit l
 
 Academic rules never block admin: the site warns, admin confirms, and the change is saved and audited (Requirement 1). Data protection still refuses some requests, for example exact duplicates and impossible dates.
 
-Books, lectures, attendance, exams, grades and the semester recitations are built in later specs. This spec stores no grade, no pass mark and no pass or fail result per subject. Until spec 8 exists, admin records the year result of each student by hand (Requirement 14). Requirement 21 says what later specs use and the exact point where spec 8 connects the automatic move.
+Books, lectures, attendance, exams, grades and the semester recitations are built in later specs. This spec stores no grade, no pass mark and no pass or fail result per subject. Spec 8 records the year result and moves the student by itself when all grades are released and passed. In every other case admin records the result by hand (Requirement 14). Requirement 21 says what later specs use and the exact point where spec 8 connects the automatic move.
 
 ## Glossary
 
@@ -89,7 +89,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 1.10 WHEN a request must be refused for data protection, THE system SHALL show only the error message, without a way to continue
 
-1.11 WHEN an automatic change meets any situation of 1.2 except W13, THE system SHALL NOT make the change
+1.11 WHEN an automatic change meets any situation of 1.2 except W13, THE system SHALL NOT make the change. W24 does not stop it either (spec 5, 1.7)
 
 1.12 THE system SHALL accept a confirmation of a warning only from an admin
 
@@ -313,7 +313,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 8.9 WHEN the student is deactivated, THE system SHALL show warning W9
 
-8.10 WHEN admin ends the last active enrollment of a subject-only membership that has no completed enrollment, THE system SHALL end the membership with the same date and reason
+8.10 WHEN admin ends the last active enrollment of a subject-only membership that has no completed enrollment, THE system SHALL end the membership with the same date and reason, also when it has a year result
 
 8.11 WHEN a subject-only membership has no active enrollment and at least one completed enrollment, THE system SHALL let admin record its result by hand, and show the note "ناجح فقط إذا نجح الطالب في كل المواد التي أخذها مع هذا الصف". An automatic change (spec 8) SHALL record, change or withdraw this result also while the membership has active enrollments, but only when every enrollment that did not end early has a final grade, or to withdraw a result whose grades are no longer all final
 
@@ -599,7 +599,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 18.3 THE class page SHALL show the subjects of each semester with their offerings and teachers, and the students with label, membership type and number of subjects
 
-18.4 THE offering page SHALL show its subject, semester, classes, open and ended teacher assignments, and students with their class
+18.4 THE offering page SHALL show its subject, semester, classes, open and ended teacher assignments, and students with their class. Students whose enrollment ended come after the others (spec 8, 13.4)
 
 18.5 THE student's academic record SHALL show all memberships and enrollments with dates, labels, reasons, counted study years, repeats, left-out subjects and the entries of the year 3 recitation
 
@@ -727,7 +727,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 21.11 WHEN one of these operations runs as an automatic change and 1.11 stops it, THE system SHALL return the reasons and leave the student without a new class
 
-21.12 THE system SHALL have one single check for "attendance, an exam or a grade in this class" (12.9), which finds nothing until specs 5, 7 and 8 add their data to it
+21.12 THE system SHALL have one single check for "attendance, an exam or a grade in this class" (12.9), which finds the data of specs 5, 7 and 8
 
 21.13 WHEN a change is automatic, THE system SHALL use today as its date
 

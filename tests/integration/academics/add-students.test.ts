@@ -4,6 +4,7 @@ import { refresh } from 'next/cache'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { addStudentsAction } from '@/app/actions/class-students'
 import { addStudents, markAddedByMistake, transferStudent, undoMembership, type Outcome } from '@/lib/academics'
+import { deactivateAccount, reactivateAccount } from '@/lib/accounts'
 import { db } from '@/lib/db'
 import { logInAs } from '../setup/log-in'
 import { itIsAnAdminAction } from './action-checks'
@@ -391,6 +392,20 @@ describe('with an open main membership in another class (W10)', () => {
     // The year of the old class is over, so its subjects stay completed
     expect(await countingOf(s)).toHaveLength(4)
   })
+})
+
+it('a deactivation and a reactivation of the student change no membership and no subject (7.15)', async () => {
+  const c = await klass(thisYear, 1, ['فقه@1'])
+  const s = await user('STUDENT')
+  expect(codes(await add(c, [s]))).toBe('saved')
+  const rows = async () => [
+    await db.classMembership.findMany({ where: { studentId: s } }), await db.enrollment.findMany({ where: { studentId: s } }),
+  ]
+  const before = await rows()
+  for (const change of [deactivateAccount, reactivateAccount]) {
+    expect(await change({ id: admin, ipAddress: null }, s)).toMatchObject({ success: true })
+    expect(await rows()).toEqual(before)
+  }
 })
 
 describe('nothing is saved', () => {
