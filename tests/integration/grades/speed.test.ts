@@ -157,7 +157,10 @@ describe.skipIf(!STUDENTS)('the speed of the grades in a large academy', { timeo
     }).then(good), () => `${page.rows.length} students`)
   })
 
+  /** Classes whose students passed, but have no next class yet */
+  const unconnected = () => a.classes.filter((c) => c.year === 2026 && c.studyYear === 1).slice(0, 3)
   it('large releases, with the year results and the moves to the next year', async () => {
+    await db.class.updateMany({ where: { id: { in: unconnected().map((c) => c.id) } }, data: { nextClassId: null } })
     const all = await readyEnrollments(db, now)
     const byStudent = Map.groupBy(all, (e) => e.studentId)
     const release = async (what: string, limit: number, chosen: typeof all) => {
@@ -186,20 +189,33 @@ describe.skipIf(!STUDENTS)('the speed of the grades in a large academy', { timeo
     await release('release of the last subject', 10 * S, left.filter((e) => shared.has(e.offering.id)))
   })
 
-  it('results by hand, the waiting list and the placement of a class', async () => {
+  it('results by hand, the waiting lists and the placement of a class', async () => {
+    await measure('list: students that wait, after the releases', S, again(5), () => oneState((tx) => waitingForResult(tx, now)), (l) => l.length)
+    await measure('page: students that wait, after the releases', S, again(5), () => oneState((tx) => decisionsPage(tx, 1, now)))
     await measure('admin: waiting list', 300, again(5), async () => {
       const data = await getWaitingPage({})
       return { data, stopped: await stoppedMoves(db, data.students.map((s) => s.studentId), hebronDay(now)) }
     }, ({ data }) => `${data.pages} pages`)
 
-    // A class of the next year with a year result from the hand of admin: everybody of one study year who is in it now
+    const [one, ...others] = unconnected()
+    const next = a.classes.find((c) => c.year === 2027 && c.studyYear === 2)!
+    const inNext = () => db.classMembership.count({ where: { classId: next.id } })
+    const waitIn = (classIds: string[]) => db.classMembership.findMany({ where: { classId: { in: classIds }, kind: 'MAIN', endedOn: null, result: 'PASSED' }, select: { id: true } })
+    const before = await inNext()
+    good(await once('next class: set, and its students move', S, [next.id], (nextClassId) => setNextClass(ctx(), { id: one.id, nextClassId })))
+    rows.at(-1)!.note = `${(await inNext()) - before} moves`
+    // Those with a subject of the class from before are refused, each with the own name
+    const membershipIds = (await waitIn(others.map((c) => c.id))).map((m) => m.id)
+    const place = (ok: string[]) => placeStudents(ctx(), { membershipIds, classId: next.id, confirmed: ok })
+    const asked = await once('placement of two classes: dialog', S, [[]], place, () => `${membershipIds.length} students`)
+    if (!asked.success) good(await once('placement of two classes: save', S, [warned(asked)], place))
+
+    // Results of the next year by the hand of admin, before its end
     const waiting = await db.classMembership.findMany({ where: { kind: 'MAIN', result: null, endedOn: null, class: { academicYearId: a.years.get(2027) } }, select: { id: true } })
     const results = waiting.slice(0, 250).map(({ id }) => ({ id, shown: null }))
     const record = (confirmed: string[]) => recordYearResult(adminNow(), { memberships: results, result: 'PASSED', confirmed })
     const confirmed = warned(await once('results by hand: dialog', S, [[]], record, () => `${results.length} students`))
     good(await once('results by hand: save', S, [confirmed], record))
-    void placeStudents
-    void setNextClass
   })
 
   it('stays below the limits', () => {

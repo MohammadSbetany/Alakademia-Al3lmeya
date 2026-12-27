@@ -59,6 +59,8 @@ it('prevents submission before start date', async () => {
 
 Use a separate test database. The audit log triggers block DELETE and TRUNCATE, so reset by recreating the test database, never by cleaning tables.
 
+Speed of the grades in a large academy, not in the normal run, about 2 minutes on a quiet computer: `GRADES_SPEED=1000 npx vitest run --project integration tests/integration/grades/speed.test.ts --disable-console-intercept` (the number of students; it prints a table and fails above a limit).
+
 ## E2E Tests (Playwright)
 
 Test critical user flows:
