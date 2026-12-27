@@ -1,9 +1,16 @@
+import { randomUUID } from 'node:crypto'
 import type { CountedYearSource, MembershipKind } from '@/generated/prisma/client'
+import * as rows from '@/lib/db/queries/academic-changes'
+import { loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
 import type { MessageKey } from '@/lib/i18n'
 import type { Day } from './calendar'
-import { chooseYear, countedYear, countingOfferings, endingWith, needsYear3Recitation, openMain, subjectWarnings } from './rules'
+import { fail, recordChange, runChange, type Change, type Confirmed, type Op, type RefusedStudent } from './change'
+import {
+  chooseYear, countedYear, countingOfferings, endingWith, isOpen, needsYear3Recitation, openMain, semesterEnded,
+  startDayAllowed, subjectWarnings,
+} from './rules'
 import type { ClassState, EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear } from './state'
-import type { Warning } from './warnings'
+import { groupWarnings, unconfirmed, warningsFor, type Warning, type WarningGroup } from './warnings'
 
 // Adding, transfer and placement: all three open a main membership.
 
@@ -141,3 +148,129 @@ export function planMain(
     warnings,
   }
 }
+
+/** An enrollment that started after the chosen day ends, or moves, on its own first day */
+export const notBeforeStart = (e: EnrollmentState, day: Day): Day => (e.startedOn > day ? e.startedOn : day)
+
+/**
+ * Saves the plans with the same number of queries for one student and for many. Returns the new main
+ * memberships in the same order.
+ */
+async function savePlans(c: Change, plans: MainPlan[], date: Day, groups: WarningGroup[]): Promise<string[]> {
+  const memberships: rows.NewMembership[] = []
+  const enrollments: rows.NewEnrollment[] = []
+  const saved = plans.map((plan) => ({ plan, actionId: randomUUID(), mainId: randomUUID() }))
+  for (const { plan, actionId, mainId } of saved) {
+    const start = { studentId: plan.student.id, startedOn: date, startActionId: actionId }
+    memberships.push({ ...start, id: mainId, classId: plan.target.id, kind: 'MAIN', openedAt: c.now })
+    const singles = new Map(
+      plan.student.memberships
+        .filter((m) => m.kind === 'SUBJECT_ONLY' && isOpen(m))
+        .map((m) => [m.class.id, m.id])
+    )
+    for (const e of plan.creates) {
+      let membershipId = e.kind === 'MAIN' ? mainId : singles.get(e.class.id)
+      if (!membershipId) {
+        membershipId = randomUUID()
+        singles.set(e.class.id, membershipId)
+        memberships.push({
+          ...start, id: membershipId, classId: e.class.id, kind: 'SUBJECT_ONLY', openedAt: c.now,
+        })
+      }
+      enrollments.push({
+        ...start, id: randomUUID(), membershipId, offeringId: e.offering.id, countedStudyYear: e.year,
+        countedYearSource: e.source, transferredFromId: e.from?.id,
+      })
+    }
+  }
+
+  await rows.insertActions(c.tx, saved.map((s) => ({ id: s.actionId, studentId: s.plan.student.id })), c)
+  // The old ones first: the unique indexes allow one open main membership, and one enrollment per offering
+  await rows.endMemberships(
+    c.tx, 'TRANSFERRED',
+    saved.flatMap(({ plan, actionId }) => (plan.closes ? [{ id: plan.closes.id, endedOn: date, actionId }] : []))
+  )
+  await rows.endEnrollments(
+    c.tx, 'TRANSFERRED',
+    saved.flatMap(({ plan, actionId }) =>
+      plan.ends.map((e) => ({ id: e.id, endedOn: notBeforeStart(e, date), actionId }))
+    )
+  )
+  await rows.insertMemberships(c.tx, memberships)
+  await rows.insertEnrollments(c.tx, enrollments)
+  await rows.moveEnrollments(
+    c.tx,
+    saved.flatMap(({ plan, actionId, mainId }) =>
+      plan.moves.map(({ enrollment: e, year }) => ({
+        enrollmentId: e.id, fromMembershipId: e.membershipId, toMembershipId: mainId, countedStudyYear: year,
+        movedOn: notBeforeStart(e, date), actionId,
+      }))
+    ),
+    c.now
+  )
+
+  await recordChange(
+    c,
+    saved.map(({ plan, actionId, mainId }) => ({
+      action: plan.closes ? 'class_student_transferred' : 'class_student_added',
+      details: {
+        actionId, studentId: plan.student.id, classId: plan.target.id, membershipId: mainId, date,
+        enrolled: plan.creates.map((e) => e.offering.id),
+        ...(plan.closes && {
+          fromClassId: plan.closes.class.id,
+          moved: plan.moves.map((m) => m.enrollment.offering.id),
+          ended: plan.ends.map((e) => e.offering.id),
+        }),
+        warnings: [...warningsFor(groups), ...warningsFor(groups, plan.student.id)],
+      },
+    }))
+  )
+  return saved.map((s) => s.mainId)
+}
+
+/** W4, once for each subject. It looks at today, also with an earlier start date */
+function endedSubjects(created: PlannedEnrollment[], today: Day): Warning[] {
+  const offerings = new Map(created.map((e) => [e.offering.id, e.offering])).values()
+  return [...offerings]
+    .filter((o) => semesterEnded(o, today))
+    .map((o) => ({ code: 'W4', params: { subject: o.subject } }))
+}
+
+type NewStudents = { classId: string; studentIds: string[]; offeringIds: string[]; startedOn: Day }
+export type AddResult = { added: string[]; refused: RefusedStudent[] }
+
+/** 7.1 to 7.17. The students who can be added are saved, and the result names the others */
+export const addStudents: Op<NewStudents & Confirmed, AddResult> = (ctx, input) =>
+  runChange(ctx, async (c) => {
+    const target = (await loadClasses(c.tx, [input.classId])).get(input.classId)
+    if (!target) return fail('academics.staleData')
+    const { startedOn } = input
+    if (!startDayAllowed(startedOn, target.year.startDate, c.today)) {
+      return fail('academics.startDateInvalid', 'startedOn')
+    }
+    const students = await loadStudents(c.tx, input.studentIds)
+    const refused: RefusedStudent[] = []
+    const plans: MainPlan[] = []
+    for (const studentId of new Set(input.studentIds)) {
+      const student = students.get(studentId)
+      if (!student) return fail('academics.staleData')
+      const plan = planMain(student, target, input.offeringIds, c.today, { date: startedOn })
+      if ('error' in plan) {
+        if (plan.error === 'academics.staleData') return fail(plan.error) // The class has changed, for everyone
+        refused.push({ studentId, name: student.name, error: plan.error })
+        continue
+      }
+      if (plan.closes) plan.warnings.push({ code: 'W10', params: { class: plan.closes.class.name } })
+      plans.push(plan)
+    }
+    if (plans.length === 0) return fail(refused[0].error)
+
+    const groups = groupWarnings(null, endedSubjects(plans.flatMap((plan) => plan.creates), c.today))
+    for (const { student, warnings } of plans) {
+      groups.push(...groupWarnings({ id: student.id, name: student.name }, warnings))
+    }
+    const stop = unconfirmed(groups, input.confirmed, c.automatic)
+    if (stop) return { success: false, warnings: stop }
+    await savePlans(c, plans, startedOn, groups)
+    return { success: true, data: { added: plans.map((plan) => plan.student.id), refused } }
+  })

@@ -1010,7 +1010,7 @@ A pure function. It returns an error, or a plan: which membership closes, and wh
 
 | Operation | Around the planner |
 |-----------|--------------------|
-| `addStudents` | `startDateInvalid`. Refused students are listed, the others are saved. W10 if a main membership closes, W4 once for each ended subject. If all are refused, the first error is returned |
+| `addStudents` | `startDateInvalid`. Refused students are listed, the others are saved. W10 if a main membership closes, W4 once for each ended subject in which at least one student gets a new enrollment, also a linked one (13.4). If all are refused, the first error is returned |
 | `transferStudent` | `membershipId` must be the open main membership, otherwise `staleData`. `transferDateInvalid`. No W10, because the transfer is the wish of admin |
 | `placeStudent` | `membershipId` must be the latest main membership with a result, not ناجح in year 4. W15 if the class is not of the expected study year in a later academic year. W10 if a main membership is open |
 | `placeStudents` | All subjects of the class, no singles. A student who took one of them before is refused with `needsOwnPlacement` (15.12) |

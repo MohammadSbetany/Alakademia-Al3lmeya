@@ -178,7 +178,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: each row of the table in §7.5; the same with a date before, on and after the last day of semester 1; a subject that ended early is no repeat, a completed one is; a moved and completed enrollment gives a later repeat the new study year; singles; existing single subjects in the same class are kept; W1, W8, W9, W11, W12 and W18
   - _Requirements: 7.7, 7.9, 7.14, 9.2, 10.2, 10.3, 10.4, 13.3, 13.4, 13.5, 13.7_
 
-- [ ] 21. Add students to a class
+- [x] 21. Add students to a class
   - Save the plans with a fixed number of queries.
   - Prototype: `savePlans`, `moveEnrollment` and `addStudents` in `src/lib/academics/main-membership.ts`, `src/app/actions/class-students.ts`, and the tests for several students, start dates, two main memberships and 100 students
   - Files: `src/lib/academics/main-membership.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/class-students.ts`, `tests/integration/academics/add-students.test.ts`, `tests/integration/academics/parallel.test.ts`

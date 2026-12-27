@@ -5,7 +5,7 @@ export {
   fail, type ChangeContext, type Outcome, type RefusedRecord, type RefusedStudent, type UserContext,
 } from './change'
 export { changeInput } from './input'
-export { planMain, type MainPlan, type Single } from './main-membership'
+export { addStudents, planMain, type AddResult, type MainPlan, type Single } from './main-membership'
 export { fitsAsNextClass, newYearDates, yearName } from './rules'
 export { authorizeChange, runAction } from './server-context'
 export type { StudyYear, YearDates } from './state'
