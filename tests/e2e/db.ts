@@ -21,6 +21,9 @@ const HOMES: Record<Role, string> = {
   STUDENT: '/student/dashboard',
 }
 
+/** 0 for mobile, 1 for desktop, 2 for webkit. They share one database when they run together */
+export const projectNumber = ({ project }: TestInfo) => ({ mobile: 0, desktop: 1 })[project.name] ?? 2
+
 /**
  * Numbers and a name that no other test uses, also in the other viewport and in a repeated run.
  * `group` is different in each spec file (0 to 49, the list is below), `number` in each account of the file.
@@ -28,12 +31,12 @@ const HOMES: Record<Role, string> = {
  *
  * 0 accessibility (courses), 1 account-management, 2 permissions, 3 accessibility, 4 exam-secrecy, 5 exam-taking, 6 books-admin,
  * 7 books-student, 8 books-reading, 10 attendance, 11 lectures, 12 to 14 academic structure, 15 to 19 question bank, exams and practice,
- * 9 ready-results-secrecy, 20 grades, 21 ready-results, 22 limit, 23 session, 24 journey-year, 25 journey-repeat, 26 journey-corrections
+ * 9 ready-results-secrecy, 20 grades, 21 ready-results, 22 limit, 23 session, 24 journey-year, 25 journey-repeat, 26 journey-corrections,
+ * 27 login-flow, 28 session (the page from the memory of the browser)
  */
 export function newPerson(testInfo: TestInfo, group: number, number: number, role: Role = 'STUDENT'): Account {
-  const viewport = { mobile: 1, desktop: 2 }[testInfo.project.name] ?? 3
   if (group > 99 || number > 99 || testInfo.repeatEachIndex > 9) throw new Error('These numbers would also be those of another account')
-  const code = `${String(group).padStart(2, '0')}${viewport}${testInfo.repeatEachIndex}${String(number).padStart(2, '0')}`
+  const code = `${String(group).padStart(2, '0')}${projectNumber(testInfo) + 1}${testInfo.repeatEachIndex}${String(number).padStart(2, '0')}`
   return {
     fullName: `حساب فحص ${code}`,
     home: HOMES[role],
@@ -384,8 +387,9 @@ type Course = {
  * from the ones of the other tests, `number` in each test of the file (below 50). Its first semester starts in September of `startYear`.
  */
 export async function insertCourse(testInfo: TestInfo, group: number, number: number, { students = 3, late = false }: Course = {}) {
-  const viewport = testInfo.project.name === 'mobile' ? 0 : 1
-  const startYear = 2040 + group * 2 + viewport
+  const viewport = projectNumber(testInfo)
+  // The next year is of the next group, so webkit shares the one of desktop
+  const startYear = 2040 + group * 2 + Math.min(viewport, 1)
   const year = await yearFrom(startYear)
   const code = `${group}${viewport}${String(testInfo.repeatEachIndex).padStart(2, '0')}${String(number).padStart(2, '0')}`
   const subjectName = `مادة حضور ${code}`

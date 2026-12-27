@@ -1,8 +1,9 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { formatDay, formatWeekday } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages } from './accounts'
 import { db, insertCourse, today } from './db'
-import { expectFocusVisible, expectNoSidewaysScroll, ready } from './lecture-checks'
+import { expectFocusVisible, expectNoSidewaysScroll, pressTab, ready, refreshed } from './lecture-checks'
+import { test } from './test'
 
 // What admin and students do with lectures (spec 5, task 38). The mobile project is 360 × 640
 
@@ -109,7 +110,7 @@ test('the warnings come with their dates, in a dialog that the keyboard can clos
 
   await page.keyboard.press('Enter')
   await expect(back).toBeFocused()
-  await page.keyboard.press('Shift+Tab')
+  await pressTab(page, true)
   await expect(dialog.getByRole('button', { name: messages.warning.continue })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/admin\/lectures\?/)
@@ -143,7 +144,7 @@ test('admin selects lectures, cancels them and restores one', async ({ page }, t
   // The bar of the selection hides no box from the keyboard
   await box(0).focus()
   for (let i = 1; i < days.length; i++) {
-    do await page.keyboard.press('Tab')
+    do await pressTab(page)
     while (!(await box(i).evaluate((node) => node === document.activeElement)))
     await expectFocusVisible(page)
   }
@@ -205,8 +206,10 @@ test('the student sees the lecture, the status and a cancelled one', async ({ pa
     for (const name of course.names.slice(0, 2)) {
       await page.getByRole('button', { name: `${t.status[status]}: ${name}`, exact: true }).click()
     }
+    const history = refreshed(page)
     await save.click()
     await expect(page.getByText(t.saved, { exact: true })).toBeVisible()
+    await history
   }
   await record(now, 'PRESENT')
   await record(before, 'ABSENT')

@@ -83,6 +83,16 @@ test('student completes exam and sees confirmation', async ({ page }) => {
 
 Test on mobile viewport (360×640) and desktop (1280×720).
 
+Many students use an iPhone. So the project `webkit` runs the files of the student side, and every page once with its contrast, size, names, keyboard and script errors. The list is `testMatch` in `playwright.config.ts`: add a new file with something for students. What a test must know about Safari:
+
+- Tab goes only to fields, and Option+Tab to everything: use `pressTab()` from `lecture-checks.ts`
+- A tapped button gets no focus by itself. `Button` takes it, so a test may expect it
+- `page.goto()` cancels a `router.refresh()` that still runs, and Next.js then loads the old page again: wait with `refreshed()`
+- Sometimes a page never ends its loading, although it is complete: take `test` from `tests/e2e/test.ts`, not from Playwright
+- CDP exists only in Chromium
+- Arabic texts of `Intl` differ in each browser: use the functions of `src/lib/i18n/format.ts`
+- `webkit` shares the database with the other projects: take numbers from `projectNumber()` in `db.ts`
+
 ## Permission Tests
 
 For every sensitive operation, test all three roles:

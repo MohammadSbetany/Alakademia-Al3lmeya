@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import { expect, test, type TestInfo } from '@playwright/test'
+import { expect, type TestInfo } from '@playwright/test'
 import { fillText } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages, type Account } from './accounts'
 import {
-  currentYear, db, endMember, insertAccount, insertListStudents, insertMember, insertStructureClass, newPerson,
+  currentYear, db, endMember, insertAccount, insertListStudents, insertMember, insertStructureClass, newPerson, projectNumber,
 } from './db'
 import { expectNoSidewaysScroll, ready } from './lecture-checks'
 import { watchBodies, watchResponses } from './secrets'
+import { test } from './test'
 
 // Spec 2, task 55: what teachers and students see, and the pages that do not exist. The mobile project is 360 × 640
 
@@ -16,7 +17,7 @@ test.afterAll(() => db.$disconnect())
 
 /** A teacher with one subject of two classes, and a student of it who has more that the teacher must not see */
 async function school(testInfo: TestInfo, number: number) {
-  const code = `${number}${testInfo.project.name === 'mobile' ? 1 : 2}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
+  const code = `${number}${projectNumber(testInfo) + 1}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
   const year = await currentYear()
   const account = async (n: number, role: 'STUDENT' | 'TEACHER' = 'STUDENT') => {
     const person = newPerson(testInfo, 14, 50 + number * 10 + n, role)
@@ -97,6 +98,8 @@ test('a teacher sees the own offering and its students, and nothing else', async
   // The answer of this search, not the one card of the search before: a new text would be typed into the old form
   await expect(page.getByText(s.inSecond)).toHaveCount(0)
   await expect(cards).toHaveCount(1)
+  // One card was there before too, so its name tells that the new page came
+  await expect(page.getByText(s.student.fullName)).toBeVisible()
   await page.getByLabel(t.pages.nameSearch).fill('لا أحد بهذا الاسم')
   await page.getByRole('button', { name: t.pages.search }).click()
   await expect(page.getByText(t.new.nothingFound)).toBeVisible()
