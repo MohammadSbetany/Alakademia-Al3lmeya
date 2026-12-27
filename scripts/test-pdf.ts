@@ -13,6 +13,8 @@ export type PdfOptions = {
   pages: number
   /** Each page gets a picture of noise with this size, which cannot be compressed. Without it, only the text PAGE 1 */
   imageBytes?: number
+  /** All pages show the picture of page 1, which is in the file once */
+  sharedImage?: boolean
   lock?: Lock
 }
 type Image = { dictionary: string; data: Buffer }
@@ -33,13 +35,13 @@ function noise(size: number, seed: number): Buffer {
 }
 
 /** The file in pieces, so that a large one never has to fit into memory */
-export function* pdfPieces({ pages, imageBytes, lock }: PdfOptions): Generator<Buffer> {
+export function* pdfPieces({ pages, imageBytes, sharedImage, lock }: PdfOptions): Generator<Buffer> {
   yield* build(pages, lock, (page) => {
-    if (!imageBytes) return null
+    if (!imageBytes || (sharedImage && page > 1)) return null
     const height = Math.max(1, Math.floor(imageBytes / IMAGE_WIDTH))
     const dictionary = `/Width ${IMAGE_WIDTH}/Height ${height}/ColorSpace/DeviceGray/BitsPerComponent 8`
     return { dictionary, data: noise(IMAGE_WIDTH * height, page) }
-  })
+  }, sharedImage)
 }
 
 export const testPdf = (options: PdfOptions): Buffer => Buffer.concat([...pdfPieces(options)])
@@ -118,18 +120,11 @@ function packed(listOf: (places: number[], start: number) => List, content = Buf
   return Buffer.concat([...pieces, list, Buffer.from(`startxref\n${start}\n%%EOF\n`)])
 }
 
-/** 2 KB with 2 ** depth pages: each list of pages has the next one twice, down to a single page */
-export function endlessPages(depth: number): Buffer {
-  const lists = Array.from({ length: depth }, (_, i) => `<</Type/Pages/Count ${2 ** (depth - i)}/Kids[${`${i + 3} 0 R `.repeat(2)}]>>`)
-  const objects = ['<</Type/Catalog/Pages 2 0 R>>', ...lists, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 100 100]>>']
-  const body = objects.map((object, i) => `${i + 1} 0 obj\n${object}\nendobj\n`)
-  // Without the list of the objects, every program looks for them itself
-  return Buffer.from(`%PDF-1.7\n${body.join('')}trailer\n<</Size ${objects.length + 1}/Root 1 0 R>>\n%%EOF\n`)
-}
-
 // ---- The format ----
 
-function* build(pages: number, lock: Lock | undefined, imageOf: (page: number) => Image | null): Generator<Buffer> {
+function* build(
+  pages: number, lock: Lock | undefined, imageOf: (page: number) => Image | null, sharedImage = false
+): Generator<Buffer> {
   const id = createHash('md5').update(`test ${pages}`).digest()
   const crypt = lock && createLock(lock.password, id)
   const places: number[] = []
@@ -158,9 +153,10 @@ function* build(pages: number, lock: Lock | undefined, imageOf: (page: number) =
   for (const page of numbers) {
     const number = first(page)
     const image = imageOf(page)
-    const resources = `/Font<</F 3 0 R>>${image ? `/XObject<</I ${number + 2} 0 R>>` : ''}`
+    const shown = sharedImage ? first(1) + 2 : image && number + 2
+    const resources = `/Font<</F 3 0 R>>${shown ? `/XObject<</I ${shown} 0 R>>` : ''}`
     yield* object(number, `/Type/Page/Parent 2 0 R/Page ${page}/MediaBox[0 0 595 842]/Contents ${number + 1} 0 R/Resources<<${resources}>>`)
-    const picture = image ? 'q 595 0 0 842 0 0 cm /I Do Q\n' : ''
+    const picture = shown ? 'q 595 0 0 842 0 0 cm /I Do Q\n' : ''
     yield* object(number + 1, '', Buffer.from(`${picture}BT /F 72 Tf 120 400 Td (PAGE ${page}) Tj ET`))
     if (image) yield* object(number + 2, `/Type/XObject/Subtype/Image${image.dictionary}`, image.data)
     else yield* object(number + 2, '')

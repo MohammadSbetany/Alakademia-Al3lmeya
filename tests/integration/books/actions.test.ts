@@ -86,13 +86,14 @@ describe('setBookEditionHidden', () => {
 describe('an admin', () => {
   it('makes every change, with the person of the session in the entry', async () => {
     const { subjectId } = base
+    const capitals = editionId.toUpperCase()
     const admin = await logInAs('ADMIN')
     const steps: [string, () => Promise<Parameters<typeof codes>[0]>][] = [
       ['book_file_replaced', async () => publishBook({ ...base, uploadId, target: { kind: 'replace', editionId } })],
       ['book_file_restored', async () => restoreBookFile({ ...base, version: await versionOf(subjectId), fileId: oldFile })],
       ['book_edition_updated', async () =>
         updateBookEdition({ ...base, version: await versionOf(subjectId), editionId, title: `  ${'ب'.repeat(100)} `, startYearId: null })],
-      ['book_edition_hidden', async () => setBookEditionHidden({ ...base, version: await versionOf(subjectId), editionId, hidden: true })],
+      ['book_edition_hidden', async () => setBookEditionHidden({ ...base, version: await versionOf(subjectId), editionId: capitals, hidden: true })],
       ['book_edition_added', async () => {
         const { id } = await readyUpload(subjectId)
         const target = { kind: 'edition', startYearId: yearId, title: '  ' }
@@ -104,9 +105,19 @@ describe('an admin', () => {
       const { data, entries } = await entriesOf(run)
       expect([action, codes(data)]).toEqual([action, 'saved'])
       expect(entries).toMatchObject([{ userId: admin.id, action }])
+      expect(JSON.stringify(entries)).not.toContain(capitals)
       expect(refresh).toHaveBeenCalledTimes(1)
     }
-    const editions = await db.bookEdition.findMany({ where: { subjectId }, orderBy: { createdAt: 'asc' } })
-    expect(editions.map((edition) => edition.title)).toEqual(['ب'.repeat(100), null])
+    const titles = async () =>
+      (await db.bookEdition.findMany({ where: { subjectId }, orderBy: { createdAt: 'asc' } })).map((edition) => edition.title)
+    expect(await titles()).toEqual(['ب'.repeat(100), null])
+
+    // The database refuses the first two characters, and a line end could break the page and the file name
+    const rename = async (title: string) =>
+      updateBookEdition({ ...base, version: await versionOf(subjectId), editionId, title, startYearId: null })
+    expect(codes(await rename('\0 الفقه\ud800 \n'))).toBe('saved')
+    expect(await titles()).toEqual(['الفقه', null])
+    expect(codes(await rename('\0'))).toBe('saved')
+    expect(await titles()).toEqual([null, null])
   })
 })

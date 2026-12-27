@@ -73,7 +73,7 @@ const mark = (membershipId: string, day: string) =>
 const undo = (membershipId: string, day: string) =>
   act(day, (ctx, confirmed) => undoMembership(ctx, { membershipId, confirmed }))
 const result = (membershipId: string, value: 'PASSED' | 'STAYED') =>
-  act(JULY, (ctx, confirmed) => recordYearResult(ctx, { membershipIds: [membershipId], result: value, confirmed }))
+  act(JULY, (ctx, confirmed) => recordYearResult(ctx, { memberships: [{ id: membershipId }], result: value, confirmed }))
 const addSubject = async (c: TestClass, name: string, day: string) => {
   const input = { classId: c.id, studentIds: [], semester: 'SECOND' as const, subjectId: await subject(name), offeringId: null }
   await act(day, (ctx, confirmed) => addClassSubject(ctx, { ...input, confirmed }))

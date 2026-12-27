@@ -129,11 +129,15 @@ export async function saveUploadPart(tx: Tx, uploadId: string, part: number, dat
   })
 }
 
-/** The higher number wins when two steps overlap. False: the upload is not usable any more */
-export async function saveCheckProgress(tx: Tx, id: string, now: Date, pageCount: number, pagesReady: number): Promise<boolean> {
+/** The higher numbers win when two steps overlap. False: the upload is not usable any more */
+export async function saveCheckProgress(
+  tx: Tx, id: string, now: Date, progress: { pageCount: number; pagesReady: number; pagesBytes: number }
+): Promise<boolean> {
+  const { pageCount, pagesReady, pagesBytes } = progress
   const count = await tx.$executeRaw`
     UPDATE book_uploads
-    SET page_count = ${pageCount}, pages_ready = greatest(pages_ready, ${pagesReady}), last_activity_at = ${now}
+    SET page_count = ${pageCount}, pages_ready = greatest(pages_ready, ${pagesReady}),
+      pages_bytes = greatest(pages_bytes, ${pagesBytes}), last_activity_at = ${now}
     WHERE id = ${id}::uuid AND removed_at IS NULL`
   return count === 1
 }

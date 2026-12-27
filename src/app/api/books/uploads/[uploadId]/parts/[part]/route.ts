@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { authorizeChange, fail } from '@/lib/academics'
+import { authorizeChange, changeInput, fail } from '@/lib/academics'
 import { savePart } from '@/lib/books'
 import { answer, forbidden } from '@/lib/http/save-route'
 import { hasOwnOrigin, logUnexpectedError } from '@/lib/security'
@@ -7,7 +7,7 @@ import { PART_BYTES } from '@/lib/storage'
 
 type Context = { params: Promise<{ uploadId: string; part: string }> }
 
-const address = z.object({ uploadId: z.uuid(), part: z.string().regex(/^[1-9]\d{0,2}$/).transform(Number) })
+const address = z.object({ uploadId: changeInput.id, part: z.string().regex(/^[1-9]\d{0,2}$/).transform(Number) })
 
 /** One part of a book. The body is the bytes. A part can be sent again */
 export async function PUT(request: Request, { params }: Context) {

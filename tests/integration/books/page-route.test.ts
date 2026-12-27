@@ -58,6 +58,13 @@ withEachStorage(() => {
     }
   })
 
+  it('knows an ID in capital letters', async () => {
+    const edition = await newBook(yearId)
+    await store(edition.fileId)
+    await logInAsTeacherOf(edition)
+    expect((await get(edition.fileId.toUpperCase())).status).toBe(200)
+  })
+
   it('checks the access with HEAD, and does not open the storage', async () => {
     const edition = await newBook(yearId)
     await logInAsTeacherOf(edition)

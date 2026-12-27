@@ -7,7 +7,7 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SPLIT_LIMITS, splitPages, type SplitInput } from '@/lib/books/split'
 import { env } from '@/lib/config/env'
-import { brokenPage, cutPdf, endlessPages, longListPdf, noPages, picturePdf, testPdf, unpackingBomb, wrongStartxref } from '../../../scripts/test-pdf'
+import { brokenPage, cutPdf, longListPdf, noPages, picturePdf, testPdf, unpackingBomb, wrongStartxref } from '../../../scripts/test-pdf'
 
 const { processes } = vi.hoisted(() => ({ processes: { file: '', options: [] as object[] } }))
 vi.mock('node:child_process', async (original) => {
@@ -127,11 +127,20 @@ describe('the limits', () => {
       },
     }, { stepMs: 60_000 }) // Only the bytes may end this step, also on a busy computer
     const { nextPage } = (await result) as { nextPage: number }
-    expect(bytes).toBeGreaterThan(64 * 1024 * 1024)
-    expect(bytes).toBeLessThan(66 * 1024 * 1024)
+    // Read or written, whatever comes first
+    const written = [...pages.values()].reduce((sum, page) => sum + page.length, 0)
+    expect(Math.max(bytes, written)).toBeGreaterThan(64 * 1024 * 1024)
+    expect(Math.max(bytes, written)).toBeLessThan(66 * 1024 * 1024)
     expect(nextPage).toBeLessThan(75)
     expect(pages.size).toBe(nextPage - 1)
   }, 60_000)
+
+  it('counts the written bytes too, because a picture of all pages is read only once', async () => {
+    const pdf = testPdf({ pages: 20, imageBytes: 1_000_000, sharedImage: true })
+    const { result, pages } = split(pdf, {}, { stepBytes: 4_500_000, stepMs: 60_000 })
+    expect(await result).toEqual({ pageCount: 20, nextPage: 6 })
+    expect(pages.size).toBe(5)
+  })
 
   it('ends a step after its time, but always makes one page', async () => {
     expect(SPLIT_LIMITS).toMatchObject({ stepMs: 15_000, patienceMs: 30_000 })
@@ -169,15 +178,12 @@ describe('the limits', () => {
     expect(await split(unpackingBomb(1)).result).toEqual({ pageCount: 1, nextPage: 2 })
   }, 60_000)
 
-  it('refuses a small file with a million pages before it saves one', async () => {
-    const opened = vi.fn()
-    const { result, pages } = split(endlessPages(20), { opened })
+  it('refuses a file with more than 10,000 pages before it saves one', async () => {
+    const { result, pages, events } = split(testPdf({ pages: 10_001 }))
     expect(await result).toEqual({ refused: 'damaged' })
-    expect([opened.mock.calls, pages.size]).toEqual([[], 0])
-    expect(await split(endlessPages(3)).result).toEqual({ pageCount: 8, nextPage: 9 })
-    expect(await split(good, {}, { pages: 12 }).result).toEqual({ pageCount: 12, nextPage: 13 })
-    expect(await split(good, {}, { pages: 11 }).result).toEqual({ refused: 'damaged' })
-  }, 40_000)
+    expect([pages.size, events.filter((event) => event !== 'read')]).toEqual([0, []])
+    expect(await split(testPdf({ pages: 10_000 }), {}, { stepMs: -1 }).result).toEqual({ pageCount: 10_000, nextPage: 2 })
+  }, 60_000)
 
   it('reads a large picture in pieces', async () => {
     const picture = randomBytes(30_000_000)
