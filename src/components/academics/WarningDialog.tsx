@@ -15,7 +15,7 @@ type Props = {
   adminOnly?: boolean
   /** For an action on several students who can be left out of it */
   onDrop?: (studentId: string) => void
-  /** Above the warnings, what they are about */
+  /** Below the warnings, what they are about */
   details?: ReactNode
 }
 
@@ -33,7 +33,6 @@ export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = 
       onClose={onBack}
       description={
         <div className="flex flex-col gap-3">
-          {details}
           {groups.map(({ student, warnings, fingerprint }) => (
             <div key={fingerprint} className="flex flex-col gap-1">
               {student && <h3 className="font-bold">{student.name}</h3>}
@@ -56,6 +55,7 @@ export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = 
               )}
             </div>
           ))}
+          {details}
         </div>
       }
     >
