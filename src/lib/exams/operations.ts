@@ -11,7 +11,8 @@ import {
 import { messages, type MessageKey } from '@/lib/i18n'
 import { lockBank } from '@/lib/question-bank/locks'
 import { normalizeName } from '@/lib/security'
-import { contentWarnings, logExam, openExam, stopFor } from './access'
+import { contentWarnings, logExam, openExam } from './access'
+import { isInFinalGrades, withExamEffects } from './effects'
 import { checkDates, mergeSettings, missingFor, outsideDays, validShare, type Missing, type Settings } from './rules'
 
 // Exams: creating, settings and states. Their questions are in questions.ts
@@ -19,7 +20,7 @@ import { checkDates, mergeSettings, missingFor, outsideDays, validShare, type Mi
 type NewExam = { id: string; offeringId: string; name: string; type: 'ADDITIONAL' | 'DEMO'; percentage: string | null }
 
 /** 7.2 and 7.3 */
-export const createExam: Op<NewExam, { id: string }> = (ctx, { id, offeringId, type, ...input }) =>
+export const createExam: Op<NewExam & Confirmed, { id: string }> = (ctx, { id, offeringId, type, confirmed, ...input }) =>
   runChange(ctx, async (c) => {
     // Also for a wrong ID, so a teacher learns nothing about other offerings (14.2)
     const allowed = c.role === 'ADMIN'
@@ -41,9 +42,11 @@ export const createExam: Op<NewExam, { id: string }> = (ctx, { id, offeringId, t
     const wrong = await nameError(c, offeringId, name, null)
     if (wrong) return fail(wrong, 'name')
     if (!validShareOrDemo(type, percentage)) return fail('exams.percentageInvalid', 'percentage')
-    await insertExam(c.tx, { id, offeringId, type, name, percentage, createdAt: c.now, createdById: c.actorId })
-    await logExam(c, 'exam_created', { id, offeringId }, { type, percentage })
-    return { success: true, data: { id } }
+    // Grades 2.5: a new part makes final grades partial
+    return withExamEffects<{ id: string }>(c, { id, offeringId, type }, { confirmed }, async () => {
+      await insertExam(c.tx, { id, offeringId, type, name, percentage, createdAt: c.now, createdById: c.actorId })
+      return { success: true, data: { id } }
+    }, (groups) => logExam(c, 'exam_created', { id, offeringId }, { type, percentage }, groups))
   }, null)
 
 const validShareOrDemo = (type: NewExam['type'], percentage: string) => type === 'DEMO' || validShare(percentage)
@@ -92,15 +95,14 @@ export const updateExam: Op<{ examId: string; seen: Settings; wanted: Settings }
     if (started && (datesChange || 'durationMinutes' in changes)) warnings.push({ code: 'W29', params: {} })
     if (released && datesChange) warnings.push({ code: 'W30', params: {} })
     const groups = groupWarnings(null, warnings)
-    const stop = stopFor(c, groups, input.confirmed)
-    if (stop) return stop
-
-    await saveExam(c.tx, exam.id, changes)
-    if ('endsAt' in changes || 'durationMinutes' in changes) await moveDeadlines(c.tx, exam.id, c.now)
     const values = (from: Settings): Prisma.InputJsonObject =>
       Object.fromEntries(fields.map((field) => [field, from[field] instanceof Date ? from[field].toISOString() : from[field]]))
-    await logExam(c, 'exam_updated', exam, { old: values(exam), new: values(next) }, groups)
-    return DONE
+    // After the release, a later end gives a 0 to a student who came after the old one (grades 3.2)
+    return withExamEffects<null>(c, exam, { groups, confirmed: input.confirmed }, async () => {
+      await saveExam(c.tx, exam.id, changes)
+      if ('endsAt' in changes || 'durationMinutes' in changes) await moveDeadlines(c.tx, exam.id, c.now)
+      return DONE
+    }, (all) => logExam(c, 'exam_updated', exam, { old: values(exam), new: values(next) }, all))
   }, null)
 
 /** 9.6, with the list of what is missing */
@@ -124,16 +126,19 @@ export const publishExam: Op<{ examId: string }> = (ctx, { examId }) =>
   }, null)
 
 /** 9.8. The release starts again too: new students must not see the answers of the first time (12.1) */
-export const unpublishExam: Op<{ examId: string }> = (ctx, { examId }) =>
+export const unpublishExam: Op<{ examId: string } & Confirmed> = (ctx, { examId, confirmed }) =>
   runChange(ctx, async (c) => {
     const opened = await openExam(c, examId)
     if (opened.stop) return opened.stop
     const { exam, started } = opened.x
     if (!exam.publishedAt) return DONE
     if (started) return fail('exams.cannotUnpublish')
-    await saveExam(c.tx, exam.id, { publishedAt: null, releasedAt: null })
-    await logExam(c, 'exam_unpublished', exam)
-    return DONE
+    if (c.role !== 'ADMIN' && (await isInFinalGrades(c, exam))) return fail('grades.alreadyReleased')
+    // After the release every student has a 0, and it goes away
+    return withExamEffects<null>(c, exam, { confirmed }, async () => {
+      await saveExam(c.tx, exam.id, { publishedAt: null, releasedAt: null })
+      return DONE
+    }, (groups) => logExam(c, 'exam_unpublished', exam, {}, groups))
   }, null)
 
 /** 10.8. A teacher only a demo exam, and only before the first start */
@@ -144,24 +149,24 @@ export const cancelExam: Op<{ examId: string } & Confirmed> = (ctx, { examId, co
     const { exam, started } = opened.x
     if (c.role !== 'ADMIN' && exam.type !== 'DEMO') return fail('auth.actionForbidden')
     const groups = groupWarnings(null, started ? [{ code: 'W31', params: {} }] : [])
-    const stop = stopFor(c, groups, confirmed)
-    if (stop) return stop
-    await saveExam(c.tx, exam.id, { cancelledAt: c.now })
-    await logExam(c, 'exam_cancelled', exam, {}, groups)
-    return DONE
+    return withExamEffects<null>(c, exam, { groups, confirmed }, async () => {
+      await saveExam(c.tx, exam.id, { cancelledAt: c.now })
+      return DONE
+    }, (all) => logExam(c, 'exam_cancelled', exam, {}, all))
   }, null)
 
 /** 10.10: as published when a student had started it. A draft forgets its release, as in unpublishExam() */
-export const restoreExam: Op<{ examId: string }> = (ctx, { examId }) =>
+export const restoreExam: Op<{ examId: string } & Confirmed> = (ctx, { examId, confirmed }) =>
   runChange(ctx, async (c) => {
     const opened = await openExam(c, examId, { adminOnly: true, cancelled: true })
     if (opened.stop) return opened.stop
     const { exam, started } = opened.x
     const wrong = exam.name !== null && (await nameError(c, exam.offeringId, exam.name, exam.id))
     if (wrong) return fail(wrong)
-    await saveExam(c.tx, exam.id, {
-      cancelledAt: null, ...(started ? { publishedAt: c.now } : { publishedAt: null, releasedAt: null }),
-    })
-    await logExam(c, 'exam_restored', exam, { published: started })
-    return DONE
+    return withExamEffects<null>(c, exam, { confirmed }, async () => {
+      await saveExam(c.tx, exam.id, {
+        cancelledAt: null, ...(started ? { publishedAt: c.now } : { publishedAt: null, releasedAt: null }),
+      })
+      return DONE
+    }, (groups) => logExam(c, 'exam_restored', exam, { published: started }, groups))
   }, null)

@@ -1,13 +1,14 @@
 import { DONE, fail, runChange, type ChangeContext, type Confirmed, type Op } from '@/lib/academics/change'
-import { examRows, insertRows, saveRow } from '@/lib/db/queries/exam-questions'
+import { examRows, saveRow } from '@/lib/db/queries/exam-questions'
 import { loadVersion, nextVersion, writeVersion } from '@/lib/db/queries/question-versions'
 import {
   checkContent, keepKeys, sameContent, sameTexts, store, type ContentInput, type StoredContent,
 } from '@/lib/question-bank/content'
 import { addToBank, runSave, saveInBank } from '@/lib/question-bank/operations'
-import type { SaveOutcome } from '@/lib/question-bank/outcome'
+import type { SaveOutcome, Twin } from '@/lib/question-bank/outcome'
 import { contentWarnings, openExam, stopFor } from './access'
-import { idsOf, logContent, newRows } from './questions'
+import { withExamEffects } from './effects'
+import { addRows, logContent, newRows } from './questions'
 
 // New and corrected questions inside an exam: the bank and the exam change together, or not at all
 
@@ -24,14 +25,8 @@ export const addNewQuestion: Save<NewQuestion, { added: number }> = (ctx, input)
     const inBank = await addToBank(c, opened.x.subjectId, input.id, checked.content, input.addAnyway)
     if (!inBank.success) return inBank
     const rows = await newRows(c, opened.x, [{ questionId: input.id, points: '1' }])
-    if (!rows.success) return rows
-    if (rows.data.length === 0) return { success: true, data: { added: 0 } } // Sent twice
-    const groups = contentWarnings(opened.x)
-    const stop = stopFor(c, groups, input.confirmed) // It takes the question out of the bank again
-    if (stop) return stop
-    await insertRows(c.tx, input.examId, rows.data, c.now)
-    await logContent(c, opened.x, { added: idsOf(rows.data) }, groups)
-    return { success: true, data: { added: 1 } }
+    // A warning takes the question out of the bank again
+    return rows.success ? addRows(c, opened.x, rows.data, input.confirmed) : rows
   })
 
 type Row = { examId: string; examQuestionId: string; /** The version in the exam that the page showed */ seenVersion: number }
@@ -88,22 +83,22 @@ export const correctQuestion: Save<Correction, { version: number }> = (ctx, inpu
     if (toBank && bank.version !== (input.bankVersion ?? input.seenVersion)) {
       return { success: false, reason: 'changedInBank', question: bank }
     }
-    const groups = contentWarnings(opened.x)
-    const stop = stopFor(c, groups, input.confirmed)
-    if (stop) return stop
-
-    let { version } = bank
-    if (toBank) {
-      const saved = await saveInBank(c, subjectId, bank, wanted, input.addAnyway)
-      if (!saved.success) return saved
-      version = saved.data.version
-    } else if (!inBank || (started && bank.optionKeys.join() !== wanted.optionKeys.join())) {
-      version = await nextVersion(c.tx, row.questionId)
-      await writeVersion(c, row.questionId, version, wanted, exam.id)
-    }
-    // Students see a sign only for a new text, never for a new correct answer (exam-taking 8.5)
-    await saveRow(c.tx, row.id, { version, ...(started && !sameTexts(old, wanted) && { textCorrectedAt: c.now }) })
-    const change = [{ questionId: row.questionId, old: row.version, new: version }]
-    await logContent(c, opened.x, { [started ? 'corrected' : 'updated']: change }, groups)
-    return { success: true, data: { version } }
+    const options = { groups: contentWarnings(opened.x), confirmed: input.confirmed }
+    return withExamEffects<{ version: number }, Twin>(c, exam, options, async () => {
+      let { version } = bank
+      if (toBank) {
+        const saved = await saveInBank(c, subjectId, bank, wanted, input.addAnyway)
+        if (!saved.success) return saved
+        version = saved.data.version
+      } else if (!inBank || (started && bank.optionKeys.join() !== wanted.optionKeys.join())) {
+        version = await nextVersion(c.tx, row.questionId)
+        await writeVersion(c, row.questionId, version, wanted, exam.id)
+      }
+      // Students see a sign only for a new text, never for a new correct answer (exam-taking 8.5)
+      await saveRow(c.tx, row.id, { version, ...(started && !sameTexts(old, wanted) && { textCorrectedAt: c.now }) })
+      return { success: true, data: { version } }
+    }, (groups, { version }) => {
+      const change = [{ questionId: row.questionId, old: row.version, new: version }]
+      return logContent(c, opened.x, { [started ? 'corrected' : 'updated']: change }, groups)
+    })
   })

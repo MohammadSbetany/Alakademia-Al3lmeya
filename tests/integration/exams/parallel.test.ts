@@ -418,10 +418,10 @@ it('1,200 mixed changes by 30 people: no deadlock, nobody waits too long, and no
       return sure((confirmed) => updateExam(admin, { ...input, confirmed }))
     },
     () => publishExam(admin, { examId: own.final }),
-    () => unpublishExam(teacher, { examId: own.final }),
+    () => unpublishExam(teacher, { examId: own.final, confirmed: [] }),
     async () => {
       const cancelled = await sure((confirmed) => cancelExam(admin, { examId: own.final, confirmed }))
-      await restoreExam(admin, { examId: own.final })
+      await restoreExam(admin, { examId: own.final, confirmed: [] })
       return cancelled
     },
     () => {

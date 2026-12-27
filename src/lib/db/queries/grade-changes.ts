@@ -116,6 +116,10 @@ export async function insertDecisions(tx: Tx, kind: 'USED' | 'KEPT', rows: NewDe
   })
 }
 
+/** Is the grade of one of them final? */
+export const hasOpenRelease = async (tx: Tx, enrollmentIds: string[]): Promise<boolean> =>
+  (await tx.gradeRelease.findFirst({ where: { enrollmentId: { in: enrollmentIds }, endedAt: null }, select: { id: true } })) !== null
+
 export async function endReleases(tx: Tx, enrollmentIds: string[], { by, now }: By): Promise<void> {
   if (enrollmentIds.length === 0) return
   await tx.gradeRelease.updateMany({
