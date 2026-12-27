@@ -161,6 +161,8 @@ it('an exam that is no own exam, a draft and an unknown ID are the same (14.3)',
 it('the audit log has only IDs of the attempt, never a question, an option or points (13.7)', async () => {
   const entries = await db.auditLog.findMany({ where: { action: { startsWith: 'exam_attempt' } } })
   expect(entries.length).toBeGreaterThan(2)
+  // The tests above opened the exam on other pages many times. The owner wants no record of that
+  expect([...new Set(entries.map(({ action }) => action))].sort()).toEqual(['exam_attempt_started', 'exam_attempt_submitted'])
   const allowed = ['attemptId', 'endedAttemptId', 'examId', 'makeupId', 'offeringId']
   for (const { details } of entries) {
     expect(Object.keys(details as object).filter((key) => !allowed.includes(key))).toEqual([])
