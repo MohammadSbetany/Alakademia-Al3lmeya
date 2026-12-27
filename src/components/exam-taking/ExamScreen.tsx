@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { flushSync } from 'react-dom'
 import { useLeaveGuard } from '@/components/bulk-save/use-leave-guard'
 import { questionFont } from '@/components/question-bank/QuestionText'
+import { useAfterLogout } from '@/components/layout/SessionWatch'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
@@ -28,6 +29,7 @@ export function ExamScreen({ attemptId, examId, title }: Props) {
   // Here, so that the student is at the same question after "continue here" or a restored exam
   const pager = usePager(view.questions, view.answers)
   useEffect(() => client.connect(), [client])
+  useAfterLogout(client.save) // 13.5: not only at the next save
 
   const hidden = useEmptyAfterLeaving()
   useQuranFont(view.questions)
