@@ -285,6 +285,8 @@ Until this is done, the reader shows its message for a storage problem, and ever
 
 `secret_check` is `HMAC(secrets, 'check value')`, made by the same function as the value of an ID number. No ID number has letters, so it can never be the value of a person. It does not help to find a secret of 32 random bytes. The first start with a reachable database saves it when it is missing, and writes a line in the log. If two servers start together, the first one wins and the second compares.
 
+Commands read `.env` too, which can be the one of a developer (task 24). So `create-admin`, `seed:prod`, `seed:dev` and `restore:books` compare first (`scripts/same-secret.ts`) and refuse another secret; `add-secret` and `check:deployment` had their own comparison. They never save the value: before the first start there is none, and then they work. `restore` does not need the secret, so it only says at the end when it is not the one of the backup. `restore:books` also needs the storage by name, like the site in production, and prints the name of the database and the kind of the storage.
+
 ### 7.2 A new secret
 
 `HMAC_SECRET` never changes. `HMAC_SECRET_EXTRA` is empty, or a list with commas. The value of an ID number is `HMAC(HMAC_SECRET, id)`, then `HMAC(extra, value)` for each entry. So `npm run add-secret` can change the saved values without any ID number:

@@ -7,8 +7,9 @@ import { z } from 'zod'
 import type { PrismaClient } from '@/generated/prisma/client'
 import { recordAuditLog } from '@/lib/audit'
 import { countRelations, countRows, deleteAllSessions, mayUseServer, type RowCounts } from '@/lib/db/queries/backup'
-import { readConnection, roleExists, setSiteRights } from '@/lib/db/queries/operations'
+import { readConnection, readSecretCheck, roleExists, setSiteRights } from '@/lib/db/queries/operations'
 import { errorCode, readAddress, Refusal, refuseEqual } from '@/lib/operations/deploy-database'
+import { secretCheckValue } from '@/lib/operations/secret-check'
 import { checkEncrypted, decryptProblem, openEncrypted, readPrivateKey } from './decrypt'
 import type { Env } from './env'
 import { connect, pgEnvironment, startProgram } from './postgres'
@@ -86,6 +87,12 @@ export async function restoreBackup(files: Files, env: Env, { ask, say = console
         })
       } catch (error) {
         throw new Refusal(`${errorCode(error)}. The data is there, but the site has no rights yet. Drop this database, and start again with a new empty one`)
+      }
+      // The restore does not need the secret. But this terminal, or .env, can have the one of a developer
+      const { HMAC_SECRET, HMAC_SECRET_EXTRA } = env
+      const secret = await readSecretCheck(client)
+      if (HMAC_SECRET && secret && secret !== secretCheckValue([HMAC_SECRET, ...(HMAC_SECRET_EXTRA || '').split(',').filter(Boolean)])) {
+        say('   HMAC_SECRET is not the one of this backup. With these settings nobody could log in. Use the secrets of the real site')
       }
       say(`Lost is everything that was saved after ${time ?? 'the backup'}: submitted exams, attendance, grades.`)
       if (different === null) return 'The database is restored, but the rows were not compared, because the .json file is missing.'

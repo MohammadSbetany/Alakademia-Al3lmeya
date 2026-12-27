@@ -7,6 +7,7 @@ import { loginUser } from '@/app/actions/auth'
 import { restoreBackup } from '@/lib/backup'
 import { deployDatabase } from '@/lib/operations/deploy-database'
 import { db } from '@/lib/db'
+import { secretCheckValue } from '@/lib/operations/secret-check'
 import { execute, ROLES } from '../setup/cluster'
 import { comeFrom, createUser, formData, newPerson, type Person } from '../setup/people'
 import { runScript } from '../setup/run-script'
@@ -37,6 +38,7 @@ beforeAll(async () => {
   await execute(cluster.url('owner', SITE), `
     INSERT INTO login_attempts (id, phone_number, id_number_hmac, successful)
     SELECT gen_random_uuid(), 'x', md5(random()::text) || md5(random()::text), false FROM generate_series(1, 5000)`)
+  await db.siteState.create({ data: { name: 'secret_check', value: secretCheckValue(), updatedAt: new Date() } })
   root = newFolder()
   expect((await backup(root)).problem).toBeNull()
   file = join(root, filesIn(root).find((name) => /^hourly\/.*\.age$/.test(name))!)
@@ -119,6 +121,20 @@ describe('npm run restore', () => {
       user_id: null, action: 'database_restored', ip_address: null, recent: true,
       details: { backup: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d-]+Z$/), differentTables: 0 },
     }])
+  })
+
+  it('says when HMAC_SECRET is not the one of the backup, for example from the .env of a developer', async () => {
+    const NOTICE = 'HMAC_SECRET is not the one of this backup'
+    const HMAC_SECRET = 'of-development-'.padEnd(40, 'z')
+    const other = await restore({ env: { HMAC_SECRET } })
+    expect(other.problem).toBeNull()
+    expect(other.lines.join('\n')).toContain(NOTICE)
+    expect(other.lines.join('\n')).not.toContain(HMAC_SECRET)
+    for (const secret of [process.env.HMAC_SECRET, undefined]) {
+      target = `restored_${(count += 1)}`
+      await newDatabase(target)
+      expect((await restore({ env: { HMAC_SECRET: secret } })).lines.join('\n')).not.toContain(NOTICE)
+    }
   })
 
   it('protects the audit log as before, and a login works', async () => {
