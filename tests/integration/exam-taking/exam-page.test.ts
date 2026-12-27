@@ -54,6 +54,7 @@ describe('the exam page', () => {
     for (const text of [
       `${name} - ${subject}`, messages.exams.type.DEMO, t.demo, t.state.OPEN, formatDateTime(at(-1)), formatDateTime(at(2)),
       fillText(messages.examTakingNew.minutes, { count: 45 }), t.rules, t.start, messages.makeups.action.request,
+      `${messages.examTakingNew.questionCount}:</dt><dd>2</dd>`, `${messages.examTakingNew.totalPoints}:</dt><dd>2</dd>`,
     ]) expect(html).toContain(text)
     expect(html).not.toContain(`>${t.makeup}<`)
     expect(await db.examAttempt.count({ where: { examId: id } })).toBe(0) // 2.4

@@ -133,6 +133,17 @@ describe('the dashboards', () => {
     if (role === 'ADMIN') expect(links[0]).toMatch(/<svg .*النتائج الجاهزة/)
   })
 
+  // question-bank-exams 2.2, 2.3, 13.1 and 13.3, practice-exams 1.1 and 6.1
+  it.each<[Role, () => Promise<ReactNode>, string[]]>([
+    ['ADMIN', AdminDashboardPage, ['/admin/question-bank', '/admin/exams', '/admin/exams?followUp=yes', '/admin/makeup-requests', '/admin/question-reports']],
+    ['TEACHER', TeacherDashboardPage, ['/teacher/question-bank', '/teacher/exams']],
+    ['STUDENT', StudentDashboardPage, ['/student/exams', '/student/practice']],
+  ])('the page of the %s links to the questions, exams and practice exams', async (role, page, links) => {
+    await logInAs(role)
+    const html = renderToStaticMarkup(await page())
+    for (const link of links) expect(html).toContain(`href="${link}"`)
+  })
+
   it.each(pages)('the page of the %s needs a valid session', async (_owner, page) => {
     expect(await redirectOf(page)).toBe('/login')
     await setSessionCookie('0'.repeat(64), false)

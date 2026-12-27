@@ -8,6 +8,7 @@ import {
 } from '@/lib/db/queries/question-bank'
 import { bankPath, readBankView, readQuestionSearch, saveQuestionSearch, type BankFilter } from '@/lib/question-bank'
 import { user } from '../academics/world'
+import { newEdition, replaceFile } from '../books/world'
 import { content, newExam, newQuestion, newVersion, publish, putIn, school, T, type School } from '../exams/world'
 import { logIn } from '../setup/log-in'
 import { formData } from '../setup/people'
@@ -45,6 +46,18 @@ describe('the list of the banks', () => {
       id: s.subjectId, name: expect.any(String), stopped: false, EASY: 1, MEDIUM: 1, HARD: 2,
     })
     expect(await findBanks(db, admin(s), empty.subjectId)).toMatchObject([{ stopped: true, EASY: 0, MEDIUM: 0, HARD: 0 }])
+  })
+
+  it('stay the same when the subject gets a new book (2.1)', async () => {
+    const s = await school(0)
+    const id = await newQuestion(s)
+    const read = async () => [await findBanks(db, admin(s), s.subjectId), await page(s, admin(s)), await db.question.findUnique({ where: { id } })]
+    const before = await read()
+    const { id: first } = await newEdition(s.subjectId)
+    await replaceFile(first)
+    const { academicYearId } = await db.offering.findUniqueOrThrow({ where: { id: s.offeringId } })
+    await newEdition(s.subjectId, { startYearId: academicYearId })
+    expect(await read()).toEqual(before)
   })
 
   it('gives a teacher only the subjects of open assignments, once each (2.3, 14.4)', async () => {
