@@ -2,9 +2,9 @@ import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
-import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
 import { subject, user, year } from '../academics/world'
+import { newEdition, newFile, newUpload, uploader } from './world'
 
 const TABLES = ['book_editions', 'book_files', 'book_upload_parts', 'book_uploads', 'reading_positions']
 const MAX_BYTES = 500 * 1024 * 1024
@@ -15,47 +15,18 @@ let yearId: string
 let first: { id: string; fileId: string }
 let second: typeof first
 
-const newFile = (editionId: string, data: Partial<Prisma.BookFileUncheckedCreateInput> = {}) => ({
-  id: randomUUID(),
-  editionId,
-  originalName: 'book.pdf',
-  sizeBytes: 1000,
-  pageCount: 3,
-  contentHash: 'hash',
-  uploadedById: admin,
-  uploadedAt: new Date(),
-  ...data,
-})
-
-/** An edition with its first file, in one transaction, as publishing does it */
-async function newEdition(data: Partial<Prisma.BookEditionUncheckedCreateInput> = {}) {
-  const [id, fileId] = [randomUUID(), randomUUID()]
-  await db.$transaction([
-    db.bookEdition.create({ data: { id, subjectId: fiqh, currentFileId: fileId, ...data } }),
-    db.bookFile.create({ data: newFile(id, { id: fileId }) }),
-  ])
-  return { id, fileId }
-}
-
-const newUpload = (data: Partial<Prisma.BookUploadUncheckedCreateInput> = {}) =>
-  db.bookUpload.create({
-    data: {
-      id: randomUUID(), subjectId: fiqh, uploadedById: admin, originalName: 'book.pdf', sizeBytes: 1000,
-      lastActivityAt: new Date(), ...data,
-    },
-  })
 const newPart = async (part: number) =>
-  db.bookUploadPart.create({ data: { uploadId: (await newUpload()).id, part, etag: 'etag', sha256: 'hash' } })
+  db.bookUploadPart.create({ data: { uploadId: (await newUpload(fiqh)).id, part, etag: 'etag', sha256: 'hash' } })
 const newPosition = (page: number, userId = admin) =>
   db.readingPosition.create({ data: { userId, editionId: first.id, page } })
 const changeTitle = (title: string | null) => db.bookEdition.update({ where: { id: first.id }, data: { title } })
 
 beforeAll(async () => {
-  admin = await user('ADMIN')
+  admin = await uploader()
   fiqh = await subject('فقه')
   yearId = await year(2030)
-  first = await newEdition()
-  second = await newEdition({ startYearId: yearId })
+  first = await newEdition(fiqh)
+  second = await newEdition(fiqh, { startYearId: yearId })
 })
 
 describe('the rules in the PostgreSQL catalog', () => {
@@ -98,17 +69,17 @@ describe('the rules in the PostgreSQL catalog', () => {
 
 describe('the editions of a subject', () => {
   it('have one first edition, and one for each year', async () => {
-    await expect(newEdition()).rejects.toMatchObject({ code: 'P2002' })
-    await expect(newEdition({ startYearId: yearId })).rejects.toMatchObject({ code: 'P2002' })
+    await expect(newEdition(fiqh)).rejects.toMatchObject({ code: 'P2002' })
+    await expect(newEdition(fiqh, { startYearId: yearId })).rejects.toMatchObject({ code: 'P2002' })
     // Another subject has its own
     const subjectId = await subject('نحو')
-    await newEdition({ subjectId })
-    await newEdition({ subjectId, startYearId: yearId })
+    await newEdition(subjectId)
+    await newEdition(subjectId, { startYearId: yearId })
   })
 
   it('have one first edition also when two requests come at once', async () => {
     const subjectId = await subject('تفسير')
-    const results = await Promise.allSettled(Array.from({ length: 6 }, () => newEdition({ subjectId })))
+    const results = await Promise.allSettled(Array.from({ length: 6 }, () => newEdition(subjectId)))
     expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
     expect(await db.bookEdition.count({ where: { subjectId } })).toBe(1)
   })
@@ -122,7 +93,7 @@ describe('the editions of a subject', () => {
 
     const change = (currentFileId: string) => db.bookEdition.update({ where: { id: first.id }, data: { currentFileId } })
     await expect(change(second.fileId)).rejects.toThrow()
-    const { id } = await db.bookFile.create({ data: newFile(first.id) })
+    const { id } = await newFile(first.id)
     await change(id)
     await change(first.fileId)
   })
@@ -140,15 +111,15 @@ describe('values', () => {
 
   // Functions, because the rows exist only when the tests run
   it.each<[string, string, () => Promise<unknown>]>([
-    ['a file of 0 bytes', 'book_files_values', () => db.bookFile.create({ data: newFile(first.id, { sizeBytes: 0 }) })],
-    ['a file above 500 MB', 'book_files_values', () => db.bookFile.create({ data: newFile(first.id, { sizeBytes: MAX_BYTES + 1 }) })],
-    ['a file without pages', 'book_files_values', () => db.bookFile.create({ data: newFile(first.id, { pageCount: 0 }) })],
-    ['an upload of 0 bytes', 'book_uploads_values', () => newUpload({ sizeBytes: 0 })],
-    ['an upload above 500 MB', 'book_uploads_values', () => newUpload({ sizeBytes: MAX_BYTES + 1 })],
-    ['an upload with 0 pages', 'book_uploads_values', () => newUpload({ pageCount: 0 })],
-    ['more ready pages than pages', 'book_uploads_values', () => newUpload({ pageCount: 3, pagesReady: 4 })],
-    ['ready pages before the pages are counted', 'book_uploads_values', () => newUpload({ pagesReady: 1 })],
-    ['less than 0 ready pages', 'book_uploads_values', () => newUpload({ pageCount: 3, pagesReady: -1 })],
+    ['a file of 0 bytes', 'book_files_values', () => newFile(first.id, { sizeBytes: 0 })],
+    ['a file above 500 MB', 'book_files_values', () => newFile(first.id, { sizeBytes: MAX_BYTES + 1 })],
+    ['a file without pages', 'book_files_values', () => newFile(first.id, { pageCount: 0 })],
+    ['an upload of 0 bytes', 'book_uploads_values', () => newUpload(fiqh, { sizeBytes: 0 })],
+    ['an upload above 500 MB', 'book_uploads_values', () => newUpload(fiqh, { sizeBytes: MAX_BYTES + 1 })],
+    ['an upload with 0 pages', 'book_uploads_values', () => newUpload(fiqh, { pageCount: 0 })],
+    ['more ready pages than pages', 'book_uploads_values', () => newUpload(fiqh, { pageCount: 3, pagesReady: 4 })],
+    ['ready pages before the pages are counted', 'book_uploads_values', () => newUpload(fiqh, { pagesReady: 1 })],
+    ['less than 0 ready pages', 'book_uploads_values', () => newUpload(fiqh, { pageCount: 3, pagesReady: -1 })],
     ['part 0', 'book_upload_parts_part', () => newPart(0)],
     ['part 101', 'book_upload_parts_part', () => newPart(101)],
     ['the position 0', 'reading_positions_page', () => newPosition(0)],
@@ -157,8 +128,8 @@ describe('values', () => {
   })
 
   it('accepts the limits', async () => {
-    await db.bookFile.create({ data: newFile(first.id, { sizeBytes: MAX_BYTES, pageCount: 1 }) })
-    await newUpload({ sizeBytes: MAX_BYTES, pageCount: 3, pagesReady: 3 })
+    await newFile(first.id, { sizeBytes: MAX_BYTES, pageCount: 1 })
+    await newUpload(fiqh, { sizeBytes: MAX_BYTES, pageCount: 3, pagesReady: 3 })
     await newPart(1)
     await newPart(100)
   })

@@ -125,7 +125,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: first edition, gaps, the same year; the version changes with each fact and not with the order; each row of the table in §9; forbidden and direction characters, 100 characters, the header with an Arabic name; no key contains a name
   - _Requirements: 4.5, 5.8, 6.2, 11.2, 11.3, 11.4, 13.6_
 
-- [ ] 8. Add the access rules for admin and teachers
+- [x] 8. Add the access rules for admin and teachers
   - `bookPlaces`, `allowedEdition`, `fileAccess`, and the queries they need. Students get an empty list until task 39. Import `taughtSubjects` from `@/lib/academics`. The only place with these rules.
   - Prototype: `src/lib/books/access.ts`, the read queries of `src/lib/db/queries/books.ts`
   - Files: `src/lib/books/access.ts`, `src/lib/books/index.ts`, `src/lib/db/queries/books.ts`, `tests/integration/books/world.ts`, `tests/integration/books/access.test.ts`
