@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { MAX_OPTION, MAX_TEXT } from '@/lib/question-bank'
 import { answersData, type AnswersFacts } from '@/lib/ready-results/answers'
@@ -181,6 +181,24 @@ describe('the program', () => {
     // The next one works
     Object.assign(programs, { file: '', maxMs: 0 })
     expect((await fileOf(facts([question('سؤال')]))).length).toBeGreaterThan(1000)
+  })
+
+  it('that cannot start is an ordinary error, also when the site has no free file handle', () => {
+    const script = `
+      import { closeSync, openSync } from 'node:fs'
+      import { answersPdf } from ${JSON.stringify(resolve('src/lib/ready-results/answers-pdf.ts'))}
+      process.on('uncaughtException', () => console.log('uncaught'))
+      const data = { questions: [] }
+      const open = []
+      try { for (;;) open.push(openSync('/dev/null')) } catch {}
+      const answers = await Promise.allSettled([answersPdf(data), answersPdf(data)])
+      open.forEach((file) => closeSync(file))
+      for (const answer of answers) console.log(answer.reason?.message)
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      process.exit()`
+    const node = [process.execPath, '--import', './scripts/register-ts.mjs', '--input-type=module', '-e', script]
+    const output = execFileSync('/bin/sh', ['-c', 'ulimit -n 256; exec "$@"', 'sh', ...node], { encoding: 'utf8' })
+    expect(output).toBe('The answers PDF could not be made\n'.repeat(2))
   })
 
   it('is stopped when strange texts need too much memory', async () => {
