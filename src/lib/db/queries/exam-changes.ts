@@ -14,7 +14,8 @@ export async function lockSubject(tx: Tx, id: string): Promise<boolean> {
 
 // PostgreSQL lets a new FOR SHARE pass a change that waits for the row. With many students at once the change would wait
 // until the last one of them. So both first take a lock that has a queue.
-const queueOf = (examId: string) => `exam:${examId}`
+// One queue for one exam: a request can write the ID in capital letters
+const queueOf = (examId: string) => `exam:${examId.toLowerCase()}`
 
 export async function lockExamRow(tx: Tx, id: string): Promise<void> {
   await waitForKeys(tx, [queueOf(id)])

@@ -20,7 +20,7 @@ One attempt is one row. It says when it ends, and everything else follows from t
 | D8 | The order of the questions is stored at the start, also without shuffling. The order of the options is calculated from a random seed that never leaves the server | A removed question returns to its old place, an added one comes last, and moving a question in the exam changes no running attempt (4.7, 8.3, 8.4) |
 | D9 | Every answer of the server says how long the attempt still runs, and has a short mark (`tag`) for the content. Only when the mark is new, the questions come again | A correction reaches the page with the next answer (8.1). The mark does not change when only the correct answer changes (8.5) |
 | D10 | Points are calculated when somebody reads them, by one SQL query. Nothing is stored | Corrections apply at once (10.4), and saving never touches a correct answer (13.3) |
-| D11 | The limit of 120 requests is counted in the memory of the server | It protects the database, so it must not need it. With several servers the real limit is a little higher |
+| D11 | The limit of 120 requests is counted in the memory of the server. The makeup request of QE 11.6 counts too | It protects the database, so it must not need it. With several servers the real limit is a little higher. Every change holds the row of its user, so a flood of an action without a limit keeps admin from deactivating this user |
 
 **Files**
 
