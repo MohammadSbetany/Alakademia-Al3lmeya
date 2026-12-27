@@ -39,6 +39,16 @@ test('login, and the sample book opens', async ({ page }) => {
   await page.getByRole('link', { name: `${t.read}: الفقه (تجريبي)` }).click()
   await position(page, 1, 12)
   await drawn(page)
+  await button(page, t.nextPage).click()
+  await drawn(page)
+  // Nothing of the book is kept on the device (7.10)
+  const kept = await page.evaluate(async () => ({
+    workers: (await navigator.serviceWorker?.getRegistrations() ?? []).length,
+    caches: await caches.keys(),
+    databases: await indexedDB.databases(),
+    texts: [...Object.keys(localStorage), ...Object.keys(sessionStorage)],
+  }))
+  expect(kept).toEqual({ workers: 0, caches: [], databases: [], texts: [] })
 })
 
 test('read, jump, zoom, a replaced file, download, logout and back', async ({ page }, testInfo) => {
