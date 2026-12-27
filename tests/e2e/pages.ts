@@ -12,11 +12,20 @@ export type PageRow = {
   /** The address, when it is not '/' and the folder. Needed for a folder like [id]. */
   path?: (ids: Ids) => string
   /** The <h1> of the page. Not for a page that only sends the user to another one. */
-  heading?: string
+  heading?: string | ((ids: Ids) => string)
 }
 
 /** Real records, for the addresses with an ID in them */
-export type Ids = { account: string }
+export type Ids = {
+  account: string
+  year: string
+  klass: string
+  offering: string
+  student: string
+  className: string
+  subjectName: string
+  studentName: string
+}
 
 export type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT'
 
@@ -36,6 +45,64 @@ export const PAGES: PageRow[] = [
     allow: 'ADMIN',
     path: ({ account }) => `/admin/accounts/${account}/edit`,
     heading: messages.accounts.edit.title,
+  },
+  { folder: 'admin/academic-years', allow: 'ADMIN', heading: messages.academics.new.academicYears },
+  {
+    folder: 'admin/academic-years/[id]',
+    allow: 'ADMIN',
+    path: ({ year }) => `/admin/academic-years/${year}`,
+    heading: messages.academics.pages.year,
+  },
+  { folder: 'admin/subjects', allow: 'ADMIN', heading: messages.academics.new.subjects },
+  { folder: 'admin/classes', allow: 'ADMIN', heading: messages.academics.new.classes },
+  { folder: 'admin/classes/create', allow: 'ADMIN', heading: messages.academics.pages.createClass },
+  {
+    folder: 'admin/classes/[id]',
+    allow: 'ADMIN',
+    path: ({ klass }) => `/admin/classes/${klass}`,
+    heading: ({ className }) => className,
+  },
+  {
+    folder: 'admin/classes/[id]/edit',
+    allow: 'ADMIN',
+    path: ({ klass }) => `/admin/classes/${klass}/edit`,
+    heading: messages.academics.pages.editClass,
+  },
+  {
+    folder: 'admin/classes/[id]/subjects/add',
+    allow: 'ADMIN',
+    path: ({ klass }) => `/admin/classes/${klass}/subjects/add`,
+    heading: messages.academics.new.addSubject,
+  },
+  {
+    folder: 'admin/offerings/[id]',
+    allow: 'ADMIN',
+    path: ({ offering }) => `/admin/offerings/${offering}`,
+    heading: ({ subjectName }) => subjectName,
+  },
+  {
+    folder: 'admin/classes/[id]/students/add',
+    allow: 'ADMIN',
+    path: ({ klass }) => `/admin/classes/${klass}/students/add`,
+    heading: messages.academics.new.addStudents,
+  },
+  {
+    folder: 'admin/students/[id]',
+    allow: 'ADMIN',
+    path: ({ student }) => `/admin/students/${student}`,
+    heading: ({ studentName }) => studentName,
+  },
+  {
+    folder: 'admin/students/[id]/transfer',
+    allow: 'ADMIN',
+    path: ({ student }) => `/admin/students/${student}/transfer`,
+    heading: messages.academics.new.transfer,
+  },
+  {
+    folder: 'admin/students/[id]/subjects/add',
+    allow: 'ADMIN',
+    path: ({ student }) => `/admin/students/${student}/subjects/add`,
+    heading: messages.academics.new.addSubject,
   },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },

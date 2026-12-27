@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/Input'
 import type { OfferingPage } from '@/lib/academics'
 import { fillText, messages } from '@/lib/i18n'
 import { dayText, DateRange } from './DateRange'
-import { TeacherName } from './TeacherName'
+import { PersonName } from './PersonName'
 import { useChange } from './use-change'
 import { WarningDialog } from './WarningDialog'
 
@@ -63,7 +63,7 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
               key={teacher.assignmentId}
               className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface p-4"
             >
-              <TeacherName {...teacher} />
+              <PersonName {...teacher} />
               <span className="text-sm">{fillText(texts.pages.since, { date: dayText(teacher.startedOn) })}</span>
               <Button
                 variant="secondary"
@@ -81,7 +81,7 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
             <ul className="flex flex-col gap-2">
               {ended.map((teacher) => (
                 <li key={teacher.assignmentId} className="flex flex-col">
-                  <TeacherName {...teacher} />
+                  <PersonName {...teacher} />
                   <span className="text-sm text-muted">
                     <DateRange from={teacher.startedOn} to={teacher.endedOn} />
                   </span>
@@ -128,7 +128,7 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
                     setSaved(false)
                   }}
                 />
-                <TeacherName {...choice} />
+                <PersonName {...choice} />
               </label>
             ))}
             <ErrorMessage>{teacherError}</ErrorMessage>

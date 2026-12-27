@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ADMIN, logIn, messages, STUDENT, submitLogin, WRONG_ID } from './accounts'
-import { db, insertAccount, newPerson } from './db'
+import { db, insertAccount, insertClass, newPerson } from './db'
 import { destination, PAGES, pathOf, USERS, type Ids, type Who } from './pages'
 
 let ids: Ids
@@ -8,7 +8,7 @@ let other: ReturnType<typeof newPerson>
 
 test.beforeAll(async ({}, testInfo) => {
   other = newPerson(testInfo, 3, testInfo.workerIndex, 'TEACHER')
-  ids = { account: await insertAccount(other, 'TEACHER') }
+  ids = { account: await insertAccount(other, 'TEACHER'), ...(await insertClass(testInfo, 3)) }
 })
 
 test.afterAll(() => db.$disconnect())
@@ -95,7 +95,12 @@ async function expectKeyboardWorks(page: Page) {
       (element) =>
         !element.matches('[type=hidden], [disabled], [tabindex="-1"]') &&
         element.checkVisibility({ visibilityProperty: true })
-    )
+    ).filter((element, _index, all) => {
+      // Tab stops once in a group of radio buttons, on the chosen one or else the first. Arrows move inside it
+      if (!element.matches('[type=radio]')) return true
+      const group = all.filter((other) => other.matches(`[type=radio][name="${element.getAttribute('name')}"]`))
+      return element === (group.find((radio) => (radio as HTMLInputElement).checked) ?? group[0])
+    })
     controls.forEach((element, index) => (element.dataset.tab = String(index)))
     // Start at the top, also after a form or a message took the focus
     document.body.tabIndex = -1
@@ -107,6 +112,15 @@ async function expectKeyboardWorks(page: Page) {
   const reached: { index: number; x: number; y: number }[] = []
   for (let step = 0; step < count; step++) {
     await page.keyboard.press('Tab')
+    // A date field has a stop for each of its parts, and one for its calendar
+    for (let part = 0; part < 3; part++) {
+      const inside = await page.evaluate(
+        (last) => document.activeElement?.matches(`[type=date][data-tab="${last}"]`) ?? false,
+        step - 1
+      )
+      if (!inside) break
+      await page.keyboard.press('Tab')
+    }
     const focused = await page.evaluate(() => {
       const element = document.activeElement as HTMLElement
       const style = getComputedStyle(element)

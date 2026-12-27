@@ -74,8 +74,25 @@ const BEFORE_LOGIN = new RegExp(
     `(\\s*if \\(!hasOwnOrigin\\(request\\.headers\\)\\) return forbidden\\(\\);?(?=\\s))?`
 )
 
+// The two pages of an exam read the ID first, so the login returns to the exam (exam-taking 17.4).
+// Only this form, so nothing about the exam can be read before the check.
+const EXAM_PAGE = 'src/app/exams/[id]/page.tsx'
+const ATTEMPT_PAGE = 'src/app/exams/[id]/attempt/page.tsx'
+const EXAM_FIRST =
+  `^default async function \\w+${PARAMETERS} \\{\\s*const examId = readExamId\\(\\(await params\\)\\.id\\);?` +
+  `\\s*const \\{ user \\} = await requireAuth\\(examId\\);?\\s*`
+const EXAM_FORMS: Record<string, RegExp> = {
+  // Every role may open the link. Staff go on to their own page at once, which checks their rights (17.8).
+  [EXAM_PAGE]: new RegExp(
+    `${EXAM_FIRST}if \\(!examId\\) redirect\\('/403'\\);?` +
+      `\\s*if \\(user\\.role !== 'STUDENT'\\) redirect\\([^()\\n]+\\);?[^\\S\\n]*\\n`
+  ),
+  [ATTEMPT_PAGE]: new RegExp(`${EXAM_FIRST}requireRole\\(user, \\['STUDENT'\\]\\)`),
+}
+
 function findProblem(file: string, part: string, { isActions, isRoute }: { isActions: boolean; isRoute: boolean }): string | null {
   if (isActions && AUTHORIZE_CHANGE.test(part)) return null
+  if (EXAM_FORMS[file]?.test(part)) return null
   if (isRoute) {
     const [, , origin] = part.match(BEFORE_LOGIN) ?? []
     if (CHANGES_DATA.test(part) && !origin) return 'must start with `if (!hasOwnOrigin(request.headers)) return forbidden()`'
@@ -213,6 +230,38 @@ describe('the scan', () => {
   it('refuses the origin check as the only check of an action or a page', () => {
     expect(bad(actions, `'use server'\n${action('a', ORIGIN + CHANGE + STOP)}`)).toEqual([`${actions}#a`])
     expect(bad(page, `export default async function X() {\n${ORIGIN}${BOTH}}\n`)).toEqual([page])
+  })
+
+  const READ = '  const examId = readExamId((await params).id)\n'
+  const EXAM_AUTH = '  const { user } = await requireAuth(examId)\n'
+  const NO_ID = "  if (!examId) redirect('/403')\n"
+  const STAFF = "  if (user.role !== 'STUDENT') redirect(`/${user.role === 'ADMIN' ? 'admin' : 'teacher'}/exams/${examId}`)\n"
+  const STUDENT = "  requireRole(user, ['STUDENT'])\n"
+  const DATA = '  const exam = await ownExam(db, user.id, examId)\n'
+  const examPage = (body: string) =>
+    `export default async function X({ params }: { params: Promise<{ id: string }> }) {\n${body}}\n`
+
+  it('accepts the two exam pages, which read the ID first', () => {
+    expect(bad(EXAM_PAGE, examPage(READ + EXAM_AUTH + NO_ID + STAFF + DATA))).toEqual([])
+    expect(bad(ATTEMPT_PAGE, examPage(READ + EXAM_AUTH + STUDENT + DATA))).toEqual([])
+  })
+
+  it.each([
+    ['the form of the exam page in another page', page, READ + EXAM_AUTH + NO_ID + STAFF],
+    ['the form of the attempt page in another page', page, READ + EXAM_AUTH + STUDENT],
+    ['an ID that is not checked', ATTEMPT_PAGE, `  const examId = (await params).id\n${EXAM_AUTH}${STUDENT}`],
+    ['an unchecked value for the login', ATTEMPT_PAGE, `${READ}  const { user } = await requireAuth((await params).id)\n${STUDENT}`],
+    ['data of the exam before the login', EXAM_PAGE, `${READ}  const exam = await findExam(examId)\n${EXAM_AUTH}${NO_ID}${STAFF}`],
+    ['data of the exam before staff leave', EXAM_PAGE, READ + EXAM_AUTH + NO_ID + DATA + STAFF],
+    ['an exam page without the check of the ID', EXAM_PAGE, READ + EXAM_AUTH + STAFF],
+    ['an exam page on which staff stay', EXAM_PAGE, READ + EXAM_AUTH + NO_ID + DATA],
+    ['an exam page on which only one role leaves', EXAM_PAGE, `${READ}${EXAM_AUTH}${NO_ID}  if (user.role === 'ADMIN') redirect('/admin')\n`],
+    ['staff who leave only sometimes', EXAM_PAGE, READ + EXAM_AUTH + NO_ID + STAFF.replace("'STUDENT')", "'STUDENT' && x)")],
+    ['an attempt page without a role', ATTEMPT_PAGE, READ + EXAM_AUTH + DATA],
+    ['an attempt page for every role', ATTEMPT_PAGE, `${READ}${EXAM_AUTH}  requireRole(user, ['STUDENT', 'TEACHER'])\n`],
+    ['an attempt page with the check in a comment', ATTEMPT_PAGE, `${READ}${EXAM_AUTH}  // ${STUDENT}${DATA}`],
+  ])('refuses %s', (_case, file, body) => {
+    expect(bad(file, examPage(body))).toEqual([file])
   })
 
   it.each([
