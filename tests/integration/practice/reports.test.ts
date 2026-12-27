@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { openReportCount, reportPage } from '@/lib/db/queries/question-reports'
 import { reportQuestion, setReportsClosed } from '@/lib/practice/reports'
 import { codes, entriesOf, saved, tally, user } from '../academics/world'
-import { as, content, newVersion } from '../exams/world'
+import { as, content, newQuestion, newVersion } from '../exams/world'
 import { after, bank, banks, everythingOf, HOUR, made, NOW, questionsOf, resultOf, save, student } from './world'
 
 const report = (id: string, practiceExamId: string, place: number, text = 'الإجابة خطأ', now = NOW) =>
@@ -123,6 +123,19 @@ describe('closing reports (Requirement 6)', () => {
     expect(again.entries).toMatchObject([{ userId: s.admin, action: 'question_reports_reopened', details: { reportIds: seen } }])
     expect((await closed(s.subjectId)).items).toEqual([])
     expect((await open(s.subjectId)).items[0]).toMatchObject({ questionId: question, open: 2 })
+  })
+
+  it('writes the IDs of the database to the audit log, also when they arrive in capital letters (8.2)', async () => {
+    const s = await banks(1, 0)
+    // Capital letters hide the ID from recordChange(), which then takes the long group of digits for a phone number
+    const questionId = await newQuestion({ subjectId: s.subjects[0], admin: s.admin }, content(), { id: 'abcdef01-2345-4678-9abc-123456789012' })
+    const { id } = await db.questionReport.create({
+      data: { studentId: s.student, questionId, version: 1, day: new Date('2026-11-01'), text: 'خطأ', createdAt: NOW },
+    })
+    for (const isClosed of [true, false]) {
+      const { entries } = await entriesOf(() => saved(close(s.admin, questionId.toUpperCase(), [id.toUpperCase()], isClosed)))
+      expect(entries).toMatchObject([{ details: { subjectId: s.subjects[0], questionId, reportIds: [id] } }])
+    }
   })
 
   it('refuses IDs that do not belong together, and everybody except admin', async () => {

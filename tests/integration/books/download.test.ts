@@ -7,7 +7,7 @@ import { originalKey } from '@/lib/books'
 import { db } from '@/lib/db'
 import { createLocalStorage } from '@/lib/storage/local'
 import { createS3Storage } from '@/lib/storage/s3'
-import { subject, user, year } from '../academics/world'
+import { member, subject, user, year } from '../academics/world'
 import { startBuiltServer } from '../setup/built-server'
 import { s3Variables, startS3Server } from '../storage/s3-server'
 import { newBook, newUpload, replaceFile, teach } from './world'
@@ -82,6 +82,18 @@ describe.each(['local', 's3'])('on the built site with the driver %s', (driver) 
       expect(response.headers.get('content-encoding')).toBeNull()
       expect(Buffer.from(await bytesOf(response)).equals(FILE)).toBe(true)
     }
+  })
+
+  it('gives a student the book of the own class, and not the one of another class', async () => {
+    const other = await newBook(yearId)
+    const [student, stranger] = [await user('STUDENT'), await user('STUDENT')]
+    await member(student, book.group, book.group.all, '2030-09-01')
+    await member(stranger, other.group, other.group.all, '2030-09-01')
+    const response = await ask(book.fileId, await cookieOf(student))
+    expect(response.status).toBe(200)
+    expect(Buffer.from(await bytesOf(response)).equals(FILE)).toBe(true)
+    expect(await refusal(book.fileId, await cookieOf(stranger))).toEqual(['/403', 403])
+    expect(await refusal(other.fileId, await cookieOf(student))).toEqual(['/403', 403])
   })
 
   it('uses the title and the start year of the edition', async () => {

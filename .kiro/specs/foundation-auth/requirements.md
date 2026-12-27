@@ -286,7 +286,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 12.6 THE system SHALL store session creation IP address in the Session table
 
-12.7 THE system SHALL provide a logout button visible on all authenticated pages in the navigation
+12.7 THE system SHALL provide a logout button visible on all authenticated pages in the navigation, except the page of a running exam: one wrong tap there would end the session during the exam
 
 12.8 THE system SHALL reject the session of a deactivated user on every authenticated request
 

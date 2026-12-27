@@ -84,6 +84,28 @@ describe('starting an upload', () => {
       expect(log.mock.calls.join()).not.toContain('book.pdf')
       log.mockRestore()
     })
+
+    // Nobody else knows the ID that the storage gave, so the cleanup could never delete this file
+    it.each<[string, (id: string) => Promise<unknown>, string]>([
+      ['it is removed meanwhile', (id) => removeUpload(id), 'academics.staleData'],
+      ['the database refuses the ID', () => Promise.resolve(), 'books.saveFailed'],
+    ])('leaves no file when %s', async (_case, meanwhile, error) => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const before = await files()
+      breakStorage({
+        startUpload: async (key) => {
+          const id = await realStorage().startUpload(key)
+          await meanwhile(key.split('/')[1])
+          return id
+        },
+      })
+      const save = vi.spyOn(db.bookUpload, 'updateMany')
+      if (error === 'books.saveFailed') save.mockRejectedValue(new Error('no connection'))
+      const outcome = await startUpload(admin, { subjectId, fileName: 'book.pdf', sizeBytes: 1000 }).finally(() => save.mockRestore())
+      log.mockRestore()
+      expect(codes(outcome)).toBe(error)
+      expect(await files()).toEqual(before)
+    })
   })
 })
 

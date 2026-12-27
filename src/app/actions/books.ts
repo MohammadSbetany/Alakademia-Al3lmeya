@@ -48,8 +48,8 @@ export async function previewBookChange(raw: unknown): Promise<Outcome<ChangedCl
 
 // The four changes below are sent only from a confirmation dialog, with the version that the page showed (13.4)
 const base = { subjectId: id, version: z.string().regex(/^[0-9a-f]{64}$/) }
-/** An empty title is the standard title */
-const title = z.string().trim().max(MAX_TITLE_LENGTH).transform((text) => text || null)
+/** An empty title is the standard title. Without control characters and half characters: PostgreSQL refuses some of them */
+const title = z.string().trim().max(MAX_TITLE_LENGTH).transform((text) => text.replace(/[\p{Cc}\p{Cs}]/gu, '').trim() || null)
 
 const newBook = z.strictObject({
   ...base,

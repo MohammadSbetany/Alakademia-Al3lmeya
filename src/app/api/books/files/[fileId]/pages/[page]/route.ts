@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { changeInput } from '@/lib/academics'
 import { requireAuth } from '@/lib/auth'
 import { fileAccess, pageKey, PRIVATE_HEADERS, problem, type Reader } from '@/lib/books'
 import { logUnexpectedError } from '@/lib/security'
@@ -6,7 +7,7 @@ import { bookStorage } from '@/lib/storage'
 
 type Context = { params: Promise<{ fileId: string; page: string }> }
 
-const address = z.object({ fileId: z.uuid(), page: z.string().regex(/^[1-9]\d{0,5}$/).transform(Number) })
+const address = z.object({ fileId: changeInput.id, page: z.string().regex(/^[1-9]\d{0,5}$/).transform(Number) })
 const headers = { ...PRIVATE_HEADERS, 'Content-Type': 'application/pdf' }
 
 /** The page, or the answer for a user who may not see it. A page that does not exist looks like a forbidden one */

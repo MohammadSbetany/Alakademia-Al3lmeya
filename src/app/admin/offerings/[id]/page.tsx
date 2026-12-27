@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ClassName } from '@/components/academics/ClassName'
 import { OfferingTeachers } from '@/components/academics/OfferingTeachers'
+import { OfferingExams } from '@/components/exams/OfferingExams'
 import { Navigation } from '@/components/layout/Navigation'
 import { AdminLectureCard } from '@/components/lectures/AdminLectureCard'
 import { ButtonLink } from '@/components/ui/ButtonLink'
@@ -11,6 +12,7 @@ import { TextLink } from '@/components/ui/TextLink'
 import { getOfferingPage } from '@/lib/academics'
 import { readTeacherSearch } from '@/lib/accounts'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { getOfferingExams } from '@/lib/exams'
 import { fillText, messages } from '@/lib/i18n'
 import { getAdminOfferingLectures } from '@/lib/lectures'
 import Link from 'next/link'
@@ -32,11 +34,13 @@ export default async function OfferingPage({ params, searchParams }: Props) {
   if (!offering) notFound()
   const { id, subject, semester, year, classes, students, page, pages } = offering
   const { lectures, counts } = await getAdminOfferingLectures(id, students.map((student) => student.id), query)
-  // Each list keeps its page when the other one is turned
-  const href = (students: number, ofLectures: number) =>
+  const exams = await getOfferingExams({ id: user.id, role: 'ADMIN' }, id, query)
+  // Each list keeps its page when another one is turned
+  const href = (students: number, ofLectures: number, ofExams: number) =>
     `/admin/offerings/${id}?${new URLSearchParams({
       page: String(students),
       ...(ofLectures > 1 && { lectures: String(ofLectures) }),
+      ...(ofExams > 1 && { exams: String(ofExams) }),
     })}`
   const texts = messages.academics
 
@@ -86,6 +90,7 @@ export default async function OfferingPage({ params, searchParams }: Props) {
           today={offering.today}
           search={search}
         />
+        <OfferingExams area="admin" offeringId={id} exams={exams} href={(number) => href(page, lectures.page, number)} />
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold">{texts.pages.students}</h2>
           {students.length === 0 && <p className="text-muted">{texts.new.noStudentsInOffering}</p>}
@@ -104,7 +109,7 @@ export default async function OfferingPage({ params, searchParams }: Props) {
               </li>
             ))}
           </ul>
-          <Pagination page={page} pages={pages} href={(number) => href(number, lectures.page)} />
+          <Pagination page={page} pages={pages} href={(number) => href(number, lectures.page, exams.page)} />
         </section>
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold">{messages.lectures.page.lectures}</h2>
@@ -116,7 +121,7 @@ export default async function OfferingPage({ params, searchParams }: Props) {
               </li>
             ))}
           </ul>
-          <Pagination page={lectures.page} pages={lectures.pages} href={(number) => href(page, number)} />
+          <Pagination page={lectures.page} pages={lectures.pages} href={(number) => href(page, number, exams.page)} />
         </section>
       </main>
     </>

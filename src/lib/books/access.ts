@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import type { Role } from '@/generated/prisma/client'
-import { taughtSubjects, type Day } from '@/lib/academics'
+import { subjectsByClass, taughtSubjects, type Day } from '@/lib/academics'
 import { db } from '@/lib/db'
+import { loadMoves, loadStudents } from '@/lib/db/queries/academic-state'
 import { editionsOf, findCheckedUpload, findFile, yearStarts } from '@/lib/db/queries/books'
 import { editionFor, type Edition } from './editions'
 
@@ -15,13 +16,23 @@ export type Place = { subjectId: string; yearStart: Day; classId: string | null 
 
 /** Admin has no places, because admin may read everything */
 export async function bookPlaces(user: Reader): Promise<Place[]> {
-  // Students have no books until task 39 adds their rules
+  if (user.role === 'STUDENT') return studentPlaces(user.id)
   if (user.role !== 'TEACHER') return []
   // Also from ended assignments (6.3)
   const taught = await taughtSubjects(db, user.id)
   const starts = await yearStarts(db, taught.map((offering) => offering.academicYearId))
   return taught.map(({ subjectId, academicYearId }) => ({
     subjectId, yearStart: starts.get(academicYearId)!, classId: null,
+  }))
+}
+
+/** The classes of the student, also past ones, and never one that was a mistake (5.1 to 5.7) */
+async function studentPlaces(studentId: string): Promise<Place[]> {
+  const student = (await loadStudents(db, [studentId])).get(studentId)
+  if (!student) return []
+  const starts = new Map(student.memberships.map((m) => [m.class.id, m.class.year.startDate]))
+  return subjectsByClass(student, await loadMoves(db, [studentId])).map(({ subjectId, classId }) => ({
+    subjectId, yearStart: starts.get(classId)!, classId,
   }))
 }
 

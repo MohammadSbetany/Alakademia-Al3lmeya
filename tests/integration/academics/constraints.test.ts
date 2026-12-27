@@ -159,6 +159,7 @@ describe('the rules in the PostgreSQL catalog', () => {
     ).toEqual([
       'academic_years_dates',
       'academic_years_no_overlap',
+      'academic_years_pass_mark',
       'academic_years_semesters_in_order',
       'academic_years_semesters_inside',
       'class_memberships_end',
@@ -170,6 +171,7 @@ describe('the rules in the PostgreSQL catalog', () => {
       'enrollments_end',
       'enrollments_not_from_itself',
       'enrollments_study_year',
+      'offerings_activities_percentage',
       'subjects_name',
       'teacher_assignments_end',
     ])

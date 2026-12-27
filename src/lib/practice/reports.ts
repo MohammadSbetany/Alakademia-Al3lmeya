@@ -47,6 +47,6 @@ export const setReportsClosed = (ctx: ChangeContext, { questionId, reportIds, cl
 
     await rows.closeReports(c.tx, ids, closed ? { at: c.now, byId: c.actorId } : null)
     const action = closed ? 'question_reports_closed' : 'question_reports_reopened'
-    await recordChange(c, [{ action, details: { subjectId: found[0].subjectId, questionId, reportIds: ids } }])
+    await recordChange(c, [{ action, details: { subjectId: found[0].subjectId, questionId: found[0].questionId, reportIds: ids } }])
     return DONE
   }, null)

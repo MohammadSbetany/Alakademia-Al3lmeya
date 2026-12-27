@@ -2,13 +2,16 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { OfferingStudents } from '@/components/academics/OfferingStudents'
 import { BookButtons } from '@/components/books/BookButtons'
+import { OfferingExams } from '@/components/exams/OfferingExams'
 import { LectureCard } from '@/components/lectures/LectureCard'
 import { Navigation } from '@/components/layout/Navigation'
+import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Pagination } from '@/components/ui/Pagination'
 import { TextLink } from '@/components/ui/TextLink'
 import { getTeacherOffering } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { bookFinder } from '@/lib/books'
+import { getOfferingExams } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
 import { getTeacherOfferingLectures } from '@/lib/lectures'
 
@@ -33,13 +36,15 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
   const found = await getTeacherOfferingLectures(user.id, offering.id, studentIds, query)
   if (!found) redirect('/403')
   const { lectures, counts } = found
-  // The address of the lectures keeps what the list of students shows
-  const href = (number: number) =>
+  const exams = await getOfferingExams({ id: user.id, role: 'TEACHER' }, offering.id, query)
+  // The address of each list keeps what the list of students shows, and the page of the other list
+  const href = (ofLectures: number, ofExams: number) =>
     `/teacher/offerings/${offering.id}?${new URLSearchParams({
       ...(offering.search && { q: offering.search }),
       ...(offering.classId && { class: offering.classId }),
       page: String(offering.page),
-      lectures: String(number),
+      lectures: String(ofLectures),
+      ...(ofExams > 1 && { exams: String(ofExams) }),
     })}`
   const bookOf = await bookFinder(user)
 
@@ -57,7 +62,12 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
           </p>
         </div>
         <BookButtons book={bookOf(offering.subject, offering.year)} />
-        <OfferingStudents offering={offering} counts={counts} lecturePage={lectures.page} />
+        {/* 2.3: the bank of the subject */}
+        <ButtonLink href={`/teacher/question-bank/${offering.subjectId}`} variant="secondary">
+          {messages.questionBank.title}
+        </ButtonLink>
+        <OfferingExams area="teacher" offeringId={offering.id} exams={exams} href={(number) => href(lectures.page, number)} />
+        <OfferingStudents offering={offering} counts={counts} lecturePage={lectures.page} examPage={exams.page} />
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold">{messages.lectures.page.lectures}</h2>
           {lectures.items.length === 0 && <p className="text-muted">{messages.lectures.noLectures}</p>}
@@ -74,7 +84,7 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
               </li>
             ))}
           </ul>
-          <Pagination page={lectures.page} pages={lectures.pages} href={href} />
+          <Pagination page={lectures.page} pages={lectures.pages} href={(number) => href(number, exams.page)} />
         </section>
       </main>
     </>

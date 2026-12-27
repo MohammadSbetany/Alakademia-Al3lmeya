@@ -164,6 +164,7 @@ model BookUpload {
   contentHash     String?   @map("content_hash") // Set when all parts are joined
   pageCount       Int?      @map("page_count") // Set by the first step of the check
   pagesReady      Int       @default(0) @map("pages_ready") // Equal to pageCount: checked, ready to publish
+  pagesBytes      Int       @default(0) @map("pages_bytes") // Of the ready page files together. At most 2,000 MB, so an integer is enough
   removedAt       DateTime? @map("removed_at") @db.Timestamptz(3) // Set before its files are deleted from storage
   lastActivityAt  DateTime  @map("last_activity_at") @db.Timestamptz(3)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -243,14 +244,21 @@ CREATE TRIGGER refuse_update BEFORE UPDATE ON book_files
   FOR EACH ROW EXECUTE FUNCTION refuse_history_change();
 ```
 
-`migrate diff` shows no difference after both migrations. `book_editions` and `book_files` point at each other, so an edition without a file, or with the file of another edition, cannot be saved.
+A third migration, from the security review (task 22). A constant default does not rewrite the table, and every existing row passes the check:
+
+```sql
+ALTER TABLE "book_uploads" ADD COLUMN "pages_bytes" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE book_uploads ADD CONSTRAINT book_uploads_pages_bytes CHECK (pages_bytes BETWEEN 0 AND 2097152000);
+```
+
+`migrate diff` shows no difference after these migrations. `book_editions` and `book_files` point at each other, so an edition without a file, or with the file of another edition, cannot be saved.
 
 - **Nothing about the state is stored twice.** "No book" means no edition. "Ready to publish" means `pages_ready = page_count`. "Current" means `current_file_id`.
 - **The page files are derived data.** They can be made again from the original. The original is never changed (3.8).
 
 ### 4.3 Storage keys
 
-`books/<file id>/original.pdf` and `books/<file id>/pages/<page>.pdf`. No name, subject or person is in a key. Each book needs about twice its size: 1 GB for a book of 500 MB.
+`books/<file id>/original.pdf` and `books/<file id>/pages/<page>.pdf`. No name, subject or person is in a key. Each book needs about twice its size: 1 GB for a book of 500 MB. What pages share, such as a font or a picture, is in the file of each of these pages. So the page files of a book may have at most 2,000 MB together (§7.3).
 
 ## 5. Permissions
 
@@ -342,6 +350,7 @@ Added to `src/lib/config/env.ts`:
 
 ```ts
 MAX_FILE_BYTES = 500 * 1024 * 1024 // 524,288,000. "ميغابايت" is 1,048,576 bytes everywhere
+MAX_PAGES_BYTES = 2000 * 1024 * 1024 // All page files of one upload
 UPLOAD_LIFETIME_MS = 24 * 60 * 60 * 1000
 
 startUpload(userId, { subjectId, fileName, sizeBytes }): Promise<Outcome<{ uploadId: string; partBytes: number }>>
@@ -360,7 +369,7 @@ setEditionHidden(ctx, Base & { editionId, hidden }): Promise<Outcome<null>>
 changedClasses(subjectId, change): Promise<Outcome<{ id; name; studyYear; yearStart; yearEnd }[]>> // For the dialog of 4.7. Also books.yearTaken
 
 editionsOf(tx, subjectIds); findFile(tx, id); classesWithSubject(tx, subjectId); yearStarts(tx, ids)
-lockReadyUpload(tx, id, activeSince); claimRemoval(tx, id, now, idleSince?); saveCheckProgress(tx, id, pageCount, pagesReady)
+lockReadyUpload(tx, id, activeSince); claimRemoval(tx, id, now, idleSince?); saveCheckProgress(tx, id, now, { pageCount, pagesReady, pagesBytes })
 ```
 
 `Outcome`, `ChangeContext`, `fail` and `runChange` are those of `academic-structure`.
@@ -382,13 +391,13 @@ lockReadyUpload(tx, id, activeSince); claimRemoval(tx, id, now, idleSince?); sav
 1. Join: `finishUpload` in the storage, compare the stored size with the expected size, save the content hash. If the storage joined them already and the answer was lost, the size shows it.
 2. The process opens the PDF. It imports `pdf.worker.mjs` itself. Without this import pdfjs looks for the file by its path and fails in the built site, and every good book looked damaged. It asks the site for the bytes it needs, 8 pieces of at most 4 MB at a time. The page count is saved before the first page file is written, so the cleanup always knows how many files may exist.
 3. The process cuts out page after page with `extractPages`. The images are copied, not made again. At most 4 pages wait for the storage.
-4. After 64 MB or 15 s the step ends and saves `pages_ready`. One server runs one step at a time, also for different uploads, so several bad files at once cannot fill its memory. The others wait. If two steps overlap on two servers, both write the same bytes, and the higher number wins.
+4. After 64 MB read, 64 MB written or 15 s the step ends and saves `pages_ready` and `pages_bytes`. The written bytes count too, because a picture that all pages share is read once and written for each page: 31 MB became 630 MB. One server runs one step at a time, also for different uploads, so several bad files at once cannot fill its memory. The others wait. If two steps overlap on two servers, both write the same bytes, and the higher number wins.
 
 | What happens | Result |
 |--------------|--------|
 | No `%PDF-` | `books.notPdf`, upload removed |
 | pdfjs asks for a password | `books.password`, upload removed. A file with only an owner password opens without one and is accepted |
-| pdfjs cannot open it, 0 pages, more than 10,000 pages, a page cannot be cut out, 30 s of work without a result, or more than 1 GB for the objects of pdfjs or 1.5 GB for the whole process | `books.damaged`, upload removed |
+| pdfjs cannot open it, 0 pages, more than 10,000 pages, a page cannot be cut out, more than 2,000 MB for all page files, 30 s of work without a result, or more than 1 GB for the objects of pdfjs or 1.5 GB for the whole process | `books.damaged`, upload removed |
 | The process fails before its message `started`, the storage gives fewer bytes than asked, or the storage or database fails | 503, `books.saveFailed`. The upload stays, and admin can repeat the check |
 | Cancelled during the step | The step deletes what it wrote, and answers `academics.staleData`. If the upload was published meanwhile, its files stay |
 
@@ -539,7 +548,7 @@ A downloaded original is the file that admin uploaded, with everything inside it
 
 ## 11. Pages, actions and messages
 
-**Admin list** `/admin/books`, linked from the dashboard: every subject, also stopped ones, with pages, size and date of the last upload, or "لا يوجد كتاب" with "رفع الكتاب"; search, filter "مواد بلا كتاب", pages of 20. A subject with several editions shows the numbers of its newest one. **Admin subject page:** editions, newest first, each with title, start year, state, files, and the buttons of 4.1, 4.8, 4.11 and 4.12; uploads of the last 24 hours that wait for publishing. **"كتبي":** groups of 8.2 and 8.3, each edition with subject, title, pages, "قراءة" and "تحميل ([size] ميغابايت)"; the texts of 8.5, 8.6 and 8.7 where there is no book, a hidden edition or no subject. The lists come from `bookPlaces`, so a list never shows a book that the reader refuses. `src/lib/book-admin/`: `adminBooks({ search, missingOnly, page })`, `subjectBook(subjectId)`; `lists.ts`: `studentBooks(user)`, `teacherBooks(user)`. Class labels and their order come from `academic-structure`. The links of 8.8 go to `/books/[editionId]`; without a book, the text of 8.5 stands there.
+**Admin list** `/admin/books`, linked from the dashboard: every subject, also stopped ones, with pages, size and date of the last upload, or "لا يوجد كتاب" with "رفع الكتاب"; search, filter "مواد بلا كتاب", pages of 20. A subject with several editions shows the numbers of its newest one. **Admin subject page:** editions, newest first, each with title, start year, state, files, and the buttons of 4.1, 4.8, 4.11 and 4.12; uploads of the last 24 hours that wait for publishing. **"كتبي":** groups of 8.2 and 8.3, each edition with subject, title, pages, "قراءة" and "تحميل ([size] ميغابايت)"; the texts of 8.5, 8.6 and 8.7 where there is no book, a hidden edition or no subject. The lists come from `bookPlaces`, so a list never shows a book that the reader refuses. `src/lib/book-admin/`: `adminBooks({ search, missingOnly, page })`, `subjectBook(subjectId)`; `lists.ts`: `studentBooks(user)` by class, `myBooks(user)` with each subject once per year for teachers, and `bookFinder(user)` for the links of 8.8. Class labels and their order come from `academic-structure`. The links of 8.8 go to `/books/[editionId]`; without a book, the text of 8.5 stands there.
 
 **Server Actions** in `src/app/actions/books.ts`, all for admin, all with Zod: `startBookUpload`, `cancelBookUpload`, `previewBookChange` (the classes for the dialog), `publishBook`, `restoreBookFile`, `updateBookEdition`, `setBookEditionHidden`. The last four are sent only from `ConfirmDialog` with the version of the page (13.4).
 

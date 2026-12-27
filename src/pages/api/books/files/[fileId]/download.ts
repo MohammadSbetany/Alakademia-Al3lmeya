@@ -2,8 +2,7 @@ import type { NextApiRequest, NextApiResponse, PageConfig } from 'next'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream } from 'node:stream/web'
-import { z } from 'zod'
-import { yearName } from '@/lib/academics'
+import { changeInput, yearName } from '@/lib/academics'
 import { SESSION_COOKIE, validateSession } from '@/lib/auth'
 import {
   attachment, downloadName, fileAccess, originalKey, parseRange, PRIVATE_HEADERS, PROBLEM_STATUS, type Problem,
@@ -41,13 +40,13 @@ export default async function handler(request: NextApiRequest, response: NextApi
     const token = request.cookies[SESSION_COOKIE]
     const user = token ? await validateSession(token) : null
     if (!user) return refuse('session')
-    const id = z.uuid().safeParse(request.query.fileId)
+    const id = changeInput.id.safeParse(request.query.fileId)
     if (!id.success) return refuse('forbidden')
     const access = await fileAccess(user, id.data)
     if (!access.ok) return refuse(access.reason)
     await send(request, response, access.file)
   } catch (error) {
-    logUnexpectedError(`Book storage, download of file ${z.uuid().safeParse(request.query.fileId).data}`, error)
+    logUnexpectedError(`Book storage, download of file ${changeInput.id.safeParse(request.query.fileId).data}`, error)
     if (response.headersSent) response.destroy() // The browser sees that the file is not complete
     else refuse('storage')
   }

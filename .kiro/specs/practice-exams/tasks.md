@@ -151,7 +151,7 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
 
 ### Phase 6: Review, seed, browser test
 
-- [ ] 14. Security review by another agent (Opus, wrote none of this code)
+- [x] 14. Security review by another agent (Opus, wrote none of this code)
   - Use `permission-review`, on a local server. Try: (1) to find out whether a practice question is in an exam or hidden, by comparing responses, the list, the errors, the numbers of 1.6 and the notes of 4.2; to see or save anything in the subject from the start of an open exam, also with an old page, a second sending, a waiting request, a makeup exam and a running attempt; (2) to see a correct answer before the submission; (3) to read, answer or report another student's practice exam; (4) to create more than 50 a day, by parallel requests, around midnight and with reused IDs; (5) to submit twice, from two devices, or to change an answer after it. Also: logs, audit entries, caches, back button after logout.
   - Design: §3, §4, §9, §14
   - Files: fixes, with a failing test first, in `tests/integration/practice/`
