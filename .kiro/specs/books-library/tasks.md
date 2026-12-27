@@ -300,7 +300,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: the saved page, and the last page when the file got shorter; not allowed, unknown and invalid ID give `/403`; hidden shows the text; visitor to `/login`; the response has no key and no other position
   - _Requirements: 2.9, 4.13, 6.5, 7.4, 7.5, 9.1, 9.12, 9.13_
 
-- [ ] 30. Handle failures and the end of a session, and save the last page
+- [x] 30. Handle failures and the end of a session, and save the last page
   - Each row of the table in §8.1; `checkAccess()` of §8.4; the position 2 seconds after a page and on `pagehide`; `LogoutButton` sends on `BroadcastChannel('session')`.
   - Files: `src/components/books/BookReader.tsx`, `src/components/layout/LogoutButton.tsx`, `tests/unit/components/book-reader.test.tsx`
   - Tests: redirect to `/login?expired=1`; 403, 409, 503 and no network, each with its text and button; the canvas is cleared before a message; "فتح الكتاب" loads the page again; a failed save is silent; logout message; back from the memory of the browser

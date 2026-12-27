@@ -6,9 +6,11 @@ import { Input } from '@/components/ui/Input'
 import { fillText, messages } from '@/lib/i18n'
 import { convertArabicDigits } from '@/lib/security/normalize'
 import { MAX_ZOOM, ZOOM_STEP } from './gestures'
+import { replacePage, reloadPage } from './navigate'
 import { PageCanvas, type PageControls } from './PageCanvas'
 import { createPageStore, type PageFailure } from './page-store'
 import { createPdfEngine, type PdfEngine } from './pdf'
+import { isEnd, useAccessCheck, useSavedPosition, type End } from './session'
 
 const texts = messages.books
 // One press of an arrow key on a zoomed page
@@ -61,13 +63,14 @@ export function BookReader(props: Props) {
   return <Reader key={props.fileId} {...props} />
 }
 
-function Reader({ fileId, pageCount, title, startPage }: Props) {
+function Reader({ fileId, pageCount, title, startPage, editionId }: Props) {
   const clamp = (page: number) => Math.min(Math.max(page, 1), pageCount)
   const [page, setPage] = useState(() => clamp(startPage))
   const [attempt, setAttempt] = useState(0)
   const [load, setLoad] = useState<Load>({ key: '' })
   const [wanted, setWanted] = useState('')
   const [invalid, setInvalid] = useState(false)
+  const [ended, setEnded] = useState<End | null>(null)
   const previousButton = useRef<HTMLButtonElement>(null)
   const nextButton = useRef<HTMLButtonElement>(null)
   const [zoom, setZoom] = useState(1)
@@ -80,16 +83,34 @@ function Reader({ fileId, pageCount, title, startPage }: Props) {
   // Everything of another page or an earlier try does not count
   const current: Load = load.key === key ? load : { key }
 
+  /** The book may not be seen any more: nothing of it stays */
+  const end = useCallback(
+    (reason: End) => {
+      store.clear()
+      setLoad({ key: '' })
+      setEnded(reason)
+      // Always with `expired`: the browser also deletes the cookie when the session ends
+      if (reason === 'login') replacePage('/login?expired=1')
+      if (reason === 'forbidden') replacePage('/403')
+    },
+    [store]
+  )
+  useAccessCheck(fileId, page, end)
+  useSavedPosition(editionId, fileId, !ended && current.drawn ? page : null)
+
   useEffect(() => {
+    if (ended) return
     let left = false
     void store.show(page).then((answer) => {
       if (left) return
-      setLoad(answer.ok ? { key, bytes: answer.bytes } : { key, failure: answer.failure })
+      if (answer.ok) setLoad({ key, bytes: answer.bytes })
+      else if (isEnd(answer.failure)) end(answer.failure)
+      else setLoad({ key, failure: answer.failure })
     })
     return () => {
       left = true
     }
-  }, [store, page, key])
+  }, [store, page, key, ended, end])
 
   const turn = useCallback(
     (step: number) => setPage((shown) => Math.min(Math.max(shown + step, 1), pageCount)),
@@ -143,6 +164,16 @@ function Reader({ fileId, pageCount, title, startPage }: Props) {
 
   const position = fillText(texts.position, { number: page, count: pageCount })
 
+  if (ended) {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <h1 className="text-xl font-bold">{title}</h1>
+        {(ended === 'hidden' || ended === 'updated') && <p role="alert">{texts[ended]}</p>}
+        {ended === 'updated' && <Button onClick={reloadPage}>{texts.openBook}</Button>}
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <h1 className="text-xl font-bold">{title}</h1>
@@ -168,13 +199,13 @@ function Reader({ fileId, pageCount, title, startPage }: Props) {
         onSwipe={turn}
         onDrawn={() => {
           setLoad({ ...current, drawn: true })
-          void store.loadAhead(page)
+          void store.loadAhead(page).then((failure) => failure && isEnd(failure) && end(failure))
         }}
         onFailed={() => setLoad({ key, failure: 'network' })}
       >
         {current.failure ? (
           <>
-            <p role="alert">{texts.pageFailed}</p>
+            <p role="alert">{current.failure === 'storage' ? texts.openFailed : texts.pageFailed}</p>
             <Button onClick={() => setAttempt((tried) => tried + 1)}>{texts.retry}</Button>
           </>
         ) : (

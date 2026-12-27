@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BookReader } from '@/components/books/BookReader'
+import { LogoutButton } from '@/components/layout/LogoutButton'
 import { fillText, messages } from '@/lib/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -32,17 +33,40 @@ vi.mock('@/components/books/pdf', () => ({
   },
 }))
 
+const browser = vi.hoisted(() => ({ replacePage: vi.fn(), reloadPage: vi.fn() }))
+vi.mock('@/components/books/navigate', () => browser)
+vi.mock('@/app/actions/auth', () => ({ logoutUser: () => {} }))
+
 type Request = { page: number; signal: AbortSignal; answer(response?: Response): void }
 let requests: Request[]
 let hold: boolean
+/** What the server says to every request from now on, instead of the page */
+let refusal: (() => Response) | null
+let saved: { url: string; init: RequestInit }[]
+let checks: string[]
 
 const pageFile = (page: number) => new Response(new Uint8Array([page]))
 
 beforeEach(() => {
   requests = []
   hold = false
+  refusal = null
+  saved = []
+  checks = []
   Object.assign(engine, { created: 0, destroyed: 0, closed: 0 })
+  browser.replacePage.mockReset()
+  browser.reloadPage.mockReset()
   vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+    if (init.method === 'PUT') {
+      saved.push({ url, init })
+      return Promise.reject(new TypeError('no connection'))
+    }
+    if (init.method) checks.push(init.method)
+    if (refusal) {
+      const response = refusal()
+      return Promise.resolve(init.method === 'HEAD' && !response.redirected ? new Response(null, response) : response)
+    }
+    if (init.method === 'HEAD') return Promise.resolve(new Response())
     const page = Number(url.split('/').pop())
     return new Promise<Response>((resolve, reject) => {
       const request = { page, signal: init.signal!, answer: (response = pageFile(page)) => resolve(response) }
@@ -57,8 +81,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const open = (startPage = 1, pageCount = 10) =>
-  render(<BookReader fileId="file-1" pageCount={pageCount} title="book" startPage={startPage} />)
+const open = (startPage = 1, pageCount = 10, editionId?: string) =>
+  render(
+    <BookReader fileId="file-1" editionId={editionId} pageCount={pageCount} title="book" startPage={startPage} />
+  )
 const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement
 const position = (number: number, count = 10) => fillText(texts.position, { number, count })
 const canvases = () => [...document.querySelectorAll('canvas')]
@@ -255,6 +281,163 @@ describe('BookReader, zoom and swipes', () => {
     pointer('pointerup', 100, 200, 1)
     expect(button(texts.zoomOut).disabled).toBe(false)
     expect(screen.getByText(position(3))).toBeTruthy()
+  })
+})
+
+const refused = (status: number, reason: string) => () => Response.json({ reason }, { status })
+const toLogin = () =>
+  Object.defineProperties(new Response('<html>'), {
+    redirected: { value: true },
+    url: { value: 'http://localhost/login' },
+  })
+
+describe('BookReader, failures', () => {
+  /** Page 1 is shown, then the server refuses and the user jumps to a page that is not loaded yet */
+  async function jumpInto(answer: () => Response) {
+    open()
+    await drawn(1)
+    await settle()
+    const canvas = canvases()[0]
+    refusal = answer
+    go('8')
+    await settle()
+    return canvas
+  }
+  const go = (value: string) => {
+    fireEvent.change(screen.getByLabelText(texts.goTo), { target: { value } })
+    fireEvent.click(button(texts.readerExtra.go))
+  }
+
+  it.each([
+    ['the login when the session ended', toLogin, '/login?expired=1'],
+    ['the 403 page for a book that is not allowed', refused(403, 'forbidden'), '/403'],
+  ])('goes to %s', async (_case, answer, address) => {
+    const canvas = await jumpInto(answer)
+    expect(browser.replacePage).toHaveBeenCalledWith(address)
+    expect(canvases()).toEqual([])
+    expect(canvas.width).toBe(0)
+  })
+
+  it.each([
+    ['a hidden edition', refused(403, 'hidden'), texts.hidden],
+    ['a replaced file', refused(409, 'updated'), texts.updated],
+  ])('removes the page and shows the text of %s', async (_case, answer, text) => {
+    const canvas = await jumpInto(answer)
+    expect(screen.getByRole('alert').textContent).toBe(text)
+    expect(canvases()).toEqual([])
+    expect(canvas.width).toBe(0)
+    expect(screen.queryByRole('button', { name: texts.nextPage })).toBeNull()
+    expect(browser.replacePage).not.toHaveBeenCalled()
+  })
+
+  it('loads the page of the book again with the button "open the book"', async () => {
+    await jumpInto(refused(409, 'updated'))
+    fireEvent.click(button(texts.openBook))
+    expect(browser.reloadPage).toHaveBeenCalledOnce()
+  })
+
+  it('stays in the book when the storage fails', async () => {
+    await jumpInto(refused(503, 'storage'))
+    expect(screen.getByRole('alert').textContent).toBe(texts.openFailed)
+    refusal = null
+    fireEvent.click(button(texts.retry))
+    await drawn(8)
+  })
+
+  it('stays in the book without a connection', async () => {
+    hold = true
+    open()
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('no connection')))
+    go('8')
+    await settle()
+    expect(screen.getByRole('alert').textContent).toBe(texts.pageFailed)
+    expect(button(texts.retry)).toBeTruthy()
+    expect(button(texts.nextPage).disabled).toBe(false)
+  })
+
+  it('also ends when a page ahead is refused', async () => {
+    hold = true
+    open()
+    requests[0].answer()
+    await drawn(1)
+    requests[1].answer(Response.json({ reason: 'updated' }, { status: 409 }))
+    await settle()
+    expect(screen.getByRole('alert').textContent).toBe(texts.updated)
+    expect(canvases()).toEqual([])
+  })
+})
+
+describe('BookReader, a session that ended elsewhere', () => {
+  const back = (persisted: boolean) =>
+    act(() => void window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted })))
+
+  it('asks again when the page comes back from the memory of the browser', async () => {
+    open()
+    await drawn(1)
+    back(false)
+    expect(checks).toEqual([])
+    back(true)
+    await settle()
+    expect(checks).toEqual(['HEAD'])
+    await drawn(1)
+    refusal = toLogin
+    back(true)
+    await settle()
+    expect(browser.replacePage).toHaveBeenCalledWith('/login?expired=1')
+    expect(canvases()).toEqual([])
+  })
+
+  it('asks when the tab is seen again, and reads why the page is refused', async () => {
+    open()
+    await drawn(1)
+    refusal = refused(403, 'hidden')
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    await settle()
+    expect(checks).toEqual(['HEAD', 'GET'])
+    expect(screen.getByRole('alert').textContent).toBe(texts.hidden)
+  })
+
+  it('asks one second after a logout in another tab', async () => {
+    open()
+    await drawn(1)
+    refusal = toLogin
+    render(<LogoutButton />)
+    fireEvent.submit(button(messages.navigation.logout).closest('form')!)
+    expect(browser.replacePage).not.toHaveBeenCalled()
+    await waitFor(() => expect(browser.replacePage).toHaveBeenCalledWith('/login?expired=1'), { timeout: 3000 })
+  })
+})
+
+describe('BookReader, the last page', () => {
+  const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)))
+
+  it('is saved 2 seconds after it is shown, and a failure is silent', async () => {
+    open(4, 10, 'edition-1')
+    await drawn(4)
+    await wait(1800)
+    expect(saved).toEqual([])
+    await wait(400)
+    expect(saved.map(({ url, init }) => [url, init.body, init.keepalive])).toEqual([
+      ['/api/books/editions/edition-1/position', '{"fileId":"file-1","page":4}', true],
+    ])
+    expect(screen.queryByRole('alert')).toBeNull()
+  }, 10_000)
+
+  it('is saved at once when the page of the site is left', async () => {
+    open(4, 10, 'edition-1')
+    await drawn(4)
+    await settle()
+    fireEvent(window, new Event('pagehide'))
+    fireEvent(window, new Event('pagehide'))
+    expect(saved).toHaveLength(1)
+  })
+
+  it('is not saved for the view of one file', async () => {
+    open(4)
+    await drawn(4)
+    await settle()
+    fireEvent(window, new Event('pagehide'))
+    expect(saved).toEqual([])
   })
 })
 
