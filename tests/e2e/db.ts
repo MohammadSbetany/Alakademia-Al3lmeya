@@ -86,5 +86,5 @@ export async function insertClass(testInfo: TestInfo, group: number) {
       startedOn, startActionId,
     },
   })
-  return { year, klass, offering, student, className, subjectName, studentName: person.fullName }
+  return { year, klass, offering, student, className, subjectName, studentName: person.fullName, subject: subjectId }
 }

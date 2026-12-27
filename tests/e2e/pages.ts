@@ -25,6 +25,8 @@ export type Ids = {
   className: string
   subjectName: string
   studentName: string
+  /** The bank of `subjectName`, with one question */
+  subject: string
 }
 
 export type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -54,6 +56,13 @@ export const PAGES: PageRow[] = [
     heading: messages.academics.pages.year,
   },
   { folder: 'admin/subjects', allow: 'ADMIN', heading: messages.academics.new.subjects },
+  { folder: 'admin/question-bank', allow: 'ADMIN', heading: messages.questionBank.title },
+  {
+    folder: 'admin/question-bank/[subjectId]',
+    allow: 'ADMIN',
+    path: ({ subject }) => `/admin/question-bank/${subject}`,
+    heading: messages.questionBank.title,
+  },
   { folder: 'admin/classes', allow: 'ADMIN', heading: messages.academics.new.classes },
   { folder: 'admin/classes/create', allow: 'ADMIN', heading: messages.academics.pages.createClass },
   {

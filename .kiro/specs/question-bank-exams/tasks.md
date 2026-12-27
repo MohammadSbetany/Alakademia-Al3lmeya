@@ -311,7 +311,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: old cases pass; lost connection; duplicate, similar and changed answers; no confirm button for a teacher
   - _Requirements: 1.1, 1.3, 3.9_
 
-- [ ] 29. Build the bank list and the bank of admin
+- [x] 29. Build the bank list and the bank of admin
   - Add the link on the admin dashboard.
   - Files: `src/app/admin/question-bank/page.tsx`, `src/app/admin/question-bank/[subjectId]/page.tsx`, `src/app/admin/dashboard/page.tsx`, `src/components/question-bank/QuestionCard.tsx`, `BankFilters.tsx`, `tests/integration/question-bank/pages.test.ts`
   - Tests: counts per difficulty; stopped subjects; cards with all parts of 2.4, "مخفي", "سبق استخدامه"; search not in the URL; wrong URL values ignored; both empty texts; wrong subject is "الصفحة غير موجودة"
