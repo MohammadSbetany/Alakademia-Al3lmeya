@@ -264,7 +264,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: each operation with a clash stops and saves after the confirmation, one dialog; an automatic placement and result go on; the statement count does not grow with the students; `created_at` of a move is the time of the change
   - _Requirements: 1.1, 1.6, 1.7_
 
-- [ ] 29. Report recorded attendance to AS (needs AS 22)
+- [x] 29. Report recorded attendance to AS (needs AS 22)
   - The query of §11 in `hasAcademicRecords`.
   - Prototype: `src/lib/academics/later-specs.ts`
   - Files: `src/lib/academics/later-specs.ts`, `src/lib/db/queries/academic-changes.ts`, `tests/integration/lectures/records.test.ts`
