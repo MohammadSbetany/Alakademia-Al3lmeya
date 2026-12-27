@@ -812,7 +812,7 @@ export async function runChange<T>(
 }
 ```
 
-`waitForKeys` is the function that the login limits use already. Their keys start with `phone-id:`, `phone:` or `ip:`, so they never meet this one. `error` is a `MessageKey`, so an error without a text does not compile, and pages pass it to `getMessage()`.
+`waitForKeys` is the function that the login limits use already. Their keys start with `phone-id:`, `phone:`, `id:` or `ip:`, so they never meet this one. `error` is a `MessageKey`, so an error without a text does not compile, and pages pass it to `getMessage()`.
 
 ### 6.2 Why this is enough
 
