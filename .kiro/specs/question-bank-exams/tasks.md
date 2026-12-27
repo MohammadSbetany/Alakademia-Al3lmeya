@@ -304,7 +304,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §11. **Needs:** AS 15 and AS 16 on `master`. All pages: cards at 360 px, text beside every color, `no-store`, checked in a real browser at 360 px and desktop width.
 
-- [ ] 28. Extend the warning dialog and the form hook
+- [x] 28. Extend the warning dialog and the form hook
   - `useChange` takes the third answer of `SaveOutcome`, keeps all values and shows `questionBank.connectionLost` without an answer. With `adminOnly`, `WarningDialog` shows the warnings, "هذا الإجراء للإدارة فقط" and only "رجوع".
   - Design: §11.5, §19. Prototype: none
   - Files: `src/components/academics/use-change.ts`, `WarningDialog.tsx`, `tests/unit/components/warning-dialog.test.tsx`
