@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { Prisma } from '@/generated/prisma/client'
 import { toColumn } from '@/lib/academics/calendar'
 import { db } from '@/lib/db'
@@ -43,3 +44,13 @@ export async function addedByMistake(studentId: string, wrong = true): Promise<v
 
 export const enrollmentOf = async ({ offeringId }: School, studentId: string) =>
   db.enrollment.findFirstOrThrow({ where: { offeringId, studentId } })
+
+/** A question before the exam. Without `data`, an open one that needs an answer */
+export async function newIntro(
+  examId: string,
+  position: number,
+  data: Partial<Prisma.ExamIntroQuestionUncheckedCreateInput> = {}
+): Promise<string> {
+  const row = { type: 'OPEN' as const, text: `سؤال ${position}`, boxes: [], required: true, createdAt: at('07:00') }
+  return (await db.examIntroQuestion.create({ data: { ...row, seriesId: randomUUID(), examId, position, ...data } })).id
+}

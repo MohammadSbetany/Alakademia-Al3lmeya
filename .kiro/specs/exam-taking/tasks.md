@@ -95,7 +95,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 5, 8. `hasOwnOrigin` and `src/lib/http/save-route.ts` from LA 10 (or QE 17).
 
-- [ ] 5. Start an attempt, with the questions before the exam
+- [x] 5. Start an attempt, with the questions before the exam
   - `startAttempt`.
   - Design: §4.2, §5, §4.1. Prototype: `startAttempt` in `src/lib/exams/attempts.ts`, `tests/taking/lifecycle.test.ts`. Missing: queries in the query file. Leave out: `loginAt` in the input
   - Files: `src/lib/exams/attempts.ts`, `src/lib/db/queries/exam-attempts.ts`, `tests/integration/exam-taking/start.test.ts`
