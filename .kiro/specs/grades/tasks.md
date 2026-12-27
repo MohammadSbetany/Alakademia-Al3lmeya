@@ -363,7 +363,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: pages of student and offering, percentages, a large release, the three lists; report the times, and run `ANALYZE` first
   - _Requirements: 13.7_
 
-- [ ] 38. Test the whole way in the browser, at 360 px (Sonnet)
+- [x] 38. Test the whole way in the browser, at 360 px (Sonnet)
   - Teacher enters activities, a conflict, lost connection; admin releases with W47; student sees the grade; correction with the dialog of 1.3; student moves up.
   - Design: §15
   - Files: `tests/e2e/grades.spec.ts`

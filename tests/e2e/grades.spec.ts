@@ -265,6 +265,8 @@ test('a teacher enters activities: both kinds of digits, a wrong value, a confli
   await field(page, first).fill('17.5')
   await field(page, second).fill('١٨٫٢٥')
   await field(page, third).fill('21')
+  // Leaving the field shows its message first. On a short list this moves the button, so a click from inside the field misses it
+  await field(page, third).press('Tab')
   await save(page).click()
   const invalid = texts(t.valueInvalid, { max: 20 })
   await expect(field(page, third)).toHaveAttribute('aria-invalid', 'true')
