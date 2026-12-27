@@ -16,7 +16,11 @@ if (process.env.NODE_ENV === 'production') {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  headers: async () => [{ source: '/:path*', headers }],
+  headers: async () => [
+    { source: '/:path*', headers },
+    // The version of pdfjs is in the path, so an update gets new addresses
+    { source: '/pdfjs/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+  ],
 }
 
 // To try the development server on a phone (task 41): the address of this computer, as the phone opens it.

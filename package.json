@@ -8,7 +8,9 @@
   },
   "scripts": {
     "postinstall": "prisma generate",
+    "predev": "node scripts/copy-pdfjs.ts",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-pdfjs.ts",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",

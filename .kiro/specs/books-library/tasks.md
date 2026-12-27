@@ -231,7 +231,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: save and read; two users; no route or query returns the position of another user, also to admin; hidden or not allowed gives 403; old file ID and page past the end save nothing; other origin; two saves at once
   - _Requirements: 9.12, 9.14_
 
-- [ ] 21. Serve the files of pdfjs
+- [x] 21. Serve the files of pdfjs
   - A script copies `wasm`, `cmaps`, `standard_fonts` and `iccs` to `public/pdfjs/6.5.438/` before `dev` and `build` (`predev`, `prebuild`). Add `pdfjs/` to the exceptions of the `matcher` in `src/proxy.ts`, the cache header in `next.config.ts`, and `public/pdfjs/` to `.gitignore`. Remove the comments about a storage origin (§10.1).
   - Files: `scripts/copy-pdfjs.ts`, `package.json`, `next.config.ts`, `src/proxy.ts`, `.gitignore`, `.kiro/specs/foundation-auth/design.md`, `tests/integration/books/pdfjs-files.test.ts`
   - Tests **on the built site**: a `wasm` file has the long cache header and no `no-store`; pages keep their policy, which is unchanged; `git status` shows no copied file
