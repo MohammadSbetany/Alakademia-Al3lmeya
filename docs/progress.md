@@ -7,7 +7,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 - **Login (2026-12-27, owner):** only phone number + ID number, no password, no activation code, for every role. Built (tasks 45 to 50), on `master`, and the migration is applied to `alakademia_dev`. A separate security reviewer attacked it and the account pages: 1 serious, 1 medium and 2 low problems, all fixed and merged (task 51).
 - Spec 1, `foundation-auth`: open are only tasks 37 and 41 (with the project owner) and 42 (final check).
 - Spec 2, `academic-structure`: tasks 1 to 23, 28 to 32, 59 and 60 are on `master` and reviewed. Being built: tasks 44 to 46, then 37 and 38 (Opus, `lane/academics`), and the pages of tasks 24 to 27 and 33 to 35 (Sonnet, `lane/seeds`). A security reviewer (`lane/review-auth`) attacks phases 5 and 7 and the first book phases. Tasks 39 and 40 wait for the design of spec 8.
-- Document agents: designs of specs 7 and 8, tasks of spec 10. The design of spec 8 decides two points for phase 10 of spec 2. Then spec 9. All requirements are written.
+- Document agents: design of spec 8. Then its tasks, and spec 9. The design of spec 8 decides two points for phase 10 of spec 2. Then spec 9. All requirements are written.
 - The logo is in the site (login page, top of each page, browser tab, phone home screen). Main color: a quiet blue (owner, 2026-12-27). The plain Word format (sample 1) is approved.
 
 ## Specs
@@ -20,10 +20,10 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements (123 criteria) and design and tasks (41 in 13 phases) approved. Phases 1 to 3 (tasks 1 to 8) are on `master` and reviewed; phases 4 to 6 are being built in `lane/lectures`. Phases 1 to 7 need nothing open from spec 2. `prototype/` in the spec folder is the tested start for the code |
 | 6 | question-bank-exams | Requirements (147 criteria), design and tasks (51 in 18 phases) approved. Phases 1 to 10 need nothing open from other specs. Being built: phases 1, 3, 4 in `lane/exams`, tasks 3, 6, 13, 14 in `lane/word`. The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
-| 7 | exam-taking | Requirements (149 criteria) and design approved, tasks being written. `prototype/` in the spec folder is the tested start for the code |
+| 7 | exam-taking | Requirements (149 criteria) design and tasks (31 in 12 phases) approved. Task 12 (login that returns to the exam) is being built in `lane/accounts`; the rest needs spec 6. `prototype/` in the spec folder is the tested start for the code |
 | 8 | grades | Requirements approved (141 criteria). Design after spec 6 |
 | 9 | results-publishing | Requirements approved (61 criteria) |
-| 10 | practice-exams | Requirements (68 criteria) and design approved; design and tasks (19) are being corrected after answer 48. Questions come from the bank, without AI. Server parts need spec 6 (phases 1 to 9) and the queries of spec 7. `prototype/` in the spec folder is the tested start for the code |
+| 10 | practice-exams | Requirements (68 criteria) design and tasks (19 in 7 phases) approved, also after answer 48. Questions come from the bank, without AI. Server parts need spec 6 (phases 1 to 9) and the queries of spec 7. `prototype/` in the spec folder is the tested start for the code |
 
 Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. The reviews of spec 1 (login, sessions, account pages) are done (2026-12-27).
 

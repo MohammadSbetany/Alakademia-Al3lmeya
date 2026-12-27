@@ -259,8 +259,9 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 - [ ] 23. Request and reject
   - `requestMakeup` (the only operation of a student), `rejectRequest`, and the query of the own request, which filters by the session user and hides drafts and cancelled exams.
+  - `requestMakeup` and its action get their own files, which import no file that reads the correct answers (not `operations.ts`, not the index of `lib/exams` or `lib/question-bank`): the exam page of a student uses them (`exam-taking` tasks, C1 and C2).
   - Design: §8.6, §11.3. Prototype: the end of `makeups.ts`. Missing: actions; the student query
-  - Files: `src/lib/exams/makeups.ts`, `src/lib/db/queries/makeups.ts`, `src/app/actions/makeups.ts`, `tests/integration/exams/requests.test.ts`, `secrecy.test.ts`
+  - Files: `src/lib/exams/request-makeup.ts`, `makeups.ts`, `src/lib/db/queries/makeups.ts`, `src/app/actions/makeup-request.ts`, `makeups.ts`, `tests/integration/exams/requests.test.ts`, `secrecy.test.ts`, `tests/unit/answer-secrecy.test.ts`
   - Tests: standard; the edge of 24 hours and of a demo end; empty and 501 characters; twice, also in parallel; another student's exam, draft, cancelled and unknown ID give the same answer; states "waiting", "accepted" with dates, "rejected" with note, withdrawn; the request is in the secrecy test
   - _Requirements: 9.7, 10.9, 11.6, 11.7, 11.8, 11.10, 11.11, 12.5, 14.1, 14.6, 14.7, 15.1_
 

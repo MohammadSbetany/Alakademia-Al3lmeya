@@ -10,6 +10,7 @@ const say = (x: string) => appendFileSync('measurements.txt', `${x}\n`)
 const stats = (all: number[]) => { all.sort((a, b) => a - b); return `median ${all[all.length >> 1].toFixed(0)} ms, slowest ${all.at(-1)!.toFixed(0)} ms (${all.length})` }
 const timed = async <X>(work: () => Promise<X>, into: number[]) => { const t = performance.now(); const r = await work(); into.push(performance.now() - t); return r }
 
+// The numbers in measurements.txt are of the older code, which also compared every question with the exams. The present code does less
 it('5,000 questions, 60 unreleased exams with 100 questions each, 300,000 older practice exams', async () => {
   const s = await school(60)
   await db.$transaction(async (tx) => {
