@@ -297,7 +297,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: current and past classes with every label; the link shows only this class and subject
   - _Requirements: 10.5_
 
-- [ ] 34. Add the navigation links (needs AS 16, 48, 49, 50)
+- [x] 34. Add the navigation links (needs AS 16, 48, 49, 50)
   - Teacher: الرئيسية، محاضراتي، مقرراتي. Student: الرئيسية، محاضراتي، صفوفي، موادي الحالية. Check that `--bottom-nav-height` of task 13 still fits.
   - Files: `src/components/layout/Navigation.tsx`, `src/app/layout.tsx`, `src/app/globals.css`, `tests/unit/layout/navigation.test.tsx`
   - Tests: links per role; the open page is marked; the save bar is above the navigation at 360px (checked in a real browser); no horizontal scrolling with four links
