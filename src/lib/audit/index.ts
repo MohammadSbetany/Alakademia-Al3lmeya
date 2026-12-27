@@ -8,8 +8,6 @@ export type AuditAction =
   | 'account_name_updated'
   | 'account_phone_updated'
   | 'account_id_updated'
-  | 'password_set'
-  | 'password_reset'
   | 'admin_created'
   | 'login_rate_limited'
   | 'login_failed'
@@ -44,7 +42,7 @@ export type AuditAction =
 
 /**
  * `tx` is the transaction that makes the change, so both are saved or neither is.
- * Never put ID numbers, passwords, activation codes or HMAC values in `details`:
+ * Never put ID numbers or HMAC values in `details`:
  * an audit entry can never be changed or deleted.
  */
 export async function recordAuditLog(

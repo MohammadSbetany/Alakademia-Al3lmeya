@@ -6,9 +6,7 @@ import { describe, expect, it } from 'vitest'
 // A Server Action is written as 'src/app/actions/auth.ts#loginUser'.
 const PUBLIC = [
   'src/app/login/page.tsx',
-  'src/app/activate/page.tsx',
   'src/app/actions/auth.ts#loginUser',
-  'src/app/actions/auth.ts#activateAccount',
   'src/app/actions/auth.ts#logoutUser',
 ]
 
@@ -93,7 +91,6 @@ describe('every page, API route and Server Action', () => {
         'src/app/teacher/dashboard/page.tsx',
         'src/app/student/dashboard/page.tsx',
         'src/app/actions/auth.ts#loginUser',
-        'src/app/actions/auth.ts#activateAccount',
         'src/app/actions/auth.ts#logoutUser',
       ])
     )

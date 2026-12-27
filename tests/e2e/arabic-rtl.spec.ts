@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ADMIN, logIn, messages, STUDENT, submitLogin } from './accounts'
+import { ADMIN, logIn, messages, STUDENT, submitLogin, WRONG_ID } from './accounts'
 
 const FONT = 'IBM Plex Sans Arabic'
 
@@ -35,22 +35,11 @@ test('the login page, also with its messages', async ({ page }) => {
   await expectLeftToRight(page, messages.fields.idNumber)
 
   await page.getByRole('button', { name: messages.login.submit }).click()
-  await expect(page.getByText(messages.ui.fieldRequired)).toHaveCount(1)
+  await expect(page.getByText(messages.account.idNumberInvalid)).toHaveCount(1)
   await expectArabicLayout(page)
 
-  await submitLogin(page, { ...STUDENT, idNumber: '999999999' })
+  await submitLogin(page, STUDENT, WRONG_ID)
   await expect(page.getByText(messages.auth.invalidCredentials)).toBeVisible()
-  await expectArabicLayout(page)
-})
-
-test('the activation page', async ({ page }) => {
-  await page.goto('/activate')
-  await expectArabicLayout(page)
-  await expectLeftToRight(page, messages.fields.phoneNumber)
-  await expectLeftToRight(page, messages.fields.idNumber)
-  await expectLeftToRight(page, messages.fields.code)
-
-  await page.getByRole('button', { name: messages.activate.submit }).click()
   await expectArabicLayout(page)
 })
 

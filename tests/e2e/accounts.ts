@@ -4,8 +4,6 @@ import { messages } from '../../src/lib/i18n/messages/ar'
 export { messages }
 
 /** The accounts of scripts/dev-seed.ts */
-export const PASSWORD = 'test-pass-1234'
-
 const account = (number: number, fullName: string, home: string) => ({
   fullName,
   home,
@@ -23,12 +21,14 @@ export const LOCKED_STUDENTS = {
   desktop: account(6, 'طالب تجريبي ثالث', '/student/dashboard'),
 }
 
+/** Nobody has this ID number */
+export const WRONG_ID = '999999999'
+
 export type Account = ReturnType<typeof account>
 
-export async function submitLogin(page: Page, who: Account, password = PASSWORD) {
+export async function submitLogin(page: Page, who: Account, idNumber = who.idNumber) {
   await page.getByLabel(messages.fields.phoneNumber).fill(who.phoneNumber)
-  await page.getByLabel(messages.fields.idNumber).fill(who.idNumber)
-  await page.getByLabel(messages.fields.password).fill(password)
+  await page.getByLabel(messages.fields.idNumber).fill(idNumber)
   await page.getByRole('button', { name: messages.login.submit }).click()
 }
 

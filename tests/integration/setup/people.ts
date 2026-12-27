@@ -1,5 +1,4 @@
 import type { Role } from '@/generated/prisma/client'
-import { hashPassword } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { computeIdNumberHmac, extractLast4Digits } from '@/lib/security'
 import { setRequestHeaders } from './next-mocks'
@@ -23,16 +22,15 @@ export function newPerson(overrides: Partial<Person> = {}): Person {
   }
 }
 
-type Options = { role?: Role; password?: string; deactivated?: boolean }
+type Options = { role?: Role; deactivated?: boolean }
 
-export async function createUser(person: Person, { role = 'STUDENT', password, deactivated }: Options = {}) {
+export async function createUser(person: Person, { role = 'STUDENT', deactivated }: Options = {}) {
   return db.user.create({
     data: {
       fullName: 'مستخدم تجريبي',
       phoneNumber: person.phoneNumber,
       idNumberHmac: computeIdNumberHmac(person.idNumber),
       idNumberLast4: extractLast4Digits(person.idNumber),
-      passwordHash: password === undefined ? null : await hashPassword(password),
       deactivatedAt: deactivated ? new Date() : null,
       role,
     },
@@ -50,5 +48,7 @@ export function formData(fields: Record<string, string>): FormData {
   return form
 }
 
-export const arabicDigits = (text: string) =>
-  text.replace(/[0-9]/g, (digit) => String.fromCharCode(0x660 + Number(digit)))
+const digitsFrom = (zero: number) => (text: string) =>
+  text.replace(/[0-9]/g, (digit) => String.fromCharCode(zero + Number(digit)))
+export const arabicDigits = digitsFrom(0x660)
+export const persianDigits = digitsFrom(0x6f0)

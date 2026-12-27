@@ -1,5 +1,4 @@
 import { recordAuditLog } from '@/lib/audit'
-import { issueActivationCode } from '@/lib/auth'
 import { insertUser, lockAccounts } from '@/lib/db/queries/users'
 import {
   computeIdNumberHmac,
@@ -12,10 +11,9 @@ import { changeAccount, requireActiveAdmin, type ActingAdmin } from './change'
 import { checkNewAccount, firstMistake, isNewAccountRole, type AccountResult } from './form-rules'
 
 export type NewAccount = { fullName: string; phoneNumber: string; idNumber: string; role: string }
-/** The code is shown once. It is not saved, so nobody can read it again. */
-export type CreatedAccount = { fullName: string; code: string }
+export type CreatedAccount = { fullName: string }
 
-/** Creates a teacher or a student without a password, and returns the activation code */
+/** Creates a teacher or a student, who can log in immediately */
 export async function createAccount(
   admin: ActingAdmin,
   input: NewAccount
@@ -36,8 +34,7 @@ export async function createAccount(
       idNumberLast4: extractLast4Digits(idNumber),
       role,
     })
-    const code = await issueActivationCode(tx, accountId)
     await recordAuditLog(tx, admin.id, 'account_created', { accountId, name: fullName, role }, admin.ipAddress)
-    return { fullName, code }
+    return { fullName }
   })
 }

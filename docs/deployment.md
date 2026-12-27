@@ -6,7 +6,7 @@ The site does not store ID numbers. It stores a code made from the ID number and
 
 If `HMAC_SECRET` is lost or changed:
 
-- Nobody can log in or activate an account, also not the admins.
+- Nobody can log in, also not the admins.
 - The site no longer notices that an ID number is already used.
 - A database backup does not help, because the secret is not in the database.
 
@@ -36,6 +36,26 @@ The only fix is to enter every ID number again by hand.
 
 Ask the developer before you do anything. A new secret breaks every login until every ID number is entered again, so it needs a plan.
 
+## Login without a password
+
+The phone number and the ID number are the whole login, for every role. Whoever knows both numbers of a person can log in as that person.
+
+- Admins keep their ID number private. Do not write it in a chat, a list or a document beside the phone number.
+- If someone else uses an account, change the phone number in the account list. This ends the session at once. The old number no longer works.
+- Set `TRUSTED_IP_HEADER` on the server. Without it, the limit of 200 failures for one address does not work.
+
+### Update a database that had passwords
+
+The migration `login_without_password` deletes the passwords and activation codes. Accounts, sessions and the audit log stay. The old version of the site does not work with the new database, so:
+
+1. In the old version, deactivate the accounts that nobody should use. After the update every active account can log in, also one that was never activated.
+2. Make a backup of the database.
+3. Stop the site.
+4. Run `npm ci`, and then `npm run prisma:migrate deploy`.
+5. Start the new version.
+
+The backups from before still have the password hashes. Delete them when you no longer need them.
+
 ## The first admin
 
 Run this once, after the database is migrated and before anyone else has an admin account.
@@ -47,7 +67,7 @@ Run this once, after the database is migrated and before anyone else has an admi
    npm run seed:prod
    ```
 
-3. The terminal shows the activation code once. It is valid for 7 days. Open `/activate` and use it.
+3. Open `/login` and log in with this phone number and ID number. The command does not show them.
 4. Delete the three `ADMIN_*` values. The site does not need them.
 
 The command does nothing when an admin already exists, also a deactivated one.
@@ -62,6 +82,6 @@ npm run create-admin
 
 It asks for the full name, the phone number and the ID number. The ID number is not shown while you type it.
 
-The activation code is shown once. Give it to that person only. It is valid for 7 days.
+The new admin can log in immediately with the phone number and ID number. The command does not show them.
 
 Only for scripts: the values can also be given as `--name`, `--phone` and `--id`. Do not type an ID number like this: npm logs, the terminal history and the list of running processes can keep or show it.

@@ -3,8 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { activateAccount } from '@/app/actions/auth'
-import { checkActivationCode } from '@/lib/auth'
+import { loginUser } from '@/app/actions/auth'
 import { db } from '@/lib/db'
 import { computeIdNumberHmac } from '@/lib/security'
 import { findSecrets } from './setup/no-secrets'
@@ -12,7 +11,7 @@ import { comeFrom, formData } from './setup/people'
 import { runScript } from './setup/run-script'
 import { testDatabase } from './setup/test-db'
 
-const CODE_LINE = /^Admin activation code \(valid 7 days\): (\d{6})\n$/
+const DONE = 'Admin account created. The admin can now log in with the phone number and ID number.\n'
 const ID = '123456789'
 
 const args = (values: Record<string, string>) =>
@@ -22,7 +21,7 @@ const VALID = { name: 'مدير تجريبي', phone: '+970 59-900-0001', id: ID
 const run = (values: Record<string, string> = VALID) => runScript('create-admin', { args: args(values) })
 
 async function savedRows() {
-  return [await db.user.count(), await db.activationCode.count(), await db.auditLog.count()]
+  return [await db.user.count(), await db.auditLog.count()]
 }
 
 describe('create-admin', () => {
@@ -39,7 +38,7 @@ describe('create-admin', () => {
     expect(result).toMatchObject({ status: 1, stdout: '' })
     expect(result.stderr).toContain(message)
     expect(result.stderr).not.toContain('12345678')
-    expect(await savedRows()).toEqual([0, 0, 0])
+    expect(await savedRows()).toEqual([0, 0])
   })
 
   it.each([
@@ -50,7 +49,7 @@ describe('create-admin', () => {
     const result = await runScript('create-admin', { input })
     expect(result).toMatchObject({ status: 1, stdout: '' })
     expect(result.stderr).toContain('The input ended before all values were given')
-    expect(await savedRows()).toEqual([0, 0, 0])
+    expect(await savedRows()).toEqual([0, 0])
   })
 
   it.each([
@@ -63,14 +62,14 @@ describe('create-admin', () => {
     expect(result).toMatchObject({ status: 1, stdout: '' })
     expect(result.stderr).toContain(message)
     expect(result.stderr).not.toMatch(/12345|87654321|0599000001/)
-    expect(await savedRows()).toEqual([0, 0, 0])
+    expect(await savedRows()).toEqual([0, 0])
   })
 
   it('does not wait for ever when stdin stays open', async () => {
     const result = await runScript('create-admin', { input: null })
     expect(result).toMatchObject({ status: 1, stdout: '' })
     expect(result.stderr).toContain('The input ended')
-    expect(await savedRows()).toEqual([0, 0, 0])
+    expect(await savedRows()).toEqual([0, 0])
   }, 15_000)
 
   it('does not read a .env file', async () => {
@@ -97,11 +96,9 @@ describe('create-admin', () => {
     expect(result.stderr).not.toMatch(/123456789|alakademia_local/)
   })
 
-  it('creates an admin, prints the code once and writes admin_created', async () => {
+  it('creates an admin, prints neither number and writes admin_created', async () => {
     const result = await run()
-    expect(result).toMatchObject({ status: 0, stderr: '' })
-    expect(result.stdout).toMatch(CODE_LINE)
-    const code = result.stdout.match(CODE_LINE)![1]
+    expect(result).toEqual({ status: 0, stdout: DONE, stderr: '' })
 
     const user = await db.user.findUniqueOrThrow({ where: { idNumberHmac: computeIdNumberHmac(ID) } })
     expect(user).toMatchObject({
@@ -109,10 +106,8 @@ describe('create-admin', () => {
       phoneNumber: '0599000001',
       idNumberLast4: '6789',
       role: 'ADMIN',
-      passwordHash: null,
       deactivatedAt: null,
     })
-    expect(await checkActivationCode(user.id, code)).toMatchObject({ valid: true })
 
     const [entry, ...others] = await db.auditLog.findMany()
     expect(others).toEqual([])
@@ -122,28 +117,26 @@ describe('create-admin', () => {
       ipAddress: null,
       details: { accountId: user.id, name: VALID.name, role: 'ADMIN' },
     })
-    expect(findSecrets(entry, { idNumbers: [ID], codes: [code] })).toEqual([])
+    expect(findSecrets(entry, { idNumbers: [ID] })).toEqual([])
   })
 
-  it('prints a code that works in the activation flow', async () => {
+  it('creates an admin who can log in immediately', async () => {
     const person = { phoneNumber: '0599000003', idNumber: '423456789' }
-    const result = await run({ name: 'مدير', phone: person.phoneNumber, id: person.idNumber })
-    const code = result.stdout.match(CODE_LINE)![1]
+    await run({ name: 'مدير', phone: person.phoneNumber, id: person.idNumber })
 
     comeFrom('10.0.0.1')
-    const password = 'admin password 2026'
-    const form = formData({ ...person, code, password, passwordConfirmation: password })
-    expect(await redirectOf(() => activateAccount(null, form))).toBe('/admin/dashboard')
+    expect(await redirectOf(() => loginUser(null, formData(person)))).toBe('/admin/dashboard')
   })
 
   it.each([
     ['all values', [], 'مدير\n0599000004\n523456789\n', '523456789'],
     ['the ID number only', args({ name: 'مدير', phone: '0599000004' }), '623456789\n', '623456789'],
-  ])('reads %s from stdin and never shows the ID number', async (_case, typed, input, id) => {
+  ])('reads %s from stdin and never shows the phone or ID number', async (_case, typed, input, id) => {
     const result = await runScript('create-admin', { args: typed, input })
     expect(result.status).toBe(0)
-    expect(result.stdout).toMatch(CODE_LINE)
-    expect(result.stdout + result.stderr).not.toContain(id)
+    expect(result.stdout).toBe(DONE)
+    expect(result.stderr).not.toContain(id)
+    expect(result.stderr).not.toContain('0599000004')
     expect(result.stderr.includes('Full name:')).toBe(typed.length === 0)
     const user = await db.user.findUniqueOrThrow({ where: { idNumberHmac: computeIdNumberHmac(id) } })
     expect(user).toMatchObject({ role: 'ADMIN', phoneNumber: '0599000004' })

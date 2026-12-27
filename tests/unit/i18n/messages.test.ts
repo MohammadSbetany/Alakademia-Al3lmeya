@@ -14,7 +14,7 @@ const rows = [...design.matchAll(/^\| [^|]+ \| `([a-z]+\.[A-Za-z]+)` \| ([^|]+) 
 
 describe('error messages', () => {
   it('finds the whole table in the design', () => {
-    expect(rows).toHaveLength(21)
+    expect(rows).toHaveLength(15)
   })
 
   it.each(rows)('%s matches the design exactly', (key, text) => {
@@ -22,7 +22,7 @@ describe('error messages', () => {
   })
 
   it('has no error key that the design does not list', () => {
-    const keys = (['account', 'auth', 'activation'] as const).flatMap((group) =>
+    const keys = (['account', 'auth'] as const).flatMap((group) =>
       Object.keys(messages[group]).map((name) => `${group}.${name}`)
     )
     expect(keys.sort()).toEqual(rows.map(([key]) => key).sort())

@@ -4,8 +4,8 @@ import { lockAccounts, type LockedAccount } from '@/lib/db/queries/users'
 import type { MessageKey } from '@/lib/i18n'
 import type { AccountError, AccountField, AccountResult } from './form-rules'
 
-/** The admin who makes a change, and where the request came from */
-export type ActingAdmin = { id: string; ipAddress: string | null }
+/** The admin who makes a change, and where the request came from. The token is a secret: never log it. */
+export type ActingAdmin = { id: string; ipAddress: string | null; sessionToken?: string }
 
 class Refusal extends Error {
   // Not `constructor(readonly answer)`: Node.js runs the scripts, which import this file, without that syntax
@@ -23,8 +23,7 @@ export function refuse(error: MessageKey, field?: AccountField): never {
 
 /**
  * Every change of an account runs in here, in one transaction with its audit entry.
- * Order of the locks: first the key of clearPhoneIdFailures, if it is needed, then one call of
- * lockAccounts for all rows. Another order could deadlock with a login or with another admin.
+ * It locks all rows with one call of lockAccounts. Another order could deadlock with another admin.
  */
 export async function changeAccount<T>(
   work: (tx: Prisma.TransactionClient) => Promise<T>

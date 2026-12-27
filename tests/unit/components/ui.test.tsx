@@ -138,7 +138,6 @@ describe('Input', () => {
   it.each([
     ['phone', 'tel', 'tel', 'tel'],
     ['idNumber', 'text', 'numeric', 'off'],
-    ['activationCode', 'text', 'numeric', 'one-time-code'],
   ] as const)('types a %s left to right with the right keyboard', (kind, type, mode, complete) => {
     const { container } = render(<Input label="field" kind={kind} error="wrong" />)
     const input = screen.getByLabelText('field')
@@ -304,23 +303,6 @@ describe('ConfirmDialog', () => {
     expect(screen.getByRole('alert').textContent).toBe('failed')
     fireEvent.click(button('yes'))
     expect(onConfirm).toHaveBeenCalledTimes(1)
-  })
-
-  it('shows a result instead of the question, and only the close button ends it', () => {
-    const { dialog, update } = openDialog()
-    update({ result: <p>code 123456</p> })
-    expect(textOf(dialog, 'aria-describedby')).toBe('code 123456')
-    expect(document.activeElement!.textContent).toBe('code 123456')
-    expect(screen.queryByRole('button', { name: 'yes' })).toBeNull()
-
-    escape(dialog)
-    dialog.close()
-    expect(dialog.open).toBe(true)
-
-    fireEvent.click(button(messages.ui.close))
-    expect(dialog.open).toBe(false)
-    expect(screen.queryByText('code 123456')).toBeNull()
-    expect(document.activeElement).toBe(button('opener'))
   })
 })
 

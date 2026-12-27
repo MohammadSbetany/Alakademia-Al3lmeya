@@ -1,4 +1,5 @@
 import { recordAuditLog } from '@/lib/audit'
+import { deleteUserSessions } from '@/lib/auth'
 import { updateUser, type UserChanges } from '@/lib/db/queries/users'
 import {
   computeIdNumberHmac,
@@ -13,7 +14,10 @@ import { checkAccountChanges, firstMistake, type AccountResult } from './form-ru
 /** An empty ID number stays as it is. There is no role: it cannot be changed. */
 export type AccountChanges = { id: string; fullName: string; phoneNumber: string; idNumber: string }
 
-/** Saves what is different, with one audit entry for each changed field */
+/**
+ * Saves what is different, with one audit entry for each changed field.
+ * The phone and ID number are the login, so a change of one ends the sessions that were made with the old ones.
+ */
 export async function editAccount(admin: ActingAdmin, input: AccountChanges): Promise<AccountResult<null>> {
   const mistake = firstMistake(checkAccountChanges(input))
   const phoneNumber = normalizePhoneNumber(input.phoneNumber)
@@ -35,7 +39,9 @@ export async function editAccount(admin: ActingAdmin, input: AccountChanges): Pr
     if (Object.keys(changes).length === 0) return null
 
     await updateUser(tx, accountId, changes)
-    const { id, ipAddress } = admin
+    const { id, ipAddress, sessionToken } = admin
+    // An admin who changes the own numbers stays logged in here
+    if (changes.phoneNumber || changes.idNumberHmac) await deleteUserSessions(tx, accountId, sessionToken)
     if (changes.fullName) {
       const names = { oldName: old.fullName, newName: fullName }
       await recordAuditLog(tx, id, 'account_name_updated', { accountId, ...names }, ipAddress)

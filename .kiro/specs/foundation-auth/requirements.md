@@ -256,7 +256,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 11.9 THE system SHALL check the locks and count each attempt in one atomic step before looking up the account, so that parallel requests cannot exceed a limit
 
-11.10 WHEN the trusted IP address is missing or is not one valid IP address in production, THE system SHALL skip only the IP limit, keep the phone + ID and phone limits, and log a configuration error
+11.10 WHEN the trusted IP address is missing or is not one valid IP address in production, THE system SHALL skip only the IP limit, keep the phone + ID, phone and ID number limits, and log a configuration error
 
 11.11 WHEN no lock exists and the failed attempts are below every limit, but failed attempts and attempts still being checked together reach one, THE system SHALL wait up to 3 seconds for a free place, without holding a database connection, and then reject the attempt with error message "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات", the same whether or not the account exists; the account SHALL NOT be looked up, and nothing SHALL be recorded
 

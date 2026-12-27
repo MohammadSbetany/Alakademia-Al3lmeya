@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, type ReactNode, type SyntheticEvent } from 'react'
+import { useEffect, useId, useRef, type SyntheticEvent } from 'react'
 import { messages } from '@/lib/i18n'
 import { Button } from './Button'
 import { ErrorMessage } from './ErrorMessage'
@@ -14,10 +14,8 @@ type Props = {
   /** True while the confirmed action runs */
   pending: boolean
   error?: string
-  /** Replaces the question after the action, for example a code that is shown once */
-  result?: ReactNode
   onConfirm: () => void
-  /** Cancel, Escape, and the close button of a result */
+  /** Cancel and Escape */
   onClose: () => void
 }
 
@@ -30,16 +28,13 @@ export function ConfirmDialog({
   danger = false,
   pending,
   error,
-  result,
   onConfirm,
   onClose,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
-  const resultRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const textId = useId()
-  const hasResult = Boolean(result)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -54,24 +49,17 @@ export function ConfirmDialog({
     }
   }, [open])
 
-  // The confirm button is gone, so move to what replaced it
-  useEffect(() => {
-    if (open && hasResult) resultRef.current?.focus()
-  }, [open, hasResult])
-
-  // Escape must not drop a running action, or lose a result that is shown once
-  const locked = pending || hasResult
-
+  // Escape must not drop a running action
   function handleEscape(event: SyntheticEvent) {
     event.preventDefault()
-    if (!locked) onClose()
+    if (!pending) onClose()
   }
 
   // Browsers close the dialog anyway after a repeated Escape
   function handleNativeClose() {
     const dialog = dialogRef.current
     if (!open || !dialog || dialog.open) return
-    if (locked) dialog.showModal()
+    if (pending) dialog.showModal()
     else onClose()
   }
 
@@ -89,27 +77,16 @@ export function ConfirmDialog({
           <h2 id={titleId} className="text-xl font-bold">
             {title}
           </h2>
-          {hasResult ? (
-            <>
-              <div id={textId} ref={resultRef} tabIndex={-1} className="rounded-lg bg-tint p-4">
-                {result}
-              </div>
-              <Button onClick={onClose}>{messages.ui.close}</Button>
-            </>
-          ) : (
-            <>
-              <p id={textId}>{description}</p>
-              <ErrorMessage>{error}</ErrorMessage>
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <Button variant={danger ? 'danger' : 'primary'} pending={pending} onClick={onConfirm}>
-                  {confirmLabel}
-                </Button>
-                <Button ref={cancelRef} variant="secondary" disabled={pending} onClick={onClose}>
-                  {messages.ui.cancel}
-                </Button>
-              </div>
-            </>
-          )}
+          <p id={textId}>{description}</p>
+          <ErrorMessage>{error}</ErrorMessage>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button variant={danger ? 'danger' : 'primary'} pending={pending} onClick={onConfirm}>
+              {confirmLabel}
+            </Button>
+            <Button ref={cancelRef} variant="secondary" disabled={pending} onClick={onClose}>
+              {messages.ui.cancel}
+            </Button>
+          </div>
         </div>
       )}
     </dialog>

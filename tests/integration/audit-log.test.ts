@@ -52,29 +52,6 @@ describe('the audit log', () => {
   })
 })
 
-describe('the activation attempts limit', () => {
-  it('accepts 5 attempts and refuses 6', async () => {
-    const { id: userId } = await db.user.create({
-      data: {
-        fullName: 'مستخدم تجريبي',
-        phoneNumber: '0599000201',
-        idNumberHmac: 'audit-test-hmac',
-        idNumberLast4: '0000',
-        role: 'STUDENT',
-      },
-    })
-    const code = { userId, codeHash: 'x', expiresAt: new Date() }
-    const { id } = await db.activationCode.create({ data: { ...code, attempts: 5 } })
-
-    const addOne = { where: { id }, data: { attempts: { increment: 1 } } }
-    await expect(db.activationCode.update(addOne)).rejects.toThrow('activation_attempts_limit')
-    await expect(db.activationCode.create({ data: { ...code, attempts: 6 } })).rejects.toThrow(
-      'activation_attempts_limit'
-    )
-    expect(await db.activationCode.findMany({ where: { userId } })).toMatchObject([{ attempts: 5 }])
-  })
-})
-
 describe('recordAuditLog', () => {
   const count = () => db.auditLog.count({ where: { action: 'account_name_updated' } })
 
@@ -169,9 +146,8 @@ describe('recordAuditLogs', () => {
 // Other tests trust this helper, so it must fail when a secret is there
 describe('the search for secrets', () => {
   const ID = '012345678'
-  const PASSWORD = `pass'word "one" كلمة`
-  const CODE = '004217'
-  const secrets = { idNumbers: [ID], passwords: [PASSWORD], codes: [CODE] }
+  const HMAC = () => computeIdNumberHmac(ID)
+  const secrets = { idNumbers: [ID] }
 
   const cases: [string, () => unknown, string][] = [
     ['an ID number', () => ID, 'an ID number'],
@@ -179,13 +155,11 @@ describe('the search for secrets', () => {
     ['an ID number in Arabic digits', () => '٠١٢٣٤٥٦٧٨', 'an ID number'],
     ['an ID number with spaces', () => '012 345 678', 'an ID number'],
     ['an ID number that the test did not name', () => '987654321', '9 digits like an ID number'],
-    ['a password', () => PASSWORD, 'a password'],
-    ['a code', () => `code: ${CODE}.`, 'an activation code'],
-    ['an HMAC value', () => computeIdNumberHmac(ID), 'an HMAC value'],
-    ['an HMAC value in capital letters', () => computeIdNumberHmac(ID).toUpperCase(), 'an HMAC value'],
+    ['an HMAC value', HMAC, 'an HMAC value'],
+    ['an HMAC value in capital letters', () => HMAC().toUpperCase(), 'an HMAC value'],
+    ['the key of a login limit', () => `id:${HMAC()}`, 'an HMAC value'],
     ['an HMAC value that the test did not name', () => 'a1'.repeat(32), '64 hex characters like an HMAC value'],
     ['HMAC_SECRET', () => process.env.HMAC_SECRET, 'HMAC_SECRET'],
-    ['a password hash', () => '$argon2id$v=19$m=19456', 'a password hash'],
   ]
 
   let output: unknown[]
@@ -199,7 +173,7 @@ describe('the search for secrets', () => {
   })
 
   it('accepts the entries that exist, and normal output', async () => {
-    console.log('login failed', { attemptType: 'login', phone: '0599004217', last4: '5678' }, new Date())
+    console.log('login failed', { tier: 'phone', phone: '0599004217', last4: '5678' }, new Date())
     console.error(new Error('stop'))
     expect(output).toHaveLength(4)
     await expectNoSecrets(output, secrets)
@@ -217,21 +191,21 @@ describe('the search for secrets', () => {
 
   it('listens to the process streams', async () => {
     process.stdout.write(ID)
-    process.stderr.write(PASSWORD)
+    process.stderr.write(HMAC())
     const result = expectNoSecrets(output, secrets)
-    await expect(result).rejects.toThrow(/contains an ID number[^]*contains a password/)
+    await expect(result).rejects.toThrow(/contains an ID number[^]*contains an HMAC value/)
   })
 
   it('looks inside objects, lists, errors and their causes', () => {
-    const deep = { a: [{ b: { c: { d: { e: PASSWORD } } } }] }
-    expect(findSecrets(deep, secrets)).toEqual(['a password'])
-    expect(findSecrets({ [PASSWORD]: 1 }, secrets)).toEqual(['a password'])
-    expect(findSecrets(new Error('x', { cause: new Error(PASSWORD) }), secrets)).toEqual(['a password'])
+    const deep = { a: [{ b: { c: { d: { e: ID } } } }] }
+    expect(findSecrets(deep, secrets)).toContain('an ID number')
+    expect(findSecrets({ [HMAC()]: 1 }, secrets)).toContain('an HMAC value')
+    expect(findSecrets(new Error('x', { cause: new Error(ID) }), secrets)).toContain('an ID number')
     expect(findSecrets(Object.assign(new Error('x'), { meta: { id: ID } }), secrets)).toContain('an ID number')
   })
 
   it('never shows the secret in its own error', async () => {
-    console.log(ID, PASSWORD, CODE)
+    console.log(ID, HMAC())
     const error = await expectNoSecrets(output, secrets).catch((reason: Error) => reason)
     expect(error).toBeInstanceOf(Error)
     expect(findSecrets((error as Error).message, secrets)).toEqual([])

@@ -80,7 +80,7 @@ describe('the logout button', () => {
 
   it('is on every page that needs a login', () => {
     // `/` only redirects
-    const withoutButton = ['page.tsx', 'login/page.tsx', 'activate/page.tsx']
+    const withoutButton = ['page.tsx', 'login/page.tsx']
     const app = join(import.meta.dirname, '../../src/app')
     const pages = readdirSync(app, { recursive: true, encoding: 'utf8' }).filter((file) => /(^|\/)page\.tsx$/.test(file))
     const missing = pages.filter((file) => !/<(Navigation|LogoutButton)\b/.test(readFileSync(join(app, file), 'utf8')))

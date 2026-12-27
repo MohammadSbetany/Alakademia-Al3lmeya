@@ -14,6 +14,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 **Marks**
 
 - 👤 **YOU**: a step for the project owner, with exact commands for a Mac with Apple silicon and Homebrew. All other tasks are for the coding agent.
+- **Removed on 2026-12-27**: the project owner removed passwords and activation codes. The task was built, and tasks 45 to 50 took its result out again. Its number is not used again.
 - `.env` is created and edited only by the project owner. The agent never opens it; the app and Prisma load it when they run. `.env.example` has no secrets and is written by the agent.
 
 **Test databases:** integration and end-to-end tests use a real PostgreSQL server. They only use databases whose names start with `alakademia_test`, and never `alakademia_dev`.
@@ -94,18 +95,18 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Copy the schema, `prisma.config.ts` and database client from the design. Add scripts to generate the client and run migrations. If Prisma ever asks to reset a database, stop and ask.
   - Files: `prisma.config.ts`, `prisma/schema.prisma`, `prisma/migrations/<timestamp>_init/migration.sql`, `src/lib/db/index.ts`, `package.json`, `package-lock.json`, `vitest.config.ts`, `tests/unit/db/client.test.ts`
   - Tests: `prisma validate`; `prisma migrate dev` on `alakademia_dev`; `prisma migrate status` reports it up to date; the client is imported without environment variables and is kept across hot reloads
-  - _Requirements: 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.13, 2.14, 18.8_
+  - _Requirements: 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.13, 2.14, 18.8_
 
 - [x] 7. Set up integration tests on a real database
   - Migrate one template database per run, then recreate a test database from it before each test file. Refuse any database whose name does not start with `alakademia_test` or whose host is not local.
   - Files: `tests/integration/setup/global-setup.ts`, `tests/integration/setup/test-db.ts`, `tests/integration/setup/each-file.ts`, `tests/integration/test-db.test.ts`, `tests/integration/schema.test.ts`, `vitest.config.ts`, `package.json`, `src/lib/db/index.ts`
   - Tests: the harness refuses `alakademia_dev`; every table, column, index and unique constraint exists; date columns are `timestamptz`; names are snake_case; duplicate `idNumberHmac` and a second session for one user are refused; two users can share a phone; dates are stored in UTC when the server uses another time zone
-  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.13, 2.14, 4.10, 12.4_
+  - _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.13, 2.14, 4.10, 12.4_
 
-- [x] 8. Add the audit triggers and the activation attempts limit
+- [x] 8. Add the audit triggers
   - Files: `prisma/migrations/<timestamp>_audit_triggers/migration.sql`, `tests/integration/audit-log.test.ts`
-  - Tests: INSERT works; UPDATE, DELETE and TRUNCATE each fail with an error and the entry is unchanged; `attempts` above 5 is refused
-  - _Requirements: 2.4, 2.12, 14.12_
+  - Tests: INSERT works; UPDATE, DELETE and TRUNCATE each fail with an error and the entry is unchanged
+  - _Requirements: 2.12, 14.12_
 
 ### Phase 4: Arabic RTL layout and messages file
 
@@ -122,7 +123,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - _Requirements: 3.7, 18.8_
 
 - [x] 11. Build the shared UI components
-  - Button, input, error message and confirmation dialog, using logical properties. Touch targets are at least 44×44px. Phone, ID and code inputs use `dir="ltr"`.
+  - Button, input, error message and confirmation dialog, using logical properties. Touch targets are at least 44×44px. Phone and ID inputs use `dir="ltr"`.
   - Files: `src/components/ui/Button.tsx`, `src/components/ui/Input.tsx`, `src/components/ui/ErrorMessage.tsx`, `src/components/ui/ConfirmDialog.tsx`, `tests/unit/components/ui.test.tsx`
   - Tests: labels are linked to inputs; errors are announced to screen readers; no `left` or `right` utility classes; review with the `arabic-rtl-review` skill
   - _Requirements: 3.2, 3.7_
@@ -140,12 +141,8 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: matches a known HMAC-SHA256 value; same input gives the same result; a different secret gives a different result; last 4 digits keep zeros
   - _Requirements: 2.11, 13.4, 13.5, 13.7_
 
-- [x] 14. Hash and verify passwords
-  - Use argon2id with the design's parameters, and add the dummy check.
-  - Files: `src/lib/auth/password.ts`, `src/lib/auth/index.ts`, `package.json`, `package-lock.json`, `tests/unit/auth/password.test.ts`
-  - Tests: the hash is argon2id with the right parameters; the right password passes and a wrong one fails; the same password gives different hashes; the dummy check uses the same parameters
-  - Added later: a password with 0123, ٠١٢٣ or ۰۱۲۳ is the same password
-  - _Requirements: 9.8, 10.6, 10.14_
+- [x] 14. ~~Hash and verify passwords~~ **Removed on 2026-12-27**
+  - The site has no passwords. The package `@node-rs/argon2` is removed too.
 
 - [x] 15. Read the trusted client IP address
   - Files: `src/lib/security/ip.ts`, `src/lib/security/index.ts`, `tests/unit/security/ip.test.ts`
@@ -154,7 +151,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - _Requirements: 11.10, 11.12, 14.13, 18.9_
 
 - [x] 16. Write audit log entries
-  - Add a test helper that searches audit entries and captured logs for ID numbers, passwords, codes and HMAC values. Later flow tests reuse it.
+  - Add a test helper that searches audit entries and captured logs for ID numbers and HMAC values. Later flow tests reuse it.
   - Files: `src/lib/audit/index.ts`, `src/lib/db/queries/audit-logs.ts`, `tests/integration/audit-log.test.ts`, `tests/integration/setup/no-secrets.ts`
   - Tests: an entry is saved with the transaction; a rolled back transaction leaves no entry; `userId` and `ipAddress` can be null
   - _Requirements: 13.3, 14.1, 14.13, 14.14, 14.15, 14.16_
@@ -165,14 +162,14 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Build `beginAttempt` and `failAttempt` from the design, with the Prisma calls in the queries folder.
   - Set time limits for waiting in the database client, so one stuck transaction cannot stop the whole site.
   - Files: `src/lib/auth/rate-limit.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/rate-limits.ts`, `src/lib/db/index.ts`, `tests/integration/rate-limit.test.ts`
-  - Tests: locks are created when the 5th, 20th and 200th failures are recorded; login and activation count together; blocked requests are not counted; one `login_rate_limited` entry per lock; attempts resume after 15 minutes; without a trusted IP only the IP limit is skipped
+  - Tests: locks are created when the 5th, 20th and 200th failures are recorded; blocked requests are not counted; one `login_rate_limited` entry per lock; attempts resume after 15 minutes; without a trusted IP only the IP limit is skipped
   - Added later: IPv6 addresses of one /64 network are counted and locked together, and the audit log keeps the full address
-  - _Requirements: 9.11, 10.9, 11.1, 11.2, 11.4, 11.5, 11.6, 11.7, 11.10, 11.12, 14.10, 14.11_
+  - _Requirements: 10.9, 11.1, 11.2, 11.4, 11.5, 11.6, 11.7, 11.10, 11.12, 14.10, 14.11_
 
 - [x] 18. Clear failures and block parallel requests
-  - Build `succeedAttempt` and `clearPhoneIdFailures`.
+  - Build `succeedAttempt`.
   - Files: `src/lib/auth/rate-limit.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/rate-limits.ts`, `tests/integration/rate-limit.test.ts`
-  - Tests: success clears the phone + ID failures and lock, and nothing for other IDs; 20 parallel requests check at most 5 passwords for one phone + ID, 40 check at most 20 for one phone, and 260 check at most 200 for one IP
+  - Tests: success clears the phone + ID failures and lock, and nothing for other IDs; 20 parallel requests check at most 5 times for one phone + ID, 40 check at most 20 for one phone, and 260 check at most 200 for one IP
   - Added later: 100 correct logins at the same moment from one IP all succeed; attempts still being checked give the busy message, not the lockout message; an attempt whose check never finished counts for only 1 minute
   - _Requirements: 10.8, 11.3, 11.7, 11.9, 11.11_
 
@@ -195,55 +192,35 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: each dashboard accepts only its role; a scan of `src/app/` fails if a page, Server Action or API route has no permission check and is not on the short public list
   - _Requirements: 17.5, 17.6, 17.7, 20.4, 20.5, 20.6, 20.7_
 
-### Phase 8: Activation
+### Phase 8: Activation (removed)
 
-- [x] 22. Issue and check activation codes
-  - Files: `src/lib/auth/activation.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/activation-codes.ts`, `src/lib/db/queries/users.ts`, `tests/integration/activation-code.test.ts`
-  - Tests: 6 digits, stored only as a hash, valid for 7 days; a new code sets `cancelledAt` on older ones and leaves `usedAt` empty; the 5th wrong try ends the code, also with parallel requests; an expired code is reported only when the code is right; unknown users run the dummy check
-  - _Requirements: 4.2, 8.1, 9.5, 9.6, 9.7_
+- [x] 22. ~~Issue and check activation codes~~ **Removed on 2026-12-27**
+  - The site has no activation codes.
 
-- [x] 23. Build the activation Server Action
-  - Follow the design's 7 steps. Password rules are checked first, so typing mistakes use no attempts.
-  - Files: `src/app/actions/auth.ts`, `src/lib/auth/activate-account.ts`, `src/lib/auth/login-steps.ts`, `src/lib/auth/form-rules.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/users.ts`, `src/lib/security/log-error.ts`, `tests/integration/activation.test.ts`, `tests/integration/setup/people.ts`, `tests/unit/security/log-error.test.ts`
-  - Integration tests on the real database:
-    - success sets the password and `usedAt`, creates a 24-hour session, clears failures, writes `password_set` and redirects by role
-    - a password typed with Arabic digits in one field and 0-9 in the other matches
-    - passwords that do not match, 7 characters and 129 characters; 8 and 128 are accepted
-    - invalid phone or ID format is not counted as an attempt
-    - unknown phone + ID, wrong code, cancelled code and used code all give the same message and are recorded
-    - expired code, and deactivated account only after a correct code
-    - blocked after 5 failures, including failures made on the login page
-    - two parallel submissions of one code: only one succeeds
-    - an error inside the transaction leaves nothing saved; no secrets in audit entries or logs
-  - _Requirements: 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 9.13, 10.14, 13.3, 13.6, 14.9, 14.16_
+- [x] 23. ~~Build the activation Server Action~~ **Removed on 2026-12-27**
+  - The first login is the same as every other login (task 47).
 
-- [x] 24. Build the activation page
-  - Add a link to it on the login page.
-  - Files: `src/app/activate/page.tsx`, `src/components/auth/ActivationForm.tsx`, `src/components/auth/AuthPage.tsx`, `src/components/auth/use-auth-form.ts`, `src/components/ui/Input.tsx`, `src/components/ui/TextLink.tsx`, `src/app/login/page.tsx`, `src/lib/auth/permissions.ts`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/activation-form.test.tsx`, `tests/integration/permissions.test.ts`
-  - Tests: all five fields have labels; an error is shown at its field; no passwords or codes are filled back in after an error; a user who is logged in is sent from `/login` and `/activate` to their dashboard; review with the `arabic-rtl-review` skill
-  - _Requirements: 9.1, 9.2, 10.15_
+- [x] 24. ~~Build the activation page~~ **Removed on 2026-12-27**
+  - `/activate` does not exist any more. What it tested for `/login` (10.15) stays in `tests/integration/permissions.test.ts`.
 
 ### Phase 9: Login and logout
 
 - [x] 25. Build the login Server Action
+  - Task 47 changed it to a login without a password. The tests below are the ones that are left.
   - Files: `src/app/actions/auth.ts`, `src/lib/auth/login-user.ts`, `src/lib/auth/index.ts`, `src/lib/db/queries/users.ts`, `tests/integration/login.test.ts`
   - Integration tests on the real database:
     - each role logs in and is sent to its dashboard; 24-hour session, or 30 days with "تذكرني"
     - phone accepted in other formats and with Arabic digits; the right person is found when two share a phone
-    - unknown account, wrong password, account without a password and a 129-character password all give the same message and are recorded
-    - deactivated account message only after a correct password; this is also recorded
-    - blocked after 5 failures even with the right password; the lockout message is the same for unknown accounts
+    - the lockout message and the busy message are the same for unknown accounts
     - success clears failures; a second login ends the first session
-    - a password reset or a deactivation during login does not create a session, and never deadlocks
-    - 20 parallel wrong passwords: at most 5 are checked; no secrets in audit entries or logs
-    - the busy message is the same for unknown accounts
-    - a password works with Arabic digits and with 0-9
-  - _Requirements: 5.3, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 10.14, 11.1, 11.3, 11.8, 11.9, 11.11, 12.5, 13.3, 13.6, 14.11, 20.1, 20.2, 20.3_
+    - a deactivation during login does not leave a session, and never deadlocks
+    - no secrets in audit entries or logs
+  - _Requirements: 5.3, 10.2, 10.3, 10.4, 10.5, 10.7, 10.8, 10.9, 10.10, 11.1, 11.3, 11.8, 11.9, 11.11, 12.5, 13.3, 13.6, 14.11, 20.1, 20.2, 20.3_
 
 - [x] 26. Build the login form
-  - Files: `src/app/login/page.tsx`, `src/components/auth/LoginForm.tsx`, `src/components/auth/use-auth-form.ts`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/login-form.test.tsx`
-  - Tests: all fields, "تذكرني" and the "تفعيل الحساب" link are shown; the password is not filled back in after an error; the session expired message is shown when needed; review with the `arabic-rtl-review` skill
-  - _Requirements: 9.1, 10.1, 12.2_
+  - Files: `src/app/login/page.tsx`, `src/components/auth/LoginForm.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/login-form.test.tsx`
+  - Tests: the phone number, the ID number and "تذكرني" are shown, and nothing else; the session expired message is shown when needed; review with the `arabic-rtl-review` skill
+  - _Requirements: 10.1, 12.2_
 
 - [x] 27. Add logout
   - Files: `src/app/actions/auth.ts`, `src/components/layout/LogoutButton.tsx`, `src/components/layout/Navigation.tsx`, `src/app/403/page.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/integration/logout.test.ts`
@@ -261,17 +238,16 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 - [x] 29. Build the create account Server Action
   - Files: `src/app/actions/account-management.ts`, `src/lib/accounts/create-account.ts`, `src/lib/accounts/change.ts`, `src/lib/accounts/form-rules.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `tests/integration/account-create.test.ts`
   - Integration tests on the real database:
-    - creates a teacher and a student without a password, with a code that then works in the activation flow
+    - creates a teacher and a student who can log in immediately
     - duplicate ID, also with two parallel requests; invalid phone and ID; a shared phone is accepted
     - role ADMIN is refused even if the request is changed by hand
     - teachers, students and visitors are refused
-    - `account_created` has only the account's ID, name and role; the user, code and audit entry are saved together or not at all
+    - `account_created` has only the account's ID, name and role; the user and the audit entry are saved together or not at all
   - _Requirements: 4.2, 4.3, 4.4, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11, 13.3, 13.6, 14.2, 14.16, 16.5, 17.6_
 
 - [x] 30. Build the create account page
-  - Show the code once, and never in the URL.
-  - Files: `src/app/admin/accounts/create/page.tsx`, `src/components/accounts/CreateAccountForm.tsx`, `src/components/accounts/ActivationCodeNotice.tsx`, `src/components/accounts/use-account-form.ts`, `src/components/ui/ButtonLink.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/create-account-form.test.tsx`
-  - Tests: the role list has only teacher and student; the code message matches the requirement; review with the `arabic-rtl-review` skill
+  - Files: `src/app/admin/accounts/create/page.tsx`, `src/components/accounts/CreateAccountForm.tsx`, `src/components/accounts/use-account-form.ts`, `src/components/ui/ButtonLink.tsx`, `src/lib/i18n/messages/ar.ts`, `tests/unit/components/create-account-form.test.tsx`
+  - Tests: the role list has only teacher and student; after creating, the page says that the user can log in, without the ID number; review with the `arabic-rtl-review` skill
   - _Requirements: 4.1, 4.5, 4.11_
 
 - [x] 31. Edit accounts
@@ -281,25 +257,23 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 - [x] 32. Deactivate and reactivate accounts
   - Files: `src/components/accounts/AccountActions.tsx`, `src/components/accounts/AccountList.tsx`, `src/app/actions/account-management.ts`, `src/lib/accounts/account-status.ts`, `src/lib/accounts/index.ts`, `src/lib/db/queries/users.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-status.test.ts`
-  - Integration tests on the real database: deactivation ends the session at once, blocks login, deletes no other records and writes its audit entry; admins cannot deactivate themselves; two admins deactivating each other at the same time leave one active; reactivation restores login with the old password; opening pages changes nothing; other roles are refused
+  - Integration tests on the real database: deactivation ends the session at once, blocks login, deletes no other records and writes its audit entry; admins cannot deactivate themselves; two admins deactivating each other at the same time leave one active; reactivation restores the login; opening pages changes nothing; other roles are refused
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 5.8, 5.9, 6.1, 6.2, 6.3, 6.4, 14.3, 14.4, 14.16_
 
-- [x] 33. Reset a user's login
-  - Files: `src/components/accounts/AccountActions.tsx`, `src/app/actions/account-management.ts`, `src/lib/accounts/reset-login.ts`, `src/lib/accounts/index.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-reset.test.ts`
-  - Integration tests on the real database: the old password, old session and old code stop working; the new code works; failures and the phone + ID lock are cleared; the code is shown once in the dialog; `password_reset` is written without secrets; other roles are refused; then review all account actions with the `permission-review` skill
-  - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 13.3, 14.8, 14.16_
+- [x] 33. ~~Reset a user's login~~ **Removed on 2026-12-27**
+  - Without passwords there is nothing to reset. A wrong or misused number is changed with task 31.
 
 ### Phase 11: Admin command and seeds
 
 - [x] 34. Add the create-admin command
   - Files: `scripts/create-admin.ts`, `src/lib/accounts/create-admin.ts`, `src/lib/accounts/index.ts`, `package.json`, `package-lock.json`, `tests/integration/create-admin.test.ts`
-  - Integration tests: the script runs as a separate process, creates an admin and prints the code once; the code works in the activation flow; missing or invalid arguments and a duplicate ID exit with an error and save nothing; `admin_created` has no secrets
+  - Integration tests: the script runs as a separate process, creates an admin who can log in, and prints neither number; missing or invalid arguments and a duplicate ID exit with an error and save nothing; `admin_created` has no secrets
   - _Requirements: 13.3, 16.1, 16.2, 16.3, 16.4_
 
 - [x] 35. Add the production seed
   - Files: `prisma/seed.ts`, `package.json`, `docs/deployment.md`, `tests/integration/seed-prod.test.ts`
-  - Integration tests: creates one admin and prints the code to stdout only; refuses if any admin exists, also a deactivated one; missing or invalid `ADMIN_*` saves nothing; writes `system_initialized`
-  - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 18.4_
+  - Integration tests: creates one admin who can log in, and prints neither number; refuses if any admin exists, also a deactivated one; missing or invalid `ADMIN_*` saves nothing; writes `system_initialized`
+  - _Requirements: 15.1, 15.3, 15.4, 15.5, 18.4_
 
 - [x] 36. Add the development seed
   - Files: `scripts/dev-seed.ts`, `package.json`, `tests/integration/seed-dev.test.ts`
@@ -319,7 +293,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
     npm run dev
     ```
 
-  - Open http://localhost:3000/activate and activate your account with the code from the first command. Do not paste the code in a chat.
+  - Open http://localhost:3000/login and log in with the phone number and ID number that you wrote in `.env`. Never paste them in a chat.
   - Files: none
   - Check: you reach the admin dashboard, and the account list shows your account and the 6 test accounts
   - _Requirements: 15.1, 15.6_
@@ -329,13 +303,13 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 - [x] 38. Set up Playwright and test login and RTL
   - Run against the production build on port 3100 with its own `alakademia_test_e2e` database, never `alakademia_dev`. Test at 360×640 and 1280×720.
   - Files: `playwright.config.ts`, `tests/e2e/global-setup.ts`, `tests/e2e/login-flow.spec.ts`, `tests/e2e/arabic-rtl.spec.ts`, `package.json`, `.gitignore`
-  - Tests: login and logout for each role; wrong password; lockout on the 6th try; expired session message; RTL, Arabic font, number fields left-to-right and no horizontal scrolling
+  - Tests: login and logout for each role; wrong ID number; lockout on the 6th try; expired session message; RTL, Arabic font, number fields left-to-right and no horizontal scrolling
   - _Requirements: 1.3, 3.1, 3.3, 3.5, 10.1, 10.10, 11.1, 12.2, 12.3, 12.7_
 
-- [ ] 39. Test activation and account management in the browser
-  - Files: `tests/e2e/activation-flow.spec.ts`, `tests/e2e/account-management.spec.ts`
-  - Tests: admin creates a student, the student activates and logs in; search and filters; edit; deactivate, reactivate and reset with the dialog; cancelling a dialog changes nothing; the code is gone after a page refresh
-  - _Requirements: 4.1, 4.5, 5.6, 5.9, 6.4, 8.3, 8.6, 9.1, 19.3, 19.4, 19.5, 19.8_
+- [ ] 39. Test account management in the browser
+  - Files: `tests/e2e/account-management.spec.ts`
+  - Tests: admin creates a student, and the student logs in immediately; search and filters; edit, and the student is logged out after a change of the phone or ID number; deactivate and reactivate with the dialog; cancelling a dialog changes nothing; after creating, the page never shows the ID number
+  - _Requirements: 4.1, 4.2, 4.5, 5.6, 5.9, 6.4, 7.5, 19.3, 19.4, 19.5, 19.8_
 
 - [ ] 40. Test page permissions and accessibility in the browser
   - Let the development server accept a phone's address through `PHONE_HOST`, for task 41.
@@ -346,7 +320,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 ### Phase 13: Final check
 
 - [ ] 41. 👤 **YOU**: Check the pages on your Android phone and iPhone
-  - Connect the phones and the Mac to the same trusted Wi-Fi. The test accounts have known passwords, so stop the server with Control + C when you finish.
+  - Connect the phones and the Mac to the same trusted Wi-Fi. The numbers of the test accounts are public and are enough to log in, so stop the server with Control + C when you finish.
 
     ```bash
     cd "/Users/mohammadsbetany/GitHub Projects/Alakademia-Al3lmeya"
@@ -378,6 +352,44 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: the log of the built server after a failed page has the name, the code and the route, but no message; a real error of Prisma with values; the error page for a failed layout
   - _Requirements: 17.15, 17.16_
 
+### Phase 14: Login without a password (2026-12-27)
+
+The project owner decided that the phone number and the ID number are the whole login, for every role. These tasks change what the tasks above built.
+
+- [x] 45. Write the new design and task list
+  - Files: `.kiro/specs/foundation-auth/design.md`, `.kiro/specs/foundation-auth/tasks.md`
+  - Tests: none; the requirements were changed before
+  - _Requirements: none of its own_
+
+- [x] 46. Lock an ID number after 20 failures
+  - The key order becomes phone + ID, phone, ID, IP.
+  - Files: `src/lib/auth/rate-limit.ts`, `tests/integration/rate-limit.test.ts`
+  - Tests: the 20th failure with different phones locks the ID number, and the right phone is then refused too; other ID numbers are free; 40 parallel requests check at most 20; mixed parallel requests do not deadlock; the audit entry has neither the ID number nor its HMAC
+  - _Requirements: 11.6, 11.7, 11.8, 11.9, 11.13, 14.15_
+
+- [x] 47. Log in with the phone number and ID number only
+  - Remove passwords, activation, login reset and one-time codes from the code, pages, texts and tests, and the package `@node-rs/argon2`.
+  - The user is found and locked in one statement, so an account that admin changes at the same moment is refused.
+  - Files: `src/lib/auth/`, `src/lib/accounts/`, `src/lib/db/queries/`, `src/app/actions/`, `src/app/login/page.tsx`, `src/components/`, `src/lib/i18n/messages/ar.ts`, `package.json`, `package-lock.json`, `tests/`
+  - Tests: the first login of all three roles; right phone with wrong ID, wrong phone with right ID and two unknown numbers give the same answer; a shared phone; Arabic and Persian digits; a deactivated account; `/activate` gives the normal 404; no ID number or HMAC in a response, log, audit entry or URL
+  - _Requirements: 4.2, 4.5, 6.3, 10.1, 10.2, 10.3, 10.4, 10.5, 10.7, 10.9, 10.15, 11.3, 11.8, 11.9, 11.11, 13.3, 14.11, 14.15_
+
+- [x] 48. Drop the columns and the table of passwords and codes
+  - One new migration. The older ones do not change.
+  - Files: `prisma/schema.prisma`, `prisma/migrations/<timestamp>_login_without_password/migration.sql`, `tests/integration/login-migration.test.ts`, `tests/integration/schema.test.ts`
+  - Tests, on a database with only the older migrations and with users, sessions, codes, attempts, locks and audit entries: users, sessions, attempts, locks and audit entries stay the same, also `password_set` and `password_reset`; the audit triggers still work; the new index exists
+  - _Requirements: 2.1, 2.4, 2.6, 2.9, 2.12, 2.13_
+
+- [x] 49. End the sessions when admin changes the phone or ID number
+  - Files: `src/lib/accounts/edit-account.ts`, `src/lib/auth/session.ts`, `src/lib/db/queries/sessions.ts`, `src/app/actions/account-management.ts`, `tests/integration/account-edit.test.ts`
+  - Tests: a change of the phone, the ID or both ends the session of another user at once; a change of only the name, or of nothing, keeps it; an admin who changes their own numbers stays logged in; a login with the old numbers at the same moment leaves no session, in both orders
+  - _Requirements: 7.5, 7.6_
+
+- [x] 50. Remove codes and passwords from the scripts and the documents
+  - Files: `scripts/`, `prisma/seed.ts`, `docs/deployment.md`, `.kiro/steering/database.md`, `.kiro/steering/testing.md`, `.kiro/specs/academic-structure/`, `tests/integration/create-admin.test.ts`, `tests/integration/seed-prod.test.ts`, `tests/integration/seed-dev.test.ts`, `tests/e2e/`
+  - Tests: the accounts made by each script can log in; `create-admin` and `seed:prod` print neither the phone number nor the ID number
+  - _Requirements: 15.1, 16.2, 16.3_
+
 ## Requirements Coverage
 
 Each entry shows a requirement criterion and the tasks that build or test it. Task 42 checks all of them again and is not counted here.
@@ -385,25 +397,25 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | Requirement | Criterion → tasks |
 |---|---|
 | 1. Project Initialization | 1.1 → 1; 1.2 → 4, 6; 1.3 → 1, 2, 6, 38; 1.4 → 1, 2, 6; 1.5 → 3, 5; 1.6 → 1, 2; 1.7 → 9; 1.8 → 1 |
-| 2. Database Schema Foundation | 2.1 → 6, 7; 2.2 → 6, 7; 2.3 → 6, 7; 2.4 → 6, 7, 8; 2.5 → 6, 7, 19; 2.6 → 6, 7; 2.7 → 6, 7; 2.8 → 6, 7; 2.9 → 6, 7; 2.10 → 6, 7; 2.11 → 13; 2.12 → 8; 2.13 → 6, 7; 2.14 → 6, 7 |
+| 2. Database Schema Foundation | 2.1 → 6, 7, 48; 2.2 → 6, 7; 2.3 → 6, 7; 2.4 → 48; 2.5 → 6, 7, 19; 2.6 → 6, 7, 48; 2.7 → 6, 7; 2.8 → 6, 7; 2.9 → 6, 7, 48; 2.10 → 6, 7; 2.11 → 13; 2.12 → 8, 48; 2.13 → 6, 7, 48; 2.14 → 6, 7 |
 | 3. Arabic RTL Layout Foundation | 3.1 → 9, 38, 41; 3.2 → 9, 11; 3.3 → 9, 38, 41; 3.4 → 9; 3.5 → 9, 38; 3.6 → 9; 3.7 → 10, 11 |
-| 4. Admin Account Creation | 4.1 → 30, 39; 4.2 → 22, 29; 4.3 → 29; 4.4 → 29; 4.5 → 30, 39; 4.6 → 29; 4.7 → 12, 29; 4.8 → 12, 29; 4.9 → 12, 29; 4.10 → 7, 29; 4.11 → 29, 30 |
+| 4. Admin Account Creation | 4.1 → 30, 39; 4.2 → 29, 39, 47; 4.3 → 29; 4.4 → 29; 4.5 → 30, 39, 47; 4.6 → 29; 4.7 → 12, 29; 4.8 → 12, 29; 4.9 → 12, 29; 4.10 → 7, 29; 4.11 → 29, 30 |
 | 5. Account Deactivation | 5.1 → 32; 5.2 → 32; 5.3 → 25, 32; 5.4 → 32; 5.5 → 32; 5.6 → 28, 39; 5.7 → 32; 5.8 → 32; 5.9 → 32, 39 |
-| 6. Account Reactivation | 6.1 → 32; 6.2 → 32; 6.3 → 32; 6.4 → 32, 39 |
-| 7. Account Editing | 7.1 → 31; 7.2 → 31; 7.3 → 31; 7.4 → 31 |
-| 8. Password Reset | 8.1 → 22, 33; 8.2 → 33; 8.3 → 33, 39; 8.4 → 33; 8.5 → 33; 8.6 → 33, 39 |
-| 9. First Login and Password Setup | 9.1 → 24, 26, 39; 9.2 → 23, 24; 9.3 → 23; 9.4 → 23; 9.5 → 22, 23; 9.6 → 22, 23; 9.7 → 22, 23; 9.8 → 14, 23; 9.9 → 23; 9.10 → 23; 9.11 → 17, 23; 9.12 → 23; 9.13 → 23 |
-| 10. User Authentication | 10.1 → 26, 38, 41; 10.2 → 25; 10.3 → 19, 25; 10.4 → 19, 25; 10.5 → 25; 10.6 → 14, 25; 10.7 → 25; 10.8 → 18, 25; 10.9 → 17, 25; 10.10 → 25, 38; 10.11 → 19; 10.12 → 19; 10.13 → 19; 10.14 → 14, 23, 25; 10.15 → 24 |
-| 11. Login Rate Limiting | 11.1 → 17, 25, 38; 11.2 → 17; 11.3 → 18, 25; 11.4 → 17; 11.5 → 17; 11.6 → 17; 11.7 → 17, 18; 11.8 → 25; 11.9 → 18, 25; 11.10 → 15, 17; 11.11 → 18, 25; 11.12 → 15, 17 |
+| 6. Account Reactivation | 6.1 → 32; 6.2 → 32; 6.3 → 32, 47; 6.4 → 32, 39 |
+| 7. Account Editing | 7.1 → 31; 7.2 → 31; 7.3 → 31; 7.4 → 31; 7.5 → 39, 49; 7.6 → 49 |
+| 8. Password Reset | removed on 2026-12-27 |
+| 9. First Login and Password Setup | removed on 2026-12-27 |
+| 10. User Authentication | 10.1 → 26, 38, 41, 47; 10.2 → 25, 47; 10.3 → 19, 25, 47; 10.4 → 19, 25, 47; 10.5 → 25, 47; 10.6 removed; 10.7 → 25, 47; 10.8 → 18, 25; 10.9 → 17, 25, 47; 10.10 → 25, 38; 10.11 → 19; 10.12 → 19; 10.13 → 19; 10.14 removed; 10.15 → 47 |
+| 11. Login Rate Limiting | 11.1 → 17, 25, 38; 11.2 → 17; 11.3 → 18, 25, 47; 11.4 → 17; 11.5 → 17; 11.6 → 17, 46; 11.7 → 17, 18, 46; 11.8 → 25, 46, 47; 11.9 → 18, 25, 46, 47; 11.10 → 15, 17; 11.11 → 18, 25, 47; 11.12 → 15, 17; 11.13 → 46 |
 | 12. Session Management | 12.1 → 19, 20; 12.2 → 20, 26, 38; 12.3 → 27, 38; 12.4 → 7, 19; 12.5 → 19, 25; 12.6 → 19; 12.7 → 27, 38; 12.8 → 19, 20 |
-| 13. ID Number Security | 13.1 → 28, 31, 40; 13.2 → 28, 40; 13.3 → 16, 23, 25, 29, 31, 33, 34; 13.4 → 13; 13.5 → 13; 13.6 → 12, 23, 25, 29; 13.7 → 13 |
-| 14. Audit Log Foundation | 14.1 → 16; 14.2 → 29; 14.3 → 32; 14.4 → 32; 14.5 → 31; 14.6 → 31; 14.7 → 31; 14.8 → 33; 14.9 → 23; 14.10 → 17; 14.11 → 17, 25; 14.12 → 8; 14.13 → 15, 16; 14.14 → 16; 14.15 → 16; 14.16 → 16, 23, 29, 31, 32, 33 |
-| 15. Database Seed Data | 15.1 → 35, 37; 15.2 → 35; 15.3 → 35; 15.4 → 35; 15.5 → 35; 15.6 → 36, 37; 15.7 → 36 |
-| 16. Admin Creation Command | 16.1 → 34; 16.2 → 34; 16.3 → 34; 16.4 → 34; 16.5 → 29 |
+| 13. ID Number Security | 13.1 → 28, 31, 40; 13.2 → 28, 40; 13.3 → 16, 25, 29, 31, 34, 47; 13.4 → 13; 13.5 → 13; 13.6 → 12, 25, 29; 13.7 → 13 |
+| 14. Audit Log Foundation | 14.1 → 16; 14.2 → 29; 14.3 → 32; 14.4 → 32; 14.5 → 31; 14.6 → 31; 14.7 → 31; 14.8 removed; 14.9 removed; 14.10 → 17; 14.11 → 17, 25, 47; 14.12 → 8; 14.13 → 15, 16; 14.14 → 16; 14.15 → 16, 46, 47; 14.16 → 16, 29, 31, 32 |
+| 15. Database Seed Data | 15.1 → 35, 37, 50; 15.2 removed; 15.3 → 35; 15.4 → 35; 15.5 → 35; 15.6 → 36, 37; 15.7 → 36 |
+| 16. Admin Creation Command | 16.1 → 34; 16.2 → 34, 50; 16.3 → 34, 50; 16.4 → 34; 16.5 → 29 |
 | 17. Authorization Enforcement | 17.1 → 20; 17.2 → 20; 17.3 → 20, 40; 17.4 → 20, 40; 17.5 → 21, 40; 17.6 → 21, 29; 17.7 → 21; 17.8 → 43; 17.9 → 43; 17.10 → 43; 17.11 → 43; 17.12 → 43; 17.13 → 43; 17.14 → 43; 17.15 → 43, 44; 17.16 → 44 |
 | 18. Environment Configuration | 18.1 → 3; 18.2 → 3, 5; 18.3 → 3, 5; 18.4 → 3, 35; 18.5 → 3; 18.6 → 3; 18.7 → 3; 18.8 → 6, 10; 18.9 → 3, 15 |
 | 19. Account Listing and Search | 19.1 → 28; 19.2 → 28; 19.3 → 28, 39; 19.4 → 28, 39; 19.5 → 28, 39; 19.6 → 28, 40; 19.7 → 28; 19.8 → 28, 39 |
 | 20. Role Dashboards | 20.1 → 25; 20.2 → 25; 20.3 → 25; 20.4 → 21, 27, 28; 20.5 → 21, 27; 20.6 → 21, 27; 20.7 → 21, 40 |
 | 21. Phone Number Formats | 21.1 → 12; 21.2 → 12; 21.3 → 12; 21.4 → 12; 21.5 → 12 |
 
-**Total:** 191 of 191 criteria in 21 requirements are covered by at least one task.
+**Total:** 170 of 170 criteria in 19 requirements are covered by at least one task. Requirements 8 and 9 and the criteria 10.6, 10.14, 14.8, 14.9, 15.2 are removed.

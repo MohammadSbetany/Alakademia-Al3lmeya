@@ -35,7 +35,6 @@ export type AttemptInput = {
   phoneNumber: string
   idNumberHmac: string
   ipAddress: string | null // null: no trusted IP, so the IP limit is skipped
-  attemptType: 'login' | 'activation'
 }
 export type Attempt = AttemptInput & { id: string }
 
@@ -46,7 +45,7 @@ type Limit = { tier: string; key: string; max: number; where: Prisma.LoginAttemp
 const phoneIdKey = (phoneNumber: string, idNumberHmac: string) =>
   `phone-id:${phoneNumber}:${idNumberHmac}`
 
-// Always in this order: phone + ID, phone, IP. Keys taken in another order could deadlock.
+// Always in this order: phone + ID, phone, ID, IP. Keys taken in another order could deadlock.
 function limitsFor({ phoneNumber, idNumberHmac, ipAddress }: AttemptInput) {
   const limits: Limit[] = [
     {
@@ -56,6 +55,8 @@ function limitsFor({ phoneNumber, idNumberHmac, ipAddress }: AttemptInput) {
       where: { phoneNumber, idNumberHmac },
     },
     { tier: 'phone', key: `phone:${phoneNumber}`, max: 20, where: { phoneNumber } },
+    // The key holds the HMAC, so only the tier may go into the audit log
+    { tier: 'id_number', key: `id:${idNumberHmac}`, max: 20, where: { idNumberHmac } },
   ]
   if (ipAddress !== null) {
     const network = getIpNetwork(ipAddress)
@@ -65,8 +66,8 @@ function limitsFor({ phoneNumber, idNumberHmac, ipAddress }: AttemptInput) {
 }
 
 /**
- * Checks the locks and counts the attempt in one step. Call it before checking a password or code.
- * If it gives an error or throws, the password must not be checked. The error is the message to show.
+ * Checks the locks and counts the attempt in one step. Call it before looking for the account.
+ * If it gives an error or throws, the account must not be looked up. The error is the message to show.
  */
 export async function beginAttempt(input: AttemptInput): Promise<BeginResult> {
   const limits = limitsFor(input)
@@ -118,16 +119,16 @@ async function findRefusal(
   return refusal
 }
 
-/** Records a wrong password or code, and creates a lock when a limit is reached */
+/** Records a refused login, and creates a lock when a limit is reached */
 export async function failAttempt(attempt: Attempt, userId: string | null): Promise<void> {
-  const { attemptType, ipAddress } = attempt
+  const { ipAddress } = attempt
   const limits = limitsFor(attempt)
 
   await db.$transaction(async (tx) => {
     await waitForKeys(tx, limits.map((limit) => limit.key))
     const now = new Date()
     await finishAttempt(tx, attempt.id, false)
-    await recordAuditLog(tx, userId, 'login_failed', { attemptType }, ipAddress)
+    await recordAuditLog(tx, userId, 'login_failed', {}, ipAddress)
 
     const since = new Date(now.getTime() - WINDOW_MS)
     for (const { tier, key, where, max } of limits) {
@@ -135,31 +136,26 @@ export async function failAttempt(attempt: Attempt, userId: string | null): Prom
       if (await hasActiveLock(tx, [key], now)) continue // one lock, one audit entry
 
       await saveLock(tx, key, new Date(now.getTime() + WINDOW_MS))
-      await recordAuditLog(tx, userId, 'login_rate_limited', { tier, attemptType }, ipAddress)
+      await recordAuditLog(tx, userId, 'login_rate_limited', { tier }, ipAddress)
     }
   }, TRANSACTION)
 }
 
 /**
- * Records a correct password or code, inside the login or activation transaction.
- * Call it first there, before any row is locked: another order could deadlock with failAttempt.
+ * Makes this login wait for others with the same phone + ID. Call it first in the login transaction,
+ * before any row is locked: another order could deadlock with failAttempt.
  */
-export async function succeedAttempt(tx: Prisma.TransactionClient, attempt: Attempt): Promise<void> {
-  await clearPhoneIdFailures(tx, attempt.phoneNumber, attempt.idNumberHmac)
-  await finishAttempt(tx, attempt.id, true)
+export function lockAttempt(tx: Prisma.TransactionClient, attempt: Attempt): Promise<void> {
+  return waitForKeys(tx, [phoneIdKey(attempt.phoneNumber, attempt.idNumberHmac)])
 }
 
 /**
- * Clears the failures and the lock of one phone + ID. Locks of the phone or the IP stay.
- * Also for the login reset by an admin. Call it first in the transaction, like succeedAttempt.
+ * Records a correct login, inside its transaction and after lockAttempt. It clears the failures and
+ * the lock of the phone + ID. Locks of the phone, the ID number or the IP stay.
  */
-export async function clearPhoneIdFailures(
-  tx: Prisma.TransactionClient,
-  phoneNumber: string,
-  idNumberHmac: string
-): Promise<void> {
-  const key = phoneIdKey(phoneNumber, idNumberHmac)
-  await waitForKeys(tx, [key])
+export async function succeedAttempt(tx: Prisma.TransactionClient, attempt: Attempt): Promise<void> {
+  const { id, phoneNumber, idNumberHmac } = attempt
   await deleteFailures(tx, phoneNumber, idNumberHmac)
-  await deleteLock(tx, key)
+  await deleteLock(tx, phoneIdKey(phoneNumber, idNumberHmac))
+  await finishAttempt(tx, id, true)
 }
