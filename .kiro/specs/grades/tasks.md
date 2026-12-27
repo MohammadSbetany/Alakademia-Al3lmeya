@@ -74,7 +74,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: first year 60; copy from the year before, also when years are created out of order
   - _Requirements: 5.8_
 
-- [ ] 3. Add the texts, the warnings W46 to W54 and the 16 audit actions
+- [x] 3. Add the texts, the warnings W46 to W54 and the 16 audit actions
   - `gradesMessages` and `semesterRecitation`; `WarningParams` and `GradeChange`; the names in `AuditAction`. All texts exactly as in §13.
   - Design: §5.2, §13, §14. Prototype: `lib/i18n/messages/grades.ts`, `earlier-specs.patch` (`warnings.ts`, `audit/index.ts`). Leave out: `exam_attempt_continued` (C7)
   - Files: `src/lib/i18n/messages/ar.ts`, `src/lib/academics/warnings.ts`, `src/lib/audit/index.ts`, their tests

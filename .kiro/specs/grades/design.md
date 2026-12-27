@@ -1148,7 +1148,7 @@ None of them needs a decision before the tasks. C4 to C6 are the ones that admin
 
 ## 19. Changes to earlier specs, risks, build order
 
-All changes that were run are in `prototype/earlier-specs.patch`, 9 files.
+All changes that were run are in `prototype/earlier-specs.patch`, 9 files. Its audit action `exam_attempt_continued` is left out: the owner refused it (ET §17).
 
 **`academic-structure`:** [spec2-changes.md](spec2-changes.md), W46 to W54 in `WarningParams` and in the texts.
 

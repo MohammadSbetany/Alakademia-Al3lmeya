@@ -45,7 +45,18 @@ export type WarningParams = {
   W34: None
   W35: None
   W36: None
+  // Grades (spec 8). `students`: the old and new subject grade of each of them, for the dialog (1.3)
+  W46: { total: string }
+  W47: { count: number }
+  W48: { exam: string; subject: string }
+  W49: { count: number; students: GradeChange[] }
+  W50: { count: number }
+  W51: { count: number }
+  W52: { label: 'PASSED' | 'STAYED' }
+  W53: { subjects: string[] }
+  W54: None
 }
+export type GradeChange = { name: string; old: string; new: string }
 export type WarningCode = keyof WarningParams
 export type Warning = { [C in WarningCode]: { code: C; params: WarningParams[C] } }[WarningCode]
 

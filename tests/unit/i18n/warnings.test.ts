@@ -58,6 +58,15 @@ describe('warningText', () => {
     W34: [{}],
     W35: [{}],
     W36: [{}],
+    W46: [{ total: '90' }, ' 90% ', ' 90.'],
+    W47: [{ count: 4 }, ' 4.'],
+    W48: [{ exam: 'E', subject: 'a' }, ': E.'],
+    W49: [{ count: 7, students: [{ name: 'S', old: '80', new: '81' }] }, ' 7.'],
+    W50: [{ count: 5 }, ' 5.'],
+    W51: [{ count: 6 }, ' 6.'],
+    W52: [{ label: 'PASSED' }, `: ${messages.academics.status.PASSED}.`],
+    W53: [{ subjects: ['a', 'b'] }, ': a، b.'],
+    W54: [{}],
   }
 
   it.each(Object.entries(cases))('fills in the text of %s', (code, [params, ...values]) => {

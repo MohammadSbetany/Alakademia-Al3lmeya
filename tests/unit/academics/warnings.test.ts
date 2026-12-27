@@ -97,6 +97,8 @@ describe('an automatic change', () => {
     W22: { teacher: 'T', subject: 'a', slots: [slot] }, W23: { subject: 'a', count: 1, slots: [slot] },
     W24: { subject: 'a', other: 'b', count: 1 }, W25: { subject: 'a', count: 1, slots: [slot] }, W26: {},
     W27: { date: slot.day }, W28: {}, W29: {}, W30: {}, W31: {}, W32: { date: slot.day }, W33: {}, W34: {}, W35: {}, W36: {},
+    W46: { total: '90' }, W47: { count: 1 }, W48: { exam: 'E', subject: 'a' }, W49: { count: 1, students: [] }, W50: { count: 1 }, W51: { count: 1 },
+    W52: { label: 'PASSED' }, W53: { subjects: ['a'] }, W54: {},
   }
 
   it('goes on with W13 and W24 only', () => {
