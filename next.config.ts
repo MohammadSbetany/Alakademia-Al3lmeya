@@ -1,3 +1,4 @@
+import { isIPv4 } from 'node:net'
 import type { NextConfig } from 'next'
 
 // The Content-Security-Policy is in src/proxy.ts, because it changes with each request
@@ -16,6 +17,14 @@ if (process.env.NODE_ENV === 'production') {
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   headers: async () => [{ source: '/:path*', headers }],
+}
+
+// To try the development server on a phone (task 41): the address of this computer, as the phone opens it.
+// Only one host name or IPv4 address, so no wildcard can let other sites in.
+const phoneHost = process.env.PHONE_HOST ?? ''
+const isHost = isIPv4(phoneHost) || /^([a-z0-9-]+\.)*[a-z0-9-]*[a-z][a-z0-9-]*$/i.test(phoneHost)
+if (process.env.NODE_ENV === 'development' && isHost) {
+  nextConfig.allowedDevOrigins = [phoneHost]
 }
 
 export default nextConfig

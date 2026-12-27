@@ -1,6 +1,8 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { fromColumn } from '@/lib/academics/calendar'
-import type { ClassState, OfferingState, StudentState, StudyYear, YearState } from '@/lib/academics/state'
+import type {
+  ClassState, EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear, YearState,
+} from '@/lib/academics/state'
 
 type Tx = Prisma.TransactionClient
 
@@ -126,6 +128,28 @@ export async function loadStudents(tx: Tx, ids: string[]): Promise<Map<string, S
     })
   )
   return new Map(students.map((student) => [student.id, student]))
+}
+
+/** The student with the whole history, found by one membership. Null: there is no such membership */
+export async function loadByMembership(
+  tx: Tx,
+  id: string
+): Promise<{ student: StudentState; membership: MembershipState } | null> {
+  const row = await tx.classMembership.findUnique({ where: { id }, select: { studentId: true } })
+  if (!row) return null
+  const student = (await loadStudents(tx, [row.studentId])).get(row.studentId)!
+  return { student, membership: student.memberships.find((m) => m.id === id)! }
+}
+
+export async function loadByEnrollment(
+  tx: Tx,
+  id: string
+): Promise<{ student: StudentState; enrollment: EnrollmentState; membership: MembershipState } | null> {
+  const row = await tx.enrollment.findUnique({ where: { id }, select: { studentId: true } })
+  if (!row) return null
+  const student = (await loadStudents(tx, [row.studentId])).get(row.studentId)!
+  const enrollment = student.enrollments.find((e) => e.id === id)!
+  return { student, enrollment, membership: student.memberships.find((m) => m.id === enrollment.membershipId)! }
 }
 
 /** From open and ended assignments, each subject and year once */

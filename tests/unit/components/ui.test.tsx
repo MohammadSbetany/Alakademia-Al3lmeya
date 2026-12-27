@@ -304,6 +304,18 @@ describe('ConfirmDialog', () => {
     fireEvent.click(button('yes'))
     expect(onConfirm).toHaveBeenCalledTimes(1)
   })
+
+  it('shows its children between the description and the error', () => {
+    render(
+      <ConfirmDialog open title="title" description="description" pending={false} error="failed" onConfirm={onConfirm} onClose={onClose}>
+        <span>question</span>
+      </ConfirmDialog>
+    )
+    const text = screen.getByRole('dialog').textContent!
+    const at = (part: string) => text.indexOf(part)
+    expect(at('description')).toBeLessThan(at('question'))
+    expect(at('question')).toBeLessThan(at('failed'))
+  })
 })
 
 describe('source files', () => {

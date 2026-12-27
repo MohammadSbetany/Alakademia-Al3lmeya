@@ -58,6 +58,42 @@ const EXPECTED_COLUMNS = {
     `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
     `updated_at: ${TIMESTAMP}`,
   ],
+  book_editions: [
+    'id: uuid',
+    'subject_id: uuid',
+    'start_year_id: uuid, nullable',
+    'title: text, nullable',
+    'current_file_id: uuid',
+    `hidden_at: ${TIMESTAMP}, nullable`,
+    `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
+    `updated_at: ${TIMESTAMP}`,
+  ],
+  book_files: [
+    'id: uuid',
+    'edition_id: uuid',
+    'original_name: text',
+    'size_bytes: integer',
+    'page_count: integer',
+    'content_hash: text',
+    'uploaded_by_id: uuid',
+    `uploaded_at: ${TIMESTAMP}`,
+    `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
+  ],
+  book_upload_parts: ['upload_id: uuid', 'part: smallint', 'etag: text', 'sha256: text'],
+  book_uploads: [
+    'id: uuid',
+    'subject_id: uuid',
+    'uploaded_by_id: uuid',
+    'original_name: text',
+    'size_bytes: integer',
+    'storage_upload_id: text, nullable',
+    'content_hash: text, nullable',
+    'page_count: integer, nullable',
+    'pages_ready: integer, default 0',
+    `removed_at: ${TIMESTAMP}, nullable`,
+    `last_activity_at: ${TIMESTAMP}`,
+    `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
+  ],
   class_memberships: [
     'id: uuid',
     'student_id: uuid',
@@ -127,6 +163,13 @@ const EXPECTED_COLUMNS = {
     `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
     `updated_at: ${TIMESTAMP}`,
   ],
+  reading_positions: [
+    'user_id: uuid',
+    'edition_id: uuid',
+    'page: integer',
+    `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
+    `updated_at: ${TIMESTAMP}`,
+  ],
   student_actions: [
     'id: uuid',
     'student_id: uuid',
@@ -171,13 +214,54 @@ const EXPECTED_COLUMNS = {
     `updated_at: ${TIMESTAMP}`,
     `cancelled_at: ${TIMESTAMP}, nullable`,
   ],
+  lectures: [
+    'id: uuid',
+    'offering_id: uuid',
+    'day: date',
+    'start_time: time(0) without time zone',
+    'end_time: time(0) without time zone',
+    `status: "LectureStatus", default 'SCHEDULED'::"LectureStatus"`,
+    `created_at: ${TIMESTAMP}`,
+    `updated_at: ${TIMESTAMP}`,
+  ],
+  attendance: [
+    'lecture_id: uuid',
+    'student_id: uuid',
+    'enrollment_id: uuid',
+    'membership_id: uuid',
+    'status: "AttendanceStatus", nullable',
+    `created_at: ${TIMESTAMP}`,
+    `updated_at: ${TIMESTAMP}`,
+  ],
+  attendance_values: [
+    'id: uuid',
+    'lecture_id: uuid',
+    'student_id: uuid',
+    'status: "AttendanceStatus", nullable',
+    'saved_by_id: uuid',
+    `saved_at: ${TIMESTAMP}`,
+  ],
 }
 
 const EXPECTED_INDEXES = [
   'academic_years (id) primary key',
+  'attendance (lecture_id, student_id) primary key',
+  'attendance (student_id)',
+  'attendance_values (id) primary key',
+  'attendance_values (lecture_id, student_id, saved_at)',
   'audit_logs (created_at)',
   'audit_logs (id) primary key',
   'audit_logs (user_id, created_at)',
+  'book_editions (id) primary key',
+  'book_editions (start_year_id)',
+  'book_editions (subject_id, start_year_id) unique',
+  'book_files (edition_id)',
+  'book_files (id) primary key',
+  'book_files (id, edition_id) unique',
+  'book_upload_parts (upload_id, part) primary key',
+  'book_uploads (id) primary key',
+  'book_uploads (last_activity_at)',
+  'book_uploads (subject_id)',
   'class_memberships (class_id)',
   'class_memberships (id) primary key',
   'class_memberships (id, student_id) unique',
@@ -197,6 +281,9 @@ const EXPECTED_INDEXES = [
   'enrollments (offering_id)',
   'enrollments (student_id)',
   'enrollments (transferred_from_id)',
+  'lectures (day)',
+  'lectures (id) primary key',
+  'lectures (offering_id, day)',
   'login_attempts (id) primary key',
   'login_attempts (id_number_hmac, attempted_at)',
   'login_attempts (ip_address, attempted_at)',
@@ -208,6 +295,8 @@ const EXPECTED_INDEXES = [
   'offerings (subject_id)',
   'rate_limit_locks (id) primary key',
   'rate_limit_locks (identifier) unique',
+  'reading_positions (edition_id)',
+  'reading_positions (user_id, edition_id) primary key',
   'sessions (id) primary key',
   'sessions (token_hash) unique',
   'sessions (user_id) unique',
@@ -228,7 +317,21 @@ const EXPECTED_INDEXES = [
 ]
 
 const EXPECTED_FOREIGN_KEYS = [
+  'attendance: FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'attendance: FOREIGN KEY (lecture_id) REFERENCES lectures(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'attendance: FOREIGN KEY (membership_id, student_id) REFERENCES class_memberships(id, student_id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'attendance: FOREIGN KEY (student_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'attendance_values: FOREIGN KEY (lecture_id, student_id) REFERENCES attendance(lecture_id, student_id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'attendance_values: FOREIGN KEY (saved_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'audit_logs: FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'book_editions: FOREIGN KEY (current_file_id, id) REFERENCES book_files(id, edition_id) ON UPDATE CASCADE ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED',
+  'book_editions: FOREIGN KEY (start_year_id) REFERENCES academic_years(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'book_editions: FOREIGN KEY (subject_id) REFERENCES subjects(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'book_files: FOREIGN KEY (edition_id) REFERENCES book_editions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'book_files: FOREIGN KEY (uploaded_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'book_upload_parts: FOREIGN KEY (upload_id) REFERENCES book_uploads(id) ON UPDATE CASCADE ON DELETE CASCADE',
+  'book_uploads: FOREIGN KEY (subject_id) REFERENCES subjects(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'book_uploads: FOREIGN KEY (uploaded_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'class_memberships: FOREIGN KEY (class_id) REFERENCES classes(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'class_memberships: FOREIGN KEY (end_action_id) REFERENCES student_actions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'class_memberships: FOREIGN KEY (mistake_action_id) REFERENCES student_actions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
@@ -248,8 +351,11 @@ const EXPECTED_FOREIGN_KEYS = [
   'enrollments: FOREIGN KEY (offering_id) REFERENCES offerings(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'enrollments: FOREIGN KEY (start_action_id) REFERENCES student_actions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'enrollments: FOREIGN KEY (transferred_from_id) REFERENCES enrollments(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'lectures: FOREIGN KEY (offering_id) REFERENCES offerings(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'offerings: FOREIGN KEY (academic_year_id) REFERENCES academic_years(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'offerings: FOREIGN KEY (subject_id) REFERENCES subjects(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'reading_positions: FOREIGN KEY (edition_id) REFERENCES book_editions(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'reading_positions: FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE',
   'sessions: FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE',
   'student_actions: FOREIGN KEY (recorded_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'student_actions: FOREIGN KEY (student_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
@@ -264,8 +370,10 @@ const EXPECTED_FOREIGN_KEYS = [
 ]
 
 const EXPECTED_ENUMS = [
+  'AttendanceStatus: PRESENT, ABSENT',
   'CountedYearSource: REPEAT, LEFT_OUT, CLASS, ADMIN',
   'EndKind: LEFT, REMOVED, TRANSFERRED, SUBJECT_REMOVED, MISTAKE',
+  'LectureStatus: SCHEDULED, CANCELLED, MISTAKE',
   'MembershipKind: MAIN, SUBJECT_ONLY',
   'RecitationResult: PASSED, NOT_PASSED',
   'Role: ADMIN, TEACHER, STUDENT',
@@ -286,11 +394,14 @@ const CALENDAR_DAYS = [
   'enrollment_moves.moved_on',
   'enrollments.ended_on',
   'enrollments.started_on',
+  'lectures.day',
   'teacher_assignments.ended_on',
   'teacher_assignments.started_on',
   'year3_recitation_changes.old_recited_on',
   'year3_recitations.recited_on',
 ]
+// What the clock in Hebron shows on the day of the lecture
+const CLOCK_TIMES = ['lectures.end_time', 'lectures.start_time']
 
 type Column = {
   table: string
@@ -349,12 +460,14 @@ describe('the schema in the PostgreSQL catalog', () => {
     expect(actual).toEqual(EXPECTED_COLUMNS)
   })
 
-  it('stores every moment as timestamptz(3), and only the calendar days as date', async () => {
+  it('stores every moment as timestamptz(3), and only calendar days and lecture times without a time zone', async () => {
     const dates = (await readColumns()).filter((row) => /date|time/.test(row.type))
     const days = dates.filter((row) => row.type === 'date').map((row) => `${row.table}.${row.column}`)
     expect(days.sort()).toEqual(CALENDAR_DAYS)
-    const moments = dates.filter((row) => row.type !== 'date')
-    expect(moments).toHaveLength(34)
+    const isClock = (row: Column) => row.type.startsWith('time(')
+    expect(dates.filter(isClock).map((row) => `${row.table}.${row.column}`).sort()).toEqual(CLOCK_TIMES)
+    const moments = dates.filter((row) => row.type !== 'date' && !isClock(row))
+    expect(moments).toHaveLength(49)
     expect(new Set(moments.map((row) => row.type))).toEqual(new Set([TIMESTAMP]))
   })
 

@@ -65,7 +65,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus. **Design:** §6, §10.3.
 
-- [ ] 1. Add the storage settings
+- [x] 1. Add the storage settings
   - Add `STORAGE_DRIVER`, `STORAGE_LOCAL_DIR` and the five `S3_*` values of §6.2 to the checked environment, with getters. Production requires the driver, and the folder for the local driver. `s3` requires all five values. `http://` only for `localhost` and `127.0.0.1`.
   - Production builds started by tests now need these settings: give `tests/e2e/env.ts` and `startBuiltServer` a local driver with a temporary folder. `each-file.ts` sets `STORAGE_LOCAL_DIR` to a temporary folder.
   - `.env.example` gets only these lines, with empty values: `STORAGE_DRIVER=`, `STORAGE_LOCAL_DIR=`, `S3_ENDPOINT=`, `S3_REGION=`, `S3_BUCKET=`, `S3_ACCESS_KEY_ID=`, `S3_SECRET_ACCESS_KEY=`, each with a comment that says "leave empty on your own computer".
@@ -75,13 +75,13 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: each missing or invalid value is named and no value is printed; defaults in development; production without driver or folder; the built site exits with code 1 for `s3` without a bucket, and starts when the S3 address answers nothing; the old built-server tests pass
   - _Requirements: 12.2, 12.3, 12.8_
 
-- [ ] 2. Add the storage interface and the local driver
+- [x] 2. Add the storage interface and the local driver
   - Prototype: `src/lib/storage/{types,local,index}.ts`. Missing: `index.ts` reads the checked `env` instead of `process.env`; the tests.
   - Files: `src/lib/storage/types.ts`, `src/lib/storage/local.ts`, `src/lib/storage/index.ts`, `tests/integration/storage/driver-tests.ts`, `tests/integration/storage/local.test.ts`
   - Tests (one shared set, used again in task 3): parts in any order, repeated and missing; join twice; `put`, `open` with a range, `size`, `remove` of a missing key; a key that leads outside the folder is refused; the folder is not under `public/`
   - _Requirements: 12.1, 12.4_
 
-- [ ] 3. Add the S3 driver and a small S3 server for tests
+- [x] 3. Add the S3 driver and a small S3 server for tests
   - Add `aws4fetch` 1.0.20 with an exact version (check name, version and licence on npm first). Use `AwsV4Signer` with `fetch(url, { headers, body })`, never `AwsClient.fetch()` (§6.1).
   - Write an S3 server on `127.0.0.1` for tests: the 8 calls of the driver, it checks the signature, refuses a request without it, refuses a body without `Content-Length`, and can be told to fail, to answer slowly, or to lose an answer.
   - Prototype: `src/lib/storage/s3.ts`. Missing: the test server.
@@ -93,14 +93,14 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus. **Design:** §4.
 
-- [ ] 4. Add the tables of the books
+- [x] 4. Add the tables of the books
   - Copy the five models of §4.1 and the new relation fields. Create the migration. If Prisma asks to reset `alakademia_dev`, stop and ask.
   - Prototype: `prisma/books.prisma`
   - Files: `prisma/schema.prisma`, `prisma/migrations/<timestamp>_books/migration.sql`, `tests/integration/schema.test.ts`
   - Tests: the catalog has exactly the designed tables, columns, indexes and foreign keys; every moment is `timestamptz(3)`; the old tests pass. The check of `prisma migrate status` on `alakademia_dev` is for the project manager after the merge
   - _Requirements: 1.6, 1.8, 4.5_
 
-- [ ] 5. Add the constraints and triggers of the books
+- [x] 5. Add the constraints and triggers of the books
   - A second migration with the SQL of §4.2. Also extend the scan of `writes.test.ts`: only `src/lib/books/` and `src/lib/db/queries/` write to the book tables.
   - Prototype: `prisma/books_rules.sql`, the constraint test of `tests/books.test.ts`
   - Files: `prisma/migrations/<timestamp>_books_rules/migration.sql`, `tests/integration/books/constraints.test.ts`, `tests/unit/academics/writes.test.ts`
@@ -111,21 +111,21 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus. **Design:** §5.1, §9, §11, §12.
 
-- [ ] 6. Add the texts and the audit actions
+- [x] 6. Add the texts and the audit actions
   - Add the group `books` to `ar.ts` with every text of §11. The design names `src/lib/i18n/messages/books.ts`: that file is **not** made, because Arabic is allowed only in `ar.ts`. Correct §3 and §11 of the design in the same commit. Add the seven actions of 13.1 to `AuditAction`.
   - Prototype: `src/lib/i18n/messages/books.ts` (goes into `ar.ts`)
   - Files: `src/lib/i18n/messages/ar.ts`, `src/lib/audit/index.ts`, `tests/unit/i18n/messages.test.ts`, `.kiro/specs/books-library/design.md`
   - Tests: every quoted Arabic text of the requirements exists exactly, with `[x]` written as `{x}` (the file name pattern of 11.2 and its example are not texts)
   - _Requirements: 4.1, 13.1_
 
-- [ ] 7. Add the pure rules
+- [x] 7. Add the pure rules
   - Editions and version, range header and file name, storage keys.
   - Prototype: `src/lib/books/{editions,delivery,keys}.ts`. Missing: the unit tests and the size text in whole "ميغابايت", at least 1.
   - Files: `src/lib/books/editions.ts`, `src/lib/books/delivery.ts`, `src/lib/books/keys.ts`, `src/lib/books/form-rules.ts` (limits and size, safe for the browser), `tests/unit/books/editions.test.ts`, `tests/unit/books/delivery.test.ts`
   - Tests: first edition, gaps, the same year; the version changes with each fact and not with the order; each row of the table in §9; forbidden and direction characters, 100 characters, the header with an Arabic name; no key contains a name
   - _Requirements: 4.5, 5.8, 6.2, 11.2, 11.3, 11.4, 13.6_
 
-- [ ] 8. Add the access rules for admin and teachers
+- [x] 8. Add the access rules for admin and teachers
   - `bookPlaces`, `allowedEdition`, `fileAccess`, and the queries they need. Students get an empty list until task 39. Import `taughtSubjects` from `@/lib/academics`. The only place with these rules.
   - Prototype: `src/lib/books/access.ts`, the read queries of `src/lib/db/queries/books.ts`
   - Files: `src/lib/books/access.ts`, `src/lib/books/index.ts`, `src/lib/db/queries/books.ts`, `tests/integration/books/world.ts`, `tests/integration/books/access.test.ts`

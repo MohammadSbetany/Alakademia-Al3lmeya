@@ -26,3 +26,7 @@ export async function deleteSessionByHash(tx: Tx, tokenHash: string): Promise<vo
 export async function deleteSessionsOfUser(tx: Tx, userId: string, exceptTokenHash?: string): Promise<void> {
   await tx.session.deleteMany({ where: { userId, tokenHash: { not: exceptTokenHash } } })
 }
+
+export async function hasSession(tx: Tx, userId: string): Promise<boolean> {
+  return (await tx.session.count({ where: { userId } })) > 0
+}

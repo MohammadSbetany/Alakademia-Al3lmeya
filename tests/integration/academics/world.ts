@@ -127,6 +127,74 @@ export function codes(outcome: Outcome<unknown>): string {
     .join(' ')
 }
 
+/** How often each answer came back, for parallel requests */
+export function tally(outcomes: Outcome<unknown>[]): Record<string, number> {
+  const count: Record<string, number> = {}
+  for (const code of outcomes.map(codes)) count[code] = (count[code] ?? 0) + 1
+  return count
+}
+
+/** Admin confirms exactly these warnings */
+export const fingerprints = (outcome: Outcome<unknown>): string[] =>
+  !outcome.success && 'warnings' in outcome ? outcome.warnings.map((group) => group.fingerprint) : []
+
+/** Sends the request again with the warnings that came back, like an admin who confirms at once */
+export async function insist<T>(run: (confirmed: string[]) => Promise<Outcome<T>>): Promise<Outcome<T>> {
+  const first = await run([])
+  return !first.success && 'warnings' in first ? run(fingerprints(first)) : first
+}
+
+/** The data of an outcome that must be saved */
+export async function saved<T>(run: Promise<Outcome<T>>): Promise<T> {
+  const outcome = await run
+  if (!outcome.success) throw new Error(`not saved: ${codes(outcome)}`)
+  return outcome.data
+}
+
+const dayOf = (value: Date) => value.toISOString().slice(0, 10)
+
+/**
+ * All enrollments of a student as short texts, for example 'صف 1 فقه@1 y1:CLASS counts' or
+ * 'صف 1 فقه@1 y1:CLASS LEFT 2030-12-01'. `linked` is an enrollment that continues one of the old class.
+ */
+export async function enrollmentsOf(studentId: string): Promise<string[]> {
+  const rows = await db.enrollment.findMany({
+    where: { studentId },
+    include: { offering: { include: { subject: true } }, membership: { include: { class: true } } },
+  })
+  return rows
+    .map(({ offering, membership, countedStudyYear, countedYearSource, endKind, endedOn, transferredFromId }) => {
+      const key = `${offering.subject.name}@${offering.semester === 'FIRST' ? 1 : 2}`
+      const status = endedOn ? `${endKind} ${dayOf(endedOn)}` : 'counts'
+      const year = `y${countedStudyYear}:${countedYearSource}`
+      return `${membership.class.name} ${key} ${year} ${status}${transferredFromId ? ' linked' : ''}`
+    })
+    .sort()
+}
+
+/** Only those that count: the active and the completed ones */
+export const countingOf = async (studentId: string) =>
+  (await enrollmentsOf(studentId)).filter((text) => text.includes(' counts'))
+
+/** All memberships of a student in the order of their creation, for example 'صف 1 MAIN 2030-09-01 LEFT 2030-12-01' */
+export async function membershipsOf(studentId: string): Promise<string[]> {
+  const rows = await db.classMembership.findMany({
+    where: { studentId },
+    include: { class: true },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  })
+  return rows.map((m) =>
+    [
+      m.class.name,
+      m.kind,
+      dayOf(m.startedOn),
+      ...(m.endedOn ? [m.endKind, dayOf(m.endedOn)] : []),
+      ...(m.result ? [m.result] : []),
+      ...(m.mistakeActionId ? ['MISTAKE'] : []),
+    ].join(' ')
+  )
+}
+
 /** All rows that the operations can change, to show that nothing was saved */
 export const everything = async () => ({
   years: await db.academicYear.findMany({ orderBy: { id: 'asc' } }),
@@ -138,6 +206,10 @@ export const everything = async () => ({
   actions: await db.studentAction.findMany({ orderBy: { id: 'asc' } }),
   memberships: await db.classMembership.findMany({ orderBy: { id: 'asc' } }),
   enrollments: await db.enrollment.findMany({ orderBy: { id: 'asc' } }),
+  moves: await db.enrollmentMove.findMany({ orderBy: { id: 'asc' } }),
+  lectures: await db.lecture.findMany({ orderBy: { id: 'asc' } }),
+  attendance: await db.attendance.findMany({ orderBy: [{ lectureId: 'asc' }, { studentId: 'asc' }] }),
+  attendanceValues: await db.attendanceValue.findMany({ orderBy: { id: 'asc' } }),
   audit: await db.auditLog.findMany({ orderBy: { id: 'asc' } }),
 })
 

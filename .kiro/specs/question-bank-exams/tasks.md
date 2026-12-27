@@ -130,9 +130,9 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 - [ ] 8. Add the queries for students and for practice
   - `studentQuestions()` and the practice filter of §7.2 with `shareBank()`.
-  - Design: §7.2, §9. Prototype: `src/lib/db/queries/exam-view.ts`, `practice-questions.ts`. Missing: tests with rows
+  - Design: §7.2, §9. Prototype: `src/lib/db/queries/exam-view.ts`, `practice-questions.ts`, there still with `stillAllowed()`: build `allAllowed()` of §7.2 instead (`.kiro/specs/practice-exams/prototype/`). Missing: tests with rows
   - Files: `src/lib/db/queries/exam-view.ts`, `practice-questions.ts`, `tests/integration/exams/practice.test.ts`
-  - Tests: no difficulty, correct answer, version, position or bank ID in a student question; hidden, draft, demo, published, released, cancelled, removed and dropped questions; a draft after its semester; a makeup exam of this student; similar questions both ways; equal to a second, simple calculation
+  - Tests: no difficulty, correct answer, version, position or bank ID in a student question; hidden, draft, demo, published, released, cancelled, removed and dropped questions; a draft after its semester; a makeup exam of this student; similar questions both ways; equal to a second, simple calculation; `allAllowed()` is false when the old version that a student saw has the text of a secret question, and stays true after an edit alone
   - _Requirements: 12.5, 12.6_
 
 - [ ] 9. Add the secrecy test

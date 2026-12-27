@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parseEnv } from '@/lib/config/env'
+import { startBuiltServer } from '../../integration/setup/built-server'
 
 const DATABASE_URL = 'postgresql://someone:db-password@localhost:5432/alakademia_test'
 const HMAC_SECRET = 'x'.repeat(32)
@@ -83,20 +84,120 @@ describe('parseEnv', () => {
   })
 })
 
-describe('the built server', () => {
-  const root = fileURLToPath(new URL('../../..', import.meta.url))
+describe('the storage settings', () => {
+  const s3 = {
+    ...valid,
+    STORAGE_DRIVER: 's3',
+    S3_ENDPOINT: 'https://storage.example/s3',
+    S3_REGION: 'eu-central-1',
+    S3_BUCKET: 'academy-books',
+    S3_ACCESS_KEY_ID: 'the-key-id',
+    S3_SECRET_ACCESS_KEY: 'the-secret-key',
+  }
+  const production = { ...valid, NODE_ENV: 'production' }
 
-  it('exits with code 1 when HMAC_SECRET is missing', async () => {
+  it.each([undefined, ''])('are a local folder when nothing is set in development (%j)', (value) => {
+    const names = Object.keys(s3).filter((name) => /^S(3|TORAGE)_/.test(name))
+    const result = parseEnv({ ...valid, STORAGE_LOCAL_DIR: value, ...Object.fromEntries(names.map((name) => [name, value])) })
+    expect(result).toMatchObject({ success: true, data: { STORAGE_DRIVER: 'local', STORAGE_LOCAL_DIR: '.storage' } })
+  })
+
+  it('accept S3 in development and in production', () => {
+    expect(parseEnv(s3)).toMatchObject({ success: true, data: { STORAGE_DRIVER: 's3', S3_BUCKET: 'academy-books' } })
+    expect(parseEnv({ ...s3, NODE_ENV: 'production' }).success).toBe(true)
+  })
+
+  it('need a driver in production, and a folder for the local one', () => {
+    const local = { ...production, STORAGE_DRIVER: 'local' }
+    expect(errorFor(production)).toContain('STORAGE_DRIVER is missing')
+    expect(errorFor(local)).toContain('STORAGE_LOCAL_DIR is missing')
+    expect(errorFor({ ...local, STORAGE_LOCAL_DIR: '' })).toContain('STORAGE_LOCAL_DIR is missing')
+    // Inside the folder of the app, which is replaced at each deployment
+    expect(errorFor({ ...local, STORAGE_LOCAL_DIR: 'my-books' })).toContain('STORAGE_LOCAL_DIR must be a full path')
+    expect(parseEnv({ ...local, STORAGE_LOCAL_DIR: '/var/books' }).success).toBe(true)
+  })
+
+  it.each(['S3_ENDPOINT', 'S3_REGION', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'])(
+    'need %s for S3',
+    (name) => {
+      for (const value of [undefined, '']) expect(errorFor({ ...s3, [name]: value })).toContain(`${name} is missing`)
+    }
+  )
+
+  it.each([
+    ['STORAGE_DRIVER', 'ftp-value'],
+    ['STORAGE_LOCAL_DIR', 'public/secret-place'],
+    ['STORAGE_LOCAL_DIR', './x/../Public'],
+    ['STORAGE_LOCAL_DIR', `${process.cwd()}/public`],
+    ['STORAGE_LOCAL_DIR', '.next/static/books'],
+    ['S3_ENDPOINT', 'storage-without-protocol'],
+    ['S3_ENDPOINT', 'http://storage.example'],
+    ['S3_ENDPOINT', 'http://localhost.evil.example'],
+    ['S3_ENDPOINT', 'https://user:the-password@storage.example'],
+    ['S3_ENDPOINT', 'https://storage.example/?key=the-password'],
+    ['S3_REGION', 'eu central/1'],
+    ['S3_BUCKET', 'books/../other'],
+    ['S3_BUCKET', 'Books'],
+  ])('refuse %s=%s, without showing the value', (name, value) => {
+    const error = errorFor({ ...s3, [name]: value })
+    expect(error).toContain(`${name} must`)
+    expect(error).not.toContain(value)
+    expect(error).not.toContain('the-')
+  })
+
+  it.each(['http://localhost:9000', 'http://127.0.0.1:9000/', 'https://storage.example'])('accept the address %s', (value) => {
+    const result = parseEnv({ ...s3, S3_ENDPOINT: value })
+    expect(result.success && result.data.S3_ENDPOINT).toBe(value.replace(/\/$/, ''))
+  })
+
+  it('are named together with the other bad variables', () => {
+    const error = errorFor({ NODE_ENV: 'production', STORAGE_DRIVER: 's3', S3_BUCKET: 'B' })
+    for (const name of ['DATABASE_URL', 'HMAC_SECRET', 'S3_ENDPOINT', 'S3_BUCKET', 'S3_SECRET_ACCESS_KEY']) {
+      expect(error).toContain(name)
+    }
+  })
+})
+
+describe('the built server', () => {
+  const s3 = {
+    STORAGE_DRIVER: 's3',
+    // Nothing listens on port 1
+    S3_ENDPOINT: 'http://127.0.0.1:1',
+    S3_REGION: 'local',
+    S3_BUCKET: 'books',
+    S3_ACCESS_KEY_ID: 'the-key-id',
+    S3_SECRET_ACCESS_KEY: 'the-secret-key',
+  }
+
+  it.each([
+    ['HMAC_SECRET is missing', { HMAC_SECRET: '' }],
+    ['S3_BUCKET is missing', { ...s3, S3_BUCKET: '' }],
+    ['STORAGE_DRIVER is missing', { STORAGE_DRIVER: '' }],
+  ])('exits with code 1: %s', async (problem, bad) => {
+    const { code, output } = await runUntilExit({ DATABASE_URL, HMAC_SECRET, ...bad })
+    expect(code).toBe(1)
+    expect(output).toContain(problem)
+    for (const secret of ['db-password', 'the-key-id', 'the-secret-key']) expect(output).not.toContain(secret)
+  }, 30_000)
+
+  it('starts while the storage does not answer (12.8)', async () => {
+    const server = await startBuiltServer({ DATABASE_URL, HMAC_SECRET, ...s3 })
+    try {
+      expect((await fetch(`${server.url}/login`)).status).toBe(200)
+    } finally {
+      await server.stop()
+    }
+  }, 30_000)
+
+  async function runUntilExit(env: Record<string, string>) {
+    const root = fileURLToPath(new URL('../../..', import.meta.url))
     expect(existsSync(`${root}/.next/BUILD_ID`), 'run `npm run build` first').toBe(true)
 
     const server = spawn(
       process.execPath,
       ['node_modules/next/dist/bin/next', 'start', '--port', '0'],
-      {
-        cwd: root,
-        // Set but empty, so Next.js does not fill it in from a local .env file
-        env: { ...process.env, NODE_ENV: 'production', DATABASE_URL, HMAC_SECRET: '' },
-      }
+      // Set but empty, so Next.js does not fill it in from a local .env file
+      { cwd: root, env: { ...process.env, NODE_ENV: 'production', ...env } }
     )
     let output = ''
     server.stdout.on('data', (chunk) => (output += chunk))
@@ -105,9 +206,6 @@ describe('the built server', () => {
     const stopIfStillRunning = setTimeout(() => server.kill('SIGKILL'), 20_000)
     const code = await new Promise((resolve) => server.on('close', resolve))
     clearTimeout(stopIfStillRunning)
-
-    expect(code).toBe(1)
-    expect(output).toContain('HMAC_SECRET is missing')
-    expect(output).not.toContain('db-password')
-  }, 30_000)
+    return { code, output }
+  }
 })

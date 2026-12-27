@@ -30,24 +30,25 @@
   size-adjust: 118%; /* Its letters are smaller than those of the normal font */
 }
 
-/* The only colors of the site. Light theme only. */
+/* The only colors of the site. Light theme only. The blue and the dark gold come from the logo. The owner
+   wants little blue: only buttons, links and what is chosen. Backgrounds, texts and lines stay neutral. */
 @theme {
   --color-*: initial;
   --color-page: #f8f7f3;
   --color-surface: #ffffff;
-  --color-ink: #1c2723;
-  --color-muted: #4d5a54;
-  --color-primary: #14604c;
-  --color-primary-strong: #0e4737;
+  --color-ink: #20262b;
+  --color-muted: #515a62;
+  --color-primary: #0f4b7d;
+  --color-primary-strong: #0b385e;
   --color-on-primary: #ffffff;
-  --color-tint: #e8f1ed;
-  --color-line: #dcded6;
-  --color-field-border: #6b776f;
+  --color-tint: #eef2f5;
+  --color-line: #dcdedd;
+  --color-field-border: #6d757b;
   --color-danger: #a3261e;
   --color-danger-strong: #821c16;
-  --color-disabled: #e4e6e0;
-  --color-on-disabled: #4f5953;
-  --color-focus: #1b5fb8;
+  --color-disabled: #e5e6e5;
+  --color-on-disabled: #51585d;
+  --color-focus: #b45309;
 
   --font-sans: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Geeza Pro', 'Segoe UI', Tahoma, sans-serif;
   --font-quran: 'Scheherazade New', 'IBM Plex Sans Arabic', sans-serif;
@@ -72,6 +73,17 @@
     color: var(--color-ink);
     line-height: var(--leading-arabic);
     overflow-wrap: break-word;
+  }
+
+  /* Room for the bar of links at the bottom of phones, also when the focus moves to the last field */
+  @media (width < 40rem) {
+    body:has([data-bottom-nav]) {
+      padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+
+    html:has([data-bottom-nav]) {
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
   }
 
   :focus-visible {
