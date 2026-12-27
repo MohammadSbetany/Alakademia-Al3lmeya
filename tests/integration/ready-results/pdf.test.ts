@@ -100,6 +100,18 @@ describe('a sign without a shape (4.7)', () => {
     expect(performance.now() - start).toBeLessThan(25_000)
   }, 60_000)
 
+  // The compiler itself crashed there, so admin only saw "try again", for ever
+  it('is also found where a line ends: a mark that stands alone after a space', async () => {
+    const wrong = `${WORDS.repeat(3)} \u0323`
+    expect(await answersPdf(facts([question('سؤال'), question(wrong)]))).toEqual({ unknownSignIn: 2 })
+    expect(await answersPdf(facts([question('سؤال'), question('سؤال', ['أ', 'ب', wrong, 'د'])]))).toEqual({ unknownSignIn: 2 })
+    // Many different signs, so also a short form of the question has more than one line
+    const many = Array.from({ length: 200 }, (_, i) => `ب${String.fromCodePoint(0x64B + (i % 8), 0x64B + (i >> 3) % 8)}`).join('')
+    expect(await answersPdf(facts([question(`${many} \u0323`)]))).toEqual({ unknownSignIn: 1 })
+    const { pages } = await pdfOf([question('Z')], { facts: [['الصفوف', wrong]] })
+    expect(pages[0]).toContain('Z')
+  })
+
   it('is left out of the name of a class, and no question is blamed for it', async () => {
     const { pages } = await pdfOf([question('سؤال')], { facts: [['الصفوف', 'الأولى ⭐ - رجال'], ['المادة', '⭐']] })
     expect(pages[0]).toContain('رجال')

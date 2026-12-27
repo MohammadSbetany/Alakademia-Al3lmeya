@@ -96,7 +96,7 @@ getAnswers(examId, now?): Promise<{ data; subject; type; year } | 'NOT_READY' | 
 - It gets an empty environment, so it knows no secret. Its error output is thrown away, because it can contain texts of questions. After 30 s it is stopped.
 - One file after another, because one needs 500 MB, and up to 1.4 GB for 200 questions that are all full of Quran text. (Added while building:) at most 5 others wait. More are refused at once with `'BUSY'`, so an admin who clicks many times cannot fill the memory. When the browser ends its request, its file is stopped, or loses its place.
 - (Added while building:) above 2 GB the program ends itself. 200 questions with 2,000 marks on one letter took 5 GB. It also ends when the site has ended.
-- **Unknown sign (4.7):** the exit code says so, with the number of the first question that has one. It looks at every sign of a question once, not at the whole question, so also the last of 200 is found in time.
+- **Unknown sign (4.7):** the exit code says so, with the number of the first question that has one. (Changed by the security review:) every sign is tried once, each in a place of its own, before the file is made. The compiler crashes at a sign without a shape when a line ends there, so the file itself cannot be used to find it.
 - **A sign without a shape in the name of a class or subject** (a star, for example) is left out in the heading of the file. 4.7 speaks only of questions, and without this rule question 1 was blamed. Texts of questions are never changed.
 - Control characters and U+FEFF, which have no shape at all, are left out. Word files can have U+FEFF, and this kind of file must not.
 
