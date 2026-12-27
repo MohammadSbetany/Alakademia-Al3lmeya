@@ -51,7 +51,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Opus. **Design:** §2, §3, §5.3, §10, §11, §15. **Needs from AS:** nothing.
 
-- [ ] 1. Add the tables, constraints and triggers
+- [x] 1. Add the tables, constraints and triggers
   - Copy the schema of §2.1 with the new relation fields, and the raw SQL of §2.2 as a second migration. Never touch `alakademia_dev`; the project manager migrates it after the merge. Add the exception for `date` and `time` columns to `database.md`.
   - Prototype: `prisma/schema-fragment.prisma`, `prisma/migrations/20270201000000_lectures_attendance/`, `…000100_lectures_attendance_rules/`. Missing: the old schema test expects no `time` columns, 34 moments and no new tables; the scan for writes does not know the three tables
   - Files: `prisma/schema.prisma`, two new folders in `prisma/migrations/`, `.kiro/steering/database.md`, `tests/integration/schema.test.ts`, `tests/unit/academics/writes.test.ts`, `tests/integration/lectures/constraints.test.ts`

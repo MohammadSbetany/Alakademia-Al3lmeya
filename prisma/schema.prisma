@@ -36,6 +36,8 @@ model User {
   recitations         Year3Recitation[]       @relation("RecitationStudent")
   recordedRecitations Year3Recitation[]       @relation("RecitationRecorder")
   recitationChanges   Year3RecitationChange[]
+  attendance          Attendance[]
+  savedAttendance     AttendanceValue[]
 
   @@index([phoneNumber, idNumberHmac]) // Compound index for login lookup
   @@map("users")
@@ -196,6 +198,7 @@ model Offering {
   classSubjects ClassSubject[]
   assignments   TeacherAssignment[]
   enrollments   Enrollment[]
+  lectures      Lecture[]
 
   @@unique([id, subjectId, semester]) // Target of the foreign key of class_subjects
   @@index([academicYearId, semester, subjectId])
@@ -295,6 +298,7 @@ model ClassMembership {
   enrollments   Enrollment[]
   movesFrom     EnrollmentMove[] @relation("MoveFrom")
   movesTo       EnrollmentMove[] @relation("MoveTo")
+  attendance    Attendance[]
 
   @@unique([id, studentId]) // Target of the foreign key of enrollments
   @@index([studentId, openedAt])
@@ -325,6 +329,7 @@ model Enrollment {
   transferredFrom Enrollment?      @relation("Transferred", fields: [transferredFromId], references: [id], onDelete: Restrict)
   transferredTo   Enrollment[]     @relation("Transferred")
   moves           EnrollmentMove[]
+  attendance      Attendance[]
 
   @@index([studentId])
   @@index([membershipId])
@@ -387,4 +392,73 @@ model Year3RecitationChange {
 
   @@index([recitationId])
   @@map("year3_recitation_changes")
+}
+
+// ---- Lectures and attendance ----
+
+enum LectureStatus {
+  SCHEDULED
+  CANCELLED // Teachers and students still see it
+  MISTAKE // Added by mistake. Only admin sees it
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+}
+
+// The day and the times are what the clock in Hebron shows, never a moment in UTC
+model Lecture {
+  id         String        @id @default(uuid()) @db.Uuid
+  offeringId String        @map("offering_id") @db.Uuid
+  day        DateTime      @db.Date
+  startTime  DateTime      @map("start_time") @db.Time(0)
+  endTime    DateTime      @map("end_time") @db.Time(0)
+  status     LectureStatus @default(SCHEDULED)
+  createdAt  DateTime      @map("created_at") @db.Timestamptz(3) // The operations set it, for 10.6
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  offering   Offering     @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  attendance Attendance[]
+
+  @@index([offeringId, day])
+  @@index([day])
+  @@map("lectures")
+}
+
+// The status in use, at most one per lecture and student
+model Attendance {
+  lectureId    String            @map("lecture_id") @db.Uuid
+  studentId    String            @map("student_id") @db.Uuid
+  enrollmentId String            @map("enrollment_id") @db.Uuid // Through which the student was on the list
+  membershipId String            @map("membership_id") @db.Uuid // With which class. An enrollment can move, this stays
+  status       AttendanceStatus? // Null: changed back to "not recorded"
+  createdAt    DateTime          @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime          @map("updated_at") @db.Timestamptz(3)
+
+  lecture    Lecture           @relation(fields: [lectureId], references: [id], onDelete: Restrict)
+  student    User              @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  enrollment Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  membership ClassMembership   @relation(fields: [membershipId, studentId], references: [id, studentId], onDelete: Restrict)
+  values     AttendanceValue[]
+
+  @@id([lectureId, studentId])
+  @@index([studentId])
+  @@map("attendance")
+}
+
+// Every value that was ever saved, also the one in use. Never changed or deleted
+model AttendanceValue {
+  id        String            @id @default(uuid()) @db.Uuid
+  lectureId String            @map("lecture_id") @db.Uuid
+  studentId String            @map("student_id") @db.Uuid
+  status    AttendanceStatus?
+  savedById String            @map("saved_by_id") @db.Uuid
+  savedAt   DateTime          @map("saved_at") @db.Timestamptz(3)
+
+  attendance Attendance @relation(fields: [lectureId, studentId], references: [lectureId, studentId], onDelete: Restrict)
+  savedBy    User       @relation(fields: [savedById], references: [id], onDelete: Restrict)
+
+  @@index([lectureId, studentId, savedAt])
+  @@map("attendance_values")
 }
