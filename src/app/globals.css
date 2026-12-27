@@ -108,6 +108,14 @@
   html:has([data-save-bar]) {
     scroll-padding-bottom: calc(6rem + var(--bottom-nav-height));
   }
+  /* With a message the bar is higher: up to 10rem of text above the button (SaveBar) */
+  html:has([data-save-bar] [role='status']:not(:empty)) {
+    scroll-padding-bottom: calc(15rem + var(--bottom-nav-height));
+  }
+  /* The button of the bar is always on the screen: the focus on it must not move the list */
+  [data-save-bar] button {
+    scroll-margin-bottom: -20rem;
+  }
 
   /* The bar of a running exam, when it sticks to the top */
   @media (height >= 30rem) {
