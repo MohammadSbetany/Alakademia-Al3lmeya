@@ -34,6 +34,9 @@ export function Button({
 
   // A busy button keeps the keyboard focus, so it is not `disabled`; its clicks do nothing instead
   function handleClick(event: MouseEvent<HTMLButtonElement>) {
+    // Safari gives a tapped button no focus. A dialog then has no button to go back to, and VoiceOver starts again at the
+    // top of the page. A click without a pointer comes from Enter in a field, and the field keeps the focus
+    if (event.detail > 0 || document.activeElement === document.body) event.currentTarget.focus({ preventScroll: true })
     if (busy) event.preventDefault()
     else onClick?.(event)
   }
