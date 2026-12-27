@@ -84,6 +84,8 @@ src/lib/storage/
 └── s3.ts
 src/lib/security/origin.ts                        # hasOwnOrigin
 src/lib/db/queries/books.ts
+src/lib/db/queries/book-pages.ts                  # What the admin pages read
+src/lib/book-admin/                               # adminBooks, subjectBook
 src/app/actions/books.ts
 src/app/admin/books/page.tsx                      # List
 src/app/admin/books/[subjectId]/page.tsx          # Editions, files, upload
@@ -537,7 +539,7 @@ A downloaded original is the file that admin uploaded, with everything inside it
 
 ## 11. Pages, actions and messages
 
-**Admin list** `/admin/books`, linked from the dashboard: every subject, also stopped ones, with pages, size and date of the last upload, or "لا يوجد كتاب" with "رفع الكتاب"; search, filter "مواد بلا كتاب", pages of 20. A subject with several editions shows the numbers of its newest one. **Admin subject page:** editions, newest first, each with title, start year, state, files, and the buttons of 4.1, 4.8, 4.11 and 4.12; uploads of the last 24 hours that wait for publishing. **"كتبي":** groups of 8.2 and 8.3, each edition with subject, title, pages, "قراءة" and "تحميل ([size] ميغابايت)"; the texts of 8.5, 8.6 and 8.7 where there is no book, a hidden edition or no subject. The lists come from `bookPlaces`, so a list never shows a book that the reader refuses. `lists.ts`: `adminBooks({ search, missingOnly, page })`, `subjectBook(subjectId)`, `studentBooks(user)`, `teacherBooks(user)`. Class labels and their order come from `academic-structure`. The links of 8.8 go to `/books/[editionId]`; without a book, the text of 8.5 stands there.
+**Admin list** `/admin/books`, linked from the dashboard: every subject, also stopped ones, with pages, size and date of the last upload, or "لا يوجد كتاب" with "رفع الكتاب"; search, filter "مواد بلا كتاب", pages of 20. A subject with several editions shows the numbers of its newest one. **Admin subject page:** editions, newest first, each with title, start year, state, files, and the buttons of 4.1, 4.8, 4.11 and 4.12; uploads of the last 24 hours that wait for publishing. **"كتبي":** groups of 8.2 and 8.3, each edition with subject, title, pages, "قراءة" and "تحميل ([size] ميغابايت)"; the texts of 8.5, 8.6 and 8.7 where there is no book, a hidden edition or no subject. The lists come from `bookPlaces`, so a list never shows a book that the reader refuses. `src/lib/book-admin/`: `adminBooks({ search, missingOnly, page })`, `subjectBook(subjectId)`; `lists.ts`: `studentBooks(user)`, `teacherBooks(user)`. Class labels and their order come from `academic-structure`. The links of 8.8 go to `/books/[editionId]`; without a book, the text of 8.5 stands there.
 
 **Server Actions** in `src/app/actions/books.ts`, all for admin, all with Zod: `startBookUpload`, `cancelBookUpload`, `previewBookChange` (the classes for the dialog), `publishBook`, `restoreBookFile`, `updateBookEdition`, `setBookEditionHidden`. The last four are sent only from `ConfirmDialog` with the version of the page (13.4).
 

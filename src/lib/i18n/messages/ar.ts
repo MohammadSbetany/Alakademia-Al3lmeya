@@ -571,6 +571,16 @@ export const messages = {
     updated: 'تم تحديث هذا الكتاب. افتحه من جديد',
     openBook: 'فتح الكتاب',
     openFailed: 'تعذّر فتح الكتاب الآن. حاول مرة أخرى لاحقًا',
+    // NEW TEXTS of the admin pages: not in the requirements, for the project owner to review
+    admin: {
+      search: 'ابحث باسم المادة',
+      apply: 'بحث',
+      clear: 'عرض كل المواد',
+      count: 'عدد المواد:',
+      pageCount: 'عدد الصفحات',
+      fileSize: 'الحجم',
+      lastUpload: 'آخر رفع',
+    },
   },
   // Lectures and attendance
   lectures: {

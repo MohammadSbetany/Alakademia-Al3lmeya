@@ -73,6 +73,7 @@ export const PAGES: PageRow[] = [
     heading: messages.academics.pages.year,
   },
   { folder: 'admin/subjects', allow: 'ADMIN', heading: messages.academics.new.subjects },
+  { folder: 'admin/books', allow: 'ADMIN', heading: messages.books.title },
   { folder: 'admin/question-bank', allow: 'ADMIN', heading: messages.questionBank.title },
   {
     folder: 'admin/question-bank/[subjectId]',

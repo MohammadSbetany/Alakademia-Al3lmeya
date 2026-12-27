@@ -251,10 +251,10 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Sonnet. **Design:** §7.2, §7.4, §11. Every page: first `requireAuth()` and `requireRole()`, dynamic, no `style` attribute in server HTML, works at 360px, touch targets of 44px.
 
-- [ ] 23. Build the list of books
+- [x] 23. Build the list of books
   - `adminBooks` and the page, linked from the admin dashboard. Reuse `Pagination` and `StatusBadge`.
   - Missing: all of it.
-  - Files: `src/lib/books/lists.ts`, `src/lib/db/queries/books.ts`, `src/app/admin/books/page.tsx`, `src/app/admin/dashboard/page.tsx`, `tests/integration/books/pages-admin-list.test.ts`
+  - Files: `src/lib/book-admin/`, `src/lib/db/queries/book-pages.ts`, `src/app/admin/books/page.tsx`, `src/app/admin/dashboard/page.tsx`, `tests/integration/books/pages-admin-list.test.tsx`
   - Tests: every subject, also stopped ones; pages, size and date of the newest edition; "لا يوجد كتاب" with its button; filter, search and 20 per page together; "لا توجد نتائج"; teacher and student get `/403`
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 7.4_
 
