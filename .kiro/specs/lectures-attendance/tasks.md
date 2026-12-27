@@ -204,7 +204,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §7.5, §8.2, §8.3, §8.5. Every page: first `requireAuth()` and `requireRole()`, 360px, an empty text, only what `views.ts` gives, opening it changes nothing. **Needs from AS:** nothing.
 
-- [ ] 20. Build the recording form and the teacher's lecture page
+- [x] 20. Build the recording form and the teacher's lecture page
   - Prototype: `src/components/lectures/AttendanceForm.tsx`. Missing: the list to read before the start and after the day; "لا يوجد طلاب في هذه المحاضرة"; the project's `Input` and `Select`; the admin parts (task 23); a second tap on every row is there, but it is not tested
   - Files: `src/components/lectures/AttendanceForm.tsx`, `src/app/teacher/lectures/[id]/page.tsx`, `tests/unit/components/attendance-form.test.tsx`, `tests/integration/lectures/pages-teacher.test.ts`
   - Tests: sorted by name with class; "تحديد الباقين حاضرين" only on shown rows without a status; 40 students, 3 absent: 5 taps; second tap clears; search and class filter keep choices; totals; saved text with the number without a status and the number not saved; conflict with names; choices stay after "day ended"; each button has the student's name, status is text; 44px targets

@@ -1,0 +1,60 @@
+import Link from 'next/link'
+import type { ReactNode } from 'react'
+import { StatusBadge } from '@/components/ui/StatusBadge'
+import { formatDay, formatSlot, formatWeekday, messages } from '@/lib/i18n'
+import type { Slot } from '@/lib/lectures/time'
+
+/** Weekday, date and times. The same everywhere */
+export function LectureWhen({ day, start, end }: Slot) {
+  return (
+    <p>
+      {formatWeekday(day)}
+      {messages.ui.listSeparator}
+      {formatDay(day)} · <span className="whitespace-nowrap">{formatSlot({ start, end })}</span>
+    </p>
+  )
+}
+
+type Props = {
+  title: string
+  /** The page of the lecture */
+  href?: string
+  slot: Slot
+  badge?: { text: string; positive?: boolean }
+  /** Classes, teachers: one line each. Empty ones are left out */
+  lines?: string[]
+  /** For example a checkbox */
+  leading?: ReactNode
+  /** Notes and buttons */
+  children?: ReactNode
+}
+
+/** One lecture in a list, for every role. It shows only what the page gives it */
+export function LectureCard({ title, href, slot, badge, lines = [], leading, children }: Props) {
+  return (
+    <article className="flex h-full gap-3 rounded-xl border border-line bg-surface p-4">
+      {leading}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="min-w-0 font-bold">
+            {href ? (
+              <Link href={href} className="inline-flex min-h-11 min-w-11 items-center text-primary underline underline-offset-4">
+                {title}
+              </Link>
+            ) : (
+              title
+            )}
+          </h3>
+          {badge && <StatusBadge tone={badge.positive ? 'positive' : 'neutral'}>{badge.text}</StatusBadge>}
+        </div>
+        <LectureWhen {...slot} />
+        {lines.filter(Boolean).map((line, index) => (
+          <p key={index} className="text-sm text-muted">
+            {line}
+          </p>
+        ))}
+        {children}
+      </div>
+    </article>
+  )
+}
