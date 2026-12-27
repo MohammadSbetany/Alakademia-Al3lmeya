@@ -91,7 +91,7 @@ export function ExamActions({ examId, allowed, summary, started }: Props) {
           {kinds.map((kind) => (
             <Button
               key={kind}
-              variant={kind === 'publish' ? 'primary' : kind === 'cancel' ? 'danger' : 'secondary'}
+              variant={kind === 'publish' ? 'primary' : 'secondary'}
               onClick={() => ask(kind)}
             >
               {names[kind]}

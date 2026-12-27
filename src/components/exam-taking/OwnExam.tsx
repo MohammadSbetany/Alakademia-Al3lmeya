@@ -15,7 +15,7 @@ export const examTitle = ({ name, type, subject }: Pick<OwnExam, 'name' | 'type'
 export function ExamBadges({ exam }: { exam: Pick<OwnExam, 'state' | 'makeupId' | 'type'> }) {
   return (
     <span className="flex flex-wrap gap-2">
-      <StatusBadge tone={exam.state === 'RUNNING' || exam.state === 'OPEN' ? 'positive' : 'neutral'}>
+      <StatusBadge tone={exam.state === 'RUNNING' || exam.state === 'OPEN' || exam.state === 'VISIBLE' ? 'positive' : 'neutral'}>
         {t.state[exam.state]}
       </StatusBadge>
       {exam.makeupId && <StatusBadge tone="neutral">{t.makeup}</StatusBadge>}
