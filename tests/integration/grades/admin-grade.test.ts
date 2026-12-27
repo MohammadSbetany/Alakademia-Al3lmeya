@@ -4,17 +4,18 @@ import { db } from '@/lib/db'
 import { gradesOfStudent } from '@/lib/db/queries/student-grades'
 import { ACTIVITIES, exactText, hundredths, pendingResults, subjectGrade } from '@/lib/grades'
 import { saveAdminGrade } from '@/lib/grades/operations'
-import { adminRow } from '@/lib/grades/staff-view'
+import { adminRow, entryKey } from '@/lib/grades/staff-view'
 import { at, codes, confirm, entriesOf, failsWithItsAuditEntry, fingerprints, insist, passed, saved, unchanged } from '../academics/world'
 import {
   asAdmin, asTeacher, enter, factOf, fill, gradeExam, gradeSchool, newMakeup, NOW, parts, release, sit, transfer, type School,
 } from './world'
 
-/** The page is new, so it shows the result of this moment. `shown` is one from an old page */
+/** The page is new, so it shows the percentage and the result of this moment. `seen`: the number of the entry. `shown`: a result from an old page */
 const save = (s: School, enrollmentId: string, part: string, value: string, seen = '0', ctx = asAdmin(s.admin), shown?: string | null) =>
   async (confirmed: string[]) => {
+    const e = await factOf(enrollmentId, ctx.clock())
     const seenResult = shown === undefined ? await resultOf(enrollmentId, part, ctx.clock()) : shown
-    return saveAdminGrade(ctx, { enrollmentId, part, seen, seenResult, value, confirmed })
+    return saveAdminGrade(ctx, { enrollmentId, part, seen: e ? entryKey(e, part).replace(/^\d+/, seen) : seen, seenResult, value, confirmed })
   }
 const resultOf = async (enrollmentId: string, part: string, now = NOW) => {
   const e = await factOf(enrollmentId, now)

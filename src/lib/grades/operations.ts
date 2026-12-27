@@ -6,7 +6,7 @@ import { lockExam, stopFor } from '@/lib/exams/access'
 import { messages } from '@/lib/i18n'
 import { settleStudents } from './automatic'
 import { exactText, hundredths, readNumber } from './display'
-import { confirmedFor, placeOf, staffText, toDecision, withGradeEffects } from './effects'
+import { confirmedFor, confirmedForAll, placeOf, staffText, toDecision, withGradeEffects } from './effects'
 import { compare, decimal, equal, sum, whole, ZERO } from './fraction'
 import { lockSubjects } from './locks'
 import { entryKey, resultKey, resultKeyOf } from './staff-view'
@@ -82,7 +82,7 @@ export const changePassMark: Op<{ academicYearId: string; seen: number; passMark
     return withGradeEffects<null>(c, { academicYearId }, {
       confirmed,
       log: (groups) => recordChange(c, [{
-        action: 'pass_mark_changed', details: { academicYearId, old, new: passMark, warnings: confirmedFor(groups) },
+        action: 'pass_mark_changed', details: { academicYearId, old, new: passMark, warnings: confirmedForAll(groups) },
       }]),
     }, async () => {
       await rows.savePassMark(c.tx, academicYearId, passMark)

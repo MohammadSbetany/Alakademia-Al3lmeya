@@ -124,7 +124,7 @@ describe('the row of admin (13.4)', () => {
     const from = buildFact({ id: 'old', className: 'صف قديم', exams: [midterm], endedOn: '2026-12-01', transferredTo: true })
     const { parts, grade } = row({ exams: [{}, { admin: ['9', '40'] }], activities: ['17', '20'], from, startedOn: '2026-12-01' })
     expect(grade).toBe(partial('60', '100'))
-    expect(parts.map((p) => [p.source, p.movedFrom, p.entry])).toEqual([['MOVED', 'صف قديم', '0'], ['ADMIN', null, '1'], ['ACTIVITIES', null, '1']])
+    expect(parts.map((p) => [p.source, p.movedFrom, p.entry])).toEqual([['MOVED', 'صف قديم', '0 40'], ['ADMIN', null, '1 40'], ['ACTIVITIES', null, '1 20']])
   })
 
   it('has the state', () => {
