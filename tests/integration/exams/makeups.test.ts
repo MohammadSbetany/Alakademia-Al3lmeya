@@ -8,7 +8,7 @@ import { confirm, entriesOf, failsWithItsAuditEntry, fingerprints, klass, member
 import { logIn } from '../setup/log-in'
 import { itIsAnExamAction } from './action-checks'
 import {
-  as, newExam, newMakeup, newRequest, nobodyStarts, NOVEMBER, publish, published, result, school, starts, T, type School,
+  as, newExam, newMakeup, newRequest, NOVEMBER, publish, published, result, school, starts, T, type School,
 } from './world'
 
 const NOW = T('11-10T13:00') // After the exam, before the release
@@ -27,8 +27,6 @@ const ready = async (students = 2) => {
 type Extra = { confirmed?: string[]; now?: Date; examId?: string; startsAt?: Date; endsAt?: Date }
 const give = (s: School, studentIds: string[], { now, ...extra }: Extra = {}) =>
   giveMakeups(admin(s, now), { examId: s.midterm, studentIds, ...DATES, confirmed: [], ...extra })
-
-afterEach(nobodyStarts)
 
 describe('giveMakeups (11.2 to 11.5)', () => {
   it('gives each student an own makeup exam with an own entry', async () => {
@@ -98,7 +96,7 @@ describe('giveMakeups (11.2 to 11.5)', () => {
   it('W33, W34 and W9 under the name of the student, each in the own entry only', async () => {
     const s = await ready(3)
     const [a, b, c] = s.students
-    starts(s.midterm, a)
+    await starts(s.midterm, a)
     const { id: endActionId } = await db.studentAction.create({ data: { studentId: b, createdAt: NOW } })
     const left = { endedOn: new Date('2026-11-05'), endKind: 'LEFT', endActionId } as const
     await db.enrollment.updateMany({ where: { studentId: b }, data: left })
@@ -209,7 +207,7 @@ describe('changeMakeup (11.12)', () => {
     const [a, b] = [
       await newMakeup(s, s.students[0], DATES.startsAt, DATES.endsAt), await newMakeup(s, s.students[1], DATES.startsAt, DATES.endsAt),
     ]
-    starts(s.midterm, s.students[0], a)
+    await starts(s.midterm, s.students[0], a)
     expect(result(await change(s, b))).toBe('saved')
     await confirm('W29 W32', (confirmed) => change(s, a, { endsAt: new Date('2027-02-01T09:00Z'), confirmed }))
   })
@@ -219,9 +217,9 @@ describe('withdrawMakeup (11.12)', () => {
   it('withdraws once, with W36 after the start', async () => {
     const s = await ready()
     const id = await newMakeup(s, s.students[0], DATES.startsAt, DATES.endsAt)
-    starts(s.midterm, s.students[0]) // The exam itself, not the makeup exam
+    await starts(s.midterm, s.students[0]) // The exam itself, not the makeup exam
     expect(result(await unchanged(async () => withdrawMakeup(teacher(s), { makeupId: id, confirmed: [] })))).toBe('auth.actionForbidden')
-    starts(s.midterm, s.students[0], id)
+    await starts(s.midterm, s.students[0], id)
     const { entries } = await entriesOf(() => confirm('W36', (confirmed) => withdrawMakeup(admin(s), { makeupId: id, confirmed })))
     const details = { examId: s.midterm, offeringId: s.offeringId, makeupId: id, studentId: s.students[0], warnings: [{ code: 'W36', params: {} }] }
     expect(entries).toEqual([{ userId: s.admin, action: 'makeup_withdrawn', details }])

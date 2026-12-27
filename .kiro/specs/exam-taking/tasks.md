@@ -73,11 +73,11 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: every quoted text of the requirements exists; a removed and returned question keeps its place, a new one is last; same seed same order; 1,000 and 1,001 characters; request 120 and 121, then the next minute
   - _Requirements: 4.6, 4.7, 5.8, 18.6, 18.9_
 
-- [ ] 3. Connect the operations of spec 6
-  - The two real queries in `started.ts` (`setStarted` and `setAnswered` go, their tests use real attempts); `moveDeadlines` after `updateExam` and `changeMakeup`; `endWithdrawn` in `withdrawMakeup`; `hasAcademicRecords` in `lib/academics/later-specs.ts` (it gets a membership, so join through `enrollments`).
+- [x] 3. Connect the operations of spec 6
+  - The two real queries in `exam-attempts.ts` in place of `started.ts` (`setStarted` and `setAnswered` go, their tests use real attempts); `moveDeadlines` after `updateExam` and `changeMakeup`; `endWithdrawn` in `withdrawMakeup`; `hasAcademicRecords` in `lib/academics/later-specs.ts` (it gets a membership, so join through `enrollments`).
   - Design: §4.4, §8, §18. Prototype: `src/lib/exams/started.ts`. `moveDeadlines` and `endWithdrawn` are in `exam-attempts.ts` since task 6. Missing: the tests of spec 6 were not run again after these calls
-  - Files: `src/lib/exams/started.ts`, `operations.ts`, `makeups.ts`, `src/lib/academics/later-specs.ts`, `src/lib/db/queries/exam-attempts.ts`, `tests/integration/exam-taking/hooks.test.ts`, the tests of spec 6 that used `setStarted`, `tests/unit/exams/writes.test.ts`
-  - Tests: longer, shorter, past the end; an ended attempt never runs again; withdrawal ends only a running one; W16; then **all** exam tests of spec 6 once (design §18, step 1)
+  - Files: `src/lib/exams/started.ts` (deleted), `access.ts`, `intro.ts`, `operations.ts`, `makeups.ts`, `src/lib/academics/later-specs.ts`, `src/lib/db/queries/exam-attempts.ts`, `tests/integration/exam-taking/hooks.test.ts`, the tests of spec 6 that used `setStarted`, `tests/unit/exams/writes.test.ts`
+  - Tests: longer, shorter, past the end; an ended attempt never runs again; withdrawal ends only a running one; W16; every correction after the start sets `corrected_at` (GR §19); then **all** exam tests of spec 6 once (design §18, step 1)
   - _Requirements: 3.7, 3.8, 8.6, 9.5, 10.7_
 
 ### Phase 2: Own exams
@@ -116,7 +116,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: foreign origin; bad or too large body; admin, teacher, visitor, deactivated; another student's attempt, unknown and non-UUID ID answer the same; a body that arrives after the deadline is late; request 121; on the built site `no-store`
   - _Requirements: 3.2, 5.8, 13.3, 13.5, 14.1, 14.2, 14.3, 14.5, 14.6, 16.5_
 
-- [ ] 8. Test requests at the same time
+- [x] 8. Test requests at the same time
   - The table of §5, also with the real operations of admin.
   - Design: §5. Prototype: `tests/taking/risky.test.ts` (first block). Missing: restore, withdrawal, a changed end beside saves
   - Files: `tests/integration/exam-taking/parallel.test.ts`
@@ -127,14 +127,14 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 7, 8. `taughtOffering` from AS 44 or QE 5.
 
-- [ ] 9. Calculate the result of a student
-  - `examResults`, `studentResult`.
+- [x] 9. Calculate the result of a student
+  - `examResults`, `examResultsOf` (GR §19), `studentResult`.
   - Design: §8, §16. Prototype: `src/lib/db/queries/exam-results.ts` (first part), `tests/taking/lifecycle.test.ts`, `risky.test.ts` (makeup). Missing: nothing known
   - Files: `src/lib/db/queries/exam-results.ts`, `tests/integration/exam-taking/results.test.ts`
   - Tests: the nine examples of 10.9, exact text; changed points; `visible` false before the release and with a makeup exam that has not ended, then `studentResult` is null
   - _Requirements: 9.4, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.9, 11.1, 11.3, 11.4, 11.5_
 
-- [ ] 10. Add the queries of admin and teachers
+- [x] 10. Add the queries of admin and teachers
   - `attemptList`, `staffAttempt`, `introAnswerList`, and **new**: all attempts of one student (12.5; the design has no query for the page by student).
   - Design: §8, §11. Prototype: the rest of `exam-results.ts`, `tests/taking/staff.test.ts`. Missing: the attempts of one student
   - Files: `src/lib/db/queries/exam-results.ts`, `tests/integration/exam-taking/staff.test.ts`
@@ -145,7 +145,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 9.
 
-- [ ] 11. Extend the secrecy test
+- [x] 11. Extend the secrecy test
   - The changes of §6: `exam-results.ts` may read `answer_keys`, and of the student side only `/exams/[id]/page.tsx` imports it, directly. The second change: turn round the order of questions and options. Add every response of this spec. Add rules: no student-side file imports the two index files (C2); `end_kind` only in the files that show how an attempt ended (§18). Later tasks add their pages here.
   - Design: §6, §18. Prototype: `tests/taking/risky.test.ts` (secrecy), `tests/exams/secrecy.test.ts`. Missing: pages that do not exist yet
   - Files: `tests/unit/answer-secrecy.test.ts`, `tests/integration/exams/secrecy.test.ts`, `tests/integration/exam-taking/secrecy.test.ts`

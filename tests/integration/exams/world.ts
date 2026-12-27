@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import type { ExamQuestionState, Prisma, Role } from '@/generated/prisma/client'
 import type { ChangeContext } from '@/lib/academics'
 import { db } from '@/lib/db'
-import { setStarted } from '@/lib/exams/started'
 import { newKeys, questionKeys, store, type Content } from '@/lib/question-bank'
 import type { SaveOutcome } from '@/lib/question-bank/outcome'
 import { codes, klass, member, subject, user, year } from '../academics/world'
@@ -160,10 +159,27 @@ export async function newRequest(s: School, studentId: string, examId = s.midter
   return (await db.makeupRequest.create({ data: { examId, studentId, reason: 'مرض', createdAt: BEFORE } })).id
 }
 
-/** Until spec 7 has attempts: this student started the exam, or this makeup exam */
+/** An attempt on November 10 that started at 09:00 and runs until 10:00 */
+export async function newAttempt(
+  examId: string,
+  studentId: string,
+  data: Partial<Prisma.ExamAttemptUncheckedCreateInput> = {}
+): Promise<string> {
+  const { id: enrollmentId } = await db.enrollment.findFirstOrThrow({ where: { studentId } })
+  const questions = await db.examQuestion.findMany({ where: { examId, state: 'IN' }, orderBy: { position: 'asc' } })
+  const startedAt = (data.startedAt as Date | undefined) ?? NOVEMBER.startsAt
+  const { id } = await db.examAttempt.create({
+    data: {
+      examId, studentId, enrollmentId, startedAt, endsAt: T('11-10T10:00'), endsSetAt: startedAt,
+      questionOrder: questions.map((q) => q.id), ...data,
+    },
+  })
+  return id
+}
+
+/** This student started the exam, or this makeup exam */
 export const starts = (examId: string, studentId: string, makeupId: string | null = null) =>
-  setStarted(async (_tx, id) => (id === examId ? [{ studentId, makeupId }] : []))
-export const nobodyStarts = () => setStarted(async () => [])
+  newAttempt(examId, studentId, { makeupId })
 
 /** 'saved', the error, the codes of the warnings, or the reason of a twin. A teacher's warnings end with 'admin only' */
 export function result(outcome: SaveOutcome<unknown>): string {

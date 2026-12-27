@@ -13,7 +13,8 @@ import { createQuestion, editQuestion, setHidden } from '@/lib/question-bank'
 import { hidesAnswers, hidesQuestions } from './secrets'
 import { as, content, newStudent, published, school, T, type School } from './world'
 
-// Every task that adds a response to a student about an exam adds it here: pages, actions, routes and errors.
+// Every task that adds a response to a student about an exam adds it here, or for an attempt in exam-taking/secrecy.test.ts:
+// pages, actions, routes and errors.
 
 const DURING = T('11-10T10:00')
 let s: School

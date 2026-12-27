@@ -12,7 +12,7 @@ import { confirm, entriesOf, failsWithItsAuditEntry, saved, unchanged, user } fr
 import { logIn } from '../setup/log-in'
 import { itIsAnExamAction } from './action-checks'
 import {
-  as, newExam, newMakeup, newQuestion, nobodyStarts, NOVEMBER, publish, published, putIn, result, school, starts, T, type School,
+  as, newExam, newMakeup, newQuestion, NOVEMBER, publish, published, putIn, result, school, starts, T, type School,
 } from './world'
 
 const NOW = T('11-01T08:00')
@@ -32,8 +32,6 @@ const change = async (ctx: ChangeContext, examId: string, changes: Partial<Setti
   const seen = await settings(examId)
   return updateExam(ctx, { examId, seen, wanted: { ...seen, ...changes }, confirmed })
 }
-
-afterEach(nobodyStarts)
 
 describe('createExam', () => {
   const input = (s: School, extra: object = {}) =>
@@ -188,7 +186,7 @@ describe('updateExam', () => {
   it('W29 after a start, and no start in the future (10.7)', async () => {
     const s = await school()
     await published(s, 1)
-    starts(s.midterm, s.students[0])
+    await starts(s.midterm, s.students[0])
     const later = { startsAt: T('11-10T10:01') }
     expect(await unchanged(() => change(admin(s, DURING), s.midterm, later))).toEqual({ success: false, error: 'exams.startInFuture', field: 'start' })
     expect(result(await unchanged(() => change(teacher(s, DURING), s.midterm, { durationMinutes: 90 })))).toBe('W29 admin only')
@@ -204,7 +202,7 @@ describe('updateExam', () => {
     expect(await isReleased(s.midterm, RELEASED)).toBe(true)
     await confirm('W35', (confirmed) => change(admin(s, RELEASED), s.midterm, { shuffleQuestions: true }, confirmed))
     expect(result(await change(admin(s, RELEASED), s.midterm, { durationMinutes: 50 }))).toBe('saved')
-    starts(s.midterm, s.students[0])
+    await starts(s.midterm, s.students[0])
     await confirm('W28 W35', (confirmed) => change(admin(s, RELEASED), s.midterm, { shuffleOptions: true }, confirmed))
     await confirm('W28 W29 W30 W35', (confirmed) =>
       change(admin(s, RELEASED), s.midterm, { shuffleOptions: false, endsAt: T('11-21T12:00') }, confirmed))
@@ -267,7 +265,7 @@ describe('publishExam and unpublishExam', () => {
   it('no return to a draft after the first start', async () => {
     const s = await school()
     await published(s, 1)
-    starts(s.midterm, s.students[0])
+    await starts(s.midterm, s.students[0])
     for (const ctx of [admin(s, DURING), teacher(s, DURING)]) {
       expect(result(await unchanged(() => unpublishExam(ctx, { examId: s.midterm })))).toBe('exams.cannotUnpublish')
     }

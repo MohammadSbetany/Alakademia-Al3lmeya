@@ -1,14 +1,13 @@
 import '../setup/next-mocks'
 import { randomUUID } from 'node:crypto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { saveIntroAction } from '@/app/actions/exam-intro'
 import { db } from '@/lib/db'
 import { introQuestions } from '@/lib/db/queries/exam-intro'
 import { publishExam, saveIntro, type IntroInput } from '@/lib/exams'
-import { setAnswered } from '@/lib/exams/started'
 import { entriesOf, failsWithItsAuditEntry, saved, unchanged } from '../academics/world'
 import { itIsAnExamAction } from './action-checks'
-import { as, newExam, nobodyStarts, publish, published, result, school, starts, T, type School } from './world'
+import { as, newExam, publish, published, result, school, starts, T, type School } from './world'
 
 const NOW = T('11-01T08:00')
 const terms: IntroInput = { id: null, type: 'CHECKBOXES', text: 'الشروط', boxes: ['قرأت الشروط وأوافق عليها'], required: true }
@@ -17,11 +16,6 @@ const save = (s: School, seen: string[], questions: IntroInput[], ctx = as(s.adm
   saveIntro(ctx, { examId: s.midterm, seen, questions })
 const rows = (s: School) => db.examIntroQuestion.findMany({ where: { examId: s.midterm } })
 const shown = async (s: School) => (await introQuestions(db, s.midterm)).map((row) => row.text)
-
-afterEach(() => {
-  nobodyStarts()
-  setAnswered(async () => new Set())
-})
 
 describe('saveIntro', () => {
   it('saves the list in its order, with IDs only in the entry (16.9)', async () => {
@@ -59,8 +53,8 @@ describe('saveIntro', () => {
     const s = await school()
     await published(s, 1)
     const { ids } = await saved(save(s, [], [terms, room]))
-    starts(s.midterm, s.students[0])
-    setAnswered(async (_tx, asked) => new Set(asked.filter((id) => id === ids[0])))
+    const attemptId = await starts(s.midterm, s.students[0])
+    await db.examIntroAnswer.create({ data: { attemptId, questionId: ids[0], boxes: [0] } })
     const next = await saved(save(s, ids, [{ ...terms, id: ids[0], text: 'الشروط الجديدة' }]))
     expect(await shown(s)).toEqual(['الشروط الجديدة'])
     const all = await rows(s)

@@ -7,7 +7,7 @@ import { subjectGrade, type EnrollmentFact, type SubjectGrade } from './subject'
 // Pure. Requirement 10
 
 export type Failed = { fact: EnrollmentFact; grade: SubjectGrade }
-/** 10.1: the subjects whose counting grade is لم ينجح, of every study year */
+/** 10.1: the subjects whose counting grade is not passed, of every study year */
 export const failedSubjects = (s: StudentState, facts: EnrollmentFact[], today: Day): Failed[] =>
   subjectRows(s, facts, today).flatMap(({ row }) => (row.counting && !row.counting.grade.passed ? [row.counting] : []))
 
