@@ -6,9 +6,9 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 - Spec 1, `foundation-auth`: tasks 1 to 27, 34 to 36 and 38 are on `master` and reviewed. In branches, not merged yet: tasks 28 to 33 (`lane/accounts`), the security review with headers (`lane/review-auth`).
 - Spec 2: tasks 1 to 9 in `lane/academics`, not merged yet.
-- Document agents: designs of specs 3, 5 and 6, requirements of specs 7, 9 and 10.
+- Document agents: designs of specs 3, 5 and 6, requirements of specs 9 and 10.
 - 2026-12-27: nine subagents were restarted after the usage limit. From now on at most 3 at the same time: start a new one only when fewer than 3 are running.
-- Waiting for the project owner: nothing.
+- Waiting for the project owner: questions 40 and 41 in [open-questions.md](open-questions.md), to be asked together with those of specs 9 and 10. Work goes on with the recommended answers.
 
 ## Specs
 
@@ -20,7 +20,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements approved (123 criteria). Design in progress |
 | 6 | question-bank-exams | Requirements approved (138 criteria). Design in progress |
-| 7 | exam-taking | Requirements in progress |
+| 7 | exam-taking | Requirements approved (131 criteria, 2 open points) |
 | 8 | grades | Requirements approved (141 criteria). Design after spec 6 |
 | 9 | results-publishing | Requirements in progress |
 | 10 | practice-exams | Requirements in progress. Questions come from the bank, without AI |
