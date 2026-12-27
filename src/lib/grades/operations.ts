@@ -9,9 +9,11 @@ import { exactText, hundredths, readNumber } from './display'
 import { confirmedFor, placeOf, staffText, toDecision, withGradeEffects } from './effects'
 import { compare, decimal, equal, sum, whole, ZERO } from './fraction'
 import { lockSubjects } from './locks'
-import { entryKey } from './staff-view'
+import { entryKey, resultKey, resultKeyOf } from './staff-view'
 import { partName } from './student-view'
-import { ACTIVITIES, isReady, partsOf, resultNow, samePoints, subjectGrade, worth, type EnrollmentFact } from './subject'
+import {
+  ACTIVITIES, gradeInUse, isReady, partsOf, pendingResults, resultNow, samePoints, subjectGrade, worth, type EnrollmentFact,
+} from './subject'
 
 // The changes of admin. The lock order is in question-bank/locks.ts
 
@@ -90,8 +92,10 @@ export const changePassMark: Op<{ academicYearId: string; seen: number; passMark
 
 // ---- Admin grades (3.5, 3.6, 7.1, 7.2) ----
 
-/** One part of one student. An empty value is "إزالة علامة الإدارة". `seen`: entryKey() of the page */
-export const saveAdminGrade: Op<{ enrollmentId: string; part: string; seen: string; value: string } & Confirmed> = (ctx, input) =>
+/** One part of one student. An empty value is "إزالة علامة الإدارة". `seen` and `seenResult`: `entry` and `result` of the page (AdminPart) */
+export const saveAdminGrade: Op<
+  { enrollmentId: string; part: string; seen: string; seenResult: string | null; value: string } & Confirmed
+> = (ctx, input) =>
   runChange<null>(ctx, async (c) => {
     const refused = adminOnly(c)
     if (refused) return refused
@@ -121,8 +125,9 @@ export const saveAdminGrade: Op<{ enrollmentId: string; part: string; seen: stri
       }]),
     }, async () => {
       const by = { by: c.actorId!, now: c.now }
-      // Admin saw this result on the page, so it does not come to the list of 7.5. A later or corrected one does
-      const result = value !== null && part.exam ? resultNow(e, part) : null
+      // Admin saw this result on the page, so it does not come to the list of 7.5. One that came out since then does, and later ones
+      const wasSeen = value !== null && resultKeyOf(e, part) === input.seenResult
+      const result = wasSeen && part.exam ? resultNow(e, part) : null
       if (result && !result.missing && !samePoints(e.kept.get(part.key), result)) {
         await rows.insertDecisions(c.tx, 'KEPT', [toDecision(e, part.key, result)], by)
       }
@@ -253,6 +258,56 @@ export const endRelease: Op<{ enrollmentIds: string[] } & Confirmed> = (ctx, inp
     if (open.length === 0) return DONE // Sent twice
     return withGradeEffects<null>(c, { enrollmentIds: open }, { confirmed: input.confirmed, endsReleases: true }, async () => {
       await rows.endReleases(c.tx, open, { by: c.actorId!, now: c.now })
+      return DONE
+    })
+  }, null)
+
+// ---- Results that wait for a decision (7.5, 7.6) ----
+
+/** `use`: "اعتماد النتيجة", otherwise "إبقاء العلامة الحالية". `result`: resultKey() of the list. Another one now: nothing is saved */
+export const decideResult: Op<{ enrollmentId: string; examId: string; use: boolean; result: string } & Confirmed> = (ctx, input) =>
+  runChange<null>(ctx, async (c) => {
+    const refused = adminOnly(c)
+    if (refused) return refused
+    const { enrollmentId, examId, use, confirmed } = input
+    await lockSubjects(c, { offeringIds: await rows.offeringsOf(c.tx, [enrollmentId]) })
+    const [e] = await loadFacts(c.tx, [enrollmentId], c.now)
+    const part = e && partsOf(e.offering).find((p) => p.key === examId)
+    if (!e || !part?.exam) return fail('academics.staleData')
+    const waiting = pendingResults(e).find((x) => x.part.key === examId)
+    if (!waiting) {
+      // Sent twice: the same decision is saved already
+      const decided = use ? gradeInUse(e, part) : e.kept.get(examId)
+      const isSaved = decided && !(use && e.entered.get(examId)?.value) && resultKey(decided) === input.result
+      return isSaved && !e.endedOn && !e.mistake ? DONE : fail('academics.staleData')
+    }
+    const { result, inUse } = waiting
+    if (resultKey(result) !== input.result) return fail('academics.staleData')
+
+    const by = { by: c.actorId!, now: c.now }
+    const details = {
+      ...placeOf(e), examId, attemptId: result.attemptId, movedFromId: result.movedFromId,
+      points: hundredths(result.points), total: hundredths(result.total),
+      // The grade in use until now (15.2)
+      old: inUse && hundredths(inUse.points), oldOutOf: inUse && hundredths(inUse.total),
+    }
+    if (!use) {
+      await rows.insertDecisions(c.tx, 'KEPT', [toDecision(e, examId, result)], by)
+      await recordChange(c, [{ action: 'exam_result_declined', details }])
+      return DONE
+    }
+    const last = e.entered.get(examId)
+    return withGradeEffects<null>(c, { enrollmentIds: [e.id] }, {
+      confirmed, refresh: [examId],
+      log: (groups) => recordChange(c, [{
+        action: 'exam_result_accepted', details: { ...details, warnings: confirmedFor(groups, e.studentId) },
+      }]),
+    }, async () => {
+      if (last?.value) {
+        await rows.insertEntry(c.tx, {
+          enrollmentId: e.id, offeringId: e.offering.id, examId, number: last.number + 1, value: null, outOf: hundredths(last.outOf),
+        }, by)
+      }
       return DONE
     })
   }, null)

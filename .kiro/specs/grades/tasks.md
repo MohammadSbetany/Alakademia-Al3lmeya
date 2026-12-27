@@ -207,7 +207,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: W46, W47, W48; a student taken out; nobody ready; already released: nothing; ready changed since the page: `staleData`; later students; past semester; end a release with W51 and W52; limits of 60 offerings and 1,000 students
   - _Requirements: 6.1, 6.3, 6.4, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11, 8.8_
 
-- [ ] 18. Decide about waiting results
+- [x] 18. Decide about waiting results
   - `waitingResults()` and `decideResult()`.
   - Design: §4, §7.6. Prototype: `lib/db/queries/grade-lists.ts`, `operations.ts`
   - Files: `src/lib/db/queries/grade-lists.ts`, `src/lib/grades/operations.ts`, `tests/integration/grades/waiting-results.test.ts`

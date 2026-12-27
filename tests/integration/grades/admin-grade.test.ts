@@ -4,13 +4,22 @@ import { db } from '@/lib/db'
 import { gradesOfStudent } from '@/lib/db/queries/student-grades'
 import { ACTIVITIES, exactText, hundredths, pendingResults, subjectGrade } from '@/lib/grades'
 import { saveAdminGrade } from '@/lib/grades/operations'
+import { adminRow } from '@/lib/grades/staff-view'
 import { at, codes, confirm, entriesOf, failsWithItsAuditEntry, fingerprints, insist, passed, saved, unchanged } from '../academics/world'
 import {
   asAdmin, asTeacher, enter, factOf, fill, gradeExam, gradeSchool, newMakeup, NOW, parts, release, sit, transfer, type School,
 } from './world'
 
-const save = (s: School, enrollmentId: string, part: string, value: string, seen = '0', ctx = asAdmin(s.admin)) => (confirmed: string[]) =>
-  saveAdminGrade(ctx, { enrollmentId, part, seen, value, confirmed })
+/** The page is new, so it shows the result of this moment. `shown` is one from an old page */
+const save = (s: School, enrollmentId: string, part: string, value: string, seen = '0', ctx = asAdmin(s.admin), shown?: string | null) =>
+  async (confirmed: string[]) => {
+    const seenResult = shown === undefined ? await resultOf(enrollmentId, part, ctx.clock()) : shown
+    return saveAdminGrade(ctx, { enrollmentId, part, seen, seenResult, value, confirmed })
+  }
+const resultOf = async (enrollmentId: string, part: string, now = NOW) => {
+  const e = await factOf(enrollmentId, now)
+  return (e && adminRow(e).parts.find(({ key }) => key === part)?.result) ?? null
+}
 const grade = async (enrollmentId: string) => { const g = subjectGrade(await factOf(enrollmentId)); return [exactText(hundredths(g.value)), g.final] }
 const waiting = async (enrollmentId: string, now = NOW) =>
   pendingResults(await factOf(enrollmentId, now)).map(({ result }) => `${hundredths(result.points)}/${hundredths(result.total)}`)
@@ -84,6 +93,18 @@ describe('saveAdminGrade', () => {
     // Another admin grade is a decision about this one too
     await confirm('W49', save(s, id, midterm, '31', '1'))
     expect(await waiting(id)).toEqual([])
+  })
+
+  it('a result that came out, or was corrected, after the page was opened waits: admin did not see it (3.7, 7.5)', async () => {
+    const { s, id, midterm, final } = await one()
+    const before = new Date('2026-11-10T13:00:00Z')
+    expect(await resultOf(id, midterm, before)).toBeNull()
+    await confirm('W49', save(s, id, midterm, '30', '0', asAdmin(s.admin), await resultOf(id, midterm, before)))
+    expect(await waiting(id)).toEqual(['10/20'])
+    const shown = await resultOf(id, final)
+    await db.examQuestion.updateMany({ where: { examId: final, position: 1 }, data: { points: 30 } })
+    await confirm('W49', save(s, id, final, '39', '0', asAdmin(s.admin), shown))
+    expect(await waiting(id)).toEqual(['10/20', '40/40'])
   })
 
   it('a result that comes after the admin grade waits, and changes no grade (3.7)', async () => {
