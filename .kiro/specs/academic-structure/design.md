@@ -1129,7 +1129,7 @@ A subject-only membership that would be empty does not come back, also not one w
 5. Set `result`, `result_action_id` and, only the first time, `result_at` to `c.now`. Enrollments are not touched (§4).
 6. One action and one audit entry per student. The page shows the left-out subjects before saving (14.10).
 7. Two forms. `recordYearResult(ctx, input)` opens the change. `recordYearResultIn(c, input)` does the work inside a change that is open already; `result: null` withdraws, for one membership. `grades` uses the second one, because it must read the grades under the same lock. The same for `placeStudent` and `placeStudentIn`. No Server Action may use the second forms.
-8. For admin, the warnings of `resultWarnings(c, student, membership, result)` from `later-specs.ts` are added before `groupWarnings()`: W53 and W54 of spec 8.
+8. For admin, the warnings of `resultWarnings(c, memberships, result)` from `later-specs.ts` are added before `groupWarnings()`: W53 and W54 of spec 8. It gives one list for each membership, with one read of the grades for all.
 
 **`withdrawYearResult`**: clears the result. If the membership is open again, steps 5 to 8 of the undo apply, without an undone action: another open main membership closes with W10 (14.14). If the student had left before the result, the membership is "left" again, and its completed enrollments stay completed. W9, W11 and W55 are checked too. No enrollment is opened, so W1 and W8 cannot happen. With the mark "أُضيف بالخطأ" on top: `staleData`, because admin undoes the mark first. `shown` as above; when the result is gone already, the second request has nothing to do and the answer is "saved".
 

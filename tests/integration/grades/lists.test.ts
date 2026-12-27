@@ -20,6 +20,8 @@ import { codes, confirm, entriesOf, insist, klass, member, membershipsOf, saved,
 import { NOW as LATER, randomWorld } from './helpers/random-world'
 import { asAdmin, asTeacher, enter, fill, gradeSchool, NOW, release, type School, type Student } from './world'
 
+vi.mock('@/lib/db/queries/grade-facts', { spy: true })
+
 const [A, B] = ['a@1', 'b@2']
 const clock = () => NOW
 const waitingRow = async (studentId: string) => {
@@ -168,6 +170,23 @@ describe('a result by hand that does not fit the grades (10.10)', () => {
     expect(codes(await record('STAYED')([]))).toBe('W54')
     expect(codes(await record('PASSED')([]))).toBe('saved')
   })
+})
+
+it('a whole class at once: every student gets the own warnings, with one read of the grades', async () => {
+  const s = await gradeSchool(3, [A, B])
+  const [good, fails, open] = s.students
+  for (const x of [good, fails]) {
+    await fill(s, x, A, x === good ? 20 : 0, x === good ? 20 : 10, '5')
+    await fill(s, x, B, 20, 20, '20')
+    await releaseAll(s, x)
+  }
+  const read = vi.mocked(loadStudentFacts).mockClear()
+  const input = { memberships: s.students.map((x) => ({ id: x.membershipId })), result: 'STAYED' as const, confirmed: [] }
+  const outcome = await unchanged(() => recordYearResult(asAdmin(s.admin), input))
+  expect(read).toHaveBeenCalledOnce()
+  if (outcome.success || !('warnings' in outcome)) throw new Error('no warnings')
+  const codesOf = (id: string) => outcome.warnings.filter((g) => g.student?.id === id).flatMap((g) => g.warnings.map((w) => w.code)).sort()
+  expect([good, fails, open].map((x) => codesOf(x.id))).toEqual([['W13', 'W54'], ['W13'], ['W13', 'W53', 'W54']])
 })
 
 describe('tryAgainAction', () => {

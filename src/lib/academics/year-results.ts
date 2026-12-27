@@ -72,10 +72,10 @@ async function record(c: Change, { memberships, result, confirmed }: Results): P
 
   // One group per student, also when two memberships of the same student are selected
   const warnings = new Map<StudentState, Warning[]>()
-  for (const found of changes) {
-    const { student, membership } = found
-    const more = c.automatic ? [] : await resultWarnings(c, student, membership, result)
-    warnings.set(student, [...(warnings.get(student) ?? []), ...warningsOf(c, found, result), ...more])
+  const more = c.automatic ? null : await resultWarnings(c, changes, result)
+  for (const [i, found] of changes.entries()) {
+    const { student } = found
+    warnings.set(student, [...(warnings.get(student) ?? []), ...warningsOf(c, found, result), ...(more?.[i] ?? [])])
   }
   const groups = [...warnings].flatMap(([student, list]) => groupWarnings(student, list))
   const stop = unconfirmed(groups, confirmed, c.automatic)
