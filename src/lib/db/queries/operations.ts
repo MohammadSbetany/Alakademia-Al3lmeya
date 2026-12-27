@@ -81,3 +81,53 @@ export async function readDatabaseState(tx: Tx): Promise<DatabaseState> {
         OR has_any_column_privilege('public.audit_logs', 'UPDATE') AS "changesAuditLog"`
   return row
 }
+
+// ---- The cleanup of the login records ----
+
+/** At most this many rows in one transaction, so that a login never waits long */
+export const CLEANUP_ROWS = 5_000
+
+// Each one deletes one part, and returns how many rows it found. SKIP LOCKED: two servers take different rows, and
+// a row that a login is changing at this moment stays for the next run
+
+/** Attempts that failed or never got a result, 30 days after the attempt (2.1) */
+export const deleteOldFailures = (tx: Tx, now: Date): Promise<number> => tx.$executeRaw`
+  WITH old AS (
+    SELECT id FROM login_attempts
+    WHERE attempted_at < ${now}::timestamptz - interval '30 days' AND successful IS DISTINCT FROM true
+    ORDER BY attempted_at LIMIT ${CLEANUP_ROWS} FOR UPDATE SKIP LOCKED
+  )
+  DELETE FROM login_attempts a USING old WHERE a.id = old.id`
+
+/** Successful attempts after 12 months (2.2) */
+export const deleteOldSuccesses = (tx: Tx, now: Date): Promise<number> => tx.$executeRaw`
+  WITH old AS (
+    SELECT id FROM login_attempts
+    WHERE attempted_at < ${now}::timestamptz - interval '12 months' AND successful
+    ORDER BY attempted_at LIMIT ${CLEANUP_ROWS} FOR UPDATE SKIP LOCKED
+  )
+  DELETE FROM login_attempts a USING old WHERE a.id = old.id`
+
+/** Locks one day after their end (2.3) */
+export const deleteOldLocks = (tx: Tx, now: Date): Promise<number> => tx.$executeRaw`
+  WITH old AS (
+    SELECT id FROM rate_limit_locks WHERE locked_until < ${now}::timestamptz - interval '1 day'
+    LIMIT ${CLEANUP_ROWS} FOR UPDATE SKIP LOCKED
+  )
+  DELETE FROM rate_limit_locks l USING old WHERE l.id = old.id`
+
+/** Sessions that have ended. Like findSessionUser(), a session is not valid any more at the moment of its end */
+export const deleteEndedSessions = (tx: Tx, now: Date): Promise<number> => tx.$executeRaw`
+  WITH old AS (
+    SELECT id FROM sessions WHERE expires_at <= ${now}::timestamptz
+    LIMIT ${CLEANUP_ROWS} FOR UPDATE SKIP LOCKED
+  )
+  DELETE FROM sessions s USING old WHERE s.id = old.id`
+
+/** Remembers a moment under this name. When two servers save at once, the later moment stays */
+export async function saveSiteTime(tx: Tx, name: 'cleanup', now: Date): Promise<void> {
+  await tx.$executeRaw`
+    INSERT INTO site_state (name, value, updated_at) VALUES (${name}, ${now.toISOString()}, ${now}::timestamptz)
+    ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at
+    WHERE site_state.updated_at < EXCLUDED.updated_at`
+}

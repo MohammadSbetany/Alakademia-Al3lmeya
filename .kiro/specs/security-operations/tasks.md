@@ -100,7 +100,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: an empty and an old database; run twice; a migration that fails leaves the rights as they were and names the step; equal roles or two databases refused; the three settings of the role; no address or password in any output
   - _Requirements: 3.1, 3.6, 3.7, 3.8, 7.7, 7.8_
 
-- [ ] 9. Add the cleanup
+- [x] 9. Add the cleanup
   - One entry in `JOBS` with four parts.
   - Design: §3. Prototype: `experiments/cleanup.sql`. Missing: `SKIP LOCKED`, the four parts, the saved time
   - Files: `src/lib/operations/cleanup.ts`, `index.ts`, `src/lib/db/queries/operations.ts`, `src/instrumentation-node.ts`, `tests/integration/operations/cleanup.test.ts`, `tests/unit/config/cleanup-timer.test.ts`

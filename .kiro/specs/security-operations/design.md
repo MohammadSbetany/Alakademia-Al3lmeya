@@ -103,7 +103,7 @@ One more entry in `JOBS` of `src/instrumentation-node.ts`. Four parts, each fail
 | Locks | `locked_until` more than one day ago |
 | Sessions | `expires_at` in the past |
 
-Each part deletes 5,000 rows with `FOR UPDATE SKIP LOCKED` in its own transaction, until fewer than 5,000 were found, at most 200 times in a run. Two servers then take different rows. A new index `login_attempts (attempted_at)` serves the cleanup and the alarm. When all parts succeeded, `site_state` gets `cleanup`.
+Each part deletes 5,000 rows with `FOR UPDATE SKIP LOCKED` in its own transaction, until fewer than 5,000 were found, at most 200 times in a run. Two servers then take different rows. A new index `login_attempts (attempted_at)` serves the cleanup and the alarm. When all parts succeeded, `site_state` gets `cleanup`; the later time stays when two servers save at once.
 
 The login limits look 15 minutes back and the oldest deleted row is 30 days old, so they never meet.
 
@@ -340,22 +340,22 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 | Memory of the counters | Two full lists of 100,000 keys: 11 MB |
 | Processor time of one request | Refusal 0.5 ms, login page 4 ms, dashboard 6 to 9 ms |
 | Requests of real pages | Login page 1; login and dashboard 11; largest admin page 65, of them 64 in advance; 40 book pages in 1.4 s 41 |
-| Rights | 39 test files with the app role: 820 of 830 passed. 9 failed because the test itself needs the owner, 1 because of the lab merge. No statement of the app was refused |
+| Rights | Final code, all 50 tables: 47 test files of all specs pass as the app role, and PostgreSQL refused no statement of the site |
+| Migration of the rights | On 1,000,000 login attempts 2.5 s for the whole command. Logins wait only while the index is made |
 | Backup and restore | 40 tables, 8,206 rows, 72 triggers equal, 0.3 s each. Wrong key, half a file, 20 bytes missing, one changed byte, `pg_dump` stopped: refused, database empty |
 | After the restore | The audit log refuses DELETE for the app (no right) and for the owner (trigger). Login works with the same secret and not with another one |
-| Cleanup | 1,000,000 attempts: 148 parts in 62 s. The hourly question 0.6 ms with the index |
+| Cleanup | Final code, 1,000,000 attempts: 149 rounds in 7 s, the longest 0.3 s. A run with nothing to delete takes 0.08 s. In the lab, on a busy computer: 62 s |
 | Security policy | The reader, the fonts and the pages of admin work in the built site without a policy error |
 | IP check | Finds all four ways of a proxy: replaces, passes on, adds, removes |
 | Pooler, new secret, new version | §4.3, §7.2, §8 |
 
 ## 12. Not proved
 
-- **The code in its final form.** The limit and the token are built and proved (Phase 1). The function for the rights ran as written here. Backup and restore wrote to a folder, not through the storage code. Everything else of §3 to §8 was tried in parts or not at all: the four parts of the cleanup in one job and its `SKIP LOCKED`, both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
+- **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. Backup and restore wrote to a folder, not through the storage code. Everything else of §4.4 to §8 was tried in parts or not at all: both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
 - **An S3 storage for backups:** a key that only adds, deletion by age, and a cut upload. It needs a real or a test storage.
 - **Book files:** backup, restore and new page files.
 - **A real host:** its proxy, HTTPS, limits for floods, scheduler, and a certificate that is checked.
 - **The size of a full year,** and a backup during a rush of 500 students.
-- **The rights for tables of specs 8, 9 and 10,** which are not in the lab. Each spec that removes rows needs an entry in the list.
 - **The error counter:** that `register()`, routes and pages share `globalThis` in the built site. ET 5.8 already relies on it for routes.
 
 ## 13. Requirements coverage
