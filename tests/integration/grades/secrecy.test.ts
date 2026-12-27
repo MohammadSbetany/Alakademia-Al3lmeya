@@ -1,5 +1,9 @@
+import '../setup/next-mocks'
 import { randomUUID } from 'node:crypto'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import ClassPage from '@/app/student/classes/[id]/page'
+import GradesPage from '@/app/student/grades/page'
 import { hebronDay } from '@/lib/academics/calendar'
 import { db } from '@/lib/db'
 import { loadStudents } from '@/lib/db/queries/academic-state'
@@ -9,6 +13,7 @@ import { ACTIVITIES, isReady, studentGrades, subjectGrade, sum, type EnrollmentF
 import { teacherRow } from '@/lib/grades/staff-view'
 import { partialText, partName } from '@/lib/grades/student-view'
 import { isEqualAfter } from '../exams/secrets'
+import { logIn } from '../setup/log-in'
 import {
   enter, fill, gradeExam, gradeSchool, newMakeup, NOW, release, sit, transfer, undoTransfer, type School, type Student,
 } from './world'
@@ -97,9 +102,22 @@ async function change() {
 }
 const hides = (ask: () => Promise<unknown>, by = change) => isEqualAfter(Array(4).fill(by), ask)
 
+/** The HTML that the browser of the student gets */
+async function htmlOf(page: () => Promise<React.ReactNode>) {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+  try {
+    await logIn(me.id)
+    return renderToStaticMarkup(await page())
+  } finally {
+    vi.useRealTimers()
+  }
+}
+
 const facts = () => loadStudentFacts(db, [me.id], NOW)
 const answers: Record<string, () => Promise<unknown>> = {
   '"علاماتي"': () => gradesOfStudent(db, me.id, NOW),
+  'the HTML of "علاماتي"': () => htmlOf(GradesPage),
+  'the HTML of the page of the class': () => htmlOf(() => ClassPage({ params: Promise.resolve({ id: s.c.id }) })),
   'the page of the class': () => gradesInClass(db, me.id, s.c.id, NOW),
   'the class of an undone transfer': () => gradesInClass(db, me.id, left.c.id, NOW),
   'classes that are not the own ones': async () => [

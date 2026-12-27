@@ -101,6 +101,18 @@ export async function findSemesterRecitations(tx: Tx, studentIds: string[], peri
   return rows.map((row) => ({ ...row, recitedOn: fromColumn(row.recitedOn) }))
 }
 
+/** The results in use of one student, the latest academic year first, for the student's own page (11.10) */
+export function findOwnRecitations(tx: Tx, studentId: string) {
+  return tx.semesterRecitation.findMany({
+    where: { studentId, cancelledAt: null },
+    orderBy: { academicYear: { startDate: 'desc' } },
+    select: {
+      classId: true, studyYear: true, semester: true, hizbNumbers: true, result: true,
+      academicYear: { select: { startDate: true, endDate: true } },
+    },
+  })
+}
+
 type Entry = SemesterRecitationValues & { studentId: string; classId: string; cancelled: boolean }
 
 /** One entry, locked until the end of the transaction */

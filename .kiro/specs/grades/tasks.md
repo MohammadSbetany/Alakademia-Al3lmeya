@@ -267,14 +267,14 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Sonnet. **Needs:** phase 4; task 25 also task 23; task 26 also AS 49.
 
-- [ ] 25. Build "علاماتي" and its dashboard link
+- [x] 25. Build "علاماتي" and its dashboard link
   - `GradeCard`, `PartsList`. Only `studentPage()` of the student query. Run the skill `arabic-rtl-review`.
   - Design: §11.1, §11.5. Prototype: none
-  - Files: `src/app/student/grades/page.tsx`, `loading.tsx`, `src/components/grades/{GradeCard,PartsList}.tsx`, the student dashboard, `tests/integration/grades/pages-student.test.ts`
+  - Files: `src/app/student/grades/page.tsx` (no `loading.tsx`, design §11.5), `src/components/grades/{GradeCard,PartsList}.tsx`, the student dashboard, `tests/integration/grades/pages-student.test.ts`
   - Tests: overall with its years and the text without a finished year; newest first; "إعادة" and "نتائج سابقة"; no grades; recitation or "لم يُسجَّل بعد"; 360 px; the secrecy test includes the page
   - _Requirements: 9.10, 9.11, 11.10, 12.1, 12.2, 12.3, 12.4, 12.5, 12.8_
 
-- [ ] 26. Show the grades on the class page of the student
+- [x] 26. Show the grades on the class page of the student
   - Design: §11.1. Prototype: none
   - Files: `src/app/student/classes/[id]/page.tsx`, `src/lib/db/queries/student-grades.ts`, `tests/integration/grades/pages-student.test.ts`
   - Tests: the grade of that class, also after a repeat; moved text; another student's class

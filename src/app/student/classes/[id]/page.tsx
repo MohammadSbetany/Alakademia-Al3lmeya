@@ -4,11 +4,14 @@ import { redirect } from 'next/navigation'
 import { ClassPeriod } from '@/components/academics/ClassName'
 import { StatusLabel } from '@/components/academics/MembershipStatus'
 import { BookButtons } from '@/components/books/BookButtons'
+import { GradeCard, StudentGradeBody } from '@/components/grades/GradeCard'
 import { Navigation } from '@/components/layout/Navigation'
 import { TextLink } from '@/components/ui/TextLink'
 import { getStudentClass, getStudentClassOfferings } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { bookFinder } from '@/lib/books'
+import { db } from '@/lib/db'
+import { gradesInClass } from '@/lib/db/queries/student-grades'
 import { messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.academics.page.myClasses }
@@ -28,6 +31,9 @@ export default async function StudentClassPage({ params }: Props) {
   // The semester only tells apart a subject that the class has in both
   const twice = (subject: string) => offerings.filter((row) => row.subject === subject).length > 1
   const bookOf = await bookFinder(user)
+  // 12.6: what the student got here, also when a repeat replaced it
+  const grades = await gradesInClass(db, user.id, found.id, new Date())
+  const gradedTwice = (subject: string) => grades.filter((row) => row.subject === subject).length > 1
 
   return (
     <>
@@ -66,6 +72,18 @@ export default async function StudentClassPage({ params }: Props) {
             ))}
           </ul>
         </section>
+        {grades.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="text-xl font-bold">{messages.grades.inClass}</h2>
+            <ul className="flex flex-col gap-2">
+              {grades.map((row, index) => (
+                <GradeCard key={index} subject={row.subject} detail={gradedTwice(row.subject) ? texts.semester[row.semester] : null} level={3}>
+                  <StudentGradeBody view={row.view} />
+                </GradeCard>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
     </>
   )

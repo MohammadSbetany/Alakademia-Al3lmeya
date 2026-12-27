@@ -1,4 +1,4 @@
-import type { Semester } from '@/generated/prisma/enums'
+import type { RecitationResult, Semester } from '@/generated/prisma/enums'
 import type { Day } from '@/lib/academics/calendar'
 import type { StudentState } from '@/lib/academics/state'
 import { fillText, messages } from '@/lib/i18n'
@@ -131,5 +131,51 @@ export function studentPage(s: StudentState, facts: EnrollmentFact[], today: Day
         }),
       })),
     })),
+  }
+}
+
+/** A result of the own semester recitation that is in use */
+export type OwnRecitation = {
+  classId: string; studyYear: number; semester: Semester; numbers: number[]; result: RecitationResult
+  /** The name of the academic year */
+  year: string
+}
+type YearOnPage = StudentPage['years'][number]
+type SemesterOnPage = YearOnPage['semesters'][number]
+/** `recitation`: newest first. Empty: not recorded yet. Null: the student needs none, without a main class (11.3) */
+export type MyGrades = Omit<StudentPage, 'years'> & {
+  years: (Omit<YearOnPage, 'semesters'> & { semesters: (SemesterOnPage & { recitation: string[] | null })[] })[]
+}
+
+/** 11.10: the recitation beside the grades of each semester. `recitations` come newest first */
+export function withRecitations(page: StudentPage, s: StudentState, recitations: OwnRecitation[]): MyGrades {
+  // A class that was a mistake must not show, also not through a recitation (AS 12.10)
+  const mains = s.memberships.filter((m) => m.kind === 'MAIN' && !m.mistakeActionId)
+  const own = recitations.filter((r) => mains.some((m) => m.class.id === r.classId))
+  const recitationOf = (studyYear: number, semester: Semester) => {
+    const found = own.filter((r) => r.studyYear === studyYear && r.semester === semester)
+    if (found.length === 0) return mains.some((m) => m.class.studyYear === studyYear) ? [] : null
+    return found.map((r) => {
+      const text = fillText(messages.semesterRecitation.result, {
+        numbers: r.numbers.join(messages.ui.listSeparator), result: messages.semesterRecitation[r.result],
+      })
+      // After a repeat of the study year there are two
+      return found.length > 1 ? `${text} (${r.year})` : text
+    })
+  }
+  return {
+    ...page,
+    // Also a study year or semester that has only a recitation
+    years: [4, 3, 2, 1].flatMap((studyYear) => {
+      const year = page.years.find((y) => y.studyYear === studyYear)
+      const semesters = (['SECOND', 'FIRST'] as const).flatMap((semester) => {
+        const found = year?.semesters.find((x) => x.semester === semester)
+        if (!found && !own.some((r) => r.studyYear === studyYear && r.semester === semester)) return []
+        const grades: SemesterOnPage = found ?? { semester, grade: null, counted: 0, of: 0, subjects: [] }
+        return [{ ...grades, recitation: recitationOf(studyYear, semester) }]
+      })
+      if (semesters.length === 0) return []
+      return [{ ...(year ?? { studyYear, grade: null, partial: false, onlySemester: null }), semesters }]
+    }),
   }
 }

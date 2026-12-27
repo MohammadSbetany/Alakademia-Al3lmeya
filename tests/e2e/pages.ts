@@ -348,6 +348,7 @@ export const PAGES: PageRow[] = [
     heading: ({ own }) => own.className,
   },
   { folder: 'student/subjects', allow: 'STUDENT', heading: messages.academics.page.mySubjects },
+  { folder: 'student/grades', allow: 'STUDENT', heading: messages.grades.title },
   { folder: 'teacher/offerings', allow: 'TEACHER', heading: messages.academics.page.myOfferings },
   {
     folder: 'teacher/offerings/[id]',
