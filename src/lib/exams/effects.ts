@@ -6,6 +6,16 @@ import { stopFor, type LockedExam } from './access'
 
 // Not in access.ts: the student side uses that file, and must never reach the grades (tests/unit/answer-secrecy.test.ts)
 
+type Options = {
+  groups?: WarningGroup[]
+  confirmed: string[]
+  /**
+   * For a change that adds and takes away no part: are the results released? Before that no grade uses them (grades 3.3), so
+   * nothing is compared. This is most of the work on exams, and other changes of the subject wait for it
+   */
+  released?: boolean
+}
+
 /**
  * In place of stopFor() around every change of an exam that can change a grade (grades 2.5, 2.10, 7.4). Its own warnings and
  * W49 to W52 are one dialog. A demo exam is no part of a grade. A teacher gets only the warnings of the exam, because the
@@ -14,12 +24,12 @@ import { stopFor, type LockedExam } from './access'
 export async function withExamEffects<T, Other extends { success: false } = never>(
   c: Change,
   exam: { id: string; offeringId: string; type: string },
-  { groups = [], confirmed }: { groups?: WarningGroup[]; confirmed: string[] },
+  { groups = [], confirmed, released = true }: Options,
   change: () => Promise<Outcome<T> | Other>,
   /** Writes the audit entry of the exam. It gets the confirmed warnings about the whole action, those of one student are in their entry */
   log: (groups: WarningGroup[], saved: T) => Promise<void>
 ): Promise<Outcome<T> | Other> {
-  if (c.role === 'ADMIN' && exam.type !== 'DEMO') {
+  if (c.role === 'ADMIN' && exam.type !== 'DEMO' && released) {
     const general = (all: WarningGroup[], saved: T) => log(all.filter(({ student }) => student === null), saved)
     const options = { groups, confirmed, refresh: [exam.id], recalculated: true, log: general }
     return withGradeEffects<T, Other>(c, { offeringId: exam.offeringId }, options, change)

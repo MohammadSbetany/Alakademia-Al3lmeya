@@ -35,7 +35,11 @@ export async function gradesInClass(tx: Tx, studentId: string, classId: string, 
       const view = studentSubject(e)
       return view ? [{ subject, view }] : []
     }
-    return moved.has(e.id) ? [{ subject, view: { state: 'MOVED' } }] : []
+    if (!moved.has(e.id)) return []
+    // The later class was a mistake, so the student must not hear of it (AS 12.10). The time in this class counts, as after
+    // a transfer to another offering: the mark has ended the enrollment
+    const view: StudentSubject | null = e.mistake ? studentSubject({ ...e, mistake: false }) : { state: 'MOVED' }
+    return view ? [{ subject, view }] : []
   })
   const has = (subject: string) => found.some((x) => x.subject === subject && x.view.state !== 'MOVED')
   return found

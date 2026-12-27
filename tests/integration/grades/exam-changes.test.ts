@@ -8,7 +8,7 @@ import {
 import { ACTIVITIES, exactText, hundredths, subjectGrade } from '@/lib/grades'
 import { settleStudents } from '@/lib/grades/automatic'
 import { changePassMark, changePercentages, saveAdminGrade, type Shares } from '@/lib/grades/operations'
-import { entryKey } from '@/lib/grades/staff-view'
+import { adminRow } from '@/lib/grades/staff-view'
 import { partsOf, resultNow, samePoints } from '@/lib/grades/subject'
 import { codes, confirm, entriesOf, failsWithItsAuditEntry, fingerprints, insist, passed, saved, unchanged } from '../academics/world'
 import { content, newQuestion, result } from '../exams/world'
@@ -289,8 +289,8 @@ it('changes of exams, percentages, the pass mark and admin grades mixed: no dead
     },
     async () => {
       const [student, key] = [pick(s.students), pick(keys)]
-      const seen = entryKey(await factOf(student.e[key]), ACTIVITIES)
-      return (confirmed) => saveAdminGrade(admin, { enrollmentId: student.e[key], part: ACTIVITIES, seen, value: pick(['5', '8', '10']), confirmed })
+      const { entry: seen, result: seenResult } = adminRow(await factOf(student.e[key])).parts.find((part) => part.key === ACTIVITIES)!
+      return (confirmed) => saveAdminGrade(admin, { enrollmentId: student.e[key], part: ACTIVITIES, seen, seenResult, value: pick(['5', '8', '10']), confirmed })
     },
   ]
 

@@ -98,7 +98,7 @@ export const updateExam: Op<{ examId: string; seen: Settings; wanted: Settings }
     const values = (from: Settings): Prisma.InputJsonObject =>
       Object.fromEntries(fields.map((field) => [field, from[field] instanceof Date ? from[field].toISOString() : from[field]]))
     // After the release, a later end gives a 0 to a student who came after the old one (grades 3.2)
-    return withExamEffects<null>(c, exam, { groups, confirmed: input.confirmed }, async () => {
+    return withExamEffects<null>(c, exam, { groups, confirmed: input.confirmed, released }, async () => {
       await saveExam(c.tx, exam.id, changes)
       if ('endsAt' in changes || 'durationMinutes' in changes) await moveDeadlines(c.tx, exam.id, c.now)
       return DONE
@@ -130,12 +130,12 @@ export const unpublishExam: Op<{ examId: string } & Confirmed> = (ctx, { examId,
   runChange(ctx, async (c) => {
     const opened = await openExam(c, examId)
     if (opened.stop) return opened.stop
-    const { exam, started } = opened.x
+    const { exam, started, released } = opened.x
     if (!exam.publishedAt) return DONE
     if (started) return fail('exams.cannotUnpublish')
     if (c.role !== 'ADMIN' && (await isInFinalGrades(c, exam))) return fail('grades.alreadyReleased')
     // After the release every student has a 0, and it goes away
-    return withExamEffects<null>(c, exam, { confirmed }, async () => {
+    return withExamEffects<null>(c, exam, { confirmed, released }, async () => {
       await saveExam(c.tx, exam.id, { publishedAt: null, releasedAt: null })
       return DONE
     }, (groups) => logExam(c, 'exam_unpublished', exam, {}, groups))

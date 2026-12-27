@@ -83,7 +83,7 @@ export const correctQuestion: Save<Correction, { version: number }> = (ctx, inpu
     if (toBank && bank.version !== (input.bankVersion ?? input.seenVersion)) {
       return { success: false, reason: 'changedInBank', question: bank }
     }
-    const options = { groups: contentWarnings(opened.x), confirmed: input.confirmed }
+    const options = { groups: contentWarnings(opened.x), confirmed: input.confirmed, released: opened.x.released }
     return withExamEffects<{ version: number }, Twin>(c, exam, options, async () => {
       let { version } = bank
       if (toBank) {

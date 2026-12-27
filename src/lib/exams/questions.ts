@@ -52,7 +52,7 @@ export async function newRows(
 /** Saves the rows of newRows(), after the warnings */
 export async function addRows(c: Change, x: OpenExam, rows: NewRow[], confirmed: string[]): Promise<Outcome<Added>> {
   if (rows.length === 0) return { success: true, data: { added: 0 } } // Sent twice
-  return withExamEffects<Added>(c, x.exam, { groups: contentWarnings(x), confirmed }, async () => {
+  return withExamEffects<Added>(c, x.exam, { groups: contentWarnings(x), confirmed, released: x.released }, async () => {
     await insertRows(c.tx, x.exam.id, rows, c.now)
     return { success: true, data: { added: rows.length } }
   }, (groups) => logContent(c, x, { added: rows.map(({ questionId }) => questionId) }, groups))
@@ -96,7 +96,8 @@ export const removeQuestion: Op<{ examId: string; examQuestionId: string; take: 
     const count = rows.filter(({ state }) => state === 'IN').length
     if (input.take && exam.publishedAt && count === 1) return cannotPublish(['questions']) // 9.6
     if (!input.take && count >= MAX_QUESTIONS) return fail('exams.tooManyQuestions')
-    return withExamEffects<null>(c, exam, { groups: contentWarnings(opened.x), confirmed: input.confirmed }, async () => {
+    const options = { groups: contentWarnings(opened.x), confirmed: input.confirmed, released: opened.x.released }
+    return withExamEffects<null>(c, exam, options, async () => {
       await saveRow(c.tx, row.id, { state: !input.take ? 'IN' : started ? 'REMOVED' : 'DROPPED' })
       return DONE
     }, (groups) => logContent(c, opened.x, { [input.take ? 'removed' : 'returned']: [row.questionId] }, groups))
@@ -135,7 +136,8 @@ export const setPoints: Op<{ examId: string; seen: Record<string, string>; point
     // Another person changed one of them to something else (8.12)
     if (other.some(({ id, points }) => !points.equals(seen.get(id)!))) return fail('academics.staleData')
     const points = other.map((row) => ({ questionId: row.questionId, old: row.points.toString(), new: input.points }))
-    return withExamEffects<null>(c, opened.x.exam, { groups: contentWarnings(opened.x), confirmed: input.confirmed }, async () => {
+    const options = { groups: contentWarnings(opened.x), confirmed: input.confirmed, released: opened.x.released }
+    return withExamEffects<null>(c, opened.x.exam, options, async () => {
       await savePoints(c.tx, other.map(({ id }) => id), input.points)
       return DONE
     }, (groups) => logContent(c, opened.x, { points }, groups))

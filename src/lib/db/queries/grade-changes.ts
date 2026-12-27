@@ -93,8 +93,11 @@ export async function savePassMark(tx: Tx, academicYearId: string, passMark: num
 type By = { by: string; now: Date }
 
 export type NewEntry = { enrollmentId: string; offeringId: string; examId: string | null; number: number; value: string | null; outOf: string }
-export async function insertEntry(tx: Tx, entry: NewEntry, { by, now }: By): Promise<void> {
-  await tx.enteredGrade.create({ data: { ...entry, savedById: by, savedAt: now } })
+export const insertEntry = (tx: Tx, entry: NewEntry, by: By): Promise<void> => insertEntries(tx, [entry], by)
+/** At most one for each enrollment and part */
+export async function insertEntries(tx: Tx, entries: NewEntry[], { by, now }: By): Promise<void> {
+  if (entries.length === 0) return
+  await tx.enteredGrade.createMany({ data: entries.map((entry) => ({ ...entry, savedById: by, savedAt: now })) })
 }
 
 export type NewDecision = {
@@ -119,6 +122,21 @@ export async function insertDecisions(tx: Tx, kind: 'USED' | 'KEPT', rows: NewDe
 /** Is the grade of one of them final? */
 export const hasOpenRelease = async (tx: Tx, enrollmentIds: string[]): Promise<boolean> =>
   (await tx.gradeRelease.findFirst({ where: { enrollmentId: { in: enrollmentIds }, endedAt: null }, select: { id: true } })) !== null
+
+export type OpenEnrollment = { id: string; offeringId: string; released: boolean }
+/** The students of these offerings: without those who left and those who were added by mistake (6.3, 8.8, 8.10) */
+export async function openEnrollments(tx: Tx, offeringIds: string[]): Promise<OpenEnrollment[]> {
+  const rows = await tx.enrollment.findMany({
+    where: { offeringId: { in: offeringIds }, endedOn: null, membership: { mistakeActionId: null } },
+    select: { id: true, offeringId: true, gradeReleases: { where: { endedAt: null }, select: { id: true } } },
+    orderBy: { id: 'asc' },
+  })
+  return rows.map(({ id, offeringId, gradeReleases }) => ({ id, offeringId, released: gradeReleases.length > 0 }))
+}
+
+export async function insertReleases(tx: Tx, enrollmentIds: string[], { by, now }: By): Promise<void> {
+  await tx.gradeRelease.createMany({ data: enrollmentIds.map((enrollmentId) => ({ enrollmentId, releasedAt: now, releasedById: by })) })
+}
 
 export async function endReleases(tx: Tx, enrollmentIds: string[], { by, now }: By): Promise<void> {
   if (enrollmentIds.length === 0) return

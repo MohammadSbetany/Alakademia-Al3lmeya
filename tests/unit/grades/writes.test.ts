@@ -17,7 +17,7 @@ const WRITES = new RegExp(
   `\\.(?:${MODELS})\\.(?:create|update|upsert|delete)|\\b(?:UPDATE|INSERT\\s+INTO|DELETE\\s+FROM)\\s+(?:${TABLES})\\b`, 'i'
 )
 
-const WRITERS = /\b(insertExam|saveExam|insertRows|saveRow|savePoints|savePercentages|savePassMark|insertEntry|insertDecisions|endReleases)\(/
+const WRITERS = /\b(insertExam|saveExam|insertRows|saveRow|savePoints|savePercentages|savePassMark|insertEntr(?:y|ies)|insertDecisions|insertReleases|endReleases)\(/
 const FRAME = /\b(?:withExamEffects|withGradeEffects|addRows)(?:<[^(]*>)?\(/
 
 /** These need no frame, because no grade can change */
@@ -26,6 +26,8 @@ const WITHOUT = [
   'lib/exams/operations.ts publishExam', // Its end is still to come
   'lib/exams/questions.ts logContent', // Only the time of the correction
   'lib/exams/questions.ts moveQuestion',
+  'lib/grades/operations.ts fillWithZero', // Has its own dialog, and refuses final grades
+  'lib/grades/operations.ts releaseGrades', // The beginning of a final grade, with W46 to W48
 ]
 
 /** The functions at the top level of a file, by their names */
