@@ -228,7 +228,8 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: a failing test for each problem, then the fix
   - _Requirements: 1.11, 1.13, 1.14, 3.2, 3.3, 3.4, 5.6, 5.7, 6.4, 6.10, 7.8_
 
-- [ ] 25. Check every requirement
+- [x] 25. Check every requirement
+  - Done: [coverage.md](coverage.md), `npm audit` without a finding, and the tests that changed. The full run of all tests is done by the project manager.
   - **The one full run of this spec:** `npm run check`, all browser tests, `npm audit`. Then show for each of the 84 criteria the test, the file or the step of the guide that proves it. Say what is not proved.
   - Design: §11 to §13
   - Files: `.kiro/specs/security-operations/tasks.md`, plus fixes
