@@ -5,9 +5,10 @@ import {
 import { groupWarnings, type Warning, type WarningGroup } from '@/lib/academics/warnings'
 import { nextSemesterStart } from '@/lib/db/queries/exam-changes'
 import {
-  acceptRequest, findMakeup, findStudents, insertMakeup, saveMakeup, withOpenMakeup,
+  acceptRequest, findMakeup, findRequest, findStudents, insertMakeup, saveMakeup, saveRejection, withOpenMakeup,
 } from '@/lib/db/queries/makeups'
 import { logExam, openExam, stopFor, type OpenExam } from './access'
+import { checkNote } from './note'
 import { checkDates, reachesNextSemester } from './rules'
 
 // Makeup exams. Only admin may call these. The request of a student is in request-makeup.ts
@@ -125,5 +126,23 @@ export const withdrawMakeup: Op<{ makeupId: string } & Confirmed> = (ctx, { make
     if (stop) return stop
     await saveMakeup(c.tx, makeup.id, { withdrawnAt: c.now })
     await logExam(c, 'makeup_withdrawn', exam, { makeupId, studentId: makeup.studentId }, groups)
+    return DONE
+  }, null)
+
+/** 11.10. The note is for the student, and optional */
+export const rejectRequest: Op<{ requestId: string; note: string }> = (ctx, { requestId, note: input }) =>
+  runChange(ctx, async (c) => {
+    if (c.role !== 'ADMIN') return fail('auth.actionForbidden')
+    const found = await findRequest(c.tx, requestId)
+    if (!found) return fail('academics.staleData')
+    const note = checkNote(input)
+    if (!note.ok) return fail(note.error, 'note')
+    const opened = await openExam(c, found.examId, { adminOnly: true })
+    if (opened.stop) return opened.stop
+    const now = (await findRequest(c.tx, requestId))! // As it is after the wait
+    if (now.decision === 'REJECTED' && now.note === note.text) return DONE // Sent twice
+    if (now.decision !== null) return fail('academics.staleData')
+    await saveRejection(c.tx, requestId, { note: note.text, decidedAt: c.now, decidedById: c.actorId! })
+    await logExam(c, 'makeup_rejected', opened.x.exam, { requestId, studentId: found.studentId })
     return DONE
   }, null)

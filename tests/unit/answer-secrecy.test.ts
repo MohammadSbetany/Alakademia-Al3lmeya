@@ -11,11 +11,14 @@ import { importsIn, importsOf, reachedFrom, readSource, sourceFiles } from './so
  */
 const READERS: string[] = []
 
-/** The queries that student pages use. All files in app/student/ are added below */
-const STUDENT_QUERIES = ['lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/practice-questions.ts']
+/** What student pages use: queries, actions and operations. All files in app/student/ are added below */
+const STUDENT_FILES = [
+  'app/actions/makeup-request.ts', 'lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/makeups.ts',
+  'lib/db/queries/practice-questions.ts', 'lib/exams/request-makeup.ts', 'lib/exams/rules.ts',
+]
 
 const readsAnswers = (source: string) => /answer_?keys?\b|import_?previews?\b/i.test(source)
-const studentFiles = [...sourceFiles.filter((file) => file.startsWith('app/student/')), ...STUDENT_QUERIES]
+const studentFiles = [...sourceFiles.filter((file) => file.startsWith('app/student/')), ...STUDENT_FILES]
 
 /** The files of `readers` that `file` reaches at runtime */
 const leaks = (file: string, readers: string[]) => reachedFrom(file, { values: true }).filter((found) => readers.includes(found))

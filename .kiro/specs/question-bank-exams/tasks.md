@@ -257,7 +257,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: standard; draft refused; never and by mistake; one still running; several students with refused ones listed; W9, W29, W30, W32 (both semesters, no next year), W33, W34, W36; a waiting or rejected request becomes accepted; exam dates do not move makeup exams; reason and note are in no entry
   - _Requirements: 1.1, 11.1, 11.2, 11.3, 11.4, 11.5, 11.10, 11.12, 11.13, 12.3, 14.1, 15.1, 15.2_
 
-- [ ] 23. Request and reject
+- [x] 23. Request and reject
   - `requestMakeup` (the only operation of a student), `rejectRequest`, and the query of the own request, which filters by the session user and hides drafts and cancelled exams.
   - `requestMakeup` and its action get their own files, which import no file that reads the correct answers (not `operations.ts`, not the index of `lib/exams` or `lib/question-bank`): the exam page of a student uses them (`exam-taking` tasks, C1 and C2).
   - Design: §8.6, §11.3. Prototype: the end of `makeups.ts`. Missing: actions; the student query
