@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import type { TestInfo } from '@playwright/test'
 import { PrismaClient, type Role } from '../../src/generated/prisma/client'
-import type { Account } from './accounts'
+import { ADMIN, STUDENT, TEACHER, type Account } from './accounts'
 import { e2eDatabase, e2eEnv } from './env'
 
 /** To prepare accounts, and to read what the pages must never show */
@@ -86,5 +86,41 @@ export async function insertClass(testInfo: TestInfo, group: number) {
       startedOn, startActionId,
     },
   })
-  return { year, klass, offering, student, className, subjectName, studentName: person.fullName }
+  // A class for the pages of the teacher and the student. They may see these names, so they are others than above
+  const ownClassName = `صف خاص ${code}`
+  const ownSubjectName = `مادة خاصة ${code}`
+  const userOf = (account: Account) =>
+    db.user.findFirstOrThrow({ where: { fullName: account.fullName }, select: { id: true } })
+  const [{ id: adminId }, { id: teacherId }, { id: ownStudent }] = await Promise.all([
+    userOf(ADMIN), userOf(TEACHER), userOf(STUDENT),
+  ])
+  const { id: ownSubject } = await db.subject.create({ data: { name: ownSubjectName } })
+  const { id: ownClass } = await db.class.create({
+    data: { name: ownClassName, academicYearId: year, studyYear: 1 },
+  })
+  const { id: ownOffering } = await db.offering.create({
+    data: { subjectId: ownSubject, academicYearId: year, semester: 'FIRST' },
+  })
+  await db.classSubject.create({
+    data: { classId: ownClass, offeringId: ownOffering, subjectId: ownSubject, semester: 'FIRST', createdAt: new Date() },
+  })
+  await db.teacherAssignment.create({
+    data: { offeringId: ownOffering, teacherId, startedById: adminId, startedOn },
+  })
+  // Only for this subject, because the account is shared and can have one main class at a time
+  const ownStart = (await db.studentAction.create({ data: { studentId: ownStudent, createdAt: new Date() } })).id
+  const { id: ownMembership } = await db.classMembership.create({
+    data: {
+      studentId: ownStudent, classId: ownClass, kind: 'SUBJECT_ONLY', startedOn, startActionId: ownStart,
+      openedAt: new Date(),
+    },
+  })
+  await db.enrollment.create({
+    data: {
+      studentId: ownStudent, membershipId: ownMembership, offeringId: ownOffering, countedStudyYear: 1,
+      countedYearSource: 'CLASS', startedOn, startActionId: ownStart,
+    },
+  })
+  const own = { klass: ownClass, offering: ownOffering, student: ownStudent, className: ownClassName, subjectName: ownSubjectName }
+  return { year, klass, offering, student, className, subjectName, studentName: person.fullName, own }
 }

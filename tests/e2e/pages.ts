@@ -25,6 +25,8 @@ export type Ids = {
   className: string
   subjectName: string
   studentName: string
+  /** A class that the teacher of USERS teaches and the student of USERS is in */
+  own: { klass: string; offering: string; student: string; className: string; subjectName: string }
 }
 
 export type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -106,6 +108,27 @@ export const PAGES: PageRow[] = [
   },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
   { folder: 'student/dashboard', allow: 'STUDENT', heading: welcome(STUDENT) },
+  { folder: 'student/classes', allow: 'STUDENT', heading: messages.academics.page.myClasses },
+  {
+    folder: 'student/classes/[id]',
+    allow: 'STUDENT',
+    path: ({ own }) => `/student/classes/${own.klass}`,
+    heading: ({ own }) => own.className,
+  },
+  { folder: 'student/subjects', allow: 'STUDENT', heading: messages.academics.page.mySubjects },
+  { folder: 'teacher/offerings', allow: 'TEACHER', heading: messages.academics.page.myOfferings },
+  {
+    folder: 'teacher/offerings/[id]',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/offerings/${own.offering}`,
+    heading: ({ own }) => own.subjectName,
+  },
+  {
+    folder: 'teacher/offerings/[id]/students/[studentId]/recitation',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/offerings/${own.offering}/students/${own.student}/recitation`,
+    heading: STUDENT.fullName,
+  },
 ]
 
 export const pathOf = (row: PageRow, ids: Ids) => row.path?.(ids) ?? `/${row.folder}`

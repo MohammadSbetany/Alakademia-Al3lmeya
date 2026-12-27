@@ -6,13 +6,15 @@ import { dayText } from './DateRange'
 import { EnrollmentActions } from './EnrollmentActions'
 import { MembershipActions } from './MembershipActions'
 import { MembershipPeriod, StatusLabel } from './MembershipStatus'
+import { RecitationForm } from './RecitationForm'
+import { RecitationHistory } from './RecitationHistory'
 
 const texts = messages.academics
 
 type Props = { record: NonNullable<Awaited<ReturnType<typeof getStudentRecord>>>; today: string }
 
 /** Everything about one student, for admin only (18.5) */
-export function AcademicRecord({ record: { student, memberships, leftOut }, today }: Props) {
+export function AcademicRecord({ record: { student, memberships, leftOut, recitations }, today }: Props) {
   const incomplete = [...new Set(leftOut.map((subject) => subject.studyYear))].sort()
 
   return (
@@ -45,6 +47,11 @@ export function AcademicRecord({ record: { student, memberships, leftOut }, toda
         {memberships.map((membership) => (
           <Membership key={membership.controls.id} membership={membership} today={today} />
         ))}
+      </section>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-bold">{texts.recitation.title}</h2>
+        <RecitationHistory entries={recitations} today={today} />
+        <RecitationForm studentId={student.id} today={today} />
       </section>
     </>
   )

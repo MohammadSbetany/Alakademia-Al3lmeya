@@ -348,3 +348,30 @@ export async function findTaughtStudent(tx: Tx, taught: Taught, studentId: strin
   })
   return row && row.membership.student
 }
+
+/** Every entry of the year 3 recitation of one student, with its history, for admin. The one in use is the first
+ * that is not cancelled (16.8) */
+export function findStudentRecitations(tx: Tx, studentId: string) {
+  return tx.year3Recitation.findMany({
+    where: { studentId },
+    orderBy: [{ recitedOn: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: {
+      id: true,
+      result: true,
+      recitedOn: true,
+      createdAt: true,
+      cancelledAt: true,
+      recordedBy: { select: { fullName: true } },
+      changes: {
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: {
+          oldResult: true,
+          oldRecitedOn: true,
+          cancelled: true,
+          createdAt: true,
+          changedBy: { select: { fullName: true } },
+        },
+      },
+    },
+  })
+}
