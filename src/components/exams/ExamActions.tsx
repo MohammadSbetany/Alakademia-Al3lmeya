@@ -13,9 +13,10 @@ const labels = messages.examsNew
 
 type Kind = 'publish' | 'unpublish' | 'cancel' | 'restore'
 
+/** Publishing has no warnings, so its action takes no confirmation */
 const ACTIONS = {
-  publish: publishExamAction,
   unpublish: unpublishExamAction,
+  cancel: cancelExamAction,
   restore: restoreExamAction,
 }
 
@@ -44,7 +45,7 @@ type Props = {
 export function ExamActions({ examId, allowed, summary, started }: Props) {
   const [asked, setAsked] = useState<{ kind: Kind; startsNow: boolean } | null>(null)
   const change = useChange<{ kind: Kind }, null>(
-    ({ kind, confirmed }) => (kind === 'cancel' ? cancelExamAction({ examId, confirmed }) : ACTIONS[kind]({ examId })),
+    ({ kind, confirmed }) => (kind === 'publish' ? publishExamAction({ examId }) : ACTIONS[kind]({ examId, confirmed })),
     () => setAsked(null)
   )
 

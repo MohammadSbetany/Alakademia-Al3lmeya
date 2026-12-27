@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { createExamAction } from '@/app/actions/exams'
 import { useChange } from '@/components/academics/use-change'
+import { WarningDialog } from '@/components/academics/WarningDialog'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
@@ -24,7 +25,7 @@ export function AddExam({ area, offeringId }: { area: 'admin' | 'teacher'; offer
   const [percentage, setPercentage] = useState('')
   const router = useRouter()
   const change = useChange<NewExam, { id: string }>(
-    ({ id, offeringId, name, type, percentage }) => createExamAction({ id, offeringId, name, type, percentage }),
+    ({ id, offeringId, name, type, percentage, confirmed }) => createExamAction({ id, offeringId, name, type, percentage, confirmed }),
     ({ id }) => router.push(`/${area}/exams/${id}`)
   )
   const { error } = change
@@ -88,6 +89,13 @@ export function AddExam({ area, offeringId }: { area: 'admin' | 'teacher'; offer
           {messages.ui.cancel}
         </Button>
       </div>
+      <WarningDialog
+        groups={change.groups}
+        pending={change.pending}
+        adminOnly={change.adminOnly}
+        onConfirm={change.confirm}
+        onBack={change.back}
+      />
     </form>
   )
 }

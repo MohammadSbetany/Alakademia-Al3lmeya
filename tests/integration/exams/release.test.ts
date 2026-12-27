@@ -6,7 +6,7 @@ import { db } from '@/lib/db'
 import { examReleases, resultsVisible, stateOf } from '@/lib/db/queries/exam-release'
 import { cancelExam, examState, publishExam, restoreExam, unpublishExam } from '@/lib/exams'
 import { lockExam } from '@/lib/exams/access'
-import { codes, saved } from '../academics/world'
+import { codes, confirm, saved } from '../academics/world'
 import { as, newExam, newMakeup, newQuestion, newRequest, publish, putIn, school, T, type School } from './world'
 
 const HOUR = 3_600_000
@@ -165,7 +165,9 @@ describe('12.1 and 12.3: once released, it stays released', () => {
       if (written) await setExam(s, '11-14T09:00', { durationMinutes: 50 })
       expect(await released(s.midterm, '11-15T09:00')).toBe(true)
       const admin = (now: string) => as(s.admin, 'ADMIN', T(now))
-      for (const run of operations) await saved(run(admin('11-15T09:00'), { examId: s.midterm, confirmed: [] }))
+      const [first, ...rest] = operations.map((run) => (confirmed: string[]) => run(admin('11-15T09:00'), { examId: s.midterm, confirmed }))
+      await confirm('W49', first) // Every student saw a 0 (grades 7.2)
+      for (const run of rest) await saved(run([]))
       expect(await release(s.midterm, T('11-15T09:00'))).toMatchObject({ released: false, at: null })
       expect(codes(await publishExam(admin('11-15T09:30'), { examId: s.midterm }))).toBe('exams.endPassed')
       await setExam(s, '11-15T10:00', { startsAt: T('11-29T09:00'), endsAt: T('11-29T12:00') })

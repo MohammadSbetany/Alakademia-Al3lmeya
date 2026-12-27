@@ -1,7 +1,7 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { taughtOffering } from '@/lib/academics/access'
 import { fail, readClock, recordChange, type Change, type Outcome } from '@/lib/academics/change'
-import { groupWarnings, unconfirmed, type Warning, type WarningGroup } from '@/lib/academics/warnings'
+import { groupWarnings, unconfirmed, withoutNames, type Warning, type WarningGroup } from '@/lib/academics/warnings'
 import type { AuditAction } from '@/lib/audit'
 import { startedStudents, type StartedStudent } from '@/lib/db/queries/exam-attempts'
 import { findExamPlace, loadExam, lockExamRow, shareExamRow } from '@/lib/db/queries/exam-changes'
@@ -84,7 +84,7 @@ export function logExam(
   details: Prisma.InputJsonObject = {},
   groups: WarningGroup[] = []
 ): Promise<void> {
-  const warnings = groups.flatMap((group) => group.warnings)
+  const warnings = groups.flatMap((group) => group.warnings).map(withoutNames)
   return recordChange(c, [{
     action,
     details: { examId: exam.id, offeringId: exam.offeringId, ...details, ...(warnings.length > 0 && { warnings }) },
