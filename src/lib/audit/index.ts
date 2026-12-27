@@ -39,6 +39,27 @@ export type AuditAction =
   | 'year3_recitation_recorded'
   | 'year3_recitation_changed'
   | 'year3_recitation_cancelled'
+  // Question bank and exams
+  | 'question_created'
+  | 'question_updated'
+  | 'question_hidden'
+  | 'question_shown'
+  | 'questions_imported'
+  | 'questions_import_hidden'
+  | 'exam_created'
+  | 'exam_updated'
+  | 'exam_questions_changed'
+  | 'exam_corrected'
+  | 'exam_published'
+  | 'exam_unpublished'
+  | 'exam_cancelled'
+  | 'exam_restored'
+  | 'makeup_requested'
+  | 'makeup_rejected'
+  | 'makeup_granted'
+  | 'makeup_updated'
+  | 'makeup_withdrawn'
+  | 'exam_intro_changed'
 
 /**
  * `tx` is the transaction that makes the change, so both are saved or neither is.

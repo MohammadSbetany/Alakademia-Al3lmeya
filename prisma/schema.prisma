@@ -405,9 +405,9 @@ model Year3RecitationChange {
 // ---- Question bank and exams ----
 
 enum Difficulty {
-  EASY // سهل
-  MEDIUM // متوسط
-  HARD // صعب
+  EASY
+  MEDIUM
+  HARD
 }
 
 enum ExamType {
@@ -429,8 +429,8 @@ enum MakeupDecision {
 }
 
 enum IntroType {
-  OPEN // سؤال مفتوح
-  CHECKBOXES // مربعات اختيار
+  OPEN // Answered with a text
+  CHECKBOXES
 }
 
 // One question of the bank of a subject. The texts are in the versions.
@@ -467,7 +467,7 @@ model QuestionVersion {
   questionId    String     @map("question_id") @db.Uuid
   number        Int // 1, 2, 3 …
   text          String
-  options       String[] // Four texts in the order أ, ب, ج, د
+  options       String[] // Four texts in their order
   optionKeys    Int[]      @map("option_keys") @db.SmallInt // The key of each option. An answer of a student stores the key
   exactKey      String     @map("exact_key") // 5.11 also finds earlier versions
   similarKey    String     @map("similar_key") // 12.6 needs the key of the version in the exam
@@ -632,7 +632,7 @@ model MakeupRequest {
   @@map("makeup_requests")
 }
 
-// "أسئلة قبل الامتحان". Not questions of the exam: another table, other names, no relation to the bank.
+// Questions before the exam. Not questions of the exam: another table, other names, no relation to the bank.
 // A row never changes its content. An edit makes a new row; the old one stays only if somebody answered it
 model ExamIntroQuestion {
   id        String    @id @default(uuid()) @db.Uuid

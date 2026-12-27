@@ -78,7 +78,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: the exact catalog; every check of §2.2; one midterm and one final per offering; names unique among exams that are not cancelled; DELETE and TRUNCATE refused on 8 tables, UPDATE on 3; the content of an intro row cannot change; backfill on a database with offerings from before; `prisma migrate diff` finds no difference; a write to the 10 tables outside `src/lib/db/queries/` makes the scan fail
   - _Requirements: 2.1, 3.1, 4.7, 7.1, 7.6, 7.7, 8.11, 10.11, 11.1_
 
-- [ ] 2. Add the texts, warning codes and audit actions
+- [x] 2. Add the texts, warning codes and audit actions
   - The groups of §13 into `ar.ts` (`warning.W27` to `W36` and `adminOnly` join the group `warning`). W27 to W36 into `WarningParams` and `warningText()`. The actions of 15.1 and `exam_intro_changed` into `AuditAction`. Also add to `examsNew` the texts that §13 does not have: form labels (name, percentage, start, end, duration, difficulty, options أ to د), "بدأ طلاب هذا الامتحان", the buttons up, down, remove, give, change, accept, reject, the note about shuffling in the preview, the columns of the import list, and the titles and questions of the confirmations.
   - Design: §13, §14, §8.7. Prototype: `src/lib/i18n/messages/exams.ts`, `src/lib/academics/warnings.ts`. Missing: the texts above
   - Files: `src/lib/i18n/messages/ar.ts`, `src/lib/i18n/warnings.ts`, `src/lib/academics/warnings.ts`, `src/lib/audit/index.ts`, `tests/unit/i18n/messages.test.ts`, `tests/unit/i18n/warnings.test.ts`

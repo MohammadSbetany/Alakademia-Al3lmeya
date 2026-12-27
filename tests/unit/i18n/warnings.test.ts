@@ -37,6 +37,16 @@ describe('warningText', () => {
     W16: [{}],
     W17: [{ class: 'Class B' }, ': Class B.'],
     W18: [{ studyYear: 1 }, messages.academics.studyYear[1]],
+    W27: [{ date: '2027-01-16' }, ': 16 كانون الثاني 2027.'],
+    W28: [{}],
+    W29: [{}],
+    W30: [{}],
+    W31: [{}],
+    W32: [{ date: '2027-07-01' }, ': 1 تموز 2027.'],
+    W33: [{}],
+    W34: [{}],
+    W35: [{}],
+    W36: [{}],
   }
 
   it.each(Object.entries(cases))('fills in the text of %s', (code, [params, ...values]) => {

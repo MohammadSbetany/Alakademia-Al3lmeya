@@ -52,7 +52,7 @@ describe('the texts of academic-structure', () => {
     const rows = lines.flatMap((line) => line.match(/^\| (W\d+) \| .+ \| (.+) \|$/)?.slice(1) ?? [])
     const expected: Record<string, string> = {}
     for (let i = 0; i < rows.length; i += 2) expected[rows[i]] = toMessage(rows[i + 1])
-    const warnings = Object.entries(messages.warning).filter(([key]) => /^W\d+$/.test(key))
+    const warnings = Object.entries(messages.warning).filter(([key]) => /^W\d+$/.test(key) && Number(key.slice(1)) <= 18)
     expect(Object.keys(expected)).toHaveLength(18)
     expect(Object.fromEntries(warnings)).toEqual(expected)
   })
@@ -74,6 +74,67 @@ describe('the texts of academic-structure', () => {
     expect(Object.values(labels).sort()).toEqual(table('17.1'))
     expect(all).toContain(MISTAKE)
   })
+})
+
+describe('the texts of question-bank-exams', () => {
+  const lines = readFileSync(join(root, '.kiro/specs/question-bank-exams/requirements.md'), 'utf8').split('\n')
+  const ARABIC = /\p{Script=Arabic}/u
+  const collect = (value: unknown): string[] =>
+    typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
+  // One text can have [count] three times, so its names differ from the messages
+  const withoutNames = (text: string) => text.replace(/\[[^\]]+\]|\{\w+\}/g, '{}')
+  const all = collect(messages).map(withoutNames)
+  const missing = (texts: string[]) => texts.filter((text) => !all.includes(withoutNames(text)))
+  /** The Arabic cells in the last column of the table after a criterion */
+  const table = (criterion: string) => {
+    const start = lines.findIndex((line) => line.startsWith(`${criterion} `))
+    const first = lines.findIndex((line, i) => i > start && line.startsWith('|'))
+    const end = lines.findIndex((line, i) => i > first && !line.startsWith('|'))
+    const cells = lines.slice(first, end).map((line) => line.split('|').at(-2)!.trim())
+    return cells.flatMap((text) => text.split(', or ')).filter((text) => ARABIC.test(text))
+  }
+
+  // What a person writes, not the site: a question number, and a box
+  const EXAMPLES = ['س٣:', 'قرأت الشروط وأوافق عليها']
+
+  it('has every quoted text, exactly', () => {
+    const quoted = lines.flatMap((line) => [...line.matchAll(/"([^"]+)"/g)].map(([, text]) => text))
+      .filter((text) => ARABIC.test(text) && !EXAMPLES.includes(text))
+    expect(new Set(quoted).size).toBeGreaterThan(80)
+    expect(missing(quoted)).toEqual([])
+  })
+
+  it.each([['3.3', 5], ['5.11', 15], ['5.12', 3], ['6.2', 4], ['9.3', 4], ['9.9', 6]])(
+    'has every text of the table of %s',
+    (criterion, count) => {
+      expect(table(criterion)).toHaveLength(count)
+      expect(missing(table(criterion))).toEqual([])
+    }
+  )
+
+  it('has the states in the order of the table', () => {
+    const { CANCELLED, DRAFT, RELEASED, PUBLISHED, RUNNING, ENDED } = messages.exams.state
+    expect([CANCELLED, DRAFT, RELEASED, PUBLISHED, RUNNING, ENDED]).toEqual(table('9.9'))
+  })
+
+  it('has every warning under its code, and a date only in W27 and W32', () => {
+    const rows = lines.flatMap((line) => line.match(/^\| (W\d+) \| .+ \| (.+) \|$/)?.slice(1) ?? [])
+    const expected: Record<string, string> = {}
+    for (let i = 0; i < rows.length; i += 2) expected[rows[i]] = rows[i + 1].replace('[date]', '{date}')
+    expect(Object.keys(expected)).toHaveLength(10)
+    const warnings = Object.entries(messages.warning)
+      .filter(([key]) => /^W\d+$/.test(key) && Number(key.slice(1)) >= 27 && Number(key.slice(1)) <= 36)
+    expect(Object.fromEntries(warnings)).toEqual(expected)
+    expect(warnings.filter(([, text]) => text.includes('{')).map(([code]) => code)).toEqual(['W27', 'W32'])
+  })
+})
+
+it('every audit action of question-bank-exams is known (15.1, 16.9)', () => {
+  const text = readFileSync(join(root, '.kiro/specs/question-bank-exams/requirements.md'), 'utf8')
+  const actions = [...text.matchAll(/`((?:questions?|exam|makeup)_[a-z_]+)`/g)].map(([, action]) => action)
+  expect(new Set(actions).size).toBe(20)
+  const audit = readFileSync(join(root, 'src/lib/audit/index.ts'), 'utf8')
+  expect(actions.filter((action) => !audit.includes(`| '${action}'`))).toEqual([])
 })
 
 describe('Arabic text', () => {

@@ -1,4 +1,5 @@
 import type { Warning } from '@/lib/academics'
+import { formatDate } from './format'
 import { messages } from './messages/ar'
 
 /** Replaces {name} in a message text */
@@ -16,6 +17,9 @@ export function warningText(warning: Warning): string {
   if (warning.code === 'W14') shown.label = messages.academics.status[warning.params.label]
   if (warning.code === 'W15' || warning.code === 'W18') {
     shown.studyYear = messages.academics.studyYear[warning.params.studyYear]
+  }
+  if (warning.code === 'W27' || warning.code === 'W32') {
+    shown.date = formatDate(new Date(`${warning.params.date}T12:00:00Z`)) // Noon is the same day in Hebron
   }
   const texts: Record<Warning['code'], string> = messages.warning
   return fillText(texts[warning.code], shown)

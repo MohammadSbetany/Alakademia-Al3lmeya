@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { Semester } from '@/generated/prisma/client'
+import type { Day } from './calendar'
 import type { StudyYear } from './state'
 
 type None = Record<string, never>
@@ -24,6 +25,17 @@ export type WarningParams = {
   W16: None
   W17: { class: string }
   W18: { studyYear: StudyYear }
+  // Exams (spec 6)
+  W27: { date: Day }
+  W28: None
+  W29: None
+  W30: None
+  W31: None
+  W32: { date: Day }
+  W33: None
+  W34: None
+  W35: None
+  W36: None
 }
 export type WarningCode = keyof WarningParams
 export type Warning = { [C in WarningCode]: { code: C; params: WarningParams[C] } }[WarningCode]

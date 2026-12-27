@@ -22,9 +22,9 @@ const exact = (text: string): string => text.replace(invisible, '').replace(/\s+
 /** For the search and 3.8. NFKC also turns letters that were copied from a PDF into normal ones, and U+0627 U+0654 into one sign */
 export const looseText = (text: string): string =>
   text.normalize('NFKC').replace(invisible, '').replace(marks, '')
-    .replace(/[أإآٱ]/g, 'ا')
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
     .toLowerCase().replace(/\s+/gu, ' ').trim()
 
 const hash = (value: string): string => createHash('sha256').update(value).digest('hex')
