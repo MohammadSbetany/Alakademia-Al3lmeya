@@ -1,7 +1,12 @@
 // The message of an error is left out, because an error of Prisma can contain the values of the query
 function describeError(error: unknown): string {
-  const { name, code, stack } = (error ?? {}) as Partial<Error & { code: unknown }>
-  const places = String(stack).split('\n').filter((line) => /^\s+at /.test(line))
+  const { name, message, code, stack } = (error ?? {}) as Partial<Error & { code: unknown }>
+  // The stack begins with the message, and a value in it can look like a place.
+  // A stack with another message is left out: nobody knows where that message ends.
+  const text = String(stack)
+  const first = String(message ?? '')
+  const start = text.indexOf(first)
+  const places = start < 0 ? [] : text.slice(start + first.length).split('\n').filter((line) => /^\s+at /.test(line))
   return [`${name} ${typeof code === 'string' ? code : ''}`, ...places].join('\n')
 }
 

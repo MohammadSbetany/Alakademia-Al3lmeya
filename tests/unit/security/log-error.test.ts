@@ -21,6 +21,17 @@ it('logs the name, the code and the place of an error, but not its message', () 
   expect(logged()).not.toContain('e46e1d77')
 })
 
+it('is not fooled by a value that looks like a place', () => {
+  logUnexpectedError('Login failed:', new Error('Invalid value: "x\n    at e46e1d77"'))
+  expect(logged()).toMatch(/^Login failed: Error \n\s+at .*log-error\.test\.ts/)
+  expect(logged()).not.toContain('e46e1d77')
+
+  // The stack still has the first message
+  const changed = Object.assign(new Error('x\n    at e46e1d77'), { message: 'other' })
+  logUnexpectedError('Login failed:', changed)
+  expect(logged()).not.toContain('e46e1d77')
+})
+
 it.each([SECRET, null, undefined, { message: SECRET }, { code: { value: SECRET } }])(
   'accepts anything that was thrown (%#)',
   (thrown) => {

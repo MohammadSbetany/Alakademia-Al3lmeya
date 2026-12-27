@@ -374,7 +374,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 
 - [x] 44. Keep the details of errors out of the log and the pages
   - Added by the security review. Built before task 28.
-  - Files: `src/lib/security/log-error.ts`, `src/instrumentation.ts`, `src/instrumentation-node.ts`, `src/app/global-error.tsx`, `tests/integration/built-server.test.ts`, `tests/unit/security/log-error.test.ts`, `tests/unit/components/error-page.test.tsx`
+  - Files: `src/lib/security/log-error.ts`, `src/instrumentation.ts`, `src/instrumentation-node.ts`, `src/app/global-error.tsx`, `tests/integration/built-server.test.ts`, `tests/unit/security/log-error.test.ts`, `tests/integration/log-error.test.ts`, `tests/unit/components/error-page.test.tsx`
   - Tests: the log of the built server after a failed page has the name, the code and the route, but no message; a real error of Prisma with values; the error page for a failed layout
   - _Requirements: 17.15, 17.16_
 
