@@ -1,3 +1,6 @@
+-- All or nothing: Prisma saves each statement for itself without this
+BEGIN;
+
 -- 1. What the site remembers about itself, and the notes of the backup. Two tables, so that the backup role
 -- can never change the check value of the secret
 CREATE TABLE "site_state" (
@@ -64,3 +67,5 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION set_site_rights(text, text) FROM PUBLIC;
+
+COMMIT;

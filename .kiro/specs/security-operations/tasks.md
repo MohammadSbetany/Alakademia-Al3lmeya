@@ -93,7 +93,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: one or two files of each spec as the app role; the log of PostgreSQL has no refused statement of the site
   - _Requirements: 3.2, 3.4_
 
-- [ ] 8. Add `npm run db:deploy`
+- [x] 8. Add `npm run db:deploy`
   - The five steps of §4.3. The owner address is only in the environment of this process.
   - Design: §4.3. Prototype: `rights.sql`, `experiments/pooler.sh`. Missing: the command
   - Files: `scripts/deploy-database.ts`, `src/lib/operations/deploy-database.ts`, `package.json`, `.env.example`, `tests/integration/operations/deploy-database.test.ts`

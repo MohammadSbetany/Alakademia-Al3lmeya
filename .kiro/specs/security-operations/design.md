@@ -151,6 +151,12 @@ A later migration that adds a table where rows are removed replaces the function
 
 Each step prints its name. An error says the step and the code, never the message, because a message can contain an address.
 
+What task 8 found:
+
+- **Prisma 7 saves each statement of a migration for itself.** When one fails, the ones before it stay. A migration with several statements needs its own `BEGIN;` and `COMMIT;`. Then all of it is undone, and `prisma migrate resolve --rolled-back <name>` is enough before the next try. Prisma then names only the migration, and the log of PostgreSQL has the reason.
+- Step 1 also connects as the owner and as the app. So a wrong password, two servers with a database of the same name, or a role with another name in the database are found before anything changes.
+- Step 5 looks at the settings that are saved at the role, because a pooler can still have an older connection. A setting for "this role in this database" wins over the one of the role, so it is checked too.
+
 The three roles are created once, by the steps in the deployment guide, because each host has its own way.
 
 **The pooler.** PgBouncer 1.26.2 in transaction mode refuses `lock_timeout` in the startup options. With `ignore_startup_parameters = options` it accepts the connection, keeps the time zone, and **silently loses both time limits**. With the settings at the role, all cases are right. So the pooler no longer has to accept the options, it may also ignore them. Migrations and backups connect directly, not through a pooler.
