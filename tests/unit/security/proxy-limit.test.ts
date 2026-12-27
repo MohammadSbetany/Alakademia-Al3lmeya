@@ -170,6 +170,27 @@ describe('a visitor', () => {
   })
 })
 
+it('refuses none of 500 students behind one address who log in, open the dashboard and start an exam in one minute (1.8)', () => {
+  // What a browser sends, counted on the built site (design §11): 3 requests for the login, then the dashboard and the exam with
+  // the pages that are loaded in advance, and the two requests that start the exam
+  const refused: string[] = []
+  const send = (path: string, asked: Asked) => { if (ask(path, asked).status !== 200) refused.push(path) }
+  for (let student = 0; student < 500; student++) {
+    vi.setSystemTime(START + student * 119)
+    send('/login', {})
+    send('/login', { method: 'POST', headers: { 'next-action': 'a' } })
+    send('/login', { headers: { rsc: '1' } })
+    const token = newToken()
+    for (const path of [PAGE, `/exams/${EXAM_ID}`]) {
+      send(path, { token })
+      for (let i = 0; i < 10; i++) send('/student/exams', { token, headers: IN_ADVANCE })
+    }
+    send(`/api/exams/${EXAM_ID}/attempt`, { token, method: 'POST' })
+    send(`/api/attempts/${EXAM_ID}/page`, { token, method: 'POST' })
+  }
+  expect(refused).toEqual([])
+}, 30_000)
+
 describe('what is not counted (1.1)', () => {
   const FREE = ['/icon.svg', '/apple-icon.png', '/manifest.webmanifest', '/api/health']
 

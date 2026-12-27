@@ -367,3 +367,13 @@ describe('Arabic text', () => {
     expect(withArabic.sort()).toEqual(['src/lib/i18n/messages/ar.ts', 'src/lib/question-import/parse-questions.ts'])
   })
 })
+
+it('has every quoted Arabic text of security-operations, exactly', () => {
+  const text = readFileSync(join(root, '.kiro/specs/security-operations/requirements.md'), 'utf8')
+  const quoted = [...text.matchAll(/"([^"\n]+)"/g)].map(([, quote]) => quote).filter((quote) => /\p{Script=Arabic}/u.test(quote))
+  const collect = (value: unknown): string[] =>
+    typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
+  const all = collect(messages)
+  expect(new Set(quoted).size).toBe(4)
+  expect(quoted.filter((quote) => !all.includes(quote))).toEqual([])
+})
