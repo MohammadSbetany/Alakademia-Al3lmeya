@@ -125,26 +125,58 @@ withEachStorage((files) => {
       expect(await filesOf(id)).toEqual(allFiles(id, 5))
     })
 
-    it('two steps at once give the same result', async () => {
+    it('runs one step at a time, whatever the uploads and admins', async () => {
+      const ids = [await uploadFile(subjectId, good), await uploadFile(subjectId, good), await uploadFile(book.subjectId, good)]
+      const order: string[] = []
+      breakStorage({
+        put: async (key, bytes) => {
+          order.push(key.split('/')[1])
+          await wait(200)
+          await realStorage().put(key, bytes)
+        },
+      })
+      expect(await Promise.all(ids.map(checkUpload))).toEqual([ready(5), ready(5), ready(5)])
+      // Each upload once: the pages of two uploads are never mixed
+      expect(order.filter((id, i) => id !== order[i - 1])).toHaveLength(3)
+    })
+
+    it('goes on after the step before it, also when that one fails', async () => {
       onePageForEachStep()
       const id = await uploadFile(subjectId, good)
-      expect(await Promise.all([checkUpload(id), checkUpload(id)])).toEqual([ready(5, 1), ready(5, 1)])
+      let reads = 0
+      breakStorage({ open: (key, part) => (++reads === 1 ? down() : realStorage().open(key, part)) })
+      const steps = await Promise.allSettled([checkUpload(id), checkUpload(id), checkUpload(id)])
+      expect(steps.map(({ status }) => status)).toEqual(['rejected', 'fulfilled', 'fulfilled'])
+      // Each step looked at the upload after its wait
+      expect(await rowOf(id)).toMatchObject({ pageCount: 5, pagesReady: 2 })
+    })
+
+    it('two steps at once on two servers give the same result', async () => {
+      // A second copy of the program knows nothing of the first one
+      vi.resetModules()
+      const { checkUpload: checkOnOther } = await import('@/lib/books')
+      const other = await import('@/lib/books/split')
+      expect(checkOnOther).not.toBe(checkUpload)
+      onePageForEachStep()
+      other.SPLIT_LIMITS.stepMs = -1
+      const id = await uploadFile(subjectId, good)
+      expect(await Promise.all([checkUpload(id), checkOnOther(id)])).toEqual([ready(5, 1), ready(5, 1)])
 
       // A slow step for page 2, and a fast one for all pages
       let saves = 0
       breakStorage({
         put: async (key, bytes) => {
-          if (++saves === 1) await wait(1500)
+          if (++saves === 1) await wait(3000)
           await realStorage().put(key, bytes)
         },
       })
       const slow = checkUpload(id)
       await vi.waitFor(() => expect(saves).toBe(1), 5000)
-      SPLIT_LIMITS.stepMs = stepMs
-      expect(await checkUpload(id)).toEqual(ready(5))
+      other.SPLIT_LIMITS.stepMs = stepMs
+      expect(await checkOnOther(id)).toEqual(ready(5))
       expect(codes(await slow)).toBe('saved')
       expect(await rowOf(id)).toMatchObject({ pagesReady: 5 })
       expect(await filesOf(id)).toEqual(allFiles(id, 5))
-    })
+    }, 20_000)
   })
 })

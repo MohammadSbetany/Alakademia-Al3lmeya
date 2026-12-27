@@ -4,13 +4,13 @@ import { pageKey } from '@/lib/books'
 import { db } from '@/lib/db'
 import { createLocalStorage } from '@/lib/storage/local'
 import { createS3Storage } from '@/lib/storage/s3'
-import { cutPdf, testPdf } from '../../../scripts/test-pdf'
+import { cutPdf, longListPdf, testPdf } from '../../../scripts/test-pdf'
 import { subject } from '../academics/world'
 import { startBuiltServer } from '../setup/built-server'
 import { s3Variables, startS3Server } from '../storage/s3-server'
 import { newUpload, uploader } from './world'
 
-// The worker is a file of its own. Only the built site shows whether it and pdfjs are found there
+// The check runs in a process with a file of its own. Only the built site shows whether it and pdfjs are found there
 
 let cookie: string
 let subjectId: string
@@ -49,12 +49,14 @@ describe.each(['local', 's3'])('on the built site with the driver %s', (driver) 
     const { status, answer, lastPage } = await check(testPdf({ pages: 12, imageBytes: 100_000 }))
     expect([status, answer]).toEqual([200, { success: true, data: { pageCount: 12, pagesReady: 12 } }])
     expect(lastPage).toBeGreaterThan(100_000)
-  })
+  }, 30_000)
 
   it.each([
     ['damaged', cutPdf(testPdf({ pages: 12 }))],
     ['password', testPdf({ pages: 12, lock: { password: 'x' } })],
+    ['damaged', longListPdf()], // Ends the process of the check, and in the past also the site
   ])('a file is refused: %s', async (error, pdf) => {
     expect(await check(pdf)).toMatchObject({ status: 200, answer: { error: `books.${error}` }, lastPage: null })
-  })
+    expect((await fetch(`${server.url}/login`)).status).toBe(200)
+  }, 30_000)
 })
