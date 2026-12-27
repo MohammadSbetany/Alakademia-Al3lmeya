@@ -27,12 +27,13 @@ const FOLLOWS = { startDate: 'semester1Start', endDate: 'semester2End' } as cons
 
 /** With an `id` it changes that year. Without one it makes a new year, and the site goes to its page */
 export function AcademicYearForm({ id, initial }: { id?: string; initial: Partial<YearDates> }) {
-  const [dates, setDates] = useState(() => Object.fromEntries(FIELDS.map((f) => [f, initial[f] ?? ''])) as YearDates)
+  const shown = Object.fromEntries(FIELDS.map((f) => [f, initial[f] ?? ''])) as YearDates
+  const [dates, setDates] = useState(shown)
   const [mistakes, setMistakes] = useState<Partial<Record<keyof YearDates, string>>>({})
   const [saved, setSaved] = useState(false)
   const change = useChange<YearDates, unknown>(
     ({ confirmed, ...input }) =>
-      id ? updateAcademicYearAction({ ...input, id, confirmed }) : createAcademicYearAction(input),
+      id ? updateAcademicYearAction({ ...input, id, shown, confirmed }) : createAcademicYearAction(input),
     () => setSaved(true)
   )
 

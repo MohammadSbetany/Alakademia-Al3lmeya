@@ -18,6 +18,9 @@ import { groupWarnings, unconfirmed, warningsFor, type Warning, type WarningGrou
 
 // Years, subjects, classes, offerings and teachers (Requirements 2 to 6).
 
+/** Also a name with only invisible or other signs: nobody could read or open it on the pages */
+const isEmptyName = (name: string) => !/[\p{L}\p{N}]/u.test(name)
+
 /** Only the fields that change, for the audit entry. Null: nothing changes, so nothing is saved */
 function changes<T extends object>(before: T, after: T): { old: Partial<T>; new: Partial<T> } | null {
   const fields = (Object.keys(after) as (keyof T)[]).filter((field) => before[field] !== after[field])
@@ -25,6 +28,13 @@ function changes<T extends object>(before: T, after: T): { old: Partial<T>; new:
   const pick = (from: T) => Object.fromEntries(fields.map((field) => [field, from[field]])) as Partial<T>
   return { old: pick(before), new: pick(after) }
 }
+
+/**
+ * Another admin changed one of these fields since the page was opened, and saving would bring the old value
+ * back (20.13). `shown` is what the page showed. The Server Actions always send it.
+ */
+const isOldPage = <T extends object>(changed: { old: Partial<T> }, shown: T | undefined): boolean =>
+  shown !== undefined && (Object.keys(changed.old) as (keyof T)[]).some((f) => changed.old[f] !== shown[f])
 
 // ---- Academic years ----
 
@@ -47,7 +57,7 @@ export const createAcademicYear: Op<YearDates, { id: string }> = (ctx, input) =>
   })
 
 /** 2.10. Changes only the dates: no membership, enrollment or assignment (2.11) */
-export const updateAcademicYear: Op<YearDates & { id: string } & Confirmed> = (ctx, input) =>
+export const updateAcademicYear: Op<YearDates & { id: string; shown?: YearDates } & Confirmed> = (ctx, input) =>
   runChange(ctx, async (c) => {
     const before = await rows.findYearDates(c.tx, input.id)
     if (!before) return fail('academics.staleData')
@@ -57,6 +67,7 @@ export const updateAcademicYear: Op<YearDates & { id: string } & Confirmed> = (c
     if (await rows.yearOverlaps(c.tx, dates, input.id)) return fail('academics.yearsOverlap', 'startDate')
     const changed = changes(before, dates)
     if (!changed) return DONE
+    if (isOldPage(changed, input.shown)) return fail('academics.staleData')
 
     const count = await rows.countStudentsInSemesters(c.tx, input.id, changedSemesters(before, dates))
     const groups = groupWarnings(null, count > 0 ? [{ code: 'W7', params: { count } }] : [])
@@ -75,7 +86,7 @@ export const updateAcademicYear: Op<YearDates & { id: string } & Confirmed> = (c
 export const createSubject: Op<{ name: string }, { id: string }> = (ctx, input) =>
   runChange(ctx, async (c) => {
     const name = normalizeName(input.name)
-    if (!name) return fail('academics.subjectNameRequired', 'name')
+    if (isEmptyName(name)) return fail('academics.subjectNameRequired', 'name')
     if (await rows.subjectNameTaken(c.tx, name)) return fail('academics.subjectNameTaken', 'name')
     const id = await rows.insertSubject(c.tx, name)
     await recordChange(c, [{ action: 'subject_created', details: { subjectId: id, new: { name } } }])
@@ -92,7 +103,7 @@ export const updateSubject: Op<{ id: string; name?: string; stopped?: boolean }>
       name: input.name === undefined ? before.name : normalizeName(input.name),
       stopped: input.stopped ?? before.stopped,
     }
-    if (!after.name) return fail('academics.subjectNameRequired', 'name')
+    if (isEmptyName(after.name)) return fail('academics.subjectNameRequired', 'name')
     if (await rows.subjectNameTaken(c.tx, after.name, input.id)) return fail('academics.subjectNameTaken', 'name')
     const changed = changes(before, after)
     if (!changed) return DONE
@@ -138,7 +149,7 @@ export const createClass: Op<NewClass & Confirmed, { id: string }> = (ctx, input
   runChange(ctx, async (c) => {
     const { academicYearId, studyYear } = input
     const name = normalizeName(input.name)
-    if (!name) return fail('academics.classNameRequired', 'name')
+    if (isEmptyName(name)) return fail('academics.classNameRequired', 'name')
     const year = await loadYear(c.tx, academicYearId)
     if (!year) return fail('academics.staleData')
     const values = { name, academicYearId, studyYear }
@@ -283,7 +294,10 @@ export const removeClassSubject: Op<{ classSubjectId: string } & Confirmed> = (c
 type ClassValues = { name: string; academicYearId: string; studyYear: StudyYear }
 
 /** 4.7 to 4.11. The class keeps its subjects and students. In another academic year, its offerings go with it */
-export const updateClass: Op<{ id: string } & ClassValues & Confirmed> = (ctx, { id, confirmed, ...input }) =>
+export const updateClass: Op<{ id: string; shown?: ClassValues } & ClassValues & Confirmed> = (
+  ctx,
+  { id, confirmed, shown, ...input }
+) =>
   runChange(ctx, async (c) => {
     const state = (await loadClasses(c.tx, [id])).get(id)
     const year = await loadYear(c.tx, input.academicYearId)
@@ -292,9 +306,10 @@ export const updateClass: Op<{ id: string } & ClassValues & Confirmed> = (ctx, {
     const after: ClassValues = {
       name: normalizeName(input.name), academicYearId: year.id, studyYear: input.studyYear,
     }
-    if (!after.name) return fail('academics.classNameRequired', 'name')
+    if (isEmptyName(after.name)) return fail('academics.classNameRequired', 'name')
     const changed = changes(before, after)
     if (!changed) return DONE
+    if (isOldPage(changed, shown)) return fail('academics.staleData')
     if (await rows.classNameTaken(c.tx, after, id)) return fail('academics.classNameTaken', 'name')
 
     const newStudyYear = after.studyYear !== before.studyYear

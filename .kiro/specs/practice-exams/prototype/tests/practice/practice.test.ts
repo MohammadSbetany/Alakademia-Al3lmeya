@@ -1,14 +1,14 @@
-import { appendFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { db } from '@/lib/db'
-import { addQuestions, createExam, removeQuestion } from '@/lib/exams/operations'
-import { editQuestion, setHidden } from '@/lib/question-bank/operations'
-import { reportQuestion, setReportsClosed } from '@/lib/practice'
+import { addQuestions, createExam } from '@/lib/exams/operations'
+import { setHidden } from '@/lib/question-bank/operations'
+import { reportQuestion, savePractice, setReportsClosed } from '@/lib/practice'
+import { waitForKeys } from '@/lib/db/queries/rate-limits'
 import { reportPage } from '@/lib/db/queries/question-reports'
 import type { Outcome } from '@/lib/academics/change'
 import { toColumn } from '@/lib/academics/calendar'
-import { as, content, ok, published, question, school, T, user } from '../exams/world'
+import { as, ok, published, question, school, T, user } from '../exams/world'
 import { banks, errorOf, idsOf, later, LIMIT, listOf, made, make, NOW, pageOf, resultOf, save } from './help'
 
 const DURING = T('11-10T10:00')
@@ -21,85 +21,24 @@ const toDraft = (s: { admin: string }, examId: string, questionIds: string[], no
   addQuestions(as(s.admin, 'ADMIN', now), { examId, questionIds, confirmed: [] })
 
 describe('secrecy', () => {
-  it('a question that enters an exam closes older practice exams, and nothing says that it was not simply hidden', async () => {
-    const s = await school(2), ids = await bank(s, 5) // Every practice exam has all five
-    const stories = []
-    for (const [i, how] of (['hidden', 'exam'] as const).entries()) {
-      const id = s.students[i]
-      const done = await made(id, s.subjectId); ok(await save(id, done, [[1, 1]], true))
-      const open = await made(id, s.subjectId)
-      expect((await resultOf(id, done) as { details: object }).details).toHaveProperty('questions')
-      expect((await pageOf(id, open))!.state).toBe('OPEN')
-      let undo: () => Promise<unknown>
-      if (how === 'hidden') {
-        ok(await setHidden(as(s.admin, 'ADMIN', NOW), { id: ids[2], hidden: true }))
-        undo = () => setHidden(as(s.admin, 'ADMIN', NOW), { id: ids[2], hidden: false })
-      } else {
-        ok(await toDraft(s, s.midterm, [ids[3]]))
-        const row = await db.examQuestion.findFirstOrThrow({ where: { examId: s.midterm } })
-        undo = () => removeQuestion(as(s.admin, 'ADMIN', NOW), { examId: s.midterm, examQuestionId: row.id, take: true, confirmed: [] })
-      }
-      const result = await resultOf(id, done) as { details: unknown; correct: number }
-      const report = await reportQuestion(as(id, 'STUDENT', NOW), { practiceExamId: done, place: 1, text: 'خطأ' })
-      const list = await listOf(id)
-      stories.push(JSON.stringify([await pageOf(id, open), await save(id, open, [[1, 1]]), await save(id, open, [], true), result.details, report,
-        await make(as(id, 'STUDENT', NOW), s.subjectId), list.unfinished, list.submitted.length, list.total]))
-      const row = await db.practiceExam.findUniqueOrThrow({ where: { id: open } })
-      expect([row.submittedAt, row.correct, result.details]).toEqual([null, null, 'GONE'])
-      ok(await undo() as never)
-      expect((await pageOf(id, open))!.state).toBe('OPEN') // 3.7 says WHILE
-    }
-    expect(stories[0]).toBe(stories[1])
-    expect(stories[0]).toContain('practice.over')
-    expect(stories[0]).not.toContain(ids[2])
-  })
-
-  it('also finds the text of an old version, and a near-copy', async () => {
-    const s = await school(1), [first] = await bank(s, 5), id = s.students[0]
-    const open = await made(id, s.subjectId)
-    const old = (await db.questionVersion.findFirstOrThrow({ where: { questionId: first } })).text
-    ok(await editQuestion(as(s.admin, 'ADMIN', NOW), { id: first, seenVersion: 1, content: content('نص جديد تمامًا'), addAnyway: true }))
-    expect((await pageOf(id, open))!.state).toBe('OPEN') // 3.8: an edit alone changes nothing
-    const copy = await question(as(s.admin, 'ADMIN', NOW), s.subjectId, content(`${old} `.replace(' ', '  ') + 'َ'))
-    expect((await pageOf(id, open))!.state).toBe('OPEN')
-    ok(await toDraft(s, s.midterm, [copy]))
-    expect((await pageOf(id, open))!.state).toBe('OVER')
-  })
-
-  it('new practice exams never contain a question of a draft, a demo exam or a published exam', async () => {
-    const s = await school(1), ids = await bank(s, 30), id = s.students[0]
-    const demo = ok(await createExam(as(s.admin, 'ADMIN', NOW), { id: randomUUID(), offeringId: s.offeringId, name: 'تجريبي', type: 'DEMO', percentage: null })).id
-    ok(await toDraft(s, demo, ids.slice(0, 5)))
-    const inMidterm = await published(s, 5), secret = new Set([...ids.slice(0, 5), ...inMidterm])
-    let last: string | null = null
-    for (let i = 0; i < 15; i++) {
-      last = await made(id, s.subjectId, 20, NOW, last)
-      expect((await idsOf(last)).filter((q) => secret.has(q))).toEqual([])
-    }
-    expect(ok(await make(as(id, 'STUDENT', NOW), s.subjectId, 30, last))).toEqual({ ask: 'FEWER', count: 25 })
-    expect((await idsOf(await made(id, s.subjectId, 5, T('11-12T12:00'), last))).length).toBe(5)
-  })
-
-  it('at the same moment: a practice exam is created or submitted, and its question enters an exam', async () => {
-    const s = await school(24), ids = await bank(s, 5), seen = { before: 0, after: 0, submitted: 0, refused: 0 }
-    const row = async () => db.examQuestion.findFirst({ where: { examId: s.midterm, state: 'IN' } })
-    for (const [i, id] of s.students.entries()) {
-      const creates = i % 2 === 0, open = creates ? null : await made(id, s.subjectId), wait = () => new Promise((r) => setTimeout(r, Math.random() * 12))
-      const [mine] = await Promise.all([
-        wait().then((): Promise<Outcome<unknown>> => creates ? make(as(id, 'STUDENT', NOW), s.subjectId) : save(id, open!, [[1, 1]], true)),
-        wait().then(async () => ok(await toDraft(s, s.midterm, [ids[i % 5]]))),
-      ])
-      if (creates) {
-        if (mine.success) { seen.before++; expect((await pageOf(id, (mine.data as { id: string }).id))!.state).toBe('OVER') }
-        else { seen.after++; expect(errorOf(mine)).toBe('practice.notEnough') }
-      } else {
-        const p = await db.practiceExam.findUniqueOrThrow({ where: { id: open! } })
-        if (mine.success) { seen.submitted++; expect((await resultOf(id, open!) as { details: unknown }).details).toBe('GONE') }
-        else { seen.refused++; expect([errorOf(mine), p.correct]).toEqual(['practice.over', null]) }
-      }
-      ok(await removeQuestion(as(s.admin, 'ADMIN', NOW), { examId: s.midterm, examQuestionId: (await row())!.id, take: true, confirmed: [] }))
-    }
-    appendFileSync('measurements.txt', `same moment ${JSON.stringify(seen)}\n`)
+  it('no response says that a question is hidden, or in a draft, a demo exam or a published exam', async () => {
+    const s = await school(1), ids = await bank(s, 5), id = s.students[0], admin = as(s.admin, 'ADMIN', NOW), fixed = randomUUID()
+    const done = await made(id, s.subjectId); ok(await save(id, done, [[1, 1]], true))
+    const open = await made(id, s.subjectId); ok(await save(id, open, [[1, 1]]))
+    const responses = async () => JSON.stringify([await pageOf(id, open), await save(id, open, [[1, 1]]), await resultOf(id, done), await resultOf(id, open),
+      await listOf(id), await make(as(id, 'STUDENT', NOW), s.subjectId, 5, null, fixed),
+      await reportQuestion(as(id, 'STUDENT', NOW), { practiceExamId: done, place: 1, text: '' })])
+    const before = await responses()
+    for (const q of ids) expect(before).not.toContain(q)
+    const demo = ok(await createExam(admin, { id: randomUUID(), offeringId: s.offeringId, name: 'تجريبي', type: 'DEMO', percentage: null })).id
+    ok(await toDraft(s, demo, ids.slice(0, 2))); expect(await responses()).toBe(before)
+    ok(await toDraft(s, s.midterm, ids.slice(1, 4))); expect(await responses()).toBe(before)
+    await published(s, 1); expect(await responses()).toBe(before)
+    ok(await setHidden(admin, { id: ids[4], hidden: true })); expect(await responses()).toBe(before)
+    // New ones: exam questions are in, the hidden one is out
+    const next = await idsOf(await made(id, s.subjectId, 5, NOW, open))
+    expect([next.includes(ids[4]), ids.slice(0, 4).every((q) => next.includes(q))]).toEqual([false, true])
+    expect(ok(await save(id, done, [], true))).toEqual({ state: 'SUBMITTED' })
   })
 
   it('no response before the submission changes when only the correct answers change', async () => {
@@ -131,23 +70,44 @@ describe('secrecy', () => {
 })
 
 describe('an open exam, and permissions', () => {
-  it('closes only its subject, only for its students, and not for a demo exam', async () => {
+  it('from its start saves and shows nothing in its subject, and gives everything back at its end', async () => {
     const s = await school(1), id = s.students[0]; await bank(s, 12)
-    const mine = await made(id, s.subjectId, 5, later(-2, DURING))
+    const done = await made(id, s.subjectId, 5, later(-3, DURING)); ok(await save(id, done, [[1, 1]], true, later(-3, DURING)))
+    const open = await made(id, s.subjectId, 5, later(-2, DURING)); ok(await save(id, open, [[1, 1]], false, later(-2, DURING)))
     await published(s, 3) // 09:00 to 12:00
-    const other = await banks(1, 0) // A student without this offering, in another class
-    const k2 = await db.enrollment.findFirstOrThrow({ where: { studentId: other.studentId } })
-    const second = await db.offering.findUniqueOrThrow({ where: { id: k2.offeringId } })
-    await db.offering.update({ where: { id: second.id }, data: { subjectId: s.subjectId } })
-    expect(errorOf(await make(as(id, 'STUDENT', DURING), s.subjectId, 5, mine))).toBe('practice.openExam')
-    expect((await pageOf(id, mine, DURING))!.state).toBe('CLOSED')
-    expect(errorOf(await save(id, mine, [[1, 1]], true, DURING))).toBe('practice.openExam')
-    expect((await listOf(id, DURING)).unfinished.length).toBe(1)
+    const other = await banks(1, 0) // A student of another class with the same subject
+    await db.offering.updateMany({ where: { enrollments: { some: { studentId: other.studentId } } }, data: { subjectId: s.subjectId } })
+    const rows = async () => JSON.stringify([await db.practiceExam.findMany({ where: { studentId: id }, orderBy: { id: 'asc' } }),
+      await db.practiceQuestion.findMany({ where: { practiceExam: { studentId: id } }, orderBy: [{ practiceExamId: 'asc' }, { place: 'asc' }] }), await db.questionReport.count()])
+    const before = await rows(), START = T('11-10T09:00'), texts = (await db.questionVersion.findMany({ select: { text: true } })).map((v) => v.text)
+    for (const now of [START, DURING, new Date(T('11-10T12:00').getTime() - 1)]) {
+      const me = as(id, 'STUDENT', now)
+      const operations = [await make(me, s.subjectId, 5, open), await save(id, open, [[2, 2]], false, now), await save(id, open, [[2, 2]], true, now), await save(id, done, [], true, now),
+        await reportQuestion(me, { practiceExamId: done, place: 1, text: 'خطأ' })]
+      expect(operations.map(errorOf)).toEqual(Array(5).fill('practice.openExam'))
+      const pages = [await pageOf(id, open, now), await pageOf(id, done, now), await resultOf(id, open, now), await resultOf(id, done, now)], list = await listOf(id, now)
+      expect(pages.map((p) => p!.state)).toEqual(Array(4).fill('CLOSED'))
+      expect([list.unfinished.length, list.submitted.map((p) => p.correct)]).toEqual([1, [null]])
+      for (const text of texts) expect(JSON.stringify([operations, pages, list])).not.toContain(text)
+    }
+    // A request that arrived before the start and got the lock after it (7.8)
+    for (const work of [(c: ReturnType<typeof as>) => savePractice(c, { id: open, answers: [[2, 2]], submit: true }), (c: ReturnType<typeof as>) => make(c, s.subjectId, 5, open)]) {
+      let now = new Date(START.getTime() - 1), waiting: Promise<Outcome<unknown>>
+      await db.$transaction(async (tx) => {
+        await waitForKeys(tx, [`practice:${id}`])
+        waiting = work(as(id, 'STUDENT', () => now))
+        await new Promise((r) => setTimeout(r, 150))
+        now = START
+      })
+      expect(errorOf(await waiting!)).toBe('practice.openExam')
+    }
+    expect(await rows()).toBe(before)
     expect(errorOf(await make(as(other.studentId, 'STUDENT', DURING), s.subjectId))).toBe('saved') // 2.6
-    expect((await pageOf(id, mine, T('11-10T12:00')))!.state).toBe('OPEN') // 2.7
+    const END = T('11-10T12:00') // 2.7
+    expect([(await pageOf(id, open, END))!.state, (await resultOf(id, done, END))!.state, (await listOf(id, END)).submitted[0].correct === null]).toEqual(['OPEN', 'SUBMITTED', false])
     // The same exam as a demo exam closes nothing
     await db.$executeRaw`UPDATE exams SET type = 'DEMO', name = 'تجريبي', percentage = 0 WHERE id = ${s.midterm}::uuid`
-    expect((await pageOf(id, mine, DURING))!.state).toBe('OPEN')
+    expect((await pageOf(id, open, DURING))!.state).toBe('OPEN')
   })
 
   it('gives one answer for a foreign ID, an unknown ID and a subject by mistake', async () => {

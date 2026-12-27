@@ -402,6 +402,22 @@ describe('recordChange', () => {
     await record(admin, { studentId: student, reason })
     expect((await entriesOf(student))[0].details).toEqual({ studentId: student, reason: expected })
   })
+
+  // Admin can type or paste a phone number into the name of a class or subject too
+  it('hides them in every other text, at any depth, but not in IDs', async () => {
+    const student = await user('STUDENT')
+    const classId = '01234567-1234-4123-8123-012345678901'
+    const details = (name: string) => ({
+      studentId: student,
+      new: { name, date: '2026-12-27', subjects: [{ subjectId: classId }] },
+      warnings: [{ code: 'W1', params: { count: 4, subjects: ['فقه', name] } }],
+    })
+    await runChange(at(admin, '2030-10-01'), async (change) => {
+      await recordChange(change, [{ action: 'class_created', details: details('صف 0599123456') }])
+      return SAVED
+    })
+    expect((await entriesOf(student))[0].details).toEqual(details('صف …'))
+  })
 })
 
 it('uses the day in Hebron in the test helper', () => {

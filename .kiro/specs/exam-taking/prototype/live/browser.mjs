@@ -85,8 +85,6 @@ try {
   await q.getByText('متابعة الامتحان').click(); await q.getByRole('radio').first().waitFor()
   await p2.getByRole('button', { name: 'التالي' }).click(); await p2.getByRole('radio').first().click()
   check('6.8 the first device shows the end of its session and stays', await sees(p2, 'انتهت صلاحية الجلسة') && p2.url().includes('/attempt'))
-  const log = await one(`select action, ip_address, details from audit_logs where user_id = $1 and action like 'exam_attempt%' order by created_at`, w.students[0].id)
-  check('P1 the audit log has the new login', log.map((l) => l.action).join() === 'exam_attempt_started,exam_attempt_continued', log.map((l) => l.ip_address).join())
   await p2.getByRole('link', { name: 'تسجيل الدخول' }).click(); await p2.waitForURL('**/login**'); await login(p2, 0); await p2.waitForURL(link)
   await p2.getByText('متابعة الامتحان').click(); await p2.getByRole('radio').first().waitFor()
   await p2.waitForFunction(() => document.querySelector('[data-save]').textContent === 'تم الحفظ')

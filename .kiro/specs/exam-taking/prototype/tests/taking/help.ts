@@ -15,13 +15,13 @@ export async function yes<X>(run: (confirmed: string[]) => Promise<Outcome<X>>):
   return ok(await run(first.warnings.map((g) => g.fingerprint)))
 }
 export const start = (ctx: ChangeContext, examId: string, intro: Parameters<typeof startAttempt>[1]['intro'] = [], arrivedAt = ctx.clock()) =>
-  startAttempt(ctx, { examId, arrivedAt, loginAt: null, intro })
+  startAttempt(ctx, { examId, arrivedAt, intro })
 type Running = Extract<AttemptState, { state: 'RUNNING' }>
 export const running = (s: AttemptState): Running => { if (s.state !== 'RUNNING') throw new Error(JSON.stringify(s)); return s }
 
 /** A page of the browser: knows its number and tag, and counts its choices */
 export async function page(ctx: ChangeContext, attemptId: string) {
-  const opened = running(ok(await openAttempt(ctx, { attemptId, arrivedAt: ctx.clock(), loginAt: null })))
+  const opened = running(ok(await openAttempt(ctx, { attemptId, arrivedAt: ctx.clock() })))
   let place = 0
   const p = {
     number: opened.page!, tag: opened.tag, questions: opened.questions!, answers: opened.answers!, left: opened.left,

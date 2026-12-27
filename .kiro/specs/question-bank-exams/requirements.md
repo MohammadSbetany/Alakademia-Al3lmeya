@@ -429,7 +429,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 12.5 THE system SHALL NOT send a student any question of an exam before the student starts it (the questions of Requirement 16 are not questions of the exam), or, before the exam is released and visible to this student (12.3), the correct answers, the difficulty or whether an answer is right; this SHALL apply to pages, actions, routes, error messages, file names and addresses
 
-12.6 THE system SHALL leave out of practice exams every hidden question, and every question that is in an exam that is neither cancelled nor released, also in a draft or a demo exam, until all exams with this question are released; a draft SHALL count until its semester ends, or until its own end if this is later; for a student with a makeup exam that has not ended, the questions of that exam SHALL stay out too; a question that is similar to a question left out for an exam (3.8) SHALL stay out as well, so that a near-copy shows no answer
+12.6 THE system SHALL leave every hidden question out of new practice exams, and no other question: a practice exam MAY contain questions of a draft, a published or a demo exam (owner, 2026-12-27). 12.5 applies to the exam, not to practice exams; no response of a practice exam SHALL say that a question is in an exam
 
 12.7 THE system SHALL NOT write question texts, options or correct answers in application logs or audit entries
 
@@ -553,7 +553,7 @@ The project owner answered or accepted these on 2026-12-27.
 | # | Question | Decision |
 |---|----------|--------------------|
 | 1 | Who sets the date and time of the midterm, the final and other exams with a percentage? | Only admin sets the dates. Teachers choose the questions, points and duration, and publish the exam |
-| 2 | A teacher writes a new question for an exam. Does it also go into the question bank of the subject? | Yes. Other teachers can then use it, and practice exams can use it after the results are released |
+| 2 | A teacher writes a new question for an exam. Does it also go into the question bank of the subject? | Yes. Other teachers can then use it, and practice exams can use it at once (12.6) |
 | 3 | A student is ill on the last day of an exam. How long can the student still ask for a makeup exam? The results must wait during this time, because they show the answers | 24 hours after the exam ends. Results also wait while a request has no decision. Demo exams do not wait 24 hours |
 | 4 | The results are already visible, and admin then gives a student a makeup exam. Do we hide the results and answers from all students again until it ends? | No. They stay visible (12.1, 12.3) |
 | 5 | Admin gives a makeup exam to a student who already started the exam, for example because the internet stopped. Which attempt counts? | The new one, if the student starts it. The old one stays in the history |

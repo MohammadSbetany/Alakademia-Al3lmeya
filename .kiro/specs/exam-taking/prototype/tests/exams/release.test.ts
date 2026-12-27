@@ -121,7 +121,7 @@ describe('12.1 and 12.3: once released, it stays released', () => {
     expect(result(await publishExam(admin(s, '11-15T10:00'), { examId: s.midterm }))).toBe('exams.endPassed')
     expect(await newEnd(s, '11-15T10:00', '11-30T12:00')).toBe('W30')
     ok(await publishExam(admin(s, '11-15T11:00'), { examId: s.midterm }))
-    expect((await released(s.midterm, '11-15T11:00')).released).toBe(true) // The text of 12.1. See P1
+    expect((await released(s.midterm, '11-15T11:00')).released).toBe(false) // P1 of question-bank-exams
   })
 })
 
