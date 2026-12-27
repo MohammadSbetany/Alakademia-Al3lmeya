@@ -146,10 +146,10 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Opus. **Needs:** phase 4; AS 61 (`afterCommit`).
 
-- [ ] 11. Build the frame `withGradeEffects()` and `lockSubjects()`
+- [x] 11. Build the frame `withGradeEffects()` and `lockSubjects()`
   - Change, compare before and after, W49 to W52, roll back without a confirmation, `USED` rows, ended releases, one entry for each student, names of others removed. `settleStudents()` goes to `c.afterCommit` and is empty for now (C4).
   - Design: §5.1, §5.2, §6.1, §6.3, §14. Prototype: `lib/grades/effects.ts`, `lockSubjects` in `operations.ts`
-  - Files: `src/lib/grades/effects.ts`, `src/lib/grades/operations.ts`, `src/lib/grades/automatic.ts`, `tests/integration/grades/effects.test.ts`
+  - Files: `src/lib/grades/effects.ts`, `src/lib/grades/locks.ts`, `src/lib/grades/automatic.ts`, `src/lib/db/queries/grade-changes.ts`, `tests/integration/grades/effects.test.ts`
   - Tests: each warning with and without confirmation; other grades give the dialog again; a failed audit entry saves nothing; no phone, ID number, question or answer in an entry
   - _Requirements: 1.3, 7.2, 7.3, 15.2, 15.5, 15.6_
 

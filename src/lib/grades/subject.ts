@@ -80,7 +80,7 @@ export function resultNow(e: EnrollmentFact, part: Part): PartGrade | null {
 }
 
 /** Requirement 8.1 to 8.4 */
-function movedGrade(e: EnrollmentFact, part: Part): PartGrade | null {
+export function movedGrade(e: EnrollmentFact, part: Part): PartGrade | null {
   const old = e.transferredFrom
   if (!old || old.mistake || part.type === 'ADDITIONAL') return null
   const oldPart = partsOf(old.offering).find((p) => p.type === part.type)

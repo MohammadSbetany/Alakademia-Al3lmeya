@@ -36,6 +36,7 @@ src/lib/grades/
 ├── situation.ts        # Requirement 10: who passed, who waits. Pure
 ├── student-view.ts     # Everything for a student. Pure
 ├── staff-view.ts       # Rows for a teacher and for admin. Pure
+├── locks.ts            # lockSubjects. Its own file, so that effects.ts and operations.ts do not import each other
 ├── effects.ts          # The frame of D7
 ├── operations.ts       # Percentages, pass mark, admin grade, release, decisions
 ├── activities.ts       # saveActivities
@@ -43,6 +44,7 @@ src/lib/grades/
 └── recitations.ts      # Semester recitation, required hizb
 src/lib/db/queries/
 ├── grade-facts.ts      # The only reader of the grade tables for a calculation
+├── grade-changes.ts    # The locks and every write of the grade tables
 ├── student-grades.ts   # The two pages of the student. Student pages import only this one
 ├── grade-lists.ts      # Lists of admin and dashboard numbers
 └── grade-pages.ts      # History, release page, recitation pages (not in the prototype)
@@ -556,10 +558,15 @@ export const samePoints = (a: Pick<PartGrade, 'points' | 'total' | 'attemptId' |
 
 Every change of a grade after the locks (§6) runs in `withGradeEffects(c, scope, options, change)`:
 
+0. Refuse every role but admin with an exception: the warnings have names and grades of other students.
 1. Load the facts of the scope: every enrollment of the offering, or of the academic year for a new pass mark, or one enrollment, and always the enrollments that a transfer took from them.
 2. Make the change.
-3. Load the facts again.
-4. For released enrollments, old ones before those that take from them: write new `USED` points for the exams in `refresh`, that is the exam that this change is about. Other exams keep theirs (3.7).
+3. Load the facts again, with the same moment as in step 1. Otherwise an exam whose results come out in between looks like an effect of this change.
+4. For released enrollments, old ones before those that take from them: write new `USED` points for the exams in `refresh`, that is the exam that this change is about. Other exams keep theirs (3.7). More rules, which the prototype did not have:
+   - With `recalculated` (percentages, corrected exams), another attempt or a moved grade than the one in `USED` is not taken: it goes on waiting on the list of 7.5 until admin decides (7.6). Only when the moved grade in use is gone, for example because the exam of the old class was cancelled, the next source counts.
+   - A moved grade that follows its old exam stays the moved grade, also when an own result waits.
+   - A part that had 0% and counts now takes the present result. An old `USED` row can be from an earlier release.
+   - Nothing is written for a release that ends in the same change.
 5. A released grade with a missing part ends its release (7.3).
 6. Compare before and after. Build W49 to W52. Not confirmed: return the warnings, and `runChange()` rolls everything back, also step 2.
 7. Write the audit entries, the `USED` rows and the ended releases.
@@ -590,7 +597,7 @@ W49 to W51 count students, not enrollments. The dialog, the fingerprints and the
 | `endRelease`, without W49 (6.10) | - | `subject_grade_release_ended` |
 | Spec 6: `createExam`, `addQuestions`, `copyQuestions`, `addNewQuestion`, `removeQuestion`, `setPoints`, `correctQuestion`, `cancelExam`, `restoreExam`, `unpublishExam` | this exam | `subject_grade_recalculated` |
 
-Every operation that makes a final grade partial also writes `subject_grade_release_ended`.
+Every operation that makes a final grade partial also writes `subject_grade_release_ended`, also for the open release of a student who left.
 
 Spec 6 calls it through `withExamEffects()` in `exams/access.ts`, in place of `stopFor()`. The warnings of spec 6 and W49 to W52 are one dialog. For a teacher and for demo exams it does what `stopFor()` did: W35 stops a teacher before any grade can be visible.
 
@@ -602,7 +609,7 @@ export async function withExamEffects<T, Other extends { success: false } = neve
   change: () => Promise<Outcome<T> | Other>, log: (confirmed: WarningGroup[], saved: T) => Promise<void>
 ): Promise<Outcome<T> | Other> {
   if (c.role === 'ADMIN' && exam.type !== 'DEMO') {
-    return withGradeEffects<T, Other>(c, await enrollmentsOf(c, { offeringId: exam.offeringId }), { groups, confirmed, refresh: [exam.id], recalculated: true, log }, change)
+    return withGradeEffects<T, Other>(c, { offeringId: exam.offeringId }, { groups, confirmed, refresh: [exam.id], recalculated: true, log }, change)
   }
   const stopped = stopFor(c, groups, confirmed)
   if (stopped) return stopped
@@ -624,17 +631,7 @@ export async function withExamEffects<T, Other extends { success: false } = neve
 | Changes of AS | `academic-structure` only |
 | Semester recitation | user row → the unique index decides; students are sorted. A change of admin locks its row |
 
-```typescript
-export async function lockSubjects(c: Change, where: { offeringIds: string[] } | { academicYearId: string } | { studentId: string }): Promise<void> {
-  const ids = 'offeringIds' in where ? where.offeringIds : []
-  const yearId = 'academicYearId' in where ? where.academicYearId : null, studentId = 'studentId' in where ? where.studentId : null
-  await c.tx.$queryRaw`SELECT 1 FROM subjects WHERE id IN (
-      SELECT o.subject_id FROM offerings o WHERE o.id = ANY(${ids}::uuid[]) OR o.academic_year_id = ${yearId}::uuid
-        OR o.id IN (SELECT e.offering_id FROM enrollments e WHERE e.student_id = ${studentId}::uuid))
-    ORDER BY id FOR NO KEY UPDATE`
-  c.now = c.clock(); c.today = hebronDay(c.now)
-}
-```
+`lockSubjects(c, where)` in `locks.ts` locks the subjects of offerings or of an academic year, and reads the time again. Task 20 adds the subjects of one student, `FOR SHARE`.
 
 - The time is read again after the lock, so a release that waited uses the present state of the exams.
 - **No circle:** nothing that holds a subject row asks for `academic-structure`. This is why automatic results run after the commit and not inside the change.
