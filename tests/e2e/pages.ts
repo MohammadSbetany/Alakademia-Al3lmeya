@@ -241,6 +241,13 @@ export const PAGES: PageRow[] = [
     path: ({ own }) => `/admin/lectures/${own.lecture}/edit`,
     heading: messages.lectures.new.edit,
   },
+  { folder: 'admin/recitations', allow: 'ADMIN', heading: messages.semesterRecitation.title },
+  {
+    folder: 'admin/offerings/[id]/activities',
+    allow: 'ADMIN',
+    path: ({ offering }) => `/admin/offerings/${offering}/activities`,
+    heading: messages.grades.activitiesTitle,
+  },
   {
     folder: 'admin/offerings/[id]/lectures/add',
     allow: 'ADMIN',
@@ -355,6 +362,18 @@ export const PAGES: PageRow[] = [
     allow: 'TEACHER',
     path: ({ own }) => `/teacher/offerings/${own.offering}`,
     heading: ({ own }) => own.subjectName,
+  },
+  {
+    folder: 'teacher/offerings/[id]/activities',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/offerings/${own.offering}/activities`,
+    heading: messages.grades.activitiesTitle,
+  },
+  {
+    folder: 'teacher/offerings/[id]/recitations',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/offerings/${own.offering}/recitations`,
+    heading: messages.semesterRecitation.title,
   },
   {
     folder: 'teacher/offerings/[id]/students/[studentId]/recitation',
