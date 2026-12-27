@@ -141,7 +141,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 4.4 THE command of 8.1 SHALL check at the public address the headers of FA: Content-Security-Policy with a new nonce for each request, Strict-Transport-Security, X-Content-Type-Options, Referrer-Policy, Permissions-Policy and `private, no-store` on a page
 
-4.5 THE host SHALL pass on the public host name, so that the check of the origin accepts the own site and refuses every other one; THE command of 8.1 SHALL check both with a request that changes nothing
+4.5 THE host SHALL pass on the public host name, and replace an `X-Forwarded-Host` of the visitor, so that the check of the origin accepts the own site and refuses every other one; THE command of 8.1 SHALL check both with a request that changes nothing
 
 4.6 THE server of the site and the database SHALL NOT be reachable from the internet except through the proxy; the connection to a database on another computer SHALL be encrypted and check the certificate
 
