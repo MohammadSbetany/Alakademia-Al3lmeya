@@ -19,7 +19,7 @@ export const SPLIT_LIMITS = {
   stepMs: 15_000,
   /** Work for opening the file, and then for each page. A cut file of 150 MB keeps pdfjs busy for minutes */
   patienceMs: 30_000,
-  /** 2 KB can have a million pages, and each one becomes a file. The largest real books have about 500 */
+  /** 500 MB have room for a million small pages, and each one becomes a file. The largest real books have about 500 */
   pages: 10_000,
   /** For the objects of pdfjs */
   heapMb: 1024,
