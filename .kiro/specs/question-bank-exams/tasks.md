@@ -164,7 +164,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: standard; duplicate (also hidden) and similar with `addAnyway`; 30 rounds of equal questions in parallel; two editors; no change, no version; versions and keys never change; teacher hides only own questions; no text in any audit entry; a refused action is in the secrecy test
   - _Requirements: 3.1, 3.3, 3.7, 3.8, 4.1, 4.3, 4.5, 4.7, 4.8, 12.7, 14.1, 14.2, 14.7, 15.1, 15.2, 15.3, 15.5_
 
-- [ ] 12. Add the bank queries and the search cookie
+- [x] 12. Add the bank queries and the search cookie
   - `bankPage`, `randomQuestions`, the counts per subject, one question with its versions and exams, the banks of a teacher. The search words are in a cookie, not in the URL (§3.3); logout deletes it (F8).
   - Design: §3.3, §9, §12. Prototype: `src/lib/db/queries/question-bank.ts`, `tests/exams/speed.test.ts`; model `src/lib/accounts/search-cookie.ts`. Missing: counts, versions, teacher list, cookie
   - Files: `src/lib/db/queries/question-bank.ts`, `src/lib/question-bank/search-cookie.ts`, `src/app/actions/question-bank.ts`, `src/app/actions/auth.ts`, `tests/integration/question-bank/queries.test.ts`, `speed.test.ts`, `tests/integration/logout.test.ts`

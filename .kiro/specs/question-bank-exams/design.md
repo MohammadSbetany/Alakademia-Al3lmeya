@@ -523,7 +523,7 @@ Measured with 100,000 questions in 20 banks, 5,000 of them in this bank, and 6,0
 
 `pg_trgm` saves 1 ms, needs 110 MB for its index and does not help with two letters. It is a trusted extension that most hosts offer, but the site does not need it, so a host without it is no problem.
 
-The search words are not in the URL. They go into a cookie of the page like those of the account list (`search-cookie.ts`), because they are parts of question texts and addresses end up in logs (12.7).
+The search words are not in the URL. They go into a cookie of the page like those of the account list (`search-cookie.ts`), because they are parts of question texts and addresses end up in logs (12.7). One cookie for each area, `admin-question-search` and `teacher-question-search`, with the ID of the bank, so a search does not go on in another bank. The filters are in the URL (`filter.ts`). `actions/auth.ts` imports the cookie file itself and not the index: the logout button is on student pages, which must not reach the correct answers (§9).
 
 ### 3.4 Font
 
@@ -987,7 +987,7 @@ W27 to W36 join `WarningParams` of AS §5.3. W27 and W32 have a date, the others
 |-------|--------------|
 | Table | Correct answer and difficulty are only in `answer_keys` (D5) |
 | Type | `StudentQuestion` has no field for them. The student components accept only this type |
-| Files | Only `question-bank.ts`, `exam-pages.ts` and the operations read `answer_keys`. A test searches `src/` and compares with this list, and follows all imports from the student pages and student queries: none may reach one of these files |
+| Files | Only `question-bank.ts`, `question-versions.ts`, `question-imports.ts` and `exam-pages.ts` read `answer_keys` or the items of a preview. A test searches `src/` and compares with this list, and follows all imports from the student pages and student queries: none may reach one of these files |
 | Behaviour | The test below |
 
 ```typescript
@@ -1152,7 +1152,7 @@ A = allowed, F = forbidden (page `/403`, or the text of AS 20.2), W = the texts 
 | `requestMakeup` | F | F | F | A, own exam | L |
 | Wrong ID | N, action `staleData` | F | F | F | L |
 
-Queries for teachers have the right inside the query, as in AS §11. What each role gets:
+Queries for teachers have the right inside the query, as in AS §11. This also counts for the exam that is being filled: `bankPage` marks "موجود في الامتحان" only when the viewer may open this exam, because otherwise the ID of a draft in the address would tell its questions. `randomQuestions` takes only the ID of the exam and finds subject and offering itself. What each role gets:
 
 | View | Not included |
 |------|--------------|

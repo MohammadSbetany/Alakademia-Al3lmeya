@@ -14,6 +14,8 @@ import {
   type AuthError,
   type LoginResult,
 } from '@/lib/auth'
+// Not from the index: student pages have the logout button, and must not reach the correct answers
+import { deleteQuestionSearches } from '@/lib/question-bank/search-cookie'
 import { getTrustedIpAddress, logUnexpectedError } from '@/lib/security'
 
 // A field that is missing, or that is a file, counts as empty
@@ -49,6 +51,7 @@ export async function logoutUser(): Promise<void> {
   // Can be a phone number, and the next person may use the same browser
   await saveAccountSearch('')
   await saveTeacherSearch('')
+  await deleteQuestionSearches()
   redirect('/login', RedirectType.replace)
 }
 

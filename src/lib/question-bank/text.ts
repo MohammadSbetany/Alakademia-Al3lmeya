@@ -41,9 +41,9 @@ export function questionKeys({ text, options }: QuestionTexts): QuestionKeys {
   }
 }
 
-/** Every word must be found somewhere. Empty: no search */
+/** Every word must be found somewhere. Empty: no search. PostgreSQL cannot store \0 */
 export const searchWords = (query: string): string[] =>
-  [...new Set(looseText(query).split(' ').filter(Boolean))].slice(0, 10)
+  [...new Set(looseText(query.replaceAll('\0', ' ')).split(' ').filter(Boolean))].slice(0, 10)
 
 /** 3.4 and 3.3: options that look the same. Tashkeel makes a difference */
 export const hasEqualOptions = (options: readonly string[]): boolean => new Set(options.map(exact)).size < options.length

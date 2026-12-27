@@ -1,8 +1,12 @@
 'use server'
 
+import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { authorizeChange, changeInput, fail, runAction, type Outcome } from '@/lib/academics'
-import { createQuestion, editQuestion, setHidden, type SaveOutcome } from '@/lib/question-bank'
+import { requireAuth, requireRole } from '@/lib/auth'
+import {
+  bankPath, createQuestion, editQuestion, readBankView, saveQuestionSearch, setHidden, type SaveOutcome,
+} from '@/lib/question-bank'
 
 const { id } = changeInput
 
@@ -38,4 +42,21 @@ export async function setHiddenAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN', 'TEACHER'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, hiddenQuestion, raw, setHidden)
+}
+
+// A field that is missing, or that is a file, counts as empty
+const searchForm = z.object({ subjectId: id, search: z.string().catch('') })
+
+/** The words are parts of questions, so they go into a cookie and not into the address. The page checks the rights */
+export async function searchQuestionsAction(form: FormData): Promise<void> {
+  const { user } = await requireAuth()
+  requireRole(user, ['ADMIN', 'TEACHER'])
+
+  const area = user.role === 'ADMIN' ? 'admin' : 'teacher'
+  const fields = Object.fromEntries(form)
+  const { subjectId, search } = searchForm.parse(fields)
+  const showAll = form.has('all')
+  await saveQuestionSearch(area, subjectId, showAll ? '' : search)
+  // A new search starts on the first page
+  redirect(bankPath(area, subjectId, showAll ? {} : { ...readBankView(fields), page: 1 }))
 }

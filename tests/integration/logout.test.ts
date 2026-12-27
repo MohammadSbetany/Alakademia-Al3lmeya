@@ -14,6 +14,7 @@ import { readAccountSearch, readTeacherSearch, saveAccountSearch, saveTeacherSea
 import { createSession, readSessionCookie, requireAuth, setSessionCookie, validateSession } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { messages } from '@/lib/i18n'
+import { readQuestionSearch, saveQuestionSearch } from '@/lib/question-bank'
 import { findSecrets } from './setup/no-secrets'
 import { createUser, newPerson } from './setup/people'
 
@@ -55,6 +56,20 @@ describe('logout', () => {
     expect(setCookieHeader()).not.toContain('0598887777')
     expect(setCookieHeader()).toMatch(/teacher-search=; Path=\/admin\/offerings; Expires=Thu, 01 Jan 1970/)
     expect(setCookieHeader()).toMatch(/account-search=; Path=\/admin\/accounts; Expires=Thu, 01 Jan 1970/)
+  })
+
+  it('forgets the searches in the question banks, which are parts of questions', async () => {
+    await logIn('TEACHER')
+    await saveQuestionSearch('admin', 'a', 'word')
+    await saveQuestionSearch('teacher', 'b', 'word')
+    expect(await redirectOf(logoutUser)).toBe('/login')
+    expect(await readQuestionSearch('admin', 'a')).toBe('')
+    expect(await readQuestionSearch('teacher', 'b')).toBe('')
+    expect(setCookieHeader()).not.toContain('word')
+    for (const area of ['admin', 'teacher']) {
+      const gone = `${area}-question-search=; Path=/${area}/question-bank; Expires=Thu, 01 Jan 1970`
+      expect(setCookieHeader()).toContain(gone)
+    }
   })
 
   it('also works twice, without a session and with an expired one', async () => {
