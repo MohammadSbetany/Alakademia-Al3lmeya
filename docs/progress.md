@@ -8,7 +8,7 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 - Spec 1, `foundation-auth`: tasks 1 to 36, 38, 43 and 44 are on `master` and reviewed. Next: 39 and 40 (browser tests of the account pages and permissions), 37 and 41 (with the project owner), 42.
 - Spec 2, `academic-structure`: tasks 1 to 14 of 58 are on `master` and reviewed (no new migration since task 2). Next: phase 4 (pages, Sonnet) and phase 5 (server, Opus). Open for phase 4: W2 names the semester and W3 the subject.
 - Document agents: designs of specs 7, 8 and 10. The design of spec 8 decides two points for phase 10 of spec 2. Then spec 9. All requirements are written.
-- The logo arrived (`design/logo/gemini-svg.svg`). Waiting for the project owner: the opinion about the sample Word files.
+- The logo is in the site (login page, top of each page, browser tab, phone home screen). Waiting for the project owner: green or blue as main color (pictures in `design/colors/`), and the opinion about the sample Word files.
 
 ## Specs
 
@@ -68,7 +68,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 
 The owner wants few tests (2026-12-27): only the tests of what changed. The full run below only once in a while: after several merges and at the end of each spec.
 
-**Full run needed:** nothing open since `13570e5`.
+**Not in a full run yet:** the logo, and everything merged after it. Known: the unit test of the W2 and W3 texts fails on `master` until `lane/seeds` is merged.
 
 `npm run check` runs everything in order. To save time, run `prisma:generate`, `typecheck` and `build` first, because some integration tests start the built server. Then at the same time: `test:unit`, two halves of the integration tests (`npx vitest run --project integration --shard=1/2` and `2/2`), and `npm audit`. Two integration runs at the same time need different `TEST_DATABASE_URL` names.
 
