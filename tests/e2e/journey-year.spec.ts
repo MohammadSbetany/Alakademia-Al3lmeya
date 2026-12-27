@@ -6,7 +6,7 @@ import { closeSite, JOURNEY_URL, look, neverSends, openSite, rest, timePasses, v
 import {
   acceptRequest, addDemo, addStudents, answer, assignTeacher, button, clock, continueAfter, createAccounts, createClass, createSubjects, createYear, dialog,
   enterActivities, follow, go, gradeCard, handIn, heading, importQuestions, inDays, inDialog, linkTo, main, openClass, openExam,
-  openOffering, pickQuestions, planLectures, practise, press, publishExam, recordAttendance, releaseCard, releaseGrades, requestMakeup, rightly, setExam, setHizb,
+  openOffering, pickQuestions, planLectures, practise, press, publishExam, recite, recordAttendance, releaseCard, releaseGrades, requestMakeup, rightly, setExam, setHizb,
   startExam, takeExam, uploadBook, wrongly, type Question,
 } from './journey-steps'
 import { ready } from './lecture-checks'
@@ -71,13 +71,13 @@ test('admin prepares the year on an empty site', async ({ browser }) => {
       await section.close()
     }
 
-    year = await createYear(page, { start: inDays(0), end: inDays(290), firstEnd: inDays(100), secondStart: inDays(110) })
+    year = await createYear(page, { start: inDays(0), end: inDays(366), firstEnd: inDays(100), secondStart: inDays(110) })
     await look(page, 'year')
     await createSubjects(page, [FIQH, TAFSIR])
     await look(page, 'subjects')
     await createClass(page, { name: MORNING, year, studyYear: 2, first: [FIQH], second: [TAFSIR] })
     await look(page, 'class')
-    await createClass(page, { name: EVENING, year, studyYear: 2, first: [FIQH], shared: [FIQH] })
+    await createClass(page, { name: EVENING, year, studyYear: 2, first: [FIQH], second: [TAFSIR], shared: [FIQH, TAFSIR] })
     await createAccounts(page, [teacher], 'TEACHER')
     await createAccounts(page, [anas, bilal, jaber, dawud], 'STUDENT')
     await look(page, 'account-created')
@@ -256,6 +256,56 @@ test('the results of the midterm, and the names of admin for the group of each c
       await expect(gradeCard(page, FIQH)).toContainText(`${points * 10} من 40`)
       await look(page, `grades-${points}`)
       await neverSends(page, ['/student/grades'], others(who))
+    })
+  }
+})
+
+const final = new RegExp(`${e.type.FINAL}.*${FIQH}`)
+
+test('the final exam, activities, recitation and the release of the grades', async ({ browser }) => {
+  await visit(browser, admin, async (page) => {
+    await openOffering(page, MORNING, FIQH)
+    await openExam(page, e.type.FINAL)
+    await pickQuestions(page, FINAL)
+    await setExam(page, { from: 0, to: 180, minutes: 60 })
+    await publishExam(page)
+  })
+  for (const [who, choose] of [[anas, rightly], [bilal, wrongly], [jaber, rightly], [dawud, rightly]] as const) {
+    await visit(browser, who, (page) => takeExam(page, final, QUESTIONS, choose))
+  }
+  await timePasses(2)
+  await visit(browser, teacher, async (page) => {
+    await go(page, a.page.myOfferings, new RegExp(FIQH))
+    await enterActivities(page, { [anas.fullName]: '20', [bilal.fullName]: '10', [jaber.fullName]: '15', [dawud.fullName]: '18.5' })
+    await look(page, 'activities')
+    await go(page, a.page.myOfferings, new RegExp(FIQH))
+    await recite(page, [anas, jaber, dawud], [bilal])
+    await look(page, 'recitation')
+  })
+  await visit(browser, anas, async (page) => {
+    await go(page, g.title)
+    await look(page, 'grades-before-release')
+    await expect(gradeCard(page, FIQH)).not.toContainText(g.passed)
+  })
+  await visit(browser, admin, async (page) => {
+    await look(page, 'admin-before-release')
+    await go(page, new RegExp(g.release))
+    await look(page, 'release')
+    await releaseGrades(page, [FIQH])
+    await look(page, 'released')
+    await openOffering(page, MORNING, FIQH)
+    await look(page, 'offering-released')
+  })
+  for (const [who, grade, result, recited] of [
+    [anas, '100', g.passed, r.PASSED], [bilal, '10', g.failed, r.NOT_PASSED], [jaber, '85', g.passed, r.PASSED], [dawud, '98.5', g.passed, r.PASSED],
+  ] as const) {
+    await visit(browser, who, async (page) => {
+      await go(page, g.title)
+      await expect(gradeCard(page, FIQH)).toContainText(fillText(g.finalOf, { grade, total: 100 }))
+      await expect(gradeCard(page, FIQH)).toContainText(result)
+      await expect(main(page)).toContainText(fillText(r.result, { numbers: '5، 6', result: recited }))
+      await look(page, `final-grade-${grade}`)
+      await neverSends(page, ['/student/grades', '/student/dashboard', '/student/classes', '/student/subjects'], others(who))
     })
   }
 })

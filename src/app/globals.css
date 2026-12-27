@@ -75,6 +75,11 @@
     overflow-wrap: break-word;
   }
 
+  /* Years, ID numbers and percentages. Over two lines "2026-2027" would read as another year */
+  bdi[dir='ltr'] {
+    white-space: nowrap;
+  }
+
   /* A private page from the memory of the browser, until the server says that the session is still open (SessionWatch).
      Not display: none, which would lose the place on the page */
   html[data-covered] body {

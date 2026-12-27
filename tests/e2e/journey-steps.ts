@@ -403,6 +403,16 @@ export async function enterActivities(page: Page, grades: Record<string, string>
   await expect(page.getByText(g.saved, { exact: true })).toBeVisible()
 }
 
+/** The teacher, on the page of the offering: the semester recitation of one class, or of all */
+export async function recite(page: Page, passed: Account[], notPassed: Account[] = []) {
+  await follow(linkTo(page, r.title))
+  for (const [people, result] of [[passed, r.PASSED], [notPassed, r.NOT_PASSED]] as const) {
+    for (const person of people) await press(button(page, `${result}: ${person.fullName}`))
+  }
+  await button(page, r.save).click()
+  await expect(page.getByText(r.saved)).toBeVisible()
+}
+
 /** A subject on the page "إصدار العلامات" */
 export const releaseCard = (page: Page, subject: string) =>
   main(page).getByRole('listitem').filter({ has: page.getByText(subject, { exact: true }) }).first()

@@ -104,13 +104,17 @@ let shot = 0
 /** The words of the pages that are not Arabic, on purpose: "استيراد من Word", and the file types */
 const LATIN = /\b(?:Word|PDF|docx|pdf)\b/g
 
-/** What a person sees now: nothing sticks out of the screen, and there is no English word */
+/** What a person sees now: nothing sticks out of the screen, no year or number is torn over two lines, and no English word */
 export async function look(page: Page, name = '') {
   if (SHOTS) {
     mkdirSync(SHOTS, { recursive: true })
     await page.screenshot({ path: join(SHOTS, `${String(++shot).padStart(3, '0')}-${name}.png`), fullPage: true })
   }
   await expectNoSidewaysScroll(page)
+  const torn = await page.locator('bdi[dir="ltr"]').evaluateAll((all) =>
+    all.filter((one) => new Set([...one.getClientRects()].map(({ top }) => Math.round(top))).size > 1).map((one) => one.textContent)
+  )
+  expect(torn, `over two lines on ${page.url()}`).toEqual([])
   const text = (await page.locator('body').innerText()).replace(LATIN, '')
   expect(text.match(/[A-Za-z]{2,}/g) ?? [], `English on ${page.url()}`).toEqual([])
 }
