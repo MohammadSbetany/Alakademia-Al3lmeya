@@ -19,7 +19,7 @@ const open = (role: CurrentUser['role'], now: string) => {
 
 describe('Navigation', () => {
   it.each([
-    ['TEACHER', ['/teacher/dashboard', '/teacher/lectures', '/teacher/offerings']],
+    ['TEACHER', ['/teacher/dashboard', '/teacher/lectures', '/teacher/offerings', '/teacher/exams']],
     ['STUDENT', ['/student/dashboard', '/student/lectures', '/student/classes', '/student/subjects', '/student/exams']],
     ['ADMIN', ['/admin/dashboard', '/admin/accounts', '/admin/classes']],
   ] as const)('has the links of %s, at most five', (role, links) => {

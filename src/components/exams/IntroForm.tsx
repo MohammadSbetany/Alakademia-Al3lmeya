@@ -36,11 +36,15 @@ export function IntroForm({ examId, intro }: IntroFormProps) {
   const [saved, setSaved] = useState(false)
   const nextKey = useRef(0)
   const formRef = useRef<HTMLFormElement>(null)
-  const save = useChange<Input, { ids: string[] }>(saveIntroAction, ({ ids }) => {
-    setSeen(ids)
-    setQuestions((now) => now.map((q, i) => ({ ...q, id: ids[i] })))
-    setSaved(true)
-  })
+  const save = useChange<Input, { ids: string[] }>(
+    // This save has no warnings, and its schema takes no other field
+    ({ examId, seen, questions }) => saveIntroAction({ examId, seen, questions }),
+    ({ ids }) => {
+      setSeen(ids)
+      setQuestions((now) => now.map((q, i) => ({ ...q, id: ids[i] })))
+      setSaved(true)
+    }
+  )
   const { error } = save
 
   // The wrong question can be far above the button

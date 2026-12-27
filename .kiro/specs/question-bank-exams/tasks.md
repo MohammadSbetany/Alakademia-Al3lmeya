@@ -397,7 +397,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: button, reason, "تم إرسال الطلب", each refusal, three states and "سُحب الامتحان التعويضي"; a lost connection keeps the reason
   - _Requirements: 11.6, 11.7, 11.8_
 
-- [ ] 42. Build the form of the questions before the exam
+- [x] 42. Build the form of the questions before the exam
   - Files: `src/components/exams/IntroForm.tsx`, `src/app/admin/exams/[id]/page.tsx`, `src/app/teacher/exams/[id]/page.tsx`, `tests/unit/components/intro-form.test.tsx`, `tests/integration/exams/pages-intro.test.ts`
   - Tests: both types, "مطلوب", order, remove; errors beside the question; "نسخ من امتحان آخر" only fills the form; teacher sees text only
   - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5_
@@ -406,7 +406,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 **Model:** Sonnet. **Design:** §11.1, §11.2, §11.5. **Needs:** AS 19, AS 48.
 
-- [ ] 43. Add exams to the offering pages and the teacher navigation
+- [x] 43. Add exams to the offering pages and the teacher navigation
   - The exam list with the add buttons; the link to the bank for the teacher; "الامتحانات" in the bottom bar of the teacher (keep the links of LA 34 if built).
   - Files: `src/app/admin/offerings/[id]/page.tsx`, `src/app/teacher/offerings/[id]/page.tsx`, `src/components/layout/Navigation.tsx`, `tests/integration/exams/pages-offering.test.ts`, `tests/unit/layout/navigation.test.tsx`
   - Tests: exams of this offering only, 20 per page, empty text; admin adds both kinds, teacher only a demo; no horizontal scrolling

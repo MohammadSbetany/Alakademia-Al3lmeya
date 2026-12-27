@@ -50,6 +50,8 @@ describe('the form of the questions before the exam', () => {
     fireEvent.click(button(messages.ui.save))
     await screen.findByText(labels.saved)
     expect(actions.save.mock.calls[0][0]).toMatchObject({ examId: 'e', seen: ['a', 'b'] })
+    // The action takes no other field: one more, and every save is refused as an old page
+    expect(Object.keys(actions.save.mock.calls[0][0])).toEqual(['examId', 'seen', 'questions'])
     expect(sentQuestions()).toEqual([
       { id: 'b', type: 'CHECKBOXES', text: 'الثاني', boxes: ['أوافق'], required: true },
       { id: null, type: 'CHECKBOXES', text: 'الثالث', boxes: ['قرأت', 'أقر'], required: true },

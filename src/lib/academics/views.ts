@@ -312,6 +312,7 @@ export async function getTeacherOffering(teacherId: string, offeringId: string, 
   )
   return {
     ...taughtRow(row),
+    subjectId: row.subjectId,
     search: input.q,
     classId,
     classes,

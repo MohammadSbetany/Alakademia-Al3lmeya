@@ -23,6 +23,10 @@ export async function getExamList(viewer: Viewer, query: Record<string, unknown>
   return { ...found, view: { ...view, page: found.page }, choices }
 }
 
+/** 13.5: the exams of one offering, for its page. A teacher who does not teach it gets none */
+export const getOfferingExams = (viewer: Viewer, offeringId: string, query: Record<string, unknown>) =>
+  findExams(db, viewer, { offeringId }, { page: readExamsView('teacher', { page: query.exams }).page, now: new Date() })
+
 /** 13.2: the number on the admin dashboard */
 export const getFollowUpCount = (viewer: Viewer) => countFollowUp(db, viewer, new Date())
 
