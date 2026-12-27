@@ -2,13 +2,16 @@ import { createHash, randomUUID } from 'node:crypto'
 import { fail, type Outcome } from '@/lib/academics'
 import { db } from '@/lib/db'
 import {
-  claimRemoval, createUpload, deleteRemovedUpload, findRemovedUpload, findUpload, findUploadWithParts, isAbandoned,
-  saveUpload, saveUploadPart, subjectExists,
+  claimRemoval, createUpload, deleteRemovedUpload, findRemovedUpload, findUpload, findUploadsToRemove, findUploadWithParts,
+  isAbandoned, saveUpload, saveUploadPart, subjectExists,
 } from '@/lib/db/queries/books'
 import { logUnexpectedError } from '@/lib/security'
 import { bookStorage, PART_BYTES, StorageError } from '@/lib/storage'
 import { MAX_FILE_BYTES } from './form-rules'
 import { originalKey, pageKey } from './keys'
+
+/** 2.12: a day without activity */
+export const UPLOAD_LIFETIME_MS = 24 * 60 * 60 * 1000
 
 const SAVED = { success: true as const, data: null }
 const stale = fail('academics.staleData')
@@ -106,12 +109,31 @@ async function cleanUpAfterRemoval(uploadId: string, pageCount = 0): Promise<typ
  */
 export async function removeUpload(id: string): Promise<boolean> {
   if (!(await claimRemoval(db, id, new Date()))) return false
+  await tryToDelete(id)
+  return true
+}
+
+/**
+ * Runs every hour, also on two servers at once. Finishes removals that a storage failure interrupted.
+ * One upload that cannot be deleted does not stop the others. Returns how many are gone.
+ */
+export async function removeExpiredUploads(now: Date): Promise<number> {
+  const idleSince = new Date(now.getTime() - UPLOAD_LIFETIME_MS)
+  let count = 0
+  for (const { id, removedAt } of await findUploadsToRemove(db, idleSince)) {
+    const claimed = removedAt !== null || (await claimRemoval(db, id, now, idleSince))
+    if (claimed && (await tryToDelete(id))) count += 1
+  }
+  return count
+}
+
+async function tryToDelete(id: string): Promise<boolean> {
   try {
-    await deleteRemoved(id)
+    return await deleteRemoved(id)
   } catch (error) {
     logUnexpectedError(`Book storage, removing upload ${id}`, error)
+    return false
   }
-  return true
 }
 
 /** The files first, then the row, so a failure can be repeated */

@@ -143,7 +143,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests, with both drivers: name, size 0, over 500 MiB, unknown subject; `%PDF-` missing in part 1 removes the upload; wrong length and part number; a part sent again; parts out of order; join with a missing part; join again after a lost answer; two joins at once; the stored original is byte for byte the same; the file name loses control and direction characters
   - _Requirements: 2.11, 3.1, 3.2, 3.3, 3.6, 3.8_
 
-- [ ] 10. Remove uploads and clean up every hour
+- [x] 10. Remove uploads and clean up every hour
   - `removeUpload`, `removeExpiredUploads` and the timer (first after 5 minutes, then every hour). The timer only logs a failure.
   - Prototype: the last part of `src/lib/books/uploads.ts`, `claimRemoval`. Missing: the timer; a failure for one row must not stop the other rows (today it does).
   - Files: `src/lib/books/uploads.ts`, `src/lib/db/queries/books.ts`, `src/instrumentation-node.ts`, `src/instrumentation.ts`, `tests/integration/books/cleanup.test.ts`

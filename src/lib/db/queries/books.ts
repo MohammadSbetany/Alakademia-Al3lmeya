@@ -86,11 +86,25 @@ export async function isAbandoned(tx: Tx, id: string): Promise<boolean> {
   return (await tx.bookFile.count({ where: { id } })) === 0
 }
 
-/** Marks an upload as removed. False: another request published or removed it before */
-export async function claimRemoval(tx: Tx, id: string, now: Date): Promise<boolean> {
-  const { count } = await tx.bookUpload.updateMany({ where: { id, removedAt: null }, data: { removedAt: now } })
+/**
+ * Marks an upload as removed. False: another request published or removed it before.
+ * `idleSince`: only when nothing happened since this moment.
+ */
+export async function claimRemoval(tx: Tx, id: string, now: Date, idleSince?: Date): Promise<boolean> {
+  const { count } = await tx.bookUpload.updateMany({
+    where: { id, removedAt: null, ...(idleSince && { lastActivityAt: { lte: idleSince } }) },
+    data: { removedAt: now },
+  })
   return count === 1
 }
+
+/** Uploads without activity since this moment, and the ones whose removal did not finish */
+export const findUploadsToRemove = (tx: Tx, idleSince: Date) =>
+  tx.bookUpload.findMany({
+    where: { OR: [{ removedAt: { not: null } }, { lastActivityAt: { lte: idleSince } }] },
+    select: { id: true, removedAt: true },
+    orderBy: { lastActivityAt: 'asc' },
+  })
 
 /** An upload that claimRemoval() marked. Its files may still exist */
 export const findRemovedUpload = (tx: Tx, id: string) =>
