@@ -127,7 +127,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: each row of the table of §7.1; lost answer, then back to the old value; a choice made during a request; random stories of two pages (5,000): never "saved" without being saved, never another value overwritten without a conflict; values as numbers and as strings
   - _Requirements: 7.11, 7.13, 7.14, 7.15_
 
-- [ ] 10. Add the origin check and the route helpers
+- [x] 10. Add the origin check and the route helpers
   - One shared origin function for this spec and `books-library`: `hasOwnOrigin(headers: Headers)` in `src/lib/security/origin.ts`. If the books spec built it already, use it and do not add `isSameOrigin`.
   - Prototype: `src/lib/http/save-route.ts`, `tests/http.test.ts`; `books-library/prototype/src/lib/security/origin.ts`. Missing: `isSameOrigin` is replaced
   - Files: `src/lib/security/origin.ts`, `src/lib/security/index.ts`, `src/lib/http/save-route.ts`, `tests/unit/security/origin.test.ts`, `tests/unit/http/save-route.test.ts`

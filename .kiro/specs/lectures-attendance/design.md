@@ -581,8 +581,9 @@ The order is fixed: permission, moved or cancelled, time, conflict, W26, save (1
 import { z } from 'zod'
 import { fail } from '@/lib/academics/change'
 import { authorizeChange } from '@/lib/academics/server-context'
-import { answer, forbidden, isSameOrigin, readInput } from '@/lib/http/save-route'
+import { answer, forbidden, readInput } from '@/lib/http/save-route'
 import { saveAttendance } from '@/lib/lectures'
+import { hasOwnOrigin } from '@/lib/security'
 
 const status = z.enum(['PRESENT', 'ABSENT']).nullable()
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
@@ -595,7 +596,7 @@ const input = z.strictObject({
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const arrivedAt = new Date() // Before anything that can wait (6.5)
-  if (!isSameOrigin(request)) return forbidden()
+  if (!hasOwnOrigin(request.headers)) return forbidden()
   const ctx = await authorizeChange(['ADMIN', 'TEACHER'])
   if (!ctx) return forbidden()
   const id = z.uuid().safeParse((await params).id)
@@ -608,13 +609,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
 ```typescript
 const MAX_BYTES = 256 * 1024
-
-/** Next.js checks this for Server Actions only. A browser always sends Origin with a POST request */
-export function isSameOrigin(request: Request): boolean {
-  const origin = request.headers.get('origin')
-  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host')
-  return origin !== null && URL.canParse(origin) && new URL(origin).host === host
-}
 
 export async function readInput<T>(request: Request, schema: z.ZodType<T>): Promise<T | null> {
   if (request.headers.get('content-type') !== 'application/json') return null
@@ -631,7 +625,7 @@ export const answer = (outcome: Outcome<unknown>) => Response.json(outcome, {
 export const forbidden = () => answer(fail('auth.actionForbidden'))
 ```
 
-- **Origin check:** Next.js checks the origin of Server Actions, not of route handlers. Together with `SameSite=Lax` and the JSON content type, another site cannot send this request.
+- **Origin check:** `hasOwnOrigin()` in `src/lib/security/origin.ts`, shared with `books-library`. Next.js checks the origin of Server Actions, not of route handlers. Together with `SameSite=Lax` and the JSON content type, another site cannot send this request.
 - **No session:** `requireAuth()` redirects. `fetch` runs with `redirect: 'manual'`, and the page opens `/login?expired=1` (11.8).
 - An unexpected error is logged with `logUnexpectedError()` and gives 500. The page then shows the text of 7.10.
 - The answer has the statuses of the students on the page and nothing else (11.10).
