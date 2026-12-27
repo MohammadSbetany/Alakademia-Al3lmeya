@@ -107,13 +107,15 @@ export async function member(
   return { id, enrollments }
 }
 
-/** An admin, or the system, who works on this day. Each look at the clock is a millisecond later */
+let looks = 0
+
+/** An admin, or the system, who works on this day. Each look at a clock is a millisecond later, so the order is clear */
 export function at(actor: string | 'automatic', day: string): ChangeContext {
-  let time = Date.parse(`${day}T09:00:00Z`)
+  const start = Date.parse(`${day}T09:00:00Z`)
   return {
     actor: actor === 'automatic' ? actor : { id: actor, role: 'ADMIN' },
     ipAddress: null,
-    clock: () => new Date(time++),
+    clock: () => new Date(start + looks++),
   }
 }
 
