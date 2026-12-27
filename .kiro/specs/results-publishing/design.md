@@ -125,7 +125,7 @@ All pages under one another; only pages near the screen have a picture, so a pho
 | PDF | `canShare` and `share({ files })` directly in the tap; not possible or failed → saved, with the text of 4.14 |
 | Share window closed | Nothing (`AbortError`) |
 
-Browsers offer the share window only with HTTPS. In the local network without it, the fallbacks work.
+Browsers offer the share window only with HTTPS. In the local network without it, the fallbacks work, so the share window and the PDF of 6.8 can be tested on phones only on the hosted site.
 
 ## 8. Pages
 
