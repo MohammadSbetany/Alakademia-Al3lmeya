@@ -199,6 +199,13 @@ export async function newAttempt(
 export const starts = (examId: string, studentId: string, makeupId: string | null = null) =>
   newAttempt(examId, studentId, { makeupId })
 
+/** For tests that share an exam: takes all attempts away, which the site itself can never do */
+export const nobodyStarts = () => db.$transaction([
+  db.$executeRaw`ALTER TABLE exam_attempts DISABLE TRIGGER refuse_delete`,
+  db.$executeRaw`DELETE FROM exam_attempts`,
+  db.$executeRaw`ALTER TABLE exam_attempts ENABLE TRIGGER refuse_delete`,
+])
+
 /** 'saved', the error, the codes of the warnings, or the reason of a twin. A teacher's warnings end with 'admin only' */
 export function result(outcome: SaveOutcome<unknown>): string {
   if (outcome.success) return 'saved'

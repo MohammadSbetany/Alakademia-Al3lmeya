@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Textarea } from '@/components/ui/Textarea'
 import { fillText, formatTime, getMessage, messages, type MessageKey } from '@/lib/i18n'
+import { useFreshPage } from './use-fresh-page'
 
 const t = messages.examTaking
 const i = messages.examIntroAnswers
@@ -57,6 +58,7 @@ export function StartExam({ examId, canStart, waits, intro, replaces, minutes, .
   const router = useRouter()
   const [refreshing, startRefresh] = useTransition()
   const time = useServerTime(times.now)
+  useFreshPage(times.now)
   const [startsAt, endsAt, sessionEndsAt] = [times.startsAt, times.endsAt, times.sessionEndsAt].map(Date.parse)
 
   const [showIntro, setShowIntro] = useState(false)
@@ -75,13 +77,6 @@ export function StartExam({ examId, canStart, waits, intro, replaces, minutes, .
   useEffect(() => {
     if (due && !refreshing) startRefresh(() => router.refresh())
   }, [due, time, router])
-
-  // After a long sleep of the phone, everything on the page can be old
-  useEffect(() => {
-    const visible = () => { if (document.visibilityState === 'visible') router.refresh() }
-    document.addEventListener('visibilitychange', visible)
-    return () => document.removeEventListener('visibilitychange', visible)
-  }, [router])
 
   useEffect(() => {
     if (showIntro) form.current?.querySelector('h2')?.focus()
@@ -108,7 +103,6 @@ export function StartExam({ examId, canStart, waits, intro, replaces, minutes, .
       required && (type === 'OPEN' ? answer(id).text.trim() === '' : answer(id).boxes.length === 0))
     if (missing.length === 0) return setAsking(true)
     mark(missing.map(({ id }) => ({ id, error: 'examIntroAnswers.missing' })))
-    setError(i.missing)
   }
 
   const toLogin = () => location.assign(`/login?expired=1&exam=${examId}`)
@@ -129,8 +123,10 @@ export function StartExam({ examId, canStart, waits, intro, replaces, minutes, .
       const reply: Reply = await response.json()
       if (reply.success) return router.push(`/exams/${examId}/attempt`)
       if (reply.error === 'auth.sessionExpired') return toLogin()
-      mark(reply.refused ?? [])
-      setError(fillText(getMessage(reply.error), reply.params ?? {}))
+      const refused = reply.refused ?? []
+      mark(refused)
+      // Else it stands beside each question
+      if (refused.length === 0) setError(fillText(getMessage(reply.error), reply.params ?? {}))
       if (reply.error === 'academics.staleData') setShowIntro(true)
     } catch {
       setError(messages.auth.busy)

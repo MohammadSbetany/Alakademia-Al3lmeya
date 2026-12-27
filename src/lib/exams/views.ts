@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { startedStudents } from '@/lib/db/queries/exam-attempts'
 import { introQuestions } from '@/lib/db/queries/exam-intro'
 import { copySources, countFollowUp, countRequests, makeupRequests, makeupStudents, examChoices, findExam, findExamPage, findExams, withCurrentSemester } from '@/lib/db/queries/exam-pages'
 import { otherVersionInBank } from '@/lib/db/queries/exam-questions'
@@ -7,7 +8,6 @@ import { bankPage, bankRows, randomQuestions, type Viewer } from '@/lib/db/queri
 import { readBankView } from '@/lib/question-bank/filter'
 import type { Difficulty } from '@/lib/question-bank/content'
 import { readExamsView } from './filter'
-import { startedStudents } from '@/lib/db/queries/exam-attempts'
 
 // What the pages of the exams show. Every query has the right of the viewer inside (14.3)
 

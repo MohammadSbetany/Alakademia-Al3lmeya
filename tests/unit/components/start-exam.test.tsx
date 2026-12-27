@@ -43,7 +43,10 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const show = (more: Partial<Props> = {}) => render(<StartExam {...props} {...more} />)
+let pages = 0
+/** Each page has a time of its own, a millisecond later than the last one */
+const show = (more: Partial<Props> = {}) =>
+  render(<StartExam {...props} now={new Date(NOW + (pages += 1)).toISOString()} {...more} />)
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const button = (name: string) => screen.queryByRole('button', { name })
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -79,7 +82,7 @@ describe('the start of an exam', () => {
 
   it('tells about a short time, and counts it down', async () => {
     const text = (minutes: number) => fillText(t.lessTime, { time: formatTime(new Date(inMinutes(40))), minutes })
-    show({ endsAt: inMinutes(40) })
+    show({ now: inMinutes(0), endsAt: inMinutes(40) })
     expect(screen.getByText(text(40))).toBeDefined()
     await wait(5 * 60_000)
     expect(screen.getByText(text(35))).toBeDefined()
@@ -121,6 +124,14 @@ describe('the start of an exam', () => {
     expect(router.refresh).toHaveBeenCalledTimes(1)
     await wait(62_000)
     expect(router.refresh).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks for the new state when the back button brings the old page', () => {
+    show({ now: inMinutes(-1) })
+    expect(router.refresh).not.toHaveBeenCalled()
+    cleanup()
+    show({ now: inMinutes(-1) })
+    expect(router.refresh).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the text of a refused start, also when the exam is over', async () => {
@@ -170,7 +181,7 @@ describe('the questions before the exam', () => {
 
     fireEvent.click(screen.getByLabelText('Two'))
     press(i.continue)
-    expect(alerts()).toEqual([i.missing, i.missing]) // Beside the question and above the button
+    expect(alerts()).toEqual([i.missing]) // Beside the question
     expect(field.getAttribute('aria-invalid')).toBe('true')
     expect(document.activeElement).toBe(field)
     expect(screen.getByLabelText<HTMLInputElement>('Two').checked).toBe(true)
@@ -193,7 +204,7 @@ describe('the questions before the exam', () => {
     press(i.continue)
     confirm()
     await answer({ success: false, error: 'examIntroAnswers.tooLong', refused: [{ id: 'o', error: 'examIntroAnswers.tooLong' }] })
-    expect(alerts()).toEqual([i.tooLong, i.tooLong])
+    expect(alerts()).toEqual([i.tooLong])
     expect(document.activeElement).toBe(field)
 
     press(i.continue)

@@ -18,7 +18,11 @@ export function MakeupRequest({ examId, request }: { examId: string; request: Ow
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [sent, setSent] = useState(false)
-  const { pending, error, submit, back } = useChange(requestMakeupAction, () => setSent(true))
+  const { pending, error, submit, back } = useChange<{ examId: string; reason: string }, null>(
+    // The operation has no warnings, and its schema takes no other field
+    ({ examId, reason }) => requestMakeupAction({ examId, reason }),
+    () => setSent(true)
+  )
   const texts = messages.makeups
 
   if (sent || request) {
@@ -35,7 +39,7 @@ export function MakeupRequest({ examId, request }: { examId: string; request: Ow
   if (!open) {
     return (
       <div className="flex flex-col items-start">
-        <Button onClick={() => setOpen(true)}>{texts.action.request}</Button>
+        <Button variant="secondary" onClick={() => setOpen(true)}>{texts.action.request}</Button>
       </div>
     )
   }

@@ -218,7 +218,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 **Model:** Opus. **Needs:** QE 6.
 
-- [ ] 19. Show the results to the student
+- [x] 19. Show the results to the student
   - `ResultView` and the shared `ResultItem` (points optional, `children` below; spec 10 uses it).
   - Design: §10, §8. Prototype: `ResultView.tsx`. Missing: never seen in a browser, also not without points; `QuestionText`
   - Files: `src/components/exam-taking/ResultView.tsx`, `src/app/exams/[id]/page.tsx`, `tests/unit/components/result-view.test.tsx`, `tests/integration/exam-taking/exam-page.test.ts`
