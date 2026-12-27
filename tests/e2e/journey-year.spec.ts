@@ -1,15 +1,15 @@
 import { expect, test } from '@playwright/test'
-import { fillText, formatDay } from '../../src/lib/i18n'
+import { fillText } from '../../src/lib/i18n'
 import { messages, type Account } from './accounts'
 import { newPerson } from './db'
 import { closeSite, JOURNEY_URL, look, neverSends, openSite, rest, timePasses, visit } from './journey-site'
 import {
-  acceptRequest, addDemo, addStudents, answer, assignTeacher, button, clock, continueAfter, createAccounts, createClass, createSubjects, createYear, dialog,
-  enterActivities, enterGrade, follow, go, gradeCard, handIn, heading, importQuestions, inDays, inDialog, linkTo, main, openClass, openExam,
-  openOffering, pickQuestions, placeStudent, planLectures, practise, press, publishExam, recite, reciteForYear3, recordAttendance, recordResult, releaseCard, releaseGrades, requestMakeup, rightly, setExam, setHizb, setNextClass,
-  startExam, takeExam, uploadBook, wrongly, type Question,
+  acceptRequest, addDemo, addStudents, answer, assignTeacher, button, createAccounts, createClass, createSubjects, createYear,
+  enterActivities, enterGrade, follow, go, gradeCard, handIn, heading, importQuestions, inDays, linkTo, main, openClass,
+  openExam, openOffering, pickQuestions, placeStudent, planLectures, practise, publishExam, recite, reciteForYear3,
+  recordAttendance, recordResult, releaseGrades, requestMakeup, rightly, setExam, setHizb, setNextClass, startExam, takeExam,
+  uploadBook, wrongly, type Question,
 } from './journey-steps'
-import { ready } from './lecture-checks'
 
 // Journey 1: one academic year from the empty site to the next year, as admin, teacher and students live it
 
