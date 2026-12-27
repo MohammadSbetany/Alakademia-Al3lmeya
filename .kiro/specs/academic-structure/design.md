@@ -910,7 +910,7 @@ export const createAcademicYear: Op<YearDates, { id: string }>
 export const updateAcademicYear: Op<YearDates & { id: string; shown?: YearDates } & Confirmed> // W7
 // Requirement 3
 export const createSubject: Op<{ name: string }, { id: string }>
-export const updateSubject: Op<{ id: string; name?: string; stopped?: boolean }>
+export const updateSubject: Op<{ id: string; name?: string; stopped?: boolean; shown?: { name: string; stopped: boolean } }>
 // Requirements 4 and 5
 export const createClass: Op<
   { name: string; academicYearId: string; studyYear: StudyYear; subjects: NewClassSubject[] } & Confirmed, // W2 W3 W4

@@ -15,7 +15,9 @@ export async function createSubjectAction(raw: unknown): Promise<Outcome<{ id: s
   return runAction(ctx, newSubject, raw, createSubject)
 }
 
-const changedSubject = z.strictObject({ id, name: name.optional(), stopped: z.boolean().optional() })
+// `shown` is what the page showed (20.13)
+const shown = z.strictObject({ name, stopped: z.boolean() })
+const changedSubject = z.strictObject({ id, name: name.optional(), stopped: z.boolean().optional(), shown })
 
 /** A new name, `stopped`, or both. A field that is not sent stays as it is */
 export async function updateSubjectAction(raw: unknown): Promise<Outcome<null>> {

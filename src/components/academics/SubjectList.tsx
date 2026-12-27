@@ -62,17 +62,19 @@ function NewSubject() {
 function Subject({ subject }: { subject: SubjectRow }) {
   /** The name in the field, or null when the name is not being changed */
   const [draft, setDraft] = useState<string | null>(null)
+  /** What the page showed when the field was opened. The page can get a newer name meanwhile, and the field not */
+  const [shown, setShown] = useState({ name: subject.name, stopped: subject.stopped })
   const { ref, back } = useFocusBack(draft !== null)
   const close = () => {
     back()
     setDraft(null)
   }
   const rename = useChange<{ name: string }, unknown>(
-    ({ name }) => updateSubjectAction({ id: subject.id, name }),
+    ({ name }) => updateSubjectAction({ id: subject.id, name, shown }),
     close
   )
   const stop = useChange<{ stopped: boolean }, unknown>(({ stopped }) =>
-    updateSubjectAction({ id: subject.id, stopped })
+    updateSubjectAction({ id: subject.id, stopped, shown: { name: subject.name, stopped: subject.stopped } })
   )
   const action = subject.stopped ? texts.action.resumeSubject : texts.action.stopSubject
 
@@ -93,7 +95,11 @@ function Subject({ subject }: { subject: SubjectRow }) {
             ref={ref}
             variant="secondary"
             aria-label={`${texts.pages.rename}: ${subject.name}`}
-            onClick={() => setDraft(subject.name)}
+            onClick={() => {
+              rename.back()
+              setShown({ name: subject.name, stopped: subject.stopped })
+              setDraft(subject.name)
+            }}
           >
             {texts.pages.rename}
           </Button>
