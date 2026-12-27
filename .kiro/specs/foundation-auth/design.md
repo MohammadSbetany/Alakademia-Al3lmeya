@@ -825,14 +825,23 @@ On submit:
 Admin → user → "إعادة تعيين كلمة المرور" → confirm in dialog
   ↓
 Server Action: resetLogin
+Read the phone and the ID HMAC of the user
+BEGIN TRANSACTION
 Clear all failures and the lock for the user's phone+ID
+Lock the acting admin and the user
+  → Phone or ID changed meanwhile: "تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى"
+  → Deactivated, so a code would not work: "الحساب غير نشط"
 Set passwordHash = null
 Cancel older unused activation codes (set cancelledAt)
 Generate new 6-digit code
 Delete all active sessions for user
 Record audit log: password_reset
+COMMIT
   ↓
 Display code once in the dialog: "رمز التفعيل الجديد (صالح لمدة 7 أيام): 789012"
+  ↓
+An admin may reset their own login, because the site has no other way to change a password.
+The dialog warns about it. The page is refreshed only when the dialog with the code is closed.
 ```
 
 **Create Admin Command:**

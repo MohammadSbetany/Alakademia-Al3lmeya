@@ -1,21 +1,21 @@
 'use client'
 
-import { unstable_rethrow } from 'next/navigation'
+import { unstable_rethrow, useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { deactivateAccount, reactivateAccount } from '@/app/actions/account-management'
+import { deactivateAccount, reactivateAccount, resetLogin } from '@/app/actions/account-management'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import type { Account, AccountResult } from '@/lib/accounts'
 import { getMessage, messages } from '@/lib/i18n'
+import { ActivationCodeNotice } from './ActivationCodeNotice'
 
 const texts = messages.accounts
-const ACTIONS = { deactivate: deactivateAccount, reactivate: reactivateAccount }
 
-type Change = keyof typeof ACTIONS
+type Change = 'deactivate' | 'reactivate' | 'reset'
 type Props = {
   account: Account
-  /** Nobody can deactivate their own account */
+  /** The account of the admin who looks at the list. Nobody can deactivate their own account. */
   isOwn: boolean
   onSaved: (message: string) => void
 }
@@ -24,7 +24,9 @@ type Props = {
 export function AccountActions({ account, isOwn, onSaved }: Props) {
   const [change, setChange] = useState<Change | null>(null)
   const [error, setError] = useState<string>()
+  const [code, setCode] = useState<string>()
   const [pending, startTransition] = useTransition()
+  const router = useRouter()
 
   function open(next: Change) {
     setError(undefined)
@@ -34,7 +36,14 @@ export function AccountActions({ account, isOwn, onSaved }: Props) {
   function confirm() {
     if (!change) return
     startTransition(async () => {
-      const result = await send(() => ACTIONS[change](account.id))
+      if (change === 'reset') {
+        const result = await send(() => resetLogin(account.id))
+        if (result.success) setCode(result.data.code)
+        else setError(getMessage(result.error))
+        return
+      }
+      const save = change === 'deactivate' ? deactivateAccount : reactivateAccount
+      const result = await send(() => save(account.id))
       if (!result.success) {
         setError(getMessage(result.error))
         return
@@ -42,6 +51,13 @@ export function AccountActions({ account, isOwn, onSaved }: Props) {
       setChange(null)
       onSaved(`${texts[change].done} ${account.fullName}`)
     })
+  }
+
+  function close() {
+    setChange(null)
+    setCode(undefined)
+    // The own session has ended with the reset, so this goes to the login page
+    if (code && isOwn) router.refresh()
   }
 
   const button = (name: Change) => (
@@ -59,18 +75,20 @@ export function AccountActions({ account, isOwn, onSaved }: Props) {
       >
         {texts.edit.open}
       </ButtonLink>
+      {account.active && button('reset')}
       {account.active ? !isOwn && button('deactivate') : button('reactivate')}
       {change && (
         <ConfirmDialog
           open
           title={`${texts[change].title} ${account.fullName}`}
-          description={texts[change].text}
+          description={change === 'reset' && isOwn ? texts.reset.ownText : texts[change].text}
           confirmLabel={texts[change].open}
           danger={change !== 'reactivate'}
           pending={pending}
           error={error}
           onConfirm={confirm}
-          onClose={() => setChange(null)}
+          result={code && <ActivationCodeNotice label={texts.code.renewed} code={code} />}
+          onClose={close}
         />
       )}
     </div>

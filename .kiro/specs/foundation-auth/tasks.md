@@ -284,7 +284,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Integration tests on the real database: deactivation ends the session at once, blocks login, deletes no other records and writes its audit entry; admins cannot deactivate themselves; two admins deactivating each other at the same time leave one active; reactivation restores login with the old password; opening pages changes nothing; other roles are refused
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 5.8, 5.9, 6.1, 6.2, 6.3, 6.4, 14.3, 14.4, 14.16_
 
-- [ ] 33. Reset a user's login
+- [x] 33. Reset a user's login
   - Files: `src/components/accounts/AccountActions.tsx`, `src/app/actions/account-management.ts`, `src/lib/accounts/reset-login.ts`, `src/lib/accounts/index.ts`, `src/lib/i18n/messages/ar.ts`, `tests/integration/account-reset.test.ts`
   - Integration tests on the real database: the old password, old session and old code stop working; the new code works; failures and the phone + ID lock are cleared; the code is shown once in the dialog; `password_reset` is written without secrets; other roles are refused; then review all account actions with the `permission-review` skill
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 13.3, 14.8, 14.16_

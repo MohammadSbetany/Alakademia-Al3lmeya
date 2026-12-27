@@ -6,7 +6,13 @@ import { AccountList } from '@/components/accounts/AccountList'
 import type { Account } from '@/lib/accounts'
 import { messages } from '@/lib/i18n'
 
-vi.mock('@/app/actions/account-management', () => ({ deactivateAccount: vi.fn(), reactivateAccount: vi.fn() }))
+const { router } = vi.hoisted(() => ({ router: { refresh: vi.fn() } }))
+vi.mock('next/navigation', () => ({ useRouter: () => router, unstable_rethrow: vi.fn() }))
+vi.mock('@/app/actions/account-management', () => ({
+  deactivateAccount: vi.fn(),
+  reactivateAccount: vi.fn(),
+  resetLogin: vi.fn(),
+}))
 
 // Tells React that these are tests
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -17,7 +23,7 @@ const account = (id: string, fullName: string, active = true): Account => ({
 })
 const ACCOUNTS = [account('own', 'أنا'), account('other', 'مريم'), account('old', 'خالد', false)]
 const button = (name: string) => screen.getByRole('button', { name })
-const label = (change: 'deactivate' | 'reactivate', name: string) => `${texts[change].open}: ${name}`
+const label = (change: 'deactivate' | 'reactivate' | 'reset', name: string) => `${texts[change].open}: ${name}`
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
@@ -36,7 +42,12 @@ afterEach(cleanup)
 describe('the account list', () => {
   it('offers the right change for each account, and not the deactivation of the own one', () => {
     const names = screen.getAllByRole('button').map((element) => element.getAttribute('aria-label'))
-    expect(names).toEqual([label('deactivate', 'مريم'), label('reactivate', 'خالد')])
+    expect(names).toEqual([
+      label('reset', 'أنا'),
+      label('reset', 'مريم'),
+      label('deactivate', 'مريم'),
+      label('reactivate', 'خالد'),
+    ])
   })
 
   it('sends nothing before the confirmation, and nothing after going back', () => {
@@ -71,5 +82,28 @@ describe('the account list', () => {
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe(key === 'busy' ? messages.auth.busy : messages.account.cannotDeactivateLastAdmin)
     await waitFor(() => expect(button(texts.deactivate.open)).toBeTruthy())
+  })
+
+  it.each([
+    ['مريم', texts.reset.text, 0],
+    ['أنا', texts.reset.ownText, 1],
+  ])('shows the new code of %s once, and refreshes only after the own reset', async (name, warning, refreshes) => {
+    vi.mocked(actions.resetLogin).mockResolvedValue({ success: true, data: { code: '012345' } })
+    fireEvent.click(button(label('reset', name)))
+    expect(screen.getByText(warning)).toBeTruthy()
+    fireEvent.click(button(texts.reset.open))
+    const code = await screen.findByText('012345')
+    expect(code.outerHTML).toMatch(/^<bdi dir="ltr"/)
+    expect(code.parentElement!.textContent).toBe('رمز التفعيل الجديد (صالح لمدة 7 أيام): 012345')
+
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+    expect(screen.getByText('012345')).toBeTruthy()
+    expect(router.refresh).not.toHaveBeenCalled()
+
+    fireEvent.click(button(messages.ui.close))
+    expect(document.body.textContent).not.toContain('012345')
+    expect(router.refresh).toHaveBeenCalledTimes(refreshes)
+    fireEvent.click(button(label('reset', name)))
+    expect(document.body.textContent).not.toContain('012345')
   })
 })

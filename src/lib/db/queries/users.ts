@@ -26,7 +26,13 @@ export function findLoginUser(tx: Tx, phoneNumber: string, idNumberHmac: string)
   })
 }
 
-export async function savePasswordHash(tx: Tx, id: string, passwordHash: string): Promise<void> {
+/** What the login limits count by. A secret: only for clearPhoneIdFailures. */
+export function findLoginIdentity(tx: Tx, id: string) {
+  return tx.user.findUnique({ where: { id }, select: { phoneNumber: true, idNumberHmac: true } })
+}
+
+/** Null: the user must activate the account again */
+export async function savePasswordHash(tx: Tx, id: string, passwordHash: string | null): Promise<void> {
   await tx.user.update({ where: { id }, data: { passwordHash } })
 }
 
