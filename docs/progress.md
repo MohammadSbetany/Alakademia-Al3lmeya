@@ -4,33 +4,34 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 
 ## Now
 
-**State on 2026-12-27, 21:35.** `master` has everything that is finished and checked. Two subagents still work (see the table).
+**State on 2026-12-27, 22:20.** `master` has everything that is finished and checked. Six subagents still work (see the table).
 
-- **Last full run (check 7, 2026-12-27 evening), on the commit before the last five merges:** build, 2,234 unit tests, 4,311 integration tests in 235 files, 150 browser tests on phone size and 150 on desktop, 36 in WebKit. Three tests were wrong and are corrected (the search of a teacher, the alarm count, the helper `fetchMany`). After it came only: the deleted prototypes, documents, the fix of the random question order, the search cookies in base64url. Their own tests, the type check, the build and all unit tests (2,253) passed.
-- In `master` since the session before: the release page and everything of `lane/next-release`; the reviews and browser tests of specs 3, 8 and 9; the criteria of specs 1, 2, 3, 5, 6, 7, 8, 9, 10 (`coverage.md` in each spec); spec 11 tasks 5 to 23 (database rights, start checks, health, alarms, the page "حالة الموقع", backup and restore, `add-secret`, `end-sessions`, `check:deployment`, `check:exams`, deployment guide, incident plan); the list of small faults (`lane/polish`); the final security review in two halves (access and personal data; secrecy of exams and grades): no serious or medium problem, three low ones fixed; the prototypes of specs 2, 3, 5, 6, 8, 9, 10 deleted; [arabic-texts-to-review.md](arabic-texts-to-review.md) (533 texts) and the user guides in [user-guide/](user-guide/) for the owner.
+- **Last full run (check 8, 2026-12-27, 22:11), on `a3ae35ef`:** build, 2,292 unit tests, 4,356 integration tests in 239 files, 150 browser tests on phone size and 150 on desktop, 36 in WebKit. One browser test was outdated and is corrected (the alarm page made its errors with broken forms, which do not count any more).
+- In `master`: all ten specs with their reviews, browser tests and criteria (`coverage.md` in each spec); spec 11 tasks 1 to 24 (limit, database rights, start checks, health, alarms, "حالة الموقع", backup and restore, keys, sessions, deployment checks, deployment guide, incident plan, the attack: three serious and seven medium problems, all fixed); the final security review of the whole app in two halves (no serious or medium problem, three low ones fixed); the list of small faults; Arabic numbers with their nouns (`{count:noun}`, `src/lib/i18n/counted.ts`); the phone test in one session ([phone-test.md](phone-test.md), `npm run seed:phone`).
+- For the owner to read: [arabic-texts-to-review.md](arabic-texts-to-review.md) (533 texts), [arabic-wording-questions.md](arabic-wording-questions.md) (18 questions), [user-guide/](user-guide/) with its notes, [deployment.md](deployment.md), [incident-plan.md](incident-plan.md), [phone-test.md](phone-test.md).
 - The development database has all 19 migrations. In development use `npm run prisma:migrate deploy`; `npm run db:deploy` is for the real site with its three roles.
 
-| Branch (worktree in the scratchpad under `wt/`) | Work | State |
+| Branch (worktree in the scratchpad under `wt/`) | Work | From |
 |---|---|---|
-| `lane/ops-attack` | Spec 11 task 24: attack on the limit, roles, health, backups, commands; plus the wrong secret in commands, and errors that visitors can cause (TRACE, foreign origin) | running |
-| `lane/safari` | The 46 browser tests that failed in WebKit when it ran all files by accident: real fault, habit of Safari, or slow; then more files for WebKit | running |
+| `lane/safari` | The 46 browser tests that failed in WebKit when it ran all files by accident: real fault, habit of Safari, or slow; then more files for WebKit | `933cf4e2` |
+| `lane/journeys` | Whole-year journeys in the browser (normal year, repeating student, corrections) | `29f8a580` |
+| `lane/ops-criteria` | Spec 11 tasks 25 (84 criteria, documents against the attack fixes) and 26 | `a3ae35ef` |
+| `lane/speed-exam` | Spec 7 task 26 (500 students, also all behind one address), then 31 | `a3ae35ef` |
+| `lane/speed-grades` | Spec 8 task 37 (1,000 students) | `a3ae35ef` |
+| `lane/look` | A look at every page at 360 px: consistency, right-to-left, unclear states | `a3ae35ef` |
 
-Both start from `933cf4e2`. Review, merge into a branch from `master`, test what changed, then move `master`.
+The two speed agents measure one at a time, with the lock `pm-measure.lock` in the scratchpad, when the load is low. For each branch: review, merge into `lane/joined-4` (worktree `wt/db-rights`), test what changed, then move `master` forward.
 
 **Next**
 
-1. Merge the two branches above. Then spec 11 task 25 (all 84 criteria, full run) and 26 (delete prototype and experiments).
-2. Speed: spec 7 task 26 (500 students, then 31) and spec 8 task 37 (1,000 students), Opus, when the computer is quiet.
-3. Full journeys as admin, teacher, student and repeating student in the browser.
-4. Spec 6 task 48: prepare the phone tests. Then all phone tests of the owner in one session (1/41, 2/56, 3/45, 5/39, 6/49, 7/29, 9/19).
-5. Texts: the owner reads `docs/arabic-texts-to-review.md`. Known faults in it, to correct after the owner agrees: "{count} دقيقة" is wrong for 2 to 10; different words for the same thing ("إعادة المحاولة" and "حاول مرة أخرى", "تصفية" and "عرض", "المدير" and "الإدارة", "حذف" and "إزالة"); texts that assume a man.
-6. Then ask the owner about hosting (spec 11 task 27).
+1. Merge the branches above.
+2. The owner: the phone test (one session), the Arabic texts and the wording questions, the notes of the user guide. Then correct the texts.
+3. Then ask the owner about hosting (spec 11 task 27).
 
 **Small open points (low)**
 
 - After a logout with old names: not changed, on purpose (full page load at logout is built).
-- `restore` and `restore:books` load `.env` when there is one; `create-admin` does not compare the secret with the database. Given to `lane/ops-attack`.
-- `TRACE` gives status 500 and log lines before the limit; a Server Action from a foreign origin is refused with 500. Given to `lane/ops-attack`. The proxy of the host should refuse `TRACE`.
+- `TRACE` and the path `*` fail inside Next.js before our proxy: status 500, not counted for the alarm, one short log line a minute. The proxy of the host should refuse them.
 - After a transfer, a full admin grade from the old class can put the name of a student into the full-marks message of the new class before the old exam is released (design of spec 9, §15, on purpose; admin sees the message before sharing).
 - A student who left a subject can still start practice in it.
 - Exams that were filled with "اختيار عشوائي" before 2026-12-27 have their questions in the order easy, medium, hard. Only development data.
@@ -39,7 +40,7 @@ Both start from `933cf4e2`. Review, merge into a branch from `master`, test what
 - The request limit is 120 requests in 10 seconds for one login (60 for pages loaded in advance). Tests that send more use `fetchMany()` (`tests/integration/setup/built-server.ts`): it logs in again after 50, and counts a request that is no GET twice, because the server asks for the next page itself after an action with a redirect. There is no bypass for tests. New forms with only `action={serverAction}` must use `ActionForm`.
 - WebKit runs only the files in `testMatch` of `playwright.config.ts`. A pattern must match the file name only: the folder of a worktree can also start with "books-".
 
-**Open tasks:** spec 1: 37, 41 (owner); spec 2: 56 (owner); spec 3: 45 (owner), 46, 47; spec 5: 39 (owner); spec 6: 48, 49 (owner); spec 7: 26, 28 and 29 (owner), 31; spec 8: 37, 39 (owner); spec 9: 18 to 20 (owner); spec 10: 17 (owner); spec 11: 24 to 27.
+**Open tasks:** spec 1: 37, 41 (owner); spec 2: 56 (owner); spec 3: 45 (owner), 46, 47; spec 5: 39 (owner); spec 6: 49 (owner); spec 7: 26, 28 and 29 (owner), 31; spec 8: 37, 39 (owner); spec 9: 18 to 20 (owner); spec 10: 17 (owner); spec 11: 25 to 27.
 
 - Spec 8 task 34 (security review) must also look at tasks 20 to 22, 24 to 30 and 16: they have had only the review of the project manager.
 - The PDF of the answers needs about 2 GB of free memory, the folder `src/lib/ready-results` on the server, and a host that allows native programs. Spec 11 and the deployment guide need this.
@@ -63,12 +64,12 @@ Both start from `933cf4e2`. Review, merge into a branch from `master`, test what
 | 3 | books-library | Finished: 125 of 128 criteria proved, three in part (real bucket and phones), prototype deleted. Open: 45 (owner), 46, 47. Host must allow answers of up to 60 minutes, so not Vercel |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Finished: all 123 criteria proved, prototype deleted. Open: 39 (owner) |
-| 6 | question-bank-exams | Finished: all 147 criteria proved, prototype deleted. Open: 48, 49 (owner). The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
+| 6 | question-bank-exams | Finished: all 147 criteria proved, prototype deleted. Open: 49 (owner). The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
 | 7 | exam-taking | Built, reviewed, 147 of 149 criteria proved (two are the speed on the real server). Open: 26 (speed), 28 and 29 (owner), 31 |
 | 8 | grades | Finished: all 141 criteria proved, reviewed (34, 35), prototype deleted. Open: 37 (speed), 39 (owner) |
 | 9 | results-publishing | Finished: 59 of 61 criteria proved (two need the real server and phones), prototype deleted. Open: 18 to 20 (owner). One package: `@myriaddreamin/typst-ts-node-compiler` 0.7.0 (Apache-2.0) |
 | 10 | practice-exams | Finished: all 68 criteria proved, prototype deleted. Open: 17 (owner) |
-| 11 | security-operations | Tasks 1 to 23 built: limit, database rights, start checks, health, alarms, backup and restore, keys, sessions, deployment checks, deployment guide, incident plan. Open: 24 (attack, running), 25, 26, 27 (owner, after the host is chosen). One package: `age-encryption` 0.4.0 (BSD-3-Clause) |
+| 11 | security-operations | Tasks 1 to 23 built: limit, database rights, start checks, health, alarms, backup and restore, keys, sessions, deployment checks, deployment guide, incident plan. The attack (24) found three serious and seven medium problems, all fixed. Open: 25, 26 (running), 27 (owner, after the host is chosen). One package: `age-encryption` 0.4.0 (BSD-3-Clause) |
 
 Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. The reviews of spec 1 (login, sessions, account pages) are done (2026-12-27).
 
