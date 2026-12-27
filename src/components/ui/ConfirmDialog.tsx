@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, type ReactNode, type SyntheticEvent } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode, type SyntheticEvent } from 'react'
 import { messages } from '@/lib/i18n'
 import { Button } from './Button'
 import { ErrorMessage } from './ErrorMessage'
@@ -43,7 +43,9 @@ export function ConfirmDialog({
   const titleId = useId()
   const textId = useId()
 
-  useEffect(() => {
+  // Before the browser paints, so no frame shows the text in a dialog that is still closed. React runs every cleanup first:
+  // a dialog that replaces another one opens after the old one closed, and both return to the same opener
+  useLayoutEffect(() => {
     const dialog = dialogRef.current
     if (!open || !dialog) return
     const opener = document.activeElement as HTMLElement | null

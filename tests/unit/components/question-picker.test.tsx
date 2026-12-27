@@ -55,7 +55,7 @@ describe('the selection from the bank', () => {
     screen.getByText(fillText(labels.selected, { count: 2 }))
     fireEvent.click(button(labels.addSelected))
     await screen.findByText(messages.warning.W28)
-    fireEvent.click(await screen.findByRole('button', { name: messages.warning.continue })) // The text comes before the dialog opens
+    fireEvent.click(await screen.findByRole('button', { name: messages.warning.continue }))
     await screen.findByText(added(2))
     expect(actions.add).toHaveBeenLastCalledWith({ examId: 'e', questionIds: ['a', 'b'], confirmed: ['f'] })
     expect(box('b').checked).toBe(false)
