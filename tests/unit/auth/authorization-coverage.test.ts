@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 // A Server Action is written as 'src/app/actions/auth.ts#loginUser'.
 const PUBLIC = [
   'src/app/login/page.tsx',
+  'src/app/not-found.tsx',
   'src/app/actions/auth.ts#loginUser',
   'src/app/actions/auth.ts#logoutUser',
 ]
@@ -16,15 +17,20 @@ const ANY_ROLE = ['src/app/page.tsx', 'src/app/403/page.tsx']
 const root = join(import.meta.dirname, '../../..')
 const HTTP_METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
 
+// What Next.js also shows, some of it to visitors: around pages, in place of pages, or at an address of its own
+const SPECIAL = new RegExp(`^src/app/(.*/)?(${[
+  'layout', 'template', 'loading', 'error', 'global-error', 'not-found', 'global-not-found', 'forbidden', 'unauthorized',
+  'sitemap', 'robots', 'manifest', '(icon|apple-icon|opengraph-image|twitter-image)\\d*',
+].join('|')})\\.[jt]sx?$`)
+
 type Entry = { id: string; problem: string | null }
 
 /** Finds every page, API route and Server Action in one file, and what is wrong with each */
 function check(file: string, source: string): Entry[] {
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
-  // An async layout can read data too, and it is shown around pages of every role
   const isPage =
     /^src\/app\/(.*\/)?(page|default)\.[jt]sx?$/.test(file) ||
-    (/^src\/app\/(.*\/)?(layout|template)\.[jt]sx?$/.test(file) && /\b(async|await)\b/.test(code))
+    (SPECIAL.test(file) && /\b(async|await)\b|@\/lib\/(?!i18n['"])/.test(code)) // Only then it can read data
   const isRoute = /^src\/app\/(.*\/)?route\.[jt]sx?$/.test(file)
   const directives = code.match(/['"`]use server['"`]/g)?.length ?? 0
   const isActions = /^\s*['"]use server['"]/.test(code)
@@ -37,14 +43,18 @@ function check(file: string, source: string): Entry[] {
   }
   if (!isPage && !isRoute && !isActions) return entries
 
+  // Otherwise the next lines would not see it
+  if (/^(?!export\s).*?(^|[ \t;}])export(?=[\s{*])/m.test(code)) {
+    entries.push({ id: `${file}#export`, problem: 'each export must start its own line, with a space after it' })
+  }
   // Each exported part, up to its closing bracket at the start of a line
   const parts = code.split(/^export\s+/m).slice(1).map((part) => part.split(/^\}\s*$/m)[0])
   const before = entries.length
   for (const part of parts) {
     if (/^(type|interface)\b/.test(part)) continue
-    const name = part.match(/^(?:default\s+)?(?:async\s+)?(?:function|const|let|var)?\s*(\w+)/)?.[1] ?? part.split('\n')[0]
+    const name = part.match(/^(?:default\s+)?(?:async\s+)?(?:(?:function|const|let|var)\s+)?(?!(?:const|let|var)\b)(\w+)/)?.[1] ?? part.split('\n')[0]
     // Next.js calls generateMetadata() on its own, so the check of the page does not protect it
-    if (isPage && !/^(default|\W)/.test(part) && !name.startsWith('generate')) continue
+    if (isPage && !/^(default|\W)/.test(part) && !/\bgenerate/.test(name)) continue
     if (isRoute && /^\w+$/.test(name) && !HTTP_METHODS.includes(name)) continue
     entries.push({ id: isPage && part.startsWith('default') ? file : `${file}#${name}`, problem: findProblem(file, part, { isActions, isRoute }) })
   }
@@ -53,8 +63,8 @@ function check(file: string, source: string): Entry[] {
 }
 
 // The checks are the first two statements, so nothing is read or changed before them,
-// and no condition or try/catch is around them
-const PARAMETERS = /\((?:[^()]|\([^()]*\))*\)(?:: Promise<[^()]*?>)?/.source
+// and no condition or try/catch is around them. A parameter has no default value, because that runs even earlier
+const PARAMETERS = /\((?:[^()=]|=>|\([^()=]*\))*\)(?:: Promise<[^()]*?>)?/.source
 const FIRST = new RegExp(`^(?:default )?async function \\w+${PARAMETERS} \\{\\s*const \\{ user \\} = await requireAuth\\(\\);?(.*)`, 's')
 
 // An action of the academic structure answers a wrong role with a message instead of a redirect (its 20.2).
@@ -287,6 +297,16 @@ describe('the scan', () => {
     ['the default part of a parallel route', 'src/app/x/@a/default.tsx', `export default function X() {\n}\n`, 'src/app/x/@a/default.tsx'],
     ['a page or API outside src/app', 'src/pages/api/x.ts', `export default function X() {\n}\n`, 'src/pages/api/x.ts'],
     ['an action inside a component', 'src/components/x.tsx', `<form action={async () => { 'use server' }} />`, 'src/components/x.tsx#inline'],
+    ['a value of a parameter that reads data', page, `export default async function X({ a = db.user.findMany() }) {\n${BOTH}}\n`, page],
+    ['a value of a parameter that changes data', actions, `'use server'\n${action('a', BOTH).replace('()', '(x = db.user.deleteMany())')}`, `${actions}#a`],
+    ['route methods taken out of an object', route, `${action('GET', BOTH)}export const { POST } = handlers\n`, `${route}#const { POST } = handlers`],
+    ['an export without a space', actions, `'use server'\n${action('a', BOTH)}export{ b }\n`, `${actions}#export`],
+    ['an export that is not at the start of a line', actions, `'use server'\n${action('a', BOTH)}  export async function b() {}\n`, `${actions}#export`],
+    ['a "not found" page that reads data', 'src/app/not-found.tsx', `export default async function X() {\n  await db.user.count()\n}\n`, 'src/app/not-found.tsx'],
+    ['a loading page that reads data', 'src/app/x/loading.tsx', `export default async function X() {\n  await db.user.count()\n}\n`, 'src/app/x/loading.tsx'],
+    ['a picture made from data', 'src/app/exams/[id]/opengraph-image.tsx', `export default async function X() {\n  await db.exam.count()\n}\n`, 'src/app/exams/[id]/opengraph-image.tsx'],
+    ['a site map made from data, without async', 'src/app/sitemap.ts', `import { db } from '@/lib/db'\nexport default function X() {\n  return db.exam.findMany()\n}\n`, 'src/app/sitemap.ts'],
+    ['a site map made from data', 'src/app/sitemap.ts', `export default async function X() {\n  return db.exam.findMany()\n}\n`, 'src/app/sitemap.ts'],
   ])('refuses %s', (_case, file, source, id) => {
     expect(bad(file, source)).toEqual([id])
   })
