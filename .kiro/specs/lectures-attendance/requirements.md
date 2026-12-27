@@ -206,7 +206,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 7.2 WHEN the user chooses "تحديد الباقين حاضرين", THE page SHALL choose حاضر for every shown student whose status is لم يُسجَّل, and leave the others as they are
 
-7.3 WHEN a list has 40 students and 3 of them are absent, THE page SHALL need at most 5 taps, without scrolling, from the open list to the saved attendance
+7.3 WHEN a list has 40 students and 3 of them are absent, THE page SHALL need at most 5 taps, not counting scrolling, from the open list to the saved attendance
 
 7.4 WHEN the user taps the chosen status of a student again, THE page SHALL return the student to لم يُسجَّل
 
@@ -232,7 +232,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 7.15 WHEN a request contains a student who may not be recorded in this lecture, THE system SHALL save the others and show "لم يُحفظ حضور بعض الطلاب لأنهم ليسوا في القائمة. عددهم: [count]", without names
 
-7.16 WHEN the lecture was moved, cancelled or marked "أُضيفت بالخطأ" after the page was opened, THE system SHALL save nothing and show the message of AS 20.10
+7.16 WHEN the lecture was moved or cancelled after the page was opened, THE system SHALL save nothing and show the message of AS 20.10; WHEN it was marked "أُضيفت بالخطأ", THE system SHALL do the same for admin and answer a teacher as in 11.5
 
 7.17 THE system SHALL show every status as text, not only as a color, and tell screen readers the student's name with each button
 
