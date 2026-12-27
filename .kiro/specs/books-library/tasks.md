@@ -316,9 +316,9 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Sonnet. **Design:** §11.
 
-- [ ] 32. Build "كتبي" with the books of a teacher
+- [x] 32. Build "كتبي" with the books of a teacher
   - `teacherBooks` from `bookPlaces`, the page, `BookButtons`, and the link on the teacher and student dashboards. A student sees the empty text until task 40.
-  - Files: `src/lib/books/lists.ts`, `src/lib/db/queries/books.ts`, `src/app/books/page.tsx`, `src/components/books/BookButtons.tsx`, `src/app/teacher/dashboard/page.tsx`, `src/app/student/dashboard/page.tsx`, `tests/integration/books/pages-my-books.test.ts`
+  - Files: `src/lib/books/lists.ts`, `src/lib/db/queries/book-pages.ts`, `src/app/books/page.tsx`, `src/components/books/BookButtons.tsx`, `src/app/teacher/dashboard/page.tsx`, `src/app/student/dashboard/page.tsx`, `tests/integration/books/pages-my-books.test.ts`
   - Tests: groups by year, newest first; each edition once per year; past assignments; no book, hidden and no subject texts; the download button with the size; the download is a plain link without `download`; admin gets `/403`
   - _Requirements: 6.1, 6.3, 8.1, 8.3, 8.4, 8.5, 8.6, 8.7, 11.1_
 

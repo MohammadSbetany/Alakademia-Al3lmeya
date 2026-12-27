@@ -8,6 +8,7 @@ export {
 export { attachment, downloadName, parseRange } from './delivery'
 export { bookVersion, editionFor, type Edition } from './editions'
 export { originalKey, pageKey } from './keys'
+export { bookFinder, myBooks, type MyBook } from './lists'
 export { saveLastPage, startPage } from './position'
 export { fileBook, readerBook, type OpenBook } from './reader'
 export { PRIVATE_HEADERS, problem, PROBLEM_STATUS, type Problem } from './responses'

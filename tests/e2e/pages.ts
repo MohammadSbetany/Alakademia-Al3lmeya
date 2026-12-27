@@ -7,8 +7,8 @@ import { ADMIN, messages, STUDENT, TEACHER, type Account } from './accounts'
 export type PageRow = {
   /** The folder of its page.tsx in src/app, '' for the start page */
   folder: string
-  /** `public`: no login needed. `any`: every role. Otherwise only this role. */
-  allow: 'public' | 'any' | 'ADMIN' | 'TEACHER' | 'STUDENT'
+  /** `public`: no login needed. `any`: every role. Otherwise only this role, or these roles. */
+  allow: 'public' | 'any' | 'ADMIN' | 'TEACHER' | 'STUDENT' | ('TEACHER' | 'STUDENT')[]
   /** The address, when it is not '/' and the folder. Needed for a folder like [id]. */
   path?: (ids: Ids) => string
   /** The <h1> of the page. Not for a page that only sends the user to another one. */
@@ -176,6 +176,7 @@ export const PAGES: PageRow[] = [
   { folder: 'books/[editionId]', allow: 'ADMIN', path: ({ edition }) => `/books/${edition}` },
   { folder: 'admin/books/files/[fileId]', allow: 'ADMIN', path: ({ file }) => `/admin/books/files/${file}` },
   { folder: 'books/problem', allow: 'any', heading: messages.books.openFailed },
+  { folder: 'books', allow: ['TEACHER', 'STUDENT'], heading: messages.books.myBooks },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
   { folder: 'teacher/question-bank', allow: 'TEACHER', heading: messages.questionBank.title },
   {
@@ -234,5 +235,6 @@ export function destination(row: PageRow, who: Who, ids: Ids): string {
   if (who === 'visitor') return row.allow === 'public' ? path : '/login'
   // The login page and the start page send a user to their own dashboard
   if (row.allow === 'public' || !row.folder) return USERS[who].home
-  return row.allow === 'any' || row.allow === who ? path : '/403'
+  const allowed = row.allow === 'any' || (Array.isArray(row.allow) ? row.allow.some((role) => role === who) : row.allow === who)
+  return allowed ? path : '/403'
 }
