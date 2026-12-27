@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
-import { ErrorMessage } from '@/components/ui/ErrorMessage'
+import { FileInput } from '@/components/ui/FileInput'
 import type { Outcome } from '@/lib/academics/change'
 import { getMessage, messages } from '@/lib/i18n'
 import { MAX_FILE_BYTES } from '@/lib/question-import/limits'
@@ -59,20 +59,15 @@ export function ImportUpload({ subjectId }: { subjectId: string }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col items-start gap-4 rounded-xl border border-line bg-surface p-4">
-      <label className="flex w-full min-w-0 flex-col gap-1 font-bold">
-        {messages.examsNew.chooseFile}
-        <input
-          type="file"
-          accept=".docx"
-          aria-describedby="import-error"
-          onChange={(event) => {
-            setFile(event.target.files?.[0] ?? null)
-            setError(undefined)
-          }}
-          className="min-h-11 w-full min-w-0 rounded-lg border border-field-border bg-surface p-2 text-base font-normal"
-        />
-      </label>
-      <ErrorMessage id="import-error">{error}</ErrorMessage>
+      <FileInput
+        label={messages.examsNew.chooseFile}
+        accept=".docx"
+        error={error}
+        onChange={(event) => {
+          setFile(event.target.files?.[0] ?? null)
+          setError(undefined)
+        }}
+      />
       <Button type="submit" pending={reading} disabled={!file}>
         {action.open}
       </Button>

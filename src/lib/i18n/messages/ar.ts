@@ -17,6 +17,7 @@ export const messages = {
     save: 'حفظ',
     edit: 'تعديل',
     dateInvalid: 'التاريخ غير صحيح',
+    noFile: 'لم يُختر أي ملف', // New, for the project owner to review
   },
   fields: {
     phoneNumber: 'رقم الهاتف',

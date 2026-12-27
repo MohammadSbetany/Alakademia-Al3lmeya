@@ -60,6 +60,14 @@ describe('the upload of a Word file', () => {
     }
   )
 
+  it('has its own Arabic file button, and shows the chosen name', () => {
+    render(<ImportUpload subjectId="s" />)
+    expect(screen.getByText(messages.ui.noFile)).toBeDefined()
+    fireEvent.change(input(), { target: { files: [file()] } })
+    expect(screen.getByText('أسئلة 1.docx').tagName).toBe('BDI')
+    expect(input().type).toBe('file')
+  })
+
   it('does not send a file that is too large', () => {
     choose(file(MAX_FILE_BYTES + 1))
     fireEvent.click(button())
