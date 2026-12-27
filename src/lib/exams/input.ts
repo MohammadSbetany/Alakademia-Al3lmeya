@@ -14,7 +14,7 @@ const toMoment = ({ day, time }: MomentInput): Date | null => (day && time ? heb
 
 export const examInput = {
   /** A percentage or points. Arabic digits, and the comma of an Arabic keyboard, are fine too */
-  share: z.string().max(20).transform((text) => convertArabicDigits(text).replace(/[٫,]/, '.').trim()),
+  share: z.string().max(20).transform((text) => convertArabicDigits(text).replace(/[\u066B,]/, '.').trim()),
   settings: z.strictObject({
     /** Null for the midterm and the final */
     name: z.string().max(100).nullable(),

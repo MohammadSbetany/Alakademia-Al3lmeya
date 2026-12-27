@@ -55,6 +55,7 @@ src/lib/exams/
 src/lib/db/queries/
 ├── exam-changes.ts         # The reads and writes of the operations, also the locks
 ├── makeups.ts              # Makeup exams and requests, also the own request of a student
+├── exam-questions.ts       # The questions of an exam as rows, without texts and answers
 ├── exam-intro.ts           # Questions before the exam
 ├── exam-release.ts         # The one definition of "released" (§7). Also for specs 7 to 10
 ├── practice-questions.ts   # 12.6. For spec 10
@@ -861,7 +862,7 @@ type Exams = {
   copyQuestions: Op<{ examId: string; fromExamId: string } & Confirmed, { added: number }>
   addNewQuestion: Save<{ examId: string; id: string; content: ContentInput; addAnyway: boolean } & Confirmed, { added: number }>
   removeQuestion: Op<{ examId: string; examQuestionId: string; take: boolean } & Confirmed> // take: false is "تراجع"
-  moveQuestion: Op<{ examId: string; examQuestionId: string; neighbourId: string } & Confirmed>
+  moveQuestion: Op<{ examId: string; examQuestionId: string; neighbourId: string; up: boolean } & Confirmed>
   setPoints: Op<{ examId: string; seen: Record<string, string>; points: string } & Confirmed>
   correctQuestion: Save<{ examId: string; examQuestionId: string; alsoInBank: boolean } & Edit & Confirmed, { version: number }>
   refreshQuestion: Op<{ examId: string; examQuestionId: string; seenVersion: number }>
@@ -915,6 +916,8 @@ Then come the checks of the values, then the warnings, then the change and its a
 - `addQuestions` takes IDs, also for the random selection: `randomQuestions()` only reads and shows them first (8.2). A question that is hidden meanwhile gives `academics.staleData` and adds nothing. Questions already in the exam are skipped.
 - `randomQuestions` leaves out hidden questions, those of this exam, and by default those of other exams of the offering that are not cancelled (8.3). If one difficulty has too few, it returns what is available (8.4).
 - `copyQuestions` takes points and order from the other exam, but the version of the bank, as 8.9 asks for every added question.
+- `moveQuestion` gets the direction too. Without it, the same request sent twice would move the question back (15.5).
+- `addQuestions` leaves out a question that was removed after the first start: it comes back only with "تراجع", with the answers of the students.
 - `removeQuestion`: `DROPPED` before the first start, `REMOVED` afterwards. The last question of a published exam cannot be removed (9.6).
 - After the first start every one of these operations writes `exam_corrected` and sets `corrected_at` (15.1).
 

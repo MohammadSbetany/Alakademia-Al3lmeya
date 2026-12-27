@@ -235,7 +235,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: standard; teacher only a demo before the first start; W31; no change on a cancelled exam; restored as draft, or published after a start; name taken meanwhile; released, cancelled, restored as draft, published: not released
   - _Requirements: 10.8, 10.9, 10.10, 12.1, 15.1_
 
-- [ ] 20. Add, order, remove and give points to questions
+- [x] 20. Add, order, remove and give points to questions
   - `addQuestions`, `copyQuestions`, `removeQuestion`, `moveQuestion`, `setPoints`.
   - Design: §8.5, §6.3. Prototype: the middle of `operations.ts`. Missing: actions; queries in `queries/`
   - Files: `src/lib/exams/questions.ts`, `src/lib/db/queries/exam-questions.ts`, `src/app/actions/exam-questions.ts`, `tests/integration/exams/questions.test.ts`

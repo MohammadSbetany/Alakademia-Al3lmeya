@@ -104,7 +104,7 @@ export const updateExam: Op<{ examId: string; seen: Settings; wanted: Settings }
 /** 9.6, with the list of what is missing */
 export const cannotPublish = (missing: Missing[]): Outcome<never> => ({
   ...fail('exams.cannotPublish'),
-  params: { list: missing.map((part) => messages.examsNew.missing[part]).join('، ') },
+  params: { list: missing.map((part) => messages.examsNew.missing[part]).join(messages.ui.listSeparator) },
 })
 
 export const publishExam: Op<{ examId: string }> = (ctx, { examId }) =>
