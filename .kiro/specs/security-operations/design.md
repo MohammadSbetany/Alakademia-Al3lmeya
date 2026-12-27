@@ -188,6 +188,16 @@ The site already sends the headers (FA). This spec proves them at the real addre
 
 The other lines of 8.1: the checks of §4.4; `pg_stat_ssl` for a database on another computer; `SHOW log_error_verbosity`; a test file in the book storage, written, read and removed; a test file in the backup storage, which may stay there; the last backup; the six ID numbers of the development seed, compared by their HMAC. Each line is "good", or what to do. One wrong line gives exit code 1.
 
+Built in task 20 with 13 lines, `ok` or `WRONG`. What was decided or found:
+
+- All 18 accounts of the development seed are searched, not only the first six.
+- The origin has a third request: another origin together with the same false `X-Forwarded-Host`. It shows whether a visitor can choose the host name.
+- The phone number of the wrong login is a new one each time and starts with 05000, the ID number with 000, so no real person gets a failure and no lock grows.
+- A database on another computer also needs `sslmode=verify-full` in `DATABASE_URL`. Without it a later version of `pg` may not check the certificate.
+- The test file for the backups goes into `hourly/`, which the storage empties by itself. The command does not read it, because the key may only add.
+- A private address is "good" with a note: on the server itself it can be right. Then the command should run once from another place too.
+- The secret is only compared. When the database has no check value yet, the line says to start the site once.
+
 With a pooler, `pg_stat_ssl` shows only the way from the pooler to PostgreSQL. The command says so, and the guide asks for `sslmode=verify-full` in both addresses.
 
 ## 6. Health, alarms, backups

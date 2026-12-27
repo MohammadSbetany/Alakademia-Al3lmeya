@@ -2,12 +2,11 @@ import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { PrismaPg } from '@prisma/adapter-pg'
-import { errorCode } from './error-code'
 import { PrismaClient } from '@/generated/prisma/client'
 import {
   readConnection, readDatabaseState, readMigrations, readSavedSettings, roleExists, saveSessionSettings, setSiteRights,
 } from '@/lib/db/queries/operations'
-import { findDatabaseProblems, type DatabaseProblem } from './start-checks'
+import { findDatabaseProblems, PROBLEMS } from './start-checks'
 
 // Only for scripts/deploy-database.ts, so index.ts does not export it: the running site must never have the owner role.
 // No line of the output has an address, a password or the message of an error, because a message can contain them.
@@ -17,14 +16,6 @@ class Refusal extends Error {}
 
 const ADDRESSES = ['OWNER_DATABASE_URL', 'DATABASE_URL', 'BACKUP_DATABASE_URL'] as const
 type Address = { url: string; role: string; database: string }
-
-const PROBLEMS: Record<DatabaseProblem, string> = {
-  timeZone: 'another time zone than UTC is saved for the app role in this database',
-  superuser: 'the app role is a superuser',
-  ownsTables: 'the app role owns tables, or belongs to the role that owns them',
-  auditLog: 'the app role can change the audit log',
-  timeLimits: 'a time limit of the app role is 0 in this database',
-}
 
 const PROJECT = fileURLToPath(new URL('../../../', import.meta.url))
 const PRISMA = fileURLToPath(new URL('../../../node_modules/prisma/build/index.js', import.meta.url))
@@ -136,4 +127,15 @@ async function migrate(url: string, env: Env, project: string): Promise<void> {
     const what = [text.match(/\bP\d{4}\b/)?.[0], name, text.match(/(?<=Database error code: )\w{5}\b/)?.[0]].filter(Boolean).join(', ')
     throw new Refusal(`${what || 'prisma migrate deploy did not work'}. The rights were not changed, but a part of this migration can be saved`)
   }
+}
+
+/** The code of PostgreSQL, of Prisma or of the network. Never the message */
+export function errorCode(error: unknown): string {
+  const { name, code, meta } = (error ?? {}) as {
+    name?: string
+    code?: string
+    meta?: { driverAdapterError?: { cause?: { originalCode?: string; kind?: string } } }
+  }
+  const cause = meta?.driverAdapterError?.cause
+  return cause?.originalCode ?? cause?.kind ?? code ?? name ?? 'unknown error'
 }

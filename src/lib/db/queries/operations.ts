@@ -207,3 +207,33 @@ export async function stopNewSessions(tx: Tx): Promise<void> {
 export async function deleteSessionsOfRole(tx: Tx, role?: Role): Promise<number> {
   return (await tx.session.deleteMany({ where: role && { user: { role } } })).count
 }
+
+// ---- The checks before and after a deployment ----
+
+export type ServerState = {
+  /** The way to PostgreSQL, or only from a connection pooler to it */
+  encrypted: boolean
+  verbosity: string
+}
+
+export async function readServerState(tx: Tx): Promise<ServerState> {
+  const [row] = await tx.$queryRaw<ServerState[]>`
+    SELECT coalesce((SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()), false) AS encrypted,
+      current_setting('log_error_verbosity') AS verbosity`
+  return row
+}
+
+export async function findLastBackup(tx: Tx): Promise<Date | null> {
+  const note = await tx.backupNote.findUnique({ where: { name: 'database' }, select: { savedAt: true } })
+  return note?.savedAt ?? null
+}
+
+export function countUsersByHmac(tx: Tx, idNumberHmacs: string[]): Promise<number> {
+  return tx.user.count({ where: { idNumberHmac: { in: idNumberHmacs } } })
+}
+
+/** The address of the last login attempt with this phone number. Undefined: there is none */
+export async function findAttemptAddress(tx: Tx, phoneNumber: string): Promise<string | null | undefined> {
+  const attempt = await tx.loginAttempt.findFirst({ where: { phoneNumber }, orderBy: { attemptedAt: 'desc' }, select: { ipAddress: true } })
+  return attempt?.ipAddress
+}

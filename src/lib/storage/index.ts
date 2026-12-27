@@ -3,6 +3,7 @@ import { createLocalStorage } from './local'
 import { createS3Storage } from './s3'
 import type { BookStorage } from './types'
 
+export { checkAddOnlyStorage, checkStorage } from './check'
 export { PART_BYTES, StorageError, type BookStorage, type ByteRange, type StoredFile } from './types'
 
 let storage: BookStorage | undefined

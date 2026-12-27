@@ -190,7 +190,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 
 **Model:** 20 and 21 Opus, 22 and 23 Sonnet.
 
-- [ ] 20. Add `npm run check:deployment`
+- [x] 20. Add `npm run check:deployment`
   - Every line of §5. The tests use a small proxy that can be right or wrong.
   - Design: §5. Prototype: `ip-check.mjs`
   - Files: `src/lib/operations/check-deployment.ts`, `scripts/check-deployment.ts`, `package.json`, `tests/integration/operations/check-deployment.test.ts`

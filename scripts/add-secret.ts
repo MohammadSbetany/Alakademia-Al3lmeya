@@ -1,7 +1,7 @@
 // Puts a new secret around HMAC_SECRET while the site is stopped. All secrets come from the environment, never from an
 // argument: the list of running processes and the history of the terminal show arguments
 import { addSecret } from '@/lib/operations/add-secret'
-import { errorCode } from '@/lib/operations/error-code'
+import { errorCode } from '@/lib/operations/deploy-database'
 import { confirmDatabase } from './confirm-database'
 import { runScript } from './run-script'
 
