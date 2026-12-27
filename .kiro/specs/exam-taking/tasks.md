@@ -116,7 +116,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: foreign origin; bad or too large body; admin, teacher, visitor, deactivated; another student's attempt, unknown and non-UUID ID answer the same; a body that arrives after the deadline is late; request 121; on the built site `no-store`
   - _Requirements: 3.2, 5.8, 13.3, 13.5, 14.1, 14.2, 14.3, 14.5, 14.6, 16.5_
 
-- [ ] 8. Test requests at the same time
+- [x] 8. Test requests at the same time
   - The table of §5, also with the real operations of admin.
   - Design: §5. Prototype: `tests/taking/risky.test.ts` (first block). Missing: restore, withdrawal, a changed end beside saves
   - Files: `tests/integration/exam-taking/parallel.test.ts`
