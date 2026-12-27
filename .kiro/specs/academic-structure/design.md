@@ -30,7 +30,8 @@ src/lib/academics/
 ├── index.ts             # Public API
 ├── calendar.ts          # Days in Asia/Hebron
 ├── state.ts             # Types of the loaded students and classes
-├── server-context.ts    # authorizeChange for Server Actions
+├── server-context.ts    # authorizeChange and runAction for Server Actions
+├── input.ts             # Zod parts of the Server Actions
 ├── change.ts            # runChange: transaction, lock, actor, retry
 ├── warnings.ts          # Warning types, fingerprints, confirmation
 ├── rules.ts             # Status, what ends on a chosen day, repeats, left-out subjects, counted year, limit of 3
@@ -409,6 +410,12 @@ export function startOfDay(day: Day): Date {
   return new Date(start)
 }
 
+/** What the clock in Hebron shows at this moment, for example { day: '2026-10-05', time: '09:30' } */
+export function hebronNow(instant: Date): { day: Day; time: string } {
+  const { day, asUtc } = hebronClock(instant)
+  return { day, time: new Date(asUtc).toISOString().slice(11, 16) }
+}
+
 // Prisma gives a DATE column as midnight UTC. Only the query files use these two
 export const toColumn = (day: Day): Date => new Date(`${day}T00:00:00Z`)
 export const fromColumn = (value: Date): Day => value.toISOString().slice(0, 10)
@@ -699,14 +706,14 @@ export function unconfirmed(
 2. Add its text to `messages.warning`. Without it, `warningText()` does not compile.
 3. If automatic changes should ignore it, add it to `AUTOMATIC_GOES_ON`.
 
-**Room for W24 of spec 5:** each operation that creates, reopens or moves an enrollment, or creates an assignment, collects its warnings in one place, directly before `groupWarnings()`, where `c.tx` and the affected student or teacher and offerings are known. Spec 5 adds one call there. Nothing is built for it now. The places are `addStudents`, `transferStudent`, `placeStudent(s)`, `enrollInSubject`, `replaceSubject`, `addClassSubject`, `updateClass`, `undoMembership`, `undoEnrollment`, `withdrawYearResult` and `assignTeacher`.
+**Room for W24 of spec 5:** each operation that creates, reopens or moves an enrollment, or creates an assignment, collects its warnings in one place, directly before `groupWarnings()`, where `c.tx` and the affected student or teacher and offerings are known. Spec 5 adds one call there. Nothing is built for it now. The places are `addStudents`, `transferStudent`, `placeStudent(s)`, `enrollInSubject`, `replaceSubject`, `addClassSubject`, `undoMembership`, `undoEnrollment`, `withdrawYearResult` and `assignTeacher`. `updateClass` is not one of them: it gives no student another offering.
 
 ## 6. Concurrency
 
 ### 6.1 The rules
 
 1. Every change of this spec goes through `runChange()`.
-2. **Lock order:** (1) the advisory lock `academic-structure`, (2) the row of the acting user `FOR SHARE`, (3) everything else.
+2. **Lock order:** (1) the advisory lock `academic-structure`, (2) the row of the acting user `FOR SHARE`, (3) everything else. A change of a later spec that does not touch this structure can name another lock, or null for none, in the third parameter of `runChange()`. Saving attendance (spec 5) locks only its lecture. Everything else stays the same. Every change of this spec uses the default.
 3. No code that holds a user row or a lock of `foundation-auth` may call `runChange()`. A later spec that needs its own locks takes them after (2).
 4. Isolation level: `READ COMMITTED`, set explicitly.
 5. No side effects inside `work`, because it can run again.
@@ -720,13 +727,21 @@ import type { MessageKey } from '@/lib/i18n'
 import { hebronDay, type Day } from './calendar'
 import type { WarningGroup } from './warnings'
 
+/** What stopped an action for some of its records, for example lectures (spec 5) */
+export type RefusedRecord = { id: string; error: MessageKey }
+
 export type Outcome<T> =
   | { success: true; data: T }
-  | { success: false; error: MessageKey; field?: string; params?: Record<string, string> }
+  | {
+      success: false; error: MessageKey; field?: string; params?: Record<string, string>
+      refused?: RefusedRecord[]
+    }
   | { success: false; warnings: WarningGroup[] }
 
 export type Actor = { id: string; role: Role } | 'automatic'
 export type ChangeContext = { actor: Actor; ipAddress: string | null; clock: () => Date }
+/** From authorizeChange(): always a user, never an automatic change */
+export type UserContext = ChangeContext & { actor: { id: string; role: Role } }
 
 export type Change = {
   tx: Prisma.TransactionClient
@@ -759,17 +774,16 @@ function findCause(error: unknown): 'deadlock' | 'busy' | 'duplicate' | null {
   return error.code === 'P2002' ? 'duplicate' : null
 }
 
-const LOCK = 'academic-structure'
 const TRIES = 3
 
 /** Every change of this spec runs in here, one at a time. */
 export async function runChange<T>(
-  ctx: ChangeContext, work: (change: Change) => Promise<Outcome<T>>
+  ctx: ChangeContext, work: (change: Change) => Promise<Outcome<T>>, lock: string | null = 'academic-structure'
 ): Promise<Outcome<T>> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await db.$transaction(async (tx) => {
-        await waitForKeys(tx, [LOCK])
+        if (lock !== null) await waitForKeys(tx, [lock])
         const { actor } = ctx
         if (actor !== 'automatic') {
           // Also the first row lock, before any foreign key locks a user row
@@ -798,7 +812,7 @@ export async function runChange<T>(
 }
 ```
 
-`waitForKeys` is the function that the login limits use already. Their keys start with `phone-id:`, `phone:` or `ip:`, so they never meet this one. `error` is a `MessageKey`, so an error without a text does not compile, and pages pass it to `getMessage()`.
+`waitForKeys` is the function that the login limits use already. Their keys start with `phone-id:`, `phone:`, `id:` or `ip:`, so they never meet this one. `error` is a `MessageKey`, so an error without a text does not compile, and pages pass it to `getMessage()`.
 
 ### 6.2 Why this is enough
 
@@ -910,40 +924,40 @@ export const cancelRecitation: Op<{ id: string }>
 | `updateAcademicYear` | Same checks. W7 with the number of different students who have an enrollment with `ended_on IS NULL` in a changed semester. A change of the year's own start or end affects both semesters. Changes no other table |
 | `createSubject`, `updateSubject` | `subjectNameRequired`, `subjectNameTaken`. Stopping sets `stopped_at`, which only hides the subject from the list for picking |
 
-The form for a new year fills in September 1 to June 30. If a year exists, it starts after the latest one; otherwise it is the year that contains today or starts next.
+The form for a new year fills in September 1 to June 30 with `newYearDates(existing, today)`. If a year exists, it starts after the latest one; otherwise it is the year that contains today or starts next. The end of semester 1 and the start of semester 2 stay empty. `yearName(year)` gives the name.
 
 ### 7.3 Classes, class subjects, offerings
 
-**`createClass`**: `classNameRequired`, `classNameTaken`. For each subject: the same checks as `addClassSubject`, without students. W2, W3 and W4 are shown together. The class and all its subjects are saved together. There is no limit on the number of classes or on the time of creation, and study year 1 is possible in every academic year (2.12, 4.2, 4.3).
+**`createClass`**: `classNameRequired`, `classNameTaken`. For each subject: the same checks as `addClassSubject`, without students. W2, W3 and W4 are shown together: W2 once per semester, W3 once per subject, W4 once per class subject. An error of a subject has the field `subjects.0`, `subjects.1` and so on. The class and all its subjects are saved together, with one audit entry. There is no limit on the number of classes or on the time of creation, and study year 1 is possible in every academic year (2.12, 4.2, 4.3).
 
 **`addClassSubject`**
 
-1. The subject must be available, or the chosen offering must belong to it. An existing offering must fit in academic year, semester and subject: `offeringDoesNotFit`.
+1. The subject must be available, also when an existing offering is chosen, because a stopped subject is not in the list for picking (3.5): `staleData`. An existing offering must fit in academic year, semester and subject: `offeringDoesNotFit`.
 2. The class already has the subject in this semester: `subjectAlreadyInClass`. In the other semester: W3. More than 3: W2. Semester ended: W4.
-3. For each selected student with an open main membership: enroll through that membership, with the counted year of §8. W1, W8 and W9 per student. A student who is already in the offering is refused with `alreadyInOffering`.
+3. For each selected student with an open main membership: enroll through that membership, with the counted year of §8. W1, W8 and W9 per student. A student who is already in the offering is refused with `alreadyInOffering`, and the others are saved. If a selected student has no open main membership in this class any more, the whole request is `staleData`.
 4. The page selects by default all students with fewer than 3 subjects in this semester.
 5. `created_at` of the new row is set to `c.now`, also in `createClass`. §8.1 compares it with `result_at`.
 
 **`removeClassSubject`**
 
-1. Active enrollments through this class today, from main and subject-only memberships: W5 with the number of students. Semester ended and the class has enrollments: W4.
-2. Set `removed_at` to `c.now`. End the active enrollments with the kind `SUBJECT_REMOVED`, one `student_actions` row per student with the same time.
+1. Active enrollments through this class today, from main and subject-only memberships: W5 with the number of students. Semester ended and the class has completed enrollments in it: W4. An enrollment that ended early gives no warning.
+2. Set `removed_at` to `c.now`. End the active enrollments with the kind `SUBJECT_REMOVED`, one `student_actions` row per student with the same time. `endEnrollments` and `endMemberships` in `academic-changes.ts` need one query each for any number of students.
 3. End subject-only memberships that are now empty (8.10).
 4. The offering, its teachers and the enrollments through other classes stay (5.15, 5.16).
 
 **`updateClass`** with a new study year or academic year
 
-1. W6 if the class has, or ever had, a subject or student. `classNameTaken` in the new year.
+1. W6 if the class has, or ever had, a subject or student. `classNameTaken` in the new year. The form sends all fields; a field that did not change is not in the audit entry.
 2. New study year: `UPDATE enrollments SET counted_study_year` where `counted_year_source = 'CLASS'` and the membership belongs to this class (4.9). Repeats, left-out subjects and choices of admin stay.
 3. New academic year: every offering that the class has now must be used only by this class. "Used" means an open link to another class, or an enrollment that counts through another class. Otherwise `sharedOfferings`.
 4. Move these offerings: `UPDATE offerings SET academic_year_id`. Offerings that were removed from the class earlier move too if no other class uses them, and stay otherwise. Enrollments and assignments follow, because they point to the offering.
-5. The enrollments are now in another semester, so W1 and W8 are checked for each affected student (9.3).
+5. The enrollments are now in another semester, so W1 and W8 are checked for each student with a counting enrollment in a moved offering (9.3).
 
-**`setNextClass`**: the next class must be of the next study year and a later academic year. If one of the classes changes later, an unfitting next class counts as not set. Audit: `class_updated`.
+**`setNextClass`**: the next class must be of the next study year and a later academic year. Otherwise `staleData`, because the page offers only classes that fit. If one of the classes changes later, an unfitting next class counts as not set: `fitsAsNextClass(class, next)`. Audit: `class_updated`.
 
 ### 7.4 Teacher assignments
 
-`assignTeacher`: `notTeacher`, `teacherAlreadyAssigned`, `startDateInvalid` from `startDayAllowed` with the year of the offering (6.13), W9. `endAssignment` sets `ended_on` to today; the row stays forever. Access looks only at `ended_on IS NULL`, never at the start date, so it ends with the next request (6.8). Deactivation changes no assignment (6.10, 6.12). The notes "لا يوجد معلم" and "لا يوجد معلم نشط" are calculated on the page.
+`assignTeacher`: `notTeacher`, `teacherAlreadyAssigned`, `startDateInvalid` from `startDayAllowed` with the year of the offering (6.13), W9. `endAssignment` sets `ended_on` to today; the row stays forever. Both refuse an automatic change, because an assignment always has an admin as its author. Access looks only at `ended_on IS NULL`, never at the start date, so it ends with the next request (6.8). Deactivation changes no assignment (6.10, 6.12). The notes "لا يوجد معلم" and "لا يوجد معلم نشط" are calculated on the page.
 
 ### 7.5 The planner: `planMain(student, targetClass, offeringIds, today, { date, singles })`
 
@@ -1180,7 +1194,7 @@ offeringAccess(tx, studentId, offeringId): Promise<Access>
 taughtOffering(tx, teacherId, offeringId): Promise<Offering | null> // Only with an open assignment
 teachesStudent(tx, teacherId, studentId): Promise<boolean>          // 16.5
 subjectsByClass(state, moves): { classId; subjectId; enrolled }[]   // 21.8, for the books
-taughtSubjects(tx, teacherId): Promise<{ subjectId; academicYearId }[]> // Open and ended assignments, for the books
+taughtSubjects(tx, teacherId): Promise<{ subjectId; academicYearId }[]> // Open and ended assignments, each pair once, for the books. Built with task 14
 hasAcademicRecords(tx, studentId, membershipId): Promise<boolean>   // 21.12, false until specs 5, 7 and 8
 year3Result(tx, studentId): Promise<'PASSED' | 'NOT_PASSED' | null>
 waitingReasons(state, nextClass): WaitingReason[]                   // 15.2
@@ -1263,34 +1277,34 @@ One thin action per operation. Example:
 ```typescript
 'use server'
 
-import { refresh } from 'next/cache'
 import { z } from 'zod'
-import { addStudents, authorizeChange, fail, type AddResult, type Outcome } from '@/lib/academics'
+import { addStudents, authorizeChange, changeInput, fail, runAction, type AddResult, type Outcome } from '@/lib/academics'
 
-const input = z.strictObject({
-  classId: z.uuid(),
-  studentIds: z.array(z.uuid()).min(1).max(100),
-  offeringIds: z.array(z.uuid()).max(20),
-  startedOn: z.iso.date(),
-  confirmed: z.array(z.string().length(64)).max(101),
+const { id, day, confirmed } = changeInput
+
+const newStudents = z.strictObject({
+  classId: id,
+  studentIds: z.array(id).min(1).max(100),
+  offeringIds: z.array(id).max(20),
+  startedOn: day,
+  confirmed,
 })
 
 export async function addStudentsAction(raw: unknown): Promise<Outcome<AddResult>> {
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
-  const parsed = input.safeParse(raw)
-  if (!parsed.success) return fail('academics.staleData')
-  const outcome = await addStudents(ctx, parsed.data)
-  if (outcome.success) refresh()
-  return outcome
+  return runAction(ctx, newStudents, raw, addStudents)
 }
 ```
 
-`authorizeChange(roles)` calls `requireAuth()`, which sends visitors to `/login` (20.3). For a wrong role it returns null instead of a redirect, because 20.2 wants a message. It also builds the context:
+- `changeInput` in `input.ts` has the parts that many actions share: `id`, `day` (2000 to 2100), `name` (at most 100 characters), `studyYear`, `semester` and `confirmed`.
+- `runAction()` in `server-context.ts` checks the input, runs the operation and calls `refresh()` after a success. A fifth parameter replaces the refresh, for example with a redirect to the new page. After an unexpected error it logs only the safe part of the error and returns `auth.busy`, like the actions of the accounts.
+
+`authorizeChange(roles)` calls `requireAuth()`, which sends visitors to `/login` (20.3). For a wrong role it returns null instead of a redirect, because 20.2 wants a message. It also builds the context. Its type `UserContext` says that the actor is a user with `id` and `role`, never `'automatic'`:
 
 ```typescript
 /** Visitors are redirected to /login by requireAuth(). Null: this role may not run the action (20.2) */
-export async function authorizeChange(roles: Role[]): Promise<ChangeContext | null> {
+export async function authorizeChange(roles: Role[]): Promise<UserContext | null> {
   const { user } = await requireAuth()
   if (!roles.includes(user.role)) return null
   return {
@@ -1301,9 +1315,9 @@ export async function authorizeChange(roles: Role[]): Promise<ChangeContext | nu
 }
 ```
 
-If the check of a field fails, the action returns the message of this field, for example `recitationResultRequired`; the example has only fields that the page fills in, so it returns `staleData`.
+If the input does not fit the schema, the action returns `staleData`: the forms send only valid values, with `required` on dates and `maxlength` on names. A field that admin can leave empty, such as a name or a reason, passes the schema, and the operation returns its own message, for example `recitationResultRequired`.
 
-`strictObject` refuses unknown fields, so a client cannot send a role, an actor or `automatic`. Create actions redirect to the new page. The others call `refresh()`; the pages read cookies, so they are never cached.
+`strictObject` refuses unknown fields, so a client cannot send a role, an actor or `automatic`. The actions for a new year and a new class redirect to the new page. The others call `refresh()`; the pages read cookies, so they are never cached.
 
 The scan test `tests/unit/auth/authorization-coverage.test.ts` accepts only `await requireAuth()` followed by `requireRole(user, [...])`. It must also accept an action that starts with these two lines: `const ctx = await authorizeChange([...])` and `if (!ctx) return fail('auth.actionForbidden')`. Pages and routes keep the first form. Another scan test, `tests/unit/academics/writes.test.ts`, refuses writes to the new tables outside the operations and query files, and raw SQL without parameters.
 
@@ -1554,7 +1568,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 
 | Actions | Fields besides `warnings`, and `automatic: true` if automatic |
 |---------|--------|
-| `academic_year_*`, `subject_*`, `class_created`, `class_updated` | ID, `old`, `new` with only the changed fields. For a moved class also the offerings |
+| `academic_year_*`, `subject_*`, `class_created`, `class_updated` | ID, `old`, `new` with only the changed fields. For a new class `new` has its subjects too. For a class that moves to another academic year also `offeringIds`, and `students` with the ID and the warnings W1 and W8 of each student who has one |
 | `class_subject_added`, `class_subject_removed` | class, offering, subject, semester |
 | `teacher_assigned`, `teacher_unassigned` | assignment, teacher, offering, date |
 | `class_student_added` | action, student, class, membership, date, `enrolled` |
@@ -1566,7 +1580,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 | `year_result_*` | action, student, class, membership, `old`, `new` |
 | `year3_recitation_*` | entry, student, `old`, `new` with result and date |
 
-- One entry per student (21.3). A class subject that is added or removed writes one entry for the class and one `enrollment_created` or `enrollment_ended` per student.
+- One entry per student (21.3). A new study year of a class writes one `class_updated` and one `enrollment_study_year_changed` per student, with `enrollmentIds`. A new academic year of a class changes no row of a student, so it has only the entry of the class. A class subject that is added or removed writes one entry for the class and one `enrollment_created` or `enrollment_ended` per student. The entry of the class has the warnings about the class, and the entry of a student the warnings about this student. `enrollment_ended` has `kind: 'SUBJECT_REMOVED'` instead of a reason, and `membershipEnded` if an empty subject-only membership ended with it.
 - Everything is written in the same transaction, so a failed entry undoes the change (21.4).
 - **Nothing sensitive:** IDs, dates, names of classes and subjects. No phone or ID number (21.5). The reason is free text, so in the audit entry every run of 7 or more digits (0123 or ٠١٢٣) becomes "…". Admin still sees the full reason in the academic record.
 

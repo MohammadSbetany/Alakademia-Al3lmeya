@@ -23,6 +23,16 @@ const toOffering = (row: OfferingRow): OfferingState => ({
   year: toYear(row.academicYear),
 })
 
+export async function loadYear(tx: Tx, id: string): Promise<YearState | null> {
+  const row = await tx.academicYear.findUnique({ where: { id } })
+  return row && toYear(row)
+}
+
+export async function loadOffering(tx: Tx, id: string): Promise<OfferingState | null> {
+  const row = await tx.offering.findUnique({ where: { id }, include: OFFERING })
+  return row && toOffering(row)
+}
+
 /** An ID that does not exist is not in the result. The subjects of a class include the removed ones. */
 export async function loadClasses(tx: Tx, ids: string[]): Promise<Map<string, ClassState>> {
   const rows = await tx.class.findMany({
@@ -116,4 +126,17 @@ export async function loadStudents(tx: Tx, ids: string[]): Promise<Map<string, S
     })
   )
   return new Map(students.map((student) => [student.id, student]))
+}
+
+/** From open and ended assignments, each subject and year once */
+export function findTaughtSubjects(
+  tx: Tx,
+  teacherId: string
+): Promise<{ subjectId: string; academicYearId: string }[]> {
+  return tx.offering.findMany({
+    where: { assignments: { some: { teacherId } } },
+    select: { subjectId: true, academicYearId: true },
+    distinct: ['subjectId', 'academicYearId'],
+    orderBy: [{ academicYearId: 'asc' }, { subjectId: 'asc' }],
+  })
 }

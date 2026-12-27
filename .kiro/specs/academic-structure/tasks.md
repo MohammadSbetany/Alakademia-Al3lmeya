@@ -106,30 +106,30 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §7.1 to §7.4. Operations and thin Server Actions, without pages. Standard tests for each operation. Tests create students directly through `world.ts`.
 
-- [ ] 10. Academic years and subjects
+- [x] 10. Academic years and subjects
   - Files: `src/lib/academics/structure.ts`, `src/lib/academics/index.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/academic-years.ts`, `src/app/actions/subjects.ts`, `tests/integration/academics/years-subjects.test.ts`
   - Tests: the filled-in dates of a new year, with and without an earlier year; the name "2026-2027"; each date error, also for a year that shares only one day with another; W7 counts each student once; a date change ends no membership, enrollment or assignment; subject names with extra spaces; a renamed subject has the new name in past classes; stopping and making available again
   - _Requirements: 2.1, 2.3, 2.4, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 21.1, 21.2_
 
-- [ ] 11. Create classes with their subjects
+- [x] 11. Create classes with their subjects
   - Also `setNextClass`. Set `created_at` of a class subject to the time of the change.
   - Files: `src/lib/academics/structure.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/classes.ts`, `tests/integration/academics/classes.test.ts`
   - Tests: several classes in one study year; a class in the middle of the year, without subjects, and of study year 1 in every academic year; W2, W3 and W4 together in one answer; a new and an existing offering, also shared between study years; an offering of another year, semester or subject; a stopped subject cannot be picked; a next class of the wrong study year or an earlier year
   - _Requirements: 2.12, 3.5, 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.8, 5.9, 5.10, 15.3_
 
-- [ ] 12. Add and remove class subjects with students
+- [x] 12. Add and remove class subjects with students
   - Prototype: `endRows` in `src/lib/academics/main-membership.ts`
   - Files: `src/lib/academics/structure.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/classes.ts`, `tests/integration/academics/class-subjects.test.ts`
   - Tests: only the selected students are enrolled, with the right counted year; W1 and W8 per student; removing ends active enrollments, keeps completed ones and does not touch other classes; an empty subject-only membership ends; an offering without a class stays; one audit entry per student
   - _Requirements: 5.11, 5.12, 5.13, 5.14, 5.15, 5.16, 8.10, 9.3, 21.3, 21.8_
 
-- [ ] 13. Change a class
+- [x] 13. Change a class
   - Name, study year and academic year.
   - Files: `src/lib/academics/structure.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/classes.ts`, `tests/integration/academics/class-changes.test.ts`
   - Tests: W6 also when all students have left; a new study year changes only counted years that came from this class; a new academic year moves offerings, enrollments and assignments; W1 and W8 for each student; refused when an offering serves another class, or has counting enrollments through one; completed enrollments of students who left stay completed after the move
   - _Requirements: 4.7, 4.8, 4.9, 4.10, 4.11, 9.3_
 
-- [ ] 14. Assign teachers
+- [x] 14. Assign teachers
   - Files: `src/lib/academics/structure.ts`, `src/lib/db/queries/academic-changes.ts`, `src/app/actions/offerings.ts`, `tests/integration/academics/assignments.test.ts`
   - Tests: several teachers; today, an earlier day, a day before the year, a future day, and today before the year starts; not a teacher; deactivated teacher; a second open assignment, also with parallel requests; assigning again keeps the old row; deactivation changes no assignment
   - _Requirements: 6.1, 6.2, 6.4, 6.5, 6.6, 6.7, 6.9, 6.10, 6.13, 20.11_

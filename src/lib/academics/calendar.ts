@@ -29,6 +29,12 @@ export function startOfDay(day: Day): Date {
   return new Date(start)
 }
 
+/** What the clock in Hebron shows at this moment, for example { day: '2026-10-05', time: '09:30' } */
+export function hebronNow(instant: Date): { day: Day; time: string } {
+  const { day, asUtc } = hebronClock(instant)
+  return { day, time: new Date(asUtc).toISOString().slice(11, 16) }
+}
+
 // Prisma gives a DATE column as midnight UTC. Only the query files use these two
 export const toColumn = (day: Day): Date => new Date(`${day}T00:00:00Z`)
 export const fromColumn = (value: Date): Day => value.toISOString().slice(0, 10)

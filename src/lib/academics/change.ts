@@ -7,13 +7,24 @@ import type { MessageKey } from '@/lib/i18n'
 import { hebronDay, type Day } from './calendar'
 import type { WarningGroup } from './warnings'
 
+/** What stopped an action for some of its records, for example lectures (spec 5) */
+export type RefusedRecord = { id: string; error: MessageKey }
+
 export type Outcome<T> =
   | { success: true; data: T }
-  | { success: false; error: MessageKey; field?: string; params?: Record<string, string> }
+  | {
+      success: false
+      error: MessageKey
+      field?: string
+      params?: Record<string, string>
+      refused?: RefusedRecord[]
+    }
   | { success: false; warnings: WarningGroup[] }
 
 export type Actor = { id: string; role: Role } | 'automatic'
 export type ChangeContext = { actor: Actor; ipAddress: string | null; clock: () => Date }
+/** From authorizeChange(): always a user, never an automatic change */
+export type UserContext = ChangeContext & { actor: { id: string; role: Role } }
 
 export type Change = {
   tx: Prisma.TransactionClient
@@ -50,22 +61,23 @@ function findCause(error: unknown): 'deadlock' | 'busy' | 'duplicate' | null {
   return error.code === 'P2002' ? 'duplicate' : null
 }
 
-const LOCK = 'academic-structure'
 const TRIES = 3
 
 /**
  * Every change of the academic structure runs in here, one at a time. Lock order: the advisory lock,
  * the row of the acting user, everything else. Never call it while holding a user row or a login lock.
  * `work` can run again after a deadlock, so it changes nothing outside its transaction.
+ * `lock` is only for later specs that do not change this structure: another advisory lock, or null for none.
  */
 export async function runChange<T>(
   ctx: ChangeContext,
-  work: (change: Change) => Promise<Outcome<T>>
+  work: (change: Change) => Promise<Outcome<T>>,
+  lock: string | null = 'academic-structure'
 ): Promise<Outcome<T>> {
   for (let attempt = 1; ; attempt++) {
     try {
       // READ COMMITTED: a transaction that waited must see what the one before it saved
-      return await db.$transaction((tx) => runOnce(tx, ctx, work), { isolationLevel: 'ReadCommitted' })
+      return await db.$transaction((tx) => runOnce(tx, ctx, work, lock), { isolationLevel: 'ReadCommitted' })
     } catch (error) {
       if (error instanceof Rollback) return error.outcome
       const cause = findCause(error)
@@ -80,9 +92,10 @@ export async function runChange<T>(
 async function runOnce<T>(
   tx: Prisma.TransactionClient,
   { actor, ipAddress, clock }: ChangeContext,
-  work: (change: Change) => Promise<Outcome<T>>
+  work: (change: Change) => Promise<Outcome<T>>,
+  lock: string | null
 ): Promise<Outcome<T>> {
-  await waitForKeys(tx, [LOCK])
+  if (lock !== null) await waitForKeys(tx, [lock])
   const automatic = actor === 'automatic'
   // Before any foreign key locks a user row. Otherwise the deactivation of an account could deadlock with it
   if (!automatic && !(await lockActor(tx, actor))) throw new Rollback(fail('auth.actionForbidden'))

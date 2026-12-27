@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { hebronDay, type Outcome } from '@/lib/academics'
+import { fail, hebronDay, type Outcome } from '@/lib/academics'
 import { recordChange, runChange, type Change } from '@/lib/academics/change'
 import { groupWarnings } from '@/lib/academics/warnings'
 import { deactivateAccount } from '@/lib/accounts'
@@ -133,6 +133,83 @@ describe('runChange', () => {
     expect(waited).toBeLessThan(8_000)
     expect(await actionsOf(student)).toBe(0)
   }, 15_000)
+})
+
+describe('another lock, or none', () => {
+  /** Holds these advisory locks while `run` works */
+  async function holding<T>(keys: string[], run: () => Promise<T>): Promise<T> {
+    let free = () => {}
+    const held = Promise.withResolvers<void>()
+    const holder = db.$transaction(async (tx) => {
+      await waitForKeys(tx, keys)
+      held.resolve()
+      await new Promise<void>((resolve) => (free = resolve))
+    })
+    await held.promise
+    try {
+      return await run()
+    } finally {
+      free()
+      await holder
+    }
+  }
+
+  it.each([null, 'another-lock'])('does not wait for changes of the structure: %s', async (lock) => {
+    const student = await user('STUDENT')
+    const outcome = await holding(['academic-structure'], () =>
+      runChange(
+        at(admin, '2030-09-01'),
+        async (change) => {
+          await newAction(change, student)
+          return SAVED
+        },
+        lock
+      )
+    )
+    expect(codes(outcome)).toBe('saved')
+    expect(await actionsOf(student)).toBe(1)
+  })
+
+  it('waits for the lock that was named', async () => {
+    let done = false
+    let change: Promise<unknown> = Promise.resolve()
+    await holding(['another-lock'], async () => {
+      change = runChange(at(admin, '2030-09-01'), async () => SAVED, 'another-lock').then(() => (done = true))
+      await sleep(200)
+      expect(done).toBe(false)
+    })
+    await change
+    expect(done).toBe(true)
+  })
+
+  it('still checks the acting user first, and says busy after a row lock of 5 seconds', async () => {
+    const former = await user('ADMIN')
+    await db.user.update({ where: { id: former }, data: { deactivatedAt: new Date() } })
+    const work = vi.fn(async () => SAVED)
+    expect(codes(await runChange(at(former, '2030-09-01'), work, null))).toBe('auth.actionForbidden')
+    expect(work).not.toHaveBeenCalled()
+
+    const acting = await user('ADMIN')
+    let free = () => {}
+    const locked = Promise.withResolvers<void>()
+    const holder = db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${acting}::uuid FOR UPDATE`
+      locked.resolve()
+      await new Promise<void>((resolve) => (free = resolve))
+    }, { timeout: 15_000 })
+    await locked.promise
+    const outcome = await runChange(at(acting, '2030-09-01'), work, null)
+    free()
+    await holder
+    expect(codes(outcome)).toBe('auth.busy')
+  }, 15_000)
+})
+
+it('gives back which records stopped the action', async () => {
+  const answer = fail('academics.staleData')
+  const refused = [{ id: offeringId, error: 'academics.offeringDoesNotFit' as const }]
+  const outcome = await runChange(at(admin, '2030-09-01'), async () => ({ ...answer, refused }))
+  expect(outcome).toEqual({ ...answer, refused })
 })
 
 it('says that the site is busy when no connection is free for 5 seconds', async () => {

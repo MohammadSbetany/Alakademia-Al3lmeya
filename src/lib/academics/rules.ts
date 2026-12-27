@@ -1,11 +1,92 @@
-import type { CountedYearSource, MembershipKind } from '@/generated/prisma/client'
+import type { CountedYearSource, MembershipKind, Semester } from '@/generated/prisma/client'
+import type { MessageKey } from '@/lib/i18n'
 import type { Day } from './calendar'
-import type { EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear } from './state'
+import type {
+  ClassState, EnrollmentState, MembershipState, OfferingState, StudentState, StudyYear, YearDates,
+} from './state'
 import type { Warning } from './warnings'
 
 // Pure functions: the pages, the previews and the operations use the same rules.
 
 export const MAX_SUBJECTS_PER_SEMESTER = 3
+
+// ---- Academic years (Requirement 2) ----
+
+/** For example "2026-2027" (2.4) */
+export const yearName = (y: Pick<YearDates, 'startDate' | 'endDate'>): string =>
+  `${y.startDate.slice(0, 4)}-${y.endDate.slice(0, 4)}`
+
+/**
+ * What the form for a new year fills in: September 1 to June 30 (2.1). It follows the latest year, or without
+ * one it is the year that contains today or starts next. Admin enters the two dates in the middle (2.3).
+ */
+export function newYearDates(
+  existing: Pick<YearDates, 'endDate'>[],
+  today: Day
+): Pick<YearDates, 'startDate' | 'endDate' | 'semester1Start' | 'semester2End'> {
+  const last = existing.map((y) => y.endDate).sort().at(-1)
+  const [from, day] = [last ?? today, (last ?? today).slice(5)]
+  let start = Number(from.slice(0, 4))
+  if (last && day >= '09-01') start += 1
+  if (!last && day <= '06-30') start -= 1
+  const [startDate, endDate] = [`${start}-09-01`, `${start + 1}-06-30`]
+  return { startDate, endDate, semester1Start: startDate, semester2End: endDate }
+}
+
+/** 2.6 to 2.8. Null: the dates fit together */
+export function yearDatesError(d: YearDates): { error: MessageKey; field: keyof YearDates } | null {
+  if (d.endDate <= d.startDate) return { error: 'academics.endBeforeStart', field: 'endDate' }
+  if (d.semester1End <= d.semester1Start) return { error: 'academics.endBeforeStart', field: 'semester1End' }
+  if (d.semester2End <= d.semester2Start) return { error: 'academics.endBeforeStart', field: 'semester2End' }
+  const inSemesters = ['semester1Start', 'semester1End', 'semester2Start', 'semester2End'] as const
+  const outside = inSemesters.find((field) => d[field] < d.startDate || d[field] > d.endDate)
+  if (outside) return { error: 'academics.semesterOutsideYear', field: outside }
+  if (d.semester2Start <= d.semester1End) return { error: 'academics.semestersOverlap', field: 'semester2Start' }
+  return null
+}
+
+/** The semesters whose period changes. The start and end of the year itself concern both (2.10) */
+export function changedSemesters(before: YearDates, after: YearDates): Semester[] {
+  const differ = (...fields: (keyof YearDates)[]) => fields.some((field) => before[field] !== after[field])
+  if (differ('startDate', 'endDate')) return ['FIRST', 'SECOND']
+  const changed: Semester[] = []
+  if (differ('semester1Start', 'semester1End')) changed.push('FIRST')
+  if (differ('semester2Start', 'semester2End')) changed.push('SECOND')
+  return changed
+}
+
+// ---- Classes ----
+
+/**
+ * W2, W3 and W4 (5.3, 5.5, 5.13) for a class that has the offerings `existing` and gets `added`.
+ * W3 is once per subject, also when both semesters are new.
+ */
+export function classSubjectWarnings(existing: OfferingState[], added: OfferingState[], today: Day): Warning[] {
+  const all = [...existing, ...added]
+  const warnings: Warning[] = []
+  for (const semester of ['FIRST', 'SECOND'] as const) {
+    const count = all.filter((o) => o.semester === semester).length
+    const grows = added.some((o) => o.semester === semester)
+    if (grows && count > MAX_SUBJECTS_PER_SEMESTER) warnings.push({ code: 'W2', params: { count } })
+  }
+  for (const subjectId of new Set(added.map((o) => o.subjectId))) {
+    const semesters = new Set(all.filter((o) => o.subjectId === subjectId).map((o) => o.semester))
+    if (semesters.size > 1) warnings.push({ code: 'W3', params: {} })
+  }
+  for (const o of added) {
+    if (semesterEnded(o, today)) warnings.push({ code: 'W4', params: { subject: o.subject } })
+  }
+  return warnings
+}
+
+/**
+ * 15.3: the next study year, in a later academic year. When one of the two classes changes later,
+ * a next class that does not fit any more counts as not set.
+ */
+export const fitsAsNextClass = (
+  c: Pick<ClassState, 'studyYear' | 'year'>,
+  next: Pick<ClassState, 'studyYear' | 'year'>
+): boolean => next.studyYear === c.studyYear + 1 && next.year.startDate > c.year.startDate
 
 // ---- Status: calculated, never stored ----
 
@@ -43,6 +124,12 @@ export const endingWith = (s: StudentState, membershipId: string, day: Day): Enr
     (e) =>
       e.membershipId === membershipId && !e.endedOn && e.offering.year.semesterEnd[e.offering.semester] > day
   )
+
+/** 8.10: a subject-only membership ends together with its last enrollment. A completed one keeps it open */
+export const endsWithItsLast = (s: StudentState, m: MembershipState, ending: EnrollmentState[]): boolean =>
+  m.kind === 'SUBJECT_ONLY' &&
+  isOpen(m) &&
+  !s.enrollments.some((e) => e.membershipId === m.id && !e.endedOn && !ending.includes(e))
 
 const latest = (memberships: MembershipState[]): MembershipState | undefined =>
   memberships.toSorted((a, b) => b.openedAt.getTime() - a.openedAt.getTime())[0]
