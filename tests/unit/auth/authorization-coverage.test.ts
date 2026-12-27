@@ -18,6 +18,8 @@ const ANY_ROLE = [
   // Everyone may have books. fileAccess() and allowedEdition() decide about each one
   'src/app/api/books/files/[fileId]/pages/[page]/route.ts',
   'src/app/api/books/editions/[editionId]/position/route.ts',
+  'src/app/books/[editionId]/page.tsx',
+  'src/app/books/problem/page.tsx',
 ]
 
 const root = join(import.meta.dirname, '../../..')

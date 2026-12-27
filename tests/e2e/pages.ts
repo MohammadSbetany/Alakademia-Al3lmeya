@@ -46,6 +46,8 @@ export type Ids = {
     lecture: string
     earlierLecture: string
   }
+  edition: string
+  file: string
 }
 
 export type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -75,6 +77,13 @@ export const PAGES: PageRow[] = [
     heading: messages.academics.pages.year,
   },
   { folder: 'admin/subjects', allow: 'ADMIN', heading: messages.academics.new.subjects },
+  { folder: 'admin/books', allow: 'ADMIN', heading: messages.books.title },
+  {
+    folder: 'admin/books/[subjectId]',
+    allow: 'ADMIN',
+    path: ({ subject }) => `/admin/books/${subject}`,
+    heading: ({ subjectName }) => subjectName,
+  },
   { folder: 'admin/question-bank', allow: 'ADMIN', heading: messages.questionBank.title },
   {
     folder: 'admin/question-bank/[subjectId]',
@@ -195,6 +204,10 @@ export const PAGES: PageRow[] = [
     path: ({ offering }) => `/admin/offerings/${offering}/lectures/weekly?t=0-1000-1100`,
     heading: messages.lectures.action.addWeekly,
   },
+  // Admin reads every book. The teacher and the student of these tests have none
+  { folder: 'books/[editionId]', allow: 'ADMIN', path: ({ edition }) => `/books/${edition}` },
+  { folder: 'admin/books/files/[fileId]', allow: 'ADMIN', path: ({ file }) => `/admin/books/files/${file}` },
+  { folder: 'books/problem', allow: 'any', heading: messages.books.openFailed },
   { folder: 'teacher/dashboard', allow: 'TEACHER', heading: welcome(TEACHER) },
   { folder: 'teacher/question-bank', allow: 'TEACHER', heading: messages.questionBank.title },
   {
