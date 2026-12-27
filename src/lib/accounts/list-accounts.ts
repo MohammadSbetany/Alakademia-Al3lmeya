@@ -6,7 +6,7 @@ import { maskIdNumber } from '@/lib/security'
 
 const PAGE_SIZE = 20
 
-/** What an admin sees of an account. It goes to the browser, so never the HMAC or the password hash. */
+/** What an admin sees of an account. It goes to the browser, so never the HMAC. */
 export type Account = {
   id: string
   fullName: string

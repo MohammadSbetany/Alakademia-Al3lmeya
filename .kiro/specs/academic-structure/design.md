@@ -1683,7 +1683,7 @@ All approved by the project manager on 2026-12-26. The requirements and this doc
 
 | Exists | Not built yet (its task) |
 |--------|--------------------------|
-| `requireAuth()`, `requireRole()`, `dashboardPath()`, `CurrentUser` in `@/lib/auth` | Activation, login and logout (22 to 27) |
+| `requireAuth()`, `requireRole()`, `dashboardPath()`, `CurrentUser` in `@/lib/auth` | Login and logout (25 to 27) |
 | `getTrustedIpAddress()`, `convertArabicDigits()` in `@/lib/security` | Account list with search and pages, `queries/users.ts` (28). The student picker and the link of 18.6 need it |
 | `recordAuditLog()`, `AuditAction` in `@/lib/audit` | Deactivation of accounts, with its lock order (32) |
 | `waitForKeys()` in `queries/rate-limits.ts` | Development seed (36) |

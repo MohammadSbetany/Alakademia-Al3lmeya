@@ -25,7 +25,7 @@ export async function requireAuth(): Promise<{ user: CurrentUser }> {
   return { user }
 }
 
-/** Only for the login and activation pages: a user who is logged in goes to their dashboard */
+/** Only for the login page: a user who is logged in goes to their dashboard */
 export async function redirectLoggedIn(): Promise<void> {
   const token = await readSessionCookie()
   const user = token ? await validateSession(token) : null

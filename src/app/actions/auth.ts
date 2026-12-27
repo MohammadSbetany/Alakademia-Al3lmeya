@@ -4,11 +4,10 @@ import { headers } from 'next/headers'
 import { redirect, RedirectType } from 'next/navigation'
 import { z } from 'zod'
 import {
-  activateWithCode,
   clearSessionCookie,
   dashboardPath,
   deleteSession,
-  loginWithPassword,
+  loginWithNumbers,
   readSessionCookie,
   setSessionCookie,
   type AuthError,
@@ -22,35 +21,17 @@ const text = z.string().catch('')
 const loginForm = z.object({
   phoneNumber: text,
   idNumber: text,
-  password: text,
   // A checkbox is only in the form when it is checked
   rememberMe: z.string().optional().catch(undefined).transform((value) => value !== undefined),
-})
-
-const activationForm = z.object({
-  phoneNumber: text,
-  idNumber: text,
-  code: text,
-  password: text,
-  passwordConfirmation: text,
 })
 
 export async function loginUser(_previous: AuthError | null, form: FormData): Promise<AuthError> {
   const input = loginForm.parse(Object.fromEntries(form))
   const ipAddress = getTrustedIpAddress(await headers())
-  const result = await orBusy('Login failed:', () => loginWithPassword({ ...input, ipAddress }))
+  const result = await orBusy(() => loginWithNumbers({ ...input, ipAddress }))
   if (!result.success) return result
   await setSessionCookie(result.data.token, input.rememberMe)
   // Replace, so the back button does not return to the form
-  redirect(dashboardPath(result.data.role), RedirectType.replace)
-}
-
-export async function activateAccount(_previous: AuthError | null, form: FormData): Promise<AuthError> {
-  const input = activationForm.parse(Object.fromEntries(form))
-  const ipAddress = getTrustedIpAddress(await headers())
-  const result = await orBusy('Activation failed:', () => activateWithCode({ ...input, ipAddress }))
-  if (!result.success) return result
-  await setSessionCookie(result.data.token, false)
   redirect(dashboardPath(result.data.role), RedirectType.replace)
 }
 
@@ -68,11 +49,11 @@ export async function logoutUser(): Promise<void> {
 }
 
 // When the database fails or is too slow, nobody is logged in, and the form stays usable
-async function orBusy(what: string, run: () => Promise<LoginResult>): Promise<LoginResult> {
+async function orBusy(run: () => Promise<LoginResult>): Promise<LoginResult> {
   try {
     return await run()
   } catch (error) {
-    logUnexpectedError(what, error)
+    logUnexpectedError('Login failed:', error)
     return { success: false, error: 'auth.busy' }
   }
 }

@@ -8,6 +8,7 @@ import {
   STUDENT,
   submitLogin,
   TEACHER,
+  WRONG_ID,
 } from './accounts'
 
 // Only in <main>: Next.js has its own alert outside it, which reads out the title of a new page
@@ -80,28 +81,29 @@ test('"remember me" keeps the session for 30 days', async ({ page }) => {
   expect(await sessionDays(page)).toBe(30)
 })
 
-test('a wrong password shows one message and keeps the phone and ID number only', async ({ page }) => {
+test('a wrong ID number shows one message and keeps what was typed', async ({ page }) => {
   await page.goto('/login')
-  await submitLogin(page, TEACHER, 'wrong-password')
+  await submitLogin(page, TEACHER, WRONG_ID)
   await expect(alert(page)).toHaveText(messages.auth.invalidCredentials)
   await expect(page).toHaveURL('/login')
   await expect(page.getByLabel(messages.fields.phoneNumber)).toHaveValue(TEACHER.phoneNumber)
-  await expect(page.getByLabel(messages.fields.idNumber)).toHaveValue(TEACHER.idNumber)
-  await expect(page.getByLabel(messages.fields.password)).toHaveValue('')
+  await expect(page.getByLabel(messages.fields.idNumber)).toHaveValue(WRONG_ID)
 })
 
-test('the 6th try is refused, also with the right password', async ({ page }, testInfo) => {
+test('the 6th try with the same wrong numbers is refused, and the right numbers still work', async ({ page }, testInfo) => {
   const who = LOCKED_STUDENTS[testInfo.project.name as keyof typeof LOCKED_STUDENTS]
+  const answer = () => page.waitForResponse((response) => response.request().method() === 'POST')
   await page.goto('/login')
-  for (let attempt = 1; attempt <= 5; attempt++) {
-    await submitLogin(page, who, 'wrong-password')
-    // The password is emptied when the answer arrives
-    await expect(page.getByLabel(messages.fields.password)).toHaveValue('')
-    await expect(alert(page)).toHaveText(messages.auth.invalidCredentials)
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    const answered = answer()
+    await submitLogin(page, who, WRONG_ID)
+    await (await answered).finished()
+    const { invalidCredentials, rateLimited } = messages.auth
+    await expect(alert(page)).toHaveText(attempt <= 5 ? invalidCredentials : rateLimited)
+    await expect(page).toHaveURL('/login')
   }
   await submitLogin(page, who)
-  await expect(alert(page)).toHaveText(messages.auth.rateLimited)
-  await expect(page).toHaveURL('/login')
+  await expect(page).toHaveURL(who.home)
 })
 
 test('a second login ends the first session, which then shows that it has expired', async ({ browser, page }) => {

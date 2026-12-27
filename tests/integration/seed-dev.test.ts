@@ -1,7 +1,7 @@
 import { redirectOf } from './setup/next-mocks'
 import { describe, expect, it } from 'vitest'
 import { loginUser } from '@/app/actions/auth'
-import { dashboardPath, verifyPassword } from '@/lib/auth'
+import { dashboardPath } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { comeFrom, formData } from './setup/people'
 import { runScript } from './setup/run-script'
@@ -43,10 +43,9 @@ describe('the development seed', () => {
     }
   )
 
-  it('creates one admin, two teachers and three students with a password', async () => {
+  it('creates one admin, two teachers and three students', async () => {
     const result = await seed()
     expect(result).toMatchObject({ status: 0, stderr: '' })
-    const password = result.stdout.match(/Password of every account that was created: (\S+)/)![1]
 
     const all = await users()
     expect(all.map((user) => user.role)).toEqual([
@@ -59,20 +58,18 @@ describe('the development seed', () => {
     ])
     for (const user of all) {
       expect(user.deactivatedAt).toBeNull()
-      expect(await verifyPassword(user.passwordHash!, password)).toBe(true)
       expect(result.stdout).toContain(user.phoneNumber)
     }
   })
 
-  it('lets all six log in with the phone, ID number and password that it prints', async () => {
+  it('lets all six log in with the phone and ID number that it prints', async () => {
     const { stdout } = await seed()
-    const password = stdout.match(/Password of every account that was created: (\S+)/)![1]
     const printed = [...stdout.matchAll(/(ADMIN|TEACHER|STUDENT)\s+phone (\d+)\s+ID (\d+)/g)]
     expect(printed).toHaveLength(6)
 
     comeFrom('10.0.0.1')
     for (const [, role, phoneNumber, idNumber] of printed) {
-      const form = formData({ phoneNumber, idNumber, password })
+      const form = formData({ phoneNumber, idNumber })
       const path = await redirectOf(() => loginUser(null, form))
       expect(path).toBe(dashboardPath(role as 'ADMIN' | 'TEACHER' | 'STUDENT'))
     }
@@ -81,7 +78,7 @@ describe('the development seed', () => {
 
   it('changes and duplicates nothing when it runs again', async () => {
     const { id } = (await users())[1]
-    await db.user.update({ where: { id }, data: { fullName: 'اسم جديد', passwordHash: null } })
+    await db.user.update({ where: { id }, data: { fullName: 'اسم جديد', deactivatedAt: new Date() } })
     const before = await users()
     expect(await seed()).toMatchObject({ status: 0, stderr: '' })
     expect(await users()).toEqual(before)

@@ -13,8 +13,8 @@ vi.mock('@/lib/auth', () => ({ redirectLoggedIn: vi.fn() }))
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 const { fields } = messages
-const LABELS = [fields.phoneNumber, fields.idNumber, fields.password]
-const GOOD = ['0599123456', '012345678', 'my password']
+const LABELS = [fields.phoneNumber, fields.idNumber]
+const GOOD = ['0599123456', '012345678']
 
 const input = (label: string) =>
   screen.getByLabelText(`${label} (${messages.ui.required})`) as HTMLInputElement
@@ -37,12 +37,12 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('the login page', () => {
-  it('has the three fields, "remember me" and the link to the activation page', async () => {
+  it('has only the phone number, the ID number and "remember me"', async () => {
     await open()
-    expect(values()).toEqual(['', '', ''])
-    expect(input(fields.password).type).toBe('password')
+    expect(values()).toEqual(['', ''])
+    expect([...document.querySelectorAll('input')].map(({ name }) => name)).toEqual(['phoneNumber', 'idNumber', 'rememberMe'])
     expect(rememberMe().checked).toBe(false)
-    expect(screen.getByRole('link', { name: messages.activate.title }).getAttribute('href')).toBe('/activate')
+    expect(screen.queryByRole('link')).toBeNull()
     expect(alerts()).toEqual([])
   })
 
@@ -53,8 +53,8 @@ describe('the login page', () => {
     submit()
     await waitFor(() => expect(loginUser).toHaveBeenCalledOnce())
     const [, form] = vi.mocked(loginUser).mock.calls[0]
-    const [phoneNumber, idNumber, password] = GOOD
-    expect(Object.fromEntries(form)).toEqual({ phoneNumber, idNumber, password, ...(remember && { rememberMe: 'on' }) })
+    const [phoneNumber, idNumber] = GOOD
+    expect(Object.fromEntries(form)).toEqual({ phoneNumber, idNumber, ...(remember && { rememberMe: 'on' }) })
   })
 
   it('sends nothing and keeps everything that was typed while there is no connection', async () => {
@@ -75,17 +75,13 @@ describe('the login page', () => {
   it('shows every mistake at its field, and sends nothing', async () => {
     await open()
     submit()
-    expect(alerts()).toEqual([
-      messages.account.phoneInvalid,
-      messages.account.idNumberInvalid,
-      messages.ui.fieldRequired,
-    ])
+    expect(alerts()).toEqual([messages.account.phoneInvalid, messages.account.idNumberInvalid])
     await waitFor(() => expect(document.activeElement).toBe(input(fields.phoneNumber)))
     expect(loginUser).not.toHaveBeenCalled()
   })
 
   it.each(['auth.invalidCredentials', 'auth.rateLimited', 'auth.busy', 'auth.accountInactive'] as const)(
-    'shows %s for the whole form, and empties only the password',
+    'shows %s for the whole form, and keeps what was typed',
     async (error) => {
       vi.mocked(loginUser).mockResolvedValue({ success: false, error })
       await open()
@@ -95,7 +91,7 @@ describe('the login page', () => {
       await waitFor(() => expect(alerts()).toEqual([getMessage(error)]))
       // Pointing at one field would say which part was wrong
       expect(document.querySelector('[aria-invalid]')).toBeNull()
-      await waitFor(() => expect(values()).toEqual([GOOD[0], GOOD[1], '']))
+      await waitFor(() => expect(values()).toEqual(GOOD))
       expect(rememberMe().checked).toBe(true)
     }
   )

@@ -2,31 +2,27 @@
 
 ## Overview
 
-The foundation-auth system establishes the core infrastructure for الأكاديمية العلمية للعلوم الشرعية web application. It provides project initialization with Next.js 16, database schema with Prisma and PostgreSQL, Arabic RTL layout foundation, role-based authentication with password and activation code security, account management, rate limiting, session management, and audit logging.
+The foundation-auth system establishes the core infrastructure for الأكاديمية العلمية للعلوم الشرعية web application. It provides project initialization with Next.js 16, database schema with Prisma and PostgreSQL, Arabic RTL layout foundation, login with phone number and ID number, account management, rate limiting, session management, and audit logging.
 
-The system uses a three-tier rate limiting strategy to protect against brute-force attacks while accommodating shared phones and networks common in educational settings. ID numbers are secured using HMAC-SHA256 for lookup and uniqueness, with only the last 4 digits stored separately for display.
+The system uses four rate limits to protect against brute-force attacks while accommodating shared phones and networks common in educational settings. ID numbers are secured using HMAC-SHA256 for lookup and uniqueness, with only the last 4 digits stored separately for display.
 
-Authentication is separated into two flows: account activation (first login or after reset) and regular login. Both flows share the same rate limits and the same failure counts to prevent abuse.
+There is one login flow for every role: phone number and ID number, also the first time. There is no password, no activation code and no other step. The project owner decided this on 2026-12-27; it replaced passwords and activation codes, which were built before.
 
 ### Key Technical Decisions
 
 1. **Next.js 16.5.3** with App Router for server components and built-in security
 2. **Prisma 7.10.1** with PostgreSQL 16 for type-safe database access
-3. **argon2id** for password hashing (memory-hard, resistant to GPU attacks)
-4. **HMAC-SHA256** for ID number lookup (deterministic, enables uniqueness constraint)
-5. **Fixed session expiry** (24 hours or 30 days) rather than sliding windows
-6. **Database-level immutability** for audit logs (using triggers that raise an error)
-7. **Separate activation page** to prevent UI complexity and improve security messaging
+3. **HMAC-SHA256** for ID number lookup (deterministic, enables uniqueness constraint)
+4. **Fixed session expiry** (24 hours or 30 days) rather than sliding windows
+5. **Database-level immutability** for audit logs (using triggers that raise an error)
 
 ## Glossary
 
 | Term | Meaning |
 |------|---------|
 | HMAC-SHA256 | Hash-based Message Authentication Code using SHA-256; produces deterministic hash for a given input and secret |
-| argon2id | Password hashing algorithm combining argon2i and argon2d; resistant to GPU and side-channel attacks |
 | Session token | Cryptographically random identifier for an authenticated session; hashed before storage |
-| Activation code | 6-digit numeric code; hashed before storage; expires in 7 days; invalidated after 5 wrong attempts |
-| Rate limiting window | 15-minute sliding window for counting failed login/activation attempts |
+| Rate limiting window | 15-minute sliding window for counting failed login attempts |
 | Compound index | Database index on multiple columns for efficient lookup by combination |
 
 ## Architecture
@@ -43,7 +39,6 @@ Authentication is separated into two flows: account activation (first login or a
 | ORM (CLI) | prisma | 7.10.1 | Migrations and schema management |
 | Styling | tailwindcss, @tailwindcss/postcss | 4.3.5 | RTL-aware utility CSS |
 | Validation | zod | 4.6.7 | Runtime type validation |
-| Password hashing | @node-rs/argon2 | 2.2.2 | argon2id implementation for Node.js |
 | Unit tests | vitest | 5.1.2 | Fast unit test runner |
 | E2E tests | @playwright/test | 1.66.1 | Browser automation |
 
@@ -54,7 +49,6 @@ Authentication is separated into two flows: account activation (first login or a
 - Prisma 7.10.1: Approved 7.x version, the same for the client, CLI and adapter. `overrides` in package.json pins patched versions of two packages the CLI uses, `effect` 3.22.6 and `mysql2` 3.27.0. Remove them when a newer Prisma no longer needs them
 - TypeScript 7.1.2: Latest stable with full Next.js 16 support
 - Tailwind 4.3.5: Native RTL support, improved logical properties; configured in `globals.css`, so no `tailwind.config.ts`
-- argon2: Recommended by OWASP for password storage (over bcrypt or scrypt)
 
 ### Project Structure
 
@@ -64,13 +58,11 @@ alakademia-al3lmeya/
 │   ├── app/                    # Next.js App Router pages
 │   │   ├── login/
 │   │   │   └── page.tsx
-│   │   ├── activate/
-│   │   │   └── page.tsx
 │   │   ├── 403/
 │   │   │   └── page.tsx        # Unauthorized access page
 │   │   ├── actions/            # Server Actions
-│   │   │   ├── auth.ts         # Login, activation, logout
-│   │   │   └── account-management.ts # Create, edit, deactivate, reactivate, reset
+│   │   │   ├── auth.ts         # Login, logout
+│   │   │   └── account-management.ts # Create, edit, deactivate, reactivate
 │   │   ├── admin/
 │   │   │   ├── dashboard/
 │   │   │   │   └── page.tsx
@@ -98,11 +90,7 @@ alakademia-al3lmeya/
 │   │   ├── auth/
 │   │   │   ├── index.ts        # Public API
 │   │   │   ├── session.ts      # Session management
-│   │   │   ├── password.ts     # Password hashing/verification
-│   │   │   ├── activation.ts   # Activation code generation/validation
-│   │   │   ├── activate-account.ts # The activation flow
 │   │   │   ├── login-user.ts   # The login flow
-│   │   │   ├── login-steps.ts  # What login and activation share: read phone + ID, save the login
 │   │   │   ├── form-rules.ts   # Rules of the form fields, for the browser and the server
 │   │   │   ├── rate-limit.ts   # Rate limiting logic
 │   │   │   └── permissions.ts  # Authorization helpers
@@ -111,7 +99,6 @@ alakademia-al3lmeya/
 │   │   │   └── queries/
 │   │   │       ├── users.ts
 │   │   │       ├── sessions.ts
-│   │   │       ├── activation-codes.ts
 │   │   │       ├── rate-limits.ts
 │   │   │       └── audit-logs.ts
 │   │   ├── security/
@@ -120,7 +107,7 @@ alakademia-al3lmeya/
 │   │   │   ├── normalize.ts    # Phone and ID number normalization
 │   │   │   ├── ip.ts           # Trusted client IP address
 │   │   │   └── log-error.ts    # Keeps the details of errors out of the log
-│   │   ├── accounts/           # Account list, create, edit, deactivate, reactivate, reset
+│   │   ├── accounts/           # Account list, create, edit, deactivate, reactivate
 │   │   ├── audit/
 │   │   │   └── index.ts        # Audit logging
 │   │   ├── config/
@@ -134,21 +121,16 @@ alakademia-al3lmeya/
 │   │   │   ├── Button.tsx
 │   │   │   ├── Input.tsx
 │   │   │   ├── ErrorMessage.tsx
-│   │   │   ├── TextLink.tsx
 │   │   │   ├── ButtonLink.tsx
 │   │   │   ├── Select.tsx, Pagination.tsx, StatusBadge.tsx
 │   │   │   └── ConfirmDialog.tsx
 │   │   ├── auth/
-│   │   │   ├── AuthPage.tsx    # Frame of the login and activation pages
-│   │   │   ├── ActivationForm.tsx
-│   │   │   ├── LoginForm.tsx
-│   │   │   └── use-auth-form.ts # Browser checks, errors and focus of both forms
+│   │   │   └── LoginForm.tsx
 │   │   ├── accounts/
 │   │   │   ├── AccountFilters.tsx
 │   │   │   ├── AccountList.tsx
-│   │   │   ├── AccountActions.tsx # Deactivate, reactivate and reset buttons
+│   │   │   ├── AccountActions.tsx # Deactivate and reactivate buttons
 │   │   │   ├── CreateAccountForm.tsx, EditAccountForm.tsx
-│   │   │   ├── ActivationCodeNotice.tsx # Shows a code once, after creating and after a reset
 │   │   │   ├── use-account-form.ts # Browser checks, errors and focus of both forms
 │   │   │   └── send.ts         # A lost connection gives an error message, not a crash
 │   │   └── layout/
@@ -169,21 +151,18 @@ alakademia-al3lmeya/
 │
 ├── tests/
 │   ├── unit/
-│   │   ├── auth/
-│   │   │   ├── password.test.ts
-│   │   │   └── hmac.test.ts
 │   │   └── security/
+│   │       ├── hmac.test.ts
 │   │       └── normalize.test.ts
 │   ├── integration/
 │   │   ├── login.test.ts
-│   │   ├── activation.test.ts
 │   │   ├── rate-limit.test.ts
 │   │   ├── audit-log.test.ts
 │   │   ├── permissions.test.ts
 │   │   └── account-management.test.ts
 │   └── e2e/
 │       ├── login-flow.spec.ts
-│       ├── activation-flow.spec.ts
+│       ├── account-management.spec.ts
 │       └── arabic-rtl.spec.ts
 │
 ├── scripts/
@@ -225,34 +204,16 @@ model User {
   phoneNumber     String           @map("phone_number") // Normalized to 05XXXXXXXX
   idNumberHmac    String           @map("id_number_hmac") @unique
   idNumberLast4   String           @map("id_number_last4") // For display only
-  passwordHash    String?          @map("password_hash") // Null until first activation
   role            Role
   createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime         @map("updated_at") @updatedAt @db.Timestamptz(3)
   deactivatedAt   DateTime?        @map("deactivated_at") @db.Timestamptz(3)
 
   session         Session?
-  activationCodes ActivationCode[]
   auditLogs       AuditLog[]
 
   @@index([phoneNumber, idNumberHmac]) // Compound index for login lookup
   @@map("users")
-}
-
-model ActivationCode {
-  id              String           @id @default(uuid()) @db.Uuid
-  userId          String           @map("user_id") @db.Uuid
-  codeHash        String           @map("code_hash") // 6-digit code, hashed with argon2
-  expiresAt       DateTime         @map("expires_at") @db.Timestamptz(3)
-  usedAt          DateTime?        @map("used_at") @db.Timestamptz(3)
-  cancelledAt     DateTime?        @map("cancelled_at") @db.Timestamptz(3) // Set when a newer code replaces this one
-  attempts        Int              @default(0) // Track failed attempts
-  createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
-
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, createdAt])
-  @@map("activation_codes")
 }
 
 model Session {
@@ -276,17 +237,17 @@ model LoginAttempt {
   ipAddress       String?          @map("ip_address") // The /64 network for IPv6. Null when there is no trusted IP
   attemptedAt     DateTime         @map("attempted_at") @default(now()) @db.Timestamptz(3)
   successful      Boolean? // Null while the attempt is being checked
-  attemptType     String           @map("attempt_type") // "login" or "activation"
 
   @@index([phoneNumber, idNumberHmac, attemptedAt])
   @@index([phoneNumber, attemptedAt])
+  @@index([idNumberHmac, attemptedAt])
   @@index([ipAddress, attemptedAt])
   @@map("login_attempts")
 }
 
 model RateLimitLock {
   id              String           @id @default(uuid()) @db.Uuid
-  identifier      String           @unique // "phone-id:<phone>:<hmac>", "phone:<phone>", "ip:<IPv4 address>" or "ip:<IPv6 network>/64"
+  identifier      String           @unique // "phone-id:<phone>:<hmac>", "phone:<phone>", "id:<hmac>", "ip:<IPv4 address>" or "ip:<IPv6 network>/64"
   lockedUntil     DateTime         @map("locked_until") @db.Timestamptz(3)
   createdAt       DateTime         @map("created_at") @default(now()) @db.Timestamptz(3)
 
@@ -396,14 +357,7 @@ DELETE FROM audit_logs WHERE action = 'test';
 TRUNCATE audit_logs;
 ```
 
-**Activation code attempts limit:**
-
-```sql
--- Check constraint on activation_codes
-ALTER TABLE activation_codes
-ADD CONSTRAINT activation_attempts_limit
-CHECK (attempts <= 5);
-```
+**Removing passwords and codes:** the first migrations made `users.password_hash`, `activation_codes` and `login_attempts.attempt_type`. The migration `login_without_password` drops them and adds the index on (idNumberHmac, attemptedAt). Users, sessions, attempts, locks and audit entries stay.
 
 ## Components and Interfaces
 
@@ -417,11 +371,8 @@ export {
   createSession, validateSession, deleteSession, deleteUserSessions,
   readSessionCookie, setSessionCookie, clearSessionCookie,
 } from './session'
-export { hashPassword, verifyPassword, runDummyPasswordCheck } from './password'
-export { issueActivationCode, checkActivationCode } from './activation'
-export { activateWithCode } from './activate-account'
-export { loginWithPassword } from './login-user'
-export { beginAttempt, failAttempt, succeedAttempt, clearPhoneIdFailures } from './rate-limit'
+export { loginWithNumbers } from './login-user'
+export { beginAttempt, failAttempt, lockAttempt, succeedAttempt } from './rate-limit'
 export { dashboardPath, redirectLoggedIn, requireAuth, requireRole } from './permissions'
 ```
 
@@ -438,60 +389,38 @@ export async function createSession(
 ): Promise<{ token: string; expiresAt: Date }>
 
 // Returns null if the session is missing or expired, or if the user is deactivated.
-// Only what pages need: never the phone number, the HMAC or the password hash
+// Only what pages need: never the phone number or the HMAC
 export type CurrentUser = { id: string; fullName: string; role: Role }
 export async function validateSession(token: string): Promise<CurrentUser | null>
 
 export async function deleteSession(token: string): Promise<void>
-export async function deleteUserSessions(tx: Prisma.TransactionClient, userId: string): Promise<void>
+// With exceptToken, the session of the current request stays
+export async function deleteUserSessions(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  exceptToken?: string
+): Promise<void>
 
 // The cookie. Setting and clearing work only in a Server Action or an API route
 export async function readSessionCookie(): Promise<string | undefined>
 export async function setSessionCookie(token: string, rememberMe: boolean): Promise<void>
 export async function clearSessionCookie(): Promise<void>
 
-// src/lib/auth/password.ts
-// Both change Arabic and Persian digits to 0-9 first, so a password works on every keyboard
-export async function hashPassword(password: string): Promise<string>
-export async function verifyPassword(hash: string, password: string): Promise<boolean>
-export async function runDummyPasswordCheck(): Promise<void> // Constant-time dummy for timing attacks
-
-// src/lib/auth/activation.ts
-// Sets cancelledAt on older unused codes, stores the new code's hash and returns the code.
-// Locks the user row first, so two codes made at the same moment cannot both stay open
-export async function issueActivationCode(tx: Prisma.TransactionClient, userId: string): Promise<string>
-
-// Increases attempts atomically, then compares the code. With no user or no usable code,
-// it runs a dummy argon2id check and returns 'incorrect'. Every try counts, also a correct one.
-export async function checkActivationCode(
-  userId: string | null,
-  code: string
-): Promise<{ valid: true; codeId: string } | { valid: false; reason: 'incorrect' | 'expired' }>
-
-// src/lib/auth/activate-account.ts and login-user.ts
-// The whole flows, without the cookie and the redirect, which the Server Actions do
-export async function activateWithCode(input: ActivationInput): Promise<LoginResult>
-export async function loginWithPassword(input: LoginInput): Promise<LoginResult>
+// src/lib/auth/login-user.ts
+// The whole flow, without the cookie and the redirect, which the Server Action does
+export async function loginWithNumbers(input: LoginInput): Promise<LoginResult>
+type LoginInput = { phoneNumber: string; idNumber: string; rememberMe: boolean; ipAddress: string | null }
 type LoginResult = { success: true; data: { token: string; role: Role } } | ErrorResponse
 
-// src/lib/auth/login-steps.ts (internal)
-export function readIdentity(form): { success: true; data: { phoneNumber; idNumberHmac } } | ErrorResponse
-// One transaction: succeedAttempt, lock the user row, confirm(), new session.
-// Returns null and saves nothing if the user was deactivated or confirm() returns false
-export async function saveLogin(attempt, userId, rememberMe, confirm): Promise<string | null>
-
 // src/lib/auth/rate-limit.ts
-// Not started: the password or code must not be checked. The error is the message to show.
+// Not started: the account must not be looked up. The error is the message to show.
 export async function beginAttempt(
   input: AttemptInput
 ): Promise<{ success: true; data: Attempt } | { success: false; error: 'auth.rateLimited' | 'auth.busy' }>
 export async function failAttempt(attempt: Attempt, userId: string | null): Promise<void>
+// Both only inside the login transaction. lockAttempt comes first, before any row is locked
+export async function lockAttempt(tx: Prisma.TransactionClient, attempt: Attempt): Promise<void>
 export async function succeedAttempt(tx: Prisma.TransactionClient, attempt: Attempt): Promise<void>
-export async function clearPhoneIdFailures(
-  tx: Prisma.TransactionClient,
-  phoneNumber: string,
-  idNumberHmac: string
-): Promise<void>
 
 // src/lib/auth/permissions.ts
 // No cookie: redirects to /login. A session that is unknown, expired, or of a deactivated
@@ -501,7 +430,7 @@ export async function requireAuth(): Promise<{ user: CurrentUser }>
 // Redirects to /403. Not async: a forgotten `await` would let the page continue
 export function requireRole(user: CurrentUser, allowedRoles: Role[]): void
 
-// For /login and /activate: a user with a valid session goes to their dashboard
+// For /login: a user with a valid session goes to their dashboard
 export async function redirectLoggedIn(): Promise<void>
 
 export function dashboardPath(role: Role): string // For example /admin/dashboard
@@ -612,79 +541,14 @@ The first argument is always the transaction that makes the change, so the chang
 - `account_name_updated`
 - `account_phone_updated`
 - `account_id_updated`
-- `password_set`
-- `password_reset`
 - `admin_created`
 - `login_rate_limited`
 - `login_failed`
 - `system_initialized`
 
+A database that is older than 2026-12-27 can also have entries with `password_set` and `password_reset`, and `login_failed` entries with an `attemptType`. They stay as history, because an audit entry is never changed, so a page that shows the audit log must also accept actions that are not in this list.
+
 ## Authentication Flows
-
-### Account Activation Flow
-
-**Page:** `/activate`
-
-```
-User visits /activate
-  → Already logged in: redirect to the dashboard
-  ↓
-Enter: phone, ID, activation code, password, password confirmation
-  ↓
-Client: Convert Arabic digits, basic validation
-  ↓
-Submit to Server Action: activateAccount
-  ↓
-Server: 
-Step 1 - Validate password first (typing mistakes don't use attempts):
-  Check password length >= 8
-    → No: "كلمة المرور يجب أن تكون 8 أحرف على الأقل"
-  Check password length <= 128
-    → No: "كلمة المرور يجب ألا تزيد على 128 حرفًا"
-  Check passwords match, after converting Arabic digits in both
-    → No: "كلمات المرور غير متطابقة"
-  ↓
-Step 2 - Normalize and count the attempt:
-  Normalize phone, check ID is 9 digits, compute ID HMAC
-    → Invalid format: format message, not counted as an attempt
-  beginAttempt: check locks and count the attempt atomically (phone+ID, phone, IP)
-    → Locked: "بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة"
-    → Still no free place after 3 seconds: "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات"
-  ↓
-Step 3 - Lookup account:
-  Lookup user by (phoneNumber, idNumberHmac)
-    → No match: run dummy argon2 check, failAttempt, "رمز التفعيل غير صحيح"
-  ↓
-Step 4 - Find and validate code:
-  Find the user's code where usedAt and cancelledAt are null
-  Increase attempts in one UPDATE, only where attempts < 5
-    → No code, or no row updated: run dummy argon2 check, failAttempt, "رمز التفعيل غير صحيح"
-  Verify code (argon2 compare)
-    → Incorrect: failAttempt, "رمز التفعيل غير صحيح"
-  ↓
-Step 5 - Check expiry:
-  Check expiresAt > now
-    → Expired: failAttempt, "رمز التفعيل منتهي الصلاحية. اتصل بالإدارة"
-  ↓
-Step 6 - Check deactivation (only after code is correct):
-  Check deactivatedAt
-    → Set: failAttempt, "الحساب غير نشط. اتصل بالإدارة"
-  ↓
-Step 7 - Save in one transaction:
-  Hash password (argon2id), before the transaction
-  BEGIN TRANSACTION
-    succeedAttempt: clear phone+ID failures and lock
-    Lock the user row (FOR NO KEY UPDATE) and check again that the user is active
-      → Deactivated: roll back, failAttempt, "رمز التفعيل غير صحيح"
-    Mark activation code usedAt = now, only if usedAt and cancelledAt are still null
-      → No row updated: roll back, failAttempt, "رمز التفعيل غير صحيح"
-    Update user.passwordHash
-    Create session (24 hours)
-    Record audit log: password_set
-  COMMIT
-  ↓
-Redirect to dashboard based on role
-```
 
 ### Login Flow
 
@@ -694,9 +558,8 @@ Redirect to dashboard based on role
 User visits /login
   → Already logged in: redirect to the dashboard
   ↓
-Enter: phone, ID, password
+Enter: phone, ID
 Check "تذكرني" for 30-day session
-Link to /activate visible for all users
   ↓
 Client: Convert Arabic digits, basic validation
   ↓
@@ -705,31 +568,26 @@ Submit to Server Action: loginUser
 Server: Normalize phone, check ID is 9 digits, compute ID HMAC
   → Invalid format: format message, not counted as an attempt
   ↓
-beginAttempt: check locks and count the attempt atomically (phone+ID, phone, IP)
+beginAttempt: check locks and count the attempt atomically (phone+ID, phone, ID, IP)
   → Locked: "بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة"
   → Still no free place after 3 seconds: "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات"
   ↓
-Lookup user by (phoneNumber, idNumberHmac)
-  → No match: run dummy argon2 check, failAttempt, "بيانات الدخول غير صحيحة"
-  ↓
-Check passwordHash exists and password length <= 128
-  → No: run dummy argon2 check, failAttempt, "بيانات الدخول غير صحيحة"
-  ↓
-Verify password (argon2 compare)
-  → Incorrect: failAttempt, "بيانات الدخول غير صحيحة"
-  ↓
-Check deactivatedAt
-  → Set: failAttempt, "الحساب غير نشط"
-  ↓
-BEGIN TRANSACTION
+BEGIN TRANSACTION (ReadCommitted)
+  lockAttempt: the advisory lock of the phone+ID
+  Find the user by (phoneNumber, idNumberHmac) and lock the row (FOR NO KEY UPDATE), in one statement
+    → No match: "بيانات الدخول غير صحيحة"
+    → deactivatedAt is set: "الحساب غير نشط"
   succeedAttempt: clear phone+ID failures and lock
-  Lock the user row (FOR NO KEY UPDATE) and check again that the user is active and passwordHash is unchanged
-    → Changed: roll back, failAttempt, "بيانات الدخول غير صحيحة"
   Replace the user's session (24hr or 30-day based on remember me)
 COMMIT
+  → Refused: failAttempt, in its own transaction
   ↓
 Redirect to dashboard based on role
 ```
+
+**A login at the same moment as a change by admin:** Edit and deactivate lock the same row. If the login is first, the change waits and then deletes the new session. If the change is first, the login waits, and PostgreSQL then compares both numbers with the changed row and no longer finds it. So no session made with the old numbers can stay.
+
+**No difference between wrong numbers:** when only the phone or only the ID is right, or neither, the same statement finds no row. The message, the work and the count are the same. Only someone with both numbers of an account learns that it is deactivated.
 
 ### Logout Flow
 
@@ -745,7 +603,7 @@ Clear the cookie
 Redirect to /login
 ```
 
-Login, activation and logout replace the page in the browser history. The browser keeps no private page, so the back button shows the login page after a logout.
+Login and logout replace the page in the browser history. The browser keeps no private page, so the back button shows the login page after a logout.
 
 ### Account List
 
@@ -757,10 +615,7 @@ Login, activation and logout replace the page in the browser history. The browse
 
 Each flow below saves its changes and its audit entry in one transaction, through `changeAccount()` in `src/lib/accounts/change.ts`.
 
-**Lock order of all account changes:**
-
-1. Only the login reset: the advisory lock of the phone + ID, through `clearPhoneIdFailures`.
-2. One `SELECT ... ORDER BY id FOR NO KEY UPDATE` for all rows that the change needs: the acting admin and the selected user, and for a deactivation also every active admin. Never one row after the other: two admins who change each other would deadlock.
+**Lock order of all account changes:** one `SELECT ... ORDER BY id FOR NO KEY UPDATE` for all rows that the change needs: the acting admin and the selected user, and for a deactivation also every active admin. Never one row after the other: two admins who change each other would deadlock. Account changes take no advisory lock of the login limits.
 
 After the lock, each flow checks again that the acting admin is an active admin. If not, nothing is saved and the answer is `auth.sessionExpired`. `NO KEY` lets new sessions, audit entries and the enrollments of `academic-structure` point to the user while the row is locked.
 
@@ -770,9 +625,9 @@ After the lock, each flow checks again that the acting admin is an active admin.
 |--------|---------|
 | `account_created` | name, role |
 | `account_name_updated` | old name, new name |
-| `account_phone_updated`, `account_id_updated`, `account_deactivated`, `account_reactivated`, `password_reset` | nothing |
+| `account_phone_updated`, `account_id_updated`, `account_deactivated`, `account_reactivated` | nothing |
 
- Deactivate, reactivate and reset are buttons on the account list. Each opens a confirmation dialog, and only confirming it submits the Server Action. No page changes data when opened.
+Deactivate and reactivate are buttons on the account list. Each opens a confirmation dialog, and only confirming it submits the Server Action. No page changes data when opened.
 
 **Create Account:**
 
@@ -785,13 +640,11 @@ Server: Normalize phone, compute ID HMAC and last4
 Check uniqueness (idNumberHmac)
   → Duplicate: "رقم الهوية مستخدم بالفعل"
   ↓
-Create User (passwordHash null)
-Cancel older unused activation codes for this user (set cancelledAt)
-Generate new 6-digit code (expires 7 days)
-Hash code (argon2), store in activation_codes
+Create User. The user can log in immediately
 Record audit log: account_created
   ↓
-Display code once: "رمز التفعيل (صالح لمدة 7 أيام): 123456"
+Display: "تم إنشاء حساب" with the name, and "يستطيع صاحب الحساب الدخول الآن برقم الهاتف ورقم الهوية."
+The answer of the server has only the name, and the page does not show the numbers again
 ```
 
 **Deactivate Account:**
@@ -827,7 +680,7 @@ Already active: end here with success, without an audit entry
 Set deactivatedAt = null
 Record audit log: account_reactivated
   ↓
-Refresh account list with success message (password unchanged)
+Refresh account list with success message. The phone and ID number are unchanged
 ```
 
 **Edit Account:**
@@ -845,31 +698,9 @@ On submit:
 - Name changed: update, audit "account_name_updated"
 - Phone changed: normalize, update, audit "account_phone_updated"
 - New ID entered: compute new HMAC/last4, check uniqueness, update, audit "account_id_updated"
-```
-
-**Reset Password:**
-
-```
-Admin → user → "إعادة تعيين كلمة المرور" → confirm in dialog
-  ↓
-Server Action: resetLogin
-Read the phone and the ID HMAC of the user
-BEGIN TRANSACTION
-Clear all failures and the lock for the user's phone+ID
-Lock the acting admin and the user
-  → Phone or ID changed meanwhile: "تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى"
-  → Deactivated, so a code would not work: "الحساب غير نشط"
-Set passwordHash = null
-Cancel older unused activation codes (set cancelledAt)
-Generate new 6-digit code
-Delete all active sessions for user
-Record audit log: password_reset
-COMMIT
-  ↓
-Display code once in the dialog: "رمز التفعيل الجديد (صالح لمدة 7 أيام): 789012"
-  ↓
-An admin may reset their own login, because the site has no other way to change a password.
-The dialog warns about it. The page is refreshed only when the dialog with the code is closed.
+- Phone or ID changed: delete all sessions of the user in the same transaction, except the session
+  that sent this request. So another user is logged out, and an admin who changes their own numbers stays
+- Neither changed: the sessions stay
 ```
 
 **Create Admin Command:**
@@ -888,11 +719,10 @@ Normalize phone, compute ID HMAC and last4
 Check uniqueness
   → Duplicate: exit with error
   ↓
-Create User with role ADMIN (passwordHash null)
-Generate 6-digit activation code
+Create User with role ADMIN
 Record audit log: admin_created
   ↓
-Print to stdout: "Admin activation code (valid 7 days): 456789"
+Print to stdout: "Admin account created. The admin can now log in with the phone number and ID number."
 ```
 
 ### Unauthorized Access (403 Page)
@@ -918,8 +748,6 @@ Logout button
 
 - Phone format check (before submit)
 - ID number format: 9 digits (before submit)
-- Password length 8 to 128 characters
-- Password confirmation match
 - Arabic digit conversion
 
 The browser and the server use the same rules, in `src/lib/auth/form-rules.ts`. A form with a mistake is not sent, and nothing that was typed is lost. After an error from the server, only the phone and the ID number stay filled in: they are kept in the browser and are never part of the answer.
@@ -947,14 +775,8 @@ type ErrorResponse = {
 | Duplicate ID number | `account.idNumberTaken` | رقم الهوية مستخدم بالفعل |
 | Invalid credentials | `auth.invalidCredentials` | بيانات الدخول غير صحيحة |
 | Account deactivated | `auth.accountInactive` | الحساب غير نشط |
-| Rate limited (all three locks) | `auth.rateLimited` | بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة |
+| Rate limited (all four locks) | `auth.rateLimited` | بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة |
 | Too many attempts being checked at once | `auth.busy` | الموقع مشغول الآن. حاول مرة أخرى بعد لحظات |
-| Wrong activation code | `activation.codeInvalid` | رمز التفعيل غير صحيح |
-| Expired activation code | `activation.codeExpired` | رمز التفعيل منتهي الصلاحية. اتصل بالإدارة |
-| Activation for deactivated account | `activation.accountInactive` | الحساب غير نشط. اتصل بالإدارة |
-| Password too short | `activation.passwordTooShort` | كلمة المرور يجب أن تكون 8 أحرف على الأقل |
-| Password too long | `activation.passwordTooLong` | كلمة المرور يجب ألا تزيد على 128 حرفًا |
-| Passwords don't match | `activation.passwordMismatch` | كلمات المرور غير متطابقة |
 | Session expired | `auth.sessionExpired` | انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى |
 | Unauthorized access | `auth.forbidden` | ليس لديك صلاحية للوصول إلى هذه الصفحة |
 | Unauthorized action (from spec 2) | `auth.actionForbidden` | ليس لديك صلاحية لتنفيذ هذا الإجراء |
@@ -962,21 +784,22 @@ type ErrorResponse = {
 | Deactivating own account | `account.cannotDeactivateSelf` | لا يمكنك إلغاء تفعيل حسابك |
 | Deactivating the last admin | `account.cannotDeactivateLastAdmin` | لا يمكن إلغاء تفعيل آخر مدير |
 
-**Unexpected errors:** When the database fails or is too slow during a login or an activation, nobody is logged in, nothing is saved, and the form shows `auth.busy`. The server logs the name, the code and the place of the error, but never its message, because an error of Prisma can contain the values of the query.
+**Unexpected errors:** When the database fails or is too slow during a login, nobody is logged in, nothing is saved, and the form shows `auth.busy`. The server logs the name, the code and the place of the error, but never its message, because an error of Prisma can contain the values of the query.
 
 **Unexpected errors everywhere else:** Next.js prints the whole error of a page, an action or a route with `console.error`, with its message and all its properties, before it calls `onRequestError`. It has no setting against this. So `register()` in `src/instrumentation.ts` replaces the functions of `console` on the production server: every `Error` is printed as its name, code and place (`hideErrorDetails` in `log-error.ts`). This also covers errors that no code catches. Text is printed unchanged, so our own code must never put a value or a message of an error into a text for the log. `onRequestError` then adds the route, as its pattern and without the values in the address. In development the whole error is printed, because there is no real data.
 
 ### Rate Limiting Behavior
 
-**Three-tier system with explicit locks:**
+**Four limits with explicit locks:**
 
 1. **Phone + ID combination:** 5 failures within 15 minutes → lock created when the 5th failure is recorded, for 15 minutes
 2. **Phone number (any ID):** 20 failures within 15 minutes → lock created when the 20th failure is recorded, for 15 minutes
-3. **IP address:** 200 failures within 15 minutes → lock created when the 200th failure is recorded, for 15 minutes. The number is high because many students can share one address. Skipped if there is no trusted IP. IPv6 is counted by its /64 network, because one visitor owns a whole /64 and could use a new address for each attempt. The audit log keeps the full address
+3. **ID number (any phone):** 20 failures within 15 minutes → lock created when the 20th failure is recorded, for 15 minutes. So someone who knows an ID number cannot try many phone numbers. The key of the lock is the HMAC, never the ID number
+4. **IP address:** 200 failures within 15 minutes → lock created when the 200th failure is recorded, for 15 minutes. The number is high because many students can share one address. Skipped if there is no trusted IP. IPv6 is counted by its /64 network, because one visitor owns a whole /64 and could use a new address for each attempt. The audit log keeps the full address
 
 **Implementation with RateLimitLock table:**
 
-Every attempt has two steps. `beginAttempt` runs before the password or code is checked: it checks the locks and counts the attempt in one transaction. Then `failAttempt` or `succeedAttempt` records the result. Login and activation share the same counts. The code is shown in one piece for reading; in the project, its Prisma calls go in `src/lib/db/queries/rate-limits.ts`.
+Every attempt has two steps. `beginAttempt` runs before the account is looked up: it checks the locks and counts the attempt in one transaction. Then `failAttempt` or `succeedAttempt` records the result. The code is shown in one piece for reading; in the project, its Prisma calls go in `src/lib/db/queries/rate-limits.ts`.
 
 ```typescript
 // src/lib/auth/rate-limit.ts
@@ -987,7 +810,6 @@ export type AttemptInput = {
   phoneNumber: string
   idNumberHmac: string
   ipAddress: string | null // null: no trusted IP, so the IP limit is skipped
-  attemptType: 'login' | 'activation'
 }
 export type Attempt = AttemptInput & { id: string }
 
@@ -998,6 +820,7 @@ function tiersFor({ phoneNumber, idNumberHmac, ipAddress }: AttemptInput) {
   const tiers: Tier[] = [ // { name, key, limit, where }
     { name: 'phone_id', key: phoneIdKey(phoneNumber, idNumberHmac), limit: 5, where: { phoneNumber, idNumberHmac } },
     { name: 'phone', key: `phone:${phoneNumber}`, limit: 20, where: { phoneNumber } },
+    { name: 'id_number', key: `id:${idNumberHmac}`, limit: 20, where: { idNumberHmac } },
   ]
   if (ipAddress !== null) {
     const network = getIpNetwork(ipAddress)
@@ -1068,14 +891,14 @@ function tryToBegin(input: AttemptInput, tiers: Tier[]): Promise<Attempt | Refus
 }
 
 export async function failAttempt(attempt: Attempt, userId: string | null): Promise<void> {
-  const { attemptType, ipAddress } = attempt
+  const { ipAddress } = attempt
   const tiers = tiersFor(attempt)
   await db.$transaction(async (tx) => {
     await serialize(tx, tiers.map((t) => t.key))
     const now = new Date()
     // Fails if the attempt already has a result, so it is never counted twice
     await tx.loginAttempt.update({ where: { id: attempt.id, successful: null }, data: { successful: false } })
-    await recordAuditLog(tx, userId, 'login_failed', { attemptType }, ipAddress)
+    await recordAuditLog(tx, userId, 'login_failed', {}, ipAddress)
 
     for (const tier of tiers) {
       const failures = await tx.loginAttempt.count({
@@ -1098,60 +921,46 @@ export async function failAttempt(attempt: Attempt, userId: string | null): Prom
         create: { identifier: tier.key, lockedUntil },
         update: { lockedUntil },
       })
-      await recordAuditLog(tx, userId, 'login_rate_limited', { tier: tier.name, attemptType }, ipAddress)
+      await recordAuditLog(tx, userId, 'login_rate_limited', { tier: tier.name }, ipAddress)
     }
   })
 }
 
-// Runs inside the login or activation transaction.
-export async function succeedAttempt(tx: Prisma.TransactionClient, attempt: Attempt): Promise<void> {
-  await clearPhoneIdFailures(tx, attempt.phoneNumber, attempt.idNumberHmac)
-  await tx.loginAttempt.update({ where: { id: attempt.id, successful: null }, data: { successful: true } })
+// First in the login transaction, before any row is locked
+export async function lockAttempt(tx: Prisma.TransactionClient, attempt: Attempt): Promise<void> {
+  await serialize(tx, [phoneIdKey(attempt.phoneNumber, attempt.idNumberHmac)])
 }
 
-// Also used by the admin login reset, inside its transaction.
-export async function clearPhoneIdFailures(
-  tx: Prisma.TransactionClient,
-  phoneNumber: string,
-  idNumberHmac: string
-): Promise<void> {
-  const key = phoneIdKey(phoneNumber, idNumberHmac)
-  await serialize(tx, [key])
+// Runs inside the login transaction, after lockAttempt.
+export async function succeedAttempt(tx: Prisma.TransactionClient, attempt: Attempt): Promise<void> {
+  const { id, phoneNumber, idNumberHmac } = attempt
   await tx.loginAttempt.deleteMany({ where: { phoneNumber, idNumberHmac, successful: false } })
-  await tx.rateLimitLock.deleteMany({ where: { identifier: key } })
+  await tx.rateLimitLock.deleteMany({ where: { identifier: phoneIdKey(phoneNumber, idNumberHmac) } })
+  await tx.loginAttempt.update({ where: { id, successful: null }, data: { successful: true } })
 }
 ```
 
-**Concurrent request safety:** The advisory locks make parallel requests for the same phone + ID, phone or IP run `beginAttempt` one at a time, and each one counts the attempts still being checked. So no more than 5, 20 or 200 passwords can be checked at once. If the server stops during a check, the attempt stays `null` and holds its place for only 1 minute, so nobody sees the busy message for long. A check takes less than a second, and the time limits of the database end a stuck one long before that. If an older attempt gets its result anyway, `failAttempt` and `succeedAttempt` work as always: a failure counts from the start of its attempt, for 15 minutes.
+**Concurrent request safety:** The advisory locks make parallel requests for the same phone + ID, phone, ID or IP run `beginAttempt` one at a time, and each one counts the attempts still being checked. So no more than 5, 20, 20 or 200 pairs of numbers can be checked at once. If the server stops during a check, the attempt stays `null` and holds its place for only 1 minute, so nobody sees the busy message for long. A check takes less than a second, and the time limits of the database end a stuck one long before that. If an older attempt gets its result anyway, `failAttempt` and `succeedAttempt` work as always: a failure counts from the start of its attempt, for 15 minutes.
 
 **Busy is not locked:** Attempts still being checked hold a place, because each of them may fail. When they fill a limit that the failures alone do not reach, a new attempt waits up to 3 seconds for a free place, so that many correct logins at the same moment from one IP all succeed. If there is still no place, the answer is `auth.busy` and nothing is recorded. It depends only on the attempts, never on the account, so it does not show whether an account exists.
 
 **Isolation:** These transactions always use `ReadCommitted`, so a transaction that waited sees what the one before it saved.
 
-**When the database fails or is too slow:** `beginAttempt` throws, and the password or code must not be checked. If `failAttempt` throws, the attempt stays `null` and still counts for 1 minute.
+**When the database fails or is too slow:** `beginAttempt` throws, and the account must not be looked up. If `failAttempt` throws, the attempt stays `null` and still counts for 1 minute.
 
-**Lock order:** Always take the advisory locks first (phone + ID, then phone, then IP) and row locks after them. This prevents deadlocks.
+**Lock order:** Always take the advisory locks first (phone + ID, then phone, then ID, then IP) and row locks after them. Each transaction takes at most one key of each kind, so two transactions can never wait for each other in a circle.
 
-**Clearing:** The cleared failures also leave the phone and IP counts, because they are the same records. Phone and IP locks that already exist stay until they expire. The audit log keeps every `login_failed` entry.
+**Clearing:** The cleared failures also leave the phone, ID and IP counts, because they are the same records. Phone, ID and IP locks that already exist stay until they expire. The audit log keeps every `login_failed` entry.
 
 ## Security Decisions
 
-### Password Storage
+### Login Without a Password
 
-**Algorithm:** argon2id (via @node-rs/argon2)
+The owner decided on 2026-12-27 that the phone number and the ID number are the whole login, for every role. The ID number is therefore the secret of the account:
 
-**Parameters:**
-- Memory cost: 19 MiB (19456 KiB)
-- Time cost: 2 iterations
-- Parallelism: 1 thread
-
-**Rationale:**
-- argon2id combines argon2i (side-channel resistant) and argon2d (GPU-resistant)
-- Winner of Password Hashing Competition (2015)
-- Recommended by OWASP over bcrypt and scrypt
-- Native Rust implementation for Node.js (faster than pure JS)
-
-**Digits:** `hashPassword` and `verifyPassword` change ٠-٩ and ۰-۹ to 0-9, and nothing else. This is the only place, so callers pass the password as it was typed. The number of characters stays the same, so the length rules do not change. Changing this later breaks saved passwords.
+- **Never next to each other:** a phone number is never shown or sent together with any part of the ID number, except to admin.
+- **What protects the login:** the four rate limits, one message for every wrong pair, a session that ends when admin changes one of the numbers, and deactivation.
+- **What the site cannot stop:** someone who knows both numbers of a person can log in as that person, also as an admin. A phone number is no secret, and an ID number has only 9 digits and is written on many documents. Every limit can also be used to lock out a person whose phone or ID number is known, for 15 minutes each time.
 
 ### ID Number Protection
 
@@ -1162,7 +971,7 @@ export async function clearPhoneIdFailures(
 - Deterministic: same input always produces same output
 
 **Separate last 4 digits storage:**
-- Display purposes only (****1234)
+- Display purposes only (****1234), and only for admin next to a phone number
 - Never used for authentication or lookup
 
 **HMAC_SECRET rotation:**
@@ -1200,29 +1009,6 @@ export function generateSessionToken(): string {
   path: '/'
 }
 ```
-
-### Activation Code Generation
-
-**Format:** 6-digit numeric (000000-999999)
-
-**Generation:**
-
-```typescript
-import { randomInt } from 'crypto'
-
-// Internal helper of issueActivationCode
-function randomActivationCode(): string {
-  return randomInt(0, 1000000).toString().padStart(6, '0')
-}
-```
-
-**Storage:** Hashed with argon2id (same as passwords)
-
-**Invalidation:**
-- Expires after 7 days
-- Invalidated after 5 wrong attempts
-- Invalidated when password is successfully set
-- All older unused codes get cancelledAt when a new code is generated; usedAt is set only by a successful activation
 
 ### Authorization Model
 
@@ -1291,38 +1077,13 @@ object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 ### Unit Tests (Vitest)
 
 **Coverage targets:**
-- Password hashing/verification: 100%
 - HMAC computation: 100%
 - Phone normalization: 100%
 - Rate limiting logic: 100% (integration tests, because it depends on database locks)
-- Activation code validation: 100%
 
 **Example tests:**
 
 ```typescript
-// tests/unit/auth/password.test.ts
-describe('hashPassword', () => {
-  it('produces different hashes for the same password', async () => {
-    const hash1 = await hashPassword('password123')
-    const hash2 = await hashPassword('password123')
-    expect(hash1).not.toBe(hash2)
-  })
-})
-
-describe('verifyPassword', () => {
-  it('returns true for correct password', async () => {
-    const hash = await hashPassword('password123')
-    const valid = await verifyPassword(hash, 'password123')
-    expect(valid).toBe(true)
-  })
-  
-  it('returns false for incorrect password', async () => {
-    const hash = await hashPassword('password123')
-    const valid = await verifyPassword(hash, 'wrong')
-    expect(valid).toBe(false)
-  })
-})
-
 // tests/unit/security/normalize.test.ts
 describe('normalizePhoneNumber', () => {
   it.each([
@@ -1364,9 +1125,9 @@ describe('loginUser', () => {
     // Verify audit log
   })
   
-  it('fails with wrong password', async () => {
+  it('gives one answer when only the phone or only the ID is right', async () => {
     // Create test user
-    // Attempt login with wrong password
+    // Attempt login with one wrong number
     // Verify no session created
     // Verify LoginAttempt recorded
   })
@@ -1374,7 +1135,7 @@ describe('loginUser', () => {
   it('enforces rate limiting after 5 failures', async () => {
     // Create test user
     // Make 5 failed login attempts
-    // Attempt 6th login with correct password
+    // Attempt 6th login, with the account active again
     // Verify rejection due to rate limit
   })
 })
@@ -1382,30 +1143,12 @@ describe('loginUser', () => {
 // tests/integration/rate-limit.test.ts
 describe('rate limiting', () => {
   it('creates the lock and one audit entry when the 5th failure is recorded', async () => {})
-  it('checks at most 5 passwords when 20 requests arrive in parallel', async () => {})
+  it('checks at most 5 when 20 requests arrive in parallel', async () => {})
   it('lets 100 correct logins from one IP in at the same moment', async () => {})
   it('answers busy, not locked, while attempts still being checked fill a limit', async () => {})
-  it('counts login and activation failures together', async () => {})
-  it('clears failures and the phone+ID lock after success and after an admin reset', async () => {})
+  it('locks an ID number after 20 failures with different phones, also in parallel', async () => {})
+  it('clears failures and the phone+ID lock after success', async () => {})
   it('skips only the IP limit when there is no trusted IP', async () => {})
-})
-
-// tests/integration/activation.test.ts
-describe('activateAccount', () => {
-  it('sets password and creates session on first activation', async () => {
-    // Create user with activation code
-    // Submit activation
-    // Verify password set
-    // Verify activation code marked used
-    // Verify session created
-  })
-  
-  it('rejects activation after 5 wrong code attempts', async () => {
-    // Create user with activation code
-    // Make 5 failed activation attempts
-    // Attempt with correct code
-    // Verify rejection
-  })
 })
 ```
 
@@ -1425,7 +1168,6 @@ test('complete login flow', async ({ page }) => {
   
   await page.fill('[name="phoneNumber"]', '0599123456')
   await page.fill('[name="idNumber"]', '123456789')
-  await page.fill('[name="password"]', 'testpass123')
   await page.click('button:has-text("تسجيل الدخول")')
   
   await expect(page).toHaveURL('/student/dashboard')
@@ -1439,7 +1181,6 @@ test('rate limiting shows error message', async ({ page }) => {
   for (let i = 0; i < 5; i++) {
     await page.fill('[name="phoneNumber"]', '0599999999')
     await page.fill('[name="idNumber"]', '999999999')
-    await page.fill('[name="password"]', 'wrong')
     await page.click('button:has-text("تسجيل الدخول")')
     await page.waitForSelector('text=بيانات الدخول غير صحيحة')
   }
@@ -1447,7 +1188,6 @@ test('rate limiting shows error message', async ({ page }) => {
   // 6th attempt should show rate limit message
   await page.fill('[name="phoneNumber"]', '0599999999')
   await page.fill('[name="idNumber"]', '999999999')
-  await page.fill('[name="password"]', 'correct')
   await page.click('button:has-text("تسجيل الدخول")')
   
   await expect(page.locator('text=حاول مرة أخرى بعد 15 دقيقة')).toBeVisible()
@@ -1461,7 +1201,7 @@ test('interface displays RTL correctly', async ({ page }) => {
   await expect(html).toHaveAttribute('dir', 'rtl')
   await expect(html).toHaveAttribute('lang', 'ar')
   
-  // Phone/ID/code inputs should have dir="ltr" for numeric entry
+  // Phone and ID inputs should have dir="ltr" for numeric entry
   const phoneInput = page.locator('[name="phoneNumber"]')
   await expect(phoneInput).toHaveAttribute('dir', 'ltr')
   
@@ -1525,26 +1265,25 @@ describe('authorization enforcement', () => {
 
 ### Property 3: Rate Limiting Consistency
 
-**Statement:** For any phone + ID combination that has F failed attempts within 15 minutes where F >= 5, the next login/activation attempt is rejected until 15 minutes have passed since the 5th failure. This also holds for parallel requests.
+**Statement:** For any phone + ID combination that has F failed attempts within 15 minutes where F >= 5, the next login attempt is rejected until 15 minutes have passed since the 5th failure. This also holds for parallel requests.
 
-**Validates: Requirements 11.1, 11.2, 11.9, 9.11**
+**Validates: Requirements 11.1, 11.2, 11.9, 11.13**
 
 **Test approach:**
 - Create sequence of failed attempts
 - Verify the 5th failure creates the lock, and the 6th and subsequent attempts are blocked
 - Advance time by 15 minutes, verify unblocked
-- Test all three tiers (phone+ID, phone, IP)
+- Test all four limits (phone+ID, phone, ID, IP)
 
-### Property 4: Password Verification Inverse
+### Property 4: Same Answer for Wrong Numbers
 
-**Statement:** For any password P and its hash H = hashPassword(P), verifyPassword(H, P) = true, and for any password Q that is different from P after both have their Arabic digits converted, verifyPassword(H, Q) = false with overwhelming probability.
+**Statement:** For any phone P and ID number I that do not belong together to one account, the login answers `auth.invalidCredentials`, also when P or I alone belongs to an account.
 
-**Validates: Requirements 9.8, 10.6, 10.14**
+**Validates: Requirements 10.5, 11.8**
 
 **Test approach:**
-- Property-based test with random passwords
-- Verify correct password always succeeds
-- Verify incorrect password always fails
+- Right phone with a wrong ID, wrong phone with a right ID, the phone of one user with the ID of another, and two unknown numbers
+- Verify the same message and the same recorded data
 
 ### Property 5: Audit Log Immutability
 
@@ -1559,17 +1298,15 @@ describe('authorization enforcement', () => {
 - Attempt TRUNCATE on the table
 - Verify each one fails with an error and the entry is unchanged
 
-### Property 6: Activation Code Invalidation
+### Property 6: No Session With Old Numbers
 
-**Statement:** When a new activation code is generated for user U, all previous unused activation codes for U have cancelledAt set, and their usedAt stays null.
+**Statement:** After admin changed the phone or ID number of user U, no session of U exists that was made before the change, except the session of an admin who changed their own numbers.
 
-**Validates: Requirements 4.2, 8.1**
+**Validates: Requirements 7.5, 7.6**
 
 **Test approach:**
-- Create user with activation code
-- Generate new activation code
-- Attempt to use old code
-- Verify rejection
+- Change a number while a login with the old numbers waits, and the other way round
+- Verify that no session is left
 
 ### Property 7: Phone Normalization Idempotence
 
@@ -1582,18 +1319,17 @@ describe('authorization enforcement', () => {
 - Verify normalization is idempotent
 - Verify all accepted formats normalize to 05XXXXXXXX
 
-### Property 8: Session Invalidation on Deactivation/Reset
+### Property 8: Session Invalidation on Deactivation
 
-**Statement:** When a user U is deactivated or their password is reset, all active sessions for U are deleted.
+**Statement:** When a user U is deactivated, all active sessions for U are deleted.
 
-**Validates: Requirements 5.2, 8.2, 12.8**
+**Validates: Requirements 5.2, 12.8**
 
 **Test approach:**
 - Create user with active session
 - Deactivate user
 - Verify session no longer valid
 - Verify requireAuth rejects a deactivated user even if a session record exists
-- Repeat for password reset
 
 ## Deployment Notes
 
@@ -1639,7 +1375,7 @@ npm run prisma:migrate dev
 ```bash
 npm run seed:prod
 ```
-Outputs activation code to terminal (stdout only, never to logs).
+Prints that the admin can log in. It never prints the phone or ID number.
 
 **Development seed (repeatable):**
 ```bash
@@ -1673,14 +1409,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 ## Future Enhancements (Out of Scope)
 
-- Email notifications for activation codes
-- SMS delivery for activation codes
-- Password strength meter in UI
 - Remember me device management (view/revoke devices)
 - Two-factor authentication (2FA)
 - Social login (OAuth)
 - Session activity log (IP, user agent, login time)
 - Gradual lockout (exponential backoff after rate limit)
 - CAPTCHA after repeated failures
-- Password change functionality (users cannot change password in v1)
-- Account recovery without admin intervention

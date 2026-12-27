@@ -7,7 +7,6 @@ import { ErrorMessage } from './ErrorMessage'
 const KINDS = {
   phone: { type: 'tel', inputMode: 'tel', autoComplete: 'tel' },
   idNumber: { type: 'text', inputMode: 'numeric', autoComplete: 'off' },
-  activationCode: { type: 'text', inputMode: 'numeric', autoComplete: 'one-time-code' },
 } as const
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {

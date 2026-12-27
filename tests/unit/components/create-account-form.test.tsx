@@ -67,20 +67,20 @@ describe('the create account form', () => {
     await waitFor(() => expect(values()).toEqual(GOOD))
   })
 
-  it('shows the code once in place of the form, left to right, and then an empty form', async () => {
-    vi.mocked(createAccount).mockResolvedValue({ success: true, data: { fullName: GOOD[0], code: '012345' } })
+  it('says in place of the form that the user can log in, without the numbers, and then gives an empty form', async () => {
+    vi.mocked(createAccount).mockResolvedValue({ success: true, data: { fullName: GOOD[0] } })
     const address = window.location.href
     fill()
     fireEvent.click(button(texts.create.title))
-    const code = await screen.findByText('012345')
-    expect(code.outerHTML).toMatch(/^<bdi dir="ltr"/)
-    expect(code.parentElement!.textContent).toBe('رمز التفعيل (صالح لمدة 7 أيام): 012345')
-    expect(document.activeElement!.textContent).toContain('012345')
+    await screen.findByText(`${texts.create.done} ${GOOD[0]}`)
+    expect(screen.getByText('يستطيع صاحب الحساب الدخول الآن برقم الهاتف ورقم الهوية.')).toBeTruthy()
+    // The focus moves to the message, so a screen reader reads it
+    expect(document.activeElement!.textContent).toContain(texts.create.canLogIn)
     expect(document.querySelector('form')).toBeNull()
+    for (const number of [GOOD[1], GOOD[2], GOOD[2].slice(-4)]) expect(document.body.innerHTML).not.toContain(number)
     expect(window.location.href).toBe(address)
 
     fireEvent.click(button(texts.create.another))
     expect(values()).toEqual(['', '', '', ''])
-    expect(document.body.textContent).not.toContain('012345')
   })
 })

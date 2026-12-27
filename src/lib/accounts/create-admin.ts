@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { recordAuditLog } from '@/lib/audit'
-import { issueActivationCode } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { countAdmins, insertUser, lockAdminCreation } from '@/lib/db/queries/users'
 import {
@@ -21,10 +20,10 @@ const FIELD_ERRORS = { fullName: 'name', phoneNumber: 'phone', idNumber: 'id' } 
 export type NewAdmin = { fullName: string; phoneNumber: string; idNumber: string }
 
 export type CreateAdminResult =
-  | { success: true; code: string }
+  | { success: true }
   | { success: false; error: 'name' | 'phone' | 'id' | 'duplicate' | 'admin-exists' }
 
-/** Only for scripts on the server: no page or Server Action may create an admin */
+/** Only for scripts on the server: no page or Server Action may create an admin. The admin can log in immediately. */
 export function createAdmin(input: NewAdmin): Promise<CreateAdminResult> {
   return save(input, 'admin_created')
 }
@@ -59,10 +58,9 @@ async function save(
         idNumberLast4: extractLast4Digits(idNumber),
         role: 'ADMIN',
       })
-      const code = await issueActivationCode(tx, id)
       // Nobody is logged in on the command line, so the entry has no user and no IP
       await recordAuditLog(tx, null, action, { accountId: id, name: fullName, role: 'ADMIN' }, null)
-      return { success: true as const, code }
+      return { success: true as const }
     })
   } catch (error) {
     // The ID number is the only unique value of a user

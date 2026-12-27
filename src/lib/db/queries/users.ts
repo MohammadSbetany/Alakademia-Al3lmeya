@@ -4,36 +4,21 @@ import { convertArabicDigits, normalizeName, normalizePhoneNumber } from '@/lib/
 type Tx = Prisma.TransactionClient
 
 /**
- * Reads the user again and keeps the row locked until the transaction ends, so a login, an activation,
- * a login reset and a deactivation of one user wait for each other.
+ * Finds the user with both numbers, and locks the row until the transaction ends, so a login, an edit
+ * and a deactivation of one user wait for each other. After waiting, PostgreSQL compares both numbers
+ * with the changed row, so a login with old numbers finds nobody (only with ReadCommitted).
+ * Phones can be shared, but an ID number belongs to one person.
  * NO KEY: a plain FOR UPDATE could deadlock with new sessions and audit entries, which point to the user.
  */
-export async function lockUser(
+export async function lockLoginUser(
   tx: Tx,
-  id: string
-): Promise<{ active: boolean; passwordHash: string | null } | null> {
-  const rows = await tx.$queryRaw<{ active: boolean; passwordHash: string | null }[]>`
-    SELECT deactivated_at IS NULL AS "active", password_hash AS "passwordHash"
-    FROM users WHERE id = ${id}::uuid FOR NO KEY UPDATE`
+  phoneNumber: string,
+  idNumberHmac: string
+): Promise<{ id: string; role: Role; active: boolean } | null> {
+  const rows = await tx.$queryRaw<{ id: string; role: Role; active: boolean }[]>`
+    SELECT id, role, deactivated_at IS NULL AS "active" FROM users
+    WHERE phone_number = ${phoneNumber} AND id_number_hmac = ${idNumberHmac} FOR NO KEY UPDATE`
   return rows[0] ?? null
-}
-
-/** Phones can be shared, but an ID number belongs to one person */
-export function findLoginUser(tx: Tx, phoneNumber: string, idNumberHmac: string) {
-  return tx.user.findUnique({
-    where: { idNumberHmac, phoneNumber },
-    select: { id: true, role: true, passwordHash: true, deactivatedAt: true },
-  })
-}
-
-/** What the login limits count by. A secret: only for clearPhoneIdFailures. */
-export function findLoginIdentity(tx: Tx, id: string) {
-  return tx.user.findUnique({ where: { id }, select: { phoneNumber: true, idNumberHmac: true } })
-}
-
-/** Null: the user must activate the account again */
-export async function savePasswordHash(tx: Tx, id: string, passwordHash: string | null): Promise<void> {
-  await tx.user.update({ where: { id }, data: { passwordHash } })
 }
 
 /** What a list may show of a person. Not the phone number: only admins may see it. */

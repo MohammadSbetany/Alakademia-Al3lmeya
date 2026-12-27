@@ -33,7 +33,7 @@ Read `docs/security-plan.md` and `.kiro/steering/security.md`. For every page, a
 - If a requirement or design is wrong, correct it first, then the code, and report it. If a product decision is missing, choose the safest option, continue and report it.
 - No new npm package unless it is really needed. Check its name, version and licence on npm first.
 - Never open, print or change `.env`. A new variable goes into `.env.example` and into your report.
-- No secret or personal data (password, code, ID number, HMAC, phone) in logs, errors, URLs, audit entries or screenshots of real people.
+- No secret or personal data (ID number, HMAC, phone) in logs, errors, URLs, audit entries or screenshots of real people.
 - Simple code and few short comments. All Arabic text is in `src/lib/i18n/messages/ar.ts`.
 - Do not edit `docs/progress.md`, `docs/open-questions.md`, `docs/product-brief.md`, `docs/agent-rules.md`, `.claude/` or `.kiro/hooks/`.
 - Look at new pages in a real browser at 360 px and at desktop width, and fix what is wrong.

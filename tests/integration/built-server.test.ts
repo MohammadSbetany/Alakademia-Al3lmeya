@@ -53,6 +53,7 @@ describe('the security headers', () => {
     ['a redirect to the login page', 307, () => get('/student/dashboard')],
     ['a redirect to the 403 page', 307, () => get('/admin/dashboard', { cookie })],
     ['a page that does not exist', 404, () => get('/no/such/page')],
+    ['the activation page, which was removed', 404, () => get('/activate')],
     ['a page that fails', 500, () => fetch(`${withoutDatabase.url}/student/dashboard`, { headers: { cookie } })],
     ['a page that is loaded in advance', 200, () => get('/login', { purpose: 'prefetch', 'next-router-prefetch': '1' })],
   ]
@@ -162,21 +163,20 @@ describe('a Server Action', () => {
     return fetch(server.url + path, { method: 'POST', headers: { 'next-action': id, ...headers }, body })
   }
 
-  // With a wrong code
-  async function activate(headers: Record<string, string>) {
+  // A visitor without an account
+  async function logIn(headers: Record<string, string>) {
     const { ipAddress, ...visitor } = newPerson()
-    const fields = { ...visitor, code: '123456', password: 'a password', passwordConfirmation: 'a password' }
-    const response = await send('activateAccount', '/activate', fields, { 'x-real-ip': ipAddress, ...headers })
+    const response = await send('loginUser', '/login', visitor, { 'x-real-ip': ipAddress, ...headers })
     const attempts = await db.loginAttempt.count({ where: { phoneNumber: visitor.phoneNumber } })
-    return { response, attempts }
+    return { response, attempts, visitor }
   }
 
   it('logs in with a new token, which is only in a safe cookie', async () => {
     const { ipAddress, ...member } = newPerson()
-    await createUser({ ipAddress, ...member }, { password: 'a password' })
+    await createUser({ ipAddress, ...member })
     const chosen = 'a'.repeat(64)
     const headers = { origin: server.url, 'x-real-ip': ipAddress, cookie: `session=${chosen}` }
-    const response = await send('loginUser', '/login', { ...member, password: 'a password' }, headers)
+    const response = await send('loginUser', '/login', member, headers)
 
     const setCookie = response.headers.getSetCookie()
     expect(setCookie).toHaveLength(1)
@@ -190,15 +190,20 @@ describe('a Server Action', () => {
 
     expect(response.headers.get('cache-control')).toContain('no-store')
     const answer = JSON.stringify([...response.headers].filter(([name]) => name !== 'set-cookie')) + (await response.text())
-    for (const secret of [token!, member.idNumber, member.phoneNumber, computeIdNumberHmac(member.idNumber), 'a password']) {
+    for (const secret of [token!, member.idNumber, member.phoneNumber, computeIdNumberHmac(member.idNumber)]) {
       expect(answer).not.toContain(secret)
     }
   })
 
   it('runs for the own site, and its answer is not cached', async () => {
-    const { response, attempts } = await activate({ origin: server.url })
+    const { response, attempts, visitor } = await logIn({ origin: server.url })
     expect(response.status).toBe(200)
-    expect(await response.text()).toContain('activation.codeInvalid')
+    const answer = JSON.stringify([...response.headers]) + (await response.text())
+    expect(answer).toContain('auth.invalidCredentials')
+    // The numbers that were typed stay in the browser
+    for (const secret of [visitor.idNumber, visitor.phoneNumber, computeIdNumberHmac(visitor.idNumber)]) {
+      expect(answer).not.toContain(secret)
+    }
     expect(response.headers.get('cache-control')).toContain('no-store')
     expect(attempts).toBe(1)
   })
@@ -206,16 +211,16 @@ describe('a Server Action', () => {
   it.each(['https://evil.example', 'null', 'http://localhost:1', 'http://localhost.evil.example'])(
     'does not run for the origin %s',
     async (origin) => {
-      const { response, attempts } = await activate({ origin })
+      const { response, attempts } = await logIn({ origin })
       expect(response.status).toBe(500)
-      expect(await response.text()).not.toContain('activation.')
+      expect(await response.text()).not.toContain('auth.')
       expect(attempts).toBe(0)
     }
   )
 
   // Not a form of another site: browsers always send Origin with a POST. Other programs can write any Origin.
   it('runs without an origin', async () => {
-    expect((await activate({})).attempts).toBe(1)
+    expect((await logIn({})).attempts).toBe(1)
   })
 })
 
@@ -227,11 +232,11 @@ describe('the files for the browser', () => {
     expect(files.filter((file) => file.endsWith('.map'))).toEqual([])
     const code = files.map((file) => readFileSync(`${dir}/${file}`, 'utf8')).join('\n')
     // The forms are in there, so the search looks at the right files
-    expect(code).toContain(messages.activation.passwordMismatch)
+    expect(code).toContain(messages.account.idNumberInvalid)
 
     const serverOnly = [
-      'HMAC_SECRET', 'DATABASE_URL', 'TRUSTED_IP_HEADER', 'postgresql://', 'createHmac', 'argon2', 'Prisma',
-      'idNumberHmac', 'id_number_hmac', 'passwordHash', 'password_hash', 'codeHash', 'tokenHash', 'pg_advisory',
+      'HMAC_SECRET', 'DATABASE_URL', 'TRUSTED_IP_HEADER', 'postgresql://', 'createHmac', 'Prisma',
+      'idNumberHmac', 'id_number_hmac', 'tokenHash', 'pg_advisory',
       'rate_limit_locks', 'login_rate_limited', 'phone-id:',
     ]
     expect(serverOnly.filter((text) => code.includes(text))).toEqual([])
