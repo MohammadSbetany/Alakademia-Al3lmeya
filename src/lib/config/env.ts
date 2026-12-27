@@ -13,14 +13,15 @@ function isStorageAddress(value: string): boolean {
   return url.protocol === 'https:' || (url.protocol === 'http:' && LOCAL_HOSTS.includes(url.hostname))
 }
 
-/** Next.js gives the files of these folders to everybody */
-function isPublicFolder(dir: string): boolean {
-  // Lower case, because the disks of Mac and Windows do not see a difference
-  const folder = `${path.resolve(/*turbopackIgnore: true*/ dir)}${path.sep}`.toLowerCase()
-  return ['public', '.next'].some((name) =>
-    folder.startsWith(`${path.resolve(/*turbopackIgnore: true*/ name)}${path.sep}`.toLowerCase())
-  )
-}
+/** Next.js gives the files of these folders to everybody. Any such name counts, because a link can lead to the app */
+const isPublicFolder = (dir: string): boolean =>
+  path
+    .resolve(/*turbopackIgnore: true*/ dir)
+    .toLowerCase() // The disks of Mac and Windows do not see a difference
+    .split(path.sep)
+    .some((name) => name === 'public' || name === '.next')
+
+const s3Key = z.string().regex(/^[!-~]+$/, { error: 'must have only a-z, 0-9 and signs, without a space or line end' })
 
 const appEnvSchema = z.object({
   DATABASE_URL: z.preprocess(
@@ -77,8 +78,8 @@ const appEnvSchema = z.object({
       .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, { error: 'must be the name of a bucket: a-z, 0-9, . and -' })
       .optional()
   ),
-  S3_ACCESS_KEY_ID: z.preprocess(emptyAsUnset, z.string().optional()),
-  S3_SECRET_ACCESS_KEY: z.preprocess(emptyAsUnset, z.string().optional()),
+  S3_ACCESS_KEY_ID: z.preprocess(emptyAsUnset, s3Key.optional()),
+  S3_SECRET_ACCESS_KEY: z.preprocess(emptyAsUnset, s3Key.optional()),
 })
 
 const S3_VALUES = ['S3_ENDPOINT', 'S3_REGION', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const
