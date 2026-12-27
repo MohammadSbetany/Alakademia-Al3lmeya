@@ -1,5 +1,5 @@
 // The message of an error is left out, because an error of Prisma can contain the values of the query
-function describeError(error: unknown): string {
+export function describeError(error: unknown): string {
   const { name, message, code, stack } = (error ?? {}) as Partial<Error & { code: unknown }>
   // The stack begins with the message, and a value in it can look like a place.
   // A stack with another message is left out: nobody knows where that message ends.

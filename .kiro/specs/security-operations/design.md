@@ -172,7 +172,11 @@ The three roles are created once, by the steps in the deployment guide, because 
 | Not superuser, owns no table, cannot UPDATE or DELETE `audit_logs` | Alarm |
 | Both time limits are above 0 | Alarm |
 
-When the database does not answer, the site starts and asks again every minute until it does. PostgreSQL was stopped and started again in the lab: pages failed at once with 500, the login page still worked, and everything worked again without a restart of the site.
+Only the built site checks. On the computer of a developer the site owns the tables, and nothing is checked there.
+
+A stop is an exit with code 1 and one line in the log, before the first request is answered. Next.js may already have written "Ready" then. The order is: time zone, then the secret, so a wrong connection never saves the check value. The names of the other problems go into the log at the start, and the alarm (§6.2) looks at the database again each time, so it ends by itself.
+
+When the database does not answer, or says nothing for 10 seconds, the site starts and asks again every minute until it does. PostgreSQL was stopped and started again in the lab: pages failed at once with 500, the login page still worked, and everything worked again without a restart of the site.
 
 ## 5. Proxy of the host and HTTPS
 

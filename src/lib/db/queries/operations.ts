@@ -82,6 +82,19 @@ export async function readDatabaseState(tx: Tx): Promise<DatabaseState> {
   return row
 }
 
+/**
+ * Saves the check value of the secret when the database has none, or compares it. The comparison is in the database.
+ * Two servers that start at once: the first one saves, and the second one waits for it and compares
+ */
+export async function saveOrCompareSecret(tx: Tx, value: string, now: Date): Promise<'saved' | 'same' | 'other'> {
+  const added = await tx.$executeRaw`
+    INSERT INTO site_state (name, value, updated_at) VALUES ('secret_check', ${value}, ${now}::timestamptz)
+    ON CONFLICT (name) DO NOTHING`
+  if (added === 1) return 'saved'
+  const rows = await tx.$queryRaw<unknown[]>`SELECT 1 FROM site_state WHERE name = 'secret_check' AND value = ${value}`
+  return rows.length === 1 ? 'same' : 'other'
+}
+
 // ---- The cleanup of the login records ----
 
 /** At most this many rows in one transaction, so that a login never waits long */

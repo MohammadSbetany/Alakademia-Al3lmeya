@@ -111,7 +111,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
 
 **Model:** Opus, task 13 Sonnet.
 
-- [ ] 10. Check the database and the secret at the start
+- [x] 10. Check the database and the secret at the start
   - `checkDatabase()` and the check value. Stop for the time zone and the secret, an alarm for the rest. Again every minute while the database does not answer.
   - Design: §4.4, §7.1
   - Files: `src/lib/operations/start-checks.ts`, `secret-check.ts`, `src/lib/db/queries/operations.ts`, `src/instrumentation.ts`, `src/instrumentation-node.ts`, `tests/integration/operations/start-checks.test.ts`
