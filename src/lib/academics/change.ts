@@ -147,4 +147,4 @@ export async function recordChange(
  * between them, it is a phone number if it starts with + or 0 (also \u0660 or \u06F0) and has 9 or more. A date has at most 8.
  */
 const LONG_NUMBER = /\p{Nd}{7,}|(?:\+[\s-]?\p{Nd}|[0\u0660\u06F0])(?:[\s-]?\p{Nd}){8,}/gu
-const hideLongNumbers = (text: string) => text.replace(LONG_NUMBER, '…')
+export const hideLongNumbers = (text: string) => text.replace(LONG_NUMBER, '…')

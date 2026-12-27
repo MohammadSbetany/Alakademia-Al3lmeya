@@ -351,7 +351,7 @@ removeExpiredUploads(now): Promise<number>
 splitPages({ size, firstPage, opened, read, save }): Promise<{ pageCount; nextPage } | { refused: 'password' | 'damaged' }>
 
 type Base = { subjectId: string; version: string }
-publishUpload(ctx, Base & { uploadId, target: { kind: 'first' } | { kind: 'replace'; editionId } | { kind: 'edition'; startYearId }, title }): Promise<Outcome<{ fileId }>>
+publishUpload(ctx, Base & { uploadId, target: { kind: 'first'; title } | { kind: 'replace'; editionId } | { kind: 'edition'; startYearId; title } }): Promise<Outcome<{ fileId }>>
 restoreFile(ctx, Base & { fileId }): Promise<Outcome<null>>
 updateEdition(ctx, Base & { editionId, title, startYearId }): Promise<Outcome<null>>
 setEditionHidden(ctx, Base & { editionId, hidden }): Promise<Outcome<null>>
@@ -573,7 +573,7 @@ Actor, IP address and time come from `runChange`. `details` is `{ subjectId, edi
 | `book_edition_updated` | `title`, `startYearId` | same |
 | `book_edition_hidden`, `book_edition_shown` | `hidden` | `hidden` |
 
-"file" is `{ id, name, sizeBytes, pageCount }`.
+"file" is `{ id, name, sizeBytes, pageCount }`. In names and titles, long numbers are replaced by "…", as in the reasons of `academic-structure`: a file name can contain a phone or ID number.
 
 ## 13. Test plan
 

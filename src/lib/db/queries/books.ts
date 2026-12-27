@@ -29,6 +29,10 @@ export const findFile = (tx: Tx, id: string) =>
     select: { id: true, sizeBytes: true, pageCount: true, editionId: true, edition: { select: { subjectId: true } } },
   })
 
+/** With the facts that a change needs. Only for the operations of admin */
+export const findFullFile = (tx: Tx, id: string) =>
+  tx.bookFile.findUnique({ where: { id }, include: { edition: { select: { subjectId: true } } } })
+
 /** An upload whose check is complete, and that nobody published or removed. Only admin may see it */
 export async function findCheckedUpload(tx: Tx, id: string) {
   const upload = await tx.bookUpload.findFirst({
@@ -96,6 +100,18 @@ export async function isAbandoned(tx: Tx, id: string): Promise<boolean> {
 }
 
 /**
+ * An upload that is ready to be published. Locks its row, so that nobody can remove it before the transaction ends.
+ * Looks at the row again after the wait, because it can have been removed meanwhile.
+ */
+export async function lockReadyUpload(tx: Tx, id: string, activeSince: Date) {
+  await tx.$queryRaw`SELECT 1 FROM book_uploads WHERE id = ${id}::uuid FOR UPDATE`
+  const upload = await tx.bookUpload.findFirst({ where: { id, removedAt: null, lastActivityAt: { gt: activeSince } } })
+  if (!upload || upload.contentHash === null || upload.pageCount === null) return null
+  const { contentHash, pageCount } = upload
+  return upload.pagesReady === pageCount ? { ...upload, contentHash, pageCount } : null
+}
+
+/**
  * Marks an upload as removed. False: another request published or removed it before.
  * `idleSince`: only when nothing happened since this moment.
  */
@@ -121,4 +137,30 @@ export const findRemovedUpload = (tx: Tx, id: string) =>
 
 export async function deleteRemovedUpload(tx: Tx, id: string): Promise<void> {
   await tx.bookUpload.deleteMany({ where: { id, removedAt: { not: null } } })
+}
+
+// ---- Changes. Only for operations inside runChange() ----
+
+export async function addEdition(
+  tx: Tx,
+  edition: { id: string; subjectId: string; startYearId: string | null; title: string | null },
+  file: Omit<Prisma.BookFileUncheckedCreateInput, 'editionId'>
+): Promise<void> {
+  await tx.bookEdition.create({ data: { ...edition, currentFileId: file.id }, select: { id: true } })
+  await tx.bookFile.create({ data: { ...file, editionId: edition.id }, select: { id: true } })
+}
+
+export async function addFile(tx: Tx, data: Prisma.BookFileUncheckedCreateInput): Promise<void> {
+  await tx.bookFile.create({ data, select: { id: true } })
+}
+
+type EditionChange = Partial<{ currentFileId: string; title: string | null; startYearId: string | null; hiddenAt: Date | null }>
+
+export async function changeEdition(tx: Tx, id: string, data: EditionChange): Promise<void> {
+  await tx.bookEdition.update({ where: { id }, data, select: { id: true } })
+}
+
+/** After publishing. The records of the parts go with it, and the files stay */
+export async function deletePublishedUpload(tx: Tx, id: string): Promise<void> {
+  await tx.bookUpload.delete({ where: { id }, select: { id: true } })
 }
