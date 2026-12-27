@@ -59,7 +59,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 1.2 THE system SHALL treat a published exam that is not cancelled as an own exam of a student in these cases only:
 
 - the student has an enrollment in its offering that did not end early and started on or before the day the exam ends
-- the student's enrollment ended early, on or after the day the exam ended
+- the student's enrollment ended early, on or after the day the exam ended, and started on or before that day
 - the student has an attempt, or a makeup exam that was not withdrawn
 
 1.3 WHILE the student's only enrollment in the offering is marked "أُضيف بالخطأ", THE system SHALL NOT treat its exams as own exams, also not with an attempt or a makeup exam
@@ -150,7 +150,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 4.2 THE page SHALL show one question at a time with "السؤال [number] من [count]", its points, its four options with the letters أ, ب, ج, د from top to bottom, and the buttons "السابق" and "التالي"
 
-4.3 THE page SHALL always show the remaining time, the save state (5.3) and the button "إرسال الإجابات", also while the student scrolls
+4.3 THE page SHALL always show the remaining time, the save state (5.3) and the button "إرسال الإجابات", also while the student scrolls, except when the window is too low for it (15.6)
 
 4.4 WHEN the student chooses "كل الأسئلة", THE page SHALL show the numbers of all questions, each with "أُجيب" or "بلا إجابة", and open the question the student chooses
 
@@ -463,7 +463,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 17.3 WHEN a student with a valid session opens the address, THE system SHALL show the exam page (1.7) with the button of 2.2; the address alone SHALL never start an attempt (2.4)
 
-17.4 WHEN a person without a valid session opens the address, THE system SHALL show the login page and, after a successful login, the exam page in place of the dashboard, as an exception to FA 10.10 and FA 17.3; this SHALL also work after wrong tries and after the activation of a new account
+17.4 WHEN a person without a valid session opens the address, THE system SHALL show the login page and, after a successful login, the exam page in place of the dashboard, as an exception to FA 10.10 and FA 17.3; this SHALL also work after wrong tries
 
 17.5 THE system SHALL return after a login only to an address of this site in exactly the form of 17.1, built again on the server from the checked ID; with anything else, for example the address of another site, it SHALL ignore the value and open the dashboard
 

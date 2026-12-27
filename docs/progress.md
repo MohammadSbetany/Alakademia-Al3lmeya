@@ -6,8 +6,8 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 - **Login (2026-12-27, owner):** only phone number + ID number, no password, no activation code, for every role. Built (tasks 45 to 50), on `master`, and the migration is applied to `alakademia_dev`. A separate security reviewer attacked it and the account pages: 1 serious, 1 medium and 2 low problems, all fixed and merged (task 51).
 - Spec 1, `foundation-auth`: open are only tasks 37 and 41 (with the project owner) and 42 (final check).
-- Spec 2, `academic-structure`: tasks 1 to 23 and 28 to 30 of 58 are on `master` and reviewed. Tasks 31 and 32 (server, Opus) are being built in `lane/academics`, the pages of phase 6 (Sonnet) in `lane/seeds`.
-- Document agents: designs of specs 7, 8 and 10. The design of spec 8 decides two points for phase 10 of spec 2. Then spec 9. All requirements are written.
+- Spec 2, `academic-structure`: tasks 1 to 23, 28 to 32, 59 and 60 are on `master` and reviewed. Being built: tasks 44 to 46, then 37 and 38 (Opus, `lane/academics`), and the pages of tasks 24 to 27 and 33 to 35 (Sonnet, `lane/seeds`). A security reviewer (`lane/review-auth`) attacks phases 5 and 7 and the first book phases. Tasks 39 and 40 wait for the design of spec 8.
+- Document agents: designs of specs 7 and 8, tasks of spec 10. The design of spec 8 decides two points for phase 10 of spec 2. Then spec 9. All requirements are written.
 - The logo is in the site (login page, top of each page, browser tab, phone home screen). Main color: a quiet blue (owner, 2026-12-27). The plain Word format (sample 1) is approved.
 
 ## Specs
@@ -15,15 +15,15 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Built and reviewed. 37 and 41 (with the owner) and 42 are open |
-| 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building, 26 of 58 tasks done. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
-| 3 | books-library | Requirements (128 criteria), design and tasks (49 in 18 phases) approved. Phases 1 to 13 need nothing open from spec 2; phases 1 to 3 are being built in `lane/books`. `prototype/` in the spec folder is the tested start for the code. Host must allow answers of up to 60 minutes, so not Vercel |
+| 2 | academic-structure | Requirements (253 criteria), design and tasks (60) approved. Building, 30 of 60 tasks done. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
+| 3 | books-library | Requirements (128 criteria), design and tasks (49 in 18 phases) approved. Phases 1 to 13 need nothing open from spec 2; phases 1 to 3 (tasks 1 to 8) are on `master` and reviewed; phases 4 to 7 are being built in `lane/books`. `prototype/` in the spec folder is the tested start for the code. Host must allow answers of up to 60 minutes, so not Vercel |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements (123 criteria) and design and tasks (41 in 13 phases) approved. Phases 1 to 3 (tasks 1 to 8) are on `master` and reviewed; phases 4 to 6 are being built in `lane/lectures`. Phases 1 to 7 need nothing open from spec 2. `prototype/` in the spec folder is the tested start for the code |
 | 6 | question-bank-exams | Requirements (147 criteria), design and tasks (51 in 18 phases) approved. Phases 1 to 10 need nothing open from other specs. Being built: phases 1, 3, 4 in `lane/exams`, tasks 3, 6, 13, 14 in `lane/word`. The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
-| 7 | exam-taking | Requirements approved (149 criteria) |
+| 7 | exam-taking | Requirements (149 criteria) and design approved, tasks being written. `prototype/` in the spec folder is the tested start for the code |
 | 8 | grades | Requirements approved (141 criteria). Design after spec 6 |
 | 9 | results-publishing | Requirements approved (61 criteria) |
-| 10 | practice-exams | Requirements approved (68 criteria). Questions come from the bank, without AI |
+| 10 | practice-exams | Requirements (68 criteria) and design approved; design and tasks (19) are being corrected after answer 48. Questions come from the bank, without AI. Server parts need spec 6 (phases 1 to 9) and the queries of spec 7. `prototype/` in the spec folder is the tested start for the code |
 
 Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. The reviews of spec 1 (login, sessions, account pages) are done (2026-12-27).
 
@@ -68,7 +68,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 
 The owner wants few tests (2026-12-27): only the tests of what changed. The full run below only once in a while: after several merges and at the end of each spec.
 
-**Not in a full run yet:** the logo, and everything merged after it. Merged since then: the logo, spec 2 phase 4, the login review, spec 5 phases 1 to 3, the browser tests of spec 1, spec 2 tasks 20 to 23 and 28 to 30. All unit tests passed after these merges.
+**Not in a full run yet:** the logo, and everything merged after it. Merged since then: the logo, spec 2 phase 4, the login review, spec 5 phases 1 to 3, the browser tests of spec 1, spec 2 tasks 20 to 23 and 28 to 30, spec 3 phases 1 to 3, the colors, the link on the logo, spec 2 tasks 31, 32, 59, 60 (all unit and academics integration tests passed). All unit tests passed after these merges.
 
 `npm run check` runs everything in order. To save time, run `prisma:generate`, `typecheck` and `build` first, because some integration tests start the built server. Then at the same time: `test:unit`, two halves of the integration tests (`npx vitest run --project integration --shard=1/2` and `2/2`), and `npm audit`. Two integration runs at the same time need different `TEST_DATABASE_URL` names.
 
@@ -89,6 +89,8 @@ The project owner may be running `npm run dev` in the main folder. Run builds an
 
 ## To check before hosting
 
+- User guide for teachers: practice exams can show questions of a coming exam with their answers (owner, answer 48). Who wants a question to be new for the students adds it to the exam shortly before the exam.
+- Deployment guide: production does not start without `STORAGE_DRIVER`, also not `create-admin` and `seed:prod`.
 - `security.md` asks for a general rate limit per IP and user for actions and routes. Only the login and practice exams have one so far. Build one shared limit in the final security phase.
 - When old `login_attempts` are cleaned up, keep the successful ones longer: they are the only record of who logged in from where, and login has no password.
 - `VACUUM FULL users` is not needed on a new production database. Old password hashes existed only on the development computer.

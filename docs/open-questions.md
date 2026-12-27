@@ -333,3 +333,9 @@ Many students can share one address, for example on the Wi-Fi of the academy or 
 - The first sample file (the plain format of `question-bank-exams` 5.1) is right. It is the format that the site shows and that the guides explain. The other accepted forms of 5.2 stay, because they help when a file was typed a little differently.
 - Verses and hadiths get tashkeel, and there are no fill-in questions about them.
 - Main color blue, but not too much: `.kiro/steering/arabic-ui.md`.
+
+## 48. Practice questions and logins during an exam (2026-12-27)
+
+- **Practice:** "the bank will have all the questions, the practice exams can have exams questions, if the real exam start, then a student can not do practice exam until the exam end". This replaces the second part of answer 1 and the reason in 43: no question is left out of practice because of an exam. Only hidden questions are left out.
+- What this means: before the exam, a student can meet questions of the exam in practice, with their correct answers. The site does not say which ones they are.
+- **Another login during an exam:** no extra entry, no list for admin and no message for the student (P1 to P3 of the design of `exam-taking`).

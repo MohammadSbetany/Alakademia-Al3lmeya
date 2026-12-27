@@ -28,7 +28,9 @@ export async function createClassAction(raw: unknown): Promise<Outcome<{ id: str
   return runAction(ctx, newClass, raw, createClass, (created) => redirect(`/admin/classes/${created.id}`))
 }
 
-const changedClass = z.strictObject({ id, name, academicYearId: id, studyYear, confirmed })
+const classValues = z.strictObject({ name, academicYearId: id, studyYear })
+// `shown` is what the page showed when it was opened
+const changedClass = classValues.extend({ id, shown: classValues, confirmed })
 
 export async function updateClassAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])

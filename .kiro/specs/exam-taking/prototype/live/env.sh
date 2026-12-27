@@ -1,0 +1,1 @@
+export DATABASE_URL=postgresql://alakademia:alakademia_local@localhost:5432/alakademia_test_taking_live HMAC_SECRET=only-for-tests-xxxxxxxxxxxxxxxxxxxx TRUSTED_IP_HEADER=x-real-ip NEXT_TELEMETRY_DISABLED=1

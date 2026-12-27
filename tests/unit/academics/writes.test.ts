@@ -2,59 +2,73 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// Changes of the academic structure go through runChange(), which has the lock and the audit entries.
-// So only these two folders may write to its tables.
-const ALLOWED = ['lib/academics/', 'lib/db/queries/']
+type Group = { allowed: string[]; models: Record<string, string> }
 
-const MODELS = {
-  AcademicYear: 'academic_years',
-  Class: 'classes',
-  ClassMembership: 'class_memberships',
-  ClassSubject: 'class_subjects',
-  Enrollment: 'enrollments',
-  EnrollmentMove: 'enrollment_moves',
-  Offering: 'offerings',
-  StudentAction: 'student_actions',
-  Subject: 'subjects',
-  TeacherAssignment: 'teacher_assignments',
-  Year3Recitation: 'year3_recitations',
-  Year3RecitationChange: 'year3_recitation_changes',
+// Only these folders may write to the tables of a group
+const GROUPS: Record<string, Group> = {
+  // Changes go through runChange(), which has the lock and the audit entries
+  academic: {
+    allowed: ['lib/academics/', 'lib/db/queries/'],
+    models: {
+      AcademicYear: 'academic_years',
+      Class: 'classes',
+      ClassMembership: 'class_memberships',
+      ClassSubject: 'class_subjects',
+      Enrollment: 'enrollments',
+      EnrollmentMove: 'enrollment_moves',
+      Offering: 'offerings',
+      StudentAction: 'student_actions',
+      Subject: 'subjects',
+      TeacherAssignment: 'teacher_assignments',
+      Year3Recitation: 'year3_recitations',
+      Year3RecitationChange: 'year3_recitation_changes',
+    },
+  },
+  // Published books use runChange() too
+  book: {
+    allowed: ['lib/books/', 'lib/db/queries/'],
+    models: {
+      BookEdition: 'book_editions',
+      BookFile: 'book_files',
+      BookUpload: 'book_uploads',
+      BookUploadPart: 'book_upload_parts',
+      ReadingPosition: 'reading_positions',
+    },
+  },
+  // Attendance has its own history table, so its writes are only in the query files
+  lecture: {
+    allowed: ['lib/db/queries/'],
+    models: { Attendance: 'attendance', AttendanceValue: 'attendance_values', Lecture: 'lectures' },
+  },
 }
-// Attendance has its own history table, so its writes are only in the query files
-const LECTURE_MODELS = { Attendance: 'attendance', AttendanceValue: 'attendance_values', Lecture: 'lectures' }
 
 const root = join(import.meta.dirname, '../../..')
 
-/** Finds writes to the tables of these models */
-function search(models: Record<string, string>): (source: string) => boolean {
-  const names = Object.keys(models).map((name) => name[0].toLowerCase() + name.slice(1)).join('|')
+function writesTo({ models }: Group) {
+  const names = Object.keys(models).map((name) => name[0].toLowerCase() + name.slice(1))
   const tables = Object.values(models).join('|')
-  const prisma = new RegExp(`\\.\\s*(${names})\\s*\\.\\s*(create|update|upsert|delete)`)
+  const prisma = new RegExp(`\\.\\s*(${names.join('|')})\\s*\\.\\s*(create|update|upsert|delete)`)
   const sql = new RegExp(`\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM|TRUNCATE(\\s+TABLE)?|MERGE\\s+INTO)\\s+"?(${tables})\\b`, 'i')
-  return (source) => prisma.test(source) || sql.test(source)
+  return (source: string) => prisma.test(source) || sql.test(source)
 }
-const writes = search(MODELS)
-const writesLectures = search(LECTURE_MODELS)
+const writes = (source: string) => Object.values(GROUPS).some((group) => writesTo(group)(source))
 
 const files = readdirSync(join(root, 'src'), { recursive: true, encoding: 'utf8' })
   .filter((file) => /\.[cm]?[jt]sx?$/.test(file) && !file.startsWith('generated/'))
 const read = (file: string) => readFileSync(join(root, 'src', file), 'utf8')
 
-describe('writes to the academic tables', () => {
-  it('are only in the operations and the query files', () => {
+describe('writes to protected tables', () => {
+  it.each(Object.entries(GROUPS))('of the %s group are only in the operations and the query files', (_name, group) => {
     expect(files).toContain('lib/academics/change.ts')
-    const found = files.filter((file) => !ALLOWED.some((folder) => file.startsWith(folder)) && writes(read(file)))
+    const found = files.filter(
+      (file) => !group.allowed.some((folder) => file.startsWith(folder)) && writesTo(group)(read(file))
+    )
     expect(found).toEqual([])
   })
 
-  it('are only in the query files, for lectures and attendance', () => {
-    const found = files.filter((file) => !file.startsWith('lib/db/queries/') && writesLectures(read(file)))
-    expect(found).toEqual([])
-  })
-
-  it('are searched under the names of the schema', () => {
+  it.each(Object.values(GROUPS))('are searched under the names of the schema (%#)', ({ models }) => {
     const schema = readFileSync(join(root, 'prisma/schema.prisma'), 'utf8')
-    for (const [name, table] of Object.entries({ ...MODELS, ...LECTURE_MODELS })) {
+    for (const [name, table] of Object.entries(models)) {
       const model = schema.match(new RegExp(`^model ${name} \\{[^]*?^\\}`, 'm'))?.[0]
       expect(model).toContain(`@@map("${table}")`)
     }
@@ -69,6 +83,9 @@ describe('writes to the academic tables', () => {
     'tx.$executeRaw`insert into "classes" (id) VALUES (1)`',
     'tx.$executeRaw`DELETE FROM year3_recitations`',
     'tx.$executeRaw`TRUNCATE TABLE offerings`',
+    'db.bookFile.create({ data })',
+    'tx.bookUploadPart.upsert(input)',
+    'tx.$executeRaw`UPDATE book_uploads SET pages_ready = 1`',
   ])('are found: %s', (source) => {
     expect(writes(source)).toBe(true)
   })
@@ -81,7 +98,7 @@ describe('writes to the academic tables', () => {
     'tx.$executeRaw`UPDATE lectures SET status = 1`',
     'tx.$executeRaw`DELETE FROM attendance_values`',
   ])('are found for lectures and attendance: %s', (source) => {
-    expect(writesLectures(source)).toBe(true)
+    expect(writesTo(GROUPS.lecture)(source)).toBe(true)
   })
 
   it.each([
@@ -89,11 +106,21 @@ describe('writes to the academic tables', () => {
     'db.offering.count()',
     'db.session.deleteMany()',
     'tx.$queryRaw`SELECT 1 FROM classes`',
+    'db.bookEdition.findMany()',
     'tx.lecture.findMany()',
     'tx.$queryRaw`SELECT 1 FROM attendance`',
   ])('are not found in: %s', (source) => {
-    expect(writes(source) || writesLectures(source)).toBe(false)
+    expect(writes(source)).toBe(false)
   })
+})
+
+// Only the context of authorizeChange() says that the change needs a session (20.12)
+const OWN_CONTEXT = /\bactor\s*[:,]|\bclock\s*[:,(]|\brunChange\b|['"]automatic['"]/
+
+it('nothing in src/app/ makes its own context for a change', () => {
+  expect(files.filter((file) => file.startsWith('app/') && OWN_CONTEXT.test(read(file)))).toEqual([])
+  expect(OWN_CONTEXT.test('save({ ...ctx, actor: { id, role } }, input)')).toBe(true)
+  expect(OWN_CONTEXT.test("save({ actor, ipAddress: null, clock: () => new Date() }, input)")).toBe(true)
 })
 
 it('raw SQL has parameters only: the "Unsafe" functions and Prisma.raw() are nowhere in src/', () => {
