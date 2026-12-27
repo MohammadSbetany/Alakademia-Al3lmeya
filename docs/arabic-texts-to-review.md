@@ -1,0 +1,711 @@
+# Arabic texts to review
+
+These are the Arabic texts that we wrote ourselves: if a text is wrong, write the right text in the last column. Everything else is accepted.
+
+A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep it in your correction. `\n` means a new line.
+
+## Admin
+
+### Academic years, subjects and classes
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| الأعوام الأكاديمية | Menu link and page title: academic years |  |
+| العام الأكاديمي | Label of the academic year field and filter (teachers and students see it too) |  |
+| عام أكاديمي جديد | Heading of the form for a new academic year |  |
+| إنشاء العام الأكاديمي | Button that creates the academic year |  |
+| العودة إلى الأعوام الأكاديمية | Link back to the list of academic years |  |
+| لا توجد أعوام أكاديمية | Shown when there is no academic year yet |  |
+| تاريخ البداية | Label: start date |  |
+| تاريخ النهاية | Label: end date |  |
+| المواد | Title of the subjects page and of subject lists (students see it too) |  |
+| اسم المادة | Label of the subject name field |  |
+| تعديل الاسم | Button that renames a subject |  |
+| موقوفة | Badge of a stopped subject (teachers see it too) |  |
+| الصفوف | Menu link and title of the classes pages |  |
+| السنة الدراسية | Label of the study year field (also on teacher and student pages) |  |
+| اختر | Empty first option of a drop-down list |  |
+| عرض | Button that applies a filter |  |
+| إنشاء صف | Button and title: create a class |  |
+| تعديل الصف | Title of the page that changes a class |  |
+| اسم الصف | Label of the class name (teacher pages too) |  |
+| العودة إلى الصفوف | Link back to the list of classes |  |
+| صفوف هذا العام | Heading of the classes of an academic year |  |
+| غير محدد | Next class of a class is not chosen |  |
+| لا توجد صفوف | Shown when there is no class |  |
+| العودة إلى الصف | Link back to the class page |  |
+
+### Subjects and teachers of a class
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| إضافة مادة إلى {semester} | Heading: add a subject to a semester of the class |  |
+| إضافة مادة | Button and title: add a subject |  |
+| المادة | Label of the subject field (other pages use it too) |  |
+| الفصل | Label of the semester field (other pages use it too) |  |
+| المقرر | Label of an offering (a subject in one semester) |  |
+| المقرر والصف | Label of the list that pairs an offering with a class |  |
+| مقرر جديد | Choice: make a new offering |  |
+| مقرر موجود | Choice: use an existing offering |  |
+| الصفوف: {names} | Line that lists the classes of an offering |  |
+| لا يدرسه أي صف | Offering that no class takes |  |
+| المعلمون: {names} | Line that lists the teachers of an offering |  |
+| المعلمون: {names} | Teachers of a subject in the class page |  |
+| إزالة المادة | Button: take a subject out of the class |  |
+| ستُزال مادة {subject} من الصف، وينتهي تسجيل الطلاب الحالي فيها مع هذا الصف. | Confirm text before the subject is taken out |  |
+| المعلمون والطلاب | Link to the page of teachers and students of an offering |  |
+| المعلمون | Heading of the teachers of an offering |  |
+| معلمون سابقون | Heading of former teachers |  |
+| منذ {date} | Date from which something holds (teacher, alarm of the site) |  |
+| إزالة المعلم | Button: remove a teacher |  |
+| سينتهي إسناد المعلم {name} إلى هذا المقرر اليوم. | Confirm text before the teacher is removed |  |
+| ابحث عن المعلم بالاسم أو رقم الهاتف | Search field for a teacher |  |
+| بحث | Search button |  |
+| عرض الكل | Link that clears the search |  |
+| المعلم | Label of the teacher list |  |
+| إسناد معلم | Button and title: assign a teacher |  |
+
+### Adding and placing students
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| إضافة طلاب | Button and title: add students to a class |  |
+| ابحث بالاسم أو رقم الهاتف | Search field for a student |  |
+| ابحث بالاسم أو رقم الهاتف | Search field for a student (another page) |  |
+| الطلاب | Heading of the list of students (teachers see it too) |  |
+| في هذا الصف | Mark of a student who is already in the class |  |
+| الحد الأقصى في المرة الواحدة 100 طالب | Note: most students that can be chosen at once |  |
+| المختارون: {count} | Number of chosen students (also makeup exams) |  |
+| تمت إضافة الطلاب. عددهم: {count} | Message after students are added |  |
+| لم يُضف: {name} | Line for a student who was not added |  |
+| إضافة طلاب آخرين | Link to add more students |  |
+| المواد | Heading of subjects of a student or class (students see it too) |  |
+| عدد المواد: {count} | Number of subjects of a student in the class list |  |
+| انتهى هذا الفصل | Note that the semester has ended |  |
+| إظهار الحسابات غير النشطة | Show inactive accounts in a search |  |
+| إخفاء الحسابات غير النشطة | Hide inactive accounts again |  |
+| لا توجد مواد | Empty list of subjects (also question banks and practice) |  |
+| لا توجد نتائج | Empty search result (also teacher pages) |  |
+| تم الحفظ | Message after saving (other pages use it too) |  |
+| تسكين في صف | Button and title: place a student in a class |  |
+| تسكين المختارين | Button: place the chosen students |  |
+| تم تسكين الطالب | Message after one student is placed |  |
+| تم تسكين الطلاب. عددهم: {count} | Message after several students are placed |  |
+| لا يوجد طلاب بانتظار صف جديد | Waiting list is empty |  |
+| الطالب ليس بانتظار صف جديد | The student does not wait for a class |  |
+| العودة إلى قائمة الانتظار | Link back to the waiting list |  |
+| الصف السابق | Label of the earlier class in the waiting list |  |
+| الصف الجديد | Label of the new class |  |
+| لهذا الطالب مواد درسها من قبل. اختر مواده وحده | Message: place this student alone |  |
+| مواد درسها من قبل | Heading of subjects studied before |  |
+| لا يعيدها | Choice: the student does not repeat the subject |  |
+| مع {name} | Choice: repeat the subject with a class |  |
+| لا يوجد لها مقرر في عام الصف الجديد | No offering to repeat the subject with |  |
+| مواد جديدة | Heading of new subjects in the plan |  |
+| لا شيء | Empty part of the plan |  |
+
+### Moving a student
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| نقل إلى صف آخر | Button and title: move to another class |  |
+| تاريخ النقل | Label: date of the move |  |
+| عرض ما سيتغير | Button that shows what will change |  |
+| تبقى | Plan of a move: subject stays |  |
+| تنتقل | Plan of a move: subject moves |  |
+| تنتهي | Plan of a move: subject ends |  |
+| جديدة | Plan of a move: subject is new |  |
+| تم النقل | Message after the move |  |
+
+### Academic record of a student
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| السجل الأكاديمي | Title of the academic record |  |
+| السجل الأكاديمي | Link to the academic record |  |
+| العودة إلى السجل الأكاديمي | Link back to the academic record |  |
+| الصفوف | Heading of the classes of the student |  |
+| من {from} إلى {to} | From one date to another |  |
+| منذ {from} | Since a date |  |
+| {what} بتاريخ {date} | How and when something ended (teacher and student pages too) |  |
+| سجّلها: {name} | Who recorded it |  |
+| تغيير تلقائي | Change that the site made by itself |  |
+| السبب: {reason} | Reason of a change |  |
+| درسها من قبل مع: {names} | Classes the student took the subject with before (students see it too) |  |
+| تُحتسب في {studyYear} | Study year the subject counts for (students see it too) |  |
+| {studyYear}: غير مكتملة | Study year that is not complete |  |
+| {action}: {name} | Screen-reader name of an action button |  |
+| حالية | State of a subject: current |  |
+| مكتملة | State of a subject: completed |  |
+| منتهية | State of a subject: ended |  |
+| مع «{class}» | Which class the subject is taken with |  |
+| الطالب ليس في صف حالي | The student is in no current class |  |
+| تبقى هذه المواد مع صفوف أخرى: | Dialog of leaving: subjects that stay with other classes |  |
+| سيُسجَّل أن الطالب أُضيف إلى الصف بالخطأ، وتنتهي كل مواده فيه. | Confirm text: student was added by mistake |  |
+| سيُلغى آخر إجراء على هذا التسجيل. | Confirm text: undo the last action |  |
+| ستعود المادة إلى الطالب. | Confirm text: give the subject back |  |
+| إذا كان النقل إلى «{class}» خطأ، فسجّل ذلك: | Question after a move that was an error |  |
+| تغيير السنة المحتسبة | Button: change the counted study year |  |
+| السنة المحتسبة | Label: counted study year |  |
+| بدل مادة {subject} | This subject replaces another one |  |
+| استبدال المادة | Button and title: replace a subject |  |
+| إزالة من القائمة | Button: take an item out of a list (warning dialog) |  |
+| السبب | Label: reason (also teacher and student forms) |  |
+| تسجيل نتيجة السنة | Button: record the result of the study year |  |
+| سجّل نتيجة السنة أولًا | Message: record the year result first |  |
+
+### Year results
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| تغيير النتيجة | Button: change a year result |  |
+| النتيجة | Label: result |  |
+| اختيار كل من في هذه الصفحة | Checkbox: choose everybody on the page |  |
+| اختر النتيجة | Error: no result chosen |  |
+| ستُلغى النتيجة، ويعود الطالب كما كان قبلها. | Confirm text: cancel a result |  |
+| لا يوجد طلاب يمكن تسجيل نتيجتهم | Nobody can get a result |  |
+
+### Year 3 recitation (admin, and teacher where noted)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| تسميع السنة الثالثة | Link to the year 3 recitation (teachers too) |  |
+| النتيجة | Label: result of the recitation (teachers too) |  |
+| تاريخ التسميع | Label: date of the recitation (teachers too) |  |
+| تسجيل التسميع | Button: record the recitation (teachers too) |  |
+| لم يُسجَّل تسميع السنة الثالثة | No year 3 recitation recorded |  |
+| تعديل | Button: change an entry |  |
+| إلغاء الإدخال | Button: cancel an entry |  |
+| سيُلغى هذا الإدخال لأنه سُجّل بالخطأ. | Confirm text before cancelling an entry |  |
+| المعتمدة | Mark of the entry that counts |  |
+| ملغى | Mark of a cancelled entry |  |
+| سجّلها: {name} بتاريخ {date} | Who entered it and when |  |
+| كانت: {result} بتاريخ {date}. عدّلها: {name} بتاريخ {on} | Old value and who changed it |  |
+| ألغاها: {name} بتاريخ {on} | Who cancelled it |  |
+
+### Books
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| ابحث باسم المادة | Search field on the books page |  |
+| بحث | Search button |  |
+| عرض كل المواد | Link that shows all subjects |  |
+| عدد المواد: | Label before the number of subjects |  |
+| العودة إلى الكتب | Link back to the books |  |
+| المادة | Column: subject |  |
+| عدد الصفحات | Label: number of pages |  |
+| الحجم | Label: file size |  |
+| آخر رفع | Column: last upload |  |
+| اسم الملف | Label: file name |  |
+| تاريخ الرفع | Label: upload date |  |
+| رفعه | Label: who uploaded |  |
+| الطبعات | Heading: editions |  |
+| الطبعة الأولى | Name of the first edition |  |
+| طبعة تبدأ من العام {year} | Edition that starts in a year |  |
+| الملف الحالي | Mark of the current file |  |
+| ملف أقدم | Mark of an older file |  |
+| مخفية | Mark of a hidden edition |  |
+| عرض الصفحات | Button: look at the pages |  |
+| تعذّر بدء الرفع. تحقق من الاتصال وحاول مرة أخرى | Upload could not start |  |
+| لم يكتمل رفع الكتاب. هل تريد مغادرة الصفحة؟ | Question when leaving during an upload |  |
+| تسجيل الدخول في صفحة جديدة | Link to log in again in a new tab |  |
+| متابعة الرفع | Button: continue the upload |  |
+| ملف جاهز للنشر | A file that waits to be published |  |
+| لا يراه المعلمون والطلاب قبل النشر. يُحذف بعد 24 ساعة إن لم يُنشر. | Note about the unpublished file |  |
+| ماذا تريد أن تفعل بهذا الملف؟ | Question: what to do with the file |  |
+| الطبعة التي تريد استبدال ملفها | Label: which edition to replace |  |
+| تبدأ من العام الأكاديمي | Label: first academic year |  |
+| اختر العام | Empty option of the year list |  |
+| اختر العام الأكاديمي | Error: no academic year chosen |  |
+| اختياري. إذا تُرك فارغًا يظهر: كتاب {subject} | Hint of the book title field |  |
+| بعد النشر يستطيع المعلمون والطلاب المسموح لهم قراءته وتحميله. | Note before publishing |  |
+| الصفوف التي سيتغيّر كتابها: | Heading: classes whose book changes |  |
+| لا يتغيّر كتاب أي صف. | No class changes its book |  |
+| تم نشر الكتاب | Message after publishing |  |
+| تم الحفظ | Message after saving |  |
+| حذف الملف المرفوع | Button: delete the uploaded file |  |
+| سيُحذف هذا الملف، ولن يتغيّر شيء في الكتاب المنشور. | Confirm text before deleting it |  |
+| تعديل الطبعة | Button: change an edition |  |
+| سيُحفظ اسم الكتاب وعام بداية الطبعة. | Confirm text before saving an edition |  |
+| لن يستطيع المعلمون والطلاب قراءة هذه الطبعة أو تحميلها حتى تُظهرها. | Confirm text before hiding an edition |  |
+| سيستطيع المعلمون والطلاب قراءة هذه الطبعة وتحميلها من جديد. | Confirm text before showing it again |  |
+| سيصبح هذا الملف هو الملف الحالي للطبعة، لجميع الصفوف التي تستخدمها. | Confirm text before using an older file again |  |
+
+### Question import and Word files
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| طريقة كتابة الأسئلة في الملف | Heading of the help about the file format |  |
+| معاينة الأسئلة | Button and title: preview the questions |  |
+| تصفية الأسئلة | Label of the preview filter |  |
+| صالحة | Filter: valid questions |  |
+| فيها أخطاء | Filter: with errors |  |
+| مكررة | Filter: repeated |  |
+| عليها ملاحظات | Filter: with notes |  |
+| السؤال رقم {number} في الملف | Number of a question in the file |  |
+| استيراد هذا السؤال | Checkbox: import this question |  |
+| الأسئلة المختارة: {count} | Number of chosen questions |  |
+| رفع ملف آخر | Link: upload another file |  |
+| الظاهرة منها: {count} | How many imported questions are visible |  |
+| لم يُستورد أي ملف | No file was imported yet |  |
+| راجع النص: قد يكون فيه سطر ليس من السؤال | Note under a question in the preview |  |
+| جارٍ قراءة الملف… | Shown while the file is read |  |
+| اختر ملف Word | Button to choose the Word file |  |
+| ملفات Word المستوردة | Title of the list of imported files |  |
+| اسم الملف | Column: file name |  |
+| تاريخ الاستيراد | Column: import date |  |
+| المدير | Column: the admin who imported |  |
+| عدد الأسئلة | Column: number of questions |  |
+| ستُضاف الأسئلة المختارة إلى بنك الأسئلة لمادة {subject}. عددها: {count} | Confirm text before importing |  |
+| ستُخفى كل أسئلة هذا الملف في البنك. تبقى في الامتحانات التي تحتوي عليها. | Confirm text before hiding all questions of a file |  |
+
+### Grades: release and decisions
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| صادرة | State: released (teachers and students see it too) |  |
+| جاهز: {ready} · غير جاهز: {notReady} · صادرة: {released} | Counts of ready, not ready and released |  |
+| غير جاهز. ينقص: {parts} | Why an offering is not ready |  |
+| ستصدر علامات {count} من الطلاب في {subject}، وستظهر لهم مباشرة. | Confirm text before release |  |
+| تم إصدار العلامات | Message after release |  |
+| الطلاب الجاهزون | Heading: ready students |  |
+| الطلاب غير الجاهزين | Heading: students who are not ready |  |
+| اختيار الكل | Checkbox: choose all |  |
+| المقررات المختارة: {count} | Number of chosen offerings |  |
+| الحد الأقصى في المرة الواحدة: {count} مقررًا. أصدر علامات المختارة أولًا، ثم اختر غيرها | Limit of offerings in one release |  |
+| الحد الأقصى في المرة الواحدة: {count} طالب. أزل بعض المقررات وأصدر علاماتها بعد ذلك | Limit of students in one release |  |
+| مقررات جاهزة للإصدار: {count} | Dashboard: offerings ready for release |  |
+| نتائج بانتظار القرار: {count} | Dashboard: results that wait for a decision |  |
+| طلاب بانتظار القرار: {count} | Dashboard: students who wait for a decision |  |
+| سيُحفظ صفر من الإدارة لكل جزء ناقص. عدد الطلاب: {count}. | Confirm text: missing parts become zero |  |
+| العلامة الحالية | Column: current grade |  |
+| العلامة الجديدة | Column: new grade |  |
+| مواد لم ينجح فيها الطالب | Heading: subjects the student did not pass |  |
+| تسجيل نتيجة السنة | Button: record the year result |  |
+| لهذا الطالب مواد من الصف التالي درسها من قبل. اختر مواده وحده | Why the automatic move stopped |  |
+| سبق أن أُضيف الطالب إلى الصف التالي بالخطأ | Why the automatic move stopped |  |
+| سجّلت الإدارة نتيجة هذا الطالب، فاختر صفه بنفسك | Why the automatic move stopped |  |
+| تم حفظ القرار | Message after a decision |  |
+| نتيجة من صف سابق انتقل منه الطالب. تُحتسب علامتها في صفه الجديد | Note on a result from an earlier class |  |
+| تمت إعادة المحاولة للطالب: {name} | Message after trying the move again |  |
+| ما زال الطالب {name} بانتظار صف | The student still waits for a class |  |
+
+### Grades: one offering and one student
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| النسب | Heading: the weights of the grade |  |
+| تعديل النسب | Button: change the weights |  |
+| حفظ علامة النجاح | Button: save the pass mark |  |
+| الطلاب والعلامات | Heading: students and grades |  |
+| علامات الأنشطة | Link: activity grades |  |
+| العودة إلى المقرر | Link back to the offering |  |
+| العلامات | Heading of the grades in the academic record |  |
+| تسجيلات أخرى | Heading: other enrolments |  |
+| الطالب | Column: student (teacher pages too) |  |
+| انتهى التسجيل | Mark: enrolment has ended (teacher pages too) |  |
+| إدخال علامة من الإدارة | Button: admin enters a grade |  |
+| إدخال علامة | Button: enter an activity grade |  |
+| إزالة العلامة | Button: remove a grade |  |
+| {action}: {part} | Screen-reader name of a grade button |  |
+| تصبح | Screen-reader word between the old and new grade |  |
+| سجل العلامة | Heading: history of a grade |  |
+| منقولة من {class} | Grade moved from a class |  |
+| أُزيلت العلامة | History: the grade was removed |  |
+| نتيجة الامتحان | History: grade from an exam result |  |
+| لم يُقدَّم الامتحان: 0 | Not shown anywhere now (the key is not used) |  |
+
+### Ready results and the answers PDF
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| عرض | Button that applies the filter of ready results |  |
+| عرض الرسالة | Button: show the whole message |  |
+| عرض ملف الإجابات | Button: show the answers file |  |
+| كل النتائج الجاهزة | Link: all ready results |  |
+| كل الصفوف | Filter: all classes |  |
+| كل المواد | Filter: all subjects |  |
+| النصفي والنهائي | Filter: midterm and final |  |
+| تعذّر إعداد ملف الإجابات لأن نصوص أسئلة هذا الامتحان طويلة جدًا | Error: the answers file cannot be made |  |
+| المادة | Label inside the answers PDF |  |
+| الصفوف | Label inside the answers PDF |  |
+| الفصل | Label inside the answers PDF |  |
+| العام الأكاديمي | Label inside the answers PDF |  |
+
+### Site status
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| يوقف الموقع هذه المحاولات تلقائيًا. إذا استمر التنبيه عدة ساعات، فاطلب من المسؤول عن الخادم حظر مصدرها | What to do: many failed logins |  |
+| يوقف الموقع هذه المحاولات تلقائيًا. إذا عرف شخص آخر رقم هوية المدير، فغيّر رقم هاتف المدير في صفحة الحسابات | What to do: attempts on an admin account |  |
+| اطلب من المسؤول عن الخادم قراءة سجل الموقع وإصلاح الخطأ | What to do: errors in the site |  |
+| لا توجد نسخة احتياطية حديثة. اطلب من المسؤول عن الخادم إصلاح النسخ الاحتياطي اليوم | What to do: no recent backup |  |
+| لم تُحذف سجلات الدخول القديمة منذ ساعات. إذا استمر التنبيه، فاطلب من المسؤول عن الخادم قراءة سجل الموقع | What to do: old logs not deleted |  |
+| اطلب من المسؤول عن الخادم مراجعة إعدادات الخادم وقاعدة البيانات | What to do: server settings |  |
+
+### Exams, only admin
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| الامتحانات التعويضية | Heading: makeup exams (teachers and students see it too) |  |
+| لا يوجد امتحان تعويضي | No makeup exam (teachers see it too) |  |
+| الطلاب | Label: students who get the makeup exam |  |
+| ابحث بالاسم | Search field for a student |  |
+| غادر المقرر | Mark: student left the offering |  |
+| حساب غير نشط | Mark: inactive account |  |
+| أُعطي الامتحان التعويضي. عدد الطلاب: {count} | Message after giving the makeup exam |  |
+| لم يُعطَ هؤلاء الطلاب | Students who did not get it |  |
+| إعطاء امتحان تعويضي | Button: give a makeup exam |  |
+| لن يستطيع الطالب تقديم الامتحان التعويضي. | Confirm text before withdrawing it |  |
+| تغيير الموعد | Button: change the time |  |
+| طلبات الامتحان التعويضي | Title: makeup requests |  |
+| طلبات تنتظر القرار: {count} | Dashboard: requests that wait |  |
+| أُرسل في {date} | When the request was sent |  |
+| لم يبدأ الطالب الامتحان | The student did not start the exam |  |
+| قبول الطلب | Button: accept the request |  |
+| رفض الطلب | Button: reject the request |  |
+
+## Teacher
+
+### Offerings and students
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| عدد الطلاب: {count} | Number of students in an offering on "my offerings" |  |
+| ابحث بالاسم | Search field for a student of the offering |  |
+| الصف | Label of the class filter |  |
+| العودة إلى مقرراتي | Link back to "my offerings" |  |
+| العودة إلى طلاب المقرر | Link back to the students of the offering |  |
+| لا يوجد طلاب في هذا المقرر | No students in the offering (admin sees it too) |  |
+| العودة إلى محاضراتي | Link back to "my lectures" |  |
+
+## Student
+
+### My classes
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| العودة إلى صفوفي | Link back to "my classes" |  |
+| علامات المواد | Heading of grades on the class page |  |
+
+### My grades
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| محسوب من: {years} | Which years make the overall average (admin sees it too) |  |
+| علامة السنة | Label: grade of the study year (admin sees it too) |  |
+| علامة الفصل | Label: grade of the semester (admin sees it too) |  |
+| علامة المادة | Label: grade of a subject (staff see it too) |  |
+
+### Makeup request
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| إرسال الطلب | Button: send the makeup request |  |
+
+### Practice exams
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| عدد الأسئلة | Label: number of questions (admin sees it too) |  |
+| الاختبارات السابقة | Heading: earlier practice exams |  |
+| أُجيب عن {done} من {total} | How many questions were answered |  |
+| عرض النتيجة | Button: show the result |  |
+| إرسال الإبلاغ | Button: send a report about a question |  |
+
+### Taking an exam
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| الامتحان | Title of the exam page |  |
+| جارٍ فتح الامتحان… | Shown while the exam opens |  |
+| تعذّر فتح الامتحان. تحقق من الاتصال وحاول مرة أخرى | The exam could not be opened |  |
+| حاول مرة أخرى | Button: try again |  |
+| فهمت | Button that closes a notice |  |
+| الوقت المتبقي | Label of the timer |  |
+| {count} دقيقة | Length in minutes |  |
+| النقاط: {points} | Points of a question |  |
+| اذهب إلى أول سؤال بلا إجابة | Button: go to the first question without an answer |  |
+| انقطع الاتصال. كل إجاباتك محفوظة في الموقع، ويمكنك المتابعة. | Connection lost, all answers are saved |  |
+| إجابات لم تُحفظ في الموقع بعد. تبقى على هذا الجهاز وتُرسل بعد تسجيل الدخول ومتابعة الامتحان. عددها: {count} | Answers that wait for a new login |  |
+| إجابات لا نعرف بعد هل وصلت قبل نهاية الوقت. أبقِ هذه الصفحة مفتوحة حتى يعود الاتصال. عددها: {count} | Answers that may not have arrived in time |  |
+| وقت الإرسال: {time} | Time of sending |  |
+| إجابات على هذا الجهاز لم تصل قبل الإرسال ولن تُحتسب. عددها: {count} | Answers that did not arrive before sending |  |
+
+## All (more than one role)
+
+### Everywhere: files, session, saving
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| لم يُختر أي ملف | Text beside a file button when no file is chosen |  |
+| جارٍ التحقق من تسجيل الدخول… | Shown while the site checks the login |  |
+| تعذّر التحقق من تسجيل الدخول. تحقق من الاتصال وحاول مرة أخرى | The login could not be checked |  |
+| إعادة المحاولة | Button: try again |  |
+| لم يُحفظ شيء. راجع اختيارك ثم حاول مرة أخرى | After a warning: nothing was saved |  |
+| لم تُحفظ اختياراتك بعد. هل تريد مغادرة الصفحة؟ | Question when leaving a page with unsaved choices |  |
+
+### Books and reader (teacher and student; the reader also admin)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| عدد الصفحات: {count} | Number of pages on "my books" |  |
+| انتقال | Button that goes to the typed page |  |
+| التنقل بين الصفحات | Screen-reader name of the page buttons |  |
+
+### Lectures and attendance (admin and teacher; some also students)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| المحاضرة ملغاة أو أُضيفت بالخطأ، فلا يمكن تعديلها | Error: a cancelled lecture cannot be changed |  |
+| التاريخ | Label: date |  |
+| وقت البداية | Label: start time |  |
+| وقت النهاية | Label: end time |  |
+| اليوم | Label: weekday (weekly lectures, admin) |  |
+| من تاريخ | Label: from date |  |
+| إلى تاريخ | Label: to date |  |
+| إضافة موعد | Button: add a weekly time (admin) |  |
+| إزالة الموعد | Button: remove a weekly time (admin) |  |
+| المواعيد الأسبوعية | Heading: weekly times (admin) |  |
+| عرض المحاضرات | Button: show the lectures before they are made (admin) |  |
+| إنشاء المحاضرات | Button: make the lectures (admin) |  |
+| عدد المحاضرات المختارة: {count} | Number of chosen lectures (admin) |  |
+| تغيير الوقت | Button: change the time of chosen lectures (admin) |  |
+| تعديل الموعد | Button and title: change the time (admin) |  |
+| ابحث بالاسم | Search field for a name |  |
+| الصف | Label: class |  |
+| كل الصفوف | Filter: all classes |  |
+| كل الحالات | Filter: all states |  |
+| كل المواد | Filter: all subjects |  |
+| كل المعلمين | Filter: all teachers (admin) |  |
+| تصفية | Filter button |  |
+| سجل التغييرات | Heading: history of changes (admin) |  |
+| سجّله {name} في {date} | Who saved the attendance (admin) |  |
+| العودة إلى المحاضرات | Link back to the lectures (admin) |  |
+| عددها: {count} | Number of lectures without attendance |  |
+| مع صف أُضيف بالخطأ | Mark in the record: with a class added by mistake (admin) |  |
+| لم تُحفظ اختياراتك في الحضور، وستضيع. هل تريد المتابعة؟ | Question before unsaved attendance is lost (admin) |  |
+| إزالة من الاختيار | Button: take a lecture out of the choice (admin) |  |
+| {date}، {time} | One date and time in a warning |  |
+| {subject}: {date}، {time} | Subject, date and time in a warning |  |
+| خارج تواريخ الفصل | Short warning name in the weekly preview |  |
+| موعد مضى | Short warning name in the weekly preview |  |
+| تعارض في المقرر نفسه | Short warning name in the weekly preview |  |
+| تعارض لدى المعلم | Short warning name in the weekly preview |  |
+| تعارض لدى الطلاب | Short warning name in the weekly preview |  |
+| إلغاء المحاضرة | Dialog title: cancel a lecture |  |
+| ستظهر المحاضرة للمعلمين والطلاب بكلمة "ملغاة". يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: cancel a lecture |  |
+| إلغاء المحاضرات المختارة | Dialog title: cancel chosen lectures |  |
+| ستظهر المحاضرات المختارة للمعلمين والطلاب بكلمة "ملغاة". يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: cancel chosen lectures |  |
+| محاضرة أُضيفت بالخطأ | Dialog title: lecture added by mistake |  |
+| لن يرى المعلمون والطلاب هذه المحاضرة، وستبقى ظاهرة للإدارة. يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: lecture added by mistake |  |
+| محاضرات أُضيفت بالخطأ | Dialog title: lectures added by mistake |  |
+| لن يرى المعلمون والطلاب المحاضرات المختارة، وستبقى ظاهرة للإدارة. يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: lectures added by mistake |  |
+| إعادة المحاضرة | Dialog title: bring a lecture back |  |
+| ستعود المحاضرة إلى المعلمين والطلاب في موعدها، مع الحضور المسجَّل فيها. | Dialog text: bring a lecture back |  |
+
+### Recitation of the hizb (admin and teacher; students see some)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| الحزب المطلوب لكل فصل | Heading: the hizb needed in each semester (admin) |  |
+| الحزب المطلوب | Label: needed hizb |  |
+| أرقام الأحزاب من 1 إلى 60، بينها فاصلة أو مسافة | Hint of the hizb numbers field (admin) |  |
+| تم حفظ الحزب المطلوب | Message after saving the needed hizb (admin) |  |
+| حفظ التسميع | Button: save the recitation |  |
+| ستُلغى نتيجة التسميع. تبقى القيمة القديمة في السجل. | Confirm text before cancelling a result (admin) |  |
+| لا يحتاج إلى تسميع في هذا الفصل | No recitation needed in this semester (students too) |  |
+| المختارون: {count} | Number of chosen students |  |
+| لم يبدأ هذا الفصل بعد | The semester has not started |  |
+| تغيّر الحزب المطلوب. راجع اختياراتك قبل الحفظ | The needed hizb changed while the page was open |  |
+| اختر صفًا لتسجيل التسميع | Message: choose a class first (admin) |  |
+| سجل التسميع | Heading: history of the recitation (admin) |  |
+
+### Activity grades (admin and teacher)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| علامات الأنشطة | Title of the activity grades page |  |
+| المحفوظ الآن: {grade} | The value that is saved now |  |
+| لم تُحفظ: {grade} | A value that was not saved |  |
+| تغيّرت نسبة الأنشطة إلى {max}%. راجع العلامات المكتوبة ثم احفظها | The weight of activities changed while typing |  |
+| علامة الأنشطة | History: grade from activities |  |
+
+### Question bank (admin and teacher)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| البحث في الأسئلة والخيارات | Search field of the bank |  |
+| تصفية | Filter button |  |
+| الظهور | Label: visibility filter |  |
+| الظاهرة | Choice: visible questions |  |
+| المخفية | Choice: hidden questions |  |
+| الاستخدام | Label: usage filter |  |
+| المستخدمة في امتحان | Choice: used in an exam |  |
+| غير المستخدمة في امتحان | Choice: not used in an exam |  |
+| عرض كل الأسئلة | Link that clears the filters |  |
+| عدد الأسئلة: {count} | Number of questions |  |
+| كل بنوك الأسئلة | Link: all question banks |  |
+| فتح السؤال | Link: open a question |  |
+| السؤال | Heading: question |  |
+| تم حفظ السؤال | Message after saving a question |  |
+| نسخ السؤال | Heading: versions of the question |  |
+| النسخة {number} | Number of a version |  |
+| نص السؤال | Label: question text |  |
+| الخيار {letter} | Label of an option |  |
+| أ | Letter of the first option |  |
+| ب | Letter of the second option |  |
+| ج | Letter of the third option |  |
+| د | Letter of the fourth option |  |
+| الإجابة الصحيحة | Label: correct answer |  |
+| الصعوبة | Label: difficulty |  |
+| صُحّح في امتحان فقط | Question that was corrected only inside an exam |  |
+| لن يستطيع أحد إضافة هذا السؤال إلى امتحان، ولن يظهر في الاختبارات التدريبية. يبقى في الامتحانات التي تحتوي عليه. | Confirm text before hiding a question |  |
+| سيصبح من الممكن إضافة هذا السؤال إلى الامتحانات واستخدامه في الاختبارات التدريبية من جديد. | Confirm text before showing it again |  |
+
+### Exams: list and settings (admin and teacher)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| نوع الامتحان | Label: exam type |  |
+| كل الأنواع | Filter: all types |  |
+| كل الأعوام | Filter: all academic years |  |
+| كل الفصول | Filter: all semesters |  |
+| كل الامتحانات | Filter: all exams |  |
+| عدد الامتحانات: {count} | Number of exams that need follow-up |  |
+| ينقصه: {list} | What a draft exam still needs |  |
+| البداية والنهاية | A missing part: start and end |  |
+| المدة | A missing part: duration |  |
+| الأسئلة | A missing part: questions |  |
+| خارج تواريخ الفصل | Mark: dates outside the semester |  |
+| إعدادات الامتحان | Heading: exam settings |  |
+| الصفوف | Label: classes |  |
+| تم الحفظ | Message after saving |  |
+| اسم الامتحان | Label: exam name |  |
+| النسبة | Label: weight of the exam |  |
+| البداية | Label: start |  |
+| النهاية | Label: end |  |
+| التاريخ | Label: date |  |
+| الساعة | Label: time |  |
+| المدة بالدقائق | Label: duration in minutes |  |
+| مجموع النقاط: {points} | Sum of the points |  |
+| بدأ طلاب هذا الامتحان | Note: students have started the exam |  |
+| سيرى الطلاب موعد هذا الامتحان بعد نشره، ولن يروا أسئلته قبل أن يبدؤوه. | Confirm text before publishing |  |
+| لن يرى الطلاب هذا الامتحان حتى تنشره مرة أخرى. | Confirm text before going back to draft |  |
+| لن يظهر هذا الامتحان للطلاب ولن يُحتسب. تستطيع الإدارة التراجع عن الإلغاء لاحقًا. | Confirm text before cancelling an exam |  |
+| التراجع عن إلغاء الامتحان | Title: undo the cancelling (admin) |  |
+| سيعود الامتحان مسودة، ولن يراه الطلاب حتى تنشره. | The exam comes back as a draft (admin) |  |
+| بدأ طلاب هذا الامتحان، لذلك سيعود منشورًا وسيراه الطلاب فورًا. | The exam comes back published (admin) |  |
+
+### Exams: questions (admin and teacher)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| السؤال {number} | Number of a question |  |
+| لا توجد أسئلة في هذا الامتحان | The exam has no questions |  |
+| النقاط | Label: points |  |
+| النقاط لكل سؤال | Label: points for every question |  |
+| حفظ النقاط | Button: save the points |  |
+| تطبيق على كل الأسئلة | Button: use for all questions |  |
+| حُذف من الامتحان | Mark: removed from the exam |  |
+| نقل إلى أعلى | Button: move up |  |
+| نقل إلى أسفل | Button: move down |  |
+| حذف من الامتحان | Button: remove from the exam |  |
+| الخيار الحالي | Correction: current option |  |
+| الخيار الجديد | Correction: new option |  |
+| سيشمل التصحيح كل طلاب هذا الامتحان. قارن الخيارات قبل المتابعة. | Confirm text before a correction |  |
+| إضافة أسئلة | Button and title: add questions |  |
+| العودة إلى الامتحان | Link back to the exam |  |
+| سؤال جديد | Tab: write a new question |  |
+| اختيار السؤال | Checkbox: choose this question |  |
+| الأسئلة المختارة: {count} | Number of chosen questions |  |
+| إلغاء الاختيار | Button: clear the choice |  |
+| إضافة الأسئلة المختارة | Button: add the chosen questions |  |
+| تمت إضافة الأسئلة. عددها: {count} | Message after adding questions |  |
+| عدد الأسئلة: {level} | Random choice: number of questions of one level |  |
+| مع أسئلة الامتحانات الأخرى لهذا المقرر | Checkbox: also questions of other exams |  |
+| الأسئلة التي ستُضاف | Heading: questions that will be added |  |
+| إضافة هذه الأسئلة | Button: add these questions |  |
+| اختيار أسئلة أخرى | Button: choose other questions |  |
+| الامتحان المنسوخ منه | Label: the exam to copy from |  |
+| لا يوجد امتحان آخر فيه أسئلة | No other exam has questions |  |
+| ستُضاف: {count} | Number of questions that will be copied |  |
+
+### Exams: questions before the exam and preview (admin and teacher)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| أسئلة قبل الامتحان. عددها: {count} | Number of questions before the exam |  |
+| إضافة سؤال قبل الامتحان | Button: add a question before the exam (admin) |  |
+| إضافة مربع | Button: add a checkbox (admin) |  |
+| نوع السؤال | Label: question type (admin) |  |
+| السؤال {number} | Number of the question |  |
+| المربع {number} | Number of a checkbox |  |
+| حذف المربع | Button: remove a checkbox (admin) |  |
+| حذف السؤال | Button: remove the question (admin) |  |
+| لا توجد أسئلة قبل الامتحان | No questions before the exam |  |
+| تم حفظ الأسئلة | Message after saving (admin) |  |
+| اختر الامتحان الذي تنسخ منه | Label: exam to copy from (admin) |  |
+| عرض امتحانات كل المواد | Checkbox: show exams of all subjects (admin) |  |
+| لا توجد امتحانات أخرى | No other exam (admin) |  |
+| هكذا سيرى الطلاب هذا الامتحان. لا يُحفظ شيء هنا. | Note on top of the preview |  |
+| إجابتك | Label of an open answer in the preview |  |
+| سيختلف ترتيب الأسئلة من طالب إلى آخر | Preview: question order differs |  |
+| سيختلف ترتيب الخيارات من طالب إلى آخر | Preview: option order differs |  |
+
+### Exams: makeup (students, admin and teachers)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| حالة الطلب | Label: state of the request |  |
+| ملاحظة الإدارة | Label: note of the admin |  |
+| سبب الطلب | Label: reason of the request |  |
+| ملاحظة للطالب (اختيارية) | Label: note to the student |  |
+| سُحب الامتحان التعويضي | The makeup exam was withdrawn |  |
+| بدأ الطالب الامتحان | The student started the exam |  |
+
+### Exams: times and results of students (student exam page and staff)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| البداية | Label: start |  |
+| النهاية | Label: end |  |
+| المدة | Label: duration |  |
+| عدد الأسئلة | Label: number of questions |  |
+| مجموع النقاط | Label: total points |  |
+| العودة إلى صفحة الامتحان | Link back to the exam page |  |
+| بدأ امتحانًا تعويضيًا | A makeup exam was started instead |  |
+
+### Exams: attempts of students (admin and teacher)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| محاولات الطالب | Title: attempts of a student |  |
+| محاولة بدأت في {date} | Attempt that started at a date |  |
+| بدأ في | Label: started at |  |
+| انتهى في | Label: ended at |  |
+| عدد الإجابات المحفوظة | Label: number of saved answers |  |
+| آخر حفظ | Label: last save |  |
+| إجابة الطالب | Label: the student's answer |  |
+| نقاط الطالب: {points} من {total} | Points of the student |  |
+| أسئلة حذفتها الإدارة، وهي بلا نقاط | Heading: questions the admin removed |  |
+| أعداد الطلاب حسب الحالة | Heading: number of students in each state |  |
+| سُحب الامتحان التعويضي | The makeup exam was withdrawn |  |
+| إجابات أسئلة ما قبل الامتحان | Title: answers to the questions before the exam |  |
+| بلا إجابة | No answer |  |
+| السؤال | Label: choose a question (admin) |  |
+| {text} (محذوف) | A removed question in the list (admin) |  |
+| لا توجد أسئلة قبل الامتحان | No questions before the exam (admin) |  |
+| لا توجد إجابات | No answers (admin) |  |
+
+### Question reports (admin)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| هل راجعت هذه الإبلاغات؟ عددها: {count} | Question before closing reports |  |
+| أسئلة عليها إبلاغات مفتوحة. عددها: {count} | Dashboard: questions with open reports |  |
+| النص الذي رآه الطالب | The text the student saw |  |
+| راجعها {name} بتاريخ {date} | Who reviewed the report |  |
+| الإبلاغات المفتوحة: {count} | Number of open reports |  |
+| المادة | Label: subject (students see it too) |  |
+| الحالة | Label: state (students see it too) |  |
