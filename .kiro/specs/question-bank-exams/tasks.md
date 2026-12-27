@@ -235,7 +235,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: standard; teacher only a demo before the first start; W31; no change on a cancelled exam; restored as draft, or published after a start; name taken meanwhile; released, cancelled, restored as draft, published: not released
   - _Requirements: 10.8, 10.9, 10.10, 12.1, 15.1_
 
-- [ ] 20. Add, order, remove and give points to questions
+- [x] 20. Add, order, remove and give points to questions
   - `addQuestions`, `copyQuestions`, `removeQuestion`, `moveQuestion`, `setPoints`.
   - Design: §8.5, §6.3. Prototype: the middle of `operations.ts`. Missing: actions; queries in `queries/`
   - Files: `src/lib/exams/questions.ts`, `src/lib/db/queries/exam-questions.ts`, `src/app/actions/exam-questions.ts`, `tests/integration/exams/questions.test.ts`
@@ -260,7 +260,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: standard; draft refused; never and by mistake; one still running; several students with refused ones listed; W9, W29, W30, W32 (both semesters, no next year), W33, W34, W36; a waiting or rejected request becomes accepted; exam dates do not move makeup exams; reason and note are in no entry
   - _Requirements: 1.1, 11.1, 11.2, 11.3, 11.4, 11.5, 11.10, 11.12, 11.13, 12.3, 14.1, 15.1, 15.2_
 
-- [ ] 23. Request and reject
+- [x] 23. Request and reject
   - `requestMakeup` (the only operation of a student), `rejectRequest`, and the query of the own request, which filters by the session user and hides drafts and cancelled exams.
   - `requestMakeup` and its action get their own files, which import no file that reads the correct answers (not `operations.ts`, not the index of `lib/exams` or `lib/question-bank`): the exam page of a student uses them (`exam-taking` tasks, C1 and C2).
   - Design: §8.6, §11.3. Prototype: the end of `makeups.ts`. Missing: actions; the student query
@@ -268,10 +268,10 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: standard; the edge of 24 hours and of a demo end; empty and 501 characters; twice, also in parallel; another student's exam, draft, cancelled and unknown ID give the same answer; states "waiting", "accepted" with dates, "rejected" with note, withdrawn; the request is in the secrecy test
   - _Requirements: 9.7, 10.9, 11.6, 11.7, 11.8, 11.10, 11.11, 12.5, 14.1, 14.6, 14.7, 15.1_
 
-- [ ] 24. Save the questions before the exam
+- [x] 24. Save the questions before the exam
   - `saveIntro`, and a pure function that says whether an answer is complete (16.3), for spec 7.
   - Design: §10. Prototype: `src/lib/exams/intro.ts`, `started.ts`. Missing: the answer check; action
-  - Files: `src/lib/exams/intro.ts`, `index.ts`, `src/app/actions/exam-intro.ts`, `tests/unit/exams/intro.test.ts`, `tests/integration/exams/intro.test.ts`
+  - Files: `src/lib/exams/intro.ts`, `intro-rules.ts`, `index.ts`, `src/lib/db/queries/exam-intro.ts`, `src/app/actions/exam-intro.ts`, `tests/unit/exams/intro.test.ts`, `tests/integration/exams/intro.test.ts`
   - Tests: standard; types and limits (10 questions, 10 boxes, 2,000 and 500); required rules of 16.3; an old page; answered rows stay (stub), others go; no warning after a start; not counted and not needed for publishing; entry with IDs only; teacher refused
   - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.6, 16.7, 16.9_
 

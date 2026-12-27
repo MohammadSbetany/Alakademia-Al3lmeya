@@ -56,6 +56,13 @@ export async function school(students = 2): Promise<School> {
   }
 }
 
+/** One more student in the class of the school */
+export async function newStudent(s: School, leftOn?: string): Promise<string> {
+  const id = await user('STUDENT')
+  await member(id, { id: s.classId, name: '', o: {}, all: [] }, [s.offeringId], '2026-09-01', { leftOn })
+  return id
+}
+
 type ExamData = Partial<Omit<Prisma.ExamUncheckedCreateInput, 'offeringId'>>
 
 /** A draft without dates */

@@ -2,9 +2,12 @@
 // Student pages import './rules' and './request-makeup' directly: operations here read the correct answers
 export { currentSemester, examsPath, readExamsView, type ExamFilter, type ExamsView } from './filter'
 export { examInput, halfMoment, missingMoment, toPeriod, toSettings } from './input'
-export { changeMakeup, giveMakeups, withdrawMakeup } from './makeups'
+export { saveIntro, type IntroInput } from './intro'
+export { checkIntro, isComplete, MAX_INTRO, type IntroAnswer, type IntroContent } from './intro-rules'
+export { changeMakeup, giveMakeups, rejectRequest, withdrawMakeup } from './makeups'
 export { cancelExam, createExam, publishExam, restoreExam, unpublishExam, updateExam } from './operations'
+export { addQuestions, copyQuestions, MAX_QUESTIONS, moveQuestion, removeQuestion, setPoints } from './questions'
 export {
-  checkDates, examState, mergeSettings, missingFor, outsideDays, reachesNextSemester, validShare,
+  checkDates, examState, mergeSettings, missingFor, outsideDays, reachesNextSemester, requestDeadline, validShare,
   type ExamFacts, type ExamState, type Missing, type Settings,
 } from './rules'

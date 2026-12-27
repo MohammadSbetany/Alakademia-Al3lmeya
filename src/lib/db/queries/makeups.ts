@@ -47,3 +47,41 @@ export async function acceptRequest(
   })
   return count > 0
 }
+
+// ---- Requests ----
+
+/** Null also for a draft and a cancelled exam: a student must not learn that they exist (9.7, 10.9) */
+export const findVisibleExam = (tx: Tx, id: string) =>
+  tx.exam.findFirst({ where: { id, publishedAt: { not: null }, cancelledAt: null }, select: { offeringId: true } })
+
+export const findRequest = (tx: Tx, id: string) => tx.makeupRequest.findUnique({ where: { id } })
+
+export const hasRequest = async (tx: Tx, examId: string, studentId: string): Promise<boolean> =>
+  (await tx.makeupRequest.count({ where: { examId, studentId } })) > 0
+
+type NewRequest = { examId: string; studentId: string; reason: string; createdAt: Date }
+export const insertRequest = async (tx: Tx, data: NewRequest): Promise<string> =>
+  (await tx.makeupRequest.create({ data, select: { id: true } })).id
+
+export async function saveRejection(tx: Tx, id: string, data: { note: string | null; decidedAt: Date; decidedById: string }): Promise<void> {
+  await tx.makeupRequest.update({ where: { id }, data: { ...data, decision: 'REJECTED' } })
+}
+
+export type OwnRequest =
+  | { state: 'WAITING' }
+  /** WITHDRAWN: accepted, but admin took the makeup exam back */
+  | { state: 'ACCEPTED' | 'WITHDRAWN'; startsAt: Date; endsAt: Date }
+  | { state: 'REJECTED'; note: string | null }
+
+/** 11.8, for the page of an exam. `studentId` is always the user of the session (14.7). Null: no request */
+export async function ownRequest(tx: Tx, studentId: string, examId: string): Promise<OwnRequest | null> {
+  const row = await tx.makeupRequest.findFirst({
+    where: { examId, studentId, exam: { publishedAt: { not: null }, cancelledAt: null } },
+    select: { decision: true, note: true, makeup: { select: { startsAt: true, endsAt: true, withdrawnAt: true } } },
+  })
+  if (!row) return null
+  if (row.decision === 'REJECTED') return { state: 'REJECTED', note: row.note }
+  if (!row.makeup) return { state: 'WAITING' }
+  const { startsAt, endsAt, withdrawnAt } = row.makeup
+  return { state: withdrawnAt ? 'WITHDRAWN' : 'ACCEPTED', startsAt, endsAt }
+}

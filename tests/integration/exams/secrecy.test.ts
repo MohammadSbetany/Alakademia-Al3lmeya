@@ -5,10 +5,12 @@ import { runChange } from '@/lib/academics/change'
 import { db } from '@/lib/db'
 import { examReleases, resultsVisible, stateOf } from '@/lib/db/queries/exam-release'
 import { studentQuestions } from '@/lib/db/queries/exam-view'
+import { ownRequest } from '@/lib/db/queries/makeups'
 import { openExam } from '@/lib/exams/access'
+import { requestMakeup } from '@/lib/exams/request-makeup'
 import { createQuestion, editQuestion, setHidden } from '@/lib/question-bank'
 import { hidesAnswers, hidesQuestions } from './secrets'
-import { as, content, published, school, T, type School } from './world'
+import { as, content, newStudent, published, school, T, type School } from './world'
 
 // Every task that adds a response to a student about an exam adds it here: pages, actions, routes and errors.
 
@@ -26,6 +28,14 @@ const refused = (examId: string) => runChange(as(s.students[0], 'STUDENT', DURIN
   const { stop } = await openExam(c, examId)
   return stop ?? { success: true, data: null }
 }, null)
+
+/** A new student each time, because a request is possible only once */
+async function request() {
+  const id = await newStudent(s)
+  const send = (now: Date, examId = s.midterm) => requestMakeup(as(id, 'STUDENT', now), { examId, reason: 'مرض' })
+  const late = await send(T('11-12T10:00'))
+  return [late, await send(DURING), await send(DURING), await ownRequest(db, id, s.midterm), await send(DURING, s.final)]
+}
 
 /** A student sends the question itself, which would be a duplicate or a change that is shown to others */
 async function refusedInBank() {
@@ -46,6 +56,7 @@ const BEFORE_START: Responses = {
   'the state in a list': () => db.$queryRaw`SELECT ${stateOf(DURING)} AS state FROM exams e WHERE e.id = ${s.midterm}::uuid`,
   'whether results are visible': () => resultsVisible(db, s.midterm, s.students[0], DURING),
   'an action that is not allowed': () => refused(s.midterm),
+  'the request of a makeup exam': request,
   'the actions of the bank, which are not allowed': refusedInBank,
 }
 const AFTER_START: Responses = {

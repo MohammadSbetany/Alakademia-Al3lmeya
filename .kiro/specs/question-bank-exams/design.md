@@ -47,11 +47,17 @@ src/lib/exams/
 ├── operations.ts       # Exams: creating, settings, states
 ├── questions.ts        # The questions of an exam
 ├── input.ts            # Dates, percentages and points from the forms
-├── makeups.ts          # Makeup exams and requests
-├── intro.ts            # Questions before the exam
+├── makeups.ts          # Makeup exams, rejecting requests. Only admin
+├── request-makeup.ts   # The request of a student. Reaches no file that reads answer_keys
+├── note.ts             # The check of a reason and of a note
+├── intro.ts            # Questions before the exam: saving
+├── intro-rules.ts      # Their checks, and whether an answer is complete (16.3). Pure, also for spec 7
 └── started.ts          # 10.12 and 16.7: spec 7 fills it
 src/lib/db/queries/
 ├── exam-changes.ts         # The reads and writes of the operations, also the locks
+├── makeups.ts              # Makeup exams and requests, also the own request of a student
+├── exam-questions.ts       # The questions of an exam as rows, without texts and answers
+├── exam-intro.ts           # Questions before the exam
 ├── exam-release.ts         # The one definition of "released" (§7). Also for specs 7 to 10
 ├── practice-questions.ts   # 12.6. For spec 10
 ├── exam-view.ts            # Questions as a student may see them
@@ -857,7 +863,7 @@ type Exams = {
   copyQuestions: Op<{ examId: string; fromExamId: string } & Confirmed, { added: number }>
   addNewQuestion: Save<{ examId: string; id: string; content: ContentInput; addAnyway: boolean } & Confirmed, { added: number }>
   removeQuestion: Op<{ examId: string; examQuestionId: string; take: boolean } & Confirmed> // take: false is "تراجع"
-  moveQuestion: Op<{ examId: string; examQuestionId: string; neighbourId: string } & Confirmed>
+  moveQuestion: Op<{ examId: string; examQuestionId: string; neighbourId: string; up: boolean } & Confirmed>
   setPoints: Op<{ examId: string; seen: Record<string, string>; points: string } & Confirmed>
   correctQuestion: Save<{ examId: string; examQuestionId: string; alsoInBank: boolean } & Edit & Confirmed, { version: number }>
   refreshQuestion: Op<{ examId: string; examQuestionId: string; seenVersion: number }>
@@ -911,6 +917,8 @@ Then come the checks of the values, then the warnings, then the change and its a
 - `addQuestions` takes IDs, also for the random selection: `randomQuestions()` only reads and shows them first (8.2). A question that is hidden meanwhile gives `academics.staleData` and adds nothing. Questions already in the exam are skipped.
 - `randomQuestions` leaves out hidden questions, those of this exam, and by default those of other exams of the offering that are not cancelled (8.3). If one difficulty has too few, it returns what is available (8.4).
 - `copyQuestions` takes points and order from the other exam, but the version of the bank, as 8.9 asks for every added question.
+- `moveQuestion` gets the direction too. Without it, the same request sent twice would move the question back (15.5).
+- `addQuestions` leaves out a question that was removed after the first start: it comes back only with "تراجع", with the answers of the students.
 - `removeQuestion`: `DROPPED` before the first start, `REMOVED` afterwards. The last question of a published exam cannot be removed (9.6).
 - After the first start every one of these operations writes `exam_corrected` and sets `corrected_at` (15.1).
 
@@ -919,7 +927,7 @@ Then come the checks of the values, then the warnings, then the change and its a
 - `giveMakeups` checks each student: `offeringAccess()` of AS gives `NONE` for "never" and for "only by mistake" (11.2). Refused students are listed; the others go on after the confirmation. With no student left, the answer is the first error, with all of them in `refused` (LA).
 - The request of the student, if there is one, is accepted and gets the new makeup exam: an undecided one, a rejected one, because admin changed the decision (11.10), and one that was accepted with an older makeup exam. Otherwise the student would see the old dates, or "سُحب الامتحان التعويضي", beside a new makeup exam (11.8).
 - `changeMakeup` cannot reopen an old makeup exam while the student has a newer one that has not ended (11.5).
-- `requestMakeup`: the only operation of a student. An exam that is not the student's own, a draft, a cancelled exam and a wrong ID get the same answer. The time of 11.6 is `requestDeadline()`; at this moment the exam can be released, so there is no gap and no overlap.
+- `requestMakeup`: the only operation of a student, in its own file, and `ownRequest()` is the query for 11.8. The page of the student imports both directly, not `lib/exams`. An exam that is not the student's own, a draft, a cancelled exam and a wrong ID get the same answer. The time of 11.6 is `requestDeadline()`; at this moment the exam can be released, so there is no gap and no overlap.
 - W32: the end is after midnight at the beginning of the next semester. No next academic year in the site: no warning (11.4).
 
 ### 8.7 Warnings
