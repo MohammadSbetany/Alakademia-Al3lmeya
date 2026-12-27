@@ -182,6 +182,14 @@ it('a Host header cannot turn a page into an address that is not counted', async
   expect(found[429]).toBeGreaterThanOrEqual(10)
 })
 
+it('has no image service: it asked the site without an address, which made a false alarm, and wrote the text of a visitor into the log', async () => {
+  const before = server.output().length
+  for (const url of ['/apple-icon.png', '/images/icon-512.png', '/login\nAlarm ended: backup']) {
+    expect((await ask(`/_next/image?url=${encodeURIComponent(url)}&w=${url.length > 20 ? 256 : 128}&q=75`)).status).toBe(404)
+  }
+  expect(server.output().slice(before)).toBe('')
+})
+
 it('without a trusted address every request is answered, and the log has one line a minute (1.12)', async () => {
   await inOneWindow(MINUTE, 20_000)
   const before = server.output().length

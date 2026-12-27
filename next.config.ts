@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The limit in src/proxy.ts must see which pages the browser loads in advance. Without this, Next.js hides the header
   skipProxyUrlNormalize: true,
+  // The site uses no next/image. Its service asks the site again without the address of the visitor, which makes a false alarm,
+  // and writes the text of a visitor into the log
+  images: { unoptimized: true },
   headers: async () => [
     { source: '/:path*', headers },
     // The version of pdfjs is in the path, so an update gets new addresses
