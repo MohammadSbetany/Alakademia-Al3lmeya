@@ -1,4 +1,6 @@
-import { Prisma, type CountedYearSource, type EndKind, type Role, type Semester } from '@/generated/prisma/client'
+import {
+  Prisma, type CountedYearSource, type EndKind, type MembershipKind, type Role, type Semester,
+} from '@/generated/prisma/client'
 import { fromColumn, toColumn, type Day } from '@/lib/academics/calendar'
 import type { OfferingState, YearDates } from '@/lib/academics/state'
 
@@ -218,11 +220,34 @@ export async function changeYearsFromClass(
 /** One row for each student whom a change concerns. Enrollments and memberships point to it */
 export async function insertActions(
   tx: Tx,
-  actions: { id: string; studentId: string }[],
+  actions: { id: string; studentId: string; reason?: string }[],
   { actorId, now }: { actorId: string | null; now: Date }
 ): Promise<void> {
   await tx.studentAction.createMany({
-    data: actions.map(({ id, studentId }) => ({ id, studentId, recordedById: actorId, createdAt: now })),
+    data: actions.map(({ id, studentId, reason }) => ({
+      id,
+      studentId,
+      reason,
+      recordedById: actorId,
+      createdAt: now,
+    })),
+  })
+}
+
+export type NewMembership = {
+  id: string
+  studentId: string
+  classId: string
+  kind: MembershipKind
+  startedOn: Day
+  startActionId: string
+  /** The moment of the change, also with an earlier start date. It decides which class is the latest */
+  openedAt: Date
+}
+
+export async function insertMemberships(tx: Tx, memberships: NewMembership[]): Promise<void> {
+  await tx.classMembership.createMany({
+    data: memberships.map((m) => ({ ...m, startedOn: toColumn(m.startedOn) })),
   })
 }
 
@@ -235,6 +260,8 @@ export type NewEnrollment = {
   countedYearSource: CountedYearSource
   startedOn: Day
   startActionId: string
+  /** The enrollment in the old class that it continues (13.4) */
+  transferredFromId?: string
 }
 
 export async function insertEnrollments(tx: Tx, enrollments: NewEnrollment[]): Promise<void> {
@@ -262,11 +289,74 @@ export async function endMemberships(tx: Tx, kind: EndKind, endings: Ending[]): 
     FROM ${endingRows(endings)} WHERE class_memberships.id = v.id AND class_memberships.ended_on IS NULL`
 }
 
+/** 12.7: the mark lies on top of a leaving or a year result, which stay stored below it */
+export async function saveMistake(tx: Tx, membershipId: string, mistakeActionId: string): Promise<void> {
+  await tx.classMembership.update({ where: { id: membershipId }, data: { mistakeActionId } })
+}
+
+/** Undoes the mark, or without one the leaving. `openedAt` only when the membership is open afterwards (4) */
+export async function reopenMembership(
+  tx: Tx,
+  id: string,
+  { undo, openedAt }: { undo: 'MISTAKE' | 'END'; openedAt?: Date }
+): Promise<void> {
+  const cleared = undo === 'MISTAKE' ? { mistakeActionId: null } : { endedOn: null, endKind: null, endActionId: null }
+  await tx.classMembership.update({ where: { id }, data: { ...cleared, openedAt } })
+}
+
+export async function reopenEnrollments(tx: Tx, ids: string[]): Promise<void> {
+  if (ids.length === 0) return
+  await tx.enrollment.updateMany({
+    where: { id: { in: ids } },
+    data: { endedOn: null, endKind: null, endActionId: null },
+  })
+}
+
 const endingRows = (endings: Ending[]) => Prisma.sql`
   unnest(
     ${endings.map((e) => e.id)}::uuid[], ${endings.map((e) => e.endedOn)}::date[],
     ${endings.map((e) => e.actionId)}::uuid[]
   ) AS v(id, ended_on, action_id)`
+
+export type Move = {
+  enrollmentId: string
+  fromMembershipId: string
+  toMembershipId: string
+  countedStudyYear: number
+  movedOn: Day
+  actionId: string
+}
+
+/** The enrollments that this action moved from this membership to another one */
+export async function findMovedAway(tx: Tx, actionId: string, fromMembershipId: string): Promise<Set<string>> {
+  const moves = await tx.enrollmentMove.findMany({
+    where: { actionId, fromMembershipId },
+    select: { enrollmentId: true },
+  })
+  return new Set(moves.map((move) => move.enrollmentId))
+}
+
+/** The same enrollments, with another class from `movedOn` on (13.3) */
+export async function moveEnrollments(tx: Tx, moves: Move[], now: Date): Promise<void> {
+  if (moves.length === 0) return
+  await tx.$executeRaw`
+    UPDATE enrollments SET membership_id = v.membership_id, counted_study_year = v.study_year, updated_at = now()
+    FROM unnest(
+      ${moves.map((m) => m.enrollmentId)}::uuid[], ${moves.map((m) => m.toMembershipId)}::uuid[],
+      ${moves.map((m) => m.countedStudyYear)}::smallint[]
+    ) AS v(id, membership_id, study_year)
+    WHERE enrollments.id = v.id`
+  await tx.enrollmentMove.createMany({
+    data: moves.map(({ enrollmentId, fromMembershipId, toMembershipId, movedOn, actionId }) => ({
+      enrollmentId,
+      fromMembershipId,
+      toMembershipId,
+      actionId,
+      movedOn: toColumn(movedOn),
+      createdAt: now,
+    })),
+  })
+}
 
 // ---- Teacher assignments ----
 

@@ -5,24 +5,17 @@ import { loadClasses, loadOffering, loadStudents, loadYear } from '@/lib/db/quer
 import type { MessageKey } from '@/lib/i18n'
 import { normalizeName } from '@/lib/security'
 import type { Day } from './calendar'
-import { fail, recordChange, runChange, type Change, type ChangeContext, type Outcome } from './change'
 import {
-  changedSemesters, classSubjectWarnings, countedYear, endsWithItsLast, enrollmentStatus, fitsAsNextClass, openMain,
-  semesterEnded, startDayAllowed, subjectWarnings, yearDatesError,
+  DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op, type RefusedStudent,
+} from './change'
+import {
+  changedSemesters, classSubjectWarnings, countedYear, countingOfferings, endsWithItsLast, enrollmentStatus,
+  fitsAsNextClass, openMain, semesterEnded, startDayAllowed, subjectWarnings, yearDatesError,
 } from './rules'
-import type { ClassState, OfferingState, StudentState, StudyYear, YearDates, YearState } from './state'
-import { groupWarnings, unconfirmed, type Warning, type WarningGroup } from './warnings'
+import type { ClassState, OfferingState, StudyYear, YearDates, YearState } from './state'
+import { groupWarnings, unconfirmed, warningsFor, type Warning, type WarningGroup } from './warnings'
 
 // Years, subjects, classes, offerings and teachers (Requirements 2 to 6).
-
-type Op<I, T = null> = (ctx: ChangeContext, input: I) => Promise<Outcome<T>>
-/** The fingerprints of the warnings that admin saw. Empty on the first try */
-type Confirmed = { confirmed: string[] }
-
-/** A student whom the action leaves out, while it is saved for the others (7.12) */
-export type RefusedStudent = { studentId: string; name: string; error: MessageKey }
-
-const DONE = { success: true as const, data: null }
 
 /** Only the fields that change, for the audit entry. Null: nothing changes, so nothing is saved */
 function changes<T extends object>(before: T, after: T): { old: Partial<T>; new: Partial<T> } | null {
@@ -172,14 +165,6 @@ export const createClass: Op<NewClass & Confirmed, { id: string }> = (ctx, input
     await recordChange(c, [{ action: 'class_created', details }])
     return { success: true, data: { id } }
   })
-
-/** The warnings about the whole action, or about one student, for the audit entry (1.9) */
-const warningsFor = (groups: WarningGroup[], studentId?: string): Warning[] =>
-  groups.find((group) => group.student?.id === studentId)?.warnings ?? []
-
-/** The offerings that count for the student in 9.1 */
-const countingOfferings = (s: StudentState): OfferingState[] =>
-  s.enrollments.filter((e) => !e.endedOn).map((e) => e.offering)
 
 /** 5.3 to 5.13. Enrolls the selected students, who have an open main membership in the class */
 export const addClassSubject: Op<
