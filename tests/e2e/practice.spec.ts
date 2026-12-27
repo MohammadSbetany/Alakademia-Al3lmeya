@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ADMIN, logIn, messages } from './accounts'
 import { db, insertCourse, insertQuestion } from './db'
-import { expectNoSidewaysScroll, ready } from './lecture-checks'
+import { expectNoSidewaysScroll, ready, refreshed } from './lecture-checks'
 import { watchResponses } from './secrets'
 
 // One practice exam from the start to the report that admin closes (practice-exams task 16). The mobile project is
@@ -92,8 +92,10 @@ test('practice with a lost connection, the result, a report, and no way back', a
   expect(practice.questions.filter((question) => question.optionKey !== null)).toHaveLength(2)
 
   // Back after the submission: the result again, and no way to answer
+  const fromServer = refreshed(page)
   await page.goBack()
   await expect(page.getByRole('radio')).toHaveCount(0)
+  await fromServer
   await page.goto(address)
   await expect(page).toHaveURL(`${address}/result`)
 

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { fillText } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages } from './accounts'
-import { db, insertAccount, newPerson } from './db'
+import { db, insertAccount, newPerson, projectNumber } from './db'
 import { expectNoSidewaysScroll, ready } from './lecture-checks'
 
 // Spec 2, task 53: the admin makes a year, subjects, a class and assigns a teacher. The mobile project is 360 × 640
@@ -11,9 +11,9 @@ const t = messages.academics
 test.afterAll(() => db.$disconnect())
 
 test('admin creates a year, subjects and a class with a warning, and assigns a teacher', async ({ page }, testInfo) => {
-  const code = `${testInfo.project.name === 'mobile' ? 1 : 2}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
+  const code = `${projectNumber(testInfo) + 1}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
   // Years 2010 to 2015 belong to this file
-  const start = 2010 + (testInfo.project.name === 'mobile' ? 0 : 2) + testInfo.repeatEachIndex * 4
+  const start = 2010 + projectNumber(testInfo) * 2 + testInfo.repeatEachIndex * 4
   const subjects = [1, 2, 3, 4].map((n) => `فقه ${code}-${n}`)
   const teacher = newPerson(testInfo, 12, 1, 'TEACHER')
   const teacherId = await insertAccount(teacher, 'TEACHER')

@@ -1,7 +1,7 @@
 import { chromium, expect, firefox, test, webkit, type Page, type TestInfo } from '@playwright/test'
 import { logIn, messages, OTHER_TEACHER, submitLogin, TEACHER, WRONG_ID, type Account } from './accounts'
 import { db, insertAccount, insertClass, insertExam, insertStudent, newPerson } from './db'
-import { expectFocusVisible, expectNoSidewaysScroll, ready } from './lecture-checks'
+import { expectFocusVisible, expectNoSidewaysScroll, pressTab, ready } from './lecture-checks'
 
 // Only the risky parts of the exam screen (spec 7, design §14). The mobile project is 360 × 640
 
@@ -141,13 +141,18 @@ test('the time ends without a connection', async ({ page, context }, testInfo) =
   expect((await attemptOf(exam)).endKind).toBeNull()
 })
 
-test('text of 200%', async ({ page, context }, testInfo) => {
+test('text of 200%', async ({ page, context, browserName }, testInfo) => {
   const { person, exam } = await prepare(testInfo, 5)
   await logIn(page, person)
-  // The text size setting of the browser. It also moves the breakpoints, unlike a size set on the page
-  const cdp = await context.newCDPSession(page)
-  await cdp.send('Page.enable')
-  await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32 } })
+  if (browserName === 'chromium') {
+    // The text size setting of the browser. It also moves the breakpoints, unlike a size set on the page
+    const cdp = await context.newCDPSession(page)
+    await cdp.send('Page.enable')
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32 } })
+  } else {
+    // Only Chromium lets a test change that setting. The zoom of 200% in Safari is a page with half the width
+    await page.setViewportSize({ width: 180, height: 320 })
+  }
   // The elements that stick out, so a failure names them
   const fits = async (where: string) =>
     expect(await page.evaluate(() => [...document.body.querySelectorAll<HTMLElement>('*')]
@@ -164,7 +169,7 @@ test('text of 200%', async ({ page, context }, testInfo) => {
   await expect(radio(page)).toBeVisible()
   await fits('exam screen')
   // 15.6: the bar with the time does not stay over the question, when it takes much of the window
-  if (testInfo.project.name === 'mobile') await expect(page.locator('[data-exam-bar]')).toHaveCSS('position', 'static')
+  if (testInfo.project.name !== 'desktop') await expect(page.locator('[data-exam-bar]')).toHaveCSS('position', 'static')
 
   await radio(page).check()
   await saved(page)
@@ -311,7 +316,7 @@ const SECRETS = ['correctKey', '"correct":', t.correctOne, 'نقاطك']
 
 async function tabTo(page: Page, target: ReturnType<Page['locator']>, back = false) {
   for (let i = 0; i < 40; i++) {
-    await page.keyboard.press(back ? 'Shift+Tab' : 'Tab')
+    await pressTab(page, back)
     if (await target.evaluateAll((nodes) => nodes.includes(document.activeElement as HTMLElement))) return expectFocusVisible(page)
   }
   throw new Error(`Tab never reaches ${target}`)

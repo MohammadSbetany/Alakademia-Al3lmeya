@@ -15,11 +15,6 @@ export const ADMIN = account(1, 'مدير تجريبي', '/admin/dashboard')
 export const TEACHER = account(2, 'معلم تجريبي أول', '/teacher/dashboard')
 export const OTHER_TEACHER = account(3, 'معلم تجريبي ثان', '/teacher/dashboard')
 export const STUDENT = account(4, 'طالب تجريبي أول', '/student/dashboard')
-// Each viewport locks its own student
-export const LOCKED_STUDENTS = {
-  mobile: account(5, 'طالب تجريبي ثان', '/student/dashboard'),
-  desktop: account(6, 'طالب تجريبي ثالث', '/student/dashboard'),
-}
 
 /** Nobody has this ID number */
 export const WRONG_ID = '999999999'

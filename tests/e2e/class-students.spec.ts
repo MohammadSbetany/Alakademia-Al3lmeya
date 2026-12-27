@@ -2,7 +2,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { fillText } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages } from './accounts'
 import {
-  currentYear, daysAgoIn, db, insertAccount, insertMember, insertStructureClass, newPerson,
+  currentYear, daysAgoIn, db, insertAccount, insertMember, insertStructureClass, newPerson, projectNumber,
 } from './db'
 import { expectNoSidewaysScroll, ready } from './lecture-checks'
 
@@ -15,7 +15,7 @@ test.afterAll(() => db.$disconnect())
 
 /** Class A with 4 subjects in the first semester, and class B that shares the first of them and has one more */
 async function twoClasses(testInfo: TestInfo, number: number) {
-  const code = `${number}${testInfo.project.name === 'mobile' ? 1 : 2}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
+  const code = `${number}${projectNumber(testInfo) + 1}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
   const year = await currentYear()
   const a = await insertStructureClass(year.id, `صف أ ${code}`, 1, [1, 2, 3, 4].map((n) => ({ name: `تفسير ${code}-${n}` })))
   const b = await insertStructureClass(year.id, `صف ب ${code}`, 1, [

@@ -3,7 +3,7 @@ import { expect, test, type TestInfo } from '@playwright/test'
 import { fillText } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages, type Account } from './accounts'
 import {
-  currentYear, db, endMember, insertAccount, insertListStudents, insertMember, insertStructureClass, newPerson,
+  currentYear, db, endMember, insertAccount, insertListStudents, insertMember, insertStructureClass, newPerson, projectNumber,
 } from './db'
 import { expectNoSidewaysScroll, ready } from './lecture-checks'
 import { watchBodies, watchResponses } from './secrets'
@@ -16,7 +16,7 @@ test.afterAll(() => db.$disconnect())
 
 /** A teacher with one subject of two classes, and a student of it who has more that the teacher must not see */
 async function school(testInfo: TestInfo, number: number) {
-  const code = `${number}${testInfo.project.name === 'mobile' ? 1 : 2}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
+  const code = `${number}${projectNumber(testInfo) + 1}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
   const year = await currentYear()
   const account = async (n: number, role: 'STUDENT' | 'TEACHER' = 'STUDENT') => {
     const person = newPerson(testInfo, 14, 50 + number * 10 + n, role)

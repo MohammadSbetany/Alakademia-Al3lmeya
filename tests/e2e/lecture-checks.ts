@@ -10,6 +10,24 @@ export async function expectNoSidewaysScroll(page: Page) {
   expect(extra, 'horizontal scrolling').toBeLessThanOrEqual(0)
 }
 
+/** The key that goes to the next control. In Safari Tab alone goes only to fields, and Option+Tab to everything */
+export function pressTab(page: Page, back = false) {
+  const option = page.context().browser()?.browserType().name() === 'webkit' ? 'Alt+' : ''
+  return page.keyboard.press(`${option}${back ? 'Shift+' : ''}Tab`)
+}
+
+/**
+ * router.refresh() of this page, until its answer is complete. Call it before the refresh. When a test opens an address
+ * while a refresh runs, Safari cancels the refresh, and Next.js then loads the old page again instead of the new one
+ */
+export async function refreshed(page: Page) {
+  const response = await page.waitForResponse((answer) => {
+    const headers = answer.request().headers()
+    return !!headers.rsc && !headers['next-router-prefetch'] && new URL(answer.url()).pathname === new URL(page.url()).pathname
+  })
+  await response.finished()
+}
+
 /** Nothing lies over the middle of the focused control, such as a bar that stays on the screen */
 export async function expectFocusVisible(page: Page) {
   const covered = await page.evaluate(() => {

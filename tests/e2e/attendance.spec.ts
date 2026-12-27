@@ -1,7 +1,7 @@
 import { expect, test, webkit, type Page, type TestInfo } from '@playwright/test'
 import { ADMIN, logIn, messages } from './accounts'
 import { db, insertCourse } from './db'
-import { expectFocusVisible, expectNoSidewaysScroll, ready } from './lecture-checks'
+import { expectFocusVisible, expectNoSidewaysScroll, pressTab, ready } from './lecture-checks'
 
 // The recording page (spec 5, task 37). The mobile project is 360 × 640
 
@@ -123,7 +123,7 @@ test('with the keyboard the focus never goes behind the bar', async ({ page }, t
     await restPresent(page).focus()
     await page.evaluate(() => window.scrollTo(0, 0))
     for (let i = 0; i < names.length * 2; i++) {
-      await page.keyboard.press('Tab')
+      await pressTab(page)
       await expectFocusVisible(page)
     }
   }

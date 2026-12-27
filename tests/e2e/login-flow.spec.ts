@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
   ADMIN,
-  LOCKED_STUDENTS,
   logIn,
   messages,
   OTHER_TEACHER,
@@ -10,6 +9,9 @@ import {
   TEACHER,
   WRONG_ID,
 } from './accounts'
+import { db, insertAccount, newPerson } from './db'
+
+test.afterAll(() => db.$disconnect())
 
 // Only in <main>: Next.js has its own alert outside it, which reads out the title of a new page
 const alert = (page: Page) => page.getByRole('main').getByRole('alert').filter({ hasText: /./ })
@@ -91,7 +93,9 @@ test('a wrong ID number shows one message and keeps what was typed', async ({ pa
 })
 
 test('the 6th try with the same wrong numbers is refused, and the right numbers still work', async ({ page }, testInfo) => {
-  const who = LOCKED_STUDENTS[testInfo.project.name as keyof typeof LOCKED_STUDENTS]
+  // Each project locks its own student
+  const who = newPerson(testInfo, 24, 1)
+  await insertAccount(who)
   const answer = () => page.waitForResponse((response) => response.request().method() === 'POST')
   await page.goto('/login')
   for (let attempt = 1; attempt <= 6; attempt++) {

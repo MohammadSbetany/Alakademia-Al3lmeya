@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Locator, type Page, type TestInfo } fr
 import { fillText } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages, type Account } from './accounts'
 import {
-  currentYear, db, insertAccount, insertMember, insertQuestion, insertStructureClass, newPerson, pastOrFutureYear,
+  currentYear, db, insertAccount, insertMember, insertQuestion, insertStructureClass, newPerson, projectNumber, pastOrFutureYear,
 } from './db'
 import { expectNoSidewaysScroll, ready } from './lecture-checks'
 
@@ -31,9 +31,9 @@ type Options = {
 
 /** A class of a past year with a teacher and students. `number` is different in each test of this file (below 10) */
 async function school(testInfo: TestInfo, number: number, { students = 4, subjects = ['FIRST'], year: start }: Options = {}) {
-  const viewport = testInfo.project.name === 'mobile' ? 0 : 1
+  const viewport = projectNumber(testInfo)
   // Its own year, so its pass mark touches no other test
-  const year = await pastOrFutureYear(start ?? 1960 + testInfo.repeatEachIndex * 20 + number * 2 + viewport)
+  const year = await pastOrFutureYear(start ?? 1960 + testInfo.repeatEachIndex * 20 + number * 2 + Math.min(viewport, 1))
   await db.academicYear.update({ where: { id: year.id }, data: { passMark: 60 } })
   const code = `${number}${viewport}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
   const klass = await insertStructureClass(
