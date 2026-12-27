@@ -104,6 +104,29 @@ describe('the route', () => {
     expect(read.bytes).toBe(0)
   })
 
+  it('reads at most 3 files of one admin at the same time, because each one needs memory', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const waiting: ReadableStreamDefaultController[] = []
+    const slow = () => new ReadableStream({ start: (controller) => void waiting.push(controller) })
+    await logIn(s.admin)
+    const uploads = [slow(), slow(), slow()].map((body) => send(body))
+    await vi.waitFor(async () => expect(await send(null)).toEqual(failed('auth.busy')), 5000)
+
+    await logIn((await school(0)).admin)
+    expect(await send(good)).toMatchObject({ body: { success: true } })
+
+    await logIn(s.admin)
+    const [first, second, third] = waiting
+    first.error(new Error('broken'))
+    await uploads[0].catch(() => {})
+    expect(await send(good)).toMatchObject({ body: { success: true } })
+    second.close()
+    third.close()
+    expect(await Promise.all(uploads.slice(1))).toEqual([failed('questionImport.damaged'), failed('questionImport.damaged')])
+    for (let i = 0; i < 4; i++) expect(await send(null)).toEqual(failed('questionImport.damaged'))
+    vi.restoreAllMocks()
+  }, 20_000)
+
   it('answers what is wrong with a file, and saves nothing', async () => {
     await logIn(s.admin)
     await bankUnchanged(async () => {

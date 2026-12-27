@@ -1349,7 +1349,7 @@ P1 is `releasedAt: null` in `unpublishExam`, and in `restoreExam` when it gives 
 | Somebody adds a student page that reads the wrong query | The three tests of §9 |
 | A correction puts another meaning into an option | §5: the dialog shows both texts |
 | Law changes the summer time | D11: a note in the guide for admin |
-| Uploads of several admins at once | Up to about 130 MB of memory each. Only admins can upload |
+| Uploads of several admins at once | Up to about 130 MB of memory each. Only admins can upload, and each one at most 3 files at the same time: the next one gets `auth.busy` |
 
 **Build order for the tasks**
 
