@@ -210,7 +210,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: every command in it exists in `package.json`; every variable is in `.env.example`; run the steps for the roles, backup and restore once on the test cluster, exactly as written
   - _Requirements: 4.1, 4.6, 5.9, 6.2, 6.3, 6.4, 6.14, 7.1, 7.2, 8.5, 8.6, 8.7, 8.8_
 
-- [ ] 23. Write the incident plan (Sonnet)
+- [x] 23. Write the incident plan (Sonnet)
   - At most two pages, with the SQL for the audit log.
   - Design: §7.2, §7.4
   - Files: `docs/incident-plan.md`

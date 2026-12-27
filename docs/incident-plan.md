@@ -1,0 +1,125 @@
+# Incident plan
+
+Find your case, follow the steps in order, write down times. Commands: [deployment.md](deployment.md). Stop, start and log of the site: its table "What depends on the host".
+
+| What happened | Go to |
+| --- | --- |
+| Somebody uses the login of another person | A |
+| Many failed logins (alarm, or a watch message) | B |
+| Somebody got into the server, or saw a password or key | C |
+| Data was changed or is gone | D |
+| Data was stolen | E |
+
+For any other alarm: open `/admin/site-status` ("حالة الموقع"), each card says what to do.
+
+## A. Somebody uses another person's login
+
+1. In the site: **الحسابات** → the account → **تعديل** → new **رقم الهاتف** → **حفظ التغييرات**. This ends the session at once, and the old number no longer works. If you cannot get a new number now: **إلغاء التفعيل**.
+2. An **admin** account: another admin does step 1. If there is no other admin, run `npm run create-admin` on the server, log in, and do step 1.
+3. Read what was done with the account: SQL 2 and 5 below. An admin account: also SQL 3 and 4, and correct what was changed.
+
+## B. Many failed logins
+
+1. Open "حالة الموقع". The site locks by itself. Wait.
+2. Find the addresses: SQL 6. If it goes on for hours, block the address at the host. Careful: a whole school can share one address.
+3. "محاولات على حساب مدير": change the phone number of that admin (A).
+
+## C. The server, a password or a key was seen
+
+A server that somebody else controlled is not repaired: make a new one, and set it up as in deployment.md, steps 4 and 5.
+
+1. **Stop the site.** Keep the old server switched off or cut from the internet (it is the evidence). Note the time.
+2. **New database passwords**, all three, as the database admin: `\password alakademia_owner`, `\password alakademia_app`, `\password alakademia_backup`.
+3. **New keys** at both storages (books and backups). Delete the old keys.
+4. New `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, new SSH keys and host password. Write the new values into `.env` and `backup.env`. Take `BACKUP_PUBLIC_KEY` from **your own** key file (`age-keygen -y backup-key.txt`), never from the old server.
+5. **`HMAC_SECRET` was on the server, so it was seen.** Add a second secret: `openssl rand -hex 32`, put it at the end of `HMAC_SECRET_EXTRA` in `.env`, then `npm run add-secret` (deployment.md, "If someone has seen `HMAC_SECRET`"). It ends all sessions.
+   - Only a database password or a storage key was seen, never the server or `.env`: run `npm run end-sessions` instead.
+6. **If the thief could also copy the database** (app or backup password, or the server): they can find the ID numbers from the old secret and that copy, **whatever you change now**. Login needs both numbers, so **change the phone numbers of all admins first**, then of teachers, then of students.
+7. Look for what the thief added: SQL 1 (all admins) and 3. A thief with the app role can add accounts **without** an audit entry. Deactivate every account that you do not know.
+8. Was data changed too? Go to D before starting.
+9. **Start the site**, run `npm run check:deployment -- https://your-address` (deployment.md, step 9). Watch "حالة الموقع" for some days. Then E, if data could be read.
+
+## D. Data was changed or is gone
+
+1. **Stop the site**, so nothing more changes.
+2. **Keep the broken database.** Never drop it or restore over it.
+3. Find **when** it happened: SQL 3 and 4. Ask the people who noticed it.
+4. Choose a backup from **before** that time, by the time that the **storage** shows (a thief with the public key can make a false backup with any name).
+5. Restore into a **new** database on your computer or the database server: deployment.md, "Restore into a new empty database", then `npm run db:deploy`.
+6. Compare with the broken one, for the lost work: exams, attendance, grades after the time of the backup. Write it down, so teachers can enter it again.
+7. Change the database name in `DATABASE_URL` and `BACKUP_DATABASE_URL`, start the site. Check one login, one book, "حالة الموقع".
+8. A backup from before `npm run add-secret` needs the old `HMAC_SECRET_EXTRA` without the newest secret; then run `npm run add-secret` again with the site stopped.
+9. Tell the teachers and students what is lost.
+
+## E. Data was stolen
+
+1. Do **C**.
+2. **Tell the academy the same day**, in writing:
+   - **What data:** names, phone numbers, roles, the last 4 digits of ID numbers (the full numbers can be found if the secret was seen too), classes, attendance, exams, answers, grades, login times and addresses. Passwords: there are none.
+   - **Since when**, and how you know it. Say also what you do not know.
+   - **What people should do:** beware of calls and messages that use their data; never give their ID number to someone who calls; tell the academy a new phone number.
+   - **What you did**, and whom to ask.
+3. The academy decides whom else to inform, as the law requires.
+
+## Read the audit log
+
+Use the **backup** role: it can only read the data. On the server (or through your protected way to the database):
+
+```bash
+psql -h localhost -U alakademia_backup -d alakademia
+```
+
+Then, once:
+
+```sql
+SET TIME ZONE 'Asia/Hebron';
+\pset pager off
+```
+
+Change the example times. Do not copy phone numbers into messages.
+
+**1. All admins** (and the ID of each account; for one person use `WHERE full_name LIKE '%name%'`):
+
+```sql
+SELECT id, full_name, role, created_at, deactivated_at FROM users WHERE role = 'ADMIN' ORDER BY created_at;
+```
+
+**2. By user:** what this account did, and what was done to it. Type the first line once, then paste the `id` into the second:
+
+```sql
+\set log 'SELECT a.created_at, a.action, u.full_name AS done_by, a.ip_address, a.details FROM audit_logs a LEFT JOIN users u ON u.id = a.user_id'
+\set who '00000000-0000-0000-0000-000000000000'
+:log WHERE a.user_id = :'who' OR a.details::text LIKE '%' || :'who' || '%' ORDER BY a.created_at DESC LIMIT 200;
+```
+
+**3. By action:** changes of accounts and keys:
+
+```sql
+:log WHERE a.action IN ('account_created', 'admin_created', 'account_phone_updated', 'account_id_updated',
+  'account_reactivated', 'account_deactivated', 'teacher_assigned', 'login_secret_changed', 'database_restored')
+  ORDER BY a.created_at DESC LIMIT 200;
+```
+
+**4. By time:**
+
+```sql
+:log WHERE a.created_at >= '2026-12-27 08:00' AND a.created_at < '2026-12-27 12:00' ORDER BY a.created_at;
+```
+
+**5. Logins of one account** (uses `who` from 2):
+
+```sql
+SELECT l.attempted_at, l.successful, l.ip_address FROM login_attempts l
+JOIN users u ON u.phone_number = l.phone_number AND u.id_number_hmac = l.id_number_hmac
+WHERE u.id = :'who' ORDER BY l.attempted_at DESC LIMIT 50;
+```
+
+**6. Failed logins of the last day, by address:**
+
+```sql
+SELECT ip_address, count(*), min(attempted_at) AS first, max(attempted_at) AS last FROM login_attempts
+WHERE successful = false AND attempted_at > now() - interval '1 day'
+GROUP BY ip_address ORDER BY count(*) DESC LIMIT 20;
+```
+
+An empty result means there is nothing. An error: check the role and the database (`\c`). Leave with `\q`.
