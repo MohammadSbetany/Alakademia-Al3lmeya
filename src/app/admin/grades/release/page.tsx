@@ -11,6 +11,7 @@ import { getAcademicYears, pageNumber } from '@/lib/academics'
 import { isId } from '@/lib/academics/input'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { db } from '@/lib/db'
+import { oneState } from '@/lib/db/one-state'
 import { findClasses } from '@/lib/db/queries/academic-lists'
 import { releasePage } from '@/lib/db/queries/grade-pages'
 import { messages } from '@/lib/i18n'
@@ -50,9 +51,9 @@ async function Releases({ query }: { query: Query }) {
   // A class of another year is left over from the year before the change
   const classId = typeof query.class === 'string' && isId(query.class) && classes.some((c) => c.id === query.class) ? query.class : undefined
   const ready = query.ready === '1'
-  const { offerings, page, pages } = await releasePage(
-    db, { academicYearId, semester, classId, ready, page: pageNumber.parse(query.page) }, new Date()
-  )
+  const { offerings, page, pages } = await oneState((tx) => releasePage(
+    tx, { academicYearId, semester, classId, ready, page: pageNumber.parse(query.page) }, new Date()
+  ))
   const filters = {
     ...(academicYearId && { year: academicYearId }), ...(semester && { semester }), ...(classId && { class: classId }), ...(ready && { ready: '1' }),
   }

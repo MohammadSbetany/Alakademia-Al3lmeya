@@ -13,7 +13,7 @@ import { TextLink } from '@/components/ui/TextLink'
 import { getOfferingPage, pageNumber } from '@/lib/academics'
 import { readTeacherSearch } from '@/lib/accounts'
 import { requireAuth, requireRole } from '@/lib/auth'
-import { db } from '@/lib/db'
+import { oneState } from '@/lib/db/one-state'
 import { adminGrades } from '@/lib/db/queries/grade-pages'
 import { getOfferingExams } from '@/lib/exams'
 import { fillText, messages } from '@/lib/i18n'
@@ -34,7 +34,7 @@ export default async function OfferingPage({ params, searchParams }: Props) {
   const search = await readTeacherSearch()
   const query = await searchParams
   const offering = await getOfferingPage((await params).id, search)
-  const grades = offering && (await adminGrades(db, offering.id, pageNumber.parse(query.page), new Date()))
+  const grades = offering && (await oneState((tx) => adminGrades(tx, offering.id, pageNumber.parse(query.page), new Date())))
   if (!grades) notFound()
   const { id, subject, semester, yearId, year, classes } = offering
   const { percentages, students, page, pages } = grades

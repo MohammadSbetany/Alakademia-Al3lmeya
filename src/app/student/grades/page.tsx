@@ -3,7 +3,7 @@ import { GradeCard, StudentGradeBody } from '@/components/grades/GradeCard'
 import { Navigation } from '@/components/layout/Navigation'
 import { Icon } from '@/components/ui/Icon'
 import { requireAuth, requireRole } from '@/lib/auth'
-import { db } from '@/lib/db'
+import { oneState } from '@/lib/db/one-state'
 import { myGrades } from '@/lib/db/queries/student-grades'
 import type { MyGrades, StudentSubject, SubjectOnPage } from '@/lib/grades/student-view'
 import { fillText, messages } from '@/lib/i18n'
@@ -98,7 +98,7 @@ export default async function StudentGradesPage() {
   requireRole(user, ['STUDENT'])
 
   // The student comes only from the session (14.7)
-  const page = await myGrades(db, user.id, new Date())
+  const page = await oneState((tx) => myGrades(tx, user.id, new Date()))
   const subjects = page.years.flatMap((year) => year.semesters.flatMap((semester) => semester.subjects))
   const empty = !subjects.some((row) => [row.view, row.newer?.view, ...row.earlier.map((old) => old.view)].some(hasGrade))
 

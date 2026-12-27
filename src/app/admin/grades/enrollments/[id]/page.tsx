@@ -8,7 +8,7 @@ import { Navigation } from '@/components/layout/Navigation'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextLink } from '@/components/ui/TextLink'
 import { requireAuth, requireRole } from '@/lib/auth'
-import { db } from '@/lib/db'
+import { oneState } from '@/lib/db/one-state'
 import { enrollmentPage, type DetailPart, type EnrollmentPage } from '@/lib/db/queries/grade-pages'
 import { fillText, formatDateTime, messages } from '@/lib/i18n'
 
@@ -22,7 +22,7 @@ export default async function EnrollmentGradesPage({ params }: { params: Promise
   requireRole(user, ['ADMIN'])
 
   const { id } = await params
-  const page = await enrollmentPage(db, id, new Date())
+  const page = await oneState((tx) => enrollmentPage(tx, id, new Date()))
   if (!page) notFound()
   const { offering, student, movedFrom, row, parts, releases } = page
 
