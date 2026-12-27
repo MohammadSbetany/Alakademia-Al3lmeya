@@ -15,6 +15,8 @@ export type Site = {
   address: URL
   /** The lines of its log since the last call. After the start it writes only problems */
   newLines: () => string[]
+  /** For each address of a visitor: the open requests, now and at most */
+  open: Map<string, { now: number; most: number }>
   stop: () => Promise<void>
 }
 
@@ -56,6 +58,7 @@ export async function startSite(databaseUrl: string, secret: string, storageDir:
   })
   return {
     address,
+    open: new Map(),
     newLines() {
       const lines = output.split('\n').filter((line) => line.trim() !== '')
       output = ''
@@ -78,9 +81,12 @@ export type Answer = {
 type Request = { method?: string; ip: string; cookie?: string; headers?: Record<string, string>; body?: string | Buffer; socket?: Socket }
 
 /** One request of a browser, as the proxy passes it on. After 30 seconds nobody waits any more */
-export function ask({ address }: Site, path: string, { method = 'GET', ip, cookie, headers, body, socket }: Request): Promise<Answer> {
+export function ask({ address, open }: Site, path: string, { method = 'GET', ip, cookie, headers, body, socket }: Request): Promise<Answer> {
   const start = performance.now()
-  return new Promise((resolve) => {
+  const count = open.get(ip) ?? { now: 0, most: 0 }
+  open.set(ip, count)
+  count.most = Math.max(count.most, ++count.now)
+  return new Promise<Answer>((resolve) => {
     const end = (status: number, text: string, from: http.IncomingHttpHeaders = {}) =>
       resolve({ status, text, headers: from, ms: performance.now() - start })
     const request = http.request({
@@ -98,7 +104,7 @@ export function ask({ address }: Site, path: string, { method = 'GET', ip, cooki
       response.on('error', (error) => end(0, String((error as NodeJS.ErrnoException).code)))
     })
     request.on('error', (error) => end(0, String((error as NodeJS.ErrnoException).code ?? error.name))).end(body)
-  })
+  }).finally(() => count.now--)
 }
 
 export const askJson = (site: Site, method: 'POST' | 'PUT', path: string, body: object, who: Pick<Request, 'ip' | 'cookie' | 'socket'>) =>

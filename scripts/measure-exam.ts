@@ -271,7 +271,8 @@ async function atSchool(site: Site, world: World, { seconds: length, rush, mista
   part.line('submit', 'Submit', count)
   await compare(part, examId, exam)
   part.end(site)
-  console.log(`      Requests of the one address without a login: at most ${Math.max(...exam.visits.values())} in a minute (the site allows 3000, if LIMIT_VISITORS_PER_MINUTE is not set)`)
+  console.log(`      The one address: at most ${Math.max(...exam.visits.values())} requests without a login in a minute (the site answers 3000, if LIMIT_VISITORS_PER_MINUTE is not set),`)
+  console.log(`      and at most ${site.open.get(SCHOOL)!.most} requests open at the same moment (the proxy in front must allow more)`)
   return part.problems
 }
 
