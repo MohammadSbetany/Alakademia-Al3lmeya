@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
+import type { StudyYear } from './state'
 
 type None = Record<string, never>
-export type StudyYear = 1 | 2 | 3 | 4
 
 /** The parameters are exactly the numbers and names that admin sees. A later spec adds its codes here. */
 export type WarningParams = {

@@ -77,7 +77,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 **Model:** Opus. **Design:** §4, §8, §9, §10.3, §11.
 
-- [ ] 6. Load the state of students and classes
+- [x] 6. Load the state of students and classes
   - Prototype: `src/lib/academics/state.ts`. Correct it: `resultAt` is a moment, and an enrollment has `startActionId`
   - Files: `src/lib/db/queries/academic-state.ts`, `src/lib/academics/state.ts` (types only), `tests/integration/academics/state.test.ts`
   - Tests: every field of a student with several classes, a result, a mistake and a moved enrollment; the number of queries is the same for 1 and 100 students; only the recitation entry in use counts
