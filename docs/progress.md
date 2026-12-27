@@ -4,26 +4,26 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 ## Now
 
-- Spec 1, `foundation-auth`: phases 1 to 9 (tasks 1 to 27) are on `master` and reviewed. In branches, not merged yet: tasks 28 to 33 (`lane/accounts`), 34 to 36 and 38 (`lane/seeds`), the security review with headers (`lane/review-auth`).
+- Spec 1, `foundation-auth`: tasks 1 to 27, 34 to 36 and 38 are on `master` and reviewed. In branches, not merged yet: tasks 28 to 33 (`lane/accounts`), the security review with headers (`lane/review-auth`).
 - Spec 2: tasks 1 to 9 in `lane/academics`, not merged yet.
-- Document agents: designs of specs 3, 5 and 6, requirements of specs 7, 9 and 10.
+- Document agents: designs of specs 3, 5 and 6. All requirements are written.
 - 2026-12-27: nine subagents were restarted after the usage limit. From now on at most 3 at the same time: start a new one only when fewer than 3 are running.
-- Waiting for the project owner: nothing.
+- Waiting for the project owner: questions 40 to 44 in [open-questions.md](open-questions.md). Work goes on with the recommended answers.
 
 ## Specs
 
 | # | Spec | Status |
 |---|------|--------|
-| 1 | foundation-auth | Building, tasks 1 to 27 of 42 done |
+| 1 | foundation-auth | Building, 31 of 42 tasks done (1 to 27, 34 to 36, 38) |
 | 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building starts when spec 1 is finished. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
 | 3 | books-library | Requirements approved (128 criteria). Design in progress |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements approved (123 criteria). Design in progress |
 | 6 | question-bank-exams | Requirements approved (138 criteria). Design in progress |
-| 7 | exam-taking | Requirements in progress |
+| 7 | exam-taking | Requirements approved (131 criteria, 2 open points) |
 | 8 | grades | Requirements approved (141 criteria). Design after spec 6 |
-| 9 | results-publishing | Requirements in progress |
-| 10 | practice-exams | Requirements in progress. Questions come from the bank, without AI |
+| 9 | results-publishing | Requirements approved (61 criteria, 1 open point) |
+| 10 | practice-exams | Requirements approved (68 criteria, 2 open points). Questions come from the bank, without AI |
 
 Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. Open now: the app sends no security headers yet (given to the security tester of spec 1).
 
@@ -67,6 +67,8 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 ## Running checks faster
 
 `npm run check` runs everything in order. To save time, run `npm run prisma:generate` first, then these two groups at the same time: (1) `typecheck`, `build`, then `test:unit`, because one unit test starts the built server; (2) `test:integration`. Two integration runs at the same time need different `TEST_DATABASE_URL` names.
+
+Browser tests: `npm run test:e2e`, after the build of group 1 has finished, because both write to `.next`. It uses port 3100 and its own database (`E2E_DATABASE_URL`). To save time, start it together with the end of group 2.
 
 ## To decide in later specs
 

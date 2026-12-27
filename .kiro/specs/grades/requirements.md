@@ -96,12 +96,12 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 #### Acceptance Criteria
 
-3.1 THE system SHALL use for each part and student the first grade that exists in this order:
+3.1 THE system SHALL use for each part and student, and also for a midterm or final with 0%, the first grade that exists in this order:
 
 | Order | Source |
 |-------|--------|
 | 1 | The admin grade |
-| 2 | The points of the submitted exam, from the moment its results are released, or the entered activities grade |
+| 2 | The points of the submitted exam (`exam-taking` 10.5 and 10.6: also an attempt that ended by itself or without answers), from the moment its results are released, or the entered activities grade |
 | 3 | After a transfer, the grade of the same part in the old enrollment (8.1) |
 | 4 | For an exam: 0, from the moment its results are released, when the student submitted nothing |
 | 5 | No grade |
@@ -394,7 +394,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 13.1 WHEN a teacher opens an assigned offering, THE system SHALL show for each student of AS 19.3 the parts, the subject grade or partial grade, whether it is released, and the semester recitation
 
-13.2 THE system SHALL show teachers and admin exam grades on the pages of this spec only after the results of the exam are released, and entered activities grades at once
+13.2 THE system SHALL show teachers and admin exam grades on the pages of this spec only after the results of the exam are released, and entered activities grades at once; the attempts on the exam page follow `exam-taking` 12.3
 
 13.3 THE system SHALL NOT show a teacher the data of AS 19.5, averages, grades of other offerings, year results, that a student repeats the subject, or who entered or changed a grade
 
