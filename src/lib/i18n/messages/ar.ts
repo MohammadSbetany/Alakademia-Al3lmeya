@@ -533,6 +533,11 @@ export const messages = {
     updated: 'تم تحديث هذا الكتاب. افتحه من جديد',
     openBook: 'فتح الكتاب',
     openFailed: 'تعذّر فتح الكتاب الآن. حاول مرة أخرى لاحقًا',
+    // Texts of the reader that no criterion gives, for the project owner to check
+    readerExtra: {
+      go: 'انتقال',
+      pages: 'التنقل بين الصفحات',
+    },
   },
   // Lectures and attendance
   lectures: {

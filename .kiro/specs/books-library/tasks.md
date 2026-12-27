@@ -282,7 +282,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Sonnet. **Design:** §8. Load `pdfjs-dist/legacy/build/pdf.min.mjs` and its worker only in the reader. The prototype has no reader.
 
-- [ ] 27. Show one page and move between pages
+- [x] 27. Show one page and move between pages
   - `PageCanvas` and `BookReader`: fitted to the width, one browser worker for the visit, one canvas, at most the shown page and 2 ahead, Arabic order of the buttons and arrow keys, page number field, loading text.
   - Files: `src/components/books/PageCanvas.tsx`, `src/components/books/BookReader.tsx`, `tests/unit/components/book-reader.test.tsx`
   - Tests: first and last page buttons; arrow keys; 0123 and ٠١٢٣ (with `convertArabicDigits`); wrong numbers; never more than 2 pages ahead, and a jump cancels them; `isImageDecoderSupported` is one constant

@@ -1,0 +1,170 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
+import { fillText, messages } from '@/lib/i18n'
+import { convertArabicDigits } from '@/lib/security/normalize'
+import { PageCanvas } from './PageCanvas'
+import { createPageStore, type PageFailure } from './page-store'
+import { createPdfEngine, type PdfEngine } from './pdf'
+
+const texts = messages.books
+
+type Props = { fileId: string; pageCount: number; title: string; startPage: number }
+
+/** What is known about one try to load one page */
+type Load = { key: string; bytes?: Uint8Array; drawn?: boolean; failure?: PageFailure }
+
+/** One store and one worker for each open file */
+function useResources(fileId: string, pageCount: number) {
+  const engine = useRef<Promise<PdfEngine> | null>(null)
+  const [store] = useState(() => createPageStore(fileId, pageCount))
+
+  const getEngine = useCallback(() => {
+    engine.current ??= createPdfEngine().catch((error: unknown) => {
+      engine.current = null // The next try loads it again
+      throw error
+    })
+    return engine.current
+  }, [])
+
+  useEffect(
+    () => () => {
+      store.clear()
+      void engine.current?.then((pdf) => pdf.destroy()).catch(() => {})
+      engine.current = null
+    },
+    [store]
+  )
+  return { store, getEngine }
+}
+
+/** Another file needs a new reader: pages of two files are never mixed */
+export function BookReader(props: Props) {
+  return <Reader key={props.fileId} {...props} />
+}
+
+function Reader({ fileId, pageCount, title, startPage }: Props) {
+  const clamp = (page: number) => Math.min(Math.max(page, 1), pageCount)
+  const [page, setPage] = useState(() => clamp(startPage))
+  const [attempt, setAttempt] = useState(0)
+  const [load, setLoad] = useState<Load>({ key: '' })
+  const [wanted, setWanted] = useState('')
+  const [invalid, setInvalid] = useState(false)
+  const previousButton = useRef<HTMLButtonElement>(null)
+  const nextButton = useRef<HTMLButtonElement>(null)
+  const { store, getEngine } = useResources(fileId, pageCount)
+
+  const key = `${page}:${attempt}`
+  // Everything of another page or an earlier try does not count
+  const current: Load = load.key === key ? load : { key }
+
+  useEffect(() => {
+    let left = false
+    void store.show(page).then((answer) => {
+      if (left) return
+      setLoad(answer.ok ? { key, bytes: answer.bytes } : { key, failure: answer.failure })
+    })
+    return () => {
+      left = true
+    }
+  }, [store, page, key])
+
+  const turn = useCallback(
+    (step: number) => setPage((shown) => Math.min(Math.max(shown + step, 1), pageCount)),
+    [pageCount]
+  )
+
+  // Arabic order: the next page is on the left
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      if (event.target instanceof HTMLInputElement) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      event.preventDefault()
+      turn(event.key === 'ArrowLeft' ? 1 : -1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [turn])
+
+  function press(step: number) {
+    // A button that becomes disabled loses the focus, so the other one takes it
+    const target = page + step
+    if (target >= pageCount) previousButton.current?.focus()
+    if (target <= 1) nextButton.current?.focus()
+    turn(step)
+  }
+
+  function goTo(event: FormEvent) {
+    event.preventDefault()
+    const typed = convertArabicDigits(wanted).trim()
+    const number = /^\d+$/.test(typed) ? Number(typed) : 0
+    const valid = number >= 1 && number <= pageCount
+    setInvalid(!valid)
+    if (!valid) return
+    setWanted('')
+    setPage(number)
+  }
+
+  const position = fillText(texts.position, { number: page, count: pageCount })
+
+  return (
+    <div className="flex flex-col gap-3">
+      <h1 className="text-xl font-bold">{title}</h1>
+      <p aria-live="polite" className="font-bold">
+        {position}
+      </p>
+      <form onSubmit={goTo} noValidate className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <Input
+            label={texts.goTo}
+            value={wanted}
+            onChange={(event) => setWanted(event.target.value)}
+            error={invalid ? fillText(texts.pageInvalid, { count: pageCount }) : undefined}
+            inputMode="numeric"
+            autoComplete="off"
+            enterKeyHint="go"
+            dir="ltr"
+            className="text-end"
+          />
+        </div>
+        {/* mt-8: beside the field, below its label */}
+        <Button type="submit" variant="secondary" className="mt-8">
+          {texts.readerExtra.go}
+        </Button>
+      </form>
+
+      <PageCanvas
+        engine={getEngine}
+        bytes={current.bytes ?? null}
+        label={position}
+        onDrawn={() => {
+          setLoad({ ...current, drawn: true })
+          void store.loadAhead(page)
+        }}
+        onFailed={() => setLoad({ key, failure: 'network' })}
+      >
+        {current.failure ? (
+          <>
+            <p role="alert">{texts.pageFailed}</p>
+            <Button onClick={() => setAttempt((tried) => tried + 1)}>{texts.retry}</Button>
+          </>
+        ) : (
+          !current.drawn && <p role="status">{texts.pageLoading}</p>
+        )}
+      </PageCanvas>
+
+      <nav aria-label={texts.readerExtra.pages} className="sticky bottom-(--bottom-nav-height) flex gap-2 bg-page py-2">
+        {/* In a right-to-left row the first button is on the right */}
+        <Button ref={previousButton} variant="secondary" className="flex-1" disabled={page <= 1} onClick={() => press(-1)}>
+          {texts.previousPage}
+        </Button>
+        <Button ref={nextButton} className="flex-1" disabled={page >= pageCount} onClick={() => press(1)}>
+          {texts.nextPage}
+        </Button>
+      </nav>
+    </div>
+  )
+}
