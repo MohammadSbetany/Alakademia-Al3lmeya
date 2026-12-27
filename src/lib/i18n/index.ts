@@ -13,6 +13,7 @@ export function getMessage(key: MessageKey): string {
   return value as string
 }
 
+export { counted } from './counted'
 export { formatDate, formatDateTime, formatDay, formatSlot, formatTime, formatWeekday } from './format'
 export { fillText, warningDates, warningText } from './warnings'
 export { messages }

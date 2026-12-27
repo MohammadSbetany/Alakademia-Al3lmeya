@@ -50,7 +50,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 1.5 THE system SHALL pick the questions on the server at random from all allowed questions of the subject, each with the same chance, whatever the difficulty and whether the student saw them before, and no question twice in one practice exam
 
-1.6 WHEN at least 5 but fewer questions than wanted are allowed, THE system SHALL create nothing yet and ask "المتاح الآن [count] من الأسئلة فقط. هل تريد إنشاء اختبار بها؟" with the buttons "إنشاء الاختبار" and "رجوع"
+1.6 WHEN at least 5 but fewer questions than wanted are allowed, THE system SHALL create nothing yet and ask "المتاح الآن [count:question] فقط. هل تريد إنشاء اختبار بهذا العدد؟" (the number together with the right form of its noun, also in 1.10) with the buttons "إنشاء الاختبار" and "رجوع"
 
 1.7 WHEN fewer than 5 questions are allowed, also in an empty bank, THE system SHALL create nothing and show "لا توجد أسئلة كافية في هذه المادة الآن"
 
@@ -58,7 +58,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 1.9 THE system SHALL count every created practice exam, also an unfinished one, and not a refused request; requests at the same time SHALL never pass the limit
 
-1.10 WHEN the limit is reached, THE system SHALL refuse with "وصلت إلى الحد اليومي: [count] اختبارًا تدريبيًا. يمكنك إنشاء اختبار جديد غدًا"; unfinished practice exams SHALL stay usable
+1.10 WHEN the limit is reached, THE system SHALL refuse with "وصلت إلى الحد اليومي: [count:practiceExam]. يمكنك إنشاء اختبار جديد غدًا"; unfinished practice exams SHALL stay usable
 
 1.11 THE system SHALL keep at most one unfinished practice exam for each student and subject, also when two requests arrive at the same time; WHEN the student creates a new one, THE system SHALL first ask "لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا" and, after the confirmation, end the old one without result for good; one that has already ended by 3.6 SHALL need no question
 

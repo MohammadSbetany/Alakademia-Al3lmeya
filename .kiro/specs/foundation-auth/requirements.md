@@ -422,7 +422,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 17.14 THE code sent to the browser SHALL NOT contain secrets, HMAC values, database code or other server-only code
 
-17.15 WHEN a page does not exist, THE system SHALL show the message "الصفحة غير موجودة" with a link to the start page; WHEN a page fails, it SHALL show "تعذر فتح الصفحة" with a button to try again, and no details of the error, also when the layout itself fails
+17.15 WHEN a page does not exist, THE system SHALL show the message "الصفحة غير موجودة" with a link to the start page; WHEN a page fails, it SHALL show "تعذّر فتح الصفحة" with a button to try again, and no details of the error, also when the layout itself fails
 
 17.16 WHEN an unexpected error happens in a page, a Server Action, an API route or any other code of the production server, THE server log SHALL contain its name, its code, where it happened in the code and the route, and SHALL NOT contain its message or its other properties, because they can contain values of a query
 

@@ -67,6 +67,7 @@ Never hardcode Arabic strings directly in components. Use message keys.
 
 ## Numbers and Dates
 
+- A number beside a noun in a text: write `{count:minute}` (or `{count:student:genitive}`), with the noun in `messages.nouns`. `fillText()` then chooses the right form (دقيقتان، 5 دقائق، 11 دقيقة). After a colon a plain `{count}` is enough
 - Display numbers as 0123. Accept both 0123 and ٠١٢٣ in inputs
 - Format dates with `Intl.DateTimeFormat('ar-PS')` for Palestine locale
 - Display times in 12-hour format with Arabic AM/PM (ص/م)

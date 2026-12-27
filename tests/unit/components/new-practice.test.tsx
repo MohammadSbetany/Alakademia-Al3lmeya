@@ -38,7 +38,7 @@ it('has 10 filled in, asks both questions one after the other, and opens the new
   open()
   expect((screen.getByLabelText(messages.practiceNew.count) as HTMLInputElement).value).toBe('10')
   confirm()
-  await screen.findByText('المتاح الآن 7 من الأسئلة فقط. هل تريد إنشاء اختبار بها؟')
+  await screen.findByText('المتاح الآن 7 أسئلة فقط. هل تريد إنشاء اختبار بهذا العدد؟')
   await waitFor(() => expect(screen.queryByRole('button', { name: t.action.create })?.getAttribute('aria-busy')).toBeNull())
   confirm()
   await screen.findByText(t.unfinished)

@@ -1038,7 +1038,7 @@ export const gradesMessages = {
     readyFilter: 'جاهزة للإصدار',
     counts: 'جاهز: {ready} · غير جاهز: {notReady} · صادرة: {released}', // N
     notReady: 'غير جاهز. ينقص: {parts}', // N
-    confirmRelease: 'ستصدر علامات {count} من الطلاب في {subject}، وستظهر لهم مباشرة.', // N
+    confirmRelease: 'ستصدر علامات {count:student:genitive} في {subject}، وسيرى كل طالب علامته مباشرة.', // N
     releaseDone: 'تم إصدار العلامات', // N
     fillZero: 'احتساب الناقص صفرًا',
     confirmZero: 'سيُحفظ صفر من الإدارة لكل جزء ناقص. عدد الطلاب: {count}.', // N

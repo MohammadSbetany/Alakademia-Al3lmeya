@@ -19,6 +19,23 @@ export const messages = {
     dateInvalid: 'التاريخ غير صحيح',
     noFile: 'لم يُختر أي ملف', // New, for the project owner to review
   },
+  // The forms of a noun after a number, for counted(). `few`: 3 to 10, `many`: 11 to 99, `other`: 100 and more.
+  // A text uses them as {count:minute}, or {count:student:genitive} where its sentence needs the genitive
+  nouns: {
+    minute: {
+      // Minutes are rounded down
+      zero: 'أقل من دقيقة',
+      one: 'دقيقة واحدة', two: 'دقيقتان', twoGenitive: 'دقيقتين', few: 'دقائق', many: 'دقيقة', other: 'دقيقة',
+    },
+    subject: { one: 'مادة واحدة', two: 'مادتان', twoGenitive: 'مادتين', few: 'مواد', many: 'مادة', other: 'مادة' },
+    student: { one: 'طالب واحد', two: 'طالبان', twoGenitive: 'طالبين', few: 'طلاب', many: 'طالبًا', other: 'طالب' },
+    offering: { one: 'مقرر واحد', two: 'مقرران', twoGenitive: 'مقررين', few: 'مقررات', many: 'مقررًا', other: 'مقرر' },
+    question: { one: 'سؤال واحد', two: 'سؤالان', twoGenitive: 'سؤالين', few: 'أسئلة', many: 'سؤالًا', other: 'سؤال' },
+    practiceExam: {
+      one: 'اختبار تدريبي واحد', two: 'اختباران تدريبيان', twoGenitive: 'اختبارين تدريبيين',
+      few: 'اختبارات تدريبية', many: 'اختبارًا تدريبيًا', other: 'اختبار تدريبي',
+    },
+  },
   fields: {
     phoneNumber: 'رقم الهاتف',
     idNumber: 'رقم الهوية',
@@ -37,7 +54,7 @@ export const messages = {
     toStart: 'العودة إلى الصفحة الرئيسية',
   },
   failed: {
-    title: 'تعذر فتح الصفحة',
+    title: 'تعذّر فتح الصفحة',
     text: 'حدث خطأ غير متوقع. حاول مرة أخرى بعد لحظات.',
     retry: 'إعادة المحاولة',
   },
@@ -54,7 +71,7 @@ export const messages = {
     retry: 'إعادة المحاولة',
   },
   dashboard: {
-    welcome: 'مرحباً',
+    welcome: 'مرحبًا',
   },
   roles: {
     ADMIN: 'مدير',
@@ -139,8 +156,8 @@ export const messages = {
     continue: 'متابعة',
     adminOnly: 'هذا الإجراء للإدارة فقط',
     nothingSaved: 'لم يُحفظ شيء. راجع اختيارك ثم حاول مرة أخرى', // New, for the project owner to review
-    W1: 'سيصبح لدى الطالب {count} مواد في هذا الفصل، والحد المعتاد 3 مواد.',
-    W2: 'سيصبح لدى الصف {count} مواد في {semester}، والحد المعتاد 3 مواد.',
+    W1: 'سيصبح لدى الطالب {count:subject} في هذا الفصل، والحد المعتاد 3 مواد.',
+    W2: 'سيصبح لدى الصف {count:subject} في {semester}، والحد المعتاد 3 مواد.',
     W3: 'مادة {subject} موجودة في الفصل الآخر لهذا الصف.',
     W4: 'انتهى هذا الفصل الدراسي.',
     W5: 'سينتهي تسجيل طلاب الصف في هذه المادة. عدد الطلاب: {count}.',
@@ -803,7 +820,7 @@ export const messages = {
     runningNow: 'لديك امتحان جارٍ', resume: 'متابعة الامتحان',
     start: 'بدء الامتحان', back: 'رجوع',
     rules: 'لك محاولة واحدة. يستمر الوقت حتى لو أغلقت الصفحة أو انقطع الاتصال.',
-    lessTime: 'ينتهي الامتحان في {time}، والوقت المتاح لك {minutes} دقيقة فقط.',
+    lessTime: 'ينتهي الامتحان في {time}، والوقت المتاح لك {minutes:minute} فقط.',
     confirmStart: 'هل تريد بدء الامتحان الآن؟', onlyNewCounts: 'ستُحتسب محاولتك الجديدة فقط.',
     notStarted: 'لم يبدأ الامتحان بعد. يبدأ في {date}، {time}',
     over: 'انتهى هذا الامتحان', alreadySent: 'أرسلت إجابات هذا الامتحان من قبل',
@@ -844,7 +861,7 @@ export const messages = {
   // NEW TEXTS: not in the requirements, for the project owner to review
   examTakingNew: {
     timeLeft: 'الوقت المتبقي', loading: 'جارٍ فتح الامتحان…', startsAt: 'البداية', endsAt: 'النهاية', duration: 'المدة',
-    minutes: '{count} دقيقة', questionCount: 'عدد الأسئلة', totalPoints: 'مجموع النقاط', questionPoints: 'النقاط: {points}',
+    minutes: '{count:minute}', questionCount: 'عدد الأسئلة', totalPoints: 'مجموع النقاط', questionPoints: 'النقاط: {points}',
     firstMissing: 'اذهب إلى أول سؤال بلا إجابة', openFailed: 'تعذّر فتح الامتحان. تحقق من الاتصال وحاول مرة أخرى', retry: 'حاول مرة أخرى',
     toExam: 'العودة إلى صفحة الامتحان', submittedAt: 'وقت الإرسال: {time}',
     startedAt: 'بدأ في', endedAt: 'انتهى في', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
@@ -893,14 +910,14 @@ export const messages = {
     readyFilter: 'جاهزة للإصدار',
     counts: 'جاهز: {ready} · غير جاهز: {notReady} · صادرة: {released}', // N
     notReady: 'غير جاهز. ينقص: {parts}', // N
-    confirmRelease: 'ستصدر علامات {count} من الطلاب في {subject}، وستظهر لهم مباشرة.', // N
+    confirmRelease: 'ستصدر علامات {count:student:genitive} في {subject}، وسيرى كل طالب علامته مباشرة.', // N
     releaseDone: 'تم إصدار العلامات', // N
     readyStudents: 'الطلاب الجاهزون', // N
     notReadyStudents: 'الطلاب غير الجاهزين', // N
     chooseAll: 'اختيار الكل', // N
     chosenOfferings: 'المقررات المختارة: {count}', // N
-    maxOfferings: 'الحد الأقصى في المرة الواحدة: {count} مقررًا. أصدر علامات المختارة أولًا، ثم اختر غيرها', // N
-    maxStudents: 'الحد الأقصى في المرة الواحدة: {count} طالب. أزل بعض المقررات وأصدر علاماتها بعد ذلك', // N
+    maxOfferings: 'الحد الأقصى في المرة الواحدة: {count:offering}. أصدر علامات المختارة أولًا، ثم اختر غيرها', // N
+    maxStudents: 'الحد الأقصى في المرة الواحدة: {count:student}. أزل بعض المقررات وأصدر علاماتها بعد ذلك', // N
     // The page of one student and the dashboard
     recordTitle: 'العلامات', otherEnrollments: 'تسجيلات أخرى', // N
     savePassMark: 'حفظ علامة النجاح', // N
@@ -967,9 +984,9 @@ export const messages = {
     title: 'الاختبارات التدريبية',
     noSubjects: 'لا توجد مواد متاحة للتدريب',
     countInvalid: 'أدخل رقمًا بين 5 و30',
-    fewer: 'المتاح الآن {count} من الأسئلة فقط. هل تريد إنشاء اختبار بها؟',
+    fewer: 'المتاح الآن {count:question} فقط. هل تريد إنشاء اختبار بهذا العدد؟',
     notEnough: 'لا توجد أسئلة كافية في هذه المادة الآن',
-    dayLimit: 'وصلت إلى الحد اليومي: {count} اختبارًا تدريبيًا. يمكنك إنشاء اختبار جديد غدًا',
+    dayLimit: 'وصلت إلى الحد اليومي: {count:practiceExam}. يمكنك إنشاء اختبار جديد غدًا',
     unfinished: 'لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا',
     openExam: 'لديك امتحان مفتوح في هذه المادة: {exam}. يعود التدريب بعد {date}، {time}',
     over: 'انتهى هذا الاختبار. أنشئ اختبارًا جديدًا',

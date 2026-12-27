@@ -1192,7 +1192,7 @@ test('complete login flow', async ({ page }) => {
   await page.click('button:has-text("تسجيل الدخول")')
   
   await expect(page).toHaveURL('/student/dashboard')
-  await expect(page.locator('text=مرحباً')).toBeVisible()
+  await expect(page.locator('text=مرحبًا')).toBeVisible()
 })
 
 test('rate limiting shows error message', async ({ page }) => {
