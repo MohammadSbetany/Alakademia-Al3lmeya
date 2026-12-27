@@ -75,8 +75,8 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 
 - [ ] 3. Connect the operations of spec 6
   - The two real queries in `started.ts` (`setStarted` and `setAnswered` go, their tests use real attempts); `moveDeadlines` after `updateExam` and `changeMakeup`; `endWithdrawn` in `withdrawMakeup`; `hasAcademicRecords` in `lib/academics/later-specs.ts` (it gets a membership, so join through `enrollments`).
-  - Design: §4.4, §8, §18. Prototype: `src/lib/exams/started.ts`, `deadlines.ts`. Missing: the tests of spec 6 were not run again after these calls
-  - Files: `src/lib/exams/started.ts`, `deadlines.ts`, `operations.ts`, `makeups.ts`, `src/lib/academics/later-specs.ts`, `src/lib/db/queries/exam-attempts.ts`, `tests/integration/exam-taking/hooks.test.ts`, the tests of spec 6 that used `setStarted`, `tests/unit/exams/writes.test.ts`
+  - Design: §4.4, §8, §18. Prototype: `src/lib/exams/started.ts`. `moveDeadlines` and `endWithdrawn` are in `exam-attempts.ts` since task 6. Missing: the tests of spec 6 were not run again after these calls
+  - Files: `src/lib/exams/started.ts`, `operations.ts`, `makeups.ts`, `src/lib/academics/later-specs.ts`, `src/lib/db/queries/exam-attempts.ts`, `tests/integration/exam-taking/hooks.test.ts`, the tests of spec 6 that used `setStarted`, `tests/unit/exams/writes.test.ts`
   - Tests: longer, shorter, past the end; an ended attempt never runs again; withdrawal ends only a running one; W16; then **all** exam tests of spec 6 once (design §18, step 1)
   - _Requirements: 3.7, 3.8, 8.6, 9.5, 10.7_
 
@@ -102,7 +102,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: each refusal and text of 2.5; deadline at both kinds of end (10.9 no. 9); twice; a makeup start ends the running first attempt; intro answers missing or changed; rollback when the audit entry fails
   - _Requirements: 2.1, 2.5, 2.7, 2.8, 2.9, 3.1, 9.1, 9.2, 9.3, 9.7, 16.1, 16.2, 18.3, 18.5, 18.6, 18.7_
 
-- [ ] 6. Open the page, save and submit
+- [x] 6. Open the page, save and submit
   - `openAttempt`, `saveAnswers`. They never read the correct answers.
   - Design: §4.1, §4.3. Prototype: the rest of `attempts.ts`, `lifecycle.test.ts`. Missing: queries in the query file. Leave out: `loginAt` and the `if` in `openAttempt` that wrote the entry of P1
   - Files: `src/lib/exams/attempts.ts`, `src/lib/db/queries/exam-attempts.ts`, `tests/integration/exam-taking/save.test.ts`
