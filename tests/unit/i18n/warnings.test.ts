@@ -40,20 +40,20 @@ describe('warningText', () => {
     W16: [{}],
     W17: [{ class: 'Class B' }, ': Class B.'],
     W18: [{ studyYear: 1 }, messages.academics.studyYear[1]],
-    W19: [{ days: ['2030-10-05'] }, ': 5 تشرين الأول 2030.'],
-    W20: [{ slots: [first] }, ': 5 تشرين الأول 2030، 10:00 ص – 11:30 ص.'],
-    W21: [{ slots: [first] }, ': 5 تشرين الأول 2030، 10:00 ص – 11:30 ص.'],
-    W22: [{ teacher: 'T', subject: 'a', slots: [first] }, ' T ', ': a، 5 تشرين الأول 2030، 10:00 ص – 11:30 ص.'],
-    W23: [{ subject: 'a', count: 31, slots: [first] }, ': a، 5 تشرين الأول 2030، 10:00 ص – 11:30 ص.', ' 31.'],
+    W19: [{ days: ['2030-10-05'] }, ': 5\u00A0تشرين الأول 2030.'],
+    W20: [{ slots: [first] }, ': 5\u00A0تشرين الأول 2030، 10:00\u00A0ص – 11:30\u00A0ص.'],
+    W21: [{ slots: [first] }, ': 5\u00A0تشرين الأول 2030، 10:00\u00A0ص – 11:30\u00A0ص.'],
+    W22: [{ teacher: 'T', subject: 'a', slots: [first] }, ' T ', ': a، 5\u00A0تشرين الأول 2030، 10:00\u00A0ص – 11:30\u00A0ص.'],
+    W23: [{ subject: 'a', count: 31, slots: [first] }, ': a، 5\u00A0تشرين الأول 2030، 10:00\u00A0ص – 11:30\u00A0ص.', ' 31.'],
     W24: [{ subject: 'a', other: 'b', count: 9 }, ' a ', ' b.', ' 9.'],
     W25: [{ subject: 'a', count: 31, slots: [first] }, ' 31.'],
     W26: [{}],
-    W27: [{ date: '2027-01-16' }, ': 16 كانون الثاني 2027.'],
+    W27: [{ date: '2027-01-16' }, ': 16\u00A0كانون الثاني 2027.'],
     W28: [{}],
     W29: [{}],
     W30: [{}],
     W31: [{}],
-    W32: [{ date: '2027-07-01' }, ': 1 تموز 2027.'],
+    W32: [{ date: '2027-07-01' }, ': 1\u00A0تموز 2027.'],
     W33: [{}],
     W34: [{}],
     W35: [{}],
@@ -68,7 +68,7 @@ describe('warningText', () => {
     W53: [{ subjects: ['a', 'b'] }, ': a، b.'],
     W54: [{}],
     W55: [
-      { class: 'Class A', from: '2030-10-01', to: '2030-10-10' }, '«Class A»', '1 تشرين الأول 2030', '10 تشرين الأول 2030',
+      { class: 'Class A', from: '2030-10-01', to: '2030-10-10' }, '«Class A»', '1\u00A0تشرين الأول 2030', '10\u00A0تشرين الأول 2030',
     ],
   }
 
@@ -82,11 +82,11 @@ describe('warningText', () => {
 
 describe('a warning about several lectures', () => {
   const slots = [first, second]
-  const lines = ['5 تشرين الأول 2030، 10:00 ص – 11:30 ص', '12 تشرين الأول 2030، 12:00 م – 1:00 م']
+  const lines = ['5\u00A0تشرين الأول 2030، 10:00\u00A0ص – 11:30\u00A0ص', '12\u00A0تشرين الأول 2030، 12:00\u00A0م – 1:00\u00A0م']
   const text = messages.warning
 
   it.each<[Warning, string, string[]]>([
-    [{ code: 'W19', params: { days: [first.day, second.day] } }, text.W19.replace(': {date}', ''), ['5 تشرين الأول 2030', '12 تشرين الأول 2030']],
+    [{ code: 'W19', params: { days: [first.day, second.day] } }, text.W19.replace(': {date}', ''), ['5\u00A0تشرين الأول 2030', '12\u00A0تشرين الأول 2030']],
     [{ code: 'W20', params: { slots } }, text.W20.replace(': {date}، {time}', ''), lines],
     [{ code: 'W21', params: { slots } }, text.W21.replace(': {date}، {time}', ''), lines],
     [

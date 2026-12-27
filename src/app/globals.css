@@ -133,6 +133,11 @@
     }
   }
 
+  /* A year, a percentage or a phone number does not break at its hyphen */
+  bdi[dir='ltr'] {
+    white-space: nowrap;
+  }
+
   :focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 2px;

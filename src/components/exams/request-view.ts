@@ -1,5 +1,5 @@
 import type { MakeupRequestRow } from '@/lib/exams'
-import { formatDateTime, messages } from '@/lib/i18n'
+import { formatDateTime, leftToRight, messages } from '@/lib/i18n'
 import { examName } from './ExamCard'
 import type { ShownRequest } from './RequestCard'
 
@@ -13,7 +13,7 @@ export function shownRequest(row: MakeupRequestRow, withExam: boolean): ShownReq
     exam: withExam
       ? {
           title: examName({ type: row.type, name: row.examName }),
-          place: [row.subject, messages.academics.semester[row.semester], row.year].join(messages.ui.listSeparator),
+          place: [row.subject, messages.academics.semester[row.semester], leftToRight(row.year)].join(messages.ui.listSeparator),
           href: `/admin/exams/${examId}`,
         }
       : null,
