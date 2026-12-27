@@ -133,3 +133,33 @@ export const unpublishExam: Op<{ examId: string }> = (ctx, { examId }) =>
     await logExam(c, 'exam_unpublished', exam)
     return DONE
   }, null)
+
+/** 10.8. A teacher only a demo exam, and only before the first start */
+export const cancelExam: Op<{ examId: string } & Confirmed> = (ctx, { examId, confirmed }) =>
+  runChange(ctx, async (c) => {
+    const opened = await openExam(c, examId)
+    if (opened.stop) return opened.stop
+    const { exam, started } = opened.x
+    if (c.role !== 'ADMIN' && exam.type !== 'DEMO') return fail('auth.actionForbidden')
+    const groups = groupWarnings(null, started ? [{ code: 'W31', params: {} }] : [])
+    const stop = stopFor(c, groups, confirmed)
+    if (stop) return stop
+    await saveExam(c.tx, exam.id, { cancelledAt: c.now })
+    await logExam(c, 'exam_cancelled', exam, {}, groups)
+    return DONE
+  }, null)
+
+/** 10.10: as published when a student had started it. A draft forgets its release, as in unpublishExam() */
+export const restoreExam: Op<{ examId: string }> = (ctx, { examId }) =>
+  runChange(ctx, async (c) => {
+    const opened = await openExam(c, examId, { adminOnly: true, cancelled: true })
+    if (opened.stop) return opened.stop
+    const { exam, started } = opened.x
+    const wrong = exam.name !== null && (await nameError(c, exam.offeringId, exam.name, exam.id))
+    if (wrong) return fail(wrong)
+    await saveExam(c.tx, exam.id, {
+      cancelledAt: null, ...(started ? { publishedAt: c.now } : { publishedAt: null, releasedAt: null }),
+    })
+    await logExam(c, 'exam_restored', exam, { published: started })
+    return DONE
+  }, null)

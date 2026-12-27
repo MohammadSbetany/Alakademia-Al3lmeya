@@ -225,7 +225,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: standard; names (also the two type names); percentage; teacher creates only demo and never sets official dates; 9.3; published stays complete; end passed; W27, W29, W30, W28 and W35 for shuffling; start in the future after a start; two people change different and the same settings; released, returned, published: not released
   - _Requirements: 1.1, 1.3, 7.2, 7.3, 7.5, 7.6, 8.12, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 10.7, 12.1, 14.1, 15.1, 15.2, 15.3, 15.5_
 
-- [ ] 19. Cancel and restore
+- [x] 19. Cancel and restore
   - `cancelExam`, `restoreExam` with F3.
   - Design: §7.1, §8.4. Prototype: the end of `operations.ts`. Missing: F3 and its case in the release test
   - Files: `src/lib/exams/operations.ts`, `src/app/actions/exams.ts`, `design.md`, `tests/integration/exams/cancel.test.ts`, `release.test.ts`

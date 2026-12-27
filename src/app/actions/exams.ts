@@ -2,7 +2,9 @@
 
 import { z } from 'zod'
 import { authorizeChange, changeInput, fail, runAction, type Outcome } from '@/lib/academics'
-import { createExam, examInput, halfMoment, publishExam, toSettings, unpublishExam, updateExam } from '@/lib/exams'
+import {
+  cancelExam, createExam, examInput, halfMoment, publishExam, restoreExam, toSettings, unpublishExam, updateExam,
+} from '@/lib/exams'
 
 const { id, name, confirmed } = changeInput
 
@@ -38,4 +40,18 @@ export async function unpublishExamAction(raw: unknown): Promise<Outcome<null>> 
   const ctx = await authorizeChange(['ADMIN', 'TEACHER'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, oneExam, raw, unpublishExam)
+}
+
+const cancelledExam = z.strictObject({ examId: id, confirmed })
+
+export async function cancelExamAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN', 'TEACHER'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, cancelledExam, raw, cancelExam)
+}
+
+export async function restoreExamAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, oneExam, raw, restoreExam)
 }

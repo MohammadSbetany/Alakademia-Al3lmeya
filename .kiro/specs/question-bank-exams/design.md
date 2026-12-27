@@ -786,8 +786,9 @@ export async function resultsVisible(tx: Tx, examId: string, studentId: string, 
 |------|--------|
 | Nothing changes after the end | Released by the clock alone. `released_at` stays empty for ever |
 | A makeup exam or a later end after the release | The lock writes the release first. Results stay visible; only the student with the makeup exam waits (12.3) |
-| Cancelled after the release | Hidden while cancelled. Restored: visible at once, with the old moment |
+| Cancelled after the release, somebody had started | Hidden while cancelled. Restored: visible at once, with the old moment |
 | Cancelled before the release, restored later | Released at the moment of the restore, if the time is over |
+| Cancelled after the release and restored as a draft (nobody started) | The same as the next row (F3) |
 | Returned to a draft after the release (nobody started) | Hidden as a draft, and `released_at` is emptied. Published again: released only when the conditions are true again (P1 in §18) |
 | Undecided request | Waits (12.1). A request that comes after the release, because admin set a later end, changes nothing |
 
@@ -886,7 +887,7 @@ Then come the checks of the values, then the warnings, then the change and its a
 - **`updateExam`**: `mergeSettings` finds the changed fields. A teacher may not change start or end of an exam with a percentage (9.2). Then the checks of 9.3; "the end has passed" only for a new end. A published exam must stay complete (9.6). After the first start, a start in the future is refused (10.7). Changing the shuffling is a change of the content.
 - **`publishExam`**: 9.6 with the list of what is missing. An exam whose end has passed is refused with "موعد نهاية الامتحان مضى" (P2 in §18).
 - **`unpublishExam`**: until the first start (9.8).
-- **`cancelExam`**, **`restoreExam`**: 10.8 to 10.10. Restoring checks the name again.
+- **`cancelExam`**, **`restoreExam`**: 10.8 to 10.10. Restoring checks the name again. A restore that gives a draft empties `released_at`, like `unpublishExam`.
 
 ### 8.5 Questions of an exam
 
@@ -1324,7 +1325,7 @@ Approved on 2026-12-27, and already in requirements.md. **Build P1 as in the new
 | P1: 12.1, last sentence | An exam was released, but nobody took it. Admin or a teacher returns it to a draft, sets new dates and publishes it again. By the present text it is released at once: students see the answers before the new exam, and nobody can start it. Admin sees only W30 | From then on it SHALL stay released, except WHILE it is cancelled or a draft; an exam that was returned to a draft (9.8) SHALL be released again only when all of these are true after it was published again |
 | P2: 9.6 | A draft whose end has passed could be published, and an exam that nobody can take would exist | WHEN the dates, the duration or all questions are missing, THE system SHALL NOT publish the exam and SHALL show "لا يمكن نشر الامتحان. ينقصه: [list]"; WHEN its end has passed, it SHALL refuse with "موعد نهاية الامتحان مضى"; it SHALL refuse with the first text a change that would leave a published exam without one of them |
 
-P1 is one line in `unpublishExam`: `releasedAt: null`.
+P1 is `releasedAt: null` in `unpublishExam`, and in `restoreExam` when it gives a draft.
 
 ## 19. Changes to earlier specs, risks, build order
 
