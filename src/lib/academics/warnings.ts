@@ -34,6 +34,17 @@ export type WarningParams = {
   W24: { subject: string; other: string; count: number }
   W25: { subject: string; count: number; slots: Slot[] }
   W26: None
+  // Exams (spec 6)
+  W27: { date: Day }
+  W28: None
+  W29: None
+  W30: None
+  W31: None
+  W32: { date: Day }
+  W33: None
+  W34: None
+  W35: None
+  W36: None
 }
 export type WarningCode = keyof WarningParams
 export type Warning = { [C in WarningCode]: { code: C; params: WarningParams[C] } }[WarningCode]

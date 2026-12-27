@@ -195,12 +195,21 @@ export async function membershipsOf(studentId: string): Promise<string[]> {
   )
 }
 
+/** The two entries of the midterm and final that a new offering gets (spec 6, 7.1) */
+export async function examEntriesOf(offeringId: string, userId: string) {
+  const exams = await db.exam.findMany({ where: { offeringId } })
+  return exams.map(({ id, type }) => ({
+    userId, action: 'exam_created', details: { examId: id, offeringId, type, percentage: '40' },
+  }))
+}
+
 /** All rows that the operations can change, to show that nothing was saved */
 export const everything = async () => ({
   years: await db.academicYear.findMany({ orderBy: { id: 'asc' } }),
   subjects: await db.subject.findMany({ orderBy: { id: 'asc' } }),
   classes: await db.class.findMany({ orderBy: { id: 'asc' } }),
   offerings: await db.offering.findMany({ orderBy: { id: 'asc' } }),
+  exams: await db.exam.findMany({ orderBy: { id: 'asc' } }),
   classSubjects: await db.classSubject.findMany({ orderBy: { id: 'asc' } }),
   assignments: await db.teacherAssignment.findMany({ orderBy: { id: 'asc' } }),
   actions: await db.studentAction.findMany({ orderBy: { id: 'asc' } }),

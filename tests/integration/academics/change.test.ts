@@ -55,7 +55,14 @@ describe('runChange', () => {
       seen = change
       return SAVED
     })
-    expect(seen).toEqual({ now: late, today: '2030-07-01', actorId: admin, automatic: false, ipAddress: '203.0.113.5' })
+    expect(seen).toEqual({
+      now: late, today: '2030-07-01', clock: ctx.clock, actorId: admin, role: 'ADMIN', automatic: false, ipAddress: '203.0.113.5',
+    })
+    await runChange({ ...ctx, actor: 'automatic' }, async (change) => {
+      seen = change
+      return SAVED
+    })
+    expect(seen).toMatchObject({ actorId: null, role: null, automatic: true })
   })
 
   it('runs parallel changes one after the other, and each one sees what the one before saved', async () => {
