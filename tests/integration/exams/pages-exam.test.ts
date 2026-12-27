@@ -8,7 +8,9 @@ import { db } from '@/lib/db'
 import { fillText, formatDate, formatTime, messages } from '@/lib/i18n'
 import { itIsOnlyForAdmins, logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
-import { newExam, newRequest, publish, published, school, starts, T, nobodyStarts, type School } from './world'
+import {
+  content, newExam, newQuestion, newRequest, newVersion, nobodyStarts, publish, published, putIn, school, starts, T, type School,
+} from './world'
 
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
@@ -121,5 +123,58 @@ describe('the exam page of a teacher', () => {
     }
     clearCookies()
     expect(await redirectOf(() => asTeacher(s.midterm))).toBe('/login')
+  })
+})
+
+describe('the questions of the exam page', () => {
+  let exam: string
+  let questions: string[]
+  beforeAll(async () => {
+    exam = await newExam(s.offeringId, { name: 'أسئلة' })
+    questions = [
+      await newQuestion(s, content('سؤال مخفي', { correct: 2 }), { hiddenAt: T('09-02T08:00') }),
+      await newQuestion(s, content('سؤال تغيّر')),
+      await newQuestion(s, content('سؤال محذوف')),
+    ]
+    await putIn(exam, questions[0], { points: '2.5' })
+    await putIn(exam, questions[1])
+    await putIn(exam, questions[2], { state: 'REMOVED' })
+    await putIn(s.final, questions[0])
+    await newVersion(s, questions[1], content('النص الجديد'))
+  })
+  const cardOf = (html: string, text: string) => html.split('<article').find((part) => part.includes(text))!
+
+  it('has the correct answer as words, the count, the total and the signs (8.8, 8.9, 2.7)', async () => {
+    await logIn(s.teacher)
+    const html = await asTeacher(exam)
+    expect(html).toContain(fillText(messages.questionBankNew.count, { count: 2 }))
+    expect(html).toContain(fillText(labels.totalPoints, { points: '3.5' }))
+    const hidden = cardOf(html, 'سؤال مخفي')
+    const correct = hidden.split('<li').filter((part) => part.includes(labels.correctAnswer))
+    expect(correct).toHaveLength(1)
+    expect(correct[0]).toContain('ثالث سؤال مخفي')
+    expect(hidden).toContain(messages.questionBank.hiddenInBank)
+    expect(hidden).toContain(messages.questionBank.used)
+    expect(hidden).toContain(texts.type.FINAL)
+    expect(cardOf(html, 'سؤال تغيّر')).toContain(texts.changedInBank)
+    expect(html).not.toContain('النص الجديد')
+    expect(html).not.toContain('سؤال محذوف') // Only admin gets removed questions
+    expect(has(cardOf(html, 'سؤال تغيّر'), texts.action.refreshQuestion)).toBe(true)
+  })
+
+  it('shows admin the removed question with "undo" (10.5)', async () => {
+    await logInAs('ADMIN')
+    const card = cardOf(await asAdmin(exam), 'سؤال محذوف')
+    expect(card).toContain(labels.removed)
+    expect(has(card, texts.action.undo)).toBe(true)
+  })
+
+  it('has no buttons for a teacher after a start (10.1)', async () => {
+    await starts(exam, s.students[0])
+    await logIn(s.teacher)
+    const html = await asTeacher(exam)
+    expect(html.split('<article')).toHaveLength(3)
+    for (const part of html.split('<article').slice(1)) expect(part).not.toContain('<button')
+    expect(html).not.toContain(texts.changedInBank) // A started exam has no newer version to take
   })
 })

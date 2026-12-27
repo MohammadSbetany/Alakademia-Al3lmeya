@@ -285,6 +285,9 @@ export const messages = {
     allExams: 'كل الامتحانات', missingLine: 'ينقصه: {list}', examCount: 'عدد الامتحانات: {count}',
     // The page of an exam
     settings: 'إعدادات الامتحان', totalPoints: 'مجموع النقاط: {points}', classes: 'الصفوف', saved: 'تم الحفظ',
+    // The questions of an exam
+    questionNumber: 'السؤال {number}', noExamQuestions: 'لا توجد أسئلة في هذا الامتحان',
+    allPoints: 'النقاط لكل سؤال', savePoints: 'حفظ النقاط', setAll: 'تطبيق على كل الأسئلة',
     // Labels of the forms
     name: 'اسم الامتحان', percentage: 'النسبة', start: 'البداية', end: 'النهاية', day: 'التاريخ', time: 'الساعة',
     duration: 'المدة بالدقائق', questionText: 'نص السؤال', option: 'الخيار {letter}', difficulty: 'الصعوبة',

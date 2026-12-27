@@ -4,6 +4,7 @@ import { examsPath, type ExamDetails } from '@/lib/exams'
 import { fillText, formatDate, formatDateTime, formatTime, messages } from '@/lib/i18n'
 import { ExamActions } from './ExamActions'
 import { examName, ExamPlace, ExamState, ExamTimes } from './ExamCard'
+import { ExamQuestions } from './ExamQuestions'
 import { ExamSettings } from './ExamSettings'
 
 const texts = messages.exams
@@ -100,6 +101,8 @@ export function ExamContent({ area, exam }: { area: 'admin' | 'teacher'; exam: E
           }}
         />
       </section>
+
+      <ExamQuestions area={area} examId={id} questions={exam.questions} totalPoints={exam.totalPoints} canEdit={canEdit} />
     </main>
   )
 }

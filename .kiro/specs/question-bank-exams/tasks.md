@@ -359,7 +359,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: date and time as two fields, shown in Hebron time; teacher sees official dates as text; publish dialog with all of 9.5, number of intro questions and "سيبدأ الامتحان فورًا"; return to draft, cancel, restore; release line; cancelled is read-only; errors and lost connection keep the values; wrong ID
   - _Requirements: 3.9, 7.2, 7.3, 9.1, 9.2, 9.4, 9.5, 9.6, 9.8, 10.7, 10.8, 10.10, 12.4, 13.7, 16.8_
 
-- [ ] 36. Add the questions section of the exam page
+- [x] 36. Add the questions section of the exam page
   - Order with up and down, points for one and all, remove and "تراجع", "تحديث السؤال".
   - Files: `src/components/exams/ExamQuestions.tsx`, both exam pages, `tests/unit/components/exam-questions.test.tsx`, `tests/integration/exams/pages-exam.test.ts`
   - Tests: correct answer as words; count and total; "مخفي في البنك", "سبق استخدامه", "تغيّر هذا السؤال في البنك"; no content buttons for a teacher after a start
