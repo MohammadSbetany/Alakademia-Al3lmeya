@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { endMembership, markAddedByMistake, transferStudent } from '@/lib/academics'
+import { runChange } from '@/lib/academics/change'
 import { db } from '@/lib/db'
 import { gradesInClass, gradesOfStudent } from '@/lib/db/queries/student-grades'
+import { withGradeEffects } from '@/lib/grades/effects'
+import { lockSubjects } from '@/lib/grades/locks'
 import { changePassMark, changePercentages, saveAdminGrade } from '@/lib/grades/operations'
 import { recordRecitations, setRequiredHizb } from '@/lib/grades/recitations'
 import { adminRow, teacherRow } from '@/lib/grades/staff-view'
 import { ACTIVITIES } from '@/lib/grades'
 import { at, codes, confirm, entriesOf, insist, klass, member, passed, saved, unchanged } from '../academics/world'
-import { asAdmin, enter, factOf, fill, gradeExam, gradeSchool, NOW, parts, release, sit, transfer, undoTransfer, type School } from './world'
+import {
+  asAdmin, enter, factOf, fill, gradeExam, gradeSchool, newMakeup, NOW, parts, release, sit, transfer, undoTransfer, type School,
+} from './world'
 
 // The independent review of tasks 1 to 13 and 23. The expected numbers were calculated by hand from the requirements
 
@@ -113,6 +118,32 @@ it('the entry of a new pass mark has the confirmed W52 of each student, without 
     { code: 'W49', params: { count: 2 } }, { code: 'W50', params: { count: 2 } }, { code: 'W52', studentId: id, params: { label: 'PASSED' } },
   ] } }])
   expect(JSON.stringify(entries)).not.toContain('STUDENT')
+})
+
+it('an exam that was cancelled during the release comes back with its present result, not with that of an earlier release (2.10)', async () => {
+  const s = await gradeSchool()
+  const [student] = s.students
+  const id = student.e['a@1']
+  const { midterm } = s.exams['a@1']
+  await fill(s, student, 'a@1', 10, 20, '15')
+  await release(s, id)
+  await db.gradeRelease.updateMany({ where: { enrollmentId: id }, data: { endedAt: NOW, endedById: s.admin } })
+  // A makeup exam after the first release, with all points
+  await db.exam.update({ where: { id: midterm }, data: { releasedAt: new Date('2026-11-12T09:00:00Z') } })
+  const makeup = await newMakeup(s, student.id, midterm, '2026-12-01T09:00:00Z', '2026-12-01T12:00:00Z')
+  await sit(student.id, midterm, 20, { id: makeup, at: new Date('2026-12-01T09:00:00Z') })
+  expect(await parts(id)).toContain('RESULT 20/20, RESULT 20/20')
+  await db.exam.update({ where: { id: midterm }, data: { cancelledAt: NOW } })
+  await release(s, id) // 55 من 60
+  const restore = (confirmed: string[]) => runChange<null>(asAdmin(s.admin), async (c) => {
+    await lockSubjects(c, { offeringIds: [s.c.o['a@1']] })
+    return withGradeEffects<null>(c, { offeringId: s.c.o['a@1'] }, { confirmed, refresh: [midterm], recalculated: true }, async () => {
+      await c.tx.exam.update({ where: { id: midterm }, data: { cancelledAt: null } })
+      return { success: true, data: null }
+    })
+  }, null)
+  await confirm('W49 W50', restore)
+  expect(await parts(id)).toBe('RESULT 20/20, RESULT 20/20, ACTIVITIES 15/20')
 })
 
 describe('calculated by hand', () => {

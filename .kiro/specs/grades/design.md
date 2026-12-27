@@ -565,7 +565,7 @@ Every change of a grade after the locks (§6) runs in `withGradeEffects(c, scope
 4. For released enrollments, old ones before those that take from them: write new `USED` points for the exams in `refresh`, that is the exam that this change is about. Other exams keep theirs (3.7). More rules, which the prototype did not have:
    - With `recalculated` (percentages, corrected exams), another attempt or a moved grade than the one in `USED` is not taken: it goes on waiting on the list of 7.5 until admin decides (7.6). Only when the moved grade in use is gone, for example because the exam of the old class was cancelled, the next source counts.
    - A moved grade that follows its old exam stays the moved grade, also when an own result waits.
-   - A part that had 0% and counts now takes the present result. An old `USED` row can be from an earlier release.
+   - A part that had 0% or was cancelled, and counts now, takes the present result. An old `USED` row can be from an earlier release.
    - Nothing is written for a release that ends in the same change.
 5. A released grade with a missing part ends its release (7.3).
 6. Compare before and after. Build W49 to W52. Not confirmed: return the warnings, and `runChange()` rolls everything back, also step 2.

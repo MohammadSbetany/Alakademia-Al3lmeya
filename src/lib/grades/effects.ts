@@ -89,7 +89,7 @@ const counts = (p: Part) => compare(p.percentage, ZERO) > 0
 
 /**
  * New USED points for the final grades (3.7), also in `after` itself. An exam that does not belong to this change keeps its points,
- * unless it had 0% until now: then it was no part of the final grade, and an old row can be from an earlier release
+ * unless it had 0% or was cancelled until now: then it was no part of the final grade, and an old row can be from an earlier release
  */
 function refreshUsed(
   before: Map<string, EnrollmentFact>, after: EnrollmentFact[], { refresh = [], recalculated = false }: Options<never>
@@ -103,7 +103,7 @@ function refreshUsed(
     const old = partsOf(before.get(e.id)!.offering)
     for (const p of partsOf(e.offering)) {
       if (!p.exam || !counts(p) || e.entered.get(p.key)?.value) continue
-      const isNew = old.some((x) => x.key === p.key && !counts(x))
+      const isNew = !old.some((x) => x.key === p.key && counts(x))
       const had = isNew ? undefined : e.used.get(p.key)
       const direct = refresh.includes(p.key)
       if (had && !direct && !(had.movedFromId && types.has(p.exam.type))) continue
