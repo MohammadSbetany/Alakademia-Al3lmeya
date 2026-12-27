@@ -145,6 +145,12 @@ export const PAGES: PageRow[] = [
     heading: ({ studentName }) => studentName,
   },
   {
+    folder: 'admin/students/[id]/attendance',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/students/${own.student}/attendance`,
+    heading: STUDENT.fullName,
+  },
+  {
     folder: 'admin/students/[id]/transfer',
     allow: 'ADMIN',
     path: ({ student }) => `/admin/students/${student}/transfer`,
@@ -226,6 +232,12 @@ export const PAGES: PageRow[] = [
     folder: 'teacher/offerings/[id]/students/[studentId]/recitation',
     allow: 'TEACHER',
     path: ({ own }) => `/teacher/offerings/${own.offering}/students/${own.student}/recitation`,
+    heading: STUDENT.fullName,
+  },
+  {
+    folder: 'teacher/offerings/[id]/students/[studentId]/attendance',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/offerings/${own.offering}/students/${own.student}/attendance`,
     heading: STUDENT.fullName,
   },
 ]

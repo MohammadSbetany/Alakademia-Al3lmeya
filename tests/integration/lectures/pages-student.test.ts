@@ -2,6 +2,7 @@ import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import StudentAttendancePage from '@/app/student/attendance/page'
+import StudentClassPage from '@/app/student/classes/[id]/page'
 import StudentDashboardPage from '@/app/student/dashboard/page'
 import StudentLecturesPage from '@/app/student/lectures/page'
 import { hebronNow } from '@/lib/academics/calendar'
@@ -10,7 +11,7 @@ import { fillText, messages } from '@/lib/i18n'
 import { klass, member, unchanged, user, year } from '../academics/world'
 import { logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
-import { lecture, onDays, record, teach, type TestLecture } from './world'
+import { lecture, newAction, onDays, record, teach, type TestLecture } from './world'
 
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
@@ -114,5 +115,34 @@ describe('the pages of the student', () => {
     expect(await lectures()).toContain(texts.noNextLectures)
     expect(await attendance()).toContain(texts.noPastLectures)
     expect(await db.attendance.count()).toBe(4)
+  })
+})
+
+describe('the class page of the student', () => {
+  const openClass = async (classId: string) =>
+    renderToStaticMarkup(await StudentClassPage({ params: Promise.resolve({ id: classId }) }))
+  const links = (page: string) => [...page.matchAll(/href="(\/student\/attendance[^"]*)"/g)].map((m) => m[1])
+
+  it('links each subject to its attendance in this class, for a current and a past class', async () => {
+    const student = await user('STUDENT', 'Sami')
+    const past = await klass(await year(2027), 1, ['حديث@1', 'نحو@2'])
+    const current = await klass(await year(2033), 1, ['تفسير@1'])
+    const { id: pastMembership } = await member(student, past, past.all, '2020-01-01')
+    await db.classMembership.update({
+      where: { id: pastMembership },
+      data: { endedOn: new Date('2028-06-01T00:00:00Z'), endKind: 'LEFT', endActionId: await newAction(student) },
+    })
+    await member(student, current, current.all, '2020-01-01')
+
+    await logIn(student)
+    for (const c of [past, current]) {
+      const page = await unchanged(() => openClass(c.id))
+      expect(links(page).sort()).toEqual(
+        c.all.map((offeringId) => `/student/attendance?class=${c.id}&amp;offering=${offeringId}`).sort()
+      )
+    }
+    expect(await openClass(past.id)).toContain(messages.academics.status.LEFT)
+    await logIn(ali)
+    expect(await redirectOf(() => openClass(past.id))).toBe('/403')
   })
 })

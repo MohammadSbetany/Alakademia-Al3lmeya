@@ -2,10 +2,12 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AttendanceForm, type FormRow } from '@/components/lectures/AttendanceForm'
+import { LectureActions } from '@/components/lectures/LectureActions'
 import { fillText, messages } from '@/lib/i18n'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 const refresh = vi.fn()
+vi.mock('@/app/actions/lectures', () => ({ closeLecturesAction: vi.fn(), restoreLectureAction: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }), unstable_rethrow: vi.fn() }))
 
 const fetchMock = vi.fn<typeof fetch>()
@@ -162,5 +164,31 @@ describe('the second list of admin', () => {
     expect(button('PRESENT', 'أحمد').getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(button('ABSENT', 'نادر'))
     totals(1, 1, 0)
+  })
+})
+
+describe('the buttons of the lecture beside the form', () => {
+  it('ask before unsaved choices are lost', () => {
+    const ask = vi.fn(() => false)
+    vi.stubGlobal('confirm', ask)
+    render(
+      <>
+        <LectureActions lecture={{ ...lecture, status: 'SCHEDULED' }} />
+        <AttendanceForm lecture={lecture} rows={[row('a', 'أحمد')]} />
+      </>
+    )
+    const cancel = () => fireEvent.click(screen.getByRole('button', { name: texts.action.cancel }))
+    const asked = () => screen.queryByRole('dialog', { hidden: true })
+
+    cancel() // Nothing chosen yet
+    expect(ask).not.toHaveBeenCalled()
+    fireEvent.click(within(asked()!).getByRole('button', { name: messages.ui.cancel, hidden: true }))
+    fireEvent.click(button('PRESENT', 'أحمد'))
+    cancel()
+    expect(ask).toHaveBeenCalledWith(texts.new.dropChoices)
+    expect(asked()).toBeNull()
+    ask.mockReturnValue(true)
+    cancel()
+    expect(asked()).toBeTruthy()
   })
 })

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { ClassName } from '@/components/academics/ClassName'
 import { OfferingTeachers } from '@/components/academics/OfferingTeachers'
 import { Navigation } from '@/components/layout/Navigation'
+import { AdminLectureCard } from '@/components/lectures/AdminLectureCard'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Pagination } from '@/components/ui/Pagination'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -10,7 +11,8 @@ import { TextLink } from '@/components/ui/TextLink'
 import { getOfferingPage } from '@/lib/academics'
 import { readTeacherSearch } from '@/lib/accounts'
 import { requireAuth, requireRole } from '@/lib/auth'
-import { messages } from '@/lib/i18n'
+import { fillText, messages } from '@/lib/i18n'
+import { getAdminOfferingLectures } from '@/lib/lectures'
 import Link from 'next/link'
 
 export const metadata: Metadata = { title: messages.academics.pages.offeringPage }
@@ -25,9 +27,17 @@ export default async function OfferingPage({ params, searchParams }: Props) {
   requireRole(user, ['ADMIN'])
 
   const search = await readTeacherSearch()
-  const offering = await getOfferingPage((await params).id, await searchParams, search)
+  const query = await searchParams
+  const offering = await getOfferingPage((await params).id, query, search)
   if (!offering) notFound()
   const { id, subject, semester, year, classes, students, page, pages } = offering
+  const { lectures, counts } = await getAdminOfferingLectures(id, students.map((student) => student.id), query)
+  // Each list keeps its page when the other one is turned
+  const href = (students: number, ofLectures: number) =>
+    `/admin/offerings/${id}?${new URLSearchParams({
+      page: String(students),
+      ...(ofLectures > 1 && { lectures: String(ofLectures) }),
+    })}`
   const texts = messages.academics
 
   return (
@@ -88,12 +98,25 @@ export default async function OfferingPage({ params, searchParams }: Props) {
                 <span className="flex min-w-0 flex-col">
                   <span className="font-bold">{student.name}</span>
                   <span className="text-sm text-muted">{student.className}</span>
+                  <span className="text-sm">{fillText(messages.lectures.totals, counts[student.id])}</span>
                 </span>
                 {!student.active && <StatusBadge tone="neutral">{texts.inactive}</StatusBadge>}
               </li>
             ))}
           </ul>
-          <Pagination page={page} pages={pages} href={(number) => `/admin/offerings/${id}?page=${number}`} />
+          <Pagination page={page} pages={pages} href={(number) => href(number, lectures.page)} />
+        </section>
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl font-bold">{messages.lectures.page.lectures}</h2>
+          {lectures.items.length === 0 && <p className="text-muted">{messages.lectures.noLectures}</p>}
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {lectures.items.map((lecture) => (
+              <li key={lecture.id}>
+                <AdminLectureCard lecture={lecture} />
+              </li>
+            ))}
+          </ul>
+          <Pagination page={lectures.page} pages={lectures.pages} href={(number) => href(page, number)} />
         </section>
       </main>
     </>

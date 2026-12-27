@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { closeLecturesAction, restoreLectureAction } from '@/app/actions/lectures'
 import { useChange } from '@/components/academics/use-change'
+import { mayLose } from '@/components/bulk-save/use-leave-guard'
 import { WarningDialog } from '@/components/academics/WarningDialog'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
@@ -28,6 +29,8 @@ export function LectureActions({ lecture }: { lecture: ShownLecture }) {
   const { status } = lecture
 
   function ask(next: Asked) {
+    // A cancelled lecture and a mistake have no attendance form, so unsaved choices below would be gone
+    if (!mayLose(texts.new.dropChoices)) return
     closing.back()
     restoring.back()
     setAsked(next)
