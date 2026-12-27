@@ -56,7 +56,7 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
           const response = await page.request.get(path, { headers: extra })
           const body = await response.text()
           if (who !== 'ADMIN') {
-            const leaked = [other.fullName, ids.className, ids.subjectName, ids.studentName, ...phoneNumbers].filter((value) => body.includes(value))
+            const leaked = [other.fullName, ids.className, ids.subjectName, ids.studentName, ids.questionText, ...phoneNumbers].filter((value) => body.includes(value))
             expect(leaked, 'data that only admin may see').toEqual([])
           }
           const hmacs = await db.user.findMany({ select: { idNumberHmac: true } })

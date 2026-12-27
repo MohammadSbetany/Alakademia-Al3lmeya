@@ -317,7 +317,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: counts per difficulty; stopped subjects; cards with all parts of 2.4, "مخفي", "سبق استخدامه"; search not in the URL; wrong URL values ignored; both empty texts; wrong subject is "الصفحة غير موجودة"
   - _Requirements: 2.1, 2.2, 2.4, 2.6, 2.7, 2.8, 13.7, 13.8_
 
-- [ ] 30. Build the question form and the question page
+- [x] 30. Build the question form and the question page
   - `QuestionForm` for the bank, an exam and a correction. "إضافة سؤال" opens it in the bank.
   - Files: `src/components/question-bank/QuestionForm.tsx`, `src/app/admin/question-bank/[subjectId]/page.tsx`, `src/app/admin/question-bank/[subjectId]/questions/[id]/page.tsx`, `tests/unit/components/question-form.test.tsx`, `tests/integration/question-bank/pages.test.ts`
   - Tests: medium chosen and no correct answer; errors keep the values; twin and saved version shown above the values; "إضافة السؤال"; lost connection; after an edit the list of exams with links; versions with person, time and "صُحّح في امتحان فقط"; hide and show with confirmation

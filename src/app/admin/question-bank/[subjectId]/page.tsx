@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Navigation } from '@/components/layout/Navigation'
@@ -25,7 +26,7 @@ export default async function QuestionBankPage({ params, searchParams }: Props) 
   return (
     <>
       <Navigation user={user} />
-      <BankContent area="admin" search={search} data={data} />
+      <BankContent area="admin" search={search} newId={randomUUID()} data={data} />
     </>
   )
 }

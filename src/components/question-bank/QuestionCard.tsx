@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { StatusBadge } from '@/components/ui/StatusBadge'
+import { TextLink } from '@/components/ui/TextLink'
 import { messages } from '@/lib/i18n'
 import type { ExamUse } from '@/lib/question-bank'
 import { QuestionText } from './QuestionText'
@@ -21,6 +22,8 @@ type Props = {
   /** 2.7: the exams that the viewer may open */
   uses?: ExamUse[]
   usedElsewhere?: boolean
+  /** Makes each exam of `uses` a link */
+  examHref?: (examId: string) => string
   children?: ReactNode
 }
 
@@ -31,7 +34,7 @@ export function examLabel({ type, name, semester, year }: ExamUse): string {
 }
 
 /** A question with its correct answer, so only for admin and the teachers of the subject */
-export function QuestionCard({ question, uses = [], usedElsewhere = false, children }: Props) {
+export function QuestionCard({ question, uses = [], usedElsewhere = false, examHref, children }: Props) {
   const textId = useId()
   const { text, options, optionKeys, correctKey, difficulty, hidden } = question
   const all = [text, ...options]
@@ -67,7 +70,9 @@ export function QuestionCard({ question, uses = [], usedElsewhere = false, child
       {uses.length > 0 && (
         <ul aria-label={texts.used} className="text-sm text-muted">
           {uses.map((use) => (
-            <li key={use.examId}>{examLabel(use)}</li>
+            <li key={use.examId}>
+              {examHref ? <TextLink href={examHref(use.examId)}>{examLabel(use)}</TextLink> : examLabel(use)}
+            </li>
           ))}
         </ul>
       )}

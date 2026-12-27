@@ -325,6 +325,10 @@ export const messages = {
     count: 'عدد الأسئلة: {count}',
     toBanks: 'كل بنوك الأسئلة',
     open: 'فتح السؤال',
+    question: 'السؤال',
+    saved: 'تم حفظ السؤال',
+    versions: 'نسخ السؤال',
+    version: 'النسخة {number}',
   },
   academics: {
     // Errors: refused for data protection, without a way to continue

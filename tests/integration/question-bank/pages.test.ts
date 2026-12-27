@@ -5,9 +5,10 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { searchQuestionsAction } from '@/app/actions/question-bank'
 import BanksPage from '@/app/admin/question-bank/page'
 import BankPage from '@/app/admin/question-bank/[subjectId]/page'
+import QuestionPage from '@/app/admin/question-bank/[subjectId]/questions/[id]/page'
 import { db } from '@/lib/db'
-import { messages } from '@/lib/i18n'
-import { content, newExam, newQuestion, publish, putIn, school, T, type School } from '../exams/world'
+import { formatDateTime, messages } from '@/lib/i18n'
+import { content, newExam, newQuestion, newVersion, publish, putIn, school, T, type School } from '../exams/world'
 import { itIsOnlyForAdmins, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { formData } from '../setup/people'
@@ -114,5 +115,43 @@ describe('the bank of a subject', () => {
 
   it.each(['x', randomUUID()])('shows "not found" for %s (13.7)', async (id) => {
     await expect(open(id)).rejects.toMatchObject(notFound)
+  })
+})
+
+describe('the page of a question', () => {
+  const show = (subjectId: string, id: string) => () => QuestionPage({ params: Promise.resolve({ subjectId, id }) })
+  let question: string
+  let exam: string
+
+  beforeAll(async () => {
+    question = await newQuestion(s, content('سؤال بنسخ'))
+    exam = await newExam(s.offeringId, { name: 'امتحان النسخ' })
+    await putIn(exam, question)
+    await db.user.update({ where: { id: s.admin }, data: { fullName: 'مدير الحافظ' } })
+    await newVersion(s, question, content('سؤال بنسخة ثانية'))
+    await newVersion(s, question, content('تصحيح للامتحان فقط'), exam)
+  })
+
+  itIsOnlyForAdmins(() => show(s.subjectId, question)())
+
+  it('has every version with the person and the time, and the exams with the question (4.2)', async () => {
+    const html = renderToStaticMarkup(await show(s.subjectId, question)())
+    const versions = html.split('<details').slice(1)
+    expect(versions).toHaveLength(3)
+    for (const part of ['مدير الحافظ', formatDateTime(T('09-01T08:00')), 'تصحيح للامتحان فقط', messages.examsNew.onlyInExam]) {
+      expect(versions[0]).toContain(part)
+    }
+    expect(versions[1]).not.toContain(messages.examsNew.onlyInExam)
+    expect(versions[2]).toContain('سؤال بنسخ')
+    expect(html).toContain(`href="/admin/exams/${exam}"`)
+    expect(findSecrets(html)).toEqual([])
+  })
+
+  it('shows "not found" for a wrong ID, and for a question of another subject (13.7)', async () => {
+    for (const [subjectId, id] of [
+      [empty.subjectId, question], [s.subjectId, randomUUID()], [s.subjectId, 'x'], ['x', question],
+    ]) {
+      await expect(show(subjectId, id)()).rejects.toMatchObject(notFound)
+    }
   })
 })

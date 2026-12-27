@@ -1,7 +1,8 @@
-import { createHmac } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import type { TestInfo } from '@playwright/test'
 import { PrismaClient, type Role } from '../../src/generated/prisma/client'
+import { questionKeys } from '../../src/lib/question-bank/text'
 import type { Account } from './accounts'
 import { e2eDatabase, e2eEnv } from './env'
 
@@ -41,6 +42,23 @@ export async function insertAccount(person: Account, role: Role = 'STUDENT'): Pr
     },
     select: { id: true },
   })
+  return id
+}
+
+/** A question of the bank with its first version. A version and its answer belong together */
+async function insertQuestion(subjectId: string, addedById: string, text: string): Promise<string> {
+  const id = randomUUID()
+  const content = { text, options: ['الخيار الأول', 'الخيار الثاني', 'الخيار الثالث', 'الخيار الرابع'] }
+  const keys = questionKeys(content)
+  const createdAt = new Date()
+  const version = { questionId: id, number: 1 }
+  await db.$transaction([
+    db.question.create({ data: { id, subjectId, version: 1, addedById, createdAt, ...keys } }),
+    db.questionVersion.create({
+      data: { ...version, ...content, ...keys, optionKeys: [1, 2, 3, 4], savedById: addedById, createdAt },
+    }),
+    db.answerKey.create({ data: { ...version, correctKey: 2, difficulty: 'MEDIUM' } }),
+  ])
   return id
 }
 
@@ -86,5 +104,10 @@ export async function insertClass(testInfo: TestInfo, group: number) {
       startedOn, startActionId,
     },
   })
-  return { year, klass, offering, student, className, subjectName, studentName: person.fullName, subject: subjectId }
+  const questionText = `سؤال فحص ${code}`
+  const question = await insertQuestion(subjectId, student, questionText)
+  return {
+    year, klass, offering, student, className, subjectName, studentName: person.fullName, subject: subjectId, question,
+    questionText,
+  }
 }

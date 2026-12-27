@@ -3,18 +3,21 @@ import { Pagination } from '@/components/ui/Pagination'
 import { TextLink } from '@/components/ui/TextLink'
 import { fillText, messages } from '@/lib/i18n'
 import { bankPath, type getBankPage } from '@/lib/question-bank'
+import { AddQuestion } from './AddQuestion'
 import { BankFilters } from './BankFilters'
 import { QuestionCard } from './QuestionCard'
 
 type Props = {
   area: 'admin' | 'teacher'
   search: string
+  /** For the next new question */
+  newId: string
   data: NonNullable<Awaited<ReturnType<typeof getBankPage>>>
 }
 
 const texts = messages.questionBank
 
-export function BankContent({ area, search, data }: Props) {
+export function BankContent({ area, search, newId, data }: Props) {
   const { bank, view, rows, total, pages, empty } = data
   const base = `/${area}/question-bank`
 
@@ -27,6 +30,7 @@ export function BankContent({ area, search, data }: Props) {
         <h1 className="text-2xl font-bold">{texts.title}</h1>
         <p className="wrap-anywhere text-muted">{bank.name}</p>
       </div>
+      <AddQuestion key={bank.id} base={base} subjectId={bank.id} newId={newId} />
       {empty ? (
         <p className="rounded-xl border border-line bg-surface p-5">{texts.empty}</p>
       ) : (
