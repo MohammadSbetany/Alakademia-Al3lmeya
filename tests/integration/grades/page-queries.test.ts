@@ -197,9 +197,9 @@ describe('the release page', () => {
       offerings: [{ offeringId, ready: row.ready.map((x) => x.enrollmentId) }], confirmed,
     })))
     expect(await find({ ready: true })).toEqual([])
-    await saved(fillWithZero(asAdmin(s.admin), {
-      offeringId, missing: Object.fromEntries(row.notReady.map((x) => [x.enrollmentId, x.missing.map((p) => p.key)])),
-    }))
+    await saved(insist((confirmed) => fillWithZero(asAdmin(s.admin), {
+      offeringId, missing: Object.fromEntries(row.notReady.map((x) => [x.enrollmentId, x.missing.map((p) => p.key)])), confirmed,
+    })))
     expect((await find({ ready: true }))[0]).toMatchObject({ released: 2, notReady: [], ready: [{ enrollmentId: missing.e[KEY] }] })
   })
 })
