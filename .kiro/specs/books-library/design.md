@@ -325,8 +325,8 @@ Added to `src/lib/config/env.ts`:
 | Variable | Value |
 |----------|-------|
 | `STORAGE_DRIVER` | `local` or `s3`. Required in production; `local` otherwise |
-| `STORAGE_LOCAL_DIR` | Folder of the local driver. Default `.storage`, which is added to `.gitignore`. In production it must be set, because the folder of the app is replaced at each deployment |
-| `S3_ENDPOINT` | `https://…`; `http://` only for `localhost` and `127.0.0.1` |
+| `STORAGE_LOCAL_DIR` | Folder of the local driver. Default `.storage`, which is added to `.gitignore`. In production it must be set, as a full path, because the folder of the app is replaced at each deployment. A folder inside `public/` or `.next/` is refused, because Next.js serves these files |
+| `S3_ENDPOINT` | `https://…`; `http://` only for `localhost` and `127.0.0.1`. No login, `?` or `#` in it |
 | `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Required when the driver is `s3` |
 
 `validateEnvOrExit()` already stops the start and names the variable without its value (12.3). The start does not contact the storage: the site must also start while the storage is down (12.8). The deployment guide has one command that writes, reads and removes a test file.

@@ -14,6 +14,8 @@ export async function startBuiltServer(env: Record<string, string> = {}) {
       NODE_ENV: 'production',
       TRUSTED_IP_HEADER: 'x-real-ip',
       NEXT_TELEMETRY_DISABLED: '1',
+      // STORAGE_LOCAL_DIR is the temporary folder of each-file.ts
+      STORAGE_DRIVER: 'local',
       ...env,
     },
   })

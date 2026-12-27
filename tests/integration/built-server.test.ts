@@ -237,6 +237,7 @@ describe('the files for the browser', () => {
     const serverOnly = [
       'HMAC_SECRET', 'DATABASE_URL', 'TRUSTED_IP_HEADER', 'postgresql://', 'createHmac', 'Prisma',
       'idNumberHmac', 'id_number_hmac', 'tokenHash', 'pg_advisory',
+      'STORAGE_LOCAL_DIR', 'S3_ENDPOINT', 'S3_SECRET_ACCESS_KEY',
       'rate_limit_locks', 'login_rate_limited', 'phone-id:',
     ]
     expect(serverOnly.filter((text) => code.includes(text))).toEqual([])

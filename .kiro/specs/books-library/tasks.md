@@ -65,7 +65,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 **Model:** Opus. **Design:** §6, §10.3.
 
-- [ ] 1. Add the storage settings
+- [x] 1. Add the storage settings
   - Add `STORAGE_DRIVER`, `STORAGE_LOCAL_DIR` and the five `S3_*` values of §6.2 to the checked environment, with getters. Production requires the driver, and the folder for the local driver. `s3` requires all five values. `http://` only for `localhost` and `127.0.0.1`.
   - Production builds started by tests now need these settings: give `tests/e2e/env.ts` and `startBuiltServer` a local driver with a temporary folder. `each-file.ts` sets `STORAGE_LOCAL_DIR` to a temporary folder.
   - `.env.example` gets only these lines, with empty values: `STORAGE_DRIVER=`, `STORAGE_LOCAL_DIR=`, `S3_ENDPOINT=`, `S3_REGION=`, `S3_BUCKET=`, `S3_ACCESS_KEY_ID=`, `S3_SECRET_ACCESS_KEY=`, each with a comment that says "leave empty on your own computer".
