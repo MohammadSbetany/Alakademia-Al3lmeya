@@ -9,7 +9,7 @@ export function Navigation({ user }: { user: CurrentUser }) {
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto grid max-w-5xl grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-3 sm:grid-cols-[1fr_auto_auto] sm:gap-x-6 sm:pb-0">
-        <p className="flex items-center gap-2 font-bold text-primary sm:pb-3">
+        <p className="flex items-center gap-2 font-bold sm:pb-3">
           <Logo className="h-9" />
           {messages.app.name}
         </p>
