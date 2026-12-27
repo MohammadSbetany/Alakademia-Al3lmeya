@@ -200,7 +200,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: standard tests; an old version; a request that changes nothing writes no entry; the first edition gets no start year; a moved start year; the classes for a replacement, a new edition and a move; no file or edition is ever removed; title of 100 and 101 characters
   - _Requirements: 1.8, 4.7, 4.8, 4.10, 4.11, 4.12, 13.1, 13.2, 13.3, 13.6_
 
-- [ ] 17. Add the Server Actions for publishing and changes
+- [x] 17. Add the Server Actions for publishing and changes
   - `previewBookChange`, `publishBook`, `restoreBookFile`, `updateBookEdition`, `setBookEditionHidden`, all with `authorizeChange(['ADMIN'])` and Zod. The person and the address come from the session.
   - Files: `src/app/actions/books.ts`, `tests/integration/books/actions.test.ts`
   - Tests: every action of `books.ts` as teacher, student, visitor and deactivated admin; extra fields and IDs that are no UUID; the preview changes nothing
