@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { assignTeacherAction, endAssignmentAction, searchTeachersAction } from '@/app/actions/offerings'
+import { ActionForm } from '@/components/ui/ActionForm'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
@@ -94,7 +95,7 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
 
       <section className="flex max-w-xl flex-col gap-4 rounded-xl border border-line bg-surface p-4">
         <h2 className="text-xl font-bold">{texts.new.assignTeacher}</h2>
-        <form action={searchTeachersAction} className="flex flex-col gap-3">
+        <ActionForm action={searchTeachersAction} className="flex flex-col gap-3">
           <input type="hidden" name="offeringId" value={id} />
           <Input key={search} label={texts.pages.teacherSearch} name="search" type="search" defaultValue={search} />
           <div className="flex flex-wrap gap-2">
@@ -107,7 +108,7 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
               </Button>
             )}
           </div>
-        </form>
+        </ActionForm>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <fieldset className="flex flex-col gap-2">
             <legend className="font-bold">{texts.pages.chooseTeacher}</legend>

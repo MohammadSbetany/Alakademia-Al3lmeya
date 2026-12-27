@@ -1,4 +1,5 @@
 import { searchAccounts } from '@/app/actions/account-management'
+import { ActionForm } from '@/components/ui/ActionForm'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -14,7 +15,7 @@ export function AccountFilters({ search, view }: { search: string; view: ListVie
   const filtered = Boolean(search || view.role || view.status)
 
   return (
-    <form
+    <ActionForm
       // New fields after each search, because a <select> does not follow a new defaultValue
       key={[search, view.role, view.status].join('|')}
       action={searchAccounts}
@@ -32,6 +33,6 @@ export function AccountFilters({ search, view }: { search: string; view: ListVie
           </Button>
         )}
       </div>
-    </form>
+    </ActionForm>
   )
 }

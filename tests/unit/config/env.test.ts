@@ -94,6 +94,25 @@ describe('PRACTICE_EXAMS_PER_DAY', () => {
   })
 })
 
+// 1.15: a small number would lock out an exam
+describe.each([
+  ['LIMIT_SESSION_PER_MINUTE', 300, 600],
+  ['LIMIT_VISITORS_PER_MINUTE', 1500, 3000],
+])('%s', (name, least, normal) => {
+  it('has a normal value, and accepts the smallest and the largest one', () => {
+    const cases = [[undefined, normal], ['', normal], [String(least), least], ['9999999', 9999999]]
+    for (const [value, expected] of cases) {
+      expect(parseEnv({ ...valid, [name]: value })).toMatchObject({ success: true, data: { [name]: expected } })
+    }
+  })
+
+  it.each([String(least - 1), '0', '-600', '600.5', '1e4', ' 6000', '6000 ', '10000000', 'many'])('refuses %j', (value) => {
+    const error = errorFor({ ...valid, [name]: value })
+    expect(error).toContain(`${name} must be a whole number from ${least} to 9999999`)
+    expect(error.match(new RegExp(name, 'g'))).toHaveLength(1)
+  })
+})
+
 describe('the storage settings', () => {
   const s3 = {
     ...valid,
