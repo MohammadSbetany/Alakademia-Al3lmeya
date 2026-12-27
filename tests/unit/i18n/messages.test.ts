@@ -29,6 +29,18 @@ describe('error messages', () => {
   })
 })
 
+describe('the texts of foundation-auth', () => {
+  it('has every quoted text, exactly', () => {
+    const requirements = readFileSync(join(root, '.kiro/specs/foundation-auth/requirements.md'), 'utf8')
+    const quoted = [...requirements.matchAll(/"([^"\n]+)"/g)].map(([, text]) => text).filter((text) => /\p{Script=Arabic}/u.test(text))
+    const collect = (value: unknown): string[] =>
+      typeof value === 'string' ? [value] : Object.values(value as object).flatMap(collect)
+    const all = collect(messages)
+    expect(new Set(quoted).size).toBeGreaterThan(10)
+    expect(quoted.filter((text) => !all.includes(text))).toEqual([])
+  })
+})
+
 const lectureRequirements = readFileSync(join(root, '.kiro/specs/lectures-attendance/requirements.md'), 'utf8')
 /** W19 to W26, as the messages write them */
 const LECTURE_WARNINGS = Object.fromEntries(

@@ -38,7 +38,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 1.2 THE system SHALL configure Prisma ORM with PostgreSQL 16+ connection
 
-1.3 THE system SHALL establish the folder structure: src/app/, src/lib/, src/components/, src/types/, prisma/, tests/unit/, tests/integration/, tests/e2e/
+1.3 THE system SHALL establish the folder structure: src/app/, src/lib/, src/components/, prisma/, tests/unit/, tests/integration/, tests/e2e/. Shared types stay beside the code of their domain in src/lib/, so there is no src/types/
 
 1.4 THE system SHALL include package.json with core dependencies: Next.js 16.5.3, TypeScript 7.1.2, Prisma 7.10.1 (with @prisma/adapter-pg), Tailwind CSS 4.3.5, Zod 4.6.7, Vitest 5.1.2, Playwright 1.66.1
 
@@ -74,7 +74,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 2.9 THE system SHALL create indexes on LoginAttempt: (phoneNumber, attemptedAt), (phoneNumber, idNumberHmac, attemptedAt), (idNumberHmac, attemptedAt), (ipAddress, attemptedAt)
 
-2.10 THE system SHALL store every date and time column as timestamptz, in UTC
+2.10 THE system SHALL store every moment as timestamptz, in UTC. Only calendar days and the clock times of lectures, which came with later specs, have no time zone (`date` and `time`): they mean the day and the clock in Hebron
 
 2.11 THE system SHALL compute idNumberHmac using HMAC-SHA256 with a secret key from HMAC_SECRET environment variable
 
@@ -484,11 +484,11 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 20.3 WHEN a student logs in successfully, THE system SHALL redirect to /student/dashboard
 
-20.4 THE admin dashboard SHALL display: navigation to account management, placeholder content, and a logout button
+20.4 THE admin dashboard SHALL display: a welcome message, a link to account management, the links and lists that later specs add, and a logout button
 
-20.5 THE teacher dashboard SHALL display: welcome message, placeholder content, and a logout button
+20.5 THE teacher dashboard SHALL display: a welcome message, the links and lists that later specs add, and a logout button
 
-20.6 THE student dashboard SHALL display: welcome message, placeholder content, and a logout button
+20.6 THE student dashboard SHALL display: a welcome message, the links and lists that later specs add, and a logout button
 
 20.7 THE system SHALL enforce authorization on each dashboard page so that only the correct role can access it
 
