@@ -271,7 +271,7 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: W16 appears, also from a cancelled lecture; not for a cleared status or another class
   - _Requirements: 12.10_
 
-- [ ] 30. Test the list with random actions (needs AS 21 to 23, 28 to 30, 37)
+- [x] 30. Test the list with random actions (needs AS 21 to 23, 28 to 30, 37)
   - Prototype: `tests/random-lists.test.ts`, `tests/reference.ts`
   - Files: `tests/integration/lectures/reference.ts`, `random-lists.test.ts`, `list.test.ts`, `parallel.test.ts`
   - Tests: 4 seeds by default, the number can be set; equal to the second implementation; the cases of task 4 again with real operations; 30 rounds of saving against leaving and transfer: a recorded status stays

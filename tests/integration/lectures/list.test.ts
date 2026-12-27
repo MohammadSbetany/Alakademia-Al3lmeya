@@ -1,9 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { EndKind } from '@/generated/prisma/client'
-import { db } from '@/lib/db'
-import { klass, member, user, year, type TestClass } from '../academics/world'
 import {
-  classesOf, endEnrollment, lecture, list, markAsMistake, moveEnrollment, onDays, plannedList, record, reopenEnrollment,
+  addStudents, endEnrollment as endSubject, endMembership, markAddedByMistake, recordYearResult, removeClassSubject,
+  transferStudent, undoEnrollment, undoMembership,
+} from '@/lib/academics'
+import { db } from '@/lib/db'
+import { at, insist, klass, member, saved, user, year, type TestClass } from '../academics/world'
+import {
+  classesOf, endEnrollment, lecture, list, markAsMistake, moveEnrollment, mark, onDays, plannedList, record,
+  reopenEnrollment, save,
 } from './world'
 
 let y: string
@@ -224,4 +229,92 @@ it('gives only one student when it is asked for one, with the same rows', async 
     expect(await list(one.id, id)).toEqual(all.filter((row) => row.studentId === id))
   }
   expect(await list(one.id, await user('STUDENT'))).toEqual([])
+})
+
+describe('with the real operations', () => {
+  const DAYS = ['2030-10-09', '2030-10-10', '2030-10-11', '2030-10-20']
+  const TRANSFER = '2030-10-10'
+  let admin: string
+  beforeAll(async () => {
+    admin = await user('ADMIN')
+  })
+  const now = (day = '2030-10-25') => at(admin, day)
+
+  /** Class A with the student since September 1, and one lecture on each of DAYS */
+  async function added(subject: string) {
+    const c = await klass(y, 1, [`${subject}@1`])
+    const student = await user('STUDENT')
+    const input = { classId: c.id, studentIds: [student], offeringIds: c.all, startedOn: START }
+    await saved(insist((confirmed) => addStudents(now(), { ...input, confirmed })))
+    const { id: membershipId } = await db.classMembership.findFirstOrThrow({ where: { studentId: student } })
+    const { id: enrollmentId } = await db.enrollment.findFirstOrThrow({ where: { studentId: student } })
+    return { c, student, membershipId, enrollmentId, lectures: await onDays(c.all[0], ...DAYS) }
+  }
+  const transfer = async (membershipId: string, to: TestClass, date = TRANSFER, today?: string) =>
+    (await saved(insist((confirmed) =>
+      transferStudent(now(today), { membershipId, classId: to.id, offeringIds: to.all, date, confirmed })
+    ))).membershipId
+  const undo = (membershipId: string, today?: string) =>
+    saved(insist((confirmed) => undoMembership(now(today), { membershipId, confirmed })))
+  const mistake = (membershipId: string, today?: string) =>
+    saved(insist((confirmed) => markAddedByMistake(now(today), { membershipId, confirmed })))
+
+  it.each(['LEFT', 'REMOVED'] as const)('%s in a class and in one subject, and undone', async (kind) => {
+    const { c, student, membershipId, enrollmentId, lectures } = await added('ظ')
+    const ending = { kind, reason: 'x', endedOn: TRANSFER }
+    await saved(endMembership(now(), { membershipId, ...ending }))
+    expect(await letters(lectures, student, c)).toBe('AA--')
+    await undo(membershipId)
+    expect(await letters(lectures, student, c)).toBe('AAAA')
+    await saved(insist((confirmed) => endSubject(now(), { enrollmentId, ...ending, confirmed })))
+    expect(await letters(lectures, student, c)).toBe('AA--')
+    await saved(insist((confirmed) => undoEnrollment(now(), { enrollmentId, confirmed })))
+    expect(await letters(lectures, student, c)).toBe('AAAA')
+  })
+
+  it('a subject that is removed from the class, and a year result', async () => {
+    const { c, student, membershipId, lectures } = await added('ع')
+    await saved(insist((confirmed) =>
+      recordYearResult(now('2030-10-09'), { memberships: [{ id: membershipId }], result: 'PASSED', confirmed })
+    ))
+    expect(await letters(lectures, student, c)).toBe('AAAA') // 5.3
+    const other = await added('ع')
+    const { id: classSubjectId } = await db.classSubject.findFirstOrThrow({ where: { classId: other.c.id } })
+    await saved(insist((confirmed) => removeClassSubject(now(TRANSFER), { classSubjectId, confirmed })))
+    expect(await letters(other.lectures, other.student, other.c)).toBe('AA--')
+  })
+
+  it('a transfer to another offering of the subject, with attendance that was recorded before it was saved', async () => {
+    const { c, student, membershipId, lectures } = await added('غ')
+    const next = await klass(y, 1, ['غ@1'])
+    const there = await onDays(next.all[0], ...DAYS)
+    await saved(save(lectures[2], { id: admin, role: 'ADMIN' }, [mark(student, 'PRESENT')]))
+    await transfer(membershipId, next)
+    expect(await letters(lectures, student, c, next)).toBe('A-A-') // 5.11: it stays with the old class
+    expect(await letters(there, student, c, next)).toBe('-BBB')
+    expect(await list(there[2].id)).toMatchObject([{ status: null, listed: true }])
+  })
+
+  it('a transfer with the same offering, undone, and then its class was a mistake', async () => {
+    const { c, student, membershipId, lectures } = await added('ف')
+    const next = await sharing('ف', c.all[0])
+    const nextId = await transfer(membershipId, next, TRANSFER, '2030-10-12')
+    expect(await letters(lectures, student, c, next)).toBe('ABBB')
+    await undo(membershipId, '2030-10-15')
+    expect(await letters(lectures, student, c, next)).toBe('ABBA')
+    await mistake(nextId, '2030-10-16')
+    expect(await letters(lectures, student, c, next)).toBe('AAAA') // No gap
+  })
+
+  it('a class that is a mistake while the student is in it, and undone', async () => {
+    const { c, student, membershipId, lectures } = await added('ق')
+    const next = await sharing('ق', c.all[0])
+    const nextId = await transfer(membershipId, next)
+    await saved(save(lectures[2], { id: admin, role: 'ADMIN' }, [mark(student, 'ABSENT')]))
+    await mistake(nextId)
+    expect(await letters(lectures, student, c, next)).toBe('A---') // 5.7: also not the recorded one
+    await undo(nextId)
+    expect(await letters(lectures, student, c, next)).toBe('ABBB')
+    expect(await list(lectures[2].id)).toMatchObject([{ status: 'ABSENT', listed: true }])
+  })
 })

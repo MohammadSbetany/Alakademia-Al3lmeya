@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { endAssignment, type Outcome } from '@/lib/academics'
+import { endAssignment, endMembership, transferStudent, type Outcome } from '@/lib/academics'
 import { deactivateAccount } from '@/lib/accounts'
 import { db } from '@/lib/db'
 import { closeLectures, createLectures, updateLectures, type SaveResult } from '@/lib/lectures'
-import { at, codes, klass, member, tally, user, year } from '../academics/world'
-import { lecture, mark, save, teach, type Recorder, type TestLecture } from './world'
+import { at, codes, insist, klass, member, tally, user, year } from '../academics/world'
+import { lecture, list, mark, save, teach, type Recorder, type TestLecture } from './world'
 
-// Requests that arrive at the same moment. The rounds against leaving and transfer are in task 30
+// Requests that arrive at the same moment
 
 const ROUNDS = 30
 const START = '2030-09-01'
@@ -158,6 +158,59 @@ describe('saving while an account is deactivated or an assignment ends', () => {
       await done(l)
     }
   }, 60_000)
+})
+
+describe('saving while a student leaves or moves', () => {
+  const BEFORE = '2030-10-01' // So the student is not on the list of DAY any more
+  type Student = { membershipId: string; offeringId: string }
+  const leave = ({ membershipId }: Student) =>
+    endMembership(at(admin, DAY), { membershipId, kind: 'LEFT', reason: 'x', endedOn: BEFORE })
+  const transfer = async ({ membershipId, offeringId }: Student, shared: boolean) => {
+    const { subject } = await db.offering.findUniqueOrThrow({ where: { id: offeringId }, include: { subject: true } })
+    const key = `${subject.name}@1`
+    const next = await klass(y, 1, [key], shared ? { [key]: offeringId } : {})
+    return () => insist((confirmed) =>
+      transferStudent(at(admin, DAY), { membershipId, classId: next.id, offeringIds: next.all, date: BEFORE, confirmed }))
+  }
+
+  it.each<[string, boolean, (s: Student) => Promise<() => Promise<Outcome<unknown>>>]>([
+    ['leaves', false, async (s) => () => leave(s)],
+    ['moves to another offering', false, (s) => transfer(s, false)],
+    ['moves with the same offering', true, (s) => transfer(s, true)],
+  ])('keeps a status that was first when a student %s, and always saves the others', async (_, staysOnList, prepare) => {
+    const { ids, offeringId, next, done } = await room(2, t1)
+    const { classId } = await db.classSubject.findFirstOrThrow({ where: { offeringId } })
+    let first = 0
+    for (let round = 0; round < ROUNDS; round++) {
+      const l = await next()
+      const s = await user('STUDENT')
+      const { id: membershipId } = await member(s, { id: classId, name: '', o: {}, all: [offeringId] }, [offeringId], START)
+      const change = await prepare({ membershipId, offeringId })
+      const run = [() => save(l, t1, [...ids, s].map((id) => mark(id, 'PRESENT'))), change]
+      // Each of them starts first in half of the rounds
+      const answers = await Promise.all((round % 2 ? run : [...run].reverse()).map((start) => start()))
+      const [saving, changing] = (round % 2 ? answers : [...answers].reverse()) as [Outcome<SaveResult>, Outcome<unknown>]
+
+      expect(codes(changing)).toBe('saved')
+      const notInList = saving.success && saving.data.saved ? saving.data.notInList : -1
+      expect(staysOnList ? [0] : [0, 1]).toContain(notInList)
+      const expected = [...ids, ...(notInList === 0 ? [s] : [])].sort()
+      expect(await stored(l)).toEqual(Object.fromEntries(expected.map((id) => [id, 'PRESENT'])))
+      // 5.4: whoever has a status is on the list, once, whatever was saved after it
+      const rows = await list(l.id)
+      expect(rows.map((row) => row.studentId).sort()).toEqual(expected)
+      expect(rows.every((row) => row.status === 'PRESENT')).toBe(true)
+      expect(rows.find((row) => row.studentId === s)?.listed).toBe(notInList === 0 ? staysOnList : undefined)
+      first += 1 - notInList
+      await done(l)
+      // The next round has a list without this student
+      if (staysOnList) {
+        const { id } = await db.classMembership.findFirstOrThrow({ where: { studentId: s, endedOn: null } })
+        expect(codes(await leave({ membershipId: id, offeringId }))).toBe('saved')
+      }
+    }
+    console.log(`the status was saved in ${first} of ${ROUNDS} rounds`)
+  }, 90_000)
 })
 
 describe('the end of an hour', () => {
