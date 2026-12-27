@@ -328,17 +328,34 @@ it('saves nothing without its audit entries', async () => {
   await failsWithItsAuditEntry(at(admin, TODAY), (ctx) => updateClass(ctx, { ...form, confirmed }))
 })
 
+// Two admins have the same page open (20.13)
+it('saves nothing when another admin has changed the class since the page was opened', async () => {
+  const c = await klass(thisYear, 1, [])
+  const shown = { name: c.name, academicYearId: thisYear, studyYear: 1 as const }
+  const save = (change: Change) =>
+    updateClass(at(admin, TODAY), { id: c.id, ...shown, ...change, shown, confirmed: [] })
+  expect(codes(await save({ studyYear: 2 }))).toBe('saved')
+  // The old page would bring the first study year back
+  expect(codes(await unchanged(() => save({ name: 'اسم من صفحة قديمة' })))).toBe('academics.staleData')
+  expect(codes(await unchanged(() => save({})))).toBe('academics.staleData')
+  // The same request twice is no mistake
+  expect(codes(await unchanged(() => save({ studyYear: 2 })))).toBe('saved')
+})
+
 describe('updateClassAction', () => {
-  const valid = () => ({ id: NOBODY, name: 'صف', academicYearId: thisYear, studyYear: 1, confirmed: [] })
+  const valid = () => {
+    const values = { name: 'صف', academicYearId: thisYear, studyYear: 1 }
+    return { id: NOBODY, ...values, shown: values, confirmed: [] }
+  }
   itIsAnAdminAction(updateClassAction, valid, [
     { id: 'x' }, { name: null }, { academicYearId: undefined }, { studyYear: 5 }, { confirmed: [5] },
-    { nextClassId: null },
+    { nextClassId: null }, { shown: undefined }, { shown: { name: 'صف' } },
   ])
 
   it('saves and refreshes the page', async () => {
     const c = await klass(thisYear, 1, [])
     await logInAs('ADMIN')
-    expect(codes(await updateClassAction({ ...valid(), id: c.id, name: 'من الموقع' }))).toBe('saved')
+    expect(codes(await updateClassAction({ ...valid(), id: c.id, name: 'من الموقع', shown: { ...valid().shown, name: c.name } }))).toBe('saved')
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 })

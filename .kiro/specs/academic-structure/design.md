@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** approved by the project manager, 2026-12-26. Requirements: [requirements.md](requirements.md) (252 criteria). Builds on [foundation-auth](../foundation-auth/design.md). Corrected on the same day after the decisions of §16, and compared with the code of `foundation-auth` after its task 21. §17 lists what that spec has not built yet.
+**Status:** approved by the project manager, 2026-12-26. Requirements: [requirements.md](requirements.md) (253 criteria). Builds on [foundation-auth](../foundation-auth/design.md). Corrected on the same day after the decisions of §16, and compared with the code of `foundation-auth` after its task 21. §17 lists what that spec has not built yet.
 
 Numbers such as 13.3 are criteria of the requirements. "§6" is a section of this document. Code blocks were type-checked and run on PostgreSQL 16 with Prisma 7.10.1, except where a block is marked as a sketch or as signatures. The files in `prototype/` include the corrections of §16 (P1, P3). Where they differ, this document is right.
 
@@ -864,9 +864,12 @@ type YearDates = {
 type NewClassSubject = { semester: Semester; subjectId: string; offeringId: string | null } // null: new offering
 type Single = { classId: string; offeringId: string; countedStudyYear?: StudyYear }
 
+type ClassValues = { name: string; academicYearId: string; studyYear: StudyYear }
+
 // Requirement 2
 export const createAcademicYear: Op<YearDates, { id: string }>
-export const updateAcademicYear: Op<YearDates & { id: string } & Confirmed> // W7
+// `shown`: what the page showed. Without it, a change of another admin could be undone by an old page (20.13)
+export const updateAcademicYear: Op<YearDates & { id: string; shown?: YearDates } & Confirmed> // W7
 // Requirement 3
 export const createSubject: Op<{ name: string }, { id: string }>
 export const updateSubject: Op<{ id: string; name?: string; stopped?: boolean }>
@@ -875,7 +878,7 @@ export const createClass: Op<
   { name: string; academicYearId: string; studyYear: StudyYear; subjects: NewClassSubject[] } & Confirmed, // W2 W3 W4
   { id: string }>
 export const updateClass: Op<
-  { id: string; name: string; academicYearId: string; studyYear: StudyYear } & Confirmed> // W6, W1 W8 per student
+  { id: string; shown?: ClassValues } & ClassValues & Confirmed> // W6, W1 W8 per student
 export const setNextClass: Op<{ id: string; nextClassId: string | null }>
 export const addClassSubject: Op<
   { classId: string; studentIds: string[] } & NewClassSubject & Confirmed, { refused: Refused[] }> // W2 W3 W4, W1 W8 W9
@@ -1635,7 +1638,7 @@ The prototype covers `addStudents`, `transferStudent`, `placeStudent`, `enrollIn
 
 ## 15. Requirements coverage
 
-Each entry: criterion → section. A script checked that all 252 criteria appear once and that every section exists.
+Each entry: criterion → section. A script checked that all 253 criteria appear once and that every section exists.
 
 | Requirement | Criterion → section |
 |---|---|
@@ -1658,7 +1661,7 @@ Each entry: criterion → section. A script checked that all 252 criteria appear
 | 17. Class Labels | 17.1 to 17.2 → 4; 17.3 → 8.2; 17.4 → 10.2, 11; 17.5 → 10.4 |
 | 18. Admin Pages | 18.1 to 18.5 → 10.1; 18.6 → 10.1; 18.7 → 10.1; 18.8 → 10.5; 18.9 → 10.6; 18.10 → 12; 18.11 → 10.6, 11 |
 | 19. Teacher and Student Pages | 19.1 to 19.4 → 10.2, 11; 19.5 → 11; 19.6 to 19.8 → 10.2; 19.9 → 11; 19.10 to 19.11 → 10.2; 19.12 to 19.13 → 10.2, 12; 19.14 → 11 |
-| 20. Permissions | 20.1 to 20.2 → 10.3, 11; 20.3 → 10.3, 11; 20.4 to 20.7 → 11; 20.8 → 9, 10.3, 11; 20.9 → 6.3; 20.10 → 7.1; 20.11 → 2.3, 6.2; 20.12 → 6.1, 10.3 |
+| 20. Permissions | 20.1 to 20.2 → 10.3, 11; 20.3 → 10.3, 11; 20.4 to 20.7 → 11; 20.8 → 9, 10.3, 11; 20.9 → 6.3; 20.10 → 7.1; 20.11 → 2.3, 6.2; 20.12 → 6.1, 10.3; 20.13 → 7.1 |
 | 21. Audit and Later Specs | 21.1 to 21.6 → 13; 21.7 → 9; 21.8 → 9; 21.9 → 2.1; 21.10 to 21.12 → 9; 21.13 → 2.2 |
 
 ## 16. Decisions

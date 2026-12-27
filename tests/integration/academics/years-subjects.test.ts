@@ -134,6 +134,20 @@ describe('createAcademicYear', () => {
 })
 
 describe('updateAcademicYear', () => {
+  // Two admins have the same page open (20.13)
+  it('saves nothing when another admin has changed the dates since the page was opened', async () => {
+    const id = await year(2080)
+    const shown = datesOf(2080)
+    const save = (dates: YearDates) => updateAcademicYear(today(), { id, ...dates, shown, confirmed: [] })
+    const changed = datesOf(2080, { semester1End: '2081-01-10' })
+    expect(codes(await save(changed))).toBe('saved')
+    // The old page would bring the first end of semester 1 back
+    const old = datesOf(2080, { endDate: '2081-07-05' })
+    expect(codes(await unchanged(() => save(old)))).toBe('academics.staleData')
+    // The same request twice is no mistake
+    expect(codes(await unchanged(() => save(changed)))).toBe('saved')
+  })
+
   const change = (id: string, dates: YearDates, confirmed: string[] = []) =>
     updateAcademicYear(today(), { id, ...dates, confirmed })
 
@@ -354,14 +368,14 @@ describe('Server Actions', () => {
   })
 
   describe('updateAcademicYearAction', () => {
-    const valid = () => ({ id: ID, ...datesOf(2074), confirmed: [] })
-    const wrong = [...badDates, { id: 'x' }, { confirmed: ['x'] }, { confirmed: undefined }]
+    const valid = () => ({ id: ID, ...datesOf(2074), shown: datesOf(2074), confirmed: [] })
+    const wrong = [...badDates, { id: 'x' }, { confirmed: ['x'] }, { confirmed: undefined }, { shown: undefined }]
     itIsAnAdminAction(updateAcademicYearAction, valid, wrong)
 
     it('saves and refreshes the page', async () => {
       const id = await year(2074)
       await logInAs('ADMIN')
-      const input = { id, ...datesOf(2074, { semester1End: '2075-01-10' }), confirmed: [] }
+      const input = { id, ...datesOf(2074, { semester1End: '2075-01-10' }), shown: datesOf(2074), confirmed: [] }
       expect(codes(await updateAcademicYearAction(input))).toBe('saved')
       expect(refresh).toHaveBeenCalledTimes(1)
     })
