@@ -87,8 +87,12 @@ alakademia-al3lmeya/
 │   │   ├── student/
 │   │   │   └── dashboard/
 │   │   │       └── page.tsx
+│   │   ├── not-found.tsx       # The 404 page
+│   │   ├── error.tsx           # Shown when a page fails
 │   │   ├── globals.css         # Tailwind import and theme
 │   │   └── layout.tsx          # Root layout with RTL setup
+│   │
+│   ├── proxy.ts                # Content-Security-Policy with a nonce for each request
 │   │
 │   ├── lib/
 │   │   ├── auth/
@@ -115,7 +119,7 @@ alakademia-al3lmeya/
 │   │   │   ├── hmac.ts         # ID number HMAC computation
 │   │   │   ├── normalize.ts    # Phone and ID number normalization
 │   │   │   ├── ip.ts           # Trusted client IP address
-│   │   │   └── log-error.ts    # Logs unexpected errors without their message
+│   │   │   └── log-error.ts    # Keeps the details of errors out of the log
 │   │   ├── audit/
 │   │   │   └── index.ts        # Audit logging
 │   │   ├── config/
@@ -911,6 +915,8 @@ type ErrorResponse = {
 
 **Unexpected errors:** When the database fails or is too slow during a login or an activation, nobody is logged in, nothing is saved, and the form shows `auth.busy`. The server logs the name, the code and the place of the error, but never its message, because an error of Prisma can contain the values of the query.
 
+**Unexpected errors everywhere else:** Next.js prints the whole error of a page, an action or a route with `console.error`, with its message and all its properties, before it calls `onRequestError`. It has no setting against this. So `register()` in `src/instrumentation.ts` replaces the functions of `console` on the production server: every `Error` is printed as its name, code and place (`hideErrorDetails` in `log-error.ts`). This also covers errors that no code catches. Text is printed unchanged, so our own code must never put a value or a message of an error into a text for the log. `onRequestError` then adds the route, as its pattern and without the values in the address. In development the whole error is printed, because there is no real data.
+
 ### Rate Limiting Behavior
 
 **Three-tier system with explicit locks:**
@@ -1200,6 +1206,36 @@ export async function editUserName(userId: string, newName: string) {
   // Business logic
 }
 ```
+
+### Security Headers
+
+Two places, because only one of the headers changes with each request:
+
+| Header | Value | Set in |
+|--------|-------|--------|
+| Content-Security-Policy | See below | `src/proxy.ts` |
+| Cache-Control | `private, no-store`, the default for everything the server makes. Pages of Next.js send their own, which also has `no-store` | `src/proxy.ts` |
+| X-Content-Type-Options | `nosniff` | `next.config.ts` |
+| Referrer-Policy | `same-origin`: other sites never see an address of this site. Not `no-referrer`, which removes the Origin that the check of Server Actions needs | `next.config.ts` |
+| Permissions-Policy | `camera=(), microphone=(), geolocation=(), payment=()` | `next.config.ts` |
+| Strict-Transport-Security | `max-age=31536000`, only in production. Without `includeSubDomains` and `preload`, because other sites of the academy may use the same domain | `next.config.ts` |
+
+`poweredByHeader: false` removes X-Powered-By.
+
+**Content-Security-Policy:**
+
+```
+default-src 'self'; script-src 'self' 'nonce-<random>' 'strict-dynamic'; style-src 'self' 'nonce-<random>';
+object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+```
+
+- **Nonces, not `'unsafe-inline'`:** Next.js puts inline scripts in every page. Without a nonce the policy would have to allow every inline script, also one that an attacker adds. The usual price of nonces is that no page can be static. Here every page reads the session or the address anyway, so they cost nothing. Next.js reads the nonce from the request header and adds it to its own scripts.
+- **Consequences:** a static page would not work, so every page must be dynamic (`await connection()` if nothing else makes it so). That is why there are own pages `src/app/not-found.tsx` and `src/app/error.tsx`: those of Next.js are static or use inline styles, and are in English. `src/app/global-error.tsx` replaces the whole document when the layout fails. Its button is a plain form, which loads the address again. Only an error outside the rendering, for example in the proxy, still gives the fixed 500 page of Next.js. It is in English and without its styles, but has no details, and the App Router has no way to replace it. `style` attributes in the HTML are blocked: use Tailwind classes. A `<script>` of our own needs the nonce, but there should be none.
+- **Development** also needs `'unsafe-eval'` for React and `'unsafe-inline'` for styles.
+- **Another origin**, such as the storage of the book files, is added only to the directive that needs it (`connect-src`, `frame-src` or `img-src`), in the list in `src/proxy.ts`. A plain download link needs nothing.
+- The proxy runs for every request except the built files and the fonts, also for prefetches: a page without the policy could otherwise be opened from the prefetch cache. It makes no permission decisions; those stay in the page, action or route.
+
+**Requests from other sites (CSRF):** the session cookie is SameSite=Lax, and Next.js refuses a Server Action when the Origin header is not the host of the site. Every browser sends Origin with a POST. A request without it does not come from a browser form of another site, and runs without the protection of the Origin check, but it has no cookie of a victim either. API route handlers have no such check: each one that changes data must compare Origin itself.
 
 ## Testing Strategy
 

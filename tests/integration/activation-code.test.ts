@@ -1,5 +1,6 @@
 import * as argon2 from '@node-rs/argon2'
 import * as crypto from 'node:crypto'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { checkActivationCode, issueActivationCode } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -128,6 +129,19 @@ describe('a new activation code', () => {
     await Promise.all(Array.from({ length: 8 }, () => issue(userId)))
     expect(await db.activationCode.count({ where: { userId } })).toBe(8)
     expect(await db.activationCode.count({ where: { userId, cancelledAt: null } })).toBe(1)
+  })
+
+  it('waits for a code that is made at the same moment but not saved yet', async () => {
+    const userId = await createUser()
+    let second!: Promise<string>
+    await db.$transaction(async (tx) => {
+      codes.push(await issueActivationCode(tx, userId))
+      second = issue(userId)
+      await sleep(300)
+    })
+    const code = await second
+    expect(await db.activationCode.count({ where: { userId, cancelledAt: null } })).toBe(1)
+    expect(await checkActivationCode(userId, code)).toMatchObject({ valid: true })
   })
 
   it('is not saved when the transaction fails, and the older one stays', async () => {

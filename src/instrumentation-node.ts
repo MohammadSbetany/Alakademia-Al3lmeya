@@ -1,4 +1,10 @@
 import { parseEnv } from '@/lib/config/env'
+import { hideErrorDetails } from '@/lib/security/log-error'
+
+/** In development there is no real data, and the whole error helps */
+export function protectLog() {
+  if (process.env.NODE_ENV === 'production') hideErrorDetails(console)
+}
 
 export function validateEnvOrExit() {
   const result = parseEnv(process.env)
