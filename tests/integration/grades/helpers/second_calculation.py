@@ -22,6 +22,8 @@ exams = {e['id']: e for e in table('exams')}
 classes = {c['id']: c for c in table('classes')}
 memberships = {m['id']: m for m in table('class_memberships')}
 enrollments = {e['id']: e for e in table('enrollments')}
+mine_of = defaultdict(list)
+for e in enrollments.values(): mine_of[e['student_id']].append(e)
 links = defaultdict(list)
 for l in table('class_subjects'): links[l['class_id']].append(l)
 exams_of = defaultdict(list)
@@ -101,6 +103,8 @@ def old_grade_comes(en, exam):
         return waits or (bool(took) and (runs or not results_out(x))) or old_grade_comes(old, x)
     return False
 
+def went_on(en): return any(n['transferred_from_id'] == en['id'] and n['start_action_id'] == en['end_action_id'] and not bad(n) for n in mine_of[en['student_id']])
+
 def show(value, maximum, pass_mark):
     if value == maximum: return trim(maximum)
     tenth = F(int(value * 10 + F(1, 2)), 10)
@@ -122,7 +126,8 @@ def subject(en):
             total += share
             if g: value += g[1] / g[2] * share; of += share
             else: complete = False
-        if exam and not en['ended_on'] and not bad(en):
+        # The grades of an old class still count after a transfer (8.1), without the additional exams (8.3)
+        if exam and not bad(en) and (not en['ended_on'] or (went_on(en) and exam['type'] != 'ADDITIONAL')):
             admin = g is not None and g[0] == 'ADMIN'
             live = without_admin(en, exam)
             if live and (admin or (en['id'] in released and share > 0)):

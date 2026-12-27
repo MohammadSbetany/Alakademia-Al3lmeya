@@ -214,4 +214,11 @@ describe('results that wait for a decision (3.7, 7.5, 7.6)', () => {
     const x: ExamCase = { admin: ['30', '40'], result: ['20', '20'] }
     expect([list(x, { endedOn: '2026-12-01' }), list(x, { mistake: true })]).toEqual([[], []])
   })
+
+  it('still has a result of the old class after a transfer (8.1), but not of an additional exam (8.3)', () => {
+    const moved = { endedOn: '2026-12-01', transferredTo: true }
+    const x: ExamCase = { admin: ['30', '40'], result: ['20', '20'] }
+    expect(list(x, moved)).toEqual([['MIDTERM', 'ADMIN', '20/1']])
+    expect([list({ ...x, type: 'ADDITIONAL' }, moved), list(x, { ...moved, mistake: true })]).toEqual([[], []])
+  })
 })

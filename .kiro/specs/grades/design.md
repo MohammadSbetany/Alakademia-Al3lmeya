@@ -535,12 +535,14 @@ export function gradeText(grade: Fraction, max: Fraction, passMark: number | nul
 **The list of 7.5** is calculated:
 
 ```typescript
+/** The grades of an old class still count in the new one (8.1), so its results still need a decision */
+export const countsNowhere = (e: EnrollmentFact) => e.mistake || (e.endedOn !== null && !e.transferredTo)
 /** 7.5: a result that arrived or changed beside an admin grade or a final grade, and that admin has not decided about */
 export type PendingResult = { enrollment: EnrollmentFact; part: Part; inUse: PartGrade | null; result: PartGrade }
 export function pendingResults(e: EnrollmentFact): PendingResult[] {
-  if (e.endedOn || e.mistake) return []
+  if (countsNowhere(e)) return []
   return partsOf(e.offering).flatMap((part) => {
-    if (!part.exam) return []
+    if (!part.exam || (e.endedOn && part.type === 'ADDITIONAL')) return [] // 8.3
     const admin = own(e, part), result = resultNow(e, part)
     if (!result || (!admin && (!e.releasedAt || !counts(part)))) return []
     if (admin ? result.missing : samePoints(e.used.get(part.key), result)) return []
@@ -553,6 +555,7 @@ export const samePoints = (a: Pick<PartGrade, 'points' | 'total' | 'attemptId' |
 ```
 
 - An admin grade over a result that is already visible writes a `KEPT` row for it: admin saw that result on the page, so it is no news. A later correction of the exam brings it to the list.
+- After a transfer, a result of the old class waits there: its final grade or admin grade is what the new class takes (8.1). So the old enrollment stays on the list, with its old class. A decision changes the moved grade too, with W49 to W52. An additional exam does not move (8.3), so it is not on it.
 - A missing submission beside an admin grade is not on the list, because it is no result.
 - `waitingResults()` lets SQL find the candidates: another attempt than in the last decision, a correction after it, another total, or a transfer. So every correction after the start must set `exams.corrected_at`.
 - An exam that is not a part any more (0%) is on the list only when it has an admin grade.

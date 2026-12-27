@@ -8,7 +8,7 @@ import { ACTIVITIES, hundredths, subjectGrade } from '@/lib/grades'
 import { decideResult } from '@/lib/grades/operations'
 import { resultKey } from '@/lib/grades/staff-view'
 import { totalText } from '@/lib/grades/student-view'
-import { confirm, entriesOf, insist, saved } from '../academics/world'
+import { confirm, entriesOf, insist, saved, unchanged } from '../academics/world'
 import {
   asAdmin, enter, factOf, fill, gradeSchool, gradeStudent, newMakeup, NOW, parts, release, sit, transfer,
   type School, type Student,
@@ -146,5 +146,21 @@ describe('a makeup exam in the old class of a transfer (8.1)', () => {
     for (const id of ids) expect(await parts(id)).toBe('MOVED 10/20, NO GRADE, NO GRADE')
     expect(await parts(ids[0], AFTER)).toBe('MOVED 10/20, MOVED 20/20, NO GRADE')
     expect(await parts(ids[1], AFTER)).toBe('MOVED 10/20, ZERO 0/20, NO GRADE')
+  })
+
+  it('waits for admin when the grade of the old class was final before the transfer (3.7, 7.5)', async () => {
+    const { first, second, old, id } = await moved(true)
+    await release(second, id)
+    await sitMakeup(first, old, first.exams[A].midterm, 20)
+    expect([await parts(id, AFTER), await waiting(id), await waiting(old.e[A])]).toEqual(['MOVED 10/20, MOVED 20/20, MOVED 15/20', [], ['20/20']])
+
+    const { result } = (await waitingResults(db, AFTER)).find((x) => x.enrollment.id === old.e[A])!
+    const input = { enrollmentId: old.e[A], examId: first.exams[A].midterm, use: true, result: resultKey(result) }
+    const use: Run = (confirmed) => decideResult(asAdmin(first.admin, AFTER), { ...input, confirmed })
+    await confirm('W49', use)
+    expect([await parts(id, AFTER), await grade(id, AFTER), await waiting(id), await waiting(old.e[A])]).toEqual(
+      ['MOVED 20/20, MOVED 20/20, MOVED 15/20', ['95', true], [], []]
+    )
+    expect(await unchanged(() => use([]))).toEqual({ success: true, data: null }) // Sent twice
   })
 })

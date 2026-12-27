@@ -12,7 +12,7 @@ import { lockSubjects } from './locks'
 import { entryKey, resultKey, resultKeyOf } from './staff-view'
 import { partName } from './student-view'
 import {
-  ACTIVITIES, gradeInUse, isReady, partsOf, pendingResults, resultNow, samePoints, subjectGrade, worth, type EnrollmentFact,
+  ACTIVITIES, countsNowhere, gradeInUse, isReady, partsOf, pendingResults, resultNow, samePoints, subjectGrade, worth, type EnrollmentFact,
 } from './subject'
 
 // The changes of admin. The lock order is in question-bank/locks.ts
@@ -279,7 +279,7 @@ export const decideResult: Op<{ enrollmentId: string; examId: string; use: boole
       // Sent twice: the same decision is saved already
       const decided = use ? gradeInUse(e, part) : e.kept.get(examId)
       const isSaved = decided && !(use && e.entered.get(examId)?.value) && resultKey(decided) === input.result
-      return isSaved && !e.endedOn && !e.mistake ? DONE : fail('academics.staleData')
+      return isSaved && !countsNowhere(e) ? DONE : fail('academics.staleData')
     }
     const { result, inUse } = waiting
     if (resultKey(result) !== input.result) return fail('academics.staleData')

@@ -233,7 +233,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 7.4 WHEN admin corrects an answer, removes a question or changes points after students see the grade (spec 6), THE system SHALL show W49 to W52 in the dialog of that action and, after the confirmation, recalculate the grades of all its students at once, except students with an admin grade (3.7)
 
-7.5 THE system SHALL show admin the list "نتائج امتحانات بانتظار القرار" of the results of 3.7, for example from a makeup exam after the release, each with the grade in use, the new grade and the buttons "اعتماد النتيجة" and "إبقاء العلامة الحالية"
+7.5 THE system SHALL show admin the list "نتائج امتحانات بانتظار القرار" of the results of 3.7, for example from a makeup exam after the release, each with the grade in use, the new grade and the buttons "اعتماد النتيجة" and "إبقاء العلامة الحالية". After a transfer, the results of the old class SHALL come to it too while their grades count in the new one (8.1)
 
 7.6 WHEN admin chooses "اعتماد النتيجة", THE system SHALL remove the admin grade if there is one, use the exam result and apply 7.2; WHEN admin chooses "إبقاء العلامة الحالية", THE system SHALL remove the entry from the list and change no grade
 
