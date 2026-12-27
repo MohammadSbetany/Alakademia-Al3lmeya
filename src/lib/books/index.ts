@@ -13,5 +13,5 @@ export { saveLastPage, startPage } from './position'
 export { fileBook, readerBook, type OpenBook } from './reader'
 export { PRIVATE_HEADERS, problem, PROBLEM_STATUS, type Problem } from './responses'
 export {
-  checkUpload, finishUpload, removeExpiredUploads, removeUpload, savePart, startUpload, UPLOAD_LIFETIME_MS,
+  checkUpload, finishUpload, makePageFiles, removeExpiredUploads, removeUpload, savePart, startUpload, UPLOAD_LIFETIME_MS,
 } from './uploads'

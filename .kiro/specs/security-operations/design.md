@@ -250,7 +250,13 @@ Sessions end because the backup may contain a session that was ended after it, f
 
 **What it cannot know:** the public key is on the server, so a thief of the server can make a false backup that opens. After a break-in, the operator uses a backup from before it, by the time that the storage shows and not by the name of the file.
 
-`npm run restore:books` opens the book files into the book storage and makes the page files again with `splitPages()` of BL. Until this is done, the reader shows its message for a storage problem, and everything else works.
+`npm run restore:books -- <folder with the .age files> <file with the private key>` runs after it, with the settings of the site and a downloaded copy of the folder `books/`. For each row of `book_files`:
+
+- An original that is already in the book storage with the right `content_hash` stays. Else it is decrypted, compared with `content_hash` before it gets its name, and saved.
+- The page files are made again from the first missing one, with `makePageFiles()`, the same step that `checkUpload()` uses. After a wrong original, all of them.
+- A file that is missing, damaged or another one is named by its ID, and the others go on. The command can run again and does only what is missing.
+
+Until this is done, the reader shows its message for a storage problem, and everything else works.
 
 ### 6.5 Size
 
@@ -352,6 +358,10 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 | Rights | Final code, all 50 tables: 47 test files of all specs pass as the app role, and PostgreSQL refused no statement of the site |
 | Migration of the rights | On 1,000,000 login attempts 2.5 s for the whole command. Logins wait only while the index is made |
 | Backup and restore | 40 tables, 8,206 rows, 72 triggers equal, 0.3 s each. Wrong key, half a file, 20 bytes missing, one changed byte, `pg_dump` stopped: refused, database empty |
+| Backup and restore on the final code | With the storage code, 50 tables: every row, constraint, trigger, index, function and right equal. Refused with an empty database: half a file, 20 bytes or one byte missing, only whole parts of 64 KB, one byte more, a changed byte, another key, and a file that breaks after the check. The commands in the order of the guide, after the database and the books were deleted: a login works and a book opens |
+| Official `age` 1.4.0 | Its keys work with both commands, and it opens our backup |
+| A storage key that only adds (test server of S3) | The backup works, also when GET, HEAD and DELETE are refused |
+| A book of 300 MB | 20 MB more memory, 2 s to a local folder |
 | After the restore | The audit log refuses DELETE for the app (no right) and for the owner (trigger). Login works with the same secret and not with another one |
 | Cleanup | Final code, 1,000,000 attempts: 149 rounds in 7 s, the longest 0.3 s. A run with nothing to delete takes 0.08 s. In the lab, on a busy computer: 62 s |
 | Security policy | The reader, the fonts and the pages of admin work in the built site without a policy error |
@@ -360,9 +370,8 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 
 ## 12. Not proved
 
-- **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. Backup and restore wrote to a folder, not through the storage code. Everything else of §4.4 to §8 was tried in parts or not at all: both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
-- **An S3 storage for backups:** a key that only adds, deletion by age, and a cut upload. It needs a real or a test storage.
-- **Book files:** backup, restore and new page files.
+- **The code in its final form.** The limit and the token are built and proved (Phase 1). The database part is built and proved too (Phase 2), except behind a real pooler and on a real host. Backup and restore are built and proved (Phase 4). Everything else of §4.4 to §8 was tried in parts or not at all: both health addresses, all alarms, the page, the checks at the start, `check:deployment`, `check:exams` and `end-sessions`.
+- **A real S3 storage for backups:** a key that only adds, deletion by age, and that nobody can replace a file. Only the small test server of S3 was used.
 - **A real host:** its proxy, HTTPS, limits for floods, scheduler, and a certificate that is checked.
 - **The size of a full year,** and a backup during a rush of 500 students.
 - **The error counter:** that `register()`, routes and pages share `globalThis` in the built site. ET 5.8 already relies on it for routes.

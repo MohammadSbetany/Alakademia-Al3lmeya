@@ -162,7 +162,7 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Tests: equal rows and triggers; the rights of task 6; the audit log is protected; a login works; no old session; a database with one table, a wrong name typed, another key, half a file, 20 bytes less and one changed byte: refused, and nothing is left; no secret in an output
   - _Requirements: 6.9, 6.10, 6.11, 6.12, 6.15, 7.6, 7.7, 7.8_
 
-- [ ] 17. Add `npm run restore:books`
+- [x] 17. Add `npm run restore:books`
   - The loop of `checkUpload()` that makes the page files becomes a function for both.
   - Design: §6.4
   - Files: `src/lib/backup/books.ts`, `src/lib/books/uploads.ts`, `scripts/restore-books.ts`, `package.json`, `tests/integration/operations/restore-books.test.ts`

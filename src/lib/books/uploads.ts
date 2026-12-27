@@ -9,7 +9,7 @@ import { logUnexpectedError } from '@/lib/security'
 import { bookStorage, PART_BYTES, StorageError } from '@/lib/storage'
 import { MAX_FILE_BYTES, MAX_PAGES_BYTES } from './form-rules'
 import { originalKey, pageKey } from './keys'
-import { splitPages } from './split'
+import { splitPages, type SplitResult } from './split'
 
 /** 2.12: a day without activity */
 export const UPLOAD_LIFETIME_MS = 24 * 60 * 60 * 1000
@@ -139,19 +139,15 @@ async function runStep(uploadId: string): Promise<Outcome<{ pageCount: number; p
     return fail(error)
   }
   try {
-    const result = await splitPages({
-      size: sizeBytes,
-      firstPage: pagesReady + 1,
+    const result = await makePageFiles({ fileId: uploadId, sizeBytes, firstPage: pagesReady + 1 }, {
       // Before the first page file, so the cleanup always knows how many may exist
       opened: async (count) => {
         pageCount = count
         if (!(await saveProgress(pagesReady, pagesBytes))) throw new Error('The upload was removed')
       },
-      read: (begin, end) => readOriginal(uploadId, begin, end),
-      save: async (page, bytes) => {
-        pagesBytes += bytes.length
+      saving: (bytes) => {
+        pagesBytes += bytes
         if (pagesBytes > MAX_PAGES_BYTES) throw new PagesTooLarge()
-        await bookStorage().put(pageKey(uploadId, page), bytes)
       },
     })
     if ('refused' in result) return await refuse(result.refused === 'password' ? 'books.password' : 'books.damaged')
@@ -162,6 +158,27 @@ async function runStep(uploadId: string): Promise<Outcome<{ pageCount: number; p
     if (await findUpload(db, uploadId)) throw error
   }
   return cleanUpAfterRemoval(uploadId, pageCount)
+}
+
+/**
+ * Makes the page files of an original in the storage, from `firstPage` on, as many as fit into one step.
+ * For the check of an upload, and for `npm run restore:books`. `opened` runs before the first page is saved,
+ * and `saving` before each one, with its size. When one of them throws, this throws too.
+ */
+export function makePageFiles(
+  { fileId, sizeBytes, firstPage }: { fileId: string; sizeBytes: number; firstPage: number },
+  { opened, saving }: { opened: (pageCount: number) => Promise<void>; saving?: (bytes: number) => void }
+): Promise<SplitResult> {
+  return splitPages({
+    size: sizeBytes,
+    firstPage,
+    opened,
+    read: (begin, end) => readOriginal(fileId, begin, end),
+    save: async (page, bytes) => {
+      saving?.(bytes.length)
+      await bookStorage().put(pageKey(fileId, page), bytes)
+    },
+  })
 }
 
 async function readOriginal(uploadId: string, begin: number, end: number): Promise<Uint8Array<ArrayBuffer>> {
