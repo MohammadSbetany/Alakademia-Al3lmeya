@@ -61,10 +61,12 @@ export function QuestionCard({ question, uses = [], usedElsewhere = false, examH
               <div className="min-w-0 flex-1">
                 <QuestionText text={option} question={all} />
                 {/* 13.8: with words, not only with a color */}
-                {correct && <span className="block text-sm font-bold text-primary-strong">
-                  <span aria-hidden="true">✓ </span>
-                  {messages.examsNew.correctAnswer}
-                </span>}
+                {correct && (
+                  <span className="block text-sm font-bold text-primary-strong">
+                    <span aria-hidden="true">✓ </span>
+                    {messages.examsNew.correctAnswer}
+                  </span>
+                )}
               </div>
             </li>
           )
