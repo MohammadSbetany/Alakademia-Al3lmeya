@@ -1,6 +1,6 @@
 import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import MyBooksPage from '@/app/books/page'
 import StudentDashboardPage from '@/app/student/dashboard/page'
 import TeacherDashboardPage from '@/app/teacher/dashboard/page'
@@ -10,12 +10,6 @@ import { fillText, messages } from '@/lib/i18n'
 import { klass, member, subject, user, year, type TestClass } from '../academics/world'
 import { logIn, logInAs } from '../setup/log-in'
 import { newEdition, newFile, readable, replaceFile, teach, type TestEdition } from './world'
-
-// The page loads itself again when the back button brings an old one (FreshOnReturn)
-vi.mock('next/navigation', async (original) => ({
-  ...(await original<typeof import('next/navigation')>()),
-  useRouter: () => ({ refresh: () => {} }),
-}))
 
 const texts = messages.books
 const html = async () => renderToStaticMarkup(await MyBooksPage())

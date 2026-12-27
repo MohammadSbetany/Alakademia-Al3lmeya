@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, type FormEvent } from 'react'
 import { loginUser } from '@/app/actions/auth'
+import { tellOtherTabs } from '@/components/books/session'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
@@ -51,6 +52,9 @@ export function LoginForm({ notice, examId }: Props) {
   useEffect(() => {
     formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }, [answer, mistakes])
+
+  // The form goes away only after a login. A page of someone else can still be open in another tab
+  useEffect(() => () => tellOtherTabs('login'), [])
 
   const error = answer === oldAnswer ? null : answer
   const fieldErrors: FieldErrors = error?.field ? { [error.field]: error.error } : mistakes

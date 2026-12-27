@@ -47,6 +47,12 @@ export const messages = {
     accounts: 'الحسابات',
     logout: 'تسجيل الخروج',
   },
+  // New, for the project owner to review. Shown over a page that comes back, until the site has answered (SessionWatch)
+  session: {
+    checking: 'جارٍ التحقق من تسجيل الدخول…',
+    unknown: 'تعذّر التحقق من تسجيل الدخول. تحقق من الاتصال وحاول مرة أخرى',
+    retry: 'إعادة المحاولة',
+  },
   dashboard: {
     welcome: 'مرحباً',
   },

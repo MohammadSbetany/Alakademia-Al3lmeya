@@ -75,6 +75,15 @@
     overflow-wrap: break-word;
   }
 
+  /* A private page from the memory of the browser, until the server says that the session is still open (SessionWatch).
+     Not display: none, which would lose the place on the page */
+  html[data-covered] body {
+    visibility: hidden;
+  }
+  html[data-covered] [data-cover] {
+    visibility: visible;
+  }
+
   /* A bar that stays above the links uses this height, for example SaveBar */
   html {
     --bottom-nav-height: 0px;

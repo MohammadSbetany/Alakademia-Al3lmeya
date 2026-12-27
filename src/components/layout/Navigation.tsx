@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import Link from 'next/link'
 import { dashboardPath, type CurrentUser } from '@/lib/auth'
 import { messages } from '@/lib/i18n'
@@ -76,7 +77,7 @@ export function Navigation({ user }: { user: CurrentUser }) {
         </nav>
         <div className="sm:pb-3">
           <LogoutButton />
-          <SessionWatch />
+          <SessionWatch stamp={randomUUID()} userId={user.id} />
         </div>
       </div>
     </header>

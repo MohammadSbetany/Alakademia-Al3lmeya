@@ -18,11 +18,11 @@ export default defineConfig({
   projects: [
     { name: 'mobile', use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 640 } } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } } },
-    // The books also in the browser of iPhones. It drops the Secure session cookie over http, so it goes through the
+    // The books and the logout also in the browser of iPhones. It drops the Secure session cookie over http, so it goes through the
     // HTTPS proxy of the setup, with a test certificate
     {
       name: 'webkit',
-      testMatch: /books-.*\.spec\.ts/,
+      testMatch: /(books-.*|session)\.spec\.ts/,
       use: {
         ...devices['Desktop Safari'],
         viewport: { width: 360, height: 640 },
