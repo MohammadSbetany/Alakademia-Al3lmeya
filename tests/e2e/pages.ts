@@ -215,6 +215,12 @@ export const pathOf = (row: PageRow, ids: Ids) => row.path?.(ids) ?? `/${row.fol
 /** The folders of route handlers that only change data. There is nothing to open, so they have their own test */
 export const CHANGE_ROUTES = ['api/lectures/[id]/attendance', 'api/subjects/[id]/question-imports']
 
+/** The routes of the books send bytes and answer with a status of their own. tests/integration/books/ calls them as every role */
+export const BOOK_ROUTES = [
+  'api/books/editions/[editionId]/position', 'api/books/files/[fileId]/pages/[page]',
+  'api/books/uploads/[uploadId]/check', 'api/books/uploads/[uploadId]/parts/[part]',
+]
+
 /** Where this visitor or user ends up when they open the page */
 export function destination(row: PageRow, who: Who, ids: Ids): string {
   const path = pathOf(row, ids)
