@@ -85,7 +85,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Opus. **Needs:** task 4: nothing, it can start now. Task 5: ET 9. Task 6: tasks 1, 4, 5.
 
-- [ ] 4. Add the exact numbers, the display and the subject grade
+- [x] 4. Add the exact numbers, the display and the subject grade
   - `fraction.ts`, `display.ts`, `subject.ts` (types of the facts, grade in use, moved grade, subject grade, list of 7.5). All pure. `index.ts` exports pure functions only.
   - Design: §1, §3.1 to §3.4, §3.6, §3.7, §4. Prototype: these three files, `tests/grades/examples.test.ts`. Missing: `index.ts`
   - Files: `src/lib/grades/{index,fraction,display,subject}.ts`, `tests/unit/grades/subject.test.ts`, `tests/unit/grades/display.test.ts`
