@@ -139,7 +139,7 @@ Skill `arabic-rtl-review` before each commit. Look at each page at 360 px and at
 
 ### Phase 5: Permissions, seed, browser, review
 
-- [ ] 14. Test the whole permission table (Opus)
+- [x] 14. Test the whole permission table (Opus)
   - Design: §9, §10. Prototype: the last part of `browser.mjs`
   - Files: `tests/integration/ready-results/permissions.test.ts`, `tests/e2e/permissions.spec.ts`
   - Tests: every row and column of §9 on the built site; a deactivated admin; the same answer for every ID; before the release admin is refused at both routes and both pages; no phone or ID number, grade or point in any response
