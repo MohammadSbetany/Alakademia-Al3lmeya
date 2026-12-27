@@ -24,10 +24,12 @@ type Props = {
   choices: SubjectChoice[]
   /** The enrollment that ends when the new one starts (9.5) */
   replaced?: { id: string; subject: string }
+  /** The address asks to replace an enrollment that has ended. Then nothing may be added in its place */
+  replacedGone?: boolean
 }
 
 /** One subject, with a class that the offering serves (8.2) */
-export function SingleSubjectForm({ studentId, choices, replaced }: Props) {
+export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }: Props) {
   const [picked, setPicked] = useState('')
   const [counted, setCounted] = useState('')
   const [mistakes, setMistakes] = useState<{ choice?: boolean; counted?: boolean; reason?: boolean }>({})
@@ -59,6 +61,7 @@ export function SingleSubjectForm({ studentId, choices, replaced }: Props) {
       </div>
     )
   }
+  if (replacedGone) return <ErrorMessage>{texts.staleData}</ErrorMessage>
   if (choices.length === 0) return <p className="text-muted">{texts.new.nothingFound}</p>
 
   function submit(event: FormEvent) {

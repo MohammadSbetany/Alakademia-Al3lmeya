@@ -57,7 +57,13 @@ export default async function SingleSubjectPage({ params, searchParams }: Props)
           <p className="text-muted">{texts.new.noYears}</p>
         )}
         {/* The key is from the address: after a replacement the old subject cannot be replaced any more */}
-        <SingleSubjectForm key={`${query.year}`} studentId={student.id} choices={choices} replaced={replaced} />
+        <SingleSubjectForm
+          key={`${query.year}`}
+          studentId={student.id}
+          choices={choices}
+          replaced={replaced}
+          replacedGone={query.replace !== undefined && !replaced}
+        />
       </main>
     </>
   )
