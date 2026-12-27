@@ -170,7 +170,7 @@ describe('in which exams a question is (2.7)', () => {
       const [{ uses, usedElsewhere }] = (await page(s, v, {}, { now })).rows
       return { uses, usedElsewhere }
     }
-    const use = { examId: s.midterm, type: 'MIDTERM', name: null, semester: 'FIRST', year: '2026-2027', version: 1 }
+    const use = { examId: s.midterm, type: 'MIDTERM', name: null, classes: [expect.any(String)], semester: 'FIRST', year: '2026-2027', version: 1 }
     for (const v of [admin(s), teacher(s)]) {
       for (const now of [before, NOW]) expect(await of(v, now)).toEqual({ uses: [use], usedElsewhere: false })
     }

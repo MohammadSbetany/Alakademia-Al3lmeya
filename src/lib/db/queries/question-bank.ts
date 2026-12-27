@@ -18,6 +18,8 @@ export type ExamUse = {
   examId: string
   type: ExamType
   name: string | null
+  /** They tell apart the same exam of two offerings */
+  classes: string[]
   semester: Semester
   /** For example "2026-2027" */
   year: string
@@ -95,10 +97,14 @@ function conditions(subjectId: string, f: BankFilter, v: Viewer): Prisma.Sql {
   )
 }
 
+/** The names of the classes of the offering `o` */
+export const classNames = Prisma.sql`ARRAY(SELECT c.name FROM class_subjects cs JOIN classes c ON c.id = cs.class_id
+        WHERE cs.offering_id = o.id AND cs.removed_at IS NULL ORDER BY c.name)`
+
 /** 2.7, for the question `q`: `uses` and `usedElsewhere`, without the exam `examId` that the page shows */
 export const usesOf = (v: Viewer, examId: string | null, now: Date) => Prisma.sql`
     COALESCE((
-      SELECT jsonb_agg(jsonb_build_object('examId', e.id, 'type', e.type, 'name', e.name, 'version', eq.version,
+      SELECT jsonb_agg(jsonb_build_object('examId', e.id, 'type', e.type, 'name', e.name, 'version', eq.version, 'classes', ${classNames},
         'semester', o.semester, 'startDate', y.start_date, 'endDate', y.end_date) ORDER BY e.created_at DESC, e.id)
       FROM ${examsOf(Prisma.sql`q.id`)} JOIN offerings o ON o.id = e.offering_id JOIN academic_years y ON y.id = o.academic_year_id
       WHERE e.id IS DISTINCT FROM ${examId}::uuid AND ${mayOpen(v)}

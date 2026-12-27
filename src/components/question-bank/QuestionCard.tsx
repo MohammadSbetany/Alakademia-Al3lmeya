@@ -29,10 +29,10 @@ type Props = {
   children?: ReactNode
 }
 
-/** The type and name of an exam, with its semester (7.4) */
-export function examLabel({ type, name, semester, year }: ExamUse): string {
+/** The type and name of an exam, with its classes and semester (7.4) */
+export function examLabel({ type, name, classes, semester, year }: ExamUse): string {
   const exam = name ? `${messages.exams.type[type]}: ${name}` : messages.exams.type[type]
-  return [exam, `${messages.academics.semester[semester]} ${leftToRight(year)}`].join(messages.ui.listSeparator)
+  return [exam, ...classes, `${messages.academics.semester[semester]} ${leftToRight(year)}`].join(messages.ui.listSeparator)
 }
 
 /** A question with its correct answer, so only for admin and the teachers of the subject */

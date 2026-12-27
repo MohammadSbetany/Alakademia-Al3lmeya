@@ -9,7 +9,7 @@ import type { Difficulty } from '@/lib/question-bank/content'
 import { findYears } from './academic-lists'
 import { startedStudents } from './exam-attempts'
 import { examReleases, stateOf } from './exam-release'
-import { mayOpen, PAGE_SIZE, usesOf, withYear, type ExamUse, type RawYear, type Viewer } from './question-bank'
+import { classNames, mayOpen, PAGE_SIZE, usesOf, withYear, type ExamUse, type RawYear, type Viewer } from './question-bank'
 
 // What admin and teachers see of exams. The rights of a teacher are part of each query (14.3).
 // This file reads answer_keys. No file for students may import it
@@ -85,8 +85,7 @@ function conditions(v: Viewer, f: ExamFilter, now: Date): Prisma.Sql {
 async function findRows(tx: Tx, where: Prisma.Sql, now: Date, limit = Prisma.empty): Promise<ExamRow[]> {
   const rows = await tx.$queryRaw<RawYear<Omit<ExamRow, 'missing'>>[]>`
     SELECT e.id, e.type::text, e.name, o.id AS "offeringId", s.id AS "subjectId", s.name AS subject,
-      ARRAY(SELECT c.name FROM class_subjects cs JOIN classes c ON c.id = cs.class_id
-        WHERE cs.offering_id = o.id AND cs.removed_at IS NULL ORDER BY c.name) AS classes,
+      ${classNames} AS classes,
       o.semester::text, y.start_date::text AS "startDate", y.end_date::text AS "endDate", ${stateOf(now)} AS state,
       e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.duration_minutes AS "durationMinutes",
       ${isOutside} AS outside,
@@ -293,6 +292,7 @@ export type CopySource = {
   id: string
   type: ExamType
   name: string | null
+  classes: string[]
   semester: Semester
   year: string
   /** How many questions copyQuestions() would add: without hidden ones and those of this exam, also removed ones */
@@ -307,8 +307,8 @@ export async function copySources(tx: Tx, v: Viewer, examId: string): Promise<Co
     WITH target AS (
       SELECT e.id, o.subject_id FROM exams e JOIN offerings o ON o.id = e.offering_id WHERE e.id = ${examId}::uuid AND ${mayOpen(v)}
     )
-    SELECT e.id, e.type::text, e.name, o.semester::text, y.start_date::text AS "startDate", y.end_date::text AS "endDate",
-      count(*)::int AS "questionCount",
+    SELECT e.id, e.type::text, e.name, ${classNames} AS classes, o.semester::text,
+      y.start_date::text AS "startDate", y.end_date::text AS "endDate", count(*)::int AS "questionCount",
       (count(*) FILTER (WHERE q.hidden_at IS NULL AND NOT EXISTS (
         SELECT 1 FROM exam_questions mine WHERE mine.exam_id = target.id AND mine.question_id = q.id AND mine.state <> 'DROPPED'
       )))::int AS available
