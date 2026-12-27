@@ -311,7 +311,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
   - Tests: admin creates a student, and the student logs in immediately; search and filters; edit, and the student is logged out after a change of the phone or ID number; deactivate and reactivate with the dialog; cancelling a dialog changes nothing; after creating, the page never shows the ID number
   - _Requirements: 4.1, 4.2, 4.5, 5.6, 5.9, 6.4, 7.5, 19.3, 19.4, 19.5, 19.8_
 
-- [ ] 40. Test page permissions and accessibility in the browser
+- [x] 40. Test page permissions and accessibility in the browser
   - Let the development server accept a phone's address through `PHONE_HOST`, for task 41.
   - Files: `tests/e2e/permissions.spec.ts`, `tests/e2e/accessibility.spec.ts`, `next.config.ts`
   - Tests: every protected page with every role and with no login; keyboard use in RTL; visible focus; touch target size; color contrast; page and network responses contain no full ID number or HMAC
