@@ -265,6 +265,22 @@ describe('random questions for an exam (8.2 to 8.4)', () => {
     )
     expect(new Set(picks.map((pick) => JSON.stringify(pick))).size).toBeGreaterThan(1)
   })
+
+  it('come in an order that does not tell the difficulty: it is the order in the exam (12.5)', async () => {
+    const s = await school(0)
+    const difficulties = new Map<string, string>()
+    for (let i = 0; i < 18; i++) {
+      const difficulty = (['EASY', 'MEDIUM', 'HARD'] as const)[i % 3]
+      difficulties.set(await newQuestion(s, content(undefined, { difficulty })), difficulty)
+    }
+    const picks = await Promise.all(Array.from({ length: 5 }, async () => {
+      const found = await randomQuestions(db, admin(s), { examId: s.midterm, includeUsed: false, counts: { EASY: 5, MEDIUM: 5, HARD: 5 } })
+      return (found as { ids: string[] }).ids.map((id) => difficulties.get(id)!)
+    }))
+    for (const pick of picks) expect(pick.toSorted()).toEqual([...Array(5).fill('EASY'), ...Array(5).fill('HARD'), ...Array(5).fill('MEDIUM')])
+    const changes = (pick: string[]) => pick.filter((difficulty, i) => i > 0 && difficulty !== pick[i - 1]).length
+    expect(Math.max(...picks.map(changes))).toBeGreaterThan(2) // In groups it would be 2
+  })
 })
 
 describe('the search', () => {

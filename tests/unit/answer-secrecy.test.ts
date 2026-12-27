@@ -122,6 +122,21 @@ describe('the grades of a student (grades 14.5)', () => {
   })
 })
 
+describe('the actions and routes of staff, which may reach the correct answers', () => {
+  /** The report of a question in a submitted practice exam. tests/integration/exam-taking/built-secrecy.test.ts compares its answers */
+  const FOR_STUDENTS: Record<string, string[]> = { 'app/actions/question-reports.ts': ['reportQuestionAction'] }
+
+  it.each(STAFF)('%s asks for a role in each function, and never lets a student in', (file) => {
+    const functions = readSource(file).split(/^export (?=async function )/m).slice(1)
+    expect(functions.length).toBeGreaterThan(0)
+    const open = functions.filter((source) => {
+      const roles = [...source.matchAll(/(?:authorizeChange\(|requireRole\([^[]*)\[([^\]]*)\]/g)].map(([, list]) => list)
+      return roles.length === 0 || roles.some((list) => !/^'(ADMIN|TEACHER)'(, '(ADMIN|TEACHER)')*$/.test(list))
+    })
+    expect(open.map((source) => source.match(/function (\w+)/)![1])).toEqual(FOR_STUDENTS[file] ?? [])
+  })
+})
+
 describe('the end of an attempt', () => {
   // "Ended" is only `ends_at` (exam-taking D1). A query that asks `end_kind` alone would forget the ones whose time is over
   it('is read from end_kind only where the kind of the end matters', () => {
