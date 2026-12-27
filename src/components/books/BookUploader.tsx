@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useLeaveGuard } from '@/components/bulk-save/use-leave-guard'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
+import { FileInput } from '@/components/ui/FileInput'
 import { MAX_FILE_BYTES } from '@/lib/books/form-rules'
 import { messages } from '@/lib/i18n'
 import { uploadJob, type Progress } from './upload-job'
@@ -30,8 +31,6 @@ function refusal(file: File): string | null {
 export function BookUploader({ subjectId, choices, onReady }: Props) {
   const [progress, setProgress] = useState<Progress | null>(null)
   const [error, setError] = useState<string>()
-  const input = useRef<HTMLInputElement>(null)
-  const choice = useRef(choices[0]?.key ?? '')
   const job = useRef<ReturnType<typeof uploadJob> | null>(null)
   const busy = progress !== null
 
@@ -55,7 +54,7 @@ export function BookUploader({ subjectId, choices, onReady }: Props) {
   // The page is left. The server removes what was uploaded after a day
   useEffect(() => () => job.current?.stop(false), [])
 
-  async function choose(event: ChangeEvent<HTMLInputElement>) {
+  async function choose(event: ChangeEvent<HTMLInputElement>, choice: string) {
     const file = event.target.files?.[0]
     event.target.value = '' // The same file can be chosen again
     if (!file) return
@@ -69,7 +68,7 @@ export function BookUploader({ subjectId, choices, onReady }: Props) {
     job.current = null
     setProgress(null)
     if ('error' in result) setError(result.error)
-    else onReady(result.uploadId, choice.current)
+    else onReady(result.uploadId, choice)
   }
 
   function cancel() {
@@ -80,29 +79,12 @@ export function BookUploader({ subjectId, choices, onReady }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      <input
-        ref={input}
-        type="file"
-        accept="application/pdf,.pdf"
-        aria-label={texts.admin.chooseFile}
-        tabIndex={-1}
-        className="sr-only"
-        onChange={choose}
-      />
       {progress ? (
         <Running progress={progress} onCancel={cancel} onContinue={() => job.current?.goOn()} />
       ) : (
         choices.map(({ key, label, help }) => (
           <div key={key} className="flex flex-col items-start gap-1">
-            <Button
-              variant={choices.length > 1 ? 'secondary' : 'primary'}
-              onClick={() => {
-                choice.current = key
-                input.current?.click()
-              }}
-            >
-              {label}
-            </Button>
+            <FileInput label={label} accept="application/pdf,.pdf" onChange={(event) => choose(event, key)} />
             {help && <p className="text-sm text-muted">{help}</p>}
           </div>
         ))
@@ -122,7 +104,12 @@ function Running({ progress: { phase, percent, trouble }, onCancel, onContinue }
         {text}
       </p>
       <div className="flex items-center gap-3">
-        <progress value={percent} max={100} aria-label={text} className="h-3 min-w-0 flex-1 accent-primary" />
+        <progress
+          value={percent}
+          max={100}
+          aria-label={text}
+          className="h-3 min-w-0 flex-1 appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-primary"
+        />
         <bdi dir="ltr" className="tabular-nums">
           {percent}%
         </bdi>

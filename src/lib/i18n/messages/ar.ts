@@ -17,6 +17,7 @@ export const messages = {
     save: 'حفظ',
     edit: 'تعديل',
     dateInvalid: 'التاريخ غير صحيح',
+    noFile: 'لم يُختر أي ملف', // New, for the project owner to review
   },
   fields: {
     phoneNumber: 'رقم الهاتف',
@@ -571,11 +572,6 @@ export const messages = {
     updated: 'تم تحديث هذا الكتاب. افتحه من جديد',
     openBook: 'فتح الكتاب',
     openFailed: 'تعذّر فتح الكتاب الآن. حاول مرة أخرى لاحقًا',
-    // Texts of the reader that no criterion gives, for the project owner to check
-    readerExtra: {
-      go: 'انتقال',
-      pages: 'التنقل بين الصفحات',
-    },
     // NEW TEXTS of the admin pages: not in the requirements, for the project owner to review
     admin: {
       search: 'ابحث باسم المادة',
@@ -585,7 +581,6 @@ export const messages = {
       pageCount: 'عدد الصفحات',
       fileSize: 'الحجم',
       lastUpload: 'آخر رفع',
-      chooseFile: 'ملف PDF',
       noConnection: 'تعذّر بدء الرفع. تحقق من الاتصال وحاول مرة أخرى',
       leave: 'لم يكتمل رفع الكتاب. هل تريد مغادرة الصفحة؟',
       openLogin: 'تسجيل الدخول في صفحة جديدة',
@@ -622,6 +617,11 @@ export const messages = {
       hideText: 'لن يستطيع المعلمون والطلاب قراءة هذه الطبعة أو تحميلها حتى تُظهرها.',
       showText: 'سيستطيع المعلمون والطلاب قراءة هذه الطبعة وتحميلها من جديد.',
       restoreText: 'سيصبح هذا الملف هو الملف الحالي للطبعة، لجميع الصفوف التي تستخدمها.',
+    },
+    // Texts of the reader that no criterion gives, for the project owner to check
+    readerExtra: {
+      go: 'انتقال',
+      pages: 'التنقل بين الصفحات',
     },
   },
   // Lectures and attendance
