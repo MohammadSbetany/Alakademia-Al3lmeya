@@ -114,6 +114,44 @@ describe('the exam page', () => {
     expect((await open(sara, id)).html).not.toContain(t.start)
   })
 
+  it('shows the points and answers from the release on, only the own ones', async () => {
+    const id = await exam({ startsAt: at(-3), endsAt: at(1) })
+    const rows = await db.examQuestion.findMany({ where: { examId: id }, orderBy: { position: 'asc' } })
+    await db.examQuestion.update({ where: { id: rows[0].id }, data: { points: 3.5 } })
+    const attemptId = await newAttempt(id, ali, { startedAt: at(-3), endsAt: at(-2) })
+    for (const [place, { id: questionId, questionId: inBank, version: number }] of rows.entries()) {
+      const { answerKey, optionKeys } = await db.questionVersion.findUniqueOrThrow({
+        where: { questionId_number: { questionId: inBank, number } }, include: { answerKey: true },
+      })
+      // The first one right, the second one wrong
+      const optionKey = optionKeys.find((key) => (key === answerKey!.correctKey) === (place === 0))!
+      await db.examAnswer.create({ data: { attemptId, examId: id, questionId, optionKey, page: 1, place: place + 1, savedAt: at(-2.5) } })
+    }
+    await submitted(attemptId, at(-2))
+    const { text } = await db.questionVersion.findFirstOrThrow({ where: { questionId: rows[0].questionId } })
+    for (const student of [ali, sara]) {
+      const { html, data } = await open(student, id)
+      for (const secret of [text, t.correctOne, 'correctKey', rows[0].id]) expect(html + data).not.toContain(secret)
+    }
+
+    await publish(id, { startsAt: at(-3), endsAt: at(-1), releasedAt: at(-1) })
+    const mine = await open(ali, id)
+    for (const word of ['نقاطك: 3.5 من 4.5', text, t.right, t.wrong, t.yours, t.correctOne]) expect(mine.html).toContain(word)
+    expect(mine.html).not.toContain(t.unanswered)
+    expect(mine.data).not.toMatch(/difficulty|MEDIUM/)
+    const hers = await open(sara, id)
+    expect(hers.html).toContain(`>${t.state.MISSED}</h2>`)
+    expect(hers.html).toContain(t.correctOne)
+    for (const word of ['نقاطك', t.yours, t.right, t.wrong, t.unanswered, attemptId]) expect(hers.html + hers.data).not.toContain(word)
+
+    // 11.4: with an open makeup exam, nothing of any attempt
+    await newMakeup(s, ali, at(-0.5), at(1), { examId: id })
+    const again = await open(ali, id)
+    for (const secret of [text, 'correctKey', 'نقاطك', rows[0].id]) expect(again.html + again.data).not.toContain(secret)
+    expect(again.html).toContain(t.start)
+    expect((await open(sara, id)).html).toContain(t.correctOne)
+  })
+
   it('offers the request until 24 hours after the end of the exam, and then shows its state', async () => {
     const id = await exam({ startsAt: at(-26), endsAt: at(-23) }, s.final)
     const request = messages.makeups.action.request

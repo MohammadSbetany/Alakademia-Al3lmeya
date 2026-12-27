@@ -1,0 +1,89 @@
+import type { ReactNode } from 'react'
+import { QuestionText } from '@/components/question-bank/QuestionText'
+import type { StudentResult } from '@/lib/db/queries/exam-results'
+import { fillText, messages } from '@/lib/i18n'
+
+const t = messages.examTaking
+const LETTERS = Object.values(t.letters)
+
+/** 11.1 to 11.3. `points` is null without an attempt */
+export function ResultView({ points, total, questions }: StudentResult) {
+  return (
+    <section aria-labelledby="result" className="flex flex-col gap-4">
+      <h2 id="result" className="text-xl font-bold">{points === null ? t.state.MISSED : fillText(t.points, { points, total })}</h2>
+      <ol className="flex flex-col gap-4">
+        {questions.map((question, index) => (
+          <li key={question.id}>
+            <ResultItem question={question} number={index + 1} count={questions.length} taken={points !== null} />
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+type Item = {
+  text: string
+  options: { key: number; text: string }[]
+  correctKey: number
+  /** Null: no answer */
+  chosenKey: number | null
+  points?: string
+}
+type Props = {
+  question: Item
+  number: number
+  count: number
+  /** False: there was no attempt, so the question was neither answered nor left empty (11.3) */
+  taken?: boolean
+  /** Below it, for example a button */
+  children?: ReactNode
+}
+
+/** One question of a result, also of a practice exam: without `points` none are shown */
+export function ResultItem({ question, number, count, taken = true, children }: Props) {
+  const { text, options, correctKey, chosenKey, points } = question
+  const texts = [text, ...options.map((option) => option.text)]
+  const answer = chosenKey === null ? t.unanswered : chosenKey === correctKey ? t.right : t.wrong
+
+  return (
+    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+      <h3 className="flex flex-wrap justify-between gap-x-3">
+        <span className="font-bold">{fillText(t.question, { number, count })}</span>
+        {points !== undefined && (
+          <span className="text-muted">{fillText(messages.examTakingNew.questionPoints, { points: Number(points) })}</span>
+        )}
+      </h3>
+      {taken && (
+        <p className={`font-bold ${chosenKey === null ? '' : chosenKey === correctKey ? 'text-primary-strong' : 'text-danger'}`}>{answer}</p>
+      )}
+      <p className="text-lg"><QuestionText text={text} question={texts} /></p>
+      <ol className="flex flex-col gap-2">
+        {options.map((option, index) => {
+          const [correct, chosen] = [option.key === correctKey, option.key === chosenKey]
+          return (
+            <li
+              key={option.key}
+              className={`flex gap-3 rounded-lg border p-3 ${correct ? 'border-primary bg-tint' : chosen ? 'border-danger' : 'border-line'}`}
+            >
+              <span className="shrink-0">{LETTERS[index]})</span>
+              <div className="min-w-0 flex-1">
+                <QuestionText text={option.text} question={texts} />
+                {/* 15.7: with words, not only with a color */}
+                {(correct || chosen) && (
+                  <span className="flex flex-wrap gap-x-4 text-sm font-bold">
+                    {chosen && <span className={correct ? 'text-primary-strong' : 'text-danger'}>{t.yours}</span>}
+                    {correct && (
+                      <span className="text-primary-strong"><span aria-hidden="true">✓ </span>{t.correctOne}</span>
+                    )}
+                  </span>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+      {children}
+    </article>
+  )
+}
