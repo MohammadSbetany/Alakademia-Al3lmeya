@@ -192,7 +192,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Tests: with and without points; opens the first unanswered; "كل الأسئلة"; focus moves to the opened question and not on another change; removed current question; missing number and link
   - _Requirements: 4.2, 4.4, 4.5, 4.8, 7.1, 7.2, 15.2, 15.5, 15.7_
 
-- [ ] 16. Build `attempt-client.ts`
+- [x] 16. Build `attempt-client.ts`
   - The class of §4.5, with C4 (`open()`) and C5.
   - Design: §4.5. Prototype: `attempt-client.ts`. Missing: C4, C5, any unit test
   - Files: `src/components/exam-taking/attempt-client.ts`, `tests/unit/exam-taking/attempt-client.test.ts` (fake `fetch`, timers and storage)

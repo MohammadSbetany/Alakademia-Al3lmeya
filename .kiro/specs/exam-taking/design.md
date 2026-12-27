@@ -382,15 +382,18 @@ export async function endWithdrawn(c: Change, makeupId: string): Promise<void> {
 
 | Situation | What it does |
 |-----------|--------------|
-| A choice | Into the memory, into `localStorage` (IDs and numbers only), and out at once. One request at a time; choices made meanwhile go together with the next one |
-| No answer within 10 s, or no connection | Text of 6.1 with the number, again after 5 s, on `online`, and when the page becomes visible |
+| A choice | Into the memory, into `localStorage` (IDs and numbers only), and out at once. One request at a time; choices made meanwhile go together with the next one. A request without choices does not hold one back, and a slow one only for a second (5.1): then a second request goes beside it, never a third. Each answer confirms only what its own request contained |
+| No answer within 10 s, or no connection | Text of 6.1 with the number, again after 5 s (at once when the try took 10 s), on `online`, and when the page becomes visible |
 | Nothing to save | Asks every 45 s for changes (8.1) |
-| Remaining time | The server sends milliseconds. The page adds them to `performance.now()`, which a changed clock does not touch, at the middle between sending and receiving. An answer that took more than 3 s does not correct it |
+| Remaining time | The server sends milliseconds. The page adds them to `performance.now()`, which a changed clock does not touch, at the middle between sending and receiving. An answer that took more than 3 s only corrects what cannot be true, for example after the phone slept. After a slow opening it asks once more |
 | Phone slept | On `visibilitychange` it asks the server again (3.3) |
-| Time is 0 | No more choices, everything waiting goes out, text of 7.6. The server decides |
+| Time is 0 | No more choices, everything waiting goes out, also beside a running request, text of 7.6. The server decides. If the page was a moment too early, it stays closed and asks again |
+| Submission | Contains everything that is not saved, and does not wait for a running save. Without an answer nobody knows whether it arrived: the page asks at once. Choices made after a submission that did arrive are counted and shown as lost |
+| A question that admin removes while its choice is on the way | The server skips it, so it is not called saved. It waits on the device, and goes out if the question returns (8.3) |
+| Several tabs | They share the storage, so each change touches only its own questions |
 | Redirect to the login | `fetch` with `redirect: 'manual'` sees it. The page stays, keeps the choices and shows the link of 6.8, with the ID of the exam |
-| Page opened again | Choices of the device that are newer than the saved ones are sent (6.5), older ones are dropped |
-| Ended | The choices on the device are deleted, after the server has said how many did not arrive. `EndedHere` does the same when the student opens the exam only later (7.7) |
+| Page opened again | Choices of the device that are newer than the saved ones are sent (6.5), older ones are dropped, also with "المتابعة هنا" |
+| Ended | The choices on the device are deleted, after the server has said how many did not arrive. If one of them was not in the last request, the page asks again with all. `EndedHere` does the same when the student opens the exam only later (7.7) |
 
 The current question is remembered by its ID, so a change of the exam never moves the student to another one, except when this question was removed (15.5).
 
