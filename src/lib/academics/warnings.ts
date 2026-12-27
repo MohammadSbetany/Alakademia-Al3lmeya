@@ -53,7 +53,9 @@ export function groupWarnings(student: WarningGroup['student'], warnings: Warnin
   if (warnings.length === 0) return []
   const lines = warnings.map((w) => JSON.stringify([w.code, Object.entries(w.params).sort()])).sort()
   const text = JSON.stringify([student?.id ?? null, lines])
-  return [{ student, warnings, fingerprint: createHash('sha256').update(text).digest('hex') }]
+  // Only these two: the browser gets the groups, and callers may pass the whole state of a student
+  const shown = student && { id: student.id, name: student.name }
+  return [{ student: shown, warnings, fingerprint: createHash('sha256').update(text).digest('hex') }]
 }
 
 /** Null: go on. Otherwise the action stops and saves nothing. */
@@ -74,3 +76,7 @@ export function unconfirmed(
   const same = now.length === seen.length && now.every((fingerprint, i) => fingerprint === seen[i])
   return same ? null : groups
 }
+
+/** The warnings about the whole action, or about one student, for the audit entry (1.9) */
+export const warningsFor = (groups: WarningGroup[], studentId?: string): Warning[] =>
+  groups.find((group) => group.student?.id === studentId)?.warnings ?? []

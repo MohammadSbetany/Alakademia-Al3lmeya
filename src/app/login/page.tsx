@@ -16,7 +16,7 @@ export default async function LoginPage({ searchParams }: Props) {
     <main className="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
       <header className="flex flex-col items-center gap-1 text-center">
         <Logo className="mb-2 h-24" />
-        <p className="font-bold text-primary">{messages.app.name}</p>
+        <p className="font-bold">{messages.app.name}</p>
         <h1 className="text-2xl font-bold">{messages.login.title}</h1>
       </header>
       <LoginForm notice={expired === undefined ? undefined : messages.auth.sessionExpired} />

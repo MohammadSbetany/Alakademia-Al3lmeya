@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { groupWarnings, unconfirmed, type Warning, type WarningGroup } from '@/lib/academics/warnings'
+import { buildStudent } from './build-state'
 
 const W1 = (count: number, subjects = ['a', 'b', 'c', 'd']): Warning => ({
   code: 'W1',
@@ -24,6 +25,11 @@ describe('groupWarnings', () => {
       { student: ali, warnings, fingerprint: expect.stringMatching(/^[0-9a-f]{64}$/) },
     ])
     expect(groupWarnings(ali, [])).toEqual([])
+  })
+
+  it('never carries more about the student than the ID and the name, because the browser gets it', () => {
+    const [{ student }] = groupWarnings(buildStudent([], [], ali), [W9])
+    expect(student).toEqual(ali)
   })
 })
 

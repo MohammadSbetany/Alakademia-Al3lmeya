@@ -6,16 +6,16 @@ A new chat can continue from this file. Read it first, then the files under "Rea
 
 - **Login (2026-12-27, owner):** only phone number + ID number, no password, no activation code, for every role. Built (tasks 45 to 50), on `master`, and the migration is applied to `alakademia_dev`. A separate security reviewer attacked it and the account pages: 1 serious, 1 medium and 2 low problems, all fixed and merged (task 51).
 - Spec 1, `foundation-auth`: open are only tasks 37 and 41 (with the project owner) and 42 (final check).
-- Spec 2, `academic-structure`: tasks 1 to 19 of 58 are on `master` and reviewed. Phases 5 and 7 (server, Opus) are being built in `lane/academics`, then the pages of phase 6 (Sonnet).
+- Spec 2, `academic-structure`: tasks 1 to 23 and 28 to 30 of 58 are on `master` and reviewed. Tasks 31 and 32 (server, Opus) are being built in `lane/academics`, the pages of phase 6 (Sonnet) in `lane/seeds`.
 - Document agents: designs of specs 7, 8 and 10. The design of spec 8 decides two points for phase 10 of spec 2. Then spec 9. All requirements are written.
-- The logo is in the site (login page, top of each page, browser tab, phone home screen). Waiting for the project owner: green or blue as main color (pictures in `design/colors/`), and the opinion about the sample Word files.
+- The logo is in the site (login page, top of each page, browser tab, phone home screen). Main color: a quiet blue (owner, 2026-12-27). The plain Word format (sample 1) is approved.
 
 ## Specs
 
 | # | Spec | Status |
 |---|------|--------|
 | 1 | foundation-auth | Built and reviewed. 37 and 41 (with the owner) and 42 are open |
-| 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building, 19 of 58 tasks done. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
+| 2 | academic-structure | Requirements (251 criteria), design and tasks (58 in 16 phases) approved. Building, 26 of 58 tasks done. `prototype/` in the spec folder is the tested start for the code; task 58 deletes it |
 | 3 | books-library | Requirements (128 criteria), design and tasks (49 in 18 phases) approved. Phases 1 to 13 need nothing open from spec 2; phases 1 to 3 are being built in `lane/books`. `prototype/` in the spec folder is the tested start for the code. Host must allow answers of up to 60 minutes, so not Vercel |
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Requirements (123 criteria) and design and tasks (41 in 13 phases) approved. Phases 1 to 3 (tasks 1 to 8) are on `master` and reviewed; phases 4 to 6 are being built in `lane/lectures`. Phases 1 to 7 need nothing open from spec 2. `prototype/` in the spec folder is the tested start for the code |
@@ -68,7 +68,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 
 The owner wants few tests (2026-12-27): only the tests of what changed. The full run below only once in a while: after several merges and at the end of each spec.
 
-**Not in a full run yet:** the logo, and everything merged after it. Merged since then: the logo, spec 2 phase 4, the login review, spec 5 phases 1 to 3, the browser tests of spec 1. All unit tests passed after these merges.
+**Not in a full run yet:** the logo, and everything merged after it. Merged since then: the logo, spec 2 phase 4, the login review, spec 5 phases 1 to 3, the browser tests of spec 1, spec 2 tasks 20 to 23 and 28 to 30. All unit tests passed after these merges.
 
 `npm run check` runs everything in order. To save time, run `prisma:generate`, `typecheck` and `build` first, because some integration tests start the built server. Then at the same time: `test:unit`, two halves of the integration tests (`npx vitest run --project integration --shard=1/2` and `2/2`), and `npm audit`. Two integration runs at the same time need different `TEST_DATABASE_URL` names.
 
