@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, write
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
+import { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
 import { runScript } from './setup/run-script'
 import { recreateDatabase, testDatabase } from './setup/test-db'
@@ -34,9 +35,9 @@ const TABLES = ['users', 'sessions', 'login_attempts', 'rate_limit_locks', 'audi
 const rows = () =>
   Promise.all(
     TABLES.map((table) =>
-      db.$queryRawUnsafe(
-        `SELECT to_jsonb(t) - 'password_hash' - 'attempt_type' AS row FROM ${table} t ORDER BY id`
-      )
+      db.$queryRaw`
+        SELECT to_jsonb(t) - 'password_hash' - 'attempt_type' AS row
+        FROM ${Prisma.raw(table)} t ORDER BY id`
     )
   )
 const columns = async (table: string) =>

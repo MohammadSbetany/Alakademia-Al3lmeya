@@ -385,7 +385,7 @@ The project owner decided that the phone number and the ID number are the whole 
   - Tests: a change of the phone, the ID or both ends the session of another user at once; a change of only the name, or of nothing, keeps it; an admin who changes their own numbers stays logged in; a login with the old numbers at the same moment leaves no session, in both orders
   - _Requirements: 7.5, 7.6_
 
-- [ ] 50. Remove codes and passwords from the scripts and the documents
+- [x] 50. Remove codes and passwords from the scripts and the documents
   - Files: `scripts/`, `prisma/seed.ts`, `docs/deployment.md`, `.kiro/steering/database.md`, `.kiro/steering/testing.md`, `.kiro/specs/academic-structure/`, `tests/integration/create-admin.test.ts`, `tests/integration/seed-prod.test.ts`, `tests/integration/seed-dev.test.ts`, `tests/e2e/`
   - Tests: the accounts made by each script can log in; `create-admin` and `seed:prod` print neither the phone number nor the ID number
   - _Requirements: 15.1, 16.2, 16.3_

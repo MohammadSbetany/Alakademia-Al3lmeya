@@ -1,14 +1,12 @@
 // Test data for development. Later specs add their own steps at the end of seed().
 // Every step looks for what it made before, so the seed can run again.
 import type { Role } from '@/generated/prisma/client'
-import { hashPassword } from '@/lib/auth'
 import { env } from '@/lib/config/env'
 import { db } from '@/lib/db'
 import { findUserIdByHmac, insertUser } from '@/lib/db/queries/users'
 import { computeIdNumberHmac, extractLast4Digits } from '@/lib/security'
 import { runScript } from './run-script'
 
-const PASSWORD = 'test-pass-1234'
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]']
 // A server can also have its real database on localhost, so the name counts too
 const SAFE_NAME = /^\/(alakademia_dev|alakademia_test\w*)$/
@@ -35,7 +33,6 @@ async function seedAccounts(): Promise<string[]> {
           ...account,
           idNumberHmac,
           idNumberLast4: extractLast4Digits(idNumber),
-          passwordHash: await hashPassword(PASSWORD),
         }))
     )
     console.log(
@@ -46,7 +43,7 @@ async function seedAccounts(): Promise<string[]> {
 }
 
 async function seed(): Promise<string | void> {
-  // The passwords below are public, so they must never reach a database on another computer
+  // The accounts above are public and work without a password, so they must never reach a database on another computer
   const url = new URL(env.DATABASE_URL)
   if (!LOCAL_HOSTS.includes(url.hostname) || url.searchParams.has('host')) {
     return 'Development seed runs only on a database of this computer (localhost)'
@@ -55,7 +52,7 @@ async function seed(): Promise<string | void> {
     return 'Development seed runs only on alakademia_dev or a database whose name starts with alakademia_test'
   }
   await seedAccounts()
-  console.log(`Password of every account that was created: ${PASSWORD}`)
+  console.log('Each account logs in with its phone and ID number.')
 }
 
 if (process.env.NODE_ENV === 'production') {

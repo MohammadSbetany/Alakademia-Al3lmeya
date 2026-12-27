@@ -10,8 +10,8 @@ const PROBLEMS: Record<Problem, string> = {
   'admin-exists': 'An admin account already exists. Use "npm run create-admin" to add another one.',
 }
 
-/** The code goes to stdout once, and nowhere else. Returns the problem, when there is one. */
+/** Never prints the phone or ID number: they are the login. Returns the problem, when there is one. */
 export function printResult(result: CreateAdminResult): string | void {
   if (!result.success) return `${PROBLEMS[result.error]} Nothing was saved.`
-  console.log(`Admin activation code (valid 7 days): ${result.code}`)
+  console.log('Admin account created. The admin can now log in with the phone number and ID number.')
 }

@@ -112,7 +112,6 @@ test('displays Arabic error message for invalid login', async ({ page }) => {
   await page.goto('/login')
   await page.fill('[name="phoneNumber"]', '0599123456')
   await page.fill('[name="idNumber"]', '999999999')
-  await page.fill('[name="password"]', 'wrong-password')
   await page.click('button:has-text("تسجيل الدخول")')
   
   await expect(page.locator('text=بيانات الدخول غير صحيحة')).toBeVisible()
