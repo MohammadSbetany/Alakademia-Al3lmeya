@@ -106,7 +106,7 @@ export async function insertClass(testInfo: TestInfo, group: number) {
   const { id: membershipId } = await db.classMembership.create({
     data: { studentId: student, classId: klass, kind: 'MAIN', startedOn, startActionId, openedAt: new Date() },
   })
-  await db.enrollment.create({
+  const { id: enrollmentId } = await db.enrollment.create({
     data: {
       studentId: student, membershipId, offeringId: offering, countedStudyYear: 1, countedYearSource: 'CLASS',
       startedOn, startActionId,
@@ -137,6 +137,7 @@ export async function insertClass(testInfo: TestInfo, group: number) {
   return {
     year, klass, offering, student, className, subjectName, studentName: person.fullName, edition, file,
     preview: await insertPreview(subjectId),
+    readyExam: await insertReadyExam({ offeringId: offering, studentId: student, enrollmentId, questionId: question }),
     foreignLecture, subject: subjectId, question, questionText, own: await insertOwnClass(year, code),
   }
 }
@@ -305,6 +306,23 @@ async function insertRunningExam({ offeringId, studentId, enrollmentId, question
   await db.examAttempt.create({
     data: { examId, studentId, enrollmentId, startedAt: now, endsSetAt: now, endsAt: later(60), questionOrder: [id] },
   })
+  return examId
+}
+
+/** A midterm of three days ago with released results. The student has full marks */
+async function insertReadyExam({ offeringId, studentId, enrollmentId, questionId }: Taking): Promise<string> {
+  const start = Date.now() - 3 * 86_400_000
+  const later = (minutes: number) => new Date(start + minutes * 60_000)
+  const { id: examId } = await db.exam.create({ data: { offeringId, type: 'MIDTERM', percentage: 40, createdAt: later(-60) } })
+  const { id } = await db.examQuestion.create({ data: { examId, questionId, version: 1, position: 1, points: 1, addedAt: later(-60) } })
+  await db.exam.update({
+    where: { id: examId }, data: { startsAt: later(0), endsAt: later(120), durationMinutes: 60, publishedAt: later(-10) },
+  })
+  const { correctKey } = await db.answerKey.findFirstOrThrow({ where: { questionId } })
+  const { id: attemptId } = await db.examAttempt.create({
+    data: { examId, studentId, enrollmentId, startedAt: later(5), endsSetAt: later(5), endsAt: later(65), questionOrder: [id] },
+  })
+  await db.examAnswer.create({ data: { attemptId, questionId: id, examId, optionKey: correctKey, page: 1, place: 1, savedAt: later(6) } })
   return examId
 }
 

@@ -130,7 +130,7 @@ Skill `arabic-rtl-review` before each commit. Look at each page at 360 px and at
   - Tests: every 30 s only while visible; on return; other mark: refresh and the text of 5.3; same mark: nothing; failed request: nothing; redirect: login; an old file is gone before the new one is loaded
   - _Requirements: 5.3, 5.6, 6.6_
 
-- [ ] 13. Link the page from the dashboard (Sonnet)
+- [x] 13. Link the page from the dashboard (Sonnet)
   - A card with the icon `results`, which exists already.
   - Design: §8. Prototype: none
   - Files: `src/app/admin/dashboard/page.tsx`, its test

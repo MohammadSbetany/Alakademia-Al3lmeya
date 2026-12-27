@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { logIn, messages } from './accounts'
 import { db, insertAccount, insertClass, newPerson } from './db'
-import { BOOK_ROUTES, CHANGE_ROUTES, destination, PAGES, pathOf, USERS, type Ids, type Who } from './pages'
+import { BOOK_ROUTES, CHANGE_ROUTES, destination, PAGES, pathOf, RESULT_ROUTES, USERS, type Ids, type Who } from './pages'
 import { watchResponses } from './secrets'
 
 // A teacher that no other page or test names, so what appears of them came from the admin pages
@@ -27,7 +27,7 @@ test('every page of the site has a row in the table', () => {
     .map((file) => (dirname(file) === '.' ? '' : dirname(file)))
     // (groups) are not part of the address
     .map((folder) => folder.split('/').filter((part) => !part.startsWith('(')).join('/'))
-  const routes = [...CHANGE_ROUTES.map((route) => route.folder), ...BOOK_ROUTES]
+  const routes = [...CHANGE_ROUTES.map((route) => route.folder), ...BOOK_ROUTES, ...RESULT_ROUTES]
   expect([...PAGES.map((row) => row.folder), ...routes].sort()).toEqual(folders.sort())
 })
 

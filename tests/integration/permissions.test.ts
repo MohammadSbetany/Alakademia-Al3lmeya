@@ -125,6 +125,14 @@ describe('the dashboards', () => {
     expect(html).not.toContain(user.idNumberHmac)
   })
 
+  it.each(pages)('the page of the %s has a link to the ready results only for admin', async (role, page) => {
+    await logInAs(role)
+    const html = renderToStaticMarkup(await page())
+    const links = [...html.matchAll(/<a [^>]*href="\/admin\/ready-results"[^>]*>(.*?)<\/a>/g)].map((link) => link[1])
+    expect(links).toHaveLength(role === 'ADMIN' ? 1 : 0)
+    if (role === 'ADMIN') expect(links[0]).toMatch(/<svg .*النتائج الجاهزة/)
+  })
+
   it.each(pages)('the page of the %s needs a valid session', async (_owner, page) => {
     expect(await redirectOf(page)).toBe('/login')
     await setSessionCookie('0'.repeat(64), false)
