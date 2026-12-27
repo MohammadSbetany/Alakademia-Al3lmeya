@@ -1,7 +1,10 @@
 import { db } from '@/lib/db'
-import { countFollowUp, examChoices, findExamPage, findExams, withCurrentSemester } from '@/lib/db/queries/exam-pages'
-import type { Viewer } from '@/lib/db/queries/question-bank'
+import { copySources, countFollowUp, examChoices, findExam, findExamPage, findExams, withCurrentSemester } from '@/lib/db/queries/exam-pages'
+import { bankPage, bankRows, randomQuestions, type Viewer } from '@/lib/db/queries/question-bank'
+import { readBankView } from '@/lib/question-bank/filter'
+import type { Difficulty } from '@/lib/question-bank/content'
 import { readExamsView } from './filter'
+import { startedStudents } from './started'
 
 // What the pages of the exams show. Every query has the right of the viewer inside (14.3)
 
@@ -22,3 +25,41 @@ export const getFollowUpCount = (viewer: Viewer) => countFollowUp(db, viewer, ne
 
 /** Null: a wrong ID, or an exam that this teacher may not open */
 export const getExamPage = (viewer: Viewer, id: string) => findExamPage(db, viewer, id, new Date())
+
+/**
+ * The exam whose questions this person may change now, for the page that adds them. Null as in getExamPage().
+ * `locked`: cancelled, or a teacher after the first start (10.1)
+ */
+async function examToFill(viewer: Viewer, id: string, now: Date) {
+  const exam = await findExam(db, viewer, id, now)
+  if (!exam) return null
+  const locked = exam.state === 'CANCELLED' || (viewer.role !== 'ADMIN' && (await startedStudents(db, id)).length > 0)
+  return { exam, locked }
+}
+
+/** 8.1 to 8.6 */
+export async function getAddPage(viewer: Viewer, id: string, query: Record<string, unknown>, search: string) {
+  const now = new Date()
+  const found = await examToFill(viewer, id, now)
+  if (!found) return null
+  const view = readBankView(query)
+  const { page, difficulty, used, mine } = view
+  // Without hidden ones (8.1)
+  const bank = await bankPage(db, found.exam.subjectId, { difficulty, used, mine, search, hidden: false }, viewer, {
+    page, now, examId: id,
+  })
+  return { ...found, bank, view: { difficulty, used, mine, page: bank.page }, sources: await copySources(db, viewer, id) }
+}
+
+/** 8.2 to 8.4. Null as in examToFill(), also for a locked exam */
+export async function pickRandomQuestions(
+  viewer: Viewer,
+  { examId, includeUsed, counts }: { examId: string; includeUsed: boolean; counts: Record<Difficulty, number> }
+) {
+  const now = new Date()
+  const found = await examToFill(viewer, examId, now)
+  if (!found || found.locked) return null
+  const picked = await randomQuestions(db, viewer, { examId, includeUsed, counts })
+  if ('available' in picked) return picked
+  return { rows: await bankRows(db, picked.ids, viewer, { examId, now }) }
+}

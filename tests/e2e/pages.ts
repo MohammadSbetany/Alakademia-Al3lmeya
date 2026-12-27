@@ -96,6 +96,12 @@ export const PAGES: PageRow[] = [
     path: ({ own }) => `/admin/exams/${own.exam}`,
     heading: ({ own }) => `${messages.exams.type.DEMO}: ${own.examName}`,
   },
+  {
+    folder: 'admin/exams/[id]/questions/add',
+    allow: 'ADMIN',
+    path: ({ own }) => `/admin/exams/${own.exam}/questions/add`,
+    heading: messages.examsNew.addQuestions,
+  },
   { folder: 'admin/classes', allow: 'ADMIN', heading: messages.academics.new.classes },
   { folder: 'admin/classes/create', allow: 'ADMIN', heading: messages.academics.pages.createClass },
   {
@@ -193,6 +199,12 @@ export const PAGES: PageRow[] = [
     allow: 'TEACHER',
     path: ({ own }) => `/teacher/exams/${own.exam}`,
     heading: ({ own }) => `${messages.exams.type.DEMO}: ${own.examName}`,
+  },
+  {
+    folder: 'teacher/exams/[id]/questions/add',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/exams/${own.exam}/questions/add`,
+    heading: messages.examsNew.addQuestions,
   },
   { folder: 'teacher/lectures', allow: 'TEACHER', heading: messages.lectures.page.mine },
   {

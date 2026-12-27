@@ -1,3 +1,4 @@
+import { ButtonLink } from '@/components/ui/ButtonLink'
 import { TextLink } from '@/components/ui/TextLink'
 import { hebronNow } from '@/lib/academics/calendar'
 import { examsPath, type ExamDetails } from '@/lib/exams'
@@ -102,6 +103,11 @@ export function ExamContent({ area, exam }: { area: 'admin' | 'teacher'; exam: E
         />
       </section>
 
+      {canEdit && (
+        <div>
+          <ButtonLink href={`/${area}/exams/${id}/questions/add`}>{labels.addQuestions}</ButtonLink>
+        </div>
+      )}
       <ExamQuestions area={area} examId={id} questions={exam.questions} totalPoints={exam.totalPoints} canEdit={canEdit} />
     </main>
   )

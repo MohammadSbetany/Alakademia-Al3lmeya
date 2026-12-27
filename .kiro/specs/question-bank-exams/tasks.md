@@ -365,7 +365,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: correct answer as words; count and total; "مخفي في البنك", "سبق استخدامه", "تغيّر هذا السؤال في البنك"; no content buttons for a teacher after a start
   - _Requirements: 2.7, 4.6, 8.7, 8.8, 8.9, 13.8_
 
-- [ ] 37. Build the page that adds questions
+- [x] 37. Build the page that adds questions
   - From the bank (`QuestionPicker`), at random, from another exam, or a new one.
   - Files: `src/app/admin/exams/[id]/questions/add/page.tsx`, `src/app/teacher/exams/[id]/questions/add/page.tsx`, `src/components/exams/QuestionPicker.tsx`, `tests/unit/components/question-picker.test.tsx`, `tests/integration/exams/pages-add.test.ts`
   - Tests: selection stays through search, filters and pages; "موجود في الامتحان"; no hidden ones; random shows them first, both texts of 8.4, the box for other exams; copy offers only exams the user may open; new question with twin; W28 dialog
