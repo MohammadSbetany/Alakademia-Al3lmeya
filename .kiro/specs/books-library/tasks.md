@@ -118,7 +118,7 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
   - Tests: every quoted Arabic text of the requirements exists exactly, with `[x]` written as `{x}` (the file name pattern of 11.2 and its example are not texts)
   - _Requirements: 4.1, 13.1_
 
-- [ ] 7. Add the pure rules
+- [x] 7. Add the pure rules
   - Editions and version, range header and file name, storage keys.
   - Prototype: `src/lib/books/{editions,delivery,keys}.ts`. Missing: the unit tests and the size text in whole "ميغابايت", at least 1.
   - Files: `src/lib/books/editions.ts`, `src/lib/books/delivery.ts`, `src/lib/books/keys.ts`, `src/lib/books/form-rules.ts` (limits and size, safe for the browser), `tests/unit/books/editions.test.ts`, `tests/unit/books/delivery.test.ts`
