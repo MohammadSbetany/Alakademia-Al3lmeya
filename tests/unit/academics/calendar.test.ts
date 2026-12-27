@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromColumn, hebronDay, hebronNow, startOfDay, toColumn } from '@/lib/academics/calendar'
+import { fromColumn, hebronDay, hebronMoment, hebronNow, startOfDay, toColumn } from '@/lib/academics/calendar'
 
 describe('hebronDay', () => {
   it.each([
@@ -50,6 +50,46 @@ describe('startOfDay', () => {
       }
       expect(lengths.filter((hours) => hours !== 24).sort()).toEqual([23, 25])
     }
+  })
+})
+
+describe('hebronMoment', () => {
+  it.each([
+    ['in summer', '2026-07-01', '09:30', '2026-07-01T06:30:00Z'],
+    ['in winter', '2026-12-27', '09:30', '2026-12-27T07:30:00Z'],
+    ['at midnight', '2026-07-01', '00:00', '2026-06-30T21:00:00Z'],
+    ['in the hour that comes twice: the first one', '2026-10-24', '01:30', '2026-10-23T22:30:00Z'],
+    ['in the hour that is skipped: one hour later', '2026-03-28', '02:30', '2026-03-28T00:30:00Z'],
+  ])('is the right moment %s', (_case, day, time, moment) => {
+    expect(hebronMoment(day, time)).toEqual(new Date(moment))
+  })
+
+  it('comes back as the same day and time, on every day of 5 years and in every minute around the clock changes', () => {
+    let skipped = 0
+    const check = (day: string, time: string) => {
+      const moment = hebronMoment(day, time)
+      const shown = hebronNow(moment)
+      if (shown.day === day && shown.time === time) {
+        // The first of two equal hours
+        if (hebronNow(new Date(moment.getTime() - 3_600_000)).time === time) throw new Error(`${day} ${time} is the second one`)
+        return
+      }
+      skipped++
+      const later = `${String(Number(time.slice(0, 2)) + 1).padStart(2, '0')}${time.slice(2)}`
+      expect(shown).toEqual({ day, time: later })
+    }
+    for (let at = Date.UTC(2026, 0, 1); at < Date.UTC(2031, 0, 1); at += 86_400_000) {
+      const day = fromColumn(new Date(at))
+      for (const time of ['00:00', '01:30', '02:30', '09:00', '23:59']) check(day, time)
+      expect(hebronMoment(day, '00:00')).toEqual(startOfDay(day))
+    }
+    const beforeMinutes = skipped
+    for (const day of ['2026-03-27', '2026-03-28', '2026-03-29', '2026-10-23', '2026-10-24', '2026-10-25']) {
+      for (let i = 0; i < 1440; i++) {
+        check(day, `${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}`)
+      }
+    }
+    expect(skipped - beforeMinutes).toBe(60) // Exactly the hour that does not exist
   })
 })
 

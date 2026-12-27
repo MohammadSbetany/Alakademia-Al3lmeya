@@ -35,6 +35,18 @@ export function hebronNow(instant: Date): { day: Day; time: string } {
   return { day, time: new Date(asUtc).toISOString().slice(11, 16) }
 }
 
+/**
+ * The moment at which the clock in Hebron shows this day and time (spec 6, 9.1).
+ * An hour that comes twice in autumn: the first one. A time that is skipped in spring: one hour later
+ */
+export function hebronMoment(day: Day, time: string): Date {
+  const local = Date.parse(`${day}T${time}:00Z`)
+  const withRuleOf = (near: number) => new Date(local - (hebronClock(new Date(near)).asUtc - near))
+  // With the clock rule of the day before and of the day after
+  const [before, after] = [withRuleOf(local - 86_400_000), withRuleOf(local + 86_400_000)]
+  return hebronClock(before).asUtc !== local && hebronClock(after).asUtc === local ? after : before
+}
+
 // Prisma gives a DATE column as midnight UTC. Only the query files use these two
 export const toColumn = (day: Day): Date => new Date(`${day}T00:00:00Z`)
 export const fromColumn = (value: Date): Day => value.toISOString().slice(0, 10)

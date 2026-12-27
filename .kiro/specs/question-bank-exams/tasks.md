@@ -92,7 +92,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: texts come back character by character (shadda and fatha in both orders, Quran marks, tabs, lines, `<script>`); U+0000 and half a surrogate refused; each error of 3.3 and one step beside each limit; tashkeel makes options different; exact and similar keys; search text ignores what 2.5 lists; `keepKeys` for moved, new and swapped texts
   - _Requirements: 2.5, 3.3, 3.4, 3.5, 3.7, 3.8, 10.6_
 
-- [ ] 4. Add the exam rules and Hebron moments
+- [x] 4. Add the exam rules and Hebron moments
   - `rules.ts` of §8 and `hebronMoment()` of §19 beside `hebronNow()`.
   - Design: §8.4, §11.5, §19. Prototype: `src/lib/exams/rules.ts`, `src/lib/academics/calendar.ts`, `tests/exams/clock.test.ts`. Missing: unit tests of the rules
   - Files: `src/lib/exams/rules.ts`, `src/lib/exams/index.ts`, `src/lib/academics/calendar.ts`, `tests/unit/exams/rules.test.ts`, `tests/unit/academics/calendar.test.ts`
