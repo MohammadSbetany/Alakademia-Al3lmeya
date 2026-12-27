@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { ownExam } from '@/lib/db/queries/own-exams'
 import { openAttempt, saveAnswers, startAttempt, type Choice } from '@/lib/exams/attempts'
 import type { Person } from './people'
 import { as, done, minutesAfter, SeedError } from './tools'
@@ -14,6 +15,8 @@ type Sitting = {
 
 /** One student takes an exam, with the same steps as the page of the exam: start, open, save, submit */
 export async function sit(student: Person, examId: string, { startsAt, answered, right, submittedAfter }: Sitting): Promise<void> {
+  // Not in the list of this exam, for example because someone has moved this student by hand
+  if (!(await ownExam(db, student.id, examId, startsAt))) return
   const intro = (await db.examIntroQuestion.findMany({ where: { examId, retiredAt: null }, orderBy: { position: 'asc' } }))
     .map(({ id, type }) => (type === 'OPEN' ? { id, text: 'لا توجد ملاحظات', boxes: [] } : { id, text: null, boxes: [0] }))
   const { attemptId } = await done(() => startAttempt(as(student, startsAt), { examId, arrivedAt: startsAt, intro }))

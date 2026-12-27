@@ -158,9 +158,9 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
   - Tests: one for each problem found. No serious or medium problem stays open. What the owner accepted in §3.3 is not a fault
   - _Requirements: 1.9, 2.5, 3.5, 4.6, 7.1, 7.3, 7.5, 7.6, 7.8, 7.9_
 
-- [ ] 15. Extend the development seed (Sonnet)
+- [x] 15. Extend the development seed (Sonnet)
   - Design: §12. Prototype: `tests/practice/help.ts` (ideas only)
-  - Files: `scripts/dev-seed.ts`, `tests/integration/seed-dev.test.ts`
+  - Files: `scripts/dev-seed/practice.ts`, `tests/integration/seed-dev-data.test.ts`
   - Tests: submitted and unfinished practice exam, open and closed report, one subject closed by a running midterm (dates relative to today); made with the operations; twice does not duplicate
   - _Requirements: 8.5_
 

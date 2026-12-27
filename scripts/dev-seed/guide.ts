@@ -13,6 +13,7 @@ const GUIDE: [who: string, login: string, look: string[]][] = [
     'Question banks: 60 made-up questions, one of them hidden, and two imports from Word files',
     'Exams in all six states, and one request for a makeup exam to decide',
     'The midterm of التفسير with its results: submitted, ended by the time, without answers, and a makeup exam. In the running midterm of الفقه, the answers to the questions before the exam',
+    'Reports about questions: one is open, and one is closed',
   ]],
   ['Teacher 1', loginOf(ACCOUNTS.teacher), [
     'Two subjects with their students, and a sample book',
@@ -29,6 +30,7 @@ const GUIDE: [who: string, login: string, look: string[]][] = [
     'Coming lectures, and attendance with present and absent',
     'A running midterm in الفقه that you can take, with questions before it, and a demo exam in التفسير',
     'The result of the midterm in التفسير, with the correct answers',
+    'Practice exams in التفسير: one to continue, for a day after the seed, and one with its result. In الفقه, practice is closed until the running midterm is submitted',
   ]],
   ['Student 2', loginOf(ACCOUNTS.second), [
     'The same class as student 1. This student is in the midterm of الفقه now: continue it, for up to 10 hours after the seed',

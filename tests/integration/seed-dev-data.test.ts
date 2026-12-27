@@ -6,6 +6,8 @@ import {
 import { myBooks } from '@/lib/books'
 import { db } from '@/lib/db'
 import { studentResult } from '@/lib/db/queries/exam-results'
+import { practiceList } from '@/lib/db/queries/practice-exams'
+import { reportPage } from '@/lib/db/queries/question-reports'
 import { getAttemptList, getExamPage, getRequestCount } from '@/lib/exams'
 import { getMissingLectures, getStudentAttendance } from '@/lib/lectures'
 import { getBanks, type Viewer } from '@/lib/question-bank'
@@ -105,6 +107,8 @@ describe('the data of the development seed', { timeout: 120_000 }, () => {
       const { semester } = await db.offering.findUniqueOrThrow({ where: { id: world.fiqh.offeringId } })
       expect(semester).toBe(now === NOW ? 'FIRST' : 'SECOND')
     }
+    // 9 on an empty database. In a new year, the student who changed the class does not take the subject along
+    expect(await db.examAttempt.count()).toBeGreaterThanOrEqual(8)
     const before = await everything()
     await seed(daysAfter(now, 1))
     expect(await everything()).toEqual(before)
@@ -230,6 +234,20 @@ describe('the data of the development seed', { timeout: 120_000 }, () => {
     expect(await db.examAttempt.count({ where: { examId: released, studentId: people.sixth.id } })).toBe(2)
     const empty = { examId: released, studentId: people.fifth.id }
     expect(await db.examAttempt.findFirst({ where: empty, include: { answers: true } })).toMatchObject({ endKind: null, answers: [] })
+  })
+
+  it('has practice exams and reports, and one subject where practice is closed', async () => {
+    const { people, fiqh, tafsir } = await seed(NOW)
+    const list = await practiceList(db, people.first.id, 1, NOW)
+    expect(list.submitted.items).toMatchObject([{ subjectId: tafsir.subjectId, total: 10, score: 7 }])
+    expect(list.unfinished).toMatchObject([{ subjectId: tafsir.subjectId, total: 10, answered: 4 }])
+    const closed = list.subjects.filter(({ exam }) => exam !== null)
+    expect(closed).toMatchObject([{ id: fiqh.subjectId, exam: { type: 'MIDTERM' } }])
+
+    const open = await reportPage(db, { closed: false }, 1)
+    expect(open.items).toMatchObject([{ open: 1, reports: [{ closedAt: null }] }])
+    const done = await reportPage(db, { closed: true }, 1)
+    expect(done.items).toMatchObject([{ reports: [{ closedAt: new Date(NOW.getTime() - 80 * 60_000) }] }])
   })
 
   it('has questions with one right answer', () => {
