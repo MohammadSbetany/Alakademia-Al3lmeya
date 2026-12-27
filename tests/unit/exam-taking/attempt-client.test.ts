@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AttemptClient, lostChoices } from '@/components/exam-taking/attempt-client'
-import type { AttemptState } from '@/components/exam-taking/attempt-state'
+import type { AttemptState } from '@/lib/exams/attempts'
 import { fakeServer, question, running, type Request } from './fake-server'
 
 const KEY = 'exam-choices:attempt'
@@ -440,6 +440,13 @@ describe('what stops the page', () => {
     document.dispatchEvent(new Event('visibilitychange'))
     await last().answer(running())
     expect(view()).toMatchObject({ phase: 'RUNNING', waiting: 0 })
+  })
+
+  it('a session that ends while the request runs', async () => {
+    await open()
+    client.choose('a', 1)
+    await last().refuse('auth.sessionExpired')
+    expect(view()).toMatchObject({ phase: 'LOGIN', waiting: 1 })
   })
 
   it('another page: nothing more is sent until the student goes on here', async () => {

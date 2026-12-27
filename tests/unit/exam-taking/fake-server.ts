@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { AttemptState, Choice, Shown } from '@/components/exam-taking/attempt-state'
+import type { AttemptState, Choice, Shown } from '@/lib/exams/attempts'
 
 // Stands for the three routes of an attempt. A test decides when and how each request is answered
 

@@ -1,4 +1,4 @@
-import type { Choice } from './attempt-state'
+import type { Choice } from '@/lib/exams/attempts'
 
 // The choices on this device that the server has not confirmed (6.3, 6.4): only IDs and numbers, for each attempt alone.
 // Every use of the storage can fail, for example in a private window. Then the open page still has them (6.10).

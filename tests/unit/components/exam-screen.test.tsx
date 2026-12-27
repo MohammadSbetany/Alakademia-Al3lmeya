@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AttemptState } from '@/components/exam-taking/attempt-state'
+import type { AttemptState } from '@/lib/exams/attempts'
 import { EndedHere } from '@/components/exam-taking/EndedHere'
 import { ExamScreen } from '@/components/exam-taking/ExamScreen'
 import { fillText, formatTime, messages } from '@/lib/i18n'

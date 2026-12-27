@@ -1,5 +1,5 @@
 import type { Outcome } from '@/lib/academics/change'
-import type { AttemptState, Choice } from './attempt-state'
+import type { AttemptState, Choice } from '@/lib/exams/attempts'
 import { forget, forgetAll, isNewer, keep, readKept } from './kept-choices'
 
 // Everything of an open attempt that is not drawing: what is saved, what is only on the device, the time and the connection.
@@ -59,7 +59,9 @@ async function send(method: 'POST' | 'PUT', path: string, body: object, limit: n
     const answer: Outcome<AttemptState> = await response.json()
     if (answer.success === true) return typeof answer.data?.state === 'string' ? answer : 'LOST'
     if (answer.success !== false) return 'LOST'
-    return 'error' in answer && answer.error === 'auth.busy' ? 'BUSY' : 'REFUSED'
+    const error = 'error' in answer ? answer.error : null
+    if (error === 'auth.sessionExpired') return 'LOGIN' // It ended while the request ran
+    return error === 'auth.busy' ? 'BUSY' : 'REFUSED'
   } catch {
     return 'LOST' // Offline, time over, no JSON, or the answer broke off
   }
