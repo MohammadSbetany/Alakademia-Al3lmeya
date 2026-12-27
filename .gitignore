@@ -26,6 +26,9 @@ playwright-report/
 .DS_Store
 npm-debug.log*
 
+# Book files of the local storage
+.storage/
+
 # Private sample books and question files
 samples/
 

@@ -832,11 +832,18 @@ export const pickForPractice = (tx: Tx, subjectId: string, studentId: string, co
   tx.$queryRaw<{ id: string; version: number }[]>`${allowed(subjectId, studentId, now, today)}
     SELECT id, version FROM allowed ORDER BY random() LIMIT ${count}`
 
-/** Which of these questions are still allowed (practice-exams 3.7 and 7.7) */
-export async function stillAllowed(tx: Tx, subjectId: string, studentId: string, ids: string[], now: Date, today: Day): Promise<Set<string>> {
-  const rows = await tx.$queryRaw<{ id: string }[]>`${allowed(subjectId, studentId, now, today)}
-    SELECT id FROM allowed WHERE id = ANY(${ids}::uuid[])`
-  return new Set(rows.map((r) => r.id))
+export type Shown = { questionId: string; version: number }
+/**
+ * May this student still see all of these questions (practice-exams 3.7, 4.4, 7.7)? Only yes or no, so no caller can say which one is missing.
+ * It also compares the version that the student saw: after an edit in the bank, only that old text can be the same as a new exam question.
+ */
+export async function allAllowed(tx: Tx, subjectId: string, studentId: string, shown: Shown[], now: Date, today: Day): Promise<boolean> {
+  const [{ count }] = await tx.$queryRaw<{ count: number }[]>`${allowed(subjectId, studentId, now, today)}
+    SELECT count(*)::int AS count FROM unnest(${shown.map((q) => q.questionId)}::uuid[], ${shown.map((q) => q.version)}::int[]) n (id, version)
+    JOIN allowed a ON a.id = n.id JOIN question_versions v ON v.question_id = n.id AND v.number = n.version
+    WHERE NOT EXISTS (SELECT 1 FROM secret s WHERE s.similar_key = v.similar_key)
+      AND NOT EXISTS (SELECT 1 FROM secret s WHERE s.bank_key = v.similar_key)`
+  return count === shown.length
 }
 
 /** For practice-exams 7.8: many practice exams at once, but not during a change of the bank or of an exam of this subject */
@@ -848,7 +855,7 @@ export async function shareBank(tx: Tx, subjectId: string): Promise<void> {
 - `secret` are the questions of all exams of this subject that are not over: drafts until their semester ends, published ones until the release, exams with an open makeup exam of this student. Removed questions count too, because students saw them.
 - A question is left out when it is secret, or when its bank version has the similar key of a secret question, in the version of the exam or of the bank (12.6).
 - `MATERIALIZED` and three separate `NOT EXISTS` let PostgreSQL use hash joins. One condition with `OR` would compare each question with each secret one.
-- Every question has the same chance (PE 1.5). `stillAllowed` is the check of PE 3.7 and 7.7. Together with `shareBank` it fulfils PE 7.8.
+- Every question has the same chance (PE 1.5). `allAllowed` is the check of PE 3.7, 4.4 and 7.7. It also compares the version that the student saw: after an edit in the bank, that old text can be the same as a new exam question (PE design §3.2). Together with `shareBank` it fulfils PE 7.8.
 - 60 exams with 100 questions each, 5,000 questions, 300 similar pairs: 17 to 30 ms for 50 random questions, the slowest 40 ms. The result was equal to a simple second calculation: 148 questions were left out only because they are similar.
 
 ## 8. Operations
@@ -1353,7 +1360,7 @@ Each entry: criterion → section. A script checked that all 147 criteria appear
 | 7 | The class of a student comes from the saved enrollment, never from the address or a form (7.7) |
 | 8 `grades` | `exams.percentage`, `points`, `state`, `examReleases()`, `isVisibleTo()`. One call for W49 to W52 at the places of §8.7. The activities of 20% next to `createOfficialExams()` |
 | 9 `results-publishing` | `examReleases()`: `released` and `at`. `corrected_at`. `loadVersion()` with the correct answer, only after the release |
-| 10 `practice-exams` | `pickForPractice()`, `stillAllowed()`, `shareBank()`. A practice question stores question and version. Editing and hiding a reported question are the operations of §8.3 |
+| 10 `practice-exams` | `pickForPractice()`, `allAllowed()`, `shareBank()`. Two more files may read `answer_keys`: `practice-results.ts`, `question-reports.ts`. A practice question stores question and version. Editing and hiding a reported question are the operations of §8.3 |
 
 500 students can start in the same second (§6.2). Spec 7 must keep it so: no lock on the subject, no `FOR UPDATE` on the exam, and no update of the exam row in a start.
 

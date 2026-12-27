@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { dashboardPath, type CurrentUser } from '@/lib/auth'
 import { messages } from '@/lib/i18n'
 import { Logo } from './Logo'
@@ -9,10 +10,12 @@ export function Navigation({ user }: { user: CurrentUser }) {
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto grid max-w-5xl grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-3 sm:grid-cols-[1fr_auto_auto] sm:gap-x-6 sm:pb-0">
-        <p className="flex items-center gap-2 font-bold text-primary sm:pb-3">
-          <Logo className="h-9" />
-          {messages.app.name}
-        </p>
+        <div className="sm:pb-3">
+          <Link href={dashboardPath(user.role)} className="inline-flex min-h-11 items-center gap-2 rounded-lg font-bold">
+            <Logo className="h-9" />
+            {messages.app.name}
+          </Link>
+        </div>
         {/* globals.css keeps the end of a page above this bar */}
         <nav
           aria-label={messages.navigation.label}

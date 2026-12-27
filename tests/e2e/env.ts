@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { checkTestDatabase } from '../integration/setup/test-db'
 
 const DEFAULT_URL = 'postgresql://alakademia:alakademia_local@localhost:5432/alakademia_test_e2e'
@@ -13,5 +15,8 @@ export function e2eEnv(): Record<string, string> {
     HMAC_SECRET: 'only-for-tests-'.padEnd(32, 'x'),
     TRUSTED_IP_HEADER: 'x-real-ip',
     NODE_ENV: 'production',
+    STORAGE_DRIVER: 'local',
+    // The same folder in every process of a run, and another one for each database
+    STORAGE_LOCAL_DIR: join(tmpdir(), `${e2eDatabase().name}_storage`),
   }
 }
