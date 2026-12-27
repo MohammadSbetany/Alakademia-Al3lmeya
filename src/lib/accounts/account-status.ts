@@ -13,7 +13,7 @@ export function deactivateAccount(admin: ActingAdmin, accountId: string): Promis
     if (account.id === admin.id) refuse('account.cannotDeactivateSelf')
     const others = accounts.filter(({ id, role, active }) => role === 'ADMIN' && active && id !== account.id)
     if (account.role === 'ADMIN' && others.length === 0) refuse('account.cannotDeactivateLastAdmin')
-    requireActiveAdmin(accounts, admin)
+    await requireActiveAdmin(tx, accounts, admin)
     // The second of two equal requests keeps the first date
     if (!account.active) return null
 

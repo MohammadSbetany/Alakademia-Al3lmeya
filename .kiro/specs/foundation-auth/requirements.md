@@ -188,6 +188,10 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 7.6 WHEN admin saves the edit form without changing the phone number or ID number, THE system SHALL keep the sessions
 
+7.7 WHEN another admin changed the name or phone number after the edit page was opened, and saving would overwrite that change, THE system SHALL save nothing and show "تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى"
+
+7.8 WHEN the sessions of an admin end because the admin was deactivated or the numbers were changed, THE system SHALL also refuse the account changes of that admin that are still waiting, with the message of an expired session
+
 ### Requirement 8: Password Reset (removed)
 
 Removed on 2026-12-27 by the owner: the site has no passwords, so there is nothing to reset. The numbers 8.1 to 8.6 are not used again. A person whose phone number or ID number is wrong or misused gets help with Requirement 7.
@@ -286,6 +290,8 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 12.8 THE system SHALL reject the session of a deactivated user on every authenticated request
 
+12.9 WHEN a user logs out, THE system SHALL also delete the saved search text of the accounts page from the browser, because it can be a phone number
+
 ### Requirement 13: ID Number Security
 
 **User Story:** As the system, I need to protect ID numbers from exposure so that user privacy is maintained.
@@ -305,6 +311,8 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 13.6 THE system SHALL validate ID number format (exactly 9 digits, leading zeros preserved) before processing, and reject any other value with error message "رقم الهوية يجب أن يتكون من 9 أرقام"
 
 13.7 THE system SHALL document that HMAC_SECRET must be backed up securely and never changed, because changing it breaks login for every user
+
+13.8 THE system SHALL refuse a name that contains 7 or more digits in a row, also with spaces or dashes between them, because a name is shown in lists and saved in the audit log, and could hold an ID or phone number typed in the wrong field
 
 ### Requirement 14: Audit Log Foundation
 

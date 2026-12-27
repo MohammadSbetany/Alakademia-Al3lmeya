@@ -3,6 +3,7 @@
 import { headers } from 'next/headers'
 import { redirect, RedirectType } from 'next/navigation'
 import { z } from 'zod'
+import { saveAccountSearch } from '@/lib/accounts'
 import {
   clearSessionCookie,
   dashboardPath,
@@ -45,6 +46,7 @@ export async function logoutUser(): Promise<void> {
     logUnexpectedError('Logout could not delete the session:', error)
   }
   await clearSessionCookie()
+  await saveAccountSearch('') // Can be a phone number, and the next person may use the same browser
   redirect('/login', RedirectType.replace)
 }
 

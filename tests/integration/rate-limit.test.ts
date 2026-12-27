@@ -182,6 +182,15 @@ describe('the four limits', () => {
     expect(await beginAttempt(person({ phoneNumber: last.phoneNumber }))).toMatchObject(STARTED)
   })
 
+  it('keeps the failures of an ID number with other phones after a correct login', async () => {
+    const owner = person()
+    const guess = () => person({ idNumberHmac: owner.idNumberHmac })
+    for (let i = 0; i < 19; i++) await fail(guess())
+    await succeed(owner)
+    await fail(guess())
+    expect(await beginAttempt(guess())).toEqual(LOCKED)
+  })
+
   it('locks the IP when the 200th failure is recorded, with any phone and ID', async () => {
     const { ipAddress } = person()
     for (let i = 0; i < 199; i++) await fail(person({ ipAddress }))

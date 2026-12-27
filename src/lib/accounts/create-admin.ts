@@ -6,12 +6,14 @@ import {
   computeIdNumberHmac,
   extractLast4Digits,
   normalizeIdNumber,
+  normalizeName,
   normalizePhoneNumber,
 } from '@/lib/security'
+import { isValidName } from './form-rules'
 
 // normalizePhoneNumber and normalizeIdNumber return null for a value that is not accepted
 const adminSchema = z.object({
-  fullName: z.string().trim().min(1).max(100),
+  fullName: z.string().transform(normalizeName).refine(isValidName),
   phoneNumber: z.string().transform(normalizePhoneNumber).pipe(z.string()),
   idNumber: z.string().transform(normalizeIdNumber).pipe(z.string()),
 })
