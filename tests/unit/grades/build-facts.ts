@@ -14,7 +14,7 @@ export type ExamCase = {
   attemptId?: string
   admin?: Points | 'removed'; used?: Points | 0; kept?: Points; usedMovedFrom?: string
 }
-export type Case = Partial<Pick<EnrollmentFact, 'id' | 'startedOn' | 'endedOn' | 'mistake' | 'transferredTo' | 'membershipId' | 'studentId' | 'className' | 'createdAt'>> & {
+export type Case = Partial<Pick<EnrollmentFact, 'id' | 'startedOn' | 'endedOn' | 'mistake' | 'transferredTo' | 'openMakeups' | 'membershipId' | 'studentId' | 'className' | 'createdAt'>> & {
   exams?: ExamCase[]; share?: string; activities?: Points; released?: boolean; from?: EnrollmentFact; passMark?: number
   offering?: string; subject?: string; semester?: Semester; yearId?: string; yearStart?: string
 }
@@ -59,5 +59,6 @@ export function buildFact(c: Case = {}): EnrollmentFact {
     ]),
     used: decisions('USED', (x) => x.used), kept: decisions('KEPT', (x) => x.kept),
     results: new Map(exams.map((x) => [x.id, result(x)])), releasedAt: c.released ? DAY : null,
+    openMakeups: c.openMakeups ?? [],
   }
 }

@@ -21,7 +21,7 @@ const forbidden = { success: false, error: 'auth.actionForbidden', field: undefi
 const release = (s: School, ready: string[], ctx = asAdmin(s.admin), key = A) => (confirmed: string[]) =>
   releaseGrades(ctx, { offerings: [{ offeringId: s.c.o[key], ready }], confirmed })
 const end = (s: School, enrollmentIds: string[], ctx = asAdmin(s.admin)) => (confirmed: string[]) => endRelease(ctx, { enrollmentIds, confirmed })
-const zero = (s: School, missing: Record<string, string[]>, ctx = asAdmin(s.admin)) => fillWithZero(ctx, { offeringId: s.c.o[A], missing })
+const zero = (s: School, missing: Record<string, string[]>, ctx = asAdmin(s.admin)) => fillWithZero(ctx, { offeringId: s.c.o[A], missing, confirmed: [] })
 const idOf = (student: Student) => student.e[A]
 /** What the student gets on the page of the class */
 const sees = async (s: School, student: Student) => {
@@ -200,7 +200,7 @@ describe('fillWithZero', () => {
     const before = await sees(s, c)
     const { data, entries } = await entriesOf(() => saved(zero(s, { [idOf(c)]: [ACTIVITIES, final] })))
     expect(data).toEqual({ students: 1 })
-    const details = { studentId: c.id, enrollmentId: idOf(c), offeringId: s.c.o[A], classId: s.c.id, old: null, oldOutOf: null, new: '0', missing: true }
+    const details = { studentId: c.id, enrollmentId: idOf(c), offeringId: s.c.o[A], classId: s.c.id, old: null, oldOutOf: null, new: '0', missing: true, warnings: [] }
     expect(entries).toHaveLength(2)
     for (const [part, outOf] of [[ACTIVITIES, '20'], [final, '40']]) {
       expect(entries).toContainEqual({ userId: s.admin, action: 'admin_grade_saved', details: { ...details, part, outOf } })

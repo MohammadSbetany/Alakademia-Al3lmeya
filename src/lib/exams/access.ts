@@ -43,16 +43,15 @@ export async function openExam(
   { adminOnly = false, cancelled = false }: Options = {}
 ): Promise<{ stop: Outcome<never> } | { stop: null; x: OpenExam }> {
   const place = await findExamPlace(c.tx, examId)
-  if (c.role !== 'ADMIN') {
-    const allowed =
-      c.role === 'TEACHER' && !adminOnly && place && (await taughtOffering(c.tx, c.actorId!, place.offeringId))
-    // Also for a wrong ID, so a teacher learns nothing about other exams (14.2)
-    if (!allowed) return { stop: fail('auth.actionForbidden') }
-  }
+  const isAllowed = async () => c.role === 'ADMIN'
+    || (c.role === 'TEACHER' && !adminOnly && place !== null && (await taughtOffering(c.tx, c.actorId!, place.offeringId)) !== null)
+  // Also for a wrong ID, so a teacher learns nothing about other exams (14.2)
+  if (!(await isAllowed())) return { stop: fail('auth.actionForbidden') }
   if (!place) return { stop: fail('academics.staleData') }
   const { subjectId } = place
   await lockBank(c, subjectId)
   const exam = await lockExam(c, examId)
+  if (!(await isAllowed())) return { stop: fail('auth.actionForbidden') } // The assignment ended during the wait
   if ((exam.cancelledAt !== null) !== cancelled) return { stop: fail('academics.staleData') } // 10.9
   const attempts = await startedStudents(c.tx, examId)
   return {

@@ -215,7 +215,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: makeup exam and correction after the release keep the final grade; both buttons; a kept result comes back only when it changes; second correction between: `staleData`; the list equals a search over all students
   - _Requirements: 3.7, 7.5, 7.6_
 
-- [ ] 19. Test changes of grades at the same time
+- [x] 19. Test changes of grades at the same time
   - The table of §6.2. Also the makeup and correction cases of QE.
   - Design: §6.2. Prototype: `tests/grades/parallel.test.ts`
   - Files: `tests/integration/grades/parallel.test.ts`
