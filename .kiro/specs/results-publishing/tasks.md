@@ -66,7 +66,7 @@ All code that phases 1 to 4 need is in `lane/review-auth` (checked at `8556ea3`)
   - Tests: order by end; draft, running, waiting, cancelled, additional and demo exams are never there, also not in the filter choices; served class and class of a single student; number of open makeup exams; one flat `UNION` (time)
   - _Requirements: 1.1, 1.3, 1.6, 1.7, 1.8, 5.6, 6.4_
 
-- [ ] 5. Decide who has full marks, and write the message
+- [x] 5. Decide who has full marks, and write the message
   - `countedGrade()`, `hasFullMarks()`, `fullMarksMessage()`. Pure. No second calculation of a grade.
   - Design: §4. Prototype: `full-marks.ts`, `message.ts`
   - Files: `src/lib/ready-results/{full-marks,message}.ts`, `tests/unit/ready-results/{full-marks,message}.test.ts`
