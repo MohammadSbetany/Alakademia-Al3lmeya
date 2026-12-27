@@ -286,6 +286,25 @@ describe('other requests at the same moment', () => {
     expect(setCookieHeader()).toBeNull()
   })
 
+  // Both need the key of the phone + ID and the row of the user. Taken in another order, they deadlock.
+  it('wait for a login reset that has just begun', async () => {
+    const { person, user } = await member()
+    let reset!: Promise<unknown>
+    afterTheCheck(async () => {
+      const begun = Promise.withResolvers<void>()
+      reset = db.$transaction(async (tx) => {
+        await clearPhoneIdFailures(tx, person.phoneNumber, computeIdNumberHmac(person.idNumber))
+        begun.resolve()
+        await sleep(300)
+        await tx.user.update({ where: { id: user.id }, data: { passwordHash: null } })
+      })
+      await begun.promise
+    })
+    expect(await submit(person)).toEqual(INVALID)
+    await reset
+    expect(await sessionOf(user.id)).toBeNull()
+  })
+
   it('wait for a deactivation that is not saved yet', async () => {
     const { person, user } = await member()
     let login!: ReturnType<typeof submit>

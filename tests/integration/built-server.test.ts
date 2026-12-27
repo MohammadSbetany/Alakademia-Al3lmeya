@@ -135,25 +135,49 @@ describe('the answers of pages', () => {
 })
 
 describe('a Server Action', () => {
-  // A wrong code, sent in the way the browser code of React does it
-  async function activate(headers: Record<string, string>) {
-    const visitor = newPerson()
+  /** Sends a form in the way the browser code of React does it */
+  function send(action: string, path: string, fields: Record<string, string>, headers: Record<string, string>) {
     const manifest = JSON.parse(readFileSync(`${root}/.next/server/server-reference-manifest.json`, 'utf8'))
     const actions = Object.entries(manifest.node as Record<string, { exportedName: string }>)
-    const [id] = actions.find(([, { exportedName }]) => exportedName === 'activateAccount')!
-
+    const [id] = actions.find(([, { exportedName }]) => exportedName === action)!
     const body = new FormData()
-    const fields = { ...visitor, code: '123456', password: 'a password', passwordConfirmation: 'a password' }
     for (const [name, value] of Object.entries(fields)) body.set(`_1_${name}`, value)
     body.set('0', '[null,"$K1"]')
-    const response = await fetch(`${server.url}/activate`, {
-      method: 'POST',
-      headers: { 'next-action': id, 'x-real-ip': visitor.ipAddress, ...headers },
-      body,
-    })
+    return fetch(server.url + path, { method: 'POST', headers: { 'next-action': id, ...headers }, body })
+  }
+
+  // With a wrong code
+  async function activate(headers: Record<string, string>) {
+    const { ipAddress, ...visitor } = newPerson()
+    const fields = { ...visitor, code: '123456', password: 'a password', passwordConfirmation: 'a password' }
+    const response = await send('activateAccount', '/activate', fields, { 'x-real-ip': ipAddress, ...headers })
     const attempts = await db.loginAttempt.count({ where: { phoneNumber: visitor.phoneNumber } })
     return { response, attempts }
   }
+
+  it('logs in with a new token, which is only in a safe cookie', async () => {
+    const { ipAddress, ...member } = newPerson()
+    await createUser({ ipAddress, ...member }, { password: 'a password' })
+    const chosen = 'a'.repeat(64)
+    const headers = { origin: server.url, 'x-real-ip': ipAddress, cookie: `session=${chosen}` }
+    const response = await send('loginUser', '/login', { ...member, password: 'a password' }, headers)
+
+    const setCookie = response.headers.getSetCookie()
+    expect(setCookie).toHaveLength(1)
+    const [value, ...attributes] = setCookie[0].split('; ')
+    const token = value.match(/^session=([0-9a-f]{64})$/)?.[1]
+    expect(attributes).toEqual(expect.arrayContaining(['HttpOnly', 'Secure', 'SameSite=lax', 'Path=/']))
+    // A token that someone else put in the browser is not used
+    expect(token).not.toBe(chosen)
+    expect((await get('/student/dashboard', { cookie: `session=${chosen}` })).status).toBe(307)
+    expect((await get('/student/dashboard', { cookie: `session=${token}` })).status).toBe(200)
+
+    expect(response.headers.get('cache-control')).toContain('no-store')
+    const answer = JSON.stringify([...response.headers].filter(([name]) => name !== 'set-cookie')) + (await response.text())
+    for (const secret of [token!, member.idNumber, member.phoneNumber, computeIdNumberHmac(member.idNumber), 'a password']) {
+      expect(answer).not.toContain(secret)
+    }
+  })
 
   it('runs for the own site, and its answer is not cached', async () => {
     const { response, attempts } = await activate({ origin: server.url })
