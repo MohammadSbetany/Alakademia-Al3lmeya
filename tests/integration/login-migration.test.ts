@@ -109,6 +109,6 @@ it('is ready for new accounts, after all later migrations', async () => {
   await db.$disconnect()
   migrate(() => true)
   expect(await runScript('seed:dev')).toMatchObject({ status: 0, stderr: '' })
-  // 30 from before, and the 15 of the seed
-  expect(await db.user.count()).toBe(45)
+  // 30 from before, and the 18 of the seed
+  expect(await db.user.count()).toBe(48)
 })
