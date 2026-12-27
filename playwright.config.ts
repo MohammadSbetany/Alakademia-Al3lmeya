@@ -1,7 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
 import { e2eEnv } from './tests/e2e/env'
 
-const BASE_URL = 'http://localhost:3100'
+// E2E_PORT, when something else uses 3100
+const PORT = Number(process.env.E2E_PORT || 3100)
+const BASE_URL = `http://localhost:${PORT}`
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -20,7 +22,7 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } } },
   ],
   webServer: {
-    command: 'npm run build && npm run start -- --port 3100',
+    command: `npm run build && npm run start -- --port ${PORT}`,
     url: `${BASE_URL}/login`,
     // A server that already runs could use another database
     reuseExistingServer: false,
