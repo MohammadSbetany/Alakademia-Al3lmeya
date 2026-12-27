@@ -4,9 +4,9 @@ import { loadByMembership } from '@/lib/db/queries/academic-state'
 import type { MessageKey } from '@/lib/i18n'
 import { hebronNow, type Day } from './calendar'
 import { DONE, fail, recordChange, runChange, type Change, type Confirmed, type Op } from './change'
-import { hasAcademicRecords } from './later-specs'
 import { clashWarnings, offeringsTaken, type Taken } from './lecture-clashes'
 import { notBeforeStart } from './main-membership'
+import { hasAcademicRecords } from './records'
 import {
   countingOfferings, endingWith, hasOffering, isOpen, needsYear3Recitation, overlapWarnings,
   subjectWarnings, yearWithClass,

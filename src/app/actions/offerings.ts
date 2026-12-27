@@ -5,7 +5,7 @@ import { z } from 'zod'
 import {
   assignTeacher, authorizeChange, changeInput, endAssignment, fail, runAction, type Outcome,
 } from '@/lib/academics'
-import { saveTeacherSearch } from '@/lib/accounts'
+import { saveTeacherSearch } from '@/lib/accounts/search-cookie'
 import { requireAuth, requireRole } from '@/lib/auth'
 
 const { id, day, confirmed } = changeInput

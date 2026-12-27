@@ -3,7 +3,7 @@ import { refresh } from 'next/cache'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { endMembershipAction, markAddedByMistakeAction } from '@/app/actions/class-students'
 import { endMembership, markAddedByMistake, type Ending } from '@/lib/academics'
-import { hasAcademicRecords } from '@/lib/academics/later-specs'
+import { hasAcademicRecords } from '@/lib/academics/records'
 import { earlierEnrollments, enrollmentStatus } from '@/lib/academics/rules'
 import { db } from '@/lib/db'
 import { loadStudents } from '@/lib/db/queries/academic-state'
@@ -15,7 +15,7 @@ import {
 } from './world'
 
 // Specs 5, 7 and 8 fill it in. Until then a test says that there is something
-vi.mock('@/lib/academics/later-specs', { spy: true })
+vi.mock('@/lib/academics/records', { spy: true })
 
 const NOBODY = '00000000-0000-4000-8000-000000000000'
 const START = '2030-09-01'

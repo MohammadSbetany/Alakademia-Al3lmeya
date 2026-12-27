@@ -1,9 +1,10 @@
 import { beforeAll, expect, it } from 'vitest'
 import {
   addClassSubject, addStudents, changeCountedYear, endEnrollment, endMembership, enrollInSubject, markAddedByMistake,
-  placeStudent, recordYearResult, removeClassSubject, replaceSubject, transferStudent, undoEnrollment, undoMembership,
-  withdrawYearResult, type ChangeContext, type Outcome, type StudyYear,
+  placeStudent, removeClassSubject, replaceSubject, transferStudent, undoEnrollment, undoMembership,
+  type ChangeContext, type Outcome, type StudyYear,
 } from '@/lib/academics'
+import { recordYearResult, withdrawYearResult } from '@/lib/academics/placing'
 import { isOpen, latestMain, openMain } from '@/lib/academics/rules'
 import type { OfferingState, StudentState } from '@/lib/academics/state'
 import { db } from '@/lib/db'

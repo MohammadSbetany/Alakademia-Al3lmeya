@@ -3,9 +3,9 @@ import { refresh } from 'next/cache'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { placeStudentAction, placeStudentsAction } from '@/app/actions/student-record'
 import {
-  getStudentClasses, markAddedByMistake, placeStudent, placeStudents, recordRecitation, recordYearResult, setNextClass, waitingReasons,
-  withdrawYearResult, type Placement,
+  getStudentClasses, markAddedByMistake, placeStudent, placeStudents, waitingReasons, type Placement,
 } from '@/lib/academics'
+import { recordRecitation, recordYearResult, setNextClass, withdrawYearResult } from '@/lib/academics/placing'
 import { leftOutSubjects } from '@/lib/academics/rules'
 import { db } from '@/lib/db'
 import { countWaiting, findWaiting } from '@/lib/db/queries/academic-lists'
@@ -33,7 +33,8 @@ beforeAll(async () => {
 
 type Result = 'PASSED' | 'STAYED'
 const give = (membershipId: string, result: Result, today = JULY) =>
-  saved(recordYearResult(at(admin, today), { memberships: [{ id: membershipId }], result, confirmed: [] }))
+  // The students have no grades, so admin confirms W53 or W54 (spec 8)
+  saved(insist((confirmed) => recordYearResult(at(admin, today), { memberships: [{ id: membershipId }], result, confirmed })))
 
 /** A student who finished this class, with all its subjects or only some of them */
 const finished = async (from: TestClass, result: Result = 'PASSED', offeringIds = from.all) => {

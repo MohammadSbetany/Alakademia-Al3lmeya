@@ -16,6 +16,17 @@ export async function lockSubjectRows(tx: Tx, where: { offeringIds: string[] } |
     ORDER BY id FOR NO KEY UPDATE`
 }
 
+/**
+ * For an automatic result: the subjects of all enrollments of the student, in the same order. A change of their grades has to wait,
+ * but two students of the same subject do not wait for each other
+ */
+export async function shareSubjectRows(tx: Tx, studentId: string): Promise<void> {
+  await tx.$queryRaw`
+    SELECT 1 FROM subjects
+    WHERE id IN (SELECT o.subject_id FROM enrollments e JOIN offerings o ON o.id = e.offering_id WHERE e.student_id = ${studentId}::uuid)
+    ORDER BY id FOR SHARE`
+}
+
 export type Scope = { offeringId: string } | { enrollmentIds: string[] } | { academicYearId: string }
 
 /** Every enrollment whose grade can change: those of the scope, and those that a transfer took from them (8.1) */
@@ -51,6 +62,14 @@ export async function mainResults(tx: Tx, studentIds: string[]): Promise<Map<str
     orderBy: [{ openedAt: 'asc' }, { id: 'asc' }],
   })
   return new Map(rows.map((row) => [`${row.studentId} ${row.class.academicYearId}`, row.result!]))
+}
+
+/** The memberships of these students with a result that admin recorded. An automatic change never touches them (10.5, 10.11) */
+export async function resultsByHand(tx: Tx, studentIds: string[]): Promise<Set<string>> {
+  const rows = await tx.classMembership.findMany({
+    where: { studentId: { in: studentIds }, resultAction: { recordedById: { not: null } } }, select: { id: true },
+  })
+  return new Set(rows.map((row) => row.id))
 }
 
 // ---- Percentages, pass mark ----

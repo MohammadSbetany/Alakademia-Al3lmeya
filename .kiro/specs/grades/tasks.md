@@ -50,6 +50,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 | C4 | The frame imports `settleStudents()` from `automatic.ts`, which comes only in phase 9 | Task 11 adds `automatic.ts` with an empty `settleStudents()`; task 20 fills it | 11, 20 |
 | C5 | The design does not say which file has the query of `/student/grades`. `grade-pages.ts` also has queries of admin | The student queries get their own file `lib/db/queries/student-grades.ts`. Student pages never import `grade-pages.ts` | 9 |
 | C6 | The migrations of the prototype are dated 20270501 | `20261227160000_grades` and `20261227160100_grades_rules`, after the two of exam-taking | 1 |
+| C8 | `later-specs.ts` reaches the grades now, and `academics/index.ts` reached `later-specs.ts`. So every student page did | `index.ts` leaves out `setNextClass`, the operations of the year 3 recitation and of the year results: `academics/placing.ts` has them. `hasAcademicRecords()` moved to `records.ts`, `canHaveResult()` to `rules.ts`. `actions/auth.ts` and `actions/offerings.ts` import the search cookie directly | 21 |
 | C7 | The audit part of `earlier-specs.patch` still has `exam_attempt_continued`, refused by the owner (ET §17) | Leave it out | 3 |
 
 **Marks:** 👤 **YOU** is a step for the project owner.
@@ -225,21 +226,21 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
 
 **Model:** Opus. **Needs:** phase 5; AS 61; task 21 also AS 39 and 40.
 
-- [ ] 20. Record the year results after the commit
+- [x] 20. Record the year results after the commit
   - `settleStudents()` and `settleResults()`: one transaction for each student, locks of §6.1, main class and single subjects, also withdrawing. Call `recordYearResultIn()` with its real input (C3).
   - Design: §8.1, §8.2. Prototype: `lib/grades/automatic.ts`. Missing: a test of a thrown error after the commit
   - Files: `src/lib/grades/automatic.ts`, `tests/integration/grades/automatic-results.test.ts`
   - Tests: release gives ناجح once; a failed or missing subject gives none; single subjects record, change, withdraw; a result of admin is never touched; an error for one student leaves the release and the others; the log has the ID only; a main result does not change after a later grade change
   - _Requirements: 7.8, 7.9, 10.1, 10.11, 10.12, 15.3_
 
-- [ ] 21. Move the student, and try again
+- [x] 21. Move the student, and try again
   - `placeAutomatically()` through `placeStudentIn()`; fill `placeAfter()` in `later-specs.ts`: it adds to `afterCommit` and never runs inside the change.
   - Design: §8.3, §8.4. Prototype: `automatic.ts`. Missing: `placeAfter`
   - Files: `src/lib/grades/automatic.ts`, `src/lib/academics/later-specs.ts`, `tests/integration/grades/automatic-moves.test.ts`
   - Tests: move for years 1 to 3; each reason of §8.3; result by hand and mistake membership are not placed; passed year 3 recitation, new next class and reactivation move the student; a second run does nothing; the secrecy test still passes (`later-specs.ts` now reaches the grades)
   - _Requirements: 10.2, 10.3, 10.4, 10.5, 15.3_
 
-- [ ] 22. Add the lists, "إعادة المحاولة" and W53, W54
+- [x] 22. Add the lists, "إعادة المحاولة" and W53, W54
   - `readyEnrollments()`, `waitingForResult()`, `tryAgain`, and fill `resultWarnings()` in `later-specs.ts`.
   - Design: §8.5, §11.3. Prototype: `grade-lists.ts`. Missing: `tryAgain`, W53, W54
   - Files: `src/lib/db/queries/grade-lists.ts`, `src/lib/grades/automatic.ts`, `src/lib/academics/later-specs.ts`, `src/app/actions/grades.ts`, `tests/integration/grades/lists.test.ts`
@@ -320,7 +321,7 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - _Requirements: 6.1, 6.2, 6.4, 6.5, 6.6, 6.7_
 
 - [ ] 32. Build the two decision lists, and add to the pages of spec 2 (Sonnet)
-  - "نتائج امتحانات بانتظار القرار", "طلاب بانتظار قرار الإدارة"; grades on the results page of a class (AS 41); warning texts and "إعادة المحاولة" on the waiting list (AS 42), with `planPlacement()` for the 20 shown. **Needs:** tasks 18, 22; AS 41, 42
+  - "نتائج امتحانات بانتظار القرار", "طلاب بانتظار قرار الإدارة"; grades on the results page of a class (AS 41); warning texts and "إعادة المحاولة" on the waiting list (AS 42), with `stoppedMoves()` of `automatic.ts` for the 20 shown, called by the page itself (C8). **Needs:** tasks 18, 22; AS 41, 42
   - Design: §8.3, §8.5, §11.3
   - Files: `src/app/admin/grades/{results,decisions}/page.tsx`, `src/app/admin/classes/[id]/results/page.tsx`, `src/app/admin/waiting/page.tsx`, `tests/integration/grades/pages-lists.test.ts`
   - Tests: both buttons; each stop reason with its text; W53 and W54 in the dialog

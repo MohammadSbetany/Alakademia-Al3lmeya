@@ -1,40 +1,28 @@
-import type { Prisma, YearResult } from '@/generated/prisma/client'
-import { hasAttendance, hasGradeRecords } from '@/lib/db/queries/academic-records'
-import { hasAttempts } from '@/lib/db/queries/exam-attempts'
+import type { YearResult } from '@/generated/prisma/client'
+import { loadStudentFacts } from '@/lib/db/queries/grade-facts'
+import { resultByHandWarnings } from '@/lib/grades'
+import { placeWaiting } from '@/lib/grades/automatic'
 import type { Change } from './change'
 import type { MembershipState, StudentState } from './state'
 import type { Warning } from './warnings'
 
-// What the operations ask about parts of the site that later specs build
+// What the operations ask the grades (spec 8). This file reaches them, so only operations of admin and teachers may use it:
+// see placing.ts
 
-/**
- * W16 (12.9): the student has attendance, an exam or a grade through this membership.
- * Each spec has its own query: spec 5 the attendance, spec 7 the exams, spec 8 the entered grades and the semester recitations.
- */
-export async function hasAcademicRecords(
-  tx: Prisma.TransactionClient,
-  studentId: string,
-  membershipId: string
-): Promise<boolean> {
-  return (
-    (await hasAttendance(tx, studentId, membershipId)) ||
-    (await hasAttempts(tx, membershipId)) ||
-    (await hasGradeRecords(tx, membershipId))
-  )
-}
-
-/** More warnings before admin records a year result. Spec 8 compares the result with the grades (W53, W54) */
+/** More warnings before admin records a year result: it does not fit the released grades (W53, W54, grades 10.10) */
 export async function resultWarnings(
-  _tx: Prisma.TransactionClient,
-  _student: StudentState,
-  _membership: MembershipState,
-  _result: YearResult
+  { tx, now, today }: Pick<Change, 'tx' | 'now' | 'today'>,
+  student: StudentState,
+  membership: MembershipState,
+  result: YearResult
 ): Promise<Warning[]> {
-  return []
+  return resultByHandWarnings(student, await loadStudentFacts(tx, [student.id], now), membership, result, today)
 }
 
 /**
  * Something changed that these students may have waited for: a passed year 3 recitation, a next class, an active
- * account. Spec 8 adds its automatic placement to `afterCommit`. It must not run inside the change.
+ * account (grades 10.4). They are placed after the commit, never inside the change.
  */
-export async function placeAfter(_change: Pick<Change, 'clock' | 'afterCommit'>, _studentIds: string[]): Promise<void> {}
+export async function placeAfter({ clock, afterCommit }: Pick<Change, 'clock' | 'afterCommit'>, studentIds: string[]): Promise<void> {
+  if (studentIds.length > 0) afterCommit.push(() => placeWaiting(studentIds, clock))
+}

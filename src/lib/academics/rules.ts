@@ -117,6 +117,14 @@ export function enrollmentStatus(s: StudentState, e: EnrollmentState, today: Day
   return finished ? 'COMPLETED' : 'ACTIVE'
 }
 
+/** 8.11: single subjects get a result by admin when all of them are completed */
+export function canHaveResult(s: StudentState, m: MembershipState, today: Day): boolean {
+  if (m.mistakeActionId) return false
+  if (m.kind === 'MAIN') return true
+  const statuses = s.enrollments.filter((e) => e.membershipId === m.id).map((e) => enrollmentStatus(s, e, today))
+  return statuses.includes('COMPLETED') && !statuses.includes('ACTIVE')
+}
+
 /**
  * The enrollments that end with this membership when it ends on `day`, which may be in the past (11.6, 13.7).
  * The others were completed by then. A student who leaves on the last day has completed the semester.

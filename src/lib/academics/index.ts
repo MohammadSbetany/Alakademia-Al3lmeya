@@ -1,4 +1,5 @@
-// Browser code imports only types from here, because the rest needs the database
+// Browser code imports only types from here, because the rest needs the database.
+// Student pages import from here too. So the operations that reach the grades are in ./placing
 export {
   classAccess, offeringAccess, subjectsByClass, taughtOffering, taughtSubjects, teachesStudent, waitingReasons,
   year3Result, type Access, type StudentSubject, type WaitingReason,
@@ -15,7 +16,7 @@ export {
   addStudents, placeStudent, placeStudents, planMain, planPlacement, transferStudent, type AddResult, type MainPlan,
   type Placement, type Single,
 } from './main-membership'
-export { cancelRecitation, changeRecitation, recordRecitation, type Recitation } from './recitations'
+export type { Recitation } from './recitations'
 export { fitsAsNextClass, newYearDates, yearName } from './rules'
 export { authorizeChange, runAction } from './server-context'
 export {
@@ -25,9 +26,8 @@ export {
 export type { StudyYear, YearDates } from './state'
 export {
   addClassSubject, assignTeacher, createAcademicYear, createClass, createSubject, endAssignment, removeClassSubject,
-  setNextClass, updateAcademicYear, updateClass, updateSubject, type NewClassSubject,
+  updateAcademicYear, updateClass, updateSubject, type NewClassSubject,
 } from './structure'
 export type { Warning, WarningCode, WarningGroup } from './warnings'
 export * from './views'
 export * from './student-views'
-export { recordYearResult, withdrawYearResult } from './year-results'

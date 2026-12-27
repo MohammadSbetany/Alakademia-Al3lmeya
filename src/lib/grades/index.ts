@@ -6,7 +6,7 @@ export {
 export { exactText, gradeText, hundredths, readNumber } from './display'
 export { add, average, compare, decimal, equal, keyOf, over, sum, times, whole, ZERO, type Fraction } from './fraction'
 export {
-  failedSubjects, mainSituation, subjectOnlyChanges, subjectOnlyResult, type Failed, type MainSituation, type SubjectOnlyChange,
+  failedSubjects, mainSituation, resultByHandWarnings, subjectOnlyChanges, subjectOnlyResult, type Failed, type MainSituation, type SubjectOnlyChange,
 } from './situation'
 export {
   ACTIVITIES, gradeInUse, isReady, partsOf, pendingResults, resultNow, samePoints, subjectGrade, worth,

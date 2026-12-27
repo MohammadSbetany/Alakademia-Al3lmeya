@@ -23,6 +23,9 @@ const READERS: string[] = [
 
 /** The only files outside app/admin/ and app/teacher/ that may reach them: actions and routes for admin and teachers */
 const STAFF = [
+  // They can move a student up, or compare a result with the grades (grades 10.4, 10.10)
+  'app/actions/account-management.ts', 'app/actions/class-students.ts', 'app/actions/classes.ts', 'app/actions/grades.ts',
+  'app/actions/recitations.ts',
   'app/actions/exam-intro.ts', 'app/actions/exam-picks.ts', 'app/actions/exam-questions.ts', 'app/actions/exams.ts', 'app/actions/makeups.ts',
   'app/actions/question-bank.ts', 'app/actions/question-import.ts',
   'app/actions/question-reports.ts',

@@ -8,12 +8,11 @@ import { hebronNow, type Day } from './calendar'
 import {
   changes, DONE, fail, isOldPage, recordChange, runChange, type Change, type Confirmed, type Op, type RefusedStudent,
 } from './change'
-import { placeAfter } from './later-specs'
 import { clashWarnings } from './lecture-clashes'
 import { createOfficialExams } from './official-exams'
 import {
   changedSemesters, classSubjectWarnings, countedYear, countingOfferings, endsWithItsLast, enrollmentStatus,
-  fitsAsNextClass, openMain, semesterEnded, startDayAllowed, subjectWarnings, yearDatesError,
+  openMain, semesterEnded, startDayAllowed, subjectWarnings, yearDatesError,
 } from './rules'
 import type { ClassState, OfferingState, StudentState, StudyYear, YearDates, YearState } from './state'
 import { groupWarnings, unconfirmed, warningsFor, type Warning, type WarningGroup } from './warnings'
@@ -364,25 +363,6 @@ async function planMove(
   })
   return { offeringIds, groups }
 }
-
-/** 15.3. Null takes the next class away */
-export const setNextClass: Op<{ id: string; nextClassId: string | null }> = (ctx, { id, nextClassId }) =>
-  runChange(ctx, async (c) => {
-    const old = await rows.findNextClassId(c.tx, id)
-    if (old === undefined) return fail('academics.staleData')
-    if (nextClassId === old) return DONE
-    if (nextClassId !== null) {
-      const classes = await loadClasses(c.tx, [id, nextClassId])
-      const next = classes.get(nextClassId)
-      // The page offers only classes that fit, so something has changed since then
-      if (!next || !fitsAsNextClass(classes.get(id)!, next)) return fail('academics.staleData')
-    }
-    await rows.saveNextClass(c.tx, id, nextClassId)
-    const details = { classId: id, old: { nextClassId: old }, new: { nextClassId } }
-    await recordChange(c, [{ action: 'class_updated', details }])
-    if (nextClassId !== null) await placeAfter(c, await rows.findPassedStudents(c.tx, id))
-    return DONE
-  })
 
 // ---- Teachers ----
 

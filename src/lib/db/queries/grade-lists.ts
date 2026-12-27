@@ -1,7 +1,12 @@
 import { Prisma } from '@/generated/prisma/client'
-import { pendingResults, type EnrollmentFact, type PendingResult } from '@/lib/grades'
+import { hebronDay } from '@/lib/academics/calendar'
+import {
+  isReady, mainSituation, pendingResults, subjectOnlyChanges, type EnrollmentFact, type Failed, type PendingResult,
+} from '@/lib/grades'
+import { loadStudents } from './academic-state'
 import { countingAttempts, TOTAL } from './exam-points'
-import { loadFacts } from './grade-facts'
+import { resultsByHand } from './grade-changes'
+import { loadFacts, loadStudentFacts } from './grade-facts'
 
 // The lists of admin (13.6). SQL finds a small number of candidates and never leaves one out. The pure functions decide,
 // so each rule of a grade is written once. They hold hidden results too: only for pages of admin
@@ -13,6 +18,24 @@ export async function factsOf(tx: Tx, ids: string[], now: Date): Promise<Enrollm
   const found: EnrollmentFact[] = []
   for (let i = 0; i < ids.length; i += 2000) found.push(...(await loadFacts(tx, ids.slice(i, i + 2000), now)))
   return found
+}
+
+/**
+ * 6.2 and 6.3: the enrollments that admin can release. Candidates: no release, and an activities grade where activities count.
+ * After a transfer it can come from the old class
+ */
+export async function readyEnrollments(tx: Tx, now: Date): Promise<EnrollmentFact[]> {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT e.id FROM enrollments e
+    JOIN class_memberships m ON m.id = e.membership_id
+    JOIN offerings o ON o.id = e.offering_id
+    WHERE e.ended_on IS NULL AND m.mistake_action_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM grade_releases r WHERE r.enrollment_id = e.id AND r.ended_at IS NULL)
+      AND (o.activities_percentage = 0 OR e.transferred_from_id IS NOT NULL OR (
+        SELECT g.value FROM entered_grades g WHERE g.enrollment_id = e.id AND g.exam_id IS NULL ORDER BY g.number DESC LIMIT 1
+      ) IS NOT NULL)
+    ORDER BY e.id`
+  return (await factsOf(tx, rows.map(({ id }) => id), now)).filter((e) => isReady(e))
 }
 
 /**
@@ -53,4 +76,62 @@ export async function waitingResults(tx: Tx, now: Date): Promise<PendingResult[]
     )
     ORDER BY w.id`
   return (await factsOf(tx, rows.map(({ id }) => id), now)).flatMap(pendingResults)
+}
+
+export type UndecidedStudent = {
+  studentId: string; name: string
+  /** The main class without a result. When only a result of single subjects is missing or wrong, the class of these */
+  class: { id: string; name: string }; membershipId: string
+  /** The subjects whose counting grade is not passed. Empty when `automaticFailed` is the only reason */
+  failed: Failed[]
+  /** 10.12: an automatic result is missing or wrong, so admin can try it again */
+  automaticFailed: boolean
+}
+
+/**
+ * 10.6 and 10.12: the students who wait for a decision of admin, by name. Candidates: an open main class, everything released
+ * in its academic year, with a subject of semester 2 in this class. Or single subjects whose result admin did not record
+ */
+export async function waitingForResult(tx: Tx, now: Date): Promise<UndecidedStudent[]> {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    WITH open AS (
+      SELECT m.id, m.student_id, c.academic_year_id FROM class_memberships m JOIN classes c ON c.id = m.class_id
+      WHERE m.kind = 'MAIN' AND m.ended_on IS NULL AND m.result IS NULL AND m.mistake_action_id IS NULL
+    ),
+    complete AS (
+      SELECT w.student_id FROM open w
+      JOIN enrollments e ON e.student_id = w.student_id AND e.ended_on IS NULL
+      JOIN class_memberships m ON m.id = e.membership_id AND m.mistake_action_id IS NULL
+      JOIN offerings o ON o.id = e.offering_id AND o.academic_year_id = w.academic_year_id
+      LEFT JOIN grade_releases r ON r.enrollment_id = e.id AND r.ended_at IS NULL
+      GROUP BY w.student_id HAVING bool_and(r.id IS NOT NULL) AND bool_or(e.membership_id = w.id AND o.semester = 'SECOND')
+    ),
+    singles AS (
+      SELECT m.student_id FROM class_memberships m LEFT JOIN student_actions a ON a.id = m.result_action_id
+      WHERE m.kind = 'SUBJECT_ONLY' AND m.ended_on IS NULL AND m.mistake_action_id IS NULL AND a.recorded_by_id IS NULL
+        AND (m.result IS NOT NULL OR EXISTS (
+          SELECT 1 FROM enrollments e JOIN grade_releases r ON r.enrollment_id = e.id AND r.ended_at IS NULL WHERE e.membership_id = m.id
+        ))
+    )
+    SELECT u.id FROM users u WHERE u.id IN (SELECT student_id FROM complete UNION ALL SELECT student_id FROM singles)
+    ORDER BY u.full_name, u.id`
+  const found: UndecidedStudent[] = []
+  for (let i = 0; i < rows.length; i += 300) {
+    const ids = rows.slice(i, i + 300).map(({ id }) => id)
+    const states = await loadStudents(tx, ids)
+    const facts = Map.groupBy(await loadStudentFacts(tx, ids, now), (f) => f.studentId)
+    const byHand = await resultsByHand(tx, ids)
+    for (const id of ids) {
+      const [s, own] = [states.get(id)!, facts.get(id) ?? []]
+      const main = mainSituation(s, own, hebronDay(now))
+      const [single] = subjectOnlyChanges(s, own, byHand)
+      const membership = main.state === 'NOT_YET' ? s.memberships.find((m) => m.id === single?.membershipId) : main.membership
+      if (!membership) continue
+      found.push({
+        studentId: id, name: s.name, class: { id: membership.class.id, name: membership.class.name }, membershipId: membership.id,
+        failed: main.state === 'WAITS' ? main.failed : [], automaticFailed: main.state === 'PASSED' || single !== undefined,
+      })
+    }
+  }
+  return found
 }

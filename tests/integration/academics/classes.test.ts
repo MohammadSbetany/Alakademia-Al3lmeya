@@ -2,9 +2,8 @@ import { redirectOf } from '../setup/next-mocks'
 import { refresh } from 'next/cache'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createClassAction, setNextClassAction } from '@/app/actions/classes'
-import {
-  createClass, createSubject, setNextClass, updateSubject, type NewClassSubject, type StudyYear,
-} from '@/lib/academics'
+import { createClass, createSubject, updateSubject, type NewClassSubject, type StudyYear } from '@/lib/academics'
+import { setNextClass } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { loadClasses } from '@/lib/db/queries/academic-state'
 import { logInAs } from '../setup/log-in'

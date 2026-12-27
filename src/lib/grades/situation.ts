@@ -1,6 +1,7 @@
 import type { Day } from '@/lib/academics/calendar'
 import { openMain } from '@/lib/academics/rules'
 import type { MembershipState, StudentState } from '@/lib/academics/state'
+import type { Warning } from '@/lib/academics/warnings'
 import { subjectRows } from './averages'
 import { subjectGrade, type EnrollmentFact, type SubjectGrade } from './subject'
 
@@ -11,6 +12,10 @@ export type Failed = { fact: EnrollmentFact; grade: SubjectGrade }
 export const failedSubjects = (s: StudentState, facts: EnrollmentFact[], today: Day): Failed[] =>
   subjectRows(s, facts, today).flatMap(({ row }) => (row.counting && !row.counting.grade.passed ? [row.counting] : []))
 
+/** Of the student in the academic year of this class, also with other classes (10.1) */
+const countingInYear = (facts: EnrollmentFact[], m: MembershipState) =>
+  facts.filter((f) => f.offering.yearId === m.class.year.id && !f.endedOn && !f.mistake)
+
 export type MainSituation =
   | { state: 'NOT_YET' }
   /** Only the last condition of 10.1 is missing (10.6) */
@@ -19,7 +24,7 @@ export type MainSituation =
 export function mainSituation(s: StudentState, facts: EnrollmentFact[], today: Day): MainSituation {
   const m = openMain(s)
   if (!m) return { state: 'NOT_YET' }
-  const inYear = facts.filter((f) => f.offering.yearId === m.class.year.id && !f.endedOn && !f.mistake)
+  const inYear = countingInYear(facts, m)
   const second = inYear.some((f) => f.membershipId === m.id && f.offering.semester === 'SECOND') // 10.7
   if (!second || !inYear.every((f) => subjectGrade(f).final)) return { state: 'NOT_YET' }
   const failed = failedSubjects(s, facts, today)
@@ -40,4 +45,18 @@ export function subjectOnlyChanges(s: StudentState, facts: EnrollmentFact[], byH
     const to = subjectOnlyResult(facts, m.id)
     return to === m.result ? [] : [{ membershipId: m.id, from: m.result, to }]
   })
+}
+
+/** 10.10: W53 and W54, when admin records or changes the result of this membership by hand */
+export function resultByHandWarnings(
+  s: StudentState, facts: EnrollmentFact[], m: MembershipState, result: 'PASSED' | 'STAYED', today: Day
+): Warning[] {
+  const isMain = m.kind === 'MAIN'
+  const own = countingInYear(facts, m).filter((f) => isMain || f.membershipId === m.id)
+  const open = [...new Set(own.filter((f) => !subjectGrade(f).final).map((f) => f.offering.subject))].sort((a, b) => a.localeCompare(b, 'ar'))
+  const warnings: Warning[] = open.length > 0 ? [{ code: 'W53', params: { subjects: open } }] : []
+  const graded = isMain ? null : subjectOnlyResult(facts, m.id)
+  const differs = isMain ? result === 'STAYED' && failedSubjects(s, facts, today).length === 0 : graded !== null && graded !== result
+  if (differs) warnings.push({ code: 'W54', params: {} })
+  return warnings
 }
