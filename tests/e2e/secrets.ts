@@ -1,5 +1,12 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Page, type Response } from '@playwright/test'
 import { db } from './db'
+
+/**
+ * Answers without a body that a test can wait for. Chromium never gives the one of a request with `keepalive` (the last
+ * page of a book), or of a page loaded in advance that the request limit refused, because nothing reads it. That
+ * answer (429) is made before any work, and is always the same short text
+ */
+const neverEnds = (response: Response) => response.status() === 429 || response.url().endsWith('/position')
 
 /**
  * Keeps every answer that the page gets. check() fails when one of them holds one of the full
@@ -8,6 +15,7 @@ import { db } from './db'
 export function watchResponses(page: Page) {
   const bodies: { url: string; body: Promise<string> }[] = []
   page.on('response', (response) => {
+    if (neverEnds(response)) return
     // A redirect and an answer that the browser dropped have no body
     bodies.push({ url: response.url(), body: response.text().catch(() => '') })
   })
@@ -44,9 +52,7 @@ const spellings = (value: string) => {
 export function watchBodies(page: Page) {
   const bodies: { router: boolean; body: Promise<string> }[] = []
   page.on('response', (response) => {
-    if (response.url().includes('/_next/static/')) return
-    // Chromium never gives the body of a request with `keepalive`, so reading it would not end
-    if (response.url().endsWith('/position')) return
+    if (response.url().includes('/_next/static/') || neverEnds(response)) return
     const router = (response.headers()['content-type'] ?? '').includes('text/x-component')
     bodies.push({ router, body: response.text().catch(() => '') })
   })
