@@ -196,6 +196,16 @@ describe('calculated by hand', () => {
       { studyYear: 2, grade: '60', semesters: [{ semester: 'SECOND', grade: '60' }] },
       { studyYear: 1, grade: '78.7', partial: false, semesters: [{ grade: '80' }, { grade: '77.5', subjects: expect.arrayContaining([expect.objectContaining({ repeated: true, earlier: [expect.objectContaining({ view: expect.objectContaining({ grade: '50' }) })] })]) }] },
     ])
+
+    // Admin corrects the final grade of the past year (7.7): 20 + 40 + 9.96 = 69.96
+    const seen = await entryOf(moved.e['c@2'], ACTIVITIES)
+    await saved(insist((confirmed) => saveAdminGrade(asAdmin(s.admin, later), {
+      enrollmentId: moved.e['c@2'], part: ACTIVITIES, seen, seenResult: null, value: '9.96', confirmed,
+    })))
+    // Year 1: (77.5 + 69.96) / 2 = 73.73. Overall 66.865
+    const after = await page(me.id, later)
+    expect(after.overall).toBe('66.9')
+    expect(after.years).toMatchObject([{ grade: '60' }, { grade: '73.7', semesters: [{ grade: '70' }, { grade: '77.5' }] }])
   })
 })
 

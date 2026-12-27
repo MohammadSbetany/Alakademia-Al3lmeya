@@ -5,6 +5,7 @@ import { markAddedByMistake } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { gradesInClass } from '@/lib/db/queries/student-grades'
 import { ACTIVITIES, isReady, pendingResults, subjectGrade } from '@/lib/grades'
+import { saveActivities } from '@/lib/grades/activities'
 import { settleStudents } from '@/lib/grades/automatic'
 import { totalText } from '@/lib/grades/student-view'
 import { endRelease, fillWithZero, releaseGrades } from '@/lib/grades/operations'
@@ -258,6 +259,18 @@ describe('endRelease', () => {
     expect(await unchanged(() => run([]))).toEqual({ success: true, data: null })
     await confirm('W51', end(s, [idOf(a), idOf(b)]))
     expect([await openReleases(a), await openReleases(b)]).toEqual([0, 0])
+  })
+
+  it('opens the activities grade for the teacher again (6.10, 4.2)', async () => {
+    const { s, a } = await two()
+    const save = () => saveActivities(asTeacher(s.teacher), {
+      offeringId: s.c.o[A], percentage: '20', grades: [{ id: idOf(a), value: '18', seen: ['15/1'] }],
+    })
+    await confirm('W47', release(s, [idOf(a)]))
+    expect(await unchanged(save)).toMatchObject({ data: { released: [{ id: idOf(a) }] } })
+    await confirm('W51', end(s, [idOf(a)]))
+    expect(await save()).toMatchObject({ data: { values: { [idOf(a)]: '18/1' }, released: [] } })
+    expect(await grade(a)).toEqual([expect.stringContaining('78'), false])
   })
 
   it('refuses a wrong ID and a teacher, and saves nothing without its entry', async () => {

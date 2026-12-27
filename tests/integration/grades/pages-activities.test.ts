@@ -14,11 +14,11 @@ import { activitiesPage } from '@/lib/db/queries/grade-pages'
 import { ACTIVITIES } from '@/lib/grades'
 import { saveActivities } from '@/lib/grades/activities'
 import { fillText, messages } from '@/lib/i18n'
-import { at, saved, unchanged } from '../academics/world'
+import { at, klass, saved, unchanged } from '../academics/world'
 import { logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { browserFetch } from './staff-pages'
-import { asTeacher, enter, fill, gradeSchool, NOW, release, type School } from './world'
+import { asTeacher, enter, fill, gradeSchool, gradeStudent, NOW, release, type School } from './world'
 
 const refresh = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', async (original) => ({
@@ -143,6 +143,22 @@ describe('the form, with the real route', () => {
     await save()
     expect(await stored(ids[0])).toBe('5')
     expect(screen.queryByText(a)).toBeNull()
+  })
+
+  it('filters by class (4.6)', async () => {
+    const { s, names: [a] } = await school(1)
+    const key = `${s.tag}${A}`
+    const c = await klass(s.yearId, 1, [key], { [key]: s.c.o[A] })
+    const { id } = await gradeStudent({ c: { ...c, o: { [A]: s.c.o[A] } } })
+    const { fullName: b } = await db.user.findUniqueOrThrow({ where: { id } })
+    await open(s)
+    const filter = screen.getByLabelText(messages.lectures.new.classLabel)
+    const shown = () => [a, b].map((name) => screen.queryByRole('textbox', { name: `${texts.activities}: ${name}` }) !== null)
+    expect(shown()).toEqual([true, true])
+    fireEvent.change(filter, { target: { value: c.name } })
+    expect(shown()).toEqual([false, true])
+    fireEvent.change(filter, { target: { value: s.c.name } })
+    expect(shown()).toEqual([true, false])
   })
 
   it('marks every wrong field and sends nothing (4.4)', async () => {
