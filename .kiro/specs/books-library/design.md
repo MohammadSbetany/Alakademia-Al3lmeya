@@ -477,6 +477,7 @@ Two seconds after a page is shown, and when the page is hidden (`pagehide`, with
 - Pages and page files are `no-store`. After logout, the back button led to `/login` in both browsers, after a full page load and after a change of page inside the site.
 - One function in the reader, `checkAccess()`, asks for the headers of the current page file (`HEAD`). If the answer is a refusal, the canvas is cleared and the reader goes to `/login?expired=1` or shows the message. An answer to `HEAD` has no body, so after a 403 the reader asks once with `GET` for the reason. It runs when the page comes back from the memory of the browser (`pageshow` with `persisted`), when the tab becomes visible again, and one and five seconds after a message from `LogoutButton`: a slow logout can end after the first question (task 42).
 - `LogoutButton` sends this message with `BroadcastChannel('session')` when it is pressed, so a book in another tab disappears at once. This is a small change to `foundation-auth`.
+- The list "كتبي" also disappears after a logout in another tab (`SessionWatch`). The router of Next.js keeps visited pages for the back button and does not ask the server, so the list loads itself again when it comes back (`FreshOnReturn`). Both found in task 42.
 
 The first point is tested. `checkAccess()` is not; the experiment loaded the page again in its place.
 
