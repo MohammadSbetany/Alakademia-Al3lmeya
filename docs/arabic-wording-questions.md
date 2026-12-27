@@ -115,7 +115,7 @@ Already corrected, because there was nothing to decide: the numbers with nouns (
 - Reason: these are the marks of Arabic books
 
 **18. Shadda and vowel signs on the same word**
-- Places: «أزيلت المادة من الصف» (`academics.endKind.SUBJECT_REMOVED`) and «أُزيلت العلامة» (`grades.cleared`); «مسجل» (`warning.W8`, `W10`) and «مسجَّل» (`W55`); «يتغير» (`warning.W17`, `W52`) and «يتغيّر» (`books.saveFailed`)
+- Places: «أزيلت المادة من الصف» (`academics.endKind.SUBJECT_REMOVED`) and «أُزيلت العلامة» (`grades.cleared`); «مسجل» (`warning.W8`, `W10`) and «مسجَّل» (`W55`); «يتغير» (`warning.W17`) and «يتغيّر» (`books.saveFailed`)
 - A ★ Keep the signs only where the word can be misread (سُجّل / سجّل / سجل), and write the other words the same way everywhere
 - B Leave them
 - Reason: both ways are correct, they are only not the same
