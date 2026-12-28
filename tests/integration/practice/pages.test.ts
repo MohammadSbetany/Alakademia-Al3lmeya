@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import PracticeExamPage from '@/app/student/practice/[id]/page'
 import PracticeResultPage from '@/app/student/practice/[id]/result/page'
 import PracticePage from '@/app/student/practice/page'
+import { db } from '@/lib/db'
 import { messages } from '@/lib/i18n'
 import { saved } from '../academics/world'
 import { newExam, publish } from '../exams/world'
@@ -65,6 +66,28 @@ describe('the page of the practice exams', () => {
     expect(html).not.toContain(t.action.continue)
     expect(html).not.toContain(`>${t.action.new}<`)
     expect(html).toContain(`${n.count}: 5`)
+  })
+
+  it('folds the subjects of earlier years, so the history is not below all of them', async () => {
+    const own = await banks(3, 5)
+    await logIn(own.student)
+    expect(await list()).not.toContain('<details')
+
+    const action = await db.studentAction.create({ data: { studentId: own.student, createdAt: new Date() } })
+    const end = (enrollments: { id: string; startedOn: Date }[]) => Promise.all(enrollments.map(({ id, startedOn }) =>
+      db.enrollment.update({ where: { id }, data: { endedOn: startedOn, endKind: 'SUBJECT_REMOVED', endActionId: action.id } })))
+    const [now, ...before] = await db.enrollment.findMany({ where: { studentId: own.student } })
+    await end(before)
+    const html = await list()
+    const [folded] = /<details.*?<\/details>/s.exec(html)!
+    expect(folded).toContain(n.earlierSubjects)
+    expect(folded).not.toContain('open=""')
+    expect(folded.match(new RegExp(`>${t.action.new}<`, 'g'))).toHaveLength(2)
+    expect(html.match(new RegExp(`>${t.action.new}<`, 'g'))).toHaveLength(3)
+
+    // Nothing else is left, so the page opens them
+    await end([now])
+    expect(await list()).toMatch(/<details open=""/)
   })
 
   it('is not for a teacher', async () => {

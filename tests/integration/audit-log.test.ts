@@ -14,9 +14,9 @@ describe('the audit log', () => {
 
   const readAll = () => db.$queryRaw`SELECT * FROM audit_logs ORDER BY id`
 
-  async function expectBlocked(change: () => Promise<unknown>) {
+  async function expectBlocked(change: () => Promise<unknown>, message = BLOCKED) {
     const before = await readAll()
-    await expect(change()).rejects.toThrow(BLOCKED)
+    await expect(change()).rejects.toThrow(message)
     expect(await readAll()).toEqual(before)
     expect(before).toHaveLength(1)
   }
@@ -49,7 +49,15 @@ describe('the audit log', () => {
 
   it('refuses TRUNCATE, also through the users table', async () => {
     await expectBlocked(() => ownerDb.$executeRaw`TRUNCATE audit_logs`)
-    await expectBlocked(() => ownerDb.$executeRaw`TRUNCATE users CASCADE`)
+    // The users have their own trigger now, and it answers first. Without it, the one of the audit log still refuses
+    await expectBlocked(() => ownerDb.$executeRaw`TRUNCATE users CASCADE`, 'History cannot be deleted or rewritten: TRUNCATE on users')
+    await expectBlocked(() => ownerDb.$transaction([
+      ownerDb.$executeRaw`ALTER TABLE users DISABLE TRIGGER refuse_truncate`,
+      ownerDb.$executeRaw`TRUNCATE users CASCADE`,
+    ]))
+    const [{ enabled }] = await ownerDb.$queryRaw<{ enabled: string }[]>`
+      SELECT tgenabled::text AS enabled FROM pg_trigger WHERE tgrelid = 'users'::regclass AND tgname = 'refuse_truncate'`
+    expect(enabled).toBe('O')
   })
 })
 

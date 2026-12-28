@@ -46,9 +46,11 @@ describe('giveMakeups (11.2 to 11.5)', () => {
     await failsWithItsAuditEntry(admin(other), (ctx) => giveMakeups(ctx, { examId: other.midterm, studentIds: other.students, ...DATES, confirmed: [] }))
   })
 
-  it('refuses a draft, wrong dates and everyone who is not a student', async () => {
+  it('refuses a draft, a teacher, wrong dates and everyone who is not a student', async () => {
     const s = await ready()
     expect(result(await unchanged(() => give(s, s.students, { examId: s.final })))).toBe('academics.staleData')
+    const byTeacher = () => giveMakeups(teacher(s), { examId: s.midterm, studentIds: s.students, ...DATES, confirmed: [] })
+    expect(result(await unchanged(byTeacher))).toBe('auth.actionForbidden')
     for (const id of [s.teacher, randomUUID()]) expect(result(await unchanged(() => give(s, [s.students[0], id])))).toBe('academics.staleData')
     const cases = [
       [{ endsAt: DATES.startsAt }, 'exams.endBeforeStart'], [{ startsAt: T('11-09T09:00'), endsAt: NOW }, 'exams.endPassed'],

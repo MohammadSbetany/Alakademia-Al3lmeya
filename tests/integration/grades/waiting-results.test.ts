@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { db } from '@/lib/db'
-import { waitingResults } from '@/lib/db/queries/grade-lists'
+import { waitingCandidates, waitingResults } from '@/lib/db/queries/grade-lists'
 import { gradesInClass } from '@/lib/db/queries/student-grades'
 import { ACTIVITIES, hundredths, pendingResults, subjectGrade } from '@/lib/grades'
 import { decideResult } from '@/lib/grades/operations'
@@ -171,6 +171,16 @@ describe('a result that waits', () => {
       await failsWithItsAuditEntry(asAdmin(s.admin, AFTER), (ctx) => decide(s, id, midterm, use, result, ctx)(confirmed))
     }
   })
+})
+
+it('a correction that changes no points makes nobody a candidate, so their grades are not loaded for ever', async () => {
+  const { id, midterm } = await one()
+  const { points } = await db.examQuestion.findFirstOrThrow({ where: { examId: midterm, position: 1 } })
+  const isCandidate = async () => (await waitingCandidates(db)).includes(id)
+  await correct(midterm, points.toNumber())
+  expect([await isCandidate(), await list(id)]).toEqual([false, []])
+  await correct(midterm, 30)
+  expect([await isCandidate(), await list(id)]).toEqual([true, ['30/40 instead of 10/20']])
 })
 
 it('the list is the same as a search over all students', async () => {

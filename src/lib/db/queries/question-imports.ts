@@ -109,7 +109,8 @@ export async function findImports(tx: Tx, subjectId: string) {
     select: {
       id: true, fileName: true, createdAt: true, count: true,
       createdBy: { select: { fullName: true } },
-      _count: { select: { questions: { where: { hiddenAt: null } } } },
+      // With the subject, or PostgreSQL counts the questions of all banks
+      _count: { select: { questions: { where: { hiddenAt: null, subjectId } } } },
     },
     orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
   })
