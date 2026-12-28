@@ -141,7 +141,7 @@ It builds on `foundation-auth`, `academic-structure`, `books-library` (the reade
 
 4.6 THE PDF SHALL show texts as in QE 3.5 and 3.6: joined Arabic letters, tashkeel at the right letter, Quran marks, ﴿ ﴾, ﷺ, line breaks, and numbers and Latin words in the right order
 
-4.7 WHEN a text has a character that no font of the site can show, THE system SHALL create no PDF and show admin "تعذّر إعداد ملف الإجابات بسبب رمز غير معروف في السؤال رقم [number]"
+4.7 WHEN a text has a character that no font of the site can show, THE system SHALL create no PDF and show admin "تعذّر إعداد ملف الإجابات بسبب رمز غير معروف في السؤال رقم [number]. صحّح السؤال في صفحة الامتحان"
 
 4.8 THE PDF SHALL show the longest allowed texts (QE 3.3) completely, and keep a question with its options and answer on one page when they fit on one
 
@@ -155,7 +155,7 @@ It builds on `foundation-auth`, `academic-structure`, `books-library` (the reade
 
 4.13 WHEN admin chooses "مشاركة في واتساب" for the PDF, THE page SHALL open Web Share with only this file, directly from the tap, because the file is already loaded
 
-4.14 WHEN the browser cannot share this file, THE button SHALL download it and show "نُزّل الملف على جهازك. افتح مجموعة واتساب وأرفقه من زر الإرفاق"; WHEN sharing fails for another reason, except 3.11, THE page SHALL do the same
+4.14 WHEN the browser cannot share this file, THE button SHALL download it and show "تم تحميل الملف على جهازك. افتح مجموعة واتساب وأرفقه من زر الإرفاق"; WHEN sharing fails for another reason, except 3.11, THE page SHALL do the same
 
 4.15 WHEN the PDF cannot be prepared or loaded, THE page SHALL show "تعذّر إعداد الملف. حاول مرة أخرى" with the button "إعادة المحاولة", and the messages SHALL stay usable; the log entry SHALL contain only the exam ID. WHEN the texts are too long for a file, THE message SHALL be "تعذّر إعداد ملف الإجابات لأن نصوص أسئلة هذا الامتحان طويلة جدًا"
 
@@ -171,9 +171,9 @@ It builds on `foundation-auth`, `academic-structure`, `books-library` (the reade
 
 5.3 WHILE the page is open and visible, and when admin returns to it, THE page SHALL replace a message or a loaded PDF that no longer matches the saved data within 60 seconds, and show "تغيّرت النتائج. راجع النص والملف قبل المشاركة"
 
-5.4 WHEN grades of this exam for students of the class changed after the release, THE page SHALL show beside the message "تغيّرت علامات بعد ظهور النتائج. آخر تغيير: [date]، [time]"
+5.4 WHEN grades of this exam for students of the class changed after the release, THE page SHALL show beside the message "تغيّرت علامات بعد ظهور النتائج. آخر تغيير: [date] في [time]"
 
-5.5 WHEN the exam was corrected after the release (`exam_corrected`, QE 15.1), THE page SHALL show beside the PDF "صُحّح الامتحان بعد ظهور النتائج. آخر تصحيح: [date]، [time]"
+5.5 WHEN the exam was corrected after the release (`exam_corrected`, QE 15.1), THE page SHALL show beside the PDF "صُحّح الامتحان بعد ظهور النتائج. آخر تصحيح: [date] في [time]"
 
 5.6 WHEN a ready exam is cancelled, THE system SHALL refuse its messages and PDF from the next request; WHEN it is restored and released, it SHALL offer them again
 

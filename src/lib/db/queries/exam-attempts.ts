@@ -50,16 +50,22 @@ export async function insertIntroAnswers(tx: Tx, attemptId: string, answers: Int
   await tx.examIntroAnswer.createMany({ data: answers.map((answer) => ({ attemptId, ...answer })) })
 }
 
+/**
+ * When the clock of the server was set back, `now` can be before the start of an attempt. The database refuses such an end,
+ * and the student could not submit
+ */
+const notBeforeStart = (now: Date) => Prisma.sql`GREATEST(${now}::timestamptz, started_at)`
+
 /** 9.3: ends the attempt that still runs beside the new one. Its ID, or null */
 export async function replaceRunning(
   tx: Tx,
   { examId, studentId, newId, now }: { examId: string; studentId: string; newId: string; now: Date }
 ): Promise<string | null> {
-  const [ended] = await tx.examAttempt.updateManyAndReturn({
-    where: { examId, studentId, id: { not: newId }, endKind: null, endsAt: { gt: now } },
-    data: { endsAt: now, endsSetAt: now, endKind: 'REPLACED' },
-    select: { id: true },
-  })
+  const [ended] = await tx.$queryRaw<{ id: string }[]>`
+    UPDATE exam_attempts SET ends_at = ${notBeforeStart(now)}, ends_set_at = ${notBeforeStart(now)}, end_kind = 'REPLACED'
+    WHERE exam_id = ${examId}::uuid AND student_id = ${studentId}::uuid AND id <> ${newId}::uuid
+      AND end_kind IS NULL AND ends_at > ${now}::timestamptz
+    RETURNING id`
   return ended?.id ?? null
 }
 
@@ -162,9 +168,11 @@ export async function countSaved(tx: Tx, attemptId: string, choices: Choice[]): 
 /** The end is the arrival of the submission. A save that arrived a moment later but was faster counts, so it is not after the end */
 export async function submitAttempt(tx: Tx, id: string, arrivedAt: Date, now: Date): Promise<Date> {
   const [{ endsAt }] = await tx.$queryRaw<{ endsAt: Date }[]>`
-    UPDATE exam_attempts a SET end_kind = 'SUBMITTED', ends_set_at = ${now}::timestamptz, ends_at = GREATEST(
-      ${arrivedAt}::timestamptz, (SELECT max(x.saved_at) FROM exam_answers x WHERE x.attempt_id = a.id)
-    ) WHERE a.id = ${id}::uuid RETURNING a.ends_at AS "endsAt"`
+    UPDATE exam_attempts a SET end_kind = 'SUBMITTED', ends_at = n.ends_at, ends_set_at = GREATEST(${now}::timestamptz, n.ends_at)
+    FROM (
+      SELECT GREATEST(${arrivedAt}::timestamptz, x.started_at, max(w.saved_at)) AS ends_at
+      FROM exam_attempts x LEFT JOIN exam_answers w ON w.attempt_id = x.id WHERE x.id = ${id}::uuid GROUP BY x.id
+    ) n WHERE a.id = ${id}::uuid RETURNING a.ends_at AS "endsAt"`
   return endsAt
 }
 
@@ -197,10 +205,10 @@ export async function hasAttempts(tx: Tx, membershipId: string): Promise<boolean
  */
 export async function moveDeadlines(tx: Tx, examId: string, now: Date): Promise<void> {
   await tx.$executeRaw`
-    UPDATE exam_attempts a SET ends_at = n.ends_at, ends_set_at = ${now}::timestamptz
+    UPDATE exam_attempts a SET ends_at = n.ends_at, ends_set_at = ${notBeforeStart(now)}
     FROM (
       SELECT x.id, GREATEST(
-        ${now}::timestamptz,
+        ${now}::timestamptz, x.started_at,
         LEAST(x.started_at + e.duration_minutes * interval '1 minute', COALESCE(m.ends_at, e.ends_at))
       ) AS ends_at
       FROM exam_attempts x JOIN exams e ON e.id = x.exam_id LEFT JOIN exam_makeups m ON m.id = x.makeup_id
@@ -211,8 +219,7 @@ export async function moveDeadlines(tx: Tx, examId: string, now: Date): Promise<
 
 /** 9.5: only a running attempt. An ended one keeps how it ended */
 export async function endWithdrawn(tx: Tx, makeupId: string, now: Date): Promise<void> {
-  await tx.examAttempt.updateMany({
-    where: { makeupId, endKind: null, endsAt: { gt: now } },
-    data: { endsAt: now, endsSetAt: now, endKind: 'WITHDRAWN' },
-  })
+  await tx.$executeRaw`
+    UPDATE exam_attempts SET ends_at = ${notBeforeStart(now)}, ends_set_at = ${notBeforeStart(now)}, end_kind = 'WITHDRAWN'
+    WHERE makeup_id = ${makeupId}::uuid AND end_kind IS NULL AND ends_at > ${now}::timestamptz`
 }

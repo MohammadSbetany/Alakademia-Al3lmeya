@@ -65,7 +65,9 @@ describe('outside the semester (9.4)', () => {
     ['without dates', null, null, false],
     ['on the first and the last day', '2026-08-31T21:00:00Z', '2027-01-15T21:59:59.999Z', false],
     ['a start before the first day', '2026-08-31T20:59:59.999Z', '2026-11-10T09:00:00Z', true],
-    ['an end after the last day', '2026-11-10T09:00:00Z', '2027-01-15T22:00:00Z', true],
+    ['an end at midnight, so with the last day', '2027-01-15T18:00:00Z', '2027-01-15T22:00:00Z', false],
+    ['an end after the last day', '2026-11-10T09:00:00Z', '2027-01-15T22:01:00Z', true],
+    ['only an end, at the midnight before the first day', null, '2026-08-31T21:00:00Z', true],
     ['only a start, after the last day', '2027-01-15T22:00:00Z', null, true],
   ])('%s', async (_name, startsAt, endsAt, outside) => {
     const t = await school(0)

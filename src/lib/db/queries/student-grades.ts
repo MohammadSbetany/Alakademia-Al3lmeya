@@ -1,5 +1,6 @@
 import type { Prisma } from '@/generated/prisma/client'
 import type { Semester } from '@/generated/prisma/enums'
+import { compareArabic } from '@/lib/arabic'
 import { fromColumn, hebronDay } from '@/lib/academics/calendar'
 import { yearName } from '@/lib/academics/rules'
 import { studentPage, studentSubject, withRecitations, type MyGrades, type StudentPage, type StudentSubject } from '@/lib/grades/student-view'
@@ -59,5 +60,5 @@ export async function gradesInClass(tx: Tx, studentId: string, classId: string, 
   const has = (subject: string) => found.some((x) => x.subject === subject && x.view.state !== 'MOVED')
   return found
     .filter((x, i) => x.view.state !== 'MOVED' || (!has(x.subject) && found.findIndex((y) => y.subject === x.subject) === i))
-    .sort((a, b) => a.subject.localeCompare(b.subject, 'ar'))
+    .sort((a, b) => compareArabic(a.subject, b.subject))
 }

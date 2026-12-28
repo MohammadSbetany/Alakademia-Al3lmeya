@@ -35,7 +35,7 @@ describe('the student picker', () => {
     rerender(form([student('b', 'بلال')]))
     fireEvent.click(box(/بلال/))
     expect(screen.getByText(texts.new.selected.replace('{count}', '2'))).toBeTruthy()
-    const out = screen.getByRole('button', { name: `${texts.new.takeOut}: أحمد` })
+    const out = screen.getByRole('button', { name: `${texts.new.takeOut}: أحمد ****1234` })
     expect(out.textContent).toContain('****1234')
     fireEvent.click(out)
     expect(screen.getByText(texts.new.selected.replace('{count}', '1'))).toBeTruthy()

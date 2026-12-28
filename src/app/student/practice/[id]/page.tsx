@@ -34,7 +34,7 @@ export default async function PracticeExamPage({ params }: Props) {
       <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-10">
         <div className="pt-3">
           <div className="-ms-3">
-            <TextLink href="/student/practice">{messages.practice.title}</TextLink>
+            <TextLink href="/student/practice">{messages.practiceNew.toPractice}</TextLink>
           </div>
           <h1 className="text-lg font-bold wrap-anywhere">
             {found.state === 'OPEN' ? found.subject : messages.practice.title}

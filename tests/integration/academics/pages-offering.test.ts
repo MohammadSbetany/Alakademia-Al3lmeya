@@ -101,6 +101,8 @@ describe('the page of an offering', () => {
 
   it('searches teachers by name or phone, and keeps the text out of the address', async () => {
     await assign('فلان', '2025-01-10', '2025-02-10')
+    await assign('إيمان', '2025-01-10', '2025-02-10')
+    expect((await getOfferingPage(offering, 'ايمان'))!.choices.map((c) => c.name)).toEqual(['إيمان'])
     await logInAs('ADMIN')
     const url = await redirectOf(() => searchTeachersAction(searchForm({ search: 'فلان' })))
     expect(url).toBe(`/admin/offerings/${offering}`)
@@ -121,10 +123,15 @@ describe('the page of an offering', () => {
     const empty = await open(own.all[0])
     expect(empty).toContain(texts.pages.noOtherTeacher)
     expect(empty).not.toContain(texts.new.nothingFound)
+    // Nothing to choose, so no field and no button that can only fail
+    const form = ['name="search"', 'name="startedOn"']
+    for (const part of form) expect(empty).not.toContain(part)
     await redirectOf(() => searchTeachersAction(searchForm({ search: 'لا أحد' })))
     const searched = await open(own.all[0])
     expect(searched).toContain(texts.new.nothingFound)
     expect(searched).not.toContain(texts.pages.noOtherTeacher)
+    // The search stays, for another try
+    expect(form.map((part) => searched.includes(part))).toEqual([true, false])
   })
 
   it('leads to "not found" for a search with an ID that is none', async () => {

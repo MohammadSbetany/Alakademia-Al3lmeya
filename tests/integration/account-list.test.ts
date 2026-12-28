@@ -1,6 +1,6 @@
 import { clearCookies, redirectOf, setCookieHeader } from './setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { searchAccounts } from '@/app/actions/account-management'
 import AccountsPage from '@/app/admin/accounts/page'
 import { listAccounts, readAccountSearch } from '@/lib/accounts'
@@ -125,6 +125,31 @@ describe('the search', () => {
   it('does not fail with a null character or a very long text', async () => {
     expect(await find('عبد\0الله')).toEqual(['عبد الله محمد'])
     expect(await find('x'.repeat(50_000))).toEqual([])
+  })
+
+  describe('with other forms of the letters', () => {
+    const NAMES = ['أحمد مُصطفى إبراهيم', 'احمد مصطفي ابراهيم', 'آية رائد', 'فاطمه مومن']
+    let ids: string[]
+    beforeAll(async () => {
+      ids = []
+      for (const name of NAMES) ids.push(await add(name))
+    })
+    afterAll(() => ownerDb.user.deleteMany({ where: { id: { in: ids } } }))
+
+    it.each<[string, string, number[]]>([
+      ['no hamza', 'احمد مصطفى', [1, 0]],
+      ['hamza', 'أحمد مصطفى', [1, 0]],
+      ['hamza, ى as ي, tashkeel and tatweel', 'مُصـطفي إبراهيم', [1, 0]],
+      ['no madda, and ئ as ي', 'ايه رايد', [2]],
+      ['ة and ؤ', 'فاطمة مؤمن', [3]],
+    ])('finds the same with %s', async (_case, search, places) => {
+      expect(await find(search)).toEqual(places.map((place) => NAMES[place]))
+    })
+
+    it('still needs the words in their order, and finds nobody with only tatweel', async () => {
+      expect(await find('مصطفى احمد')).toEqual([])
+      expect(await find('ـ')).toEqual([])
+    })
   })
 
   it('does not search in the ID number', async () => {

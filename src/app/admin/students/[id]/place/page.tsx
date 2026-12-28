@@ -31,11 +31,11 @@ export default async function PlacementPage({ params, searchParams }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-xl flex-col gap-5 px-4 py-6">
+      <main className="page-xl flex flex-col gap-5 px-4 py-6">
         <div>
           <div className="-ms-3 flex flex-wrap">
             <TextLink href="/admin/waiting">{texts.new.toWaiting}</TextLink>
-            <TextLink href={`/admin/students/${student.id}`}>{texts.pages.record}</TextLink>
+            <TextLink href={`/admin/students/${student.id}`}>{texts.pages.toRecord}</TextLink>
           </div>
           <h1 className="text-2xl font-bold">{texts.new.place}</h1>
           <p className="font-bold">
@@ -62,7 +62,7 @@ export default async function PlacementPage({ params, searchParams }: Props) {
                 ]}
                 defaultValue={waiting.classId}
               />
-              <Button type="submit" variant="secondary">
+              <Button type="submit" variant="secondary" className="sm:self-start">
                 {texts.pages.showPlan}
               </Button>
             </form>

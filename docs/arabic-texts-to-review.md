@@ -105,6 +105,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لا يوجد لها مقرر في عام الصف الجديد | No offering to repeat the subject with |  |
 | مواد جديدة | Heading of new subjects in the plan |  |
 | لا شيء | Empty part of the plan |  |
+| ابحث بالاسم أو رقم الهاتف | Search field of the accounts page |  |
 
 ### Moving a student
 
@@ -117,7 +118,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تنتقل | Plan of a move: subject moves |  |
 | تنتهي | Plan of a move: subject ends |  |
 | تستمر في الصف الجديد | Plan of a move: the new class teaches the same subject too, so the student goes on with it there |  |
-| تنتقل معها علامات الامتحان النصفي والنهائي والأنشطة. ويبقى الحضور وعلامات الامتحانات الإضافية مع الصف السابق. | Plan of a move: below the subjects that go on in the new class |  |
+| تنتقل معها علامات الامتحانين النصفي والنهائي والأنشطة. ويبقى الحضور وعلامات الامتحانات الإضافية مع الصف السابق. | Plan of a move: below the subjects that go on in the new class |  |
 | تم النقل | Message after the move |  |
 
 ### Academic record of a student
@@ -144,6 +145,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الطالب ليس في صف حالي | The student is in no current class |  |
 | تبقى هذه المواد مع صفوف أخرى: | Dialog of leaving: subjects that stay with other classes |  |
 | سيُسجَّل أن الطالب أُضيف إلى الصف بالخطأ، وتنتهي كل مواده فيه. | Confirm text: student was added by mistake |  |
+| التراجع عن آخر إجراء | Confirm button of the undo of a student's class or subject |  |
 | سيُلغى آخر إجراء على هذا التسجيل. | Confirm text: undo the last action |  |
 | ستعود المادة إلى الطالب. | Confirm text: give the subject back |  |
 | إذا كان النقل إلى «{class}» خطأ، فسجّل ذلك: | Question after a move that was an error |  |
@@ -155,6 +157,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | السبب | Label: reason (also teacher and student forms) |  |
 | تسجيل نتيجة السنة | Button: record the result of the study year |  |
 | سجّل نتيجة السنة أولًا | Message: record the year result first |  |
+| اختر السنة التي تُحتسب فيها المادة | Error: no counted study year chosen |  |
+| تاريخ النهاية غير صحيح | Error: wrong end date when a student leaves or is removed |  |
 
 ### Year results
 
@@ -257,7 +261,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تاريخ الاستيراد | Column: import date |  |
 | المدير | Column: the admin who imported |  |
 | عدد الأسئلة | Column: number of questions |  |
-| ستُضاف الأسئلة المختارة إلى بنك الأسئلة لمادة {subject}. عددها: {count} | Confirm text before importing |  |
+| ستُضاف الأسئلة المختارة إلى بنك الأسئلة لمادة {subject}. عددها: {count}. | Confirm text before importing |  |
 | ستُخفى كل أسئلة هذا الملف في البنك. تبقى في الامتحانات التي تحتوي عليها. | Confirm text before hiding all questions of a file |  |
 
 ### Grades: release and decisions
@@ -271,6 +275,11 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تم إصدار العلامات | Message after release |  |
 | هذا الامتحان مسودة ولم يُنشر في الموقع: {exam}. إذا كان ورقيًا فتابع، وستُحتسب علاماته المحفوظة. اترك المسودة كما هي، لأن إلغاءها يُخرج نسبة الامتحان من العلامة. | Warning before the release: an exam is still a draft, often because it was on paper |  |
 | نتائج السنة | Heading of the summary after a release that ends the year of some students |  |
+| ملخص آخر إصدار | Link on the page of the release, and the title of its page: the summary of the last release again |  |
+| صدرت العلامات بتاريخ {date} | When the last release was |  |
+| العودة إلى إصدار العلامات | Link back to the page of the release |  |
+| لم تنتهِ السنة الدراسية لأي طالب في هذا الإصدار | In place of the summary, for example after semester 1 |  |
+| لم تصدر أي علامات بعد | In place of the summary, before the first release |  |
 | طلاب انتقلوا إلى السنة التالية: {count} | Summary after a release: students who moved up by themselves, with their new classes below |  |
 | طلاب نجحوا في السنة الرابعة: {count} | Summary after a release: students who passed study year 4 |  |
 | طلاب نجحوا وينتظرون صفًا جديدًا: {count} | Summary after a release: students who passed and are not in a new class yet, with the reasons below |  |
@@ -331,7 +340,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | عرض | Button that applies the filter of ready results |  |
 | عرض الرسالة | Button: show the whole message |  |
 | عرض ملف الإجابات | Button: show the answers file |  |
-| كل النتائج الجاهزة | Link: all ready results |  |
+| العودة إلى النتائج الجاهزة | Link back to the ready results |  |
 | كل الصفوف | Filter: all classes |  |
 | كل المواد | Filter: all subjects |  |
 | النصفي والنهائي | Filter: midterm and final |  |
@@ -340,6 +349,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الصفوف | Label inside the answers PDF |  |
 | الفصل | Label inside the answers PDF |  |
 | العام الأكاديمي | Label inside the answers PDF |  |
+| تعذّر إعداد ملف الإجابات بسبب رمز غير معروف في السؤال رقم {number}. صحّح السؤال في صفحة الامتحان | Error: the answers file cannot be made because of one sign |  |
+| تم تحميل الملف على جهازك. افتح مجموعة واتساب وأرفقه من زر الإرفاق | After the download, when the phone cannot share the file itself |  |
 
 ### Site status
 
@@ -369,7 +380,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تغيير الموعد | Button: change the time |  |
 | طلبات الامتحان التعويضي | Title: makeup requests |  |
 | طلبات تنتظر القرار: {count} | Dashboard: requests that wait |  |
-| أُرسل في {date} | When the request was sent |  |
+| أُرسل بتاريخ {date} | When the request was sent |  |
 | لم يبدأ الطالب الامتحان | The student did not start the exam |  |
 | قبول الطلب | Button: accept the request |  |
 | رفض الطلب | Button: reject the request |  |
@@ -420,7 +431,9 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الاختبارات السابقة | Heading: earlier practice exams |  |
 | أُجيب عن {done} من {total} | How many questions were answered |  |
 | عرض النتيجة | Button: show the result |  |
+| العودة إلى الاختبارات التدريبية | Link back to the practice exams |  |
 | إرسال الإبلاغ | Button: send a report about a question |  |
+| لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا. | Question before a new practice exam, when one is not finished |  |
 
 ### Taking an exam
 
@@ -434,7 +447,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الوقت المتبقي | Label of the timer |  |
 | دقيقة واحدة، دقيقتان، 5 دقائق، 60 دقيقة | Length in minutes |  |
 | النقاط: {points} | Points of a question |  |
-| اذهب إلى أول سؤال بلا إجابة | Button: go to the first question without an answer |  |
+| الانتقال إلى أول سؤال بلا إجابة | Button: go to the first question without an answer |  |
 | انقطع الاتصال. كل إجاباتك محفوظة في الموقع، ويمكنك المتابعة. | Connection lost, all answers are saved |  |
 | إجابات لم تُحفظ في الموقع بعد. تبقى على هذا الجهاز وتُرسل بعد تسجيل الدخول ومتابعة الامتحان. عددها: {count} | Answers that wait for a new login |  |
 | إجابات لا نعرف بعد هل وصلت قبل نهاية الوقت. أبقِ هذه الصفحة مفتوحة حتى يعود الاتصال. عددها: {count} | Answers that may not have arrived in time |  |
@@ -453,6 +466,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | إعادة المحاولة | Button: try again |  |
 | لم يُحفظ شيء. راجع اختيارك ثم حاول مرة أخرى | After a warning: nothing was saved |  |
 | لم تُحفظ اختياراتك بعد. هل تريد مغادرة الصفحة؟ | Question when leaving a page with unsaved choices |  |
+| انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى | Login page, after the login has ended |  |
 
 ### Books and reader (teacher and student; the reader also admin)
 
@@ -489,14 +503,15 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | كل المعلمين | Filter: all teachers (admin) |  |
 | تصفية | Filter button |  |
 | سجل التغييرات | Heading: history of changes (admin) |  |
-| سجّله {name} في {date} | Who saved the attendance (admin) |  |
+| سجّله {name} بتاريخ {date} | Who saved the attendance (admin) |  |
 | العودة إلى المحاضرات | Link back to the lectures (admin) |  |
+| العودة إلى المحاضرة | Link back to the lecture whose time is changed (admin) |  |
 | عددها: {count} | Number of lectures without attendance |  |
 | مع صف أُضيف بالخطأ | Mark in the record: with a class added by mistake (admin) |  |
 | لم تُحفظ اختياراتك في الحضور، وستضيع. هل تريد المتابعة؟ | Question before unsaved attendance is lost (admin) |  |
 | إزالة من الاختيار | Button: take a lecture out of the choice (admin) |  |
-| {date}، {time} | One date and time in a warning |  |
-| {subject}: {date}، {time} | Subject, date and time in a warning |  |
+| {date}، {time} | Day of a lecture with its start and end, in a warning |  |
+| {subject}: {date}، {time} | Subject, day, start and end of a lecture in a warning |  |
 | خارج تواريخ الفصل | Short warning name in the weekly preview |  |
 | موعد مضى | Short warning name in the weekly preview |  |
 | تعارض في المقرر نفسه | Short warning name in the weekly preview |  |
@@ -510,8 +525,9 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لن يرى المعلمون والطلاب هذه المحاضرة، وستبقى ظاهرة للإدارة. يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: lecture added by mistake |  |
 | محاضرات أُضيفت بالخطأ | Dialog title: lectures added by mistake |  |
 | لن يرى المعلمون والطلاب المحاضرات المختارة، وستبقى ظاهرة للإدارة. يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: lectures added by mistake |  |
-| إعادة المحاضرة | Dialog title: bring a lecture back |  |
+| إعادة المحاضرة | Dialog title and confirm button: bring a lecture back |  |
 | ستعود المحاضرة إلى المعلمين والطلاب في موعدها، مع الحضور المسجَّل فيها. | Dialog text: bring a lecture back |  |
+| غيّر شخص آخر حضور بعض الطلاب، ولم يُحفظ شيء. راجع حضورهم ثم احفظ مرة أخرى | Two people changed the same attendance. Below it: these students and what is saved now |  |
 
 ### Recitation of the hizb (admin and teacher; students see some)
 
@@ -539,12 +555,13 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لم تُحفظ: {grade} | A value that was not saved |  |
 | تغيّرت نسبة الأنشطة إلى {max}%. راجع العلامات المكتوبة ثم احفظها | The weight of activities changed while typing |  |
 | علامة الأنشطة | History: grade from activities |  |
+| غيّر شخص آخر علامات بعض الطلاب، ولم يُحفظ شيء. راجع علاماتهم ثم احفظ مرة أخرى | Two people changed the same grades. Below it: these students and what is saved now |  |
 
 ### Question bank (admin and teacher)
 
 | Text | Where it appears | Correction |
 |---|---|---|
-| البحث في الأسئلة والخيارات | Search field of the bank |  |
+| ابحث في الأسئلة والخيارات | Search field of the bank |  |
 | تصفية | Filter button |  |
 | الظهور | Label: visibility filter |  |
 | الظاهرة | Choice: visible questions |  |
@@ -554,7 +571,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | غير المستخدمة في امتحان | Choice: not used in an exam |  |
 | عرض كل الأسئلة | Link that clears the filters |  |
 | عدد الأسئلة: {count} | Number of questions |  |
-| كل بنوك الأسئلة | Link: all question banks |  |
+| العودة إلى بنوك الأسئلة | Link back to all question banks |  |
+| العودة إلى بنك الأسئلة | Link back to the question bank of a subject |  |
 | فتح السؤال | Link: open a question |  |
 | السؤال | Heading: question |  |
 | تم حفظ السؤال | Message after saving a question |  |
@@ -581,6 +599,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | كل الأعوام | Filter: all academic years |  |
 | كل الفصول | Filter: all semesters |  |
 | كل الامتحانات | Filter: all exams |  |
+| العودة إلى الامتحانات | Link back to the list of exams (admin and teacher) |  |
 | عدد الامتحانات: {count} | Number of exams that need follow-up |  |
 | ينقصه: {list} | What a draft exam still needs |  |
 | البداية والنهاية | A missing part: start and end |  |
@@ -602,9 +621,10 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | سيرى الطلاب موعد هذا الامتحان بعد نشره، ولن يروا أسئلته قبل أن يبدؤوه. | Confirm text before publishing |  |
 | لن يرى الطلاب هذا الامتحان حتى تنشره مرة أخرى. | Confirm text before going back to draft |  |
 | لن يظهر هذا الامتحان للطلاب ولن يُحتسب. تستطيع الإدارة التراجع عن الإلغاء لاحقًا. | Confirm text before cancelling an exam |  |
-| التراجع عن إلغاء الامتحان | Title: undo the cancelling (admin) |  |
+| التراجع عن إلغاء الامتحان | Dialog title and confirm button: undo the cancelling (admin) |  |
 | سيعود الامتحان مسودة، ولن يراه الطلاب حتى تنشره. | The exam comes back as a draft (admin) |  |
 | بدأ طلاب هذا الامتحان، لذلك سيعود منشورًا وسيراه الطلاب فورًا. | The exam comes back published (admin) |  |
+| نهاية الامتحان يجب أن تكون بعد بدايته | Error: the end of an exam is not after its start |  |
 
 ### Exams: questions (admin and teacher)
 
@@ -684,18 +704,19 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | مجموع النقاط | Label: total points |  |
 | انتهى الوقت | State of an exam in the list and on the exam page: the time ended it, not the student |  |
 | انتهت محاولتك في هذا الامتحان | After "بدء الامتحان" on an old page: the time of the student's attempt is already over |  |
-| تظهر النتيجة في {date}، {time}، أو بعد ذلك. | After the exam: when the result comes at the earliest. It can come later, for example when another student has a makeup exam, and the student must not learn this |  |
+| تظهر النتيجة في {date} في {time}، أو بعد ذلك. | After the exam: when the result comes at the earliest. It can come later, for example when another student has a makeup exam, and the student must not learn this |  |
 | لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها. | The same place, when that time has passed and there is no result yet |  |
 | العودة إلى صفحة الامتحان | Link back to the exam page |  |
+| العودة إلى امتحاناتي | Link back to "my exams" |  |
 | بدأ امتحانًا تعويضيًا | A makeup exam was started instead |  |
 
 ### Exams: attempts of students (admin and teacher)
 
 | Text | Where it appears | Correction |
 |---|---|---|
-| محاولات الطالب | Title: attempts of a student |  |
+| محاولات الطالب | Title: attempts of a student (also a heading in the academic record) |  |
 | يستمر وقت المحاولة، وتُحتسب الإجابات المحفوظة. لا يستطيع الطالب المتابعة إلا إذا أُعيد تفعيل حسابه قبل نهاية الوقت. | Beside a student who is taking the exam and whose account is not active (admin only) |  |
-| محاولة بدأت في {date} | Attempt that started at a date |  |
+| محاولة بدأت بتاريخ {date} | Attempt that started at a date |  |
 | بدأ في | Label: started at |  |
 | انتهى في | Label: ended at |  |
 | عدد الإجابات المحفوظة | Label: number of saved answers |  |
@@ -723,3 +744,15 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الإبلاغات المفتوحة: {count} | Number of open reports |  |
 | المادة | Label: subject (students see it too) |  |
 | الحالة | Label: state (students see it too) |  |
+
+## Only for screen readers (everybody)
+
+Nobody sees these texts. The phone says them to a person who cannot see the screen.
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| عدد النتائج في هذه الصفحة: {count} | Said after a search or a filter changed a list |  |
+| الانتقال إلى محتوى الصفحة | First link of every page: past the menu. Seen only by a person who uses the Tab key |  |
+| {count:minute} | The remaining time of an exam, for example "25 دقيقة", when the student asks for it |  |
+| أقل من دقيقة | The remaining time of an exam in the last minute |  |
+| أُضيفت الأسئلة إلى النموذج، ولم تُحفظ بعد | Said after admin copied the questions before the exam from another exam |  |

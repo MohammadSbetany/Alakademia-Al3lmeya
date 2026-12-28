@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import { giveMakeupsAction, rejectRequestAction } from '@/app/actions/makeups'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -45,14 +46,20 @@ export function RequestCard({ request }: { request: ShownRequest }) {
   }
   const [period, setPeriod] = useState<Period>(EMPTY)
   const [note, setNote] = useState('')
+  const done = () => {
+    setOpen(null)
+    announceSaved()
+  }
   const accept = useChange<{ period: Period }, unknown>(
     ({ period, confirmed }) => giveMakeupsAction({ examId, studentIds: [studentId], period, confirmed }),
-    () => setOpen(null)
+    done
   )
   const reject = useChange<{ note: string }, null>(
     ({ note }) => rejectRequestAction({ requestId: id, note }),
-    () => setOpen(null)
+    done
   )
+  // Under the title of the page of all requests, or in the list on the page of one exam
+  const Title = request.exam ? 'h2' : 'h3'
   const change = open === 'reject' ? reject : accept
   const { error } = change
 
@@ -66,17 +73,21 @@ export function RequestCard({ request }: { request: ShownRequest }) {
   return (
     <article aria-label={name} className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="min-w-0 text-lg font-bold wrap-anywhere">
+        <Title className="min-w-0 text-lg font-bold wrap-anywhere">
           {name}
           {request.className && <span className="block text-base font-normal text-muted">{request.className}</span>}
-        </h3>
+        </Title>
         <StatusBadge tone={decision === 'ACCEPTED' ? 'positive' : 'neutral'}>
           {messages.makeups.state[decision ?? 'WAITING']}
         </StatusBadge>
       </div>
       {request.exam && (
         <p className="wrap-anywhere">
-          <Link href={request.exam.href} className="inline-flex min-h-11 items-center font-bold text-primary underline">
+          <Link
+            href={request.exam.href}
+            aria-label={`${request.exam.title}: ${[request.exam.place, name].join(messages.ui.listSeparator)}`}
+            className="inline-flex min-h-11 items-center font-bold text-primary underline"
+          >
             {request.exam.title}
           </Link>
           <span className="block text-muted">{request.exam.place}</span>

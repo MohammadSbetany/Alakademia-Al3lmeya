@@ -60,7 +60,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 1.10 WHEN the limit is reached, THE system SHALL refuse with "وصلت إلى الحد اليومي: [count:practiceExam]. يمكنك إنشاء اختبار جديد غدًا"; unfinished practice exams SHALL stay usable
 
-1.11 THE system SHALL keep at most one unfinished practice exam for each student and subject, also when two requests arrive at the same time; WHEN the student creates a new one, THE system SHALL first ask "لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا" and, after the confirmation, end the old one without result for good; one that has already ended by 3.6 SHALL need no question
+1.11 THE system SHALL keep at most one unfinished practice exam for each student and subject, also when two requests arrive at the same time; WHEN the student creates a new one, THE system SHALL first ask "لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا." and, after the confirmation, end the old one without result for good; one that has already ended by 3.6 SHALL need no question
 
 1.12 WHEN a bank has 5,000 questions, THE system SHALL create a practice exam within 2 seconds, measured on the server
 
@@ -78,7 +78,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 2.4 THE exam SHALL be open whether or not the student has started or already submitted it; it SHALL NOT be open before its start, between its end and the release of the results, or because of an undecided makeup request
 
-2.5 WHILE an exam is open for the student, THE system SHALL refuse in its subject, in every offering and class, to create, open, answer and submit practice exams and to show details, and show "لديك امتحان مفتوح في هذه المادة: [exam]. يعود التدريب بعد [date]، [time]" with the latest end. For a cancelled exam the text is the same: the student has started it and knows it
+2.5 WHILE an exam is open for the student, THE system SHALL refuse in its subject, in every offering and class, to create, open, answer and submit practice exams and to show details, and show "لديك امتحان مفتوح في هذه المادة: [exam]. يعود التدريب بعد [date] في [time]" with the latest end. For a cancelled exam the text is the same: the student has started it and knows it
 
 2.6 THE system SHALL keep the other subjects of the student, and the same subject for other students, available
 

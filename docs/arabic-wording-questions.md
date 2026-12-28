@@ -120,6 +120,43 @@ Already corrected, because there was nothing to decide: the numbers with nouns (
 - B Leave them
 - Reason: both ways are correct, they are only not the same
 
+## Added after the second reading (2026-12-28)
+
+**19. `warning.W51`** «ستصبح علامات نهائية صادرة علامات جزئية» (dialog before a change of the percentages or grades)
+- A ★ «ستتحول علامات نهائية صادرة إلى علامات جزئية. عدد الطلاب: {count}.»
+- B Keep it
+- Reason: it is correct, but «علامات» stands there twice, and the reader stops to see what becomes what
+
+**20. The button that reads the Word file**
+- Places: `questionImport.action.open` «استيراد من Word» is the button in the bank, the title of the page, and the button after the choice of the file. That last button only opens the page «معاينة الأسئلة» (`questionImportNew.preview`), and nothing is imported yet
+- A ★ The last button says «معاينة الأسئلة», like the page that it opens. The admin guide changes too
+- B Keep it
+- Reason: admin may think that the questions are in the bank after this button
+
+**21. Two messages without a next step**
+- Places: `auth.accountInactive` «الحساب غير نشط» (login), `semesterRecitation.hizbMissing` «لم يُحدَّد الحزب المطلوب لهذا الفصل» (teachers and admin)
+- A ★ «الحساب غير نشط. تواصل مع الإدارة», and for teachers «لم يُحدَّد الحزب المطلوب لهذا الفصل. تواصل مع الإدارة». Admin keeps the short text, because admin sets the hizb
+- B Keep both
+- Reason: the reader cannot solve either of them alone. It fits question 1 of `owner-review.md`, part 3 (a contact on the login page)
+
+**22. `examTaking.answered`** «أُجيب» (list «كل الأسئلة» in an exam, below the number of a question; the others say «بلا إجابة»)
+- A ★ «تمت الإجابة»
+- B «مُجاب عنه»
+- C Keep it
+- Reason: «أُجيب» needs «عنه» after it, so alone it looks cut off
+
+**23. The link back to the waiting students**
+- Places: `academics.new.toWaiting` «العودة إلى قائمة الانتظار». The page itself is called «طلاب بانتظار صف جديد» (`academics.page.waiting`)
+- A ★ The page is called «قائمة الانتظار», with «طلاب ينتظرون صفًا جديدًا» as the line below its card
+- B The link says «العودة إلى الطلاب المنتظرين»
+- C Keep both
+- Reason: a link and its page should have one name, and the short name is not confused with «طلاب بانتظار قرار الإدارة»
+
+**24. `grades.maxOfferings`** «أصدر علامات المختارة أولًا، ثم اختر غيرها» (limit on the page that releases grades)
+- A ★ «أصدر علامات المقررات المختارة أولًا، ثم اختر غيرها»
+- B Keep it
+- Reason: «المختارة» is far from its noun
+
 ## Compared with the glossary
 
 The names of the glossary (`.kiro/steering/product.md`) are used the same way in the whole file: «امتحان تجريبي», «اختبار تدريبي», «مقرر», «مادة», «الصف», «عام أكاديمي», «سنة دراسية», «النتائج الجاهزة». The only different name is «طلبات التعويض», question 5. Reading the file and searching it for missing hamza, «ه» in place of «ة», «ي» in place of «ى», wrong commas and double spaces found no other spelling fault.

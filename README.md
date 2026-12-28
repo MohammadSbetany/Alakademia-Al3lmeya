@@ -166,7 +166,7 @@ npm run test:unit -- tests/unit/lectures
 npm run test:integration -- tests/integration/lectures/saving.test.ts
 npm run test:e2e -- --project=mobile attendance.spec.ts
 ```
-You should see `passed` and no `failed`. Before the first browser test, run `npx playwright install chromium webkit` once. The tests use their own databases (`alakademia_test…`), never your development data. If a test fails, find the reason. Never delete a test to make it pass.
+You should see `passed` and no `failed`. Before the first browser test, run `npx playwright install chromium webkit firefox` once. The tests use their own databases (`alakademia_test…`), never your development data. If a test fails, find the reason. Never delete a test to make it pass.
 
 **Everything**, before a new version. Stop `npm run dev` first, because both use `.next/`:
 ```bash
@@ -180,7 +180,7 @@ mkdir -p ~/alakademia-check-logs
 cd ~/alakademia-check && npm ci
 BASE='postgresql://alakademia:alakademia_local@localhost:5432' docs/full-check.sh ~/alakademia-check ~/alakademia-check-logs
 ```
-You should see `build 0`, `mobile 0`, `desktop 0`, `webkit 0`, and no line with `FAIL`. Then go back to the project folder and delete the copy with `git worktree remove ~/alakademia-check`.
+You should see `build 0`, `mobile 0`, `desktop 0`, `webkit 0`, `firefox 0`, and no line with `FAIL`. Then go back to the project folder and delete the copy with `git worktree remove ~/alakademia-check`.
 
 ### Rules that must never break
 

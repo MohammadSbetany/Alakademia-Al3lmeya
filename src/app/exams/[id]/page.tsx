@@ -59,10 +59,10 @@ export default async function ExamPage({ params }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6">
+      <main className="page-2xl flex flex-col gap-4 px-4 py-6">
         <div className="flex flex-col gap-2">
           <div className="-ms-3 -mb-2">
-            <TextLink href="/student/exams">{t.listTitle}</TextLink>
+            <TextLink href="/student/exams">{n.toMyExams}</TextLink>
           </div>
           <h1 className="text-2xl font-bold wrap-anywhere">{examTitle(exam)}</h1>
           {exam.name && <p>{messages.exams.type[exam.type]}</p>}

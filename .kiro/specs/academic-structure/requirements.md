@@ -347,7 +347,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 10.4 WHEN the enrollment comes from a main membership and neither 10.2 nor 10.3 applies, THE system SHALL use the study year of the class
 
-10.5 WHEN the enrollment is a single subject and neither 10.2 nor 10.3 applies, THE system SHALL require admin to choose the counted study year, without a preselected value, and reject a request without it with error message "اختر السنة التي تُحتسب لها المادة"
+10.5 WHEN the enrollment is a single subject and neither 10.2 nor 10.3 applies, THE system SHALL require admin to choose the counted study year, without a preselected value, and reject a request without it with error message "اختر السنة التي تُحتسب فيها المادة"
 
 10.6 THE system SHALL allow admin to change the counted study year of any enrollment, and show warning W18 when it differs from 10.2 to 10.4
 
@@ -373,7 +373,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 11.3 THE system SHALL fill in today as the end date, and allow admin to choose an earlier date
 
-11.4 WHEN the end date is in the future or before the start date of the membership or enrollment, THE system SHALL reject the request with error message "تاريخ المغادرة غير صحيح"
+11.4 WHEN the end date is in the future or before the start date of the membership or enrollment, THE system SHALL reject the request with error message "تاريخ النهاية غير صحيح"
 
 11.5 WHEN admin ends a membership, THE system SHALL end all its active enrollments, including those of a semester that has not started, with the same date and reason
 
@@ -677,7 +677,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 20.11 THE system SHALL refuse a second open main membership, a second enrollment in the same offering and a duplicate assignment also when the requests arrive at the same time
 
-20.12 WHEN the sessions of a user end while a change of this user waits to be saved, for example because another admin changed the phone or ID number of a login that someone else uses, THE system SHALL change nothing and show the message "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى". A newer login of the same user does not stop the change
+20.12 WHEN the sessions of a user end while a change of this user waits to be saved, for example because another admin changed the phone or ID number of a login that someone else uses, THE system SHALL change nothing and show the message "انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى". A newer login of the same user does not stop the change
 
 20.13 WHEN another admin changed the dates of an academic year, the name of a subject, the name, study year, academic year or next class of a class, a year result, or an entry of the year 3 recitation, after the page was opened, and saving would bring the old value back, THE system SHALL change nothing and show the message of 20.10
 

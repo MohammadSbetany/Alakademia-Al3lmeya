@@ -162,6 +162,7 @@ describe('PostgreSQL refuses', () => {
     ['app', 'CREATE ROLE own'],
     ['app', 'CREATE FUNCTION public.own() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$'],
     ['app', 'CREATE OR REPLACE FUNCTION refuse_history_change() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$'],
+    ['app', 'CREATE OR REPLACE FUNCTION fold_text(value text) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT value $$'],
     ['app', 'CREATE TRIGGER own BEFORE INSERT ON users FOR EACH ROW EXECUTE FUNCTION refuse_history_change()'],
     ['app', 'ALTER TABLE users ADD COLUMN own int'],
     ['app', 'ALTER TABLE audit_logs DISABLE TRIGGER ALL'],
@@ -220,6 +221,18 @@ describe('PostgreSQL refuses', () => {
 })
 
 describe('what the roles need works', () => {
+  it('the app writes a name, and PostgreSQL fills its search with fold_text()', async () => {
+    const app = cluster.url('app', DATABASE)
+    await withClient(app, async (client) => {
+      const user = await client.user.create({
+        data: { fullName: 'أُسامة', phoneNumber: '0590000001', idNumberHmac: 'search', idNumberLast4: '0000', role: 'ADMIN' },
+      })
+      expect(user.searchName).toBe('اسامه')
+      expect((await client.user.update({ where: { id: user.id }, data: { fullName: 'هدى' } })).searchName).toBe('هدي')
+    })
+    await expect(execute(app, "UPDATE users SET search_name = 'x'")).rejects.toThrow(/can only be updated to DEFAULT/)
+  })
+
   it('the app removes an upload, and its parts go with it', async () => {
     const app = cluster.url('app', DATABASE)
     await withClient(app, async (client) => {

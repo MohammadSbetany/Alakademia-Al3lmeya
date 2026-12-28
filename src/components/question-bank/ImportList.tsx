@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { hideImportAction } from '@/app/actions/question-import'
 import { useChange } from '@/components/academics/use-change'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { fillText, messages } from '@/lib/i18n'
@@ -37,7 +38,10 @@ function Row({ row }: { row: ShownImport }) {
   const [asked, setAsked] = useState(false)
   const change = useChange<{ importId: string }, unknown>(
     ({ importId }) => hideImportAction({ importId }),
-    () => setAsked(false)
+    () => {
+      setAsked(false)
+      announceSaved()
+    }
   )
   // After hiding, the button is gone. The keyboard goes to the name of the file, and not to the start of the page
   const title = useRef<HTMLHeadingElement>(null)
@@ -79,6 +83,7 @@ function Row({ row }: { row: ShownImport }) {
       <ConfirmDialog
         open={asked}
         title={hide}
+        confirmLabel={hide}
         description={messages.examsNew.confirm.hideImport}
         pending={change.pending}
         error={change.error?.text}

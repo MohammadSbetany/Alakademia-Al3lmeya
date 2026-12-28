@@ -17,8 +17,10 @@ No host is chosen yet. Everything that depends on the host is in [one place](#wh
 | --- | --- |
 | A server or container that keeps running (no functions, so not Vercel), Node.js 24.15 or newer (24 or 26, not 25), 2 GB of free memory or more **beside** the site and PostgreSQL, native programs allowed | Limits and timers need one lasting process. Splitting books needs memory. The PDF of the answers is made by a native program that may use up to 2 GB |
 | Exactly **one** server | The limits are counted in its memory |
+| A clock that is corrected all the time in small steps (`chrony` or `systemd-timesyncd`). Never set it by hand during an exam | The end of an exam is a time of the server. When its clock jumps forward by 10 minutes, every student loses 10 minutes |
 | Answers of up to 60 minutes, bodies of 11 MB, no buffering of answers | Books and Word files |
 | PostgreSQL 16 or newer, three roles, not open to the internet, `log_error_verbosity = terse` | [Database](#2-the-database-and-its-three-roles) |
+| PostgreSQL built with ICU, and a database with the encoding UTF8. Check: `SELECT count(*) FROM pg_collation WHERE collname = 'ar-x-icu'` gives 1, and `SHOW server_encoding` gives `UTF8`. No extension is needed | Names in Arabic order, and the search in every spelling. The migrations fail without them |
 | Encrypted connection with a checked certificate, when the database is on another computer | |
 | A direct connection for migrations and backups. A pooler is allowed for the site | [A connection pooler](#a-connection-pooler) |
 | A proxy that replaces one IP header, redirects http to https, passes on the host name | [Proxy](#the-proxy) |
@@ -274,9 +276,11 @@ After one hour, look at `~/backup.log` and at the storage: a new file in `hourly
 (set -a; . /etc/alakademia/backup.env; set +a; cd /srv/alakademia && npm run check:deployment -- https://your-address)
 ```
 
-You should see 14 lines that start with `ok`, and `Everything is good.` A line with `WRONG` says what to do. The command makes one failed login on purpose. If the address line says "private address", run the command from another place too.
+You should see 15 lines that start with `ok`, and `Everything is good.` A line with `WRONG` says what to do. The command makes one failed login on purpose. If the address line says "private address", run the command from another place too.
 
 "PDF of the answers" makes a small file with the same program as the site, and looks at the free memory. `WRONG` means: admin cannot share the answers of an exam, or the server is too small for a large exam. Run the command as the user of the site. A limit that is set only in the service of the site (for example of its memory) is not seen.
+
+"Clock changes" shows the days on which the site changes the clock in Hebron. Compare them with the days of the authorities: see [the clock in Hebron](#the-clock-in-hebron).
 
 "Storage of the backups" is `WRONG` when the key can delete files. It cannot show whether the key can **replace** a file: look yourself that versioning or object lock is on. With a folder it is `ok`, but who gets into that computer can delete the backups.
 
@@ -341,6 +345,15 @@ Keep `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` always the same, so a form that is ope
 - A critical security fix of Next.js: at once. Other packages: every month.
 - Each time run `npm audit`.
 - Change versions on your own computer, run `npm run check`, commit, and then follow "A new version". The backup before each migration is the second step above.
+
+### The clock in Hebron
+
+The authorities decide each year when the clock changes, sometimes only days before. Node.js and PostgreSQL each have their own list of these days. With an old list, every exam and lecture between the old and the new day would be one hour wrong.
+
+- Each March and October, and when the authorities say a new day: run `npm run check:deployment` and compare the line "Clock changes" with the official days.
+- Another day: update Node.js on the server (its list is inside the program) and the time zone data of the PostgreSQL server (on Linux often the package `tzdata`; then start PostgreSQL again). Then start the site again.
+- Exams that were planned before the update keep their moment, so their time on the clock can move by one hour. Admin looks at every exam between the old and the new day, and corrects its start and end. Lectures keep their time on the clock.
+- Old phones and computers can have an old list too. The student sees the remaining time from the server, so it is right.
 
 ## The speed of an exam
 
@@ -622,6 +635,7 @@ Fill this in after the host is chosen.
 | How your computer reaches the database (never open it to the internet) | e.g. `ssh -L 5432:127.0.0.1:5432 user@server` (then stop your own PostgreSQL, or use another first number) |
 | How to download files from the backup storage | |
 | How to block an address | |
+| How the clock of the server is corrected | e.g. `timedatectl` says `System clock synchronized: yes` |
 
 An example of a service for a server with systemd (`/etc/systemd/system/alakademia.service`), **not tested**:
 
@@ -636,9 +650,10 @@ WorkingDirectory=/srv/alakademia
 ExecStart=/usr/bin/npm start -- -H 127.0.0.1
 Restart=always
 LimitCORE=0
+OOMPolicy=continue
 
 [Install]
 WantedBy=multi-user.target
 ```
 
-`LimitCORE=0` matters: without it, a crash can write the memory of the site, with its secrets, into a file. Set the same in every other kind of service. The site listens on port 3000. Start at boot with `sudo systemctl enable alakademia`. Let the host restart the site only by `/api/health`, never by `/api/health/alarms`.
+`LimitCORE=0` matters: without it, a crash can write the memory of the site, with its secrets, into a file. Set the same in every other kind of service. `OOMPolicy=continue` matters too: when the server has no memory left, Linux stops the largest program, mostly the one that makes a PDF or checks a book. Without this line systemd then stops the whole site with it, also during an exam. With it, admin only sees "try again". The site listens on port 3000. Start at boot with `sudo systemctl enable alakademia`. Let the host restart the site only by `/api/health`, never by `/api/health/alarms`.

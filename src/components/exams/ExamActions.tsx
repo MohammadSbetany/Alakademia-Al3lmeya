@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { cancelExamAction, publishExamAction, restoreExamAction, unpublishExamAction } from '@/app/actions/exams'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { fillText, messages } from '@/lib/i18n'
@@ -32,6 +33,8 @@ export type PublishSummary = {
   intro: number
   /** ISO, for "it starts at once" */
   startsAt: string | null
+  /** The time of the server when it made this page. The clock of the phone can be wrong */
+  now: string
 }
 
 type Props = {
@@ -43,10 +46,14 @@ type Props = {
 }
 
 export function ExamActions({ examId, allowed, summary, started }: Props) {
+  const [openedAt] = useState(() => Date.now())
   const [asked, setAsked] = useState<{ kind: Kind; startsNow: boolean } | null>(null)
   const change = useChange<{ kind: Kind }, null>(
     ({ kind, confirmed }) => (kind === 'publish' ? publishExamAction({ examId }) : ACTIONS[kind]({ examId, confirmed })),
-    () => setAsked(null)
+    () => {
+      setAsked(null)
+      announceSaved()
+    }
   )
 
   const names: Record<Kind, string> = {
@@ -79,9 +86,12 @@ export function ExamActions({ examId, allowed, summary, started }: Props) {
 
   function ask(kind: Kind) {
     change.back()
-    setAsked({ kind, startsNow: summary.startsAt !== null && Date.parse(summary.startsAt) <= Date.now() })
+    const now = Date.parse(summary.now) + Date.now() - openedAt
+    setAsked({ kind, startsNow: summary.startsAt !== null && Date.parse(summary.startsAt) <= now })
   }
 
+  // "Undo" beside "back" would say nothing: in Arabic they are nearly one word
+  const titles = { ...names, restore: labels.confirm.restoreTitle }
   const kinds = (Object.keys(names) as Kind[]).filter((kind) => allowed[kind])
 
   return (
@@ -102,9 +112,9 @@ export function ExamActions({ examId, allowed, summary, started }: Props) {
       {asked && (
         <ConfirmDialog
           open={change.groups.length === 0}
-          title={asked.kind === 'restore' ? labels.confirm.restoreTitle : names[asked.kind]}
+          title={titles[asked.kind]}
           description={description[asked.kind]}
-          confirmLabel={names[asked.kind]}
+          confirmLabel={titles[asked.kind]}
           danger={asked.kind === 'cancel'}
           pending={change.pending}
           error={change.error?.text}

@@ -254,12 +254,14 @@ const nextDay = (day: Day): Day => new Date(Date.parse(`${day}T00:00:00Z`) + 86_
 export const withAttendanceList = (lectures: Prisma.Sql, studentId?: string) => Prisma.sql`
   WITH wanted AS MATERIALIZED (${lectures}),
   taken AS (
-    -- 5.2: a transfer date belongs only to the new class
-    SELECT id, student_id, offering_id, membership_id, started_on, created_at,
-      CASE WHEN end_kind = 'TRANSFERRED' THEN ended_on - 1 ELSE COALESCE(ended_on, 'infinity') END AS last_day
-    FROM enrollments
-    WHERE offering_id IN (SELECT offering_id FROM wanted)
-      ${studentId ? Prisma.sql`AND student_id = ${studentId}::uuid` : Prisma.empty}
+    -- 5.2: a transfer date belongs only to the new class. 5.3: a completed enrollment has no end, but its class may have
+    SELECT e.id, e.student_id, e.offering_id, e.membership_id, e.started_on, e.created_at, COALESCE(LEAST(
+      e.ended_on - (e.end_kind = 'TRANSFERRED')::int,
+      CASE WHEN cm.mistake_action_id IS NULL THEN cm.ended_on - (cm.end_kind = 'TRANSFERRED')::int END
+    ), 'infinity') AS last_day
+    FROM enrollments e JOIN class_memberships cm ON cm.id = e.membership_id
+    WHERE e.offering_id IN (SELECT offering_id FROM wanted)
+      ${studentId ? Prisma.sql`AND e.student_id = ${studentId}::uuid` : Prisma.empty}
   ),
   steps AS (
     -- With which class: the first one, then one step for each move, in the order in which admin saved them
@@ -317,6 +319,7 @@ export const existingLectures = (where: Prisma.Sql) =>
 | Case | How |
 |------|-----|
 | 5.1, 5.3 started, not ended early | `taken` gives the first and last day of each enrollment. Without `ended_on` there is no last day, whatever happened to the semester or the year result |
+| 5.3 completed, and then the student left the class | The membership has an end, the enrollment has none: the earlier of the two days is the last one. A membership by mistake does not count here, `valid` decides about it |
 | 5.2 left, removed, subject removed | The end date is the last day |
 | 5.2 transferred to another offering | The day before the transfer date; the new enrollment starts on the date |
 | 5.5 moved with the same offering | One enrollment with several periods from `enrollment_moves`. Each lecture gets the class of its day |
@@ -910,7 +913,7 @@ export const lecturesMessages = {
     studentTotals: 'حاضر: {present}، غائب: {absent}',
     saved: 'تم حفظ الحضور',
     stillMissing: 'بقي طلاب بلا تسجيل. عددهم: {count}',
-    conflict: 'غيّر شخص آخر حضور بعض الطلاب',
+    conflict: 'غيّر شخص آخر حضور بعض الطلاب، ولم يُحفظ شيء. راجع حضورهم ثم احفظ مرة أخرى',
     notInList: 'لم يُحفظ حضور بعض الطلاب لأنهم ليسوا في القائمة. عددهم: {count}',
     others: 'طلاب لم يكونوا مسجلين في هذا التاريخ',
     noStudents: 'لا يوجد طلاب في هذه المحاضرة',
@@ -924,7 +927,7 @@ export const lecturesMessages = {
       addTime: 'إضافة موعد', removeTime: 'إزالة الموعد', preview: 'عرض المحاضرات', create: 'إنشاء المحاضرات',
       selected: 'عدد المحاضرات المختارة: {count}', changeTimes: 'تغيير الوقت', edit: 'تعديل الموعد',
       search: 'ابحث بالاسم', allClasses: 'كل الصفوف', allStates: 'كل الحالات', filter: 'تصفية',
-      history: 'سجل التغييرات', savedBy: 'سجّله {name} في {date}',
+      history: 'سجل التغييرات', savedBy: 'سجّله {name} بتاريخ {date}',
       // Added in task 3: allSubjects, allTeachers, takeOut, warningDate, warningSubjectDate, warningName (short
       // names for the weekly preview), confirm (title and text of each confirmation). See ar.ts
     },

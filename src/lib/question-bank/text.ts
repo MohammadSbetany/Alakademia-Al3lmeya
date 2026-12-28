@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { foldText } from '@/lib/arabic'
 
 /** Spaces and lines of any kind are \s. These signs have no shape at all */
 const INVISIBLE = '\\u00AD\\u034F\\u061C\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFE00-\\uFE0F\\uFEFF'
@@ -19,7 +20,7 @@ export const isBlank = (text: string): boolean => text.replace(invisible, '').tr
 /** For 3.7: only extra spaces and invisible characters do not count */
 const exact = (text: string): string => text.replace(invisible, '').replace(/\s+/gu, ' ').trim()
 
-/** For the search and 3.8. NFKC also turns letters that were copied from a PDF into normal ones, and U+0627 U+0654 into one sign */
+/** Only for 3.8: the saved keys were made with it, so it stays as it is. NFKC also turns letters that were copied from a PDF into normal ones, and U+0627 U+0654 into one sign */
 export const looseText = (text: string): string =>
   text.normalize('NFKC').replace(invisible, '').replace(marks, '')
     .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
@@ -37,13 +38,13 @@ export function questionKeys({ text, options }: QuestionTexts): QuestionKeys {
   return {
     exactKey: hash(JSON.stringify([exact(text), ...options.map(exact).sort()])),
     similarKey: hash(looseText(text).replaceAll(' ', '')),
-    searchText: [text, ...options].map(looseText).join('\n'),
+    searchText: [text, ...options].map(foldText).join('\n'),
   }
 }
 
-/** Every word must be found somewhere. Empty: no search. PostgreSQL cannot store \0 */
+/** Every word must be found somewhere. Empty: no search */
 export const searchWords = (query: string): string[] =>
-  [...new Set(looseText(query.replaceAll('\0', ' ')).split(' ').filter(Boolean))].slice(0, 10)
+  [...new Set(foldText(query).split(' ').filter(Boolean))].slice(0, 10)
 
 /** 3.4 and 3.3: options that look the same. Tashkeel makes a difference */
 export const hasEqualOptions = (options: readonly string[]): boolean => new Set(options.map(exact)).size < options.length

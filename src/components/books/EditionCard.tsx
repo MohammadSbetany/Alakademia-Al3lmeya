@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { BUTTON, VARIANTS } from '@/components/ui/button-style'
+import { useFocusBack } from '@/components/ui/use-focus-back'
 import type { ShownEdition, ShownFile } from '@/lib/book-admin'
 import type { ChangedClass, PlannedChange } from '@/lib/books'
 import { MAX_TITLE_LENGTH } from '@/lib/books/form-rules'
@@ -39,6 +40,7 @@ type Asked =
 export function EditionCard({ subject, version, edition, years, onDone }: Props) {
   /** The fields while the title or the year is being changed */
   const [draft, setDraft] = useState<{ title: string; startYearId: string | null } | null>(null)
+  const { ref: editButton, back } = useFocusBack(draft !== null)
   const [asked, setAsked] = useState<Asked | null>(null)
   const name = edition.title ?? fillText(texts.defaultTitle, { subject: subject.name })
   const base = { subjectId: subject.id, version }
@@ -75,18 +77,21 @@ export function EditionCard({ subject, version, edition, years, onDone }: Props)
   const dialog = asked && {
     save: {
       title: texts.admin.editEdition,
+      label: messages.ui.save,
       text: texts.admin.saveText,
       confirm: () => draft && update.submit({ ...base, editionId: edition.id, ...draft }),
       pending: update.pending,
     },
     visibility: {
       title: visibilityLabel,
+      label: visibilityLabel,
       text: edition.hidden ? texts.admin.showText : texts.admin.hideText,
       confirm: () => visibility.submit({ ...base, editionId: edition.id, hidden: !edition.hidden }),
       pending: visibility.pending,
     },
     restore: {
       title: texts.restore,
+      label: texts.restore,
       text: texts.admin.restoreText,
       confirm: () => asked.kind === 'restore' && restore.submit({ ...base, fileId: asked.file.id }),
       pending: restore.pending,
@@ -171,6 +176,7 @@ export function EditionCard({ subject, version, edition, years, onDone }: Props)
               variant="secondary"
               onClick={() => {
                 forget()
+                back()
                 setDraft(null)
               }}
             >
@@ -181,6 +187,7 @@ export function EditionCard({ subject, version, edition, years, onDone }: Props)
       ) : (
         <div className="flex flex-wrap gap-3 border-t border-line pt-3">
           <Button
+            ref={editButton}
             variant="secondary"
             aria-label={`${texts.admin.editEdition}: ${name}, ${editionName(edition)}`}
             onClick={() => {
@@ -207,6 +214,7 @@ export function EditionCard({ subject, version, edition, years, onDone }: Props)
       <ConfirmDialog
         open={dialog !== null}
         title={dialog?.title ?? ''}
+        confirmLabel={dialog?.label ?? ''}
         pending={dialog?.pending ?? false}
         onConfirm={() => void dialog?.confirm()}
         onClose={close}

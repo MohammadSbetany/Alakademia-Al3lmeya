@@ -79,11 +79,11 @@ const rights = async () => (await query<{ line: string }>('boss', `
   SELECT concat(relname, relacl) AS line FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' ORDER BY relname`)).map(({ line }) => line)
 const settings = () => query('app', `
   SELECT current_setting('TimeZone') AS zone, current_setting('lock_timeout') AS lock, current_setting('idle_in_transaction_session_timeout') AS idle,
-    current_setting('jit') AS jit`)
+    current_setting('statement_timeout') AS statement, current_setting('jit') AS jit`)
 
 describe('npm run db:deploy', () => {
   it('prepares an empty database, and does nothing new the second time', async () => {
-    expect(await settings()).toEqual([{ zone: 'Asia/Hebron', lock: '0', idle: '0', jit: 'on' }])
+    expect(await settings()).toEqual([{ zone: 'Asia/Hebron', lock: '0', idle: '0', statement: '0', jit: 'on' }])
     const first = await deploy()
     expect(first.problem).toBeNull()
     expect(first.lines.join('\n')).toContain(NEW)
@@ -93,7 +93,7 @@ describe('npm run db:deploy', () => {
     await expect(query('app', 'DELETE FROM audit_logs')).rejects.toThrow('permission denied')
     await query('backup', 'SELECT count(*) FROM users')
     // Of a connection that sends no settings, as behind a pooler that drops them (3.8)
-    expect(await settings()).toEqual([{ zone: 'UTC', lock: '5s', idle: '15s', jit: 'off' }])
+    expect(await settings()).toEqual([{ zone: 'UTC', lock: '5s', idle: '15s', statement: '30s', jit: 'off' }])
 
     const before = await rights()
     const second = await deploy()
@@ -109,12 +109,10 @@ describe('npm run db:deploy', () => {
     await query('owner', `INSERT INTO login_attempts (id, phone_number, id_number_hmac) SELECT gen_random_uuid(), '0590000000', i::text FROM generate_series(1, 1000) i`)
     await query('owner', `INSERT INTO audit_logs (id, action, details) VALUES (gen_random_uuid(), 'test', '{}')`)
 
+    const newer = readdirSync(join(root, 'prisma/migrations')).filter((name) => name >= NEW && name !== 'migration_lock.toml').sort()
     const { problem, lines } = await deploy()
     expect(problem).toBeNull()
-    // The migration with the rights, and every later one (the first: the accounts that nobody deletes)
-    const missing = readdirSync(join(root, 'prisma/migrations')).filter((name) => name >= NEW && name !== 'migration_lock.toml')
-    expect(missing.length).toBeGreaterThan(1)
-    expect(lines.filter((line) => line.startsWith('   '))).toEqual([missing.map((name) => `   ${name}`).join('\n')])
+    expect(lines.filter((line) => line.startsWith('   '))).toEqual([newer.map((name) => `   ${name}`).join('\n')])
     expect(await query('app', 'SELECT (SELECT count(*)::int FROM login_attempts) AS attempts, (SELECT count(*)::int FROM audit_logs) AS entries'))
       .toEqual([{ attempts: 1000, entries: 1 }])
     await query('app', `INSERT INTO site_state VALUES ('cleanup', 'x', now())`)

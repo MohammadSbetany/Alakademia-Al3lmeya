@@ -276,7 +276,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 12.1 WHEN a user performs any authenticated action, THE system SHALL validate the session token and expiry
 
-12.2 WHEN a session token is invalid or expired, THE system SHALL redirect to the login page with message "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى"
+12.2 WHEN a session token is invalid or expired, THE system SHALL redirect to the login page with message "انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى"
 
 12.3 WHEN a user clicks the logout button, THE system SHALL delete the session record, clear the session cookie, and redirect to the login page
 
@@ -460,7 +460,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 19.2 THE system SHALL sort accounts by role (ADMIN first, then TEACHER, then STUDENT) and creation date descending
 
-19.3 THE system SHALL provide a search box that filters accounts by full name or phone number (partial match, case-insensitive)
+19.3 THE system SHALL provide a search box that filters accounts by full name or phone number (partial match, case-insensitive). The name is found in every spelling: tashkeel, tatweel, invisible signs and extra spaces do not count, and أ إ آ ٱ are ا, ى and ئ are ي, ؤ is و, ة is ه, and 0123 is ٠١٢٣. Every other search by name in the site follows the same rule
 
 19.4 THE system SHALL allow admin to filter accounts by role using a dropdown
 

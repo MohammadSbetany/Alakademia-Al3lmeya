@@ -84,7 +84,7 @@ async function check(mistakes: Mistakes = {}, env: Record<string, string> = {}, 
     const [, state, point, text] = /^(ok   |WRONG) ([^:]+): (.*)$/.exec(line) ?? []
     return state ? [{ isGood: state !== 'WRONG', point, text }] : []
   })
-  expect(lines).toHaveLength(14)
+  expect(lines).toHaveLength(15)
   const isWrong = lines.filter(({ isGood }) => !isGood)
   expect(status).toBe(isWrong.length > 0 ? 1 : 0)
   return {
@@ -262,10 +262,10 @@ describe('npm run check:deployment', () => {
       check({}, { DATABASE_URL: 'postgresql://someone:the-password@127.0.0.1:1/site' }),
       check({}, { NODE_EXTRA_CA_CERTS: '' }),
     ])
-    for (const point of ['Database role', 'HMAC_SECRET', 'Log of the database', 'Last backup', 'Development accounts', 'Address of the visitor']) {
+    for (const point of ['Database role', 'HMAC_SECRET', 'Log of the database', 'Clock changes', 'Last backup', 'Development accounts', 'Address of the visitor']) {
       expect(stopped.wrong[point]).toMatch(/^could not be checked: \w+$/)
     }
-    expect(Object.keys(stopped.wrong)).toHaveLength(6)
+    expect(Object.keys(stopped.wrong)).toHaveLength(7)
     for (const point of ['Headers', 'Cache', 'Origin', 'Address of the visitor']) {
       expect(untrusted.wrong[point]).toBe('could not be checked: DEPTH_ZERO_SELF_SIGNED_CERT')
     }

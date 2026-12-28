@@ -71,7 +71,7 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 - A short plan for an incident: end all sessions, change the keys, read the audit log, restore, inform the academy
 - Limits against floods of requests, also for logged-in users, and a cleanup of `login_attempts`
 - `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is always set, also with one server: without it an open form fails after each new version
-- The two time limits of the database connection and the time zone are saved at the database role, because a connection pooler can silently drop the startup options
+- The three time limits of the database connection and the time zone are saved at the database role, because a connection pooler can silently drop the startup options
 - How each of these points is built and checked: `.kiro/specs/security-operations/`
 - The site has a domain name of its own, for example `academy.example` or one name under it where every other name belongs to the academy. The session cookie has no `__Host-` in its name, so another site under the same domain could give a visitor a session cookie of its own. If the host gives only a name under a shared domain, rename the cookie to `__Host-session` first (it then works only over HTTPS, so not in the phone tests over http)
 - Critical security fixes of Next.js at once, other updates of packages every month

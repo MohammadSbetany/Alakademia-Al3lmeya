@@ -117,7 +117,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 3.7 THE running site SHALL NOT know the address or password of the owner role
 
-3.8 THE command of 3.6 SHALL save the time zone UTC and the two time limits of the site as settings of the app role, so that they also hold behind a connection pooler that drops the startup options
+3.8 THE command of 3.6 SHALL save the time zone UTC and the three time limits of the site as settings of the app role, so that they also hold behind a connection pooler that drops the startup options
 
 3.9 WHEN the site starts in production and its connection does not use UTC, THE system SHALL stop with a message, because it would save wrong times
 
@@ -248,7 +248,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 #### Acceptance Criteria
 
-8.1 THE system SHALL have a command that checks a deployment and prints one line for each point, with "good" or what to do: the points of 3.10, 4.2 to 4.5, 7.3, the encrypted connection, the storage of the books and the backups, the PDF of the answers with its memory, the last backup, `log_error_verbosity`, and that no account of the development seed exists; WHEN a point is wrong, it SHALL end with an error
+8.1 THE system SHALL have a command that checks a deployment and prints one line for each point, with "good" or what to do: the points of 3.10, 4.2 to 4.5, 7.3, the encrypted connection, the storage of the books and the backups, the PDF of the answers with its memory, the last backup, `log_error_verbosity`, that Node.js and PostgreSQL agree about the days on which the clock in Hebron changes, with these days, and that no account of the development seed exists; WHEN a point is wrong, it SHALL end with an error
 
 8.2 THE command SHALL change nothing except its one failed login of 4.2, its test files, which it removes where it may, and the audit entry of this login
 

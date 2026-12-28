@@ -107,7 +107,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 | 4 | For an exam: 0, from the moment its results are released, when the student submitted nothing |
 | 5 | No grade |
 
-3.2 THE system SHALL use order 4 only for a student whose enrollment started on or before the day the exam ended and did not end early before that day; any other student without a submission SHALL have no grade
+3.2 THE system SHALL use order 4 only for a student whose enrollment started on or before the day the exam ended and did not end early before that day; any other student without a submission SHALL have no grade. An exam that ends at 00:00 ended on the day before (`exam-taking` 1.2)
 
 3.3 WHILE the results of an exam are not released, or not yet visible to this student because of an own makeup exam (`question-bank-exams` 12.3), THE system SHALL NOT use order 2 or 4 for this exam; a final grade SHALL stay as it was and visible to the student. The same is true for order 4 while a grade of the old class (8.1) can still come: the student submitted the exam there and may not see the result yet, or has an own makeup exam there that has not ended
 
@@ -141,7 +141,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 4.8 WHEN two people save grades of different students at the same time, THE system SHALL keep both
 
-4.9 WHEN another person changed the grade of a student after the page was opened, and the user entered a different one, THE system SHALL save nothing, keep the user's values, and show "غيّر شخص آخر علامات بعض الطلاب" with each of these students and the saved grade; WHEN the user saves again, THE system SHALL save the user's values
+4.9 WHEN another person changed the grade of a student after the page was opened, and the user entered a different one, THE system SHALL save nothing, keep the user's values, and show "غيّر شخص آخر علامات بعض الطلاب، ولم يُحفظ شيء. راجع علاماتهم ثم احفظ مرة أخرى" with each of these students and the saved grade; WHEN the user saves again, THE system SHALL save the user's values
 
 4.10 WHEN the activities percentage changed after the page was opened, THE system SHALL save nothing and show the message of AS 20.10
 
@@ -345,7 +345,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 - لم ينجح, recorded by admin before, and on the list of AS 15.1
 - on the list of 10.6
 
-It SHALL show only what was saved, no names, and nothing when no student is in one of them, for example after semester 1
+It SHALL show only what was saved, no names, and nothing when no student is in one of them, for example after semester 1. THE release page SHALL link to a page "ملخص آخر إصدار" that shows admin the same summary for the last release that was not ended, with its date and the numbers of now
 
 ### Requirement 11: Semester Recitation
 

@@ -1,6 +1,6 @@
 import type { AttendanceStatus } from '@/generated/prisma/enums'
 import { hebronNow } from '@/lib/academics/calendar'
-import { fail, recordChange, runChange, type ChangeContext, type Outcome } from '@/lib/academics/change'
+import { fail, readClock, recordChange, runChange, type ChangeContext, type Outcome } from '@/lib/academics/change'
 import { groupWarnings, unconfirmed } from '@/lib/academics/warnings'
 import type { AuditAction } from '@/lib/audit'
 import { planBulk, type Choice, type Conflict } from '@/lib/bulk-save'
@@ -33,6 +33,7 @@ export function saveAttendance(
   const { id: actorId, role } = ctx.actor
   return runChange<SaveResult>(ctx, async (c) => {
     const lecture = await lockForRecording(c.tx, input.lecture.id, role === 'TEACHER' ? actorId : null)
+    readClock(c) // The history is sorted by this time, and the last value counts
     // The permission comes before every other answer (11.3, 11.5, 11.9)
     if (!lecture) return fail(role === 'ADMIN' ? 'academics.staleData' : 'auth.actionForbidden')
     if (lecture.status !== 'SCHEDULED' || !sameSlot(lecture, input.lecture)) return fail('academics.staleData') // 7.16

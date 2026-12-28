@@ -82,7 +82,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 2.4 THE bank SHALL show for each question the text, the four options, the correct answer, the difficulty and the word "مخفي" if it is hidden, newest first, in pages of 20
 
-2.5 THE search SHALL find words in the text and options, and ignore tashkeel, tatweel, extra spaces, the forms of hamza (أ إ آ ا), and the difference between 0123 and ٠١٢٣
+2.5 THE search SHALL find words in the text and options, and ignore tashkeel, tatweel, extra spaces, the forms of hamza (أ إ آ ا, also ؤ as و and ئ as ي), the difference between ى and ي and between ة and ه, and the difference between 0123 and ٠١٢٣
 
 2.6 THE bank SHALL offer filters by difficulty, visible or hidden, used or not used in an exam that the user may open, and "أسئلة أضفتها"
 
@@ -324,12 +324,12 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 | Problem | Text |
 |---------|------|
-| The end is not after the start | تاريخ النهاية يجب أن يكون بعد تاريخ البداية |
+| The end is not after the start | نهاية الامتحان يجب أن تكون بعد بدايته |
 | The new end has already passed | موعد نهاية الامتحان مضى |
 | The duration is not a whole number from 1 to 600 | المدة يجب أن تكون بين 1 و600 دقيقة |
 | The duration is longer than the time between start and end | مدة الامتحان أطول من الفترة بين بدايته ونهايته |
 
-9.4 WHEN the user sets a start or end outside the semester of the offering, THE system SHALL show warning W27; WHEN the semester changes later, LA 4.11 SHALL apply to exams
+9.4 WHEN the user sets a start or end outside the semester of the offering, THE system SHALL show warning W27 (an end at 00:00 belongs to the day before); WHEN the semester changes later, LA 4.11 SHALL apply to exams
 
 9.5 WHEN admin or a teacher of the offering chooses "نشر الامتحان", THE system SHALL show the name, classes, dates, duration, number of questions and total points, and publish after confirmation; WHEN the start has passed, the dialog SHALL also say "سيبدأ الامتحان فورًا"
 
@@ -426,7 +426,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 12.3 WHEN admin gives a makeup exam or changes a date after the release, THE system SHALL show warning W30 and keep the results and correct answers visible to the other students; the student with the makeup exam SHALL see them, and get the new result, only after the own makeup exam has ended or was withdrawn; a later end of the exam SHALL NOT let any student start it after the release, only a makeup exam does
 
-12.4 UNTIL an exam is released, THE exam page SHALL show admin and the teachers of the offering "تظهر النتائج للطلاب في [date]، [time]", or "النتائج متوقفة حتى يُبت في طلبات التعويض. عددها: [count]" while a request is undecided
+12.4 UNTIL an exam is released, THE exam page SHALL show admin and the teachers of the offering "تظهر النتائج للطلاب في [date] في [time]", or "النتائج متوقفة حتى يُبت في طلبات التعويض. عددها: [count]" while a request is undecided
 
 12.5 THE system SHALL NOT send a student any question of an exam before the student starts it (the questions of Requirement 16 are not questions of the exam), or, before the exam is released and visible to this student (12.3), the correct answers, the difficulty or whether an answer is right; this SHALL apply to pages, actions, routes, error messages, file names and addresses
 
@@ -448,7 +448,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 13.3 THE system SHALL provide a page "الامتحانات", linked from the teacher dashboard, with the exams of all offerings in which the teacher has an open assignment, and the same filters by subject, type and state
 
-13.4 THE pages SHALL show for each exam its name, type, subject, classes, state, start, end, duration and number of questions, and what is missing for publishing
+13.4 THE pages SHALL show for each exam its name, type, subject, classes, state, start, end, duration and number of questions, and, in one line, what is missing for publishing; a list SHALL NOT show a row for a start, end or duration that is not set yet
 
 13.5 THE offering page of admin (AS 18.4) and of the teacher (AS 19.3) SHALL show the exams of the offering
 
