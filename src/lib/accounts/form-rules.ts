@@ -1,6 +1,7 @@
 import type { Warning, WarningGroup } from '@/lib/academics/warnings'
 import { checkIdentity } from '@/lib/auth/form-rules'
 import type { MessageKey } from '@/lib/i18n'
+import { hideNumbers } from '@/lib/security/hide-numbers'
 import { isUsualIdNumber, isUsualPhoneNumber, normalizeName } from '@/lib/security/normalize'
 
 // The forms in the browser and the server both use these rules, so they give the same messages.
@@ -41,10 +42,12 @@ export const isNewAccountRole = (role: string): role is NewAccountRole =>
 
 /**
  * Takes a name from normalizeName. At least one letter, and no 7 digits in a row, also with a space, a dash or
- * an invisible joiner between them: a phone or ID number in the wrong field would stay in the audit log for ever.
+ * an invisible joiner between them, and nothing else that hideNumbers() would hide, such as a passport number:
+ * a phone or ID number in the wrong field would stay in the audit log for ever.
  */
 export const isValidName = (name: string) =>
-  /\p{L}/u.test(name) && !/(?:\p{Nd}[\s\u200c\u200d-]?){7}/u.test(name) && name.length <= MAX_NAME_LENGTH
+  name.length <= MAX_NAME_LENGTH && /\p{L}/u.test(name) && !/(?:\p{Nd}[\s\u200c\u200d-]?){7}/u.test(name) &&
+  hideNumbers(name) === name
 
 function checkDetails({ fullName, phoneNumber, idNumber }: Details): AccountFieldErrors {
   const errors: AccountFieldErrors = {}

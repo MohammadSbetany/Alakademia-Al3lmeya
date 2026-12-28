@@ -130,6 +130,9 @@ describe('creating an account', () => {
     ['fullName', 'مريم أحمد 123456789', 'account.nameInvalid'],
     ['fullName', 'مريم ١٢٣٤٥٦٧٨٩', 'account.nameInvalid'],
     ['fullName', 'مريم 0599-123 456', 'account.nameInvalid'],
+    // A passport number, and a phone number of another country
+    ['fullName', 'مريم KB123456', 'account.nameInvalid'],
+    ['fullName', 'مريم +962.79.123.4567', 'account.nameInvalid'],
     // A name that nobody can see: a filler that Unicode calls a letter, and signs without a shape
     ['fullName', '\u3164', 'account.nameInvalid'],
     ['fullName', '\u115f\u2060\u00ad\u200d', 'account.nameInvalid'],

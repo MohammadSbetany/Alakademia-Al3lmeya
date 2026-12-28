@@ -160,6 +160,7 @@ describe('editing an account', () => {
     ['fullName', '', 'account.nameInvalid'],
     ['fullName', 'ا'.repeat(101), 'account.nameInvalid'],
     ['fullName', 'مريم 123456789', 'account.nameInvalid'],
+    ['fullName', 'مريم AB 123456', 'account.nameInvalid'],
     ['phoneNumber', '12', 'account.phoneInvalid'],
     ['idNumber', '12345', 'account.idNumberInvalid'],
   ])('refuses the %s "%s" and changes nothing', async (field, value, error) => {
