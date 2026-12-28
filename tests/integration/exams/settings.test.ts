@@ -1,6 +1,6 @@
 import '../setup/next-mocks'
 import { randomUUID } from 'node:crypto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   createExamAction, publishExamAction, unpublishExamAction, updateExamAction,
 } from '@/app/actions/exams'
@@ -8,7 +8,7 @@ import type { ChangeContext } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { examReleases } from '@/lib/db/queries/exam-release'
 import { createExam, publishExam, unpublishExam, updateExam, type Settings } from '@/lib/exams'
-import { confirm, entriesOf, failsWithItsAuditEntry, saved, unchanged, user } from '../academics/world'
+import { confirm, entriesOf, failsWithItsAuditEntry, saved, unchanged } from '../academics/world'
 import { logIn } from '../setup/log-in'
 import { itIsAnExamAction } from './action-checks'
 import {

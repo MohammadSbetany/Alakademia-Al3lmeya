@@ -105,6 +105,26 @@ describe('the list on the exam page (12.1, 12.2)', () => {
     expect(section).not.toContain(`students/${none}`) // No attempt, so nothing to open
   })
 
+  it('marks a student whose account is not active, only for admin (12.5)', async () => {
+    const mark = `>${messages.examsNew.inactive}<`
+    const card = (section: string, name: string) => section.split('<li ').find((part) => part.includes(`>${name}<`))!
+    expect(await list('admin')).not.toContain(mark)
+    try {
+      await db.user.updateMany({ where: { id: { in: [runs, sent] } }, data: { deactivatedAt: NOW } })
+      const section = await list('admin')
+      expect(card(section, 'بلال')).toContain(`>${t.state.RUNNING}<`)
+      expect(card(section, 'بلال')).toContain(mark)
+      expect(card(section, 'بلال')).toContain(labels.runsInactive)
+      expect(card(section, 'جمال')).toContain(mark)
+      expect(card(section, 'جمال')).not.toContain(labels.runsInactive)
+      expect(card(section, 'داود')).not.toContain(mark)
+      const teachers = await examPage('teacher')
+      for (const text of [mark, labels.runsInactive]) expect(teachers).not.toContain(text)
+    } finally {
+      await db.user.updateMany({ where: { id: { in: [runs, sent] } }, data: { deactivatedAt: null } })
+    }
+  })
+
   it('searches by name and filters by class and state', async () => {
     await logIn(s.teacher)
     const form = new FormData()

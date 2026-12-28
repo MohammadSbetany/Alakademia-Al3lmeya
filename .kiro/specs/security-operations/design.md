@@ -196,8 +196,9 @@ The site already sends the headers (FA). This spec proves them at the real addre
 
 The other lines of 8.1: the checks of §4.4; `pg_stat_ssl` for a database on another computer; `SHOW log_error_verbosity`; a test file in the book storage, written, read and removed; a test file in the backup storage, which may stay there; the last backup; the six ID numbers of the development seed, compared by their HMAC. Each line is "good", or what to do. One wrong line gives exit code 1.
 
-Built in task 20 with 13 lines, `ok` or `WRONG`. What was decided or found:
+Built in task 20, now with 14 lines, `ok` or `WRONG`. What was decided or found:
 
+- (Added later:) the PDF of the answers is made once with a made-up question, by the same program as in the site. On Linux at least 2 GB of memory must be free, as much as this program may use: with less, the system can stop the site or PostgreSQL. A limit of the service of the site is not seen from the terminal.
 - All 18 accounts of the development seed are searched, not only the first six.
 - The origin has a third request: another origin together with the same false `X-Forwarded-Host`. It shows whether a visitor can choose the host name.
 - The phone number of the wrong login is a new one each time and starts with 05000, the ID number with 000, so no real person gets a failure and no lock grows.
@@ -223,14 +224,14 @@ With a pooler, `pg_stat_ssl` shows only the way from the pooler to PostgreSQL. T
 - **Many failed logins:** 300 rows of `login_attempts` with `successful = false` in the last hour, or a lock whose name starts with `ip:` and that ended less than 45 minutes ago or is still active. A lock lasts 15 minutes, so this is "made in the last hour".
 - **Attack on an admin:** the same time for a lock `phone:<phone>` or `id:<hmac>` of an active admin. The lock for phone + ID (5 failures) does not count, because an admin who mistypes makes one too. The comparison is inside the database; only true or false leaves it.
 - **Server errors:** `onRequestError` and `logUnexpectedError` note the time, and `error-count.ts` keeps the last ten. The alarm is active while the oldest of them is less than 15 minutes old. So there is nothing to clean, and the limit is exact. A request made by hand is no error of the server, and ten of them must not start this alarm: `src/proxy.ts` refuses a POST to a page with a foreign, broken or `null` Origin with 403 (Next.js would answer 500); `onRequestError` does not count a POST whose error has no place outside Next.js and Node.js (`isInsideNext`: a broken text or form, an unknown action, too much data; the status stays the one of Next.js, mostly 500); and actions that take a form read any other value as an empty form (`asForm`). The log gets one line a minute for each kind. `TRACE` and the path `*` fail before `src/proxy.ts` (500, uncounted, the same one line), so the server in front should refuse them.
-- **Backup** and **cleanup:** from `backup_notes` and `site_state`.
+- **Backup** and **cleanup:** from `backup_notes` and `site_state`. Both only outside of development.
 - **Configuration:** the checks of §4.4 without the secret, asked again each time, so the alarm ends when somebody corrected the role; `OWNER_DATABASE_URL` in the environment of the running site (3.7); and the last time without an address (§2.5). The first two only in production: a developer owns the tables.
 
 An active alarm keeps the time of its start in the memory of the server. After a restart it is what the database can prove: the 300th failure of the last hour, the first lock, three hours after the last backup or cleanup. When there was never a backup, it is the start of the server.
 
 After every check that finds a change, one line goes into the log: `Alarm started: backup`. The check runs with each question, and in production once in 5 minutes with a timer, so the log is also right without a watch service. When the alarms cannot be read, one line says so, and one when they can again.
 
-**The page** `/admin/site-status`, "حالة الموقع": `requireAuth()`, `requireRole(['ADMIN'])`, `Navigation`, a list of six cards. Each has a name, and "سليم" or "تنبيه منذ [time]" as text and not only as a color. An active one also says what to do; on a good one this sentence would sound like a problem. The dashboard shows the text of 5.5 in its own `Suspense`, and nothing when `readAlarms()` fails. It also gets a card with an icon, like every section. On the computer of a developer the line is there too, because nobody makes a backup there.
+**The page** `/admin/site-status`, "حالة الموقع": `requireAuth()`, `requireRole(['ADMIN'])`, `Navigation`, a list of six cards. Each has a name, and "سليم" or "تنبيه منذ [time]" as text and not only as a color. An active one also says what to do; on a good one this sentence would sound like a problem. The dashboard shows the text of 5.5 in its own `Suspense`, and nothing when `readAlarms()` fails. It also gets a card with an icon, like every section. (Changed later:) with `npm run dev`, a missing backup and a missing cleanup are no alarm: nobody makes a backup there, and after a night without the site the last cleanup is always too old. A red line that nobody can end teaches people to ignore it. In production both stay, also on the first day of an empty site, until the first backup.
 
 ### 6.3 `npm run backup`
 
@@ -343,7 +344,7 @@ It has the SQL to read the audit log by time, by user and by action, for a role 
 
 | Point | Why |
 |-------|-----|
-| A server or container that keeps running, Node.js 24, 2 GB of free memory for the site or more, native programs allowed | Counters, timers and the splitting of books need one lasting process. Not functions. The PDF of the answers (spec 9) needs the memory and a native package, and the folder `src/lib/ready-results` on the server |
+| A server or container that keeps running, Node.js 24.15 or newer, 2 GB of free memory for the site or more, native programs allowed | Counters, timers and the splitting of books need one lasting process. Not functions. The PDF of the answers (spec 9) needs the memory and a native package, and the folder `src/lib/ready-results` on the server |
 | Answers of up to 60 minutes, bodies of 11 MB, no buffering | Books and Word files (BL, QE). So not Vercel |
 | Exactly one server | D10 |
 | PostgreSQL 16 or newer with three roles, not open to the internet, encrypted, `log_error_verbosity = terse` | §4 |

@@ -10,8 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { fillText, getMessage, messages } from '@/lib/i18n'
-import type { Status } from '@/lib/lectures'
-import type { Slot } from '@/lib/lectures/time'
+import type { Slot, Status } from '@/lib/lectures'
 import { statusText, type ListRow } from './AttendanceList'
 
 /** `other`: only for admin, a student who was not registered on the day of the lecture (5.10) */

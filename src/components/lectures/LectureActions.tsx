@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { messages } from '@/lib/i18n'
-import type { ShownLecture } from '@/lib/lectures/lectures'
+import type { ShownLecture } from '@/lib/lectures'
 
 const texts = messages.lectures
 const confirm = texts.new.confirm

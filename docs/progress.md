@@ -75,7 +75,7 @@ For each branch: review, merge into `lane/joined-4`, test what changed. Then one
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Finished: all 123 criteria proved, prototype deleted. Open: 39 (owner) |
 | 6 | question-bank-exams | Finished: all 147 criteria proved, prototype deleted. Open: 49 (owner). The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
-| 7 | exam-taking | Finished: 147 of 149 criteria proved (two are the speed on the real server), speed measured with 500 students, prototype deleted. Open: 28 and 29 (owner) |
+| 7 | exam-taking | Finished: 148 of 150 criteria proved (two are the speed on the real server), speed measured with 500 students, prototype deleted. Open: 28 and 29 (owner) |
 | 8 | grades | Finished: all 141 criteria proved, reviewed (34, 35), prototype deleted. Open: 37 (speed), 39 (owner) |
 | 9 | results-publishing | Finished: 59 of 61 criteria proved (two need the real server and phones), prototype deleted. Open: 18 to 20 (owner). One package: `@myriaddreamin/typst-ts-node-compiler` 0.7.0 (Apache-2.0) |
 | 10 | practice-exams | Finished: all 68 criteria proved, prototype deleted. Open: 17 (owner) |

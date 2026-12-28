@@ -16,11 +16,11 @@ import { Decisions } from '@/components/grades/Decisions'
 import { ResultSubjects } from '@/components/grades/ResultSubjects'
 import { StoppedReason } from '@/components/grades/StoppedReason'
 import { WaitingResults } from '@/components/grades/WaitingResults'
-import { getResultsPage, getWaitingPage, hebronDay } from '@/lib/academics'
+import { getResultsPage, getWaitingPage, hebronDay, type WaitingStudent } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { decisionsPage, resultGrades, waitingResultsPage } from '@/lib/db/queries/grade-pages'
 import { stoppedMoves, type Stopped } from '@/lib/grades/automatic'
-import { fillText, messages } from '@/lib/i18n'
+import { fillText, messages, warningText } from '@/lib/i18n'
 import { itIsAnAdminAction } from '../academics/action-checks'
 import { klass, membershipsOf } from '../academics/world'
 import { itIsOnlyForAdmins, logIn } from '../setup/log-in'
@@ -226,6 +226,29 @@ describe('the waiting list', () => {
     expect(text({ reason: 'WARNINGS', warnings: [{ student: { id: 'x', name: 'x' }, fingerprint: 'x', warnings: [{ code: 'W54', params: {} }] }] })).toContain(messages.warning.W54)
   })
 
+  it('names each reason once, also when a warning says the same (AS 15.2)', () => {
+    const warning = (code: 'W9' | 'W11') => ({ code, params: {} })
+    const student: WaitingStudent = {
+      membershipId: 'm', studentId: 's', name: 'طالب', active: true, idLast4: undefined, result: 'PASSED', leftOut: [], reasons: ['recitation'],
+      oldClass: { id: 'c', name: 'صف', studyYear: 2, year: { id: 'y', name: '2026-2027' } },
+    }
+    const text = (reasons: WaitingStudent['reasons'], codes: ('W9' | 'W11')[]) => renderToStaticMarkup(createElement(WaitingList, {
+      students: [{ ...student, reasons }], classes: [], withInactive: false, page: 1, pages: 1,
+      stopped: { s: { reason: 'WARNINGS', warnings: [{ student: { id: 's', name: 'طالب' }, fingerprint: 'x', warnings: codes.map(warning) }] } },
+    }))
+    const { recitation } = messages.academics.waiting
+    const { W9, W11 } = messages.warning
+    const once = text(['recitation'], ['W11'])
+    expect(once).toContain(recitation)
+    expect(once).not.toContain(W11)
+    expect(once).toContain(texts.tryAgain)
+    // Another warning stays
+    const other = text(['recitation'], ['W9', 'W11'])
+    expect(other).toContain(W9)
+    expect(other).not.toContain(W11)
+    expect(text(['chooseClass'], ['W11'])).toContain(W11)
+  })
+
   it('shows the warnings that stopped a move, and "try again" moves the student once they are gone (10.3, 10.4)', async () => {
     const s = await gradeSchool(1, ['b@2'], { studyYear: 2 })
     await past(s)
@@ -239,9 +262,11 @@ describe('the waiting list', () => {
 
     const stopped = (await stoppedMoves(db, [student.id], hebronDay(new Date()))).get(student.id)!
     expect(stopped.reason).toBe('WARNINGS')
-    const warningText = renderToStaticMarkup(createElement(StoppedReason, { stopped })).replace(/<[^>]*>/g, '')
+    const warnings = stopped.reason === 'WARNINGS' ? stopped.warnings.flatMap((group) => group.warnings) : []
     const page = (await html(waitingPage)).replace(/<[^>]*>/g, '')
-    for (const text of [messages.academics.waiting.recitation, warningText, texts.tryAgain]) expect(page).toContain(text)
+    for (const text of [messages.academics.waiting.recitation, texts.tryAgain]) expect(page).toContain(text)
+    // The missing recitation is one of the reasons already (AS 15.2). The others have no reason there
+    for (const warning of warnings) expect(page.includes(warningText(warning)), warning.code).toBe(warning.code !== 'W11')
 
     await db.year3Recitation.create({ data: { id: randomUUID(), studentId: student.id, result: 'PASSED', recitedOn: new Date('2026-12-01'), recordedById: s.admin, createdAt: new Date() } })
     const data = await getWaitingPage({})

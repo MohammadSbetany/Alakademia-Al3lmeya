@@ -1,6 +1,6 @@
 import '../setup/next-mocks'
 import { randomUUID } from 'node:crypto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   addQuestionsAction, copyQuestionsAction, moveQuestionAction, removeQuestionAction, setPointsAction,
 } from '@/app/actions/exam-questions'

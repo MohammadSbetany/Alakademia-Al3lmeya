@@ -1,6 +1,5 @@
 import { z } from 'zod'
-import { fail } from '@/lib/academics/change'
-import { authorizeChange } from '@/lib/academics/server-context'
+import { authorizeChange, fail } from '@/lib/academics'
 import { answer, answerTo, forbidden, readInput } from '@/lib/http/save-route'
 import { saveAttendance, timeInput } from '@/lib/lectures'
 import { hasOwnOrigin } from '@/lib/security'

@@ -14,6 +14,7 @@ import {
   teacherRecitations, waitingResultsPage,
 } from '@/lib/db/queries/grade-pages'
 import { gradesInClass, myGrades } from '@/lib/db/queries/student-grades'
+import { yearOutcome } from '@/lib/db/queries/year-outcome'
 import { saveActivities } from '@/lib/grades/activities'
 import { stoppedMoves } from '@/lib/grades/automatic'
 import { changePassMark, changePercentages, MAX_OFFERINGS, MAX_STUDENTS, releaseGrades, type Shares } from '@/lib/grades/operations'
@@ -190,7 +191,9 @@ async function measureAll(a: Academy): Promise<void> {
     const others = left.filter((e) => !shared.has(e.offering.id))
     for (let i = 0; i < others.length; i += MAX_STUDENTS) await release(`release ${i / MAX_STUDENTS + 2}, nobody complete`, 3 * S, others.slice(i, i + MAX_STUDENTS))
     // The last subject of everybody else, so all of them get a result and move
-    await release('release of the last subject', 10 * S, left.filter((e) => shared.has(e.offering.id)))
+    const last = left.filter((e) => shared.has(e.offering.id))
+    await release('release of the last subject', 10 * S, last)
+    await measure('then the summary of the year', S, again(5), () => oneState((tx) => yearOutcome(tx, last.map((e) => e.id), now, now)), (y) => `${y?.moved.length} classes`)
   }
 
   const classes = async () => {

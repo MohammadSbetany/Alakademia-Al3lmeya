@@ -165,7 +165,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 | Attack on an admin | A lock for a phone number or ID number that belongs to an active admin, within the last hour |
 | Server errors | 10 unexpected errors within 15 minutes |
 | Backup | No finished backup in the last 3 hours, or none at all. Not in development, where nobody makes one |
-| Cleanup | No finished run in the last 3 hours, or none since a start more than 3 hours ago |
+| Cleanup | No finished run in the last 3 hours, or none since a start more than 3 hours ago. Not in development, where the site is often off |
 | Configuration | A problem of 3.10, or a missing or wrong trusted IP header (1.12) in the last hour |
 
 5.4 THE system SHALL show admin the page "حالة الموقع" with each alarm, active or not, in Arabic, with the time since when it is active and what to do
@@ -248,7 +248,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 #### Acceptance Criteria
 
-8.1 THE system SHALL have a command that checks a deployment and prints one line for each point, with "good" or what to do: the points of 3.10, 4.2 to 4.5, 7.3, the encrypted connection, the storage of the books and the backups, the last backup, `log_error_verbosity`, and that no account of the development seed exists; WHEN a point is wrong, it SHALL end with an error
+8.1 THE system SHALL have a command that checks a deployment and prints one line for each point, with "good" or what to do: the points of 3.10, 4.2 to 4.5, 7.3, the encrypted connection, the storage of the books and the backups, the PDF of the answers with its memory, the last backup, `log_error_verbosity`, and that no account of the development seed exists; WHEN a point is wrong, it SHALL end with an error
 
 8.2 THE command SHALL change nothing except its one failed login of 4.2, its test files, which it removes where it may, and the audit entry of this login
 
@@ -256,7 +256,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 8.4 WHEN a page was opened before a deployment, THE next change of page SHALL load the new version, and a Server Action of an unchanged form SHALL still be accepted
 
-8.5 THE deployment guide SHALL list what the host must offer, without naming one as required: a server that keeps running, answers of up to 60 minutes, bodies of 11 MB, no buffering, PostgreSQL 16 or newer with three roles, a replaced IP header, HTTPS, private storage, a scheduled command, secrets apart from the code, and one server
+8.5 THE deployment guide SHALL list what the host must offer, without naming one as required: a server that keeps running, with free memory and native programs for the PDF of the answers, answers of up to 60 minutes, bodies of 11 MB, no buffering, PostgreSQL 16 or newer with three roles, a replaced IP header, HTTPS, private storage, a scheduled command, secrets apart from the code, and one server
 
 8.6 PostgreSQL SHALL run with `log_error_verbosity = terse`, because a duplicate ID number would write its HMAC into the log of the database
 

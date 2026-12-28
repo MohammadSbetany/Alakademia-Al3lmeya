@@ -441,7 +441,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 13.7 THE system SHALL keep the enrollments of the old class whose semester ended on or before the transfer date as completed
 
-13.8 THE system SHALL show admin both classes with their study years, and what happens to each subject (stays, moves, ends, new), before admin confirms
+13.8 THE system SHALL show admin both classes with their study years, and what happens to each subject (stays, moves, continues in the new class, ends, new), each subject once, before admin confirms. A subject of 13.4 continues, and the page says that the grades of the midterm, the final and the activities go along (spec 8, 8.1), and that the attendance and the grades of additional exams stay with the old class
 
 13.9 WHEN the transfer breaks another rule, THE system SHALL show the matching warning: W1, W4, W8, W9 or W11
 
@@ -500,7 +500,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 | The account is deactivated | الحساب غير نشط |
 | None of the above | بانتظار اختيار الصف |
 
-For a student whose automatic placement was stopped, THE system SHALL also show the text of every warning that stopped it (spec 8, 10.3).
+For a student whose automatic placement was stopped, THE system SHALL also show the text of every warning that stopped it (spec 8, 10.3), except W11 beside the reason of the recitation and W9 beside the reason of the account, because they say the same.
 
 15.3 THE system SHALL let admin set for each class its next class ("الصف التالي"), chosen from the classes of the next study year in a later academic year
 
@@ -593,7 +593,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 #### Acceptance Criteria
 
-18.1 THE system SHALL provide admin pages for academic years, subjects, classes, one class, one offering, one student's academic record, and students waiting for a new class, with links from the admin dashboard
+18.1 THE system SHALL provide admin pages for academic years, subjects, classes, one class, one offering, one student's academic record, and students waiting for a new class, with links from the admin dashboard, and with the number of the waiting students of 15.1 there (also 0, without deactivated students)
 
 18.2 THE classes page SHALL show the current academic year by default, or the next one when no year is current, and let admin filter by academic year and study year
 

@@ -1,4 +1,4 @@
-import type { Outcome } from '@/lib/academics/change'
+import type { Outcome } from '@/lib/academics'
 import type { AttemptState, Choice } from '@/lib/exams/attempts'
 import { forget, forgetAll, isNewer, keep, readKept } from './kept-choices'
 

@@ -6,7 +6,7 @@ import { MAX_CANVAS_PIXELS } from './gestures'
  * Undefined keeps the default of pdfjs. `false` halves the memory, but a page takes much longer.
  * Set it to `false` if a phone cannot read a book of 500 pages.
  */
-export const IMAGE_DECODER_SUPPORTED: boolean | undefined = undefined
+const IMAGE_DECODER_SUPPORTED: boolean | undefined = undefined
 
 export type PdfPage = {
   /** The size of the page in points, already turned as the file says */

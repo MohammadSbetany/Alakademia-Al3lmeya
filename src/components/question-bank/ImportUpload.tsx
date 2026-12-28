@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import { FileInput } from '@/components/ui/FileInput'
-import type { Outcome } from '@/lib/academics/change'
+import type { Outcome } from '@/lib/academics'
 import { getMessage, messages } from '@/lib/i18n'
 import { MAX_FILE_BYTES } from '@/lib/question-import/limits'
 

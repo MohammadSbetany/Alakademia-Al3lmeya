@@ -5,7 +5,6 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
 import { StatusBadge } from '@/components/ui/StatusBadge'
-import type { Outcome } from '@/lib/academics/change'
 import type { WarningGroup } from '@/lib/academics/warnings'
 import type { BankQuestion, SaveOutcome } from '@/lib/question-bank/outcome'
 import { messages, warningText } from '@/lib/i18n'

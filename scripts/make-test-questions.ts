@@ -6,7 +6,7 @@ import { lines, makeDocx } from '../tests/unit/question-import/make-docx'
 // A small made-up Word file for the tests on real phones: tashkeel, verses and ﷺ (question-bank-exams, task 48).
 // npm run make:test-questions writes it to samples/, which is not in Git
 
-export const TEST_QUESTIONS = `سؤال فحص 1: فِي أَيِّ سُورَةٍ قَوْلُهُ تَعَالَى: ﴿وَقُلْ رَبِّ زِدْنِي عِلْمًا﴾؟
+const TEST_QUESTIONS = `سؤال فحص 1: فِي أَيِّ سُورَةٍ قَوْلُهُ تَعَالَى: ﴿وَقُلْ رَبِّ زِدْنِي عِلْمًا﴾؟
 أ) سورة طه
 ب) سورة مريم
 ج) سورة الكهف

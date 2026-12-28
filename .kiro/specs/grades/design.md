@@ -587,7 +587,7 @@ For a student with an own makeup exam that is still open, the live result is hid
 
 | Code | When |
 |------|------|
-| W46 to W48 | Release only. Grouped by offering, so that admin sees which one. W48 once for each exam |
+| W46 to W48, W56 | Release only. Grouped by offering, so that admin sees which one. W48 or W56 once for each exam: W56 for a draft. Nobody can take a draft, so no results will come, and the grades were entered by hand (3.5) or moved. The text says to leave the draft: cancelling it would take its percentage out of the grade (2.10) |
 | W49 | The text that a student sees changes: calculated with `studentSubject()` before and after. With the names and both grades (1.3) |
 | W50 | The grade is final before and after, and ناجح changes |
 | W51 | The grade was final and is not any more |
@@ -745,7 +745,7 @@ All run in `runChange(ctx, work, null)`: no lock `academic-structure`. The first
 - The dialog sends, for each offering, the enrollments that it showed as ready, without those that admin took out (6.4). If one of them is not ready any more: `staleData`. Somebody who became ready meanwhile is not released unseen.
 - Nobody ready: 6.7. Everybody already released: success, nothing saved.
 - The operations check the limits of §11.4 too: 60 offerings, 1,000 students. With both at the limit, the dialog and the release together took 0.7 s without automatic results, and 2.7 to 3.9 s with 280 year results (§15).
-- The group of W46 to W48 has the name of the subject. When two offerings of one release have the same subject, the names of their classes follow it.
+- The group of W46 to W48 and W56 has the name of the subject. When two offerings of one release have the same subject, the names of their classes follow it.
 - Each release writes the `USED` points, the release and one entry per student with the final grade.
 - Later students use the same action; the others are not touched (6.9). There is no check of dates (6.11).
 - `fillWithZero` saves an admin grade of 0 for each missing part. It sends the missing parts that the page showed; others now: `staleData`. It needs no W50 to W52, because a grade that is not ready is not final. A student sees nothing of it before the release, except where 12.3 shows the exam already: for these students W49 comes (7.2), as for `saveAdminGrade`. A student who left cannot be filled.
@@ -816,7 +816,7 @@ A result that admin recorded by hand is never touched: `result_action.recorded_b
 | Reason | Shown on `/admin/waiting` (10.3) |
 |--------|-------|
 | `NO_CLASS` | The reason of AS 15.2 for a missing next class |
-| `WARNINGS` | The reasons of AS 15.2 and the text of each warning, for example W9 for a missing year 3 recitation |
+| `WARNINGS` | The reasons of AS 15.2 and the text of each warning, for example W4 for a semester that has ended. W11 and W9 are left out when a reason says the same already: "بانتظار اجتياز تسميع السنة الثالثة" and "الحساب غير نشط" |
 | `OWN_PLACEMENT` | "لهذا الطالب مواد من الصف التالي درسها من قبل. اختر مواده وحده" |
 | `MISTAKE` | "سبق أن أُضيف الطالب إلى الصف التالي بالخطأ" (10.5) |
 | `BY_HAND` | "سجّلت الإدارة نتيجة هذا الطالب، فاختر صفه بنفسك", without "إعادة المحاولة": this student waits for admin as in AS (10.5) |
@@ -829,6 +829,8 @@ The list shows 20 students, so it calls `stoppedMoves()` for these 20, which sav
 ### 8.4 Trying again
 
 `placeAutomatically` runs again after the commit when the year 3 recitation becomes اجتاز, when admin sets or changes the next class (for its students who wait), and when an account is reactivated (10.4). The three operations of AS call `placeAfter(c, studentIds)`; it adds `placeWaiting()` to `afterCommit`. "إعادة المحاولة" is `tryAgain`: it checks admin in an own short transaction, then the two automatic changes run as always. Its audit entries are automatic ones, without a user. After a success, the latest main class is the new one and has no result, so a second try does nothing.
+
+The answer of `releaseGradesAction` has the summary of 10.13 (`year`). The automatic changes run before the answer, so `yearOutcome()` in `queries/year-outcome.ts` only reads what they saved, in one read-only state. It asks the queries of the two lists for the students of this release, so its numbers and the lists agree. Moved and ناجح in year 4 count only since the start of the release. Nobody gets لم ينجح by a release (10.6): these students wait for the decision of admin, and the summary says so. If the summary cannot be read, the release stays a success without it.
 
 ### 8.5 Lists, and a result by hand
 
@@ -914,7 +916,7 @@ Every new function that returns something to a student joins this test.
 
 | Page | Content |
 |------|---------|
-| `/student/grades` "علاماتي" | Overall grade with the names of its years, then years and semesters, newest first. A card for each subject with parts, percentages, grade or "علامة جزئية", "إعادة", and "نتائج سابقة" closed below (12.1 to 12.5). Semester recitation in each semester, or "لم يُسجَّل بعد" (11.10). Nothing to show: "لا توجد علامات بعد" (12.8) |
+| `/student/grades` "علاماتي" | Overall grade with the names of its years, then years and semesters, newest first. A card for each subject with parts, percentages, grade or "علامة جزئية", "إعادة", and "نتائج سابقة" closed below (12.1 to 12.5). Semester recitation in each semester, or "لم يُسجَّل بعد" (11.10). A year or semester without a final grade: "لم تصدر العلامة بعد" in place of the average, because "0 من 1" looks like a grade of zero (9.6, 9.7). Nothing to show: "لا توجد علامات بعد" (12.8) |
 | `/student/classes/[id]` (AS) | For each subject the card of the enrollment in that class, also when a repeat replaced it. Moved: "انتقلت علامات هذه المادة إلى صف آخر" (12.6) |
 | Dashboard | Link to "علاماتي" |
 
@@ -954,7 +956,7 @@ One thin Server Action for each operation of §7.1, in the form of AS §10.3: `a
 
 Two route handlers, `POST /api/offerings/[id]/activities` and `POST /api/classes/[id]/semester-recitations`, for the forms of LA §7.4: `hasOwnOrigin(request.headers)`, `authorizeChange`, `readInput`, the operation, `answer`. A route does not reload the page, so typed values stay.
 
-`V` of the form is the exact value as text, for example `"17/1"`, or null, not hundredths as LA §7.4 proposed: a scaled grade such as 17 × 10 ÷ 30 has no exact hundredths. The field shows the value with at most 2 decimals if that is exact, otherwise rounded as everywhere. It is sent only when the user changes it.
+`V` of the form is the exact value as text, for example `"17/1"`, or null, not hundredths as LA §7.4 proposed: a scaled grade such as 17 × 10 ÷ 30 has no exact hundredths. The field shows the value with at most 2 decimals if that is exact, otherwise rounded as everywhere. After the release there is no field, and the grade is a text with one decimal like on every other page (5.5). It is sent only when the user changes it.
 
 ### 11.5 Components and phone layout
 
@@ -1001,6 +1003,7 @@ export const gradesMessages = {
     W46: 'مجموع النسب {total}% وليس 100%. ستكون العلامة النهائية من {total}.',
     W47: 'تنقص علامات بعض الطلاب، ولن تصدر علاماتهم النهائية الآن. عدد الطلاب: {count}.',
     W48: 'لم تصدر نتائج هذا الامتحان بعد: {exam}.',
+    W56: 'هذا الامتحان مسودة ولم يُنشر في الموقع: {exam}. إذا كان ورقيًا فتابع، وستُحتسب علاماته المحفوظة. اترك المسودة كما هي، لأن إلغاءها يُخرج نسبة الامتحان من العلامة.',
     W49: 'ستتغير علامات يراها الطلاب. عدد الطلاب: {count}.',
     W50: 'ستتغير النتيجة في المادة بين "ناجح" و"لم ينجح". عدد الطلاب: {count}.',
     W51: 'ستصبح علامات نهائية صادرة علامات جزئية. عدد الطلاب: {count}.',
@@ -1169,7 +1172,7 @@ Each entry: criterion → section. A script checked that all 141 criteria appear
 | 7. After the release | 7.1 → 7.4; 7.2 to 7.3 → 5.1, 5.2; 7.4 → 5.3; 7.5 → 4, 11.3; 7.6 → 7.6; 7.7 → 1; 7.8 → 8.2; 7.9 → 5.1 |
 | 8. Transfer, leaving | 8.1 to 8.4 → 3.3; 8.5 → 10, 11.3; 8.6 to 8.7 → 3.3; 8.8 → 3.5, 6.1; 8.9 → 7.3, 10; 8.10 → 3.3, 10; 8.11 → 9.2 |
 | 9. Averages | 9.1 to 9.9 → 3.5; 9.10 → 11.1, 13; 9.11 → 3.5; 9.12 → 3.5, 3.6 |
-| 10. Result and move | 10.1 → 8.1, 8.2; 10.2 to 10.3 → 8.3; 10.4 → 8.4; 10.5 → 8.2, 8.3; 10.6 → 8.5; 10.7 to 10.9 → 8.1; 10.10 → 8.5; 10.11 → 8.1, 8.2; 10.12 → 8.2, 8.5 |
+| 10. Result and move | 10.1 → 8.1, 8.2; 10.2 to 10.3 → 8.3; 10.4 → 8.4; 10.5 → 8.2, 8.3; 10.6 → 8.5; 10.7 to 10.9 → 8.1; 10.10 → 8.5; 10.11 → 8.1, 8.2; 10.12 → 8.2, 8.5; 10.13 → 8.4 |
 | 11. Recitation | 11.1 → 7.1, 13; 11.2 to 11.6 → 9.1; 11.7 → 11.2, 11.4; 11.8 → 6.2, 9.1; 11.9 → 2.3, 11.3; 11.10 → 11.1; 11.11 → 9.1 |
 | 12. Student pages | 12.1 to 12.2 → 11.1; 12.3 → 10; 12.4 to 12.6 → 11.1, 10; 12.7 → 10; 12.8 → 11.1 |
 | 13. Staff pages | 13.1 → 11.2; 13.2 to 13.3 → 10; 13.4 to 13.7 → 11.3 |

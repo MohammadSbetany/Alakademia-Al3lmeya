@@ -298,6 +298,8 @@ test('the final exam, activities, recitation and the release of the grades', asy
     await go(page, new RegExp(g.release))
     await look(page, 'release')
     await releaseGrades(page, [FIQH])
+    // The year goes on, so there is nothing to tell about it
+    await expect(page.getByText(g.yearSummary)).toHaveCount(0)
     await look(page, 'released')
     await openOffering(page, MORNING, FIQH)
     await look(page, 'offering-released')
@@ -365,14 +367,26 @@ test('the next year, the year results and the move', async ({ browser }) => {
     await setNextClass(page, THIRD_MORNING)
     await look(page, 'next-class')
     // The draft of the midterm that was on paper is still there
-    await releaseGrades(page, [TAFSIR], [`لم تصدر نتائج هذا الامتحان بعد: ${e.type.MIDTERM}`])
+    await releaseGrades(page, [TAFSIR], [fillText(messages.warning.W56, { exam: e.type.MIDTERM })])
+    // What happened to the four students, with the ways to the lists
+    await expect(page.getByRole('heading', { name: g.yearSummary })).toBeInViewport()
+    for (const [text, count] of [
+      [g.movedUp, 1], [g.waitForClass, 2], [`${a.waiting.recitation}: {count}`, 2], [`${a.waiting.nextClass}: {count}`, 1],
+      [g.waitForDecision, 1], [`${g.failedSome}: {count}`, 1],
+    ] as const) await expect(page.getByText(fillText(text, { count }), { exact: true })).toBeVisible()
+    for (const name of [new RegExp(THIRD_MORNING), a.page.waiting, g.decisionsTitle]) await expect(linkTo(page, name)).toBeVisible()
+    await expect(page.getByText(messages.readyResults.noneFound)).toHaveCount(0)
     await look(page, 'released-year')
     await go(page)
+    await expect(linkTo(page, new RegExp(a.page.waiting))).toContainText(fillText(a.new.waitingCount, { count: 2 }))
     await look(page, 'admin-after-year')
     await go(page, new RegExp(a.page.waiting))
     await look(page, 'waiting')
     await expect(main(page)).toContainText(jaber.fullName)
     await expect(main(page)).toContainText(dawud.fullName)
+    // Named once for each of them, as a reason and not as a warning too
+    await expect(main(page).getByText(a.waiting.recitation)).toHaveCount(2)
+    await expect(main(page)).not.toContainText(messages.warning.W11)
     await expect(main(page), 'moved by himself').not.toContainText(anas.fullName)
     await go(page, new RegExp(g.decisionsTitle))
     await look(page, 'decisions')

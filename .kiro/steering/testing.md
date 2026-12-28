@@ -33,14 +33,7 @@ describe('calculateSemesterGrade', () => {
 })
 ```
 
-Mock Prisma client for database-dependent functions:
-
-```ts
-import { mockDeep, mockReset } from 'vitest-mock-extended'
-import { PrismaClient } from '@prisma/client'
-
-const prismaMock = mockDeep<PrismaClient>()
-```
+Unit tests use no database and no mock of Prisma. A function that needs the database is tested in an integration test, with a real PostgreSQL database.
 
 ## Integration Tests (Vitest)
 
@@ -132,19 +125,7 @@ test('displays Arabic error message for invalid login', async ({ page }) => {
 
 ## Test Data
 
-Use factories or fixtures for consistent test data:
-
-```ts
-// tests/fixtures/students.ts
-export const createTestStudent = (overrides = {}) => ({
-  id: 'student-1',
-  phoneNumber: '0599123456',
-  idNumberHmac: computeIdNumberHmac('123456789'),
-  idNumberLast4: '6789',
-  classId: 'class-1',
-  ...overrides
-})
-```
+Create test data with the helpers that stand beside the tests of each part, for example `tests/integration/grades/helpers/`. Phone numbers and ID numbers in tests are made up.
 
 ## Continuous Integration
 

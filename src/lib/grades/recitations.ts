@@ -11,7 +11,7 @@ import * as rows from '@/lib/db/queries/semester-recitations'
 const same = (a: readonly number[], b: readonly number[]) => a.join() === b.join()
 
 /** 11.1. Null: not valid */
-export function readHizb(numbers: number[]): number[] | null {
+function readHizb(numbers: number[]): number[] | null {
   const sorted = [...new Set(numbers)].sort((a, b) => a - b)
   return sorted.length > 0 && sorted.every((n) => Number.isInteger(n) && n >= 1 && n <= 60) ? sorted : null
 }

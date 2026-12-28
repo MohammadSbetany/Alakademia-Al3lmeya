@@ -9,7 +9,7 @@ One list, in the order that saves the most time. Tick a line when it is done. No
 ## 2. Read the Arabic
 
 - [ ] [arabic-wording-questions.md](arabic-wording-questions.md): 18 questions about the choice of words, each with a recommendation. Answer with the numbers, for example "1a, 2b".
-- [ ] [arabic-texts-to-review.md](arabic-texts-to-review.md): every text that we wrote ourselves (533). Change only what is wrong. Everything else counts as accepted.
+- [ ] [arabic-texts-to-review.md](arabic-texts-to-review.md): every text that we wrote ourselves (more than 500). Change only what is wrong. Everything else counts as accepted.
 - [ ] [user-guide/](user-guide/): the guides for admin, teacher and student, and [the notes about them](user-guide/notes-for-owner.md). The student guide needs the address of the site before it is sent.
 
 ## 3. Decisions about the product
@@ -28,6 +28,8 @@ Each has a recommendation. "Yes" to the recommendation is enough.
 | 8 | Before admin changes a phone or ID number for somebody who calls: how does admin know who is calling? The guide says only: ask for the number, never read the saved one aloud | Add one sentence to the admin guide: change it only for a person you know, or face to face |
 | 9 | The guides speak in the plural (افتحوا), the site mostly in the singular (اختر) | Fine as it is: both are correct, and the guides read warmer |
 | 10 | Your rule locks an internet address for 15 minutes after 200 wrong logins. In a school, all students share one address. Measured with 500 students: 225 wrong tries kept 56 students outside. Who is logged in already is not affected | Keep the rule. Before an exam in one room, students log in the day before, with «تذكرني». The deployment guide says so; add one sentence to the admin guide. Change the number only if exams in one room become normal |
+| 11 | When admin adds a subject to a new class, and another class has the same subject in that semester, the site chooses «مقرر موجود» by itself. The two classes then share one teacher, the lectures and the exams. Admin may not notice it | Start with «مقرر جديد». A wrong «مقرر جديد» is seen at once; a shared offering by mistake mixes exams and teachers |
+| 12 | Admin creates every account alone: name, phone number, ID number, one by one. With some hundred students this takes hours at the start | Add a page for admin: paste many lines from a spreadsheet (name, phone number, ID number), see a preview with the wrong lines marked, then create all. No file upload and no new package |
 
 ## 4. Later, before the real site
 

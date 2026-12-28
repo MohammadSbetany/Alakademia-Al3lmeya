@@ -60,11 +60,20 @@ const isOutside = Prisma.sql`COALESCE(
   LEAST(e.starts_at, e.ends_at) < ${semesterDay('start')}::timestamp AT TIME ZONE 'Asia/Hebron'
   OR GREATEST(e.starts_at, e.ends_at) >= (${semesterDay('end')} + 1)::timestamp AT TIME ZONE 'Asia/Hebron', false)`
 
+/** Every student of the offering has a final grade. False without students. They are those of the release page (grades 6.3) */
+const allReleased = Prisma.sql`COALESCE((
+  SELECT bool_and(r.id IS NOT NULL)
+  FROM enrollments n JOIN class_memberships cm ON cm.id = n.membership_id
+  LEFT JOIN grade_releases r ON r.enrollment_id = n.id AND r.ended_at IS NULL
+  WHERE n.offering_id = o.id AND n.ended_on IS NULL AND cm.mistake_action_id IS NULL
+), false)`
+
 const WEEK = 7 * 24 * 60 * 60_000
-/** 13.2 */
+/** 13.2. The draft of an exam on paper stays a draft for ever, so it is done when all students have their final grade */
 const needsFollowUp = (now: Date) => Prisma.sql`(
   e.type <> 'DEMO' AND e.published_at IS NULL AND e.cancelled_at IS NULL
-  AND (e.starts_at IS NULL OR e.starts_at <= ${new Date(now.getTime() + WEEK)}::timestamptz))`
+  AND (e.starts_at IS NULL OR e.starts_at <= ${new Date(now.getTime() + WEEK)}::timestamptz)
+  AND NOT ${allReleased})`
 
 function conditions(v: Viewer, f: ExamFilter, now: Date): Prisma.Sql {
   const found = [mayOpen(v)]
@@ -288,6 +297,10 @@ export async function findExamPage(tx: Tx, v: Viewer, id: string, now: Date): Pr
     }),
   }
 }
+
+/** For the preview. The caller has found the exam with findExam() */
+export const findShuffling = (tx: Tx, id: string) =>
+  tx.exam.findUniqueOrThrow({ where: { id }, select: { shuffleQuestions: true, shuffleOptions: true } })
 
 export type CopySource = {
   id: string
