@@ -405,6 +405,9 @@ function hebronClock(instant: Date): { day: Day; asUtc: number } {
 
 export const hebronDay = (instant: Date): Day => hebronClock(instant).day
 
+/** (Added 2026-12-28, 2.5.) The day on which something with this end was over. An end at 00:00 is the end of the day before */
+export const hebronEndDay = (end: Date): Day => hebronDay(new Date(end.getTime() - 1))
+
 /** The moment the day starts in Hebron, in summer and winter time. For lectures and exams (specs 5 to 7) */
 export function startOfDay(day: Day): Date {
   const midnight = Date.parse(`${day}T00:00:00Z`)
