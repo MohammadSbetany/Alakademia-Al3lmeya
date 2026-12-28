@@ -368,6 +368,7 @@ test('the next year, the year results and the move', async ({ browser }) => {
     await releaseGrades(page, [TAFSIR], [`لم تصدر نتائج هذا الامتحان بعد: ${e.type.MIDTERM}`])
     await look(page, 'released-year')
     await go(page)
+    await expect(linkTo(page, new RegExp(a.page.waiting))).toContainText(fillText(a.new.waitingCount, { count: 2 }))
     await look(page, 'admin-after-year')
     await go(page, new RegExp(a.page.waiting))
     await look(page, 'waiting')

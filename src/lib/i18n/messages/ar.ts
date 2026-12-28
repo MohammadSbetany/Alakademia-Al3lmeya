@@ -618,6 +618,7 @@ export const messages = {
       notAdded: 'لم يُضف: {name}', saved: 'تم الحفظ', nothingFound: 'لا توجد نتائج',
       noSubjects: 'لا توجد مواد', noClassesYet: 'لا توجد صفوف', noYears: 'لا توجد أعوام أكاديمية',
       noStudentsInOffering: 'لا يوجد طلاب في هذا المقرر', noWaiting: 'لا يوجد طلاب بانتظار صف جديد',
+      waitingCount: 'طلاب ينتظرون: {count}',
       noRecitation: 'لم يُسجَّل تسميع السنة الثالثة',
       notWaiting: 'الطالب ليس بانتظار صف جديد', hideInactive: 'إخفاء الحسابات غير النشطة',
       placedCount: 'تم تسكين الطلاب. عددهم: {count}', placed: 'تم تسكين الطالب',

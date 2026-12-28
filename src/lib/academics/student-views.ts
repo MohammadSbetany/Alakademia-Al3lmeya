@@ -544,6 +544,9 @@ export type WaitingStudent = {
   reasons: WaitingReason[]
 }
 
+/** The students of the list as it opens, without the deactivated ones (15.14). Only for pages of admin */
+export const getWaitingCount = (): Promise<number> => lists.countWaiting(db, false)
+
 export async function getWaitingPage(query: Record<string, unknown>) {
   const withInactive = query.inactive === '1'
   const found = await pageOf(pageNumber.parse(query.page), await lists.countWaiting(db, withInactive), (skip, take) =>

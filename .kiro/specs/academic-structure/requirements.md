@@ -593,7 +593,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 #### Acceptance Criteria
 
-18.1 THE system SHALL provide admin pages for academic years, subjects, classes, one class, one offering, one student's academic record, and students waiting for a new class, with links from the admin dashboard
+18.1 THE system SHALL provide admin pages for academic years, subjects, classes, one class, one offering, one student's academic record, and students waiting for a new class, with links from the admin dashboard, and with the number of the waiting students of 15.1 there (also 0, without deactivated students)
 
 18.2 THE classes page SHALL show the current academic year by default, or the next one when no year is current, and let admin filter by academic year and study year
 

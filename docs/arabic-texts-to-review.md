@@ -94,6 +94,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تم تسكين الطالب | Message after one student is placed |  |
 | تم تسكين الطلاب. عددهم: {count} | Message after several students are placed |  |
 | لا يوجد طلاب بانتظار صف جديد | Waiting list is empty |  |
+| طلاب ينتظرون: {count} | Dashboard: students who wait for a new class |  |
 | الطالب ليس بانتظار صف جديد | The student does not wait for a class |  |
 | العودة إلى قائمة الانتظار | Link back to the waiting list |  |
 | الصف السابق | Label of the earlier class in the waiting list |  |

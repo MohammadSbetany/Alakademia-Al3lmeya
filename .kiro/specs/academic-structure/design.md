@@ -1308,7 +1308,7 @@ Details:
 - **After the undo of a transfer:** a message with the button "أُضيف بالخطأ" for the class that was closed (§7.6).
 - **Subject-only membership** without active subjects: buttons for the result, with the note of 8.11.
 - **Placement page:** first the classes of the expected study year in a later academic year, then all others (15.4, 15.5). For ناجح the valid next class is selected; for لم ينجح none. If no such class exists: "لا يوجد صف مناسب في العام الجديد" (15.13). The student can take all, some or none of the subjects again (15.10).
-- **Waiting list:** old class, result, left-out subjects and all reasons of 15.2. Deactivated students are hidden until admin shows them (15.14).
+- **Waiting list:** old class, result, left-out subjects and all reasons of 15.2. Deactivated students are hidden until admin shows them (15.14). The dashboard shows their number with the same query (18.1).
 
 ### 10.2 Teacher and student
 
