@@ -404,7 +404,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 11.8 THE system SHALL show the student the state of the own request: "قيد المراجعة", "مقبول" with the start and end, or "مرفوض" with the note of admin if there is one; WHEN admin withdrew the makeup exam of an accepted request, it SHALL show "سُحب الامتحان التعويضي"
 
-11.9 THE system SHALL provide an admin page "طلبات الامتحانات التعويضية" with the undecided requests first, oldest first, each with student, class, exam, reason, and whether the student started the exam; it SHALL show their number on the admin dashboard, and "لا توجد طلبات" when the list is empty
+11.9 THE system SHALL provide an admin page "طلبات الامتحانات التعويضية" with the undecided requests first, oldest first, then the decided ones, the latest decision first, each with student, class, exam, reason, and whether the student started the exam; it SHALL show their number on the admin dashboard, and "لا توجد طلبات" when the list is empty
 
 11.10 WHEN admin accepts a request, THE system SHALL ask for the start and end and create the makeup exam (11.2 to 11.5) in the same change; a makeup exam given without opening the request SHALL also accept it; WHEN admin rejects it, THE system SHALL allow an optional note to the student
 
