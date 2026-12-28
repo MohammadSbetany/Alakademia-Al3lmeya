@@ -170,7 +170,7 @@ You should see `passed` and no `failed`. Before the first browser test, run `npx
 npm run check
 npm run test:e2e
 ```
-[docs/full-check.sh](docs/full-check.sh) does the same faster: many tests run at the same time. It needs a second copy of the project, and paths without a space. It checks only what is in Git, so commit first:
+[docs/full-check.sh](docs/full-check.sh) does the same faster: many tests run at the same time. It needs a second copy of the project. It checks only what is in Git, so commit first:
 ```bash
 git worktree add --detach ~/alakademia-check
 mkdir -p ~/alakademia-check-logs
