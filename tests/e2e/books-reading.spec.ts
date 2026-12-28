@@ -58,6 +58,8 @@ test('read, jump, zoom, a replaced file, download, logout and back', async ({ pa
   await page.getByRole('link', { name: `${t.read}: ${subject.name}` }).click()
   await position(page, 1, 10)
   await drawn(page)
+  // On the screen without scrolling, although the page is higher than the window
+  await expect(button(page, t.nextPage)).toBeInViewport({ ratio: 1 })
   await button(page, t.nextPage).click()
   await position(page, 2, 10)
 
