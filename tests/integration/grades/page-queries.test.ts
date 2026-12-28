@@ -51,6 +51,11 @@ describe('a teacher', () => {
   it('gets nothing about a student of another offering, or one who left (13.3)', async () => {
     const other = await gradeSchool(1)
     expect(await grades(s.teacher, s.c.o[KEY], [other.students[0].id, 'x'])).toEqual({})
+    // Also when both offerings have the same teacher
+    const start = { startedOn: new Date('2026-09-01'), startedById: s.admin }
+    await db.teacherAssignment.create({ data: { offeringId: other.c.o[KEY], teacherId: s.teacher, ...start } })
+    expect(Object.keys(await grades(s.teacher, other.c.o[KEY], [other.students[0].id]))).toHaveLength(1)
+    expect(await grades(s.teacher, s.c.o[KEY], [other.students[0].id])).toEqual({})
     const gone = await gradeStudent(s)
     await saved(endMembership(at(s.admin, '2026-12-01'), { membershipId: gone.membershipId, kind: 'LEFT', reason: 'x', endedOn: '2026-12-01' }))
     expect(await grades(s.teacher, s.c.o[KEY], [gone.id])).toEqual({})
