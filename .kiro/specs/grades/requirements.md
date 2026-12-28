@@ -287,9 +287,9 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 9.5 THE system SHALL calculate the semester grade as the average of its subjects with equal weight, and the year grade as 50% semester 1 and 50% semester 2
 
-9.6 WHILE a subject of a semester has no final grade or is left out, THE system SHALL show the average of the final grades so far with "علامة جزئية (المواد المحسوبة: [count] من [total])", or no number when there is no final grade yet
+9.6 WHILE a subject of a semester has no final grade or is left out, THE system SHALL show the average of the final grades so far with "علامة جزئية (المواد المحسوبة: [count] من [total])"; WHEN there is no final grade yet, THE system SHALL show no number and not the word "علامة جزئية", and the student SHALL see "لم تصدر العلامة بعد" in its place
 
-9.7 THE system SHALL treat a study year as finished when the latest year result of the student for it is ناجح, all its subjects have a final grade and none is left out; until then it SHALL show the average of its semester grades so far with "علامة جزئية"
+9.7 THE system SHALL treat a study year as finished when the latest year result of the student for it is ناجح, all its subjects have a final grade and none is left out; until then it SHALL show the average of its semester grades so far with "علامة جزئية", and before the first final grade the same as in 9.6
 
 9.8 WHEN a finished study year has subjects of only one semester, for example because the site started in the middle of the year, THE system SHALL use the grade of that semester as the year grade and show beside it "محسوبة من [semester] فقط"
 

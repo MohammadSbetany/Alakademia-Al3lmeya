@@ -912,7 +912,7 @@ Every new function that returns something to a student joins this test.
 
 | Page | Content |
 |------|---------|
-| `/student/grades` "علاماتي" | Overall grade with the names of its years, then years and semesters, newest first. A card for each subject with parts, percentages, grade or "علامة جزئية", "إعادة", and "نتائج سابقة" closed below (12.1 to 12.5). Semester recitation in each semester, or "لم يُسجَّل بعد" (11.10). Nothing to show: "لا توجد علامات بعد" (12.8) |
+| `/student/grades` "علاماتي" | Overall grade with the names of its years, then years and semesters, newest first. A card for each subject with parts, percentages, grade or "علامة جزئية", "إعادة", and "نتائج سابقة" closed below (12.1 to 12.5). Semester recitation in each semester, or "لم يُسجَّل بعد" (11.10). A year or semester without a final grade: "لم تصدر العلامة بعد" in place of the average, because "0 من 1" looks like a grade of zero (9.6, 9.7). Nothing to show: "لا توجد علامات بعد" (12.8) |
 | `/student/classes/[id]` (AS) | For each subject the card of the enrollment in that class, also when a repeat replaced it. Moved: "انتقلت علامات هذه المادة إلى صف آخر" (12.6) |
 | Dashboard | Link to "علاماتي" |
 
