@@ -165,7 +165,7 @@ export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
   // Plain elements and no <form>, so searching never asks before leaving
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid gap-2 min-[20rem]:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 min-[20rem]:grid-cols-2">
         <Input label={search.search} type="search" value={name} onChange={(e) => setName(e.target.value)} />
         <Select
           label={search.classLabel}
