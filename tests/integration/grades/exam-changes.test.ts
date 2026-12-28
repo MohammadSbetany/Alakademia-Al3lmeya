@@ -252,6 +252,31 @@ const deadlocks = async () => {
   return row.n
 }
 
+describe('a release of a student who is out of the class', () => {
+  const at = (by: string, day: string) => asAdmin(by, new Date(`${day}T09:00:00Z`))
+  it.each<[string, (x: Finals) => Run, (x: Finals) => Run]>([
+    ['left the subject',
+      ({ s, a }) => (confirmed) => endEnrollment(at(s.admin, '2027-06-21'), { enrollmentId: a.e[A], kind: 'LEFT', endedOn: '2026-12-01', reason: 'x', confirmed }),
+      ({ s, a }) => (confirmed) => undoEnrollment(at(s.admin, '2027-06-23'), { enrollmentId: a.e[A], confirmed })],
+    ['was added by mistake',
+      ({ s, a }) => (confirmed) => markAddedByMistake(at(s.admin, '2027-06-21'), { membershipId: a.membershipId, confirmed }),
+      ({ s, a }) => (confirmed) => undoMembership(at(s.admin, '2027-06-23'), { membershipId: a.membershipId, confirmed })],
+  ])('%s: a correction in that time has its entry too, so the final grade that comes back fits the audit log (15.1)', async (_, leave, undo) => {
+    const x = await finals()
+    const { s, a, midterm } = x
+    await saved(insist(leave(x)))
+    expect(await grade(a)).toMatch(/^partial/)
+    const [right] = await rowsOf(midterm)
+    const change: Run = (confirmed) =>
+      setPoints(at(s.admin, '2027-06-22'), { examId: midterm, seen: { [right.id]: '10' }, points: '30', confirmed })
+    const { entries } = await entriesOf(() => saved(insist(change)))
+    const own = (entries as { details: { enrollmentId?: string } }[]).filter(({ details }) => details.enrollmentId === a.e[A])
+    expect(own).toMatchObject([{ action: 'subject_grade_recalculated', details: { old: '75', new: '85' } }])
+    await saved(insist(undo(x)))
+    expect(await grade(a)).toBe('final 85 من 100')
+  })
+})
+
 it('changes of exams, percentages, the pass mark and admin grades mixed: no deadlock, and every final grade fits', async () => {
   const s = await gradeSchool(3, ['a@1', 'b@1'])
   const admin = asAdmin(s.admin)
@@ -329,29 +354,3 @@ const sharesOf = async (offeringId: string): Promise<Shares> => {
   })
   return { activities: activitiesPercentage.toString(), exams: Object.fromEntries(exams.map((exam) => [exam.id, exam.percentage.toString()])) }
 }
-
-describe('a release of a student who is out of the class', () => {
-  const at = (by: string, day: string) => asAdmin(by, new Date(`${day}T09:00:00Z`))
-  it.each<[string, (x: Finals) => Run, (x: Finals) => Run]>([
-    ['left the subject',
-      ({ s, a }) => (confirmed) => endEnrollment(at(s.admin, '2027-06-21'), { enrollmentId: a.e[A], kind: 'LEFT', endedOn: '2026-12-01', reason: 'x', confirmed }),
-      ({ s, a }) => (confirmed) => undoEnrollment(at(s.admin, '2027-06-23'), { enrollmentId: a.e[A], confirmed })],
-    ['was added by mistake',
-      ({ s, a }) => (confirmed) => markAddedByMistake(at(s.admin, '2027-06-21'), { membershipId: a.membershipId, confirmed }),
-      ({ s, a }) => (confirmed) => undoMembership(at(s.admin, '2027-06-23'), { membershipId: a.membershipId, confirmed })],
-  ])('%s: a correction in that time has its entry too, so the final grade that comes back fits the audit log (15.1)', async (_, leave, undo) => {
-    const x = await finals()
-    const { s, a, midterm } = x
-    await saved(insist(leave(x)))
-    expect(await grade(a)).toMatch(/^partial/)
-    const [right] = await rowsOf(midterm)
-    const change: Run = (confirmed) =>
-      setPoints(at(s.admin, '2027-06-22'), { examId: midterm, seen: { [right.id]: '10' }, points: '30', confirmed })
-    const { entries } = await entriesOf(() => saved(insist(change)))
-    expect((entries as { action: string }[]).filter(({ action }) => action === 'subject_grade_recalculated')).toMatchObject([
-      { details: { enrollmentId: a.e[A], old: '75', new: '85' } },
-    ])
-    await saved(insist(undo(x)))
-    expect(await grade(a)).toBe('final 85 من 100')
-  })
-})
