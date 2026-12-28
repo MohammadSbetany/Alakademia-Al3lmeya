@@ -122,6 +122,10 @@ describe('the sheet of a month', () => {
     const page = renderToStaticMarkup(await TeacherSheetPage(props(emptyOffering)))
     expect(page).toContain(messages.lectures.noLectures)
     expect(page).not.toContain(`>${texts.print}</button>`)
+    expect(page).toContain(messages.emptyHint.adminAddsLectures)
+    expect(page).not.toContain('/lectures/weekly')
+    await logInAs('ADMIN')
+    expect(renderToStaticMarkup(await AdminSheetPage(props(emptyOffering)))).toContain(`"/admin/offerings/${emptyOffering}/lectures/weekly"`)
   })
 })
 

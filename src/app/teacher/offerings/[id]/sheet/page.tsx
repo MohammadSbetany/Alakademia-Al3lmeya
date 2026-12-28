@@ -25,7 +25,7 @@ export default async function TeacherSheetPage({ params, searchParams }: Props) 
   return (
     <>
       <Navigation user={user} />
-      <OfferingSheets sheets={sheets} offering={`/teacher/offerings/${id}`} />
+      <OfferingSheets area="teacher" id={id} sheets={sheets} />
     </>
   )
 }

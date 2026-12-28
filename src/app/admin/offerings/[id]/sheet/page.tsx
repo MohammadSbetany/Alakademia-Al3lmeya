@@ -24,7 +24,7 @@ export default async function AdminSheetPage({ params, searchParams }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <OfferingSheets sheets={sheets} offering={`/admin/offerings/${id}`} />
+      <OfferingSheets area="admin" id={id} sheets={sheets} />
     </>
   )
 }
