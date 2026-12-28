@@ -283,7 +283,7 @@ Until this is done, the reader shows its message for a storage problem, and ever
 
 500 students with one exam and few answers: 14 MB in the database, 0.6 MB encrypted. With 200,000 login attempts more: 13 MB. A full year with 300,000 answers is estimated, not measured, at 20 MB for each backup, so about 72 + 35 + 13 files or 2.4 GB. Book files come on top, each once.
 
-(Measured later, 2026-12-28, `lane/big-data`:) four years of made-up data with 1,200 accounts of students, 40,000 attempts, 166,000 practice exams and 600,000 audit entries are about 2.2 GB in the database and 240 MB for one backup, so all backups together need about 28 GB, far more than the estimate above. The table and what to do are in the deployment guide, "Room for four years".
+(Measured later, 2026-12-28, `lane/big-data`:) four years of made-up data with 1,200 accounts of students, 40,000 attempts, 166,000 practice exams and 600,000 audit entries give about 240 MB for one backup, so all backups together need about 28 GB, far more than the estimate above. The table and what to do are in the deployment guide, "Room for four years".
 
 ## 7. Keys and incidents
 
