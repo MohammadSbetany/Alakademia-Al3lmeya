@@ -1,16 +1,22 @@
 import { clearCookies } from '../setup/next-mocks'
+import { randomUUID } from 'node:crypto'
 import { renderToReadableStream } from 'react-dom/server'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fillWithZeroAction, releaseGradesAction } from '@/app/actions/grade-release'
 import ReleasePage from '@/app/admin/grades/release/page'
+import { getWaitingPage } from '@/lib/academics'
+import { recordYearResult } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
+import { yearOutcome } from '@/lib/db/queries/year-outcome'
 import { ACTIVITIES } from '@/lib/grades'
 import { fillText, messages } from '@/lib/i18n'
 import { itIsAnAdminAction } from '../academics/action-checks'
-import { codes, fingerprints } from '../academics/world'
+import { codes, fingerprints, insist, klass, member, saved, type TestClass } from '../academics/world'
 import { itIsOnlyForAdmins, logIn } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
-import { fill, gradeSchool, past, sit } from './world'
+import { asAdmin, fill, gradeSchool, past, sit, type School } from './world'
+
+vi.mock('@/lib/db/queries/year-outcome', { spy: true })
 
 const KEY = 'a@1'
 const KEYS = [KEY, 'b@1']
@@ -84,8 +90,87 @@ describe('releaseGradesAction', () => {
     const asked = await releaseGradesAction(input)
     expect(asked).toMatchObject({ warnings: [{ warnings: [{ code: 'W47' }] }, { warnings: [{ code: 'W47' }] }] })
     expect(await releases()).toBe(0)
-    expect(await releaseGradesAction({ ...input, confirmed: fingerprints(asked) })).toEqual({ success: true, data: { released: 2 } })
+    expect(await releaseGradesAction({ ...input, confirmed: fingerprints(asked) })).toEqual({ success: true, data: { released: 2, year: null } })
     expect(await releases()).toBe(2)
+  })
+})
+
+describe('the summary of the year (10.13)', () => {
+  const LAST = 'b@2'
+  /** Students of one class whose only subject is released now, with the summary. `grades`: of both exams and the activities */
+  async function releaseYear(studyYear: number, grades: (0 | 20)[], before: (s: School) => Promise<void> = async () => {}) {
+    const s = await gradeSchool(grades.length, [LAST], { studyYear })
+    await past(s)
+    for (const [i, points] of grades.entries()) await fill(s, s.students[i], LAST, points, points, String(points))
+    await before(s)
+    await logIn(s.admin)
+    const input = { offerings: [{ offeringId: s.c.o[LAST], ready: s.students.map((x) => x.e[LAST]) }], confirmed: [] as string[] }
+    const asked = await releaseGradesAction(input)
+    const answer = !asked.success && 'warnings' in asked ? await releaseGradesAction({ ...input, confirmed: fingerprints(asked) }) : asked
+    return { s, answer, again: () => releaseGradesAction({ ...input, confirmed: [] }) }
+  }
+  const connect = async (s: School, studyYear: number) => {
+    const next = await klass((await gradeSchool(0, [], { start: 2027 })).yearId, studyYear, [`${s.tag}n@1`])
+    await db.class.update({ where: { id: s.c.id }, data: { nextClassId: next.id } })
+    return next
+  }
+  const pass = (s: School, studentId: string) => db.year3Recitation.create({
+    data: { id: randomUUID(), studentId, result: 'PASSED', recitedOn: new Date('2026-12-01'), recordedById: s.admin, createdAt: new Date() },
+  })
+  const nothing = { moved: [], finished: 0, waiting: { count: 0, reasons: [] }, staying: 0, undecided: { failed: 0, automaticFailed: 0 }, withInactive: false }
+
+  it('counts who moved, who waits and who needs a decision, like the lists', async () => {
+    let next: TestClass
+    // Another student, who waits already, is not in the release and so not in its summary
+    await releaseYear(1, [20])
+    const { s, answer, again } = await releaseYear(2, [20, 20, 20, 0], async (s) => {
+      next = await connect(s, 3)
+      await pass(s, s.students[0].id)
+      await db.user.update({ where: { id: s.students[2].id }, data: { deactivatedAt: new Date() } })
+    })
+    expect(answer).toEqual({ success: true, data: { released: 4, year: {
+      moved: [{ class: expect.objectContaining({ id: next!.id, name: next!.name, studyYear: 3 }), count: 1 }], finished: 0,
+      waiting: { count: 2, reasons: [{ reason: 'recitation', count: 2 }, { reason: 'inactive', count: 1 }] },
+      staying: 0, undecided: { failed: 1, automaticFailed: 0 }, withInactive: true,
+    } } })
+    expect(findSecrets(answer)).toEqual([])
+    // Only numbers and classes, no student
+    for (const { id } of s.students) {
+      expect(JSON.stringify(answer)).not.toContain(id)
+      expect(JSON.stringify(answer)).not.toContain(await nameOf(id))
+    }
+    const waiting = (await getWaitingPage({ inactive: '1' })).students.map((x) => x.studentId)
+    expect(s.students.map((x) => waiting.includes(x.id))).toEqual([false, true, true, false])
+    // The same request again releases nobody, so there is nothing to tell
+    expect(await again()).toEqual({ success: true, data: { released: 0, year: null } })
+  })
+
+  it('counts study year 4, and a student whom admin kept before', async () => {
+    const last = await releaseYear(4, [20])
+    expect(last.answer).toMatchObject({ data: { year: { ...nothing, finished: 1 } } })
+    const kept = await releaseYear(1, [0], (s) => saved(insist((confirmed) =>
+      recordYearResult(asAdmin(s.admin, new Date()), { memberships: [{ id: s.students[0].membershipId }], result: 'STAYED', confirmed })
+    )).then(() => {}))
+    expect(kept.answer).toMatchObject({ data: { year: { ...nothing, staying: 1 } } })
+  })
+
+  it('is missing while the year goes on, and a failure of it leaves the release a success', async () => {
+    const { s } = await school()
+    await logIn(s.admin)
+    const { answer } = await releaseYear(1, [20], async (x) => {
+      // Another subject of this year has no grades yet
+      const other = await klass(x.yearId, 1, [`${x.tag}c@2`])
+      await member(x.students[0].id, other, other.all, '2026-09-01', { kind: 'SUBJECT_ONLY', source: 'ADMIN' })
+    })
+    expect(answer).toEqual({ success: true, data: { released: 1, year: null } })
+
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(yearOutcome).mockRejectedValueOnce(new Error('no connection'))
+    const failed = await releaseYear(1, [20])
+    expect(failed.answer).toEqual({ success: true, data: { released: 1, year: null } })
+    expect(log).toHaveBeenCalledOnce()
+    log.mockRestore()
+    expect(await db.gradeRelease.count({ where: { enrollmentId: failed.s.students[0].e[LAST], endedAt: null } })).toBe(1)
   })
 })
 

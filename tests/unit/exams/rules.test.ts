@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  checkDates, examState, mergeSettings, missingFor, outsideDays, reachesNextSemester, validShare, type ExamFacts, type Settings,
+  checkDates, examState, mergeSettings, missingFor, outsideDays, reachesNextSemester, resultsFrom, validShare, type ExamFacts, type Settings,
 } from '@/lib/exams/rules'
 
 const T = (text: string) => new Date(`2026-${text}:00Z`)
@@ -23,6 +23,19 @@ describe('examState', () => {
     ['at the end', {}, false, end, 'ENDED'],
   ])('%s', (_case, data, released, at, state) => {
     expect(examState({ ...exam, ...data }, released, at)).toBe(state)
+  })
+})
+
+describe('resultsFrom (exam-taking 7.9)', () => {
+  const later = T('11-13T12:00')
+  it.each<[string, Partial<Parameters<typeof resultsFrom>[0]>, Date]>([
+    ['24 hours after the end', {}, T('11-11T12:00')],
+    ['at the end of a demo exam', { type: 'DEMO' }, end],
+    ['at the end of a later own makeup exam', { endsAt: later }, later],
+    ['24 hours after the exam, when the own makeup exam ends before that', { endsAt: T('11-10T15:00') }, T('11-11T12:00')],
+    ['after the release: at the end of the own makeup exam', { endsAt: T('11-10T15:00'), released: true }, T('11-10T15:00')],
+  ])('%s', (_case, data, moment) => {
+    expect(resultsFrom({ type: 'MIDTERM', examEndsAt: end, endsAt: end, released: false, ...data })).toEqual(moment)
   })
 })
 

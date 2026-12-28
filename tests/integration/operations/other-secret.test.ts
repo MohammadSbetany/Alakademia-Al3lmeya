@@ -46,6 +46,17 @@ it('create-admin works with the right secret, and seed:prod before the first sta
   expect(await run(...COMMANDS[0] as [string, object])).toMatchObject({ status: 0 })
 })
 
+it('create-admin and seed:prod do not start in production without STORAGE_DRIVER, and save nothing', async () => {
+  const before = await db.user.count()
+  for (const [name, options] of COMMANDS.slice(0, 2)) {
+    const { status, stdout, stderr } = await run(name, options!, { NODE_ENV: 'production' })
+    expect([status, stdout]).toEqual([1, ''])
+    expect(stderr).toContain('STORAGE_DRIVER is missing')
+    expect(findSecrets(stderr, { idNumbers: ['123456789', '223456789'] })).toEqual([])
+  }
+  expect(await db.user.count()).toBe(before)
+})
+
 it('restore:books needs the storage by name, and never takes the folder of a developer', async () => {
   for (const env of [{ STORAGE_LOCAL_DIR: undefined }, { STORAGE_DRIVER: 'local' }, { STORAGE_DRIVER: 'local', STORAGE_LOCAL_DIR: '.storage' }]) {
     const { status, stderr } = await runScript('restore:books', { env, args: [folder, key] })

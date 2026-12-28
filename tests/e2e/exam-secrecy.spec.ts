@@ -1,5 +1,5 @@
 import { chromium, expect, test, type Page, type TestInfo } from '@playwright/test'
-import { ADMIN, logIn, messages, TEACHER, type Account } from './accounts'
+import { ADMIN, logIn, messages, RESULT_FROM, TEACHER, type Account } from './accounts'
 import { db, insertClass, insertExam, insertStudent, newPerson } from './db'
 
 // What a browser still has after a logout, and what the next person on the same device gets (question-bank-exams 12.8,
@@ -120,7 +120,7 @@ test('a second student on the same device gets nothing of the first one, and sen
   await expect(other.locator('[data-save-state]')).toHaveText(`✓ ${t.saved}`, { timeout: 20_000 })
   await other.getByRole('button', { name: t.submit }).click()
   await other.getByRole('dialog').getByRole('button', { name: t.submit, exact: true }).click()
-  await expect(other.getByText(t.resultLater)).toBeVisible()
+  await expect(other.getByText(RESULT_FROM)).toBeVisible()
   expect(await stored(other)).toEqual(kept)
   const answers = await db.examAnswer.findMany({ where: { examId: exam }, include: { attempt: true } })
   expect(answers.map((answer) => [answer.attempt.studentId, answer.optionKey !== null])).toEqual([[nextId, true]])

@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** approved, 2026-12-27. Requirements: [requirements.md](requirements.md) (149 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [lectures-attendance](../lectures-attendance/design.md) (LA) and [question-bank-exams](../question-bank-exams/design.md) (QE).
+**Status:** approved, 2026-12-27. Requirements: [requirements.md](requirements.md) (150 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [lectures-attendance](../lectures-attendance/design.md) (LA) and [question-bank-exams](../question-bank-exams/design.md) (QE).
 
 Numbers such as 6.7 are criteria of the requirements. "§5" is a section of this document, "QE §6" one of that design. GR, RP and PE are `grades`, `results-publishing` and `practice-exams`. Code blocks come from the prototype, where they were type-checked and run on PostgreSQL 16.16 with Prisma 7.10.1 and Next.js 16.5.3. It was deleted with task 31; Git keeps it. §14 says what was tested and what was not.
 
@@ -285,7 +285,7 @@ const state = (now: Date) => Prisma.sql`CASE
 
 - **Periods with a class.** The rule is that of `offeringAccess()` in AS: an enrollment "added by mistake" does not count, but the time in an earlier class does. A student with only such an enrollment has no own exams, whatever else exists (1.3).
 - `ownExamPage()` gives one group in pages of 20: `items`, `total`, `page` and `pages`, as the lists of lectures (`queries/pages.ts` has the shared part). A page number after the last page gives the last page.
-- The states of 1.4 are one `CASE` in SQL, in the order of the table. `canStart` is separate, because a student can have a running attempt in the exam and an open makeup exam at the same time (9.3). The page then shows both buttons.
+- The states of 1.4 are one `CASE` in SQL, in the order of the table. `ENDED` covers both ended rows, and `ExamBadges` chooses the text by `lastEndKind`: only `SUBMITTED` was sent by the student. `canStart` is separate, because a student can have a running attempt in the exam and an open makeup exam at the same time (9.3). The page then shows both buttons.
 - **Groups of 1.1.** "الآن" = running or can start. A submitted exam moves to "السابقة" at once, also before its period ends.
 - `openExams(tx, studentId, now, subjectId?)` in `src/lib/db/queries/own-exams.ts` is 10.8, for spec 10. One entry for each exam, also a demo exam, with `examId`, `type`, `name` (null for the midterm and the final), `subjectId` and `endsAt`, the latest end first. `endsAt` is the later one of the own period and of a running attempt, so a first attempt that still runs beside a makeup exam is included. It is the only query in this file that also looks at cancelled exams: one with a running attempt counts until the deadline of the attempt.
 
@@ -500,6 +500,7 @@ export type ExamResult = {
 | `introAnswersOf(tx, attemptId)` | 18.8: the answers in one attempt, with the texts of the questions and boxes |
 
 - `teacherId` is the teacher of the session, or null for admin. The right of a teacher is inside the query: an open assignment, students whose enrollment did not end early, counting attempts only. The two functions for the answers before the exam have no `teacherId`: only pages of admin may call them.
+- **A deactivated account** (12.5): `attemptList` returns `deactivated` only to admin, and always `false` to a teacher. It is only shown. Nothing about the attempt changes: its time goes on, and it ends with its saved answers (3.4, 3.5, 8.10).
 - **A teacher and a running attempt:** `staffAttempt` gives no question and no answer while it runs.
 - `hasAcademicRecords` of AS (21.12) asks `hasAttempts(tx, membershipId)`: an attempt through an enrollment that belongs to this membership, or belonged to it before the subject moved to another class. For W16 (10.7).
 - Every correction after the first start sets `exams.corrected_at` (QE 15.1). Grades needs it for its waiting results. `hooks.test.ts` proves it for every operation.
@@ -562,6 +563,7 @@ requireRole(user, ['STUDENT'])
 - The remaining time is a `timer` without announcements. Only the three texts of 15.4 are announced, and stay on the screen for 30 seconds beside the save state. The save state is announced only when the connection is lost or returns (15.3).
 - What admin removed, added or changed about the time stays on the screen until the student presses "فهمت".
 - `Message` takes the focus when the exam ends or stops, because the question with the focus is gone. This is the only move of the focus by the page.
+- `resultsFrom()` in `src/lib/exams/rules.ts` gives the moment of 7.9. It looks only at the exam and the own period, never at the moment of `examReleases()`: that one contains the makeup exams of other students, so its date would show that somebody has one. "أو بعد ذلك" keeps the text true when the release waits for others. The exam screen gets the moment with its page, so after a change of the end in the meantime only the exam page has the new one.
 - `StartExam` shows the button at the start time by a timer of the page and refreshes the data (2.6). The server checks the start anyway.
 - `useLeaveGuard` of LA asks before leaving while choices are only on the device (4.9).
 - `QuestionText` of QE shows the questions (4.8). Its font for Quran signs is loaded when the questions arrive, so it is there without a connection.
@@ -594,7 +596,7 @@ export const examTakingMessages = {
     group: { NOW: 'الآن', NEXT: 'القادمة', PAST: 'السابقة' },
     state: {
       RUNNING: 'جارٍ', NOT_YET: 'لم يبدأ بعد', OPEN: 'متاح الآن', VISIBLE: 'ظهرت النتائج',
-      ENDED: 'تم إرسال الإجابات', MISSED: 'لم يُقدَّم الامتحان',
+      ENDED: 'تم إرسال الإجابات', TIME: 'انتهى الوقت', MISSED: 'لم يُقدَّم الامتحان',
     },
     makeup: 'امتحان تعويضي', demo: 'لا يُحتسب في العلامة',
     runningNow: 'لديك امتحان جارٍ', resume: 'متابعة الامتحان',
@@ -604,6 +606,7 @@ export const examTakingMessages = {
     confirmStart: 'هل تريد بدء الامتحان الآن؟', onlyNewCounts: 'ستُحتسب محاولتك الجديدة فقط.',
     notStarted: 'لم يبدأ الامتحان بعد. يبدأ في {date}، {time}',
     over: 'انتهى هذا الامتحان', alreadySent: 'أرسلت إجابات هذا الامتحان من قبل',
+    attemptOver: 'انتهت محاولتك في هذا الامتحان',
     sessionTooShort: 'ستنتهي جلستك قبل نهاية الامتحان. سجّل الخروج ثم ادخل من جديد قبل أن تبدأ.',
     question: 'السؤال {number} من {count}', previous: 'السابق', next: 'التالي',
     letters: { a: 'أ', b: 'ب', c: 'ج', d: 'د' },
@@ -613,7 +616,8 @@ export const examTakingMessages = {
     otherPage: 'فُتح الامتحان في صفحة أخرى', continueHere: 'المتابعة هنا',
     submit: 'إرسال الإجابات', confirmSubmit: 'هل تريد إرسال الإجابات؟ لن تستطيع تغييرها بعد الإرسال.',
     missing: 'أسئلة بلا إجابة. عددها: {count}',
-    submitted: 'تم إرسال الإجابات', resultLater: 'تظهر النتيجة بعد انتهاء الامتحان لجميع الطلاب.',
+    submitted: 'تم إرسال الإجابات', resultFrom: 'تظهر النتيجة في {date}، {time}، أو بعد ذلك.',
+    resultLater: 'لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها.',
     submitFailed: 'تعذّر الإرسال. تحقق من الاتصال وحاول مرة أخرى',
     timeOver: 'انتهى وقت الامتحان. تُحتسب الإجابات التي حُفظت في الموقع قبل نهايته.',
     lost: 'إجابات لم تصل قبل نهاية الوقت ولن تُحتسب. عددها: {count}',
@@ -736,7 +740,7 @@ The points above about Safari and Firefox, the back button and a new version are
 | 4 | 4.1 → 4.1; 4.2 → 10; 4.3 → 10, 17; 4.4 to 4.5 → 10; 4.6 to 4.7 → 1; 4.8 to 4.9 → 10; 4.10 → 14 |
 | 5 | 5.1 → 4.5; 5.2 → 4.3; 5.3 → 4.5; 5.4 to 5.6 → 4.3; 5.7 → 14; 5.8 → 1, 4.5 |
 | 6 | 6.1 to 6.4 → 4.5; 6.5 → 4.1, 4.5; 6.6 to 6.7 → 4.3; 6.8 → 4.5, 7; 6.9 → 10; 6.10 → 4.5 |
-| 7 | 7.1 to 7.2 → 10; 7.3 → 4.3; 7.4 → 4.5; 7.5 → 4.3; 7.6 to 7.7 → 4.5; 7.8 → 6 |
+| 7 | 7.1 to 7.2 → 10; 7.3 → 4.3; 7.4 → 4.5; 7.5 → 4.3; 7.6 to 7.7 → 4.5; 7.8 → 6; 7.9 → 10 |
 | 8 | 8.1 → 1, 4.5; 8.2 to 8.4 → 1, 4.1; 8.5 → 6; 8.6 → 4.4, 4.5; 8.7 → 4.3; 8.8 → 3; 8.9 → 3, 4.3; 8.10 → 1, 5 |
 | 9 | 9.1 → 2.2, 5; 9.2 → 3, 4.4; 9.3 → 4.2; 9.4 → 8; 9.5 → 4.4; 9.6 → 2.2, 8; 9.7 → 1, 4.2 |
 | 10 | 10.1 to 10.6 → 8; 10.7 → 4.2, 8; 10.8 → 3; 10.9 → 8, 14 |

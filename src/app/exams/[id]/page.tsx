@@ -13,7 +13,7 @@ import { introForStudent } from '@/lib/db/queries/exam-intro'
 import { studentResult } from '@/lib/db/queries/exam-results'
 import { ownRequest } from '@/lib/db/queries/makeups'
 import { examSize, ownExam } from '@/lib/db/queries/own-exams'
-import { requestDeadline } from '@/lib/exams/rules' // Not the index: it reaches the correct answers
+import { requestDeadline, resultsFrom } from '@/lib/exams/rules' // Not the index: it reaches the correct answers
 import { fillText, formatDateTime, messages } from '@/lib/i18n'
 
 // The same for every ID, also in the preview of WhatsApp (17.9)
@@ -46,6 +46,7 @@ export default async function ExamPage({ params }: Props) {
   ])
   /** 11.6 of question-bank-exams. The server checks it again */
   const mayRequest = exam.enrolled && now < requestDeadline({ type: exam.type, endsAt: exam.examEndsAt })
+  const resultFrom = resultsFrom(exam)
   const facts = [
     [n.startsAt, formatDateTime(exam.startsAt)],
     [n.endsAt, formatDateTime(exam.endsAt)],
@@ -80,6 +81,7 @@ export default async function ExamPage({ params }: Props) {
               attemptId={exam.lastId}
               by={exam.lastEndKind ?? 'TIME'}
               at={exam.lastEndsAt!.toISOString()}
+              resultFrom={resultFrom > now ? resultFrom.toISOString() : null}
               onlyLost={exam.state !== 'ENDED'}
             />
           )

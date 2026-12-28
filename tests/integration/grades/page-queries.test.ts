@@ -74,18 +74,21 @@ describe('a teacher', () => {
 
 describe('the form of the activities', () => {
   it('has every student with the exact saved value, which saveActivities() takes back (4.6, 4.9)', async () => {
-    const s = await gradeSchool(3)
-    const [one, two, three] = s.students
+    const s = await gradeSchool(4)
+    const [one, two, three, four] = s.students
+    await enter(s, four.e[KEY], ACTIVITIES, '17.25')
     await enter(s, one.e[KEY], ACTIVITIES, '17.5')
-    await fill(s, two, KEY, 20, 20, '20')
+    await fill(s, two, KEY, 20, 20, '17.25')
     await release(s, two.e[KEY])
     for (const viewer of [teacherOf(s), ADMIN]) {
       const page = (await activitiesPage(db, viewer, s.c.o[KEY], NOW))!
       expect(page.percentage).toBe('20')
       const of = (id: string) => page.rows.find((r) => r.id === id)
       expect(of(one.e[KEY])).toMatchObject({ value: '35/2', text: '17.5', released: false, className: s.c.name })
-      expect(of(two.e[KEY])).toMatchObject({ text: '20', released: true })
+      // No field any more, so the same text as on every other page (5.5)
+      expect(of(two.e[KEY])).toMatchObject({ text: '17.3', released: true })
       expect(of(three.e[KEY])).toMatchObject({ value: null, text: '' })
+      expect(of(four.e[KEY])).toMatchObject({ value: '69/4', text: '17.25', released: false }) // In a field: what was typed
       expect(page.rows.map((r) => r.name)).toEqual(page.rows.map((r) => r.name).sort())
       isClean(page)
     }
