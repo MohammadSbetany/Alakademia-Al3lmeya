@@ -1,4 +1,5 @@
 import '../setup/next-mocks'
+import { createRequire } from 'node:module'
 import { globSync, readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createSession } from '@/lib/auth'
@@ -15,6 +16,7 @@ import { option, submitted } from './world'
 // the questions, change in the database, and every answer must stay the same: also of pages that have nothing to do with exams.
 // A new page or route stops the test until it is in one of the lists. It needs `npm run build`
 
+const require = createRequire(import.meta.url)
 let server: Awaited<ReturnType<typeof startBuiltServer>>
 let s: School
 /** One runs, one has submitted, one has not started. All submitted the final, which has ended without results, and a practice exam */
@@ -118,7 +120,20 @@ async function get(path: string, userId: string): Promise<unknown[]> {
   }
   return answers
 }
-const all = async (userId: string, paths: string[]) => (await Promise.all(paths.map((path) => get(path, userId)))).flat()
+let lastAll: any[] | undefined
+const all = async (userId: string, paths: string[]) => {
+  const now: any[] = (await Promise.all(paths.map((path) => get(path, userId)))).flat()
+  if (lastAll?.length === now.length) now.forEach((row, i) => {
+    const old = lastAll![i]
+    if (JSON.stringify(row) === JSON.stringify(old) || row[0] !== old[0]) return
+    let k = 0; const [x, y] = [String(old[4]), String(row[4])]
+    while (x[k] === y[k] && k < x.length) k++
+    require('node:fs').appendFileSync('/private/tmp/claude-501/s/600476015816/scratchpad/data-integrity-diff.txt',
+      JSON.stringify([row.slice(0, 4), old.slice(1, 4), x.length, y.length, x.slice(Math.max(0, k - 150), k + 200), y.slice(Math.max(0, k - 150), k + 200)], null, 1) + '\n')
+  })
+  lastAll = now
+  return now
+}
 const own = (id: string) => [...Object.values(PAGES).flatMap((paths) => paths(id)), ...Object.values(ROUTES).map((path) => path())]
 
 it('knows every page and every GET route that is not only for staff', () => {
