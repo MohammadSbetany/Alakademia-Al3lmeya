@@ -80,7 +80,8 @@ const EMPTY: Record<string, [text: string, hint: string, href?: string]> = {
 }
 /** These have no list, or two kinds of an empty one (below) */
 const WITHOUT_LIST = [
-  '/admin/dashboard', '/admin/accounts', '/admin/accounts/create', '/admin/site-status', '/admin/grades/release', '/teacher/dashboard', '/student/dashboard',
+  '/admin/dashboard', '/admin/accounts', '/admin/accounts/create', '/admin/accounts/create-many', '/admin/site-status', '/admin/grades/release',
+  '/teacher/dashboard', '/student/dashboard',
 ]
 
 /** The text with its second line, and at most this one link */
