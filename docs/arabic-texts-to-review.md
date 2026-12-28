@@ -370,9 +370,10 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 
 | Text | Where it appears | Correction |
 |---|---|---|
-| المتابعة بعد التنبيه | Title of the page, and the card on the main page |  |
-| كل مرة ظهر فيها تنبيه واختار أحد المديرين «متابعة»، الأحدث أولًا. | Below the title |  |
+| إجراءات تمت بعد تنبيه | Title of the page, and the card on the main page |  |
+| المرات التي ظهر فيها تنبيه واختار فيها أحد المديرين «متابعة». الأحدث أولًا. | Below the title |  |
 | لا توجد نتائج | The list is empty |  |
+| يظهر هنا كل إجراء اختار فيه أحد المديرين «متابعة» بعد تنبيه | Second line of the empty list, without a filter |  |
 | نوع التنبيه | Label of the filter |  |
 | كل التنبيهات | Filter: all kinds |  |
 | عدد الطلاب الذين يخصهم التنبيه: {count} | One confirmation about several students |  |
@@ -394,12 +395,12 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تسجيل مغادرة طالب | Name of the action |  |
 | إزالة طالب من صف | Name of the action |  |
 | طالب أُضيف إلى صف بالخطأ | Name of the action |  |
-| التراجع عن إنهاء وجود طالب في صف | Name of the action |  |
+| إعادة طالب إلى صف | Name of the action |  |
 | نقل طالب إلى صف آخر | Name of the action |  |
 | تسجيل طالب في مادة | Name of the action |  |
 | إنهاء تسجيل طالب في مادة | Name of the action |  |
-| التراجع عن إنهاء تسجيل طالب في مادة | Name of the action |  |
-| تغيير السنة التي تُحتسب فيها مادة | Name of the action |  |
+| إعادة مادة إلى طالب | Name of the action |  |
+| تغيير السنة المحتسبة لمادة | Name of the action |  |
 | تسجيل نتيجة السنة | Name of the action |  |
 | تغيير نتيجة السنة | Name of the action |  |
 | إلغاء نتيجة السنة | Name of the action |  |
@@ -407,7 +408,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تعديل محاضرة | Name of the action |  |
 | إلغاء محاضرة | Name of the action |  |
 | محاضرة أُضيفت بالخطأ | Name of the action |  |
-| التراجع عن إلغاء محاضرة | Name of the action |  |
+| إعادة محاضرة | Name of the action |  |
 | تسجيل حضور | Name of the action |  |
 | تغيير حضور | Name of the action |  |
 | مسح حضور | Name of the action |  |
@@ -421,17 +422,17 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | إعطاء امتحان تعويضي | Name of the action |  |
 | تعديل امتحان تعويضي | Name of the action |  |
 | سحب امتحان تعويضي | Name of the action |  |
-| تغيير نسب العلامات | Name of the action |  |
+| تعديل النسب | Name of the action |  |
 | تغيير علامة النجاح | Name of the action |  |
-| حفظ علامة طالب | Name of the action |  |
-| إزالة علامة طالب | Name of the action |  |
+| إدخال علامة من الإدارة | Name of the action |  |
+| إزالة علامة الإدارة | Name of the action |  |
 | اعتماد نتيجة امتحان | Name of the action |  |
 | إصدار علامات نهائية | Name of the action |  |
 | إلغاء إصدار علامة نهائية | Name of the action |  |
 | إعادة حساب علامة نهائية | Name of the action |  |
 | أكثر من 3 مواد لطالب في الفصل | Filter: a kind of warning, short |  |
 | أكثر من 3 مواد لصف في الفصل | Filter: a kind of warning, short |  |
-| المادة في الفصل الآخر للصف | Filter: a kind of warning, short |  |
+| المادة موجودة في الفصل الآخر للصف | Filter: a kind of warning, short |  |
 | فصل دراسي انتهى | Filter: a kind of warning, short |  |
 | إنهاء تسجيل طلاب في مادة | Filter: a kind of warning, short |  |
 | تعديل صف فيه مواد أو طلاب | Filter: a kind of warning, short |  |
@@ -439,11 +440,11 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | المادة نفسها في مقرر آخر | Filter: a kind of warning, short |  |
 | حساب غير نشط | Filter: a kind of warning, short |  |
 | طالب مسجل في صف آخر | Filter: a kind of warning, short |  |
-| لا اجتياز لتسميع السنة الثالثة | Filter: a kind of warning, short |  |
+| لم يُسجَّل اجتياز تسميع السنة الثالثة | Filter: a kind of warning, short |  |
 | النقل إلى عام أكاديمي آخر | Filter: a kind of warning, short |  |
 | الفصل الثاني لم ينتهِ | Filter: a kind of warning, short |  |
 | تغيير عبارة "غادر الصف" | Filter: a kind of warning, short |  |
-| صف غير المتوقع حسب نتيجة الطالب | Filter: a kind of warning, short |  |
+| صف يخالف نتيجة الطالب | Filter: a kind of warning, short |  |
 | للطالب حضور أو علامات في الصف | Filter: a kind of warning, short |  |
 | للطالب صف أحدث | Filter: a kind of warning, short |  |
 | مادة تُحتسب عادةً في سنة أخرى | Filter: a kind of warning, short |  |
@@ -471,10 +472,10 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تغيير علامات يراها الطلاب | Filter: a kind of warning, short |  |
 | تغيير بين "ناجح" و"لم ينجح" | Filter: a kind of warning, short |  |
 | علامات نهائية تصبح جزئية | Filter: a kind of warning, short |  |
-| نتيجة سنة مسجلة لا تتغير | Filter: a kind of warning, short |  |
+| نتيجة السنة المسجلة لن تتغير | Filter: a kind of warning, short |  |
 | علامات لم تصدر في السنة | Filter: a kind of warning, short |  |
 | نتيجة سنة لا توافق العلامات | Filter: a kind of warning, short |  |
-| صفّان رئيسيان في الأيام نفسها | Filter: a kind of warning, short |  |
+| طالب في صفين في الأيام نفسها | Filter: a kind of warning, short |  |
 | امتحان ما زال مسودة | Filter: a kind of warning, short |  |
 
 ### Exams, only admin

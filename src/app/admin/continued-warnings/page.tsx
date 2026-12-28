@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { WarningLine } from '@/components/academics/WarningDialog'
 import { Navigation } from '@/components/layout/Navigation'
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
@@ -27,7 +28,7 @@ export default async function ContinuedWarningsPage({ searchParams }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+      <main className="page-3xl flex flex-col gap-5 px-4 py-6">
         <div>
           <h1 className="text-2xl font-bold">{t.title}</h1>
           <p className="text-muted">{t.intro}</p>
@@ -45,7 +46,7 @@ export default async function ContinuedWarningsPage({ searchParams }: Props) {
           </div>
           <Button type="submit" className="justify-self-start">{messages.accounts.list.submit}</Button>
         </form>
-        {items.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{t.empty}</p>}
+        {items.length === 0 && <EmptyNote text={t.empty} hint={from || to || code ? undefined : t.emptyHint} />}
         <ol className="flex flex-col gap-4">
           {items.map(({ at, name, action, warnings, unreadable, students, link }, index) => (
             <li key={index} className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface p-4">

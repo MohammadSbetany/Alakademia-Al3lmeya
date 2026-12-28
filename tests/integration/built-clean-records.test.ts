@@ -194,7 +194,7 @@ describe('typical work', () => {
     for (const path of [
       '/admin/dashboard', '/admin/accounts', '/admin/classes', '/admin/exams', '/admin/question-bank', '/admin/grades/release',
       '/admin/grades/results', '/admin/grades/decisions', '/admin/ready-results', '/admin/site-status', '/admin/question-reports',
-      '/admin/makeup-requests', '/admin/lectures', '/admin/waiting', '/admin/subjects', `/admin/students/${studentId}`,
+      '/admin/makeup-requests', '/admin/lectures', '/admin/waiting', '/admin/subjects', '/admin/continued-warnings', `/admin/students/${studentId}`,
       `/admin/exams/${examId}`, `/admin/exams/${examId}/preview`, `/admin/question-bank/${subjectId}`,
     ]) await open(path, admin)
 
@@ -426,10 +426,11 @@ describe('after the work', () => {
   })
 })
 
-it('no page, action or route of the site reads the audit log: it is for the operator, with SQL (docs/incident-plan.md)', () => {
+it('one query of the site reads the audit log, and everything else of it is for the operator, with SQL (docs/incident-plan.md)', () => {
   const files = (readdirSync(join(root, 'src'), { recursive: true }) as string[])
     .filter((file) => /\.(ts|tsx|mjs)$/.test(file) && !file.startsWith('generated'))
   expect(files.length).toBeGreaterThan(300)
   const reading = /auditLog\s*\.\s*(find|count|aggregate|groupBy)|(FROM|JOIN)\s+"?audit_logs/i
-  expect(files.filter((file) => reading.test(readFileSync(join(root, 'src', file), 'utf8')))).toEqual([])
+  // For admin only: the times an admin continued after a warning. It returns no other entry and no other field (academic-structure 1.17)
+  expect(files.filter((file) => reading.test(readFileSync(join(root, 'src', file), 'utf8')))).toEqual(['lib/db/queries/continued-warnings.ts'])
 })
