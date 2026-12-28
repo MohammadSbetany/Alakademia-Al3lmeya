@@ -574,6 +574,7 @@ export const messages = {
       noAssignments: 'لا توجد مقررات مسندة إليك حاليًا',
       noCurrentSubjects: 'لا توجد مواد حالية',
       noClasses: 'لم تُسجَّل في أي صف بعد',
+      studentNoClasses: 'لم يُسجَّل الطالب في أي صف بعد', // What admin reads in the record of a student
     },
     waiting: {
       recitation: 'بانتظار اجتياز تسميع السنة الثالثة',

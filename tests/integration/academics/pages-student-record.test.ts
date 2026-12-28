@@ -86,6 +86,14 @@ describe('the academic record', () => {
     expect(renderToStaticMarkup(await run(student)())).not.toContain(texts.note.subjectOnlyResult)
   })
 
+  it('tells admin about the student, not in the words for the student, when there is no class yet', async () => {
+    const fresh = await user('STUDENT')
+    await logInAs('ADMIN')
+    const html = renderToStaticMarkup(await run(fresh)())
+    expect(html).toContain(texts.note.studentNoClasses)
+    expect(html).not.toContain(texts.note.noClasses)
+  })
+
   it.each(['x', '00000000-0000-4000-8000-000000000000', 'teacher'])('shows "not found" for %s', async (id) => {
     const asked = id === 'teacher' ? await user('TEACHER') : id
     await logInAs('ADMIN')

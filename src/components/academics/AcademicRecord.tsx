@@ -51,7 +51,7 @@ export function AcademicRecord({ record: { student, memberships, leftOut, recita
       )}
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-bold">{texts.pages.memberships}</h2>
-        {memberships.length === 0 && <p className="text-muted">{texts.note.noClasses}</p>}
+        {memberships.length === 0 && <p className="text-muted">{texts.note.studentNoClasses}</p>}
         {memberships.map((membership) => (
           <Membership key={membership.controls.id} membership={membership} attendance={attendance} today={today} />
         ))}
