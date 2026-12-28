@@ -71,3 +71,41 @@ export const withAttendanceList = (lectures: Prisma.Sql, studentId?: string) => 
 /** Lectures that exist, for example Prisma.sql`l.id = ...` */
 export const existingLectures = (where: Prisma.Sql) =>
   Prisma.sql`SELECT l.id AS lecture_id, l.offering_id, l.day FROM lectures l WHERE ${where}`
+
+/**
+ * The lectures of `where` that can have a listed student without a status. Never leaves one out, but it can have a few too many:
+ * withAttendanceList() decides. After some years this is a hundred lectures in place of thousands.
+ * It counts, for each lecture, the students of the offering without those who were not registered on its day. That is at least
+ * the list, and only they are looked up one by one. Everybody with a status is or was a student of the offering (5.10)
+ */
+export const maybeIncomplete = (where: Prisma.Sql) => Prisma.sql`l.id IN (
+  WITH asked AS MATERIALIZED (SELECT l.id, l.offering_id, l.day FROM lectures l WHERE ${where}),
+  -- The days of "taken" above, or a day more. A move can have an earlier date than the enrollment
+  registered AS MATERIALIZED (
+    SELECT e.offering_id, e.student_id,
+      COALESCE(LEAST(e.ended_on, CASE WHEN cm.mistake_action_id IS NULL THEN cm.ended_on END), 'infinity') AS last_day,
+      CASE WHEN EXISTS (SELECT 1 FROM enrollment_moves m WHERE m.enrollment_id = e.id) THEN '-infinity' ELSE e.started_on END AS first_day
+    FROM enrollments e JOIN class_memberships cm ON cm.id = e.membership_id WHERE e.offering_id IN (SELECT offering_id FROM asked)
+  ),
+  people AS MATERIALIZED (
+    SELECT r.offering_id, r.student_id, bool_or(r.first_day <= d.first_day AND r.last_day >= d.last_day) AS always
+    FROM registered r JOIN (SELECT offering_id, min(day) AS first_day, max(day) AS last_day FROM asked GROUP BY offering_id) d USING (offering_id)
+    GROUP BY r.offering_id, r.student_id
+  ),
+  outside AS (
+    SELECT q.id, count(*) AS students, count(a.status) AS recorded
+    FROM people p JOIN asked q USING (offering_id)
+    -- LIMIT: one look into the index for each of these few, never the whole table
+    LEFT JOIN LATERAL (SELECT status FROM attendance WHERE lecture_id = q.id AND student_id = p.student_id LIMIT 1) a ON true
+    WHERE NOT p.always AND NOT EXISTS (
+      SELECT 1 FROM registered r
+      WHERE r.offering_id = p.offering_id AND r.student_id = p.student_id AND q.day BETWEEN r.first_day AND r.last_day
+    )
+    GROUP BY q.id
+  )
+  SELECT q.id FROM asked q
+  JOIN (SELECT offering_id, count(*) AS students FROM people GROUP BY offering_id) t USING (offering_id)
+  LEFT JOIN outside o ON o.id = q.id
+  LEFT JOIN (SELECT lecture_id, count(*) AS recorded FROM attendance WHERE status IS NOT NULL GROUP BY lecture_id) s ON s.lecture_id = q.id
+  WHERE t.students - COALESCE(o.students, 0) > COALESCE(s.recorded, 0) - COALESCE(o.recorded, 0)
+)`
