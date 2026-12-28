@@ -387,6 +387,7 @@ const READING = ['searchOfferingStudentsAction', 'searchStudentsAction', 'search
 const OTHER_FILES = [
   'account-management', 'auth', 'books', 'exam-intro', 'exam-picks', 'exam-questions', 'exams', 'grade-release', 'grades', 'lectures',
   'makeup-request', 'makeups', 'practice-exams', 'question-bank', 'question-import', 'question-reports',
+  'report-question',
   'semester-recitations',
 ]
 

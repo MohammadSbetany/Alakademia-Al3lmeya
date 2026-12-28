@@ -140,6 +140,7 @@ describe('history', () => {
       () => exam(open, { createdAt: after(1) }), () => exam(open, { dayNumber: 99 }),
       () => db.questionReport.update({ where: { id: report }, data: { text: 'x' } }),
       () => db.questionReport.update({ where: { id: report }, data: { studentId: s.students[1] } }),
+      () => db.questionReport.update({ where: { id: report }, data: { examId: s.midterm } }),
     ]
     for (const change of changes) await expect(change()).rejects.toThrow(REFUSED)
   })

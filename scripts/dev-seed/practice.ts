@@ -1,7 +1,8 @@
 import { db } from '@/lib/db'
 import { createPractice } from '@/lib/practice'
 import { savePractice } from '@/lib/practice/operations'
-import { reportQuestion, setReportsClosed } from '@/lib/practice/reports'
+import { reportQuestion } from '@/lib/practice/report-question'
+import { setReportsClosed } from '@/lib/practice/reports'
 import type { Person } from './people'
 import { as, done, minutesAfter, seedId, SeedError, type World } from './tools'
 

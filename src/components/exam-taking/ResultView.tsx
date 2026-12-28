@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ReportQuestion } from '@/components/practice/ReportQuestion'
 import { QuestionText } from '@/components/question-bank/QuestionText'
 import type { StudentResult } from '@/lib/db/queries/exam-results'
 import { fillText, messages } from '@/lib/i18n'
@@ -6,15 +7,26 @@ import { fillText, messages } from '@/lib/i18n'
 const t = messages.examTaking
 const LETTERS = Object.values(t.letters)
 
-/** 11.1 to 11.3. `points` is null without an attempt */
-export function ResultView({ points, total, questions }: StudentResult) {
+type ResultProps = StudentResult & {
+  examId: string
+  /** The IDs of the questions that this student has reported */
+  reported: string[]
+}
+
+/** 11.1 to 11.3, with the report of practice-exams 5.8. `points` is null without an attempt */
+export function ResultView({ examId, points, total, questions, reported }: ResultProps) {
   return (
     <section aria-labelledby="result" className="flex flex-col gap-4">
       <h2 id="result" className="text-xl font-bold">{points === null ? t.state.MISSED : fillText(t.points, { points, total })}</h2>
       <ol className="flex flex-col gap-4">
         {questions.map((question, index) => (
           <li key={question.id}>
-            <ResultItem question={question} number={index + 1} count={questions.length} taken={points !== null} />
+            <ResultItem question={question} number={index + 1} count={questions.length} taken={points !== null}>
+              <ReportQuestion
+                from={{ examId, questionId: question.id }} reported={reported.includes(question.id)}
+                name={fillText(t.question, { number: index + 1, count: questions.length })}
+              />
+            </ResultItem>
           </li>
         ))}
       </ol>

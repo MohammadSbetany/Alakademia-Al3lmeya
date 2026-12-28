@@ -4,9 +4,10 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import QuestionReportsPage from '@/app/admin/question-reports/page'
 import { db } from '@/lib/db'
 import { messages } from '@/lib/i18n'
-import { reportQuestion, setReportsClosed } from '@/lib/practice/reports'
+import { reportQuestion } from '@/lib/practice/report-question'
+import { setReportsClosed } from '@/lib/practice/reports'
 import { saved } from '../academics/world'
-import { as, content, newVersion } from '../exams/world'
+import { as, content, newQuestion, newVersion, school } from '../exams/world'
 import { logIn, logInAs } from '../setup/log-in'
 import { banks, made, save, student } from './world'
 
@@ -70,6 +71,30 @@ describe('the admin page of the reports', () => {
     expect(html).toContain('راجعها ')
     expect(html.match(new RegExp(`>${messages.exams.action.undo}<`, 'g'))).toHaveLength(1)
     expect(html).not.toContain(`>${t.action.close}<`)
+  })
+
+  it('says that a report came from an exam, with a link to it, and nothing more about it (6.9)', async () => {
+    const x = await school(1)
+    const id = await newQuestion(x)
+    const report = (version: number, examId: string | null) => db.questionReport.create({
+      data: { studentId: x.students[0], questionId: id, version, examId, day: new Date('2026-11-01'), text: 'خطأ', createdAt: new Date(version) },
+    })
+    await logIn(x.admin)
+    const n = messages.practiceNew
+    await report(1, null)
+    expect(await page({ subject: x.subjectId })).not.toContain(n.fromExam)
+
+    await newVersion(x, id, content())
+    await report(2, x.midterm)
+    let html = await page({ subject: x.subjectId })
+    expect(html.split(n.fromExam)).toHaveLength(2)
+    expect(html).toContain(`href="/admin/exams/${x.midterm}"`)
+    expect(html).not.toContain(n.otherInExam)
+    // The bank goes on, and the exam keeps its version
+    await newVersion(x, id, content())
+    html = await page({ subject: x.subjectId })
+    expect(html).toContain(n.otherInExam)
+    expect(html).toContain(t.edited)
   })
 
   it.each(['TEACHER', 'STUDENT'] as const)('is not for a %s', async (role) => {

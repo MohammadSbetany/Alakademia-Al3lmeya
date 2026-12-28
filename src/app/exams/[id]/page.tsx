@@ -14,6 +14,7 @@ import { introForStudent } from '@/lib/db/queries/exam-intro'
 import { studentResult } from '@/lib/db/queries/exam-results'
 import { ownRequest } from '@/lib/db/queries/makeups'
 import { examSize, ownExam } from '@/lib/db/queries/own-exams'
+import { reportedInExam } from '@/lib/db/queries/report-question'
 import { requestDeadline, resultsFrom } from '@/lib/exams/rules' // Not the index: it reaches the correct answers
 import { fillText, formatDateTime, messages } from '@/lib/i18n'
 
@@ -45,6 +46,7 @@ export default async function ExamPage({ params }: Props) {
     // It checks again that the results are visible to this student (11.1, 11.4)
     exam.state === 'VISIBLE' ? studentResult(db, examId, user.id, now) : null,
   ])
+  const reported = result ? await reportedInExam(db, examId, user.id) : []
   /** 11.6 of question-bank-exams. The server checks it again */
   const mayRequest = exam.enrolled && now < requestDeadline({ type: exam.type, endsAt: exam.examEndsAt })
   const resultFrom = resultsFrom(exam)
@@ -104,7 +106,7 @@ export default async function ExamPage({ params }: Props) {
           replaces={exam.lastId !== null}
         />
         {(request || mayRequest) && <MakeupRequest examId={examId} request={request} />}
-        {result && <ResultView {...result} />}
+        {result && <ResultView examId={examId} reported={reported} {...result} />}
       </main>
     </>
   )

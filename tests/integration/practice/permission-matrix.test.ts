@@ -2,10 +2,12 @@ import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { randomUUID } from 'node:crypto'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createPracticeAction } from '@/app/actions/practice-exams'
-import { reportQuestionAction, setReportsClosedAction } from '@/app/actions/question-reports'
+import { setReportsClosedAction } from '@/app/actions/question-reports'
+import { reportExamQuestionAction, reportQuestionAction } from '@/app/actions/report-question'
 import { POST } from '@/app/api/practice-exams/[id]/answers/route'
 import { db } from '@/lib/db'
 import { codes, saved, user } from '../academics/world'
+import { newQuestion, publish, putIn } from '../exams/world'
 import { logIn } from '../setup/log-in'
 import { answersRequest, banks, everythingOf, made, questionsOf, save } from './world'
 
@@ -18,6 +20,8 @@ let open: string
 let done: string
 let question: string
 let reportId: string
+let examId: string
+let examQuestionId: string
 
 beforeAll(async () => {
   const [mine, other] = [await banks(1, 5), await banks(1, 5)]
@@ -32,6 +36,11 @@ beforeAll(async () => {
   await saved(save(mine.student, done, [], true, now))
   open = await made(mine.student, subjectId, now)
   question = (await questionsOf(done))[1]
+  // An exam with visible results, where the other student is not
+  const HOUR = 3_600_000
+  examId = (await db.exam.findFirstOrThrow({ where: { offeringId: mine.offerings[0], type: 'MIDTERM' } })).id
+  examQuestionId = await putIn(examId, await newQuestion({ subjectId, admin: mine.admin }))
+  await publish(examId, { startsAt: new Date(now.getTime() - 50 * HOUR), endsAt: new Date(now.getTime() - 48 * HOUR) })
   reportId = (await db.questionReport.create({
     data: { studentId: mine.student, questionId: question, version: 1, day: new Date('2026-11-01'), text: 'خطأ', createdAt: new Date('2026-11-01T08:00:00Z') },
   })).id
@@ -55,6 +64,7 @@ const ACTIONS: Record<string, () => Promise<unknown>> = {
   answer: () => answers(false),
   submit: () => answers(true),
   report: () => reportQuestionAction({ practiceExamId: done, place: 1, text: 'خطأ' }),
+  'report from an exam': () => reportExamQuestionAction({ examId, questionId: examQuestionId, text: 'خطأ' }),
   'close reports': () => setReportsClosedAction({ questionId: question, reportIds: [reportId], closed: true }),
   'open reports': () => setReportsClosedAction({ questionId: question, reportIds: [reportId], closed: false }),
 }
@@ -79,7 +89,7 @@ describe('who may do what', () => {
 
   it('the student and admin can do theirs', async () => {
     await become('student')
-    for (const action of ['answer', 'report', 'submit']) expect([action, codes((await ACTIONS[action]()) as never)]).toEqual([action, 'saved'])
+    for (const action of ['answer', 'report', 'report from an exam', 'submit']) expect([action, codes((await ACTIONS[action]()) as never)]).toEqual([action, 'saved'])
     open = await made(people.student!, subjectId, new Date())
     expect(codes((await ACTIONS.create()) as never)).toBe('saved')
     await become('admin')

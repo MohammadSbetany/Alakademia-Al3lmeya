@@ -359,6 +359,7 @@ const EXPECTED_COLUMNS = {
     `created_at: ${TIMESTAMP}`,
     `closed_at: ${TIMESTAMP}, nullable`,
     'closed_by_id: uuid, nullable',
+    'exam_id: uuid, nullable',
   ],
   exam_attempts: [
     'id: uuid',
@@ -701,6 +702,7 @@ const EXPECTED_FOREIGN_KEYS = [
   'question_imports: FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'question_imports: FOREIGN KEY (subject_id) REFERENCES subjects(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'question_reports: FOREIGN KEY (closed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'question_reports: FOREIGN KEY (exam_id) REFERENCES exams(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'question_reports: FOREIGN KEY (question_id, version) REFERENCES question_versions(question_id, number) ON UPDATE CASCADE ON DELETE RESTRICT',
   'question_reports: FOREIGN KEY (student_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'question_versions: FOREIGN KEY (only_for_exam_id) REFERENCES exams(id) ON UPDATE CASCADE ON DELETE RESTRICT',

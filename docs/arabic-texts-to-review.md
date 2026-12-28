@@ -732,5 +732,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | النص الذي رآه الطالب | The text the student saw |  |
 | راجعها {name} بتاريخ {date} | Who reviewed the report |  |
 | الإبلاغات المفتوحة: {count} | Number of open reports |  |
+| أُرسل من نتيجة امتحان. | Beside a report from the result of a real exam, not of a practice exam |  |
+| فتح الامتحان | Link beside it: opens the page of this exam |  |
+| السؤال في هذا الامتحان يختلف عن السؤال الآن في البنك | Such a report, when the bank has another version of the question |  |
 | المادة | Label: subject (students see it too) |  |
 | الحالة | Label: state (students see it too) |  |
