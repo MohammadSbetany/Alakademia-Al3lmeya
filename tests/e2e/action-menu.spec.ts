@@ -44,6 +44,13 @@ test('one menu for each student of a class', async ({ page }, testInfo) => {
     await expect(trigger(name)).toBeFocused()
   }
 
+  // A long period before the button puts it alone in the next line, at the start of the card
+  await trigger(names[0]).locator('xpath=ancestor::li[1]/p').evaluate((period) => period.append(` ${period.textContent}`.repeat(3)))
+  await trigger(names[0]).click()
+  expect(await inSight(menu)).toBe(true)
+  await page.keyboard.press('Escape')
+  await trigger(names[4]).focus()
+
   // With the keyboard only
   await page.keyboard.press('Enter')
   await expect(item(created.transfer)).toBeFocused()

@@ -28,7 +28,7 @@ export default defineConfig({
       name: 'webkit',
       // Only the name of the file: the whole path is compared, and a folder can also begin with books-
       testMatch:
-        /\/(accessibility|arabic-rtl|books-[^/]*|exam-taking|lectures|limit|login-flow|practice|ready-results|session)\.spec\.ts$/,
+        /\/(accessibility|arabic-rtl|books-[^/]*|exam-taking|lectures|limit|login-flow|other-browsers|practice|ready-results|session)\.spec\.ts$/,
       grepInvert: [
         /within 5 seconds at 1\.6 Mbps/, // Only Chromium can be made slow, and the amount of data is the same
         ...OWN_BROWSER,
@@ -45,7 +45,7 @@ export default defineConfig({
     // Firefox keeps the Secure cookie on http://localhost, so it needs no proxy
     {
       name: 'firefox',
-      testMatch: /\/(accessibility|books-admin|books-reading|exams|lectures|ready-results)\.spec\.ts$/,
+      testMatch: /\/(accessibility|books-admin|books-reading|exams|lectures|other-browsers|ready-results)\.spec\.ts$/,
       grepInvert: OWN_BROWSER,
       use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 720 } },
     },

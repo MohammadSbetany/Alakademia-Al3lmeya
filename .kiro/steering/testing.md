@@ -56,6 +56,8 @@ After a new operation that saves, run `npm run test:audit-probe`: it fails when 
 
 Speed is not in the normal run: `npm run measure:exam` and `npm run measure:grades` (1,000 students, four years, about 2 minutes), each with an own empty database in `MEASURE_DATABASE_URL`. See `docs/deployment.md`.
 
+The weight of the pages for a slow phone is not in the normal run either: `npm run measure:pages` (every page in a slow browser, about 15 minutes, the same kind of database). `tests/integration/built-page-weight.test.ts` holds its limits on the files of the build.
+
 ## E2E Tests (Playwright)
 
 Test critical user flows:

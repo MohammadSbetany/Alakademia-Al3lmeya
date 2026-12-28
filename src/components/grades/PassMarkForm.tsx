@@ -40,7 +40,7 @@ export function PassMarkForm({ academicYearId, passMark }: { academicYearId: str
           setValue(event.target.value)
         }}
         error={change.error?.field ? change.error.text : undefined}
-        className="text-end"
+        className="max-w-50 text-end"
       />
       <ErrorMessage>{change.error?.field ? undefined : change.error?.text}</ErrorMessage>
       <Button type="submit" pending={change.pending}>

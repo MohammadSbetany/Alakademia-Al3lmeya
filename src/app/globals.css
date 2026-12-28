@@ -63,13 +63,14 @@
 }
 
 /* For a part that scrolls: a shadow at the edge where it goes on, because phones show no scrollbar. The first two layers move
-   with the text, and cover the shadow at the beginning and at the end */
+   with the text, and cover the shadow at the beginning and at the end. The shadows begin 1px inside, because at a
+   height like 28.8px Safari and Chrome do not cover the last part of a pixel, and a thin line stayed */
 @utility scroll-shadows {
   background:
     linear-gradient(var(--color-surface) 40%, transparent) top / 100% 2.5rem local,
     linear-gradient(transparent, var(--color-surface) 60%) bottom / 100% 2.5rem local,
-    linear-gradient(rgb(32 38 43 / 0.3), transparent) top / 100% 0.75rem scroll,
-    linear-gradient(transparent, rgb(32 38 43 / 0.3)) bottom / 100% 0.75rem scroll;
+    linear-gradient(rgb(32 38 43 / 0.3), transparent) 0 1px / 100% 0.75rem scroll,
+    linear-gradient(transparent, rgb(32 38 43 / 0.3)) 0 calc(100% - 1px) / 100% 0.75rem scroll;
   background-repeat: no-repeat;
 }
 
@@ -191,6 +192,14 @@
   input:is([type='date'], [type='time']):focus {
     outline: 3px solid var(--color-focus);
     outline-offset: 2px;
+  }
+
+  /* Safari on a computer draws an empty box or circle almost without a line. These shadows follow its shape. Only
+     Safari knows this font */
+  @supports (font: -apple-system-body) {
+    input:is([type='checkbox'], [type='radio']):not(:checked, :disabled) {
+      filter: drop-shadow(0 0 1px var(--color-ink)) drop-shadow(0 0 1px var(--color-ink));
+    }
   }
 
   /* Safari puts marks for right to left around the slashes of an Arabic date. In a field from left to right

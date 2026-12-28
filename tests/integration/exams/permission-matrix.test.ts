@@ -212,7 +212,7 @@ describe('the actions and the route', () => {
     const files = { 'exam-intro': examIntro, 'exam-picks': examPicks, 'exam-questions': examQuestions, exams, 'makeup-request': makeupRequest, makeups, 'question-bank': questionBank, 'question-import': questionImport }
     // Those of practice exams (spec 10) have their own table
     const known = readdirSync('src/app/actions').map((file) => file.replace(/\.ts$/, ''))
-      .filter((name) => /exam|question|makeup/.test(name) && !['practice-exams', 'question-reports'].includes(name))
+      .filter((name) => /exam|question|makeup/.test(name) && !['practice-exams', 'question-reports', 'report-question'].includes(name))
     expect(Object.keys(files).sort()).toEqual(known.sort())
     const names = Object.values(files).flatMap((file) => Object.keys(file))
     expect(names.filter((name) => !ACTIONS[name])).toEqual([])

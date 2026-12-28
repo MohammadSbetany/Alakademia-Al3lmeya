@@ -51,7 +51,8 @@ async function student(world: World, { idNumber, ...person }: Account): Promise<
   return { id: (await find())!.id, role: 'STUDENT' }
 }
 
-async function seedPhoneTest(now: Date): Promise<void> {
+/** `place`: the class of the phones, with its subject, for `npm run measure:pages` */
+export async function seedPhoneTest(now: Date): Promise<{ world: World; place: Place }> {
   const world = await seedAll(now)
   const { admin, teacher } = world.people
   const begin = pastMoment(now, world.begin)
@@ -116,6 +117,7 @@ async function seedPhoneTest(now: Date): Promise<void> {
   for (const [name, { phoneNumber, idNumber }] of Object.entries(PHONE_STUDENTS)) {
     console.log(`  ${name.padEnd(8)} ${phoneNumber} / ${idNumber}`)
   }
+  return { world, place: { classId, offeringId, subjectId } }
 }
 
 type Place = { classId: string; offeringId: string; subjectId: string }

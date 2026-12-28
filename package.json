@@ -41,6 +41,7 @@
     "check:data": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/check-data.ts",
     "measure:exam": "node --import ./scripts/register-ts.mjs scripts/measure-exam.ts",
     "measure:grades": "node --import ./scripts/register-ts.mjs scripts/measure-grades.ts",
+    "measure:pages": "node --import ./scripts/register-ts.mjs scripts/measure-pages.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
