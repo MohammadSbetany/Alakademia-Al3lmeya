@@ -206,6 +206,15 @@ describe('the release page', () => {
     })))
     expect((await find({ ready: true }))[0]).toMatchObject({ released: 2, notReady: [], ready: [{ enrollmentId: missing.e[KEY] }] })
   })
+
+  it('has 10 offerings on a page of the release, because each has the names of all its students (13.7)', async () => {
+    const keys = Array.from({ length: 12 }, (_, i) => `صفحة${i}@1`)
+    const many = await gradeSchool(1, keys)
+    const at = (page: number) => releasePage(db, { classId: many.c.id, ready: false, page }, NOW)
+    const [first, second] = [await at(1), await at(2)]
+    expect([first.offerings.length, second.offerings.length, first.pages]).toEqual([10, 2, 2])
+    expect(new Set([...first.offerings, ...second.offerings].map(({ id }) => id))).toEqual(new Set(many.c.all))
+  })
 })
 
 describe('the semester recitation', () => {

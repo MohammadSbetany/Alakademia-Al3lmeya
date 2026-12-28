@@ -415,7 +415,7 @@ It SHALL show only what was saved, no names, and nothing when no student is in o
 
 13.6 THE admin dashboard SHALL show the number of offerings that are ready to release, of students on the list of 10.6 and of entries on the list of 7.5, each with a link
 
-13.7 THE system SHALL show the lists of admin in pages of 20, "لا توجد نتائج" when a list is empty, and the message of AS 18.11 for an ID that does not exist
+13.7 THE system SHALL show the lists of admin in pages of 20, the offerings of the release page in pages of 10 because each has the names of all its students, "لا توجد نتائج" when a list is empty, and the message of AS 18.11 for an ID that does not exist
 
 ### Requirement 14: Permissions
 

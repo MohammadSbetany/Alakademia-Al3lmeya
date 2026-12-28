@@ -404,8 +404,8 @@ async function findRequests(tx: Tx, v: Viewer, where: Prisma.Sql, limit = Prisma
     startsAt: Date | null; endsAt: Date | null; withdrawn: boolean
   }
   const sorted = Prisma.sql`ORDER BY r.decided_at DESC NULLS FIRST, r.created_at, r.id`
+  // The page is chosen first, so the class is looked up only for its rows
   const rows = await tx.$queryRaw<Raw[]>`
-    -- The page is chosen first, so the class is looked up only for its rows
     WITH shown AS MATERIALIZED (SELECT r.id FROM ${REQUESTS} WHERE ${where} ${sorted} ${limit})
     SELECT r.id, e.id AS "examId", e.type::text, e.name AS "examName", s.name AS subject, o.semester::text,
       y.start_date::text AS "startDate", y.end_date::text AS "endDate", r.student_id AS "studentId", u.full_name AS name,

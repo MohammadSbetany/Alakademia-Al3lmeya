@@ -558,7 +558,7 @@ export const samePoints = (a: Pick<PartGrade, 'points' | 'total' | 'attemptId' |
 - An admin grade over a result that is already visible writes a `KEPT` row for it: admin saw that result on the page, so it is no news. A later correction of the exam brings it to the list.
 - After a transfer, a result of the old class waits there: its final grade or admin grade is what the new class takes (8.1). So the old enrollment stays on the list, with its old class. A decision changes the moved grade too, with W49 to W52. An additional exam does not move (8.3), so it is not on it.
 - A missing submission beside an admin grade is not on the list, because it is no result.
-- `waitingResults()` lets SQL find the candidates: another attempt than in the last decision, a correction after it, another total, or a transfer. So every correction after the start must set `exams.corrected_at`.
+- `waitingResults()` lets SQL find the candidates: another attempt than in the last decision, a correction after it that changes the points, another total, or a transfer. So every correction after the start must set `exams.corrected_at`.
 - An exam that is not a part any more (0%) is on the list only when it has an admin grade.
 
 ## 5. Effects of a change
@@ -948,7 +948,7 @@ A part with 0% shows its result out of 100 and "لا يُحتسب في العل�
 | `/admin/students/[id]` (AS) | All grades, averages, older results and recitations (13.5) |
 | Dashboard | Three numbers with links (13.6), counted by the same functions as the lists |
 
-Lists in pages of 20, "لا توجد نتائج", and "الصفحة غير موجودة" for a wrong ID (13.7). `readyEnrollments()`, `waitingResults()` and `waitingForResult()` calculate the whole list, then the page cuts 20 out. With 1,000 students all three together take 0.8 to 1.1 s (§15), so the dashboard loads its three numbers in an own `Suspense` part and does not wait for them.
+Lists in pages of 20 (the release page 10), "لا توجد نتائج", and "الصفحة غير موجودة" for a wrong ID (13.7). `readyEnrollments()`, `waitingResults()` and `waitingForResult()` calculate the whole list, then the page cuts 20 out. With 1,000 students all three together take 0.8 to 1.1 s (§15), so the dashboard loads its three numbers in an own `Suspense` part and does not wait for them.
 
 ### 11.4 Actions and routes
 
