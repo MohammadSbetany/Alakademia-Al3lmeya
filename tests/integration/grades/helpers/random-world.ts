@@ -2,24 +2,9 @@ import { randomUUID as id } from 'node:crypto'
 import type { Prisma } from '@/generated/prisma/client'
 import { toColumn } from '@/lib/academics/calendar'
 import { db } from '@/lib/db'
+import { random } from '../../../../scripts/measure-grades-data'
 import { ownerDb } from '../../setup/owner-db'
 
-/** The same seed gives the same world, except for the IDs */
-export function random(seed: number) {
-  let a = seed
-  const next = () => {
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-  return {
-    next,
-    chance: (p: number) => next() < p,
-    int: (lo: number, hi: number) => lo + Math.floor(next() * (hi - lo + 1)),
-    pick: <T>(l: T[]) => l[Math.floor(next() * l.length)],
-  }
-}
 export const NOW = new Date('2027-07-05T10:00:00Z')
 const D = toColumn,
   HOUR = 3_600_000

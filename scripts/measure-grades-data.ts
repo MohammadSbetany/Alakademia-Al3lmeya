@@ -1,12 +1,26 @@
+// The made-up academy of `npm run measure:grades`, as it can really be after four years. Nobody can log in to its accounts
 import { randomUUID as id } from 'node:crypto'
 import type { Prisma } from '@/generated/prisma/client'
 import type { EndKind, Semester, YearResult } from '@/generated/prisma/enums'
 import { toColumn } from '@/lib/academics/calendar'
 import { db } from '@/lib/db'
-import { ownerDb } from '../../setup/owner-db'
-import { random } from './random-world'
 
-// A large academy as it can really be after four years, for speed.test.ts. Not random in every combination, as random-world.ts is
+/** The same seed gives the same world, except for the IDs */
+export function random(seed: number) {
+  let a = seed
+  const next = () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  return {
+    next,
+    chance: (p: number) => next() < p,
+    int: (lo: number, hi: number) => lo + Math.floor(next() * (hi - lo + 1)),
+    pick: <T>(l: T[]) => l[Math.floor(next() * l.length)],
+  }
+}
 
 /** All exams of the fourth year are over. The grades of its second semester are not released yet */
 export const NOW = new Date('2027-07-05T10:00:00Z')
@@ -366,7 +380,7 @@ export async function largeAcademy(students: number) {
       studyYear, semester, numbers: [studyYear * 2 - (semester === 'FIRST' ? 1 : 0)], updatedById: admin, updatedAt: at(`${FIRST}-09-01`),
     }))),
   })
-  await ownerDb.$executeRaw`ANALYZE`
+  await db.$executeRaw`ANALYZE`
 
   return {
     admin, teachers, years, classes, offerings, enrollments, memberships,
@@ -382,7 +396,7 @@ export type Academy = Awaited<ReturnType<typeof largeAcademy>>
 
 /** SQL makes the answers: 40 for each attempt. The trigger that refuses late answers would take longer than all the rest */
 async function saveAttempts(attempts: Attempt[]) {
-  await ownerDb.$executeRaw`ALTER TABLE exam_answers DISABLE TRIGGER refuse_late_answer`
+  await db.$executeRaw`ALTER TABLE exam_answers DISABLE TRIGGER refuse_late_answer`
   await inPieces(attempts, async (piece) => {
     const list = <K extends keyof Attempt>(key: K) => piece.map((a) => a[key])
     await db.$executeRaw`
@@ -398,5 +412,5 @@ async function saveAttempts(attempts: Attempt[]) {
       FROM unnest(${list('id')}::uuid[], ${list('examId')}::uuid[], ${list('startedAt')}::timestamptz[], ${list('right')}::int[]) a (id, exam_id, started_at, points)
       JOIN exam_questions q ON q.exam_id = a.exam_id JOIN answer_keys k ON k.question_id = q.question_id AND k.number = q.version`
   }, 1000)
-  await ownerDb.$executeRaw`ALTER TABLE exam_answers ENABLE TRIGGER refuse_late_answer`
+  await db.$executeRaw`ALTER TABLE exam_answers ENABLE TRIGGER refuse_late_answer`
 }
