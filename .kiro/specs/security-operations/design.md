@@ -125,7 +125,7 @@ The rule for the app, with the 50 tables of all specs (task 5):
 - SELECT on all, also `_prisma_migrations` and `backup_notes`, where it is the only right.
 - INSERT on the other 48.
 - UPDATE on 35. Not where a trigger refuses every UPDATE: the function finds these by the trigger.
-- DELETE on 6, a list in the function: `sessions`, `login_attempts`, `rate_limit_locks`, `import_previews`, `book_uploads`, `exam_intro_questions`. Parts of an upload go with their upload by the foreign key, which needs no right.
+- DELETE on 9, a list in the function: `sessions`, `login_attempts`, `rate_limit_locks`, `import_previews`, `book_uploads`, `exam_intro_questions`, and `academic_years`, `classes`, `subjects` for empty ones that were created by mistake (`academic-structure` §7.10): a trigger refuses while any row points to them. Parts of an upload go with their upload by the foreign key, which needs no right.
 
 The first version took the DELETE right only from tables with a trigger. The app could then delete rows of `users` and `reading_positions`, which no code does. So the list says what is allowed, not what is forbidden. Since the migration `accounts_never_deleted`, `users` has the triggers `refuse_delete` and `refuse_truncate` too: the owner of the tables could delete an account without history, and its sessions and reading positions went with it.
 

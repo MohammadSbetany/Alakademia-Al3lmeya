@@ -5,10 +5,12 @@ import { createAccount } from '@/app/actions/account-management'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
+import { IdNumberInput } from '@/components/ui/IdNumberInput'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { checkNewAccount, NEW_ACCOUNT_ROLES } from '@/lib/accounts/form-rules'
 import { messages } from '@/lib/i18n'
+import { NumberWarnings } from './NumberWarnings'
 import { useAccountForm } from './use-account-form'
 
 const texts = messages.accounts
@@ -25,7 +27,7 @@ export function CreateAccountForm() {
 }
 
 function Form({ onAnother }: { onAnother: () => void }) {
-  const { form, kept, errorOf, formError, saved } = useAccountForm(createAccount, checkNewAccount)
+  const { form, kept, errorOf, formError, saved, warning } = useAccountForm(createAccount, checkNewAccount)
   if (saved) return <Created {...saved} onAnother={onAnother} />
 
   return (
@@ -47,9 +49,8 @@ function Form({ onAnother }: { onAnother: () => void }) {
         defaultValue={kept?.phoneNumber}
         error={errorOf('phoneNumber')}
       />
-      <Input
+      <IdNumberInput
         name="idNumber"
-        kind="idNumber"
         label={messages.fields.idNumber}
         required
         defaultValue={kept?.idNumber}
@@ -67,6 +68,7 @@ function Form({ onAnother }: { onAnother: () => void }) {
       />
       <ErrorMessage>{formError}</ErrorMessage>
       <Button type="submit" className="sm:self-start">{texts.create.title}</Button>
+      <NumberWarnings warning={warning} phoneNumber={kept?.phoneNumber} />
     </form>
   )
 }

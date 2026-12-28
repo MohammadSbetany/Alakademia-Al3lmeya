@@ -6,6 +6,7 @@ import { lockActor } from '@/lib/db/queries/academic-changes'
 import { waitForKeys } from '@/lib/db/queries/rate-limits'
 import { hasSession } from '@/lib/db/queries/sessions'
 import type { MessageKey } from '@/lib/i18n'
+import { hideNumbers } from '@/lib/security/hide-numbers'
 import { hebronDay, type Day } from './calendar'
 import { unconfirmed, type WarningGroup } from './warnings'
 
@@ -185,23 +186,8 @@ export async function recordChange(
   )
 }
 
-/**
- * 7 or more digits can be a phone or ID number, in the digits of any keyboard (21.5). With spaces or dashes
- * between them, it is a phone number if it starts with + or 0 (also \u0660 or \u06F0) and has 9 or more. A date has at most 8.
- * An ID number in groups is hidden too. A number that admin writes in another way, for example in words, stays.
- */
-const LONG_NUMBER = /\p{Nd}{7,}|(?:\+[\s-]?\p{Nd}|[0\u0660\u06F0])(?:[\s-]?\p{Nd}){8,}/gu
-/** 0599.123.456, 0599/123456 or (0599) 123 456. A date never starts with 05 and a third digit */
-const PHONE_NUMBER = /(?<!\p{Nd})[0\u0660\u06F0][5\u0665\u06F5]\p{Nd}(?:[^\p{L}\p{Nd}]{0,3}\p{Nd}){7}/gu
-/** An ID number in groups, such as 123 456 789 or 123.456.789: groups of 3 or more digits with 9 or more in all. A date has groups of 2 */
-const GROUPED_NUMBER = /(?<!\p{Nd})\p{Nd}{3,}(?:[\s./_\u2010-\u2015-]\p{Nd}{3,})+(?!\p{Nd})/gu
 const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
-const hideNumbers = (text: string): string =>
-  text
-    .replace(LONG_NUMBER, '…')
-    .replace(PHONE_NUMBER, '…')
-    .replace(GROUPED_NUMBER, (groups) => (groups.replace(/\P{Nd}/gu, '').length >= 9 ? '…' : groups))
-/** In every text of the entry, also inside `old`, `new` and the warnings */
+/** In every text of the entry, also inside `old`, `new` and the warnings (21.5) */
 const withoutLongNumbers = (details: Prisma.InputJsonObject): Prisma.InputJsonObject =>
   JSON.parse(JSON.stringify(details), (_key, value) => (typeof value === 'string' && !ID.test(value) ? hideNumbers(value) : value))
 

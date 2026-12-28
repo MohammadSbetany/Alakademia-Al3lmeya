@@ -39,7 +39,8 @@ Before any query for student data, verify the requesting user is that student or
 ### ID Numbers
 - Login is only phone number + ID number, without a password. So the ID number is the secret of the account: never show or send a phone number together with any part of the ID number, except to admin
 - **Never log** ID numbers in application logs, error messages, or audit trails
-- **Mask in UI**: show only last 4 digits (`****1234`)
+- **Mask in UI**: show only last 4 digits (`****1234`), and only the last 3 characters of a passport number with 6 or 7
+- **At least 6 characters**, also when admin saves it: it is the secret of the account, so this is no rule that a warning can pass. A phone or ID number of another form gives admin a warning (`foundation-auth` Requirement 23)
 - Never store the full number: store HMAC-SHA256 for lookup and uniqueness, plus the last 4 digits for display
 - Never include the HMAC in logs, API responses or reports
 
@@ -88,6 +89,7 @@ Log these security-relevant events with timestamp, user ID, and IP:
 - Student enrollment, leaving, removal and transfer, in classes and offerings
 - Teacher assignment and removal
 - Year results (passed or failed)
+- Deletion of an empty class, subject or academic year, with its name
 - Question changes and imports, exam changes, publishing, corrections and makeup exams (only IDs, never the text or answers)
 - Actions where admin continues after a rule warning
 

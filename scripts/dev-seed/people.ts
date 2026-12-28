@@ -64,7 +64,7 @@ export async function seedPeople(): Promise<People> {
     const find = () => findUserIdByHmac(db, computeIdNumberHmac(person.idNumber))
     if (!(await find())) {
       const outcome = await createAccount({ id: people.admin!.id, ipAddress: null }, person)
-      if (!outcome.success) throw new SeedError(outcome.error)
+      if (!outcome.success) throw new SeedError('error' in outcome ? outcome.error : 'warnings')
     }
     people[name as Name] = { id: (await find())!.id, role: person.role }
   }

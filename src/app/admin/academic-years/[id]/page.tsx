@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AcademicYearForm } from '@/components/academics/AcademicYearForm'
+import { DeleteEmpty } from '@/components/academics/DeleteEmpty'
 import { PassMarkForm } from '@/components/grades/PassMarkForm'
 import { Navigation } from '@/components/layout/Navigation'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { TextLink } from '@/components/ui/TextLink'
 import { getAcademicYear } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
-import { fillText, messages } from '@/lib/i18n'
+import { fillText, leftToRight, messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.academics.pages.year }
 
@@ -17,7 +18,8 @@ export default async function AcademicYearPage({ params }: { params: Promise<{ i
 
   const page = await getAcademicYear((await params).id)
   if (!page) notFound()
-  const { year, passMark, hasFirstYearClass, withoutResult } = page
+  const { year, passMark, hasFirstYearClass, withoutResult, empty } = page
+  const { id, name, ...dates } = year
   const texts = messages.academics
 
   return (
@@ -52,6 +54,7 @@ export default async function AcademicYearPage({ params }: { params: Promise<{ i
         </div>
         <AcademicYearForm id={year.id} initial={year} />
         <PassMarkForm academicYearId={year.id} passMark={passMark} />
+        {empty && <DeleteEmpty kind="year" id={id} name={leftToRight(name)} shown={dates} />}
       </main>
     </>
   )

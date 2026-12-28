@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type Ref } from 'react'
 import { messages } from '@/lib/i18n'
 import { ErrorMessage } from './ErrorMessage'
 
@@ -6,7 +6,7 @@ import { ErrorMessage } from './ErrorMessage'
 // Never type="number", which drops leading zeros.
 const KINDS = {
   phone: { type: 'tel', inputMode: 'tel', autoComplete: 'tel' },
-  idNumber: { type: 'text', inputMode: 'numeric', autoComplete: 'off' },
+  idNumber: { type: 'text', inputMode: 'numeric', autoComplete: 'off', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false },
 } as const
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {
@@ -15,6 +15,7 @@ type Props = InputHTMLAttributes<HTMLInputElement> & {
   hint?: string
   error?: string
   kind?: keyof typeof KINDS
+  ref?: Ref<HTMLInputElement>
 }
 
 export function Input({ label, hint, error, kind, id, required, className = '', ...props }: Props) {

@@ -121,7 +121,7 @@ it('knows every audit action of academic-structure', () => {
   const requirements = read('.kiro/specs/academic-structure/requirements.md')
   const table = requirements.slice(requirements.indexOf('\n21.1 '), requirements.indexOf('\n21.2 '))
   const actions = [...table.matchAll(/`(\w+)`/g)].map(([, action]) => action)
-  expect(actions).toHaveLength(26)
+  expect(actions).toHaveLength(29)
   const known = read('src/lib/audit/index.ts')
   expect(actions.filter((action) => !known.includes(`| '${action}'\n`))).toEqual([])
 })
