@@ -82,3 +82,15 @@ Never open, print or change .env. If a new variable is needed, add it to .env.ex
 ## When is the project finished?
 
 "The project is finished when all specs are built, all tests pass, and you have tested full journeys as admin, teacher, student, and a student repeating one subject. Also run a final security review: try to see other students' data, see answers early, and submit after the deadline. Then prepare backups, a deployment guide and a short Arabic user guide for admin, teachers and students, and ask me about hosting."
+
+## Decisions of the owner on 2026-12-28 (evening)
+
+The numbers are those of [owner-review.md](owner-review.md). Never ask these again.
+
+- **Question 1: the login page shows no contact of the administration,** no line and no phone number. "no one could have a way to contact the admins, because the registered students already have their private number."
+- **Question 14:** there are no blind students. No text version of the books.
+- **Questions 2, 3, 4, 5, 8, 10, 11, 12, 13, 15: yes,** as recommended ("do what you recommend"). Questions 6, 7 and 9: everything stays as it is, as recommended.
+- **Ideas about the look 1, 2, 3 and 7 to 12: yes to all.**
+- **Arabic words:** the project manager decides ("do what ever you want"): all 24 questions of [arabic-wording-questions.md](arabic-wording-questions.md) as recommended (★), and the three questions of taste stay as they are in the site.
+- **Hosting:** nothing is chosen. It comes at the very end; do not ask before.
+- **When students start, and how many:** the admin of the academy sets this up in the site. No question to the owner.
