@@ -732,6 +732,7 @@ export function unconfirmed(
 3. No code that holds a user row or a lock of `foundation-auth` may call `runChange()`. A later spec that needs its own locks takes them after (2). Spec 8 takes the subject rows of the student `FOR SHARE` after the lock `academic-structure`. No operation of spec 6 or 8 may ask for the lock `academic-structure` while it holds a subject row.
 4. Isolation level: `READ COMMITTED`, set explicitly.
 5. No side effects inside `work`, because it can run again. What must happen after the change goes into `afterCommit`. `runChange` makes this list new for every try, and runs it after `$transaction` has returned, before the answer. It catches and logs an error of each function by itself, outside the handling of deadlocks. Otherwise a deadlock in there would run the saved change a second time.
+6. **The time** (added 2026-12-28). `c.now` is read after the wait for the locks of `runChange()`. An operation that waits for another lock after that calls `readClock(c)` directly behind it: `lockBank()` and `lockExam()` do so, and so do the saving of attendance and of recitations. Then the saved times have the order of the changes; before, a change that had waited saved the time from before the wait. What a change decides only until a certain moment, for example with results that are still hidden, it says with `commitBefore(c, moment)` (§6.2, "Too late").
 
 **One order of all locks.** Every transaction of the project takes its locks in this order and leaves out what it does not need. A new lock gets its place here first.
 
