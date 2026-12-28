@@ -12,6 +12,8 @@ export type Progress = { phase: 'uploading' | 'checking'; percent: number; troub
 type Reply<T> = { trouble: Exclude<Trouble, null> } | { outcome: Outcome<T> }
 
 const LONGEST_WAIT = 30_000
+/** A dead connection can swallow a request without an error. Longer than one step of the check takes */
+export const NOTHING_MOVES = 60_000
 
 class Stopped extends Error {}
 
@@ -31,10 +33,22 @@ export function uploadJob(subjectId: string, file: File, show: (progress: Progre
   function send<T>(method: string, url: string, body?: Blob, onBytes?: (bytes: number) => void): Promise<Reply<T>> {
     return new Promise((resolve) => {
       const xhr = (request = new XMLHttpRequest())
+      let timer: ReturnType<typeof setTimeout>
+      const moves = () => {
+        clearTimeout(timer)
+        timer = setTimeout(() => xhr.abort(), NOTHING_MOVES)
+      }
       xhr.open(method, url)
-      if (onBytes) xhr.upload.onprogress = (event) => onBytes(event.loaded)
+      xhr.upload.onprogress = (event) => {
+        moves()
+        onBytes?.(event.loaded)
+      }
       // Also after abort(), an error and a time limit, with the status 0
-      xhr.onloadend = () => resolve(readReply<T>(xhr))
+      xhr.onloadend = () => {
+        clearTimeout(timer)
+        resolve(readReply<T>(xhr))
+      }
+      moves()
       xhr.send(body)
     })
   }
