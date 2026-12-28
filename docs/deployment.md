@@ -337,9 +337,16 @@ Keep `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` always the same, so a form that is ope
 
 ### Updates of packages
 
-- A critical security fix of Next.js: at once. Other packages: every month.
-- Each time run `npm audit`.
-- Change versions on your own computer, run `npm run check`, commit, and then follow "A new version". The backup before each migration is the second step above.
+A critical security fix of Next.js: at once. Everything else: once a month, on your own computer, never on the server.
+
+1. Look: `npm audit` shows known security problems, `npm outdated` shows newer versions. Take a newer version when it fixes a security problem or a fault that the site has, and read its release notes first. A new first number (for example Prisma 8) is a project of its own, not a monthly update.
+2. Install one package at a time with its exact version, for example `npm install --save-exact next@16.5.4`. Packages that belong together go in one command with the same version: `prisma`, `@prisma/client` and `@prisma/adapter-pg`, or `react` and `react-dom`.
+3. Write the new version into `tests/unit/config/project-files.test.ts`, if the package is there.
+4. After an update of Prisma: take `overrides` out of `package.json`, run `npm install` and `npm audit`. No problem: leave it out. A problem: put it back, with versions that have the fix.
+5. Check: `npm audit`, `npm audit signatures`, `npm run check` and `npm run test:e2e`.
+6. Commit `package.json` and `package-lock.json` together, one commit for each package. Then follow "A new version".
+
+`npm ci` installs exactly what `package-lock.json` says. It needs the internet for `registry.npmjs.org`, and for `binaries.prisma.sh`: from there Prisma loads the program that `npm run db:deploy` uses.
 
 ## The speed of an exam
 
