@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { announceSaved } from '@/components/ui/Announcer'
 import { removeClassSubjectAction } from '@/app/actions/classes'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
