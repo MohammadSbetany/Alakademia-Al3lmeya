@@ -1,7 +1,6 @@
 import { inspect } from 'node:util'
 import { isValidElement } from 'react'
 import { Prisma } from '@/generated/prisma/client'
-import { db } from '@/lib/db'
 import { ownerDb } from '../setup/owner-db'
 
 // Finds a secret in a response of a student without knowing where it could be: the test asks, changes only the

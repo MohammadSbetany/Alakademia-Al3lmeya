@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { documentXml, docxParts, level, lines, NS, num, NUMBERING, p, Q, r, STYLES, t, types, zip } from './make-docx'
+import { documentXml, docxParts, level, lines, num, NUMBERING, p, Q, r, STYLES, t, types, zip } from './make-docx'
 import { GOOD, one, questions, read, show } from './read-file'
 import { parseQuestions, readDocx } from '@/lib/question-import'
 

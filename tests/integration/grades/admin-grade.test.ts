@@ -8,7 +8,7 @@ import { saveAdminGrade } from '@/lib/grades/operations'
 import { adminRow, entryKey } from '@/lib/grades/staff-view'
 import { at, codes, confirm, entriesOf, failsWithItsAuditEntry, fingerprints, insist, passed, saved, unchanged } from '../academics/world'
 import {
-  asAdmin, asTeacher, enter, factOf, fill, gradeExam, gradeSchool, newMakeup, NOW, parts, release, sit, transfer, type School,
+  asAdmin, asTeacher, factOf, fill, gradeExam, gradeSchool, newMakeup, NOW, parts, release, sit, transfer, type School,
 } from './world'
 
 /** The page is new, so it shows the percentage and the result of this moment. `seen`: the number of the entry. `shown`: a result from an old page */
