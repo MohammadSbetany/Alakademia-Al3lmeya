@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
 import { e2eEnv, HTTPS_PORT, PORT } from './tests/e2e/env'
 
+// Tests that start a browser of their own would only repeat what mobile and desktop do
+const OWN_BROWSER = [/the back button brings back no question/, /one exam in (webkit|firefox)/, /large enough in WebKit too/]
+
 const BASE_URL = `http://localhost:${PORT}`
 
 export default defineConfig({
@@ -28,10 +31,7 @@ export default defineConfig({
         /\/(accessibility|arabic-rtl|books-[^/]*|exam-taking|lectures|limit|login-flow|practice|ready-results|session)\.spec\.ts$/,
       grepInvert: [
         /within 5 seconds at 1\.6 Mbps/, // Only Chromium can be made slow, and the amount of data is the same
-        // These start a browser of their own, so they would only repeat what mobile and desktop do
-        /the back button brings back no question/,
-        /one exam in (webkit|firefox)/,
-        /large enough in WebKit too/,
+        ...OWN_BROWSER,
       ],
       use: {
         ...devices['Desktop Safari'],
@@ -39,6 +39,15 @@ export default defineConfig({
         baseURL: `https://localhost:${HTTPS_PORT}`,
         ignoreHTTPSErrors: true,
       },
+    },
+    // What admin and teachers do on a computer and what depends on the browser: every page once, date and time fields,
+    // the upload, the reader, downloads and copying. All files passed there on 2026-12-28 without a fault of the site.
+    // Firefox keeps the Secure cookie on http://localhost, so it needs no proxy
+    {
+      name: 'firefox',
+      testMatch: /\/(accessibility|books-admin|books-reading|exams|lectures|ready-results)\.spec\.ts$/,
+      grepInvert: OWN_BROWSER,
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 720 } },
     },
   ],
   webServer: {
