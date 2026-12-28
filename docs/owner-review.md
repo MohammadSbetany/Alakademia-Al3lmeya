@@ -31,7 +31,20 @@ Each has a recommendation. "Yes" to the recommendation is enough.
 | 11 | When admin adds a subject to a new class, and another class has the same subject in that semester, the site chooses «مقرر موجود» by itself. The two classes then share one teacher, the lectures and the exams. Admin may not notice it | Start with «مقرر جديد». A wrong «مقرر جديد» is seen at once; a shared offering by mistake mixes exams and teachers |
 | 12 | Admin creates every account alone: name, phone number, ID number, one by one. With some hundred students this takes hours at the start | Add a page for admin: paste many lines from a spreadsheet (name, phone number, ID number), see a preview with the wrong lines marked, then create all. No file upload and no new package |
 
-## 4. Later, before the real site
+## 4. Ideas from the look at every page
+
+Not faults: the pages work. Say which ones you want. The pictures are in the folder `samples/look-shots/` of the project (not in Git).
+
+| # | What was seen | Recommendation |
+|---|---------------|----------------|
+| 1 | The main page of a teacher shows nothing about the lecture of today (`teacher-dashboard.png`) | Show today's lectures at the top, with the button for the attendance |
+| 2 | The main page of a student shows no next lecture and no open exam (`student-dashboard.png`) | Show both at the top |
+| 3 | The main page of admin has 19 cards, and the work of today is far down (`admin-dashboard.png`) | Put "needs you today" at the top, and group the other cards |
+| 4 | Dialogs say «تأكيد» in place of the action (`admin-question-hide-dlg.png`) | Name the action on the button, for example «إخفاء السؤال» |
+| 5 | A makeup request is offered for an exam that is still open or in the future (`s1-makeup-form.png`) | Offer it only after the student missed the exam. Check the rule of spec 7 first |
+| 6 | Dates use both «في» and «،» before the time; some links back lack «العودة إلى» | One form everywhere |
+
+## 5. Later, before the real site
 
 - [ ] Choose the host. Then [deployment.md](deployment.md) (spec 11, task 27) and [incident-plan.md](incident-plan.md).
 - [ ] Give the site a domain name of its own (for example `academy-name.org`). If the host only gives a name under a shared domain (for example `name.some-host.com`), tell me before the start: the login cookie then needs another name, so that another site under that domain cannot plant a session.
