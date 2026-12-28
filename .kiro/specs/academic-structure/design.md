@@ -1443,7 +1443,7 @@ export function useChange<I extends object, T>(
 
 - Lists are cards, not tables: name and label on the first line, details below, one button "إجراءات" that opens the actions.
 - `Navigation` is now a bar at the top with one link, الرئيسية, and `NavLink` marks a link only when the path is exactly the same. This spec adds the links of each role, puts them at the bottom on phones, and also marks them on the pages below.
-- Bottom navigation: admin الرئيسية, الحسابات, الصفوف, طلاب بانتظار صف جديد; teacher الرئيسية, مقرراتي; student الرئيسية, صفوفي, موادي الحالية. The dashboard links all pages.
+- Bottom navigation: admin الرئيسية, الحسابات, الصفوف, طلاب بانتظار صف جديد; teacher الرئيسية, مقرراتي; student الرئيسية, صفوفي (and محاضراتي, علاماتي, امتحاناتي of later specs: five places, which is the most at 360 px, so موادي الحالية is only a card). The dashboard links all pages.
 - Forms with many choices are one column with the submit button at the end. In a long dialog only the list scrolls, so "متابعة" and "رجوع" stay visible.
 - `not-found.tsx` shows "الصفحة غير موجودة" (18.11).
 

@@ -20,7 +20,7 @@ const open = (role: CurrentUser['role'], now: string) => {
 describe('Navigation', () => {
   it.each([
     ['TEACHER', ['/teacher/dashboard', '/teacher/lectures', '/teacher/offerings', '/teacher/exams']],
-    ['STUDENT', ['/student/dashboard', '/student/lectures', '/student/classes', '/student/subjects', '/student/exams']],
+    ['STUDENT', ['/student/dashboard', '/student/lectures', '/student/classes', '/student/grades', '/student/exams']],
     ['ADMIN', ['/admin/dashboard', '/admin/accounts', '/admin/classes', '/admin/waiting']],
   ] as const)('has the links of %s, at most five', (role, links) => {
     expect(open(role, links[0]).map((link) => link.getAttribute('href'))).toEqual(links)

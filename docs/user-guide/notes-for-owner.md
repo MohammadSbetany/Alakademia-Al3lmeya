@@ -36,7 +36,7 @@ These are no faults, but they surprise. The admin guide explains each one.
 - "Why was I logged out?" A login on a second device ends the first one, and the site does not say this. During an exam it can frighten a student.
 - "Whom do I call?" The login page has no contact of the administration.
 - "Are there new grades, or a changed lecture?" The site sends no messages, so somebody must write in the group.
-- "Where are my grades?" «علاماتي» is only a card on the main page, not in the bar at the bottom.
+- "Where are my current subjects?" «موادي الحالية» is a card on the main page, not in the bar at the bottom.
 - "How do I report a mistake in a real exam?" The report button exists only in practice exams.
 - "Can I change my own phone number?" No, only the admin can.
 - Admins: "Who continued after a warning?" The site saves it, but no page shows the whole list.

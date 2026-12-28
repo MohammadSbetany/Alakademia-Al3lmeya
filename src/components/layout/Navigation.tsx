@@ -52,7 +52,7 @@ export function Navigation({ user }: { user: CurrentUser }) {
                   <NavLink href="/student/classes">{messages.academics.page.myClasses}</NavLink>
                 </li>
                 <li>
-                  <NavLink href="/student/subjects">{messages.academics.page.mySubjects}</NavLink>
+                  <NavLink href="/student/grades">{messages.grades.title}</NavLink>
                 </li>
                 <li>
                   {/* The page of one exam has the address of its link (exam-taking 17.1) */}
