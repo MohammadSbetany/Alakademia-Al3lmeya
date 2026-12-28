@@ -18,6 +18,7 @@ const READERS = [
   'lib/db/queries/data-rules.ts', // npm run check:data: only counts and IDs, for the person at the server
   'lib/db/queries/lecture-pages.ts',
   'lib/db/queries/lectures.ts',
+  'lib/db/queries/offering-sheet.ts', // The sheets to print: for a teacher every query asks for an open assignment
 ]
 const SQL = /\b(?:FROM|JOIN|INTO|UPDATE)\s+"?(?:lectures|attendance|attendance_values)\b/i
 const MODEL = /\.\s*(?:lecture|attendance|attendanceValue)\s*\.\s*\w+\s*\(/
