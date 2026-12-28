@@ -51,6 +51,8 @@ const statements = (): string[] => [
         t, (SELECT string_agg(quote_literal(c), ', ') FROM unnest(ARRAY['updated_at'] || CASE t ${Object.entries(AUTOMATIC)
           .map(([table, columns]) => `WHEN '${table}' THEN ARRAY['${columns.join("', '")}']`)
           .join(' ')} ELSE ARRAY[]::text[] END) AS c));
+      -- "Always" and not "origin": the tests that list the triggers of a table count only those of the migrations
+      EXECUTE format('ALTER TABLE public.%I ENABLE ALWAYS TRIGGER probe_note', t);
     END LOOP;
   END $$`,
 ]
