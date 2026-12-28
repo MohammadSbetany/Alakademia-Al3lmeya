@@ -2,6 +2,7 @@ import { beforeAll, expect, it } from 'vitest'
 import { hebronNow } from '@/lib/academics/calendar'
 import { db } from '@/lib/db'
 import { loadRecordable } from '@/lib/db/queries/attendance'
+import { existingLectures, maybeIncomplete, withAttendanceList } from '@/lib/db/queries/attendance-list'
 import {
   allOf, countMissing, countsByEnrollment, countsByStudent, endedLectures, lecturePage, lecturesWith, MISSING, SECTIONS,
   studentLectures, taughtBy,
@@ -120,4 +121,21 @@ it.each<[string, number, () => Promise<unknown>]>([
   const time = await median(run)
   console.log(`${what}: ${time.toFixed(1)} ms`)
   expect(time).toBeLessThan(limit)
+}, 60_000)
+
+// The rows of the lists that PostgreSQL builds, not the time: the same on a busy computer
+it('builds only the lists of lectures that can miss attendance, and finds the same ones', async () => {
+  const [{ candidates, all }] = await db.$queryRaw<{ candidates: number; all: number }[]>`
+    SELECT count(*) FILTER (WHERE ${maybeIncomplete(endedLectures(now))})::int AS candidates, count(*)::int AS all
+    FROM lectures l WHERE ${endedLectures(now)}`
+  const [{ missing }] = await db.$queryRaw<{ missing: number }[]>`
+    ${withAttendanceList(existingLectures(endedLectures(now)))}
+    SELECT count(*)::int AS missing FROM (
+      SELECT 1 FROM attendance_list GROUP BY lecture_id HAVING count(status) < count(*)
+    ) x`
+  expect(missing).toBeGreaterThan(100)
+  expect(await countMissing(db, now)).toBe(missing)
+  expect((await page({ where: endedLectures(now), states: MISSING })).total).toBe(missing)
+  expect(all).toBeGreaterThan(16_000)
+  expect(candidates).toBe(missing)
 }, 60_000)
