@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/Link'
 import type { ExamRow } from '@/lib/exams'
 import { fillText, formatDate, formatTime, messages } from '@/lib/i18n'
 import { examName, ExamState } from './ExamCard'
