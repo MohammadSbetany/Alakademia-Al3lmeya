@@ -43,7 +43,7 @@ export default async function QuestionReportsPage({ searchParams }: Props) {
     <>
       <Navigation user={user} />
       <FreshOnReturn stamp={randomUUID()} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+      <main className="page-3xl flex flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{t.title}</h1>
         <form
           // New fields after each change, because a <select> does not follow a new defaultValue

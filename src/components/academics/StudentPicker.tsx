@@ -31,7 +31,7 @@ export function StudentPicker({ classId, search, students, page, pages, selected
 
   return (
     <div className="flex flex-col gap-3">
-      <ActionForm action={searchStudentsAction} className="flex flex-col gap-2">
+      <ActionForm action={searchStudentsAction} className="flex max-w-xl flex-col gap-2">
         <input type="hidden" name="classId" value={classId} />
         <input type="hidden" name="page" value={page} />
         <Input key={search} label={texts.pages.studentSearch} name="search" type="search" defaultValue={search} />
@@ -70,7 +70,7 @@ export function StudentPicker({ classId, search, students, page, pages, selected
       )}
 
       {students.length === 0 && <p className="text-muted">{texts.new.nothingFound}</p>}
-      <ul className="flex flex-col gap-2">
+      <ul className="grid gap-2 sm:grid-cols-2">
         {students.map((student) => {
           const checked = selected.some((s) => s.id === student.id)
           const disabled = student.inClass || (full && !checked)

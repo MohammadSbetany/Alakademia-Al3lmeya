@@ -21,7 +21,7 @@ export function Decisions({ rows, page, pages }: Props) {
       {rows.length === 0 ? (
         <p className="text-muted">{messages.academics.new.nothingFound}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 lg:grid-cols-2">
           {rows.map((row) => (
             <li key={row.studentId} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
               <div>

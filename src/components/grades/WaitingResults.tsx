@@ -33,7 +33,7 @@ export function WaitingResults({ rows, page, pages }: Props) {
       {rows.length === 0 ? (
         <p className="text-muted">{messages.academics.new.nothingFound}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 lg:grid-cols-2">
           {rows.map((row) => (
             <Result key={`${row.enrollmentId} ${row.examId} ${row.key}`} row={row} onDecided={setSaved} />
           ))}

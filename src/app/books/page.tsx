@@ -21,13 +21,13 @@ export default async function MyBooksPage() {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
+      <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.myBooks}</h1>
         {groups.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{texts.empty}</p>}
         {groups.map(({ key, title, books }) => (
           <section key={key} className="flex flex-col gap-3">
             {title}
-            <ul className="flex flex-col gap-3">
+            <ul className="grid gap-3 lg:grid-cols-2">
               {books.map((book) => (
                 <Book key={book.subject} book={book} />
               ))}

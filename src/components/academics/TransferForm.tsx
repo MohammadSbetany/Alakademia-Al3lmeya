@@ -97,7 +97,7 @@ export function TransferForm({ studentId, shown }: Props) {
         </fieldset>
       )}
       <ErrorMessage>{change.error?.text}</ErrorMessage>
-      <Button type="submit" pending={change.pending}>
+      <Button type="submit" pending={change.pending} className="sm:self-start">
         {texts.new.transfer}
       </Button>
       <WarningDialog

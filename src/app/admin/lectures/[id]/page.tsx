@@ -31,7 +31,7 @@ export default async function AdminLecturePage({ params }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6">
+      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
         <div>
           <div className="-ms-3 flex flex-wrap">
             <TextLink href="/admin/lectures">{texts.new.toLectures}</TextLink>

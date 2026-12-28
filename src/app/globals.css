@@ -73,6 +73,30 @@
   background-repeat: no-repeat;
 }
 
+/* A page below the navigation, for example page-xl. Its title always starts under the logo, and nothing in it is wider than
+   the size in its name. A dialog keeps its own width */
+@utility page-* {
+  margin-inline: auto;
+  max-width: var(--container-5xl);
+
+  :where(& > :not(dialog)) {
+    max-width: --value(--container-*);
+  }
+}
+
+/* A long list of names with something short beside each. Two columns on a computer, read down and then across */
+@utility list-columns {
+  @media (width >= 64rem) {
+    columns: 2;
+    column-gap: 0;
+    column-rule: 1px solid var(--color-line);
+
+    & > * {
+      break-inside: avoid;
+    }
+  }
+}
+
 @layer base {
   html {
     color-scheme: light;

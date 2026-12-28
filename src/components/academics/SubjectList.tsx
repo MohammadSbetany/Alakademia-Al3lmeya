@@ -21,7 +21,7 @@ export function SubjectList({ subjects }: { subjects: SubjectRow[] }) {
       {subjects.length === 0 && (
         <p className="rounded-xl border border-line bg-surface p-5">{texts.new.noSubjects}</p>
       )}
-      <ul className="flex flex-col gap-3">
+      <ul className="grid gap-3 sm:grid-cols-2">
         {subjects.map((subject) => (
           <Subject key={subject.id} subject={subject} />
         ))}
@@ -44,7 +44,7 @@ function NewSubject() {
   }
 
   return (
-    <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+    <form ref={form} onSubmit={submit} noValidate className="flex max-w-xl flex-col gap-3 rounded-xl border border-line bg-surface p-4">
       <Input
         label={texts.pages.subjectName}
         required
@@ -54,7 +54,7 @@ function NewSubject() {
         onChange={(event) => setName(event.target.value)}
         error={change.error?.text}
       />
-      <Button type="submit" pending={change.pending}>
+      <Button type="submit" pending={change.pending} className="sm:self-start">
         {texts.new.addSubject}
       </Button>
     </form>

@@ -69,7 +69,7 @@ function SemesterSection({ semester: s }: { semester: Semester }) {
         )}
       </div>
       {s.subjects.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <ul className="grid gap-3 lg:grid-cols-2">
           {s.subjects.map((row, index) => (
             <Subject key={index} row={row} />
           ))}
@@ -108,7 +108,7 @@ export default async function StudentGradesPage() {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6">
+      <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.title}</h1>
         {empty && <p className="rounded-xl border border-line bg-surface p-5">{texts.none}</p>}
         {subjects.length > 0 && (

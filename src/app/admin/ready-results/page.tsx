@@ -59,7 +59,9 @@ export default async function ReadyResultsPage({ searchParams }: Props) {
           <p className="rounded-xl border border-line bg-surface p-5">{empty === 'NONE' ? texts.none : texts.noneFound}</p>
         )}
         <ResultsWatch marks={Object.fromEntries(exams.map((exam) => [exam.id, exam.mark]))} classId={filter.class}>
-          {exams.map((exam) => <ReadyExam key={`${href(page)} ${exam.id}`} exam={exam} classId={filter.class} />)}
+          <div className="grid gap-5 empty:hidden lg:grid-cols-2">
+            {exams.map((exam) => <ReadyExam key={`${href(page)} ${exam.id}`} exam={exam} classId={filter.class} />)}
+          </div>
         </ResultsWatch>
         <Pagination page={page} pages={pages} href={href} />
       </main>

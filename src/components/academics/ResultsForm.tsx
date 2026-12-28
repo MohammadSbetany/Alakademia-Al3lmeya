@@ -89,7 +89,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
             {texts.pages.selectPage}
           </Button>
         </div>
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 lg:grid-cols-2">
           {rows.map((row) => (
             <li key={row.membershipId} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
               <label className="flex min-h-11 cursor-pointer items-center gap-3">
@@ -133,7 +133,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
         <Pagination page={page} pages={pages} href={(number) => `/admin/classes/${classId}/results?page=${number}`} />
 
         <p>{fillText(texts.new.selected, { count: chosen.length })}</p>
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex max-w-xl flex-col gap-2">
           <legend className="font-bold">{texts.pages.yearResult}</legend>
           {(['PASSED', 'STAYED'] as const).map((value) => (
             <label
@@ -163,7 +163,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
             {texts.new.saved}
           </p>
         )}
-        <Button type="submit" pending={change.pending}>
+        <Button type="submit" pending={change.pending} className="sm:self-start">
           {texts.new.recordResult}
         </Button>
       </form>
