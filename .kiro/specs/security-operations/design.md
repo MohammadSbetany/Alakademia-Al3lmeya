@@ -468,3 +468,41 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 | 2 | Is the alarm address secret? | No. It says one word, and many free services cannot send a secret |
 | 3 | Encrypt the books in the backup? | Yes, the same way as the database, so there is only one way to restore |
 | 4 | Should the site run the backup itself? | No. It would need the address of the backup role, the storage and `pg_dump` inside the site |
+
+## 17. The weight of the pages
+
+Most students and teachers use cheap phones on mobile data. `npm run measure:pages` (`scripts/measure-pages.ts`, how to run it: `docs/deployment.md`) opens every page of the three roles in a browser of 360 px with a processor that is four times slower and 1.6 Mbps, once with an empty cache and once again, and prints one table: the bytes as sent (HTML, JavaScript, CSS, fonts), the requests, the time until the page can be used (`data-loading` is gone, and the title, the first question or the page of the book is shown), the longest task and the layout shift. Its academy is the development seed, the class of the phone tests with 30 students, and a running exam with 50 long questions.
+
+**Measured on 2026-12-28** (built site, 95 pages, one computer with 10 cores that other work used too; kB as sent with gzip, times with 1.6 Mbps):
+
+| Page | First visit: HTML | JavaScript | Fonts | All | Requests | Usable after | Again: all | Usable after |
+|------|------|------|------|------|------|------|------|------|
+| Login | 5 kB | 190 kB | 147 kB | 352 kB | 17 | 2.2 s | 5 kB | 0.3 s |
+| Main page of a student | 9 kB | 194 kB | 147 kB | 360 kB | 17 | 2.3 s | 9 kB | 0.3 s |
+| Main page of a teacher | 9 kB | 185 kB | 147 kB | 350 kB | 16 | 2.2 s | 9 kB | 0.3 s |
+| Main page of admin | 13 kB | 185 kB | 147 kB | 355 kB | 16 | 2.2 s | 13 kB | 0.3 s |
+| Running exam, 50 questions | 5 kB | 201 kB | 147 kB | 364 kB | 18 | 2.5 s | 8 kB | 0.5 s |
+| Book reader | 7 kB | 755 kB | 147 kB | 924 kB | 25 | 5.5 s | 12 kB | 0.5 s |
+| Answers of an exam (admin) | 8 kB | 754 kB | 147 kB | 972 kB | 22 | 2.3 s | 61 kB | 0.4 s |
+| Exam of admin, 50 questions | 22 kB | 210 kB | 147 kB | 390 kB | 19 | 2.5 s | 22 kB | 0.6 s |
+
+What the table says:
+
+- **All pages weigh nearly the same.** 92 of the 95 pages need 347 to 390 kB on the first visit and 6 to 22 kB (one request, the HTML) on every later one. The first visit is 135 kB of Next.js and React, about 50 kB of the site (half of it is the file of the Arabic texts, 25 kB, which every page loads whole), 5 to 20 kB of the page, 8.5 kB of styles, and 147 kB of fonts: two files of IBM Plex Sans Arabic, both loaded before the text. The phone keeps all of them (built files and fonts for a year), so a later visit sends only the HTML.
+- **Only the PDF reader is heavy:** 550 kB more (152 kB for pdf.js and 394 kB for its worker), on the page of a book, of one file of a book and of the answers of an exam. It is loaded only there, and only when the reader opens, and it is kept.
+- **The processor has little to do:** the longest task is about 100 ms with the slow processor (290 ms on the exam page of admin with 50 questions).
+- **The pages do not jump**, with two exceptions that stay: the sheets to print (0.13 on the first visit only, when the font arrives) and the main page of admin (0.065, when the list under "ما ينتظرك الآن" arrives). The page of a running exam of staff jumped by 113 px when the buttons of its link came (0.048); the server now keeps their place (0.001).
+
+**Limits that a later change must keep** (`tests/integration/built-page-weight.test.ts`, from the files of the build, without a browser):
+
+1. The JavaScript of the first visit of `/login`, `/student/dashboard` and `/exams/[id]/attempt` stays under 215 kB as sent (today 186, 191 and 196 kB without the headers).
+2. No page names a file over 300 kB in its HTML. So pdf.js, and every large library after it, is loaded with `import()` where it is needed.
+3. The styles are one file under 12 kB.
+
+Not built, each with its gain:
+
+| Idea | Gain | Why not now |
+|------|------|-------------|
+| Fonts with only the signs that the site uses | 31 to 52 kB of 147 kB, once for each phone | The licence allows a changed font only under another name ("Plex" is reserved), and it needs a tool outside the project. A decision of the owner |
+| Each page loads only its own texts | up to 25 kB of 190 kB, once after each new version | `getMessage()` turns a key of the server into a text in the browser, so about 100 Client Components would need another way to get their texts |
+| The server draws the pages of a book as pictures | 550 kB on the first visit of the reader | Another design of the reader (books-library §8) |

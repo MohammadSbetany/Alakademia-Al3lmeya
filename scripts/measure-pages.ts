@@ -1,4 +1,4 @@
-// How heavy is each page for a cheap, old phone on mobile data? (security-operations, design §15.4)
+// How heavy is each page for a cheap, old phone on mobile data? (security-operations, design §17)
 // A browser of 360 px with a processor that is four times slower and a slow connection opens every page of the three roles,
 // once with an empty cache and once again. How to run it and to read the table: docs/deployment.md, "The weight of the pages"
 import { randomBytes } from 'node:crypto'
@@ -222,7 +222,7 @@ async function logIn(context: BrowserContext, address: string, { phoneNumber, id
 
 async function measureAll(address: string, academy: Academy, network: keyof typeof NETWORKS, only: string): Promise<Row[]> {
   const visits = PAGES.flatMap((row) => visitsOf(row, academy).map((visit) => ({ ...visit, folder: row.folder })))
-    .filter(({ folder }) => folder.includes(only))
+    .filter(({ folder }) => only.split(',').some((text) => folder.includes(text)))
   const rows: Row[] = []
   const browser = await chromium.launch()
   try {
@@ -286,7 +286,7 @@ function printTable(rows: Row[]): void {
 
 const USAGE = `Usage: npm run measure:pages -- [--network=4g] [--only=text] [--port=0] [--json=file]
   --network  4g: 1.6 Mbps, an answer after 150 ms. 3g: 0.4 Mbps, an answer after 400 ms
-  --only     only the pages with this text in the folder of their page.tsx, for example student/ or login
+  --only     only the pages with one of these texts in the folder of their page.tsx, for example student/,login
   --port     the port of the site of this run. Without it a free one
   --json     also writes every number into this file, to compare two runs`
 

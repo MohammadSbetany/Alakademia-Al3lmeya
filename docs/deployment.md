@@ -574,6 +574,27 @@ Each line starts with `ok` or `WRONG`, with the time that half of the tries need
 | `stopped after …`, then `Failed: P2028` | The site itself ended a page or a change that took too long. The computer was very busy, or the server is much too slow |
 | `WRONG` at a "release" | The grades are saved first, so nothing is lost: admin only waits longer. Over 20 seconds: release fewer offerings at once |
 
+### The weight of the pages
+
+**After a larger change of the pages, and when students say that the site is slow on their phones.** The command opens every page of the three roles in a browser as wide as a phone, with a processor that is four times slower and a connection of 1.6 Mbps, once with an empty cache and once again. It takes about 15 minutes and needs the built site (`npm run build`) and the browser of the tests (`npx playwright install chromium`). The steps are those above, with this command in step 3:
+
+```bash
+export MEASURE_DATABASE_URL
+npm run measure:pages
+```
+
+It prints one table, the heaviest page first. `npm run measure:pages -- --only=login,student/` measures only some pages, `--network=3g` uses 0.4 Mbps, and `--json=file` also saves the numbers to compare two runs.
+
+| You see | What it means |
+| --- | --- |
+| `all` near 350 kB, `again` under 25 kB | Normal: the first visit loads the code and the fonts once, later visits only the page itself |
+| `JS` over 215 kB on a page without a book | Something large is loaded on a page that does not need it. Ask the developer: `tests/integration/built-page-weight.test.ts` then fails too |
+| `usable` much longer than on the day of the last measurement, with the same kB | The computer was busy (`NOTE: the computer was busy`). The kB are right, measure the times again later |
+| `shift` over 0.1 | The page jumps while it loads. Ask the developer |
+| `Not measured, because the page was not ready` | The page did not open in 90 seconds, or it has no title. Open it by hand |
+
+It measures a browser on this computer, not a real phone: a real phone, its browser and the mobile network stay the test of the owner ([phone-test.md](phone-test.md)).
+
 ### Many students in one place
 
 In a school or on the Wi-Fi of the academy, all students have one address. Measured with 500 students, one address and the normal limits, on a developer's computer: all could log in within 45 seconds, start, save and submit. The site counts a student who is logged in alone, not with the address. Two things can still stop them:
