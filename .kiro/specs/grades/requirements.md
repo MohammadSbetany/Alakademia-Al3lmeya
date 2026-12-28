@@ -8,7 +8,7 @@ This specification covers the grades of الأكاديمية العلمية لل
 
 It builds on `foundation-auth` (sessions, permission checks, audit log), `academic-structure` (enrollments, repeats, year result, placement, warnings) and `lectures-attendance` (form of the recording page).
 
-**References:** "FA 14.16", "AS 1.1" and "LA 7.9" are criteria of `foundation-auth`, `academic-structure` and `lectures-attendance`. W1 to W45 are the warnings of earlier specs. A number without letters is in this document.
+**References:** "FA 14.16", "AS 1.1" and "LA 7.9" are criteria of `foundation-auth`, `academic-structure` and `lectures-attendance`. W1 to W45 are the warnings of earlier specs, and W55 is one of `academic-structure`. A number without letters is in this document.
 
 **Owned by other specs**
 
@@ -54,13 +54,14 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 |------|-----------|------|
 | W46 | Grades are released while the percentages do not total 100% | مجموع النسب [total]% وليس 100%. ستكون العلامة النهائية من [total]. |
 | W47 | Grades are released while some students have a part without a grade | تنقص علامات بعض الطلاب، ولن تصدر علاماتهم النهائية الآن. عدد الطلاب: [count]. |
-| W48 | Grades are released before the results of an exam that is a part | لم تصدر نتائج هذا الامتحان بعد: [exam]. |
+| W48 | Grades are released before the results of a published exam that is a part | لم تصدر نتائج هذا الامتحان بعد: [exam]. |
 | W49 | A change affects grades that students already see | ستتغير علامات يراها الطلاب. عدد الطلاب: [count]. |
 | W50 | A change moves final grades across the pass mark | ستتغير النتيجة في المادة بين "ناجح" و"لم ينجح". عدد الطلاب: [count]. |
 | W51 | A change makes final grades partial | ستصبح علامات نهائية صادرة علامات جزئية. عدد الطلاب: [count]. |
 | W52 | A change affects a final grade of a student whose main class already has a year result | سُجّلت نتيجة السنة: [label]. لن تتغير مع هذا التغيير. |
 | W53 | Admin records a year result while a subject of that year has no final grade | لم تصدر كل علامات الطالب في هذه السنة: [subjects]. |
 | W54 | Admin records لم ينجح for a student without a failed subject, or a result of single subjects that differs from their grades | هذه النتيجة لا توافق علامات الطالب الصادرة. |
+| W56 | Grades are released while an exam that is a part is still a draft, for example because it was on paper (3.5) | هذا الامتحان مسودة ولم يُنشر في الموقع: [exam]. إذا كان ورقيًا فتابع، وستُحتسب علاماته المحفوظة. اترك المسودة كما هي، لأن إلغاءها يُخرج نسبة الامتحان من العلامة. |
 
 1.3 WHEN the changed grades belong to several students, THE system SHALL show admin the old and new subject grade of each of them in the same dialog
 
@@ -203,7 +204,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 6.3 THE system SHALL treat a student as ready when the enrollment did not end early and every part has a grade
 
-6.4 WHEN admin releases an offering, THE system SHALL release the grades of all ready students, except those whom admin takes out, and show warnings W46 to W48 where they apply
+6.4 WHEN admin releases an offering, THE system SHALL release the grades of all ready students, except those whom admin takes out, and show warnings W46 to W48 and W56 where they apply
 
 6.5 THE page SHALL show the name of each student who is not ready with the missing parts
 
@@ -287,9 +288,9 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 9.5 THE system SHALL calculate the semester grade as the average of its subjects with equal weight, and the year grade as 50% semester 1 and 50% semester 2
 
-9.6 WHILE a subject of a semester has no final grade or is left out, THE system SHALL show the average of the final grades so far with "علامة جزئية (المواد المحسوبة: [count] من [total])", or no number when there is no final grade yet
+9.6 WHILE a subject of a semester has no final grade or is left out, THE system SHALL show the average of the final grades so far with "علامة جزئية (المواد المحسوبة: [count] من [total])"; WHEN there is no final grade yet, THE system SHALL show no number and not the word "علامة جزئية", and the student SHALL see "لم تصدر العلامة بعد" in its place
 
-9.7 THE system SHALL treat a study year as finished when the latest year result of the student for it is ناجح, all its subjects have a final grade and none is left out; until then it SHALL show the average of its semester grades so far with "علامة جزئية"
+9.7 THE system SHALL treat a study year as finished when the latest year result of the student for it is ناجح, all its subjects have a final grade and none is left out; until then it SHALL show the average of its semester grades so far with "علامة جزئية", and before the first final grade the same as in 9.6
 
 9.8 WHEN a finished study year has subjects of only one semester, for example because the site started in the middle of the year, THE system SHALL use the grade of that semester as the year grade and show beside it "محسوبة من [semester] فقط"
 

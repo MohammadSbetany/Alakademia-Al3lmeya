@@ -365,7 +365,7 @@ test('the next year, the year results and the move', async ({ browser }) => {
     await setNextClass(page, THIRD_MORNING)
     await look(page, 'next-class')
     // The draft of the midterm that was on paper is still there
-    await releaseGrades(page, [TAFSIR], [`لم تصدر نتائج هذا الامتحان بعد: ${e.type.MIDTERM}`])
+    await releaseGrades(page, [TAFSIR], [fillText(messages.warning.W56, { exam: e.type.MIDTERM })])
     await look(page, 'released-year')
     await go(page)
     await look(page, 'admin-after-year')

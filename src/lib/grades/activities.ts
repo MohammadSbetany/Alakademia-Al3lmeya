@@ -14,14 +14,15 @@ import { ACTIVITIES, worth, type EnrollmentFact } from './subject'
 
 /**
  * One field. `key`: the exact grade out of the percentage of today, for example '17/1', so a grade that was only scaled is no
- * change. Null: no grade. `text`: exact if 2 decimals are enough, otherwise rounded as everywhere
+ * change. Null: no grade. `text`: exact if 2 decimals are enough, because a person changes it. Otherwise, and when the grade is
+ * released and there is no field, rounded as everywhere (5.5)
  */
 export function activitiesField(e: EnrollmentFact): { key: string | null; text: string } {
   const entered = e.entered.get(ACTIVITIES)
   const percentage = e.offering.activities
   if (!entered?.value || compare(percentage, ZERO) === 0) return { key: null, text: '' }
   const now = worth({ points: entered.value, total: entered.outOf }, percentage)
-  return { key: keyOf(now), text: 100n % now.d === 0n ? hundredths(now) : gradeText(now, percentage) }
+  return { key: keyOf(now), text: !e.releasedAt && 100n % now.d === 0n ? hundredths(now) : gradeText(now, percentage) }
 }
 
 export type ActivitiesInput = {

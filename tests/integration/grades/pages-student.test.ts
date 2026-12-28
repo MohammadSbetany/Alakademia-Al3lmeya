@@ -27,6 +27,8 @@ async function page(student: Pick<Student, 'id'>) {
   return renderToStaticMarkup(await GradesPage())
 }
 
+const noAverage = (label: string) => new RegExp(`${label}: <span[^>]*>${texts.partNone}</span>`)
+
 const recite = (s: School, student: Student, semester: 'FIRST' | 'SECOND', result: 'PASSED' | 'NOT_PASSED', more = {}) =>
   db.semesterRecitation.create({
     data: {
@@ -71,8 +73,11 @@ describe('"علاماتي"', () => {
     expect(body.indexOf(semesters.SECOND)).toBeLessThan(body.indexOf(semesters.FIRST))
     expect(body.indexOf(semesters.SECOND)).toBeGreaterThan(-1)
     expect(body).toContain(texts.overallLater)
-    expect(body).toContain('علامة جزئية (المواد المحسوبة: 0 من 1)') // Semester 2, without a number (9.6)
-    expect(body.split(texts.semesterGrade)).toHaveLength(2)
+    // Semester 2 has no final grade yet: words, and nothing that looks like a grade of zero (9.6)
+    const second = body.slice(body.indexOf(semesters.SECOND), body.indexOf(semesters.FIRST))
+    expect(second).toMatch(noAverage(texts.semesterGrade))
+    expect(body).not.toContain('المواد المحسوبة: 0')
+    expect(body).toContain(`${texts.semesterGrade}: <bdi`) // Semester 1
     expect(body).toContain('15 من 20') // The activities of a
     expect(body).toContain(texts.notSubmitted) // b: nothing submitted
     expect(body).toContain(texts.passed)
@@ -83,6 +88,21 @@ describe('"علاماتي"', () => {
     expect(body).not.toContain(me.e['a@1'])
     expect(body).not.toContain(s.exams['a@1'].final)
     expect(findSecrets(body)).toEqual([])
+  })
+
+  it('has no number and no "partial" for the year and the semester before the first final grade (9.6, 9.7)', async () => {
+    const own = await gradeSchool(1, ['a@1'])
+    const [student] = own.students
+    vi.setSystemTime(new Date('2026-10-01T09:00:00Z')) // Before the first exam
+    const before = await page(student)
+    expect(before).toContain(texts.none)
+    // The activities are entered, but not released: the page stays the same (14.5)
+    await enter(own, student.e['a@1'], ACTIVITIES, '15')
+    for (const body of [before, await page(student)]) {
+      expect(body).toMatch(noAverage(texts.yearGrade))
+      expect(body).toMatch(noAverage(texts.semesterGrade))
+      expect(body).not.toContain(texts.partialAverage)
+    }
   })
 
   it('does not show a cancelled recitation, and shows one without a grade in that semester', async () => {

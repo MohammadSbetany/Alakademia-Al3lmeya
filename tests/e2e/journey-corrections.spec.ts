@@ -192,7 +192,7 @@ test('a question is corrected and a grade is changed after the release', async (
     await openOffering(page, CLASS_A, FIQH)
     await enterGrade(page, omar, e.type.FINAL, '20')
     await enterGrade(page, reem, e.type.FINAL, '30')
-    await releaseGrades(page, [FIQH], [fillText(w.W48, { exam: e.type.FINAL })])
+    await releaseGrades(page, [FIQH], [fillText(w.W56, { exam: e.type.FINAL })])
   })
   await visit(browser, reem, async (page) => {
     await go(page, g.title)

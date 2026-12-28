@@ -304,7 +304,7 @@ describe('the texts of grades', () => {
 
   it('has every warning under its code', () => {
     const rows = [...requirements.matchAll(/^\| (W\d+) \| .+ \| (.+) \|$/gm)]
-    expect(rows.map(([, code]) => code)).toEqual(['W46', 'W47', 'W48', 'W49', 'W50', 'W51', 'W52', 'W53', 'W54'])
+    expect(rows.map(([, code]) => code)).toEqual(['W46', 'W47', 'W48', 'W49', 'W50', 'W51', 'W52', 'W53', 'W54', 'W56'])
     expect(messages.warning).toMatchObject(
       Object.fromEntries(rows.map(([, code, value]) => [code, value.replace(/\[([\w:]+)\]/g, '{$1}')]))
     )

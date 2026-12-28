@@ -233,7 +233,7 @@ export const releaseGrades: Op<{ offerings: { offeringId: string; ready: string[
     return { success: true, data: { released: chosen.length } }
   }, null)
 
-/** W46 to W48, one group for each offering, so admin sees which one it is. `facts`: everybody without a release */
+/** W46 to W48 and W56, one group for each offering, so admin sees which one it is. `facts`: everybody without a release */
 function releaseWarnings(chosen: EnrollmentFact[], facts: EnrollmentFact[]): WarningGroup[] {
   const offerings = [...new Map(chosen.map(({ offering }) => [offering.id, offering])).values()]
   return offerings.sort((a, b) => (a.id < b.id ? -1 : 1)).flatMap((o) => {
@@ -245,7 +245,9 @@ function releaseWarnings(chosen: EnrollmentFact[], facts: EnrollmentFact[]): War
     if (!equal(total, whole(100))) warnings.push({ code: 'W46', params: { total: hundredths(total) } })
     if (notReady > 0) warnings.push({ code: 'W47', params: { count: notReady } })
     for (const p of parts) {
-      if (p.exam && !p.exam.released) warnings.push({ code: 'W48', params: { exam: partName(p), subject: o.subject } })
+      if (!p.exam || p.exam.released) continue
+      // Nobody can take a draft, so there are no results to wait for: often the exam was on paper
+      warnings.push({ code: p.exam.published ? 'W48' : 'W56', params: { exam: partName(p), subject: o.subject } })
     }
     // Two offerings can have the same subject. Then their classes tell which one it is
     const classes = [...new Set(students.map((e) => e.className))].sort().join(messages.ui.listSeparator)
