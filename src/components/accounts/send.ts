@@ -1,12 +1,12 @@
 import { unstable_rethrow } from 'next/navigation'
 import { failureKey } from '@/components/connection/patient-fetch'
-import type { AccountResult } from '@/lib/accounts'
+import type { AccountError, SaveResult } from '@/lib/accounts'
 
 /**
  * Without a connection there is no answer, and the page would crash.
  * This way the form or dialog stays open with what was typed, so admin can try again.
  */
-export async function send<T>(action: () => Promise<AccountResult<T>>): Promise<AccountResult<T>> {
+export async function send<R extends SaveResult<unknown>>(action: () => Promise<R>): Promise<R | AccountError> {
   try {
     return await action()
   } catch (error) {

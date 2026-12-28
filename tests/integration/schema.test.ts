@@ -361,6 +361,7 @@ const EXPECTED_COLUMNS = {
     `created_at: ${TIMESTAMP}`,
     `closed_at: ${TIMESTAMP}, nullable`,
     'closed_by_id: uuid, nullable',
+    'exam_id: uuid, nullable',
   ],
   exam_attempts: [
     'id: uuid',
@@ -584,7 +585,7 @@ const EXPECTED_INDEXES = [
   'question_reports (id) primary key',
   'question_reports (question_id)',
   'question_reports (student_id, day)',
-  'question_reports (student_id, question_id, version) unique',
+  'question_reports (student_id, question_id, version, exam_id) unique',
   'question_versions (exact_key)',
   'question_versions (question_id, number) primary key',
   'questions (id) primary key',
@@ -703,6 +704,7 @@ const EXPECTED_FOREIGN_KEYS = [
   'question_imports: FOREIGN KEY (created_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'question_imports: FOREIGN KEY (subject_id) REFERENCES subjects(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'question_reports: FOREIGN KEY (closed_by_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
+  'question_reports: FOREIGN KEY (exam_id) REFERENCES exams(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'question_reports: FOREIGN KEY (question_id, version) REFERENCES question_versions(question_id, number) ON UPDATE CASCADE ON DELETE RESTRICT',
   'question_reports: FOREIGN KEY (student_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT',
   'question_versions: FOREIGN KEY (only_for_exam_id) REFERENCES exams(id) ON UPDATE CASCADE ON DELETE RESTRICT',
@@ -957,10 +959,10 @@ describe('the schema rules', () => {
     expect(await db.user.count({ where: { id } })).toBe(1)
   })
 
-  it('has the two triggers on the users, switched on', async () => {
+  it('has the three triggers on the users, switched on', async () => {
     const triggers = await db.$queryRaw<{ name: string }[]>`
       SELECT tgname::text AS name FROM pg_trigger WHERE tgrelid = 'users'::regclass AND NOT tgisinternal AND tgenabled = 'O' ORDER BY 1`
-    expect(triggers.map(({ name }) => name)).toEqual(['refuse_delete', 'refuse_truncate'])
+    expect(triggers.map(({ name }) => name)).toEqual(['refuse_delete', 'refuse_new_role', 'refuse_truncate'])
   })
 
   // The adapter shifts every date when the connection does not use UTC

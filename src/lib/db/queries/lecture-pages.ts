@@ -1,7 +1,7 @@
 import { Prisma, type PrismaClient } from '@/generated/prisma/client'
 import type { AttendanceStatus, Semester } from '@/generated/prisma/enums'
 import type { Day, Now, Slot } from '@/lib/academics/calendar'
-import { existingLectures, maybeIncomplete, withAttendanceList } from './attendance-list'
+import { existingLectures, withAttendanceList, withOpenLists } from './attendance-list'
 import { LECTURE, SLOT, type LectureRow } from './lectures'
 import { range, toPage, type Page } from './pages'
 
@@ -61,6 +61,10 @@ export const SECTIONS = {
   PAST: (today: Day) => Prisma.sql`l.day < ${today}::date`,
 }
 
+/** For the main pages: every lecture of today, and later ones only when they take place */
+export const fromToday = (today: Day) =>
+  Prisma.sql`(l.day >= ${today}::date AND (l.day = ${today}::date OR l.status = 'SCHEDULED'))`
+
 /** 8.3, together with the states of MISSING */
 export const endedLectures = (now: Now) => Prisma.sql`l.status = 'SCHEDULED' AND ${ended(now)}`
 
@@ -83,19 +87,18 @@ export type LectureItem = LectureRow & {
   outside: boolean
 }
 
-/** Only the lectures that can have one of these states, so that not every list of all years is counted */
+/** Only the lectures that can have one of these states, so that not all years are looked at for every state */
 function withStates(where: Prisma.Sql, states: LectureState[], now: Now): Prisma.Sql {
   const possible = states.map((state) => {
     if (state === 'CANCELLED' || state === 'MISTAKE') return Prisma.sql`l.status = ${state}::"LectureStatus"`
     return Prisma.sql`l.status = 'SCHEDULED' AND ${state === 'NOT_STARTED' ? Prisma.sql`NOT ` : Prisma.empty}${started(now)}`
   })
-  const found = allOf([where, Prisma.sql`(${Prisma.join(possible, ' OR ')})`])
-  return states.every((state) => MISSING.includes(state)) ? maybeIncomplete(found) : found
+  return allOf([where, Prisma.sql`(${Prisma.join(possible, ' OR ')})`])
 }
 
 /**
  * One page of lectures with their state. Without `states` the page is chosen first, and only its 20 lists
- * are counted. With `states` every lecture that can have one of them is counted.
+ * are counted. With `states` every lecture that can have one of them is looked at, most of them without their list.
  */
 export async function lecturePage(
   tx: Tx,
@@ -107,46 +110,50 @@ export async function lecturePage(
   const total = states
     ? Prisma.sql`SELECT count(*) FROM shown`
     : Prisma.sql`SELECT count(*) FROM lectures l WHERE ${where}`
-  const chosen = states
-    ? existingLectures(withStates(where, states, now))
-    : Prisma.sql`${existingLectures(where)} ${sorted} ${range(page, total)}`
+  const lists = states
+    ? withOpenLists(withStates(where, states, now))
+    : withAttendanceList(Prisma.sql`${existingLectures(where)} ${sorted} ${range(page, total)}`)
   const rows = await tx.$queryRaw<(LectureItem & { total: number })[]>`
-    ${withAttendanceList(chosen)},
+    ${lists},
     counts AS (
-      SELECT lecture_id, count(*) AS listed, count(status) AS recorded FROM attendance_list GROUP BY lecture_id
+      SELECT w.lecture_id, count(a.lecture_id) AS listed, count(a.status) AS recorded
+      FROM wanted w LEFT JOIN attendance_list a USING (lecture_id) GROUP BY w.lecture_id
+      ${states ? Prisma.sql`UNION ALL SELECT lecture_id, recorded, recorded FROM settled` : Prisma.empty}
     ),
     states AS (
       SELECT l.id, CASE
         WHEN l.status = 'CANCELLED' THEN 'CANCELLED'
         WHEN l.status = 'MISTAKE' THEN 'MISTAKE'
         WHEN NOT ${started(now)} THEN 'NOT_STARTED'
-        WHEN c.listed IS NULL THEN 'NO_STUDENTS'
+        WHEN c.listed = 0 THEN 'NO_STUDENTS'
         WHEN c.recorded = 0 THEN 'NOT_RECORDED'
         WHEN c.recorded < c.listed THEN 'PARTLY'
         ELSE 'RECORDED' END AS state
-      FROM wanted w JOIN lectures l ON l.id = w.lecture_id LEFT JOIN counts c ON c.lecture_id = l.id
+      FROM counts c JOIN lectures l ON l.id = c.lecture_id
     ),
-    shown AS (SELECT * FROM states ${states ? Prisma.sql`WHERE state = ANY(${states})` : Prisma.empty})
-    SELECT ${LECTURE}, shown.state, s.name AS subject, o.semester::text AS semester, (${total})::int AS total,
+    shown AS (SELECT * FROM states ${states ? Prisma.sql`WHERE state = ANY(${states})` : Prisma.empty}),
+    -- Before the names, or a late page would look them up for every lecture that it skips
+    cut AS (SELECT l.id, shown.state FROM shown JOIN lectures l USING (id) ${sorted} ${states ? range(page, total) : Prisma.empty})
+    SELECT ${LECTURE}, cut.state, s.name AS subject, o.semester::text AS semester, (${total})::int AS total,
       l.day NOT BETWEEN CASE o.semester WHEN 'FIRST' THEN y.semester1_start ELSE y.semester2_start END
         AND CASE o.semester WHEN 'FIRST' THEN y.semester1_end ELSE y.semester2_end END AS outside,
       ARRAY(SELECT c.name FROM class_subjects cs JOIN classes c ON c.id = cs.class_id
         WHERE cs.offering_id = o.id AND cs.removed_at IS NULL ORDER BY c.name) AS classes,
       ARRAY(SELECT u.full_name FROM teacher_assignments a JOIN users u ON u.id = a.teacher_id
         WHERE a.offering_id = o.id AND a.ended_on IS NULL ORDER BY u.full_name) AS teachers
-    FROM shown
-    JOIN lectures l ON l.id = shown.id
+    FROM cut
+    JOIN lectures l ON l.id = cut.id
     JOIN offerings o ON o.id = l.offering_id
     JOIN subjects s ON s.id = o.subject_id
     JOIN academic_years y ON y.id = o.academic_year_id
-    ${sorted} ${states ? range(page, total) : Prisma.empty}`
+    ${sorted}`
   return toPage(rows, page)
 }
 
 /** 8.3: the number for the dashboard. The list itself comes from lecturePage() with the same condition */
 export async function countMissing(tx: Tx, now: Now): Promise<number> {
   const [{ count }] = await tx.$queryRaw<{ count: number }[]>`
-    ${withAttendanceList(existingLectures(maybeIncomplete(endedLectures(now))))}
+    ${withOpenLists(endedLectures(now))}
     SELECT count(*)::int AS count FROM (
       SELECT 1 FROM attendance_list GROUP BY lecture_id HAVING count(status) < count(*)
     ) AS missing`
@@ -240,23 +247,25 @@ export type StudentLecture = Slot & {
 
 /**
  * Requirement 10. `part`: the lectures that have not ended, from the nearest, or the ended ones by class and subject.
+ * 'SOON' is 'NEXT' with fromToday(), for the main page.
  * A student whose enrollment ended sees only what was added to the site until the last day, and what was recorded (10.6).
  */
 export async function studentLectures(
   tx: Tx,
   studentId: string,
-  { part, page, classId, offeringId }: { part: 'NEXT' | 'ENDED'; page: number; classId?: string; offeringId?: string },
+  { part, page, classId, offeringId }: { part: 'NEXT' | 'SOON' | 'ENDED'; page: number; classId?: string; offeringId?: string },
   now: Now
 ): Promise<Page<StudentLecture>> {
   const where = allOf([
     Prisma.sql`l.status <> 'MISTAKE'`,
     Prisma.sql`l.offering_id IN (SELECT e.offering_id FROM enrollments e WHERE e.student_id = ${studentId}::uuid)`,
     lecturesWith({ offeringId }),
-    part === 'NEXT' ? Prisma.sql`NOT ${ended(now)}` : ended(now),
+    part === 'ENDED' ? ended(now) : Prisma.sql`NOT ${ended(now)}`,
+    ...(part === 'SOON' ? [fromToday(now.day)] : []),
   ])
-  const order = part === 'NEXT'
-    ? Prisma.sql`v.day, v.start_time, v.id`
-    : Prisma.sql`y.start_date DESC, c.name, c.id, o.semester DESC, s.name, o.id, v.day DESC, v.start_time DESC, v.id`
+  const order = part === 'ENDED'
+    ? Prisma.sql`y.start_date DESC, c.name, c.id, o.semester DESC, s.name, o.id, v.day DESC, v.start_time DESC, v.id`
+    : Prisma.sql`v.day, v.start_time, v.id`
   const rows = await tx.$queryRaw<(StudentLecture & { total: number })[]>`
     ${withAttendanceList(existingLectures(where), studentId)},
     visible AS (

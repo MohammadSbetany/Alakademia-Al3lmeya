@@ -46,7 +46,7 @@ async function student(world: World, { idNumber, ...person }: Account): Promise<
   if (!(await find())) {
     const admin = { id: world.people.admin.id, ipAddress: null }
     const outcome = await createAccount(admin, { ...person, role: 'STUDENT', idNumber })
-    if (!outcome.success) throw new SeedError(outcome.error)
+    if (!outcome.success) throw new SeedError('error' in outcome ? outcome.error : 'warnings')
   }
   return { id: (await find())!.id, role: 'STUDENT' }
 }

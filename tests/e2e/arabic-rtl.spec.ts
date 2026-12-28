@@ -54,6 +54,34 @@ test('a dashboard and the page for a role that is not allowed', async ({ page })
   await expectArabicLayout(page)
 })
 
+test('the bar of a student has five links on one line each, and none is cut at 200% (grades 12.1)', async ({ page, viewport }) => {
+  test.skip(viewport!.width >= 640, 'only phones have the bar')
+  await logIn(page, STUDENT)
+  // The header of a computer has more links in the same list
+  const links = page.locator('[data-bottom-nav] a:visible')
+  const lines = () =>
+    links.evaluateAll((all) => all.map((link) => {
+      const text = document.createRange()
+      text.selectNodeContents(link)
+      const [box, words] = [link.getBoundingClientRect(), text.getBoundingClientRect()]
+      const rows = new Set([...text.getClientRects()].map(({ top }) => Math.round(top)))
+      return { rows: rows.size, inside: words.left >= box.left - 1 && words.right <= box.right + 1 }
+    }))
+  await expect(links).toHaveCount(5)
+  expect(await lines()).toEqual(Array(5).fill({ rows: 1, inside: true }))
+
+  // A zoom of 200% is a page with half the width
+  await page.setViewportSize({ width: 180, height: 320 })
+  await expect(page.locator('[data-bottom-nav]')).toHaveCSS('position', 'static')
+  expect((await lines()).every(({ inside }) => inside)).toBe(true)
+  await expectArabicLayout(page)
+
+  const grades = links.filter({ hasText: messages.grades.title })
+  await grades.click()
+  await expect(page).toHaveURL('/student/grades')
+  await expect(grades).toHaveAttribute('aria-current', 'page')
+})
+
 test('the bar of links is as high as globals.css says, so a save bar stands above it', async ({ page, viewport }) => {
   test.skip(viewport!.width >= 640, 'only phones have the bar')
   for (const person of [ADMIN, TEACHER, STUDENT]) {

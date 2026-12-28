@@ -381,7 +381,7 @@ It SHALL show only what was saved, no names, and nothing when no student is in o
 
 #### Acceptance Criteria
 
-12.1 THE system SHALL provide a page "علاماتي", linked from the student dashboard, with the overall grade, and below it each study year and semester, newest first, with its grade, subjects and semester recitation
+12.1 THE system SHALL provide a page "علاماتي", linked from the student dashboard and from the bar of links on every student page (the bar has five places, so "موادي الحالية" is only on the dashboard), with the overall grade, and below it each study year and semester, newest first, with its grade, subjects and semester recitation
 
 12.2 THE system SHALL show for each subject its parts with grade and percentage. A part without a grade SHALL show "لم تصدر العلامة بعد"
 

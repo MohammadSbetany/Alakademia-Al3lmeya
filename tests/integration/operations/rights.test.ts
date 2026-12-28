@@ -15,7 +15,7 @@ const REMOVE = 'SELECT INSERT UPDATE DELETE'
  */
 const APP_RIGHTS: Record<string, string> = {
   _prisma_migrations: READ,
-  academic_years: CHANGE,
+  academic_years: REMOVE, // As classes and subjects: only while no row points to it. The trigger refuse_delete checks it
   answer_keys: ADD,
   attendance: CHANGE,
   attendance_values: ADD,
@@ -27,7 +27,7 @@ const APP_RIGHTS: Record<string, string> = {
   book_uploads: REMOVE,
   class_memberships: CHANGE,
   class_subjects: CHANGE,
-  classes: CHANGE,
+  classes: REMOVE,
   enrollment_moves: ADD,
   enrollments: CHANGE,
   entered_grades: ADD,
@@ -59,7 +59,7 @@ const APP_RIGHTS: Record<string, string> = {
   sessions: REMOVE,
   site_state: CHANGE,
   student_actions: ADD,
-  subjects: CHANGE,
+  subjects: REMOVE,
   teacher_assignments: CHANGE,
   users: CHANGE,
   year3_recitation_changes: ADD,
@@ -248,6 +248,36 @@ describe('what the roles need works', () => {
       expect(await client.bookUploadPart.count()).toBe(1)
       await client.bookUpload.delete({ where: { id } })
       expect(await client.bookUploadPart.count()).toBe(0)
+    })
+  })
+
+  it('the app deletes a year, class and subject that nothing belongs to, and no other one', async () => {
+    const app = cluster.url('app', DATABASE)
+    await withClient(app, async (client) => {
+      const day = (text: string) => new Date(`${text}T00:00:00Z`)
+      const newYear = (start: number) => client.academicYear.create({
+        data: {
+          startDate: day(`${start}-09-01`), endDate: day(`${start + 1}-06-30`), semester1Start: day(`${start}-09-01`),
+          semester1End: day(`${start + 1}-01-15`), semester2Start: day(`${start + 1}-02-01`), semester2End: day(`${start + 1}-06-30`),
+        },
+      })
+      const year = await newYear(2030)
+      const group = await client.class.create({ data: { name: 'صف', academicYearId: year.id, studyYear: 1 } })
+      const subject = await client.subject.create({ data: { name: 'مادة' } })
+      const offering = { subjectId: subject.id, academicYearId: year.id, semester: 'FIRST' } as const
+      const { id: offeringId } = await client.offering.create({ data: offering })
+      const inClass = { classId: group.id, offeringId, subjectId: subject.id, semester: 'FIRST' } as const
+      await client.classSubject.create({ data: inClass })
+      const REFUSED = 'History cannot be deleted or rewritten: DELETE on'
+      await expect(client.class.delete({ where: { id: group.id } })).rejects.toThrow(REFUSED)
+      await expect(client.subject.delete({ where: { id: subject.id } })).rejects.toThrow(REFUSED)
+      await expect(client.academicYear.delete({ where: { id: year.id } })).rejects.toThrow(REFUSED)
+
+      const empty = await newYear(2040)
+      const other = await client.class.create({ data: { name: 'خطأ', academicYearId: empty.id, studyYear: 1 } })
+      await client.class.delete({ where: { id: other.id } })
+      await client.academicYear.delete({ where: { id: empty.id } })
+      await client.subject.delete({ where: { id: (await client.subject.create({ data: { name: 'خطأ' } })).id } })
     })
   })
 

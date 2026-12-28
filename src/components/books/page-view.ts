@@ -11,10 +11,18 @@ export type PageView = {
   zoomBy(factor: number, at?: { x: number; y: number }): void
   /** Moves the zoomed page, and scrolls the screen by what is left over */
   move(dx: number, dy: number): void
+  /** After another answer of `room`: the page not zoomed, in its new size */
+  refit(): void
   close(): void
 }
 
-type Events = { onDrawn(): void; onFailed(): void; onZoom(zoom: number): void }
+type Events = {
+  onDrawn(): void
+  onFailed(): void
+  onZoom(zoom: number): void
+  /** The height that a whole page may have (9.16). Null: the page is as wide as its place */
+  room(): number | null
+}
 
 /** Gives the memory of a canvas back at once */
 function release(canvas: HTMLCanvasElement) {
@@ -26,7 +34,7 @@ export function showPage(
   frame: HTMLElement,
   engine: () => Promise<PdfEngine>,
   bytes: Uint8Array,
-  { onDrawn, onFailed, onZoom }: Events
+  { onDrawn, onFailed, onZoom, room }: Events
 ): PageView {
   let closed = false
   let file: PdfFile | undefined
@@ -38,6 +46,12 @@ export function showPage(
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const size = () => ({ width: frame.clientWidth, height: frame.clientHeight })
+  /** The place of the frame is never narrower than the page */
+  function wantedWidth({ width, height }: PdfPage) {
+    const widest = frame.parentElement!.clientWidth
+    const highest = room()
+    return highest === null ? widest : Math.min(widest, Math.floor((highest * width) / height))
+  }
   const releaseAll = () => frame.querySelectorAll('canvas').forEach(release)
 
   function place(canvas = frame.querySelector('canvas')) {
@@ -51,7 +65,7 @@ export function showPage(
     if (!page) return
     const run = ++latest
     drawing?.cancel()
-    const width = frame.clientWidth
+    const width = wantedWidth(page)
     const height = (width * page.height) / page.width
     const pixels = canvasSize(width * view.zoom, height * view.zoom, window.devicePixelRatio || 1)
     const canvas = document.createElement('canvas')
@@ -71,6 +85,7 @@ export function showPage(
     }
     if (closed || run !== latest) return release(canvas)
     drawnWidth = width
+    frame.style.width = room() === null ? '' : `${width}px`
     frame.style.height = `${height}px`
     releaseAll()
     frame.append(canvas)
@@ -97,10 +112,13 @@ export function showPage(
   })()
 
   // A turned phone or another window size
-  const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
-    if (drawnWidth !== undefined && frame.clientWidth !== drawnWidth) void draw()
-  })
-  resize?.observe(frame)
+  const fitAgain = () => {
+    if (page && drawnWidth !== undefined && wantedWidth(page) !== drawnWidth) void draw()
+  }
+  const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fitAgain)
+  resize?.observe(frame.parentElement!)
+  // Only the height of the window
+  window.addEventListener('resize', fitAgain)
 
   return {
     zoom: () => view.zoom,
@@ -122,8 +140,16 @@ export function showPage(
       place()
       if (moved.restY) window.scrollBy(0, -moved.restY)
     },
+    refit() {
+      if (view.zoom > 1) {
+        view = FITTED
+        onZoom(1)
+      }
+      void draw()
+    },
     close() {
       closed = true
+      window.removeEventListener('resize', fitAgain)
       clearTimeout(timer)
       resize?.disconnect()
       drawing?.cancel()

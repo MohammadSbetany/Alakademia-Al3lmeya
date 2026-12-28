@@ -61,6 +61,7 @@ const EMPTY: Record<string, [text: string, hint: string, href?: string]> = {
   '/admin/makeup-requests': [messages.makeups.noRequests, hint.requests],
   '/admin/ready-results': [messages.readyResults.none, hint.ready],
   '/admin/question-reports': [messages.questionReports.empty, hint.reports],
+  '/admin/continued-warnings': [messages.continuedWarnings.empty, messages.continuedWarnings.emptyHint],
   '/admin/grades/release/last': [messages.grades.noRelease, hint.lastRelease],
   '/admin/grades/results': [texts.new.nothingFound, hint.results],
   '/admin/grades/decisions': [texts.new.nothingFound, hint.decisions],
@@ -79,7 +80,8 @@ const EMPTY: Record<string, [text: string, hint: string, href?: string]> = {
 }
 /** These have no list, or two kinds of an empty one (below) */
 const WITHOUT_LIST = [
-  '/admin/dashboard', '/admin/accounts', '/admin/accounts/create', '/admin/site-status', '/admin/grades/release', '/teacher/dashboard', '/student/dashboard',
+  '/admin/dashboard', '/admin/accounts', '/admin/accounts/create', '/admin/accounts/create-many', '/admin/site-status', '/admin/grades/release',
+  '/teacher/dashboard', '/student/dashboard',
 ]
 
 /** The text with its second line, and at most this one link */

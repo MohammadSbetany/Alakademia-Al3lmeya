@@ -32,7 +32,8 @@ export const projectNumber = ({ project }: TestInfo) => ({ mobile: 0, desktop: 1
  * 0 accessibility (courses), 1 account-management, 2 permissions, 3 accessibility, 4 exam-secrecy, 5 exam-taking, 6 books-admin,
  * 7 books-student, 8 books-reading, 10 attendance, 11 lectures, 12 to 14 academic structure, 15 to 19 question bank, exams and practice,
  * 9 ready-results-secrecy, 20 grades, 21 ready-results, 22 limit, 23 session, 24 journey-year, 25 journey-repeat, 26 journey-corrections,
- * 27 login-flow, 28 session (the page from the memory of the browser), 29 other-time-zone, 30 slow-connection
+ * 27 login-flow, 28 session (the page from the memory of the browser), 29 other-time-zone, 30 slow-connection, 31 other-numbers,
+ * 32 create-many, 34 create-admin, 40 accounts-table
  */
 export function newPerson(testInfo: TestInfo, group: number, number: number, role: Role = 'STUDENT'): Account {
   if (group > 99 || number > 99 || testInfo.repeatEachIndex > 9) throw new Error('These numbers would also be those of another account')

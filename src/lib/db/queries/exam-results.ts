@@ -185,6 +185,7 @@ export type StaffAttempt = {
   /** Null for the midterm and the final: their name is their type */
   examName: string | null
   subject: string
+  academicYearId: string
   studentId: string
   makeup: boolean
   /** A makeup exam that admin withdrew. It never counts */
@@ -207,7 +208,7 @@ export type StaffAttempt = {
 /** `o` is the attempt, `e` its exam */
 const staffAttempts = (tx: Tx, where: Prisma.Sql, { teacherId }: Asking, now: Date): Promise<StaffAttempt[]> => tx.$queryRaw<StaffAttempt[]>`
   SELECT o.id, o.exam_id AS "examId", e.type AS "examType", e.name AS "examName", s.name AS subject,
-    o.student_id AS "studentId", o.makeup_id IS NOT NULL AS makeup, o.started_at AS "startedAt",
+    f.academic_year_id AS "academicYearId", o.student_id AS "studentId", o.makeup_id IS NOT NULL AS makeup, o.started_at AS "startedAt",
     EXISTS (SELECT 1 FROM exam_makeups w WHERE w.id = o.makeup_id AND w.withdrawn_at IS NOT NULL) AS withdrawn,
     CASE WHEN o.ends_at <= ${now}::timestamptz THEN o.ends_at END AS "endedAt", o.end_kind AS "endKind",
     CASE WHEN o.ends_at > ${now}::timestamptz THEN 'RUNNING' WHEN o.end_kind = 'SUBMITTED' THEN 'SUBMITTED' ELSE 'TIME' END AS state,

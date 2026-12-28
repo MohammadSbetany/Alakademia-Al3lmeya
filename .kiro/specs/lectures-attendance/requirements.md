@@ -270,6 +270,15 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 8.9 WHEN admin opens a lecture that does not exist, THE system SHALL show the message of AS 18.11
 
+8.10 THE offering page SHALL link to the page "كشوف للطباعة", made to print on A4 without the header, the links and the buttons of the site. It SHALL show one sheet for each class of the offering, each on a new page of paper, with the names in Arabic order, a number before each name, and empty boxes:
+
+| Sheet | Students | Boxes |
+|-------|----------|-------|
+| كشف الحضور | Those on the attendance lists (Requirement 5) of one month that admin chooses | One for each lecture of the month that is neither cancelled nor a mistake, and "–" where the student is not on the list |
+| كشف التواقيع | Those who take the offering today and have an active account | One wide box for the signature |
+
+The sheets SHALL hold names and class, and no other data of a student
+
 ### Requirement 9: Teacher Pages
 
 **User Story:** As a teacher, I need today's lectures first so that I can start recording at once.
@@ -291,6 +300,8 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 9.7 THE system SHALL NOT show a teacher the data of AS 19.5, the attendance of a student in other offerings, or who changed a status
 
 9.8 THE system SHALL show lists of lectures in pages of 20, "لا توجد محاضرات" when a list is empty, and the message of AS 19.2 when the teacher has no open assignment
+
+9.9 THE page of an assigned offering SHALL link to the sheets of 8.10 for this offering, only for a teacher with an open assignment to it
 
 ### Requirement 10: Student Pages
 

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { recordAddress } from '@/components/academics/record-address'
 import { SingleSubjectForm } from '@/components/academics/SingleSubjectForm'
 import { Navigation } from '@/components/layout/Navigation'
 import { Button } from '@/components/ui/Button'
@@ -33,7 +34,7 @@ export default async function SingleSubjectPage({ params, searchParams }: Props)
       <main className="page-xl flex flex-col gap-5 px-4 py-6">
         <div>
           <div className="-ms-3">
-            <TextLink href={`/admin/students/${student.id}`}>{texts.pages.toRecord}</TextLink>
+            <TextLink href={recordAddress(student.id, replaced?.id)}>{texts.pages.toRecord}</TextLink>
           </div>
           <h1 className="text-2xl font-bold">{query.replace ? texts.new.replaceSubject : texts.new.addSubject}</h1>
           <p className="font-bold">{student.name}</p>

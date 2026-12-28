@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@/lib/db'
 import { openReportCount, reportPage } from '@/lib/db/queries/question-reports'
-import { reportQuestion, setReportsClosed } from '@/lib/practice/reports'
-import { codes, entriesOf, saved, tally, user } from '../academics/world'
+import { reportQuestion } from '@/lib/practice/report-question'
+import { setReportsClosed } from '@/lib/practice/reports'
+import { codes, entriesOf, member, saved, tally, user } from '../academics/world'
 import { as, content, newQuestion, newVersion } from '../exams/world'
 import { after, bank, banks, everythingOf, HOUR, made, NOW, questionsOf, resultOf, save, student } from './world'
 
@@ -34,7 +35,8 @@ describe('sending a report (Requirement 5)', () => {
   })
 
   it('saves the text for admin, and an entry with IDs only (8.1, 8.2)', async () => {
-    const { entries } = await entriesOf(() => saved(report(s.student, s.id, 1, '  الخيار ب صحيح أيضًا\r\nانظر ص 5 ')))
+    const { data, entries } = await entriesOf(() => saved(report(s.student, s.id, 1, '  الخيار ب صحيح أيضًا\r\nانظر ص 5 ')))
+    expect(data).toBeNull() // The browser knows a question only by its place, never by an ID of the bank
     const row = await db.questionReport.findFirstOrThrow({ where: { studentId: s.student } })
     expect(row).toMatchObject({ questionId: s.questions[0], version: 1, text: 'الخيار ب صحيح أيضًا\nانظر ص 5', createdAt: NOW, closedAt: null })
     expect(entries).toEqual([{
@@ -45,18 +47,21 @@ describe('sending a report (Requirement 5)', () => {
   })
 
   it('changes nothing in the bank, and tells nobody else about it (5.7)', async () => {
-    const [mine, other] = [await submitted(), await submitted()]
+    const mine = await submitted()
     const [question] = mine.questions
-    // The other student had the same question
+    // Another student of the class had the same question
+    const { classId } = await db.classMembership.findUniqueOrThrow({ where: { id: mine.membershipId } })
+    const other = await user('STUDENT')
+    await member(other, { id: classId, name: '', o: {}, all: [] }, mine.offerings, '2025-09-01')
     const { id } = await db.practiceExam.create({
       data: {
-        id: randomUUID(), studentId: other.student, subjectId: other.subjectId, day: new Date('2026-11-01'), dayNumber: 40, questionCount: 5,
+        id: randomUUID(), studentId: other, subjectId: mine.subjectId, day: new Date('2026-11-01'), dayNumber: 40, questionCount: 5,
         createdAt: NOW, questions: { create: { place: 1, questionId: question, version: 1 } },
       },
     })
     await db.practiceExam.update({ where: { id }, data: { submittedAt: NOW, score: 0 } })
     const read = async () => [
-      await db.question.findUnique({ where: { id: question }, include: { versions: true } }), await resultOf(other.student, id),
+      await db.question.findUnique({ where: { id: question }, include: { versions: true } }), await resultOf(other, id),
     ]
     const before = await read()
     await saved(report(mine.student, mine.id, 1))
@@ -202,7 +207,7 @@ describe('the list for admin (6.1 to 6.3)', () => {
       questionId: s.questions[0], subjectId: s.subjectId, subject: expect.any(String), text: seen.text, options: seen.options,
       correct: 3, difficulty: 'HARD', hidden: true, open: 1,
       reports: [{
-        id: expect.any(String), text: 'نص الإبلاغ', student: fullName, createdAt: NOW, closedAt: null, closedBy: null,
+        id: expect.any(String), examId: null, text: 'نص الإبلاغ', student: fullName, createdAt: NOW, closedAt: null, closedBy: null,
         seen: { text: seen.text, options: seen.options, correct: 1 },
       }],
     }])

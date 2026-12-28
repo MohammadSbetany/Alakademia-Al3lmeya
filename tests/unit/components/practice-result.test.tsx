@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { PracticeResult } from '@/components/practice/PracticeResult'
 import { messages } from '@/lib/i18n'
 
-vi.mock('@/app/actions/question-reports', () => ({ reportQuestionAction: vi.fn() }))
+vi.mock('@/app/actions/report-question', () => ({ reportExamQuestionAction: vi.fn(), reportQuestionAction: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({}) }))
 afterEach(cleanup)
 

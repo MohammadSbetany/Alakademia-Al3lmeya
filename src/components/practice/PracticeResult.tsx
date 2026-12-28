@@ -14,7 +14,7 @@ export function PracticeResult({ practiceExamId, questions }: { practiceExamId: 
             level={2} note={edited ? messages.practice.edited : undefined}
           >
             <ReportQuestion
-              practiceExamId={practiceExamId} place={place} reported={reported}
+              from={{ practiceExamId, place }} reported={reported}
               name={fillText(messages.examTaking.question, { number: place, count: questions.length })}
             />
           </ResultItem>

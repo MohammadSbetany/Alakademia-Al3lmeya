@@ -8,11 +8,12 @@ export { lectureInput, timeInput } from './input'
 export {
   closeLectures, createLectures, previewWeekly, restoreLecture, updateLectures, type ShownLecture, type WeeklyPreview,
 } from './lectures'
+export { getOfferingSheets, type OfferingSheets, type Sheet } from './sheet'
 export {
   MAX_LECTURES,
   type Period, type Slot, type WeeklyTime,
 } from './time'
 export {
-  getStudentAttendance, getStudentLectures, getTeacherLecture, getTeacherLectures, getTeacherOfferingLectures,
-  getTeacherStudent, type AttendanceRow, type PageOf, type StudentLectureView, type StudentSubject, type TeacherLecture,
+  getStudentAttendance, getStudentLectures, getStudentToday, getTeacherLecture, getTeacherLectures, getTeacherOfferingLectures,
+  getTeacherStudent, getTeacherToday, type AttendanceRow, type PageOf, type StudentLectureView, type StudentSubject, type TeacherLecture, type Today,
 } from './views'

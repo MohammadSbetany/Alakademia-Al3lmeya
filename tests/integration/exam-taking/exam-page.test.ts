@@ -2,6 +2,7 @@ import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { randomUUID } from 'node:crypto'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import AttemptPage from '@/app/exams/[id]/attempt/page'
 import ExamPage, { metadata } from '@/app/exams/[id]/page'
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
@@ -38,9 +39,9 @@ async function open(studentId: string, examId: string) {
   return { html: renderToStaticMarkup(page), data: JSON.stringify(page) }
 }
 /** An exam with two questions. It started an hour ago and has two hours left */
-async function exam(data: Prisma.ExamUncheckedUpdateInput = {}, id?: string) {
-  const examId = id ?? (await newExam(s.offeringId))
-  await published(s, 2, examId)
+async function exam(data: Prisma.ExamUncheckedUpdateInput = {}, id?: string, of = s) {
+  const examId = id ?? (await newExam(of.offeringId))
+  await published(of, 2, examId)
   await publish(examId, { startsAt: at(-1), endsAt: at(2), ...data })
   return examId
 }
@@ -85,6 +86,22 @@ describe('the exam page', () => {
     }
   })
 
+  it('the page of a running attempt holds no question either, so no cache and no back button can show one', async () => {
+    const id = await exam()
+    const attemptId = await newAttempt(id, ali, { startedAt: at(-0.5), endsAt: at(0.5) })
+    const rows = await db.examQuestion.findMany({ where: { examId: id } })
+    const versions = await db.questionVersion.findMany({ where: { questionId: { in: rows.map((row) => row.questionId) } } })
+    const texts = versions.flatMap(({ text, options }) => [text, ...options])
+    expect(texts).toHaveLength(10)
+
+    await logIn(ali)
+    const page = await AttemptPage({ params: Promise.resolve({ id }) })
+    // Only what the screen needs to ask for the questions itself
+    expect(page.props).toEqual({ attemptId, examId: id, title: expect.any(String) })
+    const data = JSON.stringify(page)
+    for (const secret of [...texts, ...rows.flatMap((row) => [row.id, row.questionId])]) expect(data).not.toContain(secret)
+  })
+
   it('has no start button after the end', async () => {
     const { html } = await open(ali, await exam({ startsAt: at(-30), endsAt: at(-23) }))
     expect(html).toContain(t.state.VISIBLE) // A demo exam is released at its end
@@ -123,7 +140,7 @@ describe('the exam page', () => {
   it('says when the result comes, and nothing about a makeup exam or a request of another student (7.9)', async () => {
     const x = await school(3)
     const [mine, other, third] = x.students
-    const id = await exam({ startsAt: at(-5), endsAt: at(-2) }, x.midterm)
+    const id = await exam({ startsAt: at(-5), endsAt: at(-2) }, x.midterm, x)
     await submitted(await newAttempt(id, mine, { startedAt: at(-5), endsAt: at(-4) }), at(-4.5))
     const before = await open(mine, id)
     expect(before.html).toContain(resultFrom(at(22)))

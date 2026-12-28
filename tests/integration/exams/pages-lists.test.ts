@@ -17,7 +17,8 @@ type Query = Record<string, string>
 const props = (query: Query) => ({ searchParams: Promise.resolve(query) })
 const asAdmin = async (query: Query = {}) => renderToStaticMarkup(await AdminExamsPage(props(query)))
 const asTeacher = async (query: Query = {}) => renderToStaticMarkup(await TeacherExamsPage(props(query)))
-const cards = (html: string) => html.split('<li').filter((part) => /href="\/(admin|teacher)\/exams\/[0-9a-f-]{36}"/.test(part))
+// Only the cards: the table of a computer comes after them (13.9)
+const cards = (html: string) => html.split('<li').map((part) => part.split('</li>')[0]).filter((part) => /href="\/(admin|teacher)\/exams\/[0-9a-f-]{36}"/.test(part))
 const card = (html: string, id: string) => cards(html).find((part) => part.includes(id))!
 
 let s: School

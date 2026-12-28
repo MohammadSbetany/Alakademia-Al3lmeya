@@ -1,22 +1,26 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { createAccount } from '@/app/actions/account-management'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
+import { IdNumberInput } from '@/components/ui/IdNumberInput'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
-import { checkNewAccount, NEW_ACCOUNT_ROLES } from '@/lib/accounts/form-rules'
+import { checkSingleAccount, NEW_ACCOUNT_ROLES } from '@/lib/accounts/form-rules'
 import { messages } from '@/lib/i18n'
+import { NumberWarnings } from './NumberWarnings'
 import { useAccountForm } from './use-account-form'
 
 const texts = messages.accounts
 // The role cannot be changed later, so admin must choose it
-const ROLES = [
+export const ROLE_OPTIONS = [
   { value: '', label: texts.create.chooseRole },
   ...NEW_ACCOUNT_ROLES.map((role) => ({ value: role, label: messages.roles[role] })),
 ]
+// Only in the form for one account (4.11)
+const WITH_ADMIN = [...ROLE_OPTIONS, { value: 'ADMIN', label: messages.roles.ADMIN }]
 
 export function CreateAccountForm() {
   const [round, setRound] = useState(0)
@@ -25,7 +29,7 @@ export function CreateAccountForm() {
 }
 
 function Form({ onAnother }: { onAnother: () => void }) {
-  const { form, kept, errorOf, formError, saved } = useAccountForm(createAccount, checkNewAccount)
+  const { form, kept, errorOf, formError, saved, warning } = useAccountForm(createAccount, checkSingleAccount)
   if (saved) return <Created {...saved} onAnother={onAnother} />
 
   return (
@@ -47,9 +51,8 @@ function Form({ onAnother }: { onAnother: () => void }) {
         defaultValue={kept?.phoneNumber}
         error={errorOf('phoneNumber')}
       />
-      <Input
+      <IdNumberInput
         name="idNumber"
-        kind="idNumber"
         label={messages.fields.idNumber}
         required
         defaultValue={kept?.idNumber}
@@ -61,20 +64,21 @@ function Form({ onAnother }: { onAnother: () => void }) {
         name="role"
         label={texts.role}
         required
-        options={ROLES}
+        options={WITH_ADMIN}
         defaultValue={kept?.role}
         error={errorOf('role')}
       />
       <ErrorMessage>{formError}</ErrorMessage>
       <Button type="submit" className="sm:self-start">{texts.create.title}</Button>
+      <NumberWarnings warning={warning} phoneNumber={kept?.phoneNumber} />
     </form>
   )
 }
 
 function Created({ fullName, onAnother }: { fullName: string; onAnother: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  // The form is gone, so move to what replaced it. A screen reader reads it then.
-  useEffect(() => ref.current?.focus(), [])
+  // The form is gone, so move to what replaced it, in the same moment. A screen reader reads it then.
+  useLayoutEffect(() => ref.current?.focus(), [])
 
   return (
     <div className="flex flex-col gap-5">

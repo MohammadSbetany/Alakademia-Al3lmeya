@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { DateRange, dayText } from '@/components/academics/DateRange'
+import { recordGradeAddress } from '@/components/academics/record-address'
 import { EndRelease } from '@/components/grades/EndRelease'
 import { SubjectGrade, sourceText } from '@/components/grades/GradesTable'
 import { PartActions } from '@/components/grades/PartActions'
@@ -48,7 +49,7 @@ export default async function EnrollmentGradesPage({ params }: { params: Promise
             )}
           </p>
           <div className="-ms-3 flex flex-wrap">
-            <TextLink href={`/admin/students/${student.id}`}>{messages.academics.pages.record}</TextLink>
+            <TextLink href={recordGradeAddress(student.id, page.id)}>{messages.academics.pages.record}</TextLink>
             {movedFrom && (
               <TextLink href={`/admin/grades/enrollments/${movedFrom.id}`}>{fillText(texts.movedFrom, { class: movedFrom.className })}</TextLink>
             )}

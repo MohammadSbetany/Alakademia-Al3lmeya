@@ -2,20 +2,7 @@
 
 import { z } from 'zod'
 import { authorizeChange, fail, runAction, type Outcome } from '@/lib/academics'
-import { reportQuestion, setReportsClosed } from '@/lib/practice/reports'
-import { MAX_QUESTIONS } from '@/lib/practice/rules'
-
-const newReport = z.strictObject({
-  practiceExamId: z.uuid(),
-  place: z.int().min(1).max(MAX_QUESTIONS),
-  text: z.string().max(10_000), // The operation counts 500 characters, and has a text for it
-})
-
-export async function reportQuestionAction(raw: unknown): Promise<Outcome<null>> {
-  const ctx = await authorizeChange(['STUDENT'])
-  if (!ctx) return fail('auth.actionForbidden')
-  return runAction(ctx, newReport, raw, reportQuestion)
-}
+import { setReportsClosed } from '@/lib/practice/reports'
 
 const closing = z.strictObject({
   questionId: z.uuid(),

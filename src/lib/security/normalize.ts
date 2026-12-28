@@ -28,16 +28,37 @@ export function normalizeName(input: string): string {
     .join(' ')
 }
 
-/** Returns 05XXXXXXXX, or null if the input is not an accepted phone number */
+/** What people write between the digits, and signs without a shape that come with a copied number */
+const BETWEEN = /[\s\p{Cf}\p{Pd}./()]/gu
+const compact = (input: string): string => convertArabicDigits(input).replace(BETWEEN, '')
+
+/** E.164. A number with 970 or 972 must be a mobile number of here: otherwise one phone could have two forms */
+const OTHER_PHONE = /^\+(?!97[02])[1-9]\d{7,14}$/
+
+/**
+ * Returns 05XXXXXXXX, or + with the country code for a number of another country, or null.
+ * Saving, login and the login limits all use this form. If it changes, people are locked out.
+ */
 export function normalizePhoneNumber(input: string): string | null {
-  const phone = convertArabicDigits(input)
-    .replace(/[\s-]/g, '')
-    .replace(/^(?:00|\+)?97[02]/, '0')
-  return /^05\d{8}$/.test(phone) ? phone : null
+  const typed = compact(input)
+  const phone = typed.replace(/^(?:00|\+)?97[02]/, '0')
+  if (isUsualPhoneNumber(phone)) return phone
+  return OTHER_PHONE.test(typed) ? typed : null
 }
 
-/** Returns the 9 digits, or null. It stays a string, because zeros at the start count. */
+/** Takes the result of normalizePhoneNumber. For any other number, admin gets a warning */
+export const isUsualPhoneNumber = (phoneNumber: string): boolean => /^05\d{8}$/.test(phoneNumber)
+
+/**
+ * Returns the ID number, or null. It stays a string, because zeros at the start count. A passport has Latin letters.
+ * It is the secret of the account, so nobody can save one with less than 6 characters, also not admin.
+ * Its HMAC is saved: if this form changes, people are locked out.
+ */
 export function normalizeIdNumber(input: string): string | null {
-  const idNumber = convertArabicDigits(input)
-  return /^\d{9}$/.test(idNumber) ? idNumber : null
+  const idNumber = compact(input)
+  // Before toUpperCase(), which makes Latin letters out of a few others
+  return /^[\dA-Za-z]{6,20}$/.test(idNumber) ? idNumber.toUpperCase() : null
 }
+
+/** Takes the result of normalizeIdNumber. For any other number, admin gets a warning */
+export const isUsualIdNumber = (idNumber: string): boolean => /^\d{9}$/.test(idNumber)

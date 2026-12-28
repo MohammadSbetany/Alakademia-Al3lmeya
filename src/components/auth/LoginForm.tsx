@@ -7,8 +7,9 @@ import { tellOtherTabs } from '@/components/books/session'
 import { failureKey } from '@/components/connection/patient-fetch'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
+import { IdNumberInput } from '@/components/ui/IdNumberInput'
 import { Input } from '@/components/ui/Input'
-import { checkIdentity, type AuthError, type FieldErrors } from '@/lib/auth/form-rules'
+import { checkIdentity, doubtfulIdNumber, type AuthError, type FieldErrors } from '@/lib/auth/form-rules'
 import { getMessage, messages, type MessageKey } from '@/lib/i18n'
 
 const textOf = (form: FormData, name: string) => String(form.get(name) ?? '')
@@ -26,6 +27,8 @@ export function LoginForm({ notice, examId }: Props) {
   const [first, formAction] = useActionState(loginUser, null)
   const [answer, setAnswer] = useState<AuthError | null>(first)
   const [mistakes, setMistakes] = useState<FieldErrors>({})
+  // The ID number that the person was asked to look at again. The second time it is sent
+  const [asked, setAsked] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
   /** No answer came */
   const [failure, setFailure] = useState<MessageKey>()
@@ -34,7 +37,13 @@ export function LoginForm({ notice, examId }: Props) {
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    const found = checkIdentity({ phoneNumber: textOf(form, 'phoneNumber'), idNumber: textOf(form, 'idNumber') })
+    const idNumber = textOf(form, 'idNumber')
+    const found = checkIdentity({ phoneNumber: textOf(form, 'phoneNumber'), idNumber })
+    const doubtful = doubtfulIdNumber(idNumber)
+    if (Object.keys(found).length === 0 && doubtful !== null && doubtful !== asked) {
+      found.idNumber = 'login.checkIdNumber'
+      setAsked(doubtful)
+    }
     // An answer is old as soon as the form is submitted again
     setAnswer(null)
     setMistakes(found)
@@ -75,9 +84,8 @@ export function LoginForm({ notice, examId }: Props) {
         required
         error={errorOf('phoneNumber')}
       />
-      <Input
+      <IdNumberInput
         name="idNumber"
-        kind="idNumber"
         label={messages.fields.idNumber}
         required
         error={errorOf('idNumber')}

@@ -28,7 +28,10 @@ export default async function AccountsPage({ searchParams }: Props) {
       <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">{messages.accounts.title}</h1>
-          <ButtonLink href="/admin/accounts/create">{messages.accounts.create.title}</ButtonLink>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink href="/admin/accounts/create">{messages.accounts.create.title}</ButtonLink>
+            <ButtonLink href="/admin/accounts/create-many" variant="secondary">{messages.accounts.many.title}</ButtonLink>
+          </div>
         </div>
         <AccountFilters search={search} view={view} />
         <FoundNews view={[search, view.role, view.status].join('|')} count={accounts.length} />

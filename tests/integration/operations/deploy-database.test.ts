@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createServer, type AddressInfo, type Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -181,6 +182,22 @@ describe('npm run db:deploy', () => {
     }
     expect(await tables()).toBe(0)
   })
+
+  it('names a server that never answers, for example behind a firewall: it has no code', async () => {
+    // It takes the connection and says nothing
+    const sockets: Socket[] = []
+    const silent = createServer((socket) => sockets.push(socket)).listen(0, '127.0.0.1')
+    await new Promise((resolve) => silent.once('listening', resolve))
+    try {
+      const url = `postgresql://${ROLES.owner}:x@localhost:${(silent.address() as AddressInfo).port}/${database}`
+      // Before, the reason was only "Error"
+      expect((await deploy({ OWNER_DATABASE_URL: url })).problem)
+        .toBe('Failed in step "1. Addresses and roles": OWNER_DATABASE_URL does not work: NoAnswerInTime')
+    } finally {
+      silent.close()
+      for (const socket of sockets) socket.destroy()
+    }
+  }, 30_000)
 
   it('refuses a database with the same name on another server', async () => {
     await execute(other.url('owner', 'postgres'), `CREATE DATABASE ${database}`)
