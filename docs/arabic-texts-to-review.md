@@ -358,6 +358,117 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لم تُحذف سجلات الدخول القديمة منذ ساعات. إذا استمر التنبيه، فاطلب من المسؤول عن الخادم قراءة سجل الموقع | What to do: old logs not deleted |  |
 | اطلب من المسؤول عن الخادم مراجعة إعدادات الخادم وقاعدة البيانات | What to do: server settings |  |
 
+### Continued after a warning
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| المتابعة بعد التنبيه | Title of the page, and the card on the main page |  |
+| كل مرة ظهر فيها تنبيه واختار أحد المديرين «متابعة»، الأحدث أولًا. | Below the title |  |
+| لا توجد نتائج | The list is empty |  |
+| نوع التنبيه | Label of the filter |  |
+| كل التنبيهات | Filter: all kinds |  |
+| عدد الطلاب الذين يخصهم التنبيه: {count} | One confirmation about several students |  |
+| تنبيه قديم لا يمكن عرض نصه | An old warning whose text the site no longer has |  |
+| إجراء آخر | An old action whose name the site no longer has |  |
+| فتح الامتحان | Link to what was changed |  |
+| فتح المحاضرة | Link to what was changed |  |
+| فتح صفحة الطالب | Link to what was changed |  |
+| فتح المقرر | Link to what was changed |  |
+| فتح الصف | Link to what was changed |  |
+| فتح العام الأكاديمي | Link to what was changed |  |
+| تعديل عام أكاديمي | Name of the action |  |
+| إنشاء صف | Name of the action |  |
+| تعديل صف | Name of the action |  |
+| إضافة مادة إلى صف | Name of the action |  |
+| إزالة مادة من صف | Name of the action |  |
+| إسناد معلم | Name of the action |  |
+| إضافة طالب إلى صف | Name of the action |  |
+| تسجيل مغادرة طالب | Name of the action |  |
+| إزالة طالب من صف | Name of the action |  |
+| طالب أُضيف إلى صف بالخطأ | Name of the action |  |
+| التراجع عن إنهاء وجود طالب في صف | Name of the action |  |
+| نقل طالب إلى صف آخر | Name of the action |  |
+| تسجيل طالب في مادة | Name of the action |  |
+| إنهاء تسجيل طالب في مادة | Name of the action |  |
+| التراجع عن إنهاء تسجيل طالب في مادة | Name of the action |  |
+| تغيير السنة التي تُحتسب فيها مادة | Name of the action |  |
+| تسجيل نتيجة السنة | Name of the action |  |
+| تغيير نتيجة السنة | Name of the action |  |
+| إلغاء نتيجة السنة | Name of the action |  |
+| إضافة محاضرة | Name of the action |  |
+| تعديل محاضرة | Name of the action |  |
+| إلغاء محاضرة | Name of the action |  |
+| محاضرة أُضيفت بالخطأ | Name of the action |  |
+| التراجع عن إلغاء محاضرة | Name of the action |  |
+| تسجيل حضور | Name of the action |  |
+| تغيير حضور | Name of the action |  |
+| مسح حضور | Name of the action |  |
+| إنشاء امتحان | Name of the action |  |
+| تعديل امتحان | Name of the action |  |
+| تغيير أسئلة امتحان | Name of the action |  |
+| تصحيح أسئلة امتحان بدأ | Name of the action |  |
+| إرجاع امتحان إلى مسودة | Name of the action |  |
+| إلغاء امتحان | Name of the action |  |
+| التراجع عن إلغاء امتحان | Name of the action |  |
+| إعطاء امتحان تعويضي | Name of the action |  |
+| تعديل امتحان تعويضي | Name of the action |  |
+| سحب امتحان تعويضي | Name of the action |  |
+| تغيير نسب العلامات | Name of the action |  |
+| تغيير علامة النجاح | Name of the action |  |
+| حفظ علامة طالب | Name of the action |  |
+| إزالة علامة طالب | Name of the action |  |
+| اعتماد نتيجة امتحان | Name of the action |  |
+| إصدار علامات نهائية | Name of the action |  |
+| إلغاء إصدار علامة نهائية | Name of the action |  |
+| إعادة حساب علامة نهائية | Name of the action |  |
+| أكثر من 3 مواد لطالب في الفصل | Filter: a kind of warning, short |  |
+| أكثر من 3 مواد لصف في الفصل | Filter: a kind of warning, short |  |
+| المادة في الفصل الآخر للصف | Filter: a kind of warning, short |  |
+| فصل دراسي انتهى | Filter: a kind of warning, short |  |
+| إنهاء تسجيل طلاب في مادة | Filter: a kind of warning, short |  |
+| تعديل صف فيه مواد أو طلاب | Filter: a kind of warning, short |  |
+| تواريخ فترة فيها طلاب مسجلون | Filter: a kind of warning, short |  |
+| المادة نفسها في مقرر آخر | Filter: a kind of warning, short |  |
+| حساب غير نشط | Filter: a kind of warning, short |  |
+| طالب مسجل في صف آخر | Filter: a kind of warning, short |  |
+| لا اجتياز لتسميع السنة الثالثة | Filter: a kind of warning, short |  |
+| النقل إلى عام أكاديمي آخر | Filter: a kind of warning, short |  |
+| الفصل الثاني لم ينتهِ | Filter: a kind of warning, short |  |
+| تغيير عبارة "غادر الصف" | Filter: a kind of warning, short |  |
+| صف غير المتوقع حسب نتيجة الطالب | Filter: a kind of warning, short |  |
+| للطالب حضور أو علامات في الصف | Filter: a kind of warning, short |  |
+| للطالب صف أحدث | Filter: a kind of warning, short |  |
+| مادة تُحتسب عادةً في سنة أخرى | Filter: a kind of warning, short |  |
+| محاضرة خارج تواريخ الفصل | Filter: a kind of warning, short |  |
+| محاضرة في موعد مضى | Filter: a kind of warning, short |  |
+| محاضرة أخرى للمقرر في الوقت نفسه | Filter: a kind of warning, short |  |
+| محاضرة أخرى للمعلم في الوقت نفسه | Filter: a kind of warning, short |  |
+| محاضرة أخرى للطلاب في الوقت نفسه | Filter: a kind of warning, short |  |
+| تعارض بين محاضرات مادتين | Filter: a kind of warning, short |  |
+| محاضرة سُجّل حضورها | Filter: a kind of warning, short |  |
+| طالب لم يكن مسجلًا يوم المحاضرة | Filter: a kind of warning, short |  |
+| امتحان خارج تواريخ الفصل | Filter: a kind of warning, short |  |
+| امتحان بدأه طلاب | Filter: a kind of warning, short |  |
+| تغيير وقت امتحان بدأ | Filter: a kind of warning, short |  |
+| امتحان ظهرت إجاباته | Filter: a kind of warning, short |  |
+| إلغاء امتحان بدأ | Filter: a kind of warning, short |  |
+| امتحان تعويضي بعد بداية الفصل التالي | Filter: a kind of warning, short |  |
+| امتحان تعويضي لطالب بدأ الامتحان | Filter: a kind of warning, short |  |
+| امتحان تعويضي لطالب غير مسجل | Filter: a kind of warning, short |  |
+| تغيير امتحان ظهرت نتائجه | Filter: a kind of warning, short |  |
+| سحب امتحان تعويضي بدأ | Filter: a kind of warning, short |  |
+| مجموع النسب ليس 100% | Filter: a kind of warning, short |  |
+| علامات ناقصة عند الإصدار | Filter: a kind of warning, short |  |
+| امتحان لم تصدر نتائجه | Filter: a kind of warning, short |  |
+| تغيير علامات يراها الطلاب | Filter: a kind of warning, short |  |
+| تغيير بين "ناجح" و"لم ينجح" | Filter: a kind of warning, short |  |
+| علامات نهائية تصبح جزئية | Filter: a kind of warning, short |  |
+| نتيجة سنة مسجلة لا تتغير | Filter: a kind of warning, short |  |
+| علامات لم تصدر في السنة | Filter: a kind of warning, short |  |
+| نتيجة سنة لا توافق العلامات | Filter: a kind of warning, short |  |
+| صفّان رئيسيان في الأيام نفسها | Filter: a kind of warning, short |  |
+| امتحان ما زال مسودة | Filter: a kind of warning, short |  |
+
 ### Exams, only admin
 
 | Text | Where it appears | Correction |

@@ -599,6 +599,7 @@ const PAGES: Record<string, Page> = {
   'admin/academic-years': { role: 'ADMIN', path: () => '/admin/academic-years' },
   'admin/academic-years/[id]': { role: 'ADMIN', path: () => `/admin/academic-years/${thisYear}` },
   'admin/subjects': { role: 'ADMIN', path: () => '/admin/subjects' },
+  'admin/continued-warnings': { role: 'ADMIN', path: () => '/admin/continued-warnings' },
   'admin/classes': { role: 'ADMIN', path: () => '/admin/classes' },
   'admin/classes/create': { role: 'ADMIN', path: () => '/admin/classes/create' },
   'admin/classes/[id]': { role: 'ADMIN', path: () => `/admin/classes/${w.own.id}` },

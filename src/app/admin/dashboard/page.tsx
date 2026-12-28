@@ -109,6 +109,7 @@ const sections = (adminId: string) => [
       </Suspense>
     ),
   },
+  { href: '/admin/continued-warnings', label: messages.continuedWarnings.title, icon: 'warnings' as const },
   { href: '/admin/site-status', label: messages.siteStatus.title, icon: 'status' as const },
 ]
 

@@ -467,13 +467,18 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: `npm run check` passes without the folder; no file mentions it any more, except this plan
   - _Requirements: none, cleaning up_
 
+- [x] 62. The list of the times that admin continued after a warning
+  - Files: `src/lib/db/queries/continued-warnings.ts`, `src/lib/continued-warnings/`, `src/app/admin/continued-warnings/page.tsx`, `src/app/admin/dashboard/page.tsx`
+  - Tests: `integration/academics/continued-warnings`, `unit/i18n/continued-warnings`
+  - _Requirements: 1.13, 1.14, 1.15, 1.16, 1.17_
+
 ## Requirements Coverage
 
 Each entry shows a requirement criterion and the tasks that build or test it. Task 57 checks all of them again and is not counted here. The table was written by a script from the tasks above.
 
 | Requirement | Criterion → tasks |
 |---|---|
-| 1. Rule Warnings | 1.1 → 15, 53; 1.2 → 3, 4; 1.3 → 3, 15; 1.4 → 15, 53; 1.5 → 3, 15; 1.6 → 3, 15, 21, 24; 1.7 → 5, 21; 1.8 → 3, 21, 29, 53; 1.9 → 21; 1.10 → 15, 21; 1.11 → 3, 40; 1.12 → 9, 36 |
+| 1. Rule Warnings | 1.1 → 15, 53; 1.2 → 3, 4; 1.3 → 3, 15; 1.4 → 15, 53; 1.5 → 3, 15; 1.6 → 3, 15, 21, 24; 1.7 → 5, 21; 1.8 → 3, 21, 29, 53; 1.9 → 21; 1.10 → 15, 21; 1.11 → 3, 40; 1.12 → 9, 36; 1.13 → 62; 1.14 → 62; 1.15 → 62; 1.16 → 62; 1.17 → 62 |
 | 2. Academic Years and Semesters | 2.1 → 10, 16, 53; 2.2 → 1; 2.3 → 10, 16; 2.4 → 10; 2.5 → 3, 7; 2.6 → 2, 10; 2.7 → 2, 10; 2.8 → 2, 10; 2.9 → 2, 10; 2.10 → 10; 2.11 → 7, 10; 2.12 → 11; 2.13 → 16; 2.14 → 16 |
 | 3. Subject List | 3.1 → 10, 16; 3.2 → 10; 3.3 → 2, 10; 3.4 → 10; 3.5 → 10, 11, 16; 3.6 → 10, 16; 3.7 → 2 |
 | 4. Classes | 4.1 → 11; 4.2 → 11; 4.3 → 11; 4.4 → 11; 4.5 → 2, 11; 4.6 → 17, 33, 43; 4.7 → 13, 17; 4.8 → 13; 4.9 → 13; 4.10 → 13; 4.11 → 13; 4.12 → 2 |
@@ -495,4 +500,4 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 20. Permissions and Safe Changes | 20.1 → 9, 36, 51; 20.2 → 9, 36, 51; 20.3 → 9, 36, 51, 55; 20.4 → 36, 51, 55; 20.5 → 46, 51; 20.6 → 46, 51; 20.7 → 46, 51; 20.8 → 9, 36, 46, 51; 20.9 → 21, 36, 45; 20.10 → 5, 23, 36; 20.11 → 2, 5, 14, 21, 28, 32, 39; 20.12 → 59; 20.13 → 60 |
 | 21. Audit and Data for Later Specs | 21.1 → 5, 10, 31, 52; 21.2 → 10, 22; 21.3 → 12, 21; 21.4 → 5; 21.5 → 5, 36; 21.6 → 5, 40; 21.7 → 44; 21.8 → 12, 44; 21.9 → 1, 6, 44; 21.10 → 37, 40, 61; 21.11 → 40; 21.12 → 22, 44; 21.13 → 5, 40 |
 
-**Total:** 254 of 254 criteria in 21 requirements are covered by at least one task.
+**Total:** 259 of 259 criteria in 21 requirements are covered by at least one task.

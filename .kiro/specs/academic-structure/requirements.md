@@ -93,6 +93,16 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 1.12 THE system SHALL accept a confirmation of a warning only from an admin
 
+1.13 THE system SHALL show admin a list of the times that an admin continued after a warning, the newest first, 25 on a page, and nothing can be changed there
+
+1.14 Each time SHALL have the date and time, the name of the admin, the action, the texts of the warnings as the dialog showed them, and a link to what was changed when a page for it exists
+
+1.15 WHEN one confirmation was about several students, THE system SHALL show it once for each action and offering, with the number of students and without their names
+
+1.16 Admin SHALL be able to filter the list by days, both included, and by the kind of warning
+
+1.17 THE system SHALL show nothing else of the audit log there: no entry without a warning, no automatic change, no other field of an entry (such as a reason, an old or new value or the IP address), no phone number and no ID number. Teachers and students cannot open it
+
 ### Requirement 2: Academic Years and Semesters
 
 **User Story:** As an admin, I need to set the dates of each academic year and its semesters so that classes and offerings belong to the right period.

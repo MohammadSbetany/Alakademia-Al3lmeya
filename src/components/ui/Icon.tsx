@@ -17,6 +17,7 @@ const ICONS = {
   reports: 'M5 21V4M5 4.5c4-2 7 2 14 0v9c-7 2-10-2-14 0',
   status: 'M2.5 12.5H7l2.5-7 5 13 2.5-6h4.5',
   waiting: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5.3l3.3 2',
+  warnings: 'M12 4 2.5 20h19zM12 10v4.5M12 17.3v.2',
   down: 'm6 9.5 6 6 6-6',
 } as const
 
