@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { RecitationResult, Semester } from '@/generated/prisma/enums'
 import type { Day } from '@/lib/academics/calendar'
-import { DONE, fail, recordChange, runChange, type Op } from '@/lib/academics/change'
+import { DONE, fail, readClock, recordChange, runChange, type Op } from '@/lib/academics/change'
 import type { StudyYear } from '@/lib/academics/state'
 import * as rows from '@/lib/db/queries/semester-recitations'
 
@@ -23,6 +23,7 @@ export const setRequiredHizb: Op<{ studyYear: StudyYear; semester: Semester; see
     if (!numbers) return fail('semesterRecitation.hizbInvalid', 'numbers')
     const { studyYear, semester } = input
     const old = await rows.findRequiredHizb(c.tx, studyYear, semester, { lock: true })
+    readClock(c)
     if (old && same(old, numbers)) return DONE
     if (!same(old ?? [], input.seen)) return fail('academics.staleData')
     await rows.saveRequiredHizb(c.tx, { studyYear, semester }, numbers, c.actorId, old === null, c.now)
@@ -90,6 +91,7 @@ export const changeSemesterRecitation: Op<{
   runChange(ctx, async (c) => {
     if (c.role !== 'ADMIN' || c.actorId === null) return fail('auth.actionForbidden')
     const entry = await rows.lockRecitation(c.tx, id)
+    readClock(c) // The history of the entry is sorted by this time
     if (!entry) return fail('academics.staleData')
     if (entry.cancelled) return result === null ? DONE : fail('academics.staleData')
     const old = { result: entry.result, recitedOn: entry.recitedOn }

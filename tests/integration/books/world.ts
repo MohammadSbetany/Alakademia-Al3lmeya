@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { expect } from 'vitest'
 import type { Prisma, Role } from '@/generated/prisma/client'
-import { allowedEdition, bookPlaces, bookVersion, editionFor, fileAccess, type Reader } from '@/lib/books'
+import { allowedEdition, bookPlaces, bookVersion, editionFor, fileAccess, originalKey, type Reader } from '@/lib/books'
 import { db } from '@/lib/db'
 import { editionsOf } from '@/lib/db/queries/books'
+import { bookStorage } from '@/lib/storage'
 import { at, klass, member, subject, user, type TestClass } from '../academics/world'
 import { logInAs } from '../setup/log-in'
 
@@ -126,11 +127,17 @@ export async function readable(who: Reader, editions: Record<string, TestEdition
   return names
 }
 
+/** Puts a file of this size into the storage, as the original of the row */
+export const storeOriginal = (fileId: string, sizeBytes = 1000) => bookStorage().put(originalKey(fileId), new Uint8Array(sizeBytes))
+
 /** An upload whose check is complete, so it can be published */
-export const readyUpload = (subjectId: string, data: Partial<Prisma.BookUploadUncheckedCreateInput> = {}) =>
-  newUpload(subjectId, {
+export async function readyUpload(subjectId: string, data: Partial<Prisma.BookUploadUncheckedCreateInput> = {}) {
+  const upload = await newUpload(subjectId, {
     pageCount: 3, pagesReady: 3, contentHash: randomUUID(), parts: { create: { part: 1, etag: 'e', sha256: 's' } }, ...data,
   })
+  await storeOriginal(upload.id, upload.sizeBytes)
+  return upload
+}
 
 /** The admin, on the day of the uploads above */
 export const today = async () => at(await uploader(), new Date().toISOString().slice(0, 10))

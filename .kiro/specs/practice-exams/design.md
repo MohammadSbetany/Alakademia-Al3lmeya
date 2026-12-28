@@ -318,7 +318,7 @@ export const createPractice = (ctx: ChangeContext, limit: number, input: NewPrac
 | A redirect (`redirect: 'manual'`) | `/login?expired=1` |
 | No answer after 10 seconds, or an error | "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى" (3.3) |
 
-**Lost connection.** The page keeps every choice that was made on it. One request runs at a time. What was not confirmed goes with the next answer. The submission sends **all choices made on this page**, not only the unconfirmed ones: a request that was lost and arrives late can then not change the result. When the submission gets no answer, the shared `SubmitDialog` stays open with its own text for a failed submission (ET 7.4); sending again is safe, because the first submission counts (3.5). What was not confirmed is also sent when the connection comes back (`online`). Choices are not stored on the device: 3.3 does not ask for it, and there is no time to lose.
+**Lost connection.** The page keeps every choice that was made on it. One request runs at a time. What was not confirmed goes with the next answer. The submission sends **all choices made on this page**, not only the unconfirmed ones: a request that was lost and arrives late can then not change the result. When the submission gets no answer, the shared `SubmitDialog` stays open with its own text for a failed submission (ET 7.4); sending again is safe, because the first submission counts (3.5). What was not confirmed is also sent every 5 seconds after a lost save, and when the connection comes back (`online`): the phone often says that it is online while requests are lost. Choices are not stored on the device: 3.3 does not ask for it, and there is no time to lose.
 
 **Two devices.** The last answer to a question wins. A submission sends only the choices of its own page, so it does not overwrite newer answers of the other device to other questions.
 
@@ -393,7 +393,7 @@ export const practiceMessages = {
     notEnough: 'لا توجد أسئلة كافية في هذه المادة الآن',
     dayLimit: 'وصلت إلى الحد اليومي: {count:practiceExam}. يمكنك إنشاء اختبار جديد غدًا',
     unfinished: 'لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا.',
-    openExam: 'لديك امتحان مفتوح في هذه المادة: {exam}. يعود التدريب بعد {date}، {time}',
+    openExam: 'لديك امتحان مفتوح في هذه المادة: {exam}. يعود التدريب بتاريخ {date} في {time}',
     over: 'انتهى هذا الاختبار. أنشئ اختبارًا جديدًا',
     score: 'نتيجتك: {correct} من {total}',
     edited: 'عُدّل هذا السؤال بعد إنشاء الاختبار، وقد تكون إجابته هنا غير دقيقة',

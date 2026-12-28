@@ -62,6 +62,13 @@ model Grade {
 }
 ```
 
+## Search and order of Arabic texts
+
+- One rule for every search: `foldText()` in `src/lib/arabic`, and the same rule in SQL, `fold_text()`. `users.search_name` and `subjects.search_name` are generated columns, so PostgreSQL keeps them in step. Use `containing()` or `containingPattern()` of `queries/like.ts` with them, never `ILIKE` on the name
+- `search_name` is as personal as the name: never select, log or send it
+- A change of the rule needs a migration that replaces the function and calculates `search_name` and `questions.search_text` again
+- Order: the columns of names have the collation `ar-x-icu`, so `ORDER BY` is right. In the code: `compareArabic()`, never `.sort()` alone for names
+
 ## Migrations
 
 - **Never edit** existing migrations in production

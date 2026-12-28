@@ -2,6 +2,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { RunningExam } from '@/components/exam-taking/RunningExam'
+import { messages } from '@/lib/i18n'
 
 const refresh = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => {
@@ -34,6 +35,14 @@ it('two running exams on a new page do not load it again', async () => {
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(probe).not.toHaveBeenCalled()
   expect(refresh).not.toHaveBeenCalled()
+})
+
+it('two running exams have links with different names', () => {
+  show('2026-12-27T10:30:00.000Z')
+  for (const id of ['a', 'b']) {
+    const name = `${messages.examTaking.resume}: ${id}`
+    expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(`/exams/${id}/attempt`)
+  }
 })
 
 it('the back button brings the page as it was, and it loads again', async () => {

@@ -156,7 +156,9 @@ describe('admin changes a result (11.9)', () => {
     click(choice('PASSED', a))
     await send(texts.save)
 
-    const change = (action: string) => click(fillText(academics.actionsFor, { action, name: a }))
+    // The name of the button ends with the entry
+    const start = (action: string) => `${fillText(academics.actionsFor, { action, name: a })} (`
+    const change = (action: string) => fireEvent.click(screen.getByRole('button', { name: (name) => name.startsWith(start(action)) }))
     const dialog = () => within(screen.getByRole('dialog'))
     change(academics.editEntry)
     fireEvent.click(dialog().getByRole('radio', { name: messages.academics.recitation.NOT_PASSED }))

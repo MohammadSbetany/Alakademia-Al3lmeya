@@ -784,6 +784,8 @@ export type Change = {
   ipAddress: string | null
   /** Runs after the commit, one after the other. An error in here changes neither the answer nor what was saved (grades 10.12) */
   afterCommit: (() => Promise<void>)[]
+  /** What the change decided is wrong from this moment on, so it must be saved before. commitBefore() sets it */
+  validUntil: Date | null
 }
 
 export const fail = (error: MessageKey, field?: string) => ({ success: false as const, error, field })
@@ -794,16 +796,21 @@ class Rollback extends Error {
   constructor(outcome: Outcome<never>) { super('rollback'); this.outcome = outcome }
 }
 
+/** The work took too long: from this moment on, the same change has another answer */
+class TooLate extends Error {}
+
 type AdapterCause = { kind?: string; originalCode?: string }
 
 /** A raw query, such as the lock itself, gives P2010 with the cause inside. Other queries give P2034 */
-function findCause(error: unknown): 'deadlock' | 'busy' | 'duplicate' | null {
+function findCause(error: unknown): 'deadlock' | 'late' | 'busy' | 'duplicate' | null {
+  if (error instanceof TooLate) return 'late'
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return null
   const { cause } = (error.meta?.driverAdapterError ?? {}) as { cause?: AdapterCause }
   if (error.code === 'P2034' || cause?.kind === 'TransactionWriteConflict') return 'deadlock'
   if (cause?.originalCode === '55P03') return 'busy' // Waited longer than lock_timeout
-  // Other changes that wait used up all connections
-  if (error.code === 'P2028' && error.message.includes('Unable to start a transaction')) return 'busy'
+  // Other changes that wait used up all connections. Or several waits together passed the limit of a transaction, which Prisma
+  // has then rolled back: a commit that was sent never gives this error
+  if (error.code === 'P2028' && /Unable to start a transaction|expired transaction/.test(error.message)) return 'busy'
   return error.code === 'P2002' ? 'duplicate' : null
 }
 
@@ -829,19 +836,22 @@ export async function runChange<T>(
           if (actor.fromSession && !(await hasSession(tx, actor.id))) throw new Rollback(fail('auth.sessionExpired'))
         }
         const now = ctx.clock() // After the wait, so the order of changes and of times is the same
-        const outcome = await work({
-          tx, now, today: hebronDay(now), ipAddress: ctx.ipAddress,
+        const change: Change = {
+          tx, now, today: hebronDay(now), ipAddress: ctx.ipAddress, validUntil: null,
           actorId: actor === 'automatic' ? null : actor.id, automatic: actor === 'automatic', afterCommit,
-        })
+        }
+        const outcome = await work(change)
         if (!outcome.success) throw new Rollback(outcome)
+        if (change.validUntil !== null && ctx.clock() >= change.validUntil) throw new TooLate('The change must run again')
         return outcome
       }, { isolationLevel: 'ReadCommitted' })
     } catch (error) {
       if (error instanceof Rollback) return error.outcome
       const cause = findCause(error)
-      if (cause === 'deadlock' && attempt < TRIES) continue // Everything was rolled back
+      // Everything was rolled back
+      if ((cause === 'deadlock' || cause === 'late' || cause === 'duplicate') && attempt < TRIES) continue
       if (cause === 'duplicate') return fail('academics.staleData') // A unique index caught it
-      if (cause === 'busy') return fail('auth.busy')
+      if (cause === 'busy' || cause === 'late') return fail('auth.busy')
       throw error
     }
     await runAfterCommit(afterCommit) // Never a second try of the change
@@ -868,9 +878,13 @@ export async function runChange<T>(
 
 **Why `READ COMMITTED`:** with `REPEATABLE READ`, PostgreSQL takes the snapshot before the wait for the lock. The waiting transaction would then not see what the one before it saved. The test shows it: the third transaction saw 0 earlier rows instead of 2.
 
-**Repeating:** a deadlock rolls everything back, so `runChange` tries up to 3 times. It should never happen; the retry is for mistakes in later specs. A deadlock in a raw query arrives as `P2010`, not `P2034`, so both are checked.
+**Repeating:** three causes roll everything back and let `runChange` try again, up to 3 times. So `work` changes nothing outside its transaction.
 
-**Waiting:** `lock_timeout` is 5 seconds in the shared database client. After that admin sees `auth.busy`, "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات". The same happens when waiting changes used up all connections and no new transaction can start for 5 seconds.
+- **A deadlock.** It should never happen; the retry is for mistakes in later specs. A deadlock in a raw query arrives as `P2010`, not `P2034`, so both are checked. After the third one the error is unexpected.
+- **Too late** (`commitBefore()`). A change of an exam decides with the results still hidden. When they come out before it is saved, that decision is wrong, so the work runs again with the new time and then asks for the right warnings. After the third time the answer is `auth.busy`.
+- **A duplicate.** When a unique index refuses a change, another one saved the same row a moment earlier. The next try sees this row and gives its normal answer, so a request that is sent twice at the same moment is right both times. After the third time the answer is `staleData`.
+
+**Waiting:** `lock_timeout` is 5 seconds in the shared database client. After that admin sees `auth.busy`, "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات". The same happens when waiting changes used up all connections and no new transaction can start for 5 seconds. And when several shorter waits together pass the 10 seconds of a transaction: Prisma has then rolled everything back.
 
 **Reading pages** takes no lock. A page can be old by the time admin clicks, and the operation checks again.
 
@@ -1638,7 +1652,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 
 - One entry per student (21.3). A new study year of a class writes one `class_updated` and one `enrollment_study_year_changed` per student, with `enrollmentIds`. A new academic year of a class changes no row of a student, so it has only the entry of the class. A class subject that is added or removed writes one entry for the class and one `enrollment_created` or `enrollment_ended` per student. The entry of the class has the warnings about the class, and the entry of a student the warnings about this student. `enrollment_ended` has `kind: 'SUBJECT_REMOVED'` instead of a reason, and `membershipEnded` if an empty subject-only membership ended with it.
 - Everything is written in the same transaction, so a failed entry undoes the change (21.4).
-- **Nothing sensitive:** IDs, dates, names of classes and subjects. No phone or ID number (21.5). Reasons and names are free text, so in every text of the audit entry every run of 7 or more digits (0123 or ٠١٢٣) becomes "…". Admin still sees the full reason in the academic record.
+- **Nothing sensitive:** IDs, dates, names of classes and subjects. No phone or ID number (21.5). Reasons and names are free text, so in every text of the audit entry every run of 7 or more digits (0123 or ٠١٢٣) becomes "…", and so does a phone number with spaces or dashes and an ID number in groups such as 123 456 789 (found by the final security review). Admin still sees the full reason in the academic record.
 
 ## 14. Testing
 

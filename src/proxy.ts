@@ -89,7 +89,9 @@ export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers)
   headers.set('Content-Security-Policy', policy)
 
-  const response = NextResponse.next({ request: { headers } })
+  // Pages answer a wrong role or ID with a redirect to /403. A page cannot set its own status, so it comes from here
+  const isForbiddenPage = pathOf(request) === '/403' && ['GET', 'HEAD'].includes(request.method)
+  const response = NextResponse.next({ request: { headers }, ...(isForbiddenPage && { status: 403 }) })
   response.headers.set('Content-Security-Policy', policy)
   // The default for API routes. Pages send their own value, which also has no-store.
   response.headers.set('Cache-Control', 'private, no-store')

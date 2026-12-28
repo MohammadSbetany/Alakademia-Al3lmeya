@@ -11,7 +11,7 @@ import { getReadyExam } from '@/lib/ready-results'
 const texts = messages.readyResults
 
 // Not the subject: a title is also in the history of the browser, and an exam that is not ready has no name here (1.7)
-export const metadata: Metadata = { title: texts.title }
+export const metadata: Metadata = { title: messages.tab.readyExam }
 
 type Props = { params: Promise<{ examId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }
 
@@ -27,7 +27,7 @@ export default async function ReadyExamPage({ params, searchParams }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-6">
+      <main className="page-3xl flex flex-col gap-3 px-4 py-6">
         <div className="-ms-3">
           <TextLink href="/admin/ready-results">{texts.toAll}</TextLink>
         </div>

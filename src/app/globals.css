@@ -73,6 +73,30 @@
   background-repeat: no-repeat;
 }
 
+/* A page below the navigation, for example page-xl. Its title always starts under the logo, and nothing in it is wider than
+   the size in its name. A dialog keeps its own width */
+@utility page-* {
+  margin-inline: auto;
+  max-width: var(--container-5xl);
+
+  :where(& > :not(dialog)) {
+    max-width: --value(--container-*);
+  }
+}
+
+/* A long list of names with something short beside each. Two columns on a computer, read down and then across */
+@utility list-columns {
+  @media (width >= 64rem) {
+    columns: 2;
+    column-gap: 0;
+    column-rule: 1px solid var(--color-line);
+
+    & > * {
+      break-inside: avoid;
+    }
+  }
+}
+
 @layer base {
   html {
     color-scheme: light;
@@ -98,6 +122,14 @@
   }
   html[data-covered] [data-cover] {
     visibility: visible;
+  }
+
+  /* The code of the page is not here yet, so these do nothing (WaitSign). A form with an address or a Server Action works
+     without it, for example the login. What was typed into another field would not count, and Enter would load the page
+     again. React gives a form that needs the code an address of its own, which begins with "javascript" */
+  html[data-loading] main :is(button, input, select, textarea, label):not(form[action]:not([action^='javascript:']) *) {
+    pointer-events: none;
+    animation: wait-dim 0s 0.5s forwards;
   }
 
   /* A bar that stays above the links uses this height, for example SaveBar */
@@ -160,4 +192,78 @@
     outline: 3px solid var(--color-focus);
     outline-offset: 2px;
   }
+
+  /* Safari puts marks for right to left around the slashes of an Arabic date. In a field from left to right
+     29/12/2026 became "2912//2026" */
+  ::-webkit-datetime-edit-text {
+    unicode-bidi: isolate;
+  }
+
+  /* An iPhone shows the date as one text, such as a day, a month name and a year: its own direction keeps the order */
+  ::-webkit-date-and-time-value {
+    unicode-bidi: plaintext;
+  }
+}
+
+/* On paper only what a person reads. The links with the look of a button go in button-style.ts */
+@media print {
+  body {
+    min-height: 0;
+    background-color: transparent;
+  }
+  body:has([data-bottom-nav]) {
+    padding-bottom: 0;
+  }
+
+  header:has([data-bottom-nav]),
+  [data-save-bar],
+  button {
+    display: none;
+  }
+
+  main {
+    padding: 0;
+  }
+
+  h1, h2, h3 {
+    break-after: avoid;
+  }
+  li, tr, article {
+    break-inside: avoid;
+  }
+}
+
+/* WaitSign: the next page is on its way, or the code of this one */
+[data-wait-line] {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: 4px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--color-primary), transparent) 0 0 / 50% 100% no-repeat var(--color-line);
+  animation: wait-line 1.2s linear infinite;
+}
+/* Usually the code is here at once, and the line would only flicker */
+[data-wait-line='load'] {
+  visibility: hidden;
+  animation: wait-line 1.2s linear infinite, wait-show 0s 0.5s forwards;
+}
+[data-wait-text] {
+  visibility: hidden;
+  animation: wait-show 0s 20s forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-wait-line] {
+    background: var(--color-primary);
+  }
+}
+@keyframes wait-line {
+  from { background-position: 200% 0; }
+  to { background-position: -100% 0; }
+}
+@keyframes wait-show {
+  to { visibility: visible; }
+}
+@keyframes wait-dim {
+  to { opacity: 0.5; }
 }

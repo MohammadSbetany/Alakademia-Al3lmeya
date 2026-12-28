@@ -7,7 +7,7 @@ import { requireAuth, requireRole } from '@/lib/auth'
 import { messages } from '@/lib/i18n'
 import { getBankPage, readQuestionSearch } from '@/lib/question-bank'
 
-export const metadata: Metadata = { title: messages.questionBank.title }
+export const metadata: Metadata = { title: messages.tab.subjectQuestions }
 
 type Props = {
   params: Promise<{ subjectId: string }>

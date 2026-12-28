@@ -22,12 +22,12 @@ type Props = {
   /** The search form and the number of results */
   children: ReactNode
   /** When the list is empty */
-  emptyText: string
+  empty: ReactNode
   pagination: ReactNode
 }
 
 /** 8.1: the choice stays while the user searches, filters and turns pages, because this stays on the screen */
-export function QuestionPicker({ examId, rows, children, emptyText, pagination }: Props) {
+export function QuestionPicker({ examId, rows, children, empty, pagination }: Props) {
   const [selected, setSelected] = useState<string[]>([])
   const [added, setAdded] = useState<number | null>(null)
   const change = useChange<{ questionIds: string[] }, { added: number }>(
@@ -50,11 +50,7 @@ export function QuestionPicker({ examId, rows, children, emptyText, pagination }
   return (
     <div className="flex flex-col gap-4">
       {children}
-      {rows.length === 0 && (
-        <p role="status" className="rounded-xl border border-line bg-surface p-5">
-          {emptyText}
-        </p>
-      )}
+      {rows.length === 0 && empty}
       <ul className="flex flex-col gap-4">
         {rows.map((row) => (
           <li key={row.id}>

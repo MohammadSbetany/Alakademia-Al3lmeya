@@ -5,6 +5,7 @@ import { dayText } from '@/components/academics/DateRange'
 import { post } from '@/components/bulk-save/post'
 import { SaveBar } from '@/components/bulk-save/SaveBar'
 import { useBulkSave } from '@/components/bulk-save/use-bulk-save'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Input } from '@/components/ui/Input'
 import { useSafeRefresh } from '@/components/ui/use-safe-refresh'
 import type { Semester } from '@/generated/prisma/enums'
@@ -32,6 +33,8 @@ type Props = {
   today: string
   /** Null: not set yet, so nothing can be recorded (11.5) */
   hizb: number[] | null
+  /** Who sets it, and where */
+  hizbHint?: string
   /** By name. All of one main class */
   students: RecitationStudent[]
   /** Admin: what stands below a student, by ID */
@@ -43,7 +46,7 @@ const resultText = (hizb: number[], result: Result) =>
   fillText(texts.result, { numbers: hizbText(hizb), result: texts[result] })
 
 /** The semester recitation of several students of one class, with one date and one button (11.7, 11.8) */
-export function SemesterRecitationForm({ classId, semester, today, hizb, students, below }: Props) {
+export function SemesterRecitationForm({ classId, semester, today, hizb, hizbHint, students, below }: Props) {
   const [refresh] = useSafeRefresh()
   const [recitedOn, setRecitedOn] = useState(today)
   const [dateMissing, setDateMissing] = useState(false)
@@ -119,7 +122,10 @@ export function SemesterRecitationForm({ classId, semester, today, hizb, student
           {texts.required}: <bdi dir="rtl" className="font-bold">{hizbText(hizb)}</bdi>
         </p>
       ) : (
-        <p className="rounded-lg bg-tint px-3 py-2 font-bold">{texts.hizbMissing}</p>
+        <div className="rounded-lg bg-tint px-3 py-2">
+          <p className="font-bold">{texts.hizbMissing}</p>
+          {hizbHint && <p>{hizbHint}</p>}
+        </div>
       )}
       {hizb && firstHizb !== 'null' && firstHizb !== String(hizb) && (
         <p role="alert" className="font-bold text-danger">{texts.hizbChanged}</p>
@@ -127,6 +133,7 @@ export function SemesterRecitationForm({ classId, semester, today, hizb, student
       {hizb && open.size > 0 && (
         <Input
           type="date"
+          className="sm:max-w-60"
           label={messages.academics.pages.recitationDate}
           max={today}
           value={recitedOn}
@@ -137,8 +144,8 @@ export function SemesterRecitationForm({ classId, semester, today, hizb, student
           error={dateMissing ? messages.ui.fieldRequired : undefined}
         />
       )}
-      {students.length === 0 && <p className="text-muted">{messages.academics.new.noStudentsInOffering}</p>}
-      <ul className="divide-y divide-line rounded-xl border border-line bg-surface empty:hidden">
+      {students.length === 0 && <EmptyNote text={messages.academics.note.noStudentsInClass} />}
+      <ul className="divide-y divide-line rounded-xl border border-line bg-surface empty:hidden list-columns">
         {students.map((student) => {
           const { id, name, recorded } = student
           const value = form.valueOf(id)
@@ -155,7 +162,7 @@ export function SemesterRecitationForm({ classId, semester, today, hizb, student
                 ) : !hizb ? (
                   <p className="text-sm text-muted">{texts.none}</p>
                 ) : (
-                  <span className="flex shrink-0 gap-2">
+                  <span className="flex flex-wrap gap-2">
                     {CHOICES.map((result) => (
                       <button
                         key={result}

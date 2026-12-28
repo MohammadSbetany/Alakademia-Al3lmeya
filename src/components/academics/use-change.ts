@@ -2,6 +2,7 @@
 
 import { unstable_rethrow } from 'next/navigation'
 import { useState, useTransition } from 'react'
+import { isLostAnswer } from '@/components/connection/patient-fetch'
 import type { Outcome, RefusedRecord, WarningGroup } from '@/lib/academics'
 import { fillText, getMessage, messages } from '@/lib/i18n'
 import type { Twin } from '@/lib/question-bank'
@@ -33,7 +34,7 @@ export function useChange<I extends object, T>(
       } catch (thrown) {
         unstable_rethrow(thrown) // A redirect, for example to the new page or to the login
         // Without a connection there is no answer. The form keeps what was chosen
-        outcome = { success: false, error: 'questionBank.connectionLost' }
+        outcome = { success: false, error: isLostAnswer(thrown) ? 'connection.maybeSaved' : 'questionBank.connectionLost' }
       }
       const answer = outcome
       if (!answer) return // The page is changing

@@ -36,6 +36,19 @@ describe('changePercentages', () => {
     expect(await db.exam.findUniqueOrThrow({ where: { id: midterm } }).then((x) => x.percentage.toString())).toBe('33.33')
   })
 
+  it('is not for a demo or a cancelled exam, and works beside them', async () => {
+    const s = await gradeSchool(0)
+    const place = { admin: s.admin, offeringId: s.c.o['a@1'] }
+    const demo = await gradeExam(place, 'DEMO', '0', '2026-10-10')
+    const cancelled = await gradeExam(place, 'ADDITIONAL', '10', '2026-10-11')
+    await db.exam.update({ where: { id: cancelled }, data: { cancelledAt: new Date('2026-10-12T09:00:00Z') } })
+    for (const id of [demo, cancelled]) {
+      const wrong = change(s, shares(s, '40', '40', '20', { [id]: '0' }), shares(s, '40', '30', '20', { [id]: '10' }))
+      expect(await unchanged(() => wrong([]))).toMatchObject({ error: 'academics.staleData' })
+    }
+    await saved(change(s, usual(s), shares(s, '40', '30', '30'))([]))
+  })
+
   it('saves a total that is not 100, without a dialog when no student sees a grade (2.4, 2.8)', async () => {
     const s = await gradeSchool(0)
     const { midterm } = s.exams['a@1']

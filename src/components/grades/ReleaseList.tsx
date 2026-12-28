@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { fillWithZeroAction, releaseGradesAction, type Released } from '@/app/actions/grade-release'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
@@ -28,7 +28,7 @@ const BOX = 'size-5 shrink-0 accent-primary'
  * The offerings of the release page. The choices stay while admin changes the filters or turns pages (as in AS 10.5),
  * so a chosen offering is kept as it was shown, also when it is not on the page now
  */
-export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
+export function ReleaseList({ offerings, empty }: { offerings: ReleaseOffering[]; empty?: ReactNode }) {
   const [chosen, setChosen] = useState<Record<string, ReleaseOffering>>({})
   /** Enrollments that admin takes out of the release (6.4) */
   const [takenOut, setTakenOut] = useState<ReadonlySet<string>>(new Set())
@@ -108,15 +108,20 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
     setAsking({ offeringId: offering.id, missing })
   }
 
+  const nothing = offerings.length === 0 && selected.length === 0 && !done && !release.error
   const zeroAsked = asking && asking !== 'RELEASE' ? asking : null
 
   return (
     <div className="flex flex-col gap-4">
       {/* After a release nothing may be left, and nobody searched for something */}
-      {offerings.length === 0 && !done && <p className="text-muted">{messages.readyResults.noneFound}</p>}
+      {offerings.length === 0 && !done && empty}
       <ul className="flex flex-col gap-3">
         {offerings.map((o) => {
           const withMissing = o.notReady.filter((s) => s.missing.length > 0)
+          /** For screen readers: the same subject can be there for several classes and years */
+          const name = [o.subject, messages.academics.semester[o.semester], o.year, ...o.classes].join(messages.ui.listSeparator)
+          /** One student can be in the lists of two subjects, so each of their boxes also says the subject */
+          const subjectId = `subject-${o.id}`
           const picked = withMissing.filter((s) => zero.has(s.enrollmentId)).length
           return (
             <li key={o.id} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
@@ -129,7 +134,7 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
                   onChange={() => choose(o)}
                 />
                 <span className="min-w-0 break-words">
-                  <span className="block text-lg font-bold">{o.subject}</span>
+                  <span id={subjectId} className="block text-lg font-bold">{o.subject}</span>
                   <span className="block text-sm text-muted">
                     {messages.academics.semester[o.semester]} · <bdi dir="ltr">{o.year}</bdi>
                   </span>
@@ -147,14 +152,15 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
               </p>
               {o.ready.length > 0 && (
                 <details className="border-t border-line">
-                  <summary className="min-h-11 cursor-pointer content-center font-bold text-primary">{texts.readyStudents}</summary>
-                  <ul className="grid gap-x-4 sm:grid-cols-2">
+                  <summary className="min-h-11 cursor-pointer content-center font-bold text-primary" aria-label={`${texts.readyStudents}: ${name}`}>{texts.readyStudents}</summary>
+                  <ul aria-label={`${texts.readyStudents}: ${name}`} className="grid gap-x-4 sm:grid-cols-2">
                     {o.ready.map((s) => (
                       <li key={s.enrollmentId}>
                         <label className={CHECK}>
                           <input
                             type="checkbox"
                             className={BOX}
+                            aria-describedby={subjectId}
                             checked={!takenOut.has(s.enrollmentId)}
                             onChange={() => setTakenOut((now) => flipped(now, s.enrollmentId))}
                           />
@@ -170,9 +176,9 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
               )}
               {o.notReady.length > 0 && (
                 <details className="border-t border-line">
-                  <summary className="min-h-11 cursor-pointer content-center font-bold text-primary">{texts.notReadyStudents}</summary>
+                  <summary className="min-h-11 cursor-pointer content-center font-bold text-primary" aria-label={`${texts.notReadyStudents}: ${name}`}>{texts.notReadyStudents}</summary>
                   <div className="flex flex-col gap-2">
-                    <ul className="divide-y divide-line">
+                    <ul aria-label={`${texts.notReadyStudents}: ${name}`} className="divide-y divide-line">
                       {o.notReady.map((s) => {
                         const about = (
                           <span className="min-w-0 break-words">
@@ -194,6 +200,7 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
                                 <input
                                   type="checkbox"
                                   className={BOX}
+                                  aria-describedby={subjectId}
                                   checked={zero.has(s.enrollmentId)}
                                   onChange={() => setZero((now) => flipped(now, s.enrollmentId))}
                                 />
@@ -208,12 +215,12 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
                       <div className="flex flex-wrap gap-2">
                         <Button
                           variant="secondary"
-                          aria-label={`${texts.chooseAll}: ${o.subject}`}
+                          aria-label={`${texts.chooseAll}: ${name}`}
                           onClick={() => setZero((now) => new Set([...now, ...withMissing.map((s) => s.enrollmentId)]))}
                         >
                           {texts.chooseAll}
                         </Button>
-                        <Button variant="secondary" disabled={picked === 0} aria-label={`${texts.fillZero}: ${o.subject}`} onClick={() => askZero(o)}>
+                        <Button variant="secondary" disabled={picked === 0} aria-label={`${texts.fillZero}: ${name}`} onClick={() => askZero(o)}>
                           {texts.fillZero}
                         </Button>
                       </div>
@@ -225,7 +232,8 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
           )
         })}
       </ul>
-      <div className="flex flex-col items-start gap-2 border-t border-line pt-3">
+      {/* Without offerings there is nothing to release. After a release its message stays */}
+      <div className="flex flex-col items-start gap-2 border-t border-line pt-3" hidden={nothing}>
         <p role="status" className="font-bold">
           {fillText(texts.chosenOfferings, { count: selected.length })}
           {isFull && <span className="block">{fillText(texts.maxOfferings, { count: MAX_OFFERINGS })}</span>}

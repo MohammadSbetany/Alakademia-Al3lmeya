@@ -5,6 +5,7 @@ import { StatusLabel } from '@/components/academics/MembershipStatus'
 import { BookButtons } from '@/components/books/BookButtons'
 import { GradeCard, StudentGradeBody } from '@/components/grades/GradeCard'
 import { Navigation } from '@/components/layout/Navigation'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { TextLink } from '@/components/ui/TextLink'
 import { getStudentClass, getStudentClassOfferings } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -13,7 +14,7 @@ import { oneState } from '@/lib/db/one-state'
 import { gradesInClass } from '@/lib/db/queries/student-grades'
 import { messages } from '@/lib/i18n'
 
-export const metadata: Metadata = { title: messages.academics.page.myClasses }
+export const metadata: Metadata = { title: messages.tab.class }
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -37,7 +38,7 @@ export default async function StudentClassPage({ params }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
+      <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
         <div>
           <div className="-ms-3">
             <TextLink href="/student/classes">{texts.pages.toMyClasses}</TextLink>
@@ -52,8 +53,8 @@ export default async function StudentClassPage({ params }: Props) {
         </div>
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold">{texts.pages.subjects}</h2>
-          {offerings.length === 0 && <p className="text-muted">{texts.new.noSubjects}</p>}
-          <ul className="flex flex-col gap-2">
+          {offerings.length === 0 && <EmptyNote text={texts.new.noSubjects} hint={messages.emptyHint.adminAddsSubjects} />}
+          <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3">
             {offerings.map(({ offeringId, subject, semester }) => (
               <li key={offeringId} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
                 <span className="font-bold">
@@ -76,7 +77,7 @@ export default async function StudentClassPage({ params }: Props) {
         {grades.length > 0 && (
           <section className="flex flex-col gap-3">
             <h2 className="text-xl font-bold">{messages.grades.inClass}</h2>
-            <ul className="flex flex-col gap-2">
+            <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3">
               {grades.map((row, index) => (
                 <GradeCard key={index} subject={row.subject} detail={gradedTwice(row.subject) ? texts.semester[row.semester] : null} level={3}>
                   <StudentGradeBody view={row.view} />

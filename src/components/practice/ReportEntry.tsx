@@ -5,6 +5,7 @@ import { setHiddenAction } from '@/app/actions/question-bank'
 import { setReportsClosedAction } from '@/app/actions/question-reports'
 import { useChange } from '@/components/academics/use-change'
 import { QuestionCard } from '@/components/question-bank/QuestionCard'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -25,14 +26,20 @@ const card = (question: SeenQuestion) =>
 export function ReportEntry({ entry, closed }: { entry: Entry; closed: boolean }) {
   const { questionId, subjectId, subject, difficulty, hidden, open, reports } = entry
   const [asked, setAsked] = useState<'close' | 'hide' | null>(null)
+  const done = () => {
+    setAsked(null)
+    announceSaved()
+  }
   const review = useChange<{ reportIds: string[]; closed: boolean }, null>(
     ({ reportIds, closed }) => setReportsClosedAction({ questionId, reportIds, closed }),
-    () => setAsked(null)
+    done
   )
   const hide = useChange<{ hidden: boolean }, null>(
     ({ hidden }) => setHiddenAction({ id: questionId, hidden }),
-    () => setAsked(null)
+    done
   )
+  /** For screen readers: many questions of one subject have the same buttons */
+  const label = (action: string, more = '') => `${action}: ${[subject, entry.text.slice(0, 80), more].filter(Boolean).join(messages.ui.listSeparator)}`
   const seen = reports.slice(0, MOST).map(({ id }) => id)
   const ask = (which: 'close' | 'hide') => {
     review.back()
@@ -40,6 +47,7 @@ export function ReportEntry({ entry, closed }: { entry: Entry; closed: boolean }
     setAsked(which)
   }
   const current = asked === 'close' ? review : hide
+  const action = asked === 'close' ? t.action.close : messages.questionBank.action.hide
 
   return (
     <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4">
@@ -55,6 +63,7 @@ export function ReportEntry({ entry, closed }: { entry: Entry; closed: boolean }
               </h3>
               <Button
                 variant="secondary" pending={review.pending}
+                aria-label={label(messages.exams.action.undo, fillText(n.closedBy, { name: group.closedBy, date: formatDate(group.closedAt) }))}
                 onClick={() => review.submit({ reportIds: group.reports.slice(0, MOST).map(({ id }) => id), closed: false })}
               >
                 {messages.exams.action.undo}
@@ -70,17 +79,20 @@ export function ReportEntry({ entry, closed }: { entry: Entry; closed: boolean }
       )}
       {closed && <ErrorMessage>{review.error?.text}</ErrorMessage>}
       <div className="flex flex-wrap gap-3">
-        {!closed && <Button onClick={() => ask('close')}>{t.action.close}</Button>}
-        <ButtonLink href={`/admin/question-bank/${subjectId}/questions/${questionId}`} variant="secondary">
+        {!closed && <Button aria-label={label(t.action.close)} onClick={() => ask('close')}>{t.action.close}</Button>}
+        <ButtonLink href={`/admin/question-bank/${subjectId}/questions/${questionId}`} variant="secondary" label={label(t.action.edit)}>
           {t.action.edit}
         </ButtonLink>
         {!hidden && (
-          <Button variant="secondary" onClick={() => ask('hide')}>{messages.questionBank.action.hide}</Button>
+          <Button variant="secondary" aria-label={label(messages.questionBank.action.hide)} onClick={() => ask('hide')}>
+            {messages.questionBank.action.hide}
+          </Button>
         )}
       </div>
       <ConfirmDialog
         open={asked !== null}
-        title={asked === 'close' ? t.action.close : messages.questionBank.action.hide}
+        title={action}
+        confirmLabel={action}
         description={asked === 'close' ? fillText(n.closeTitle, { count: seen.length }) : messages.examsNew.confirm.hideQuestion}
         pending={current.pending}
         error={current.error?.text}

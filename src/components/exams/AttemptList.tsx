@@ -1,8 +1,9 @@
-import Link from 'next/link'
 import { searchAttemptsAction } from '@/app/actions/exams'
 import { ActionForm } from '@/components/ui/ActionForm'
+import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { Link } from '@/components/ui/Link'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { attemptListPath, type getAttemptList } from '@/lib/exams'
@@ -54,6 +55,7 @@ export function AttemptList({ area, examId, data: { search, view, list, classes 
           <Button type="submit">{filters.filter}</Button>
         </div>
       </ActionForm>
+      <FoundNews view={JSON.stringify([search, view.class, view.state])} count={list.items.length} />
       {list.items.length === 0 && <p className="rounded-xl border border-line bg-surface p-4">{t.none}</p>}
       <ul className="flex flex-col gap-3">
         {list.items.map((row) => (

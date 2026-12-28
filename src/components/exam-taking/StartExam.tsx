@@ -110,6 +110,7 @@ export function StartExam({ examId, canStart, waits, intro, replaces, minutes, .
 
   async function start() {
     setPending(true)
+    let answered = false
     try {
       const response = await fetch(`/api/exams/${examId}/attempt`, {
         method: 'POST',
@@ -120,6 +121,7 @@ export function StartExam({ examId, canStart, waits, intro, replaces, minutes, .
           intro: intro.map(({ id, type }) => ({ id, text: type === 'OPEN' ? answer(id).text : null, boxes: answer(id).boxes })),
         }),
       })
+      answered = true
       if (response.type === 'opaqueredirect') return toLogin()
       // Nothing has changed, and loading the page again could be refused too. Then the browser leaves it with all answers
       if (response.status === 429) {
@@ -138,7 +140,7 @@ export function StartExam({ examId, canStart, waits, intro, replaces, minutes, .
       // New questions before the exam, or another state (18.5)
       router.refresh()
     } catch {
-      setError(messages.auth.busy)
+      setError(answered ? messages.auth.busy : messages.connection.noAnswer)
       safeRefresh() // The attempt can exist, and only its answer was lost (2.8)
     }
     setPending(false)
@@ -201,7 +203,7 @@ export function StartExam({ examId, canStart, waits, intro, replaces, minutes, .
 
       <ErrorMessage>{error}</ErrorMessage>
       {/* Busy for the moment between the start time and the answer of the server */}
-      <Button pending={!canStart} onClick={next}>{showIntro && intro.length > 0 ? i.continue : t.start}</Button>
+      <Button pending={!canStart} onClick={next} className="sm:self-start">{showIntro && intro.length > 0 ? i.continue : t.start}</Button>
       <ConfirmDialog
         open={asking}
         title={t.confirmStart}

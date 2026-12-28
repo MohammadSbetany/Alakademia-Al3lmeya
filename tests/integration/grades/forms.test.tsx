@@ -89,7 +89,7 @@ describe('the dialog of the exams', () => {
     render(
       <ExamActions
         examId={s.exams[KEY].midterm} started allowed={{ publish: false, unpublish: false, cancel: true, restore: false }}
-        summary={{ name: '', classes: '', start: '', end: '', duration: 60, questions: 2, points: '20', intro: 0, startsAt: null }}
+        summary={{ name: '', classes: '', start: '', end: '', duration: 60, questions: 2, points: '20', intro: 0, startsAt: null, now: '' }}
       />
     )
     fireEvent.click(button(messages.exams.action.cancel))

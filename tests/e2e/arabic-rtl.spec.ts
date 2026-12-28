@@ -69,3 +69,20 @@ test('the bar of links is as high as globals.css says, so a save bar stands abov
     expect(bar).toBeCloseTo(known, 0)
   }
 })
+
+test('a date field shows its day, month and year in order, also in a browser in Arabic', async ({ browser, baseURL, viewport, extraHTTPHeaders, ignoreHTTPSErrors }) => {
+  const pictures: Buffer[] = []
+  for (const locale of ['en-GB', 'ar-PS']) {
+    const context = await browser.newContext({ baseURL, viewport, extraHTTPHeaders, ignoreHTTPSErrors, locale })
+    const page = await context.newPage()
+    await logIn(page, ADMIN)
+    await page.goto('/admin/lectures?from=2026-12-29')
+    const field = page.locator('input[name=from]')
+    await expect(field).toHaveValue('2026-12-29')
+    await page.evaluate(() => document.fonts.ready)
+    pictures.push(await field.screenshot())
+    await context.close()
+  }
+  // Both write 29/12/2026. Safari in Arabic mixed the slashes with the numbers
+  expect(pictures[1].equals(pictures[0])).toBe(true)
+})

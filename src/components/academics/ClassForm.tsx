@@ -2,7 +2,9 @@
 
 import { useRef, useState, type FormEvent } from 'react'
 import { createClassAction, offeringChoicesAction, updateClassAction } from '@/app/actions/classes'
+import { failureKey } from '@/components/connection/patient-fetch'
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -74,7 +76,9 @@ export function ClassForm({ years, initial, pick, id }: Props) {
   async function loadOfferings(academicYearId: string) {
     wanted.current = academicYearId
     setOfferings(null)
-    const answer = academicYearId ? await offeringChoicesAction(academicYearId).catch(() => null) : null
+    const answer = academicYearId
+      ? await offeringChoicesAction(academicYearId).catch((thrown) => ({ success: false as const, error: failureKey(thrown) }))
+      : null
     const found = answer?.success ? answer.data : []
     if (wanted.current !== academicYearId) return // Another year was chosen meanwhile
     setOfferings(found)
@@ -155,7 +159,10 @@ export function ClassForm({ years, initial, pick, id }: Props) {
         onChange={(event) => set('studyYear', event.target.value)}
         error={errorOf('studyYear')}
       />
-      {pick &&
+      {pick && pick.subjects.length === 0 && (
+        <EmptyNote text={texts.new.noSubjects} hint={messages.emptyHint.subjectsLater} href="/admin/subjects" link={texts.new.subjects} />
+      )}
+      {pick && pick.subjects.length > 0 &&
         SEMESTERS.map((semester) => (
           <fieldset key={semester} className="flex flex-col gap-3">
             <legend className="text-lg font-bold">{texts.semester[semester]}</legend>
@@ -196,7 +203,7 @@ export function ClassForm({ years, initial, pick, id }: Props) {
                 </div>
               )
             })}
-            <Button variant="secondary" onClick={() => add(semester)}>
+            <Button variant="secondary" className="sm:self-start" onClick={() => add(semester)}>
               {fillText(texts.pages.addToSemester, { semester: texts.semester[semester] })}
             </Button>
           </fieldset>
@@ -204,7 +211,7 @@ export function ClassForm({ years, initial, pick, id }: Props) {
       <ErrorMessage>
         {change.error && !shownFields.includes(change.error.field ?? '') ? change.error.text : undefined}
       </ErrorMessage>
-      <Button type="submit" pending={change.pending || !offerings}>
+      <Button type="submit" pending={change.pending || !offerings} className="sm:self-start">
         {id ? messages.ui.save : texts.pages.createClass}
       </Button>
       <p role="status" className="font-bold text-primary">

@@ -254,12 +254,14 @@ const nextDay = (day: Day): Day => new Date(Date.parse(`${day}T00:00:00Z`) + 86_
 export const withAttendanceList = (lectures: Prisma.Sql, studentId?: string) => Prisma.sql`
   WITH wanted AS MATERIALIZED (${lectures}),
   taken AS (
-    -- 5.2: a transfer date belongs only to the new class
-    SELECT id, student_id, offering_id, membership_id, started_on, created_at,
-      CASE WHEN end_kind = 'TRANSFERRED' THEN ended_on - 1 ELSE COALESCE(ended_on, 'infinity') END AS last_day
-    FROM enrollments
-    WHERE offering_id IN (SELECT offering_id FROM wanted)
-      ${studentId ? Prisma.sql`AND student_id = ${studentId}::uuid` : Prisma.empty}
+    -- 5.2: a transfer date belongs only to the new class. 5.3: a completed enrollment has no end, but its class may have
+    SELECT e.id, e.student_id, e.offering_id, e.membership_id, e.started_on, e.created_at, COALESCE(LEAST(
+      e.ended_on - (e.end_kind = 'TRANSFERRED')::int,
+      CASE WHEN cm.mistake_action_id IS NULL THEN cm.ended_on - (cm.end_kind = 'TRANSFERRED')::int END
+    ), 'infinity') AS last_day
+    FROM enrollments e JOIN class_memberships cm ON cm.id = e.membership_id
+    WHERE e.offering_id IN (SELECT offering_id FROM wanted)
+      ${studentId ? Prisma.sql`AND e.student_id = ${studentId}::uuid` : Prisma.empty}
   ),
   steps AS (
     -- With which class: the first one, then one step for each move, in the order in which admin saved them
@@ -317,6 +319,7 @@ export const existingLectures = (where: Prisma.Sql) =>
 | Case | How |
 |------|-----|
 | 5.1, 5.3 started, not ended early | `taken` gives the first and last day of each enrollment. Without `ended_on` there is no last day, whatever happened to the semester or the year result |
+| 5.3 completed, and then the student left the class | The membership has an end, the enrollment has none: the earlier of the two days is the last one. A membership by mistake does not count here, `valid` decides about it |
 | 5.2 left, removed, subject removed | The end date is the last day |
 | 5.2 transferred to another offering | The day before the transfer date; the new enrollment starts on the date |
 | 5.5 moved with the same offering | One enrollment with several periods from `enrollment_moves`. Each lecture gets the class of its day |
@@ -348,7 +351,7 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 ### 4.3 State and totals
 
 - The state is calculated in the query, in the order of the table of 8.2: cancelled, mistake, not started, no students, nobody, some, all. Nothing is stored, so a new student on the list turns "سُجّل الحضور" into "الحضور ناقص" by itself.
-- `lecturePage` without a filter by state chooses the 20 lectures first and counts only these. With this filter it counts every matching lecture.
+- `lecturePage` without a filter by state chooses the 20 lectures first and counts only these. With this filter it counts every lecture that can have the state: a cancelled one needs no list, and for "nobody" and "some" `maybeIncomplete()` first finds the lectures with fewer statuses than students, with one count for each lecture (partial index `attendance_recorded`). It never leaves one out, so `withAttendanceList` still decides alone. The same for `countMissing`.
 - "محاضرات ينقصها الحضور" is `lecturePage` with ended, scheduled lectures and the two states of 8.3. While the lecture day has not ended, the text of 8.4 is beside it.
 - The filters by class and teacher find what the page shows: subjects that are still in the class, and open assignments.
 - Totals per student count only lectures that have started and take place. A future lecture is not "لم يُسجَّل".
@@ -363,7 +366,7 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 | 20 lectures of a page, one offering, one day | 5 to 6 ms |
 | One student, all years | 12 ms |
 | All lectures of one semester (5,040) | 0.27 s |
-| Missing attendance: newest semester, all 5 years | 0.21 s, 0.59 s |
+| Missing attendance: newest semester, all 5 years | 0.21 s, 0.59 s (before `maybeIncomplete()`) |
 
 The dashboard number covers all years, so it is loaded inside `<Suspense>`: the page does not wait for it. No stored counter: it would have to follow every change of AS.
 

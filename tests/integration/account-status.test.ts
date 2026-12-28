@@ -167,6 +167,8 @@ describe('the last admin', () => {
     expect(await accounts.deactivateAccount(by(b.id), id)).toEqual(SESSION_EXPIRED)
     expect(await accounts.reactivateAccount(by(b.id), b.id)).toEqual(SESSION_EXPIRED)
     expect(await accounts.deactivateAccount(by(id), id)).toEqual(SELF)
+    const { id: teacher } = await createUser(newPerson(), { role: 'TEACHER' })
+    expect(await accounts.deactivateAccount(by(teacher), id)).toEqual(SESSION_EXPIRED)
     expect(await accounts.deactivateAccount(by(a.id), id)).toEqual(SAVED)
     expect(await activeAdmins()).toBe(1)
   })

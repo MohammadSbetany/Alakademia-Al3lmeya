@@ -22,7 +22,10 @@ function withoutOptions(message: Buffer): Buffer {
  */
 export async function startDatabaseProxy({ mode = 'forward', dropOptions = false }: { mode?: Mode; dropOptions?: boolean } = {}) {
   const open = new Set<Socket>()
+  const lost = new WeakSet<Socket>()
   let port = 0
+  /** At which query from now on the connections end */
+  let cut = 0
   const server = createServer((socket) => {
     open.add(socket)
     socket.on('error', () => {}).on('close', () => open.delete(socket))
@@ -33,9 +36,12 @@ export async function startDatabaseProxy({ mode = 'forward', dropOptions = false
     socket.on('close', () => database.destroy())
     socket.once('data', (first) => {
       database.write(dropOptions ? withoutOptions(first) : first)
-      socket.pipe(database)
+      socket.on('data', (data) => {
+        if (cut > 0 && --cut === 0) database.removeAllListeners('data').once('data', end)
+        if (!lost.has(socket)) database.write(data)
+      })
     })
-    database.pipe(socket)
+    database.on('data', (data) => { if (!lost.has(socket)) socket.write(data) })
   }).listen(0, '127.0.0.1')
   await once(server, 'listening')
   const end = () => open.forEach((socket) => socket.destroy())
@@ -53,6 +59,24 @@ export async function startDatabaseProxy({ mode = 'forward', dropOptions = false
     set(next: Mode) {
       mode = next
       end()
+    },
+    /**
+     * As when the way to the database is cut, or its computer loses its power: the open connections stay open, but nothing
+     * goes through them any more, and nobody is told. New connections work
+     */
+    loseConnections() {
+      open.forEach((socket) => lost.add(socket))
+    },
+    /**
+     * Ends all connections once, at this query of `work`. PostgreSQL gets the query, but its answer is lost.
+     * False: `work` needed fewer queries
+     */
+    async cutAt(query: number, work: () => Promise<void>): Promise<boolean> {
+      cut = query
+      await work()
+      const happened = cut === 0
+      cut = 0
+      return happened
     },
     async stop() {
       server.close()

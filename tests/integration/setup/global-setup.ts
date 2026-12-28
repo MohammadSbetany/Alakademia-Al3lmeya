@@ -1,3 +1,4 @@
+import { installAuditProbe } from './audit-probe'
 import { giveSiteRights, ROLES, startCluster, type Cluster } from './cluster'
 import { migrate } from './migrate'
 import { dropDatabase, recreateDatabase, templateDatabase, testDatabase } from './test-db'
@@ -19,6 +20,8 @@ export async function setup() {
   try {
     await recreateDatabase(template.url)
     migrate(template.url)
+    // Before the rights, like a table that a migration adds
+    if (process.env.TEST_AUDIT_PROBE) await installAuditProbe(template.url)
     if (cluster) await giveSiteRights(template.url)
   } catch (error) {
     await cluster?.stop()

@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest'
 // A Server Action is written as 'src/app/actions/auth.ts#loginUser'.
 const PUBLIC = [
   'src/app/login/page.tsx',
-  'src/app/not-found.tsx',
+  // Only the navigation of the person who asks, when there is one
+  'src/app/global-not-found.tsx',
+  'src/app/admin/not-found.tsx',
   'src/app/actions/auth.ts#loginUser',
   'src/app/actions/auth.ts#logoutUser',
   // One word for the host and a watch service (security-operations 5.1 and 5.2)
@@ -82,7 +84,10 @@ const DOWNLOAD_ORDER = [
   'await validateSession(token)', "if (!user) return refuse('session')", 'await fileAccess(user, ',
   'if (!access.ok) return refuse(access.reason)', 'await send(', 'bookStorage().open(',
 ]
+// The Arabic page for what Next.js answers before the proxy. They may use only the texts
+const EARLY_ERROR = ['src/pages/_error.tsx', 'src/pages/_document.tsx']
 function checkPagesRouter(file: string, code: string): string | null {
+  if (EARLY_ERROR.includes(file)) return /@\/lib\/(?!i18n['"])|getServerSideProps/.test(code) ? 'must not read data' : null
   if (file !== DOWNLOAD) return 'pages and API routes belong in src/app'
   const places = DOWNLOAD_ORDER.map((text) => code.indexOf(text))
   return places.every((place, i) => place > (places[i - 1] ?? 0)) ? null : 'must check the session and the file first'
@@ -291,6 +296,12 @@ describe('the scan', () => {
       expect(bad(DOWNLOAD, source([...lines.toSpliced(i, 1), lines[i]]))).toEqual([DOWNLOAD])
       expect(bad(DOWNLOAD, source(lines.with(i, `  //${lines[i]}`)))).toEqual([DOWNLOAD])
     }
+  })
+
+  it('accepts the error page of the Pages Router only without data', () => {
+    expect(bad('src/pages/_error.tsx', `import { messages } from '@/lib/i18n'\n`)).toEqual([])
+    expect(bad('src/pages/_error.tsx', `import { db } from '@/lib/db'\n`)).toEqual(['src/pages/_error.tsx'])
+    expect(bad('src/pages/index.tsx', '')).toEqual(['src/pages/index.tsx'])
   })
 
   const attempt = (body: string, head = 'async function POST(request: Request, { params }: AttemptParams)') =>

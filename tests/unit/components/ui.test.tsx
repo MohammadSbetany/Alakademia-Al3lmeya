@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { useLayoutEffect, useState, type ReactNode } from 'react'
@@ -190,6 +190,15 @@ describe('Pagination', () => {
     expect(screen.getByRole('link', { current: 'page' }).textContent).toBe('2')
   })
 
+  it('keeps the keyboard at its links when "next" goes away on the last page', async () => {
+    const at = (page: number) => <Pagination page={page} pages={3} href={(number) => `/list?page=${number}`} />
+    const { rerender } = render(at(2))
+    screen.getByRole('link', { name: messages.pagination.next }).focus()
+    await act(async () => rerender(at(3)))
+    expect(screen.queryByRole('link', { name: messages.pagination.next })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('navigation').querySelector('ul'))
+  })
+
   it('is left out when there is only one page', () => {
     const { container } = render(<Pagination page={1} pages={1} href={String} />)
     expect(container.innerHTML).toBe('')
@@ -272,15 +281,15 @@ describe('ConfirmDialog', () => {
       return (
         <>
           <button onClick={() => setStep(1)}>opener</button>
-          <ConfirmDialog open={step === 1} title="first" description="" cancelLabel="back 1" pending={false} onConfirm={() => setStep(2)} onClose={onClose} />
-          {step === 2 && <ConfirmDialog open title="second" description="" cancelLabel="back 2" pending={false} onClose={() => setStep(3)} />}
+          <ConfirmDialog open={step === 1} title="first" description="" confirmLabel="next" cancelLabel="back 1" pending={false} onConfirm={() => setStep(2)} onClose={onClose} />
+          {step === 2 && <ConfirmDialog open title="second" description="" confirmLabel="next" cancelLabel="back 2" pending={false} onClose={() => setStep(3)} />}
         </>
       )
     }
     render(<Two />)
     button('opener').focus()
     fireEvent.click(button('opener'))
-    fireEvent.click(button(messages.ui.confirm))
+    fireEvent.click(button('next'))
     fireEvent.click(button('back 2'))
     expect(painted).toEqual([['', ''], ['first', 'back 1'], ['second', 'back 2'], ['', 'opener']])
   })
@@ -333,7 +342,7 @@ describe('ConfirmDialog', () => {
 
   it('shows its children between the description and the error', () => {
     render(
-      <ConfirmDialog open title="title" description="description" pending={false} error="failed" onConfirm={onConfirm} onClose={onClose}>
+      <ConfirmDialog open title="title" description="description" confirmLabel="yes" pending={false} error="failed" onConfirm={onConfirm} onClose={onClose}>
         <span>question</span>
       </ConfirmDialog>
     )

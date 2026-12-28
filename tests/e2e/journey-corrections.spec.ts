@@ -73,7 +73,7 @@ test('a student in the wrong class', async ({ browser }) => {
     // The list has many students, and the dialog hides which one was tapped
     await expect(dialog(page)).toContainText(`${khaled.fullName} (${CLASS_A})`)
     await look(page, 'mistake-question')
-    await inDialog(page, messages.ui.confirm).click()
+    await inDialog(page, a.action.mistake).click()
     await expect(dialog(page)).toBeHidden()
     await look(page, 'mistake-done')
     await openClass(page, CLASS_B)

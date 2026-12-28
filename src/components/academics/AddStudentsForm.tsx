@@ -4,6 +4,8 @@ import { useState, type FormEvent } from 'react'
 import { addStudentsAction } from '@/app/actions/class-students'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { DoneMessage } from '@/components/ui/DoneMessage'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { TextLink } from '@/components/ui/TextLink'
@@ -56,9 +58,7 @@ export function AddStudentsForm({ classId, subjects, today, ...found }: Props) {
   if (done) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface p-5">
-        <p role="status" className="font-bold text-primary">
-          {fillText(texts.pages.addedCount, { count: done.added.length })}
-        </p>
+        <DoneMessage>{fillText(texts.pages.addedCount, { count: done.added.length })}</DoneMessage>
         <ul className="flex flex-col gap-1">
           {done.refused.map(({ studentId, name, error }) => (
             <li key={studentId}>
@@ -83,7 +83,12 @@ export function AddStudentsForm({ classId, subjects, today, ...found }: Props) {
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <fieldset className="flex flex-col gap-2">
           <legend className="text-lg font-bold">{texts.pages.subjects}</legend>
-          {subjects.length === 0 && <p className="text-muted">{texts.new.noSubjects}</p>}
+          {subjects.length === 0 && (
+            <EmptyNote
+              text={texts.new.noSubjects} hint={messages.emptyHint.classSubjects}
+              href={`/admin/classes/${classId}/subjects/add`} link={texts.new.addSubject}
+            />
+          )}
           {subjects.map((subject) => (
             <label
               key={subject.offeringId}
@@ -124,7 +129,7 @@ export function AddStudentsForm({ classId, subjects, today, ...found }: Props) {
         <ErrorMessage>
           {missing ? texts.pages.studentsRequired : dateError ? undefined : change.error?.text}
         </ErrorMessage>
-        <Button type="submit" pending={change.pending}>
+        <Button type="submit" pending={change.pending} className="sm:self-start">
           {texts.new.addStudents}
         </Button>
       </form>

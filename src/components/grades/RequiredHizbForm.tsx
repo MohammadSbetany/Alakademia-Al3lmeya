@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { setRequiredHizbAction } from '@/app/actions/semester-recitations'
 import { useChange } from '@/components/academics/use-change'
 import { Button } from '@/components/ui/Button'
@@ -30,6 +30,7 @@ export function RequiredHizbForm({ studyYear, semester, numbers }: Props) {
     setText(numbers.join(messages.ui.listSeparator))
   }
   const [wrong, setWrong] = useState(false)
+  const errorId = useId()
   const [saved, setSaved] = useState(false)
   const change = useChange<{ numbers: number[] }, null>(
     // The operation has no warnings, and its schema takes no other field
@@ -55,6 +56,7 @@ export function RequiredHizbForm({ studyYear, semester, numbers }: Props) {
             autoComplete="off"
             value={text}
             aria-invalid={wrong || undefined}
+            aria-describedby={wrong ? errorId : undefined}
             onChange={(event) => {
               setText(event.target.value)
               setWrong(false)
@@ -67,12 +69,10 @@ export function RequiredHizbForm({ studyYear, semester, numbers }: Props) {
           {messages.ui.save}
         </Button>
       </div>
-      <ErrorMessage>{wrong ? texts.hizbInvalid : change.error?.text}</ErrorMessage>
-      {saved && (
-        <p role="status" className="text-sm font-bold text-primary">
-          {texts.requiredSaved}
-        </p>
-      )}
+      <ErrorMessage id={errorId}>{wrong ? texts.hizbInvalid : change.error?.text}</ErrorMessage>
+      <p role="status" className="text-sm font-bold text-primary empty:-mt-1">
+        {saved && texts.requiredSaved}
+      </p>
     </form>
   )
 }

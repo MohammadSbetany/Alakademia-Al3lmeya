@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/Link'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import type { ExamRow } from '@/lib/exams'
 import { fillText, formatDateTime, messages } from '@/lib/i18n'
@@ -38,6 +38,17 @@ export function ExamTimes({ startsAt, endsAt, durationMinutes }: Pick<ExamRow, '
   )
 }
 
+/** The same in a list: without a value there is no row, because the card says in one line what is missing (13.4) */
+function KnownTimes({ startsAt, endsAt, durationMinutes }: Pick<ExamRow, 'startsAt' | 'endsAt' | 'durationMinutes'>) {
+  return (
+    <>
+      {startsAt && <span className="block">{`${texts.start}: ${formatDateTime(startsAt)}`}</span>}
+      {endsAt && <span className="block">{`${texts.end}: ${formatDateTime(endsAt)}`}</span>}
+      {durationMinutes !== null && <span className="block">{`${texts.duration}: ${durationMinutes}`}</span>}
+    </>
+  )
+}
+
 /** One exam of a list (13.4). The whole card is the link */
 export function ExamCard({ area, exam }: { area: 'admin' | 'teacher'; exam: ExamRow }) {
   return (
@@ -52,7 +63,7 @@ export function ExamCard({ area, exam }: { area: 'admin' | 'teacher'; exam: Exam
       <ExamPlace {...exam} />
       {area === 'admin' && exam.outside && <span className="font-bold">{texts.outsideSemester}</span>}
       <span>
-        <ExamTimes {...exam} />
+        <KnownTimes {...exam} />
         <span className="block">{fillText(messages.questionBankNew.count, { count: exam.questionCount })}</span>
       </span>
       {exam.missing.length > 0 && (

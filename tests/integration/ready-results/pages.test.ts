@@ -112,8 +112,8 @@ describe('the list of the ready results', () => {
 
     const html = await asAdmin()
     expect(html).toContain('إذا شاركتها الآن. عددهم: 1')
-    expect(html).toContain('آخر تصحيح: 15\u00A0حزيران 2027، 12:05\u00A0م')
-    expect(html).toContain('آخر تغيير: 20\u00A0حزيران 2027، 12:00\u00A0م')
+    expect(html).toContain('آخر تصحيح: 15\u00A0حزيران 2027 في 12:05\u00A0م')
+    expect(html).toContain('آخر تغيير: 20\u00A0حزيران 2027 في 12:00\u00A0م')
   })
 
   it('shows 20 exams on a page, and keeps the filter on the next one (1.1)', async () => {
@@ -161,7 +161,7 @@ describe('the page of one exam', () => {
     const html = await page(final)
     expect(html).toContain('نتائج هذا الامتحان غير جاهزة')
     for (const part of [subject.name, s.c.name, messages.exams.type.FINAL, '<article']) expect(html).not.toContain(part)
-    expect(metadata.title).toBe('النتائج الجاهزة')
+    expect(metadata.title).toBe('رسائل العلامة الكاملة')
   })
 
   it('does not exist for a wrong ID, another kind of exam, or a class of another exam (6.5)', async () => {

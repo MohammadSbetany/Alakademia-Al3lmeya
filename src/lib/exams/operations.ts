@@ -90,7 +90,7 @@ export const updateExam: Op<{ examId: string; seen: Settings; wanted: Settings }
     if ('shuffleQuestions' in changes || 'shuffleOptions' in changes) {
       warnings.push(...contentWarnings(opened.x).flatMap((group) => group.warnings))
     }
-    for (const date of outsideDays([changes.startsAt, changes.endsAt], semesterOf(exam))) {
+    for (const date of outsideDays(changes, semesterOf(exam))) {
       warnings.push({ code: 'W27', params: { date } })
     }
     if (started && (datesChange || 'durationMinutes' in changes)) warnings.push({ code: 'W29', params: {} })

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, expect } from 'vitest'
 import { db } from '@/lib/db'
+import { auditProbeFindings, hasAuditProbe, markSiteTransactions } from './audit-probe'
 import { giveSiteRights } from './cluster'
 import { queryFaults } from './one-query-at-a-time'
 import { ownerDb } from './owner-db'
@@ -24,6 +25,14 @@ beforeAll(async () => {
 
 const noQueryFaults = () => expect(queryFaults(), 'queries that were sent at once in one transaction').toEqual([])
 afterEach(noQueryFaults)
+
+// With TEST_AUDIT_PROBE=1: no change of history without an audit entry in its transaction, on every path that this file ran
+if (process.env.TEST_AUDIT_PROBE) {
+  markSiteTransactions()
+  afterAll(async () => {
+    if (await hasAuditProbe(testDatabase().url)) expect(await auditProbeFindings(testDatabase().url)).toEqual([])
+  })
+}
 
 // An open connection would block the DROP DATABASE of the next file
 afterAll(async () => {

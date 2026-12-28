@@ -6,9 +6,11 @@ import { WarningDialog } from '@/components/academics/WarningDialog'
 import { post } from '@/components/bulk-save/post'
 import { SaveBar } from '@/components/bulk-save/SaveBar'
 import { useBulkSave, type BulkResult } from '@/components/bulk-save/use-bulk-save'
+import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
+import { compareArabic, isFound } from '@/lib/arabic'
 import { fillText, getMessage, messages } from '@/lib/i18n'
 import type { Slot, Status } from '@/lib/lectures'
 import { statusText, type ListRow } from './AttendanceList'
@@ -50,19 +52,19 @@ export function AttendanceForm({ lecture, rows }: Props) {
 
   // A student of the second list moves up when saved, and down again when cleared
   const isListed = (row: FormRow) => !row.other || form.savedOf(row.id) !== null
-  const matches = (row: FormRow) => row.name.includes(search.trim()) && (!className || row.className === className)
+  const matches = (row: FormRow) => isFound(row.name, search) && (!className || row.className === className)
   const listed = rows.filter(isListed)
   const others = rows.filter((row) => !isListed(row))
   const shown = listed.filter(matches)
   const counted = [...listed, ...others.filter((row) => form.valueOf(row.id) !== null)]
   const count = (status: Status) => counted.filter((row) => form.valueOf(row.id) === status).length
   const names = new Map(rows.map((row) => [row.id, row.name]))
-  const classes = [...new Set(rows.map((row) => row.className))].sort((a, b) => a.localeCompare(b, 'ar'))
+  const classes = [...new Set(rows.map((row) => row.className))].sort(compareArabic)
   const { notice } = form
 
   // Plain elements and no <form>, so searching never asks before leaving
   const list = (items: FormRow[]) => (
-    <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+    <ul className="divide-y divide-line rounded-xl border border-line bg-surface list-columns">
       {items.map((row) => {
         const value = form.valueOf(row.id)
         return (
@@ -95,8 +97,10 @@ export function AttendanceForm({ lecture, rows }: Props) {
   )
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-2">
+    // Without a box of its own, so the bar can stick anywhere in <main>. A box that begins low on the screen, below a long
+    // name, would hold the bar behind the links of a phone
+    <div className="contents">
+      <div className="grid max-w-2xl grid-cols-2 gap-2">
         <Input label={texts.new.search} type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
         <Select
           label={texts.new.classLabel}
@@ -105,12 +109,14 @@ export function AttendanceForm({ lecture, rows }: Props) {
           options={[{ value: '', label: texts.new.allClasses }, ...classes.map((name) => ({ value: name, label: name }))]}
         />
       </div>
+      <FoundNews view={`${search.trim()}|${className}`} count={shown.length + others.filter(matches).length} />
       {listed.length === 0 ? (
         <p className="text-muted">{texts.noStudents}</p>
       ) : (
         <>
           <Button
             variant="secondary"
+            className="sm:self-start"
             onClick={() =>
               form.choose(
                 Object.fromEntries(shown.filter((row) => form.valueOf(row.id) === null).map((row) => [row.id, 'PRESENT']))

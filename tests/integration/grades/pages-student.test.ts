@@ -3,10 +3,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import ClassPage from '@/app/student/classes/[id]/page'
 import GradesPage from '@/app/student/grades/page'
+import { getStudentClassOfferings } from '@/lib/academics'
+import { markAddedByMistake } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
+import { gradesInClass } from '@/lib/db/queries/student-grades'
 import { ACTIVITIES } from '@/lib/grades'
 import { messages } from '@/lib/i18n'
-import { member, passed } from '../academics/world'
+import { at, insist, klass, member, passed, saved } from '../academics/world'
+import { markAsMistake } from '../lectures/world'
 import { logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { enter, fill, gradeSchool, release, NOW, transfer, type School, type Student } from './world'
@@ -49,6 +53,7 @@ beforeAll(async () => {
   await release(s, me.e['a@1'])
   await release(s, other.e['a@1'])
   await recite(s, me, 'FIRST', 'PASSED')
+  await recite(s, other, 'SECOND', 'NOT_PASSED')
 })
 
 describe('"علاماتي"', () => {
@@ -85,6 +90,7 @@ describe('"علاماتي"', () => {
     expect(body).toContain(`${recitation.title}: ${recitation.none}`)
     // Nothing of another student or of staff, and no ID
     expect(body).not.toContain('<bdi>100</bdi>')
+    expect(body).not.toContain(recitation.NOT_PASSED)
     expect(body).not.toContain(me.e['a@1'])
     expect(body).not.toContain(s.exams['a@1'].final)
     expect(findSecrets(body)).toEqual([])
@@ -114,6 +120,9 @@ describe('"علاماتي"', () => {
     expect(body).not.toContain(`: ${recitation.PASSED}`)
     expect(body).toContain(`: ${recitation.NOT_PASSED}`)
     expect(body).toContain(semesters.SECOND)
+    // A class that was a mistake does not show through its recitation
+    await markAsMistake(student.membershipId)
+    expect(await page(student)).not.toContain(`: ${recitation.NOT_PASSED}`)
   })
 
   it('has the overall grade with the names of its years', async () => {
@@ -184,6 +193,22 @@ describe('the grades on the class page (12.6)', () => {
     expect(body).toContain(texts.movedAway)
     expect(body).not.toContain('من 20')
     expect(await inClass(student, to)).toContain('20 من 40')
+  })
+
+  it('say nothing of a later class that was a mistake', async () => {
+    const from = await gradeSchool(1)
+    const [student] = from.students
+    await fill(from, student, 'a@1', 10, 10, '10')
+    const key = `${from.tag}a@1`
+    const c = await klass(from.yearId, 1, [key], { [key]: from.c.o['a@1'] }) // The same offering
+    const { membershipId } = await transfer(from, student, { ...from, c: { ...c, o: { 'a@1': c.o[key] } } }, '2027-01-12')
+    expect(await inClass(student, from)).toContain(texts.movedAway)
+    await saved(insist((confirmed) => markAddedByMistake(at(from.admin, '2027-01-13'), { membershipId, confirmed })))
+    expect(await inClass(student, from)).not.toContain(texts.movedAway)
+    // The page of the mistaken class is closed, and what it reads would be empty
+    expect(await redirectOf(classPage(c.id))).toBe('/403')
+    expect(await getStudentClassOfferings(student.id, c.id)).toEqual([])
+    expect(await gradesInClass(db, student.id, c.id, NOW)).toEqual([])
   })
 
   it('show nothing of the class of another student', async () => {

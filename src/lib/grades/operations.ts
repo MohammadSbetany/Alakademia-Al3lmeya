@@ -1,3 +1,4 @@
+import { compareArabic } from '@/lib/arabic'
 import { DONE, fail, recordChange, runChange, stopFor, type Change, type Confirmed, type Op, type Outcome } from '@/lib/academics/change'
 import { groupWarnings, type Warning, type WarningGroup } from '@/lib/academics/warnings'
 import * as rows from '@/lib/db/queries/grade-changes'
@@ -219,7 +220,8 @@ export const releaseGrades: Op<{ offerings: { offeringId: string; ready: string[
     )), by)
     await rows.insertReleases(c.tx, chosen.map(({ id }) => id), by)
     await recordChange(c, chosen.map((e) => {
-      const grade = subjectGrade({ ...e, releasedAt: c.now }) // The same points, so nothing needs to be loaded again
+      // The points that were just written down, so nothing needs to be loaded again. `e.used` still has those of an earlier release
+      const grade = subjectGrade({ ...e, used: new Map(), releasedAt: c.now })
       return {
         action: 'subject_grade_released',
         details: {
@@ -250,7 +252,7 @@ function releaseWarnings(chosen: EnrollmentFact[], facts: EnrollmentFact[]): War
       warnings.push({ code: p.exam.published ? 'W48' : 'W56', params: { exam: partName(p), subject: o.subject } })
     }
     // Two offerings can have the same subject. Then their classes tell which one it is
-    const classes = [...new Set(students.map((e) => e.className))].sort().join(messages.ui.listSeparator)
+    const classes = [...new Set(students.map((e) => e.className))].sort(compareArabic).join(messages.ui.listSeparator)
     const isAlone = offerings.every((x) => x === o || x.subject !== o.subject)
     return groupWarnings({ id: o.id, name: isAlone ? o.subject : `${o.subject} (${classes})` }, warnings)
   })

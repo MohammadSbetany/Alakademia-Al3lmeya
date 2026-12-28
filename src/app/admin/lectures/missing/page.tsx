@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { AdminLectureCard } from '@/components/lectures/AdminLectureCard'
 import { Navigation } from '@/components/layout/Navigation'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Pagination } from '@/components/ui/Pagination'
 import { TextLink } from '@/components/ui/TextLink'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -29,11 +30,11 @@ export default async function MissingLecturesPage({ searchParams }: Props) {
           </div>
           <h1 className="text-2xl font-bold">{texts.page.missing}</h1>
         </div>
-        {items.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{texts.noLectures}</p>}
+        {items.length === 0 && <EmptyNote text={texts.noLectures} hint={messages.emptyHint.missing} />}
         <ul className="grid gap-3 sm:grid-cols-2">
           {items.map((lecture) => (
             <li key={lecture.id}>
-              <AdminLectureCard lecture={lecture}>
+              <AdminLectureCard lecture={lecture} level="h2">
                 {lecture.day === today && <p className="font-bold text-primary">{texts.teacherUntilMidnight}</p>}
               </AdminLectureCard>
             </li>

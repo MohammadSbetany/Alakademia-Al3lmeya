@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
+import { Link } from '@/components/ui/Link'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { TextLink } from '@/components/ui/TextLink'
@@ -17,7 +17,7 @@ export function IntroAnswers({ examId, data: { questions, question, classId, ans
   const page = `/admin/exams/${examId}/intro-answers`
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+    <main className="page-3xl flex flex-col gap-5 px-4 py-6">
       <div>
         <div className="-ms-3">
           <TextLink href={`/admin/exams/${examId}`}>{labels.toExam}</TextLink>

@@ -204,6 +204,13 @@ describe('a subject that was removed from the class (12.5)', () => {
 })
 
 describe('refuses, and saves nothing', () => {
+  it('for a teacher, also without the action of the page', async () => {
+    const { id } = await exampleB()
+    const teacher = await user('TEACHER')
+    const ctx = { ...at(teacher, NOVEMBER), actor: { id: teacher, role: 'TEACHER' as const } }
+    expect(codes(await unchanged(() => undoMembership(ctx, { membershipId: id, confirmed: [] })))).toBe('auth.actionForbidden')
+  })
+
   it('without an action to undo, or for an unknown ID', async () => {
     const { id } = await exampleB()
     for (const membershipId of [id, NOBODY]) {

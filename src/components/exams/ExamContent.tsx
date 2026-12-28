@@ -36,10 +36,10 @@ export function ExamContent({ area, exam, attempts }: {
   const attemptList = <AttemptList area={area} examId={id} data={attempts} />
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+    <main className="page-3xl flex flex-col gap-5 px-4 py-6">
       <div className="flex flex-col gap-2">
         <div className="-ms-3 -mb-2">
-          <TextLink href={examsPath(area)}>{labels.allExams}</TextLink>
+          <TextLink href={examsPath(area)}>{labels.toExams}</TextLink>
         </div>
         <h1 className="text-2xl font-bold wrap-anywhere">{examName(exam)}</h1>
         <div>
@@ -117,6 +117,7 @@ export function ExamContent({ area, exam, attempts }: {
             points: exam.totalPoints,
             intro: intro.length,
             startsAt: exam.startsAt?.toISOString() ?? null,
+            now: new Date().toISOString(),
           }}
         />
       </section>

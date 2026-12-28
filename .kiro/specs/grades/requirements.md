@@ -107,7 +107,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 | 4 | For an exam: 0, from the moment its results are released, when the student submitted nothing |
 | 5 | No grade |
 
-3.2 THE system SHALL use order 4 only for a student whose enrollment started on or before the day the exam ended and did not end early before that day; any other student without a submission SHALL have no grade
+3.2 THE system SHALL use order 4 only for a student whose enrollment started on or before the day the exam ended and did not end early before that day; any other student without a submission SHALL have no grade. An exam that ends at 00:00 ended on the day before (`exam-taking` 1.2)
 
 3.3 WHILE the results of an exam are not released, or not yet visible to this student because of an own makeup exam (`question-bank-exams` 12.3), THE system SHALL NOT use order 2 or 4 for this exam; a final grade SHALL stay as it was and visible to the student. The same is true for order 4 while a grade of the old class (8.1) can still come: the student submitted the exam there and may not see the result yet, or has an own makeup exam there that has not ended
 
@@ -345,7 +345,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 - لم ينجح, recorded by admin before, and on the list of AS 15.1
 - on the list of 10.6
 
-It SHALL show only what was saved, no names, and nothing when no student is in one of them, for example after semester 1
+It SHALL show only what was saved, no names, and nothing when no student is in one of them, for example after semester 1. THE release page SHALL link to a page "ملخص آخر إصدار" that shows admin the same summary for the last release that was not ended, with its date and the numbers of now
 
 ### Requirement 11: Semester Recitation
 
@@ -415,7 +415,7 @@ It SHALL show only what was saved, no names, and nothing when no student is in o
 
 13.6 THE admin dashboard SHALL show the number of offerings that are ready to release, of students on the list of 10.6 and of entries on the list of 7.5, each with a link
 
-13.7 THE system SHALL show the lists of admin in pages of 20, "لا توجد نتائج" when a list is empty, and the message of AS 18.11 for an ID that does not exist
+13.7 THE system SHALL show the lists of admin in pages of 20, the offerings of the release page in pages of 10 because each has the names of all its students, "لا توجد نتائج" when a list is empty, and the message of AS 18.11 for an ID that does not exist
 
 ### Requirement 14: Permissions
 

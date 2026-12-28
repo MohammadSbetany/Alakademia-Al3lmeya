@@ -422,7 +422,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 17.14 THE code sent to the browser SHALL NOT contain secrets, HMAC values, database code or other server-only code
 
-17.15 WHEN a page does not exist, THE system SHALL show the message "الصفحة غير موجودة" with a link to the start page; WHEN a page fails, it SHALL show "تعذّر فتح الصفحة" with a button to try again, and no details of the error, also when the layout itself fails
+17.15 WHEN a page does not exist, THE system SHALL show the message "الصفحة غير موجودة" with a link to the start page; WHEN a page fails, it SHALL show "تعذّر فتح الصفحة" with a button to try again and a link to the start page, and no details of the error, also when the layout itself fails
 
 17.16 WHEN an unexpected error happens in a page, a Server Action, an API route or any other code of the production server, THE server log SHALL contain its name, its code, where it happened in the code and the route, and SHALL NOT contain its message or its other properties, because they can contain values of a query
 
@@ -460,7 +460,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 19.2 THE system SHALL sort accounts by role (ADMIN first, then TEACHER, then STUDENT) and creation date descending
 
-19.3 THE system SHALL provide a search box that filters accounts by full name or phone number (partial match, case-insensitive)
+19.3 THE system SHALL provide a search box that filters accounts by full name or phone number (partial match, case-insensitive). The name is found in every spelling: tashkeel, tatweel, invisible signs and extra spaces do not count, and أ إ آ ٱ are ا, ى and ئ are ي, ؤ is و, ة is ه, and 0123 is ٠١٢٣. Every other search by name in the site follows the same rule
 
 19.4 THE system SHALL allow admin to filter accounts by role using a dropdown
 

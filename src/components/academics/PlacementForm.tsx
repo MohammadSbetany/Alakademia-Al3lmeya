@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { placeStudentAction } from '@/app/actions/student-record'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { DoneMessage } from '@/components/ui/DoneMessage'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Select } from '@/components/ui/Select'
 import type { PlacementPlanData, RepeatOption } from '@/lib/academics'
@@ -48,9 +49,7 @@ export function PlacementForm({ studentId, waiting, shown }: Props) {
   if (done) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface p-5">
-        <p role="status" className="font-bold text-primary">
-          {texts.new.placed}
-        </p>
+        <DoneMessage>{texts.new.placed}</DoneMessage>
         <ButtonLink href={`/admin/students/${studentId}`}>{texts.pages.toRecord}</ButtonLink>
         <ButtonLink href="/admin/waiting" variant="secondary">
           {texts.new.toWaiting}
@@ -149,7 +148,7 @@ export function PlacementForm({ studentId, waiting, shown }: Props) {
         </>
       )}
       <ErrorMessage>{change.error?.text}</ErrorMessage>
-      <Button type="submit" pending={change.pending}>
+      <Button type="submit" pending={change.pending} className="sm:self-start">
         {texts.new.place}
       </Button>
       <WarningDialog
