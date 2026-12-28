@@ -44,6 +44,10 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 - A change that waited for a lock checks again that the admin still has a session, so a thief who was logged out cannot finish a change (found and fixed on 2026-12-27 in the account pages; `runChange` gets the same).
 - A form sends what it showed, and an old page is refused when it would bring back an old phone number or name.
 - A text that can be a phone number is in a cookie, and logout deletes it.
+- A text that a person types into a search with `contains` goes through `src/lib/db/queries/like.ts`: Prisma does not escape `%`, `_` and `\`, so each of them matched any text (found and fixed on 2026-12-28 in the book list of admin).
+- A name has no sign without a shape (`normalizeName()`): an account could have an invisible name, and a hidden sign between the digits hid a phone number in a name (found and fixed on 2026-12-28). The two signs that Arabic and Persian names need inside a word stay.
+- No key and no backup is ever in the project folder. `.gitignore` refuses them anyway (`backup-key*`, `*.env`, `*.age`, `*.dump`, `*.pem`, `*.key`): the guide wrote the private backup key there before 2026-12-28.
+- Known, and left so: a path with a slash at the end, two slashes or a backslash gets a redirect from Next.js itself, without the headers of the site and without a count. A test holds that it always leads inside the site.
 
 ## Before hosting
 
@@ -64,4 +68,5 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 - `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is always set, also with one server: without it an open form fails after each new version
 - The two time limits of the database connection and the time zone are saved at the database role, because a connection pooler can silently drop the startup options
 - How each of these points is built and checked: `.kiro/specs/security-operations/`
+- The site has a domain name of its own, for example `academy.example` or one name under it where every other name belongs to the academy. The session cookie has no `__Host-` in its name, so another site under the same domain could give a visitor a session cookie of its own. If the host gives only a name under a shared domain, rename the cookie to `__Host-session` first (it then works only over HTTPS, so not in the phone tests over http)
 - Critical security fixes of Next.js at once, other updates of packages every month
