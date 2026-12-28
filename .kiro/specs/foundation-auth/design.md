@@ -805,7 +805,7 @@ Every account change checks again, after it has locked the rows, that the acting
 
 ```
 Server console: npm run create-admin
-(for scripts: npm run create-admin -- --database="Name of the database" --name="Name" --phone="05..." --id="123456789")
+(for scripts: npm run create-admin -- --database="Name of the database" --name="Name" --phone="05...", and the ID number through stdin. There is also --id, only for tests: npm prints every option, and the history and the list of processes keep it)
   ↓
 Compare HMAC_SECRET with the check value of the database
   → Another secret: exit with error

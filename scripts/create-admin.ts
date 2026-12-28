@@ -10,7 +10,7 @@ import { runScript } from './run-script'
 import { otherSecret } from './same-secret'
 
 const USAGE =
-  'Usage: npm run create-admin (it asks for the values). For scripts: -- --database=... --name=... --phone=... --id=...'
+  'Usage: npm run create-admin (it asks for the values). For scripts: -- --database=... --name=... --phone=... and the ID number through stdin: npm prints every option'
 const FIRST = 'This creates the FIRST admin: the site has no admin yet.'
 const ANOTHER = 'This creates ANOTHER admin: the site already has at least one.'
 
