@@ -21,7 +21,7 @@ export default async function AddLecturePage({ params }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6">
+      <main className="page-md flex flex-col gap-4 px-4 py-6">
         <div>
           <div className="-ms-3">
             <TextLink href={`/admin/offerings/${offering.id}`}>{messages.grades.toOffering}</TextLink>

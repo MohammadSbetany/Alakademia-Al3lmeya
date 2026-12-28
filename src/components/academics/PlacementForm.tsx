@@ -148,7 +148,7 @@ export function PlacementForm({ studentId, waiting, shown }: Props) {
         </>
       )}
       <ErrorMessage>{change.error?.text}</ErrorMessage>
-      <Button type="submit" pending={change.pending}>
+      <Button type="submit" pending={change.pending} className="sm:self-start">
         {texts.new.place}
       </Button>
       <WarningDialog

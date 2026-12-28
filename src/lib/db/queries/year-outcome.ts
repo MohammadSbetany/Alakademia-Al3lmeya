@@ -58,3 +58,15 @@ export async function yearOutcome(tx: Tx, enrollmentIds: string[], since: Date, 
     withInactive: [...states.values()].some((s) => !s.active),
   }
 }
+
+/**
+ * The same for the last release that was not ended, so that admin finds it again. All its students have one moment of
+ * release. The caller has checked that the user is an admin. Null: nothing is released
+ */
+export async function lastYearOutcome(tx: Tx, now: Date): Promise<{ releasedAt: Date; year: YearOutcome | null } | null> {
+  const last = await tx.gradeRelease.findFirst({ where: { endedAt: null }, orderBy: { releasedAt: 'desc' }, select: { releasedAt: true } })
+  if (!last) return null
+  const { releasedAt } = last
+  const rows = await tx.gradeRelease.findMany({ where: { releasedAt, endedAt: null }, select: { enrollmentId: true } })
+  return { releasedAt, year: await yearOutcome(tx, rows.map((row) => row.enrollmentId), releasedAt, now) }
+}

@@ -24,7 +24,7 @@ type Props = {
 /** 9.10 and 16.8 */
 export function ExamPreview({ back, title, durationMinutes, shuffleQuestions, shuffleOptions, intro, questions }: Props) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+    <main className="page-3xl flex flex-col gap-5 px-4 py-6">
       <div>
         <div className="-ms-3">
           <TextLink href={back}>{labels.toExam}</TextLink>

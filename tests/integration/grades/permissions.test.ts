@@ -280,6 +280,7 @@ type PageRow = { may: Who[]; /** IDs of others. An unknown ID is always tried */
 const ofOffering = { id: (w: World) => w.c.o[A] }
 const PAGES: Record<string, PageRow> = {
   'admin/grades/release': { may: ['admin'] },
+  'admin/grades/release/last': { may: ['admin'] },
   'admin/grades/results': { may: ['admin'] },
   'admin/grades/decisions': { may: ['admin'] },
   'admin/grades/enrollments/[id]': { may: ['admin'], id: (w) => w.ready.e[A], wrong: (w) => [w.ready.id, w.c.o[A]] },

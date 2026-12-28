@@ -111,6 +111,7 @@ export function EnrollmentActions({ studentId, enrollment, startedOn, today }: P
         open={asked === 'UNDO' && undo.groups.length === 0}
         title={texts.action.undo}
         description={`${subject}: ${texts.pages.undoSubjectText}`}
+        confirmLabel={texts.pages.undoLast}
         pending={undo.pending}
         error={undo.error?.text}
         onConfirm={() => undoes && undo.submit({ undoes })}

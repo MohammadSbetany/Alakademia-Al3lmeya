@@ -71,7 +71,7 @@ export function RecitationForm({ studentId, today, closed = false }: Props) {
             dateError={missing.date ? messages.ui.fieldRequired : fieldError('recitedOn')}
           />
           <ErrorMessage>{change.error?.field ? undefined : change.error?.text}</ErrorMessage>
-          <Button type="submit" pending={change.pending}>
+          <Button type="submit" pending={change.pending} className="sm:self-start">
             {texts.pages.recordRecitation}
           </Button>
         </form>

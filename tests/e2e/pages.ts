@@ -256,6 +256,7 @@ export const PAGES: PageRow[] = [
   { folder: 'admin/grades/results', allow: 'ADMIN', heading: messages.grades.pendingTitle },
   { folder: 'admin/grades/decisions', allow: 'ADMIN', heading: messages.grades.decisionsTitle },
   { folder: 'admin/grades/release', allow: 'ADMIN', heading: messages.grades.release },
+  { folder: 'admin/grades/release/last', allow: 'ADMIN', heading: messages.grades.lastRelease },
   {
     folder: 'admin/offerings/[id]/activities',
     allow: 'ADMIN',
