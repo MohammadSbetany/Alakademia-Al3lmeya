@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { RecitationResult, Semester } from '@/generated/prisma/client'
+import { compareArabic } from '@/lib/arabic'
 import { db } from '@/lib/db'
 import * as lists from '@/lib/db/queries/academic-lists'
 import { findRecitationsInUse, loadMoves, loadStudents } from '@/lib/db/queries/academic-state'
@@ -17,10 +18,12 @@ import type { StudyYear, YearDates } from './state'
 
 export const PAGE_SIZE = 20
 
-export async function pageOf<T>(page: number, total: number, find: (skip: number, take: number) => Promise<T[]>) {
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+export async function pageOf<T>(
+  page: number, total: number, find: (skip: number, take: number) => Promise<T[]>, size = PAGE_SIZE
+) {
+  const pages = Math.max(1, Math.ceil(total / size))
   const shown = Math.min(page, pages)
-  return { rows: await find((shown - 1) * PAGE_SIZE, PAGE_SIZE), page: shown, pages }
+  return { rows: await find((shown - 1) * size, size), page: shown, pages }
 }
 
 // Unknown values count as not given, and a wrong page number as the first page
@@ -368,7 +371,7 @@ async function classesOf({ s, years }: Own) {
       const subjects = taken.filter((x) => x.classId === id).map((x) => names.get(x.subjectId)!)
       const row: StudentClass = {
         id, name, studyYear, year: yearName(years.get(year.id)!), label: classLabel(s, id)!,
-        subjects: subjects.sort((a, b) => a.localeCompare(b, 'ar')),
+        subjects: subjects.sort(compareArabic),
       }
       return { kind, row }
     })
@@ -406,7 +409,7 @@ export async function getStudentClassOfferings(studentId: string, classId: strin
       .filter((e) => here.has(e.membershipId) || moved.has(e.id))
       .map(({ offering: { id, subject, semester } }) => [id, { offeringId: id, subject, semester }])
   )
-  return [...found.values()].sort((a, b) => a.subject.localeCompare(b.subject, 'ar') || a.semester.localeCompare(b.semester))
+  return [...found.values()].sort((a, b) => compareArabic(a.subject, b.subject) || a.semester.localeCompare(b.semester))
 }
 
 export type StudentSemester = {
@@ -438,7 +441,7 @@ export async function getStudentSubjects(studentId: string) {
     const className = classNames.get(e.membershipId)!
     group.subjects.push({ subject, className, repeatOf: isRepeat ? e.countedStudyYear : null })
   }
-  for (const { subjects } of semesters.values()) subjects.sort((a, b) => a.subject.localeCompare(b.subject, 'ar'))
+  for (const { subjects } of semesters.values()) subjects.sort((a, b) => compareArabic(a.subject, b.subject))
   return {
     semesters: [...semesters.values()].sort((a, b) => a.startsOn.localeCompare(b.startsOn)),
     leftOut: leftOutSubjects(s).map(({ subject, studyYear }) => ({ subject, studyYear })),

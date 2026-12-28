@@ -35,7 +35,7 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
+      <main className="page-2xl flex flex-col gap-5 px-4 py-6">
         <div>
           <div className="-ms-3">
             <TextLink href="/admin/accounts">{messages.accounts.toList}</TextLink>

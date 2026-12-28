@@ -174,7 +174,8 @@ describe('the program', () => {
   it.each([
     ['ends with an error', 'import { readFileSync } from "node:fs"; throw new Error(readFileSync(0, "utf8"))'],
     ['ends before it reads anything', 'process.exit(0)'],
-    ['stops in the middle', 'process.stdout.write("%PDF"); process.kill(process.pid, "SIGKILL")'],
+    ['needs too much memory', 'process.stdout.write("%PDF"); process.kill(process.pid, "SIGUSR2")'],
+    ['is stopped by the system', 'process.stdout.write("%PDF"); process.kill(process.pid, "SIGKILL")'],
     ['names no question', 'process.exitCode = 2'],
     ['never ends', 'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000)'],
   ])('that %s is an error without any text of a question', async (name, code) => {
@@ -183,7 +184,7 @@ describe('the program', () => {
     const error = await answersPdf(facts(many(MAX_TEXT, MAX_OPTION, 'سري '))).catch((e: Error) => e)
     expect(error).toBeInstanceOf(Error)
     // Admin learns that trying again does not help
-    expect(error instanceof AnswersTooLong).toBe(/never ends|in the middle/.test(name))
+    expect(error instanceof AnswersTooLong).toBe(/never ends|too much memory/.test(name))
     expect(`${error} ${(error as Error).stack} ${JSON.stringify(error)}`).not.toContain('سري')
     expect(isRunning(programs.started[0].pid!)).toBe(false)
     // The next one works

@@ -18,7 +18,7 @@ test.describe.configure({ timeout: 90_000 })
 const file = (page: Page, label: string) => page.getByLabel(label, { exact: true })
 /** The card of one uploaded file that is not published */
 const waiting = (page: Page, name: string) => page.getByRole('region', { name: a.waiting }).filter({ hasText: name })
-const confirm = (page: Page, name: string = messages.ui.confirm) =>
+const confirm = (page: Page, name: string) =>
   page.getByRole('dialog').getByRole('button', { name, exact: true }).click()
 const drawn = (page: Page) => expect(page.getByRole('img').locator('canvas')).toBeVisible({ timeout: 20_000 })
 const editionsOf = (subjectId: string) =>
@@ -165,14 +165,14 @@ test('replace the file, add an edition, hide and show', async ({ page, browser }
 
   const article = page.getByRole('article').filter({ hasText: a.firstEdition })
   await article.getByRole('button', { name: new RegExp(`^${t.hide}:`) }).click()
-  await confirm(page)
+  await confirm(page, t.hide)
   await expect(article.getByText(a.hiddenState, { exact: true })).toBeVisible()
   await reading.reload({ waitUntil: 'domcontentloaded' })
   await expect(reading.getByText(t.hidden)).toBeVisible()
   await expect(reading.getByRole('img')).toHaveCount(0)
 
   await article.getByRole('button', { name: new RegExp(`^${t.show}:`) }).click()
-  await confirm(page)
+  await confirm(page, t.show)
   await expect(article.getByText(a.hiddenState, { exact: true })).toHaveCount(0)
   await reading.reload({ waitUntil: 'domcontentloaded' })
   await drawn(reading)

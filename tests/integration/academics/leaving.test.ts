@@ -240,6 +240,13 @@ describe('markAddedByMistake', () => {
     expect(entries).toMatchObject([{ details: { warnings: [{ code: 'W16', params: {} }] } }])
   })
 
+  it('is refused to a teacher in the operation too', async () => {
+    const { id } = await inClass()
+    const teacher = await user('TEACHER')
+    const ctx = { ...at(teacher, FEBRUARY), actor: { id: teacher, role: 'TEACHER' as const } }
+    expect(codes(await unchanged(() => markAddedByMistake(ctx, { membershipId: id, confirmed: [] })))).toBe('auth.actionForbidden')
+  })
+
   it('happens once, also with parallel requests, and not without its audit entry', async () => {
     const { id } = await inClass()
     await failsWithItsAuditEntry(at(admin, FEBRUARY), (ctx) =>

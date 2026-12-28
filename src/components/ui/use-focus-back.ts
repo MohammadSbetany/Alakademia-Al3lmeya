@@ -42,8 +42,8 @@ export function focusNearby(gone: Element, path: string) {
   })
 }
 
-/** Every Button uses it: the focus stays near when the button is removed or becomes disabled */
-export function useFocusNearby(ref: RefObject<HTMLButtonElement | null>, disabled = false) {
+/** Every Button and the "previous" and "next" of a list use it: the focus stays near when the button is removed or becomes disabled */
+export function useFocusNearby(ref: RefObject<HTMLElement | null>, disabled = false) {
   useLayoutEffect(() => {
     const button = ref.current!
     const path = location.pathname

@@ -31,7 +31,7 @@ export default async function AdminLecturePage({ params }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6">
+      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
         <div>
           <div className="-ms-3 flex flex-wrap">
             <TextLink href="/admin/lectures">{texts.new.toLectures}</TextLink>
@@ -87,10 +87,10 @@ function HistorySection({ history }: { history: History[] }) {
       <ul className="divide-y divide-line">
         {history.map((student) => (
           <li key={student.studentId} className="py-2">
-            <h3 className="font-bold">
+            <h2 className="font-bold">
               {student.name}
               {student.mistake && <span className="font-normal text-muted"> ({messages.academics.action.mistake})</span>}
-            </h3>
+            </h2>
             <ul className="text-sm">
               {student.values.map((value, index) => (
                 <li key={index}>

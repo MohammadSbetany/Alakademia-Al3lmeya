@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, symlinkSync } from 'node:fs'
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Decrypter } from 'age-encryption'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createSubject } from '@/lib/academics'
 import { db } from '@/lib/db'
+import { cleanLoginRecords } from '@/lib/operations/cleanup'
 import { secretCheckValue } from '@/lib/operations/secret-check'
 import { StorageError } from '@/lib/storage'
 import * as local from '@/lib/storage/local'
@@ -121,6 +123,32 @@ describe('npm run backup', () => {
     expect(await query('boss', `SELECT 1 FROM login_attempts WHERE phone_number = 'during'`)).toHaveLength(7)
     expect(await open(root, `hourly/${NAME}.dump.age`)).not.toContain('during')
     await execute(cluster.url('boss', SITE), `DELETE FROM login_attempts WHERE phone_number = 'during'`)
+  })
+
+  it('lets the site work: a change and the cleanup end while the dump still runs, and the dump has the state before them', async () => {
+    const root = newFolder()
+    const [flag, end] = [join(folder, 'dump-holds'), join(folder, 'dump-may-end')]
+    await addAttempts(1, 'cleaned')
+    await execute(cluster.url('owner', SITE), `UPDATE login_attempts SET attempted_at = now() - interval '31 days' WHERE phone_number = 'cleaned'`)
+    const { id } = await db.user.findFirstOrThrow({ where: { role: 'ADMIN' } })
+    undo = replaceProgram('pg_dump', `touch "${flag}"; while [ ! -f "${end}" ]; do sleep 0.1; done; exec "$REAL" "$@"`)
+    let isRunning = true
+    const running = backup(root, { now: NOW }).finally(() => { isRunning = false })
+    try {
+      await vi.waitFor(() => readFileSync(flag), { timeout: 20_000 })
+      // The backup has read every table by now, and keeps its locks until the dump has ended
+      const ctx = { actor: { id, role: 'ADMIN' as const }, ipAddress: null, clock: () => new Date() }
+      expect(await createSubject(ctx, { name: 'مادة أثناء النسخ' })).toMatchObject({ success: true })
+      await cleanLoginRecords(new Date())
+      expect(await query('boss', `SELECT 1 FROM login_attempts WHERE phone_number = 'cleaned'`)).toEqual([])
+      expect(isRunning).toBe(true)
+    } finally {
+      writeFileSync(end, '')
+    }
+    expect((await running).problem).toBeNull()
+    expect(readJson(root, `hourly/${NAME}.json`).counts).toMatchObject({ login_attempts: 3_001, subjects: 0 })
+    const content = await open(root, `hourly/${NAME}.dump.age`)
+    expect([content.includes('cleaned'), content.includes('مادة أثناء النسخ')]).toEqual([true, false])
   })
 
   it.each([

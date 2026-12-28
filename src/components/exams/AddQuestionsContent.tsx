@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { searchExamQuestionsAction } from '@/app/actions/exam-picks'
 import { BankFilters } from '@/components/question-bank/BankFilters'
 import { examLabel } from '@/components/question-bank/QuestionCard'
+import { FoundNews } from '@/components/ui/Announcer'
 import { Pagination } from '@/components/ui/Pagination'
 import { TextLink } from '@/components/ui/TextLink'
 import type { getAddPage } from '@/lib/exams'
@@ -45,7 +46,7 @@ export function AddQuestionsContent({ area, mode, search, data }: Props) {
   }
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+    <main className="page-3xl flex flex-col gap-5 px-4 py-6">
       <div>
         <div className="-ms-3">
           <TextLink href={base}>{labels.toExam}</TextLink>
@@ -82,6 +83,7 @@ export function AddQuestionsContent({ area, mode, search, data }: Props) {
           pagination={<Pagination page={bank.page} pages={bank.pages} href={pageHref} />}
         >
           <BankFilters action={searchExamQuestionsAction} fields={{ examId: exam.id }} search={search} view={view} />
+          <FoundNews view={JSON.stringify([search, { ...view, page: 1 }])} count={bank.rows.length} />
           <p className="text-muted">{fillText(messages.questionBankNew.count, { count: bank.total })}</p>
         </QuestionPicker>
       )}

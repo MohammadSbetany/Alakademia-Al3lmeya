@@ -14,6 +14,7 @@ import TeacherAttemptPage from '@/app/teacher/exams/[id]/students/[studentId]/pa
 import { readAttemptSearch, saveAttemptSearch } from '@/lib/accounts'
 import { db } from '@/lib/db'
 import { removeQuestion } from '@/lib/exams'
+import { getIntroAnswerPage, getRecordAttempts } from '@/lib/exams/attempt-views'
 import { messages } from '@/lib/i18n'
 import { insist, saved, user } from '../academics/world'
 import { newRequest, published, school, T, type School } from '../exams/world'
@@ -229,6 +230,12 @@ describe('the attempts of one student (12.3 to 12.6)', () => {
 })
 
 describe('the answers before the exam (18.8, 18.9)', () => {
+  it('and the record of a student are read only for admin, also without the page', async () => {
+    const teacher = { id: s.teacher, role: 'TEACHER' } as const
+    expect(await getIntroAnswerPage(teacher, s.midterm, {})).toBeNull()
+    expect(await getRecordAttempts(teacher, sent)).toEqual([])
+  })
+
   it('is linked from the exam page of admin only', async () => {
     const href = `/admin/exams/${s.midterm}/intro-answers`
     expect(await examPage('admin')).toContain(href)

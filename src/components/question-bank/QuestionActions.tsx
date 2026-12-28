@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { editQuestionAction, setHiddenAction } from '@/app/actions/question-bank'
 import { useChange } from '@/components/academics/use-change'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { TextLink } from '@/components/ui/TextLink'
@@ -34,7 +35,10 @@ export function QuestionActions({ id, version, content, hidden, canHide, exams, 
   const [asked, setAsked] = useState(false)
   const hide = useChange<{ hidden: boolean }, null>(
     ({ hidden }) => setHiddenAction({ id, hidden }),
-    () => setAsked(false)
+    () => {
+      setAsked(false)
+      announceSaved()
+    }
   )
   const { ref, back } = useFocusBack(seen !== null)
   const close = () => {
@@ -100,6 +104,7 @@ export function QuestionActions({ id, version, content, hidden, canHide, exams, 
       <ConfirmDialog
         open={asked}
         title={action}
+        confirmLabel={action}
         description={hidden ? confirm.showQuestion : confirm.hideQuestion}
         pending={hide.pending}
         error={hide.error?.text}

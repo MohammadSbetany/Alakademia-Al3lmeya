@@ -84,8 +84,8 @@ describe('saving', () => {
   it.each([
     ['practice.over', undefined, messages.practice.over, true],
     [
-      'practice.openExam', { exam: 'امتحان نصفي', date: 'اليوم', time: '10:00' },
-      'لديك امتحان مفتوح في هذه المادة: امتحان نصفي. يعود التدريب بعد اليوم، 10:00', true,
+      'practice.openExam', { exam: 'امتحان نصفي', date: '28 كانون الأول 2026', time: '10:00' },
+      'لديك امتحان مفتوح في هذه المادة: امتحان نصفي. يعود التدريب بتاريخ 28 كانون الأول 2026 في 10:00', true,
     ],
     ['academics.staleData', undefined, messages.academics.staleData, false],
     ['auth.actionForbidden', undefined, messages.auth.actionForbidden, false],

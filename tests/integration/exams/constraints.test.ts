@@ -88,7 +88,7 @@ describe('the rules in the PostgreSQL catalog', () => {
   it('protects a question before the exam only against another content', async () => {
     expect(await read(db.$queryRaw`
       SELECT tgname::text AS "line" FROM pg_trigger
-      WHERE tgrelid IN ('exam_intro_questions'::regclass, 'import_previews'::regclass) AND NOT tgisinternal`)).toEqual(['refuse_new_content'])
+      WHERE tgrelid IN ('exam_intro_questions'::regclass, 'import_previews'::regclass) AND NOT tgisinternal AND tgenabled = 'O'`)).toEqual(['refuse_new_content'])
   })
 })
 

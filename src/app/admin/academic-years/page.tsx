@@ -19,7 +19,7 @@ export default async function AcademicYearsPage() {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-xl flex-col gap-5 px-4 py-6">
+      <main className="page-xl flex flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.new.academicYears}</h1>
         {years.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{texts.new.noYears}</p>}
         <ul className="flex flex-col gap-3">

@@ -254,6 +254,12 @@ describe('failures that are not the fault of the file', () => {
     await expect(split(good, {}, { patienceMs: 500 }).result).rejects.toThrow()
   })
 
+  // The memory killer of Linux: another program, for example PostgreSQL, needed the memory
+  it('throws when the system stops the process, because the book is good', async () => {
+    const opened = async () => process.kill(running()[0], 'SIGKILL') && wait(100)
+    await expect(split(good, { opened: async () => void (await opened()) }).result).rejects.toThrow('stopped')
+  })
+
   it.each(['opened', 'read', 'save'])('throws the error of %s', async (call) => {
     await expect(split(good, { [call]: () => Promise.reject(new Error('storage off')) }).result).rejects.toThrow('storage off')
   })

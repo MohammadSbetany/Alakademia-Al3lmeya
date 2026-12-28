@@ -1,6 +1,6 @@
 import type { Prisma, Role } from '@/generated/prisma/client'
 import { convertArabicDigits, normalizeName, normalizePhoneNumber } from '@/lib/security/normalize'
-import { containing, escapeLike } from './like'
+import { containing, containingPattern } from './like'
 import { shareKey, waitForKeys } from './rate-limits'
 
 type Tx = Prisma.TransactionClient
@@ -54,7 +54,7 @@ export function accountsMatching({ search = '', role, active }: AccountFilter): 
 
   const name = normalizeName(search)
   if (name) {
-    where.OR = [{ fullName: containing(name) }]
+    where.OR = [{ searchName: containing(name) }]
     const phone = phonePart(name)
     if (phone) where.OR.push({ phoneNumber: { contains: phone } })
   }
@@ -73,10 +73,10 @@ function phonePart(search: string): string | null {
 
 
 /** Only by name: a teacher must not find out with a search which phone number a student has */
-export const namedLike = (search: string): Prisma.UserWhereInput => ({ fullName: containing(normalizeName(search)) })
+export const namedLike = (search: string): Prisma.UserWhereInput => ({ searchName: containing(normalizeName(search)) })
 
-/** The same search for ILIKE in a raw query */
-export const namePattern = (search: string): string => `%${escapeLike(normalizeName(search))}%`
+/** The same search for `users.search_name LIKE` in a raw query */
+export const namePattern = (search: string): string => containingPattern(normalizeName(search))
 
 export function countAccounts(tx: Tx, filter: AccountFilter): Promise<number> {
   return tx.user.count({ where: accountsMatching(filter) })

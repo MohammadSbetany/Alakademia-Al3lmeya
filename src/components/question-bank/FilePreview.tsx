@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { importQuestionsAction } from '@/app/actions/question-import'
 import { useChange } from '@/components/academics/use-change'
+import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
@@ -64,7 +65,7 @@ export function FilePreview(props: Props) {
         <p className="font-bold">{fillText(texts.imported, { count: done.imported })}</p>
         {done.skipped > 0 && <p>{fillText(texts.skipped, { count: done.skipped })}</p>}
         <div className="-mx-3 flex flex-col items-start gap-2">
-          <TextLink href={bank}>{messages.questionBank.title}</TextLink>
+          <TextLink href={bank}>{messages.questionBankNew.toBank}</TextLink>
           <TextLink href={`${bank}/imports`}>{messages.examsNew.imports.title}</TextLink>
         </div>
       </div>
@@ -116,8 +117,9 @@ export function FilePreview(props: Props) {
         </ul>
       </nav>
 
+      <FoundNews view={filter ?? ''} count={items.length} />
       {items.length === 0 && (
-        <p role="status" className="rounded-xl border border-line bg-surface p-5">{messages.questionBank.nothingFound}</p>
+        <p className="rounded-xl border border-line bg-surface p-5">{messages.questionBank.nothingFound}</p>
       )}
       <ul className="flex flex-col gap-4">
         {items.map((item, index) => (
@@ -131,6 +133,7 @@ export function FilePreview(props: Props) {
       <ConfirmDialog
         open={asked}
         title={texts.action.confirm}
+        confirmLabel={texts.action.confirm}
         description={fillText(messages.examsNew.confirm.importQuestions, { subject: subject.name, count })}
         pending={change.pending}
         error={change.error?.text}
@@ -176,7 +179,7 @@ function Item({ item, chosen, onSelect }: ItemProps) {
           <QuestionText text={text} question={all} />
         </p>
       )}
-      <ol className="flex flex-col gap-2">
+      <ol className="flex flex-col gap-2 sm:grid sm:grid-cols-2">
         {options.map((option, index) => {
           const right = correct !== null && option.letter === correct
           return (
