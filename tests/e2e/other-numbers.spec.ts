@@ -29,7 +29,7 @@ test('foundation-auth 23.10: the button for letters is only on a phone', async (
 })
 
 test('foundation-auth 23.1, 23.5: a person with a foreign phone number and a passport gets an account and logs in', async ({ page, browser }) => {
-  const usual = newPerson(test.info(), 30, 1)
+  const usual = newPerson(test.info(), 31, 1)
   const code = usual.idNumber.slice(3)
   const who = { ...usual, phoneNumber: `+9627${code}00`, idNumber: `KB${code}` }
 

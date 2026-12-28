@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { ClassName } from '@/components/academics/ClassName'
 import { Navigation } from '@/components/layout/Navigation'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { EmptyNote } from '@/components/ui/EmptyNote'
+import { Link } from '@/components/ui/Link'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { getClassList } from '@/lib/academics'
@@ -61,13 +62,10 @@ export default async function ClassesPage({ searchParams }: Props) {
             <Button type="submit" className="justify-self-start">{texts.pages.show}</Button>
           </form>
         ) : (
-          <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface p-5">
-            <p>{texts.new.noYears}</p>
-            <ButtonLink href="/admin/academic-years">{texts.new.academicYears}</ButtonLink>
-          </div>
+          <EmptyNote text={texts.new.noYears} hint={messages.emptyHint.yearFirst} href="/admin/academic-years" link={texts.new.academicYears} />
         )}
         {academicYearId && classes.length === 0 && (
-          <p className="rounded-xl border border-line bg-surface p-5">{texts.new.noClassesYet}</p>
+          <EmptyNote text={texts.new.noClassesYet} hint={studyYear ? undefined : messages.emptyHint.classes} />
         )}
         <ul className="grid gap-3 sm:grid-cols-2">
           {classes.map((row) => (

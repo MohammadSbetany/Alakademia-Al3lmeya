@@ -4,7 +4,7 @@ import { TextLink } from '@/components/ui/TextLink'
 import { dashboardPath, requireAuth, requireRole } from '@/lib/auth'
 import { messages } from '@/lib/i18n'
 
-export const metadata: Metadata = { title: messages.books.title }
+export const metadata: Metadata = { title: messages.tab.bookProblem }
 
 // The reasons of the download route. Anything else gets the general text
 const TEXTS: Record<string, string> = {

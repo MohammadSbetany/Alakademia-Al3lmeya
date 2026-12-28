@@ -7,7 +7,7 @@ import { requireAuth, requireRole } from '@/lib/auth'
 import { getAttemptList, getExamPage } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
 
-export const metadata: Metadata = { title: messages.exams.title }
+export const metadata: Metadata = { title: messages.tab.exam }
 
 type Props = {
   params: Promise<{ id: string }>

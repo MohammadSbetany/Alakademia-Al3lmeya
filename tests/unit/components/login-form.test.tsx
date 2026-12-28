@@ -65,7 +65,7 @@ describe('the login page', () => {
     await open()
     fill()
     submit()
-    await waitFor(() => expect(alerts()).toEqual([messages.auth.busy]))
+    await waitFor(() => expect(alerts()).toEqual([messages.connection.noAnswer]))
     expect(values()).toEqual(GOOD)
     expect(loginUser).not.toHaveBeenCalled()
 
@@ -73,6 +73,22 @@ describe('the login page', () => {
     submit()
     await waitFor(() => expect(loginUser).toHaveBeenCalledOnce())
     online.mockRestore()
+  })
+
+  it.each([
+    ['LostAnswer', messages.connection.noAnswer],
+    ['Error', messages.auth.busy],
+  ])('keeps the page and what was typed when the login ends with the error "%s"', async (name, text) => {
+    vi.mocked(loginUser).mockRejectedValueOnce(Object.assign(new Error('x'), { name }))
+    await open()
+    fill()
+    fireEvent.click(rememberMe())
+    submit()
+    await waitFor(() => expect(alerts()).toEqual([text]))
+    expect(values()).toEqual(GOOD)
+    expect(rememberMe().checked).toBe(true)
+    submit()
+    await waitFor(() => expect(loginUser).toHaveBeenCalledTimes(2))
   })
 
   it('shows every mistake at its field, and sends nothing', async () => {

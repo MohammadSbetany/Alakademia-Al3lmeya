@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
+import { WaitSign } from '@/components/connection/WaitSign'
 import { Announcer } from '@/components/ui/Announcer'
 import { messages } from '@/lib/i18n'
 import './globals.css'
@@ -21,13 +22,15 @@ const PRELOADED_FONTS = [
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
+    // data-loading: until the code of the page is here (WaitSign)
+    <html lang="ar" dir="rtl" data-loading="">
       <head>
         {PRELOADED_FONTS.map((href) => (
           <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="anonymous" />
         ))}
       </head>
       <body>
+        <WaitSign />
         {children}
         <Announcer />
       </body>

@@ -5,6 +5,7 @@ import { addStudentsAction } from '@/app/actions/class-students'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { DoneMessage } from '@/components/ui/DoneMessage'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { TextLink } from '@/components/ui/TextLink'
@@ -82,7 +83,12 @@ export function AddStudentsForm({ classId, subjects, today, ...found }: Props) {
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <fieldset className="flex flex-col gap-2">
           <legend className="text-lg font-bold">{texts.pages.subjects}</legend>
-          {subjects.length === 0 && <p className="text-muted">{texts.new.noSubjects}</p>}
+          {subjects.length === 0 && (
+            <EmptyNote
+              text={texts.new.noSubjects} hint={messages.emptyHint.classSubjects}
+              href={`/admin/classes/${classId}/subjects/add`} link={texts.new.addSubject}
+            />
+          )}
           {subjects.map((subject) => (
             <label
               key={subject.offeringId}

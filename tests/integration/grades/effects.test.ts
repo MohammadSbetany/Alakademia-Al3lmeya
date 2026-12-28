@@ -53,6 +53,27 @@ describe('the warnings', () => {
     expect(settleStudents).not.toHaveBeenCalled()
   })
 
+  it('do not come for the first grade that a student sees: it replaces none (2.8)', async () => {
+    const s = await gradeSchool()
+    const [student] = s.students
+    const { midterm } = s.exams['a@1']
+    await sit(student.id, midterm, 10)
+    await db.exam.update({ where: { id: midterm }, data: { percentage: '0' } }) // Shown, but no grade of the subject
+    const inWinter = { ctx: asAdmin(s.admin, new Date('2026-12-01T09:00:00Z')) } // Before the final exam
+    await saved(frame(s, setShare(midterm, '40'), inWinter)([]))
+    await confirm('W49', frame(s, setShare(midterm, '30'), inWinter))
+  })
+
+  it('do not come for an exam with 0%, although the student sees its points: it is no part of the grade', async () => {
+    const s = await gradeSchool()
+    const [student] = s.students
+    const { midterm, final } = s.exams['a@1']
+    await fill(s, student, 'a@1', 10, 10, '15')
+    await db.exam.update({ where: { id: final }, data: { percentage: '0' } })
+    await saved(frame(s, setPoints(final, 30))([]))
+    await confirm('W49', frame(s, setPoints(midterm, 30)))
+  })
+
   it('W49: with the old and new grade of each student who sees it (1.3)', async () => {
     const { s, a, b } = await finals()
     const run = frame(s, async (c) => { await setActivities(s, b, '20')(c); await setActivities(s, a, '14.5')(c) })

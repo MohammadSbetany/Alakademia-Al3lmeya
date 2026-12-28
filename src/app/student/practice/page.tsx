@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { Navigation } from '@/components/layout/Navigation'
 import { FreshOnReturn } from '@/components/practice/FreshOnReturn'
 import { NewPractice } from '@/components/practice/NewPractice'
 import { openExamText } from '@/components/practice/open-exam-text'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { EmptyNote } from '@/components/ui/EmptyNote'
+import { Link } from '@/components/ui/Link'
 import { Pagination } from '@/components/ui/Pagination'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -37,7 +38,7 @@ export default async function PracticePage({ searchParams }: Props) {
       <FreshOnReturn stamp={randomUUID()} />
       <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">
         <h1 className="text-2xl font-bold">{t.title}</h1>
-        {subjects.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{t.noSubjects}</p>}
+        {subjects.length === 0 && <EmptyNote text={t.noSubjects} hint={messages.emptyHint.enrolled} />}
         {unfinished.length > 0 && (
           <ul className="grid gap-3 sm:grid-cols-2">
             {unfinished.map((practice) => {

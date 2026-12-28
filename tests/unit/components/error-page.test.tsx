@@ -16,6 +16,7 @@ it('shows an Arabic text and a button to try again, and nothing about the error'
   expect(container.innerHTML).not.toContain('secret')
   fireEvent.click(screen.getByRole('button', { name: messages.failed.retry }))
   expect(retry).toHaveBeenCalledOnce()
+  expect(screen.getByRole('link', { name: messages.notFound.toStart }).getAttribute('href')).toBe('/')
 })
 
 it('shows the same without the layout, with a button that loads the page again', () => {
@@ -25,4 +26,5 @@ it('shows the same without the layout, with a button that loads the page again',
   expect(html).toContain(messages.failed.text)
   // A form without an action loads the same address again
   expect(html).toMatch(new RegExp(`<form><button type="submit"[^>]*>${messages.failed.retry}</button>`))
+  expect(html).toMatch(new RegExp(`<form action="/"><button type="submit"[^>]*>${messages.notFound.toStart}</button>`))
 })
