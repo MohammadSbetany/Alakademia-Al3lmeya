@@ -3,16 +3,16 @@
 
 /**
  * 7 or more digits. With spaces or dashes between them, 9 or more that start with 0, but not the 0 of a time
- * before a date (10:30 2026-12-27). A date has at most 8 digits
+ * before a date (10:30 2026-12-27). A colon without a digit before it is no time: هاتف:02 292 1234. A date has at most 8 digits
  */
-const LONG_NUMBER = /\p{Nd}{7,}|(?<!:\p{Nd}?)[0\u0660\u06F0](?:[\s-]?\p{Nd}){8,}/gu
+const LONG_NUMBER = /\p{Nd}{7,}|(?<!\p{Nd}:\p{Nd}?)[0\u0660\u06F0](?:[\s-]?\p{Nd}){8,}/gu
 /** 0599.123.456, 0599/123456 or (0599) 123 456. A date never starts with 05 and a third digit */
 const PHONE_NUMBER = /(?<!\p{Nd})[0\u0660\u06F0][5\u0665\u06F5]\p{Nd}(?:[^\p{L}\p{Nd}]{0,3}\p{Nd}){7}/gu
 /**
  * A phone number of another country, as normalizePhoneNumber() takes it: +962 (79) 123.4567. Also with 00 in place of +,
  * but then without a space behind it: 10:00 05.10.2026 is a time and a date
  */
-const FOREIGN_PHONE = /(?:\+|(?<![\p{Nd}:])[0\u0660\u06F0]{2}(?=\p{Nd}))(?:[\s\p{Cf}\p{Pd}./()]{0,3}\p{Nd}){8,}/gu
+const FOREIGN_PHONE = /(?:\+|(?<!\p{Nd}:?)[0\u0660\u06F0]{2}(?=\p{Nd}))(?:[\s\p{Cf}\p{Pd}./()]{0,3}\p{Nd}){8,}/gu
 /** An ID number in groups, such as 123 456 789 or 123.456.789: groups of 3 or more digits with 9 or more in all. A date has groups of 2 */
 const GROUPED_NUMBER = /(?<!\p{Nd})\p{Nd}{3,}(?:[\s./_\u2010-\u2015-]\p{Nd}{3,})+(?!\p{Nd})/gu
 /**

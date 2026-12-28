@@ -25,6 +25,11 @@ describe('hideNumbers', () => {
     expect(hideNumbers('00962.79.123.4567 أو ٠٠٩٦٢ ٧٩ ١٢٣ ٤٥٦٧')).toBe('… أو …')
   })
 
+  // A colon stands before the minutes of a time, but also after the word "phone"
+  it.each(['02 292 1234', '00962 79 123 4567', '01-2345-678', '٠٢ ٢٩٢ ١٢٣٤'])('hides %s right behind a colon', (number) => {
+    expect(hideNumbers(`هاتف:${number}`)).toBe('هاتف:…')
+  })
+
   it('leaves the words around a number', () => {
     expect(hideNumbers('سافر، جوازه KB123456 وهاتفه +962 79 123 4567، ويعود في 2027-02-01')).toBe(
       'سافر، جوازه … وهاتفه …، ويعود في 2027-02-01'
