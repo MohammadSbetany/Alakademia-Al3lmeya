@@ -13,7 +13,7 @@ const inSight = (menu: Locator) => menu.evaluate((node) => {
   const { top, bottom, left, right } = node.getBoundingClientRect()
   const bar = document.querySelector('[data-bottom-nav]')!.getBoundingClientRect()
   const end = bar.top > innerHeight / 2 ? bar.top : innerHeight
-  return top >= 0 && bottom <= end && left >= 0 && right <= innerWidth
+  return top >= 0 && bottom <= end && left >= 0 && right <= innerWidth || `${top} to ${bottom} of ${end}, ${left} to ${right}`
 })
 
 test('one menu for each student of a class', async ({ page }, testInfo) => {

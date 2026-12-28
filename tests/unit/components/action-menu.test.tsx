@@ -1,12 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ActionMenu } from '@/components/ui/ActionMenu'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-beforeAll(() => {
-  HTMLElement.prototype.scrollIntoView = () => {} // Not in jsdom
-})
 const chosen = vi.fn()
 beforeEach(() => {
   chosen.mockClear()
@@ -103,6 +100,29 @@ describe('the menu of actions', () => {
     item('Move').addEventListener('click', clicked)
     press(' ')
     expect(clicked).toHaveBeenCalledOnce()
+  })
+
+  // [top of the button, whether it opens upward, how often the screen moves]. The list has 300 px, the window 768
+  it.each([[100, false, 0], [418, false, 0], [430, true, 0]])('opens where it fits: button at %i', (top, up, scrolls) => {
+    const scroll = vi.fn()
+    HTMLElement.prototype.scrollIntoView = scroll
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(300)
+    vi.spyOn(trigger(), 'getBoundingClientRect').mockReturnValue({ top, bottom: top + 46 } as DOMRect)
+    fireEvent.click(trigger())
+    expect(screen.getByRole('menu').className.includes('bottom-full')).toBe(up)
+    expect(scroll).toHaveBeenCalledTimes(scrolls)
+    vi.restoreAllMocks()
+  })
+
+  it('moves the screen when it fits on neither side', () => {
+    const scroll = vi.fn()
+    HTMLElement.prototype.scrollIntoView = scroll
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(700)
+    vi.spyOn(trigger(), 'getBoundingClientRect').mockReturnValue({ top: 300, bottom: 346 } as DOMRect)
+    fireEvent.click(trigger())
+    expect(screen.getByRole('menu').className).toContain('top-full')
+    expect(scroll).toHaveBeenCalledOnce()
+    vi.restoreAllMocks()
   })
 
   it('closes with a press outside, and when the focus goes elsewhere', () => {

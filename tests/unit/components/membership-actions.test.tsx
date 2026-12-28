@@ -15,7 +15,6 @@ vi.mock('@/app/actions/class-students', () => ({
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 beforeAll(() => {
-  HTMLElement.prototype.scrollIntoView = () => {} // Not in jsdom
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
   }

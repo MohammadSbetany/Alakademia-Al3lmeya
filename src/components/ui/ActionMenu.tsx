@@ -18,6 +18,8 @@ type Props = {
   actions: MenuAction[]
 }
 
+/** Between the button and the list: mt-1 and mb-1 */
+const GAP_PX = 4
 const ITEM =
   'relative flex min-h-11 w-full cursor-pointer items-center rounded-lg px-4 py-1 text-start font-bold hover:bg-tint focus:z-10 focus:bg-tint'
 
@@ -34,22 +36,29 @@ export function ActionMenu({ children, label, actions }: Props) {
   const id = useId()
   const items = () => [...menu.current!.querySelectorAll<HTMLElement>('[role=menuitem]')]
 
-  // Before the browser paints, so nobody sees the list jump
+  function show(at: 'first' | 'last') {
+    setUp(false)
+    setOpen(at)
+  }
+
+  // Before the browser paints, so nobody sees the list jump. It stands below the button here
   useLayoutEffect(() => {
     if (!open) return
     const place = trigger.current!.getBoundingClientRect()
-    const height = menu.current!.offsetHeight
+    const height = menu.current!.offsetHeight + GAP_PX
     // On a phone the bar of links covers the end of the window
     const bar = document.querySelector('[data-bottom-nav]')?.getBoundingClientRect().top ?? 0
     const end = bar > place.bottom ? bar : window.innerHeight
-    setUp(place.bottom + height > end && place.top > height)
+    if (place.bottom + height > end) {
+      if (place.top >= height) setUp(true)
+      // With very large text the list fits on neither side
+      else menu.current!.scrollIntoView({ block: 'nearest' })
+    }
     items().at(open === 'first' ? 0 : -1)?.focus({ preventScroll: true })
   }, [open])
 
   useEffect(() => {
     if (!open) return
-    // With very large text the list fits on neither side
-    menu.current!.scrollIntoView({ block: 'nearest' })
     const outside = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(null)
     }
@@ -66,7 +75,7 @@ export function ActionMenu({ children, label, actions }: Props) {
   function onTriggerKey(event: KeyboardEvent) {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     event.preventDefault()
-    setOpen(event.key === 'ArrowDown' ? 'first' : 'last')
+    show(event.key === 'ArrowDown' ? 'first' : 'last')
   }
 
   function onMenuKey(event: KeyboardEvent) {
@@ -89,7 +98,7 @@ export function ActionMenu({ children, label, actions }: Props) {
     event.preventDefault()
   }
 
-  const show = (action: MenuAction) =>
+  const itemOf = (action: MenuAction) =>
     'href' in action ? (
       <Link key={action.label} role="menuitem" tabIndex={-1} href={action.href} onClick={close} className={ITEM}>
         {action.label}
@@ -129,7 +138,7 @@ export function ActionMenu({ children, label, actions }: Props) {
         aria-haspopup="menu"
         aria-expanded={open !== null}
         aria-controls={open ? `${id}-menu` : undefined}
-        onClick={() => setOpen(open ? null : 'first')}
+        onClick={() => (open ? setOpen(null) : show('first'))}
         onKeyDown={onTriggerKey}
       >
         {children}
@@ -146,9 +155,9 @@ export function ActionMenu({ children, label, actions }: Props) {
             up ? 'bottom-full mb-1' : 'top-full mt-1'
           }`}
         >
-          {normal.map(show)}
+          {normal.map(itemOf)}
           {normal.length > 0 && dangerous.length > 0 && <div role="separator" className="my-2 border-t border-line" />}
-          {dangerous.map(show)}
+          {dangerous.map(itemOf)}
         </div>
       )}
     </div>
