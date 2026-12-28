@@ -93,6 +93,16 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 1.12 THE system SHALL accept a confirmation of a warning only from an admin
 
+1.13 THE system SHALL show admin a list of the times that an admin continued after a warning, the newest first, 25 on a page, and nothing can be changed there
+
+1.14 Each time SHALL have the date and time, the name of the admin, the action, the texts of the warnings as the dialog showed them, and a link to what was changed when a page for it exists
+
+1.15 WHEN one confirmation was about several students, THE system SHALL show it once for each action and offering, with the number of students and without their names
+
+1.16 Admin SHALL be able to filter the list by days, both included, and by the kind of warning
+
+1.17 THE system SHALL show nothing else of the audit log there: no entry without a warning, no automatic change, no other field of an entry (such as a reason, an old or new value or the IP address), no phone number and no ID number. Teachers and students cannot open it
+
 ### Requirement 2: Academic Years and Semesters
 
 **User Story:** As an admin, I need to set the dates of each academic year and its semesters so that classes and offerings belong to the right period.
@@ -193,9 +203,9 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 5.5 WHEN admin adds a subject that the class already has in the other semester, THE system SHALL show warning W3
 
-5.6 WHEN admin adds a subject to a class, THE system SHALL let admin choose between a new offering and an existing offering of the same subject in the same semester and academic year
+5.6 WHEN admin adds a subject to a class, THE system SHALL let admin choose between a new offering and an existing offering of the same subject in the same semester and academic year, with the new offering first and selected until admin chooses another one, also after a change of the subject, the semester or the academic year
 
-5.7 WHEN an offering of the subject already exists in that semester, THE system SHALL show it with its classes and teachers before admin creates a new one
+5.7 WHEN an offering of the subject already exists in that semester, THE system SHALL show it with its classes and teachers before admin creates a new one, with a note that an existing offering is only for classes that study together, because they share the teacher, the lectures and the exams
 
 5.8 THE system SHALL allow one offering to serve several classes, including classes of different study years
 

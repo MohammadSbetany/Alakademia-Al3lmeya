@@ -29,14 +29,16 @@ src/lib/practice/
 ├── student.ts          # The lock of all changes of a student, and the text of 2.5
 ├── create.ts           # createPractice. Apart, so the list page never reaches the correct answers
 ├── operations.ts       # savePractice. Reads the correct answers for the score
-└── reports.ts          # reportQuestion, setReportsClosed
+├── report-question.ts  # reportQuestion, reportExamQuestion. Reaches no correct answer
+└── reports.ts          # setReportsClosed
 src/lib/db/queries/
 ├── practice-questions.ts   # Of QE: pickForPractice
 ├── practice-exams.ts       # practiceSubjects, practiceState, page and list. Never reads answer_keys
 ├── practice-results.ts     # Score and result page. Reads answer_keys
+├── report-question.ts      # What the report of a student needs. Never answer_keys
 └── question-reports.ts     # Admin only. Reads answer_keys
 src/app/api/practice-exams/[id]/answers/route.ts
-src/app/actions/{practice-exams,question-reports}.ts
+src/app/actions/{practice-exams,question-reports,report-question}.ts
 src/app/student/practice/   # page.tsx, [id]/page.tsx, [id]/result/page.tsx
 src/app/admin/question-reports/page.tsx
 src/components/practice/    # NewPractice, PracticeScreen, PracticeResult, ReportQuestion, ReportEntry
@@ -92,6 +94,7 @@ model QuestionReport {
   studentId  String    @map("student_id") @db.Uuid
   questionId String    @map("question_id") @db.Uuid
   version    Int // The version that the student saw
+  examId     String?   @map("exam_id") @db.Uuid // The released exam of the result (5.8). Null: a practice exam
   day        DateTime  @db.Date // Calendar day in Asia/Hebron
   text       String // Only for admin
   createdAt  DateTime  @map("created_at") @db.Timestamptz(3)
@@ -102,7 +105,7 @@ model QuestionReport {
   closedBy        User?           @relation("ReportAdmin", fields: [closedById], references: [id], onDelete: Restrict)
   questionVersion QuestionVersion @relation(fields: [questionId, version], references: [questionId, number], onDelete: Restrict)
 
-  @@unique([studentId, questionId, version])
+  @@unique([studentId, questionId, version, examId]) // In the database with NULLS NOT DISTINCT: practice is one place (5.4)
   @@index([studentId, day])
   @@index([questionId])
   @@map("question_reports")
@@ -177,7 +180,9 @@ CREATE TRIGGER refuse_new_content BEFORE UPDATE OF id, student_id, question_id, 
 - `day` is the day in Asia/Hebron by the server clock, from `hebronDay()` of AS. The unique `(student_id, day, day_number)` makes two exams with the same number impossible.
 - `replaced_at` is the only end that is saved: "for good" of 1.11. A practice exam whose 24 hours are over keeps its row unchanged until the student creates a new one in this subject.
 - `practice_questions` has no index on the question: nothing searches it, and questions are never deleted.
-- A report belongs to the question and the version, not to a practice exam. So admin never sees from which practice exam it came (4.9).
+- A report belongs to the question and the version, not to a practice exam. So admin never sees from which practice exam it came (4.9). `exam_id` is only for a report from the result of an exam (5.8, 6.9). The migration `question_reports_from_exams` adds it, and the trigger refuses to change it. It has no index of its own: nothing searches it alone, and exams are never deleted.
+- The unique index of a report includes `exam_id`, with `NULLS NOT DISTINCT`, so practice is one place and each exam is another (5.4). One report for all places would be a leak: "already reported" in the result of an exam would say that the question was also in practice. Admin sees both reports, in the same entry of the question.
+- No constraint can hold that a report from an exam is about a question of this exam, by a student with an attempt in it. `data-rules.ts` checks it.
 
 ## 3. Secrecy
 
@@ -329,6 +334,9 @@ An option is saved with its key, as in ET. The key belongs to the version of the
 ## 7. Reports
 
 - `reportQuestion` accepts a report only when `practiceState()` shows the details (5.5). Then come the text (cleaned with `cleanText()` of QE, at most 500 characters; one with U+0000 or half a surrogate is refused with `academics.staleData`, as in QE §3.1), "already reported", and the limit of 20.
+- `reportExamQuestion` (5.8) asks `ownExam()` of ET, the same as the page: only the state `VISIBLE` with an attempt that counts goes on, so who did not take the exam reports nothing. The question is named by its ID in the exam, which the page already has, never by the ID in the bank, and must be in this exam now (`IN`). Everything else gets `auth.actionForbidden`, so the answers do not differ. The rest is `saveReport()`, the same for both kinds and behind the same lock `practice:<student>`, so the limit of 5.6 counts both.
+- A correction of the exam gives its question another version. The report takes the version that the exam has when it is saved. A page that was open during a correction can so report the corrected question; its text for admin says what is meant.
+- The student's side is in files of its own, so neither the page of an exam nor the action reaches `question-reports.ts` with the correct answers. `tests/unit/answer-secrecy.test.ts` checks it.
 - `setReportsClosed` gets the IDs that admin saw. A report that arrived later is not among them and stays open (6.5). If all of them already have the wanted state, the answer is "saved" without a second entry.
 - `reportPage()` loads 20 questions with their reports, the present bank version with its correct answer, and the reported version, also with its correct answer, only when it is another one (6.3). Without the answer, an edit of only the answer would look like no change. Open: the oldest open report first. Closed: the one closed last first.
 - "تراجع" stands beside each group of reports that were closed together, and opens exactly these.
@@ -358,7 +366,7 @@ Links: student dashboard; admin dashboard with `openReportCount()`.
 - "Right", "wrong" and "chosen" are words, not only colors. Options are radio buttons, so the arrow keys work. After "التالي" the focus goes to the question, and the save state is a polite live region, but only for changes to and from the text of 3.3 (ET 15.2, 15.3).
 - `no-store` comes from `src/proxy.ts`. Logout and back button as in QE §9.
 
-**Server Actions**, each with `authorizeChange()`, `z.strictObject`, one operation, `refresh()`: `createPracticeAction`, `reportQuestionAction` (student), `setReportsClosedAction` (admin, at most 1,000 IDs).
+**Server Actions**, each with `authorizeChange()`, `z.strictObject`, one operation, `refresh()`: `createPracticeAction`, `reportQuestionAction` and `reportExamQuestionAction` (student), `setReportsClosedAction` (admin, at most 1,000 IDs).
 
 ## 9. Permissions
 
@@ -370,6 +378,7 @@ A = allowed, F = forbidden (page `/403`, or the text of AS 20.2), L = `/login`.
 | `/student/practice/[id]`, `…/result` | A, own and subject of 1.2 | F | F | F | L |
 | `createPracticeAction` | A, subject of 1.2 | F | F | F | L |
 | Answers route, `reportQuestionAction` | A, own | F | F | F | L |
+| `reportExamQuestionAction` | A, own exam with a visible result | F | F | F | L |
 | `/admin/question-reports`, `setReportsClosedAction` | F | F | F | A | L |
 
 - The student is always the user of the session, and part of every query. A foreign ID, an unknown ID, a text that is no UUID, and a practice exam in a subject that is no longer allowed give the same answer (7.3).
@@ -421,6 +430,7 @@ export const practiceMessages = {
     closeTitle: 'هل راجعت هذه الإبلاغات؟ عددها: {count}', openReports: 'أسئلة عليها إبلاغات مفتوحة. عددها: {count}',
     reportedText: 'النص الذي رآه الطالب', closedBy: 'راجعها {name} بتاريخ {date}', send: 'إرسال الإبلاغ',
     openCount: 'الإبلاغات المفتوحة: {count}', subject: 'المادة', state: 'الحالة',
+    fromExam: 'أُرسل من صفحة نتيجة امتحان', toExam: 'فتح الامتحان', otherInExam: 'يختلف السؤال في هذا الامتحان عن نسخته الحالية في البنك',
   },
 } as const
 ```
@@ -433,7 +443,7 @@ Used again: the texts of ET 4 and 7 (question view, dialog, "إجابتك", "ا�
 
 | Action | `details` |
 |--------|-----------|
-| `question_reported` | `subjectId`, `questionId`, `reportIds` with one ID |
+| `question_reported` | `subjectId`, `questionId`, `reportIds` with one ID, and `examId` when it came from an exam |
 | `question_reports_closed`, `question_reports_reopened` | `subjectId`, `questionId`, `reportIds` |
 
 Written with `recordChange()` in the same transaction. Never the text of a report or a question. Creating, answering and submitting write no entry (8.3).

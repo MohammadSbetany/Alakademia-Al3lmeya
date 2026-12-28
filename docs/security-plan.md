@@ -56,9 +56,9 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 - `users.search_name` and `subjects.search_name` are the name in another form: as personal as the name, so never selected for a page, logged or sent.
 - Other pages that create accounts use `NEW_ACCOUNT_ROLES` and `checkNewAccount()`, which refuse the role ADMIN. A test has the list of files that may use the other rules (`tests/unit/accounts/who-creates-admins.test.ts`).
 - No ID number stands in a file on the server, also not for a minute: `npm run create-admin` asks for the numbers of the first admin too, and does not show the ID number.
-- No page shows the audit log. The operator reads it with SQL ([incident-plan.md](incident-plan.md)); a test refuses code in `src/` that reads it.
+- One page shows a small part of the audit log: `/admin/continued-warnings`, only for admin, with the times an admin continued after a warning. Its query (`src/lib/db/queries/continued-warnings.ts`) returns no other entry, and never the address, a reason or old and new values. The operator reads the rest with SQL ([incident-plan.md](incident-plan.md)); a test refuses any other code in `src/` that reads it.
 - Known, and left so: the first line of a database error can repeat a value that could not be cast (the site casts only checked IDs, dates and numbers). The app role can add an audit entry with any time and user, which the restore needs. During a login lock, refused attempts write no further entry. The development seeds add their accounts without audit entries, and refuse a database that is not local.
-- Known, and left so: the site does not tell the other admins that a new admin was created. It is no alarm (`security-operations` §6.2). They see it in the list of accounts with the role «مدير».
+- Known, and left so: the site does not tell the other admins that a new admin was created. It is no alarm (`security-operations` §6.2). They see it in the list of accounts with the role «مدير», and on the page of the continued warnings (W59).
 - Known, and left so: a path with a slash at the end, two slashes or a backslash gets a redirect from Next.js itself, without the headers of the site and without a count. A test holds that it always leads inside the site.
 
 ## Before hosting

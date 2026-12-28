@@ -44,7 +44,7 @@ export function AddSubjectForm({ classId, subjects, taken, offerings, students, 
   const firstSubject = free(initial.semester).some((s) => s.id === initial.subjectId) ? initial.subjectId : ''
   const [semester, setSemester] = useState<Semester>(initial.semester)
   const [subjectId, setSubjectId] = useState(firstSubject)
-  const [offeringId, setOfferingId] = useState<string | null>(offeringsFor(initial.semester, firstSubject)[0]?.id ?? null)
+  const [offeringId, setOfferingId] = useState<string | null>(null) // 5.6: a new offering, until admin chooses another
   const [selected, setSelected] = useState(() => withRoom(initial.semester))
   const [missing, setMissing] = useState(false)
   const [done, setDone] = useState<RefusedStudent[] | null>(null)
@@ -57,7 +57,7 @@ export function AddSubjectForm({ classId, subjects, taken, offerings, students, 
     if (nextSemester !== semester) setSelected(withRoom(nextSemester))
     setSemester(nextSemester)
     setSubjectId(nextSubject)
-    setOfferingId(offeringsFor(nextSemester, nextSubject)[0]?.id ?? null)
+    setOfferingId(null)
     setMissing(false)
   }
 

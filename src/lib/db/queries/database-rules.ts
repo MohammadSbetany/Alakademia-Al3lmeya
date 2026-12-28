@@ -72,8 +72,8 @@ const BY_TABLE = {
     'refuse_late_answer refuse_new_content refuse_truncate refuse_wrong_place',
   question_imports: '_created_by_id_fkey _subject_id_fkey refuse_delete refuse_truncate refuse_update',
   question_reports:
-    '_closed _closed_by_id_fkey _question_id_version_fkey _student_id_fkey _student_id_question_id_version_key _text ' +
-    'refuse_delete refuse_new_content refuse_truncate',
+    '_closed _closed_by_id_fkey _exam_id_fkey _question_id_version_fkey _student_id_fkey ' +
+    '_student_id_question_id_version_exam_id_key _text refuse_delete refuse_new_content refuse_truncate',
   question_versions:
     '_keys _number _only_for_exam_id_fkey _options _question_id_fkey _saved_by_id_fkey _text refuse_delete refuse_truncate ' +
     'refuse_update',

@@ -2,7 +2,7 @@
 
 import { unstable_rethrow, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { reportQuestionAction } from '@/app/actions/question-reports'
+import { reportExamQuestionAction, reportQuestionAction } from '@/app/actions/report-question'
 import { isLostAnswer } from '@/components/connection/patient-fetch'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
@@ -12,11 +12,13 @@ import { fillText, getMessage, messages } from '@/lib/i18n'
 
 const t = messages.questionReports
 
+/** Where the student sees the question: in a practice exam, or in the result of an exam (5.8) */
+type From = { practiceExamId: string; place: number } | { examId: string; questionId: string }
 /** `name`: which question it is, for screen readers, because every question has the same button */
-type Props = { practiceExamId: string; place: number; name: string; reported: boolean }
+type Props = { from: From; name: string; reported: boolean }
 
 /** 5.1 to 5.3: the text area opens in place, and keeps the text after an error */
-export function ReportQuestion({ practiceExamId, place, name, reported }: Props) {
+export function ReportQuestion({ from, name, reported }: Props) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const { ref, back } = useFocusBack(open)
@@ -35,11 +37,11 @@ export function ReportQuestion({ practiceExamId, place, name, reported }: Props)
     setError(null)
     startTransition(async () => {
       try {
-        const outcome = await reportQuestionAction({ practiceExamId, place, text })
+        const outcome = await ('examId' in from ? reportExamQuestionAction({ ...from, text }) : reportQuestionAction({ ...from, text }))
         if (!outcome) return // The page is changing
         startTransition(() => {
           if (outcome.success) return setSent(true)
-          if (!('error' in outcome)) return // Practice exams have no warnings
+          if (!('error' in outcome)) return // Reports have no warnings
           setError({ text: fillText(getMessage(outcome.error), outcome.params ?? {}), field: outcome.field })
           // The details are closed now: the page shows what is left
           if (outcome.error === 'practice.openExam' || outcome.error === 'practice.detailsGone') router.refresh()

@@ -7,13 +7,11 @@ A test (`tests/unit/config/user-guides.test.ts`) checks that every name between 
 ## Before you send the guides
 
 - The student guide has one empty place: the address of the site, `[يُكتب الرابط هنا]`.
-- The open questions about the guides and the site, each with a recommendation, are in `docs/owner-review.md`, part 3. Your answers may add a sentence to a guide, for example how admin knows who is calling.
 
 ## Good to know for admins
 
 These are no faults, but they surprise. The admin guide explains each one.
 
-- A new class shares a subject without asking: if another class already has the subject in that semester, the site chooses «مقرر موجود». A class that studies alone needs «مقرر جديد».
 - «إصدار العلامات» on the main page first shows only offerings with students who are ready. The others appear after switching off «جاهزة للإصدار».
 - If admin records the result of a year by hand, the site never moves this student: admin chooses the class.
 - Practice exams use the whole bank, so they can show a question of a coming exam with its answer. The admin and teacher guides say: add a new question shortly before the exam. The student guide does not mention it.
@@ -36,8 +34,6 @@ These are no faults, but they surprise. The admin guide explains each one.
 - "Why was I logged out?" A login on a second device ends the first one, and the site does not say this. During an exam it can frighten a student.
 - "Whom do I call?" The login page has no contact of the administration.
 - "Are there new grades, or a changed lecture?" The site sends no messages, so somebody must write in the group.
-- "Where are my grades?" «علاماتي» is only a card on the main page, not in the bar at the bottom.
-- "How do I report a mistake in a real exam?" The report button exists only in practice exams.
+- "Where are my current subjects?" «موادي الحالية» is a card on the main page, not in the bar at the bottom.
 - "Can I change my own phone number?" No, only the admin can.
-- Admins: "Who continued after a warning?" The site saves it, but no page shows the whole list.
-- Admins: "How do I add another admin?" In «إنشاء حساب», with the role «مدير». The guide explains it. The other admins get no message about it: they see the new admin in «الحسابات».
+- Admins: "How do I add another admin?" In «إنشاء حساب», with the role «مدير». The guide explains it. The other admins get no message about it: they see the new admin in «الحسابات», and who created them in the list of continued warnings.

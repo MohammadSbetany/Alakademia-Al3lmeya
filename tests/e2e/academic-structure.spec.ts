@@ -112,6 +112,33 @@ test('admin creates a year, subjects and a class with a warning, and assigns a t
   await expect(page.getByRole('button', { name: `${t.pages.removeTeacher}: ${teacher.fullName}` })).toBeVisible()
   expect(await db.teacherAssignment.count({ where: { offeringId: offering.id, teacherId, endedOn: null } })).toBe(1)
   await expectNoSidewaysScroll(page)
+
+  // Another class with one of these subjects shares nothing by itself, and says that it could (5.6, 5.7)
+  const isNew = page.getByRole('radio', { name: t.new.newOffering })
+  const shared = page.getByRole('radio', { name: new RegExp(`${t.new.existingOffering}.*${className}`) })
+  const expectNew = async () => {
+    await expect(isNew).toBeChecked()
+    await expect(shared).not.toBeChecked()
+    await expect(page.getByText(t.new.sharedOfferingNote)).toBeVisible()
+    await expectNoSidewaysScroll(page)
+  }
+  await page.goto('/admin/classes/create')
+  await ready(save)
+  await page.getByLabel(t.pages.year).selectOption(yearId)
+  await addToFirst.click()
+  await page.getByRole('combobox', { name: t.pages.subject }).selectOption({ label: subjects[1] })
+  await expectNew()
+
+  const other = await db.class.create({ data: { name: `صف آخر ${code}`, academicYearId: yearId, studyYear: 1 } })
+  await page.goto(`/admin/classes/${other.id}/subjects/add?semester=FIRST&subject=${offering.subjectId}`)
+  await ready(page.getByRole('button', { name: t.new.addSubject }))
+  await expectNew()
+  await page.getByRole('button', { name: t.new.addSubject }).click()
+  // W4: the semester of this year is over
+  await page.getByRole('dialog').getByRole('button', { name: messages.warning.continue }).click()
+  const offeringsOf = () => db.classSubject.findMany({ where: { classId: other.id }, select: { offeringId: true } })
+  await expect.poll(offeringsOf).toHaveLength(1)
+  expect(await offeringsOf()).not.toEqual([{ offeringId: offering.id }])
 })
 
 test('admin deletes an empty class, subject and year, and has no button for anything else (22)', async ({ page }, testInfo) => {

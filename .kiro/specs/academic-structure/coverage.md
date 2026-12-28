@@ -19,6 +19,11 @@ Checked with this work: 4.6 and 8.7 were missing on two forms and are built now.
 | 1.10 | `unit/components/warning-dialog`: has no "continue" for an error |
 | 1.11 | `unit/academics/warnings`: goes on with W13 and W24 only; `integration/academics/automatic`: stops for %s, and the student keeps the result and waits |
 | 1.12 | `unit/academics/warnings`: does not read a confirmation; `unit/components/warning-dialog`: gives a teacher no button to go on; `integration/academics/permission-matrix`: Server Actions > %s (every action) |
+| 1.13 | `integration/academics/continued-warnings`: has 25 on a page, the newest first, and keeps the filter in the links |
+| 1.14 | `integration/academics/continued-warnings`: another entry of the log, or another field of an entry (the exact row); `unit/i18n/continued-warnings`: %s gets its text, and only its own fields (each code) |
+| 1.15 | `integration/academics/continued-warnings`: one confirmation about several students once, with the class; the warnings of the students of a class that moves to another year |
+| 1.16 | `integration/academics/continued-warnings`: takes whole days of Hebron, both included; takes wrong values as not given |
+| 1.17 | `integration/academics/continued-warnings`: another entry of the log, or another field of an entry; refuses a %s (page); `integration/academics/permission-matrix`: pages > /%s |
 | 2.1 | `integration/academics/years-subjects`: the form for a new year > follows the latest year: %s; `integration/academics/pages-structure`: fills in the form for a new year, with two dates empty |
 | 2.2 | `integration/academics/years-subjects`: saves the year with its two semesters and one audit entry |
 | 2.3 | `integration/academics/years-subjects`: the form for a new year > follows the latest year: %s; `integration/academics/pages-structure`: fills in the form for a new year, with two dates empty |
@@ -57,8 +62,8 @@ Checked with this work: 4.6 and 8.7 were missing on two forms and are built now.
 | 5.3 | `integration/academics/classes`: shows W2, W3 and W4 together, and saves with their confirmation; `integration/academics/classes`: accepts exactly 3 subjects in each semester without a warning |
 | 5.4 | `integration/academics/class-subjects`: refuses a subject of the same semester, and shows W3 for the other one |
 | 5.5 | `integration/academics/class-subjects`: refuses a subject of the same semester, and shows W3 for the other one |
-| 5.6 | `integration/academics/class-subjects`: uses an existing offering, also of a class of another study year |
-| 5.7 | `integration/academics/pages-classes`: offer the offerings with their classes and teachers, and no stopped subject |
+| 5.6 | `integration/academics/class-subjects`: uses an existing offering, also of a class of another study year; `unit/components/offering-choice`: a subject for a class starts as a new offering, whatever admin changes before; a new class shares nothing by itself, also after another academic year |
+| 5.7 | `integration/academics/pages-classes`: offer the offerings with their classes and teachers, and no stopped subject; `unit/components/offering-choice`: the note stands there only when an offering could be shared |
 | 5.8 | `integration/academics/class-subjects`: uses an existing offering, also of a class of another study year |
 | 5.9 | `integration/academics/transfer`: moves, ends, links and starts subjects, with one action and one audit entry; `integration/academics/single-subjects`: W1, W4, W8, W9 and W18 together, saved with the entry |
 | 5.10 | `integration/academics/classes`: refuses an offering of another academic year, semester or subject |

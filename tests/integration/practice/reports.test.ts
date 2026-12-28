@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@/lib/db'
 import { openReportCount, reportPage } from '@/lib/db/queries/question-reports'
-import { reportQuestion, setReportsClosed } from '@/lib/practice/reports'
+import { reportQuestion } from '@/lib/practice/report-question'
+import { setReportsClosed } from '@/lib/practice/reports'
 import { codes, entriesOf, member, saved, tally, user } from '../academics/world'
 import { as, content, newQuestion, newVersion } from '../exams/world'
 import { after, bank, banks, everythingOf, HOUR, made, NOW, questionsOf, resultOf, save, student } from './world'
@@ -206,7 +207,7 @@ describe('the list for admin (6.1 to 6.3)', () => {
       questionId: s.questions[0], subjectId: s.subjectId, subject: expect.any(String), text: seen.text, options: seen.options,
       correct: 3, difficulty: 'HARD', hidden: true, open: 1,
       reports: [{
-        id: expect.any(String), text: 'نص الإبلاغ', student: fullName, createdAt: NOW, closedAt: null, closedBy: null,
+        id: expect.any(String), examId: null, text: 'نص الإبلاغ', student: fullName, createdAt: NOW, closedAt: null, closedBy: null,
         seen: { text: seen.text, options: seen.options, correct: 1 },
       }],
     }])

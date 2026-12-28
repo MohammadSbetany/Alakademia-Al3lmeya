@@ -715,6 +715,7 @@ export function unconfirmed(
 1. Add the code and its parameters to `WarningParams`.
 2. Add its text to `messages.warning`. Without it, `warningText()` does not compile.
 3. If automatic changes should ignore it, add it to `AUTOMATIC_GOES_ON`.
+4. For the list of §5.5, add its short name to `messages.continuedWarnings.code` and its fields to `lib/continued-warnings/stored-warnings.ts`. Without them, neither compiles.
 
 ### 5.4 Two classes on the same days (W55)
 
@@ -727,6 +728,17 @@ export function unconfirmed(
 - An automatic change stops for it (1.11).
 
 **Room for W24 of spec 5:** each operation that creates, reopens or moves an enrollment, or creates an assignment, collects its warnings in one place, directly before `groupWarnings()`, where `c.tx` and the affected student or teacher and offerings are known. Spec 5 adds one call there. Nothing is built for it now. The places are `addStudents`, `transferStudent`, `placeStudent(s)`, `enrollInSubject`, `replaceSubject`, `addClassSubject`, `undoMembership`, `undoEnrollment`, `withdrawYearResult` and `assignTeacher`. `updateClass` is not one of them: it gives no student another offering.
+
+### 5.5 The list of the continued warnings (1.13 to 1.17)
+
+`/admin/continued-warnings`, a card on the main page of admin. It only reads.
+
+- **The only reader of the audit log.** `src/lib/db/queries/continued-warnings.ts` is the one file of the site that reads `audit_logs`. The condition is in the query: entries with a warning, of a user with the role admin, without `automatic`. It returns only the time, the name of the admin, the action, the warnings and six IDs for the link. The rest of `details` and the IP address never leave the database.
+- **Where the warnings stand.** In `details.warnings`, and for a class that moves to another year also in `details.students[].warnings`. An empty list is not a warning.
+- **One confirmation, one row.** An action on many students writes one entry for each of them, all with the time of the transaction. The query groups them by time, user, action and offering. A link is only made to an ID that all of them share, in this order: exam, lecture, student, offering, class, academic year, account. After W57 or W58 of `foundation-auth` it leads to the page of the account; the row itself has no name and no number. A class or year that was deleted later (§7.10) gives the page "not found".
+- **Texts.** `lib/continued-warnings` reads each stored warning with Zod, by its code, and keeps only the fields of `WarningParams`. Then `warningText()` and `WarningLine` show it like the dialog. An entry never changes, so an unknown code or action gets a general text instead of an error. A new code or a new `AuditAction` does not compile without a name.
+- **Filter.** The days, as days of Hebron, and the code. Wrong values count as not given. There is no filter by user, action or text.
+- **Speed.** With 500,000 entries, 1 in 100 with a warning: about 1 second without days on a busy computer, 0.1 to 0.2 seconds for a month (index on `created_at`). So it needs no new index.
 
 ## 6. Concurrency
 
@@ -1327,10 +1339,10 @@ waitingReasons(state, nextClass): WaitingReason[]                   // 15.2. A n
 | `/admin/academic-years/[id]` | Edit dates, notes of 2.13 and 2.14, link to its classes, delete an empty year |
 | `/admin/subjects` | List, add, rename, stop, make available again, delete an empty one |
 | `/admin/classes?year=&studyYear=&page=` | Classes, 20 per page. Default: the year that contains today, else the next one, else the latest |
-| `/admin/classes/create` | Name, years, subjects for each semester with new or existing offering |
+| `/admin/classes/create` | Name, years, subjects for each semester with a new offering (selected first) or an existing one |
 | `/admin/classes/[id]?page=` | Subjects by semester with teachers, students, next class |
 | `/admin/classes/[id]/edit` | Name, study year, academic year, delete an empty class |
-| `/admin/classes/[id]/subjects/add?subject=&semester=` | Existing offerings with classes and teachers, students to enroll |
+| `/admin/classes/[id]/subjects/add?subject=&semester=` | A new offering (selected first), existing offerings with classes and teachers, students to enroll |
 | `/admin/classes/[id]/students/add?page=` | Student picker, subjects, start date |
 | `/admin/classes/[id]/results?page=` | Select students, record one result, left-out subjects beside each name |
 | `/admin/offerings/[id]?page=` | Subject, semester, classes, open and ended assignments, students with class |
@@ -1338,6 +1350,7 @@ waitingReasons(state, nextClass): WaitingReason[]                   // 15.2. A n
 | `/admin/students/[id]/transfer?class=&date=` | Choose a class and the transfer date, then the plan: تبقى, تنتقل, تستمر في الصف الجديد, تنتهي, مواد جديدة |
 | `/admin/students/[id]/place?class=` | New subjects, subjects taken before, repeats |
 | `/admin/students/[id]/subjects/add?subject=` | Single subject, or replacing one with `&replace=` |
+| `/admin/continued-warnings?from=&to=&code=&page=` | The times that admin continued after a warning, 25 per page (§5.5) |
 | `/admin/waiting?page=&inactive=1` | Waiting list, with placement of several students |
 
 Details:
@@ -1489,7 +1502,7 @@ export function useChange<I extends object, T>(
 
 - Lists are cards, not tables: name and label on the first line, details below, one button "إجراءات" that opens the actions.
 - `Navigation` is now a bar at the top with one link, الرئيسية, and `NavLink` marks a link only when the path is exactly the same. This spec adds the links of each role, puts them at the bottom on phones, and also marks them on the pages below.
-- Bottom navigation: admin الرئيسية, الحسابات, الصفوف, طلاب بانتظار صف جديد; teacher الرئيسية, مقرراتي; student الرئيسية, صفوفي, موادي الحالية. The dashboard links all pages.
+- Bottom navigation: admin الرئيسية, الحسابات, الصفوف, طلاب بانتظار صف جديد; teacher الرئيسية, مقرراتي; student الرئيسية, صفوفي (and محاضراتي, علاماتي, امتحاناتي of later specs: five places, which is the most at 360 px, so موادي الحالية is only a card there, and a link in the header of a computer). The dashboard links all pages.
 - From 64rem the header has more links (`foundation-auth` 20.11). They stand in the same list with `hidden lg:block`, after the links of the phone, so the order of Tab is the order on the screen, and a phone has neither the link nor its loading in advance. Admin has eight links, which do not fit beside the logo: they keep the second line that every role has between 40rem and 64rem.
 - Forms with many choices are one column with the submit button at the end. In a long dialog only the list scrolls, so "متابعة" and "رجوع" stay visible.
 - `not-found.tsx` shows "الصفحة غير موجودة" (18.11).
@@ -1646,6 +1659,7 @@ export const academicsMessages = {
       addStudents: 'إضافة طلاب', addSubject: 'إضافة مادة', replaceSubject: 'استبدال المادة',
       assignTeacher: 'إسناد معلم', recordResult: 'تسجيل نتيجة السنة', chooseResultFirst: 'سجّل نتيجة السنة أولًا',
       newOffering: 'مقرر جديد', existingOffering: 'مقرر موجود', takeOut: 'إزالة من القائمة',
+      sharedOfferingNote: 'لهذه المادة مقرر آخر في الفصل نفسه. اختر «مقرر موجود» فقط إذا كان الصفان سيدرسان معًا، لأن المعلم والمحاضرات والامتحانات ستكون مشتركة.',
       startDate: 'تاريخ البداية', endDate: 'تاريخ النهاية', transferDate: 'تاريخ النقل', reason: 'السبب',
       countedYear: 'السنة المحتسبة', selected: 'المختارون: {count}',
       searchStudent: 'ابحث بالاسم أو رقم الهاتف', showInactive: 'إظهار الحسابات غير النشطة',
@@ -1741,7 +1755,7 @@ Each entry: criterion → section. A script checked that all criteria appear onc
 
 | Requirement | Criterion → section |
 |---|---|
-| 1. Rule Warnings | 1.1 → 5.2, 10.4, 12; 1.2 → 5.1, 7, 12; 1.3 → 5.2; 1.4 to 1.8 → 5.2; 1.9 → 5.2, 13; 1.10 → 5.2; 1.11 → 5.2; 1.12 → 5.2, 11 |
+| 1. Rule Warnings | 1.1 → 5.2, 10.4, 12; 1.2 → 5.1, 7, 12; 1.3 → 5.2; 1.4 to 1.8 → 5.2; 1.9 → 5.2, 13; 1.10 → 5.2; 1.11 → 5.2; 1.12 → 5.2, 11; 1.13 to 1.17 → 5.5 |
 | 2. Academic Years | 2.1 → 7.2; 2.2 → 2.1, D4; 2.3 → 2.1, 7.2; 2.4 → 7.2; 2.5 → 2.2; 2.6 to 2.9 → 2.3, 7.2; 2.10 → 7.2; 2.11 → 4, 7.2; 2.12 → 7.3; 2.13 to 2.14 → 10.1, 12 |
 | 3. Subject List | 3.1 to 3.3 → 2.3, 7.2; 3.4 → 2.1, 7.2; 3.5 to 3.6 → 7.2; 3.7 → 2.3, 7.10 |
 | 4. Classes | 4.1 to 4.3 → 7.3; 4.4 to 4.5 → 2.3, 7.3; 4.6 → 10.1; 4.7 to 4.11 → 7.3; 4.12 → 2.3, 7.10 |

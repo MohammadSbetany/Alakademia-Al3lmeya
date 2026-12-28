@@ -605,6 +605,7 @@ model Exam {
   attempts       ExamAttempt[]
   enteredGrades  EnteredGrade[]
   decisions      ExamResultDecision[]
+  reports        QuestionReport[]
 
   @@unique([id, offeringId]) // Target for the grades
   @@index([offeringId])
@@ -910,6 +911,7 @@ model QuestionReport {
   studentId  String    @map("student_id") @db.Uuid
   questionId String    @map("question_id") @db.Uuid
   version    Int // The version that the student saw
+  examId     String?   @map("exam_id") @db.Uuid // The released exam of the result. Null: a practice exam, never which one
   day        DateTime  @db.Date // Calendar day in Asia/Hebron
   text       String // Only for admin
   createdAt  DateTime  @map("created_at") @db.Timestamptz(3)
@@ -919,8 +921,9 @@ model QuestionReport {
   student         User            @relation("ReportStudent", fields: [studentId], references: [id], onDelete: Restrict)
   closedBy        User?           @relation("ReportAdmin", fields: [closedById], references: [id], onDelete: Restrict)
   questionVersion QuestionVersion @relation(fields: [questionId, version], references: [questionId, number], onDelete: Restrict)
+  exam            Exam?           @relation(fields: [examId], references: [id], onDelete: Restrict)
 
-  @@unique([studentId, questionId, version])
+  @@unique([studentId, questionId, version, examId]) // In the database with NULLS NOT DISTINCT: practice is one place (5.4)
   @@index([studentId, day])
   @@index([questionId])
   @@map("question_reports")

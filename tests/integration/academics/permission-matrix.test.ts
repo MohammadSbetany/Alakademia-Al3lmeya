@@ -409,6 +409,7 @@ const READING = ['searchOfferingStudentsAction', 'searchStudentsAction', 'search
 const OTHER_FILES = [
   'account-management', 'auth', 'books', 'exam-intro', 'exam-picks', 'exam-questions', 'exams', 'grade-release', 'grades', 'lectures',
   'makeup-request', 'makeups', 'practice-exams', 'question-bank', 'question-import', 'question-reports',
+  'report-question',
   'semester-recitations',
 ]
 
@@ -620,6 +621,7 @@ const PAGES: Record<string, Page> = {
   'admin/academic-years': { role: 'ADMIN', path: () => '/admin/academic-years' },
   'admin/academic-years/[id]': { role: 'ADMIN', path: () => `/admin/academic-years/${thisYear}` },
   'admin/subjects': { role: 'ADMIN', path: () => '/admin/subjects' },
+  'admin/continued-warnings': { role: 'ADMIN', path: () => '/admin/continued-warnings' },
   'admin/classes': { role: 'ADMIN', path: () => '/admin/classes' },
   'admin/classes/create': { role: 'ADMIN', path: () => '/admin/classes/create' },
   'admin/classes/[id]': { role: 'ADMIN', path: () => `/admin/classes/${w.own.id}` },

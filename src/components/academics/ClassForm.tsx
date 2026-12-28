@@ -72,7 +72,7 @@ export function ClassForm({ years, initial, pick, id }: Props) {
     if (field === 'academicYearId' && pick) loadOfferings(value)
   }
 
-  /** The offerings of another year do not fit: each subject gets the first one of the new year, if there is one */
+  /** The offerings of another year do not fit: each subject is a new offering again (5.6) */
   async function loadOfferings(academicYearId: string) {
     wanted.current = academicYearId
     setOfferings(null)
@@ -87,12 +87,7 @@ export function ClassForm({ years, initial, pick, id }: Props) {
       const error = answer && 'error' in answer ? answer.error : 'auth.busy'
       setMistakes((now) => ({ ...now, academicYearId: getMessage(error) }))
     }
-    setRows((now) =>
-      now.map((row) => ({
-        ...row,
-        offeringId: found.find((o) => o.semester === row.semester && o.subjectId === row.subjectId)?.id ?? null,
-      }))
-    )
+    setRows((now) => now.map((row) => ({ ...row, offeringId: null })))
   }
 
   function update(key: number, changes: Partial<Row>) {
@@ -176,11 +171,7 @@ export function ClassForm({ years, initial, pick, id }: Props) {
                     required
                     options={[CHOOSE, ...pick.subjects.map((s) => ({ value: s.id, label: s.name }))]}
                     value={row.subjectId}
-                    onChange={(event) => {
-                      const subjectId = event.target.value
-                      const offeringId = offeringsFor(values.academicYearId, semester, subjectId)[0]?.id ?? null
-                      update(row.key, { subjectId, offeringId })
-                    }}
+                    onChange={(event) => update(row.key, { subjectId: event.target.value, offeringId: null })}
                     error={mistakes[`row-${row.key}`] || errorOf(`subjects.${index}`)}
                   />
                   {row.subjectId && (

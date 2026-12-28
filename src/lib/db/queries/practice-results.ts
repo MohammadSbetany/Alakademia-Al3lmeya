@@ -15,7 +15,7 @@ export async function countCorrect(tx: Tx, id: string): Promise<number> {
   return count
 }
 
-/** `correct`: the key of the right option. `edited`: 4.2. `reported`: by this student, in this version */
+/** `correct`: the key of the right option. `edited`: 4.2. `reported`: by this student in practice, in this version (5.4) */
 export type ResultQuestion = PracticeQuestionView & { correct: number; edited: boolean; reported: boolean }
 export type PracticeResult =
   | { state: 'CLOSED'; exam: OpenExamInfo }
@@ -41,7 +41,7 @@ async function resultQuestions(tx: Tx, studentId: string, id: string): Promise<R
     SELECT k.correct_key AS correct, q.version <> p.version AS edited,
       EXISTS (
         SELECT 1 FROM question_reports r
-        WHERE r.student_id = ${studentId}::uuid AND r.question_id = p.question_id AND r.version = p.version
+        WHERE r.student_id = ${studentId}::uuid AND r.question_id = p.question_id AND r.version = p.version AND r.exam_id IS NULL
       ) AS reported
     FROM practice_questions p
     JOIN questions q ON q.id = p.question_id
