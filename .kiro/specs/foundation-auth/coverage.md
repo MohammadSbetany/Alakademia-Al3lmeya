@@ -172,6 +172,7 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 19.6 | `integration/account-list`: the page > access, the search form > access: refuses a %s; refuses a visitor; refuses a deactivated admin whose session was not deleted |
 | 19.7 | `integration/account-list`: shows and marks the accounts, without secrets |
 | 19.8 | `e2e/account-management`: 20 accounts on a page, with the previous, next and numbered pages; `unit/components/ui`: links the other pages and marks the open one |
+| 19.9 | `unit/components/account-list`: the account list as cards and as table; has a head for every column, and the name as the head of its row; `e2e/accounts-table`: the accounts are a table on a computer and cards on a phone |
 | 20.1 | `integration/login`: lets the %s in immediately, also the first time; `e2e/login-flow`: ${role} logs in, reaches the dashboard and logs out |
 | 20.2 | `integration/login`: lets the %s in immediately, also the first time; `e2e/login-flow`: ${role} logs in, reaches the dashboard and logs out |
 | 20.3 | `integration/login`: lets the %s in immediately, also the first time; `e2e/login-flow`: ${role} logs in, reaches the dashboard and logs out |
