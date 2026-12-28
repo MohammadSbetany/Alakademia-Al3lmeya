@@ -540,7 +540,7 @@ Decided by the owner on 2026-12-28.
 
 22.5 WHEN one ID number is in several lines, THE system SHALL refuse all of them and name the other lines, because the site cannot know which one is right. WHEN one phone number is in several lines, THE system SHALL show a note only (4.10)
 
-22.6 WHEN admin asks for the preview, THE system SHALL show the number of right and wrong lines and every line with its number, each wrong line with all its reasons. The preview SHALL be made in the browser: nothing is sent or saved. WHEN the text or the role changes after it, THE system SHALL ask for a new preview before the creation
+22.6 WHEN admin asks for the preview, THE system SHALL show the number of right and wrong lines and every line with its number, each wrong line with all its reasons. Lines that give a warning of 23.1 SHALL have their own group, each with the text of the warning and the phone number as it will be saved. The preview SHALL be made in the browser: nothing is sent or saved. WHEN the text or the role changes after it, THE system SHALL ask for a new preview before the creation
 
 22.7 WHEN admin confirms, THE system SHALL check the text again on the server, create all right lines in one transaction, and record one audit entry "account_created" for each, as 4.6 says
 
@@ -555,6 +555,10 @@ Decided by the owner on 2026-12-28.
 22.12 THE pasted text SHALL reach the server only in the body of the Server Action. It SHALL never be in an address, a cookie, a draft, a log, an audit entry, an error or an answer: the answer has only numbers of lines
 
 22.13 THE page SHALL work at 360 px without sideways scrolling, with the keyboard and with a screen reader: the result of the preview and of the creation gets the focus, and each reason belongs to its line
+
+22.14 WHEN a phone number has its usual form only with one 0 in front, or an ID number only with one to three zeros in front, THE system SHALL say at this line "قد يكون الصفر الأول في رقم الهاتف ناقصًا، لأن برامج الجداول تحذفه. قارن الرقم بالأصل." or "قد يكون الصفر الأول في رقم الهوية ناقصًا، لأن برامج الجداول تحذفه. قارن الرقم بالأصل.", and name these lines in the result of the preview and in the dialog of 22.15. It SHALL never add the zero itself, because an ID number with 6 to 8 digits can also be right
+
+22.15 WHEN right lines give a warning of 23.1, THE system SHALL create nothing, show each warning once in one dialog with the numbers of its lines, and create all right lines after admin chooses "متابعة". Each audit entry SHALL have only the codes of its own account (23.8). The warnings SHALL depend on the text alone, never on the accounts that exist (22.8)
 
 ### Requirement 23: Numbers of Another Form
 

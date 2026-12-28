@@ -695,7 +695,7 @@ Display: "تم إنشاء حساب" with the name, and "يستطيع صاحب ا
 The answer of the server has only the name, and the page does not show the numbers again
 ```
 
-**Create Many Accounts** (Requirement 22, waits for the owner):
+**Create Many Accounts** (Requirement 22):
 
 ```
 Admin → /admin/accounts → "إنشاء عدة حسابات" → /admin/accounts/create-many
@@ -705,6 +705,8 @@ Browser: readPastedAccounts(text, role) → the lines with their mistakes. Nothi
   ↓
 "إنشاء 295 حسابًا": Server Action createManyAccounts with text and role as FormData
 Server: Zod (size), the same readPastedAccounts(), then
+  → A right line has a number of another form (W57, W58): the warnings go back, nothing is saved. The dialog names the lines,
+    and "متابعة" sends the same text with their fingerprints
 BEGIN TRANSACTION
   Lock the acting admin and check them again
   Look up which of the ID numbers have an account: these lines are left out
@@ -718,6 +720,8 @@ Browser: keeps the lines that are not in `created`, marks the ones in `taken`
 
 - `src/lib/accounts/paste.ts` reads the text. It has no rules of its own: names, phone numbers and ID numbers go through `checkNewAccount()`. Browser and server use it, so both see the same lines. The server never trusts the preview.
 - `newUserOf()` and `createdDetails()` in `create-account.ts` decide what is saved and audited of a new account, for one and for many.
+- **A zero that is missing.** A spreadsheet takes 012345678 for a number and copies 12345678. Since Requirement 23 this is a number that can be saved, and its owner could then not log in with the right one. So `readPastedAccounts()` marks each number that has its usual form with zeros in front (`zeroLost`). The page says it at the line, in the result and in the dialog. The site never adds the zero: a foreign ID number can have 8 digits, and only admin has the original.
+- **One confirmation.** The server sends each code once, whatever the number of lines, so the fingerprint is the same as in the form for one account. It makes the warnings from the text before it looks into the database, so they do not tell which ID numbers have an account.
 - Two queries and not two for each account: 600 took more than the 10 seconds of a transaction on a busy computer.
 - **Why the preview does not know the ID numbers that have an account:** admin sees the phone number and the last 4 digits of everybody. A preview that also said which ID numbers exist would let a stolen admin session, or an admin, try 300 numbers with each request, and find the whole ID number, which is the login, of every person within minutes and without a trace. The form for one account does not allow this: each wrong guess makes an account and an audit entry. So the answer comes only with the creation, and only for lines that would otherwise have been created.
 - Order of the HMAC: two requests with the same people in another order would otherwise wait for each other for ever.

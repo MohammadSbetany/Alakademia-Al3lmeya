@@ -421,6 +421,11 @@ The project owner decided that the phone number and the ID number are the whole 
   - Tests: warning, confirmation and audit entry for a new account and for each changed number; wrong roles; the dialog
   - _Requirements: 23.1, 23.8_
 
+- [x] 57. Many accounts with numbers of another form
+  - Files: `src/lib/accounts/paste.ts`, `src/lib/accounts/create-many.ts`, `src/lib/accounts/create-account.ts`, `src/components/accounts/CreateManyForm.tsx`, `PastedLines.tsx`, `NumberWarnings.tsx`
+  - Tests: lines whose first zero may be missing; one confirmation for all lines; the codes in each audit entry; wrong roles
+  - _Requirements: 22.14, 22.15_
+
 ## Later work (2026-12-28)
 
 Work on the whole site after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own.
@@ -462,9 +467,9 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 19. Account Listing and Search | 19.1 → 28; 19.2 → 28; 19.3 → 28, 39; 19.4 → 28, 39; 19.5 → 28, 39; 19.6 → 28, 40; 19.7 → 28; 19.8 → 28, 39 |
 | 20. Role Dashboards | 20.1 → 25; 20.2 → 25; 20.3 → 25; 20.4 → 21, 27, 28; 20.5 → 21, 27; 20.6 → 21, 27; 20.7 → 21, 40 |
 | 21. Phone Number Formats | 21.1 → 12; 21.2 → 12; 21.3 → 12; 21.4 → 12; 21.5 → 12 |
-| 22. Creating Many Accounts | 22.1 → 53, 54; 22.2 → 52; 22.3 → 52; 22.4 → 52; 22.5 → 52; 22.6 → 54; 22.7 → 53; 22.8 → 53; 22.9 → 54; 22.10 → 53, 54; 22.11 → 52, 53; 22.12 → 53, 54; 22.13 → 54 |
+| 22. Creating Many Accounts | 22.1 → 53, 54; 22.2 → 52; 22.3 → 52; 22.4 → 52; 22.5 → 52; 22.6 → 54; 22.7 → 53; 22.8 → 53; 22.9 → 54; 22.10 → 53, 54; 22.11 → 52, 53; 22.12 → 53, 54; 22.13 → 54; 22.14 → 57; 22.15 → 57 |
 | 23. Numbers of Another Form | 23.1 → 56; 23.2 → 55; 23.3 → 55; 23.4 → 55; 23.5 → 55; 23.6 → 55; 23.7 → 55; 23.8 → 56; 23.9 → 55; 23.10 → 55; 23.11 → 55 |
 
-**Total:** 198 of 198 criteria in 21 requirements are covered by at least one task. Requirements 8 and 9 and the criteria 10.6, 10.14, 14.8, 14.9, 15.2 are removed.
+**Total:** 200 of 200 criteria in 21 requirements are covered by at least one task. Requirements 8 and 9 and the criteria 10.6, 10.14, 14.8, 14.9, 15.2 are removed.
 
-Added on 2026-12-28, built by the work under "Later work" and not in the table: 3.8 to 3.13 and 5.10. With them there are 205 criteria.
+Added on 2026-12-28, built by the work under "Later work" and not in the table: 3.8 to 3.13 and 5.10. With them there are 207 criteria.
