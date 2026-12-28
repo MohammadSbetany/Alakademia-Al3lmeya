@@ -3,7 +3,7 @@ import { expect, type TestInfo } from '@playwright/test'
 import { fillText } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages, type Account } from './accounts'
 import {
-  currentYear, db, endMember, insertAccount, insertListStudents, insertMember, insertStructureClass, newPerson, projectNumber,
+  currentYear, db, endMember, insertAccount, insertListStudents, insertMember, insertStructureClass, newPerson, pastOrFutureYear, projectNumber,
 } from './db'
 import { expectNoSidewaysScroll, ready } from './lecture-checks'
 import { watchBodies, watchResponses } from './secrets'
@@ -174,6 +174,57 @@ test('a student sees the own classes and subjects with their labels, and nothing
   await expect(page.getByText(t.note.noClasses)).toBeVisible()
   await page.goto('/student/subjects')
   await expect(page.getByText(t.note.noCurrentSubjects)).toBeVisible()
+})
+
+test('the record of a student after four years: the earlier classes are closed, and a way back opens the right one', async ({ page }, testInfo) => {
+  const code = `${projectNumber(testInfo) + 1}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
+  const studentId = await insertAccount(newPerson(testInfo, 14, 45))
+  const classes: Awaited<ReturnType<typeof insertStructureClass>>[] = []
+  for (const [i, year] of [await pastOrFutureYear(2023), await pastOrFutureYear(2024), await pastOrFutureYear(2025), await currentYear()].entries()) {
+    const subjects = Array.from({ length: 6 }, (_, n) => ({ name: `مادة السجل ${code} ${i + 1}-${n + 1}` }))
+    const klass = await insertStructureClass(year.id, `صف السجل ${code} ${i + 1}`, (i + 1) as 1 | 2 | 3 | 4, subjects)
+    const started = year.startDate.toISOString().slice(0, 10)
+    await insertMember(studentId, klass.id, klass.offerings.map(({ id }) => id), started, (i + 1) as 1 | 2 | 3 | 4)
+    if (i < 3) {
+      const action = await db.studentAction.create({ data: { studentId, createdAt: new Date() } })
+      await db.classMembership.updateMany({ where: { studentId, classId: klass.id }, data: { result: 'PASSED', resultAt: new Date(), resultActionId: action.id } })
+    }
+    classes.push(klass)
+  }
+  await logIn(page, ADMIN)
+  await page.goto(`/admin/students/${studentId}`)
+  const card = (i: number) => page.getByRole('article').filter({ has: page.getByRole('heading', { name: new RegExp(`صف السجل ${code} ${i + 1}`) }) })
+  const lectures = (i: number) => card(i).getByRole('link', { name: `${messages.lectures.page.attendance}: ${classes[i].offerings[5].name}` })
+  await expect(lectures(3)).toBeVisible()
+  for (const i of [0, 1, 2]) {
+    await expect(card(i).locator('summary')).toContainText(t.status.PASSED)
+    await expect(lectures(i)).toBeHidden()
+  }
+  await expectNoSidewaysScroll(page)
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight)
+  const closed = await height()
+  await page.screenshot({ path: testInfo.outputPath('record-closed.png'), fullPage: true })
+
+  // With the keyboard, and back again to the same subject
+  const summary = card(0).locator('summary')
+  await ready(summary)
+  await summary.focus()
+  await page.keyboard.press('Enter')
+  await expect(lectures(0)).toBeVisible()
+  await page.evaluate(() => document.querySelectorAll('details').forEach((details) => { details.open = true }))
+  const open = await height()
+  console.log(`the record of four years: ${closed} px closed, ${open} px open`)
+  expect(closed).toBeLessThan(open / 2)
+  await lectures(0).click()
+  await expect(page).toHaveURL(/attendance\?enrollment=/)
+  await page.getByRole('link', { name: t.pages.toRecord }).click()
+  await expect(page).toHaveURL(new RegExp(`/admin/students/${studentId}#subject-`))
+  await expect(lectures(0)).toBeInViewport()
+  await expect(lectures(1)).toBeHidden()
+  // The same address again, for example from a bookmark
+  await page.reload()
+  await expect(lectures(0)).toBeInViewport()
+  await expect(lectures(1)).toBeHidden()
 })
 
 test('admin gets "page not found" for records that do not exist', async ({ page }) => {

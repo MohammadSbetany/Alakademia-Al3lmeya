@@ -21,6 +21,7 @@ import {
 } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { messages } from '@/lib/i18n'
+import { changeRole } from './setup/owner-db'
 
 const ROLES: Role[] = ['ADMIN', 'TEACHER', 'STUDENT']
 const EXPIRED = '/login?expired=1'
@@ -99,7 +100,7 @@ describe('requireRole', () => {
 
   it('uses the role from the database, also when it changes during the session', async () => {
     const { id } = await logInAs('ADMIN')
-    await db.user.update({ where: { id }, data: { role: 'STUDENT' } })
+    await changeRole(id, 'STUDENT')
     const { user } = await requireAuth()
     expect(await redirectOf(() => requireRole(user, ['ADMIN']))).toBe('/403')
   })

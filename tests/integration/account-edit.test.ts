@@ -58,9 +58,7 @@ describe('editing an account', () => {
   it('saves a new name, with one audit entry', async () => {
     const { user, admin, submit } = await setUp()
     expect(await submit({ fullName: ' نور  الدين ' })).toEqual(SAVED)
-    // PostgreSQL makes the text for the search from the name
-    const names = { fullName: 'نور الدين', searchName: 'نور الدين' }
-    expect(await reload(user.id)).toEqual({ ...user, ...names, updatedAt: expect.any(Date) })
+    expect(await reload(user.id)).toEqual({ ...user, fullName: 'نور الدين', searchName: 'نور الدين', updatedAt: expect.any(Date) })
     expect(await entriesOf(admin.id)).toEqual([
       {
         action: 'account_name_updated',
@@ -147,8 +145,7 @@ describe('editing an account', () => {
     const { user, submit } = await setUp()
     const added = { role: 'ADMIN', deactivatedAt: '2026-01-01', idNumberHmac: 'x' }
     expect(await submit({ fullName: 'اسم جديد', ...added })).toEqual(SAVED)
-    const names = { fullName: 'اسم جديد', searchName: 'اسم جديد' }
-    expect(await reload(user.id)).toEqual({ ...user, ...names, updatedAt: expect.any(Date) })
+    expect(await reload(user.id)).toEqual({ ...user, fullName: 'اسم جديد', searchName: 'اسم جديد', updatedAt: expect.any(Date) })
   })
 
   it('works for deactivated accounts and for the own account', async () => {

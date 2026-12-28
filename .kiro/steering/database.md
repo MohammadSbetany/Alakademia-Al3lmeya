@@ -9,7 +9,7 @@ fileMatchPattern: ["prisma/**/*", "src/lib/db/**/*"]
 
 Use Prisma schema with these principles:
 
-- **Soft deletes**: add `deactivatedAt DateTime?` for accounts, never hard delete
+- **Soft deletes**: add `deactivatedAt DateTime?` for accounts, never hard delete. A trigger on `users` refuses DELETE and TRUNCATE for everybody (migration `accounts_never_deleted`)
 - **Audit trails**: include `createdAt`, `updatedAt` on all models
 - **Dates**: use `@db.Timestamptz(3)` for every moment, stored in UTC. The exceptions are the lecture times below, and a calendar day in Asia/Hebron, such as the start of an academic year: use `@db.Date`, and convert it only in the query files with `toColumn` and `fromColumn` from `src/lib/academics/calendar.ts`
 - **Lecture times**: a day with a time that the clock in Hebron shows is stored as `@db.Date` and `@db.Time(0)`, never as a moment, so a new clock rule cannot move it. Only the query files convert it, and raw queries return it as text (`YYYY-MM-DD`, `HH:MM`)
@@ -43,6 +43,11 @@ model Exam {
 ```
 
 For constraints Prisma doesn't support natively (like check constraints), add them in migrations with raw SQL.
+
+A rule that must always be true belongs in the database when it can: a `CHECK`, a unique index, a foreign key, or a trigger. A trigger that reads another table is only safe without a lock when what it reads never changes; otherwise it locks the row (`FOR SHARE`).
+
+- Every new constraint, unique index and trigger goes into `src/lib/db/queries/database-rules.ts`
+- What the database cannot hold goes into `src/lib/db/queries/data-rules.ts`, with a break in `tests/integration/operations/check-data.test.ts`. `npm run check:data` reads both
 
 ## Indexes
 
@@ -126,8 +131,13 @@ export async function getStudentWithGrades(studentId: string) {
 
 Avoid inline Prisma queries in Server Actions or components. Centralize for consistency and testing.
 
+## Changes and time limits
+
+- Every change of the data since spec 2 (classes, lectures, exams, grades, books, practice) runs in `runChange()` (`src/lib/academics/change.ts`), with its audit entry in the same transaction; login and accounts have their own locks. The work can run again (deadlock, duplicate key, `commitBefore()`), so it changes nothing outside its transaction. After a wait for a further lock call `readClock()`. The rules and the one order of all locks: `academic-structure/design.md` §6
+- Settings of the connection only in `SESSION_SETTINGS` (`src/lib/db/session-settings.ts`); `npm run db:deploy` saves them at the app role. A query ends after 30 seconds, a change after 10, a page that reads in one state after 20
+
 ## Migrations with several statements
 
 Prisma 7 saves each statement of a migration for itself, so a migration that fails stays half applied. Start a new migration that has more than one statement with `BEGIN;` and end it with `COMMIT;`. Never change a migration that is already committed.
 
-A new table needs an entry in `tests/integration/operations/rights.test.ts`. If the site deletes rows from it, the migration must also replace `set_site_rights()` with a longer list of tables.
+Migration names must sort in the order of merging. A new table needs an entry in `tests/integration/operations/rights.test.ts`. If the site deletes rows from it, the migration must also replace `set_site_rights()` with a longer list of tables.

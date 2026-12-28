@@ -405,6 +405,9 @@ function hebronClock(instant: Date): { day: Day; asUtc: number } {
 
 export const hebronDay = (instant: Date): Day => hebronClock(instant).day
 
+/** (Added 2026-12-28, 2.5.) The day on which something with this end was over. An end at 00:00 is the end of the day before */
+export const hebronEndDay = (end: Date): Day => hebronDay(new Date(end.getTime() - 1))
+
 /** The moment the day starts in Hebron, in summer and winter time. For lectures and exams (specs 5 to 7) */
 export function startOfDay(day: Day): Date {
   const midnight = Date.parse(`${day}T00:00:00Z`)
@@ -734,6 +737,7 @@ export function unconfirmed(
 3. No code that holds a user row or a lock of `foundation-auth` may call `runChange()`. A later spec that needs its own locks takes them after (2). Spec 8 takes the subject rows of the student `FOR SHARE` after the lock `academic-structure`. No operation of spec 6 or 8 may ask for the lock `academic-structure` while it holds a subject row.
 4. Isolation level: `READ COMMITTED`, set explicitly.
 5. No side effects inside `work`, because it can run again. What must happen after the change goes into `afterCommit`. `runChange` makes this list new for every try, and runs it after `$transaction` has returned, before the answer. It catches and logs an error of each function by itself, outside the handling of deadlocks. Otherwise a deadlock in there would run the saved change a second time.
+6. **The time** (added 2026-12-28). `c.now` is read after the wait for the locks of `runChange()`. An operation that waits for another lock after that calls `readClock(c)` directly behind it: `lockBank()` and `lockExam()` do so, and so do the saving of attendance and of recitations. Then the saved times have the order of the changes; before, a change that had waited saved the time from before the wait. What a change decides only until a certain moment, for example with results that are still hidden, it says with `commitBefore(c, moment)` (§6.2, "Too late").
 
 **One order of all locks.** Every transaction of the project takes its locks in this order and leaves out what it does not need. A new lock gets its place here first.
 
@@ -1330,7 +1334,7 @@ waitingReasons(state, nextClass): WaitingReason[]                   // 15.2. A n
 | `/admin/classes/[id]/students/add?page=` | Student picker, subjects, start date |
 | `/admin/classes/[id]/results?page=` | Select students, record one result, left-out subjects beside each name |
 | `/admin/offerings/[id]?page=` | Subject, semester, classes, open and ended assignments, students with class |
-| `/admin/students/[id]` | Academic record (18.5) and its actions |
+| `/admin/students/[id]` | Academic record (18.5) and its actions. The current class is open; each earlier class, study year of the grades and year of the exam attempts is closed (`Fold`), with its name, year and result in the line that opens it. `#subject-<enrollment>` and `#grade-<enrollment>` open the right part |
 | `/admin/students/[id]/transfer?class=&date=` | Choose a class and the transfer date, then the plan: تبقى, تنتقل, تستمر في الصف الجديد, تنتهي, مواد جديدة |
 | `/admin/students/[id]/place?class=` | New subjects, subjects taken before, repeats |
 | `/admin/students/[id]/subjects/add?subject=` | Single subject, or replacing one with `&replace=` |
@@ -1426,8 +1430,10 @@ Reused: `Button`, `Input`, `ErrorMessage`, `ConfirmDialog`, `Navigation`.
 | `EndDialog` | مغادرة or إزالة with reason and date |
 | `StudentPicker` | Search and select students |
 | `Pagination`, `Select`, `StatusBadge` | New shared parts in `components/ui/`. The badge always has text (17.5) |
+| `EmptyNote` | (Added 2026-12-28.) The one form of an empty list, in `components/ui/`, for every list of the site (18.10): the text, a hint that says why it is empty or what fills it, and a link only for the person who can do that step. After a search or a filter only the text |
+| `FirstStep` | (Added 2026-12-28.) On the admin dashboard while the academy is new (18.10): `findSetupStep()` in `queries/academic-lists.ts` gives the first of year, subjects, class, teachers and students that does not exist yet, and the card links to it. Null when all exist: then nothing is shown |
 
-`ConfirmDialog` needs one change: an optional `children` between the description and the error.
+`ConfirmDialog` needs one change: an optional `children` between the description and the error. Since 2026-12-28 it also requires `confirmLabel`, the words of the action: "متابعة" in `WarningDialog`, and the name of the action in every other dialog (`foundation-auth` design, "Shared UI Parts").
 
 ```typescript
 'use client'

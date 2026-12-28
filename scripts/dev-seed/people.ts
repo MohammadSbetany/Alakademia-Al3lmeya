@@ -1,5 +1,6 @@
 import type { Role } from '@/generated/prisma/client'
 import { createAccount } from '@/lib/accounts'
+import { recordAuditLog } from '@/lib/audit'
 import { db } from '@/lib/db'
 import { findUserIdByHmac, insertUser } from '@/lib/db/queries/users'
 import { computeIdNumberHmac, extractLast4Digits } from '@/lib/security'
@@ -48,8 +49,12 @@ export async function seedPeople(): Promise<People> {
   for (const [name, { idNumber, ...person }] of Object.entries(ACCOUNTS)) {
     const idNumberHmac = computeIdNumberHmac(idNumber)
     const found = await findUserIdByHmac(db, idNumberHmac)
-    const id = found?.id
-      ?? (await insertUser(db, { ...person, idNumberHmac, idNumberLast4: extractLast4Digits(idNumber) }))
+    const id = found?.id ?? await db.$transaction(async (tx) => {
+      const accountId = await insertUser(tx, { ...person, idNumberHmac, idNumberLast4: extractLast4Digits(idNumber) })
+      // `npm run check:data` wants it for every account. There is no admin yet who could have done it
+      await recordAuditLog(tx, null, 'account_created', { accountId, name: person.fullName, role: person.role }, null)
+      return accountId
+    })
     people[name as Name] = { id, role: person.role }
     console.log(
       `${found ? 'Exists ' : 'Created'} ${person.role.padEnd(7)} phone ${person.phoneNumber}  ID ${idNumber}`

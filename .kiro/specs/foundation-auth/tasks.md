@@ -396,7 +396,7 @@ The project owner decided that the phone number and the ID number are the whole 
   - Tests: in `account-edit.test.ts`, `account-create.test.ts`, `create-admin.test.ts` and `logout.test.ts`; each failed before the fix
   - _Requirements: 7.7, 7.8, 12.9, 13.8_
 
-- [x] 55. Numbers of another form: rules, login and database (waits for the owner, question 13. 52 to 54 are in `lane/bulk-accounts`)
+- [x] 55. Numbers of another form: rules, login and database (52 to 54 are in `lane/bulk-accounts`)
   - Files: `src/lib/security/normalize.ts`, `hmac.ts`, `src/lib/auth/form-rules.ts`, `src/components/auth/`, `src/components/ui/`, `prisma/migrations/20261228220000_numbers_of_another_form/`
   - Tests: every number of the old rules keeps its form and HMAC; the other forms; login, locks and uniqueness with them; the database refuses another form
   - _Requirements: 23.2 to 23.7, 23.9 to 23.11_
@@ -405,6 +405,20 @@ The project owner decided that the phone number and the ID number are the whole 
   - Files: `src/lib/accounts/`, `src/app/actions/account-management.ts`, `src/components/accounts/`, `src/lib/academics/warnings.ts`
   - Tests: warning, confirmation and audit entry for a new account and for each changed number; wrong roles; the dialog
   - _Requirements: 23.1, 23.8_
+
+## Later work (2026-12-28)
+
+Work on the whole site after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own.
+
+- [x] `lane/hosting-list`: Node.js 24.15 or newer, not 25. _Requirements: 1.1_
+- [x] `lane/sec-input`: a name has no sign without a shape, and a search with `contains` goes through `queries/like.ts`. _Requirements: 13.8; `docs/security-plan.md`_
+- [x] `lane/look`, `lane/desktop-look`, `lane/small-ux`: one look for filters, status, ways back and dialogs, the pages at desktop width, a clean printed page, `confirmLabel`. _Design: "Shared UI Parts"_
+- [x] `lane/a11y`: keyboard and screen reader on all pages. _Requirements: 3.13_
+- [x] `lane/arabic-search`: the search of names in every spelling, migration `20261228100000_arabic_search`. _Requirements: 19.3_
+- [x] `lane/failures`, `lane/speed-grades`: `SESSION_SETTINGS` with `statement_timeout` and `jit`, and a socket that ends after 35 seconds of silence. _Design: "Prisma Schema", the client; `security-operations` §4.4_
+- [x] `lane/sec-audit`: the triggers on `users` against DELETE and TRUNCATE, migration `20261228110000_accounts_never_deleted`. _Requirements: 5.10_
+- [x] `lane/empty-states`: `/403` with the status 403 and the navigation, the pages for an address without a page, `findVisitor()`, a title for every tab. _Requirements: 3.8, 17.4, 17.15_
+- [x] `lane/slow-net`: the site on a slow or lost connection, and no page loaded in advance. _Requirements: 3.9 to 3.12_
 
 ## Requirements Coverage
 
@@ -433,6 +447,8 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 19. Account Listing and Search | 19.1 → 28; 19.2 → 28; 19.3 → 28, 39; 19.4 → 28, 39; 19.5 → 28, 39; 19.6 → 28, 40; 19.7 → 28; 19.8 → 28, 39 |
 | 20. Role Dashboards | 20.1 → 25; 20.2 → 25; 20.3 → 25; 20.4 → 21, 27, 28; 20.5 → 21, 27; 20.6 → 21, 27; 20.7 → 21, 40 |
 | 21. Phone Number Formats | 21.1 → 12; 21.2 → 12; 21.3 → 12; 21.4 → 12; 21.5 → 12 |
-| 23. Numbers of Another Form (waits for the owner) | 23.1 → 56; 23.2 → 55; 23.3 → 55; 23.4 → 55; 23.5 → 55; 23.6 → 55; 23.7 → 55; 23.8 → 56; 23.9 → 55; 23.10 → 55; 23.11 → 55 |
+| 23. Numbers of Another Form | 23.1 → 56; 23.2 → 55; 23.3 → 55; 23.4 → 55; 23.5 → 55; 23.6 → 55; 23.7 → 55; 23.8 → 56; 23.9 → 55; 23.10 → 55; 23.11 → 55 |
 
 **Total:** 185 of 185 criteria in 20 requirements are covered by at least one task. Requirements 8 and 9 and the criteria 10.6, 10.14, 14.8, 14.9, 15.2 are removed.
+
+Added on 2026-12-28, built by the work under "Later work" and not in the table: 3.8 to 3.13 and 5.10. With them there are 192 criteria.

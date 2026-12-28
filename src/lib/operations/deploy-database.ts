@@ -144,5 +144,11 @@ export function errorCode(error: unknown): string {
     meta?: { driverAdapterError?: { cause?: { originalCode?: string; kind?: string } } }
   }
   const cause = meta?.driverAdapterError?.cause
-  return cause?.originalCode ?? cause?.kind ?? code ?? name ?? 'unknown error'
+  const found = cause?.originalCode ?? cause?.kind ?? code ?? name ?? 'unknown error'
+  // A server that never answers (a firewall, a wrong address) has no code: the driver gives up with this fixed text
+  const isSilent = found === 'Error' && (error as Error).message === 'Connection terminated due to connection timeout'
+  return isSilent ? NO_ANSWER : found
 }
+
+/** In the place of a code, for a database server that did not answer within the time of a connection */
+export const NO_ANSWER = 'NoAnswerInTime'

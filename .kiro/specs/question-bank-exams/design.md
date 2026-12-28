@@ -1024,7 +1024,7 @@ Spec 7 adds each of its pages, actions and routes to the list of this test, and 
 | `/admin/question-bank` | All subjects, also stopped ones, with the number of visible questions per difficulty (2.2) |
 | `/admin/question-bank/[subjectId]` | Search, filters, questions in pages of 20, "إضافة سؤال", "استيراد من Word", link to the imports |
 | `…/questions/[id]` | The question, the form, hide or show, all versions with person and time, "صُحّح في امتحان فقط" beside those with `only_for_exam_id`, and the exams with this question |
-| `…/import`, `…/import/[previewId]`, `…/imports` | Format example and upload; preview; list of imports with "إخفاء أسئلة هذا الاستيراد" (6.13) |
+| `…/import`, `…/import/[previewId]`, `…/imports` | Format example and upload; preview; list of imports with "إخفاء أسئلة هذا الاستيراد", in pages of 20 (6.13, 13.6) |
 | `/admin/exams` | Filters of 13.1, cards of 13.4, "تحتاج إلى متابعة" (13.2) |
 | `/admin/exams/[id]` | Settings, questions with points and total, questions before the exam, makeup exams and requests, release (12.4), all actions |
 | `/admin/exams/[id]/questions/add` | Selection from the bank, random selection, copy from another exam |
@@ -1063,7 +1063,7 @@ One thin Server Action per operation of §8.1, in the form of AS §10.3: `author
 - `hasOwnOrigin`, `answer`, `answerTo` and `forbidden` are those of LA §7.3, `authorizeChange` is from AS.
 - The hourly timer `startCleanup()` in `src/instrumentation-node.ts` has a list of jobs. Each one fails alone and is only logged. BL adds its cleanup of uploads to this list.
 - The upload in parts of BL is not used: the file has at most 10 MB and is never stored.
-- The page opens the preview with the ID of the answer. Without an answer it shows "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى"; the lost preview is deleted later.
+- The page opens the preview with the ID of the answer. Without an answer it shows "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى"; the lost preview is deleted later. (Since 2026-12-28:) the page ends the request itself after 60 seconds plus the time that the file needs at 80 kbit/s (`ImportUpload`), because a dead connection can swallow it without an error.
 
 **Next.js cuts the body.** With `proxy.ts`, a route gets only the first 10 MB of a larger body, without an error, and `Content-Length` is changed too. An 11 MB file would be called damaged. `experimental.proxyClientMaxBodySize: '11mb'` in `next.config.ts` solves it: tested with 10 MB (accepted), 10 MB and 1 byte, 11 MB and 30 MB (all "too large"). The browser checks the size before sending as well.
 

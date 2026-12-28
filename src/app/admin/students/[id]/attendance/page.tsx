@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { recordAddress } from '@/components/academics/record-address'
 import { statusText } from '@/components/lectures/AttendanceList'
 import { DatedList } from '@/components/lectures/DatedList'
 import { Navigation } from '@/components/layout/Navigation'
@@ -33,7 +34,7 @@ export default async function StudentEnrollmentAttendancePage({ params, searchPa
       <main className="page-2xl flex flex-col gap-4 px-4 py-6">
         <div>
           <div className="-ms-3">
-            <TextLink href={`/admin/students/${id}`}>{messages.academics.pages.toRecord}</TextLink>
+            <TextLink href={recordAddress(id, subject && enrollmentId)}>{messages.academics.pages.toRecord}</TextLink>
           </div>
           <h1 className="text-2xl font-bold">{name}</h1>
           {subject && semester && (

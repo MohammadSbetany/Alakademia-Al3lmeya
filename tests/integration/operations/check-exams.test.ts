@@ -120,6 +120,14 @@ describe('npm run check:exams', () => {
     expect(result.stderr).toMatch(/^Failed: \w+\. Check that the database is running and migrated\.\n$/)
   })
 
+  it('names the code of PostgreSQL, so a wrong address can be told from a database that is off', async () => {
+    const url = new URL(process.env.DATABASE_URL!)
+    url.pathname = '/alakademia_test_no_such_database'
+    const result = await runScript('check:exams', { env: { DATABASE_URL: url.href } })
+    // 3D000: this database does not exist. Before, every reason was P2010
+    expect(result).toEqual({ status: 1, stdout: '', stderr: 'Failed: 3D000. Check that the database is running and migrated.\n' })
+  })
+
   it('refuses an argument', async () => {
     expect(await runScript('check:exams', { args: ['now'] })).toMatchObject({ status: 1, stdout: '' })
   })

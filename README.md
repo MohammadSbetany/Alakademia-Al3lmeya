@@ -97,11 +97,12 @@ Write `npm run` before each name. "Real site" means: only on the server, and onl
 | `create-admin` | Asks for name, phone number and ID number, and creates one more admin | A second admin |
 | `check:storage` | Writes, reads and removes a test file in the storage of the books | Real site, after a change of the storage |
 | `check:exams` | Says if a student is in an exam now. It only reads | Real site, before a new version |
+| `check:data` | Checks that the data is right: students, exams, answers, grades, and the rules of the database. It only reads | Real site: after a restore or an incident, each month, and before a school year |
 | `end-sessions` | Logs out everybody, or one role. It asks first | Real site, after an incident |
 | `add-secret` | Adds a second secret when somebody has seen `HMAC_SECRET`. It asks first | Real site, after an incident |
 | `seed:prod` | Creates the first admin from the three `ADMIN_` settings | Real site, once |
 | `db:deploy` | Runs the migrations and sets the rights of three database roles | Real site, each new version |
-| `check:deployment` | Checks the running site through its https address | Real site, after the first start |
+| `check:deployment` | Checks the running site through its https address | Real site, after the first start and after each new version |
 | `backup` | Saves the database and the books, encrypted, in another storage | Real site, every hour |
 | `restore` | Brings a backup back into an empty database | After a loss, and to practise |
 | `restore:books` | Brings the book files back | After a loss, and to practise |
@@ -123,6 +124,7 @@ Three more run by themselves: `postinstall` (after `npm ci`), `predev` and `preb
 | `src/lib/i18n/messages/ar.ts` | All Arabic texts |
 | `src/proxy.ts` | Runs before every request: request limit and security headers |
 | `src/instrumentation.ts` | Runs once when the server starts: checks the settings |
+| `src/instrumentation-client.ts` | Runs in the browser before every page: on a slow or lost connection it waits and asks again (`src/components/connection/`) |
 | `prisma/` | `prisma/schema.prisma` has all tables. `prisma/migrations/` has every change of them, in order |
 | `scripts/` | The commands of the table above. The made-up data is in `scripts/dev-seed/` |
 | `tests/` | `tests/unit/`, `tests/integration/` and `tests/e2e/` (browser) |

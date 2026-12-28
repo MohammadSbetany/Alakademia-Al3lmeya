@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { generateX25519Identity, identityToRecipient } from 'age-encryption'
@@ -84,7 +84,7 @@ async function check(mistakes: Mistakes = {}, env: Record<string, string> = {}, 
     const [, state, point, text] = /^(ok   |WRONG) ([^:]+): (.*)$/.exec(line) ?? []
     return state ? [{ isGood: state !== 'WRONG', point, text }] : []
   })
-  expect(lines).toHaveLength(15)
+  expect(lines).toHaveLength(16)
   const isWrong = lines.filter(({ isGood }) => !isGood)
   expect(status).toBe(isWrong.length > 0 ? 1 : 0)
   return {
@@ -247,6 +247,29 @@ describe('npm run check:deployment', () => {
     expect((await check({}, {}, 'app', backups)).wrong).toEqual({ 'PDF of the answers': expect.stringContaining('The host must allow native programs') })
   })
 
+  it('finds a new version without npm run db:deploy, and an old version on a newer database', async () => {
+    // The command looks at the migrations of its own folder, like the site
+    const folder = mkdtempSync(join(tmpdir(), 'alakademia-check-version-'))
+    const applied = readdirSync('prisma/migrations').filter((name) => /^\d{14}_/.test(name))
+    const withVersion = async (names: string[]) => {
+      rmSync(join(folder, 'prisma'), { recursive: true, force: true })
+      for (const name of names) mkdirSync(join(folder, 'prisma/migrations', name), { recursive: true })
+      const { wrong } = await check({}, {}, 'app', folder)
+      // The program of the answers is not in this folder
+      expect(wrong['PDF of the answers']).toBeDefined()
+      return { ...wrong, 'PDF of the answers': undefined }
+    }
+    try {
+      expect(await withVersion([...applied, '20991231000000_of_the_new_version']))
+        .toEqual({ Migrations: 'the database does not have all migrations of this version. Run npm run db:deploy' })
+      expect(await withVersion(applied.slice(0, -1)))
+        .toEqual({ Migrations: 'the database has a migration that this version of the site does not know. Start the newest version' })
+      expect(await withVersion(applied)).toEqual({})
+    } finally {
+      rmSync(folder, { recursive: true, force: true })
+    }
+  })
+
   it('finds a backup of a computer with a wrong clock', async () => {
     await noteBackup(-1)
     expect((await check()).wrong).toEqual({ 'Last backup': expect.stringContaining('in the future') })
@@ -262,10 +285,10 @@ describe('npm run check:deployment', () => {
       check({}, { DATABASE_URL: 'postgresql://someone:the-password@127.0.0.1:1/site' }),
       check({}, { NODE_EXTRA_CA_CERTS: '' }),
     ])
-    for (const point of ['Database role', 'HMAC_SECRET', 'Log of the database', 'Clock changes', 'Last backup', 'Development accounts', 'Address of the visitor']) {
+    for (const point of ['Database role', 'Migrations', 'HMAC_SECRET', 'Log of the database', 'Clock changes', 'Last backup', 'Development accounts', 'Address of the visitor']) {
       expect(stopped.wrong[point]).toMatch(/^could not be checked: \w+$/)
     }
-    expect(Object.keys(stopped.wrong)).toHaveLength(7)
+    expect(Object.keys(stopped.wrong)).toHaveLength(8)
     for (const point of ['Headers', 'Cache', 'Origin', 'Address of the visitor']) {
       expect(untrusted.wrong[point]).toBe('could not be checked: DEPTH_ZERO_SELF_SIGNED_CERT')
     }

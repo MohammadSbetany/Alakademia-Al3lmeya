@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { createAccount } from '@/app/actions/account-management'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
@@ -75,8 +75,8 @@ function Form({ onAnother }: { onAnother: () => void }) {
 
 function Created({ fullName, onAnother }: { fullName: string; onAnother: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  // The form is gone, so move to what replaced it. A screen reader reads it then.
-  useEffect(() => ref.current?.focus(), [])
+  // The form is gone, so move to what replaced it, in the same moment. A screen reader reads it then.
+  useLayoutEffect(() => ref.current?.focus(), [])
 
   return (
     <div className="flex flex-col gap-5">

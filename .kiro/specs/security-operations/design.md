@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** written 2026-12-27, approved by the project manager 2026-12-27. Requirements: [requirements.md](requirements.md) (84 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [books-library](../books-library/design.md) (BL) and [exam-taking](../exam-taking/design.md) (ET).
+**Status:** written 2026-12-27, approved by the project manager 2026-12-27. Requirements: [requirements.md](requirements.md) (85 criteria since 2026-12-28). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [books-library](../books-library/design.md) (BL) and [exam-taking](../exam-taking/design.md) (ET).
 
 Numbers such as 3.7 are criteria of the requirements. "§3" is a section of this document. §11 says what was tested, §12 what was not, and [coverage.md](coverage.md) the proof of each criterion. The first code and the scripts that measured it were deleted with task 26; Git keeps them.
 
@@ -183,7 +183,7 @@ A stop is an exit with code 1 and one line in the log, before the first request 
 
 When the database does not answer, or says nothing for 10 seconds, the site starts and asks again every minute until it does. PostgreSQL was stopped and started again in the lab: pages failed at once with 500, the login page still worked, and everything worked again without a restart of the site.
 
-**A connection that is lost without a word** (added later): when the way to another computer is cut, or this computer loses its power, nobody ends the connection. The site then waited forever, and after ten such connections nothing worked until a restart. Now the site ends a connection after 35 seconds without one byte (`MAX_SILENCE_MS`), with the change in it, and PostgreSQL ends a query after 30 seconds (`statement_timeout`). The `query_timeout` of the driver is no way: it gives the connection back to the others in the middle of the old change (`tests/integration/operations/lost-connections.test.ts`).
+**A connection that is lost without a word** (3.13, added later): when the way to another computer is cut, or this computer loses its power, nobody ends the connection. The site then waited forever, and after ten such connections nothing worked until a restart. Now the site ends a connection after 35 seconds without one byte (`MAX_SILENCE_MS`), with the change in it, and PostgreSQL ends a query after 30 seconds (`statement_timeout`). The `query_timeout` of the driver is no way: it gives the connection back to the others in the middle of the old change (`tests/integration/operations/lost-connections.test.ts`).
 
 ## 5. Proxy of the host and HTTPS
 
@@ -199,8 +199,9 @@ The site already sends the headers (FA). This spec proves them at the real addre
 
 The other lines of 8.1: the checks of §4.4; `pg_stat_ssl` for a database on another computer; `SHOW log_error_verbosity`, and `auto_explain.log_min_duration`, which must be missing or -1 (8.6); a test file in the book storage, written, read and removed; a test file in the backup storage, which may stay there; the last backup; the six ID numbers of the development seed, compared by their HMAC. Each line is "good", or what to do. One wrong line gives exit code 1.
 
-Built in task 20, now with 15 lines, `ok` or `WRONG`. What was decided or found:
+Built in task 20, now with 16 lines, `ok` or `WRONG`. What was decided or found:
 
+- (Added on 2026-12-28, after the first walk through the deployment guide:) the line "Migrations" compares the database with the folder `prisma/migrations` of the version that is installed, like the alarm of the site. Before, a new version that was started without `npm run db:deploy` got "Everything is good".
 - (Added later:) the PDF of the answers is made once with a made-up question, by the same program as in the site. On Linux at least 2 GB of memory must be free, as much as this program may use: with less, the system can stop the site or PostgreSQL. A limit of the service of the site is not seen from the terminal.
 - All 18 accounts of the development seed are searched, not only the first six.
 - The origin has a third request: another origin together with the same false `X-Forwarded-Host`. It shows whether a visitor can choose the host name.
@@ -282,6 +283,8 @@ Until this is done, the reader shows its message for a storage problem, and ever
 ### 6.5 Size
 
 500 students with one exam and few answers: 14 MB in the database, 0.6 MB encrypted. With 200,000 login attempts more: 13 MB. A full year with 300,000 answers is estimated, not measured, at 20 MB for each backup, so about 72 + 35 + 13 files or 2.4 GB. Book files come on top, each once.
+
+(Measured later, 2026-12-28, `lane/big-data`:) four years of made-up data with 1,200 accounts of students, 40,000 attempts, 166,000 practice exams and 600,000 audit entries give about 240 MB for one backup, so all backups together need about 28 GB, far more than the estimate above. The table and what to do are in the deployment guide, "Room for four years".
 
 ## 7. Keys and incidents
 

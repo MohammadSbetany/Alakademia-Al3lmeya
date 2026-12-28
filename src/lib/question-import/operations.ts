@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { fail, recordChange, runChange, type Op, type Outcome } from '@/lib/academics/change'
+import { pageNumber, pageOf as inPages } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { findSubjectName } from '@/lib/db/queries/book-pages'
 import {
-  addImport, findImport, findImports, findKnownKeys, findPreview, findPreviewPlace, findSameFile,
+  addImport, countImports, findImport, findImports, findKnownKeys, findPreview, findPreviewPlace, findSameFile,
   hideQuestionsOf, removePreview, removePreviewsBefore, savePreview,
 } from '@/lib/db/queries/question-imports'
 import { newKeys, store } from '@/lib/question-bank/content'
@@ -63,10 +64,13 @@ export async function getPreview(admin: { id: string }, id: string, view: Previe
 export const getImportSubject = (subjectId: string) =>
   z.uuid().safeParse(subjectId).success ? findSubjectName(db, subjectId) : Promise.resolve(null)
 
-/** 6.13. Null: a wrong ID */
-export async function getImports(subjectId: string) {
+/** 6.13, 13.6: one page from the address (?page=). Null: a wrong ID */
+export async function getImports(subjectId: string, query: Record<string, unknown> = {}) {
   const subject = await getImportSubject(subjectId)
-  return subject && { subject, imports: await findImports(db, subjectId) }
+  if (!subject) return null
+  const { rows, ...shown } = await inPages(pageNumber.parse(query.page), await countImports(db, subjectId), (skip, take) =>
+    findImports(db, subjectId, { skip, take }))
+  return { subject, imports: rows, ...shown }
 }
 
 /** `changed`: the numbers whose selection is not the one of the beginning, so the request stays small */
