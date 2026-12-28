@@ -37,15 +37,15 @@ export function AccountList({ accounts, ownId }: { accounts: Account[]; ownId: s
         {accounts.map((account) => (
           <li
             key={account.id}
-            className={`flex flex-col gap-3 rounded-xl border border-line p-4 ${account.active ? 'bg-surface' : 'bg-disabled'}`}
+            className={`flex flex-col gap-3 rounded-xl border border-line p-4 lg:flex-row lg:flex-wrap lg:items-center ${account.active ? 'bg-surface' : 'bg-disabled'}`}
           >
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-3 lg:basis-full">
               <h2 className="min-w-0 text-lg font-bold">{account.fullName}</h2>
               <StatusBadge tone={account.active ? 'positive' : 'neutral'}>
                 {account.active ? texts.active : texts.inactive}
               </StatusBadge>
             </div>
-            <dl className="grid gap-x-8 gap-y-1 sm:grid-cols-3">
+            <dl className="grid gap-x-8 gap-y-1 sm:grid-cols-3 lg:flex-1 lg:grid-cols-[7rem_13rem_auto]">
               <Detail name={texts.role}>{messages.roles[account.role]}</Detail>
               <Detail name={messages.fields.phoneNumber}>
                 <bdi dir="ltr">{account.phoneNumber}</bdi>

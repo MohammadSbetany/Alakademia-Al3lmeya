@@ -105,29 +105,31 @@ export function QuestionForm<T>({ send, initial = EMPTY, onSaved, onCancel, ques
         error={textError}
         className={font}
       />
-      {options.map((option, index) => (
-        <div key={index} className="flex flex-col gap-1">
-          <Textarea
-            label={fillText(labels.option, { letter: LETTERS[index] })}
-            required
-            maxLength={MAX_TYPED}
-            value={option}
-            onChange={(event) => set({ options: options.map((old, i) => (i === index ? event.target.value : old)) })}
-            className={font}
-          />
-          <label className="flex min-h-11 items-center gap-2 self-start">
-            <input
-              type="radio"
-              name="correct"
-              checked={correct === index}
-              onChange={() => set({ correct: index })}
-              aria-label={`${labels.correctAnswer}: ${LETTERS[index]}`}
-              className="size-5 accent-primary"
+      <div className="grid gap-4 sm:grid-cols-2">
+        {options.map((option, index) => (
+          <div key={index} className="flex flex-col gap-1">
+            <Textarea
+              label={fillText(labels.option, { letter: LETTERS[index] })}
+              required
+              maxLength={MAX_TYPED}
+              value={option}
+              onChange={(event) => set({ options: options.map((old, i) => (i === index ? event.target.value : old)) })}
+              className={font}
             />
-            {labels.correctAnswer}
-          </label>
-        </div>
-      ))}
+            <label className="flex min-h-11 items-center gap-2 self-start">
+              <input
+                type="radio"
+                name="correct"
+                checked={correct === index}
+                onChange={() => set({ correct: index })}
+                aria-label={`${labels.correctAnswer}: ${LETTERS[index]}`}
+                className="size-5 accent-primary"
+              />
+              {labels.correctAnswer}
+            </label>
+          </div>
+        ))}
+      </div>
       <ErrorMessage>{optionsError}</ErrorMessage>
       <Select
         label={labels.difficulty}

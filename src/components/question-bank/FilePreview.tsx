@@ -176,7 +176,7 @@ function Item({ item, chosen, onSelect }: ItemProps) {
           <QuestionText text={text} question={all} />
         </p>
       )}
-      <ol className="flex flex-col gap-2">
+      <ol className="flex flex-col gap-2 sm:grid sm:grid-cols-2">
         {options.map((option, index) => {
           const right = correct !== null && option.letter === correct
           return (
