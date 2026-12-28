@@ -61,6 +61,13 @@ const messageFor = (name: string) =>
   ].map((line) => (line ? `\u200F${line}` : line)).join('\n')
 
 const preview = (page: Page) => page.locator('article p[dir="rtl"]')
+/** Every sign of the message, and its lines as they are seen. innerText of Firefox leaves out the signs of direction */
+async function showsMessage(page: Page, name: string) {
+  const message = messageFor(name)
+  await expect.poll(() => preview(page).evaluate((node) => node.textContent)).toBe(message)
+  const lines = (text: string) => text.replaceAll('\u200F', '')
+  expect(lines(await preview(page).innerText())).toBe(lines(message))
+}
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 /** The share and copy buttons of the message, and not those of the file */
 const inMessage = (page: Page) => page.locator('article details')
@@ -121,7 +128,7 @@ test('the dashboard, the list and its filters', async ({ page }) => {
   await expect(page.locator('article')).toHaveCount(1)
   await expect(page.getByRole('heading', { name: ids.subjectName })).toBeVisible()
   // Only this class, already open
-  await expect(preview(page)).toHaveText(messageFor(await nameNow()), { useInnerText: true })
+  await showsMessage(page, await nameNow())
   await expect(page.getByRole('link', { name: texts.openAnswers })).toBeVisible()
   await expectNoSidewaysScroll(page)
 
@@ -300,7 +307,7 @@ test('a change while the page is open replaces the message, and then the file', 
   await rename(renamed)
   // The page asks by itself, within the 60 seconds of 5.3
   await expect(page.getByText(texts.replaced)).toBeVisible({ timeout: 60_000 })
-  await expect(preview(page)).toHaveText(messageFor(renamed), { useInnerText: true })
+  await showsMessage(page, renamed)
   expect(files).toBe(0)
   await rename(before)
 
