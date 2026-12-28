@@ -10,7 +10,7 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 
 **Next steps, in order**
 
-1. Review and merge `lane/sec-today` again: its attack on the report from the result of an exam and on the page of continued warnings (in work).
+1. Done: `lane/sec-today` attacked the report from the result of an exam and the page of continued warnings, and found nothing. Every new part of this evening has had its attack.
 2. Review and merge `lane/arabic-words` (all 24 of [arabic-wording-questions.md](arabic-wording-questions.md) as recommended; in work).
 3. Review and merge `lane/other-browsers` (the new pages in WebKit, Firefox, iPad and on paper; in work).
 4. Review and merge `lane/page-weight` (`npm run measure:pages`; in work). Then, after the Arabic words, the paused `lane/guide-walk` (the user guides at phone width: the admin guide was in work; `guide-walk-tmp/` leaves the branch at the end).
