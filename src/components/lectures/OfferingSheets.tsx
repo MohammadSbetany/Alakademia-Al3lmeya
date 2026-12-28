@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
+import { Link } from '@/components/ui/Link'
 import { PrintButton } from '@/components/ui/PrintButton'
 import { Select } from '@/components/ui/Select'
 import { TextLink } from '@/components/ui/TextLink'
