@@ -313,6 +313,7 @@ export const messages = {
   examIntro: {
     title: 'أسئلة قبل الامتحان', open: 'سؤال مفتوح', checkboxes: 'مربعات اختيار', required: 'مطلوب',
     boxRequired: 'نص كل مربع مطلوب', tooMany: 'الحد الأقصى 10 أسئلة قبل الامتحان', copy: 'نسخ من امتحان آخر',
+    copied: 'أُضيفت الأسئلة إلى النموذج، ولم تُحفظ بعد',
   },
   // NEW TEXTS of the makeup request of a student, for the project owner to review
   makeupRequestNew: { send: 'إرسال الطلب', state: 'حالة الطلب', note: 'ملاحظة الإدارة' },

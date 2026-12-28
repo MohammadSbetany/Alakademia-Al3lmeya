@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { announceSaved } from '@/components/ui/Announcer'
 import { recordYearResultAction, withdrawYearResultAction } from '@/app/actions/class-students'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -158,11 +159,9 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
           <ErrorMessage>{missing.result ? texts.pages.resultRequired : undefined}</ErrorMessage>
         </fieldset>
         <ErrorMessage>{missing.students ? messages.ui.fieldRequired : change.error?.text}</ErrorMessage>
-        {saved && (
-          <p role="status" className="font-bold text-primary">
-            {texts.new.saved}
-          </p>
-        )}
+        <p role="status" className="font-bold text-primary empty:-mb-4">
+          {saved && texts.new.saved}
+        </p>
         <Button type="submit" pending={change.pending}>
           {texts.new.recordResult}
         </Button>
@@ -199,6 +198,7 @@ function Recorded({ row, record: { result, by, day }, onChange }: RecordedProps)
     () => {
       close()
       onChange()
+      announceSaved()
     }
   )
 

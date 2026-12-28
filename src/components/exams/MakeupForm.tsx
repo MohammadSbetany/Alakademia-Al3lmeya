@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { changeMakeupAction, giveMakeupsAction, withdrawMakeupAction } from '@/app/actions/makeups'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
+import { announceSaved } from '@/components/ui/Announcer'
 import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -176,11 +177,17 @@ export function MakeupActions({ makeupId, name, saved }: { makeupId: string; nam
   const [asked, setAsked] = useState(false)
   const update = useChange<{ seen: Period; period: Period }, null>(
     ({ seen, period, confirmed }) => changeMakeupAction({ makeupId, seen, period, confirmed }),
-    close
+    () => {
+      close()
+      announceSaved()
+    }
   )
   const withdraw = useChange<object, null>(
     ({ confirmed }) => withdrawMakeupAction({ makeupId, confirmed }),
-    () => setAsked(false)
+    () => {
+      setAsked(false)
+      announceSaved()
+    }
   )
 
   function submit(event: FormEvent) {

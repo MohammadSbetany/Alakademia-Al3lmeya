@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { closeLecturesAction, updateLecturesAction } from '@/app/actions/lectures'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Input } from '@/components/ui/Input'
@@ -37,6 +38,7 @@ export function LectureSelection({ lectures }: { lectures: AdminListItem[] }) {
   const done = () => {
     setAsked(null)
     setChosen(new Set())
+    announceSaved()
   }
   const moving = useChange<Times, null>((input) => updateLecturesAction({ lectures: shown(), ...input }), done)
   const closing = useChange<{ status: 'CANCELLED' | 'MISTAKE' }, null>(

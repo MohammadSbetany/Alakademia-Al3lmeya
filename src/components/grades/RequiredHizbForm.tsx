@@ -68,11 +68,9 @@ export function RequiredHizbForm({ studyYear, semester, numbers }: Props) {
         </Button>
       </div>
       <ErrorMessage>{wrong ? texts.hizbInvalid : change.error?.text}</ErrorMessage>
-      {saved && (
-        <p role="status" className="text-sm font-bold text-primary">
-          {texts.requiredSaved}
-        </p>
-      )}
+      <p role="status" className="text-sm font-bold text-primary empty:-mt-1">
+        {saved && texts.requiredSaved}
+      </p>
     </form>
   )
 }

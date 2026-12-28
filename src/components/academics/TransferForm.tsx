@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { transferStudentAction } from '@/app/actions/student-record'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { DoneMessage } from '@/components/ui/DoneMessage'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import type { PlanSubject } from '@/lib/academics'
 import { messages } from '@/lib/i18n'
@@ -38,9 +39,7 @@ export function TransferForm({ studentId, shown }: Props) {
   if (done) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface p-5">
-        <p role="status" className="font-bold text-primary">
-          {texts.pages.transferDone}
-        </p>
+        <DoneMessage>{texts.pages.transferDone}</DoneMessage>
         <ButtonLink href={`/admin/students/${studentId}`}>{texts.pages.toRecord}</ButtonLink>
       </div>
     )

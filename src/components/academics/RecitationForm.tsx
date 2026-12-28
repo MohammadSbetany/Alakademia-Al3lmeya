@@ -49,11 +49,9 @@ export function RecitationForm({ studentId, today, closed = false }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      {saved && (
-        <p role="status" className="font-bold text-primary">
-          {texts.new.saved}
-        </p>
-      )}
+      <p role="status" className="font-bold text-primary empty:-mb-3">
+        {saved && texts.new.saved}
+      </p>
       {!closed && (
         <form onSubmit={submit} noValidate className="flex flex-col gap-3">
           <RecitationFields

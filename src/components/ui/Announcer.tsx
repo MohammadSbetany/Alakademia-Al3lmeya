@@ -12,6 +12,9 @@ export function announce(text: string) {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: text }))
 }
 
+/** After a change that only shows in the changed data */
+export const announceSaved = () => announce(messages.academics.new.saved)
+
 /** One for the whole site, in the layout: a region that is new on the page together with its text is often not read */
 export function Announcer() {
   const [text, setText] = useState('')

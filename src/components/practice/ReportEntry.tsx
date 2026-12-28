@@ -5,6 +5,7 @@ import { setHiddenAction } from '@/app/actions/question-bank'
 import { setReportsClosedAction } from '@/app/actions/question-reports'
 import { useChange } from '@/components/academics/use-change'
 import { QuestionCard } from '@/components/question-bank/QuestionCard'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -25,13 +26,17 @@ const card = (question: SeenQuestion) =>
 export function ReportEntry({ entry, closed }: { entry: Entry; closed: boolean }) {
   const { questionId, subjectId, subject, difficulty, hidden, open, reports } = entry
   const [asked, setAsked] = useState<'close' | 'hide' | null>(null)
+  const done = () => {
+    setAsked(null)
+    announceSaved()
+  }
   const review = useChange<{ reportIds: string[]; closed: boolean }, null>(
     ({ reportIds, closed }) => setReportsClosedAction({ questionId, reportIds, closed }),
-    () => setAsked(null)
+    done
   )
   const hide = useChange<{ hidden: boolean }, null>(
     ({ hidden }) => setHiddenAction({ id: questionId, hidden }),
-    () => setAsked(null)
+    done
   )
   const seen = reports.slice(0, MOST).map(({ id }) => id)
   const ask = (which: 'close' | 'hide') => {

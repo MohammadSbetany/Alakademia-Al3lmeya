@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { announceSaved } from '@/components/ui/Announcer'
 import { endMembershipAction, markAddedByMistakeAction, undoMembershipAction } from '@/app/actions/class-students'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
@@ -24,19 +25,23 @@ export function MembershipActions({ membership, today }: { membership: Membershi
   const [offer, setOffer] = useState<MembershipControls['movedTo']>()
   const [markId, setMarkId] = useState(id)
   const close = () => setAsked(null)
+  const done = () => {
+    close()
+    announceSaved()
+  }
 
   const ending = useChange<Ending, null>(
     ({ kind, reason, endedOn }) => endMembershipAction({ membershipId: id, kind, reason, endedOn }),
-    close
+    done
   )
   const mistake = useChange<{ membershipId: string }, null>(markAddedByMistakeAction, () => {
-    close()
+    done()
     setOffer(undefined)
   })
   const undo = useChange<{ membershipId: string; undoes: string }, { gone: string[] }>(
     undoMembershipAction,
     (result) => {
-      close()
+      done()
       setGone(result.gone)
       setOffer(movedTo)
     }
@@ -78,11 +83,11 @@ export function MembershipActions({ membership, today }: { membership: Membershi
         {status !== 'MISTAKE' && button('MISTAKE', texts.action.mistake)}
       </div>
 
-      {gone.map((subject) => (
-        <p key={subject} role="status" className="font-bold text-danger">
-          {fillText(texts.note.subjectGone, { subject })}
-        </p>
-      ))}
+      <div role="status" className="flex flex-col gap-2 font-bold text-danger empty:-mb-2">
+        {gone.map((subject) => (
+          <p key={subject}>{fillText(texts.note.subjectGone, { subject })}</p>
+        ))}
+      </div>
       {offer && (
         <div className="flex flex-col items-start gap-2 rounded-lg border border-line p-3">
           <p>{fillText(texts.pages.wasMovedTo, { class: offer.className })}</p>

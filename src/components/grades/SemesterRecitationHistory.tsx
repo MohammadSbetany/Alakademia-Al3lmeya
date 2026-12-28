@@ -5,6 +5,7 @@ import { changeSemesterRecitationAction } from '@/app/actions/semester-recitatio
 import { dayText } from '@/components/academics/DateRange'
 import { RecitationFields, type Values } from '@/components/academics/RecitationFields'
 import { useChange } from '@/components/academics/use-change'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -44,7 +45,10 @@ function Entry({ name, entry, today }: { name: string; entry: RecitationEntry; t
   const change = useChange<{ seen: Seen; result: Seen['result'] | null; recitedOn: string }, null>(
     // The operation has no warnings, and its schema takes no other field
     ({ seen, result, recitedOn }) => changeSemesterRecitationAction({ id, seen, result, recitedOn }),
-    close
+    () => {
+      close()
+      announceSaved()
+    }
   )
   const ask = (next: 'EDIT' | 'CANCEL') => {
     change.back()

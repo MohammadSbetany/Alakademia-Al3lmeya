@@ -5,6 +5,7 @@ import { placeStudentsAction } from '@/app/actions/student-record'
 import { StoppedReason } from '@/components/grades/StoppedReason'
 import { TriedMessage, TryAgain, type Tried } from '@/components/grades/TryAgain'
 import { Button } from '@/components/ui/Button'
+import { DoneMessage } from '@/components/ui/DoneMessage'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
@@ -72,9 +73,7 @@ export function WaitingList({ students, classes, withInactive, page, pages, stop
 
   const result = done && (
     <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
-      <p role="status" className="font-bold text-primary">
-        {fillText(texts.new.placedCount, { count: done.placed })}
-      </p>
+      <DoneMessage>{fillText(texts.new.placedCount, { count: done.placed })}</DoneMessage>
       {done.refused.length > 0 && (
         <ul className="flex flex-col gap-1">
           {done.refused.map(({ studentId, name, error }) => (

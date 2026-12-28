@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { enrollInSubjectAction, replaceSubjectAction } from '@/app/actions/student-record'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { DoneMessage } from '@/components/ui/DoneMessage'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -55,9 +56,7 @@ export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }
   if (done) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface p-5">
-        <p role="status" className="font-bold text-primary">
-          {texts.new.saved}
-        </p>
+        <DoneMessage>{texts.new.saved}</DoneMessage>
         <ButtonLink href={`/admin/students/${studentId}`}>{texts.pages.toRecord}</ButtonLink>
       </div>
     )

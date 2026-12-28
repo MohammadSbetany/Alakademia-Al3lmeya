@@ -5,6 +5,7 @@ import { saveIntroAction } from '@/app/actions/exam-intro'
 import { introOfAction, introSourcesAction } from '@/app/actions/exams'
 import { useChange } from '@/components/academics/use-change'
 import { questionFont } from '@/components/question-bank/QuestionText'
+import { announce } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Select } from '@/components/ui/Select'
@@ -224,6 +225,7 @@ function CopyFrom({ examId, onCopy }: { examId: string; onCopy: (questions: Intr
       if (questions.length === 0) return setEmpty(true)
       onCopy(questions)
       setFound(null)
+      announce(texts.copied)
     }
   )
   const show = (all: boolean, page: number) => {

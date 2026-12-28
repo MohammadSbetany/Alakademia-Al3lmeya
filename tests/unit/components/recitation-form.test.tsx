@@ -37,7 +37,7 @@ describe('the recitation form', () => {
     send()
     await screen.findByRole('alert')
     send()
-    await screen.findByRole('status')
+    await screen.findByText(texts.new.saved)
     expect(sent(1).id).toBe(sent(0).id)
     // Exactly these: the schema of the action refuses any other field
     expect(sent(0)).toStrictEqual({ id: sent(0).id, studentId: 's1', result: 'NOT_PASSED', recitedOn: '2026-12-01' })

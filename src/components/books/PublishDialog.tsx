@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { announceSaved } from '@/components/ui/Announcer'
 import { cancelBookUpload, previewBookChange, publishBook } from '@/app/actions/books'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
@@ -62,7 +63,10 @@ export function PublishDialog({ subject, version, file, editions, years, intent,
   )
   const discard = useBookChange<{ uploadId: string }, null>(
     cancelBookUpload,
-    () => setDiscarding(false),
+    () => {
+      setDiscarding(false)
+      announceSaved()
+    },
     () => setDiscarding(false)
   )
   const error = preview.error ?? publish.error ?? discard.error

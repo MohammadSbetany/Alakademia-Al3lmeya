@@ -717,3 +717,4 @@ Nobody sees these texts. The phone says them to a person who cannot see the scre
 | Text | Where it appears | Correction |
 |---|---|---|
 | عدد النتائج في هذه الصفحة: {count} | Said after a search or a filter changed a list |  |
+| أُضيفت الأسئلة إلى النموذج، ولم تُحفظ بعد | Said after admin copied the questions before the exam from another exam |  |

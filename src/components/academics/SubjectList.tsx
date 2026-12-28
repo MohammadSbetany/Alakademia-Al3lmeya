@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { announceSaved } from '@/components/ui/Announcer'
 import { createSubjectAction, updateSubjectAction } from '@/app/actions/subjects'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
@@ -33,7 +34,10 @@ function NewSubject() {
   const [name, setName] = useState('')
   const change = useChange<{ name: string }, unknown>(
     ({ name }) => createSubjectAction({ name }),
-    () => setName('')
+    () => {
+      setName('')
+      announceSaved()
+    }
   )
 
   function submit(event: FormEvent) {
@@ -71,10 +75,15 @@ function Subject({ subject }: { subject: SubjectRow }) {
   }
   const rename = useChange<{ name: string }, unknown>(
     ({ name }) => updateSubjectAction({ id: subject.id, name, shown }),
-    close
+    () => {
+      close()
+      announceSaved()
+    }
   )
-  const stop = useChange<{ stopped: boolean }, unknown>(({ stopped }) =>
-    updateSubjectAction({ id: subject.id, stopped, shown: { name: subject.name, stopped: subject.stopped } })
+  const stop = useChange<{ stopped: boolean }, unknown>(
+    ({ stopped }) =>
+      updateSubjectAction({ id: subject.id, stopped, shown: { name: subject.name, stopped: subject.stopped } }),
+    announceSaved
   )
   const action = subject.stopped ? texts.action.resumeSubject : texts.action.stopSubject
 

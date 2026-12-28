@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { announceSaved } from '@/components/ui/Announcer'
 import { removeClassSubjectAction } from '@/app/actions/classes'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
@@ -17,7 +18,10 @@ const SEMESTERS = ['FIRST', 'SECOND'] as const
 /** The subjects of a class by semester, with their teachers */
 export function ClassSubjects({ classId, subjects }: { classId: string; subjects: ClassSubjectRow[] }) {
   const [removing, setRemoving] = useState<ClassSubjectRow | null>(null)
-  const change = useChange<{ classSubjectId: string }, null>(removeClassSubjectAction, () => setRemoving(null))
+  const change = useChange<{ classSubjectId: string }, null>(removeClassSubjectAction, () => {
+    setRemoving(null)
+    announceSaved()
+  })
 
   function close() {
     change.back()

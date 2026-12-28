@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import { giveMakeupsAction, rejectRequestAction } from '@/app/actions/makeups'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -45,13 +46,17 @@ export function RequestCard({ request }: { request: ShownRequest }) {
   }
   const [period, setPeriod] = useState<Period>(EMPTY)
   const [note, setNote] = useState('')
+  const done = () => {
+    setOpen(null)
+    announceSaved()
+  }
   const accept = useChange<{ period: Period }, unknown>(
     ({ period, confirmed }) => giveMakeupsAction({ examId, studentIds: [studentId], period, confirmed }),
-    () => setOpen(null)
+    done
   )
   const reject = useChange<{ note: string }, null>(
     ({ note }) => rejectRequestAction({ requestId: id, note }),
-    () => setOpen(null)
+    done
   )
   const change = open === 'reject' ? reject : accept
   const { error } = change

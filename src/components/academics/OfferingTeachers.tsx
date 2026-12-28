@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { assignTeacherAction, endAssignmentAction, searchTeachersAction } from '@/app/actions/offerings'
 import { ActionForm } from '@/components/ui/ActionForm'
+import { announceSaved } from '@/components/ui/Announcer'
 import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -28,7 +29,10 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
   const [saved, setSaved] = useState(false)
   const removal = useChange<{ assignmentId: string }, null>(
     ({ assignmentId }) => endAssignmentAction({ assignmentId }),
-    () => setRemoving(null)
+    () => {
+      setRemoving(null)
+      announceSaved()
+    }
   )
   const assignment = useChange<NewAssignment, unknown>(assignTeacherAction, () => {
     setTeacherId('')

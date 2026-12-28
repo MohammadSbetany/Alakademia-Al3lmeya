@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { announceSaved } from '@/components/ui/Announcer'
 import { changeCountedYearAction, endEnrollmentAction, undoEnrollmentAction } from '@/app/actions/student-record'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
@@ -24,17 +25,21 @@ export function EnrollmentActions({ studentId, enrollment, startedOn, today }: P
   const [asked, setAsked] = useState<Asked | null>(null)
   const [year, setYear] = useState(countedStudyYear)
   const close = () => setAsked(null)
+  const done = () => {
+    close()
+    announceSaved()
+  }
   const ending = useChange<Ending, null>(
     (input) => endEnrollmentAction({ ...input, enrollmentId: id }),
-    close
+    done
   )
   const undo = useChange<{ undoes: string }, null>(
     (input) => undoEnrollmentAction({ ...input, enrollmentId: id }),
-    close
+    done
   )
   const counted = useChange<{ countedStudyYear: StudyYear; was: StudyYear }, null>(
     (input) => changeCountedYearAction({ ...input, enrollmentId: id }),
-    close
+    done
   )
   const open = enrollment.ended === null
 

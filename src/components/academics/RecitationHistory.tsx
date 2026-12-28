@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { announceSaved } from '@/components/ui/Announcer'
 import { cancelRecitationAction, changeRecitationAction } from '@/app/actions/recitations'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -31,12 +32,16 @@ function Entry({ entry, today }: { entry: RecordRecitation; today: string }) {
   const [asked, setAsked] = useState<'EDIT' | 'CANCEL' | null>(null)
   const [values, setValues] = useState<Values>({ result, recitedOn })
   const close = () => setAsked(null)
+  const done = () => {
+    close()
+    announceSaved()
+  }
   const edit = useChange<Values & { shown: Recitation }, null>(
     // Neither operation has warnings, so nothing is confirmed
     ({ result, recitedOn, shown }) => changeRecitationAction({ id, result, recitedOn, shown }),
-    close
+    done
   )
-  const cancel = useChange<{ id: string }, null>(({ id }) => cancelRecitationAction({ id }), close)
+  const cancel = useChange<{ id: string }, null>(({ id }) => cancelRecitationAction({ id }), done)
 
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
