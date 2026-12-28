@@ -154,3 +154,22 @@ Known, and left so:
 
 - An ID number of 6 digits is weak. Who knows the phone number can try 20 numbers in 15 minutes, so 1,920 a day and all of them in about 520 days, and easy ones such as 123456 first. With 7 digits it is 14 years. For the account of an admin the alarm starts at the first lock, for a student only with 300 failures in an hour.
 - 6 digits alone stay in a name or a reason, as in a class name, and so do 9 digits with commas or a long tatweel between them.
+
+### An admin who creates another admin, and the print sheets
+
+Found and fixed:
+
+- **Low: `npm run create-admin` showed an ID number that was pasted together with the other answers** on the terminal, because it came before its question. And the usage text offered `--id` for scripts, although npm prints every option: now it names stdin.
+
+Attacked without a result:
+
+- Creating an admin as teacher, student, visitor, deactivated admin, with an ended session and from another site, each with the right confirmation. As admin without the confirmation, with the one for another name or another warning, with one too many, as a file or in capital letters, with the role sent twice, and with ten other ways to write the role: nothing is created before the right confirmation of W59.
+- The page for many accounts with the role ADMIN, with two roles, with a fourth column ADMIN and with the confirmation of an admin: no admin. The form that changes an account ignores a role.
+- After 35 such requests, no phone number, ID number or HMAC was in the output of the site or in the audit log.
+- `npm run create-admin`: another database name, an input that ends early, and two runs at the same moment save nothing wrong.
+- The print sheets: a foreign offering, another role and an ended assignment get `/403`. A forged kind or month, SQL and HTML in the address give the usual sheet. The sheet has names and no other data of a student.
+
+Known, and left so:
+
+- The confirmation of W59 belongs to the name, not to the numbers, and is no secret: it protects an admin from a mistake, not from somebody who uses the login of an admin.
+- An admin can also get an ID number of 6 digits after the warning W58. See above how long guessing takes.

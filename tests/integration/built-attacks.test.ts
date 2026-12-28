@@ -2,6 +2,7 @@ import './setup/next-mocks'
 import { randomUUID } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { groupWarnings } from '@/lib/academics/warnings'
 import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { newAttempt, newExam, newMakeup, newRequest, newStudent, publish, published, school, type School } from './exams/world'
@@ -54,7 +55,7 @@ async function get(path: string, cookie = '', rsc = false) {
   const ask = (address: string) => fetch(server.url + address, { headers: { cookie, ...(rsc && { rsc: '1' }) }, redirect: 'manual' })
   let response = await ask(path)
   const location = response.headers.get('location')
-  if (rsc && location?.startsWith(`${path}?_rsc`)) response = await ask(location) // Next.js wants a hash in the address
+  if (rsc && location?.startsWith(`${path}${path.includes('?') ? '&' : '?'}_rsc`)) response = await ask(location) // Next.js wants a hash in the address
   return { status: response.status, location: response.headers.get('location'), body: await response.text() }
 }
 const NAMES = ['أحمد الأول', 'سعاد الثانية', 'علي % الثالث', 'زبيدة الغريبة', 'غادة المغادرة']
@@ -96,7 +97,7 @@ it('no page of a teacher or student has the numbers of anybody, or the name of a
   const numbers = people.flatMap((user) => [user.phoneNumber, user.idNumberHmac, `****${user.idNumberLast4}`])
   const ofTeacher = [
     '/teacher/dashboard', '/teacher/offerings', '/teacher/exams', '/teacher/lectures', '/teacher/question-bank', '/books',
-    ...['', '/recitations', '/activities', `/students/${s.students[1]}/attendance`, `/students/${s.students[1]}/recitation`]
+    ...['', '/sheet', '/sheet?kind=signatures', '/recitations', '/activities', `/students/${s.students[1]}/attendance`, `/students/${s.students[1]}/recitation`]
       .map((page) => `/teacher/offerings/${s.offeringId}${page}`),
     ...['', '/preview', `/students/${s.students[1]}`].map((page) => `/teacher/exams/${s.midterm}${page}`),
     `/teacher/question-bank/${s.subjectId}`,
@@ -235,6 +236,50 @@ describe('many accounts at once', () => {
       for (const answer of await Promise.all(slow)) expect(answer).not.toContain('"created":[1')
     }
   }, 60_000)
+})
+
+describe('an admin', () => {
+  const NAME = 'مدير جديد'
+  const confirmation = groupWarnings(null, [{ code: 'W59', params: { name: NAME } }])[0].fingerprint
+  /** `null`: the answer before this one, which useActionState() sends too */
+  const create = (roles: string[], confirmed: string[], cookie: string, origin?: string) => {
+    const { phoneNumber, idNumber } = newPerson()
+    const body = new FormData()
+    for (const [key, value] of [
+      ['fullName', NAME], ['phoneNumber', phoneNumber], ['idNumber', idNumber],
+      ...roles.map((role) => ['role', role]), ...confirmed.map((text) => ['confirmed', text]),
+    ]) body.append(`_1_${key}`, value)
+    body.append('0', '[null,"$K1"]')
+    return act('createAccount', body, cookie, '/admin/accounts/create', origin)
+  }
+  const admins = () => db.user.count({ where: { role: 'ADMIN' } })
+
+  it('is made only by an active admin on this site, also with the right confirmation', async () => {
+    const { id } = await createUser(newPerson(), { role: 'ADMIN' })
+    const ended = await newCookie(id)
+    await db.session.deleteMany({ where: { userId: id } })
+    const requests = [...await others(), ['ended session', ended, server.url] as const]
+    const before = await admins()
+    for (const [who, cookie, origin] of requests) {
+      await create(['ADMIN'], [confirmation], cookie, origin)
+      expect([who, await admins()]).toEqual([who, before])
+    }
+  })
+
+  it('needs the confirmation for this name, however the form is made', async () => {
+    const cookie = await newCookie(s.admin)
+    const before = await admins()
+    const forOther = groupWarnings(null, [{ code: 'W59', params: { name: 'مدير آخر' } }])[0].fingerprint
+    for (const [roles, confirmed] of [
+      [['ADMIN'], []], [['ADMIN'], [forOther]], [['ADMIN'], [confirmation, forOther]], [['ADMIN'], ['yes']],
+      [['STUDENT', 'ADMIN'], []], [['admin'], [confirmation]], [['ADMIN '], [confirmation]], [['TEACHER,ADMIN'], [confirmation]],
+    ]) {
+      expect(await (await create(roles, confirmed, cookie)).text()).toContain('"success":false')
+    }
+    expect(await admins()).toBe(before)
+    await create(['ADMIN'], [confirmation], cookie)
+    expect(await admins()).toBe(before + 1)
+  })
 })
 
 it('only an active admin on this site deletes something empty', async () => {
