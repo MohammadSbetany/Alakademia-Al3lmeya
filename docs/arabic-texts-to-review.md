@@ -268,6 +268,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | غير جاهز. ينقص: {parts} | Why an offering is not ready |  |
 | ستصدر علامات 5 طلاب في {subject}، وسيرى كل طالب علامته مباشرة. | Confirm text before release |  |
 | تم إصدار العلامات | Message after release |  |
+| هذا الامتحان مسودة ولم يُنشر في الموقع: {exam}. إذا كان ورقيًا فتابع، وستُحتسب علاماته المحفوظة. اترك المسودة كما هي، لأن إلغاءها يُخرج نسبة الامتحان من العلامة. | Warning before the release: an exam is still a draft, often because it was on paper |  |
 | الطلاب الجاهزون | Heading: ready students |  |
 | الطلاب غير الجاهزين | Heading: students who are not ready |  |
 | اختيار الكل | Checkbox: choose all |  |

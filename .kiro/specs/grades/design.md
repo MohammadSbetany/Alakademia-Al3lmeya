@@ -587,7 +587,7 @@ For a student with an own makeup exam that is still open, the live result is hid
 
 | Code | When |
 |------|------|
-| W46 to W48 | Release only. Grouped by offering, so that admin sees which one. W48 once for each exam |
+| W46 to W48, W56 | Release only. Grouped by offering, so that admin sees which one. W48 or W56 once for each exam: W56 for a draft. Nobody can take a draft, so no results will come, and the grades were entered by hand (3.5) or moved. The text says to leave the draft: cancelling it would take its percentage out of the grade (2.10) |
 | W49 | The text that a student sees changes: calculated with `studentSubject()` before and after. With the names and both grades (1.3) |
 | W50 | The grade is final before and after, and ناجح changes |
 | W51 | The grade was final and is not any more |
@@ -745,7 +745,7 @@ All run in `runChange(ctx, work, null)`: no lock `academic-structure`. The first
 - The dialog sends, for each offering, the enrollments that it showed as ready, without those that admin took out (6.4). If one of them is not ready any more: `staleData`. Somebody who became ready meanwhile is not released unseen.
 - Nobody ready: 6.7. Everybody already released: success, nothing saved.
 - The operations check the limits of §11.4 too: 60 offerings, 1,000 students. With both at the limit, the dialog and the release together took 0.7 s.
-- The group of W46 to W48 has the name of the subject. When two offerings of one release have the same subject, the names of their classes follow it.
+- The group of W46 to W48 and W56 has the name of the subject. When two offerings of one release have the same subject, the names of their classes follow it.
 - Each release writes the `USED` points, the release and one entry per student with the final grade.
 - Later students use the same action; the others are not touched (6.9). There is no check of dates (6.11).
 - `fillWithZero` saves an admin grade of 0 for each missing part. It sends the missing parts that the page showed; others now: `staleData`. It needs no W50 to W52, because a grade that is not ready is not final. A student sees nothing of it before the release, except where 12.3 shows the exam already: for these students W49 comes (7.2), as for `saveAdminGrade`. A student who left cannot be filled.
@@ -999,6 +999,7 @@ export const gradesMessages = {
     W46: 'مجموع النسب {total}% وليس 100%. ستكون العلامة النهائية من {total}.',
     W47: 'تنقص علامات بعض الطلاب، ولن تصدر علاماتهم النهائية الآن. عدد الطلاب: {count}.',
     W48: 'لم تصدر نتائج هذا الامتحان بعد: {exam}.',
+    W56: 'هذا الامتحان مسودة ولم يُنشر في الموقع: {exam}. إذا كان ورقيًا فتابع، وستُحتسب علاماته المحفوظة. اترك المسودة كما هي، لأن إلغاءها يُخرج نسبة الامتحان من العلامة.',
     W49: 'ستتغير علامات يراها الطلاب. عدد الطلاب: {count}.',
     W50: 'ستتغير النتيجة في المادة بين "ناجح" و"لم ينجح". عدد الطلاب: {count}.',
     W51: 'ستصبح علامات نهائية صادرة علامات جزئية. عدد الطلاب: {count}.',
