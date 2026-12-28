@@ -105,11 +105,12 @@ CREATE ROLE alakademia_app LOGIN;
 CREATE ROLE alakademia_backup LOGIN;
 \password alakademia_backup
 ALTER SYSTEM SET log_error_verbosity = 'terse';
+ALTER SYSTEM SET log_parameter_max_length = 0;
 SELECT pg_reload_conf();
 \q
 ```
 
-You should see `CREATE ROLE` three times, `ALTER SYSTEM`, and `t`. If `ALTER SYSTEM` is refused, set `log_error_verbosity` to `terse` in the panel of the host. None of the three roles is a superuser.
+You should see `CREATE ROLE` three times, `ALTER SYSTEM` twice, and `t`. If `ALTER SYSTEM` is refused, set `log_error_verbosity` to `terse` and `log_parameter_max_length` to `0` in the panel of the host. Both keep the values of the statements (phone numbers and more) out of the log of the database. Never switch on `auto_explain` there: it writes the plan of each statement with its values into the log, also with these two settings. `npm run check:deployment` finds it. None of the three roles is a superuser.
 
 Then create the database **as the owner role** (it asks for its password):
 
