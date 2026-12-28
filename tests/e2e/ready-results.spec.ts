@@ -153,7 +153,7 @@ test('a short message is copied exactly, and goes to WhatsApp only with a tap', 
   const message = messageFor(await nameNow())
   expect(await preview(page).textContent()).toBe(message)
   expect(await page.evaluate(() => [isSecureContext, Boolean(navigator.clipboard)])).toEqual([true, true])
-  await button(page, texts.copy).click()
+  await inMessage(page).getByRole('button', { name: texts.copy }).click()
   await expect(page.getByText(texts.copied)).toBeVisible()
   expect(await pasted(page)).toBe(message)
 
@@ -177,7 +177,7 @@ test('copying without HTTPS, and a browser that refuses to copy', async ({ page,
   const run = async (tab: Page) => {
     await openMessage(tab)
     expect(await tab.evaluate(() => Boolean(navigator.clipboard))).toBe(false)
-    await button(tab, texts.copy).click()
+    await inMessage(tab).getByRole('button', { name: texts.copy }).click()
     await expect(tab.getByText(texts.copied)).toBeVisible()
     expect(await pasted(tab)).toBe(message)
   }
@@ -210,7 +210,7 @@ test('copying without HTTPS, and a browser that refuses to copy', async ({ page,
     document.execCommand = () => false
   })
   await openMessage(page)
-  await button(page, texts.copy).click()
+  await inMessage(page).getByRole('button', { name: texts.copy }).click()
   await expect(page.getByText(texts.copyFailed)).toBeVisible()
   expect((await page.evaluate(() => getSelection()!.toString())).trim()).toBe(message.trim())
 })

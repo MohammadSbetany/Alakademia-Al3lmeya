@@ -7,7 +7,8 @@ import { useEffect, useRef } from 'react'
 export function useFocusMistake(...refusals: unknown[]) {
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => {
-    form.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus()
+    // A wrong group of radio buttons (RadioGroup) takes no focus itself, but its first choice does
+    form.current?.querySelector<HTMLElement>(':is(input, select, textarea)[aria-invalid], fieldset[aria-invalid] input')?.focus()
   }, refusals)
   return form
 }

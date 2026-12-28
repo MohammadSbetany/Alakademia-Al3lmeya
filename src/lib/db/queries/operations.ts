@@ -291,6 +291,13 @@ export async function readServerState(tx: Tx): Promise<ServerState> {
   return row
 }
 
+/** The moments at which these days start in Hebron, by the time zone data of PostgreSQL. The last one is after `days` days */
+export async function readDayStarts(tx: Tx, from: string, days: number): Promise<{ day: string; start: Date }[]> {
+  return tx.$queryRaw<{ day: string; start: Date }[]>`
+    SELECT d.day::text AS day, d.day::timestamp AT TIME ZONE 'Asia/Hebron' AS start
+    FROM (SELECT ${from}::date + n AS day FROM generate_series(0, ${days}::int) n) d ORDER BY d.day`
+}
+
 export async function findLastBackup(tx: Tx): Promise<Date | null> {
   const note = await tx.backupNote.findUnique({ where: { name: 'database' }, select: { savedAt: true } })
   return note?.savedAt ?? null

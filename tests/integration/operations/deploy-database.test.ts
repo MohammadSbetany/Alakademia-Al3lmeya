@@ -109,9 +109,10 @@ describe('npm run db:deploy', () => {
     await query('owner', `INSERT INTO login_attempts (id, phone_number, id_number_hmac) SELECT gen_random_uuid(), '0590000000', i::text FROM generate_series(1, 1000) i`)
     await query('owner', `INSERT INTO audit_logs (id, action, details) VALUES (gen_random_uuid(), 'test', '{}')`)
 
+    const newer = readdirSync(join(root, 'prisma/migrations')).filter((name) => name >= NEW && name !== 'migration_lock.toml').sort()
     const { problem, lines } = await deploy()
     expect(problem).toBeNull()
-    expect(lines.filter((line) => line.startsWith('   '))).toEqual([`   ${NEW}`])
+    expect(lines.filter((line) => line.startsWith('   '))).toEqual([newer.map((name) => `   ${name}`).join('\n')])
     expect(await query('app', 'SELECT (SELECT count(*)::int FROM login_attempts) AS attempts, (SELECT count(*)::int FROM audit_logs) AS entries'))
       .toEqual([{ attempts: 1000, entries: 1 }])
     await query('app', `INSERT INTO site_state VALUES ('cleanup', 'x', now())`)

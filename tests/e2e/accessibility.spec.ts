@@ -77,13 +77,57 @@ function smallTargets(page: Page) {
 async function unnamed(page: Page) {
   const found: string[] = []
   for (const role of ['link', 'button', 'textbox', 'combobox', 'checkbox'] as const) {
-    // One question for all of them: each one costs up to 15 ms in Firefox
-    found.push(...await page.getByRole(role).evaluateAll((nodes) => nodes.filter((node) => {
-      const labels = [...((node as HTMLInputElement).labels ?? [])].map((label) => label.textContent).join('')
-      return !(node.getAttribute('aria-label') || labels || node.textContent || '').trim()
-    }).map((node) => node.outerHTML.slice(0, 120))))
+    // All in one call: a long list has more than 100 of them
+    found.push(...await page.getByRole(role).evaluateAll((nodes) =>
+      nodes.filter((node) => {
+        const labels = [...((node as HTMLInputElement).labels ?? [])].map((label) => label.textContent).join('')
+        return !(node.getAttribute('aria-label') || labels || node.textContent || '').trim()
+      }).map((node) => node.outerHTML.slice(0, 120))
+    ))
   }
   return found
+}
+
+/** The titles have one h1 at the top and no missing level, and links to different pages have different names */
+function badStructure(page: Page) {
+  return page.evaluate(() => {
+    const shown = <T extends Element>(selector: string) =>
+      [...document.querySelectorAll<T & HTMLElement>(selector)].filter((element) => element.checkVisibility({ visibilityProperty: true }))
+    const found: string[] = []
+    let last = 0
+    for (const title of shown('h1, h2, h3, h4, h5, h6')) {
+      const level = Number(title.tagName[1])
+      if (level > last + 1 || (level === 1 && last > 0)) found.push(`h${level} after h${last}: ${title.textContent}`)
+      last = level
+    }
+    if (last === 0) found.push('no title')
+    const pages = new Map<string, string>()
+    for (const link of shown<HTMLAnchorElement>('a[href]')) {
+      const name = (link.getAttribute('aria-label') ?? link.textContent!).trim()
+      const other = pages.get(name) ?? link.href
+      if (other !== link.href) found.push(`two links "${name}": ${other} and ${link.href}`)
+      pages.set(name, link.href)
+    }
+    return found
+  })
+}
+
+/** The control that has the keyboard. `index` is its place in the page, from expectKeyboardWorks */
+function focusedControl(page: Page) {
+  return page.evaluate(() => {
+    const element = document.activeElement as HTMLElement
+    const style = getComputedStyle(element)
+    const { x, y, width, height } = element.getBoundingClientRect()
+    return {
+      index: Number(element.dataset.tab ?? -1),
+      hasParts: element.matches('[type=date], [type=time]'),
+      html: element.outerHTML.slice(0, 120),
+      outline: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2,
+      x: x + width / 2,
+      // In the page, not in the window: focus scrolls, and two rows would look like one
+      y: y + height / 2 + window.scrollY,
+    }
+  })
 }
 
 /**
@@ -112,27 +156,14 @@ async function expectKeyboardWorks(page: Page) {
   })
 
   const reached: { index: number; x: number; y: number }[] = []
-  const next = async (step: number) => {
-    await pressTab(page)
-    return page.evaluate((last) => {
-      const element = document.activeElement as HTMLElement
-      const style = getComputedStyle(element)
-      const { x, y, width, height } = element.getBoundingClientRect()
-      return {
-        inside: element.matches(`:is([type=date], [type=time])[data-tab="${last}"]`),
-        index: Number(element.dataset.tab ?? -1),
-        html: element.outerHTML.slice(0, 120),
-        outline: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2,
-        x: x + width / 2,
-        // In the page, not in the window: focus scrolls, and two rows would look like one
-        y: y + height / 2 + window.scrollY,
-      }
-    }, step - 1)
-  }
   for (let step = 0; step < count; step++) {
-    let focused = await next(step)
+    await pressTab(page)
+    let focused = await focusedControl(page)
     // A date or time field has a stop for each of its parts, and one for its calendar or clock
-    for (let part = 0; part < 3 && focused.inside; part++) focused = await next(step)
+    for (let part = 0; part < 3 && focused.hasParts && focused.index === step - 1; part++) {
+      await pressTab(page)
+      focused = await focusedControl(page)
+    }
     expect(focused.index, `Tab number ${step + 1} is on ${focused.html}`).toBe(step)
     expect(focused.outline, `no visible focus on ${focused.html}`).toBe(true)
     reached.push(focused)
@@ -150,11 +181,14 @@ async function expectAccessible(page: Page) {
   expect(await lowContrast(page), 'contrast').toEqual([])
   expect(await smallTargets(page), 'touch targets').toEqual([])
   expect(await unnamed(page), 'controls without a name').toEqual([])
+  expect(await badStructure(page), 'titles and names of links').toEqual([])
   await expectKeyboardWorks(page)
 }
 
 test('the checks find a fault when there is one', async ({ page }) => {
   await page.goto('/login')
+  // React would draw a page that is not the one of the server again, without this button
+  await ready(page.getByRole('button', { name: messages.login.submit }))
   await page.evaluate(() => {
     const bad = document.createElement('button')
     bad.textContent = 'x'
@@ -307,10 +341,10 @@ test('the lecture pages with a selection, a dialog and messages', async ({ page 
   await check()
 })
 
-// Spec 2, task 55: long names, long lists and the dialogs of the academic pages
-/** A class with 22 students, and long names everywhere. `number` is different in each test: 0 to 2 */
-async function longNames(testInfo: TestInfo, number: number) {
-  const code = `${projectNumber(testInfo) + 1}${testInfo.repeatEachIndex}${testInfo.workerIndex}${number}`
+/** Spec 2, task 55: a class with long names and long lists. `part`: 0 to 2, another one in each test */
+async function insertLongNames(testInfo: TestInfo, part: number) {
+  const code = `${projectNumber(testInfo) + 1}${testInfo.repeatEachIndex}${testInfo.workerIndex}${part}`
+  const number = 80 + part * 3
   const long = 'ومقاصد الشريعة الإسلامية والقواعد الفقهية الكبرى وتاريخ التشريع'
   const year = await currentYear()
   const klass = await insertStructureClass(
@@ -319,23 +353,23 @@ async function longNames(testInfo: TestInfo, number: number) {
   )
   const offerings = klass.offerings.map((offering) => offering.id)
   const name = (n: number | string) => `عبد الرحمن بن محمد بن عبد العزيز التميمي الخليلي ${code} ${n}`
-  const teacher = newPerson(testInfo, 14, 80 + number * 5, 'TEACHER')
+  const teacher = newPerson(testInfo, 14, number, 'TEACHER')
   const teacherId = await insertAccount({ ...teacher, fullName: name('المعلم') }, 'TEACHER')
   await db.teacherAssignment.create({
     data: { offeringId: offerings[0], teacherId, startedById: teacherId, startedOn: new Date() },
   })
   // It sorts first, so it is on the first page
-  const student = newPerson(testInfo, 14, 81 + number * 5)
+  const student = newPerson(testInfo, 14, number + 1)
   const studentId = await insertAccount({ ...student, fullName: name('00') })
   await insertMember(studentId, klass.id, offerings)
   await insertListStudents(Array.from({ length: 21 }, (_, i) => name(String(i + 1).padStart(2, '0'))), klass.id, offerings)
-  const added = newPerson(testInfo, 14, 82 + number * 5)
+  const added = newPerson(testInfo, 14, number + 2)
   await insertAccount({ ...added, fullName: name('للإضافة') })
   return { klass, offerings, name, teacher, student, studentId }
 }
 
-test('the students of a class with long names, a long list and dialogs', async ({ page }, testInfo) => {
-  const { klass, name } = await longNames(testInfo, 0)
+test('a class with long names and a long list, and its dialogs', async ({ page }, testInfo) => {
+  const { klass, name } = await insertLongNames(testInfo, 0)
   const dialog = page.getByRole('dialog')
   const inDialog = async () => {
     await expect(dialog).toBeVisible()
@@ -399,8 +433,8 @@ test('the students of a class with long names, a long list and dialogs', async (
   await closeWithKeyboard(submit)
 })
 
-test('the other academic pages of admin with long names', async ({ page }, testInfo) => {
-  const { klass, offerings, studentId } = await longNames(testInfo, 1)
+test('the other academic pages of admin with long names and long lists', async ({ page }, testInfo) => {
+  const { klass, offerings, studentId } = await insertLongNames(testInfo, 1)
   await logIn(page, ADMIN)
   for (const path of [`/admin/students/${studentId}`, `/admin/students/${studentId}/transfer`, `/admin/offerings/${offerings[0]}`,
     `/admin/classes/${klass.id}/results`, `/admin/classes/${klass.id}/subjects/add`]) {
@@ -412,8 +446,8 @@ test('the other academic pages of admin with long names', async ({ page }, testI
   }
 })
 
-test('the academic pages of a teacher and a student with long names', async ({ page }, testInfo) => {
-  const { klass, offerings, teacher, student } = await longNames(testInfo, 2)
+test('the academic pages of a teacher and a student with long names and long lists', async ({ page }, testInfo) => {
+  const { klass, offerings, teacher, student } = await insertLongNames(testInfo, 2)
   for (const [who, paths] of [
     [teacher, ['/teacher/offerings', `/teacher/offerings/${offerings[0]}`]],
     [student, ['/student/classes', `/student/classes/${klass.id}`, '/student/subjects']],

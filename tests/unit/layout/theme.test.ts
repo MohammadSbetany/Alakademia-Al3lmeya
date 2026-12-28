@@ -37,6 +37,14 @@ describe('theme colors (WCAG AA)', () => {
     ['danger', 'surface'],
     ['danger', 'page'],
     ['on-disabled', 'disabled'],
+    // Notes, chosen rows and the card of an inactive account
+    ['muted', 'tint'],
+    ['primary', 'tint'],
+    ['primary-strong', 'tint'],
+    ['danger', 'tint'],
+    ['ink', 'disabled'],
+    ['muted', 'disabled'],
+    ['primary', 'disabled'],
   ])('text %s on %s is at least 4.5:1', (text, background) => {
     expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5)
   })
@@ -48,6 +56,10 @@ describe('theme colors (WCAG AA)', () => {
     ['focus', 'surface'],
     ['focus', 'page'],
     ['focus', 'tint'],
+    ['focus', 'disabled'],
+    ['field-border', 'tint'],
+    // What is chosen has this border instead of the one of a field
+    ['primary', 'surface'],
   ])('border or outline %s against %s is at least 3:1', (line, background) => {
     expect(contrast(line, background)).toBeGreaterThanOrEqual(3)
   })

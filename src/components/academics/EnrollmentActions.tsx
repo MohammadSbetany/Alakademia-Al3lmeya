@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { changeCountedYearAction, endEnrollmentAction, undoEnrollmentAction } from '@/app/actions/student-record'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -24,17 +25,21 @@ export function EnrollmentActions({ studentId, enrollment, startedOn, today }: P
   const [asked, setAsked] = useState<Asked | null>(null)
   const [year, setYear] = useState(countedStudyYear)
   const close = () => setAsked(null)
+  const done = () => {
+    close()
+    announceSaved()
+  }
   const ending = useChange<Ending, null>(
     (input) => endEnrollmentAction({ ...input, enrollmentId: id }),
-    close
+    done
   )
   const undo = useChange<{ undoes: string }, null>(
     (input) => undoEnrollmentAction({ ...input, enrollmentId: id }),
-    close
+    done
   )
   const counted = useChange<{ countedStudyYear: StudyYear; was: StudyYear }, null>(
     (input) => changeCountedYearAction({ ...input, enrollmentId: id }),
-    close
+    done
   )
   const open = enrollment.ended === null
 
@@ -61,7 +66,11 @@ export function EnrollmentActions({ studentId, enrollment, startedOn, today }: P
       {open && button('REMOVED', texts.action.removed)}
       {canUndo && button('UNDO', texts.action.undo)}
       {open && (
-        <ButtonLink href={`/admin/students/${studentId}/subjects/add?replace=${id}`} variant="secondary">
+        <ButtonLink
+          href={`/admin/students/${studentId}/subjects/add?replace=${id}`}
+          variant="secondary"
+          label={fillText(texts.pages.actionsFor, { action: texts.new.replaceSubject, name: subject })}
+        >
           {texts.new.replaceSubject}
         </ButtonLink>
       )}

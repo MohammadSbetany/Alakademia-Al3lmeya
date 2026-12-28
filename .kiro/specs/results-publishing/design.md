@@ -74,7 +74,7 @@ getAnswers(examId, now?): Promise<{ data; subject; type; year } | 'NOT_READY' | 
 
 **Full marks:** an exam without points gives nobody; a missing exam does not count; points and total are compared as exact fractions. While an own makeup exam is open, only an admin grade counts.
 
-**Message:** each line with text starts with U+200F, LF, digits 0123 in class and subject, names cleaned with `normalizeName`, sorted with `Intl.Collator('ar')`. `[class]` is only the name of the class. The page shows study year and academic year beside it.
+**Message:** each line with text starts with U+200F, LF, digits 0123 in class and subject, names cleaned with `normalizeName`, sorted with `compareArabic()`. `[class]` is only the name of the class. The page shows study year and academic year beside it.
 
 **Link:** an Arabic letter needs 6 characters in an address. A message without names already has 820, and 7 names of five words fit. Longer lists use the share window (3.7).
 

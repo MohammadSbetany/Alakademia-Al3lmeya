@@ -36,6 +36,7 @@ const LEFT: MembershipControls = {
 }
 const show = (membership: MembershipControls) =>
   render(<MembershipActions membership={membership} today="2026-12-01" />)
+const label = (action: string) => `${action}: مريم (صف أ)`
 const press = (action: string) => screen.queryByRole('button', { name: new RegExp(`^${action}:`) })
 const inDialog = () => within(screen.getByRole('dialog'))
 
@@ -59,18 +60,18 @@ describe('the actions of a membership', () => {
       expect(press(action)).toBeTruthy()
     }
     expect(press(texts.action.undo)).toBeNull()
-    expect(screen.getByRole('link', { name: texts.new.transfer }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: label(texts.new.transfer) }).getAttribute('href')).toBe(
       '/admin/students/s1/transfer'
     )
   })
 
   it('links to the results page of the class, only while a result is possible', () => {
-    const result = () => screen.queryByRole('link', { name: texts.new.recordResult })
+    const result = () => screen.queryByRole('link', { name: label(texts.new.recordResult) })
     show(OPEN)
     expect(result()!.getAttribute('href')).toBe('/admin/classes/c1/results')
     cleanup()
     show({ ...OPEN, hasResult: true })
-    expect(screen.getByRole('link', { name: texts.pages.changeResult })).toBeTruthy()
+    expect(screen.getByRole('link', { name: label(texts.pages.changeResult) })).toBeTruthy()
     cleanup()
     show({ ...OPEN, canHaveResult: false })
     expect(result()).toBeNull()
