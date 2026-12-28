@@ -10,8 +10,11 @@ import {
   updateClass, updateSubject, type ChangeContext, type Outcome, type YearDates,
 } from '@/lib/academics'
 import { setNextClass } from '@/lib/academics/placing'
+import { startUpload } from '@/lib/books'
 import { db } from '@/lib/db'
 import * as rows from '@/lib/db/queries/academic-deletes'
+import { prepareImport } from '@/lib/question-import'
+import { lines, makeDocx } from '../../unit/question-import/make-docx'
 import { newEdition, newUpload } from '../books/world'
 import { newQuestion } from '../exams/world'
 import { waitingForLocks } from '../setup/locks'
@@ -37,6 +40,8 @@ beforeAll(async () => {
   yearId = await year(2030)
 })
 const today = (who = admin): ChangeContext => at(who, DAY)
+
+const oneQuestion = makeDocx(lines(['ما حكم النية؟', 'أ) سنة', 'ب) فرض', 'ج) مكروهة', 'د) مباحة', 'الإجابة: ب', 'الصعوبة: سهل'].join('\n')))
 
 let count = 0
 let start = 2100
@@ -278,17 +283,23 @@ describe('at the same moment', () => {
     }
   })
 
-  it('an upload waits for the deletion, and is not saved', async () => {
+  // They read the subject before the deletion ends, and save without a lock
+  it.each([
+    ['an upload', 'bookUpload', (subjectId: string) => startUpload(admin, { subjectId, fileName: 'book.pdf', sizeBytes: 1000 })],
+    ['a preview', 'importPreview', (subjectId: string) =>
+      prepareImport({ id: admin }, { subjectId, fileName: 'x.docx', file: oneQuestion }, new Date())],
+  ] as const)('%s waits for the deletion, and hears that the subject does not exist', async (_name, table, start) => {
     const { id } = await NEW.subject()
-    let upload: Promise<unknown> | undefined
+    let answer: Promise<Outcome<unknown>> | undefined
     await db.$transaction(async (tx) => {
       await rows.lockSubjectToDelete(tx, id)
       await rows.deleteSubject(tx, id)
-      upload = newUpload(id).catch((error) => error)
+      answer = start(id)
       await waitingForLocks(1)
     })
-    expect(await upload).toMatchObject({ code: 'P2003' })
-    expect(await db.bookUpload.count({ where: { subjectId: id } })).toBe(0)
+    expect(await answer).toEqual({ success: false, error: STALE })
+    const where = { subjectId: id }
+    expect(await (table === 'bookUpload' ? db.bookUpload.count({ where }) : db.importPreview.count({ where }))).toBe(0)
   })
 })
 
