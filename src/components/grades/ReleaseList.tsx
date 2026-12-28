@@ -108,6 +108,8 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
       <ul className="flex flex-col gap-3">
         {offerings.map((o) => {
           const withMissing = o.notReady.filter((s) => s.missing.length > 0)
+          /** For screen readers: the same subject can be there for several classes and years */
+          const name = [o.subject, messages.academics.semester[o.semester], o.year, ...o.classes].join(messages.ui.listSeparator)
           const picked = withMissing.filter((s) => zero.has(s.enrollmentId)).length
           return (
             <li key={o.id} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
@@ -138,8 +140,8 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
               </p>
               {o.ready.length > 0 && (
                 <details className="border-t border-line">
-                  <summary className="min-h-11 cursor-pointer content-center font-bold text-primary" aria-label={`${texts.readyStudents}: ${o.subject}`}>{texts.readyStudents}</summary>
-                  <ul className="grid gap-x-4 sm:grid-cols-2">
+                  <summary className="min-h-11 cursor-pointer content-center font-bold text-primary" aria-label={`${texts.readyStudents}: ${name}`}>{texts.readyStudents}</summary>
+                  <ul aria-label={`${texts.readyStudents}: ${name}`} className="grid gap-x-4 sm:grid-cols-2">
                     {o.ready.map((s) => (
                       <li key={s.enrollmentId}>
                         <label className={CHECK}>
@@ -161,9 +163,9 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
               )}
               {o.notReady.length > 0 && (
                 <details className="border-t border-line">
-                  <summary className="min-h-11 cursor-pointer content-center font-bold text-primary" aria-label={`${texts.notReadyStudents}: ${o.subject}`}>{texts.notReadyStudents}</summary>
+                  <summary className="min-h-11 cursor-pointer content-center font-bold text-primary" aria-label={`${texts.notReadyStudents}: ${name}`}>{texts.notReadyStudents}</summary>
                   <div className="flex flex-col gap-2">
-                    <ul className="divide-y divide-line">
+                    <ul aria-label={`${texts.notReadyStudents}: ${name}`} className="divide-y divide-line">
                       {o.notReady.map((s) => {
                         const about = (
                           <span className="min-w-0 break-words">
@@ -199,12 +201,12 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
                       <div className="flex flex-wrap gap-2">
                         <Button
                           variant="secondary"
-                          aria-label={`${texts.chooseAll}: ${o.subject}`}
+                          aria-label={`${texts.chooseAll}: ${name}`}
                           onClick={() => setZero((now) => new Set([...now, ...withMissing.map((s) => s.enrollmentId)]))}
                         >
                           {texts.chooseAll}
                         </Button>
-                        <Button variant="secondary" disabled={picked === 0} aria-label={`${texts.fillZero}: ${o.subject}`} onClick={() => askZero(o)}>
+                        <Button variant="secondary" disabled={picked === 0} aria-label={`${texts.fillZero}: ${name}`} onClick={() => askZero(o)}>
                           {texts.fillZero}
                         </Button>
                       </div>

@@ -9,7 +9,7 @@ afterEach(cleanup)
 it('moves the keyboard past the menu to the content, which is no stop of its own afterwards', () => {
   render(<><SkipLink /><nav /><main><h1>title</h1></main></>)
   const main = screen.getByRole('main')
-  fireEvent.click(screen.getByRole('link', { name: messages.navigation.skip }))
+  fireEvent.click(screen.getByRole('button', { name: messages.navigation.skip }))
   expect(document.activeElement).toBe(main)
   main.blur()
   expect(main.hasAttribute('tabindex')).toBe(false)

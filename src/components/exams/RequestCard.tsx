@@ -85,7 +85,7 @@ export function RequestCard({ request }: { request: ShownRequest }) {
         <p className="wrap-anywhere">
           <Link
             href={request.exam.href}
-            aria-label={`${request.exam.title}: ${request.exam.place}`}
+            aria-label={`${request.exam.title}: ${[request.exam.place, name].join(messages.ui.listSeparator)}`}
             className="inline-flex min-h-11 items-center font-bold text-primary underline"
           >
             {request.exam.title}

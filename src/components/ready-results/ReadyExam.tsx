@@ -12,7 +12,7 @@ const NOTE = 'rounded-lg border border-line bg-tint p-3'
 const at = (text: string, time: Date) => fillText(text, { date: formatDate(time), time: formatTime(time) })
 const typeOf = ({ type }: ExamView) => messages.exams.type[type]
 
-const nameOf = (exam: ExamView) => [exam.subject, typeOf(exam), messages.academics.semester[exam.semester], exam.year].join(messages.ui.listSeparator)
+const nameOf = (exam: ExamView) => [exam.subject, typeOf(exam), messages.academics.semester[exam.semester], exam.year, ...exam.classes.map((c) => c.name)].join(messages.ui.listSeparator)
 
 /** One exam of the list. Its file is only a link (4.11). `classId`: the filter shows only this class, already open (1.4) */
 export function ReadyExam({ exam, classId }: { exam: ExamView; classId?: string }) {
@@ -79,7 +79,7 @@ function Messages({ exam, title: Title, open }: { exam: ExamView; title: Level; 
     <section>
       <Title className="font-bold">{texts.messageTitle}</Title>
       <ul className="divide-y divide-line">
-        {exam.classes.map((c) => <ClassMessage key={c.id} of={c} name={`${nameOf(exam)} (${c.name})`} open={open} />)}
+        {exam.classes.map((c) => <ClassMessage key={c.id} of={c} name={[exam.subject, typeOf(exam), c.name, messages.academics.studyYear[c.studyYear], c.year.name].join(messages.ui.listSeparator)} open={open} />)}
       </ul>
     </section>
   )
