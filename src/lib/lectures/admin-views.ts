@@ -1,4 +1,4 @@
-import { fromColumn, hebronNow, type Now } from '@/lib/academics/calendar'
+import { fromColumn, type Now } from '@/lib/academics/calendar'
 import { changeInput } from '@/lib/academics/input'
 import { yearName } from '@/lib/academics/rules'
 import { db } from '@/lib/db'
@@ -12,20 +12,16 @@ import { z } from 'zod'
 import type { Status } from './attendance'
 import { timeInput } from './input'
 import { previewWeekly } from './lectures'
-import { withZeros } from './views'
+import { clock, isId, pageNumber, withZeros } from './views'
 import { defaultPeriod, recordingRefused, type WeeklyTime } from './time'
 
 // What only admin sees of lectures. The caller has checked that the user is an admin. Nothing here changes data.
-
-const clock = () => hebronNow(new Date())
-const isId = (id: string) => z.uuid().safeParse(id).success
 
 // Unknown values in the address count as not given
 const day = z.iso.date().refine((value) => value >= '1900' && value < '3000').catch('')
 // The weekly preview shows any date, and says when nothing can be saved on it
 const askedDay = z.iso.date().catch('')
 const id = z.uuid().catch('')
-const pageNumber = z.string().regex(/^[1-9]\d{0,8}$/).transform(Number).catch(1)
 const listQuery = z.object({
   from: day, to: day, class: id, subject: id, teacher: id, state: z.enum(LECTURE_STATES).or(z.literal('')).catch(''),
   page: pageNumber,
