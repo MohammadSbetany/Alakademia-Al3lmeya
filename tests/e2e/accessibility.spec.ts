@@ -308,7 +308,7 @@ test('the lecture pages with a selection, a dialog and messages', async ({ page 
 })
 
 // Spec 2, task 55: long names, long lists and the dialogs of the academic pages
-/** A class with 22 students, and long names everywhere. `number` is different in each test: 0 or 1 */
+/** A class with 22 students, and long names everywhere. `number` is different in each test: 0 to 2 */
 async function longNames(testInfo: TestInfo, number: number) {
   const code = `${projectNumber(testInfo) + 1}${testInfo.repeatEachIndex}${testInfo.workerIndex}${number}`
   const long = 'ومقاصد الشريعة الإسلامية والقواعد الفقهية الكبرى وتاريخ التشريع'
@@ -399,8 +399,8 @@ test('the students of a class with long names, a long list and dialogs', async (
   await closeWithKeyboard(submit)
 })
 
-test('the other academic pages with long names, for every role', async ({ page }, testInfo) => {
-  const { klass, offerings, teacher, student, studentId } = await longNames(testInfo, 1)
+test('the other academic pages of admin with long names', async ({ page }, testInfo) => {
+  const { klass, offerings, studentId } = await longNames(testInfo, 1)
   await logIn(page, ADMIN)
   for (const path of [`/admin/students/${studentId}`, `/admin/students/${studentId}/transfer`, `/admin/offerings/${offerings[0]}`,
     `/admin/classes/${klass.id}/results`, `/admin/classes/${klass.id}/subjects/add`]) {
@@ -410,7 +410,10 @@ test('the other academic pages with long names, for every role', async ({ page }
       await expectAccessible(page)
     })
   }
+})
 
+test('the academic pages of a teacher and a student with long names', async ({ page }, testInfo) => {
+  const { klass, offerings, teacher, student } = await longNames(testInfo, 2)
   for (const [who, paths] of [
     [teacher, ['/teacher/offerings', `/teacher/offerings/${offerings[0]}`]],
     [student, ['/student/classes', `/student/classes/${klass.id}`, '/student/subjects']],
