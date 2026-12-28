@@ -27,7 +27,8 @@ it('shares three lines in a new tab, without the page it came from', () => {
   expect([...searchParams]).toEqual([['text', MESSAGE]])
   expect(share.target).toBe('_blank')
   expect(share.rel).toContain('noreferrer')
-  expect(renderToString(link)).toBe('') // The server does not know the address of the site
+  // The server does not know the address of the site: it only keeps the place of the buttons
+  expect(renderToString(link)).toBe('<div aria-hidden="true" class="h-25 sm:h-11"></div>')
 })
 
 it('copies the same text', async () => {
