@@ -193,9 +193,9 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 5.5 WHEN admin adds a subject that the class already has in the other semester, THE system SHALL show warning W3
 
-5.6 WHEN admin adds a subject to a class, THE system SHALL let admin choose between a new offering and an existing offering of the same subject in the same semester and academic year
+5.6 WHEN admin adds a subject to a class, THE system SHALL let admin choose between a new offering and an existing offering of the same subject in the same semester and academic year, with the new offering first and selected until admin chooses another one, also after a change of the subject, the semester or the academic year
 
-5.7 WHEN an offering of the subject already exists in that semester, THE system SHALL show it with its classes and teachers before admin creates a new one
+5.7 WHEN an offering of the subject already exists in that semester, THE system SHALL show it with its classes and teachers before admin creates a new one, with a note that an existing offering is only for classes that study together, because they share the teacher, the lectures and the exams
 
 5.8 THE system SHALL allow one offering to serve several classes, including classes of different study years
 

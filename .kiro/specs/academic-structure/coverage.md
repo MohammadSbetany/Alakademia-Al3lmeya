@@ -57,8 +57,8 @@ Checked with this work: 4.6 and 8.7 were missing on two forms and are built now.
 | 5.3 | `integration/academics/classes`: shows W2, W3 and W4 together, and saves with their confirmation; `integration/academics/classes`: accepts exactly 3 subjects in each semester without a warning |
 | 5.4 | `integration/academics/class-subjects`: refuses a subject of the same semester, and shows W3 for the other one |
 | 5.5 | `integration/academics/class-subjects`: refuses a subject of the same semester, and shows W3 for the other one |
-| 5.6 | `integration/academics/class-subjects`: uses an existing offering, also of a class of another study year |
-| 5.7 | `integration/academics/pages-classes`: offer the offerings with their classes and teachers, and no stopped subject |
+| 5.6 | `integration/academics/class-subjects`: uses an existing offering, also of a class of another study year; `unit/components/offering-choice`: a subject for a class starts as a new offering, whatever admin changes before; a new class shares nothing by itself, also after another academic year |
+| 5.7 | `integration/academics/pages-classes`: offer the offerings with their classes and teachers, and no stopped subject; `unit/components/offering-choice`: the note stands there only when an offering could be shared |
 | 5.8 | `integration/academics/class-subjects`: uses an existing offering, also of a class of another study year |
 | 5.9 | `integration/academics/transfer`: moves, ends, links and starts subjects, with one action and one audit entry; `integration/academics/single-subjects`: W1, W4, W8, W9 and W18 together, saved with the entry |
 | 5.10 | `integration/academics/classes`: refuses an offering of another academic year, semester or subject |

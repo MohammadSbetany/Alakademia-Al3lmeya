@@ -13,7 +13,7 @@ A test (`tests/unit/config/user-guides.test.ts`) checks that every name between 
 
 These are no faults, but they surprise. The admin guide explains each one.
 
-- A new class shares a subject without asking: if another class already has the subject in that semester, the site chooses «مقرر موجود». A class that studies alone needs «مقرر جديد».
+- Two classes share a subject only when admin chooses «مقرر موجود». The site always starts with «مقرر جديد».
 - «إصدار العلامات» on the main page first shows only offerings with students who are ready. The others appear after switching off «جاهزة للإصدار».
 - If admin records the result of a year by hand, the site never moves this student: admin chooses the class.
 - Practice exams use the whole bank, so they can show a question of a coming exam with its answer. The admin and teacher guides say: add a new question shortly before the exam. The student guide does not mention it.

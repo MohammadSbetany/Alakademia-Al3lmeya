@@ -155,7 +155,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 - [x] 18. Build the class page with its subjects
   - Subjects by semester, adding and removing a subject, the next class. Task 25 adds the students.
   - Files: `src/app/admin/classes/[id]/page.tsx`, `src/app/admin/classes/[id]/subjects/add/page.tsx`, `src/components/academics/ClassSubjects.tsx`, `src/components/academics/AddSubjectForm.tsx`, `src/components/academics/NextClassForm.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-classes.test.ts`
-  - Tests: existing offerings with their classes and teachers are shown before a new one; students with fewer than 3 subjects are selected; only fitting classes are offered as the next class
+  - Tests: a new offering is selected first, and existing ones are shown with their classes, teachers and a note; students with fewer than 3 subjects are selected; only fitting classes are offered as the next class
   - _Requirements: 5.6, 5.7, 5.11, 15.3, 18.3_
 
 - [x] 19. Build the offering page with its teachers

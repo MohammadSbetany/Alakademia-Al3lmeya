@@ -1284,10 +1284,10 @@ waitingReasons(state, nextClass): WaitingReason[]                   // 15.2. A n
 | `/admin/academic-years/[id]` | Edit dates, notes of 2.13 and 2.14, link to its classes |
 | `/admin/subjects` | List, add, rename, stop, make available again |
 | `/admin/classes?year=&studyYear=&page=` | Classes, 20 per page. Default: the year that contains today, else the next one, else the latest |
-| `/admin/classes/create` | Name, years, subjects for each semester with new or existing offering |
+| `/admin/classes/create` | Name, years, subjects for each semester with a new offering (selected first) or an existing one |
 | `/admin/classes/[id]?page=` | Subjects by semester with teachers, students, next class |
 | `/admin/classes/[id]/edit` | Name, study year, academic year |
-| `/admin/classes/[id]/subjects/add?subject=&semester=` | Existing offerings with classes and teachers, students to enroll |
+| `/admin/classes/[id]/subjects/add?subject=&semester=` | A new offering (selected first), existing offerings with classes and teachers, students to enroll |
 | `/admin/classes/[id]/students/add?page=` | Student picker, subjects, start date |
 | `/admin/classes/[id]/results?page=` | Select students, record one result, left-out subjects beside each name |
 | `/admin/offerings/[id]?page=` | Subject, semester, classes, open and ended assignments, students with class |
@@ -1599,6 +1599,7 @@ export const academicsMessages = {
       addStudents: 'إضافة طلاب', addSubject: 'إضافة مادة', replaceSubject: 'استبدال المادة',
       assignTeacher: 'إسناد معلم', recordResult: 'تسجيل نتيجة السنة', chooseResultFirst: 'سجّل نتيجة السنة أولًا',
       newOffering: 'مقرر جديد', existingOffering: 'مقرر موجود', takeOut: 'إزالة من القائمة',
+      sharedOfferingNote: 'لهذه المادة مقرر آخر في الفصل نفسه. اختر «مقرر موجود» فقط إذا كان الصفان سيدرسان معًا، لأن المعلم والمحاضرات والامتحانات ستكون مشتركة',
       startDate: 'تاريخ البداية', endDate: 'تاريخ النهاية', transferDate: 'تاريخ النقل', reason: 'السبب',
       countedYear: 'السنة المحتسبة', selected: 'المختارون: {count}',
       searchStudent: 'ابحث بالاسم أو رقم الهاتف', showInactive: 'إظهار الحسابات غير النشطة',
