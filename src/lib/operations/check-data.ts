@@ -12,6 +12,7 @@ export type DataLine = BrokenRows & { name: string }
 export function checkData(show: (line: DataLine) => void): Promise<void> {
   return db.$transaction(async (tx) => {
     await tx.$executeRaw`SET TRANSACTION READ ONLY`
+    await tx.$executeRaw`SET LOCAL statement_timeout = 0` // The site stops a query much earlier
     show({ name: 'All rules of the database are there and switched on', ...(await findMissingRules(tx)) })
     for (const rule of DATA_RULES) show({ name: rule.name, ...(await findBroken(tx, rule)) })
   }, { isolationLevel: 'RepeatableRead', timeout: MAX_MS })

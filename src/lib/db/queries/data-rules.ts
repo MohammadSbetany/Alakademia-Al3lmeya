@@ -256,8 +256,8 @@ export const DATA_RULES: DataRule[] = [
   {
     name: 'Every attempt is in the audit log',
     broken: Prisma.sql`
-      SELECT a.id FROM exam_attempts a WHERE a.id::text NOT IN (
-        SELECT details->>'attemptId' FROM audit_logs WHERE action = 'exam_attempt_started' AND details->>'attemptId' IS NOT NULL)`,
+      SELECT a.id FROM exam_attempts a WHERE NOT EXISTS (
+        SELECT 1 FROM audit_logs l WHERE l.action = 'exam_attempt_started' AND l.details->>'attemptId' = a.id::text)`,
   },
   {
     name: 'The questions of an attempt are of its exam',
