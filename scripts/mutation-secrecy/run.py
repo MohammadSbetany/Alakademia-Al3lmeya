@@ -17,9 +17,9 @@ def sh(*args):
     return subprocess.run(args, capture_output=True, text=True)
 
 def load_ok():
-    for _ in range(10):
+    for _ in range(3):
         if os.getloadavg()[0] < 25: return
-        time.sleep(30)
+        time.sleep(25)
 
 def run(args):
     load_ok()
