@@ -68,7 +68,12 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
         <BookButtons book={bookOf(offering.subject, offering.year)} />
         {/* 2.3: the bank of the subject */}
         <div className="flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href={`/teacher/question-bank/${offering.subjectId}`} variant="secondary">
+          <ButtonLink
+            href={`/teacher/question-bank/${offering.subjectId}`}
+            variant="secondary"
+            // The header of a computer has a link with the same words, to all banks
+            label={`${messages.questionBank.title}: ${offering.subject}`}
+          >
             {messages.questionBank.title}
           </ButtonLink>
           <ButtonLink href={`/teacher/offerings/${offering.id}/activities`} variant="secondary">
