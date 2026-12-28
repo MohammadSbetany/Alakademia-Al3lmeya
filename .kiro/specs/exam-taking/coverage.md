@@ -2,7 +2,7 @@
 
 Checked on 2026-12-27 by reading the code and the test of every criterion (task 30). Requirements: [requirements.md](requirements.md). The two criteria without proof are about the speed on the real server: task 26 measured both on one computer, and the owner measures them again on the hosting (`docs/deployment.md`).
 
-149 criteria, 147 proved by a test, 2 not proved.
+150 criteria, 148 proved by a test, 2 not proved.
 
 A name with `>` is "group > test". `%s` stands for the rows of a table in the test, and a group alone stands for all its tests.
 
@@ -71,6 +71,7 @@ A name with `>` is "group > test". `%s` stands for the rows of a table in the te
 | 7.6 | `tests/unit/exam-taking/attempt-client.test.ts`: "the time > at 0: no more choices, and the rest goes out at once, also beside a running request"; "the time > at 0 without a connection: keeps the choices until the server has counted them", `tests/e2e/exam-taking.spec.ts`: "the time ends without a connection" |
 | 7.7 | `tests/unit/exam-taking/attempt-client.test.ts`: "the end > found while opening: asks first how many kept choices did not arrive"; "the end > is asked later on the exam page, and the device forgets only after an answer", `tests/unit/components/exam-screen.test.tsx`: "EndedHere > shows the end, and what this device could not send", `tests/e2e/exam-taking.spec.ts`: "the time ends without a connection" |
 | 7.8 | `tests/integration/exam-taking/exam-page.test.ts`: "the exam page > continues a running attempt, and shows how the last one ended", `tests/integration/exam-taking/save.test.ts`: "saving > writes no audit entry, and no points in the answer", `tests/integration/exam-taking/secrecy.test.ts`: "a right and a wrong choice get the same answer, also at the submission (13.3)" |
+| 7.9 | `tests/unit/exams/rules.test.ts`: "resultsFrom (exam-taking 7.9) > %s", `tests/integration/exam-taking/exam-page.test.ts`: "the exam page > says when the result comes, and nothing about a makeup exam or a request of another student (7.9)", `tests/unit/components/exam-screen.test.tsx`: "the exam screen > submits after the confirmation, and shows only that it arrived" |
 | 8.1 | `tests/unit/exam-taking/attempt-client.test.ts`: "saving > asks for changes every 45 seconds, and only sends the mark that it has" |
 | 8.2 | `tests/integration/exam-taking/save.test.ts`: "a change of the content (8.1 to 8.5) > reaches the page with the next answer, and a new correct answer never does", `tests/unit/components/exam-screen.test.tsx`: "the exam screen > shows a correction at its question, and other changes above it, without moving the focus" |
 | 8.3 | `tests/unit/exam-taking/attempt-client.test.ts`: "changes of admin > a removed question: its choice is not called saved, and is sent when it returns", `tests/integration/exam-taking/save.test.ts`: "a change of the content (8.1 to 8.5) > reaches the page with the next answer, and a new correct answer never does", `tests/unit/components/question-pager.test.tsx`: "QuestionPager > shows the question in the place of a removed one, and gives it the lost focus" |

@@ -224,17 +224,19 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 7.2 WHEN questions have no answer, THE dialog SHALL also show "أسئلة بلا إجابة. عددها: [count]" with a link to the first of them, and still allow the submission, also without any answer
 
-7.3 WHEN the student confirms before the deadline, THE system SHALL save the choices on the device and end the attempt in one change, and then show "تم إرسال الإجابات" with the time of the submission and "تظهر النتيجة بعد انتهاء الامتحان لجميع الطلاب."
+7.3 WHEN the student confirms before the deadline, THE system SHALL save the choices on the device and end the attempt in one change, and then show "تم إرسال الإجابات" with the time of the submission and the text of 7.9
 
 7.4 WHEN the submission gets no answer within 20 seconds, THE page SHALL show "تعذّر الإرسال. تحقق من الاتصال وحاول مرة أخرى", keep the exam open and the time running, and never show "تم إرسال الإجابات"
 
 7.5 WHEN a submission is sent twice, THE system SHALL keep the first one and show the same confirmation; a save request that arrives after the submission SHALL change nothing
 
-7.6 WHEN the remaining time reaches 0, THE page SHALL accept no more choices, send the choices on the device at once, and show "انتهى وقت الامتحان. تُحتسب الإجابات التي حُفظت في الموقع قبل نهايته."
+7.6 WHEN the remaining time reaches 0, THE page SHALL accept no more choices, send the choices on the device at once, and show "انتهى وقت الامتحان. تُحتسب الإجابات التي حُفظت في الموقع قبل نهايته.", and the text of 7.9 when the server has confirmed the end
 
 7.7 WHEN choices on the device did not arrive before the deadline, THE page SHALL add to 7.6 "إجابات لم تصل قبل نهاية الوقت ولن تُحتسب. عددها: [count]" when it knows this, also when the student opens the exam later on this device
 
 7.8 AFTER an attempt has ended and UNTIL the results are visible, THE system SHALL show the student only the exam page with 7.3 or 7.6, and no question, chosen answer, number of answers or points
+
+7.9 UNTIL the results are visible, THE system SHALL show after the end of an attempt "تظهر النتيجة في [date]، [time]، أو بعد ذلك." with the first moment at which this student can see them: the end of the exam, for an exam with a percentage plus 24 hours, or the end of the own makeup exam if it is later; after the release (QE 12.1) only the end of the own makeup exam. WHEN this moment has passed and the results still wait, it SHALL show "لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها." THE texts SHALL NOT say or show that the results wait for a makeup exam or a request of another student
 
 ### Requirement 8: Changes during an Attempt
 

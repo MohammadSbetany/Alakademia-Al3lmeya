@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** approved, 2026-12-27. Requirements: [requirements.md](requirements.md) (149 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [lectures-attendance](../lectures-attendance/design.md) (LA) and [question-bank-exams](../question-bank-exams/design.md) (QE).
+**Status:** approved, 2026-12-27. Requirements: [requirements.md](requirements.md) (150 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [lectures-attendance](../lectures-attendance/design.md) (LA) and [question-bank-exams](../question-bank-exams/design.md) (QE).
 
 Numbers such as 6.7 are criteria of the requirements. "§5" is a section of this document, "QE §6" one of that design. GR, RP and PE are `grades`, `results-publishing` and `practice-exams`. Code blocks come from the prototype, where they were type-checked and run on PostgreSQL 16.16 with Prisma 7.10.1 and Next.js 16.5.3. It was deleted with task 31; Git keeps it. §14 says what was tested and what was not.
 
@@ -562,6 +562,7 @@ requireRole(user, ['STUDENT'])
 - The remaining time is a `timer` without announcements. Only the three texts of 15.4 are announced, and stay on the screen for 30 seconds beside the save state. The save state is announced only when the connection is lost or returns (15.3).
 - What admin removed, added or changed about the time stays on the screen until the student presses "فهمت".
 - `Message` takes the focus when the exam ends or stops, because the question with the focus is gone. This is the only move of the focus by the page.
+- `resultsFrom()` in `src/lib/exams/rules.ts` gives the moment of 7.9. It looks only at the exam and the own period, never at the moment of `examReleases()`: that one contains the makeup exams of other students, so its date would show that somebody has one. "أو بعد ذلك" keeps the text true when the release waits for others. The exam screen gets the moment with its page, so after a change of the end in the meantime only the exam page has the new one.
 - `StartExam` shows the button at the start time by a timer of the page and refreshes the data (2.6). The server checks the start anyway.
 - `useLeaveGuard` of LA asks before leaving while choices are only on the device (4.9).
 - `QuestionText` of QE shows the questions (4.8). Its font for Quran signs is loaded when the questions arrive, so it is there without a connection.
@@ -613,7 +614,8 @@ export const examTakingMessages = {
     otherPage: 'فُتح الامتحان في صفحة أخرى', continueHere: 'المتابعة هنا',
     submit: 'إرسال الإجابات', confirmSubmit: 'هل تريد إرسال الإجابات؟ لن تستطيع تغييرها بعد الإرسال.',
     missing: 'أسئلة بلا إجابة. عددها: {count}',
-    submitted: 'تم إرسال الإجابات', resultLater: 'تظهر النتيجة بعد انتهاء الامتحان لجميع الطلاب.',
+    submitted: 'تم إرسال الإجابات', resultFrom: 'تظهر النتيجة في {date}، {time}، أو بعد ذلك.',
+    resultLater: 'لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها.',
     submitFailed: 'تعذّر الإرسال. تحقق من الاتصال وحاول مرة أخرى',
     timeOver: 'انتهى وقت الامتحان. تُحتسب الإجابات التي حُفظت في الموقع قبل نهايته.',
     lost: 'إجابات لم تصل قبل نهاية الوقت ولن تُحتسب. عددها: {count}',
@@ -736,7 +738,7 @@ The points above about Safari and Firefox, the back button and a new version are
 | 4 | 4.1 → 4.1; 4.2 → 10; 4.3 → 10, 17; 4.4 to 4.5 → 10; 4.6 to 4.7 → 1; 4.8 to 4.9 → 10; 4.10 → 14 |
 | 5 | 5.1 → 4.5; 5.2 → 4.3; 5.3 → 4.5; 5.4 to 5.6 → 4.3; 5.7 → 14; 5.8 → 1, 4.5 |
 | 6 | 6.1 to 6.4 → 4.5; 6.5 → 4.1, 4.5; 6.6 to 6.7 → 4.3; 6.8 → 4.5, 7; 6.9 → 10; 6.10 → 4.5 |
-| 7 | 7.1 to 7.2 → 10; 7.3 → 4.3; 7.4 → 4.5; 7.5 → 4.3; 7.6 to 7.7 → 4.5; 7.8 → 6 |
+| 7 | 7.1 to 7.2 → 10; 7.3 → 4.3; 7.4 → 4.5; 7.5 → 4.3; 7.6 to 7.7 → 4.5; 7.8 → 6; 7.9 → 10 |
 | 8 | 8.1 → 1, 4.5; 8.2 to 8.4 → 1, 4.1; 8.5 → 6; 8.6 → 4.4, 4.5; 8.7 → 4.3; 8.8 → 3; 8.9 → 3, 4.3; 8.10 → 1, 5 |
 | 9 | 9.1 → 2.2, 5; 9.2 → 3, 4.4; 9.3 → 4.2; 9.4 → 8; 9.5 → 4.4; 9.6 → 2.2, 8; 9.7 → 1, 4.2 |
 | 10 | 10.1 to 10.6 → 8; 10.7 → 4.2, 8; 10.8 → 3; 10.9 → 8, 14 |

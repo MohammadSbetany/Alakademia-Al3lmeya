@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import ExamPage, { metadata } from '@/app/exams/[id]/page'
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
-import { fillText, formatDateTime, messages } from '@/lib/i18n'
+import { fillText, formatDate, formatDateTime, formatTime, messages } from '@/lib/i18n'
 import { newExam, newMakeup, newRequest, publish, published, school, type School } from '../exams/world'
 import { logIn } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
@@ -44,6 +44,9 @@ async function exam(data: Prisma.ExamUncheckedUpdateInput = {}, id?: string) {
   await publish(examId, { startsAt: at(-1), endsAt: at(2), ...data })
   return examId
 }
+
+/** 7.9 */
+const resultFrom = (moment: Date) => fillText(t.resultFrom, { date: formatDate(moment), time: formatTime(moment) })
 
 describe('the exam page', () => {
   it('shows the data, the rules and the button', async () => {
@@ -100,9 +103,35 @@ describe('the exam page', () => {
 
     await submitted(attemptId, at(-0.1))
     const { html } = await open(ali, id)
-    expect(html).toContain(t.resultLater)
+    expect(html).toContain(resultFrom(at(2))) // A demo exam
     expect(html).not.toContain(t.start)
     expect(html).not.toContain(t.resume)
+  })
+
+  it('says when the result comes, and nothing about a makeup exam or a request of another student (7.9)', async () => {
+    const x = await school(3)
+    const [mine, other, third] = x.students
+    const id = await exam({ startsAt: at(-5), endsAt: at(-2) }, x.midterm)
+    await submitted(await newAttempt(id, mine, { startedAt: at(-5), endsAt: at(-4) }), at(-4.5))
+    const before = await open(mine, id)
+    expect(before.html).toContain(resultFrom(at(22)))
+    await newMakeup(x, other, at(48), at(50), { examId: id })
+    await newRequest(x, third, id)
+    const after = await open(mine, id)
+    expect(after.html).toBe(before.html)
+    expect(after.data).not.toContain(at(50).toISOString())
+
+    // The 24 hours are over, and the exam still waits for the others
+    await publish(id, { startsAt: at(-30), endsAt: at(-25) })
+    const late = await open(mine, id)
+    expect(late.html).toContain(t.resultLater)
+    expect(late.html).not.toContain(resultFrom(at(-1)))
+    expect(late.html + late.data).not.toContain(at(50).toISOString())
+    expect(late.html).not.toContain(formatDate(at(50)))
+    // The own makeup exam, submitted before its end
+    const makeupId = await newMakeup(x, mine, at(-1), at(5), { examId: id })
+    await submitted(await newAttempt(id, mine, { makeupId, startedAt: at(-1), endsAt: at(0.5) }), at(-0.5))
+    expect((await open(mine, id)).html).toContain(resultFrom(at(5)))
   })
 
   it('offers a makeup exam in its own period', async () => {
