@@ -69,9 +69,9 @@ if (notReady > 0) warnings
 =>
 if (notReady > 1) warnings
 @@ ops-w48 | src/lib/grades/operations.ts | grades/release @ops
-if (p.exam && !p.exam.released) warnings
+if (!p.exam || p.exam.released) continue
 =>
-if (p.exam && !p.exam.published) warnings
+if (!p.exam || p.exam.published) continue
 @@ ops-w48-zero | src/lib/grades/operations.ts | grades/release @ops
 const parts = partsOf(o).filter((p) => compare(p.percentage, ZERO) > 0)
 =>
@@ -207,40 +207,41 @@ if (result === null && recitedOn > c.today) return
 @@ rec-old-hizb | src/lib/grades/recitations.ts | grades/recitations grades/pages-recitations grades/review
     if (!same(numbers, input.hizb)) return fail('academics.staleData')
 =>
-@@ auto-byhand | src/lib/grades/automatic.ts | @auto
-  if ((await resultsByHand(tx, [s.id])).has(old.id)) return { reason: 'BY_HAND' }
+@@ auto-byhand | src/lib/grades/automatic.ts | grades/automatic-moves grades/automatic-results @auto
+[s.id, byHand.has(old.id) ? { reason: 'BY_HAND' } : planMove(
 =>
-@@ auto-taken | src/lib/grades/automatic.ts | @auto
+[s.id, planMove(
+@@ auto-taken | src/lib/grades/automatic.ts | grades/automatic-moves grades/automatic-results @auto
   if (offerings.some((o) => taken.has(o.subjectId))) return { reason: 'OWN_PLACEMENT' }
 =>
-@@ auto-mistake | src/lib/grades/automatic.ts | @auto
+@@ auto-mistake | src/lib/grades/automatic.ts | grades/automatic-moves grades/automatic-results @auto
   if (s.memberships.some((m) => m.class.id === next.id && m.mistakeActionId)) return { reason: 'MISTAKE' }
 =>
-@@ auto-notfit | src/lib/grades/automatic.ts | @auto
+@@ auto-notfit | src/lib/grades/automatic.ts | grades/automatic-moves grades/automatic-results @auto
 !next || !fitsAsNextClass(old.class, next)
 =>
 !next
-@@ auto-stayed-moves | src/lib/grades/automatic.ts | @auto
-!old || old.result !== 'PASSED' || !waiting
+@@ auto-stayed-moves | src/lib/grades/automatic.ts | grades/automatic-moves grades/automatic-results @auto
+return old?.result === 'PASSED' && waitingStudyYear(s, old)
 =>
-!old || !old.result || !waiting
-@@ auto-removed-subject | src/lib/grades/automatic.ts | @auto
+return old?.result && waitingStudyYear(s, old)
+@@ auto-removed-subject | src/lib/grades/automatic.ts | grades/automatic-moves grades/automatic-results @auto
 next.links.filter((link) => !link.removedAt)
 =>
 next.links.filter((link) => link)
-@@ auto-confirms | src/lib/grades/automatic.ts | @auto
-if (main.state !== 'PASSED') return { success: true, data: false }
+@@ auto-confirms | src/lib/grades/automatic.ts | grades/automatic-moves grades/automatic-results @auto
+return main.state === 'PASSED' ? [{ studentId: s.id, id: main.membership.id }] : []
 =>
-if (main.state === 'NOT_YET') return { success: true, data: false }
-@@ warn-auto-w11 | src/lib/academics/warnings.ts | u:academics @auto
+return main.state !== 'NOT_YET' && 'membership' in main ? [{ studentId: s.id, id: (main as { membership: { id: string } }).membership.id }] : []
+@@ warn-auto-w11 | src/lib/academics/warnings.ts | u:academics grades/automatic-moves grades/automatic-results @auto
 ['W13', 'W24']
 =>
 ['W13', 'W24', 'W11']
-@@ warn-auto-w1 | src/lib/academics/warnings.ts | u:academics @auto
+@@ warn-auto-w1 | src/lib/academics/warnings.ts | u:academics grades/automatic-moves grades/automatic-results @auto
 ['W13', 'W24']
 =>
 ['W13', 'W24', 'W1']
-@@ warn-auto-w24 | src/lib/academics/warnings.ts | u:academics @auto
+@@ warn-auto-w24 | src/lib/academics/warnings.ts | u:academics grades/automatic-moves grades/automatic-results @auto
 ['W13', 'W24']
 =>
 ['W13']
@@ -313,11 +314,11 @@ m.id !== reopenedId && m.class.studyYear === 3
 !m.mistakeActionId && m.id !== reopenedId && m
 =>
 !m.mistakeActionId && m
-@@ rul-next-year | src/lib/academics/rules.ts | u:academics @auto academics/classes
+@@ rul-next-year | src/lib/academics/rules.ts | u:academics grades/automatic-moves grades/automatic-results @auto academics/classes
 next.studyYear === c.studyYear + 1 && next.year.startDate > c.year.startDate
 =>
 next.studyYear >= c.studyYear + 1 && next.year.startDate > c.year.startDate
-@@ rul-next-start | src/lib/academics/rules.ts | u:academics @auto academics/classes
+@@ rul-next-start | src/lib/academics/rules.ts | u:academics grades/automatic-moves grades/automatic-results @auto academics/classes
 next.studyYear === c.studyYear + 1 && next.year.startDate > c.year.startDate
 =>
 next.studyYear === c.studyYear + 1 && next.year.startDate >= c.year.startDate
@@ -344,14 +345,14 @@ return { year: via.studyYear, source: 'LEFT_OUT' }
 today > o.year.semesterEnd[o.semester]
 =>
 today >= o.year.semesterEnd[o.semester]
-@@ rul-wait-year4 | src/lib/academics/main-membership.ts | u:academics @auto
+@@ rul-wait-year4 | src/lib/academics/main-membership.ts | u:academics grades/automatic-moves grades/automatic-results @auto
 return old.class.studyYear < 4 ?
 =>
 return old.class.studyYear < 5 ?
-@@ rul-wait-stayed | src/lib/academics/main-membership.ts | u:academics @auto
+@@ rul-wait-stayed | src/lib/academics/main-membership.ts | u:academics grades/automatic-moves grades/automatic-results @auto
   if (old.result === 'STAYED') return old.class.studyYear
 =>
-@@ rul-w11-dropped | src/lib/academics/main-membership.ts | u:academics @auto
+@@ rul-w11-dropped | src/lib/academics/main-membership.ts | u:academics grades/automatic-moves grades/automatic-results @auto
 if (needsYear3Recitation(student, target.studyYear)) warnings
 =>
 if (needsYear3Recitation(student, 0)) warnings

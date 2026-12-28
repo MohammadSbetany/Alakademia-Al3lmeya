@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process'
 const S = '/private/tmp/claude-501/s/600476015816/scratchpad'
 const [file, out, labs, only] = process.argv.slice(2)
 const alias = {
-  '@ops': 'grades/release grades/admin-grade grades/percentages grades/effects grades/exam-changes grades/waiting-results grades/review grades/review-changes grades/review-final grades/facts grades/views grades/activities'.split(' '),
+  '@ops': 'grades/release grades/admin-grade grades/percentages grades/effects grades/exam-changes grades/review grades/review-changes grades/review-final grades/facts grades/views grades/activities'.split(' '),
   '@auto': 'grades/automatic-results grades/automatic-moves grades/review-changes academics/automatic academics/recitations academics/placement'.split(' '),
   '@acad': 'academics/add-students academics/single-subjects academics/placement academics/transfer academics/recitations academics/year-results academics/class-subjects'.split(' '),
   '@take': 'exam-taking/start exam-taking/save exam-taking/results exam-taking/own-exams exam-taking/secrecy exam-taking/hooks exam-taking/exam-page'.split(' '),
@@ -57,7 +57,9 @@ async function worker(lab) {
     let fails = []
     try {
       if (m.unit.length) fails = await run(lab, 'unit', m.unit)
-      if (!fails.length && m.int.length) fails = await run(lab, 'integration', m.int)
+      const first = [...new Set(m.int)]
+      if (!fails.length && first.length) fails = await run(lab, 'integration', first.slice(0, 2))
+      if (!fails.length && first.length > 2) fails = await run(lab, 'integration', first.slice(2))
     } finally { writeFileSync(target, clean) }
     fails.sort((a, b) => (a.test === '(file)') - (b.test === '(file)')); const f = fails[0], odd = f && /timed out|timeout|ECONN|too many|Transform failed|SyntaxError|syntax error|not defined|42601|42P18|42703/i.test(f.msg)
     appendFileSync(out, JSON.stringify({ id: m.id, caught: !!f, odd: !!odd, s: Math.round((Date.now() - t0) / 1000), ...f }) + '\n')

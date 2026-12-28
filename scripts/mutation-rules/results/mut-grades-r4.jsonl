@@ -1,0 +1,36 @@
+{"id":"w56-as-w48","caught":true,"odd":false,"s":65,"file":"integration/grades/release.test.ts","test":"releaseGrades W56 for a draft, for example of an exam on paper, and W48 again when it is published"}
+{"id":"w56-none","caught":true,"odd":false,"s":121,"file":"integration/grades/release.test.ts","test":"releaseGrades W56 for a draft, for example of an exam on paper, and W48 again when it is published"}
+{"id":"w56-stops","caught":true,"odd":false,"s":55,"file":"integration/grades/release.test.ts","test":"releaseGrades W46 and W48, for several offerings in one action, each with its own warnings (6.1)"}
+{"id":"w47-ready-released","caught":true,"odd":false,"s":85,"file":"integration/grades/release.test.ts","test":"releaseGrades sent twice, or by two admins at once, releases once (15.8)"}
+{"id":"g-group-step","caught":true,"odd":false,"s":530,"file":"integration/grades/automatic-results.test.ts","test":"a failure (10.12) of one student among 52"}
+{"id":"g-group-short","caught":true,"odd":false,"s":266,"file":"integration/grades/automatic-results.test.ts","test":"a failure (10.12) of one student among 52: the group of 50 and the other one of the next group are saved, each with one own audit entry"}
+{"id":"g-no-retry","caught":true,"odd":false,"s":209,"file":"integration/grades/automatic-results.test.ts","test":"a failure (10.12) of one student leaves the release and the others, and the log has only the ID"}
+{"id":"g-group-first","caught":true,"odd":false,"s":230,"file":"integration/grades/automatic-results.test.ts","test":"a failure (10.12) of one student among 52: the group of 50 and the other one of the next group are saved, each with one own audit entry"}
+{"id":"g-one-stops-rest","caught":true,"odd":false,"s":144,"file":"integration/grades/automatic-results.test.ts","test":"a failure (10.12) of one student leaves the release and the others, and the log has only the ID"}
+{"id":"g-refused-saved","caught":true,"odd":false,"s":167,"file":"integration/grades/automatic-results.test.ts","test":"a failure (10.12) an answer that refuses one student of a group stops none of the others"}
+{"id":"g-refused-silent","caught":true,"odd":false,"s":102,"file":"integration/grades/automatic-results.test.ts","test":"a failure (10.12) a stopped change is logged too: admin opened the same class again"}
+{"id":"g-refused-stops-rest","caught":true,"odd":false,"s":116,"file":"integration/grades/automatic-results.test.ts","test":"a failure (10.12) an answer that refuses one student of a group stops none of the others"}
+{"id":"g-piece-step","caught":true,"odd":false,"s":132,"file":"integration/grades/automatic-results.test.ts","test":"a failure (10.12) none at the border of the 200 students that are read at once"}
+{"id":"g-piece-short","caught":true,"odd":false,"s":129,"file":"integration/grades/automatic-results.test.ts","test":"a failure (10.12) none at the border of the 200 students that are read at once"}
+{"id":"g-piece-lost","caught":true,"odd":false,"s":54,"file":"integration/grades/automatic-results.test.ts","test":"a failure (10.12) of one student leaves the release and the others, and the log has only the ID"}
+{"id":"g-singles-only","caught":true,"odd":false,"s":61,"file":"integration/grades/automatic-results.test.ts","test":"the result of single subjects (10.11) is recorded before the end of the semester, changes and is withdrawn with the grade"}
+{"id":"g-missing-state","caught":true,"odd":true,"s":160,"file":"integration/grades/automatic-results.test.ts","test":"the result of single subjects (10.11) is recorded before the end of the semester, changes and is withdrawn with the grade"}
+{"id":"g-same-student-together","caught":true,"odd":true,"s":335,"file":"integration/grades/automatic-moves.test.ts","test":"(file)"}
+{"id":"g-withdraw-first","caught":false,"odd":false,"s":372}
+{"id":"g-wrong-stopped","caught":false,"odd":false,"s":447}
+{"id":"g-place-all-or-none","caught":true,"odd":false,"s":97,"file":"integration/grades/automatic-moves.test.ts","test":"the move after the release (10.2) to study year 3 needs the year 3 recitation, and goes on when it is passed (10.4)"}
+{"id":"g-shown-wrong","caught":false,"odd":false,"s":392}
+{"id":"yr-others-warnings","caught":true,"odd":true,"s":333,"file":"integration/academics/year-results.test.ts","test":"all orders of leaving, result, mistake, withdrawal and undo"}
+{"id":"yr-w-grades","caught":true,"odd":true,"s":309,"file":"integration/academics/year-results.test.ts","test":"all orders of leaving, result, mistake, withdrawal and undo"}
+{"id":"act-released-exact","caught":true,"odd":false,"s":64,"file":"integration/grades/page-queries.test.ts","test":"the form of the activities has every student with the exact saved value, which saveActivities() takes back (4.6, 4.9)"}
+{"id":"rf-released","caught":true,"odd":false,"s":5,"file":"unit/exams/rules.test.ts","test":"resultsFrom (exam-taking 7.9) after the release: at the end of the own makeup exam"}
+{"id":"rf-own-later","caught":true,"odd":false,"s":3,"file":"unit/exams/rules.test.ts","test":"resultsFrom (exam-taking 7.9) at the end of a later own makeup exam"}
+{"id":"rf-uses-own","caught":true,"odd":false,"s":4,"file":"unit/exams/rules.test.ts","test":"resultsFrom (exam-taking 7.9) at the end of a later own makeup exam"}
+{"id":"yr-one-old","caught":true,"odd":false,"s":114,"file":"integration/academics/year-results.test.ts","test":"an old page (20.13) does not replace a result that another admin recorded, for none of the students"}
+{"id":"sv-any-order","caught":true,"odd":false,"s":55,"file":"integration/exam-taking/save.test.ts","test":"the page (4.1, 6.5, 6.7) is the only one that saves and submits"}
+{"id":"at-over-text","caught":true,"odd":false,"s":56,"file":"integration/exam-taking/start.test.ts","test":"a start (2.1 to 2.8) is refused with the text of 2.5, and creates nothing"}
+{"id":"sv-place-only","caught":true,"odd":false,"s":36,"file":"integration/exam-taking/save.test.ts","test":"the page (4.1, 6.5, 6.7) is the only one that saves and submits"}
+{"id":"sv-page-only","caught":true,"odd":false,"s":37,"file":"integration/exam-taking/save.test.ts","test":"saving keeps the last choice in whatever order the requests arrive (5.4, 5.5)"}
+{"id":"sv-same-again","caught":true,"odd":false,"s":71,"file":"integration/exam-taking/save.test.ts","test":"saving keeps the last choice in whatever order the requests arrive (5.4, 5.5)"}
+{"id":"sv-count-equal","caught":true,"odd":false,"s":77,"file":"integration/exam-taking/save.test.ts","test":"the end (3.2, 3.5, 3.6) a submission saves the last choices, and is confirmed again (7.3, 7.5)"}
+{"id":"sv-count-older","caught":true,"odd":false,"s":44,"file":"integration/exam-taking/save.test.ts","test":"the end (3.2, 3.5, 3.6) is exact to the millisecond, by the arrival and not by the wait for the database"}

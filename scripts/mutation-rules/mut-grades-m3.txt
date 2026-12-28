@@ -74,9 +74,9 @@ Math.min(c.now.getTime() + own.durationMinutes * 60_000, own.endsAt.getTime())
 =>
 own.endsAt.getTime()
 @@ at-twice | src/lib/exams/attempts.ts | exam-taking/start @take
-if (own.hereId !== own.runningId) return fail('examTaking.alreadySent')
+if (own.hereId !== own.runningId) {
 =>
-if (!own.hereId) return fail('examTaking.alreadySent')
+if (!own.hereId) {
 @@ at-early | src/lib/exams/attempts.ts | exam-taking/start @take
 if (own.startsAt > input.arrivedAt) {
 =>

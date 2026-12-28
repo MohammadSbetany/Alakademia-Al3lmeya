@@ -58,3 +58,63 @@
 {"id":"own-enrolled","caught":true,"odd":false,"s":104,"file":"integration/exam-taking/own-exams.test.ts","test":"an own exam (1.2) stays after leaving on the day of its end or later, without a new start"}
 {"id":"own-makeup-withdrawn","caught":true,"odd":false,"s":18,"file":"integration/exam-taking/own-exams.test.ts","test":"the state (1.4) waits for the makeup exam of this student only"}
 {"id":"own-joined-later","caught":true,"odd":false,"s":20,"file":"integration/exam-taking/own-exams.test.ts","test":"an own exam (1.2) is every published exam of the offering, from the day the enrollment starts"}
+{"id":"own-second-attempt","caught":true,"odd":false,"s":72,"file":"integration/exam-taking/own-exams.test.ts","test":"the state (1.4) with an attempt: its deadline needs no request"}
+{"id":"own-left-day","caught":true,"odd":false,"s":77,"file":"integration/exam-taking/own-exams.test.ts","test":"an own exam (1.2) stays after leaving on the day of its end or later, without a new start"}
+{"id":"own-utc-day","caught":true,"odd":false,"s":31,"file":"integration/exam-taking/own-exams.test.ts","test":"an own exam (1.2) counts the day in Hebron, not in UTC"}
+{"id":"own-visible","caught":true,"odd":false,"s":32,"file":"integration/exam-taking/own-exams.test.ts","test":"the state (1.4) waits for the makeup exam of this student only"}
+{"id":"own-practice-running","caught":true,"odd":false,"s":58,"file":"integration/exam-taking/own-exams.test.ts","test":"an open exam (10.8) has the later end of a running attempt and a makeup exam, and after the release only these"}
+{"id":"own-practice-submitted","caught":true,"odd":false,"s":68,"file":"integration/exam-taking/own-exams.test.ts","test":"an open exam (10.8) is open in its period, also after the submission"}
+{"id":"own-practice-cancelled","caught":true,"odd":false,"s":60,"file":"integration/exam-taking/own-exams.test.ts","test":"an open exam (10.8) is a cancelled exam only while an attempt is running in it, because a restore would let the student go on"}
+{"id":"own-practice-makeup","caught":true,"odd":false,"s":63,"file":"integration/exam-taking/own-exams.test.ts","test":"an open exam (10.8) has the later end of a running attempt and a makeup exam, and after the release only these"}
+{"id":"own-practice-subject","caught":true,"odd":false,"s":39,"file":"integration/exam-taking/own-exams.test.ts","test":"an open exam (10.8) is open in its period, also after the submission"}
+{"id":"mk-unpublished","caught":true,"odd":false,"s":43,"file":"integration/exams/makeups.test.ts","test":"giveMakeups (11.2 to 11.5) refuses a draft, wrong dates and everyone who is not a student"}
+{"id":"mk-w30","caught":true,"odd":false,"s":38,"file":"integration/exams/makeups.test.ts","test":"giveMakeups (11.2 to 11.5) gives each student an own makeup exam with an own entry"}
+{"id":"mk-w32","caught":true,"odd":false,"s":46,"file":"integration/exams/makeups.test.ts","test":"giveMakeups (11.2 to 11.5) gives each student an own makeup exam with an own entry"}
+{"id":"mk-two","caught":true,"odd":false,"s":56,"file":"integration/exams/makeups.test.ts","test":"giveMakeups (11.2 to 11.5) refuses a student who was never there, or only by mistake, and one whose makeup exam still runs"}
+{"id":"mk-reopen","caught":true,"odd":false,"s":77,"file":"integration/exams/makeups.test.ts","test":"changeMakeup (11.12) does not open an old one again beside a newer one"}
+{"id":"mk-w33","caught":true,"odd":false,"s":91,"file":"integration/exams/makeups.test.ts","test":"giveMakeups (11.2 to 11.5) W33, W34 and W9 under the name of the student, each in the own entry only"}
+{"id":"mk-w34","caught":true,"odd":false,"s":78,"file":"integration/exams/makeups.test.ts","test":"giveMakeups (11.2 to 11.5) W33, W34 and W9 under the name of the student, each in the own entry only"}
+{"id":"op-teacher-percentage","caught":true,"odd":false,"s":62,"file":"integration/exams/settings.test.ts","test":"createExam a teacher creates only demo exams of the own offering, with 0% (7.3)"}
+{"id":"op-demo-0","caught":true,"odd":false,"s":33,"file":"integration/exams/settings.test.ts","test":"createExam two people cannot take the same name at the same time"}
+{"id":"op-publish-past","caught":true,"odd":false,"s":112,"file":"integration/exams/settings.test.ts","test":"publishExam and unpublishExam says what is missing, and refuses an end that has passed (9.6)"}
+{"id":"mk-final-changes","caught":true,"odd":true,"s":251,"file":"integration/grades/waiting-results.test.ts","test":"the list is the same as a search over all students"}
+{"id":"op-publish-missing","caught":true,"odd":false,"s":107,"file":"integration/exams/settings.test.ts","test":"publishExam and unpublishExam says what is missing, and refuses an end that has passed (9.6)"}
+{"id":"op-unpublish-started","caught":true,"odd":false,"s":103,"file":"integration/exams/settings.test.ts","test":"publishExam and unpublishExam no return to a draft after the first start"}
+{"id":"op-unpublish-release","caught":true,"odd":false,"s":89,"file":"integration/exams/settings.test.ts","test":"publishExam and unpublishExam released, returned to a draft, published with new dates: not released (12.1)"}
+{"id":"op-dates-teacher","caught":true,"odd":false,"s":75,"file":"integration/exams/settings.test.ts","test":"updateExam saves what changed, with the old and new values in the entry"}
+{"id":"q-max-200","caught":true,"odd":false,"s":146,"file":"integration/exams/questions.test.ts","test":"addQuestions (8.1, 8.2) at most 200, and each one once, also with requests at the same time (8.11)"}
+{"id":"q-last-question","caught":true,"odd":false,"s":243,"file":"integration/exams/questions.test.ts","test":"removeQuestion (8.8, 10.5) the last question of a published exam stays, also when two are removed at the same time (9.6)"}
+{"id":"op-restore-release","caught":true,"odd":false,"s":595,"file":"integration/exams/access.test.ts","test":"the locks lockBank reads the clock again after the wait"}
+{"id":"q-removed-state","caught":true,"odd":false,"s":176,"file":"integration/exams/questions.test.ts","test":"removeQuestion (8.8, 10.5) before the first start it is dropped, and added again in the same row at the end"}
+{"id":"cor-other-exams","caught":true,"odd":false,"s":171,"file":"integration/exams/corrections.test.ts","test":"correctQuestion after the first start (10.4) only in this exam, or also in the bank"}
+{"id":"cor-w35","caught":true,"odd":false,"s":166,"file":"integration/exams/questions.test.ts","test":"addQuestions (8.1, 8.2) adds them in their order with 1 point and the version of the bank, which does not change"}
+{"id":"cor-w28","caught":true,"odd":false,"s":153,"file":"integration/exams/corrections.test.ts","test":"addNewQuestion (8.5) adds it to the bank and to the exam, once for two requests"}
+{"id":"rnd-hidden","caught":true,"odd":false,"s":377,"file":"integration/question-bank/queries.test.ts","test":"random questions for an exam (8.2 to 8.4) leave out hidden ones, those of the exam, and by default those of the same offering"}
+{"id":"rnd-used","caught":true,"odd":false,"s":145,"file":"integration/question-bank/queries.test.ts","test":"random questions for an exam (8.2 to 8.4) leave out hidden ones, those of the exam, and by default those of the same offering"}
+{"id":"rnd-order","caught":true,"odd":false,"s":158,"file":"integration/question-bank/queries.test.ts","test":"random questions for an exam (8.2 to 8.4) come in an order that does not tell the difficulty: it is the order in the exam (12.5)"}
+{"id":"rnd-notrandom","caught":true,"odd":false,"s":47,"file":"integration/question-bank/queries.test.ts","test":"random questions for an exam (8.2 to 8.4) are not always the same"}
+{"id":"rnd-count","caught":true,"odd":false,"s":57,"file":"integration/question-bank/queries.test.ts","test":"random questions for an exam (8.2 to 8.4) leave out hidden ones, those of the exam, and by default those of the same offering"}
+{"id":"pr-limit-default","caught":true,"odd":false,"s":4,"file":"unit/config/operations.test.ts","test":"files with secrets or personal data Git does not take .env"}
+{"id":"pr-limit-border","caught":true,"odd":false,"s":66,"file":"integration/practice/create.test.ts","test":"the limit of a day (1.8 to 1.10) counts every created one until the end of the day in Hebron"}
+{"id":"pr-min","caught":true,"odd":false,"s":63,"file":"integration/practice/create.test.ts","test":"the questions (1.5 to 1.7) are asked for when there are fewer, and refused below 5"}
+{"id":"pr-min-border","caught":true,"odd":false,"s":85,"file":"integration/practice/create.test.ts","test":"the questions (1.5 to 1.7) are random ones of the subject that are not hidden, in their present version, also those of exams"}
+{"id":"pr-max","caught":true,"odd":false,"s":140,"file":"integration/practice/route.test.ts","test":"the answers route refuses place 31"}
+{"id":"pr-day-border","caught":true,"odd":false,"s":2,"file":"unit/practice/rules.test.ts","test":"the time is over exactly 24 hours later, not a millisecond before (3.6, 4.3)"}
+{"id":"pr-fewer","caught":true,"odd":false,"s":52,"file":"integration/practice/create.test.ts","test":"the questions (1.5 to 1.7) are asked for when there are fewer, and refused below 5"}
+{"id":"pr-create-open","caught":true,"odd":false,"s":79,"file":"integration/practice/create.test.ts","test":"an exam that starts while the request waits decides (2.5, 7.8)"}
+{"id":"pr-create-subject","caught":true,"odd":false,"s":86,"file":"integration/practice/create.test.ts","test":"the limit of a day (1.8 to 1.10) is never passed by requests at the same moment"}
+{"id":"pr-demo-closes","caught":true,"odd":false,"s":36,"file":"integration/practice/state.test.ts","test":"the exams that close practice (Requirement 2) are not demo exams, drafts and cancelled ones, and the latest end comes first"}
+{"id":"pr-state-closed","caught":true,"odd":false,"s":24,"file":"integration/practice/state.test.ts","test":"practiceState is open for 24 hours, and the details are open for 24 hours after the submission"}
+{"id":"pr-state-submitted-open","caught":true,"odd":false,"s":76,"file":"integration/practice/state.test.ts","test":"practiceState is open for 24 hours, and the details are open for 24 hours after the submission"}
+{"id":"pr-details-24","caught":true,"odd":false,"s":115,"file":"integration/practice/state.test.ts","test":"practiceState is open for 24 hours, and the details are open for 24 hours after the submission"}
+{"id":"pr-over","caught":true,"odd":false,"s":89,"file":"integration/practice/state.test.ts","test":"practiceState is open for 24 hours, and the details are open for 24 hours after the submission"}
+{"id":"pr-replace","caught":true,"odd":true,"s":490,"file":"integration/practice/create.test.ts","test":"(file)"}
+{"id":"pr-list-score","caught":true,"odd":false,"s":412,"file":"integration/practice/pages.test.ts","test":"the page of the practice exams has the unfinished one, the subjects and the scores, and no score while an exam is open"}
+{"id":"pr-replaced","caught":true,"odd":true,"s":422,"file":"integration/practice/answer.test.ts","test":"(file)"}
+{"id":"pr-limit-subject","caught":true,"odd":false,"s":139,"file":"integration/practice/create.test.ts","test":"one unfinished practice exam in a subject (1.11) asks first, and ends the old one after the confirmation"}
+{"id":"pr-hidden","caught":true,"odd":false,"s":394,"file":"integration/practice/secrecy.test.ts","test":"nothing says that a question is in an exam or hidden (4.4, 7.6) when one is hidden: only new practice exams have it no more, whatever the exams have"}
+{"id":"pr-result-early","caught":true,"odd":false,"s":112,"file":"integration/practice/answer.test.ts","test":"submitting counts one point for each right answer, and none without an answer (3.4, 4.1)"}
+{"id":"pr-random","caught":true,"odd":false,"s":516,"file":"integration/practice/route.test.ts","test":"(file)"}
+{"id":"pr-result-old","caught":true,"odd":false,"s":174,"file":"integration/practice/answer.test.ts","test":"the result and the list (Requirement 4) show the questions for 24 hours, and then only the score (4.3, 4.5)"}
+{"id":"pr-submit-over","caught":true,"odd":false,"s":107,"file":"integration/practice/answer.test.ts","test":"answering (Requirement 3) saves nothing when one place does not exist"}
+{"id":"pr-submit-twice","caught":true,"odd":false,"s":73,"file":"integration/practice/route.test.ts","test":"the answers route saves and submits, and the answer has only the state and is never kept"}

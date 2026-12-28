@@ -1,0 +1,79 @@
+@@ eff-w49-self | src/lib/grades/effects.ts | grades/effects grades/release @ops
+seen: !isEnd && saw !== null && saw !== sees
+=>
+seen: !isEnd && saw !== sees
+@@ eff-settle | src/lib/grades/effects.ts | grades/automatic-results grades/effects @ops
+old.final !== grade.final || old.passed !== grade.passed
+=>
+old.final !== grade.final
+@@ eff-endrelease-rows | src/lib/grades/effects.ts | grades/effects grades/exam-changes @ops
+  await rows.endReleases(c.tx, endedIds, by)
+=>
+@@ eff-ready-w49-notcounted | src/lib/grades/effects.ts | grades/effects @ops
+view.parts.filter((p) => p.grade && !p.notCounted)
+=>
+view.parts.filter((p) => p.grade)
+@@ mk-final-changes | src/lib/exams/makeups.ts | exams/makeups grades/exam-changes
+const options = { groups, confirmed: input.confirmed, released: opened.x.released, keepsFinal: true }
+    return withExamEffects<Given>
+=>
+const options = { groups, confirmed: input.confirmed, released: opened.x.released }
+    return withExamEffects<Given>
+@@ sub-pass-border | src/lib/grades/subject.ts | u:grades
+whole(e.offering.passMark)) >= 0
+=>
+whole(e.offering.passMark)) > 0
+@@ sub-final-unreleased | src/lib/grades/subject.ts | u:grades
+complete && e.releasedAt !== null && !e.endedOn
+=>
+complete && !e.endedOn
+@@ sub-shown-sign | src/lib/grades/subject.ts | u:grades grades/secrecy @ops
+return without?.shown ? without : null
+=>
+return null
+@@ sub-same-total | src/lib/grades/subject.ts | u:grades @ops
+equal(a.points, b.points) && equal(a.total, b.total)
+=>
+equal(a.points, b.points)
+@@ avg-fraction-len | src/lib/grades/fraction.ts | u:grades
+over(sum(all), whole(all.length))
+=>
+over(sum(all), whole(3))
+@@ auto-removed-subject | src/lib/grades/automatic.ts | grades/automatic-moves
+next.links.filter((link) => !link.removedAt)
+=>
+next.links.filter((link) => link)
+@@ g-withdraw-first | src/lib/grades/automatic.ts | grades/automatic-results
+for (const membership of memberships) {
+=>
+for (const membership of memberships.slice(0, 1)) {
+@@ g-missing-state | src/lib/grades/automatic.ts | grades/automatic-results grades/automatic-moves
+    if (states.size < studentIds.length) return fail('academics.staleData')
+=>
+    studentIds = studentIds.filter((id) => states.has(id))
+@@ ops-w48-zero | src/lib/grades/operations.ts | grades/release
+const parts = partsOf(o).filter((p) => compare(p.percentage, ZERO) > 0)
+=>
+const parts = partsOf(o)
+@@ pl-clash-first | src/lib/academics/main-membership.ts | academics/automatic grades/automatic-moves lectures/clashes-operations academics/placement
+...clashes[i]])
+=>
+...clashes[0]])
+@@ pl-own-warnings | src/lib/academics/main-membership.ts | academics/automatic grades/automatic-moves lectures/clashes-operations academics/placement
+...warningsFor(p.groups, student.id), ...clashes[i]
+=>
+...clashes[i]
+@@ yr-others-warnings | src/lib/academics/year-results.ts | academics/year-results
+old: m.result, new: result,
+        warnings: warningsFor(groups, student.id),
+=>
+old: m.result, new: result,
+        warnings: groups.flatMap((g) => warningsFor(groups, g.student!.id)),
+@@ yr-w-grades | src/lib/academics/year-results.ts | grades/lists
+...(more?.[i] ?? [])
+=>
+...(more?.[0] ?? [])
+@@ g-shown-wrong | src/lib/grades/automatic.ts | grades/automatic-moves
+if (warnings) stopped.set(ready[i].id,
+=>
+if (warnings) stopped.set(ready[0].id,

@@ -178,6 +178,17 @@ describe('without a move the result stays, with the reason (10.3)', () => {
     expect(logUnexpectedError).not.toHaveBeenCalled()
   })
 
+  it('of several students at once: each one waits with the own warnings', async () => {
+    const { s } = await twoClasses({ students: 2, studyYear: 2 })
+    const [open, inactive] = s.students
+    await recite(s, inactive.id, 'PASSED', '2027-06-01')
+    await deactivateAccount({ id: s.admin, ipAddress: null }, inactive.id)
+    await releaseOf(s, s.students)
+    const codesOf = (x?: Stopped) => (x?.reason === 'WARNINGS' ? x.warnings.flatMap((g) => g.warnings.map((w) => w.code)) : x)
+    const stopped = await stoppedMoves(db, s.students.map((x) => x.id), DAY)
+    expect([codesOf(stopped.get(open.id)), codesOf(stopped.get(inactive.id))]).toEqual([['W11'], ['W9']])
+  })
+
   it('a failure of the move: the result stays, the log has only the ID, and the waiting list can tell', async () => {
     const { s, next, student } = await twoClasses({ students: 2 })
     const [, other] = s.students
