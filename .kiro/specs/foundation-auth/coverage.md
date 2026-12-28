@@ -5,7 +5,7 @@ The files are in `tests/`, without their ending. `%s`, `%j` and `$...` stand for
 
 Checked with this work: no fault in the code. The texts of 1.3, 2.10 and 20.4 to 20.6 were older than the later specs and are corrected. New tests: 1.1, 1.3 to 1.6, 1.8, 3.7, 5.5, 13.2 (without JavaScript) and 17.11.
 
-Added on 2026-12-28, after this check: 3.8 to 3.13 and 5.10 (181 criteria now), and more in 13.8, 17.4 and 17.15. They describe work of that day that had tests but no criterion. Their rows name these tests; nobody ran them again for this table.
+Added on 2026-12-28, after this check: 3.8 to 3.13 and 5.10 (181 criteria now), and more in 13.8, 17.4 and 17.15. They describe work of that day that had tests but no criterion. Their rows name these tests; nobody ran them again for this table. Then 20.8 to 20.10 (184), with the tests in their rows.
 
 Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the header of the real proxy), 17.11 (real HTTPS). With the owner: tasks 37 and 41 (the own admin account and the phones).
 12.3 is proved for the server and the back button. What another open tab still shows after the logout is not part of this criterion: see 7.8 of books-library and branch `lane/books-final`.

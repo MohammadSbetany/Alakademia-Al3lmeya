@@ -2,6 +2,7 @@ import { waitingCount } from '@/components/academics/WaitingCount'
 import { followUpCount } from '@/components/exams/FollowUpCount'
 import { requestCount } from '@/components/exams/RequestCount'
 import { decisionCount, pendingCount, readyCount } from '@/components/grades/GradeCounts'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { examsPath } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
 import { currentAlarms } from '@/lib/operations'
@@ -23,7 +24,7 @@ export async function AdminNeeds({ adminId }: { adminId: string }) {
   if (open.length > 0) return <TaskList tasks={open} />
   // Not beside the alarm, which AlarmNotice shows above
   if ((await currentAlarms())?.some(({ since }) => since)) return null
-  return <p className="rounded-xl border border-line bg-surface px-4 py-3">{texts.nothing}</p>
+  return <EmptyNote text={texts.nothing} />
 }
 
 /** As high as three rows, so that the cards below hardly move when the numbers come */
