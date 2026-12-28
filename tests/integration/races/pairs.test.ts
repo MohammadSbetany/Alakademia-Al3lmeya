@@ -7,7 +7,9 @@ import { openAttempt, startAttempt } from '@/lib/exams/attempts'
 import { ACTIVITIES, pendingResults } from '@/lib/grades'
 import { releaseGrades } from '@/lib/grades/operations'
 import { setRequiredHizb } from '@/lib/grades/recitations'
-import { codes, insist, saved } from '../academics/world'
+import { deleteOldPreviews, importQuestions, prepareImport } from '@/lib/question-import'
+import { lines, makeDocx, Q } from '../../unit/question-import/make-docx'
+import { codes, insist, saved, subject } from '../academics/world'
 import { openPage, student } from '../exam-taking/world'
 import { asAdmin, enter, factOf, gradeSchool, newMakeup, NOW, parts, sit } from '../grades/world'
 import { duringTheWait, waitingForLocks } from '../setup/locks'
@@ -83,4 +85,18 @@ it('a student starts while admin marks the class as a mistake: the attempt is th
   expect(codes(await open())).toBe('auth.forbidden')
   await saved(insist((confirmed) => undoMembership(asAdmin(s.admin, now), { membershipId, confirmed })))
   expect(codes(await open())).toBe('saved')
+})
+
+it('the cleanup deletes an old preview while admin imports it: the import is saved', async () => {
+  const s = await gradeSchool()
+  const subjectId = await subject('استيراد')
+  const { previewId } = await saved(prepareImport({ id: s.admin }, { subjectId, fileName: 'x.docx', file: await makeDocx(lines(Q)) }, NOW))
+  const nextDay = from(24 * 60 + 1)
+  const answer = await duringTheWait(
+    (tx) => tx.$executeRaw`LOCK TABLE question_imports IN SHARE MODE`,
+    () => importQuestions(asAdmin(s.admin, nextDay), { previewId, changed: [] }),
+    async () => expect(await deleteOldPreviews(nextDay)).toBe(1)
+  )
+  expect(codes(answer)).toBe('saved')
+  expect(await db.question.count({ where: { subjectId } })).toBeGreaterThan(0)
 })

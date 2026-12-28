@@ -50,8 +50,9 @@ export async function findPreviewPlace(tx: Tx, id: string, adminId: string): Pro
   return (await tx.importPreview.findUnique(only)) ?? (await tx.questionImport.findUnique(only))
 }
 
+/** No error when it is gone: the cleanup can delete an old preview during its import, and the import has read it already */
 export async function removePreview(tx: Tx, id: string): Promise<void> {
-  await tx.importPreview.delete({ where: { id }, select: { id: true } })
+  await tx.importPreview.deleteMany({ where: { id } })
 }
 
 export async function removePreviewsBefore(tx: Tx, moment: Date): Promise<number> {
