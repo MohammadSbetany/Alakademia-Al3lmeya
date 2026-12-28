@@ -169,6 +169,12 @@ export async function findNextClassId(tx: Tx, id: string): Promise<string | null
   return (await tx.class.findUnique({ where: { id }, select: { nextClassId: true } }))?.nextClassId
 }
 
+/** By class ID, without the classes that have none */
+export async function findNextClassIds(tx: Tx, ids: string[]): Promise<Map<string, string>> {
+  const rows = await tx.class.findMany({ where: { id: { in: ids }, nextClassId: { not: null } }, select: { id: true, nextClassId: true } })
+  return new Map(rows.map((row) => [row.id, row.nextClassId!]))
+}
+
 export async function saveNextClass(tx: Tx, id: string, nextClassId: string | null): Promise<void> {
   await tx.class.update({ where: { id }, data: { nextClassId } })
 }

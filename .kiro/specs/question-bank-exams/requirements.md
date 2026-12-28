@@ -444,7 +444,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 13.1 THE system SHALL provide an admin page "الامتحانات", linked from the admin dashboard, with the exams of the current semester by default and filters by academic year, semester, class, subject, type and state
 
-13.2 THE page SHALL provide the filter "تحتاج إلى متابعة" with the exams with a percentage that are drafts and have no dates, or whose start is at most 7 days away or has passed, and show their number on the admin dashboard
+13.2 THE page SHALL provide the filter "تحتاج إلى متابعة" with the exams with a percentage that are drafts and have no dates, or whose start is at most 7 days away or has passed, and show their number on the admin dashboard; it SHALL leave out a draft WHILE its offering has students and each of them has a released subject grade (`grades` 6.3), because an exam on paper leaves its draft; an enrollment that ended early or is marked "أُضيف بالخطأ" SHALL NOT count here
 
 13.3 THE system SHALL provide a page "الامتحانات", linked from the teacher dashboard, with the exams of all offerings in which the teacher has an open assignment, and the same filters by subject, type and state
 

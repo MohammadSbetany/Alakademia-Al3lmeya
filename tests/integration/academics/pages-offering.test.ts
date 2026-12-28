@@ -110,6 +110,23 @@ describe('the page of an offering', () => {
     expect(await readTeacherSearch()).toBe('')
   })
 
+  it('says that no other teacher is left, and "no results" only after a search', async () => {
+    const own = await klass(await year(2095), 2, ['سيرة@1'])
+    const everybody = await db.user.findMany({ where: { role: 'TEACHER' }, select: { id: true } })
+    expect(everybody.length).toBeGreaterThan(0)
+    await db.teacherAssignment.createMany({
+      data: everybody.map(({ id }) => ({ offeringId: own.all[0], teacherId: id, startedOn: new Date('2026-01-10'), startedById: admin })),
+    })
+    await logInAs('ADMIN')
+    const empty = await open(own.all[0])
+    expect(empty).toContain(texts.pages.noOtherTeacher)
+    expect(empty).not.toContain(texts.new.nothingFound)
+    await redirectOf(() => searchTeachersAction(searchForm({ search: 'لا أحد' })))
+    const searched = await open(own.all[0])
+    expect(searched).toContain(texts.new.nothingFound)
+    expect(searched).not.toContain(texts.pages.noOtherTeacher)
+  })
+
   it('leads to "not found" for a search with an ID that is none', async () => {
     await logInAs('ADMIN')
     for (const offeringId of ['//evil.example', '']) {

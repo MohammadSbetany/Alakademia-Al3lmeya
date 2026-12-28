@@ -1,8 +1,7 @@
 'use server'
 
 import { z } from 'zod'
-import { fail, type Outcome } from '@/lib/academics/change'
-import { authorizeChange, runAction } from '@/lib/academics/server-context'
+import { authorizeChange, fail, runAction, type Outcome } from '@/lib/academics'
 import { reportQuestion, setReportsClosed } from '@/lib/practice/reports'
 import { MAX_QUESTIONS } from '@/lib/practice/rules'
 

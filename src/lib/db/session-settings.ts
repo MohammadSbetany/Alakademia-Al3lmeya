@@ -12,5 +12,8 @@ export const SESSION_SETTINGS = {
   lock_timeout: String(MAX_WAIT_MS),
   // Prisma ends its own transactions, but not when the server froze in the middle of one
   idle_in_transaction_session_timeout: '15000',
+  // PostgreSQL would compile the large queries of the grades each time, because it expects far more rows than there are.
+  // That takes longer than the queries themselves
+  jit: 'off',
 } as const
 export type SessionSetting = keyof typeof SESSION_SETTINGS

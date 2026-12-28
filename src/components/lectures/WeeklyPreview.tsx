@@ -10,8 +10,7 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { fillText, formatWeekday, getMessage, messages, type MessageKey } from '@/lib/i18n'
-import type { WeeklyPreview as Preview } from '@/lib/lectures'
-import type { Slot, WeeklyTime } from '@/lib/lectures/time'
+import type { Slot, WeeklyPreview as Preview, WeeklyTime } from '@/lib/lectures'
 import { LectureWhen } from './LectureCard'
 
 const texts = messages.lectures

@@ -8,7 +8,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { TextLink } from '@/components/ui/TextLink'
 import { useFocusBack } from '@/components/ui/use-focus-back'
 import { messages } from '@/lib/i18n'
-import type { ContentInput } from '@/lib/question-bank/content'
+import type { ContentInput } from '@/lib/question-bank'
 import { QuestionForm } from './QuestionForm'
 
 type Props = {

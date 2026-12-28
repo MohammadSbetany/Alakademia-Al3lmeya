@@ -6,7 +6,7 @@ import type { View } from './attempt-client'
 
 const t = messages.examTaking, n = messages.examTakingNew
 
-export const offlineText = (waiting: number) => (waiting > 0 ? fillText(t.offline, { count: waiting }) : n.offlineAllSaved)
+const offlineText = (waiting: number) => (waiting > 0 ? fillText(t.offline, { count: waiting }) : n.offlineAllSaved)
 
 /** 4.3: always on the screen, except in a window that is too low for it (15.6). globals.css keeps the focus below it */
 export function ExamBar({ view, children }: { view: View; children: ReactNode }) {

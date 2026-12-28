@@ -6,7 +6,7 @@ import { dayText } from './DateRange'
 const texts = messages.academics
 
 export function StatusLabel({ status }: { status: MembershipControls['status'] }) {
-  return <StatusBadge tone={status === 'CURRENT' ? 'positive' : 'neutral'}>{texts.status[status]}</StatusBadge>
+  return <StatusBadge tone={status === 'CURRENT' || status === 'PASSED' ? 'positive' : 'neutral'}>{texts.status[status]}</StatusBadge>
 }
 
 export function MembershipPeriod({ startedOn, endedOn }: Pick<MembershipControls, 'startedOn' | 'endedOn'>) {

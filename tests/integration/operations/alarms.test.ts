@@ -208,7 +208,7 @@ it('a time in the future is an alarm too: a computer with a wrong clock saved it
 
 describe('the configuration', () => {
   const GOOD = {
-    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', isSuperuser: false, ownsTables: false, changesAuditLog: false,
+    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', jit: 'off', isSuperuser: false, ownsTables: false, changesAuditLog: false,
   }
   const state = vi.mocked(queries.readDatabaseState)
 
@@ -262,7 +262,7 @@ it('a new site without any data: the missing backup is an alarm on the real site
   await ownerDb.siteState.deleteMany()
   uptime.mockReturnValue(5)
   vi.mocked(queries.readDatabaseState).mockResolvedValue({
-    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', isSuperuser: false, ownsTables: false, changesAuditLog: false,
+    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', jit: 'off', isSuperuser: false, ownsTables: false, changesAuditLog: false,
   })
   vi.stubEnv('NODE_ENV', 'production')
   expect(Object.keys(await active())).toEqual(['backup'])

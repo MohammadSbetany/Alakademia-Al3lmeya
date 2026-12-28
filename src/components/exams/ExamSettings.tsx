@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { updateExamAction } from '@/app/actions/exams'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
+import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import { messages } from '@/lib/i18n'
 import { PeriodFields, type Moment } from './PeriodFields'
 
@@ -53,20 +54,16 @@ export function ExamSettings({ examId, saved, datesEditable }: Props) {
   const [form, setForm] = useState<Form>({ base: saved, values: saved })
   const [shown, setShown] = useState(JSON.stringify(saved))
   const [done, setDone] = useState(false)
-  const formRef = useRef<HTMLFormElement>(null)
   const change = useChange<{ examId: string; seen: SettingsValues; wanted: SettingsValues }, null>(updateExamAction, () =>
     setDone(true)
   )
   const { error } = change
+  const formRef = useFocusMistake(error)
 
   if (shown !== JSON.stringify(saved)) {
     setShown(JSON.stringify(saved))
     setForm(rebase(form, saved))
   }
-
-  useEffect(() => {
-    formRef.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus()
-  }, [error])
 
   const { values } = form
   const set = (changed: Partial<SettingsValues>) => {

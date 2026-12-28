@@ -10,7 +10,7 @@ const reached = (day: Day, time: Time, now: Now) => now.day > day || (now.day ==
 export const hasStarted = (s: Slot, now: Now): boolean => reached(s.day, s.start, now)
 export const hasEnded = (s: Slot, now: Now): boolean => reached(s.day, s.end, now)
 /** 6.3, 6.4: the lecture day, not the end of the lecture */
-export const dayHasEnded = (s: Slot, now: Now): boolean => now.day > s.day
+const dayHasEnded = (s: Slot, now: Now): boolean => now.day > s.day
 export const sameSlot = (a: Slot, b: Slot): boolean => a.day === b.day && a.start === b.start && a.end === b.end
 /** 1.3: one that starts when the other one ends is no overlap */
 export const overlap = (a: Slot, b: Slot): boolean => a.day === b.day && a.start < b.end && b.start < a.end

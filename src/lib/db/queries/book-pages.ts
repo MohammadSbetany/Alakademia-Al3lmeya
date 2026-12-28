@@ -1,4 +1,5 @@
 import type { Prisma } from '@/generated/prisma/client'
+import { containing } from './like'
 
 type Tx = Prisma.TransactionClient
 
@@ -13,7 +14,7 @@ export async function findSubjectsWithBooks(
   { search, missingOnly, skip, take }: { search: string; missingOnly: boolean; skip: number; take: number }
 ) {
   const where: Prisma.SubjectWhereInput = {
-    ...(search && { name: { contains: search, mode: 'insensitive' } }),
+    ...(search && { name: containing(search) }),
     ...(missingOnly && { bookEditions: { none: {} } }),
   }
   const total = await tx.subject.count({ where })

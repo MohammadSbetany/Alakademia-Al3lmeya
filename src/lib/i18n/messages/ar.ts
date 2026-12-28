@@ -211,6 +211,7 @@ export const messages = {
     W52: 'سُجّلت نتيجة السنة: {label}. لن تتغير مع هذا التغيير.',
     W53: 'لم تصدر كل علامات الطالب في هذه السنة: {subjects}.',
     W54: 'هذه النتيجة لا توافق علامات الطالب الصادرة.',
+    W56: 'هذا الامتحان مسودة ولم يُنشر في الموقع: {exam}. إذا كان ورقيًا فتابع، وستُحتسب علاماته المحفوظة. اترك المسودة كما هي، لأن إلغاءها يُخرج نسبة الامتحان من العلامة.',
     // Two main classes on the same days (spec 2)
     W55: 'الطالب مسجَّل في صف «{class}» أيضًا من {from} إلى {to}، وسيظهر في كشف حضور الصفين في هذه الأيام.',
   },
@@ -372,7 +373,7 @@ export const messages = {
       change: 'تغيير الموعد', accept: 'قبول الطلب', reject: 'رفض الطلب',
     },
     imports: {
-      title: 'ملفات Word المستوردة', fileName: 'اسم الملف', date: 'تاريخ الاستيراد', admin: 'المدير', count: 'عدد الأسئلة',
+      title: 'ملفات Word المستوردة', date: 'تاريخ الاستيراد', admin: 'المدير', count: 'عدد الأسئلة',
     },
     // The titles are the texts of the buttons
     confirm: {
@@ -539,6 +540,8 @@ export const messages = {
       search: 'بحث',
       showAll: 'عرض الكل',
       chooseTeacher: 'المعلم',
+      noOtherTeacher: 'لا يوجد معلم آخر لإسناده',
+      noTeacherAccounts: 'لا توجد حسابات معلمين',
       addedCount: 'تمت إضافة الطلاب. عددهم: {count}',
       addMore: 'إضافة طلاب آخرين',
       limit: 'الحد الأقصى في المرة الواحدة 100 طالب',
@@ -598,6 +601,7 @@ export const messages = {
       yearResult: 'النتيجة',
       selectPage: 'اختيار كل من في هذه الصفحة',
       resultRequired: 'اختر النتيجة',
+      studentsRequired: 'اختر طالبًا واحدًا على الأقل', // New, for the project owner to review
       withdrawResultText: 'ستُلغى النتيجة، ويعود الطالب كما كان قبلها.',
       noResultStudents: 'لا يوجد طلاب يمكن تسجيل نتيجتهم',
     },
@@ -605,17 +609,19 @@ export const messages = {
     needsOwnPlacement: 'لهذا الطالب مواد درسها من قبل. اختر مواده وحده',
     new: {
       academicYears: 'الأعوام الأكاديمية', subjects: 'المواد', classes: 'الصفوف',
-      academicRecord: 'السجل الأكاديمي', transfer: 'نقل إلى صف آخر', place: 'تسكين في صف',
+      transfer: 'نقل إلى صف آخر', place: 'تسكين في صف',
       addStudents: 'إضافة طلاب', addSubject: 'إضافة مادة', replaceSubject: 'استبدال المادة',
       assignTeacher: 'إسناد معلم', recordResult: 'تسجيل نتيجة السنة', chooseResultFirst: 'سجّل نتيجة السنة أولًا',
       newOffering: 'مقرر جديد', existingOffering: 'مقرر موجود', takeOut: 'إزالة من القائمة',
       startDate: 'تاريخ البداية', endDate: 'تاريخ النهاية', transferDate: 'تاريخ النقل', reason: 'السبب',
       countedYear: 'السنة المحتسبة', selected: 'المختارون: {count}',
-      searchStudent: 'ابحث بالاسم أو رقم الهاتف', showInactive: 'إظهار الحسابات غير النشطة',
-      stays: 'تبقى', moves: 'تنتقل', ends: 'تنتهي', starts: 'جديدة',
+      showInactive: 'إظهار الحسابات غير النشطة',
+      stays: 'تبقى', moves: 'تنتقل', ends: 'تنتهي', continues: 'تستمر في الصف الجديد',
+      continuesNote: 'تنتقل معها علامات الامتحان النصفي والنهائي والأنشطة. ويبقى الحضور وعلامات الامتحانات الإضافية مع الصف السابق.',
       notAdded: 'لم يُضف: {name}', saved: 'تم الحفظ', nothingFound: 'لا توجد نتائج',
       noSubjects: 'لا توجد مواد', noClassesYet: 'لا توجد صفوف', noYears: 'لا توجد أعوام أكاديمية',
       noStudentsInOffering: 'لا يوجد طلاب في هذا المقرر', noWaiting: 'لا يوجد طلاب بانتظار صف جديد',
+      waitingCount: 'طلاب ينتظرون: {count}',
       noRecitation: 'لم يُسجَّل تسميع السنة الثالثة',
       notWaiting: 'الطالب ليس بانتظار صف جديد', hideInactive: 'إخفاء الحسابات غير النشطة',
       placedCount: 'تم تسكين الطلاب. عددهم: {count}', placed: 'تم تسكين الطالب',
@@ -822,7 +828,7 @@ export const messages = {
     group: { NOW: 'الآن', NEXT: 'القادمة', PAST: 'السابقة' },
     state: {
       RUNNING: 'جارٍ', NOT_YET: 'لم يبدأ بعد', OPEN: 'متاح الآن', VISIBLE: 'ظهرت النتائج',
-      ENDED: 'تم إرسال الإجابات', MISSED: 'لم يُقدَّم الامتحان',
+      ENDED: 'تم إرسال الإجابات', TIME: 'انتهى الوقت', MISSED: 'لم يُقدَّم الامتحان',
     },
     makeup: 'امتحان تعويضي', demo: 'لا يُحتسب في العلامة',
     runningNow: 'لديك امتحان جارٍ', resume: 'متابعة الامتحان',
@@ -832,6 +838,7 @@ export const messages = {
     confirmStart: 'هل تريد بدء الامتحان الآن؟', onlyNewCounts: 'ستُحتسب محاولتك الجديدة فقط.',
     notStarted: 'لم يبدأ الامتحان بعد. يبدأ في {date}، {time}',
     over: 'انتهى هذا الامتحان', alreadySent: 'أرسلت إجابات هذا الامتحان من قبل',
+    attemptOver: 'انتهت محاولتك في هذا الامتحان',
     sessionTooShort: 'ستنتهي جلستك قبل نهاية الامتحان. سجّل الخروج ثم ادخل من جديد قبل أن تبدأ.',
     question: 'السؤال {number} من {count}', previous: 'السابق', next: 'التالي',
     letters: { a: 'أ', b: 'ب', c: 'ج', d: 'د' },
@@ -841,7 +848,8 @@ export const messages = {
     otherPage: 'فُتح الامتحان في صفحة أخرى', continueHere: 'المتابعة هنا',
     submit: 'إرسال الإجابات', confirmSubmit: 'هل تريد إرسال الإجابات؟ لن تستطيع تغييرها بعد الإرسال.',
     missing: 'أسئلة بلا إجابة. عددها: {count}',
-    submitted: 'تم إرسال الإجابات', resultLater: 'تظهر النتيجة بعد انتهاء الامتحان لجميع الطلاب.',
+    submitted: 'تم إرسال الإجابات', resultFrom: 'تظهر النتيجة في {date}، {time}، أو بعد ذلك.',
+    resultLater: 'لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها.',
     submitFailed: 'تعذّر الإرسال. تحقق من الاتصال وحاول مرة أخرى',
     timeOver: 'انتهى وقت الامتحان. تُحتسب الإجابات التي حُفظت في الموقع قبل نهايته.',
     lost: 'إجابات لم تصل قبل نهاية الوقت ولن تُحتسب. عددها: {count}',
@@ -875,6 +883,7 @@ export const messages = {
     startedAt: 'بدأ في', endedAt: 'انتهى في', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
     introAnswers: 'إجابات أسئلة ما قبل الامتحان', noAnswer: 'بلا إجابة', withdrawnExam: 'سُحب الامتحان التعويضي', replaced: 'بدأ امتحانًا تعويضيًا',
     pageTitle: 'الامتحان', understood: 'فهمت',
+    runsInactive: 'يستمر وقت المحاولة، وتُحتسب الإجابات المحفوظة. لا يستطيع الطالب المتابعة إلا إذا أُعيد تفعيل حسابه قبل نهاية الوقت.',
     studentAttempts: 'محاولات الطالب', attemptAt: 'محاولة بدأت في {date}', studentAnswer: 'إجابة الطالب',
     studentPoints: 'نقاط الطالب: {points} من {total}', removedQuestions: 'أسئلة حذفتها الإدارة، وهي بلا نقاط',
     totals: 'أعداد الطلاب حسب الحالة', questionChoice: 'السؤال', removedQuestion: '{text} (محذوف)',
@@ -920,6 +929,15 @@ export const messages = {
     notReady: 'غير جاهز. ينقص: {parts}', // N
     confirmRelease: 'ستصدر علامات {count:student:genitive} في {subject}، وسيرى كل طالب علامته مباشرة.', // N
     releaseDone: 'تم إصدار العلامات', // N
+    // After a release that ends the year of some students
+    yearSummary: 'نتائج السنة', // N
+    movedUp: 'طلاب انتقلوا إلى السنة التالية: {count}', // N
+    finishedLastYear: 'طلاب نجحوا في السنة الرابعة: {count}', // N
+    waitForClass: 'طلاب نجحوا وينتظرون صفًا جديدًا: {count}', // N
+    stayInYear: 'طلاب يبقون في السنة نفسها وينتظرون صفًا: {count}', // N
+    waitForDecision: 'طلاب بانتظار قرار الإدارة: {count}', // N
+    failedSome: 'لم ينجحوا في مادة أو أكثر', // N
+    decideHint: 'تقرر الإدارة: ينتقلون إلى السنة التالية، أو يبقون في السنة نفسها', // N
     readyStudents: 'الطلاب الجاهزون', // N
     notReadyStudents: 'الطلاب غير الجاهزين', // N
     chooseAll: 'اختيار الكل', // N
@@ -959,7 +977,6 @@ export const messages = {
     history: 'سجل العلامة', // N
     source: { ADMIN: 'علامة من الإدارة', RESULT: 'نتيجة الامتحان', ACTIVITIES: 'علامة الأنشطة', MOVED: 'منقولة', ZERO: 'لم يُقدَّم الامتحان' }, // N: RESULT, ACTIVITIES
     cleared: 'أُزيلت العلامة', // N
-    noSubmissionInList: 'لم يُقدَّم الامتحان: 0', // N
     // Pages of staff
     activitiesTitle: 'علامات الأنشطة', // N
     notSaved: 'لم تُحفظ: {grade}', // N

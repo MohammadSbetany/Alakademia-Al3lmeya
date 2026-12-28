@@ -4,9 +4,9 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { failureOf, pageAddress, type PageFailure } from './page-store'
 
-export const SAVE_AFTER_MS = 2000
+const SAVE_AFTER_MS = 2000
 // The other tab needs a moment to end the session
-export const AFTER_LOGOUT_MS = 1000
+const AFTER_LOGOUT_MS = 1000
 /** A login or a logout tells the other tabs on this channel. Only the word: never who it was */
 export const SESSION_CHANNEL = 'session'
 

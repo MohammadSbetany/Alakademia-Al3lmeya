@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import type { Semester } from '@/generated/prisma/enums'
-import type { StudyYear } from '@/lib/academics/state'
+import type { StudyYear } from '@/lib/academics'
 import { messages } from '@/lib/i18n'
 import { convertArabicDigits } from '@/lib/security/normalize'
 

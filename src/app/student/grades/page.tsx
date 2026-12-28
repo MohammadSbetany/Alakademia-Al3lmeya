@@ -51,17 +51,20 @@ function Subject({ row }: { row: SubjectOnPage }) {
   )
 }
 
+/** 9.6, 9.7: words before the first final grade, because "partial" or "0 of 1" looks like a grade of zero */
+const NoAverage = () => <span className="text-sm text-muted">{texts.partNone}</span>
+
 function SemesterSection({ semester: s }: { semester: Semester }) {
   return (
     <div className="flex flex-col gap-2">
       <div>
         <h3 className="text-lg font-bold">{semesterNames[s.semester]}</h3>
-        {s.grade !== null && (
+        {s.of > 0 && (
           <p>
-            {texts.semesterGrade}: <bdi className="font-bold">{s.grade}</bdi>
+            {texts.semesterGrade}: {s.grade === null ? <NoAverage /> : <bdi className="font-bold">{s.grade}</bdi>}
           </p>
         )}
-        {s.counted < s.of && (
+        {s.grade !== null && s.counted < s.of && (
           <p className="text-sm text-muted">{fillText(texts.partialSemester, { count: s.counted, total: s.of })}</p>
         )}
       </div>
@@ -138,8 +141,8 @@ export default async function StudentGradesPage() {
               <h2 className="text-xl font-bold">{yearNames[year.studyYear as keyof typeof yearNames]}</h2>
               {(year.grade !== null || year.partial) && (
                 <p>
-                  {texts.yearGrade}: {year.grade !== null && <bdi className="font-bold">{year.grade}</bdi>}{' '}
-                  {year.partial && <span className="text-sm text-muted">{texts.partialAverage}</span>}
+                  {texts.yearGrade}: {year.grade === null ? <NoAverage /> : <bdi className="font-bold">{year.grade}</bdi>}{' '}
+                  {year.grade !== null && year.partial && <span className="text-sm text-muted">{texts.partialAverage}</span>}
                 </p>
               )}
               {year.onlySemester && (

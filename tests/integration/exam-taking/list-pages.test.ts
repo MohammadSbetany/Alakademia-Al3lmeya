@@ -8,7 +8,7 @@ import { fillText, formatDateTime, messages } from '@/lib/i18n'
 import { newExam, newMakeup, publish, school, type School } from '../exams/world'
 import { logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
-import { newAttempt } from './world'
+import { newAttempt, submitted } from './world'
 
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
@@ -95,6 +95,11 @@ describe('the exams of a student', () => {
     await db.examAttempt.update({ where: { id: attemptId }, data: { endsAt: at(-0.01) } })
     await logIn(ali)
     for (const page of [list, dashboard]) expect(await page()).not.toContain(t.runningNow)
+    expect(await list()).toContain(`>${t.state.TIME}<`)
+    expect(await list()).not.toContain(t.state.ENDED)
+    await submitted(attemptId, at(-0.1))
+    expect(await list()).toContain(`>${t.state.ENDED}<`)
+    expect(await list()).not.toContain(t.state.TIME)
   })
 
   it('are only for students', async () => {

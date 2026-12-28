@@ -55,7 +55,7 @@ test('admin adds students with a warning, records a leaving and undoes it', asyn
   await ready(submit)
 
   await submit.click()
-  await expect(page.getByText(messages.ui.fieldRequired)).toBeVisible()
+  await expect(page.getByText(t.pages.studentsRequired)).toBeVisible()
   // The search is by name, and the choice stays while admin searches again
   for (const person of [first, second]) {
     await page.getByLabel(t.pages.studentSearch).fill(person.name)

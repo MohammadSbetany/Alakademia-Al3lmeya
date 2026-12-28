@@ -138,7 +138,7 @@ export type ActivitiesRow = {
   name: string; className: string
   /** The exact saved grade, as `seen` of saveActivities(). Null: no grade */
   value: string | null
-  /** What the field shows. Empty without a grade */
+  /** What the field shows, or the page in its place after the release. Empty without a grade */
   text: string
   /** Only text: the final grade is released (4.11) */
   released: boolean
