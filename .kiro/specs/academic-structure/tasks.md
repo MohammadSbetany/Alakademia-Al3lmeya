@@ -467,12 +467,12 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: `npm run check` passes without the folder; no file mentions it any more, except this plan
   - _Requirements: none, cleaning up_
 
-- [ ] 62. Delete an empty class, subject or academic year: database and operations
+- [x] 62. Delete an empty class, subject or academic year: database and operations
   - The migration `delete_what_is_empty`: the trigger function `refuse_delete_in_use()` on three tables, and a longer list in `set_site_rights()`. The three operations with their queries, audit entries and Server Actions (§7.10).
   - Tests: every kind of row that points to the thing stops it, also for the owner of the tables; parallel requests; the rights of the app; wrong roles; the audit entries
   - _Requirements: 3.7, 4.12, 21.1, 22.1, 22.2, 22.3, 22.6, 22.7, 22.8, 22.9_
 
-- [ ] 63. Delete an empty class, subject or academic year: pages
+- [x] 63. Delete an empty class, subject or academic year: pages
   - The button with its dialog on the subjects page, the page of a year and the page that edits a class. The texts and the guide for admin.
   - Tests: the button only while it is empty, the dialog with the name, the way back to the list; in the browser at 360 px and on a computer
   - _Requirements: 22.4, 22.5, 22.10_

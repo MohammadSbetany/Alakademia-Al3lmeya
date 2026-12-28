@@ -70,6 +70,16 @@ it('deletes only an empty subject, after a dialog that names it (22.4, 22.5)', a
   expect(screen.getByRole('dialog')).toBeTruthy()
 })
 
+it('keeps the focus near a subject that was deleted, also when the page changes together with the dialog', async () => {
+  const left = { id: 'a', name: 'فقه', stopped: false, empty: false }
+  const view = render(<SubjectList subjects={[left, { ...left, id: 'b', name: 'خطأ', empty: true }]} />)
+  const open = screen.getByRole('button', { name: `${texts.delete.subject.action}: خطأ` })
+  open.focus()
+  fireEvent.click(open)
+  view.rerender(<SubjectList subjects={[left]} />)
+  await waitFor(() => expect(document.activeElement).toBe(view.container.querySelector('ul')))
+})
+
 it.each([
   ['a refusal', () => Promise.resolve({ success: false, error: 'academics.staleData' }), texts.staleData],
   ['no answer', () => Promise.reject(new Error('offline')), messages.auth.busy],

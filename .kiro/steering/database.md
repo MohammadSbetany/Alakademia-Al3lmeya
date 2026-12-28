@@ -14,7 +14,7 @@ Use Prisma schema with these principles:
 - **Dates**: use `@db.Timestamptz(3)` for every moment, stored in UTC. The exceptions are the lecture times below, and a calendar day in Asia/Hebron, such as the start of an academic year: use `@db.Date`, and convert it only in the query files with `toColumn` and `fromColumn` from `src/lib/academics/calendar.ts`
 - **Lecture times**: a day with a time that the clock in Hebron shows is stored as `@db.Date` and `@db.Time(0)`, never as a moment, so a new clock rule cannot move it. Only the query files convert it, and raw queries return it as text (`YYYY-MM-DD`, `HH:MM`)
 - **Names**: snake_case tables and columns in the database, through `@@map` and `@map`
-- **History preservation**: never delete grades, attendance, or enrollments
+- **History preservation**: never delete grades, attendance, or enrollments. Only a class, subject or academic year that no row points to can be deleted; the trigger `refuse_delete_in_use()` checks it
 - Explicit foreign keys with `onDelete` behavior:
   - `Cascade` only for data without a history of its own (e.g. user → sessions). Never for exams, questions, grades or attendance
   - `Restrict` for referenced data (e.g. student → grades)

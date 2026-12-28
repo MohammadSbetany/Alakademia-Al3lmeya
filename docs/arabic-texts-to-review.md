@@ -35,7 +35,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | حذف المادة «{name}» | Title of this dialog |  |
 | هذه المادة فارغة: لم تُضف إلى أي صف، وليس لها كتاب ولا أسئلة. لا يمكن التراجع عن الحذف. | In this dialog |  |
 | حذف العام الأكاديمي | Button and dialog: delete an empty academic year |  |
-| حذف العام الأكاديمي «{name}» | Title of this dialog. {name} is for example 2026-2027 |  |
+| حذف العام «{name}» | Title of this dialog. {name} is for example 2026-2027 |  |
 | هذا العام فارغ: ليس فيه أي صف. لا يمكن التراجع عن الحذف. | In this dialog |  |
 | اسم الصف | Label of the class name (teacher pages too) |  |
 | العودة إلى الصفوف | Link back to the list of classes |  |

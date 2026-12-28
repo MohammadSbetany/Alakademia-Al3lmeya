@@ -39,7 +39,7 @@ Checked with this work: 4.6 and 8.7 were missing on two forms and are built now.
 | 3.4 | `integration/academics/years-subjects`: gives past classes the new name |
 | 3.5 | `integration/academics/years-subjects`: stops a subject and makes it available again, without a change of classes; `integration/academics/classes`: refuses a stopped or unknown subject and an unknown offering; `integration/academics/pages-classes`: offer the offerings with their classes and teachers, and no stopped subject |
 | 3.6 | `integration/academics/years-subjects`: stops a subject and makes it available again, without a change of classes |
-| 3.7 | `integration/academics/constraints`: refuses DELETE and TRUNCATE on $table (subjects); `integration/academics/permission-matrix`: are all in the table, and the build has no other one |
+| 3.7 | `integration/academics/constraints`: refuses DELETE and TRUNCATE on $table (subjects); `integration/academics/deleting`: a %s with a row in %s: %s |
 | 4.1 | `integration/academics/classes`: saves the class with all its subjects and one audit entry |
 | 4.2 | `integration/academics/classes`: allows several classes of one study year, without subjects, and in the middle of the year |
 | 4.3 | `integration/academics/classes`: allows several classes of one study year, without subjects, and in the middle of the year |
@@ -51,7 +51,7 @@ Checked with this work: 4.6 and 8.7 were missing on two forms and are built now.
 | 4.9 | `integration/academics/class-changes`: changes only the counted years that came from this class, with one audit entry for each student |
 | 4.10 | `integration/academics/class-changes`: takes the offerings with their enrollments and assignments; `integration/academics/class-changes`: shows W1 and W8 under the name of each student, and accepts only the same ones |
 | 4.11 | `integration/academics/class-changes`: is refused when an offering serves another class; `integration/academics/class-changes`: is refused when an offering has a completed enrollment through another class |
-| 4.12 | `integration/academics/constraints`: refuses DELETE and TRUNCATE on $table (classes); `integration/academics/permission-matrix`: are all in the table, and the build has no other one |
+| 4.12 | `integration/academics/constraints`: refuses DELETE and TRUNCATE on $table (classes); `integration/academics/deleting`: a %s with a row in %s: %s |
 | 5.1 | `integration/academics/pages-classes`: can have subjects in both semesters from the start; `e2e/academic-structure`: admin creates a year, subjects and a class with a warning, and assigns a teacher |
 | 5.2 | `integration/academics/classes`: allows several classes of one study year, without subjects, and in the middle of the year |
 | 5.3 | `integration/academics/classes`: shows W2, W3 and W4 together, and saves with their confirmation; `integration/academics/classes`: accepts exactly 3 subjects in each semester without a warning |
@@ -261,3 +261,13 @@ Checked with this work: 4.6 and 8.7 were missing on two forms and are built now.
 | 21.11 | `integration/academics/automatic`: stops for %s, and the student keeps the result and waits; `integration/grades/pages-lists`: shows the warnings that stopped a move, and "try again" moves the student once they are gone (10.3, 10.4) |
 | 21.12 | `integration/academics/leaving`: warns when the student has attendance, exams or grades there (W16); `integration/lectures/records`: does not warn without a status, for one that was cleared, or for one of another student; `integration/exam-taking/hooks`: warns with W16 when the student has an attempt through this membership; `integration/grades/recitations`: W16: a class with a semester recitation or an entered grade cannot be a mistake without a warning |
 | 21.13 | `integration/academics/automatic`: records the result with W13 and places the student, today and marked in the audit entries; `integration/academics/change`: marks an automatic change, which has no user |
+| 22.1 | `integration/academics/deleting`: a %s, with its button and one audit entry that has its name; a %s with a row in %s: %s; every foreign key to one of the three tables is tested here |
+| 22.2 | `integration/academics/deleting`: a %s, with its button and one audit entry that has its name; also a subject that is stopped, and a class that has a next class; a %s with a row in %s: %s |
+| 22.3 | `integration/academics/deleting`: a %s, with its button and one audit entry that has its name; a %s with a row in %s: %s |
+| 22.4 | `integration/academics/deleting`: a %s with a row in %s: %s; `unit/components/subject-list`: deletes only an empty subject, after a dialog that names it; `e2e/academic-structure`: admin deletes an empty class, subject and year, and has no button for anything else |
+| 22.5 | `unit/components/subject-list`: deletes only an empty subject, after a dialog that names it; `e2e/academic-structure`: admin deletes an empty class, subject and year, and has no button for anything else |
+| 22.6 | `integration/academics/deleting`: a student is added and the class is deleted: one of the two is saved; a preview is saved without a lock: the deletion waits for it, and then deletes nothing; an upload waits for the deletion, and is not saved |
+| 22.7 | `integration/academics/deleting`: after a new name of a class or subject, or other dates of a year |
+| 22.8 | `integration/academics/deleting`: a %s with a row in %s: %s; a table of a later spec is protected without a change of the trigger, also with two columns and a cascade; `integration/academics/constraints`: refuses DELETE and TRUNCATE on $table; `integration/operations/rights`: are exactly the designed ones for the app; the app deletes a year, class and subject that nothing belongs to, and no other one |
+| 22.9 | `integration/academics/deleting`: a %s, with its button and one audit entry that has its name; nothing is deleted when the audit entry of a %s fails |
+| 22.10 | `integration/academics/deleting`: deletes it, and shows the list; `e2e/academic-structure`: admin deletes an empty class, subject and year, and has no button for anything else |
