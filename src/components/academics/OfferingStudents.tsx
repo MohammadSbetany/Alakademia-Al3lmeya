@@ -4,6 +4,7 @@ import { TeacherGradeLines } from '@/components/grades/TeacherGradeLines'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
@@ -61,11 +62,9 @@ export function OfferingStudents({ offering, counts, grades, lecturePage, examPa
         <Button type="submit" className="justify-self-start">{texts.pages.search}</Button>
       </ActionForm>
       <FoundNews view={`${search} ${classId}`} count={students.length} />
-      {students.length === 0 && (
-        <p className="rounded-xl border border-line bg-surface p-4">
-          {search || classId ? texts.new.nothingFound : texts.new.noStudentsInOffering}
-        </p>
-      )}
+      {students.length === 0 && (search || classId ? <EmptyNote text={texts.new.nothingFound} /> : (
+        <EmptyNote text={texts.new.noStudentsInOffering} hint={messages.emptyHint.adminAddsStudents} />
+      ))}
       <ul className="grid gap-3 sm:grid-cols-2">
         {students.map((student) => (
           <li key={student.id} className="flex flex-col rounded-xl border border-line bg-surface p-4">

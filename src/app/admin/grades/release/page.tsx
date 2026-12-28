@@ -5,6 +5,7 @@ import { ReleaseList } from '@/components/grades/ReleaseList'
 import { SkeletonCards } from '@/components/grades/SkeletonCards'
 import { Navigation } from '@/components/layout/Navigation'
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { TextLink } from '@/components/ui/TextLink'
@@ -100,8 +101,20 @@ async function Releases({ query }: { query: Query }) {
         </label>
         <Button type="submit" className="justify-self-start">{messages.academics.pages.show}</Button>
       </Form>
-      <ReleaseList offerings={offerings} />
+      <ReleaseList offerings={offerings} empty={<NoOfferings filtered={Boolean(academicYearId || semester)} ready={ready} />} />
       <Pagination page={page} pages={pages} href={(number) => `/admin/grades/release?${new URLSearchParams({ ...filters, page: String(number) })}`} />
     </>
+  )
+}
+
+/** A class is chosen together with its year */
+function NoOfferings({ filtered, ready }: { filtered: boolean; ready: boolean }) {
+  if (filtered) return <EmptyNote text={messages.readyResults.noneFound} />
+  if (ready) return <EmptyNote text={messages.readyResults.noneFound} hint={messages.emptyHint.release} />
+  return (
+    <EmptyNote
+      text={messages.emptyHint.noOfferings} hint={messages.emptyHint.offerings}
+      href="/admin/classes" link={messages.academics.new.classes}
+    />
   )
 }

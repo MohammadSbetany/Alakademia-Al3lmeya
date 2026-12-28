@@ -4,6 +4,7 @@ import { searchStudentsAction } from '@/app/actions/class-students'
 import { ActionForm } from '@/components/ui/ActionForm'
 import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -71,7 +72,12 @@ export function StudentPicker({ classId, search, students, page, pages, selected
       )}
 
       <FoundNews view={search} count={students.length} />
-      {students.length === 0 && <p className="text-muted">{texts.new.nothingFound}</p>}
+      {students.length === 0 && (search ? <EmptyNote text={texts.new.nothingFound} /> : (
+        <EmptyNote
+          text={messages.emptyHint.noStudentAccounts} hint={messages.emptyHint.studentAccounts}
+          href="/admin/accounts/create" link={messages.accounts.create.title}
+        />
+      ))}
       <ul className="grid gap-2 sm:grid-cols-2">
         {students.map((student) => {
           const checked = selected.some((s) => s.id === student.id)

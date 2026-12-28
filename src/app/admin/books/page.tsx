@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Navigation } from '@/components/layout/Navigation'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -60,7 +61,12 @@ export default async function BooksPage({ searchParams }: Props) {
         <p className="text-muted">
           {texts.admin.count} {total}
         </p>
-        {rows.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{texts.noResults}</p>}
+        {rows.length === 0 && (search || missingOnly ? <EmptyNote text={texts.noResults} /> : (
+          <EmptyNote
+            text={messages.academics.new.noSubjects} hint={messages.emptyHint.books}
+            href="/admin/subjects" link={messages.academics.new.subjects}
+          />
+        ))}
         <ul className="grid gap-3 sm:grid-cols-2">
           {rows.map(({ subjectId, name, stopped, book }) => (
             <li key={subjectId} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">

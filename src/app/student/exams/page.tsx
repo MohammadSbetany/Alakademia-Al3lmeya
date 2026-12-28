@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { OwnExamCard, RunningExams } from '@/components/exam-taking/OwnExam'
 import { Navigation } from '@/components/layout/Navigation'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Pagination } from '@/components/ui/Pagination'
 import { pageNumber } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -45,7 +46,7 @@ export default async function StudentExamsPage({ searchParams }: Props) {
       <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">
         <h1 className="text-2xl font-bold">{t.listTitle}</h1>
         <RunningExams exams={running} now={now} />
-        {groups.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{t.none}</p>}
+        {groups.length === 0 && <EmptyNote text={t.none} hint={messages.emptyHint.ownExams} />}
         {groups.map(({ group, param, items, page, pages }) => (
           <section key={group} aria-labelledby={param} className="flex flex-col gap-3">
             <h2 id={param} className="text-xl font-bold">{t.group[group]}</h2>

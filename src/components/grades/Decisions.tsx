@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Pagination } from '@/components/ui/Pagination'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextLink } from '@/components/ui/TextLink'
@@ -19,7 +20,7 @@ export function Decisions({ rows, page, pages }: Props) {
     <>
       <TriedMessage tried={tried} waitingLink />
       {rows.length === 0 ? (
-        <p className="text-muted">{messages.academics.new.nothingFound}</p>
+        <EmptyNote text={messages.academics.new.nothingFound} hint={messages.emptyHint.decisions} />
       ) : (
         <ul className="grid gap-3 lg:grid-cols-2">
           {rows.map((row) => (
