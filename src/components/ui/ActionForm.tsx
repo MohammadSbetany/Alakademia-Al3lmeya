@@ -2,7 +2,8 @@
 
 import { unstable_rethrow } from 'next/navigation'
 import { startTransition, useLayoutEffect, useRef, useState, type FormHTMLAttributes, type SubmitEvent } from 'react'
-import { messages } from '@/lib/i18n'
+import { failureKey } from '@/components/connection/patient-fetch'
+import { getMessage } from '@/lib/i18n'
 import { ErrorMessage } from './ErrorMessage'
 
 type Props = Omit<FormHTMLAttributes<HTMLFormElement>, 'action'> & {
@@ -38,7 +39,7 @@ function useFocusAfterSearch() {
  * and chosen, and shows a message. A plain <form action> would replace the whole page with the error page.
  */
 export function ActionForm({ action, onSubmit, onRedirect, children, ...props }: Props) {
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<string>()
   const ref = useFocusAfterSearch()
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -48,7 +49,7 @@ export function ActionForm({ action, onSubmit, onRedirect, children, ...props }:
     const form = new FormData(event.currentTarget, event.nativeEvent.submitter)
     const focused = event.currentTarget.contains(document.activeElement) && document.activeElement
     sent = focused ? { form: placeOf(event.currentTarget), path: location.pathname, focused } : null
-    setFailed(false)
+    setFailed(undefined)
     startTransition(async () => {
       try {
         await action(form)
@@ -61,7 +62,7 @@ export function ActionForm({ action, onSubmit, onRedirect, children, ...props }:
           // The router waits for this transition, so it does not show the next page a moment before the full load
           return new Promise<void>(() => {})
         }
-        startTransition(() => setFailed(true))
+        startTransition(() => setFailed(getMessage(failureKey(error))))
       }
     })
   }
@@ -69,7 +70,7 @@ export function ActionForm({ action, onSubmit, onRedirect, children, ...props }:
   return (
     <form ref={ref} {...props} action={action} onSubmit={submit}>
       {children}
-      <ErrorMessage>{failed ? messages.auth.busy : undefined}</ErrorMessage>
+      <ErrorMessage>{failed}</ErrorMessage>
     </form>
   )
 }

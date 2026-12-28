@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from 'react'
 import { createClassAction, offeringChoicesAction, updateClassAction } from '@/app/actions/classes'
+import { failureKey } from '@/components/connection/patient-fetch'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
@@ -74,7 +75,9 @@ export function ClassForm({ years, initial, pick, id }: Props) {
   async function loadOfferings(academicYearId: string) {
     wanted.current = academicYearId
     setOfferings(null)
-    const answer = academicYearId ? await offeringChoicesAction(academicYearId).catch(() => null) : null
+    const answer = academicYearId
+      ? await offeringChoicesAction(academicYearId).catch((thrown) => ({ success: false as const, error: failureKey(thrown) }))
+      : null
     const found = answer?.success ? answer.data : []
     if (wanted.current !== academicYearId) return // Another year was chosen meanwhile
     setOfferings(found)

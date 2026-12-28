@@ -77,10 +77,10 @@ What the browser then does, tried in Chromium on the built site at 360 px (`test
 |-------|--------|
 | A full load | The small page. Its link loads the same address |
 | Click on a link | Next.js cannot use the answer, loads the page fully and shows the small page |
-| Page loaded in advance | Nothing. The later click works, without a full load |
+| Page loaded in advance | Nothing. The later click works, without a full load. Since 2026-12-28 the site loads no page in advance (`components/ui/Link.tsx`); the limit stays for other programs |
 | Form with `useChange` or `send`, attendance, form of an account | A message. The form keeps its values |
 | Search of students, teachers, accounts and questions, and the logout | `auth.busy` beside the form. The words and the chosen students stay |
-| Login form | The error page with "إعادة المحاولة" (1.7) |
+| Login form | `auth.busy` in the form, which keeps what was typed. 1.7 also allows the error page; before the code of the page is loaded, that one still comes |
 | Reader | "تعذّر تحميل الصفحة…" with "إعادة المحاولة" |
 | Start of an exam | `auth.busy`. The answers before the exam stay |
 | Exam page, practice exam | Any answer that is not 200 or 403 counts as lost: it keeps the choices and sends them later without a click (ET 5.4) |

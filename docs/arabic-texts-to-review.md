@@ -461,6 +461,16 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لم تُحفظ اختياراتك بعد. هل تريد مغادرة الصفحة؟ | Question when leaving a page with unsaved choices |  |
 | انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى | Login page, after the login has ended |  |
 
+### A slow or lost connection (also on the login page)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| الاتصال بطيء أو مقطوع. ستُفتح الصفحة عند وصولها | After a tap on a link, when the page has not come after 8 seconds. It opens by itself later |  |
+| تأخر تحميل الصفحة، والأزرار لا تعمل قبل اكتماله. إذا طال الانتظار، فتحقق من الاتصال وأعد التحميل | The page is on the screen, but after 20 seconds its buttons still do not work |  |
+| إعادة تحميل الصفحة | Link below the text before |  |
+| لم يصل رد من الموقع. تحقق من الاتصال وحاول مرة أخرى | Login, search or start of an exam: the connection was lost, or no answer came after 30 seconds (exam: 20) |  |
+| لم يصل رد من الموقع، وقد يكون التغيير محفوظًا. تحقق من الاتصال وحاول مرة أخرى | A change was sent, and the connection was lost before the answer came |  |
+
 ### Books and reader (teacher and student; the reader also admin)
 
 | Text | Where it appears | Correction |
