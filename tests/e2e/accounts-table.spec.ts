@@ -16,7 +16,8 @@ test('the accounts are a table on a computer and cards on a phone', async ({ pag
   const foreign = { ...newPerson(test.info(), 40, 2), phoneNumber: `+9627${code}00000`, idNumber: `${code}KBWM` }
   await insertAccount(foreign)
   await logIn(page, ADMIN)
-  await page.goto('/admin/accounts')
+  // Students only, the newest first: many teachers of other tests could fill the first page
+  await page.goto('/admin/accounts?role=STUDENT')
   const table = page.getByRole('main').getByRole('table')
   const cards = page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('heading') })
 
