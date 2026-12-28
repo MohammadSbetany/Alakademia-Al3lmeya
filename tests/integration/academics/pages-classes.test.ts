@@ -87,7 +87,7 @@ describe('the classes', () => {
 
   it('can have subjects in both semesters from the start', async () => {
     await logInAs('ADMIN')
-    await subject('عقيدة') // Without a subject on the site there is nothing to choose
+    await subject('فقه') // Without a subject on the site there is nothing to choose
     const html = renderToStaticMarkup(await CreateClassPage())
     for (const semester of ['FIRST', 'SECOND'] as const) {
       expect(html).toContain(texts.pages.addToSemester.replace('{semester}', texts.semester[semester]))
