@@ -630,6 +630,8 @@ Login and logout replace the page in the browser history. When the logout gets n
 
 The search compares `foldText()` of the typed text (`src/lib/arabic`) with `users.search_name`, a generated column that PostgreSQL fills with `fold_text(full_name)`, the same rule in SQL. A test compares both for every character. There is no index: with 1,200 accounts a search takes 0.65 ms and with 12,000 about 5 ms, and `pg_trgm` is an extension that not every host allows. The words must stand in the typed order. A search of a phone number is as before. `search_name` is as personal as the name: never select it.
 
+**Cards and table (19.9).** `AccountList` writes both, and CSS shows one: cards below 64rem, a real `<table>` from there, as in `GradesTable`. Not one `<table>` that CSS turns into cards: with another `display` some browsers drop the table for a screen reader, and on a phone nobody would hear any more that a list starts, how many accounts it has, and the names as headings. What is not shown is `display: none`, so no screen reader and no Tab finds an account twice. The dialog (`AccountChange`) belongs to the list and not to the row: it stays open when a tablet is turned and the other layout comes.
+
 `accountsMatching()` in `queries/users.ts` builds the filter, and `PERSON` is what a list may show of a person: without the phone number. The student picker of `academic-structure` uses both.
 
 ### Admin Account Management Flow

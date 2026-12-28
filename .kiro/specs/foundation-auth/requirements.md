@@ -472,6 +472,8 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 19.8 THE system SHALL provide pagination controls (previous, next, page numbers)
 
+19.9 WHERE the window is at least 64rem wide, THE page SHALL show the accounts of 19.1 as a table with a head for each column (الاسم الكامل, الدور, رقم الهاتف, رقم الهوية, الحالة, الإجراءات) and the name as the head of each row; on a smaller window it SHALL show them as cards. Order, search, filters, pages and actions SHALL be the same in both
+
 ### Requirement 20: Role Dashboards
 
 **User Story:** As a user, I need a dashboard appropriate to my role so that I can access relevant features.

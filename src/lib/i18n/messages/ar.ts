@@ -107,6 +107,7 @@ export const messages = {
       clear: 'عرض كل الحسابات',
       count: 'عدد الحسابات:',
       empty: 'لا توجد حسابات مطابقة',
+      actions: 'الإجراءات', // Head of a column. New, for the project owner to review
     },
     toList: 'العودة إلى الحسابات',
     create: {

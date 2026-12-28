@@ -106,6 +106,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | مواد جديدة | Heading of new subjects in the plan |  |
 | لا شيء | Empty part of the plan |  |
 | ابحث بالاسم أو رقم الهاتف | Search field of the accounts page |  |
+| الإجراءات | Head of the last column in the table of the accounts, on a computer |  |
 
 ### Moving a student
 
