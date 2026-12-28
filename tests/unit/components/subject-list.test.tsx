@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ClassForm } from '@/components/academics/ClassForm'
 import { SubjectList } from '@/components/academics/SubjectList'
+import { Announcer } from '@/components/ui/Announcer'
 import { messages } from '@/lib/i18n'
 
 const actions = vi.hoisted(() => ({ update: vi.fn(), choices: vi.fn() }))
@@ -30,6 +31,13 @@ it('sends the name that the page showed when the field was opened (20.13)', asyn
   fireEvent.click(screen.getByRole('button', { name: messages.ui.save }))
   await screen.findByText(texts.staleData)
   expect(actions.update).toHaveBeenCalledWith({ id: 's', name: 'الفقه', shown: { name: 'فقه', stopped: false } })
+})
+
+it('says that a subject was stopped, because only the page around the button changes', async () => {
+  actions.update.mockResolvedValue({ success: true, data: null })
+  render(<><Announcer /><SubjectList subjects={[{ id: 's', name: 'فقه', stopped: false }]} /></>)
+  fireEvent.click(screen.getByRole('button', { name: `${texts.action.stopSubject}: فقه` }))
+  await waitFor(() => expect(document.querySelector('[data-announcer]')!.textContent).toBe(texts.new.saved))
 })
 
 it.each([

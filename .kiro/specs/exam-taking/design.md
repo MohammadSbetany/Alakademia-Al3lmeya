@@ -260,8 +260,8 @@ const ownExams = (studentId: string, now: Date, only: Prisma.Sql) => Prisma.sql`
     OR EXISTS (SELECT 1 FROM exam_attempts a WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid)
     OR EXISTS (
       SELECT 1 FROM (${periods(studentId)}) p
-      WHERE p.offering_id = e.offering_id AND p.started_on <= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date
-        AND (p.ended_on IS NULL OR p.ended_on >= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date)
+      WHERE p.offering_id = e.offering_id AND p.started_on <= ((e.ends_at - interval '1 millisecond') AT TIME ZONE 'Asia/Hebron')::date
+        AND (p.ended_on IS NULL OR p.ended_on >= ((e.ends_at - interval '1 millisecond') AT TIME ZONE 'Asia/Hebron')::date)
     )
   )`
 
@@ -646,7 +646,7 @@ export const examTakingMessages = {
   examTakingNew: {
     timeLeft: 'الوقت المتبقي', loading: 'جارٍ فتح الامتحان…', startsAt: 'البداية', endsAt: 'النهاية', duration: 'المدة',
     minutes: '{count:minute}', questionCount: 'عدد الأسئلة', totalPoints: 'مجموع النقاط', questionPoints: 'النقاط: {points}',
-    firstMissing: 'اذهب إلى أول سؤال بلا إجابة', openFailed: 'تعذّر فتح الامتحان. تحقق من الاتصال وحاول مرة أخرى', retry: 'حاول مرة أخرى',
+    firstMissing: 'الانتقال إلى أول سؤال بلا إجابة', openFailed: 'تعذّر فتح الامتحان. تحقق من الاتصال وحاول مرة أخرى', retry: 'حاول مرة أخرى',
     toExam: 'العودة إلى صفحة الامتحان', submittedAt: 'وقت الإرسال: {time}',
     startedAt: 'بدأ في', endedAt: 'انتهى في', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
     introAnswers: 'إجابات أسئلة ما قبل الامتحان', noAnswer: 'بلا إجابة', withdrawnExam: 'سُحب الامتحان التعويضي', replaced: 'بدأ امتحانًا تعويضيًا',

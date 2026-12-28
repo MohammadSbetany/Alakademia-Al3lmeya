@@ -117,6 +117,7 @@ export function ExamContent({ area, exam, attempts }: {
             points: exam.totalPoints,
             intro: intro.length,
             startsAt: exam.startsAt?.toISOString() ?? null,
+            now: new Date().toISOString(),
           }}
         />
       </section>

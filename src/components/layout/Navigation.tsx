@@ -6,11 +6,13 @@ import { Logo } from './Logo'
 import { LogoutButton } from './LogoutButton'
 import { NavLink } from './NavLink'
 import { SessionWatch } from './SessionWatch'
+import { SkipLink } from './SkipLink'
 
 /** The top of every page that needs a login. On phones the links are a bar at the bottom */
 export function Navigation({ user }: { user: CurrentUser }) {
   return (
     <header className="border-b border-line bg-surface">
+      <SkipLink />
       <div className="mx-auto grid max-w-5xl grid-cols-[1fr_auto] items-center max-[20rem]:grid-cols-1 gap-x-4 px-4 py-3 sm:pb-0 lg:grid-cols-[1fr_auto_auto] lg:gap-x-6 lg:py-0">
         <div>
           <Link href={dashboardPath(user.role)} className="inline-flex min-h-11 items-center gap-2 rounded-lg font-bold">

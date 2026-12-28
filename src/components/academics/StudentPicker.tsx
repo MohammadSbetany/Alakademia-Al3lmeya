@@ -2,6 +2,7 @@
 
 import { searchStudentsAction } from '@/app/actions/class-students'
 import { ActionForm } from '@/components/ui/ActionForm'
+import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
@@ -57,7 +58,7 @@ export function StudentPicker({ classId, search, students, page, pages, selected
             <li key={student.id}>
               <Button
                 variant="secondary"
-                aria-label={`${texts.new.takeOut}: ${student.name}`}
+                aria-label={`${texts.new.takeOut}: ${student.name}${student.idLast4 ? ` ****${student.idLast4}` : ''}`}
                 onClick={() => onToggle(student)}
               >
                 {student.name}
@@ -69,6 +70,7 @@ export function StudentPicker({ classId, search, students, page, pages, selected
         </ul>
       )}
 
+      <FoundNews view={search} count={students.length} />
       {students.length === 0 && <p className="text-muted">{texts.new.nothingFound}</p>}
       <ul className="grid gap-2 sm:grid-cols-2">
         {students.map((student) => {

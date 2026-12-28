@@ -25,7 +25,7 @@ afterEach(cleanup)
 
 const t = messages.questionReports
 const wait = { timeout: 15_000 }
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}: `) }))
 const confirm = async () => {
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: messages.ui.confirm }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), wait)
@@ -66,6 +66,6 @@ it('hiding closes no report, "reviewed" closes those on the page, and "undo" ope
   await confirm()
   await show(true)
   // The group that was closed last comes first
-  fireEvent.click(screen.getAllByRole('button', { name: messages.exams.action.undo })[0])
+  fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`^${messages.exams.action.undo}: `) })[0])
   await waitFor(async () => expect(await states()).toEqual({ [a]: true, [b]: true, [late]: false }), wait)
 })

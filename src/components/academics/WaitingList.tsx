@@ -5,6 +5,7 @@ import { placeStudentsAction } from '@/app/actions/student-record'
 import { StoppedReason } from '@/components/grades/StoppedReason'
 import { TriedMessage, TryAgain, type Tried } from '@/components/grades/TryAgain'
 import { Button } from '@/components/ui/Button'
+import { DoneMessage } from '@/components/ui/DoneMessage'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
@@ -86,9 +87,7 @@ export function WaitingList({ students, classes, withInactive, page, pages, stop
 
   const result = done && (
     <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
-      <p role="status" className="font-bold text-primary">
-        {fillText(texts.new.placedCount, { count: done.placed })}
-      </p>
+      <DoneMessage>{fillText(texts.new.placedCount, { count: done.placed })}</DoneMessage>
       {done.refused.length > 0 && (
         <ul className="flex flex-col gap-1">
           {done.refused.map(({ studentId, name, error }) => (
@@ -96,7 +95,7 @@ export function WaitingList({ students, classes, withInactive, page, pages, stop
               <span className="font-bold">{fillText(texts.new.notAdded, { name })}</span>
               <span className="block text-sm text-muted">{getMessage(error)}</span>
               <span className="-ms-3 block">
-                <TextLink href={`/admin/students/${studentId}/place`}>{texts.new.place}</TextLink>
+                <TextLink href={`/admin/students/${studentId}/place`} label={`${texts.new.place}: ${name}`}>{texts.new.place}</TextLink>
               </span>
             </li>
           ))}
@@ -169,8 +168,8 @@ export function WaitingList({ students, classes, withInactive, page, pages, stop
                   </div>
                 )}
                 <div className="-ms-3 flex flex-wrap">
-                  <TextLink href={`/admin/students/${student.studentId}/place`}>{texts.new.place}</TextLink>
-                  <TextLink href={`/admin/students/${student.studentId}`}>{texts.pages.record}</TextLink>
+                  <TextLink href={`/admin/students/${student.studentId}/place`} label={`${texts.new.place}: ${student.name}`}>{texts.new.place}</TextLink>
+                  <TextLink href={`/admin/students/${student.studentId}`} label={`${texts.pages.record}: ${student.name}`}>{texts.pages.record}</TextLink>
                 </div>
               </li>
             )

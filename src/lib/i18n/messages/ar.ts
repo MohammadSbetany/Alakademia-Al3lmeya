@@ -68,6 +68,7 @@ export const messages = {
   },
   navigation: {
     label: 'القائمة الرئيسية',
+    skip: 'الانتقال إلى محتوى الصفحة',
     dashboard: 'الرئيسية',
     accounts: 'الحسابات',
     logout: 'تسجيل الخروج',
@@ -91,6 +92,7 @@ export const messages = {
     page: 'صفحة',
     previous: 'السابق',
     next: 'التالي',
+    found: 'عدد النتائج في هذه الصفحة: {count}', // Only for screen readers. New, for the project owner to review
   },
   accounts: {
     title: 'الحسابات',
@@ -100,7 +102,7 @@ export const messages = {
     active: 'نشط',
     inactive: 'غير نشط',
     list: {
-      search: 'الاسم أو رقم الهاتف',
+      search: 'ابحث بالاسم أو رقم الهاتف',
       all: 'الكل',
       submit: 'بحث',
       clear: 'عرض كل الحسابات',
@@ -153,7 +155,7 @@ export const messages = {
     accountInactive: 'الحساب غير نشط',
     rateLimited: 'بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة',
     busy: 'الموقع مشغول الآن. حاول مرة أخرى بعد لحظات',
-    sessionExpired: 'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى',
+    sessionExpired: 'انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى',
     forbidden: 'ليس لديك صلاحية للوصول إلى هذه الصفحة',
     actionForbidden: 'ليس لديك صلاحية لتنفيذ هذا الإجراء',
   },
@@ -282,7 +284,7 @@ export const messages = {
     tooManyQuestions: 'الحد الأقصى 200 سؤال في الامتحان',
     notEnough: 'لا توجد أسئلة كافية. المتاح: سهل {easy}، متوسط {medium}، صعب {hard}',
     countRequired: 'أدخل عدد الأسئلة',
-    endBeforeStart: 'تاريخ النهاية يجب أن يكون بعد تاريخ البداية',
+    endBeforeStart: 'نهاية الامتحان يجب أن تكون بعد بدايته',
     endPassed: 'موعد نهاية الامتحان مضى',
     durationInvalid: 'المدة يجب أن تكون بين 1 و600 دقيقة',
     durationTooLong: 'مدة الامتحان أطول من الفترة بين بدايته ونهايته',
@@ -313,6 +315,7 @@ export const messages = {
   examIntro: {
     title: 'أسئلة قبل الامتحان', open: 'سؤال مفتوح', checkboxes: 'مربعات اختيار', required: 'مطلوب',
     boxRequired: 'نص كل مربع مطلوب', tooMany: 'الحد الأقصى 10 أسئلة قبل الامتحان', copy: 'نسخ من امتحان آخر',
+    copied: 'أُضيفت الأسئلة إلى النموذج، ولم تُحفظ بعد',
   },
   // NEW TEXTS of the makeup request of a student, for the project owner to review
   makeupRequestNew: { send: 'إرسال الطلب', state: 'حالة الطلب', note: 'ملاحظة الإدارة' },
@@ -355,7 +358,7 @@ export const messages = {
     makeups: 'الامتحانات التعويضية', noMakeups: 'لا يوجد امتحان تعويضي', chooseStudents: 'الطلاب',
     findStudent: 'ابحث بالاسم', studentStarted: 'بدأ الطالب الامتحان', studentNotStarted: 'لم يبدأ الطالب الامتحان',
     leftOffering: 'غادر المقرر', inactive: 'حساب غير نشط', given: 'أُعطي الامتحان التعويضي. عدد الطلاب: {count}',
-    refusedStudents: 'لم يُعطَ هؤلاء الطلاب', sentAt: 'أُرسل في {date}', requests: 'طلبات الامتحان التعويضي',
+    refusedStudents: 'لم يُعطَ هؤلاء الطلاب', sentAt: 'أُرسل بتاريخ {date}', requests: 'طلبات الامتحان التعويضي',
     requestCount: 'طلبات تنتظر القرار: {count}',
     // The preview
     previewNote: 'هكذا سيرى الطلاب هذا الامتحان. لا يُحفظ شيء هنا.', openAnswer: 'إجابتك',
@@ -379,7 +382,7 @@ export const messages = {
     confirm: {
       hideQuestion: 'لن يستطيع أحد إضافة هذا السؤال إلى امتحان، ولن يظهر في الاختبارات التدريبية. يبقى في الامتحانات التي تحتوي عليه.',
       showQuestion: 'سيصبح من الممكن إضافة هذا السؤال إلى الامتحانات واستخدامه في الاختبارات التدريبية من جديد.',
-      importQuestions: 'ستُضاف الأسئلة المختارة إلى بنك الأسئلة لمادة {subject}. عددها: {count}',
+      importQuestions: 'ستُضاف الأسئلة المختارة إلى بنك الأسئلة لمادة {subject}. عددها: {count}.',
       hideImport: 'ستُخفى كل أسئلة هذا الملف في البنك. تبقى في الامتحانات التي تحتوي عليها.',
       publish: 'سيرى الطلاب موعد هذا الامتحان بعد نشره، ولن يروا أسئلته قبل أن يبدؤوه.',
       unpublish: 'لن يرى الطلاب هذا الامتحان حتى تنشره مرة أخرى.',
@@ -393,7 +396,7 @@ export const messages = {
   },
   // NEW TEXTS of the bank pages: not in the requirements, for the project owner to review
   questionBankNew: {
-    search: 'البحث في الأسئلة والخيارات',
+    search: 'ابحث في الأسئلة والخيارات',
     filter: 'تصفية',
     visibility: 'الظهور',
     visible: 'الظاهرة',
@@ -444,9 +447,9 @@ export const messages = {
     notStudent: 'الحساب المختار ليس حساب طالب',
     classRequired: 'اختر الصف الذي يدرس معه الطالب',
     alreadyInOffering: 'الطالب مسجل في هذا المقرر بالفعل',
-    studyYearRequired: 'اختر السنة التي تُحتسب لها المادة',
+    studyYearRequired: 'اختر السنة التي تُحتسب فيها المادة',
     reasonRequired: 'السبب مطلوب',
-    endDateInvalid: 'تاريخ المغادرة غير صحيح',
+    endDateInvalid: 'تاريخ النهاية غير صحيح',
     recitationResultRequired: 'اختر نتيجة التسميع',
     recitationDateInvalid: 'تاريخ التسميع غير صحيح',
     recitationAlreadyPassed: 'سُجّل اجتياز الطالب من قبل. التعديل للإدارة فقط',
@@ -617,7 +620,7 @@ export const messages = {
       countedYear: 'السنة المحتسبة', selected: 'المختارون: {count}',
       showInactive: 'إظهار الحسابات غير النشطة',
       stays: 'تبقى', moves: 'تنتقل', ends: 'تنتهي', continues: 'تستمر في الصف الجديد',
-      continuesNote: 'تنتقل معها علامات الامتحان النصفي والنهائي والأنشطة. ويبقى الحضور وعلامات الامتحانات الإضافية مع الصف السابق.',
+      continuesNote: 'تنتقل معها علامات الامتحانين النصفي والنهائي والأنشطة. ويبقى الحضور وعلامات الامتحانات الإضافية مع الصف السابق.',
       notAdded: 'لم يُضف: {name}', saved: 'تم الحفظ', nothingFound: 'لا توجد نتائج',
       noSubjects: 'لا توجد مواد', noClassesYet: 'لا توجد صفوف', noYears: 'لا توجد أعوام أكاديمية',
       noStudentsInOffering: 'لا يوجد طلاب في هذا المقرر', noWaiting: 'لا يوجد طلاب بانتظار صف جديد',
@@ -769,7 +772,7 @@ export const messages = {
     studentTotals: 'حاضر: {present}، غائب: {absent}',
     saved: 'تم حفظ الحضور',
     stillMissing: 'بقي طلاب بلا تسجيل. عددهم: {count}',
-    conflict: 'غيّر شخص آخر حضور بعض الطلاب',
+    conflict: 'غيّر شخص آخر حضور بعض الطلاب، ولم يُحفظ شيء. راجع حضورهم ثم احفظ مرة أخرى',
     notInList: 'لم يُحفظ حضور بعض الطلاب لأنهم ليسوا في القائمة. عددهم: {count}',
     others: 'طلاب لم يكونوا مسجلين في هذا التاريخ',
     noStudents: 'لا يوجد طلاب في هذه المحاضرة',
@@ -783,7 +786,7 @@ export const messages = {
       addTime: 'إضافة موعد', removeTime: 'إزالة الموعد', preview: 'عرض المحاضرات', create: 'إنشاء المحاضرات',
       selected: 'عدد المحاضرات المختارة: {count}', changeTimes: 'تغيير الوقت', edit: 'تعديل الموعد',
       search: 'ابحث بالاسم', allClasses: 'كل الصفوف', allStates: 'كل الحالات', filter: 'تصفية',
-      history: 'سجل التغييرات', savedBy: 'سجّله {name} في {date}',
+      history: 'سجل التغييرات', savedBy: 'سجّله {name} بتاريخ {date}',
       // Added for the pages (tasks 20 to 27)
       classLabel: 'الصف', toMine: 'العودة إلى محاضراتي', toLectures: 'العودة إلى المحاضرات',
       missingCount: 'عددها: {count}', weeklyTimes: 'المواعيد الأسبوعية',
@@ -876,15 +879,15 @@ export const messages = {
   },
   // NEW TEXTS: not in the requirements, for the project owner to review
   examTakingNew: {
-    timeLeft: 'الوقت المتبقي', loading: 'جارٍ فتح الامتحان…', startsAt: 'البداية', endsAt: 'النهاية', duration: 'المدة',
+    timeLeft: 'الوقت المتبقي', minutesLeft: '{count:minute}', lastMinute: 'أقل من دقيقة', loading: 'جارٍ فتح الامتحان…', startsAt: 'البداية', endsAt: 'النهاية', duration: 'المدة',
     minutes: '{count:minute}', questionCount: 'عدد الأسئلة', totalPoints: 'مجموع النقاط', questionPoints: 'النقاط: {points}',
-    firstMissing: 'اذهب إلى أول سؤال بلا إجابة', openFailed: 'تعذّر فتح الامتحان. تحقق من الاتصال وحاول مرة أخرى', retry: 'حاول مرة أخرى',
+    firstMissing: 'الانتقال إلى أول سؤال بلا إجابة', openFailed: 'تعذّر فتح الامتحان. تحقق من الاتصال وحاول مرة أخرى', retry: 'حاول مرة أخرى',
     toExam: 'العودة إلى صفحة الامتحان', submittedAt: 'وقت الإرسال: {time}',
     startedAt: 'بدأ في', endedAt: 'انتهى في', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
     introAnswers: 'إجابات أسئلة ما قبل الامتحان', noAnswer: 'بلا إجابة', withdrawnExam: 'سُحب الامتحان التعويضي', replaced: 'بدأ امتحانًا تعويضيًا',
     pageTitle: 'الامتحان', understood: 'فهمت',
     runsInactive: 'يستمر وقت المحاولة، وتُحتسب الإجابات المحفوظة. لا يستطيع الطالب المتابعة إلا إذا أُعيد تفعيل حسابه قبل نهاية الوقت.',
-    studentAttempts: 'محاولات الطالب', attemptAt: 'محاولة بدأت في {date}', studentAnswer: 'إجابة الطالب',
+    studentAttempts: 'محاولات الطالب', attemptAt: 'محاولة بدأت بتاريخ {date}', studentAnswer: 'إجابة الطالب',
     studentPoints: 'نقاط الطالب: {points} من {total}', removedQuestions: 'أسئلة حذفتها الإدارة، وهي بلا نقاط',
     totals: 'أعداد الطلاب حسب الحالة', questionChoice: 'السؤال', removedQuestion: '{text} (محذوف)',
     noIntroQuestions: 'لا توجد أسئلة قبل الامتحان', noIntroAnswers: 'لا توجد إجابات',
@@ -915,7 +918,7 @@ export const messages = {
     passMarkInvalid: 'علامة النجاح يجب أن تكون رقمًا صحيحًا بين 1 و100',
     // Activities form
     outOf: '{grade} من {max}', withoutGrade: 'بلا علامة', withoutGradeCount: 'بلا علامة: {count}', save: 'حفظ العلامات', saved: 'تم حفظ العلامات',
-    conflict: 'غيّر شخص آخر علامات بعض الطلاب',
+    conflict: 'غيّر شخص آخر علامات بعض الطلاب، ولم يُحفظ شيء. راجع علاماتهم ثم احفظ مرة أخرى',
     savedNow: 'المحفوظ الآن: {grade}', // N
     noActivities: 'لا تُحتسب الأنشطة في هذا المقرر', valueInvalid: 'أدخل رقمًا بين 0 و{max}، بمنزلتين عشريتين على الأكثر',
     alreadyReleased: 'صدرت العلامة النهائية. التعديل للإدارة فقط',
@@ -1012,7 +1015,7 @@ export const messages = {
     fewer: 'المتاح الآن {count:question} فقط. هل تريد إنشاء اختبار بهذا العدد؟',
     notEnough: 'لا توجد أسئلة كافية في هذه المادة الآن',
     dayLimit: 'وصلت إلى الحد اليومي: {count:practiceExam}. يمكنك إنشاء اختبار جديد غدًا',
-    unfinished: 'لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا',
+    unfinished: 'لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا.',
     openExam: 'لديك امتحان مفتوح في هذه المادة: {exam}. يعود التدريب بعد {date}، {time}',
     over: 'انتهى هذا الاختبار. أنشئ اختبارًا جديدًا',
     score: 'نتيجتك: {correct} من {total}',
@@ -1063,9 +1066,9 @@ export const messages = {
     copy: 'نسخ', copied: 'تم النسخ', copyFailed: 'تعذّر النسخ. حدّد النص وانسخه بنفسك',
     answersFile: 'ملف الإجابات', answersLoading: 'جارٍ إعداد الملف…', download: 'تحميل',
     answersFailed: 'تعذّر إعداد الملف. حاول مرة أخرى', retry: 'إعادة المحاولة',
-    downloaded: 'نُزّل الملف على جهازك. افتح مجموعة واتساب وأرفقه من زر الإرفاق',
+    downloaded: 'تم تحميل الملف على جهازك. افتح مجموعة واتساب وأرفقه من زر الإرفاق',
     answersTooLong: 'تعذّر إعداد ملف الإجابات لأن نصوص أسئلة هذا الامتحان طويلة جدًا', // N
-    unknownSign: 'تعذّر إعداد ملف الإجابات بسبب رمز غير معروف في السؤال رقم {number}',
+    unknownSign: 'تعذّر إعداد ملف الإجابات بسبب رمز غير معروف في السؤال رقم {number}. صحّح السؤال في صفحة الامتحان',
     pageOf: 'صفحة {number} من {count}',
     /** The words of the message for WhatsApp (3.1) */
     message: {

@@ -88,6 +88,11 @@ Many students use an iPhone. So the project `webkit` runs the files of the stude
 - Arabic texts of `Intl` differ in each browser: use the functions of `src/lib/i18n/format.ts`
 - `webkit` shares the database with the other projects: take numbers from `projectNumber()` in `db.ts`
 
+Admin and teachers may use Firefox on a computer. The project `firefox` runs every page once, and a few files with date fields, the upload, the reader, downloads and copying. What a test must know about Firefox:
+
+- `innerText` leaves out signs of direction such as U+200F: compare `textContent`
+- Each question to the page costs up to 15 ms: ask once with `evaluateAll()`, not once for each element
+
 ## Permission Tests
 
 For every sensitive operation, test all three roles:

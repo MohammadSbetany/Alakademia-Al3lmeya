@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { addStudentsAction } from '@/app/actions/class-students'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { DoneMessage } from '@/components/ui/DoneMessage'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { TextLink } from '@/components/ui/TextLink'
@@ -56,9 +57,7 @@ export function AddStudentsForm({ classId, subjects, today, ...found }: Props) {
   if (done) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface p-5">
-        <p role="status" className="font-bold text-primary">
-          {fillText(texts.pages.addedCount, { count: done.added.length })}
-        </p>
+        <DoneMessage>{fillText(texts.pages.addedCount, { count: done.added.length })}</DoneMessage>
         <ul className="flex flex-col gap-1">
           {done.refused.map(({ studentId, name, error }) => (
             <li key={studentId}>

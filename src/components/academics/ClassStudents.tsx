@@ -1,5 +1,6 @@
 import { searchStudentsAction } from '@/app/actions/class-students'
 import { ActionForm } from '@/components/ui/ActionForm'
+import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Input } from '@/components/ui/Input'
@@ -53,6 +54,7 @@ export function ClassStudents({ classId, students, page, pages, search, today }:
           </div>
         </ActionForm>
       )}
+      <FoundNews view={search} count={students.length} />
       {students.length === 0 && (
         <p className="text-muted">{search ? texts.new.nothingFound : texts.note.noStudentsInClass}</p>
       )}
@@ -71,7 +73,7 @@ export function ClassStudents({ classId, students, page, pages, search, today }:
               {!student.active && <StatusBadge tone="neutral">{texts.inactive}</StatusBadge>}
             </div>
             <div className="-ms-3">
-              <TextLink href={`/admin/students/${student.id}`}>{texts.pages.record}</TextLink>
+              <TextLink href={`/admin/students/${student.id}`} label={`${texts.pages.record}: ${student.name}`}>{texts.pages.record}</TextLink>
             </div>
             <ul className="flex flex-col gap-3">
               {student.memberships.map((membership) => (

@@ -56,8 +56,8 @@ export function Decisions({ rows, page, pages }: Props) {
                 </div>
               )}
               <div className="-ms-3 flex flex-wrap">
-                <TextLink href={`/admin/classes/${row.classId}/results`}>{texts.recordResult}</TextLink>
-                <TextLink href={`/admin/students/${row.studentId}`}>{messages.academics.pages.record}</TextLink>
+                <TextLink href={`/admin/classes/${row.classId}/results`} label={`${texts.recordResult}: ${row.name}`}>{texts.recordResult}</TextLink>
+                <TextLink href={`/admin/students/${row.studentId}`} label={`${messages.academics.pages.record}: ${row.name}`}>{messages.academics.pages.record}</TextLink>
               </div>
             </li>
           ))}

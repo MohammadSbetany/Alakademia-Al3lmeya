@@ -21,6 +21,7 @@ afterEach(cleanup)
 const texts = messages.examIntro
 const labels = messages.examIntroNew
 const { addIntro, addBox, action, questionText } = messages.examsNew
+const SAVE = `${messages.ui.save}: ${messages.examIntro.title}`
 const button = (name: string) => screen.getByRole('button', { name })
 const fields = () => screen.getAllByLabelText(questionText, { exact: false }) as HTMLTextAreaElement[]
 const boxes = () => screen.queryAllByLabelText(new RegExp(`^${fillText(labels.box, { number: '\\d' })}`)) as HTMLTextAreaElement[]
@@ -47,7 +48,7 @@ describe('the form of the questions before the exam', () => {
     fireEvent.click(screen.getAllByRole('checkbox', { name: texts.required })[2])
     fireEvent.click(button(`${action.up}: ${name(2)}`))
     fireEvent.click(button(`${labels.remove}: ${name(2)}`))
-    fireEvent.click(button(messages.ui.save))
+    fireEvent.click(button(SAVE))
     await screen.findByText(labels.saved)
     expect(actions.save.mock.calls[0][0]).toMatchObject({ examId: 'e', seen: ['a', 'b'] })
     // The action takes no other field: one more, and every save is refused as an old page
@@ -56,7 +57,7 @@ describe('the form of the questions before the exam', () => {
       { id: 'b', type: 'CHECKBOXES', text: 'الثاني', boxes: ['أوافق'], required: true },
       { id: null, type: 'CHECKBOXES', text: 'الثالث', boxes: ['قرأت', 'أقر'], required: true },
     ])
-    fireEvent.click(button(messages.ui.save))
+    fireEvent.click(button(SAVE))
     await waitFor(() => expect(actions.save).toHaveBeenCalledTimes(2))
     expect(actions.save.mock.calls[1][0].seen).toEqual(['b', 'c', 'd'])
   })
@@ -67,7 +68,7 @@ describe('the form of the questions before the exam', () => {
   ])('shows %s beside its question and keeps the values (16.4)', async (error, text, where) => {
     actions.save.mockResolvedValue({ success: false, error, field: '1' })
     open([saved[0], { ...saved[1], text: where === 'text' ? '' : 'الثاني', boxes: [where === 'box' ? '' : 'أوافق'] }])
-    fireEvent.click(button(messages.ui.save))
+    fireEvent.click(button(SAVE))
     const message = await screen.findByText(text)
     expect(message.closest('fieldset')!.querySelector('legend')!.textContent).toBe(name(2))
     expect(screen.getAllByText(text)).toHaveLength(1)
@@ -79,7 +80,7 @@ describe('the form of the questions before the exam', () => {
     actions.save.mockResolvedValue({ success: false, error: 'examIntro.tooMany' })
     open(Array.from({ length: 10 }, (_, i) => ({ ...saved[0], id: String(i) })))
     expect((button(addIntro) as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.click(button(messages.ui.save))
+    fireEvent.click(button(SAVE))
     await screen.findByText(texts.tooMany)
   })
 
@@ -99,7 +100,7 @@ describe('the form of the questions before the exam', () => {
     actions.save.mockRejectedValue(new TypeError('Failed to fetch'))
     open()
     type(fields()[0], 'معدل')
-    fireEvent.click(button(messages.ui.save))
+    fireEvent.click(button(SAVE))
     await screen.findByText(messages.questionBank.connectionLost)
     expect(fields()[0].value).toBe('معدل')
   })

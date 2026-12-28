@@ -156,7 +156,7 @@ export function SemesterRecitationForm({ classId, semester, today, hizb, student
                 ) : !hizb ? (
                   <p className="text-sm text-muted">{texts.none}</p>
                 ) : (
-                  <span className="flex shrink-0 gap-2">
+                  <span className="flex flex-wrap gap-2">
                     {CHOICES.map((result) => (
                       <button
                         key={result}

@@ -98,6 +98,19 @@ describe('adding a question', () => {
     await waitFor(() => expect(document.activeElement).toBe(questionText()))
   })
 
+  it('marks only the empty options, each with the text of the error', async () => {
+    actions.create.mockResolvedValue({ success: false, error: 'questionBank.optionsRequired' })
+    openForm()
+    type(questionText(), 'سؤال')
+    type(option('أ'), 'خيار')
+    fireEvent.click(button(messages.ui.save))
+    const error = await screen.findByRole('alert')
+    expect(option('أ').getAttribute('aria-describedby')).toBeNull()
+    expect(option('ب').getAttribute('aria-invalid')).toBe('true')
+    expect(option('ب').getAttribute('aria-describedby')).toBe(error.id)
+    await waitFor(() => expect(document.activeElement).toBe(option('ب')))
+  })
+
   it('keeps the values without a connection (3.9)', async () => {
     actions.create.mockRejectedValue(new TypeError('Failed to fetch'))
     openForm()
