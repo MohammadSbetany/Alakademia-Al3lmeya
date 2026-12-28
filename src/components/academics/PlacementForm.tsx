@@ -8,6 +8,7 @@ import { DoneMessage } from '@/components/ui/DoneMessage'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Select } from '@/components/ui/Select'
 import type { PlacementPlanData, RepeatOption } from '@/lib/academics'
+import type { FailedStarts } from '@/lib/grades/placement-start'
 import { fillText, messages } from '@/lib/i18n'
 import { classText } from './ClassName'
 import { useChange } from './use-change'
@@ -36,11 +37,11 @@ type Props = {
   studentId: string
   waiting: boolean
   /** Of the plan that is shown: these are sent, so nothing else is changed than what admin has seen */
-  shown: { membershipId: string; classId: string; plan: PlacementPlanData } | null
+  shown: { membershipId: string; classId: string; plan: PlacementPlanData; failed: FailedStarts } | null
 }
 
 export function PlacementForm({ studentId, waiting, shown }: Props) {
-  // New subjects are chosen when their semester has not ended (7.2). A repeat only when admin chooses it
+  // New subjects are chosen when their semester has not ended (7.2). A failed subject starts as repeated (15.15)
   const [unchosen, setUnchosen] = useState<Record<string, boolean>>({})
   const [repeats, setRepeats] = useState<Record<string, string>>({})
   const [done, setDone] = useState(false)
@@ -60,13 +61,18 @@ export function PlacementForm({ studentId, waiting, shown }: Props) {
   if (!waiting) return <p className="text-muted">{texts.new.notWaiting}</p>
   if (!shown) return null
 
-  const { membershipId, classId, plan } = shown
+  const { membershipId, classId, plan, failed } = shown
   const chosen = (subject: PlacementPlanData['subjects'][number]) => unchosen[subject.offeringId] ?? !subject.ended
+
+  const repeatOf = ({ subjectId }: PlacementPlanData['taken'][number]) => {
+    const start = failed[subjectId]
+    return repeats[subjectId] ?? (start ? keyOf(start) : '')
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault()
     const repeated = plan.taken.flatMap(
-      (subject) => subject.options.find((option) => keyOf(option) === repeats[subject.subjectId]) ?? []
+      (subject) => subject.options.find((option) => keyOf(option) === repeatOf(subject)) ?? []
     )
     change.submit({
       membershipId,
@@ -127,7 +133,7 @@ export function PlacementForm({ studentId, waiting, shown }: Props) {
                       { value: '', label: texts.new.noRepeat },
                       ...subject.options.map((option) => ({ value: keyOf(option), label: labelOf(option) })),
                     ]}
-                    value={repeats[subject.subjectId] ?? ''}
+                    value={repeatOf(subject)}
                     onChange={(event) => {
                       setRepeats((now) => ({ ...now, [subject.subjectId]: event.target.value }))
                       change.back()
@@ -136,6 +142,7 @@ export function PlacementForm({ studentId, waiting, shown }: Props) {
                 ) : (
                   <span className="font-bold">{subject.subject}</span>
                 )}
+                {subject.subjectId in failed && <span className="text-sm font-bold text-danger">{messages.grades.failed}</span>}
                 <span className="text-sm text-muted">
                   {fillText(texts.pages.earlier, { names: subject.classes.join(messages.ui.listSeparator) })}
                 </span>

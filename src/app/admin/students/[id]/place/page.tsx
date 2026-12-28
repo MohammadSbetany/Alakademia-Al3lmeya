@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/Select'
 import { TextLink } from '@/components/ui/TextLink'
 import { getPlacementPage } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
+import { getFailedStarts } from '@/lib/grades/placement-start'
 import { getMessage, messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.academics.new.place }
@@ -26,6 +27,7 @@ export default async function PlacementPage({ params, searchParams }: Props) {
   const data = await getPlacementPage((await params).id, query)
   if (!data) notFound()
   const { student, waiting } = data
+  const failed = waiting ? await getFailedStarts(student.id, waiting) : {}
   const texts = messages.academics
 
   return (
@@ -77,7 +79,7 @@ export default async function PlacementPage({ params, searchParams }: Props) {
           waiting={Boolean(waiting)}
           shown={
             waiting?.plan
-              ? { membershipId: waiting.membershipId, classId: waiting.classId, plan: waiting.plan }
+              ? { membershipId: waiting.membershipId, classId: waiting.classId, plan: waiting.plan, failed }
               : null
           }
         />

@@ -348,8 +348,8 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 - [x] 43. Build the placement page
   - Files: `src/app/admin/students/[id]/place/page.tsx`, `src/components/academics/PlacementForm.tsx`, `src/components/academics/WaitingList.tsx`, `tests/integration/academics/pages-placement.test.ts`
-  - Tests: fitting classes first; the next class is selected for ناجح, and no class for لم ينجح; an unfitting next class counts as not set; the message when no class fits; new subjects, earlier subjects and repeats by semester
-  - _Requirements: 4.6, 15.4, 15.5, 15.7, 15.10, 15.13_
+  - Tests: fitting classes first; the next class is selected for ناجح, and no class for لم ينجح; an unfitting next class counts as not set; the message when no class fits; new subjects, earlier subjects and repeats by semester; the failed subjects of a student who stays start as repeated
+  - _Requirements: 4.6, 15.4, 15.5, 15.7, 15.10, 15.13, 15.15_
 
 ### Phase 12: Recitation, access and views
 
@@ -516,7 +516,7 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 12. Correcting Mistakes | 12.1 → 23, 27, 32, 53; 12.2 → 30, 35; 12.3 → 23, 30; 12.4 → 23, 30; 12.5 → 23, 27, 30; 12.6 → 23; 12.7 → 22, 23, 27; 12.8 → 22; 12.9 → 22; 12.10 → 46, 49, 51; 12.11 → 25, 26; 12.12 → 8, 23 |
 | 13. Transfer to Another Class | 13.1 → 28, 33; 13.2 → 28; 13.3 → 20, 28; 13.4 → 20, 28; 13.5 → 20, 28; 13.6 → 28, 33; 13.7 → 7, 20, 28, 32; 13.8 → 33, 53; 13.9 → 28; 13.10 → 28; 13.11 → 28 |
 | 14. Year Result | 14.1 → 37, 41; 14.2 → 1, 37; 14.3 → 37; 14.4 → 37; 14.5 → 37; 14.6 → 37; 14.7 → 37; 14.8 → 37; 14.9 → 37, 41, 54; 14.10 → 41; 14.11 → 37, 41; 14.12 → 38, 41, 61; 14.13 → 37, 61; 14.14 → 38 |
-| 15. Moving to the New Year | 15.1 → 39, 42, 52, 54; 15.2 → 4, 39, 42; 15.3 → 11, 18; 15.4 → 43, 54; 15.5 → 43; 15.6 → 39; 15.7 → 43, 54; 15.8 → 39; 15.9 → 39; 15.10 → 39, 43; 15.11 → 8, 39; 15.12 → 40, 42, 54; 15.13 → 43; 15.14 → 42 |
+| 15. Moving to the New Year | 15.1 → 39, 42, 52, 54; 15.2 → 4, 39, 42; 15.3 → 11, 18; 15.4 → 43, 54; 15.5 → 43; 15.6 → 39; 15.7 → 43, 54; 15.8 → 39; 15.9 → 39; 15.10 → 39, 43; 15.11 → 8, 39; 15.12 → 40, 42, 54; 15.13 → 43; 15.14 → 42; 15.15 → 43 |
 | 16. Year 3 Recitation | 16.1 → 47, 48, 54; 16.2 → 45, 47; 16.3 → 45; 16.4 → 45; 16.5 → 45, 51; 16.6 → 45, 51; 16.7 → 45; 16.8 → 6, 45; 16.9 → 45, 48; 16.10 → 45, 47; 16.11 → 45, 47; 16.12 → 7, 45; 16.13 → 21, 23, 28, 38, 39; 16.14 → 7; 16.15 → 45; 16.16 → 1 |
 | 17. Class Labels | 17.1 → 4, 7, 49, 54; 17.2 → 7, 25, 46; 17.3 → 39, 49; 17.4 → 49; 17.5 → 15, 49 |
 | 18. Admin Pages | 18.1 → 16, 17, 26, 42, 55; 18.2 → 17; 18.3 → 18, 25; 18.4 → 19; 18.5 → 26, 35, 47; 18.6 → 26; 18.7 → 17, 19, 24, 25; 18.8 → 24; 18.9 → 48, 49, 50, 55, 56; 18.10 → 4, 16, 25, 42, 56; 18.11 → 16, 26, 55 |

@@ -536,6 +536,8 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 15.14 THE system SHALL let admin show or hide deactivated students on the list, and hide them by default
 
+15.15 WHEN admin places a student with the result لم ينجح, THE system SHALL mark each earlier subject whose counting final grade is below the pass mark with "لم ينجح" and start it as repeated: with the new class if it has the subject, else with another class of the same academic year, but never in a semester that has ended. Every other earlier subject SHALL start as "لا يعيدها". Admin SHALL be able to change each choice before saving (owner, 2026-12-28)
+
 ### Requirement 16: Year 3 Recitation
 
 **User Story:** As an admin or teacher, I need to record the recitation of 2 juz' in one session so that the academy knows who can move to year 3.

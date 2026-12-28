@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mainSituation, resultByHandWarnings, subjectOnlyChanges, subjectOnlyResult } from '@/lib/grades/situation'
+import { mainSituation, resultByHandWarnings, subjectOnlyChanges, subjectOnlyResult, subjectsToRepeat } from '@/lib/grades/situation'
 import { buildClass, buildLink, buildOffering, buildYear } from '../academics/build-state'
 import { newStudent, PASSED, STAYED, type TestStudent } from './build-student'
 
@@ -155,5 +155,28 @@ describe('the warnings for a result that admin records by hand (10.10)', () => {
     expect([warnings(single(60), 'PASSED'), warnings(single(60), 'STAYED')]).toEqual([[], ['W54']])
     expect([warnings(single(59), 'PASSED'), warnings(single(59), 'STAYED')]).toEqual([['W54'], []])
     expect(warnings(single(null), 'PASSED')).toEqual(['W53 subject-a'])
+  })
+})
+
+describe('the subjects to repeat (academic-structure 15.15)', () => {
+  const toRepeat = (s: TestStudent) => [...subjectsToRepeat(s.state(), s.facts, TODAY)].sort()
+
+  it('are those below the pass mark, not those that are passed or have no final grade', () => {
+    const s = newStudent()
+    const m = s.join(buildClass(1, Y1, ['a@1', 'b@1', 'c@2', 'd@2']), STAYED)
+    const failed = s.take(m, 'a@1', 59)
+    s.take(m, 'b@1', 60)
+    s.take(m, 'c@2', null)
+    s.take(m, 'd@2', undefined)
+    expect(toRepeat(s)).toEqual([failed.offering.subjectId])
+  })
+
+  it('do not contain a subject that the student takes again already, until that grade is failed too', () => {
+    const s = newStudent()
+    const failed = s.take(s.join(buildClass(1, Y1, ['a@1']), STAYED), 'a@1', 40)
+    const again = s.take(s.join(buildClass(1, Y2, ['a@1']), { kind: 'SUBJECT_ONLY' }), 'a@1', 30, { countedYearSource: 'REPEAT' })
+    expect(toRepeat(s)).toEqual([failed.offering.subjectId])
+    again.releasedAt = null
+    expect(toRepeat(s)).toEqual([])
   })
 })

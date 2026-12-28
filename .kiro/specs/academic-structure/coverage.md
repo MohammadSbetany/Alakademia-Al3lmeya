@@ -194,6 +194,7 @@ Checked with this work: 4.6 and 8.7 were missing on two forms and are built now.
 | 15.12 | `integration/academics/placement`: gives each student all subjects. Someone who took one of them before is refused, and named; `integration/academics/placement`: repeating a year is a decision for each student. A subject that ended early was not taken; `integration/academics/pages-waiting`: places several students, and names those who must be placed alone |
 | 15.13 | `integration/academics/pages-placement`: the placement page > says so when no class fits |
 | 15.14 | `integration/academics/pages-waiting`: shows deactivated students only when admin asks |
+| 15.15 | `unit/grades/situation`: the subjects to repeat (academic-structure 15.15); `integration/academics/pages-placement`: the subjects that a student did not pass (15.15); `e2e/year-change`: admin records results, sets the next class and places the students in the new year |
 | 16.1 | `unit/components/recitation-form`: starts without a result and with today, and sends nothing without a result |
 | 16.2 | `unit/components/recitation-form`: starts without a result and with today, and sends nothing without a result; `integration/academics/recitations`: needs a result and a date that is not in the future |
 | 16.3 | `integration/academics/recitations`: needs a result and a date that is not in the future |

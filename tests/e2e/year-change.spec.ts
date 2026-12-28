@@ -20,12 +20,13 @@ test('admin records results, sets the next class and places the students in the 
   const oldYear = await pastOrFutureYear(2016 + viewport * 2 + testInfo.repeatEachIndex * 4)
   const newYear = await pastOrFutureYear(2032 + viewport + testInfo.repeatEachIndex * 2)
 
-  const old = await insertStructureClass(oldYear.id, `صف قديم ${code}`, 2, [{ name: `أصول ${code}` }, { name: `سيرة ${code}` }])
+  const old = await insertStructureClass(oldYear.id, `صف قديم ${code}`, 2, [{ name: `أصول ${code}` }, { name: `سيرة ${code}` }, { name: `لغة ${code}` }])
   const third = await insertStructureClass(newYear.id, `صف ثالث ${code}`, 3, [{ name: `مقاصد ${code}` }])
   const otherThird = await insertStructureClass(newYear.id, `صف ثالث آخر ${code}`, 3)
   // The second year again, with one of the two subjects of the old class
   const again = await insertStructureClass(newYear.id, `صف إعادة ${code}`, 2, [
     { name: old.offerings[0].name, subjectId: old.offerings[0].subjectId },
+    { name: old.offerings[2].name, subjectId: old.offerings[2].subjectId },
   ])
   const people = []
   for (let i = 1; i <= 4; i++) {
@@ -36,6 +37,16 @@ test('admin records results, sets the next class and places the students in the 
   }
   const passed = people.slice(0, 3)
   const stays = people[3]
+  // The student who stays failed the first subject and passed the third one. All of the grade is from the activities
+  await db.offering.updateMany({ where: { id: { in: old.offerings.map((o) => o.id) } }, data: { activitiesPercentage: 100 } })
+  const { id: savedById } = await db.user.findFirstOrThrow({ where: { role: 'ADMIN' }, select: { id: true } })
+  for (const [index, value] of [[0, 40], [2, 80]]) {
+    const { id: enrollmentId, offeringId } = await db.enrollment.findFirstOrThrow({
+      where: { studentId: stays.id, offeringId: old.offerings[index].id },
+    })
+    await db.enteredGrade.create({ data: { enrollmentId, offeringId, number: 1, value, outOf: 100, savedById, savedAt: new Date() } })
+    await db.gradeRelease.create({ data: { enrollmentId, releasedAt: new Date(), releasedById: savedById } })
+  }
   const classOf = async (studentId: string) =>
     (await db.classMembership.findFirst({ where: { studentId, endedOn: null, result: null } }))?.classId ?? null
 
@@ -167,14 +178,22 @@ test('admin records results, sets the next class and places the students in the 
   await expect(page.getByLabel(t.pages.targetClass)).toHaveValue('')
   await page.getByLabel(t.pages.targetClass).selectOption(again.id)
   await show.click()
+  // 15.15: the failed subject is repeated without a click, the passed one is not, and admin can change both
   const repeat = page.getByLabel(old.offerings[0].name)
-  await expect(repeat).toHaveValue('')
+  const start = `${again.offerings[0].id} ${again.id}`
+  await expect(repeat).toHaveValue(start)
+  await expect(page.getByText(messages.grades.failed, { exact: true })).toBeVisible()
+  await expect(page.getByLabel(old.offerings[2].name)).toHaveValue('')
   await expect(page.getByText(t.new.noRepeatOffering)).toBeVisible()
-  await repeat.selectOption({ index: 1 })
+  await repeat.selectOption('')
+  await expect(repeat).toHaveValue('')
+  await repeat.selectOption(start)
   await expectNoSidewaysScroll(page)
   await placeOne.click()
   await expect(page.getByText(t.new.placed)).toBeVisible()
   expect(await classOf(stays.id)).toBe(again.id)
+  const repeated = await db.enrollment.findMany({ where: { studentId: stays.id, countedYearSource: 'REPEAT' }, select: { offeringId: true } })
+  expect(repeated).toEqual([{ offeringId: again.offerings[0].id }])
   await page.getByRole('link', { name: t.pages.toRecord }).last().click()
   await expect(page.getByText(`(${t.repeat})`)).toBeVisible()
 

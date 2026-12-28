@@ -13,6 +13,15 @@ export type Failed = { fact: EnrollmentFact; grade: SubjectGrade }
 export const failedSubjects = (s: StudentState, facts: EnrollmentFact[], today: Day): Failed[] =>
   subjectRows(s, facts, today).flatMap(({ row }) => (row.counting && !row.counting.grade.passed ? [row.counting] : []))
 
+/**
+ * The IDs of the failed subjects that the student is not taking again already (academic-structure 15.15).
+ * After a failed grade a newer enrollment may be open: then its grade will count, and nothing is left to repeat
+ */
+export const subjectsToRepeat = (s: StudentState, facts: EnrollmentFact[], today: Day): Set<string> =>
+  new Set(subjectRows(s, facts, today).flatMap(({ row }) =>
+    row.counting && !row.counting.grade.passed && row.latest?.id === row.counting.fact.id ? [row.subjectId] : []
+  ))
+
 /** Of the student in the academic year of this class, also with other classes (10.1) */
 const countingInYear = (facts: EnrollmentFact[], m: MembershipState) =>
   facts.filter((f) => f.offering.yearId === m.class.year.id && !f.endedOn && !f.mistake)

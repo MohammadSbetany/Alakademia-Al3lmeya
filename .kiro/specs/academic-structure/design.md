@@ -1363,7 +1363,7 @@ Details:
 - **Transfer page:** a subject of 13.4 ends in one offering and starts in another, but it is shown once, under "تستمر في الصف الجديد" with what happens to its grades. The plan depends on the transfer date, so the date is in the URL and the server calculates the plan again when it changes. The form sends the date of the plan that is shown.
 - **After the undo of a transfer:** a message with the button "أُضيف بالخطأ" for the class that was closed (§7.6).
 - **Subject-only membership** without active subjects: buttons for the result, with the note of 8.11.
-- **Placement page:** first the classes of the expected study year in a later academic year, then all others (15.4, 15.5). For ناجح the valid next class is selected; for لم ينجح none. If no such class exists: "لا يوجد صف مناسب في العام الجديد" (15.13). The student can take all, some or none of the subjects again (15.10).
+- **Placement page:** first the classes of the expected study year in a later academic year, then all others (15.4, 15.5). For ناجح the valid next class is selected; for لم ينجح none. If no such class exists: "لا يوجد صف مناسب في العام الجديد" (15.13). The student can take all, some or none of the subjects again (15.10). For a student with لم ينجح the page starts with the failed subjects as repeated: `getFailedStarts()` in `src/lib/grades/placement-start.ts` says which ones (only this page imports it, because `@/lib/academics` is also used by pages of students), and a subject that the student already takes again is not one of them (15.15).
 - **Waiting list:** old class, result, left-out subjects and all reasons of 15.2. Deactivated students are hidden until admin shows them (15.14). The dashboard shows their number with the same query (18.1).
 
 ### 10.2 Teacher and student
@@ -1769,7 +1769,7 @@ Each entry: criterion → section. A script checked that all criteria appear onc
 | 12. Correcting Mistakes | 12.1 → 7.6; 12.2 → 7.6; 12.3 to 12.5 → 7.6; 12.6 → 13; 12.7 to 12.8 → 7.6; 12.9 → 7.6, 9; 12.10 → 9, 11; 12.11 → 4, 10.1; 12.12 → 8.1 |
 | 13. Transfer | 13.1 → 2.2, 7.5; 13.2 to 13.6 → 7.5; 13.7 → 4, 7.5; 13.8 → 7.5, 10.1; 13.9 to 13.10 → 7.5; 13.11 → 2.2, 7.5 |
 | 14. Year Result | 14.1 → 7.8; 14.2 → 2.1; 14.3 to 14.4 → 4, 7.8; 14.5 → 4; 14.6 to 14.7 → 7.8; 14.8 → 4, 7.8; 14.9 to 14.11 → 7.8; 14.12 → 4, 7.8; 14.13 to 14.14 → 7.8 |
-| 15. Moving to the New Year | 15.1 to 15.2 → 9, 10.1; 15.3 → 7.3; 15.4 to 15.5 → 7.5, 10.1; 15.6 → 7.5; 15.7 → 7.5, 10.1; 15.8 to 15.10 → 7.5; 15.11 → 8.1, 8.2; 15.12 → 7.5; 15.13 → 10.1, 12; 15.14 → 10.1 |
+| 15. Moving to the New Year | 15.1 to 15.2 → 9, 10.1; 15.3 → 7.3; 15.4 to 15.5 → 7.5, 10.1; 15.6 → 7.5; 15.7 → 7.5, 10.1; 15.8 to 15.10 → 7.5; 15.11 → 8.1, 8.2; 15.12 → 7.5; 15.13 → 10.1, 12; 15.14 → 10.1; 15.15 → 10.1 |
 | 16. Year 3 Recitation | 16.1 → 10.2, 12; 16.2 to 16.6 → 7.9; 16.7 → 6.3, 7.9; 16.8 to 16.11 → 7.9; 16.12 to 16.14 → 7.5, 7.6; 16.15 → 7.9; 16.16 → 2.1 |
 | 17. Class Labels | 17.1 to 17.2 → 4; 17.3 → 8.2; 17.4 → 10.2, 11; 17.5 → 10.4 |
 | 18. Admin Pages | 18.1 to 18.5 → 10.1; 18.6 → 10.1; 18.7 → 10.1; 18.8 → 10.5; 18.9 → 10.6; 18.10 → 12; 18.11 → 10.6, 11 |

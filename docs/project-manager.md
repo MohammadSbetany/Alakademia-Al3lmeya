@@ -93,4 +93,5 @@ The numbers are those of [owner-review.md](owner-review.md). Never ask these aga
 - **Ideas about the look 1, 2, 3 and 7 to 12: yes to all.**
 - **Arabic words:** the project manager decides ("do what ever you want"): all 24 questions of [arabic-wording-questions.md](arabic-wording-questions.md) as recommended (★), and the three questions of taste stay as they are in the site.
 - **Hosting:** nothing is chosen. It comes at the very end; do not ask before.
+- **Placing a student who stays in the year:** the failed subjects start as repeated, and the passed subjects stay «لا يعيدها». Admin still sees everything and can change it before saving (academic-structure 15.15).
 - **When students start, and how many:** the admin of the academy sets this up in the site. No question to the owner.
