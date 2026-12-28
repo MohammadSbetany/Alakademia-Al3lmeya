@@ -25,7 +25,7 @@ function builtCss(): string {
 
 describe('the root layout', () => {
   it('is Arabic and right to left', () => {
-    expect(html).toMatch(/<html lang="ar" dir="rtl">/)
+    expect(html).toMatch(/<html lang="ar" dir="rtl"[ >]/)
   })
 
   it('takes the page title from the messages file', () => {

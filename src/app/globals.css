@@ -124,6 +124,14 @@
     visibility: visible;
   }
 
+  /* The code of the page is not here yet, so these do nothing (WaitSign). A form with an address or a Server Action works
+     without it, for example the login. What was typed into another field would not count, and Enter would load the page
+     again. React gives a form that needs the code an address of its own, which begins with "javascript" */
+  html[data-loading] main :is(button, input, select, textarea, label):not(form[action]:not([action^='javascript:']) *) {
+    pointer-events: none;
+    animation: wait-dim 0s 0.5s forwards;
+  }
+
   /* A bar that stays above the links uses this height, for example SaveBar */
   html {
     --bottom-nav-height: 0px;
@@ -223,4 +231,39 @@
   li, tr, article {
     break-inside: avoid;
   }
+}
+
+/* WaitSign: the next page is on its way, or the code of this one */
+[data-wait-line] {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: 4px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--color-primary), transparent) 0 0 / 50% 100% no-repeat var(--color-line);
+  animation: wait-line 1.2s linear infinite;
+}
+/* Usually the code is here at once, and the line would only flicker */
+[data-wait-line='load'] {
+  visibility: hidden;
+  animation: wait-line 1.2s linear infinite, wait-show 0s 0.5s forwards;
+}
+[data-wait-text] {
+  visibility: hidden;
+  animation: wait-show 0s 20s forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-wait-line] {
+    background: var(--color-primary);
+  }
+}
+@keyframes wait-line {
+  from { background-position: 200% 0; }
+  to { background-position: -100% 0; }
+}
+@keyframes wait-show {
+  to { visibility: visible; }
+}
+@keyframes wait-dim {
+  to { opacity: 0.5; }
 }

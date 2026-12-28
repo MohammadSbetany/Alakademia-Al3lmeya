@@ -826,6 +826,16 @@ type ErrorResponse = {
 
 **Unexpected errors everywhere else:** Next.js prints the whole error of a page, an action or a route with `console.error`, with its message and all its properties, before it calls `onRequestError`. It has no setting against this. So `register()` in `src/instrumentation.ts` replaces the functions of `console` on the production server: every `Error` is printed as its name, code and place (`hideErrorDetails` in `log-error.ts`). This also covers errors that no code catches. Text is printed unchanged, so our own code must never put a value or a message of an error into a text for the log. `onRequestError` then adds the route, as its pattern and without the values in the address. In development the whole error is printed, because there is no real data.
 
+### Slow or Lost Connection
+
+Students and teachers use phones on mobile data that drops. `src/components/connection/` handles this for the whole site:
+
+- `patient-fetch.ts` wraps `window.fetch` before React starts (`src/instrumentation-client.ts`). Next.js has no time limit and no second try. A **Server Action** ends after 30 seconds without an answer and is never sent again by itself, because it may have been done: the form shows `connection.maybeSaved`, or `connection.noAnswer` when nothing was changed. **Data of a page** is asked for again until it arrives or another page is asked for. Without this, Next.js opens the address in the browser, and the open page is lost. All other requests pass unchanged.
+- `WaitSign.tsx` shows a line at the top from the tap on a link until the page is there, and a text after 8 seconds. The same line is in the HTML of every page until its code has loaded. After 20 seconds CSS alone shows a text with a link that loads the page again.
+- Until the code has loaded (`html[data-loading]`), fields and buttons that need it cannot be tapped (`globals.css`): what was typed there would look entered but not be saved. Forms with an address or a Server Action, such as the login, work without the code and stay open.
+
+`experimental.useOffline` of Next.js is not used: it sends Server Actions again after a lost answer, and waits without a message.
+
 ### Rate Limiting Behavior
 
 **Four limits with explicit locks:**
