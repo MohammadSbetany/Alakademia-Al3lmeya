@@ -80,6 +80,12 @@ describe('the transfer page', () => {
     expect((await getTransferPage(student, {}))!.plan).toBeNull()
   })
 
+  it('shows today for a day that does not exist', async () => {
+    for (const date of [`${start}-09-32`, `${start}-09-31`, `${start}-13-45`]) {
+      expect((await getTransferPage(student, { class: target.id, date }))!).toMatchObject({ date: today, error: null })
+    }
+  })
+
   it('shows "not found" for another ID', async () => {
     await logInAs('ADMIN')
     await expect(run('x')()).rejects.toMatchObject({ digest: expect.stringContaining('404') })

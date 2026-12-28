@@ -46,3 +46,22 @@ it('keeps what was typed when there is no answer, says so, and can be sent again
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
   expect(action).toHaveBeenCalledTimes(2)
 })
+
+it('puts the focus on the button after a search that made new fields, and not at the start of the page', async () => {
+  const page = (search: string) => (
+    <ActionForm key={search} action={async () => {}}>
+      <input name="search" defaultValue={search} />
+      <Button type="submit">go</Button>
+    </ActionForm>
+  )
+  const { rerender } = render(page(''))
+  field().focus()
+  fireEvent.submit(field().form!)
+  // The redirect of the action
+  rerender(page('x'))
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'go' })))
+  // Only once: another change of the list later leaves the focus alone
+  ;(document.activeElement as HTMLElement).blur()
+  rerender(page('y'))
+  expect(document.activeElement).toBe(document.body)
+})

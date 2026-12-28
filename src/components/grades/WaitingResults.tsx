@@ -75,7 +75,7 @@ function Result({ row, onDecided }: { row: WaitingResult; onDecided: (saved: boo
         <Grade title={texts.newGrade} of={row.result} />
       </dl>
       <div className="-ms-3">
-        <TextLink href={`/admin/grades/enrollments/${row.enrollmentId}`}>{texts.history}</TextLink>
+        <TextLink href={`/admin/grades/enrollments/${row.enrollmentId}`} label={label(texts.history)}>{texts.history}</TextLink>
       </div>
       <ErrorMessage>{change.error?.text}</ErrorMessage>
       <div className="flex flex-col gap-3 sm:flex-row">

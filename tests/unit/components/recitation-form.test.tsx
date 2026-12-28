@@ -24,7 +24,10 @@ describe('the recitation form', () => {
     expect(screen.getAllByRole<HTMLInputElement>('radio').map((radio) => radio.checked)).toEqual([false, false])
     expect(screen.getByLabelText<HTMLInputElement>(texts.pages.recitationDate).value).toBe('2026-12-01')
     send()
-    expect(screen.getByText(texts.recitationResultRequired)).toBeTruthy()
+    const group = screen.getByRole('radiogroup', { name: texts.pages.recitationResult })
+    expect(group.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById(group.getAttribute('aria-describedby')!)?.textContent).toBe(texts.recitationResultRequired)
+    expect(document.activeElement).toBe(screen.getAllByRole('radio')[0])
     expect(action).not.toHaveBeenCalled()
   })
 
@@ -37,7 +40,7 @@ describe('the recitation form', () => {
     send()
     await screen.findByRole('alert')
     send()
-    await screen.findByRole('status')
+    await screen.findByText(texts.new.saved)
     expect(sent(1).id).toBe(sent(0).id)
     // Exactly these: the schema of the action refuses any other field
     expect(sent(0)).toStrictEqual({ id: sent(0).id, studentId: 's1', result: 'NOT_PASSED', recitedOn: '2026-12-01' })

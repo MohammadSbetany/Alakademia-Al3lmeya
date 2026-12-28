@@ -12,11 +12,13 @@ const offlineText = (waiting: number) => (waiting > 0 ? fillText(t.offline, { co
 export function ExamBar({ view, children }: { view: View; children: ReactNode }) {
   const { left, spoken } = useTime(view.deadline)
   return (
-    <div data-exam-bar className="top-0 z-10 -mx-4 border-b border-line bg-page px-4 py-2 [@media(min-height:30rem)]:sticky">
+    <section aria-label={n.timeLeft} data-exam-bar className="top-0 z-10 -mx-4 border-b border-line bg-page px-4 py-2 [@media(min-height:30rem)]:sticky">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <p role="timer" aria-live="off">
           <span className="block text-sm leading-tight text-muted">{n.timeLeft}</span>
-          <bdi dir="ltr" className="text-xl font-bold tabular-nums">{left === null ? '' : clock(left)}</bdi>
+          {/* A screen reader says "25:05" like a time of the day, and a text that changes every second again and again */}
+          <bdi aria-hidden="true" dir="ltr" className="text-xl font-bold tabular-nums">{left === null ? '' : clock(left)}</bdi>
+          <span className="sr-only">{left === null ? '' : inWords(left)}</span>
         </p>
         {children}
       </div>
@@ -25,7 +27,7 @@ export function ExamBar({ view, children }: { view: View; children: ReactNode })
         {/* 15.4. Beside the save state, so the question does not move under the finger */}
         <p role="status" className="text-sm font-bold">{spoken}</p>
       </div>
-    </div>
+    </section>
   )
 }
 
@@ -84,6 +86,9 @@ function useTime(deadline: number) {
 
   return { left, spoken }
 }
+
+const inWords = (seconds: number) =>
+  seconds < 60 ? n.lastMinute : fillText(n.minutesLeft, { count: Math.floor(seconds / 60) })
 
 /** 9:05 or 1:09:05 */
 export function clock(seconds: number): string {

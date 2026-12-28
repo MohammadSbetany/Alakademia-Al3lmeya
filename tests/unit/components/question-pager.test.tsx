@@ -122,7 +122,9 @@ describe('SubmitDialog', () => {
     press('ask')
     const dialog = within(screen.getByRole('dialog', { name: t.submit }))
     expect(dialog.getByText(t.confirmSubmit)).toBeDefined()
-    expect(dialog.getByText(fillText(t.missing, { count: 2 }))).toBeDefined()
+    // A part of the text that a screen reader says when the dialog opens
+    const text = document.getElementById(screen.getByRole('dialog').getAttribute('aria-describedby')!)!
+    expect(text.textContent).toContain(fillText(t.missing, { count: 2 }))
     fireEvent.click(dialog.getByRole('button', { name: messages.examTakingNew.firstMissing }))
     expect(screen.queryByRole('dialog', { name: t.submit })).toBeNull()
     at(2)

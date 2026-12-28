@@ -19,9 +19,13 @@ async function expectedList(studentId: string, lectureIds: string[]): Promise<Ro
 
   /** The class of this enrollment on this day, and since when */
   function classOn(e: (typeof enrollments)[number], day: Day): { membershipId: string; from: Day } | null {
-    const end = e.endedOn && fromColumn(e.endedOn)
     if (day < fromColumn(e.startedOn)) return null // 5.1
-    if (end && day > (e.endKind === 'TRANSFERRED' ? dayBefore(end) : end)) return null // 5.2
+    // 5.2, and 5.3: a student who left the class is on no later list, also when the subject was completed before
+    const membership = memberships.find((m) => m.id === e.membershipId)!
+    for (const { endedOn, endKind } of membership.mistakeActionId ? [e] : [e, membership]) {
+      const end = endedOn && fromColumn(endedOn)
+      if (end && day > (endKind === 'TRANSFERRED' ? dayBefore(end) : end)) return null
+    }
     const steps = [
       { membershipId: e.moves[0]?.fromMembershipId ?? e.membershipId, from: fromColumn(e.startedOn) },
       ...e.moves.map((m) => ({ membershipId: m.toMembershipId, from: fromColumn(m.movedOn) })),

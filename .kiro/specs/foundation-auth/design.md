@@ -628,6 +628,8 @@ Login and logout replace the page in the browser history. When the logout gets n
 
 `/admin/accounts` is rendered on the server, 20 accounts per page. The role, the status and the page number are in the URL. The search text is a name or a phone number, so it is not in the URL, where logs and the browser history would keep it: the form sends it with a Server Action, which saves it for one hour in an HTTP-only cookie that only this page gets.
 
+The search compares `foldText()` of the typed text (`src/lib/arabic`) with `users.search_name`, a generated column that PostgreSQL fills with `fold_text(full_name)`, the same rule in SQL. A test compares both for every character. There is no index: with 1,200 accounts a search takes 0.65 ms and with 12,000 about 5 ms, and `pg_trgm` is an extension that not every host allows. The words must stand in the typed order. A search of a phone number is as before. `search_name` is as personal as the name: never select it.
+
 `accountsMatching()` in `queries/users.ts` builds the filter, and `PERSON` is what a list may show of a person: without the phone number. The student picker of `academic-structure` uses both.
 
 ### Admin Account Management Flow
@@ -799,7 +801,7 @@ type ErrorResponse = {
 | Account deactivated | `auth.accountInactive` | الحساب غير نشط |
 | Rate limited (all four locks) | `auth.rateLimited` | بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة |
 | Too many attempts being checked at once | `auth.busy` | الموقع مشغول الآن. حاول مرة أخرى بعد لحظات |
-| Session expired | `auth.sessionExpired` | انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى |
+| Session expired | `auth.sessionExpired` | انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى |
 | Unauthorized access | `auth.forbidden` | ليس لديك صلاحية للوصول إلى هذه الصفحة |
 | Unauthorized action (from spec 2) | `auth.actionForbidden` | ليس لديك صلاحية لتنفيذ هذا الإجراء |
 | Account that does not exist, or that changed during the request | `account.staleData` | تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى |

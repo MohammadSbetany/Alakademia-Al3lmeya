@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { importQuestionsAction } from '@/app/actions/question-import'
 import { useChange } from '@/components/academics/use-change'
+import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
@@ -116,8 +117,9 @@ export function FilePreview(props: Props) {
         </ul>
       </nav>
 
+      <FoundNews view={filter ?? ''} count={items.length} />
       {items.length === 0 && (
-        <p role="status" className="rounded-xl border border-line bg-surface p-5">{messages.questionBank.nothingFound}</p>
+        <p className="rounded-xl border border-line bg-surface p-5">{messages.questionBank.nothingFound}</p>
       )}
       <ul className="flex flex-col gap-4">
         {items.map((item, index) => (

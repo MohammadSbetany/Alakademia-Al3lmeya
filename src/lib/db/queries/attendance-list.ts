@@ -11,12 +11,14 @@ import { Prisma } from '@/generated/prisma/client'
 export const withAttendanceList = (lectures: Prisma.Sql, studentId?: string) => Prisma.sql`
   WITH wanted AS MATERIALIZED (${lectures}),
   taken AS (
-    -- 5.2: a transfer date belongs only to the new class
-    SELECT id, student_id, offering_id, membership_id, started_on, created_at,
-      CASE WHEN end_kind = 'TRANSFERRED' THEN ended_on - 1 ELSE COALESCE(ended_on, 'infinity') END AS last_day
-    FROM enrollments
-    WHERE offering_id IN (SELECT offering_id FROM wanted)
-      ${studentId ? Prisma.sql`AND student_id = ${studentId}::uuid` : Prisma.empty}
+    -- 5.2: a transfer date belongs only to the new class. 5.3: a completed enrollment has no end, but its class may have
+    SELECT e.id, e.student_id, e.offering_id, e.membership_id, e.started_on, e.created_at, COALESCE(LEAST(
+      e.ended_on - (e.end_kind = 'TRANSFERRED')::int,
+      CASE WHEN cm.mistake_action_id IS NULL THEN cm.ended_on - (cm.end_kind = 'TRANSFERRED')::int END
+    ), 'infinity') AS last_day
+    FROM enrollments e JOIN class_memberships cm ON cm.id = e.membership_id
+    WHERE e.offering_id IN (SELECT offering_id FROM wanted)
+      ${studentId ? Prisma.sql`AND e.student_id = ${studentId}::uuid` : Prisma.empty}
   ),
   steps AS (
     -- With which class: the first one, then one step for each move, in the order in which admin saved them
@@ -78,11 +80,12 @@ export const existingLectures = (where: Prisma.Sql) =>
  */
 export const maybeIncomplete = (where: Prisma.Sql) => Prisma.sql`l.id IN (
   WITH asked AS MATERIALIZED (SELECT l.id, l.offering_id, l.day FROM lectures l WHERE ${where}),
-  -- A move can have an earlier date than the enrollment
+  -- The days of "taken" above, or a day more. A move can have an earlier date than the enrollment
   registered AS MATERIALIZED (
-    SELECT e.offering_id, e.student_id, COALESCE(e.ended_on, 'infinity') AS last_day,
+    SELECT e.offering_id, e.student_id,
+      COALESCE(LEAST(e.ended_on, CASE WHEN cm.mistake_action_id IS NULL THEN cm.ended_on END), 'infinity') AS last_day,
       CASE WHEN EXISTS (SELECT 1 FROM enrollment_moves m WHERE m.enrollment_id = e.id) THEN '-infinity' ELSE e.started_on END AS first_day
-    FROM enrollments e WHERE e.offering_id IN (SELECT offering_id FROM asked)
+    FROM enrollments e JOIN class_memberships cm ON cm.id = e.membership_id WHERE e.offering_id IN (SELECT offering_id FROM asked)
   ),
   people AS MATERIALIZED (
     SELECT r.offering_id, r.student_id, bool_or(r.first_day <= d.first_day AND r.last_day >= d.last_day) AS always

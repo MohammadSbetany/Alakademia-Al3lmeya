@@ -1,6 +1,6 @@
 import { Prisma } from '@/generated/prisma/client'
 import type { EndKind, ExamType, Semester } from '@/generated/prisma/enums'
-import { fromColumn, hebronDay } from '@/lib/academics/calendar'
+import { fromColumn, hebronEndDay } from '@/lib/academics/calendar'
 import { yearName } from '@/lib/academics/rules'
 import {
   ACTIVITIES, decimal, type Decision, type EnrollmentFact, type Entered, type ExamFact, type OfferingFact, type ResultFact,
@@ -136,7 +136,7 @@ export async function loadOfferings(tx: Tx, ids: string[], now: Date): Promise<M
     ORDER BY array_position(ARRAY['MIDTERM', 'FINAL', 'ADDITIONAL'], e.type::text), e.created_at, e.id`
   const examsOf = (offeringId: string) => exams.filter((x) => x.offeringId === offeringId).map((x): ExamFact => ({
     id: x.id, type: x.type, name: x.name, percentage: decimal(x.percentage), published: x.published, released: x.released,
-    endDay: x.endsAt && hebronDay(x.endsAt),
+    endDay: x.endsAt && hebronEndDay(x.endsAt),
   }))
   return new Map(rows.map(({ yearEnd, ...o }) => [o.id, {
     ...o, yearName: yearName({ startDate: fromColumn(o.yearStart), endDate: fromColumn(yearEnd) }), yearStart: fromColumn(o.yearStart), semesterEnd: fromColumn(o.semesterEnd), activities: decimal(o.activities), exams: examsOf(o.id),
