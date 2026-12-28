@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextLink } from '@/components/ui/TextLink'
 import type { Account } from '@/lib/accounts'
-import { messages } from '@/lib/i18n'
+import { leftToRight, messages } from '@/lib/i18n'
 import { AccountActions } from './AccountActions'
 
 const texts = messages.accounts
@@ -17,6 +17,10 @@ export function AccountList({ accounts, ownId }: { accounts: Account[]; ownId: s
   useEffect(() => {
     if (notice) noticeRef.current?.focus()
   }, [notice])
+
+  /** Two people can have the same name. Then the buttons and dialogs also say the end of the ID number, as the list shows it */
+  const nameOf = ({ fullName, maskedIdNumber }: Account) =>
+    accounts.filter((other) => other.fullName === fullName).length > 1 ? `${fullName} ${leftToRight(maskedIdNumber)}` : fullName
 
   return (
     <div className="flex flex-col gap-3">
@@ -56,11 +60,12 @@ export function AccountList({ accounts, ownId }: { accounts: Account[]; ownId: s
             </dl>
             {account.role === 'STUDENT' && (
               <div className="-ms-3">
-                <TextLink href={`/admin/students/${account.id}`} label={`${messages.academics.pages.record}: ${account.fullName}`}>{messages.academics.pages.record}</TextLink>
+                <TextLink href={`/admin/students/${account.id}`} label={`${messages.academics.pages.record}: ${nameOf(account)}`}>{messages.academics.pages.record}</TextLink>
               </div>
             )}
             <AccountActions
               account={account}
+              name={nameOf(account)}
               isOwn={account.id === ownId}
               onSaved={(text) => setNotice({ text })}
             />
