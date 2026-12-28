@@ -40,9 +40,12 @@ export function OpenExams({ exams }: { exams: OwnExam[] }) {
           <p>{fillText(messages.examLink.ends, { date: formatDate(exam.endsAt), time: formatTime(exam.endsAt) })}</p>
           <p>{n.duration}: {fillText(n.minutes, { count: exam.durationMinutes })}</p>
         </div>
-        <ButtonLink href={`/exams/${exam.id}`} variant={isDemo ? 'secondary' : 'primary'} label={`${t.start}: ${title}`}>
-          {t.start}
-        </ButtonLink>
+        {/* On a computer as wide as its text */}
+        <div className="flex flex-col sm:items-start">
+          <ButtonLink href={`/exams/${exam.id}`} variant={isDemo ? 'secondary' : 'primary'} label={`${t.start}: ${title}`}>
+            {t.start}
+          </ButtonLink>
+        </div>
       </section>
     )
   })
