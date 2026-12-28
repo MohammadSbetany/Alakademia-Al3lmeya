@@ -372,7 +372,7 @@ export const messages = {
       change: 'تغيير الموعد', accept: 'قبول الطلب', reject: 'رفض الطلب',
     },
     imports: {
-      title: 'ملفات Word المستوردة', fileName: 'اسم الملف', date: 'تاريخ الاستيراد', admin: 'المدير', count: 'عدد الأسئلة',
+      title: 'ملفات Word المستوردة', date: 'تاريخ الاستيراد', admin: 'المدير', count: 'عدد الأسئلة',
     },
     // The titles are the texts of the buttons
     confirm: {
@@ -605,13 +605,13 @@ export const messages = {
     needsOwnPlacement: 'لهذا الطالب مواد درسها من قبل. اختر مواده وحده',
     new: {
       academicYears: 'الأعوام الأكاديمية', subjects: 'المواد', classes: 'الصفوف',
-      academicRecord: 'السجل الأكاديمي', transfer: 'نقل إلى صف آخر', place: 'تسكين في صف',
+      transfer: 'نقل إلى صف آخر', place: 'تسكين في صف',
       addStudents: 'إضافة طلاب', addSubject: 'إضافة مادة', replaceSubject: 'استبدال المادة',
       assignTeacher: 'إسناد معلم', recordResult: 'تسجيل نتيجة السنة', chooseResultFirst: 'سجّل نتيجة السنة أولًا',
       newOffering: 'مقرر جديد', existingOffering: 'مقرر موجود', takeOut: 'إزالة من القائمة',
       startDate: 'تاريخ البداية', endDate: 'تاريخ النهاية', transferDate: 'تاريخ النقل', reason: 'السبب',
       countedYear: 'السنة المحتسبة', selected: 'المختارون: {count}',
-      searchStudent: 'ابحث بالاسم أو رقم الهاتف', showInactive: 'إظهار الحسابات غير النشطة',
+      showInactive: 'إظهار الحسابات غير النشطة',
       stays: 'تبقى', moves: 'تنتقل', ends: 'تنتهي', starts: 'جديدة',
       notAdded: 'لم يُضف: {name}', saved: 'تم الحفظ', nothingFound: 'لا توجد نتائج',
       noSubjects: 'لا توجد مواد', noClassesYet: 'لا توجد صفوف', noYears: 'لا توجد أعوام أكاديمية',
@@ -959,7 +959,6 @@ export const messages = {
     history: 'سجل العلامة', // N
     source: { ADMIN: 'علامة من الإدارة', RESULT: 'نتيجة الامتحان', ACTIVITIES: 'علامة الأنشطة', MOVED: 'منقولة', ZERO: 'لم يُقدَّم الامتحان' }, // N: RESULT, ACTIVITIES
     cleared: 'أُزيلت العلامة', // N
-    noSubmissionInList: 'لم يُقدَّم الامتحان: 0', // N
     // Pages of staff
     activitiesTitle: 'علامات الأنشطة', // N
     notSaved: 'لم تُحفظ: {grade}', // N
