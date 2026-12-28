@@ -72,7 +72,8 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 | The own period has not started | لم يبدأ بعد |
 | The student can start (2.1) | متاح الآن |
 | The results are visible | ظهرت النتائج |
-| The student has an ended attempt | تم إرسال الإجابات |
+| The student submitted the counting attempt (9.4) | تم إرسال الإجابات |
+| The counting attempt ended in another way | انتهى الوقت |
 | None of the above | لم يُقدَّم الامتحان |
 
 1.5 THE system SHALL show "امتحان تعويضي" beside an exam whose own period comes from a makeup exam, and "لا يُحتسب في العلامة" beside a demo exam
@@ -104,7 +105,8 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 | The own period has not started | لم يبدأ الامتحان بعد. يبدأ في [date]، [time] |
 | The own period has ended, or the exam is released | انتهى هذا الامتحان |
 | The student already has a running attempt | No text. The running attempt opens |
-| The student already has an ended attempt | أرسلت إجابات هذا الامتحان من قبل |
+| The student already submitted the attempt | أرسلت إجابات هذا الامتحان من قبل |
+| The attempt of the student already ended in another way | انتهت محاولتك في هذا الامتحان |
 
 2.6 WHILE the exam page is open and the start comes, THE page SHALL show the button "بدء الامتحان" within 5 seconds without a reload
 

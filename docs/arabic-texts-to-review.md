@@ -673,6 +673,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | المدة | Label: duration |  |
 | عدد الأسئلة | Label: number of questions |  |
 | مجموع النقاط | Label: total points |  |
+| انتهى الوقت | State of an exam in the list and on the exam page: the time ended it, not the student |  |
+| انتهت محاولتك في هذا الامتحان | After "بدء الامتحان" on an old page: the time of the student's attempt is already over |  |
 | تظهر النتيجة في {date}، {time}، أو بعد ذلك. | After the exam: when the result comes at the earliest. It can come later, for example when another student has a makeup exam, and the student must not learn this |  |
 | لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها. | The same place, when that time has passed and there is no result yet |  |
 | العودة إلى صفحة الامتحان | Link back to the exam page |  |

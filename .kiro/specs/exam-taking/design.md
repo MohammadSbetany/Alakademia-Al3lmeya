@@ -285,7 +285,7 @@ const state = (now: Date) => Prisma.sql`CASE
 
 - **Periods with a class.** The rule is that of `offeringAccess()` in AS: an enrollment "added by mistake" does not count, but the time in an earlier class does. A student with only such an enrollment has no own exams, whatever else exists (1.3).
 - `ownExamPage()` gives one group in pages of 20: `items`, `total`, `page` and `pages`, as the lists of lectures (`queries/pages.ts` has the shared part). A page number after the last page gives the last page.
-- The states of 1.4 are one `CASE` in SQL, in the order of the table. `canStart` is separate, because a student can have a running attempt in the exam and an open makeup exam at the same time (9.3). The page then shows both buttons.
+- The states of 1.4 are one `CASE` in SQL, in the order of the table. `ENDED` covers both ended rows, and `ExamBadges` chooses the text by `lastEndKind`: only `SUBMITTED` was sent by the student. `canStart` is separate, because a student can have a running attempt in the exam and an open makeup exam at the same time (9.3). The page then shows both buttons.
 - **Groups of 1.1.** "الآن" = running or can start. A submitted exam moves to "السابقة" at once, also before its period ends.
 - `openExams(tx, studentId, now, subjectId?)` in `src/lib/db/queries/own-exams.ts` is 10.8, for spec 10. One entry for each exam, also a demo exam, with `examId`, `type`, `name` (null for the midterm and the final), `subjectId` and `endsAt`, the latest end first. `endsAt` is the later one of the own period and of a running attempt, so a first attempt that still runs beside a makeup exam is included. It is the only query in this file that also looks at cancelled exams: one with a running attempt counts until the deadline of the attempt.
 
@@ -596,7 +596,7 @@ export const examTakingMessages = {
     group: { NOW: 'الآن', NEXT: 'القادمة', PAST: 'السابقة' },
     state: {
       RUNNING: 'جارٍ', NOT_YET: 'لم يبدأ بعد', OPEN: 'متاح الآن', VISIBLE: 'ظهرت النتائج',
-      ENDED: 'تم إرسال الإجابات', MISSED: 'لم يُقدَّم الامتحان',
+      ENDED: 'تم إرسال الإجابات', TIME: 'انتهى الوقت', MISSED: 'لم يُقدَّم الامتحان',
     },
     makeup: 'امتحان تعويضي', demo: 'لا يُحتسب في العلامة',
     runningNow: 'لديك امتحان جارٍ', resume: 'متابعة الامتحان',
@@ -606,6 +606,7 @@ export const examTakingMessages = {
     confirmStart: 'هل تريد بدء الامتحان الآن؟', onlyNewCounts: 'ستُحتسب محاولتك الجديدة فقط.',
     notStarted: 'لم يبدأ الامتحان بعد. يبدأ في {date}، {time}',
     over: 'انتهى هذا الامتحان', alreadySent: 'أرسلت إجابات هذا الامتحان من قبل',
+    attemptOver: 'انتهت محاولتك في هذا الامتحان',
     sessionTooShort: 'ستنتهي جلستك قبل نهاية الامتحان. سجّل الخروج ثم ادخل من جديد قبل أن تبدأ.',
     question: 'السؤال {number} من {count}', previous: 'السابق', next: 'التالي',
     letters: { a: 'أ', b: 'ب', c: 'ج', d: 'د' },

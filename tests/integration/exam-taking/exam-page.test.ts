@@ -108,6 +108,18 @@ describe('the exam page', () => {
     expect(html).not.toContain(t.resume)
   })
 
+  it('says that the time was over, and not that the student sent the answers', async () => {
+    const id = await exam()
+    const attemptId = await newAttempt(id, ali, { startedAt: at(-0.9), endsAt: at(-0.1) })
+    const { html, data } = await open(ali, id)
+    for (const text of [`>${t.state.TIME}<`, t.timeOver, resultFrom(at(2))]) expect(html).toContain(text)
+    expect(html + data).not.toContain(t.submitted)
+    await submitted(attemptId, at(-0.2))
+    const sent = await open(ali, id)
+    expect(sent.html).toContain(`>${t.state.ENDED}<`)
+    for (const text of [t.state.TIME, t.timeOver]) expect(sent.html).not.toContain(text)
+  })
+
   it('says when the result comes, and nothing about a makeup exam or a request of another student (7.9)', async () => {
     const x = await school(3)
     const [mine, other, third] = x.students

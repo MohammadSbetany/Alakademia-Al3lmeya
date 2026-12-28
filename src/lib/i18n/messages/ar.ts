@@ -822,7 +822,7 @@ export const messages = {
     group: { NOW: 'الآن', NEXT: 'القادمة', PAST: 'السابقة' },
     state: {
       RUNNING: 'جارٍ', NOT_YET: 'لم يبدأ بعد', OPEN: 'متاح الآن', VISIBLE: 'ظهرت النتائج',
-      ENDED: 'تم إرسال الإجابات', MISSED: 'لم يُقدَّم الامتحان',
+      ENDED: 'تم إرسال الإجابات', TIME: 'انتهى الوقت', MISSED: 'لم يُقدَّم الامتحان',
     },
     makeup: 'امتحان تعويضي', demo: 'لا يُحتسب في العلامة',
     runningNow: 'لديك امتحان جارٍ', resume: 'متابعة الامتحان',
@@ -832,6 +832,7 @@ export const messages = {
     confirmStart: 'هل تريد بدء الامتحان الآن؟', onlyNewCounts: 'ستُحتسب محاولتك الجديدة فقط.',
     notStarted: 'لم يبدأ الامتحان بعد. يبدأ في {date}، {time}',
     over: 'انتهى هذا الامتحان', alreadySent: 'أرسلت إجابات هذا الامتحان من قبل',
+    attemptOver: 'انتهت محاولتك في هذا الامتحان',
     sessionTooShort: 'ستنتهي جلستك قبل نهاية الامتحان. سجّل الخروج ثم ادخل من جديد قبل أن تبدأ.',
     question: 'السؤال {number} من {count}', previous: 'السابق', next: 'التالي',
     letters: { a: 'أ', b: 'ب', c: 'ج', d: 'د' },
