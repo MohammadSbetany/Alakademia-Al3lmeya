@@ -28,7 +28,7 @@ beforeAll(async () => {
     const { token } = await db.$transaction((tx) => createSession(tx, id, null, false))
     cookies[who] = `session=${token}`
   }
-  server = await startBuiltServer({}, { port: 3241 })
+  server = await startBuiltServer()
 }, 90_000)
 afterAll(() => server?.stop())
 
