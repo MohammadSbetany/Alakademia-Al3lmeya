@@ -31,6 +31,15 @@ it('is not fooled by a value that looks like a place', () => {
   const changed = Object.assign(new Error('x\n    at e46e1d77'), { message: 'other' })
   logUnexpectedError('Login failed:', changed)
   expect(logged()).not.toContain('e46e1d77')
+
+  // Node.js makes the stack when it is read first, so the error above has a stack with the new message. This one was read
+  // before the change: nobody knows where its old message ends, and the whole stack is left out
+  const read = new Error('x\n    at e46e1d77')
+  expect(read.stack).toContain('e46e1d77')
+  read.message = 'other'
+  vi.mocked(console.error).mockClear()
+  logUnexpectedError('Login failed:', read)
+  expect(logged()).toBe('Login failed: Error ')
 })
 
 it.each([SECRET, null, undefined, { message: SECRET }, { code: { value: SECRET } }])(

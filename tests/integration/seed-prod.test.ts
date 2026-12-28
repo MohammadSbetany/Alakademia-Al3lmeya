@@ -50,6 +50,7 @@ describe('the production seed', () => {
     expect(await savedRows()).toEqual([1, 1])
     const entry = await db.auditLog.findFirstOrThrow()
     expect(entry).toMatchObject({ action: 'system_initialized', userId: null })
+    expect(entry.details).toEqual({ accountId: user.id, name: ADMIN.ADMIN_NAME, role: 'ADMIN' }) // No phone number
     expect(findSecrets(entry, { idNumbers: [ID] })).toEqual([])
 
     const form = formData({ phoneNumber: ADMIN.ADMIN_PHONE, idNumber: ID })

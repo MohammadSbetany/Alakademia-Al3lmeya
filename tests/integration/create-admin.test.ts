@@ -118,6 +118,8 @@ describe('create-admin', () => {
       ipAddress: null,
       details: { accountId: user.id, name: VALID.name, role: 'ADMIN' },
     })
+    // Exactly these: no phone number and nothing of the ID number, because an entry is never deleted
+    expect(entry.details).toEqual({ accountId: user.id, name: VALID.name, role: 'ADMIN' })
     expect(findSecrets(entry, { idNumbers: [ID] })).toEqual([])
   })
 

@@ -2,6 +2,7 @@ import { clearCookies, redirectOf } from '../setup/next-mocks'
 import { randomUUID } from 'node:crypto'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import AttemptPage from '@/app/exams/[id]/attempt/page'
 import ExamPage, { metadata } from '@/app/exams/[id]/page'
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
@@ -83,6 +84,22 @@ describe('the exam page', () => {
       for (const secret of [...texts, ...ids]) expect(html + data).not.toContain(secret)
       expect(findSecrets(data)).toEqual([])
     }
+  })
+
+  it('the page of a running attempt holds no question either, so no cache and no back button can show one', async () => {
+    const id = await exam()
+    const attemptId = await newAttempt(id, ali, { startedAt: at(-0.5), endsAt: at(0.5) })
+    const rows = await db.examQuestion.findMany({ where: { examId: id } })
+    const versions = await db.questionVersion.findMany({ where: { questionId: { in: rows.map((row) => row.questionId) } } })
+    const texts = versions.flatMap(({ text, options }) => [text, ...options])
+    expect(texts).toHaveLength(10)
+
+    await logIn(ali)
+    const page = await AttemptPage({ params: Promise.resolve({ id }) })
+    // Only what the screen needs to ask for the questions itself
+    expect(page.props).toEqual({ attemptId, examId: id, title: expect.any(String) })
+    const data = JSON.stringify(page)
+    for (const secret of [...texts, ...rows.flatMap((row) => [row.id, row.questionId])]) expect(data).not.toContain(secret)
   })
 
   it('has no start button after the end', async () => {
