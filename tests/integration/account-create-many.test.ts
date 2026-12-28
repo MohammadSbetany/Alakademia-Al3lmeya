@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { createAccount, createManyAccounts } from '@/app/actions/account-management'
 import { loginUser } from '@/app/actions/auth'
 import CreateManyAccountsPage from '@/app/admin/accounts/create-many/page'
+import { groupWarnings, type WarningGroup } from '@/lib/academics/warnings'
 import { MAX_PASTED_ACCOUNTS } from '@/lib/accounts/paste'
 import { recordAuditLogs } from '@/lib/audit'
 import { db } from '@/lib/db'
@@ -21,9 +22,17 @@ let output: unknown[]
 
 const row = ({ phoneNumber, idNumber }: Person, name = 'مريم أحمد') => [name, phoneNumber, idNumber].join('\t')
 
-async function submit(lines: string[] | string, role = 'STUDENT') {
-  const answer = await createManyAccounts(formData({ text: typeof lines === 'string' ? lines : lines.join('\r\n'), role }))
-  answers.push(answer)
+/** It looks like an HMAC to the search at the end. It is made of the codes alone, so it says nothing about a number */
+function withoutFingerprint({ fingerprint, ...rest }: WarningGroup) {
+  expect(fingerprint).toBe(groupWarnings(null, rest.warnings)[0].fingerprint)
+  return rest
+}
+
+async function submit(lines: string[] | string, role = 'STUDENT', confirmed: string[] = []) {
+  const form = formData({ text: typeof lines === 'string' ? lines : lines.join('\r\n'), role })
+  for (const fingerprint of confirmed) form.append('confirmed', fingerprint)
+  const answer = await createManyAccounts(form)
+  answers.push('warnings' in answer ? answer.warnings.map(withoutFingerprint) : answer)
   return answer
 }
 const made = (created: number[], taken: number[] = []) => ({ success: true, data: { created, taken } })
@@ -211,6 +220,64 @@ describe('creating many accounts', () => {
     await logIn(admin.id)
   })
 
+  describe('with numbers of another form', () => {
+    const warningsOf = (answer: Awaited<ReturnType<typeof submit>>) => {
+      if (answer.success || !('warnings' in answer)) throw new Error('No warnings')
+      return { codes: answer.warnings.flatMap((g) => g.warnings.map((w) => w.code)), seen: answer.warnings.map((g) => g.fingerprint) }
+    }
+    const savedAs = (idNumber: string) => db.user.findUnique({ where: { idNumberHmac: computeIdNumberHmac(idNumber) } })
+
+    it('asks once for all lines and saves nothing before, then writes to each account only its own codes', async () => {
+      const admin = await logInAs('ADMIN')
+      const [usual, jordan, passport, cut] = [
+        newPerson(), newPerson({ phoneNumber: '+962 79 555 1001' }), newPerson({ idNumber: 'ma 765-4321' }), newPerson({ idNumber: '87654321' }),
+      ]
+      const text = [usual, jordan, passport, cut].map((person) => row(person))
+      const before = await counts()
+      const first = warningsOf(await submit(text))
+      expect(first.codes).toEqual(['W57', 'W58'])
+      expect(first.seen).toHaveLength(1)
+      expect(await counts()).toEqual(before)
+
+      expect(await submit(text, 'STUDENT', first.seen)).toEqual(made([1, 2, 3, 4]))
+      const users = [await saved(usual), await savedAs(jordan.idNumber), await savedAs('MA7654321'), await savedAs('87654321')]
+      expect(users.map((user) => user!.phoneNumber)).toEqual([usual.phoneNumber, '+962795551001', passport.phoneNumber, cut.phoneNumber])
+      // Never corrected by the site: the account has the 8 digits that admin confirmed
+      expect(await savedAs('087654321')).toBeNull()
+      const entries = await entriesOf(admin.id)
+      expect(entries).toHaveLength(4)
+      const codes = users.map((user) =>
+        (entries.find(({ details }) => (details as { accountId: string }).accountId === user!.id)!.details as { warnings?: unknown }).warnings)
+      const [W57, W58] = ['W57', 'W58'].map((code) => [{ code, params: {} }])
+      expect(codes).toEqual([undefined, W57, W58, W58])
+    })
+
+    it('asks again when the confirmation is for another warning, or is no fingerprint', async () => {
+      await logInAs('ADMIN')
+      const phoneOnly = warningsOf(await submit([row(newPerson({ phoneNumber: '+962795551002' }))]))
+      const passport = [row(newPerson({ idNumber: 'MB7654321' }))]
+      const before = await counts()
+      for (const confirmed of [phoneOnly.seen, ['yes'], ['x'.repeat(64)]]) {
+        expect(warningsOf(await submit(passport, 'STUDENT', confirmed)).codes).toEqual(['W58'])
+      }
+      expect(await counts()).toEqual(before)
+    })
+
+    it('does not ask about a line that is wrong anyway, and does not tell with a warning that an ID number is taken', async () => {
+      await logInAs('ADMIN')
+      const taken = newPerson({ idNumber: 'MC7654321' })
+      const { seen } = warningsOf(await submit([row(taken)]))
+      expect(await submit([row(taken)], 'STUDENT', seen)).toEqual(made([1]))
+      const again = warningsOf(await submit([row(taken)]))
+      expect(again).toEqual(warningsOf(await submit([row(newPerson({ idNumber: 'MD7654321' }))])))
+      expect(await submit([row(taken)], 'STUDENT', again.seen)).toEqual(made([], [1]))
+      expect(await submit([row(newPerson({ phoneNumber: '599123456', idNumber: '7654321' })), row(newPerson())])).toEqual(made([2]))
+    })
+
+    const other = newPerson({ phoneNumber: '+962795551003', idNumber: 'ME7654321' })
+    itIsOnlyForAdmins(() => submit([row(other)]), async () => expect(await savedAs('ME7654321')).toBeNull())
+  })
+
   describe('access', () => {
     const person = newPerson()
     itIsOnlyForAdmins(() => submit([row(person)]), async () => expect(await saved(person)).toBeNull())
@@ -223,4 +290,8 @@ describe('the page', () => itIsOnlyForAdmins(CreateManyAccountsPage))
 it('leaves no secrets in the output, the answers and the audit log', async () => {
   expect(answers.length).toBeGreaterThan(20)
   await expectNoSecrets([...output, ...answers], { idNumbers })
+  // The numbers of another form, which that search does not know
+  const written = JSON.stringify([output, answers, await db.auditLog.findMany()])
+  expect(written).toContain('W58')
+  expect(written).not.toMatch(/7955510|7654321|599123456/i)
 })

@@ -14,6 +14,12 @@ const texts = messages.accounts.many
 const GOOD = 'مريم أحمد\t0599123456\t012345678'
 const OTHER = 'علي حسن\t0599123457\t012345679'
 const SHORT = 'سعاد\t0599123458\t1234'
+const CUT = 'هدى\t0599123459\t12345678'
+const ABROAD = 'ريم\t+962 79 123 4567\tkb 7654321'
+const WARNED = [{
+  student: null, fingerprint: 'f'.repeat(64),
+  warnings: [{ code: 'W57' as const, params: {} }, { code: 'W58' as const, params: {} }],
+}]
 const NUMBERS = ['0599123456', '012345678', '0599123457', '012345679']
 
 const area = () => screen.getByLabelText(new RegExp(texts.lines)) as HTMLTextAreaElement
@@ -22,6 +28,8 @@ const click = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 const submit = (count: number) => fillText(texts.submit, { count })
 const line = (number: number) =>
   within(screen.getByRole('heading', { level: 4, name: new RegExp(`${fillText(texts.line, { line: number })}(?!\\d)`) }).closest('li')!)
+/** As patientFetch() throws it */
+const failure = (name: string) => Object.assign(new Error('A Server Action got no answer'), { name })
 function preview(text: string, chosen = 'STUDENT') {
   fireEvent.change(area(), { target: { value: text } })
   fireEvent.change(role(), { target: { value: chosen } })
@@ -29,6 +37,9 @@ function preview(text: string, chosen = 'STUDENT') {
 }
 
 beforeEach(() => {
+  // jsdom has no dialogs
+  HTMLDialogElement.prototype.showModal = function () { this.open = true }
+  HTMLDialogElement.prototype.close = function () { this.open = false }
   vi.mocked(createManyAccounts).mockReset()
   render(<CreateManyForm />)
 })
@@ -75,6 +86,67 @@ describe('the form for many accounts', () => {
     expect(screen.getByRole('button', { name: submit(1) })).toBeTruthy()
   })
 
+  it('marks the lines with a number of another form, and says where the first zero may be missing', () => {
+    preview(`${GOOD}\n${CUT}\n${ABROAD}\nسعاد\t599123458\t012345670`)
+    const result = document.activeElement!.textContent
+    for (const [text, count] of [[texts.right, 1], [texts.review, 2], [texts.wrong, 1]] as const) {
+      expect(result).toContain(fillText(text, { count }))
+    }
+    expect(result).toContain(fillText(texts.zeroLines, { lines: '2، 4' }))
+    expect(screen.getByRole('heading', { name: texts.reviewLines })).toBeTruthy()
+    expect(line(2).getByText(texts.zeroLost.idNumber)).toBeTruthy()
+    expect(line(2).getByText(messages.warning.W58)).toBeTruthy()
+    // The number stays as it was pasted
+    expect(line(2).getByText('12345678')).toBeTruthy()
+    expect(line(2).getByRole('button', { name: fillText(texts.fix, { line: 2 }) })).toBeTruthy()
+    // As the person must type it at the login
+    expect(line(3).getByText('+962791234567')).toBeTruthy()
+    expect(line(3).queryByText(texts.zeroLost.idNumber)).toBeNull()
+    expect(line(4).getByText(messages.account.phoneInvalid)).toBeTruthy()
+    expect(line(4).getByText(texts.zeroLost.phoneNumber)).toBeTruthy()
+    expect(line(1).queryByText(/!/)).toBeNull()
+    expect(screen.getByRole('button', { name: submit(3) })).toBeTruthy()
+  })
+
+  it('asks once for all lines, names them, and sends the same text again with the confirmation', async () => {
+    vi.mocked(createManyAccounts).mockImplementation(async () => ({ success: false, warnings: WARNED }))
+    const text = `${GOOD}\n${CUT}\n${ABROAD}`
+    preview(text)
+    click(submit(3))
+    const dialog = await screen.findByRole('dialog')
+    for (const part of [
+      messages.warning.W57, messages.warning.W58, fillText(texts.zeroLines, { lines: '2' }),
+      fillText(texts.otherPhoneLines, { lines: '3' }), fillText(texts.otherIdLines, { lines: '2، 3' }),
+    ]) expect(dialog.textContent).toContain(part)
+    expect(dialog.textContent).not.toMatch(/7654321|12345678/)
+
+    click(messages.ui.cancel)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(createManyAccounts).toHaveBeenCalledOnce()
+    expect(area().value).toBe(text)
+
+    click(submit(3))
+    await screen.findByRole('dialog')
+    vi.mocked(createManyAccounts).mockResolvedValue({ success: true, data: { created: [1, 2, 3], taken: [] } })
+    click(messages.warning.continue)
+    await screen.findByText(fillText(texts.done, { count: 3 }))
+    const forms = vi.mocked(createManyAccounts).mock.calls.map(([form]) => form)
+    expect(forms.map((form) => form.getAll('confirmed'))).toEqual([[], [], [WARNED[0].fingerprint]])
+    expect(forms.map((form) => form.get('text'))).toEqual([forms[0].get('text'), forms[0].get('text'), forms[0].get('text')])
+  })
+
+  it('closes the dialog when the answer to the confirmation is lost, and says so', async () => {
+    vi.mocked(createManyAccounts).mockResolvedValueOnce({ success: false, warnings: WARNED }).mockRejectedValueOnce(failure('LostAnswer'))
+    preview(CUT)
+    click(submit(1))
+    await screen.findByRole('dialog')
+    click(messages.warning.continue)
+    await screen.findByText(texts.noAnswer)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(area().value).toBe(CUT)
+    expect(createManyAccounts).toHaveBeenCalledTimes(2)
+  })
+
   it('asks for a new preview after a change, and keeps the reasons while admin corrects', () => {
     preview(`${GOOD}\n${SHORT}`)
     fireEvent.change(area(), { target: { value: `${GOOD}\nسعاد\t0599123458\t12345` } })
@@ -113,9 +185,6 @@ describe('the form for many accounts', () => {
     click(texts.another)
     expect(area().value).toBe('')
   })
-
-  /** As patientFetch() throws it */
-  const failure = (name: string) => Object.assign(new Error('A Server Action got no answer'), { name })
 
   it('keeps the text without an answer, and says the truth after the second try', async () => {
     vi.mocked(createManyAccounts).mockRejectedValueOnce(failure('LostAnswer'))

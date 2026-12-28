@@ -409,7 +409,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | قبول الطلب | Button: accept the request |  |
 | رفض الطلب | Button: reject the request |  |
 
-### Creating many accounts (only when you say yes to question 12)
+### Creating many accounts
 
 | Text | Where it appears | Correction |
 |---|---|---|
@@ -420,6 +420,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | معاينة | Button: check the lines, without saving |  |
 | نتيجة المعاينة | Heading of the result |  |
 | أسطر صحيحة: {count} | Number of right lines |  |
+| أسطر تحتاج إلى مراجعة: {count} | Number of lines with a number of another form: they can be created, but only after a confirmation |  |
 | أسطر فيها أخطاء: {count} | Number of wrong lines |  |
 | السطر {line} فيه أسماء الأعمدة، فلا يُحسب. | The first line has only the names of the columns |  |
 | لن تُنشأ حسابات الأسطر التي فيها أخطاء، وستبقى في المربع لتصحّحها. | Before the creation, when some lines are wrong |  |
@@ -427,7 +428,13 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | إنشاء {count:account:genitive} | Button that creates the accounts, for example «إنشاء 25 حسابًا» |  |
 | تغيّر النص أو الدور. اضغط «معاينة» مرة أخرى قبل الإنشاء. | The text or the role changed after the preview |  |
 | الأسطر التي فيها أخطاء | Heading of the wrong lines |  |
+| الأسطر التي تحتاج إلى مراجعة | Heading of the lines with a phone number of another country, or an ID number that is not 9 digits |  |
 | الأسطر الصحيحة | Heading of the right lines |  |
+| قد يكون الصفر الأول في رقم الهاتف ناقصًا، لأن برامج الجداول تحذفه. قارن الرقم بالأصل. | At a line: the phone number is right with a 0 in front of it |  |
+| قد يكون الصفر الأول في رقم الهوية ناقصًا، لأن برامج الجداول تحذفه. قارن الرقم بالأصل. | At a line: the ID number has 9 digits with one or more zeros in front of it |  |
+| قد يكون الصفر الأول ناقصًا في الأسطر: {lines} | The same, once for all lines: in the result of the preview, and in the dialog before the creation |  |
+| رقم هاتف من دولة أخرى في الأسطر: {lines} | Dialog before the creation: the lines of the warning about a phone number |  |
+| رقم هوية ليس 9 أرقام في الأسطر: {lines} | Dialog before the creation: the lines of the warning about an ID number |  |
 | السطر {line} | Number of a line |  |
 | تصحيح السطر {line} | Button: marks this line in the field |  |
 | يجب أن يكون في السطر ثلاثة أعمدة: الاسم الكامل، ثم رقم الهاتف، ثم رقم الهوية | A line without three columns |  |

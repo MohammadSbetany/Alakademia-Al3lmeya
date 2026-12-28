@@ -54,12 +54,45 @@ describe('reading a line', () => {
     expect(only('\t123\t12').mistakes).toEqual({
       fullName: 'account.nameInvalid', phoneNumber: 'account.phoneInvalid', idNumber: 'account.idNumberInvalid',
     })
-    // Two columns in the wrong order, and a number that lost its zero in the spreadsheet
-    expect(only('مريم\t012345678\t0599123456').mistakes).toEqual({
-      phoneNumber: 'account.phoneInvalid', idNumber: 'account.idNumberInvalid',
-    })
-    expect(only('مريم\t0599123456\t12345678').mistakes).toEqual({ idNumber: 'account.idNumberInvalid' })
+    // Two columns in the wrong order
+    expect(only('مريم\t012345678\t0599123456').mistakes).toEqual({ phoneNumber: 'account.phoneInvalid' })
+    expect(only('مريم\t0599123456\t12345').mistakes).toEqual({ idNumber: 'account.idNumberInvalid' })
     expect(only('مريم 0599123456\t0599123456\t012345678').mistakes).toEqual({ fullName: 'account.nameInvalid' })
+  })
+})
+
+describe('a number of another form', () => {
+  it.each([
+    ['0599123456', '012345678', []],
+    ['+962 79 123 4567', '012345678', ['W57']],
+    ['0599123456', 'kb 123456', ['W58']],
+    ['+962791234567', '1234567890', ['W57', 'W58']],
+  ])('gives the warnings of the form for one account: %s, %s', (phoneNumber, idNumber, codes) => {
+    const line = only(`مريم\t${phoneNumber}\t${idNumber}`)
+    expect(line).toMatchObject({ values: { phoneNumber, idNumber }, mistakes: {}, zeroLost: [] })
+    expect(line.warnings.map(({ code }) => code)).toEqual(codes)
+    expect(isRight(line)).toBe(true)
+  })
+
+  it.each([
+    // 012345678, 001234567 and 000123456 as a spreadsheet copies them. They can be saved, so nobody else would notice
+    ['0599123456', '12345678', ['idNumber'], true],
+    ['0599123456', '١٢٣٤٥٦٧', ['idNumber'], true],
+    ['0599123456', '123456', ['idNumber'], true],
+    ['599123456', '012345678', ['phoneNumber'], false],
+    ['٥٩٩ ١٢٣ ٤٥٦', '12345678', ['phoneNumber', 'idNumber'], false],
+    // No zero is missing here
+    ['0599123456', '1234567890', [], true],
+    ['0599123456', 'A1234567', [], true],
+    ['0599123456', '1234', [], false],
+    ['59912345', '012345678', [], false],
+    ['+599123456', '012345678', [], true],
+    ['970599123456', '012345678', [], true],
+    ['', '', [], false],
+  ])('says where the first zero may be missing, and changes nothing: %s, %s', (phoneNumber, idNumber, lost, right) => {
+    const line = only(`مريم\t${phoneNumber}\t${idNumber}\t`)
+    expect(line).toMatchObject({ values: { phoneNumber, idNumber }, zeroLost: lost })
+    expect(isRight(line)).toBe(right)
   })
 })
 
@@ -111,6 +144,7 @@ describe('reading the text', () => {
     for (const sign of [' ', '\u200e', ',', '"', '1', '\u200d', '\u0651\u064e\u0316']) {
       read(`${`${sign.repeat(990 / sign.length)}x\n`.repeat(60)}`)
       read(`${sign.repeat((MAX_PASTE_LENGTH - 3) / sign.length)}x`)
+      expect(read(sign.repeat(1_000_000)).mistake).toBe('accounts.many.tooLong')
     }
     expect(performance.now() - start).toBeLessThan(3000)
   })

@@ -1,21 +1,25 @@
 import { randomUUID } from 'node:crypto'
+import { groupWarnings, unconfirmed } from '@/lib/academics/warnings'
 import { recordAuditLogs } from '@/lib/audit'
 import { findTakenIdNumbers, insertUsers, lockAccounts } from '@/lib/db/queries/users'
 import { changeAccount, requireActiveAdmin, type ActingAdmin } from './change'
 import { createdDetails, newUserOf } from './create-account'
-import { isNewAccountRole, type AccountResult } from './form-rules'
+import { isNewAccountRole, type SaveResult } from './form-rules'
 import { isRight, readPastedAccounts, type ManyCreated } from './paste'
 
 const MAX_TRIES = 3
 
 /**
  * Creates the accounts of all right lines together. The answer says "taken" only here, and only for a line that would
- * otherwise be created: a wrong guess of an ID number makes an account, as in the form for one (22.8).
+ * otherwise be created: a wrong guess of an ID number makes an account, as in the form for one (22.8). The warnings come
+ * before any look into the database, so they say nothing about other accounts.
  */
 export async function createManyAccounts(
   admin: ActingAdmin,
-  { text, role }: { text: string; role: string }
-): Promise<AccountResult<ManyCreated>> {
+  { text, role }: { text: string; role: string },
+  /** The fingerprints of the warnings that admin saw */
+  confirmed: string[] = []
+): Promise<SaveResult<ManyCreated>> {
   if (!isNewAccountRole(role)) return { success: false, error: 'account.roleInvalid', field: 'role' }
   const { mistake, lines } = readPastedAccounts(text, role)
   if (mistake) return { success: false, error: mistake }
@@ -25,6 +29,13 @@ export async function createManyAccounts(
     .map(({ line, values }) => ({ line, user: newUserOf({ ...values, role })! }))
     // One order for everybody. Two requests with the same people in another order would wait for each other for ever
     .sort((a, b) => (a.user.data.idNumberHmac < b.user.data.idNumberHmac ? -1 : 1))
+
+  // One confirmation for all lines, so each code once. The page names the lines
+  const warnings = (['W57', 'W58'] as const)
+    .filter((code) => wanted.some(({ user }) => user.warnings.some((warning) => warning.code === code)))
+    .map((code) => ({ code, params: {} }))
+  const open = unconfirmed(groupWarnings(null, warnings), confirmed, false)
+  if (open) return { success: false, warnings: open }
 
   for (let tries = 0; tries < MAX_TRIES; tries++) {
     const answer = await changeAccount(async (tx) => {

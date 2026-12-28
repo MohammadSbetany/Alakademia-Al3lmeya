@@ -52,7 +52,7 @@ export async function createAccount(
 const manyAccountsForm = z.object({ text: z.string().max(2 * accounts.MAX_PASTE_LENGTH), role: text })
 
 /** The text has ID numbers. It comes in a FormData, because Next.js prints other arguments in development */
-export async function createManyAccounts(raw: FormData): Promise<AccountResult<ManyCreated>> {
+export async function createManyAccounts(raw: FormData): Promise<SaveResult<ManyCreated>> {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN'])
   const form = asForm(raw)
@@ -60,7 +60,7 @@ export async function createManyAccounts(raw: FormData): Promise<AccountResult<M
   const input = manyAccountsForm.safeParse({ text: form.get('text') ?? '', role: form.get('role') })
   if (!input.success) return { success: false, error: 'accounts.many.tooLong' }
   const data = { ...input.data, text: input.data.text.replaceAll('\r\n', '\n') }
-  return run('Creating many accounts failed:', user.id, (admin) => accounts.createManyAccounts(admin, data))
+  return run('Creating many accounts failed:', user.id, (admin) => accounts.createManyAccounts(admin, data, confirmedOf(form)))
 }
 
 // The ID comes from a hidden field, so it is checked like everything else from the browser

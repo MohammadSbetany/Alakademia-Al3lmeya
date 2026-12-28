@@ -1,7 +1,8 @@
 import { useId } from 'react'
 import { Button } from '@/components/ui/Button'
 import type { PastedLine } from '@/lib/accounts/paste'
-import { fillText, getMessage, messages } from '@/lib/i18n'
+import { fillText, getMessage, messages, warningText } from '@/lib/i18n'
+import { normalizePhoneNumber } from '@/lib/security/normalize'
 
 const texts = messages.accounts.many
 
@@ -10,7 +11,7 @@ type Props = {
   lines: PastedLine[]
   /** Lines whose ID number has an account */
   taken?: number[]
-  /** Only for wrong lines */
+  /** For the lines that admin may have to change */
   onFix?: (line: number, raw: string) => void
 }
 
@@ -23,7 +24,7 @@ export function PastedLines({ title, lines, taken = [], onFix }: Props) {
       <ul className="flex flex-col gap-3">
         {lines.map((line) => (
           <li key={line.line} className="flex min-w-0 flex-col items-start gap-2 rounded-xl border border-line bg-surface p-4">
-            <Line line={line} reasons={onFix ? reasonsOf(line, taken.includes(line.line)) : []} onFix={onFix} />
+            <Line line={line} reasons={reasonsOf(line, taken.includes(line.line))} onFix={onFix} />
           </li>
         ))}
       </ul>
@@ -31,8 +32,9 @@ export function PastedLines({ title, lines, taken = [], onFix }: Props) {
   )
 }
 
-function Line({ line: { line, raw, values, samePhoneNumber }, reasons, onFix }: { line: PastedLine; reasons: string[]; onFix: Props['onFix'] }) {
+function Line({ line: { line, raw, values, warnings, zeroLost, samePhoneNumber }, reasons, onFix }: { line: PastedLine; reasons: string[]; onFix: Props['onFix'] }) {
   const id = useId()
+  const notes = [...zeroLost.map((field) => texts.zeroLost[field]), ...warnings.map(warningText)]
   const { phoneNumber, idNumber } = messages.fields
   return (
     <>
@@ -49,12 +51,23 @@ function Line({ line: { line, raw, values, samePhoneNumber }, reasons, onFix }: 
         <p className="line-clamp-4 wrap-anywhere">{raw}</p>
       )}
       {samePhoneNumber.length > 0 && <p className="text-muted">{fillText(texts.samePhoneNumber, { lines: listOf(samePhoneNumber) })}</p>}
-      {reasons.length > 0 && (
+      {warnings.some(({ code }) => code === 'W57') && (
+        <p>
+          {messages.accounts.savedPhone} <bdi dir="ltr" className="font-bold">{normalizePhoneNumber(values!.phoneNumber)}</bdi>
+        </p>
+      )}
+      {reasons.length + notes.length > 0 && (
         <ul id={id} className="flex flex-col gap-1">
           {reasons.map((reason) => (
             <li key={reason} className="font-bold text-danger">
               <span aria-hidden="true">✕ </span>
               {reason}
+            </li>
+          ))}
+          {notes.map((note) => (
+            <li key={note} className="font-bold">
+              <span aria-hidden="true">! </span>
+              {note}
             </li>
           ))}
         </ul>
@@ -89,5 +102,5 @@ function reasonsOf({ values, mistakes, sameIdNumber }: PastedLine, isTaken: bool
 }
 
 const SHOWN = 5
-const listOf = (lines: number[]) =>
-  lines.slice(0, SHOWN).join(messages.ui.listSeparator) + (lines.length > SHOWN ? ' …' : '')
+export const listOf = (lines: number[], shown = SHOWN) =>
+  lines.slice(0, shown).join(messages.ui.listSeparator) + (lines.length > shown ? ' …' : '')

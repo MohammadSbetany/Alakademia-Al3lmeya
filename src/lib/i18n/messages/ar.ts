@@ -199,7 +199,7 @@ export const messages = {
       canLogIn: 'يستطيع صاحب الحساب الدخول الآن برقم الهاتف ورقم الهوية.',
       another: 'إنشاء حساب آخر',
     },
-    // New, for the project owner to review. The page of question 12 in docs/owner-review.md
+    // New, for the project owner to review. The page for the lines of a spreadsheet
     many: {
       title: 'إنشاء عدة حسابات',
       lines: 'أسطر الحسابات',
@@ -208,6 +208,7 @@ export const messages = {
       check: 'معاينة',
       preview: 'نتيجة المعاينة',
       right: 'أسطر صحيحة: {count}',
+      review: 'أسطر تحتاج إلى مراجعة: {count}',
       wrong: 'أسطر فيها أخطاء: {count}',
       header: 'السطر {line} فيه أسماء الأعمدة، فلا يُحسب.',
       // Not shown: a line with one of them in a number column has the names of the columns
@@ -217,7 +218,16 @@ export const messages = {
       submit: 'إنشاء {count:account:genitive}',
       changed: 'تغيّر النص أو الدور. اضغط «معاينة» مرة أخرى قبل الإنشاء.',
       wrongLines: 'الأسطر التي فيها أخطاء',
+      reviewLines: 'الأسطر التي تحتاج إلى مراجعة',
       rightLines: 'الأسطر الصحيحة',
+      zeroLost: {
+        phoneNumber: 'قد يكون الصفر الأول في رقم الهاتف ناقصًا، لأن برامج الجداول تحذفه. قارن الرقم بالأصل.',
+        idNumber: 'قد يكون الصفر الأول في رقم الهوية ناقصًا، لأن برامج الجداول تحذفه. قارن الرقم بالأصل.',
+      },
+      zeroLines: 'قد يكون الصفر الأول ناقصًا في الأسطر: {lines}',
+      // In the dialog of the warnings, below their texts
+      otherPhoneLines: 'رقم هاتف من دولة أخرى في الأسطر: {lines}',
+      otherIdLines: 'رقم هوية ليس 9 أرقام في الأسطر: {lines}',
       line: 'السطر {line}',
       fix: 'تصحيح السطر {line}',
       columns: 'يجب أن يكون في السطر ثلاثة أعمدة: الاسم الكامل، ثم رقم الهاتف، ثم رقم الهوية',

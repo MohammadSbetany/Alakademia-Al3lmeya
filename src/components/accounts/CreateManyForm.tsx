@@ -7,11 +7,13 @@ import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
+import type { WarningGroup } from '@/lib/academics'
 import { isNewAccountRole } from '@/lib/accounts/form-rules'
-import { isRight, readPastedAccounts, type PastedAccounts } from '@/lib/accounts/paste'
+import { isRight, readPastedAccounts, type PastedAccounts, type PastedLine } from '@/lib/accounts/paste'
 import { fillText, getMessage, messages, type MessageKey } from '@/lib/i18n'
 import { ROLE_OPTIONS } from './CreateAccountForm'
-import { PastedLines } from './PastedLines'
+import { NumberWarnings } from './NumberWarnings'
+import { listOf, PastedLines } from './PastedLines'
 import { send } from './send'
 
 const texts = messages.accounts.many
@@ -37,6 +39,8 @@ export function CreateManyForm() {
   const [done, setDone] = useState<number | null>(null)
   /** An earlier try had no answer, so its accounts may exist */
   const [lost, setLost] = useState(false)
+  /** What admin must confirm before the creation. Only the server makes them */
+  const [warnings, setWarnings] = useState<WarningGroup[]>([])
   const [pending, startTransition] = useTransition()
 
   const hintId = useId()
@@ -63,14 +67,18 @@ export function CreateManyForm() {
     setPreview(Object.keys(found).length > 0 ? null : { ...read, text, role, taken: [] })
   }
 
-  function create({ text, role, lines }: Preview) {
+  function create({ text, role, lines }: Preview, confirmed: WarningGroup[] = []) {
     setError(undefined)
     startTransition(async () => {
       const form = new FormData()
       form.set('text', text)
       form.set('role', role)
+      for (const { fingerprint } of confirmed) form.append('confirmed', fingerprint)
       const answer = await send(() => createManyAccounts(form))
       startTransition(() => {
+        // The dialog stays open until now, and is there again only when the warnings have changed
+        setWarnings('warnings' in answer ? answer.warnings : [])
+        if ('warnings' in answer) return
         if (!answer.success) {
           // Also "busy" can come from a server in front of the site, after the site has done the work
           const unsure = answer.error === 'connection.maybeSaved' || answer.error === 'auth.busy'
@@ -133,9 +141,12 @@ export function CreateManyForm() {
   }
 
   const changed = preview !== null && (preview.text !== text || preview.role !== role)
-  const isWrong = (line: PastedAccounts['lines'][number]) => !isRight(line) || preview!.taken.includes(line.line)
+  const isWrong = (line: PastedLine) => !isRight(line) || preview!.taken.includes(line.line)
   const wrong = preview?.lines.filter(isWrong) ?? []
-  const right = preview?.lines.filter((line) => !isWrong(line)) ?? []
+  const good = preview?.lines.filter((line) => !isWrong(line)) ?? []
+  const review = good.filter(({ warnings }) => warnings.length > 0)
+  const right = good.filter(({ warnings }) => warnings.length === 0)
+  const zeroLost = numbersOf(preview?.lines.filter((line) => line.zeroLost.length > 0))
 
   return (
     <div ref={box} className="flex flex-col gap-5">
@@ -195,15 +206,17 @@ export function CreateManyForm() {
             ) : (
               <>
                 <p className="font-bold">{fillText(texts.right, { count: right.length })}</p>
+                {review.length > 0 && <p className="font-bold">{fillText(texts.review, { count: review.length })}</p>}
                 <p className="font-bold">{fillText(texts.wrong, { count: wrong.length })}</p>
                 <p>{messages.accounts.role}: {messages.roles[preview.role as keyof typeof messages.roles]}</p>
                 {preview.header !== null && <p>{fillText(texts.header, { line: preview.header })}</p>}
-                {right.length > 0 && (
+                {zeroLost.length > 0 && <p className="font-bold">{fillText(texts.zeroLines, { lines: listOf(zeroLost) })}</p>}
+                {good.length > 0 && (
                   <>
                     {wrong.length > 0 && <p>{texts.wrongStay}</p>}
                     <p className="text-muted">{texts.takenLater}</p>
                     <Button pending={pending} onClick={() => create(preview)}>
-                      {fillText(texts.submit, { count: right.length })}
+                      {fillText(texts.submit, { count: good.length })}
                     </Button>
                   </>
                 )}
@@ -212,9 +225,36 @@ export function CreateManyForm() {
             <ErrorMessage>{error}</ErrorMessage>
           </div>
           {wrong.length > 0 && <PastedLines title={texts.wrongLines} lines={wrong} taken={preview.taken} onFix={goTo} />}
+          {review.length > 0 && <PastedLines title={texts.reviewLines} lines={review} onFix={goTo} />}
           {right.length > 0 && !changed && <PastedLines title={texts.rightLines} lines={right} />}
         </section>
       )}
+      {preview && (
+        <NumberWarnings
+          warning={{ groups: warnings, pending, onConfirm: () => create(preview, warnings), onBack: () => setWarnings([]) }}
+        >
+          <LinesOfWarnings lines={preview.lines.filter(isRight)} />
+        </NumberWarnings>
+      )}
     </div>
+  )
+}
+
+const numbersOf = (lines: PastedLine[] = []) => lines.map(({ line }) => line)
+
+/** One dialog for all lines, so it names them. The cards below it show the numbers themselves */
+function LinesOfWarnings({ lines }: { lines: PastedLine[] }) {
+  const withCode = (wanted: 'W57' | 'W58') => numbersOf(lines.filter(({ warnings }) => warnings.some(({ code }) => code === wanted)))
+  const found = [
+    { text: texts.zeroLines, lines: numbersOf(lines.filter(({ zeroLost }) => zeroLost.length > 0)) },
+    { text: texts.otherPhoneLines, lines: withCode('W57') },
+    { text: texts.otherIdLines, lines: withCode('W58') },
+  ]
+  return (
+    <ul className="flex flex-col gap-2">
+      {found.filter(({ lines }) => lines.length > 0).map(({ text, lines }) => (
+        <li key={text} className="font-bold wrap-anywhere">{fillText(text, { lines: listOf(lines, Infinity) })}</li>
+      ))}
+    </ul>
   )
 }

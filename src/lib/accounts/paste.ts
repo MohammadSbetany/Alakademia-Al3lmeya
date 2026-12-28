@@ -1,6 +1,7 @@
+import type { Warning } from '@/lib/academics/warnings'
 import { messages, type MessageKey } from '@/lib/i18n'
-import { normalizeIdNumber, normalizePhoneNumber } from '@/lib/security/normalize'
-import { checkNewAccount, type AccountFieldErrors } from './form-rules'
+import { isUsualIdNumber, isUsualPhoneNumber, normalizeIdNumber, normalizePhoneNumber } from '@/lib/security/normalize'
+import { checkNewAccount, numberWarnings, type AccountFieldErrors } from './form-rules'
 
 // Reads the lines that admin copies from a spreadsheet. The browser makes the preview with it, and the server reads the
 // same text again. It has no rules of its own for names and numbers: those are in form-rules.ts.
@@ -17,6 +18,8 @@ export type ManyCreated = {
   taken: number[]
 }
 
+export type NumberField = 'phoneNumber' | 'idNumber'
+
 export type PastedLine = {
   /** Counted from 1, with the empty lines, as in the text */
   line: number
@@ -24,6 +27,10 @@ export type PastedLine = {
   /** As typed. Null when the line does not have three columns */
   values: { fullName: string; phoneNumber: string; idNumber: string } | null
   mistakes: AccountFieldErrors
+  /** What admin must confirm before the creation (23.1) */
+  warnings: Warning[]
+  /** Numbers whose first zero the spreadsheet may have dropped (22.14). Nobody but admin can know it */
+  zeroLost: NumberField[]
   /** Other lines with this ID number */
   sameIdNumber: number[]
   /** Other lines with this phone number. Allowed: a family can share one */
@@ -55,11 +62,25 @@ export function readPastedAccounts(text: string, role: string): PastedAccounts {
   const lines = all.map(({ raw, line }): PastedLine => {
     const values = valuesOf(raw)
     const mistakes = values ? checkNewAccount({ ...values, role }) : {}
-    return { line, raw, values, mistakes, sameIdNumber: [], samePhoneNumber: [] }
+    const phoneNumber = values ? normalizePhoneNumber(values.phoneNumber) : null
+    const idNumber = values ? normalizeIdNumber(values.idNumber) : null
+    const warnings = numberWarnings({ phoneNumber: phoneNumber ?? undefined, idNumber: idNumber ?? undefined })
+    return { line, raw, values, mistakes, warnings, zeroLost: values ? zeroLostIn(values) : [], sameIdNumber: [], samePhoneNumber: [] }
   })
   markSame(lines, 'sameIdNumber', ({ idNumber }) => normalizeIdNumber(idNumber))
   markSame(lines, 'samePhoneNumber', ({ phoneNumber }) => normalizePhoneNumber(phoneNumber))
   return { mistake: null, header, lines }
+}
+
+/**
+ * A spreadsheet takes 012345678 for a number and copies 12345678, and 599123456 for 0599123456. These have their usual form
+ * again with the zeros in front. The number itself never changes: it can also be right as it is.
+ */
+function zeroLostIn({ phoneNumber, idNumber }: NonNullable<PastedLine['values']>): NumberField[] {
+  const lost: NumberField[] = []
+  if (isUsualPhoneNumber(normalizePhoneNumber(`0${phoneNumber}`) ?? '')) lost.push('phoneNumber')
+  if (['0', '00', '000'].some((zeros) => isUsualIdNumber(normalizeIdNumber(zeros + idNumber) ?? ''))) lost.push('idNumber')
+  return lost
 }
 
 const refused = (mistake: MessageKey): PastedAccounts => ({ mistake, header: null, lines: [] })
