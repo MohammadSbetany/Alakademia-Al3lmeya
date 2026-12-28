@@ -203,7 +203,7 @@ describe('the list for admin (6.1 to 6.3)', () => {
       questionId: s.questions[0], subjectId: s.subjectId, subject: expect.any(String), text: seen.text, options: seen.options,
       correct: 3, difficulty: 'HARD', hidden: true, open: 1,
       reports: [{
-        id: expect.any(String), text: 'نص الإبلاغ', student: fullName, createdAt: NOW, closedAt: null, closedBy: null,
+        id: expect.any(String), examId: null, text: 'نص الإبلاغ', student: fullName, createdAt: NOW, closedAt: null, closedBy: null,
         seen: { text: seen.text, options: seen.options, correct: 1 },
       }],
     }])

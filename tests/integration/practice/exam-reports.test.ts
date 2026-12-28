@@ -90,7 +90,8 @@ describe('reporting a question of a released exam (5.8)', () => {
     for (const [role, id] of [['ADMIN', x.admin], ['TEACHER', x.teacher]] as const) {
       await refused(x.a, () => reportExamQuestion(as(id, role, LATER), { examId: x.midterm, questionId: x.ids[1], text: 'خطأ' }))
     }
-    await refused(x.a, () => report(x, await user('STUDENT'), x.ids[1]))
+    const stranger = await user('STUDENT')
+    await refused(stranger, () => report(x, stranger, x.ids[1]))
   })
 
   it('refuses the texts that a practice report refuses', async () => {

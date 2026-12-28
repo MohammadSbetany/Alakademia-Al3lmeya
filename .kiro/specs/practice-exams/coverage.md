@@ -2,7 +2,7 @@
 
 Checked on 2026-12-27 by reading the code and the test of every criterion (task 18). Requirements: [requirements.md](requirements.md).
 
-68 criteria, 68 proved by a test, 0 not proved.
+70 criteria, 70 proved by a test, 0 not proved.
 
 A name with `>` is "group > test". `%s` stands for the rows of a table in the test, and a group alone stands for all its tests.
 
@@ -53,6 +53,7 @@ A name with `>` is "group > test". `%s` stands for the rows of a table in the te
 | 5.5 | `tests/integration/practice/reports.test.ts`: "sending a report (Requirement 5) > needs the details of an own submitted practice exam (5.5)", `tests/integration/practice/secrecy.test.ts`: "an open exam (2.5, 7.7, 7.8) > saves and shows nothing in its subject at %s millisecond" |
 | 5.6 | `tests/integration/practice/reports.test.ts`: "sending a report (Requirement 5) > takes 20 on one day in Hebron, also at the same moment (5.6)" |
 | 5.7 | `tests/integration/practice/reports.test.ts`: "sending a report (Requirement 5) > changes nothing in the bank, and tells nobody else about it (5.7)" |
+| 5.8 | `tests/integration/practice/exam-reports.test.ts`: all of it; `tests/integration/practice/permission-matrix.test.ts`: "report from an exam"; `tests/unit/components/result-view.test.tsx`: "has a report button with the number of each question, but not for one that was reported" |
 | 6.1 | `tests/integration/practice/reports.test.ts`: "the list for admin (6.1 to 6.3) > has 20 questions on a page, the oldest open report first, and filters by subject", `tests/integration/permissions.test.ts`: "the dashboards > the page of the %s links to the questions, exams and practice exams" |
 | 6.2 | `tests/integration/practice/reports.test.ts`: "the list for admin (6.1 to 6.3) > shows the question as it is now, and the version that the student saw when it is another one", `tests/integration/practice/pages-reports.test.ts`: "the admin page of the reports > has the question, the report as plain text, and the reported version after an edit" |
 | 6.3 | `tests/integration/practice/reports.test.ts`: "the list for admin (6.1 to 6.3) > shows the question as it is now, and the version that the student saw when it is another one", `tests/integration/practice/pages-reports.test.ts`: "the admin page of the reports > has the question, the report as plain text, and the reported version after an edit" |
@@ -61,6 +62,7 @@ A name with `>` is "group > test". `%s` stands for the rows of a table in the te
 | 6.6 | `tests/integration/practice/pages-reports.test.ts`: "the admin page of the reports > filters by subject and state, with "undo" for what was closed together", `tests/integration/practice/forms.test.tsx`: "hiding closes no report, "reviewed" closes those on the page, and "undo" opens only the ones of its group" |
 | 6.7 | `tests/integration/practice/pages-reports.test.ts`: "the admin page of the reports > filters by subject and state, with "undo" for what was closed together" |
 | 6.8 | `tests/integration/practice/constraints.test.ts`: "history > refuses DELETE and TRUNCATE on %s", `tests/integration/practice/pages-reports.test.ts`: "the admin page of the reports > has the question, the report as plain text, and the reported version after an edit"; "the admin page of the reports > is not for a %s" |
+| 6.9 | `tests/integration/practice/pages-reports.test.ts`: "the admin page of the reports > says that a report came from an exam, with a link to it, and nothing more about it" |
 | 7.1 | `tests/integration/practice/permission-matrix.test.ts`: "who may do what > %s: %s is refused"; "who may do what > the student and admin can do theirs" |
 | 7.2 | `tests/integration/practice/permission-matrix.test.ts`: "who may do what > %s: %s is refused", `tests/integration/practice/pages.test.ts`: "the page of the practice exams > is not for a teacher", `tests/integration/practice/pages-reports.test.ts`: "the admin page of the reports > is not for a %s" |
 | 7.3 | `tests/integration/practice/route.test.ts`: "the answers route > has one answer for a foreign, an unknown and a broken ID (7.3)", `tests/integration/practice/pages.test.ts`: "the page with the questions > shows the same nothing for the ID of another student, an unknown one and no ID (7.3)", `tests/integration/practice/create.test.ts`: "who can create one > is only a student of the subject, with one answer for a foreign and an unknown subject (7.3)", `tests/integration/practice/state.test.ts`: "practiceState > is null for another student, an unknown ID, and a subject that is not allowed any more (7.3)" |

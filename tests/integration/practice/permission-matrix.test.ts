@@ -7,7 +7,7 @@ import { reportExamQuestionAction, reportQuestionAction } from '@/app/actions/re
 import { POST } from '@/app/api/practice-exams/[id]/answers/route'
 import { db } from '@/lib/db'
 import { codes, saved, user } from '../academics/world'
-import { newQuestion, publish, putIn } from '../exams/world'
+import { newExam, newQuestion, publish, putIn } from '../exams/world'
 import { logIn } from '../setup/log-in'
 import { answersRequest, banks, everythingOf, made, questionsOf, save } from './world'
 
@@ -38,7 +38,7 @@ beforeAll(async () => {
   question = (await questionsOf(done))[1]
   // An exam with visible results, where the other student is not
   const HOUR = 3_600_000
-  examId = (await db.exam.findFirstOrThrow({ where: { offeringId: mine.offerings[0], type: 'MIDTERM' } })).id
+  examId = await newExam(mine.offerings[0], { type: 'MIDTERM' })
   examQuestionId = await putIn(examId, await newQuestion({ subjectId, admin: mine.admin }))
   await publish(examId, { startsAt: new Date(now.getTime() - 50 * HOUR), endsAt: new Date(now.getTime() - 48 * HOUR) })
   reportId = (await db.questionReport.create({
