@@ -143,7 +143,7 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 6.1, 6.2, 6.3, 6.5, 6.6, 6.8, 7.1, 8.1, 8.2, 8.4_
 
 - [x] 13. Build the report button and the admin page (Sonnet)
-  - `ReportQuestion` on the result page; "الإبلاغات عن الأسئلة" with filters and the dashboard number. "تعديل السؤال" links to the question page of QE, "إخفاء السؤال" uses `setHidden`.
+  - `ReportQuestion` on the result page; "البلاغات عن الأسئلة" with filters and the dashboard number. "تعديل السؤال" links to the question page of QE, "إخفاء السؤال" uses `setHidden`.
   - Design: §7, §8. Prototype: none
   - Files: `src/components/practice/ReportQuestion.tsx`, `PracticeResult.tsx`, `ReportEntry.tsx`, `src/app/admin/question-reports/page.tsx`, `src/app/admin/dashboard/page.tsx`, `tests/unit/components/report-question.test.tsx`, `tests/integration/practice/pages-reports.test.ts`
   - Tests: text kept after an error; "أبلغت عن هذا السؤال"; entry fields, "مخفي", reported version; "تراجع" per group; empty text; report text is plain; only admin
@@ -195,6 +195,14 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
   - Tests: type check; no file names the folder, except this plan
   - _Requirements: none, cleaning up_
 
+### Phase 8: Reports from real exams
+
+- [x] 20. The report in the result of a released exam (Opus)
+  - Design: §2, §7, §9
+  - Files: migration `question_reports_from_exams`, `src/lib/practice/report-question.ts`, `src/lib/db/queries/report-question.ts`, `src/app/actions/report-question.ts`, `ResultView`, `ReportQuestion`, `ReportEntry`
+  - Tests: nothing before the release, one answer for every wrong ID, nothing without an attempt, one report for each place and no place that tells about another, the limit of the day, no change of a result
+  - _Requirements: 5.8, 6.9_
+
 ## Later work (2026-12-28)
 
 Work after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own. `lane/mut-access` and `lane/mut-grades` added only tests.
@@ -204,6 +212,7 @@ Work after the plan above, by branches that the project manager reviewed and mer
 - [x] `lane/big-data`: the practice page shows the subjects of earlier years closed under "مواد سابقة". _Requirements: 1.1; design §8_
 - [x] `lane/small-ux`, `lane/arabic-proof`, `lane/arabic-proof-2`: dates with a time have one form, and the way back has one wording. _Requirements: 2.5_
 - [x] `lane/desktop-look`: the practice exam stands in the middle like the real one. _`foundation-auth` design, "Shared UI Parts"_
+- [x] `lane/arabic-words`: the words that the owner chose, `docs/arabic-wording-questions.md`, questions 7, 9. _Requirements: 5.3, 5.6, 6.1, 6.3, 6.7_
 
 ## Requirements Coverage
 
@@ -215,9 +224,9 @@ Each entry shows a criterion and the tasks that build or test it. Task 18 checks
 | 2. Closed During an Open Exam | 2.1 → 3; 2.2 → 3; 2.3 → 3; 2.4 → 3; 2.5 → 4, 6, 9, 11, 14; 2.6 → 3; 2.7 → 5, 6, 10; 2.8 → 3 |
 | 3. Answering and Submitting | 3.1 → 10; 3.2 → 5, 7, 10; 3.3 → 10, 16; 3.4 → 5, 10, 16; 3.5 → 5, 10, 14; 3.6 → 2, 3, 10; 3.7 → 5; 3.8 → 5; 3.9 → 5, 9 |
 | 4. Result and Earlier Practice Exams | 4.1 → 5, 11, 16; 4.2 → 5, 11; 4.3 → 2, 3, 5, 11; 4.4 → 5, 6; 4.5 → 5, 11; 4.6 → 6, 14; 4.7 → 5, 9; 4.8 → 8; 4.9 → 5, 8 |
-| 5. Reporting a Wrong Question | 5.1 → 12, 13; 5.2 → 12; 5.3 → 12, 13, 16; 5.4 → 1, 12; 5.5 → 12; 5.6 → 12; 5.7 → 12 |
-| 6. Reviewing Reports | 6.1 → 12, 13; 6.2 → 12, 13; 6.3 → 12, 13; 6.4 → 13; 6.5 → 12, 13, 16; 6.6 → 12, 13; 6.7 → 13; 6.8 → 1, 12, 13 |
+| 5. Reporting a Wrong Question | 5.1 → 12, 13; 5.2 → 12; 5.3 → 12, 13, 16; 5.4 → 1, 12; 5.5 → 12; 5.6 → 12; 5.7 → 12; 5.8 → 20 |
+| 6. Reviewing Reports | 6.1 → 12, 13; 6.2 → 12, 13; 6.3 → 12, 13; 6.4 → 13; 6.5 → 12, 13, 16; 6.6 → 12, 13; 6.7 → 13; 6.8 → 1, 12, 13; 6.9 → 20 |
 | 7. Permissions and Secrecy | 7.1 → 7, 8, 12, 14; 7.2 → 7, 8, 9, 13; 7.3 → 3, 8, 10, 11, 14; 7.4 → 7, 8; 7.5 → 5, 6, 14; 7.6 → 6, 11, 14; 7.7 → 3, 4, 6; 7.8 → 4, 6, 14; 7.9 → 7, 10, 14, 16; 7.10 → 9, 10, 11, 13, 16, 17 |
 | 8. Audit and Safe Changes | 8.1 → 12; 8.2 → 12; 8.3 → 4, 8; 8.4 → 3, 12; 8.5 → 15 |
 
-**Total:** 68 of 68 criteria are covered by at least one task.
+**Total:** 70 of 70 criteria are covered by at least one task.

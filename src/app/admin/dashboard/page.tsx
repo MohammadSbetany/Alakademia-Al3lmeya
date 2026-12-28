@@ -67,7 +67,10 @@ const groups = (adminId: string) => [
   },
   {
     title: texts.group.site,
-    sections: [{ href: '/admin/site-status', label: messages.siteStatus.title, icon: 'status' as const }],
+    sections: [
+      { href: '/admin/continued-warnings', label: messages.continuedWarnings.title, icon: 'warnings' as const },
+      { href: '/admin/site-status', label: messages.siteStatus.title, icon: 'status' as const },
+    ],
   },
 ]
 

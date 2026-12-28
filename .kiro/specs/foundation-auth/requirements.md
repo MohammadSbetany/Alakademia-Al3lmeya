@@ -160,7 +160,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 5.2 WHEN admin deactivates an account, THE system SHALL immediately delete all active sessions for that user
 
-5.3 WHEN a user with deactivatedAt set attempts to log in after all credentials are verified, THE system SHALL reject the login with error message "الحساب غير نشط"
+5.3 WHEN a user with deactivatedAt set attempts to log in after all credentials are verified, THE system SHALL reject the login with error message "الحساب غير نشط. تواصل مع الإدارة"
 
 5.4 WHEN admin deactivates an account, THE system SHALL record an audit log entry with action "account_deactivated"
 
@@ -238,7 +238,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 10.6 (removed on 2026-12-27: the site has no passwords and no activation codes)
 
-10.7 WHEN the phone + ID belong to an account but deactivatedAt is set, THE system SHALL reject the login with error message "الحساب غير نشط"
+10.7 WHEN the phone + ID belong to an account but deactivatedAt is set, THE system SHALL reject the login with error message "الحساب غير نشط. تواصل مع الإدارة"
 
 10.8 WHEN login succeeds, THE system SHALL record a LoginAttempt with successful=true
 
@@ -526,7 +526,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 20.10 THE student dashboard SHALL show at the top the running exam (ET 1.6), the exams that the student can start now, the next exam, and the lectures of today that have not ended or the next one that takes place, as on the own lists (ET 1.1, LA 10.1); then the links. It SHALL NOT show a result or a grade
 
-20.11 WHERE the window is at least 64rem wide, THE header SHALL also link, after the links that a phone has in its bar: for admin المحاضرات, الامتحانات, المواد and الكتب; for a teacher بنك الأسئلة and كتبي; for a student علاماتي and كتبي. THE header SHALL mark the open page and the page above it, and the bar of a phone SHALL stay as it is, with at most five links
+20.11 WHERE the window is at least 64rem wide, THE header SHALL also link, after the links that a phone has in its bar: for admin المحاضرات, الامتحانات, المواد and الكتب; for a teacher بنك الأسئلة and كتبي; for a student موادي الحالية and كتبي. THE header SHALL mark the open page and the page above it, and the bar of a phone SHALL stay as it is, with at most five links
 
 ### Requirement 21: Phone Number Formats
 

@@ -442,6 +442,7 @@ Work on the whole site after the plan above, by branches that the project manage
 - [x] `lane/empty-states`: `/403` with the status 403 and the navigation, the pages for an address without a page, `findVisitor()`, a title for every tab. _Requirements: 3.8, 17.4, 17.15_
 - [x] `lane/slow-net`: the site on a slow or lost connection, and no page loaded in advance. _Requirements: 3.9 to 3.12_
 - [x] `lane/second-admin`: an admin creates another admin in the form, with the warning W59; `create-admin` makes the first admin too and asks for the name of the database. _Requirements: 4.1, 4.6, 4.11, 4.12, 16.4 to 16.7_
+- [x] `lane/arabic-words`: the words that the owner chose, `docs/arabic-wording-questions.md`, questions 21. _Requirements: 5.3, 10.7_
 
 ## Requirements Coverage
 

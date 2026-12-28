@@ -45,7 +45,7 @@ const STUDENT_FILES = [
   'components/exams/MakeupRequest.tsx',
   'lib/db/queries/exam-attempts.ts', 'lib/db/queries/exam-intro.ts', 'lib/db/queries/exam-release.ts', 'lib/db/queries/exam-view.ts', 'lib/db/queries/makeups.ts',
   'lib/db/queries/own-exams.ts', 'lib/db/queries/practice-exams.ts',
-  'lib/db/queries/practice-questions.ts', 'lib/exams/attempts.ts', 'lib/exams/intro-rules.ts', 'lib/exams/request-makeup.ts', 'lib/exams/rules.ts',
+  'lib/db/queries/practice-questions.ts', 'lib/db/queries/report-question.ts', 'lib/practice/report-question.ts', 'lib/exams/attempts.ts', 'lib/exams/intro-rules.ts', 'lib/exams/request-makeup.ts', 'lib/exams/rules.ts',
   'lib/db/queries/student-grades.ts', 'lib/grades/student-view.ts',
 ]
 
@@ -135,9 +135,6 @@ describe('the grades of a student (grades 14.5)', () => {
 })
 
 describe('the actions and routes of staff, which may reach the correct answers', () => {
-  /** The report of a question in a submitted practice exam. tests/integration/exam-taking/built-secrecy.test.ts compares its answers */
-  const FOR_STUDENTS: Record<string, string[]> = { 'app/actions/question-reports.ts': ['reportQuestionAction'] }
-
   it.each(STAFF)('%s asks for a role in each function, and never lets a student in', (file) => {
     const functions = readSource(file).split(/^export (?=async function )/m).slice(1)
     expect(functions.length).toBeGreaterThan(0)
@@ -145,7 +142,7 @@ describe('the actions and routes of staff, which may reach the correct answers',
       const roles = [...source.matchAll(/(?:authorizeChange\(|requireRole\([^[]*)\[([^\]]*)\]/g)].map(([, list]) => list)
       return roles.length === 0 || roles.some((list) => !/^'(ADMIN|TEACHER)'(, '(ADMIN|TEACHER)')*$/.test(list))
     })
-    expect(open.map((source) => source.match(/function (\w+)/)![1])).toEqual(FOR_STUDENTS[file] ?? [])
+    expect(open.map((source) => source.match(/function (\w+)/)![1])).toEqual([])
   })
 })
 

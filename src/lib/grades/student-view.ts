@@ -1,7 +1,7 @@
 import type { RecitationResult, Semester } from '@/generated/prisma/enums'
 import type { Day } from '@/lib/academics/calendar'
 import type { StudentState } from '@/lib/academics/state'
-import { fillText, leftToRight, messages } from '@/lib/i18n'
+import { fillText, leftToRight, messages, semesterRecitationResult } from '@/lib/i18n'
 import { newestFirst, studentGrades } from './averages'
 import { gradeText, hundredths } from './display'
 import { compare, sum, whole, ZERO, type Fraction } from './fraction'
@@ -156,9 +156,7 @@ export function withRecitations(page: StudentPage, s: StudentState, recitations:
     const found = own.filter((r) => r.studyYear === studyYear && r.semester === semester)
     if (found.length === 0) return mains.some((m) => m.class.studyYear === studyYear) ? [] : null
     return found.map((r) => {
-      const text = fillText(messages.semesterRecitation.result, {
-        numbers: r.numbers.join(messages.ui.listSeparator), result: messages.semesterRecitation[r.result],
-      })
+      const text = semesterRecitationResult(r.numbers, r.result)
       // After a repeat of the study year there are two
       return found.length > 1 ? `${text} (${leftToRight(r.year)})` : text
     })

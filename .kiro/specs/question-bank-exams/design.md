@@ -1023,8 +1023,8 @@ Spec 7 adds each of its pages, actions and routes to the list of this test, and 
 |------|---------|
 | `/admin/question-bank` | All subjects, also stopped ones, with the number of visible questions per difficulty (2.2) |
 | `/admin/question-bank/[subjectId]` | Search, filters, questions in pages of 20, "إضافة سؤال", "استيراد من Word", link to the imports |
-| `…/questions/[id]` | The question, the form, hide or show, all versions with person and time, "صُحّح في امتحان فقط" beside those with `only_for_exam_id`, and the exams with this question |
-| `…/import`, `…/import/[previewId]`, `…/imports` | Format example and upload; preview; list of imports with "إخفاء أسئلة هذا الاستيراد", in pages of 20 (6.13, 13.6) |
+| `…/questions/[id]` | The question, the form, hide or show, all versions with person and time, "نسخة لامتحان واحد، ولم يتغير بها السؤال في البنك" beside those with `only_for_exam_id`, and the exams with this question |
+| `…/import`, `…/import/[previewId]`, `…/imports` | Format example and upload, whose button "معاينة الأسئلة" opens the preview; preview; list of imports with "إخفاء أسئلة هذا الاستيراد", in pages of 20 (6.13, 13.6) |
 | `/admin/exams` | Filters of 13.1, cards of 13.4, "تحتاج إلى متابعة" (13.2) |
 | `/admin/exams/[id]` | Settings, questions with points and total, questions before the exam, makeup exams and requests, release (12.4), all actions |
 | `/admin/exams/[id]/questions/add` | Selection from the bank, random selection, copy from another exam |
@@ -1122,7 +1122,7 @@ export const examsMessages = {
   warning: {
     adminOnly: 'هذا الإجراء للإدارة فقط',
     W27: 'موعد الامتحان خارج تواريخ الفصل الدراسي: {date}.',
-    W28: 'بدأ طلاب هذا الامتحان، وسيشملهم هذا التغيير. من سلّم إجاباته لن يستطيع الإجابة مرة أخرى.',
+    W28: 'بدأ طلاب هذا الامتحان، وسيشملهم هذا التغيير. من أرسل إجاباته لن يستطيع الإجابة مرة أخرى.',
     W29: 'بدأ طلاب هذا الامتحان، وقد يتغير الوقت المتاح لهم.',
     W30: 'ظهرت نتائج هذا الامتحان وإجاباته للطلاب، ولن تُخفى مرة أخرى. قد يعرف الطالب الإجابات.',
     W31: 'بدأ طلاب هذا الامتحان. بعد إلغائه لن يُحتسب ولن تظهر نتيجته لهم.',
@@ -1210,7 +1210,7 @@ export const examsMessages = {
     alsoInBank: 'صحّح السؤال في بنك الأسئلة أيضًا',
     shuffleQuestions: 'خلط ترتيب الأسئلة', shuffleOptions: 'خلط ترتيب الخيارات',
     releaseAt: 'تظهر النتائج للطلاب بتاريخ {date} في {time}',
-    releaseWaits: 'النتائج متوقفة حتى يُبت في طلبات التعويض. عددها: {count}',
+    releaseWaits: 'النتائج متوقفة حتى يُبت في طلبات الامتحانات التعويضية. عددها: {count}',
     followUp: 'تحتاج إلى متابعة', empty: 'لا توجد امتحانات',
     action: {
       add: 'إضافة امتحان', addDemo: 'إضافة امتحان تجريبي', pick: 'اختيار من البنك', random: 'اختيار عشوائي',
@@ -1234,10 +1234,10 @@ export const examsMessages = {
   examsNew: {
     missing: { dates: 'البداية والنهاية', duration: 'المدة', questions: 'الأسئلة' },
     outsideSemester: 'خارج تواريخ الفصل',
-    onlyInExam: 'صُحّح في امتحان فقط',
+    onlyInExam: 'نسخة لامتحان واحد، ولم يتغير بها السؤال في البنك',
     withdrawn: 'سُحب الامتحان التعويضي',
     reading: 'جارٍ قراءة الملف…', chooseFile: 'اختر ملف Word', correctAnswer: 'الإجابة الصحيحة', points: 'النقاط',
-    includeUsed: 'مع أسئلة الامتحانات الأخرى لهذا المقرر', removed: 'حُذف من الامتحان',
+    includeUsed: 'مع أسئلة الامتحانات الأخرى لهذا المقرر', removed: 'أُزيل من الامتحان',
     addIntro: 'إضافة سؤال قبل الامتحان', addBox: 'إضافة مربع', introCount: 'أسئلة قبل الامتحان. عددها: {count}',
   },
 } as const

@@ -17,8 +17,8 @@ const ROLES = [
   },
   {
     who: STUDENT,
-    bar: [navigation.dashboard, lectures.page.mine, academics.page.myClasses, academics.page.mySubjects, examTaking.listTitle],
-    wide: [grades.title, books.myBooks],
+    bar: [navigation.dashboard, lectures.page.mine, academics.page.myClasses, grades.title, examTaking.listTitle],
+    wide: [academics.page.mySubjects, books.myBooks],
   },
 ]
 

@@ -312,6 +312,13 @@ export const DATA_RULES: DataRule[] = [
       LEFT JOIN answer_keys k ON k.question_id = x.question_id AND k.number = x.version AND k.correct_key = x.option_key
       WHERE p.submitted_at IS NOT NULL GROUP BY p.id HAVING count(k.question_id) <> p.score`,
   },
+  {
+    name: 'A report from an exam is about a question of this exam, by a student who took it',
+    broken: Prisma.sql`
+      SELECT r.id FROM question_reports r WHERE r.exam_id IS NOT NULL AND (
+        NOT EXISTS (SELECT 1 FROM exam_questions q WHERE q.exam_id = r.exam_id AND q.question_id = r.question_id)
+        OR NOT EXISTS (SELECT 1 FROM exam_attempts a WHERE a.exam_id = r.exam_id AND a.student_id = r.student_id))`,
+  },
 
   // ---- Grades ----
   {

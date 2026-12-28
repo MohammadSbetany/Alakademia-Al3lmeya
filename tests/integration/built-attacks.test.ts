@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { groupWarnings } from '@/lib/academics/warnings'
 import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { newAttempt, newExam, newMakeup, newRequest, newStudent, publish, published, school, type School } from './exams/world'
+import { newAttempt, newExam, newMakeup, newRequest, newStudent, publish, published, putIn, school, type School } from './exams/world'
 import { fetchMany, root, startBuiltServer } from './setup/built-server'
 import { createUser, newPerson } from './setup/people'
 
@@ -336,4 +336,84 @@ it('the main pages show only what the own lists show at this moment', async () =
       expect(body).not.toMatch(/enrollmentId|makeupId|"released"/)
     }
   }
+})
+
+it('only admin sees the continued warnings, without the other fields of the log, and a name stays text', async () => {
+  const path = '/admin/continued-warnings'
+  const hostile = '<img src=x onerror=alert(1)></script><script>alert(2)</script>'
+  const hidden = 'مخفي'
+  const log = (userId: string | null, action: string, code: string, params: object) => db.auditLog.create({
+    data: {
+      userId, action, ipAddress: '203.0.113.9',
+      details: { warnings: [{ code, params }], reason: hidden, old: { name: hidden }, new: { name: hidden }, phoneNumber: '0591112223', idNumber: '987654321' },
+    },
+  })
+  await log(s.admin, 'admin_created', 'W59', { name: `م ${hostile}`, phoneNumber: hidden, idNumber: hidden })
+  await log(s.admin, 'class_student_transferred', 'W10', { class: `ص ${hostile}`, reason: hidden })
+  await log(null, 'admin_created', 'W59', { name: hidden }) // The command on the server
+  await log(s.teacher, 'attendance_changed', 'W59', { name: hidden })
+
+  const page = await get(path, await newCookie(s.admin))
+  expect(page.body).toContain('م &lt;img src=x onerror=alert(1)&gt;')
+  expect(page.body).toContain('ص &lt;img src=x')
+  expect(page.body).not.toMatch(/<img src=x|<script>alert/)
+  const data = await get(path, await newCookie(s.admin), true)
+  expect(data.body).toContain('onerror')
+  for (const { body } of [page, data]) expect(body).not.toMatch(/مخفي|203\.0\.113\.9|0591112223|987654321/)
+
+  for (const [who, cookie, origin] of await others()) {
+    if (origin !== server.url) continue
+    for (const rsc of [false, true]) {
+      const { body } = await get(path, cookie, rsc)
+      expect([who, body.includes('NEXT_REDIRECT;replace;'), body.includes('onerror')]).toEqual([who, true, false])
+    }
+  }
+})
+
+it('a question of an exam can be reported exactly when the own page shows it with the points', async () => {
+  const s = await school(2)
+  const bank = await published(s, 1)
+  const [me, twin] = s.students
+  const exam = async (data: object, attempt = true) => {
+    const id = await newExam(s.offeringId, { type: 'ADDITIONAL', percentage: 1 })
+    const questionId = await putIn(id, bank[0])
+    await publish(id, { startsAt: from(-3_600), endsAt: from(-3_000), publishedAt: from(-9_000), ...data })
+    if (attempt) await newAttempt(id, me, { startedAt: from(-3_590), endsAt: from(-3_560) })
+    return { examId: id, questionId }
+  }
+  const releasedAt = from(-1_200)
+  const makeup = async (student: string, start: number, end: number) => {
+    const e = await exam({ releasedAt })
+    await newMakeup({ ...s, midterm: e.examId }, student, from(start), from(end))
+    return e
+  }
+  const undecided = await exam({})
+  await newRequest(s, twin, undecided.examId)
+  const cases: [string, Awaited<ReturnType<typeof exam>>, boolean][] = [
+    ['released', await exam({}), true], ['within the 24 hours', await exam({ endsAt: from(-300) }), false],
+    ['not taken', await exam({}, false), false], ['an undecided request', undecided, false],
+    ['cancelled after the release', await exam({ releasedAt, cancelledAt: from(-60) }), false],
+    ['a draft again', await exam({ releasedAt, publishedAt: null }), false],
+    ['own makeup exam open', await makeup(me, -10, 60), false], ['own makeup exam later', await makeup(me, 60, 120), false],
+    ['own makeup exam over', await makeup(me, -600, -540), true],
+  ]
+  const cookie = await newCookie(me)
+  const send = async (input: object, cookie: string, origin?: string) =>
+    (await act('reportExamQuestionAction', JSON.stringify([{ text: 'خطأ', ...input }]), cookie, '/student/dashboard', origin)).text()
+  for (const [state, e, open] of cases) {
+    const { body } = await get(`/exams/${e.examId}`, cookie, true)
+    // Without an attempt, the page shows the questions but no button
+    expect([state, body.includes(e.questionId)]).toEqual([state, open || state === 'not taken'])
+    expect(body).not.toContain(bank[0])
+    expect([state, (await send(e, cookie)).includes('"success":true')]).toEqual([state, open])
+  }
+  const [[, released], [, waits]] = cases
+  expect(await send(released, cookie)).toContain('questionReports.already')
+  const before = await db.questionReport.count()
+  expect(await send({ ...released, questionId: waits.questionId }, cookie)).toContain('auth.actionForbidden')
+  expect(await send({ ...released, questionId: bank[0] }, cookie)).toContain('auth.actionForbidden')
+  for (const [, cookie, origin] of [...await others(), ['twin', await newCookie(twin), server.url]]) {
+    expect(await send(released, cookie, origin)).not.toContain('"success":true')
+  }
+  expect(await db.questionReport.count()).toBe(before)
 })

@@ -155,7 +155,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 - [x] 18. Build the class page with its subjects
   - Subjects by semester, adding and removing a subject, the next class. Task 25 adds the students.
   - Files: `src/app/admin/classes/[id]/page.tsx`, `src/app/admin/classes/[id]/subjects/add/page.tsx`, `src/components/academics/ClassSubjects.tsx`, `src/components/academics/AddSubjectForm.tsx`, `src/components/academics/NextClassForm.tsx`, `src/lib/db/queries/academic-lists.ts`, `tests/integration/academics/pages-classes.test.ts`
-  - Tests: existing offerings with their classes and teachers are shown before a new one; students with fewer than 3 subjects are selected; only fitting classes are offered as the next class
+  - Tests: a new offering is selected first, and existing ones are shown with their classes, teachers and a note; students with fewer than 3 subjects are selected; only fitting classes are offered as the next class
   - _Requirements: 5.6, 5.7, 5.11, 15.3, 18.3_
 
 - [x] 19. Build the offering page with its teachers
@@ -477,6 +477,11 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: the button only while it is empty, the dialog with the name, the way back to the list; in the browser at 360 px and on a computer
   - _Requirements: 22.4, 22.5, 22.10_
 
+- [x] 64. The list of the times that admin continued after a warning
+  - Files: `src/lib/db/queries/continued-warnings.ts`, `src/lib/continued-warnings/`, `src/app/admin/continued-warnings/page.tsx`, `src/app/admin/dashboard/page.tsx`
+  - Tests: `integration/academics/continued-warnings`, `unit/i18n/continued-warnings`
+  - _Requirements: 1.13, 1.14, 1.15, 1.16, 1.17_
+
 ## Later work (2026-12-28)
 
 Work after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own. `lane/mut-access` and `lane/mut-grades` added only tests.
@@ -489,6 +494,7 @@ Work after the plan above, by branches that the project manager reviewed and mer
 - [x] `lane/sec-audit`: an ID number written in groups is hidden in audit entries. _Requirements: 21.5_
 - [x] `lane/owner-questions-2`: `hideNumbers()` in `src/lib/security` also hides phone numbers of other countries and passport numbers, and `unlessGone()` answers `staleData` to an upload or a preview whose subject was just deleted. _Requirements: 21.5, 22.6_
 - [x] `lane/empty-states`: `EmptyNote` for every empty list, and `FirstStep` on the admin dashboard. _Requirements: 18.10_
+- [x] `lane/arabic-words`: the words that the owner chose, `docs/arabic-wording-questions.md`, questions 4, 6, 9, 10, 17, 18, 23. _Requirements: W10, W14, W55; 5.14, 15.1_
 
 ## Requirements Coverage
 
@@ -496,7 +502,7 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 
 | Requirement | Criterion → tasks |
 |---|---|
-| 1. Rule Warnings | 1.1 → 15, 53; 1.2 → 3, 4; 1.3 → 3, 15; 1.4 → 15, 53; 1.5 → 3, 15; 1.6 → 3, 15, 21, 24; 1.7 → 5, 21; 1.8 → 3, 21, 29, 53; 1.9 → 21; 1.10 → 15, 21; 1.11 → 3, 40; 1.12 → 9, 36 |
+| 1. Rule Warnings | 1.1 → 15, 53; 1.2 → 3, 4; 1.3 → 3, 15; 1.4 → 15, 53; 1.5 → 3, 15; 1.6 → 3, 15, 21, 24; 1.7 → 5, 21; 1.8 → 3, 21, 29, 53; 1.9 → 21; 1.10 → 15, 21; 1.11 → 3, 40; 1.12 → 9, 36; 1.13 → 64; 1.14 → 64; 1.15 → 64; 1.16 → 64; 1.17 → 64 |
 | 2. Academic Years and Semesters | 2.1 → 10, 16, 53; 2.2 → 1; 2.3 → 10, 16; 2.4 → 10; 2.5 → 3, 7; 2.6 → 2, 10; 2.7 → 2, 10; 2.8 → 2, 10; 2.9 → 2, 10; 2.10 → 10; 2.11 → 7, 10; 2.12 → 11; 2.13 → 16; 2.14 → 16 |
 | 3. Subject List | 3.1 → 10, 16; 3.2 → 10; 3.3 → 2, 10; 3.4 → 10; 3.5 → 10, 11, 16; 3.6 → 10, 16; 3.7 → 2, 62 |
 | 4. Classes | 4.1 → 11; 4.2 → 11; 4.3 → 11; 4.4 → 11; 4.5 → 2, 11; 4.6 → 17, 33, 43; 4.7 → 13, 17; 4.8 → 13; 4.9 → 13; 4.10 → 13; 4.11 → 13; 4.12 → 2, 62 |
@@ -519,4 +525,4 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 21. Audit and Data for Later Specs | 21.1 → 5, 10, 31, 52; 21.2 → 10, 22; 21.3 → 12, 21; 21.4 → 5; 21.5 → 5, 36; 21.6 → 5, 40; 21.7 → 44; 21.8 → 12, 44; 21.9 → 1, 6, 44; 21.10 → 37, 40, 61; 21.11 → 40; 21.12 → 22, 44; 21.13 → 5, 40 |
 | 22. Deleting What Was Created by Mistake | 22.1 → 62; 22.2 → 62; 22.3 → 62; 22.4 → 63; 22.5 → 63; 22.6 → 62; 22.7 → 62; 22.8 → 62; 22.9 → 62; 22.10 → 63 |
 
-**Total:** 264 of 264 criteria in 22 requirements are covered by at least one task.
+**Total:** 269 of 269 criteria in 22 requirements are covered by at least one task.

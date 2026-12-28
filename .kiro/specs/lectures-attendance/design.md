@@ -841,7 +841,7 @@ Tried in Chromium at 360×640 with 40 students: 5 taps for 3 absent students (7.
 ### 8.5 Phone layout and navigation
 
 - Lectures are cards: subject and state on the first line, weekday, date and times on the second, classes and teachers below, then the button.
-- Bottom navigation of AS §10.6: teacher الرئيسية, محاضراتي, مقرراتي; student الرئيسية, محاضراتي, صفوفي, موادي الحالية. Admin gets "المحاضرات" on the dashboard, because four links are already there.
+- Bottom navigation of AS §10.6: teacher الرئيسية, محاضراتي, مقرراتي; student الرئيسية, محاضراتي, صفوفي (later علاماتي and امتحاناتي; AS §10.6). Admin gets "المحاضرات" on the dashboard, because four links are already there.
 - `SaveBar` must be above the bottom navigation. `globals.css` has the height of the navigation as `--bottom-nav-height` (0 without a navigation at the bottom), and the bar uses it for `bottom`. If the labels of the links ever need two lines, this height must change too.
 
 ## 9. Permissions
@@ -941,8 +941,8 @@ export const lecturesMessages = {
       date: 'التاريخ', start: 'وقت البداية', end: 'وقت النهاية', weekday: 'اليوم', from: 'من تاريخ', to: 'إلى تاريخ',
       addTime: 'إضافة موعد', removeTime: 'إزالة الموعد', preview: 'عرض المحاضرات', create: 'إنشاء المحاضرات',
       selected: 'عدد المحاضرات المختارة: {count}', changeTimes: 'تغيير الوقت', edit: 'تعديل الموعد',
-      search: 'ابحث بالاسم', allClasses: 'كل الصفوف', allStates: 'كل الحالات', filter: 'تصفية',
-      history: 'سجل التغييرات', savedBy: 'سجّله {name} بتاريخ {date}',
+      search: 'ابحث بالاسم', allClasses: 'كل الصفوف', allStates: 'كل الحالات', filter: 'عرض',
+      history: 'سجل التغييرات', savedBy: 'سُجّل بواسطة: {name} بتاريخ {date}',
       // Added in task 3: allSubjects, allTeachers, takeOut, warningDate, warningSubjectDate, warningName (short
       // names for the weekly preview), confirm (title and text of each confirmation). See ar.ts
     },

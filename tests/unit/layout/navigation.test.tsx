@@ -23,7 +23,7 @@ const onlyWide = (link: HTMLElement) => link.closest('li')!.classList.contains('
 describe('Navigation', () => {
   it.each([
     ['TEACHER', ['/teacher/dashboard', '/teacher/lectures', '/teacher/offerings', '/teacher/exams']],
-    ['STUDENT', ['/student/dashboard', '/student/lectures', '/student/classes', '/student/subjects', '/student/exams']],
+    ['STUDENT', ['/student/dashboard', '/student/lectures', '/student/classes', '/student/grades', '/student/exams']],
     ['ADMIN', ['/admin/dashboard', '/admin/accounts', '/admin/classes', '/admin/waiting']],
   ] as const)('has the links of %s, at most five', (role, links) => {
     const bar = open(role, links[0]).filter((link) => !onlyWide(link))
@@ -32,7 +32,7 @@ describe('Navigation', () => {
 
   it.each([
     ['TEACHER', ['/teacher/question-bank', '/books']],
-    ['STUDENT', ['/student/grades', '/books']],
+    ['STUDENT', ['/student/subjects', '/books']],
     ['ADMIN', ['/admin/lectures', '/admin/exams', '/admin/subjects', '/admin/books']],
   ] as const)('has more links for %s on a computer, after those of the phone', (role, links) => {
     const all = open(role, '/')

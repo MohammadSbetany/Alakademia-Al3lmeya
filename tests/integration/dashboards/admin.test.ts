@@ -63,7 +63,7 @@ describe('the main page of admin', () => {
       .toEqual([texts.needsYou, ...Object.values(texts.group)])
     const cards = [...html.matchAll(/<a [^>]*href="([^"]*)"[^>]*><span class="rounded-full[^>]*><svg [^>]*><path d="([^"]*)"/g)]
     expect(cards.map(([, href]) => href).sort()).toEqual([
-      '/admin/academic-years', '/admin/accounts', '/admin/books', '/admin/classes', '/admin/exams', '/admin/exams?followUp=yes',
+      '/admin/academic-years', '/admin/accounts', '/admin/books', '/admin/classes', '/admin/continued-warnings', '/admin/exams', '/admin/exams?followUp=yes',
       '/admin/grades/decisions', '/admin/grades/release?ready=1', '/admin/grades/results', '/admin/lectures', '/admin/lectures/missing',
       '/admin/makeup-requests', '/admin/question-bank', '/admin/question-reports', '/admin/ready-results', '/admin/recitations',
       '/admin/site-status', '/admin/subjects', '/admin/waiting',
