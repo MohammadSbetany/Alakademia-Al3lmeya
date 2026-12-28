@@ -254,3 +254,26 @@ describe('the answer 429 (1.6)', () => {
     expect(await answer.json()).toEqual({ success: false, error: 'auth.busy' })
   })
 })
+
+describe('what the proxy adds and refuses besides the limit', () => {
+  it('gives every request that goes on "private, no-store", the default of the API routes', () => {
+    for (const path of [PAGE, ANSWERS, '/api/session']) {
+      expect(ask(path, { token: newToken() }).headers.get('cache-control')).toBe('private, no-store')
+    }
+  })
+
+  it('refuses the form of another site with one line in a minute, which has nothing of the request', async () => {
+    const token = newToken()
+    const form = (origin: string) => ask('/login?phone=0599123456', { token, method: 'POST', headers: { origin } })
+    for (const origin of ['https://evil.example', 'null', 'nonsense']) {
+      const answer = form(origin)
+      expect([answer.status, answer.headers.get('cache-control'), await answer.text()]).toEqual([403, 'no-store', 'Forbidden'])
+    }
+    expect(logged.mock.calls).toEqual([['A form was refused: its Origin header is not the address of the site']])
+    // The own site, and a program without an Origin header, go on to Next.js
+    expect(form('https://academy.example').status).toBe(200)
+    expect(ask('/login', { method: 'POST' }).status).toBe(200)
+    // The routes under /api check the header themselves
+    expect(ask(ANSWERS, { token, method: 'POST', headers: { origin: 'https://evil.example' } }).status).toBe(200)
+  })
+})

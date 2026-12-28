@@ -180,6 +180,10 @@ describe('one attempt (12.3 to 12.5)', () => {
     for (const [id, fullName] of [[sent, 'جمال'], [again, 'هاني']]) {
       expect(await attemptStudent(db, s.midterm, id, teacher())).toMatchObject({ fullName })
     }
+    // Exactly the name and the class: nobody gets a number of the student from here
+    for (const asking of [ADMIN, teacher()]) {
+      expect(Object.keys((await attemptStudent(db, s.midterm, sent, asking))!).sort()).toEqual(['className', 'fullName'])
+    }
 
     const other = await user('TEACHER')
     for (const teacherId of [other, sent, s.admin]) {
