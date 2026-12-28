@@ -506,6 +506,12 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 20.7 THE system SHALL enforce authorization on each dashboard page so that only the correct role can access it
 
+20.8 THE admin dashboard SHALL show at the top, under "ما ينتظرك الآن", the alarm of `security-operations` 5.5 and each number above zero of the makeup requests (QE 11.9), the exams that need follow-up (QE 13.2), the three lists of GR 13.6 and the students waiting for a class (AS 18.1), each with a link to its list, or "لا شيء ينتظرك الآن"; below it all links SHALL stay, in named groups, with their numbers
+
+20.9 THE teacher dashboard SHALL show at the top the lectures of today as on "محاضراتي" (LA 9.1), or the next one that takes place on a day without one; then, only when there are any, under "ما ينتظرك الآن", the drafts of QE 13.2 that have a start, and each offering in which the final exam or the semester is over and students have neither an activities grade nor a final grade, with their number, without those who came by a transfer; then the links. Only offerings with an open assignment SHALL count
+
+20.10 THE student dashboard SHALL show at the top the running exam (ET 1.6), the exams that the student can start now, the next exam, and the lectures of today that have not ended or the next one that takes place, as on the own lists (ET 1.1, LA 10.1); then the links. It SHALL NOT show a result or a grade
+
 ### Requirement 21: Phone Number Formats
 
 **User Story:** As the system, I need to accept and normalize various phone number formats so that users can enter their numbers naturally.

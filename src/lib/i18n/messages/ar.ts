@@ -162,6 +162,17 @@ export const messages = {
   },
   dashboard: {
     welcome: 'مرحبًا',
+    // NEW TEXTS: for the project owner to review
+    all: 'كل الأقسام',
+    today: 'محاضراتك اليوم', nextLecture: 'المحاضرة القادمة',
+    // The teacher
+    waiting: 'ما ينتظرك الآن', draft: 'لم يُنشر بعد. البداية: {date}', withoutActivities: 'طلاب بلا علامة: {count}',
+    // The student
+    openExam: 'لديك امتحان متاح الآن', nextExam: 'الامتحان القادم',
+    // Admin
+    needsYou: 'ما ينتظرك الآن', nothing: 'لا شيء ينتظرك الآن',
+    followUp: 'امتحانات تحتاج إلى متابعة', ready: 'مقررات جاهزة لإصدار العلامات',
+    group: { people: 'الحسابات والصفوف', teaching: 'التدريس', exams: 'الامتحانات والعلامات', site: 'الموقع' },
   },
   roles: {
     ADMIN: 'مدير',

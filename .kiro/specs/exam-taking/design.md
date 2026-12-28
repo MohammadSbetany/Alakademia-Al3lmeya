@@ -544,7 +544,7 @@ requireRole(user, ['STUDENT'])
 | Page | Content |
 |------|---------|
 | `/student/exams` | "امتحاناتي": three groups, 20 per page |
-| `/student/dashboard` | "لديك امتحان جارٍ" and links |
+| `/student/dashboard` | "لديك امتحان جارٍ", the open exams, the next exam and lecture (FA 20.10), and links. `currentExams()` in `own-exams.ts` reads the exams in one query |
 | `/exams/[id]` | Data of 1.7, `MakeupRequest` of QE, start with the questions before the exam, end, result |
 | `/exams/[id]/attempt` | `ExamScreen`. Redirects to `/exams/[id]` without a running attempt |
 | `/admin/exams/[id]`, `/teacher/exams/[id]` | Get "محاولات الطلاب" and, while the exam runs, `ExamLink` |

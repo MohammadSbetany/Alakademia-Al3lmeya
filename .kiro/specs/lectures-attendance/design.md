@@ -338,7 +338,7 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 | `loadRecordable(tx, lectureId, withOthers)` | Recording page, lecture page and saving. For admin also the students of 5.10 |
 | `findClashes(tx, planned)` | W21 to W23. A new lecture has its UUID already, so it is asked like a saved one |
 | `lecturePage(tx, { where, states?, order, page }, now)` | Every list of lectures, with the state of 8.2. A page number after the last page gives the last page |
-| `lecturesWith(filter)`, `taughtBy(teacherId)`, `SECTIONS`, `endedLectures(now)` | The conditions for `where`, joined with `allOf()`: the filters of 8.1, the permission of a teacher, today, next and past, and 8.3 |
+| `lecturesWith(filter)`, `taughtBy(teacherId)`, `SECTIONS`, `fromToday(today)`, `endedLectures(now)` | The conditions for `where`, joined with `allOf()`: the filters of 8.1, the permission of a teacher, today, next and past, today and later for the dashboards, and 8.3 |
 | `countMissing(tx, now)` | Number on the dashboard |
 | `countsByStudent(tx, { offeringId, studentIds, teacherId }, now)` | 8.5 with `teacherId: null`, 9.5 |
 | `studentLectures(tx, studentId, { part, page, classId?, offeringId? }, now)` | Requirement 10 |
@@ -795,6 +795,7 @@ Tried in Chromium at 360×640 with 40 students: 5 taps for 3 absent students (7.
 | `/admin/students/[id]` | Existing page: gets the numbers for every enrollment, with a link to its lectures (8.7) |
 | `/admin/students/[id]/attendance?enrollment=&page=` | The lectures of one enrollment with date and status |
 | `/admin/dashboard` | Links and the number of 8.3 |
+| `/teacher/dashboard`, `/student/dashboard` | The lectures of today or the next one (FA 20.9, 20.10), from `getTeacherToday()` and `getStudentToday()`, which use the queries of the lists |
 
 - Filters are a normal GET form. Wrong values in the URL are ignored after Zod. "Every period" is possible: both dates empty.
 - The selection of 4.9 covers the lectures of the page that is shown. Changing the page or a filter empties it.
