@@ -169,6 +169,8 @@ async function load(page: Page, cdp: CDPSession, address: string, { path }: Visi
 
   let usable: number | null = null
   try {
+    // Before every page: the browser can give the next page a new process, which is fast again
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOWER_PROCESSOR })
     await page.goto(address + path, { waitUntil: 'commit', timeout: PAGE_LIMIT_MS })
     // A function, not a text: the Content-Security-Policy of the site refuses eval
     await page.waitForFunction(() => (window as unknown as Watched).measured.usable > 0, null, { timeout: PAGE_LIMIT_MS, polling: 200 })
@@ -239,7 +241,6 @@ async function measureAll(address: string, academy: Academy, network: keyof type
         await cdp.send('Network.enable')
         await cdp.send('Network.clearBrowserCache')
         await cdp.send('Network.emulateNetworkConditions', { offline: false, ...NETWORKS[network] })
-        await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOWER_PROCESSOR })
         const first = await load(page, cdp, address, visit, false)
         const again = await load(page, cdp, address, visit, true)
         rows.push({ ...visit, first, again })
