@@ -75,3 +75,31 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 - How each of these points is built and checked: `.kiro/specs/security-operations/`
 - The site has a domain name of its own, for example `academy.example` or one name under it where every other name belongs to the academy. The session cookie has no `__Host-` in its name, so another site under the same domain could give a visitor a session cookie of its own. If the host gives only a name under a shared domain, rename the cookie to `__Host-session` first (it then works only over HTTPS, so not in the phone tests over http)
 - Critical security fixes of Next.js at once, other updates of packages every month
+
+## 2026-12-28: the code that was merged on this day
+
+Ten branches came in beside the final review. A separate tester attacked them on the built site, as student, teacher, admin and visitor, and read the changed code.
+
+Found and fixed:
+
+- **Medium: one search stopped the whole site.** `normalizeName()` needs quadratic time for a long row of joiners or of changing tashkeel. A teacher who sent 300 KB as a search stopped the server for 7 to 9 seconds, also for running exams, and a full form of 1 MB would take about 90. A search is now cut before it, and a field of an account form has at most 1,000 signs. Rule: `normalize()` of a text from outside only after its length is limited.
+- **Medium: a visitor took all database connections.** 600 logins at once from one address made the page of a student wait 5 seconds and then fail. At most four logins now use the database at the same moment (`src/lib/auth/login-queue.ts`), and the others wait up to 5 seconds. In the same attack the pages of the student all came.
+- **Low: more ways to write a phone or ID number are hidden in the audit log**, for example `0599.123.456`, `(0599) 123 456` and `123.456.789`.
+
+Attacked without a result:
+
+- The Arabic search: `%`, `_`, `\`, `％`, a zero byte, half characters, bytes that are no text, SQL, 100,000 signs, and cookies made by hand. A teacher finds only the present students of the own offering. A student who left or a student of another class looks the same as a name that does not exist, and `search_name` is in no answer.
+- `/admin/grades/release/last`: only admin, also as data for a link. It has numbers and no names.
+- The end of an attempt: the same answer with and without a makeup exam or a request of another student.
+- A change that runs again (`runChange`): at most three times, with nothing saved by a lost try, so one audit entry and one side effect.
+- The quick queries for many years: the same rows as the old ones in random data with students who left, mistakes, ended assignments and released grades.
+- The pages of a teacher and a student, as HTML and as data: no phone number, HMAC or masked ID number, and no name of another class.
+- Books: another role, another class, a hidden file, a part of a file and a file that is cut in the storage.
+
+`tests/integration/built-attacks.test.ts` keeps the attacks on the search, the pages, the last release and the end of an attempt.
+
+Known, and left so:
+
+- A person with a login can send 120 requests in 10 seconds, and then the others wait a second or more on a busy computer, but their pages come. Admin can deactivate the account.
+- During a flood of logins, other logins are slow or say that the site is busy. A flood from many addresses must be stopped by the server in front of the site.
+- A number in words, in groups of one or two digits, or with letters between them stays in a reason. Only admin writes reasons, and only the operator reads the audit log.
