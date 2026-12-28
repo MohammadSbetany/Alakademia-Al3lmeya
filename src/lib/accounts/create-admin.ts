@@ -33,7 +33,7 @@ export function createAdmin(input: NewAdmin): Promise<CreateAdminResult> {
   return save(input, 'admin_created')
 }
 
-/** For the production seed: refuses when there is any admin, also a deactivated one */
+/** The same for an empty site: refuses when there is any admin, also a deactivated one */
 export function createFirstAdmin(input: NewAdmin): Promise<CreateAdminResult> {
   return save(input, 'system_initialized')
 }
