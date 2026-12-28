@@ -46,6 +46,8 @@ describe('the main class (10.1)', () => {
     expect(situation(s)).toBe('NOT_YET')
     c.releasedAt = new Date()
     expect(situation(s)).toBe('PASSED')
+    s.take(s.join(buildClass(2, Y1, ['f@2']), { mistakeActionId: 'x' }), 'f@2', undefined, { mistake: true })
+    expect(situation(s)).toBe('PASSED')
   })
 
   it('waits for a failed subject of an older year, until a better grade counts', () => {
@@ -97,6 +99,15 @@ describe('a single subject (10.11)', () => {
       return subjectOnlyResult(s.facts, m.id)
     }
     expect([result(60, 90), result(59, 90), result(90, null), result(90, undefined), result()]).toEqual(['PASSED', 'STAYED', null, null, null])
+  })
+
+  it('is not stopped by a subject that ended early or was a mistake', () => {
+    for (const data of [{ endedOn: '2030-10-01' }, { mistake: true }]) {
+      const { s, m } = single(60, undefined)
+      expect(subjectOnlyResult(s.facts, m.id)).toBeNull()
+      Object.assign(s.facts[1], data)
+      expect(subjectOnlyResult(s.facts, m.id)).toBe('PASSED')
+    }
   })
 
   it('changes by itself, but never against admin, and never for a main class, an end or a mistake', () => {

@@ -185,6 +185,11 @@ describe('a final grade', () => {
     expect(one({ ...changed, admin: ['1', '40'] }, { released: true })).toEqual(['ADMIN', '1/1', false])
     expect(one({ result: ['20', '20'], visible: false, used: ['12', '20'] }, { released: true })).toEqual(['RESULT', '24/1', false]) // 3.3
   })
+
+  it('does not keep the points of a part that has 0% now, because it is no part of the grade (3.7)', () => {
+    const e = buildFact({ exams: [{ share: '0', result: ['20', '20'], used: ['12', '20'] }], released: true })
+    expect(gradeInUse(e, partsOf(e.offering)[0])).toMatchObject({ source: 'RESULT', points: whole(20) })
+  })
 })
 
 describe('results that wait for a decision (3.7, 7.5, 7.6)', () => {
@@ -196,6 +201,7 @@ describe('results that wait for a decision (3.7, 7.5, 7.6)', () => {
     expect(list({ result: ['12', '20'], used: ['12', '20'] }, released)).toEqual([])
     expect(list({ result: ['12', '20'], used: ['12', '20'], attemptId: 'x' }, released)).toEqual([])
     expect(list({ result: ['20', '20'], used: ['12', '20'] })).toEqual([]) // Not released: the new result is in use
+    expect(list({ result: ['20', '20'], used: ['12', '20'], share: '0' }, released)).toEqual([]) // No part of the final grade
   })
 
   it('has a result beside an admin grade, but not a missing submission', () => {
