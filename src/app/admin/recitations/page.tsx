@@ -59,7 +59,7 @@ export default async function AdminRecitationsPage({ searchParams }: Props) {
           <form
             // New fields for another filter, because a <select> does not follow a new defaultValue
             key={`${academicYearId} ${semester} ${chosen?.id}`}
-            className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
+            className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[auto_auto_1fr_auto] sm:items-end"
           >
             <Select label={academics.pages.year} name="year" defaultValue={academicYearId} options={years.map((y) => ({ value: y.id, label: y.name }))} />
             <Select
