@@ -471,6 +471,7 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
 
 Work after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own. `lane/mut-access` and `lane/mut-grades` added only tests.
 
+- [x] `lane/desktop-ideas`, idea 10: one menu of actions for each student of a class (`ActionMenu`). _Requirements: 18.12; design §10.4_
 - [x] `lane/fix-academics`: the transfer plan shows a subject of both classes once, the waiting list names each reason once, the dashboard has the number of waiting students. _Requirements: 13.8, 15.2, 18.1_
 - [x] `lane/speed-grades`: `placeStudentsIn()` and `planPlacements()` for groups of students, one read of the grades for `resultWarnings()`. _Design: §7.8 (rules 7 and 8), and "For spec 8" in §9_
 - [x] `lane/time-edges`: `commitBefore()` in `runChange()`, the time after the wait for changes that waited for a lock, and `hebronEndDay()`: an end at 00:00 belongs to the day before. _Requirements: 2.5; design §2.2, §6.1, §6.2 ("Too late")_
