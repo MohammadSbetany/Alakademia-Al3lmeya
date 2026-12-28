@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto'
 import { expect, type Page } from '@playwright/test'
 import { ADMIN, logIn, messages, STUDENT, submitLogin, TEACHER } from './accounts'
-import { db, insertClass, insertCourse, insertExam, insertStudent, newPerson } from './db'
+import {
+  db, insertAccount, insertClass, insertCourse, insertExam, insertMember, insertStructureClass, insertStudent, newPerson, pastOrFutureYear,
+} from './db'
 import { ready } from './lecture-checks'
 import { answerLost, hold, isAction, isApi, isPageData, isSiteCode, late, lost, meddle, slowPhone, swallowed } from './network'
 import { test } from './test'
@@ -195,6 +198,39 @@ test('a form of admin: a lost answer says that the change may be saved, and no a
   await button.click()
   await expect(form).toContainText(messages.academics.subjectNameTaken)
   expect(await db.subject.count({ where: { name } })).toBe(1)
+})
+
+test('the release of grades: a lost answer says that it may be saved, and the second try releases nothing twice', async ({ page }, testInfo) => {
+  const g = messages.grades
+  const year = await pastOrFutureYear(1930 + testInfo.repeatEachIndex)
+  const klass = await insertStructureClass(year.id, `صف شبكة ${randomUUID().slice(0, 8)}`, 1, [{ name: `مادة شبكة ${randomUUID().slice(0, 8)}` }])
+  const [{ id: offeringId, name }] = klass.offerings
+  await db.offering.update({ where: { id: offeringId }, data: { activitiesPercentage: 100 } })
+  const studentId = await insertAccount(newPerson(testInfo, GROUP, 3))
+  await insertMember(studentId, klass.id, [offeringId], year.startDate.toISOString().slice(0, 10))
+  const { id: enrollmentId } = await db.enrollment.findFirstOrThrow({ where: { offeringId } })
+  const { id: savedById } = await db.user.findFirstOrThrow({ where: { phoneNumber: ADMIN.phoneNumber } })
+  await db.enteredGrade.create({ data: { enrollmentId, offeringId, number: 1, value: 80, outOf: 100, savedById, savedAt: new Date() } })
+  const releases = () => db.gradeRelease.count({ where: { enrollmentId } })
+
+  await logIn(page, ADMIN)
+  await page.goto(`/admin/grades/release?year=${year.id}&class=${klass.id}`)
+  const begin = inMain(page).getByRole('button', { name: g.release, exact: true })
+  await ready(begin)
+  await inMain(page).getByRole('listitem').filter({ hasText: name }).getByRole('checkbox').first().check()
+  await begin.click()
+  const dialog = page.getByRole('dialog')
+  const answers = await meddle(page, isAction, answerLost)
+  // The release, and once more when it has a warning
+  await expect(async () => {
+    if ((await releases()) === 0) await dialog.getByRole('button').first().click({ timeout: 500 })
+    expect(await releases()).toBe(1)
+  }).toPass({ timeout: 15_000 })
+  await expect(page.getByText(t.maybeSaved)).toBeVisible()
+  await answers.stop()
+  await dialog.getByRole('button').first().click()
+  await expect(page.getByText(g.releaseDone)).toBeVisible()
+  expect(await releases()).toBe(1)
 })
 
 test('practice: a lost choice is sent again by itself, and a lost submission counts once', async ({ page }) => {
