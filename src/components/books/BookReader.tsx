@@ -131,9 +131,7 @@ function Reader({ fileId, pageCount, title, startPage, editionId }: Props) {
       if (event.target instanceof HTMLInputElement) return
       const arrow = ARROWS[event.key]
       const sideways = event.key === 'ArrowLeft' || event.key === 'ArrowRight'
-      if (event.key === '+' || event.key === '=') controls.current?.zoomBy(ZOOM_STEP)
-      else if (event.key === '-') controls.current?.zoomBy(1 / ZOOM_STEP)
-      else if (sideways && !event.shiftKey) turn(event.key === 'ArrowLeft' ? 1 : -1)
+      if (sideways && !event.shiftKey) turn(event.key === 'ArrowLeft' ? 1 : -1)
       else if (arrow && zoom > 1) controls.current?.move(...arrow)
       else return
       event.preventDefault()
