@@ -23,7 +23,8 @@ export function ExamLink({ examId, name, subject, endsAt }: Props) {
   const [result, setResult] = useState<'copied' | 'copyFailed' | null>(null)
   // Only the browser knows the address under which this site is open
   const site = useSyncExternalStore(never, () => location.origin, () => null)
-  if (!site) return null
+  // The place of the two buttons, so the page below does not jump when they come
+  if (!site) return <div aria-hidden="true" className="h-25 sm:h-11" />
 
   const end = new Date(endsAt)
   const message = [
