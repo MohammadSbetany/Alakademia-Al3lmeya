@@ -14,7 +14,7 @@ import { waitingForLocks } from '../setup/locks'
 import { logIn } from '../setup/log-in'
 import { comeFrom, newPerson } from '../setup/people'
 import { itIsAnExamAction } from './action-checks'
-import { as, newExam, newMakeup, newRequest, newStudent, publish, published, result, school, T, type School } from './world'
+import { as, newExam, newMakeup, newRequest, newStudent, publish, published, result, school, starts, T, type School } from './world'
 
 const NOW = T('11-10T13:00')
 const DEADLINE = T('11-11T12:00')
@@ -90,6 +90,9 @@ describe('requestMakeup (11.6, 11.7)', () => {
       }
       // The enrollment ended early
       const left = await newStudent(s, '2026-11-05')
+      expect(await unchanged(() => send(left, s.midterm, reason))).toEqual(forbidden)
+      // The attempt stays an own one, but this student can hold back no results any more
+      await starts(s.midterm, left)
       expect(await unchanged(() => send(left, s.midterm, reason))).toEqual(forbidden)
       for (const [id, role] of [[s.admin, 'ADMIN'], [s.teacher, 'TEACHER']] as const) {
         expect(await unchanged(() => requestMakeup(as(id, role, NOW), { examId: s.midterm, reason }))).toEqual(forbidden)

@@ -50,6 +50,7 @@ beforeAll(async () => {
   await release(s, me.e['a@1'])
   await release(s, other.e['a@1'])
   await recite(s, me, 'FIRST', 'PASSED')
+  await recite(s, other, 'SECOND', 'NOT_PASSED')
 })
 
 describe('"علاماتي"', () => {
@@ -86,6 +87,7 @@ describe('"علاماتي"', () => {
     expect(body).toContain(`${recitation.title}: ${recitation.none}`)
     // Nothing of another student or of staff, and no ID
     expect(body).not.toContain('<bdi>100</bdi>')
+    expect(body).not.toContain(recitation.NOT_PASSED)
     expect(body).not.toContain(me.e['a@1'])
     expect(body).not.toContain(s.exams['a@1'].final)
     expect(findSecrets(body)).toEqual([])
