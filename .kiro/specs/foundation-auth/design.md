@@ -124,7 +124,9 @@ alakademia-al3lmeya/
 │   │   │   ├── ErrorMessage.tsx
 │   │   │   ├── ButtonLink.tsx
 │   │   │   ├── Select.tsx, Pagination.tsx, StatusBadge.tsx
-│   │   │   └── ConfirmDialog.tsx
+│   │   │   ├── ConfirmDialog.tsx
+│   │   │   └── ...             # The later ones: see "Shared UI Parts"
+│   │   ├── connection/         # Slow or lost connection: patient-fetch.ts, WaitSign.tsx, moves.ts
 │   │   ├── auth/
 │   │   │   └── LoginForm.tsx
 │   │   ├── accounts/
@@ -290,11 +292,16 @@ export default defineConfig({
 ```
 
 ```typescript
-// src/lib/db/index.ts (the singleton wrapper is omitted here)
-import { PrismaPg } from '@prisma/adapter-pg'
-import { PrismaClient } from '@/generated/prisma/client'
-import { env } from '@/lib/config/env'
+// src/lib/db/session-settings.ts: the settings of every connection. `npm run db:deploy` also saves them at the app role
+export const SESSION_SETTINGS = {
+  TimeZone: 'UTC', // The adapter sends and reads dates without their offset
+  lock_timeout: '5000', // Waiting for a lock
+  idle_in_transaction_session_timeout: '15000', // A transaction that does nothing
+  statement_timeout: '30000', // One query. PostgreSQL ends it also when nobody waits for it any more
+  jit: 'off', // It would compile the large queries of the grades each time (`grades` §15)
+} as const
 
+// src/lib/db/index.ts (the singleton wrapper is omitted here)
 const adapter = new PrismaPg({
   // Read on the first query, not on import, so the build does not need the variable
   get connectionString() {
@@ -302,10 +309,9 @@ const adapter = new PrismaPg({
   },
   // Waiting for a free connection ends after 5 seconds
   connectionTimeoutMillis: 5_000,
-  // The adapter sends and reads dates without their offset, so the connection must use UTC.
-  // PostgreSQL ends waiting for a lock after 5 seconds, and a transaction that does nothing after 15.
-  // jit=off: it does not compile large queries, which would take longer than the queries (`grades` §15)
-  options: '-c TimeZone=UTC -c lock_timeout=5000 -c idle_in_transaction_session_timeout=15000 -c statement_timeout=30000 -c jit=off',
+  // A socket that says nothing for 35 seconds is destroyed, with everything that waits for it (`security-operations` §4.4)
+  stream: createSocket,
+  options: Object.entries(SESSION_SETTINGS).map(([name, value]) => `-c ${name}=${value}`).join(' '),
 })
 export const db = new PrismaClient({
   adapter,
@@ -313,7 +319,7 @@ export const db = new PrismaClient({
 })
 ```
 
-**Time limits:** Prisma's own `timeout` does not stop a query that is already waiting. Without the limits above, one stuck transaction can use up the connection pool (10 connections) and stop the whole site. When a limit is reached, the query throws and the request is refused.
+**Time limits:** Prisma's own `timeout` does not stop a query that is already waiting. Without the limits above, one stuck transaction can use up the connection pool (10 connections) and stop the whole site. When a limit is reached, the query throws and the request is refused. A new setting of the connection goes into `SESSION_SETTINGS` only: the client, `db:deploy` and the check at the start read this one list.
 
 **Conventions:** all dates are `timestamptz`, stored in UTC. Tables and columns are snake_case in the database through `@@map` and `@map`.
 
@@ -550,6 +556,22 @@ The first argument is always the transaction that makes the change, so the chang
 
 A database that is older than 2026-12-27 can also have entries with `password_set` and `password_reset`, and `login_failed` entries with an `attemptType`. They stay as history, because an audit entry is never changed, so a page that shows the audit log must also accept actions that are not in this list.
 
+### Shared UI Parts
+
+State of 2026-12-28. Later specs and the reviews of the whole site added parts to `src/components/ui/`, `src/components/layout/` and `src/app/globals.css` that every page uses. A new page uses them too, and builds none of them again.
+
+- **Links:** `Link` wraps `next/link` with `prefetch={false}` (3.9). `TextLink`, `ButtonLink`, `StepLink` ("previous" and "next" of a list), `NavLink` and `DashboardLinks` build on it. A unit test refuses `next/link` in any other file, and a `next/form` without `prefetch={false}`.
+- **Width of a page:** `<main>` has one of the classes `page-md`, `page-xl`, `page-2xl` and `page-3xl` (`@utility page-*` in `globals.css`). The title then starts under the logo at every width, and nothing in the page is wider than the size in the name; a dialog keeps its own width. `list-columns` puts a long list of names into two columns from 64rem on. The navigation is a bar at the bottom on a phone, an own row below the logo on a tablet, and level with the logo on a computer.
+- **Print:** `@media print` in `globals.css` hides the navigation, the save bar and every button, and keeps a card, a row and a title with its text on one sheet.
+- **Title of the tab** (3.8): every `page.tsx` exports `metadata` with a title from `ar.ts`.
+- **Way back:** a page below another one has a `TextLink` with "العودة إلى …" and the name of that page.
+- **An empty list:** `EmptyNote` with the text, with why it is empty or what fills it, and with a link only for the person who can do that step (`academic-structure` 18.10).
+- **Dialogs:** `ConfirmDialog` requires `confirmLabel`, the words of the action (best those of the button that opened it), never a general "confirm". The other button says "رجوع". Only the confirmation of a dialog can be red (`danger`). The focus starts on "رجوع" and returns to the button that opened the dialog, or to the nearest part of the page when that button is gone (`use-focus-back.ts`).
+- **Forms:** a form with only a Server Action is an `ActionForm` (`security-operations` 1.7). `useFocusMistake()` puts the focus on the first wrong field after a refused save. `RadioGroup` joins radio buttons with their question and their error. `DoneMessage` is the message that takes the place of a form, and gets the focus.
+- **Screen readers** (3.13): one `Announcer` in the layout. `announce()` and `announceSaved()` say what the page shows only in its data, and `FoundNews` and `ListNews` say the result of a search, a filter or another page of a list. `SkipLink` is the first stop of Tab in `Navigation`. Two links or buttons with the same words on one page get a `label` with the student, subject, lecture, exam or question.
+- **Status:** `StatusBadge` always has text. The same status has the same tone on every page.
+- **Dates and numbers:** only the functions of `src/lib/i18n/format.ts`. `Intl` gives the numbers of the Hebron time, never the Arabic words: each browser has its own, and the page would differ from the one of the server. A date keeps its day and month on one line, and `leftToRight()` and `unbrokenYears()` keep "2026-2027" in its order.
+
 ## Authentication Flows
 
 ### Login Flow
@@ -780,6 +802,8 @@ The status of the page is 403. A page cannot set its own status, so `src/proxy.t
 
 `src/app/not-found.tsx` stays without navigation: Next.js sends it along with every page of the site, also with a running exam.
 
+`findVisitor()` in `src/lib/auth` reads the session for these pages only: it returns null in place of a redirect, also when the database does not answer. Never use it for a page with private data: that is `requireAuth()`. Both ask the database once for a page and what Next.js draws around it (`cache()` of React); an action always asks.
+
 ## Error Handling
 
 ### Client-Side Validation
@@ -833,6 +857,9 @@ Students and teachers use phones on mobile data that drops. `src/components/conn
 - `patient-fetch.ts` wraps `window.fetch` before React starts (`src/instrumentation-client.ts`). Next.js has no time limit and no second try. A **Server Action** ends after 30 seconds without an answer and is never sent again by itself, because it may have been done: the form shows `connection.maybeSaved`, or `connection.noAnswer` when nothing was changed. **Data of a page** is asked for again until it arrives or another page is asked for. Without this, Next.js opens the address in the browser, and the open page is lost. All other requests pass unchanged.
 - `WaitSign.tsx` shows a line at the top from the tap on a link until the page is there, and a text after 8 seconds. The same line is in the HTML of every page until its code has loaded. After 20 seconds CSS alone shows a text with a link that loads the page again.
 - Until the code has loaded (`html[data-loading]`), fields and buttons that need it cannot be tapped (`globals.css`): what was typed there would look entered but not be saved. Forms with an address or a Server Action, such as the login, work without the code and stay open.
+
+- No page is loaded in advance (3.9, `components/ui/Link.tsx`): Next.js would ask for up to 9 pages behind the links on the screen, and on a phone that is only lost data. The fonts and the files of the reader may stay in the browser for a year (`immutable` in `next.config.ts`; a new font needs a new file name), the images for a day.
+- Requests that are not of Next.js have limits of their own: an upload of a book ends a request in which no byte moves for 60 seconds (`books-library` §7.2), the import of a Word file ends after 60 seconds plus the time for 80 kbit/s, and a lost choice of a practice exam is sent again every 5 seconds (`practice-exams` §6).
 
 `experimental.useOffline` of Next.js is not used: it sends Server Actions again after a lost answer, and waits without a message.
 
