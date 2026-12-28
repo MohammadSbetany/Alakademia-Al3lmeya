@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { Link } from '@/components/ui/Link'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { formatDay, formatSlot, formatWeekday, messages } from '@/lib/i18n'
 import type { Slot } from '@/lib/lectures'

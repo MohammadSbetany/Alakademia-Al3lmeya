@@ -58,13 +58,15 @@ const semesterOver = Prisma.sql`((CASE o.semester WHEN 'FIRST' THEN y.semester1_
 const isOutside = Prisma.sql`COALESCE(e.starts_at < ${semesterStart} OR e.starts_at >= ${semesterOver}
   OR e.ends_at <= ${semesterStart} OR e.ends_at > ${semesterOver}, false)`
 
-/** Every student of the offering has a final grade. False without students. They are those of the release page (grades 6.3) */
-const allReleased = Prisma.sql`COALESCE((
-  SELECT bool_and(r.id IS NOT NULL)
-  FROM enrollments n JOIN class_memberships cm ON cm.id = n.membership_id
-  LEFT JOIN grade_releases r ON r.enrollment_id = n.id AND r.ended_at IS NULL
-  WHERE n.offering_id = o.id AND n.ended_on IS NULL AND cm.mistake_action_id IS NULL
-), false)`
+const studentsOf = (condition: Prisma.Sql) => Prisma.sql`EXISTS (
+  SELECT 1 FROM enrollments n JOIN class_memberships cm ON cm.id = n.membership_id
+  WHERE n.offering_id = o.id AND n.ended_on IS NULL AND cm.mistake_action_id IS NULL AND ${condition})`
+/**
+ * Every student of the offering has a final grade. False without students. They are those of the release page (grades 6.3).
+ * It stops at the first student without one, and never reads the releases of all years for each exam
+ */
+const allReleased = Prisma.sql`(${studentsOf(Prisma.sql`true`)} AND NOT ${studentsOf(Prisma.sql`
+  NOT EXISTS (SELECT 1 FROM grade_releases r WHERE r.enrollment_id = n.id AND r.ended_at IS NULL)`)})`
 
 const WEEK = 7 * 24 * 60 * 60_000
 /** 13.2. The draft of an exam on paper stays a draft for ever, so it is done when all students have their final grade */
@@ -391,7 +393,8 @@ export async function makeupStudents(tx: Tx, v: Viewer, examId: string, now: Dat
         AND m.withdrawn_at IS NULL AND m.ends_at > ${now}::timestamptz) AS waiting,
       CASE WHEN count(*) OVER (PARTITION BY u.full_name) > 1 THEN u.id_number_last4 END AS "idLast4"
     FROM exams e
-    JOIN users u ON u.id IN (SELECT n.student_id FROM enrollments n WHERE n.offering_id = e.offering_id)
+    JOIN (SELECT DISTINCT n.offering_id, n.student_id FROM enrollments n) taking ON taking.offering_id = e.offering_id
+    JOIN users u ON u.id = taking.student_id
     JOIN ${placeOf(Prisma.sql`u.id`, Prisma.sql`e.offering_id`)} ON true
     WHERE e.id = ${examId}::uuid
     ORDER BY place.class_name, u.full_name, u.id`
@@ -424,33 +427,32 @@ export type MakeupRequestRow = {
 const OPEN_REQUESTS = Prisma.sql`r.decision IS NULL AND e.cancelled_at IS NULL`
 const REQUESTS = Prisma.sql`makeup_requests r JOIN exams e ON e.id = r.exam_id`
 
-/** Undecided ones first, then the oldest first. Nothing for a teacher */
+/** Undecided ones first, the oldest of them first, then the one that was decided last. Nothing for a teacher */
 async function findRequests(tx: Tx, v: Viewer, where: Prisma.Sql, limit = Prisma.empty): Promise<MakeupRequestRow[]> {
   if (v.role !== 'ADMIN') return []
-  type Raw = RawYear<Omit<MakeupRequestRow, 'started' | 'makeup'>> & {
+  type Raw = RawYear<Omit<MakeupRequestRow, 'makeup'>> & {
     startsAt: Date | null; endsAt: Date | null; withdrawn: boolean
   }
+  const sorted = Prisma.sql`ORDER BY r.decided_at DESC NULLS FIRST, r.created_at, r.id`
+  // The page is chosen first, so the class is looked up only for its rows
   const rows = await tx.$queryRaw<Raw[]>`
+    WITH shown AS MATERIALIZED (SELECT r.id FROM ${REQUESTS} WHERE ${where} ${sorted} ${limit})
     SELECT r.id, e.id AS "examId", e.type::text, e.name AS "examName", s.name AS subject, o.semester::text,
       y.start_date::text AS "startDate", y.end_date::text AS "endDate", r.student_id AS "studentId", u.full_name AS name,
       place.class_name AS "className", r.reason, r.created_at AS "sentAt", r.decision::text, r.note,
-      m.starts_at AS "startsAt", m.ends_at AS "endsAt", m.withdrawn_at IS NOT NULL AS withdrawn
-    FROM ${REQUESTS}
+      m.starts_at AS "startsAt", m.ends_at AS "endsAt", m.withdrawn_at IS NOT NULL AS withdrawn,
+      EXISTS (SELECT 1 FROM exam_attempts a WHERE a.exam_id = r.exam_id AND a.student_id = r.student_id) AS started
+    FROM shown JOIN makeup_requests r ON r.id = shown.id
+    JOIN exams e ON e.id = r.exam_id
     JOIN offerings o ON o.id = e.offering_id
     JOIN subjects s ON s.id = o.subject_id
     JOIN academic_years y ON y.id = o.academic_year_id
     JOIN users u ON u.id = r.student_id
     LEFT JOIN exam_makeups m ON m.id = r.makeup_id
     LEFT JOIN ${placeOf(Prisma.sql`r.student_id`, Prisma.sql`e.offering_id`)} ON true
-    WHERE ${where}
-    ORDER BY r.decision IS NOT NULL, r.created_at, r.id ${limit}`
-  const started = new Set<string>()
-  for (const examId of new Set(rows.map((row) => row.examId))) {
-    for (const { studentId } of await startedStudents(tx, examId)) started.add(`${examId} ${studentId}`)
-  }
+    ${sorted}`
   return rows.map(({ startsAt, endsAt, withdrawn, ...row }) => ({
     ...withYear(row),
-    started: started.has(`${row.examId} ${row.studentId}`),
     makeup: startsAt && endsAt && { startsAt, endsAt, withdrawn },
   }))
 }

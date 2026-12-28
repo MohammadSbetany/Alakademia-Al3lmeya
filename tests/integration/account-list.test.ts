@@ -10,7 +10,7 @@ import { messages } from '@/lib/i18n'
 import { itIsOnlyForAdmins, logIn, logInAs } from './setup/log-in'
 import { findSecrets } from './setup/no-secrets'
 import { ownerDb } from './setup/owner-db'
-import { arabicDigits, createUser, formData, idNumbers, newPerson } from './setup/people'
+import { arabicDigits, createUser, formData, idNumbers, newPerson, removeUsers } from './setup/people'
 
 const START = Date.UTC(2026, 0, 1)
 let made = 0
@@ -71,7 +71,7 @@ describe('the list', () => {
     const seen = []
     for (const page of [1, 2, 3]) seen.push(...(await listAccounts({ search: '0560000000' }, page)).accounts)
     expect(new Set(seen.map(({ id }) => id)).size).toBe(45)
-    await ownerDb.user.deleteMany({ where: { id: { in: ids } } })
+    await removeUsers(ownerDb, ids)
   })
 
   it('shows the last page for a page after the end, and an empty first page without results', async () => {
@@ -134,7 +134,7 @@ describe('the search', () => {
       ids = []
       for (const name of NAMES) ids.push(await add(name))
     })
-    afterAll(() => ownerDb.user.deleteMany({ where: { id: { in: ids } } }))
+    afterAll(() => removeUsers(ownerDb, ids))
 
     it.each<[string, string, number[]]>([
       ['no hamza', 'احمد مصطفى', [1, 0]],
@@ -156,7 +156,7 @@ describe('the search', () => {
     const id = await add('صاحب الرقم')
     const { idNumberLast4, idNumberHmac } = await db.user.findUniqueOrThrow({ where: { id } })
     for (const search of [`****${idNumberLast4}`, idNumberHmac]) expect(await find(search)).toEqual([])
-    await ownerDb.user.delete({ where: { id } })
+    await removeUsers(ownerDb, [id])
   })
 })
 

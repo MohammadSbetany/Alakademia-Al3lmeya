@@ -318,7 +318,7 @@ export const createPractice = (ctx: ChangeContext, limit: number, input: NewPrac
 | A redirect (`redirect: 'manual'`) | `/login?expired=1` |
 | No answer after 10 seconds, or an error | "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى" (3.3) |
 
-**Lost connection.** The page keeps every choice that was made on it. One request runs at a time. What was not confirmed goes with the next answer. The submission sends **all choices made on this page**, not only the unconfirmed ones: a request that was lost and arrives late can then not change the result. When the submission gets no answer, the shared `SubmitDialog` stays open with its own text for a failed submission (ET 7.4); sending again is safe, because the first submission counts (3.5). What was not confirmed is also sent when the connection comes back (`online`). Choices are not stored on the device: 3.3 does not ask for it, and there is no time to lose.
+**Lost connection.** The page keeps every choice that was made on it. One request runs at a time. What was not confirmed goes with the next answer. The submission sends **all choices made on this page**, not only the unconfirmed ones: a request that was lost and arrives late can then not change the result. When the submission gets no answer, the shared `SubmitDialog` stays open with its own text for a failed submission (ET 7.4); sending again is safe, because the first submission counts (3.5). What was not confirmed is also sent every 5 seconds after a lost save, and when the connection comes back (`online`): the phone often says that it is online while requests are lost. Choices are not stored on the device: 3.3 does not ask for it, and there is no time to lose.
 
 **Two devices.** The last answer to a question wins. A submission sends only the choices of its own page, so it does not overwrite newer answers of the other device to other questions.
 
@@ -338,7 +338,7 @@ An option is saved with its key, as in ET. The key belongs to the version of the
 
 | Page | Content |
 |------|---------|
-| `/student/practice` | One card for each subject, active ones first, with "اختبار جديد", or the text of 2.5 in its place. An unfinished practice exam stands above the cards with "متابعة الاختبار" and "أُجيب عن 3 من 10"; while an exam is open, with the text of 2.5 in place of the button. After 24 hours it is no longer there. Below, the submitted ones in pages of 20, each a link to its result; while an exam is open without the score |
+| `/student/practice` | One card for each subject, active ones first and the others in a closed `<details>` "مواد سابقة" (1.1), with "اختبار جديد", or the text of 2.5 in its place. An unfinished practice exam stands above the cards with "متابعة الاختبار" and "أُجيب عن 3 من 10"; while an exam is open, with the text of 2.5 in place of the button. After 24 hours it is no longer there. Below, the submitted ones in pages of 20, each a link to its result; while an exam is open without the score |
 | `/student/practice/[id]` | The questions. When over or closed by an exam only the text and a link back. Submitted: redirect to the result |
 | `/student/practice/[id]/result` | Score, then the questions with the words of 4.1, "الإبلاغ عن خطأ", and the note of 4.2. After 24 hours the score with the text of 4.5. While an exam is open only the text of 2.5. Not submitted: redirect to the questions |
 | `/admin/question-reports` | Filters by subject and state in the URL (IDs only), cards of 6.2 to 6.6 |
@@ -349,7 +349,7 @@ Links: student dashboard; admin dashboard with `openReportCount()`.
 |-----------|---------|
 | `NewPractice` | A dialog with the number, 10 filled in. The questions of 1.6 and 1.11 appear in the same dialog, one after the other. The ID of the new practice exam is made when the dialog opens |
 | `PracticeScreen` | The question view of ET without points and time (§15), plus the saving of §6 |
-| `PracticeResult` | An own view, built before the `ResultItem` of ET: every option with "إجابتك" and "الإجابة الصحيحة", with `ReportQuestion` below each question |
+| `PracticeResult` | Since 2026-12-28 the `ResultItem` of ET (`components/exam-taking/ResultView.tsx`), so the result of a practice exam looks like the result of an exam: every option with "إجابتك" and "الإجابة الصحيحة", the note of 4.2 for an edited question, and `ReportQuestion` below each question. Before, it was an own view |
 | `FreshOnReturn` | On the list, the questions, the result and the admin page: the back button shows a page from the memory of the browser, so it is loaded again |
 | `ReportQuestion` | Opens a text area in place, keeps the text after an error |
 | `ReportEntry` | Card for admin: question with "الإجابة الصحيحة" as text, reports, three buttons |
@@ -393,7 +393,7 @@ export const practiceMessages = {
     notEnough: 'لا توجد أسئلة كافية في هذه المادة الآن',
     dayLimit: 'وصلت إلى الحد اليومي: {count:practiceExam}. يمكنك إنشاء اختبار جديد غدًا',
     unfinished: 'لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا.',
-    openExam: 'لديك امتحان مفتوح في هذه المادة: {exam}. يعود التدريب بعد {date} في {time}',
+    openExam: 'لديك امتحان مفتوح في هذه المادة: {exam}. يعود التدريب بتاريخ {date} في {time}',
     over: 'انتهى هذا الاختبار. أنشئ اختبارًا جديدًا',
     score: 'نتيجتك: {correct} من {total}',
     edited: 'عُدّل هذا السؤال بعد إنشاء الاختبار، وقد تكون إجابته هنا غير دقيقة',

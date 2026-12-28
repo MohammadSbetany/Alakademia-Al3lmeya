@@ -41,6 +41,15 @@ describe('normalizeName', () => {
     expect(normalizeName('می\u200cخواهم')).toBe('می\u200cخواهم')
     expect(normalizeName('👨\u200d👩\u200d👧')).toBe('👨\u200d👩\u200d👧')
     expect(normalizeName('\u200c\u200d')).toBe('')
+    expect(normalizeName('\u200c\u200dمی\u200c\u200dخواهم\u200d\u200c \u200c')).toBe('می\u200c\u200dخواهم')
+  })
+
+  it('stays fast with a long row of joiners inside a word', () => {
+    const start = performance.now()
+    const word = `a${'\u200c'.repeat(100_000)}b`
+    expect(normalizeName(word)).toBe(word)
+    // It was 8 seconds, in which the server answered nobody
+    expect(performance.now() - start).toBeLessThan(1_000)
   })
 
   it('writes the same letters in the same way, and keeps the tashkeel', () => {

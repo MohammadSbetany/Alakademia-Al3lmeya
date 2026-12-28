@@ -9,6 +9,7 @@ import { db } from '@/lib/db'
 import { examReleases } from '@/lib/db/queries/exam-release'
 import { createExam, publishExam, unpublishExam, updateExam, type Settings } from '@/lib/exams'
 import { confirm, entriesOf, failsWithItsAuditEntry, saved, unchanged } from '../academics/world'
+import { duringTheWait } from '../setup/locks'
 import { logIn } from '../setup/log-in'
 import { itIsAnExamAction } from './action-checks'
 import {
@@ -91,6 +92,20 @@ describe('createExam', () => {
       expect(result(await unchanged(() => createExam(teacher(s), wrong)))).toBe('auth.actionForbidden')
     }
     expect(result(await createExam(admin(s), { ...input(s), offeringId: randomUUID() }))).toBe('academics.staleData')
+  })
+
+  it('refuses a teacher whose assignment ended while the request waited', async () => {
+    const s = await school()
+    const demo = input(s, { type: 'DEMO' })
+    const answer = await duringTheWait(
+      (tx) => tx.$queryRaw`SELECT 1 FROM subjects WHERE id = ${s.subjectId}::uuid FOR UPDATE`,
+      () => createExam(teacher(s), demo),
+      () => db.teacherAssignment.updateMany({
+        where: { offeringId: s.offeringId, teacherId: s.teacher }, data: { endedOn: new Date('2026-11-01'), endedById: s.admin },
+      })
+    )
+    expect(result(answer)).toBe('auth.actionForbidden')
+    expect(await db.exam.count({ where: { id: demo.id } })).toBe(0)
   })
 
   it('saves nothing without its audit entry', async () => {

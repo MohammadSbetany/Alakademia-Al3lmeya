@@ -259,6 +259,9 @@ export type ReleaseOffering = OfferingHead & {
   released: number
 }
 
+/** Each offering has the names of all its students: 20 of them made a page of 1.8 MB for a phone */
+export const RELEASE_PAGE = 10
+
 export async function releasePage(
   tx: Tx, { academicYearId, semester, classId, ready, page }: ReleaseFilter, now: Date
 ): Promise<{ offerings: ReleaseOffering[]; page: number; pages: number }> {
@@ -279,7 +282,7 @@ export async function releasePage(
     const hasReady = new Set((await factsOf(tx, rows.map((r) => r.id), now)).filter((e) => isReady(e)).map((e) => e.offering.id))
     ids = ids.filter((id) => hasReady.has(id))
   }
-  const { rows: shown, ...pages } = await pageOf(page, ids.length, async (skip, take) => ids.slice(skip, skip + take))
+  const { rows: shown, ...pages } = await pageOf(page, ids.length, async (skip, take) => ids.slice(skip, skip + take), RELEASE_PAGE)
 
   const facts = await loadOfferings(tx, shown, now)
   const links = await tx.classSubject.findMany({

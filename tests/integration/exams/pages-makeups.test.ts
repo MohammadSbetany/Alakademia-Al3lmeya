@@ -6,10 +6,11 @@ import MakeupRequestsPage from '@/app/admin/makeup-requests/page'
 import TeacherExamPage from '@/app/teacher/exams/[id]/page'
 import { RequestCount } from '@/components/exams/RequestCount'
 import { db } from '@/lib/db'
+import { makeupRequests } from '@/lib/db/queries/exam-pages'
 import { fillText, messages } from '@/lib/i18n'
 import { itIsOnlyForAdmins, logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
-import { newMakeup, newRequest, published, school, T, type School } from './world'
+import { newAttempt, newMakeup, newRequest, published, school, T, type School } from './world'
 
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
@@ -79,5 +80,30 @@ describe('the makeup exams on the exam page', () => {
     expect(rest).not.toContain(name)
     for (const part of ['مرض', labels.requests, labels.action.give, labels.action.change]) expect(html).not.toContain(part)
     expect(await redirectOf(() => requests())).toBe('/403')
+  })
+})
+
+describe('the order of the requests', () => {
+  it('is: the oldest undecided one first, then the one that was decided last, and each says whether its student started', async () => {
+    const other = await school(5)
+    await published(other, 1)
+    const [lateOpen, earlyOpen, decidedFirst, decidedLast, started] = other.students
+    const times: [string, string, string | null][] = [
+      [lateOpen, '11-12T09:00', null], [earlyOpen, '11-11T09:00', null],
+      [decidedFirst, '11-13T09:00', '11-14T09:00'], [decidedLast, '11-11T09:00', '11-16T09:00'], [started, '11-11T10:00', '11-15T09:00'],
+    ]
+    for (const [studentId, sent, decided] of times) {
+      const id = await newRequest(other, studentId)
+      await db.makeupRequest.update({
+        where: { id },
+        data: { createdAt: T(sent), ...(decided && { decision: 'REJECTED', decidedAt: T(decided), decidedById: other.admin }) },
+      })
+    }
+    await newAttempt(other.midterm, started)
+
+    const { rows } = await makeupRequests(db, { id: other.admin, role: 'ADMIN' }, 1)
+    const ours = rows.filter((row) => row.examId === other.midterm)
+    expect(ours.map((row) => row.studentId)).toEqual([earlyOpen, lateOpen, decidedLast, started, decidedFirst])
+    expect(ours.filter((row) => row.started).map((row) => row.studentId)).toEqual([started])
   })
 })

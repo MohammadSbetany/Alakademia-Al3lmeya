@@ -9,8 +9,8 @@ type Tx = Prisma.TransactionClient
 const uuids = (list: string[]) => Prisma.sql`${list}::uuid[]`
 
 /** 9.4: of each student in each exam the attempt that started last, without withdrawn makeup exams. `a` is the attempt */
-export const countingAttempts = (where: Prisma.Sql) => Prisma.sql`
-  SELECT DISTINCT ON (a.exam_id, a.student_id) a.*
+export const countingAttempts = (where: Prisma.Sql, columns = Prisma.sql`a.*`) => Prisma.sql`
+  SELECT DISTINCT ON (a.exam_id, a.student_id) ${columns}
   FROM exam_attempts a LEFT JOIN exam_makeups w ON w.id = a.makeup_id
   WHERE w.withdrawn_at IS NULL AND ${where}
   ORDER BY a.exam_id, a.student_id, a.started_at DESC, a.makeup_id NULLS LAST`

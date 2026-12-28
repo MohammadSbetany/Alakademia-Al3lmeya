@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import { DashboardSection } from '@/components/layout/DashboardSection'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { Link } from '@/components/ui/Link'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import type { OwnExam } from '@/lib/db/queries/own-exams'
 import { fillText, formatDate, formatDateTime, formatTime, messages } from '@/lib/i18n'

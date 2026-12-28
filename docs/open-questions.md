@@ -2,7 +2,9 @@
 
 Contradictions and gaps in the brief, steering files, skills and the project owner's messages that do not affect `foundation-auth`. Answer each one before writing the requirements of the spec it affects.
 
-These specs do not exist yet, so the spec names below are proposed names.
+**State on 2026-12-28:** every question in this file has its answer or decision below, and the specs are built. Nothing here is open. The questions that wait for the owner now are in [owner-review.md](owner-review.md).
+
+The spec names in the table below were proposed names from before the specs existed: `question-bank` and `official-exams` became `question-bank-exams` and `exam-taking`, and `ready-results` became `results-publishing`.
 
 | # | Question | Affects spec |
 |---|----------|--------------|

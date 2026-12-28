@@ -84,6 +84,7 @@ Write `npm run` before each name. "Real site" means: only on the server, and onl
 | `test:unit` | Tests of the rules, without a database. Fast | After every change |
 | `test:integration` | Tests with a real database, which they create and delete | After a change of a rule, query or permission |
 | `test:app-role` | The same tests, with the few database rights of the real site. It starts its own PostgreSQL | After a new table, or a change of the rights |
+| `test:audit-probe` | The same tests, while the database notes every change: each change of history must have its audit entry in the same transaction | After a new operation that saves, or a new table with history |
 | `test:e2e` | Builds the site and tests it in real browsers | After a change of a page |
 | `check` | `prisma:generate`, `typecheck`, `build` and `test`, one after the other. No browser tests | Before a new version |
 | `prisma:generate` | Makes the database client again | After a change of `prisma/schema.prisma` |
@@ -122,6 +123,7 @@ Three more run by themselves: `postinstall` (after `npm ci`), `predev` and `preb
 | `src/lib/i18n/messages/ar.ts` | All Arabic texts |
 | `src/proxy.ts` | Runs before every request: request limit and security headers |
 | `src/instrumentation.ts` | Runs once when the server starts: checks the settings |
+| `src/instrumentation-client.ts` | Runs in the browser before every page: on a slow or lost connection it waits and asks again (`src/components/connection/`) |
 | `prisma/` | `prisma/schema.prisma` has all tables. `prisma/migrations/` has every change of them, in order |
 | `scripts/` | The commands of the table above. The made-up data is in `scripts/dev-seed/` |
 | `tests/` | `tests/unit/`, `tests/integration/` and `tests/e2e/` (browser) |

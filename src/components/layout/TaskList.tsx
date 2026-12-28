@@ -1,5 +1,4 @@
-import Link from 'next/link'
-
+import { Link } from '@/components/ui/Link'
 export type Task = {
   /** Two tasks can lead to one page */
   id: string

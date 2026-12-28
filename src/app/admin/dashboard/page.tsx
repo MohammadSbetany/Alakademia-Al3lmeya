@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense, type ReactNode } from 'react'
+import { FirstStep } from '@/components/academics/FirstStep'
 import { WaitingCount } from '@/components/academics/WaitingCount'
 import { FollowUpCount } from '@/components/exams/FollowUpCount'
 import { RequestCount } from '@/components/exams/RequestCount'
@@ -86,6 +87,9 @@ export default async function AdminDashboardPage() {
         <h1 className="text-2xl font-bold">
           {messages.dashboard.welcome} {user.fullName}
         </h1>
+        <Suspense>
+          <FirstStep />
+        </Suspense>
         <DashboardSection title={texts.needsYou}>
           <Suspense>
             <AlarmNotice />

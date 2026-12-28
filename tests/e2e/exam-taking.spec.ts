@@ -430,7 +430,7 @@ test('a start without a connection keeps the answers before the exam, and a doub
   await page.getByRole('button', { name: messages.examIntroAnswers.continue }).click()
   await context.setOffline(true)
   await inDialog(page, t.start).click()
-  await expect(page.getByText(messages.auth.busy)).toBeVisible()
+  await expect(page.getByText(messages.connection.noAnswer)).toBeVisible()
   // The phone sleeps and wakes up, still without a connection. Then time for a reload, when something asked for one
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await page.waitForTimeout(2000)
@@ -447,7 +447,7 @@ test('a start without a connection keeps the answers before the exam, and a doub
   await page.route('**/*', (route) => route.abort())
   await page.getByRole('button', { name: messages.examIntroAnswers.continue }).click()
   await inDialog(page, t.start).click()
-  await expect(page.getByText(messages.auth.busy)).toBeVisible()
+  await expect(page.getByText(messages.connection.noAnswer)).toBeVisible()
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   // Longer than the first two waits before the site is asked again
   await page.waitForTimeout(7000)

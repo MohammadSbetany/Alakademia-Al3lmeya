@@ -104,6 +104,18 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 3.7 THE system SHALL keep all UI text and error messages in src/lib/i18n/messages/ar.ts; server code SHALL return message keys, and the UI SHALL display the matching Arabic text
 
+3.8 THE system SHALL give every page its own Arabic title in the tab of the browser, different for all pages that one person can open
+
+3.9 THE system SHALL load no page in advance: a page comes from the database at the tap, so every link of the site uses the shared link of `src/components/ui/Link.tsx`, never `next/link` directly
+
+3.10 WHEN a person opens another page, THE system SHALL show a line at the top of the screen at once, and after 8 seconds "الاتصال بطيء أو مقطوع. ستُفتح الصفحة عند وصولها"; WHEN the page does not arrive, THE system SHALL ask for it again until it is there or another page is asked for, and SHALL keep the open page as it is, with what was typed
+
+3.11 WHEN a Server Action gets no answer within 30 seconds, THE page SHALL end the wait, keep what was typed, and show "لم يصل رد من الموقع، وقد يكون التغيير محفوظًا. تحقق من الاتصال وحاول مرة أخرى" for an action that changes something, or else "لم يصل رد من الموقع. تحقق من الاتصال وحاول مرة أخرى"; THE system SHALL never send a Server Action again by itself, because it may have been saved
+
+3.12 UNTIL the code of a page has loaded, THE page SHALL let nobody tap or fill what needs this code, and SHALL show after 20 seconds "تأخر تحميل الصفحة، والأزرار لا تعمل قبل اكتماله. إذا طال الانتظار، فتحقق من الاتصال وأعد التحميل" with the link "إعادة تحميل الصفحة"; a form that works without the code, such as the login, SHALL stay usable
+
+3.13 THE system SHALL let a person use every page with the keyboard alone and with a screen reader: the first stop of Tab on a page with the menu is "الانتقال إلى محتوى الصفحة"; a save, the result of a search or filter, and another page of a list are announced; an error belongs to its field, and after a refused save the focus is on the first wrong field; links and buttons with the same words on one page have names of their own; and the focus stays near when a button goes away or a dialog closes
+
 ### Requirement 4: Admin Account Creation
 
 **User Story:** As an admin, I need to create user accounts for teachers and students so that they can access the system.
@@ -155,6 +167,8 @@ This spec excludes class management, exam systems, grade calculations, and book 
 5.8 THE system SHALL prevent admin from deactivating the last remaining admin account, including when two admins deactivate each other at the same time
 
 5.9 THE system SHALL deactivate an account only through a Server Action submitted from a confirmation dialog; opening a page SHALL never change data
+
+5.10 THE database SHALL refuse DELETE and TRUNCATE on the table of the accounts with a trigger, also for the role that owns the tables: an account is only deactivated, never deleted
 
 ### Requirement 6: Account Reactivation
 
@@ -312,7 +326,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 13.7 THE system SHALL document that HMAC_SECRET must be backed up securely and never changed, because changing it breaks login for every user
 
-13.8 THE system SHALL refuse a name that contains 7 or more digits in a row, also with spaces or dashes between them, because a name is shown in lists and saved in the audit log, and could hold an ID or phone number typed in the wrong field
+13.8 THE system SHALL refuse a name that contains 7 or more digits in a row, also with spaces or dashes between them, because a name is shown in lists and saved in the audit log, and could hold an ID or phone number typed in the wrong field. Before the check and before saving, THE system SHALL take every sign without a shape out of a name (marks of direction, empty signs and others; the two joiners that Arabic and Persian names need stay inside a word, and count like a space between digits), so a name that consists only of such signs is refused (`normalizeName()`, since 2026-12-28)
 
 ### Requirement 14: Audit Log Foundation
 
@@ -400,7 +414,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 17.3 WHEN an unauthenticated user accesses a protected page, THE system SHALL redirect to /login
 
-17.4 WHEN an authenticated user accesses a page without the required role, THE system SHALL show error "ليس لديك صلاحية للوصول إلى هذه الصفحة"
+17.4 WHEN an authenticated user accesses a page without the required role, THE system SHALL show error "ليس لديك صلاحية للوصول إلى هذه الصفحة" on the page `/403`, with the status 403 and the navigation of the role
 
 17.5 THE system SHALL check authorization on the server in every page component before rendering
 
@@ -422,7 +436,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 17.14 THE code sent to the browser SHALL NOT contain secrets, HMAC values, database code or other server-only code
 
-17.15 WHEN a page does not exist, THE system SHALL show the message "الصفحة غير موجودة" with a link to the start page; WHEN a page fails, it SHALL show "تعذّر فتح الصفحة" with a button to try again, and no details of the error, also when the layout itself fails
+17.15 WHEN a page does not exist, THE system SHALL show the message "الصفحة غير موجودة" with a link to the start page; WHEN a page fails, it SHALL show "تعذّر فتح الصفحة" with a button to try again and a link to the start page, and no details of the error, also when the layout itself fails. A person who is logged in SHALL also see the navigation on the page for an address without a page. WHEN Next.js itself refuses an address that it cannot read, such as `/admin/classes/%FF`, THE answer SHALL be in Arabic too, with the status 400
 
 17.16 WHEN an unexpected error happens in a page, a Server Action, an API route or any other code of the production server, THE server log SHALL contain its name, its code, where it happened in the code and the route, and SHALL NOT contain its message or its other properties, because they can contain values of a query
 
@@ -491,6 +505,12 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 20.6 THE student dashboard SHALL display: a welcome message, the links and lists that later specs add, and a logout button
 
 20.7 THE system SHALL enforce authorization on each dashboard page so that only the correct role can access it
+
+20.8 THE admin dashboard SHALL show at the top, under "ما ينتظرك الآن", the alarm of `security-operations` 5.5 and each number above zero of the makeup requests (QE 11.9), the exams that need follow-up (QE 13.2), the three lists of GR 13.6 and the students waiting for a class (AS 18.1), each with a link to its list, or "لا شيء ينتظرك الآن"; below it all links SHALL stay, in named groups, with their numbers
+
+20.9 THE teacher dashboard SHALL show at the top the lectures of today as on "محاضراتي" (LA 9.1), or the next one that takes place on a day without one; then, only when there are any, under "ما ينتظرك الآن", the drafts of QE 13.2 that have a start, and each offering in which the final exam or the semester is over and students have neither an activities grade nor a final grade, with their number, without those who came by a transfer; then the links. Only offerings with an open assignment SHALL count
+
+20.10 THE student dashboard SHALL show at the top the running exam (ET 1.6), the exams that the student can start now, the next exam, and the lectures of today that have not ended or the next one that takes place, as on the own lists (ET 1.1, LA 10.1); then the links. It SHALL NOT show a result or a grade
 
 ### Requirement 21: Phone Number Formats
 

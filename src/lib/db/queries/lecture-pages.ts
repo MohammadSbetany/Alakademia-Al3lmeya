@@ -1,7 +1,7 @@
-import { Prisma } from '@/generated/prisma/client'
+import { Prisma, type PrismaClient } from '@/generated/prisma/client'
 import type { AttendanceStatus, Semester } from '@/generated/prisma/enums'
 import type { Day, Now, Slot } from '@/lib/academics/calendar'
-import { existingLectures, withAttendanceList } from './attendance-list'
+import { existingLectures, maybeIncomplete, withAttendanceList } from './attendance-list'
 import { LECTURE, SLOT, type LectureRow } from './lectures'
 import { range, toPage, type Page } from './pages'
 
@@ -87,9 +87,19 @@ export type LectureItem = LectureRow & {
   outside: boolean
 }
 
+/** Only the lectures that can have one of these states, so that not every list of all years is counted */
+function withStates(where: Prisma.Sql, states: LectureState[], now: Now): Prisma.Sql {
+  const possible = states.map((state) => {
+    if (state === 'CANCELLED' || state === 'MISTAKE') return Prisma.sql`l.status = ${state}::"LectureStatus"`
+    return Prisma.sql`l.status = 'SCHEDULED' AND ${state === 'NOT_STARTED' ? Prisma.sql`NOT ` : Prisma.empty}${started(now)}`
+  })
+  const found = allOf([where, Prisma.sql`(${Prisma.join(possible, ' OR ')})`])
+  return states.every((state) => MISSING.includes(state)) ? maybeIncomplete(found) : found
+}
+
 /**
  * One page of lectures with their state. Without `states` the page is chosen first, and only its 20 lists
- * are counted. With `states` every matching lecture is counted.
+ * are counted. With `states` every lecture that can have one of them is counted.
  */
 export async function lecturePage(
   tx: Tx,
@@ -102,7 +112,7 @@ export async function lecturePage(
     ? Prisma.sql`SELECT count(*) FROM shown`
     : Prisma.sql`SELECT count(*) FROM lectures l WHERE ${where}`
   const chosen = states
-    ? existingLectures(where)
+    ? existingLectures(withStates(where, states, now))
     : Prisma.sql`${existingLectures(where)} ${sorted} ${range(page, total)}`
   const rows = await tx.$queryRaw<(LectureItem & { total: number })[]>`
     ${withAttendanceList(chosen)},
@@ -140,7 +150,7 @@ export async function lecturePage(
 /** 8.3: the number for the dashboard. The list itself comes from lecturePage() with the same condition */
 export async function countMissing(tx: Tx, now: Now): Promise<number> {
   const [{ count }] = await tx.$queryRaw<{ count: number }[]>`
-    ${withAttendanceList(existingLectures(endedLectures(now)))}
+    ${withAttendanceList(existingLectures(maybeIncomplete(endedLectures(now))))}
     SELECT count(*)::int AS count FROM (
       SELECT 1 FROM attendance_list GROUP BY lecture_id HAVING count(status) < count(*)
     ) AS missing`
@@ -375,13 +385,13 @@ export const findLectureOffering = (tx: Tx, id: string) =>
     },
   })
 
-/** What the filters of the admin list offer */
-export const findFilterChoices = (tx: Tx) =>
+/** What the filters of the admin list offer. Three queries at once, so never in a transaction: it has only one connection */
+export const findFilterChoices = (db: PrismaClient) =>
   Promise.all([
-    tx.class.findMany({
+    db.class.findMany({
       select: { id: true, name: true, academicYear: { select: { startDate: true, endDate: true } } },
       orderBy: [{ academicYear: { startDate: 'desc' } }, { name: 'asc' }],
     }),
-    tx.subject.findMany({ select: { id: true, name: true }, orderBy: { name: 'asc' } }),
-    tx.user.findMany({ where: { role: 'TEACHER' }, select: { id: true, fullName: true }, orderBy: { fullName: 'asc' } }),
+    db.subject.findMany({ select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+    db.user.findMany({ where: { role: 'TEACHER' }, select: { id: true, fullName: true }, orderBy: { fullName: 'asc' } }),
   ])

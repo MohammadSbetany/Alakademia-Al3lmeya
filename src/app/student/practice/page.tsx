@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { Navigation } from '@/components/layout/Navigation'
 import { FreshOnReturn } from '@/components/practice/FreshOnReturn'
 import { NewPractice } from '@/components/practice/NewPractice'
 import { openExamText } from '@/components/practice/open-exam-text'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { EmptyNote } from '@/components/ui/EmptyNote'
+import { Link } from '@/components/ui/Link'
 import { Pagination } from '@/components/ui/Pagination'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -29,6 +30,7 @@ export default async function PracticePage({ searchParams }: Props) {
   const page = Number.isInteger(asked) && asked > 0 && asked < 1_000_000 ? asked : 1
   const { subjects, unfinished, submitted } = await practiceList(db, user.id, page, new Date())
   const exams = new Map(subjects.map((subject) => [subject.id, subject.exam]))
+  const [current, earlier] = [subjects.filter(({ active }) => active), subjects.filter(({ active }) => !active)]
 
   return (
     <>
@@ -36,7 +38,7 @@ export default async function PracticePage({ searchParams }: Props) {
       <FreshOnReturn stamp={randomUUID()} />
       <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">
         <h1 className="text-2xl font-bold">{t.title}</h1>
-        {subjects.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{t.noSubjects}</p>}
+        {subjects.length === 0 && <EmptyNote text={t.noSubjects} hint={messages.emptyHint.enrolled} />}
         {unfinished.length > 0 && (
           <ul className="grid gap-3 sm:grid-cols-2">
             {unfinished.map((practice) => {
@@ -62,23 +64,38 @@ export default async function PracticePage({ searchParams }: Props) {
         )}
         {subjects.length > 0 && (
           <>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {subjects.map((subject) => (
-                <li key={subject.id} className={CARD}>
-                  <h2 className="text-lg font-bold wrap-anywhere">{subject.name}</h2>
-                  {subject.exam ? (
-                    <p className="font-bold">{openExamText(subject.exam)}</p>
-                  ) : (
-                    <NewPractice subjectId={subject.id} subject={subject.name} />
-                  )}
-                </li>
-              ))}
-            </ul>
+            {current.length > 0 && <Subjects subjects={current} />}
+            {/* After four years these are more than twenty, and the history below them would be out of sight */}
+            {earlier.length > 0 && (
+              <details open={current.length === 0} className="rounded-xl border border-line px-4">
+                <summary className="min-h-11 cursor-pointer content-center rounded-lg font-bold">{n.earlierSubjects}</summary>
+                <div className="pb-4">
+                  <Subjects subjects={earlier} />
+                </div>
+              </details>
+            )}
             <History submitted={submitted} />
           </>
         )}
       </main>
     </>
+  )
+}
+
+function Subjects({ subjects }: { subjects: PracticeList['subjects'] }) {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {subjects.map((subject) => (
+        <li key={subject.id} className={CARD}>
+          <h2 className="text-lg font-bold wrap-anywhere">{subject.name}</h2>
+          {subject.exam ? (
+            <p className="font-bold">{openExamText(subject.exam)}</p>
+          ) : (
+            <NewPractice subjectId={subject.id} subject={subject.name} />
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
 
