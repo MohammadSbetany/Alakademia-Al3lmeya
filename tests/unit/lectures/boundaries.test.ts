@@ -15,6 +15,7 @@ const READERS = [
   LIST,
   'lib/db/queries/academic-records.ts', // W16: only whether there is a recorded status
   'lib/db/queries/attendance.ts',
+  'lib/db/queries/data-rules.ts', // npm run check:data: only counts and IDs, for the person at the server
   'lib/db/queries/lecture-pages.ts',
   'lib/db/queries/lectures.ts',
 ]
