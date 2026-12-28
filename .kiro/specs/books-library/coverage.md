@@ -104,6 +104,7 @@ Proved with an S3 server of the tests, and to be looked at again with the real b
 | 9.13 | `integration/books/position`: is saved and read, and the last save wins; `integration/books/pages-reader`: opens the last page when the new file is shorter than the saved page |
 | 9.14 | `integration/books/position`: belongs to one user, also when admin reads the same book; is not used anywhere else in the site |
 | 9.15 | `e2e/books-reading`: 360px, upright and sideways |
+| 9.16 | `unit/components/book-reader`: a whole page (9.16) > all; `e2e/book-fit`: a whole page fits the window of a computer, and a phone has no button for it |
 | 10.1 | `e2e/books-large`: 300 pages and 150 MB at 1.6 Mbps: the first page and three jumps |
 | 10.2 | `e2e/books-large`: 300 pages and 150 MB at 1.6 Mbps: the first page and three jumps |
 | 10.3 | `e2e/books-large`: 300 pages and 150 MB at 1.6 Mbps: the first page and three jumps |

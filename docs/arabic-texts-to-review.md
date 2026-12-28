@@ -484,6 +484,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 |---|---|---|
 | عدد الصفحات: {count} | Number of pages on "my books" |  |
 | انتقال | Button that goes to the typed page |  |
+| صفحة كاملة | Button of the reader, only on a computer: fits one page to the height of the window |  |
 | التنقل بين الصفحات | Screen-reader name of the page buttons |  |
 
 ### Lectures and attendance (admin and teacher; some also students)

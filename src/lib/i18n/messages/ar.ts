@@ -683,6 +683,7 @@ export const messages = {
     position: 'صفحة {number} من {count}',
     goTo: 'الانتقال إلى صفحة',
     pageInvalid: 'أدخل رقمًا بين 1 و{count}',
+    wholePage: 'صفحة كاملة',
     zoomIn: 'تكبير',
     zoomOut: 'تصغير',
     pageLoading: 'جارٍ تحميل الصفحة…',

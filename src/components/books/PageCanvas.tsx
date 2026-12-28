@@ -17,19 +17,23 @@ type Props = {
   onFailed: () => void
   onZoom: (zoom: number) => void
   onSwipe: (step: -1 | 1) => void
+  /** The height for a whole page, or null for a page as wide as its place */
+  room: () => number | null
+  /** Another value draws the page again, in the size of `room` */
+  whole: boolean
   ref?: Ref<PageControls>
   /** Stands in the place of the page while there is none */
   children: ReactNode
 }
 
-export function PageCanvas({ engine, bytes, label, onDrawn, onFailed, onZoom, onSwipe, ref, children }: Props) {
+export function PageCanvas({ engine, bytes, label, onDrawn, onFailed, onZoom, onSwipe, room, whole, ref, children }: Props) {
   const areaRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   const view = useRef<PageView | null>(null)
   const [zoomed, setZoomed] = useState(false)
-  const callbacks = useRef({ onDrawn, onFailed, onZoom, onSwipe })
+  const callbacks = useRef({ onDrawn, onFailed, onZoom, onSwipe, room })
   useLayoutEffect(() => {
-    callbacks.current = { onDrawn, onFailed, onZoom, onSwipe }
+    callbacks.current = { onDrawn, onFailed, onZoom, onSwipe, room }
   })
 
   useImperativeHandle(ref, () => ({
@@ -53,6 +57,7 @@ export function PageCanvas({ engine, bytes, label, onDrawn, onFailed, onZoom, on
       onDrawn: () => callbacks.current.onDrawn(),
       onFailed: () => callbacks.current.onFailed(),
       onZoom: zoom,
+      room: () => callbacks.current.room(),
     })
     return () => {
       view.current?.close()
@@ -61,10 +66,17 @@ export function PageCanvas({ engine, bytes, label, onDrawn, onFailed, onZoom, on
     }
   }, [engine, bytes])
 
+  const shownWhole = useRef(whole)
+  useLayoutEffect(() => {
+    if (shownWhole.current === whole) return
+    shownWhole.current = whole
+    view.current?.refit()
+  }, [whole])
+
   return (
     // Not zoomed, a finger still scrolls the screen up and down: a page can be higher than the phone
     <div ref={areaRef} className={`relative min-h-72 select-none ${zoomed ? 'cursor-grab touch-none' : 'touch-pan-y'}`}>
-      <div ref={frameRef} dir="ltr" role="img" aria-label={label} className="relative w-full overflow-hidden bg-surface" />
+      <div ref={frameRef} dir="ltr" role="img" aria-label={label} className="relative mx-auto w-full overflow-hidden bg-surface" />
       {children && <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center">{children}</div>}
     </div>
   )
