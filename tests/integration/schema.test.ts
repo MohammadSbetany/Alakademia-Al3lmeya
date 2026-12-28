@@ -16,6 +16,7 @@ const EXPECTED_COLUMNS = {
     `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
     `updated_at: ${TIMESTAMP}`,
     `deactivated_at: ${TIMESTAMP}, nullable`,
+    'search_name: text, default fold_text(full_name)', // Generated
   ],
   sessions: [
     'id: uuid',
@@ -187,6 +188,7 @@ const EXPECTED_COLUMNS = {
     `stopped_at: ${TIMESTAMP}, nullable`,
     `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
     `updated_at: ${TIMESTAMP}`,
+    'search_name: text, default fold_text(name)', // Generated
   ],
   teacher_assignments: [
     'id: uuid',
@@ -939,18 +941,26 @@ describe('the schema rules', () => {
     await expect(db.rateLimitLock.create({ data })).rejects.toMatchObject({ code: 'P2002' })
   })
 
-  it('deletes the session with its user', async () => {
+  // An account is only deactivated. Before, the owner of the tables could delete one that had no history, with its sessions
+  it('refuses to delete a user, also one without any history, and the session stays', async () => {
     const { id } = await newUser()
     await newSession(id, 'token-d')
-    await ownerDb.user.delete({ where: { id } })
-    expect(await db.session.count({ where: { userId: id } })).toBe(0)
+    await expect(ownerDb.user.delete({ where: { id } })).rejects.toThrow('History cannot be deleted or rewritten: DELETE on users')
+    await expect(ownerDb.$executeRaw`DELETE FROM users`).rejects.toThrow('History cannot be deleted or rewritten: DELETE on users')
+    expect(await db.session.count({ where: { userId: id } })).toBe(1)
   })
 
   it('refuses to delete a user who has audit log entries', async () => {
     const { id } = await newUser()
     await db.auditLog.create({ data: { userId: id, action: 'test', details: {} } })
-    await expect(ownerDb.user.delete({ where: { id } })).rejects.toMatchObject({ code: 'P2003' })
+    await expect(ownerDb.user.delete({ where: { id } })).rejects.toThrow('History cannot be deleted or rewritten: DELETE on users')
     expect(await db.user.count({ where: { id } })).toBe(1)
+  })
+
+  it('has the two triggers on the users, switched on', async () => {
+    const triggers = await db.$queryRaw<{ name: string }[]>`
+      SELECT tgname::text AS name FROM pg_trigger WHERE tgrelid = 'users'::regclass AND NOT tgisinternal AND tgenabled = 'O' ORDER BY 1`
+    expect(triggers.map(({ name }) => name)).toEqual(['refuse_delete', 'refuse_truncate'])
   })
 
   // The adapter shifts every date when the connection does not use UTC

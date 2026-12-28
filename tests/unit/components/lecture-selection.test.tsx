@@ -53,7 +53,7 @@ describe('the selection of lectures', () => {
     fireEvent.click(box('نحو'))
     await click(action)
     expect(close).not.toHaveBeenCalled()
-    await click(messages.ui.confirm, dialog())
+    await click(action, dialog())
     expect(close).toHaveBeenCalledWith({ lectures: list.map(shown), status, confirmed: [] })
     expect(box('فقه').checked).toBe(false)
   })
@@ -69,7 +69,7 @@ describe('the selection of lectures', () => {
     for (const [label, value] of [[texts.new.start, '12:00'], [texts.new.end, '13:00']]) {
       fireEvent.change(within(dialog()).getByLabelText(new RegExp(`^${label}`)), { target: { value } })
     }
-    await click(messages.ui.confirm, dialog())
+    await click(texts.new.changeTimes, dialog())
 
     expect((dialog() as HTMLDialogElement).open).toBe(false)
     expect(screen.getAllByRole('alert')).toHaveLength(1)
@@ -79,7 +79,7 @@ describe('the selection of lectures', () => {
     expect(count(1)).toBeTruthy()
 
     await click(texts.new.changeTimes)
-    await click(messages.ui.confirm, dialog())
+    await click(texts.new.changeTimes, dialog())
     expect(update).toHaveBeenLastCalledWith({ lectures: [shown(list[0])], start: '12:00', end: '13:00', confirmed: [] })
   })
 })

@@ -15,6 +15,7 @@ import { contentWarnings, lockExam, openExam, shareExam, type OpenExam } from '@
 import { lockBank, mayUseBank } from '@/lib/question-bank/locks'
 import type { SaveOutcome } from '@/lib/question-bank/outcome'
 import { klass, member, user, year } from '../academics/world'
+import { duringTheWait } from '../setup/locks'
 import { logInAs } from '../setup/log-in'
 import { as, content, newExam, newMakeup, newRequest, publish, school, starts, T, type School } from './world'
 
@@ -157,6 +158,18 @@ describe('openExam', () => {
     expect(await stopped(as(s.teacher, 'TEACHER', NOW), s.midterm, { adminOnly: true })).toEqual(FORBIDDEN)
     expect(await stopped(as(s.students[0], 'STUDENT', NOW), s.midterm)).toEqual(FORBIDDEN)
     expect(await stopped({ actor: 'automatic', ipAddress: null, clock: () => NOW }, s.midterm)).toEqual(FORBIDDEN)
+  })
+
+  it('refuses a teacher whose assignment ended while the change waited', async () => {
+    const s = await school()
+    const answer = await duringTheWait(
+      (tx) => tx.$queryRaw`SELECT 1 FROM exams WHERE id = ${s.midterm}::uuid FOR UPDATE`,
+      () => stopped(as(s.teacher, 'TEACHER', NOW), s.midterm),
+      () => db.teacherAssignment.updateMany({
+        where: { offeringId: s.offeringId, teacherId: s.teacher }, data: { endedOn: date('2026-11-20'), endedById: s.admin },
+      })
+    )
+    expect(answer).toEqual(FORBIDDEN)
   })
 
   it('refuses a wrong ID of admin, and a cancelled exam (10.9)', async () => {

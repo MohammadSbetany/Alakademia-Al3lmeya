@@ -10,10 +10,11 @@ import { giveMakeups, rejectRequest, requestDeadline, withdrawMakeup } from '@/l
 import { mayAsk } from '@/lib/exams/request-limit'
 import { requestMakeup } from '@/lib/exams/request-makeup'
 import { entriesOf, failsWithItsAuditEntry, member, saved, unchanged, user } from '../academics/world'
+import { waitingForLocks } from '../setup/locks'
 import { logIn } from '../setup/log-in'
 import { comeFrom, newPerson } from '../setup/people'
 import { itIsAnExamAction } from './action-checks'
-import { as, newExam, newMakeup, newRequest, newStudent, publish, published, result, school, T, type School } from './world'
+import { as, newExam, newMakeup, newRequest, newStudent, publish, published, result, school, starts, T, type School } from './world'
 
 const NOW = T('11-10T13:00')
 const DEADLINE = T('11-11T12:00')
@@ -90,10 +91,25 @@ describe('requestMakeup (11.6, 11.7)', () => {
       // The enrollment ended early
       const left = await newStudent(s, '2026-11-05')
       expect(await unchanged(() => send(left, s.midterm, reason))).toEqual(forbidden)
+      // The attempt stays an own one, but this student can hold back no results any more
+      await starts(s.midterm, left)
+      expect(await unchanged(() => send(left, s.midterm, reason))).toEqual(forbidden)
       for (const [id, role] of [[s.admin, 'ADMIN'], [s.teacher, 'TEACHER']] as const) {
         expect(await unchanged(() => requestMakeup(as(id, role, NOW), { examId: s.midterm, reason }))).toEqual(forbidden)
       }
     }
+  })
+
+  it('not for an exam that is cancelled while the request waits', async () => {
+    const s = await ready()
+    let answer: ReturnType<typeof send> | undefined
+    await db.$transaction(async (tx) => {
+      await tx.exam.update({ where: { id: s.midterm }, data: { cancelledAt: NOW } })
+      answer = send(s.students[0], s.midterm)
+      await waitingForLocks(1)
+    })
+    expect(result(await answer!)).toBe('auth.actionForbidden')
+    expect(await requestsOf(s.midterm)).toEqual([])
   })
 
   it('not from a student who came after the day of the exam: it would hold back the results of all others', async () => {

@@ -1,6 +1,6 @@
 import { clearCookies, redirectOf, setCookieHeader } from './setup/next-mocks'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { searchAccounts } from '@/app/actions/account-management'
 import AccountsPage from '@/app/admin/accounts/page'
 import { listAccounts, readAccountSearch } from '@/lib/accounts'
@@ -10,7 +10,7 @@ import { messages } from '@/lib/i18n'
 import { itIsOnlyForAdmins, logIn, logInAs } from './setup/log-in'
 import { findSecrets } from './setup/no-secrets'
 import { ownerDb } from './setup/owner-db'
-import { arabicDigits, createUser, formData, idNumbers, newPerson } from './setup/people'
+import { arabicDigits, createUser, formData, idNumbers, newPerson, removeUsers } from './setup/people'
 
 const START = Date.UTC(2026, 0, 1)
 let made = 0
@@ -71,7 +71,7 @@ describe('the list', () => {
     const seen = []
     for (const page of [1, 2, 3]) seen.push(...(await listAccounts({ search: '0560000000' }, page)).accounts)
     expect(new Set(seen.map(({ id }) => id)).size).toBe(45)
-    await ownerDb.user.deleteMany({ where: { id: { in: ids } } })
+    await removeUsers(ownerDb, ids)
   })
 
   it('shows the last page for a page after the end, and an empty first page without results', async () => {
@@ -127,11 +127,36 @@ describe('the search', () => {
     expect(await find('x'.repeat(50_000))).toEqual([])
   })
 
+  describe('with other forms of the letters', () => {
+    const NAMES = ['أحمد مُصطفى إبراهيم', 'احمد مصطفي ابراهيم', 'آية رائد', 'فاطمه مومن']
+    let ids: string[]
+    beforeAll(async () => {
+      ids = []
+      for (const name of NAMES) ids.push(await add(name))
+    })
+    afterAll(() => removeUsers(ownerDb, ids))
+
+    it.each<[string, string, number[]]>([
+      ['no hamza', 'احمد مصطفى', [1, 0]],
+      ['hamza', 'أحمد مصطفى', [1, 0]],
+      ['hamza, ى as ي, tashkeel and tatweel', 'مُصـطفي إبراهيم', [1, 0]],
+      ['no madda, and ئ as ي', 'ايه رايد', [2]],
+      ['ة and ؤ', 'فاطمة مؤمن', [3]],
+    ])('finds the same with %s', async (_case, search, places) => {
+      expect(await find(search)).toEqual(places.map((place) => NAMES[place]))
+    })
+
+    it('still needs the words in their order, and finds nobody with only tatweel', async () => {
+      expect(await find('مصطفى احمد')).toEqual([])
+      expect(await find('ـ')).toEqual([])
+    })
+  })
+
   it('does not search in the ID number', async () => {
     const id = await add('صاحب الرقم')
     const { idNumberLast4, idNumberHmac } = await db.user.findUniqueOrThrow({ where: { id } })
     for (const search of [`****${idNumberLast4}`, idNumberHmac]) expect(await find(search)).toEqual([])
-    await ownerDb.user.delete({ where: { id } })
+    await removeUsers(ownerDb, [id])
   })
 })
 

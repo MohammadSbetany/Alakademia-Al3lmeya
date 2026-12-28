@@ -41,7 +41,7 @@ describe('the actions of one subject', () => {
   it('shows only what is possible', () => {
     show(OPEN)
     expect(names()).toEqual([action.left, action.removed, pages.changeYear])
-    expect(screen.getByRole('link', { name: texts.replaceSubject }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: `${texts.replaceSubject}: فقه` }).getAttribute('href')).toBe(
       '/admin/students/s1/subjects/add?replace=e1'
     )
     cleanup()
@@ -69,12 +69,22 @@ describe('the actions of one subject', () => {
     })
   })
 
+  it('goes to the reason when it is missing, and ties the error to it', () => {
+    show(OPEN)
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${action.left}`) }))
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.click(dialog.getByRole('button', { name: action.left }))
+    const reason = dialog.getByRole('textbox', { name: new RegExp(texts.reason) })
+    expect(document.activeElement).toBe(reason)
+    expect(reason.getAttribute('aria-describedby')).toBe(dialog.getByRole('alert').id)
+  })
+
   it('undoes the action that was shown, only after the confirmation', async () => {
     vi.mocked(undoEnrollmentAction).mockResolvedValue({ success: true, data: null })
     show(ENDED)
     fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${action.undo}`) }))
     expect(undoEnrollmentAction).not.toHaveBeenCalled()
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: messages.ui.confirm }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: pages.undoLast }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(undoEnrollmentAction).toHaveBeenCalledWith({ enrollmentId: 'e1', undoes: 'action-1', confirmed: [] })
   })

@@ -113,6 +113,22 @@ describe('the start of the built site', () => {
     }
   })
 
+  it('says when a migration is missing, and when the database is newer than this version', async () => {
+    const name = await newDatabase()
+    const DATABASE_URL = cluster.url('app', name)
+    const linesOf = async () => (await outputOfStart({ DATABASE_URL })).split('\n').filter((line) => line.startsWith(CONFIGURATION))
+    await execute(cluster.url('owner', name), `INSERT INTO _prisma_migrations (id, checksum, migration_name, finished_at)
+      VALUES ('newer', '', '29990101000000_newer', now())`)
+    expect(await linesOf()).toEqual([
+      'Configuration error: the database has a migration that this version of the site does not know. Start the newest version',
+    ])
+    await execute(cluster.url('owner', name), `DELETE FROM _prisma_migrations
+      WHERE migration_name >= (SELECT max(migration_name) FROM _prisma_migrations WHERE id <> 'newer')`)
+    expect(await linesOf()).toEqual([
+      'Configuration error: the database does not have all migrations of this version. Run npm run db:deploy',
+    ])
+  })
+
   it('works without a database, also with one that never answers, and finds a wrong secret as soon as it answers', async () => {
     const name = await newDatabase()
     await outputOfStart({ DATABASE_URL: cluster.url('app', name) })

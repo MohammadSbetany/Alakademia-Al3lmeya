@@ -13,7 +13,8 @@ type Props = {
   description: ReactNode
   /** Between the description and the error */
   children?: ReactNode
-  confirmLabel?: string
+  /** What happens, best the words of the button that opened it. Never only "confirm" */
+  confirmLabel: string
   cancelLabel?: string
   danger?: boolean
   /** True while the confirmed action runs */
@@ -31,7 +32,7 @@ export function ConfirmDialog({
   title,
   description,
   children,
-  confirmLabel = messages.ui.confirm,
+  confirmLabel,
   cancelLabel = messages.ui.cancel,
   danger = false,
   pending,
@@ -41,6 +42,7 @@ export function ConfirmDialog({
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
+  const textRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const textId = useId()
 
@@ -52,6 +54,9 @@ export function ConfirmDialog({
     const opener = document.activeElement as HTMLElement | null
     const path = location.pathname
     dialog.showModal()
+    // A long text scrolls with the arrow keys. Safari does not stop at it without help
+    const text = textRef.current!
+    if (text.scrollHeight > text.clientHeight) text.tabIndex = 0
     // The safe choice, so a quick Enter changes nothing. With large text the dialog still shows its title first
     cancelRef.current?.focus({ preventScroll: true })
     dialog.scrollTop = 0
@@ -95,7 +100,7 @@ export function ConfirmDialog({
           <h2 id={titleId} className="text-xl font-bold">
             {title}
           </h2>
-          <div id={textId} className="max-h-[max(10rem,calc(100dvh-22rem))] overflow-y-auto scroll-shadows">
+          <div ref={textRef} id={textId} className="max-h-[max(10rem,calc(100dvh-22rem))] overflow-y-auto scroll-shadows">
             {description}
           </div>
           {children}

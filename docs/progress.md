@@ -4,30 +4,46 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 
 ## Now
 
-**State on 2026-12-28, 04:40. The owner turned off the computer: every agent was stopped, and everything is committed.** `master` is the joined version (`lane/joined-4`). The scratchpad of the chat, with all worktree folders, can be empty after the restart: run `git worktree prune`, and make a worktree again where you need one (`git worktree add <folder> <branch>`, then `npm ci`). The branches are all in the repository.
+**State on 2026-12-28, 14:00.** `master` is the joined version (`lane/joined-4`, worktree `db-rights` in the scratchpad of the chat). If the scratchpad is empty after a restart: run `git worktree prune`, and make a worktree again where you need one (`git worktree add <folder> <branch>`, then `npm ci`). The branches are all in the repository. The brief for subagents is [agent-brief.md](agent-brief.md).
 
-**In `master` since check 8** (each merge with the type check, its own tests, and at the end the build and all 2,376 unit tests; the three whole-year journeys passed in the browser before the last four merges):
+**Full check 10** (on `6e4f8111`, quiet computer, 2026-12-28): build good; unit 2,376 passed; integration 4,408 passed (all four groups); desktop 169 passed; Firefox 43 passed; phone 169 passed and 1 failed (`session.spec.ts:210`, the page from the memory of the browser: passed in later runs); WebKit 91 passed and 2 failed (`accessibility.spec.ts`, corrected by `lane/a11y`, which is merged now).
 
-- The whole-year journeys (16 browser tests) and the faults they showed, in three branches: the admin pages of classes (summary «نتائج السنة» after a release, the number on the card of waiting students, the transfer plan), the grades («لم تصدر العلامة بعد» in place of "0 of 1", the new warning W56 for a draft at the release), the exams (when the result comes, «انتهى الوقت», «حساب غير نشط» for admin, old drafts leave «تحتاج إلى متابعة»).
-- Spec 11 tasks 25 and 26, the Safari work, the speed of exams (`npm run measure:exam`) and of grades (`npm run measure:grades`, spec 8 task 37: automatic results and moves are saved in groups of 50; `jit = off` is a new setting of the connection, without a migration).
-- The list "To check before hosting" (all points proved or done; `check:deployment` has a 14th line for the PDF of the answers), the Arabic user guides checked against the pages (test: `tests/unit/config/user-guides.test.ts`), a `README.md` with its test, the cleanup of unused code, the third part of the final security review (input, files, output: no serious or medium problem, three low ones fixed), the look at every page at 360 px, and the phone test tried step by step in a browser (31 of 57 steps corrected; the owner starts it with `npm run phone:site`, not with `npm run dev`).
-- For the owner: [owner-review.md](owner-review.md) is the one list (12 product questions, 6 ideas about the look, the phone test, the Arabic texts).
+**In `master` since check 10** (each merge reviewed line by line for the code, with the type check, all unit tests, the database tests of its parts, about 900 in all, and its browser tests on the phone project, some also on desktop, WebKit and Firefox):
 
-**Do first in the next chat**
+- `lane/time-edges`: an exam that ends at 00:00 gave a wrong 0 to students who joined the next day; results could be hidden again without W30 when they came out during a change (`commitBefore()` in `change.ts`: the change runs again); changes that waited for a lock saved the old time; `check:deployment` has a line "Clock changes".
+- `lane/brief-check`: the site against the owner's words, 273 promises ([brief-check-notes.md](brief-check-notes.md)); one fix: a student who left the class after the semester saw later lectures.
+- `lane/a11y`: keyboard and screen reader on all pages.
+- `lane/arabic-search`: one search rule (`foldText()`, in SQL `fold_text()`, columns `search_name`) and one sorting rule (`compareArabic()`). Migration `20261228100000_arabic_search`. The host needs PostgreSQL with ICU and UTF8.
+- `lane/desktop-look`: the pages at desktop width (`page-*` and `list-columns` in `globals.css`), a clean printed page.
+- `lane/small-ux`: confirm buttons name their action (`ConfirmDialog` requires `confirmLabel`), one form for dates with a time and for links back, the page «ملخص آخر إصدار» (`/admin/grades/release/last`), the result date on the exam screen comes with the end of the attempt.
+- `lane/failures`: a lost database connection ends after 35 s (before: ten of them stopped the site until a restart), `statement_timeout` of 30 s (the real site needs `npm run db:deploy` once), a hand-in after the clock of the server was set back, books and PDFs when the program is stopped, a missing or unknown migration raises an alarm.
 
-1. **One full check** on `master` (`docs/full-check.sh`, about 15 minutes on a quiet computer). None has run since check 8. Expect browser tests with dates written out to fail: a date now has a no-break space after the day and before ص or م (`src/lib/i18n/format.ts`). Correct such tests, not the site. `tests/integration/rate-limit.test.ts` ("exactly 200 of 260") failed by time under load: see if it passes on a quiet computer.
-2. **Measure the grades again** on the quiet computer (2 minutes): create the database `alakademia_test_speed`, then `MEASURE_DATABASE_URL=<login of .env.example>/alakademia_test_speed npm run measure:grades`, then drop it. Open from the last run: the list of waiting students after a release (0.95 to 1.4 s, limit 1 s, should be fixed by `e38476fa`), and one release of three at 3.6 s (limit 3). With a load over 20 the command stops with P2028. Put the new numbers into §15 of the grades design.
-3. **Continue the stopped branches** (each has a notes file that says where it stopped; decide at the merge whether notes and scripts stay):
+**Lessons of today, for the project manager**
 
-| Branch | State | Continue with |
+- **Browser tests always with one worker** (`workers: 1` in the config). The tests share the seed accounts, and a second login ends the first: with two workers tests land on `/login?expired=1`.
+- With 15 agents the load is 20 to 50. Then a failure by a time limit says nothing: run that test alone. Agents follow `shared-computer.md` in the scratchpad (few tests, 2 workers for Vitest, one run at a time).
+- After a merge that changes `src`, built-site tests need a new build in the worktree.
+- A full check on a quiet computer is due after the branches below are merged, with `npm run test:audit-probe` and `npm run measure:grades` (the dashboards branch added three lines to it).
+
+**Finished by their agents, to merge next** (review, type check, their tests):
+
+| Branch (last commit) | What it has | Notes for the merge |
 |---|---|---|
-| `lane/sec-audit` | Final security review, part 4 (audit log and logs). Found and fixed: `check:deployment` said good while `auto_explain` wrote phone numbers into the PostgreSQL log (medium, hosting); an ID number typed in groups stayed in an audit entry (low). New lasting test `built-clean-records.test.ts`, new script `test:audit-probe` | `docs/security-review-4-notes.md`. Left: the guide and `security-plan.md` (no `auto_explain`, `log_parameter_max_length = 0`), requirement 8.6, the probe over the built-site tests, a trigger on `users` against DELETE |
-| `lane/mut-grades` | 207 of 384 breaks of rules run: 182 caught, 19 got a new test, 5 without effect, 1 open (`ops-w48-zero`). No wrong rule found | `docs/mutation-rules-notes.md`, `scripts/mutation-rules/` (paths point to the old scratchpad). Drop the databases `alakademia_test_lane_mut_grades_*` |
-| `lane/mut-access` | The same for the permission checks: 88 of 299 prepared breaks run, 76 caught, 3 got a new test, 7 seem to be only defence in depth, 2 open and probably need a test (G7: a teacher's grade list and the students of another of their own offerings; O4: the exams of a class that was added by mistake, after a move). No real hole found | `docs/mutation-access-notes.md`, `scripts/mutation-access/` (run `run.py --check` first: `src` has changed) |
-| `lane/a11y` | Keyboard and screen reader on all pages of the three roles: 17 commits (states are spoken, names of links and buttons, headings, a skip button, the clock of the exam in words, contrast, text at 200%), no violation left in the scanner | `docs/a11y-notes.md`. First the 3 failures of `accessibility.spec` in WebKit (two «متابعة الامتحان» links with the same name on `/student/exams` are probably a real fault), then the journeys and the integration tests. The merge conflicts with the look in `ResultsForm`, `SubjectList` and `IntroForm`: keep both sides. One question for the owner is in the notes (scanned books cannot be read by a screen reader) |
-| `lane/firefox` | All 170 browser tests ran once in Firefox: 163 passed, no real fault of the site, 3 habits of Firefox, 2 by load. One WIP commit | `docs/firefox-notes.md`. Left: the look at the pages in Firefox, and the decision about a small Firefox project. Remove its two config files before the merge |
+| `lane/sec-audit` (see branch) | Final security review, part 4: no change without an audit entry, no personal data in logs or entries. Fixed: `check:deployment` refuses `auto_explain`; a trigger on `users` against DELETE and TRUNCATE (migration `20261228110000_accounts_never_deleted`); an ID number typed in groups is hidden in audit entries. Lasting test `built-clean-records.test.ts`, script `test:audit-probe` | Tests that remove accounts use `removeUsers()`. Its notes: `exam-taking/built-secrecy.test.ts` fails with the probe for two reasons inside the test (the minutes left change between two reads; `fetchMany()` renews the login while a page still streams): correct the test and the helper |
+| `lane/big-data` (`610d3956`) | Every page with four years of data. Fixed what grew with the years: the admin dashboard (7.2 s before), missing attendance, results that wait, an exam page, makeup requests, imports, the release page (10 offerings a page). Migration `20261228140000_attendance_recorded` (an index). A new part of the deployment guide about room for four years | Not fixed: `/admin/lectures` with both dates empty and "recorded" (3.8 s); the student record is very long after four years; the list of imports has no pages. Backups after four years need about 28 GB (17 GB with hourly copies for 1 day): into the hosting part of `owner-review.md` |
+| `lane/mut-access` (`6b89637c`) | 311 permission checks broken one at a time: 258 caught by old tests, 27 got a new test, 26 open nothing. No real hole. Only test files change | Not covered: permission code of today's merges (the Arabic search) |
 
-4. Then: a look at desktop width, every list with the data of four years, and what the owner answers in `owner-review.md`.
+**Still working** (each in its worktree; at a stop the state is in its last commits): `lane/races` (the open failure of the random test), `lane/mut-grades` (rules of grades and exams broken on purpose), `lane/deps` (the `pg` warning: an adapter that sends the queries of a transaction in turn, and a guard), `lane/data-integrity` (rules in the database and `npm run check:data`; migrations after `20261228150000`), `lane/slow-net` (the site on a slow phone connection), `lane/empty-states` (an empty academy on the first day, and the error pages).
+
+**Prepared, merged only after the owner's yes** ([owner-review.md](owner-review.md))
+
+| Branch (last commit) | Waits for | State |
+|---|---|---|
+| `lane/bulk-accounts` (`608daa11`) | Question 12: many accounts at once | Finished. After a yes: merge (it is behind `lane/joined-4` by a day: expect conflicts), move `docs/user-guide/admin-bulk-accounts-draft.md` into `admin.md`, delete the draft and its test, remove the "waits for the owner" notes in the spec |
+| `lane/dashboards` (`4a6e441f`) | Ideas 1 to 3 about the look: the main pages show the work of today | Finished and tested on the phone project. Not proven: the limit of 1.7 s of the admin page (run `npm run measure:grades` on a calm computer). The specs do not describe the new parts yet. Pictures: `samples/look-shots/dashboards/` |
+| `lane/owner-questions` (`a6a7e61a`) | Questions 2, 3, 5, 8, 10, 11 | Finished, each question can be taken alone with `git cherry-pick`: Q2 `aa12d9a8 f42f54b3 b8cff448 c5f1b306` (migration `20261228200000_question_reports_from_exams`), Q3 `0d97ae43 3f6d95fa 7eefac82` (page `/admin/continued-warnings`; with `lane/sec-audit` the last check of `built-clean-records.test.ts` must expect `['lib/db/queries/continued-warnings.ts']`, and the line "No page shows the audit log" in `security-plan.md` changes), Q5 `eabbbc96`, Q8 `8deef04c`, Q10 `fdfad1de`, Q11 `b1b1cad1 8b1c8333`. After a yes to Q2 delete the line "How do I report a mistake in a real exam?" in `docs/user-guide/notes-for-owner.md` |
+
+A migration that reaches `master` needs `npx prisma generate` and `npx prisma migrate deploy` in the main folder, and its entry in `tests/integration/operations/rights.test.ts`. Migration names must sort in the order of merging.
 
 **Small open points (low)**
 
@@ -130,7 +146,6 @@ The project owner may be running `npm run dev` in the main folder. Run builds an
 - Specs 6 to 8: "Admin freedom" also covers the exam lock after the first start and the makeup deadline, so these become warnings for admin. Percentages that do not total 100% give a wrong grade: admin may release anyway after a warning and a confirmation (answer 27).
 
 - Spec 2: the student picker also searches by phone number, so its search text must not be in the URL as in design §10.1 and §10.5. Use the way of the account list (`search-cookie.ts`), and `accountsMatching()` and `PERSON` in `queries/users.ts`.
-- Searching names without hamza ("احمد" finds "أحمد"): add it to the account list together with the Arabic sorting of spec 2.
 
 ## To check before hosting
 

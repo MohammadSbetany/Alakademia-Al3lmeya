@@ -83,14 +83,14 @@ export async function timePasses(days: number) {
     const all = [...tables.keys()]
     // The rules that protect the history from the site
     const rules = (state: 'DISABLE' | 'ENABLE') => all.map((table) => `ALTER TABLE "${table}" ${state} TRIGGER USER`)
-    await db.$transaction(
-      [
-        ...rules('DISABLE'),
-        ...all.flatMap((table) => [move(table, FAR), move(table, -FAR - days)]),
-        'SET CONSTRAINTS ALL IMMEDIATE',
-        ...rules('ENABLE'),
-      ].map((statement) => db.$executeRawUnsafe(statement))
-    )
+    // One block, so all or nothing. As 200 statements one after the other it took longer than a transaction may on a busy computer
+    const statements = [
+      ...rules('DISABLE'),
+      ...all.flatMap((table) => [move(table, FAR), move(table, -FAR - days)]),
+      'SET CONSTRAINTS ALL IMMEDIATE',
+      ...rules('ENABLE'),
+    ]
+    await db.$executeRawUnsafe(`DO $move$ BEGIN ${statements.join('; ')}; END $move$`)
   } finally {
     await db.$disconnect()
   }

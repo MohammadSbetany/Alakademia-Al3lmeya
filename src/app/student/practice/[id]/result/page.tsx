@@ -32,10 +32,10 @@ export default async function PracticeResultPage({ params }: Props) {
     <>
       <Navigation user={user} />
       <FreshOnReturn stamp={randomUUID()} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6">
+      <main className="page-2xl flex flex-col gap-4 px-4 py-6">
         <div>
           <div className="-ms-3">
-            <TextLink href="/student/practice">{t.title}</TextLink>
+            <TextLink href="/student/practice">{messages.practiceNew.toPractice}</TextLink>
           </div>
           <h1 className="text-2xl font-bold wrap-anywhere">{found.state === 'SUBMITTED' ? found.subject : t.title}</h1>
           {found.state === 'SUBMITTED' && <p className="text-muted">{formatDate(found.submittedAt)}</p>}

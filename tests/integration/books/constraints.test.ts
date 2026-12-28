@@ -156,7 +156,7 @@ describe('history', () => {
     expect(await read()).toEqual(before)
   })
 
-  it('removes the parts with their upload, and the position with its user', async () => {
+  it('removes the parts with their upload. The position stays, because nobody deletes its user', async () => {
     const { uploadId } = await newPart(1)
     await db.bookUpload.delete({ where: { id: uploadId } })
     expect(await db.bookUploadPart.count({ where: { uploadId } })).toBe(0)
@@ -164,7 +164,7 @@ describe('history', () => {
     const reader = await user('STUDENT')
     await newPosition(2, reader)
     await expect(newPosition(3, reader)).rejects.toMatchObject({ code: 'P2002' })
-    await ownerDb.user.delete({ where: { id: reader } })
-    expect(await db.readingPosition.count({ where: { userId: reader } })).toBe(0)
+    await expect(ownerDb.user.delete({ where: { id: reader } })).rejects.toThrow(`${REFUSED}: DELETE on users`)
+    expect(await db.readingPosition.count({ where: { userId: reader } })).toBe(1)
   })
 })

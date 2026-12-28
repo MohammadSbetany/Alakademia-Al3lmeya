@@ -43,6 +43,7 @@ export default async function StudentLecturesPage({ searchParams }: Props) {
             <li key={index}>
               <LectureCard
                 title={lecture.subject}
+                level="h2"
                 slot={lecture}
                 badge={badgeOf(lecture, today)}
               >

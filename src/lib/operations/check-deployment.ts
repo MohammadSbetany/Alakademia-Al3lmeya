@@ -1,8 +1,9 @@
 import { randomInt, randomUUID } from 'node:crypto'
+import { dayBefore, hebronDay, startOfDay } from '@/lib/academics/calendar'
 import { env, type StorageEnv } from '@/lib/config/env'
 import { db } from '@/lib/db'
 import {
-  countUsersByHmac, findAttemptAddress, findLastBackup, readDatabaseState, readSecretCheck, readServerState,
+  countUsersByHmac, findAttemptAddress, findLastBackup, readDatabaseState, readDayStarts, readSecretCheck, readServerState,
 } from '@/lib/db/queries/operations'
 import { ANSWERS_MEMORY, checkAnswersPdf } from '@/lib/ready-results'
 import { computeIdNumberHmac } from '@/lib/security'
@@ -49,6 +50,7 @@ export async function checkDeployment(site: URL, { backupEnv, seedIdNumbers, now
     ['HMAC_SECRET', checkSecret],
     ['Connection to the database', checkConnection],
     ['Log of the database', checkVerbosity],
+    ['Clock changes', async () => clockFinding(await readDayStarts(db, hebronDay(now), 366))],
     ['Storage of the books', async () => storageFinding(await checkStorage(bookStorage))],
     ['Storage of the backups', () => checkBackupStorage(backupEnv)],
     ['PDF of the answers', checkPdf],
@@ -95,8 +97,27 @@ async function checkConnection(): Promise<Finding> {
 }
 
 async function checkVerbosity(): Promise<Finding> {
-  const { verbosity } = await readServerState(db)
-  return verbosity === 'terse' ? good() : wrong('set log_error_verbosity = terse in PostgreSQL. Its log can get values of ID numbers now')
+  const { verbosity, explainFrom } = await readServerState(db)
+  const problems = []
+  if (verbosity !== 'terse') problems.push('set log_error_verbosity = terse in PostgreSQL. Its log can get values of ID numbers now')
+  // terse hides the values of a logged statement, but not the plan that auto_explain writes: a plan repeats the values, also without its parameters
+  if (explainFrom !== null && explainFrom !== '-1') {
+    problems.push('set auto_explain.log_min_duration = -1 in PostgreSQL, or do not load auto_explain. Its log gets phone numbers and other values now')
+  }
+  return goodUnless(problems)
+}
+
+const NOT_RIGHT = 'When the authorities say another day, update Node.js and the time zone data of the PostgreSQL server'
+
+/**
+ * The days on which the clock in Hebron changes are decided from year to year. Node.js and PostgreSQL each have their own
+ * list. An old one would start an exam one hour early or late, and nothing else would show it
+ */
+export function clockFinding(days: { day: string; start: Date }[]): Finding {
+  const other = days.find(({ day, start }) => start.getTime() !== startOfDay(day).getTime())
+  if (other) return wrong(`Node.js and PostgreSQL do not agree about the clock in Hebron on ${dayBefore(other.day)}. ${NOT_RIGHT}`)
+  const changes = days.filter(({ start }, i) => i + 1 < days.length && days[i + 1].start.getTime() - start.getTime() !== 24 * HOUR)
+  return good(`good. In the next 12 months the clock in Hebron changes on ${changes.map(({ day }) => day).join(' and ') || 'no day'}. ${NOT_RIGHT}`)
 }
 
 const storageFinding = (problem: string | null): Finding => (problem === null ? good() : wrong(`failed while ${problem}`))

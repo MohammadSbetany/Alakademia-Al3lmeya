@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { addClassSubjectAction } from '@/app/actions/classes'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { DoneMessage } from '@/components/ui/DoneMessage'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Select } from '@/components/ui/Select'
 import type { OfferingChoiceData, RefusedStudent, StudentChoice, SubjectRow } from '@/lib/academics'
@@ -71,9 +72,7 @@ export function AddSubjectForm({ classId, subjects, taken, offerings, students, 
   if (done) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface p-5">
-        <p role="status" className="font-bold text-primary">
-          {texts.new.saved}
-        </p>
+        <DoneMessage>{texts.new.saved}</DoneMessage>
         <ul className="flex flex-col gap-1">
           {done.map(({ studentId, name, error }) => (
             <li key={studentId}>
@@ -150,7 +149,7 @@ export function AddSubjectForm({ classId, subjects, taken, offerings, students, 
         )}
       </fieldset>
       <ErrorMessage>{subjectError ? undefined : change.error?.text}</ErrorMessage>
-      <Button type="submit" pending={change.pending}>
+      <Button type="submit" pending={change.pending} className="sm:self-start">
         {texts.new.addSubject}
       </Button>
       <WarningDialog

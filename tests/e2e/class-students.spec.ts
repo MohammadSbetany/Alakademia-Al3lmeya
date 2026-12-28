@@ -46,6 +46,24 @@ const actionFor = (page: Page, action: string, name: string, className: string) 
 
 const day = (value: string) => new Date(`${value}T00:00:00Z`).getTime()
 
+test('the student picker finds a name in every spelling, in Arabic order', async ({ page }, testInfo) => {
+  const { a, student } = await twoClasses(testInfo, 8)
+  const code = a.name.match(/\d+$/)![0]
+  const spellings = [`أحمد همزة ${code} ا`, `احمد همزه ${code} ب`]
+  for (const fullName of [...spellings].reverse()) await db.user.update({ where: { id: (await student()).id }, data: { fullName } })
+  await logIn(page, ADMIN)
+  await page.goto(`/admin/classes/${a.id}/students/add`)
+  await ready(page.getByRole('button', { name: t.new.addStudents }))
+  await page.getByLabel(t.pages.studentSearch).fill(`احمد همزة ${code}`)
+  await page.getByRole('button', { name: t.pages.search }).click()
+  const boxes = page.getByRole('checkbox', { name: /همز/ })
+  await expect(boxes).toHaveCount(2)
+  await expect(boxes.nth(0)).toHaveAccessibleName(new RegExp(spellings[0]))
+  await expect(boxes.nth(1)).toHaveAccessibleName(new RegExp(spellings[1]))
+  await expect(page).toHaveURL(`/admin/classes/${a.id}/students/add`)
+  await expectNoSidewaysScroll(page)
+})
+
 test('admin adds students with a warning, records a leaving and undoes it', async ({ page }, testInfo) => {
   const { a, student, ago } = await twoClasses(testInfo, 0)
   const [first, second] = [await student(), await student()]
@@ -119,7 +137,7 @@ test('admin adds students with a warning, records a leaving and undoes it', asyn
   // Undo: the warning of the 4 subjects comes again
   const undo = actionFor(page, t.action.undo, first.name, a.name)
   await undo.click()
-  await dialog.getByRole('button', { name: messages.ui.confirm }).click()
+  await dialog.getByRole('button', { name: t.pages.undoLast }).click()
   await expect(dialog.getByText(fillText(w.W1, { count: 4 }))).toBeVisible()
   await dialog.getByRole('button', { name: messages.ui.cancel }).click()
   await expect(dialog).toBeHidden()
@@ -127,7 +145,7 @@ test('admin adds students with a warning, records a leaving and undoes it', asyn
   expect(await activeSubjects(first.id)).toBe(0)
 
   await undo.click()
-  await dialog.getByRole('button', { name: messages.ui.confirm }).click()
+  await dialog.getByRole('button', { name: t.pages.undoLast }).click()
   await dialog.getByRole('button', { name: w.continue }).click()
   await expect(left).toBeVisible()
   await expect(card).toContainText(t.status.CURRENT)
@@ -168,12 +186,12 @@ test('admin transfers a student, undoes it, and marks the other class as added b
   await ready(undo)
   await undo.click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: messages.ui.confirm }).click()
+  await dialog.getByRole('button', { name: t.pages.undoLast }).click()
   await dialog.getByRole('button', { name: w.continue }).click()
   const offer = page.getByText(fillText(t.pages.wasMovedTo, { class: b.name }))
   await expect(offer).toBeVisible()
   await offer.locator('..').getByRole('button', { name: t.action.mistake }).click()
-  await dialog.getByRole('button', { name: messages.ui.confirm }).click()
+  await dialog.getByRole('button', { name: t.action.mistake }).click()
   await expect(dialog).toBeHidden()
   await expect(offer).toBeHidden()
   await expect.poll(() => membershipsOf(person.id)).toEqual([

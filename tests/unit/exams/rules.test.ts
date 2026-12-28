@@ -117,11 +117,19 @@ describe('mergeSettings', () => {
 describe('outsideDays', () => {
   const semester = { start: '2026-09-01', end: '2027-01-15' }
   it('knows the days in Hebron, each one once and in order', () => {
-    expect(outsideDays([new Date('2027-01-15T21:59:00Z'), new Date('2026-08-31T21:00:00Z')], semester)).toEqual([])
-    expect(outsideDays([new Date('2027-01-15T22:00:00Z')], semester)).toEqual(['2027-01-16'])
-    const [late, early] = [new Date('2027-02-01T08:00:00Z'), new Date('2026-08-31T20:59:00Z')]
-    expect(outsideDays([late, early, new Date('2027-02-01T10:00:00Z')], semester)).toEqual(['2026-08-31', '2027-02-01'])
-    expect(outsideDays([null, undefined], semester)).toEqual([])
+    const days = (startsAt?: string, endsAt?: string) =>
+      outsideDays({ startsAt: startsAt === undefined ? undefined : new Date(startsAt), endsAt: endsAt === undefined ? null : new Date(endsAt) }, semester)
+    expect(days('2026-08-31T21:00:00Z', '2027-01-15T21:59:00Z')).toEqual([])
+    expect(days('2027-01-15T22:00:00Z')).toEqual(['2027-01-16'])
+    expect(days('2026-08-31T20:59:00Z', '2027-02-01T08:00:00Z')).toEqual(['2026-08-31', '2027-02-01'])
+    expect(days('2027-02-01T08:00:00Z', '2027-02-01T10:00:00Z')).toEqual(['2027-02-01'])
+    expect(days()).toEqual([])
+  })
+
+  it('an end at midnight belongs to the last day', () => {
+    const midnight = new Date('2027-01-15T22:00:00Z')
+    expect(outsideDays({ endsAt: midnight }, semester)).toEqual([])
+    expect(outsideDays({ endsAt: new Date(midnight.getTime() + 60_000) }, semester)).toEqual(['2027-01-16'])
   })
 })
 

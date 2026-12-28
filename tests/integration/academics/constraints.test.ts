@@ -432,7 +432,7 @@ describe('history', () => {
 
   it('refuses to delete a user with academic history', async () => {
     for (const id of [student, teacher]) {
-      await expect(ownerDb.user.delete({ where: { id } })).rejects.toMatchObject({ code: 'P2003' })
+      await expect(ownerDb.user.delete({ where: { id } })).rejects.toThrow(`${REFUSED}: DELETE on users`)
     }
   })
 })

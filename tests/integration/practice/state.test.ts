@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
-import { closingExams, practiceState, practiceSubjects } from '@/lib/db/queries/practice-exams'
+import { closingExams, practiceList, practiceState, practiceSubjects } from '@/lib/db/queries/practice-exams'
 import { examName } from '@/lib/practice/rules'
 import { klass, member, subject, user, year } from '../academics/world'
 import { newExam, newMakeup, newRequest, publish, school, T, type School } from '../exams/world'
@@ -51,6 +51,7 @@ describe('the subjects of a student (1.1, 1.2)', () => {
       data: { enrollmentId: to.enrollments[first.all[0]], fromMembershipId: from.id, toMembershipId: to.id, movedOn: date('2030-10-01'), actionId: action.id },
     })
     expect(await subjectsOf(id)).toEqual(['خطأ', 'نقل'])
+    expect(await subjectsOf(await user('STUDENT'))).toEqual([]) // The move opens nothing for others
     await mistake(id, to.id)
     expect(await subjectsOf(id)).toEqual(['نقل -'])
     await mistake(id, from.id)
@@ -184,9 +185,14 @@ describe('practiceState', () => {
     const mine = await practice({ submittedAt: CREATED, score: 0 })
     expect(await stateOf(mine, CREATED, s.students[1])).toBeNull()
     expect(await stateOf(randomUUID(), CREATED)).toBeNull()
+    // The list of the other student, who has the same subject
+    const none = { unfinished: [], submitted: { items: [], total: 0 } }
+    expect((await practiceList(db, id, 1, CREATED)).submitted.total).toBeGreaterThan(0)
+    expect(await practiceList(db, s.students[1], 1, CREATED)).toMatchObject({ subjects: [{ id: s.subjectId }], ...none })
     const action = await db.studentAction.create({ data: { studentId: id, createdAt: CREATED } })
     await db.classMembership.updateMany({ where: { studentId: id }, data: { mistakeActionId: action.id } })
     expect(await stateOf(mine, CREATED)).toBeNull()
     expect(await stateOf(mine, T('11-10T10:00'))).toBeNull()
+    expect(await practiceList(db, id, 1, CREATED)).toMatchObject({ subjects: [], ...none })
   })
 })

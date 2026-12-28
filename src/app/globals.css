@@ -73,6 +73,30 @@
   background-repeat: no-repeat;
 }
 
+/* A page below the navigation, for example page-xl. Its title always starts under the logo, and nothing in it is wider than
+   the size in its name. A dialog keeps its own width */
+@utility page-* {
+  margin-inline: auto;
+  max-width: var(--container-5xl);
+
+  :where(& > :not(dialog)) {
+    max-width: --value(--container-*);
+  }
+}
+
+/* A long list of names with something short beside each. Two columns on a computer, read down and then across */
+@utility list-columns {
+  @media (width >= 64rem) {
+    columns: 2;
+    column-gap: 0;
+    column-rule: 1px solid var(--color-line);
+
+    & > * {
+      break-inside: avoid;
+    }
+  }
+}
+
 @layer base {
   html {
     color-scheme: light;
@@ -159,5 +183,44 @@
   input:is([type='date'], [type='time']):focus {
     outline: 3px solid var(--color-focus);
     outline-offset: 2px;
+  }
+
+  /* Safari puts marks for right to left around the slashes of an Arabic date. In a field from left to right
+     29/12/2026 became "2912//2026" */
+  ::-webkit-datetime-edit-text {
+    unicode-bidi: isolate;
+  }
+
+  /* An iPhone shows the date as one text, such as a day, a month name and a year: its own direction keeps the order */
+  ::-webkit-date-and-time-value {
+    unicode-bidi: plaintext;
+  }
+}
+
+/* On paper only what a person reads. The links with the look of a button go in button-style.ts */
+@media print {
+  body {
+    min-height: 0;
+    background-color: transparent;
+  }
+  body:has([data-bottom-nav]) {
+    padding-bottom: 0;
+  }
+
+  header:has([data-bottom-nav]),
+  [data-save-bar],
+  button {
+    display: none;
+  }
+
+  main {
+    padding: 0;
+  }
+
+  h1, h2, h3 {
+    break-after: avoid;
+  }
+  li, tr, article {
+    break-inside: avoid;
   }
 }

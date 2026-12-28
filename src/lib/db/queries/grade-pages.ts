@@ -1,5 +1,6 @@
 import type { Prisma } from '@/generated/prisma/client'
 import type { Semester } from '@/generated/prisma/enums'
+import { compareArabic } from '@/lib/arabic'
 import { fromColumn, hebronDay } from '@/lib/academics/calendar'
 import { isId } from '@/lib/academics/input'
 import { yearName } from '@/lib/academics/rules'
@@ -258,6 +259,9 @@ export type ReleaseOffering = OfferingHead & {
   released: number
 }
 
+/** Each offering has the names of all its students: 20 of them made a page of 1.8 MB for a phone */
+export const RELEASE_PAGE = 10
+
 export async function releasePage(
   tx: Tx, { academicYearId, semester, classId, ready, page }: ReleaseFilter, now: Date
 ): Promise<{ offerings: ReleaseOffering[]; page: number; pages: number }> {
@@ -278,7 +282,7 @@ export async function releasePage(
     const hasReady = new Set((await factsOf(tx, rows.map((r) => r.id), now)).filter((e) => isReady(e)).map((e) => e.offering.id))
     ids = ids.filter((id) => hasReady.has(id))
   }
-  const { rows: shown, ...pages } = await pageOf(page, ids.length, async (skip, take) => ids.slice(skip, skip + take))
+  const { rows: shown, ...pages } = await pageOf(page, ids.length, async (skip, take) => ids.slice(skip, skip + take), RELEASE_PAGE)
 
   const facts = await loadOfferings(tx, shown, now)
   const links = await tx.classSubject.findMany({
@@ -470,7 +474,7 @@ export async function waitingResultsPage(tx: Tx, page: number, now: Date) {
       inUse: inUse && shown(inUse), result: shown(result), key: resultKey(result),
     }
   })
-  rows.sort((a, b) => collator.compare(a.name, b.name) || collator.compare(a.subject, b.subject) || a.enrollmentId.localeCompare(b.enrollmentId))
+  rows.sort((a, b) => compareArabic(a.name, b.name) || compareArabic(a.subject, b.subject) || a.enrollmentId.localeCompare(b.enrollmentId))
   return pageOf(page, rows.length, async (skip, take) => rows.slice(skip, skip + take))
 }
 
@@ -493,7 +497,6 @@ export async function decisionsPage(tx: Tx, page: number, now: Date) {
   )
 }
 
-const collator = new Intl.Collator('ar')
 async function peopleOf(tx: Tx, ids: string[]) {
   const rows = await tx.user.findMany({ where: { id: { in: ids } }, select: { id: true, fullName: true, deactivatedAt: true } })
   return new Map(rows.map((row) => [row.id, row]))
@@ -533,7 +536,7 @@ export async function resultGrades(
     const isMain = m.kind === 'MAIN'
     const subjects = own
       .filter((f) => !f.endedOn && !f.mistake && (isMain ? f.offering.yearId === m.class.year.id : f.membershipId === m.id))
-      .sort((a, b) => a.offering.semester.localeCompare(b.offering.semester) || collator.compare(a.offering.subject, b.offering.subject))
+      .sort((a, b) => a.offering.semester.localeCompare(b.offering.semester) || compareArabic(a.offering.subject, b.offering.subject))
     const failedBefore = isMain
       ? failedSubjects(s, own, hebronDay(now)).filter(({ fact }) => fact.offering.yearId !== m.class.year.id).map(({ fact }) => fact)
       : []

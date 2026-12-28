@@ -51,6 +51,11 @@ describe('a teacher', () => {
   it('gets nothing about a student of another offering, or one who left (13.3)', async () => {
     const other = await gradeSchool(1)
     expect(await grades(s.teacher, s.c.o[KEY], [other.students[0].id, 'x'])).toEqual({})
+    // Also when both offerings have the same teacher
+    const start = { startedOn: new Date('2026-09-01'), startedById: s.admin }
+    await db.teacherAssignment.create({ data: { offeringId: other.c.o[KEY], teacherId: s.teacher, ...start } })
+    expect(Object.keys(await grades(s.teacher, other.c.o[KEY], [other.students[0].id]))).toHaveLength(1)
+    expect(await grades(s.teacher, s.c.o[KEY], [other.students[0].id])).toEqual({})
     const gone = await gradeStudent(s)
     await saved(endMembership(at(s.admin, '2026-12-01'), { membershipId: gone.membershipId, kind: 'LEFT', reason: 'x', endedOn: '2026-12-01' }))
     expect(await grades(s.teacher, s.c.o[KEY], [gone.id])).toEqual({})
@@ -205,6 +210,15 @@ describe('the release page', () => {
       offeringId, missing: Object.fromEntries(row.notReady.map((x) => [x.enrollmentId, x.missing.map((p) => p.key)])), confirmed,
     })))
     expect((await find({ ready: true }))[0]).toMatchObject({ released: 2, notReady: [], ready: [{ enrollmentId: missing.e[KEY] }] })
+  })
+
+  it('has 10 offerings on a page of the release, because each has the names of all its students (13.7)', async () => {
+    const keys = Array.from({ length: 12 }, (_, i) => `صفحة${i}@1`)
+    const many = await gradeSchool(1, keys)
+    const at = (page: number) => releasePage(db, { classId: many.c.id, ready: false, page }, NOW)
+    const [first, second] = [await at(1), await at(2)]
+    expect([first.offerings.length, second.offerings.length, first.pages]).toEqual([10, 2, 2])
+    expect(new Set([...first.offerings, ...second.offerings].map(({ id }) => id))).toEqual(new Set(many.c.all))
   })
 })
 

@@ -1,3 +1,4 @@
+import { compareArabic } from '@/lib/arabic'
 import { getStudentClasses, yearName, type StudentClass } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { findYears } from '@/lib/db/queries/academic-lists'
@@ -25,7 +26,7 @@ async function withBooks(places: Place[]): Promise<{ classId: string | null; boo
 
   return places
     .map((place) => ({ ...place, subject: names.get(place.subjectId)!, year: years.get(place.yearStart)! }))
-    .sort((a, b) => b.yearStart.localeCompare(a.yearStart) || a.subject.localeCompare(b.subject, 'ar'))
+    .sort((a, b) => b.yearStart.localeCompare(a.yearStart) || compareArabic(a.subject, b.subject))
     .map(({ subjectId, yearStart, classId, subject, year }) => {
       const edition = editionFor(editions.filter((e) => e.subjectId === subjectId), yearStart)
       if (!edition) return { classId, book: { subject, year, state: 'missing' } }

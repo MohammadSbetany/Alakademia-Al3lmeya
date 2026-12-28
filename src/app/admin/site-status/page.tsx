@@ -15,7 +15,7 @@ export default async function SiteStatusPage() {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
+      <main className="page-2xl flex flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{messages.siteStatus.title}</h1>
         {/* A slow database can take 5 seconds */}
         <Suspense fallback={<SkeletonCards />}>

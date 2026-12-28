@@ -1,10 +1,11 @@
 'use client'
 
-import { useRef, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { saveIntroAction } from '@/app/actions/exam-intro'
 import { introOfAction, introSourcesAction } from '@/app/actions/exams'
 import { useChange } from '@/components/academics/use-change'
 import { questionFont } from '@/components/question-bank/QuestionText'
+import { announce } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Select } from '@/components/ui/Select'
@@ -101,7 +102,7 @@ export function IntroForm({ examId, intro }: IntroFormProps) {
         <CopyFrom examId={examId} onCopy={(copied) => change([...questions, ...copied.map(fresh)])} />
         <ErrorMessage>{error?.field === undefined ? error?.text : undefined}</ErrorMessage>
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" pending={save.pending}>
+          <Button type="submit" pending={save.pending} aria-label={`${messages.ui.save}: ${texts.title}`}>
             {messages.ui.save}
           </Button>
           <p role="status" className="font-bold">
@@ -128,6 +129,7 @@ function Question({ question, number, last, error, onChange, onMove, onRemove }:
   const font = questionFont([text, ...boxes])
   const name = fillText(labels.question, { number })
   // The error is about the text, or about the boxes
+  const errorId = useId()
   const boxError = error === texts.boxRequired ? error : undefined
 
   return (
@@ -162,6 +164,7 @@ function Question({ question, number, last, error, onChange, onMove, onRemove }:
                 value={box}
                 onChange={(event) => onChange({ boxes: boxes.map((old, i) => (i === index ? event.target.value : old)) })}
                 aria-invalid={boxError && !box.trim() ? true : undefined}
+                aria-describedby={boxError && !box.trim() ? errorId : undefined}
                 className={font}
               />
               {boxes.length > 1 && (
@@ -177,7 +180,7 @@ function Question({ question, number, last, error, onChange, onMove, onRemove }:
               )}
             </div>
           ))}
-          <ErrorMessage>{boxError}</ErrorMessage>
+          <ErrorMessage id={errorId}>{boxError}</ErrorMessage>
           <div>
             <Button variant="secondary" disabled={boxes.length >= MAX_BOXES} onClick={() => onChange({ boxes: [...boxes, ''] })}>
               {addBox}
@@ -221,6 +224,7 @@ function CopyFrom({ examId, onCopy }: { examId: string; onCopy: (questions: Intr
       if (questions.length === 0) return setEmpty(true)
       onCopy(questions)
       setFound(null)
+      announce(texts.copied)
     }
   )
   const show = (all: boolean, page: number) => {
