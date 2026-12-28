@@ -1,4 +1,4 @@
-import { expect, webkit, type Page } from '@playwright/test'
+import { expect, webkit, type Page, type TestInfo } from '@playwright/test'
 import { ADMIN, logIn, messages, STUDENT, submitLogin, WRONG_ID } from './accounts'
 import {
   currentYear, db, insertAccount, insertClass, insertCourse, insertListStudents, insertMember, insertStructureClass, newPerson, projectNumber,
@@ -341,9 +341,10 @@ test('the lecture pages with a selection, a dialog and messages', async ({ page 
   await check()
 })
 
-// Spec 2, task 55: long names, long lists and the dialogs of the academic pages
-test('the academic pages with long names, long lists and dialogs', async ({ page }, testInfo) => {
-  const code = `${projectNumber(testInfo) + 1}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
+/** Spec 2, task 55: a class with long names and long lists. `part`: 0 to 2, another one in each test */
+async function insertLongNames(testInfo: TestInfo, part: number) {
+  const code = `${projectNumber(testInfo) + 1}${testInfo.repeatEachIndex}${testInfo.workerIndex}${part}`
+  const number = 80 + part * 3
   const long = 'ومقاصد الشريعة الإسلامية والقواعد الفقهية الكبرى وتاريخ التشريع'
   const year = await currentYear()
   const klass = await insertStructureClass(
@@ -352,19 +353,23 @@ test('the academic pages with long names, long lists and dialogs', async ({ page
   )
   const offerings = klass.offerings.map((offering) => offering.id)
   const name = (n: number | string) => `عبد الرحمن بن محمد بن عبد العزيز التميمي الخليلي ${code} ${n}`
-  const teacher = newPerson(testInfo, 14, 80, 'TEACHER')
+  const teacher = newPerson(testInfo, 14, number, 'TEACHER')
   const teacherId = await insertAccount({ ...teacher, fullName: name('المعلم') }, 'TEACHER')
   await db.teacherAssignment.create({
     data: { offeringId: offerings[0], teacherId, startedById: teacherId, startedOn: new Date() },
   })
   // It sorts first, so it is on the first page
-  const student = newPerson(testInfo, 14, 81)
+  const student = newPerson(testInfo, 14, number + 1)
   const studentId = await insertAccount({ ...student, fullName: name('00') })
   await insertMember(studentId, klass.id, offerings)
   await insertListStudents(Array.from({ length: 21 }, (_, i) => name(String(i + 1).padStart(2, '0'))), klass.id, offerings)
-  const added = newPerson(testInfo, 14, 82)
+  const added = newPerson(testInfo, 14, number + 2)
   await insertAccount({ ...added, fullName: name('للإضافة') })
+  return { klass, offerings, name, teacher, student, studentId }
+}
 
+test('a class with long names and a long list, and its dialogs', async ({ page }, testInfo) => {
+  const { klass, name } = await insertLongNames(testInfo, 0)
   const dialog = page.getByRole('dialog')
   const inDialog = async () => {
     await expect(dialog).toBeVisible()
@@ -426,7 +431,11 @@ test('the academic pages with long names, long lists and dialogs', async ({ page
   await submit.click()
   await inDialog()
   await closeWithKeyboard(submit)
+})
 
+test('the other academic pages of admin with long names and long lists', async ({ page }, testInfo) => {
+  const { klass, offerings, studentId } = await insertLongNames(testInfo, 1)
+  await logIn(page, ADMIN)
   for (const path of [`/admin/students/${studentId}`, `/admin/students/${studentId}/transfer`, `/admin/offerings/${offerings[0]}`,
     `/admin/classes/${klass.id}/results`, `/admin/classes/${klass.id}/subjects/add`]) {
     await test.step(path, async () => {
@@ -435,7 +444,10 @@ test('the academic pages with long names, long lists and dialogs', async ({ page
       await expectAccessible(page)
     })
   }
+})
 
+test('the academic pages of a teacher and a student with long names and long lists', async ({ page }, testInfo) => {
+  const { klass, offerings, teacher, student } = await insertLongNames(testInfo, 2)
   for (const [who, paths] of [
     [teacher, ['/teacher/offerings', `/teacher/offerings/${offerings[0]}`]],
     [student, ['/student/classes', `/student/classes/${klass.id}`, '/student/subjects']],

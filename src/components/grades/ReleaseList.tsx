@@ -119,6 +119,8 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
           const withMissing = o.notReady.filter((s) => s.missing.length > 0)
           /** For screen readers: the same subject can be there for several classes and years */
           const name = [o.subject, messages.academics.semester[o.semester], o.year, ...o.classes].join(messages.ui.listSeparator)
+          /** One student can be in the lists of two subjects, so each of their boxes also says the subject */
+          const subjectId = `subject-${o.id}`
           const picked = withMissing.filter((s) => zero.has(s.enrollmentId)).length
           return (
             <li key={o.id} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
@@ -131,7 +133,7 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
                   onChange={() => choose(o)}
                 />
                 <span className="min-w-0 break-words">
-                  <span className="block text-lg font-bold">{o.subject}</span>
+                  <span id={subjectId} className="block text-lg font-bold">{o.subject}</span>
                   <span className="block text-sm text-muted">
                     {messages.academics.semester[o.semester]} · <bdi dir="ltr">{o.year}</bdi>
                   </span>
@@ -157,6 +159,7 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
                           <input
                             type="checkbox"
                             className={BOX}
+                            aria-describedby={subjectId}
                             checked={!takenOut.has(s.enrollmentId)}
                             onChange={() => setTakenOut((now) => flipped(now, s.enrollmentId))}
                           />
@@ -196,6 +199,7 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
                                 <input
                                   type="checkbox"
                                   className={BOX}
+                                  aria-describedby={subjectId}
                                   checked={zero.has(s.enrollmentId)}
                                   onChange={() => setZero((now) => flipped(now, s.enrollmentId))}
                                 />
