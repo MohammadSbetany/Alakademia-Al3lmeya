@@ -441,7 +441,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 13.7 THE system SHALL keep the enrollments of the old class whose semester ended on or before the transfer date as completed
 
-13.8 THE system SHALL show admin both classes with their study years, and what happens to each subject (stays, moves, ends, new), before admin confirms
+13.8 THE system SHALL show admin both classes with their study years, and what happens to each subject (stays, moves, continues in the new class, ends, new), each subject once, before admin confirms. A subject of 13.4 continues, and the page says that the grades of the midterm, the final and the activities go along (spec 8, 8.1), and that the attendance and the grades of additional exams stay with the old class
 
 13.9 WHEN the transfer breaks another rule, THE system SHALL show the matching warning: W1, W4, W8, W9 or W11
 

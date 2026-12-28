@@ -163,6 +163,10 @@ test('a transfer in the middle of the semester', async ({ browser }) => {
     await choice.selectOption((await choice.locator('option').filter({ hasText: CLASS_B }).getAttribute('value'))!)
     await show.click()
     await expect(button(page, a.new.transfer)).toBeVisible()
+    // Both classes have الفقه, so it goes on with its grades, and is named only once
+    await expect(main(page).getByText(FIQH)).toHaveCount(1)
+    await expect(page.getByRole('heading', { name: a.new.continues }).locator('..')).toContainText(`${FIQH} · ${a.semester.FIRST}`)
+    await expect(page.getByText(a.new.continuesNote)).toBeVisible()
     await look(page, 'transfer-plan')
     await button(page, a.new.transfer).click()
     await expect(page.getByText(a.pages.transferDone)).toBeVisible()

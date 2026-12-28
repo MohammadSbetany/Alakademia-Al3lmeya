@@ -117,7 +117,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تبقى | Plan of a move: subject stays |  |
 | تنتقل | Plan of a move: subject moves |  |
 | تنتهي | Plan of a move: subject ends |  |
-| جديدة | Plan of a move: subject is new |  |
+| تستمر في الصف الجديد | Plan of a move: the new class teaches the same subject too, so the student goes on with it there |  |
+| تنتقل معها علامات الامتحان النصفي والنهائي والأنشطة. ويبقى الحضور وعلامات الامتحانات الإضافية مع الصف السابق. | Plan of a move: below the subjects that go on in the new class |  |
 | تم النقل | Message after the move |  |
 
 ### Academic record of a student

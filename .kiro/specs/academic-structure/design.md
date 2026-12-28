@@ -1292,7 +1292,7 @@ waitingReasons(state, nextClass): WaitingReason[]                   // 15.2. A n
 | `/admin/classes/[id]/results?page=` | Select students, record one result, left-out subjects beside each name |
 | `/admin/offerings/[id]?page=` | Subject, semester, classes, open and ended assignments, students with class |
 | `/admin/students/[id]` | Academic record (18.5) and its actions |
-| `/admin/students/[id]/transfer?class=&date=` | Choose a class and the transfer date, then the plan: تبقى, تنتقل, تنتهي, جديدة |
+| `/admin/students/[id]/transfer?class=&date=` | Choose a class and the transfer date, then the plan: تبقى, تنتقل, تستمر في الصف الجديد, تنتهي, مواد جديدة |
 | `/admin/students/[id]/place?class=` | New subjects, subjects taken before, repeats |
 | `/admin/students/[id]/subjects/add?subject=` | Single subject, or replacing one with `&replace=` |
 | `/admin/waiting?page=&inactive=1` | Waiting list, with placement of several students |
@@ -1304,7 +1304,7 @@ Details:
 - **Year page:** "لا يوجد صف للسنة الأولى في هذا العام" while there is none (2.13). After the end date, the number of open main memberships (2.14).
 - **Academic record:** all memberships, newest first, with label, dates, exact action, reason and who recorded it (11.10); enrollments with counted year, repeats and earlier classes; left-out subjects with year and class, and "غير مكتملة" beside that study year (10.10, 10.11); all recitation entries with their old values (16.11). A membership marked as a mistake stays visible with its mark (12.11). It is linked from the account list (18.6).
 - **Adding a student who is in another class** (7.6): the dialog with W10 has a link "سجّل نتيجة السنة أولًا" to the results page of the old class.
-- **Transfer page:** the plan depends on the transfer date, so the date is in the URL and the server calculates the plan again when it changes. The form sends the date of the plan that is shown.
+- **Transfer page:** a subject of 13.4 ends in one offering and starts in another, but it is shown once, under "تستمر في الصف الجديد" with what happens to its grades. The plan depends on the transfer date, so the date is in the URL and the server calculates the plan again when it changes. The form sends the date of the plan that is shown.
 - **After the undo of a transfer:** a message with the button "أُضيف بالخطأ" for the class that was closed (§7.6).
 - **Subject-only membership** without active subjects: buttons for the result, with the note of 8.11.
 - **Placement page:** first the classes of the expected study year in a later academic year, then all others (15.4, 15.5). For ناجح the valid next class is selected; for لم ينجح none. If no such class exists: "لا يوجد صف مناسب في العام الجديد" (15.13). The student can take all, some or none of the subjects again (15.10).
