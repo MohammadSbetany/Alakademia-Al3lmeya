@@ -80,6 +80,8 @@ describe('an own exam (1.2)', () => {
     const move = { enrollmentId: id, fromMembershipId: from, toMembershipId: to.id, actionId: startActionId }
     await db.enrollmentMove.create({ data: { ...move, movedOn: toColumn('2026-11-10') } })
     expect(await ownExam(db, a, s.midterm, at('09:30'))).toMatchObject({ state: 'MISSED', enrollmentId: id, enrolled: false })
+    await db.classMembership.update({ where: { id: from }, data: { mistakeActionId: startActionId } }) // The earlier class too
+    expect(await ownExam(db, a, s.midterm, at('09:30'))).toBeNull()
   })
 
   it('is nothing for a draft, a cancelled exam, another student and an unknown ID', async () => {
