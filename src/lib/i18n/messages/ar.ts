@@ -68,6 +68,7 @@ export const messages = {
   },
   navigation: {
     label: 'القائمة الرئيسية',
+    skip: 'الانتقال إلى محتوى الصفحة',
     dashboard: 'الرئيسية',
     accounts: 'الحسابات',
     logout: 'تسجيل الخروج',
