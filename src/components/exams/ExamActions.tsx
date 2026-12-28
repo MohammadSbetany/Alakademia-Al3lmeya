@@ -82,7 +82,7 @@ export function ExamActions({ examId, allowed, summary, started }: Props) {
     setAsked({ kind, startsNow: summary.startsAt !== null && Date.parse(summary.startsAt) <= Date.now() })
   }
 
-  // «تراجع» beside «رجوع» would say nothing
+  // "Undo" beside "back" would say nothing: in Arabic they are nearly one word
   const titles = { ...names, restore: labels.confirm.restoreTitle }
   const kinds = (Object.keys(names) as Kind[]).filter((kind) => allowed[kind])
 

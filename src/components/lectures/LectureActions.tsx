@@ -17,7 +17,7 @@ type Asked = 'CANCELLED' | 'MISTAKE' | 'RESTORE'
 const DIALOGS = {
   CANCELLED: { ...confirm.cancel, label: texts.action.cancel },
   MISTAKE: { ...confirm.mistake, label: texts.action.mistake },
-  // «تراجع» beside «رجوع» would say nothing
+  // "Undo" beside "back" would say nothing: in Arabic they are nearly one word
   RESTORE: { ...confirm.restore, label: confirm.restore.title },
 }
 
