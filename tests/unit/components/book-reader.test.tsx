@@ -341,11 +341,12 @@ describe('BookReader, a whole page (9.16)', () => {
     vi.stubGlobal('innerHeight', 468)
     fireEvent(window, new Event('resize'))
     await size('200px', '400px')
-    expect(scrolls).toBe(1)
+    // The browser may have moved the page to fill the new window
+    expect(scrolls).toBe(2)
     fireEvent.click(button(texts.nextPage))
     await drawn(4)
     await size('200px', '400px')
-    expect(scrolls).toBe(2)
+    expect(scrolls).toBe(3)
   })
 
   it('still zooms, and begins with the whole page', async () => {
@@ -358,7 +359,10 @@ describe('BookReader, a whole page (9.16)', () => {
     fireEvent.click(button(texts.zoomIn))
     expect(button(texts.zoomOut).disabled).toBe(false)
     expect(canvases()[0].style.width).toBe('150%')
+    // The sharp drawing after the zoom does not move the screen
+    await act(() => new Promise((resolve) => setTimeout(resolve, 250)))
     await size('300px', '600px')
+    expect(scrolls).toBe(1)
   })
 
   it('is remembered on this device, as one mark without a book', async () => {

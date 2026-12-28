@@ -92,10 +92,10 @@ function Reader({ fileId, pageCount, title, startPage, editionId }: Props) {
   const whole = useWholePage()
   const pageButtons = useRef<HTMLElement>(null)
   const room = () => (whole ? window.innerHeight - pageButtons.current!.offsetHeight - GAP_PX : null)
-  // Once for each page and each press of the button, not again after a zoom
+  // Once for each page, each press of the button and each height of the window, not again after a zoom
   const placed = useRef('')
   function showWhole() {
-    const place = whole ? String(page) : ''
+    const place = whole ? `${page} ${window.innerHeight}` : ''
     if (whole && placed.current !== place) pageTop.current?.scrollIntoView()
     placed.current = place
   }
