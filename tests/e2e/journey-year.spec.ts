@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fillText, recitationResult } from '../../src/lib/i18n'
+import { fillText, semesterRecitationResult } from '../../src/lib/i18n'
 import { messages, type Account } from './accounts'
 import { newPerson } from './db'
 import { closeSite, JOURNEY_URL, look, neverSends, openSite, rest, timePasses, visit } from './journey-site'
@@ -310,7 +310,7 @@ test('the final exam, activities, recitation and the release of the grades', asy
     await visit(browser, who, async (page) => {
       await go(page, g.title)
       await expect(gradeCard(page, FIQH)).toContainText(`${g.subjectGrade}: ${grade}${result}`)
-      await expect(main(page)).toContainText(recitationResult([5, 6], recited))
+      await expect(main(page)).toContainText(semesterRecitationResult([5, 6], recited))
       await look(page, `final-grade-${grade}`)
       await neverSends(page, ['/student/grades', '/student/dashboard', '/student/classes', '/student/subjects'], others(who))
     })

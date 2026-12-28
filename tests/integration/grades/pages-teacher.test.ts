@@ -5,7 +5,7 @@ import TeacherOfferingPage from '@/app/teacher/offerings/[id]/page'
 import { db } from '@/lib/db'
 import { ACTIVITIES } from '@/lib/grades'
 import { recordRecitations, setRequiredHizb } from '@/lib/grades/recitations'
-import { fillText, messages, recitationResult } from '@/lib/i18n'
+import { fillText, messages, semesterRecitationResult } from '@/lib/i18n'
 import { saved, unchanged } from '../academics/world'
 import { logIn } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
@@ -58,7 +58,7 @@ describe('the grades on the offering page of the teacher', () => {
     expect(text).toContain(`${texts.subjectGrade}: 75`)
     expect(text).toContain(texts.released)
     expect(text).toContain(texts.passed)
-    expect(text).toContain(recitationResult([1, 2], 'PASSED'))
+    expect(text).toContain(semesterRecitationResult([1, 2], 'PASSED'))
     // Never who entered or changed something (13.3)
     for (const id of [s.admin, s.teacher]) {
       expect(text).not.toContain((await db.user.findUniqueOrThrow({ where: { id } })).fullName)

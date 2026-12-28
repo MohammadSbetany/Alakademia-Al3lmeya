@@ -1,7 +1,7 @@
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import type { ShownRecitation, TeacherGrades } from '@/lib/db/queries/grade-pages'
 import type { TeacherPart } from '@/lib/grades/staff-view'
-import { fillText, messages, recitationResult } from '@/lib/i18n'
+import { fillText, messages, semesterRecitationResult } from '@/lib/i18n'
 
 const texts = messages.grades
 const recitation = messages.semesterRecitation
@@ -14,7 +14,7 @@ const notesOf = (part: TeacherPart) =>
 
 function recitationText(found: ShownRecitation): string {
   if (found.state !== 'RECORDED') return found.state === 'NOT_NEEDED' ? recitation.noMainClass : `${recitation.title}: ${recitation.none}`
-  return recitationResult(found.hizb, found.result)
+  return semesterRecitationResult(found.hizb, found.result)
 }
 
 /** The grades of one student as the teacher of the offering sees them (13.1). Only what teacherGrades() gives (13.3) */

@@ -11,7 +11,7 @@ import { useSafeRefresh } from '@/components/ui/use-safe-refresh'
 import type { Semester } from '@/generated/prisma/enums'
 import type { RecitationStudent } from '@/lib/db/queries/grade-pages'
 import type { RecitationsSaved } from '@/lib/grades/recitations'
-import { fillText, getMessage, hizbNumbers, messages, recitationResult, requiredHizb } from '@/lib/i18n'
+import { fillText, getMessage, hizbNumbers, messages, semesterRecitationResult, requiredHizb } from '@/lib/i18n'
 
 type Result = 'PASSED' | 'NOT_PASSED'
 /** '': nothing chosen */
@@ -151,10 +151,10 @@ export function SemesterRecitationForm({ classId, semester, today, hizb, hizbHin
                 <p className="min-w-32 flex-1 break-words font-bold leading-snug">{name}</p>
                 {recorded ? (
                   <p className="text-sm">
-                    {recitationResult(recorded.hizb, recorded.result)} · {dayText(recorded.recitedOn)}
+                    {semesterRecitationResult(recorded.hizb, recorded.result)} · {dayText(recorded.recitedOn)}
                   </p>
                 ) : justSaved[id] ? (
-                  <p className="text-sm">{recitationResult(hizb ?? [], justSaved[id])}</p>
+                  <p className="text-sm">{semesterRecitationResult(hizb ?? [], justSaved[id])}</p>
                 ) : !hizb ? (
                   <p className="text-sm text-muted">{texts.none}</p>
                 ) : (

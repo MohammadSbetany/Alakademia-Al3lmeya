@@ -13,7 +13,7 @@ export const hizbNumbers = (numbers: number[]) => numbers.join(messages.ui.listS
 export const requiredHizb = (numbers: number[]) => texts.required[formOf(numbers)]
 
 /** The result of a semester recitation, with its hizb numbers */
-export const recitationResult = (numbers: number[], result: 'PASSED' | 'NOT_PASSED') =>
+export const semesterRecitationResult = (numbers: number[], result: 'PASSED' | 'NOT_PASSED') =>
   fillText(texts.result, {
     hizb: fillText(texts.numbered[formOf(numbers)], { numbers: hizbNumbers(numbers) }),
     result: texts[result],
