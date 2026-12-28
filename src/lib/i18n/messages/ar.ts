@@ -933,6 +933,8 @@ export const messages = {
     yearSummary: 'نتائج السنة', // N
     movedUp: 'طلاب انتقلوا إلى السنة التالية: {count}', // N
     finishedLastYear: 'طلاب نجحوا في السنة الرابعة: {count}', // N
+    lastRelease: 'ملخص آخر إصدار', releasedAt: 'صدرت العلامات في {date}', toRelease: 'العودة إلى إصدار العلامات', // N
+    noYearEnded: 'لم تنتهِ السنة الدراسية لأي طالب في هذا الإصدار', noRelease: 'لم تصدر أي علامات بعد', // N
     waitForClass: 'طلاب نجحوا وينتظرون صفًا جديدًا: {count}', // N
     stayInYear: 'طلاب يبقون في السنة نفسها وينتظرون صفًا: {count}', // N
     waitForDecision: 'طلاب بانتظار قرار الإدارة: {count}', // N

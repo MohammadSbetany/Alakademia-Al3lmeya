@@ -7,6 +7,7 @@ import { Navigation } from '@/components/layout/Navigation'
 import { Button } from '@/components/ui/Button'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
+import { TextLink } from '@/components/ui/TextLink'
 import { getAcademicYears, isId, pageNumber } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -31,7 +32,12 @@ export default async function ReleaseGradesPage({ searchParams }: { searchParams
     <>
       <Navigation user={user} />
       <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
-        <h1 className="text-2xl font-bold">{texts.release}</h1>
+        <div>
+          <h1 className="text-2xl font-bold">{texts.release}</h1>
+          <div className="-ms-3">
+            <TextLink href="/admin/grades/release/last">{texts.lastRelease}</TextLink>
+          </div>
+        </div>
         {/* Not loading.tsx: it would answer a refused visitor with 200 in place of the redirect */}
         <Suspense fallback={<SkeletonCards />}>
           <Releases query={query} />
