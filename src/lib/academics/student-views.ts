@@ -214,6 +214,8 @@ export type RecordEnrollment = {
 }
 
 export type RecordMembership = {
+  /** The page shows the current ones. Without a current one it shows the latest, which admin may have to undo */
+  open: boolean
   result: (ResultRecord & { result: YearResult }) | null
   controls: MembershipControls
   class: ClassSummary
@@ -344,9 +346,12 @@ export async function getStudentRecord(id: string) {
   })
 
   const summaries = new Map((await lists.findAllClasses(db)).map((row) => [row.id, toClass(row)]))
-  const memberships = [...s.memberships].sort(newestFirst).map(
-    (m): RecordMembership => ({
-      controls: controlsOf(s, m, transfers, today),
+  const sorted = [...s.memberships].sort(newestFirst).map((m) => ({ m, controls: controlsOf(s, m, transfers, today) }))
+  const current = sorted.some(({ controls }) => controls.status === 'CURRENT')
+  const memberships = sorted.map(
+    ({ m, controls }, i): RecordMembership => ({
+      open: current ? controls.status === 'CURRENT' : i === 0,
+      controls,
       class: summaries.get(m.class.id)!,
       result: m.result && !m.mistakeActionId ? { result: m.result, ...results.get(m.id)! } : null,
       history: [

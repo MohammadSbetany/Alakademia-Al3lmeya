@@ -1,4 +1,5 @@
 import { SemesterRecitationHistory } from '@/components/grades/SemesterRecitationHistory'
+import { Fold } from '@/components/ui/Fold'
 import { TextLink } from '@/components/ui/TextLink'
 import type { RecordGrades as Grades } from '@/lib/db/queries/grade-pages'
 import type { AdminRow } from '@/lib/grades/staff-view'
@@ -8,8 +9,8 @@ import { SubjectGrade, sourceText } from './GradesTable'
 const texts = messages.grades
 const academics = messages.academics
 
-/** Where an enrollment was, by its ID */
-export type EnrollmentPlaces = Record<string, { subject: string; className: string }>
+/** Where an enrollment was, by its ID. `open`: in a class that the page shows open */
+export type EnrollmentPlaces = Record<string, { subject: string; className: string; open: boolean }>
 
 type Props = { grades: Grades; places: EnrollmentPlaces; name: string; today: string }
 
@@ -21,6 +22,7 @@ export function RecordGrades({ grades: { overall, finishedYears, years, rows, re
   // Ended early, a mistake or moved: in no average, but admin sees them too
   const others = Object.keys(rows).filter((id) => !listed.has(id))
   const enrollment = (id: string) => <Enrollment key={id} row={rows[id]} place={places[id]} />
+  const isOpen = (id: string | null) => id !== null && places[id]?.open === true
   // One history for each semester
   const semesters = Map.groupBy(recitations, (x) => `${x.year} ${x.semester}`)
 
@@ -40,51 +42,61 @@ export function RecordGrades({ grades: { overall, finishedYears, years, rows, re
           )}
         </p>
       )}
-      {years.map((year) => (
-        <div key={year.studyYear} className="flex flex-col gap-3">
-          <div>
-            <h3 className="text-lg font-bold">{academics.studyYear[year.studyYear as 1]}</h3>
-            {year.grade !== null && (
-              <p>
-                {texts.yearGrade}: <bdi className="font-bold">{year.grade}</bdi>
-                {year.partial && ` · ${texts.partialAverage}`}
-                {year.onlySemester && ` · ${fillText(texts.onlySemester, { semester: academics.semester[year.onlySemester] })}`}
-              </p>
-            )}
-          </div>
-          {year.semesters.map((s) => (
-            <div key={s.semester} className="flex flex-col gap-2">
-              <h4 className="font-bold">{academics.semester[s.semester]}</h4>
-              {s.grade !== null && (
-                <p className="text-sm">
-                  {texts.semesterGrade}: <bdi className="font-bold">{s.grade}</bdi>
-                  {s.counted < s.of && ` · ${fillText(texts.partialSemester, { count: s.counted, total: s.of })}`}
+      {years.map((year, i) => (
+        <Fold
+          key={year.studyYear}
+          // The latest one, and a year with a subject of a class that is open above, for example a repeated one
+          open={i === 0 || year.semesters.some((s) => s.subjects.some(({ countingId, latestId }) => isOpen(countingId) || isOpen(latestId)))}
+          className="rounded-xl border border-line px-3 py-2"
+          summary={
+            <>
+              <h3 className="text-lg font-bold">{academics.studyYear[year.studyYear as 1]}</h3>
+              {year.grade !== null && (
+                <p>
+                  {texts.yearGrade}: <bdi className="font-bold">{year.grade}</bdi>
+                  {year.partial && ` · ${texts.partialAverage}`}
+                  {year.onlySemester && ` · ${fillText(texts.onlySemester, { semester: academics.semester[year.onlySemester] })}`}
                 </p>
               )}
-              <ul className="flex flex-col gap-3">
-                {s.subjects.map((subject) => (
-                  <li key={subject.subject} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
-                    <h5 className="font-bold">{subject.subject}</h5>
-                    {subject.countingId === null && subject.latestId === null && <p className="text-muted">{texts.noGrade}</p>}
-                    {subject.countingId && enrollment(subject.countingId)}
-                    {/* A repeat without a final grade: the older one still counts */}
-                    {subject.latestId && subject.latestId !== subject.countingId && enrollment(subject.latestId)}
-                    {subject.earlierIds.length > 0 && (
-                      <details>
-                        <summary className="min-h-11 cursor-pointer content-center font-bold text-primary">{texts.earlier}</summary>
-                        <div className="flex flex-col gap-3">{subject.earlierIds.map(enrollment)}</div>
-                      </details>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3 pt-2">
+            {year.semesters.map((s) => (
+              <div key={s.semester} className="flex flex-col gap-2">
+                <h4 className="font-bold">{academics.semester[s.semester]}</h4>
+                {s.grade !== null && (
+                  <p className="text-sm">
+                    {texts.semesterGrade}: <bdi className="font-bold">{s.grade}</bdi>
+                    {s.counted < s.of && ` · ${fillText(texts.partialSemester, { count: s.counted, total: s.of })}`}
+                  </p>
+                )}
+                <ul className="flex flex-col gap-3">
+                  {s.subjects.map((subject) => (
+                    <li key={subject.subject} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
+                      <h5 className="font-bold">{subject.subject}</h5>
+                      {subject.countingId === null && subject.latestId === null && <p className="text-muted">{texts.noGrade}</p>}
+                      {subject.countingId && enrollment(subject.countingId)}
+                      {/* A repeat without a final grade: the older one still counts */}
+                      {subject.latestId && subject.latestId !== subject.countingId && enrollment(subject.latestId)}
+                      {subject.earlierIds.length > 0 && (
+                        <Fold summary={<span className="font-bold text-primary">{texts.earlier}</span>}>
+                          <div className="flex flex-col gap-3">{subject.earlierIds.map(enrollment)}</div>
+                        </Fold>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </Fold>
       ))}
       {others.length > 0 && (
-        <details className="rounded-xl border border-line bg-surface px-4 py-2">
-          <summary className="min-h-11 cursor-pointer content-center font-bold text-primary">{texts.otherEnrollments}</summary>
+        <Fold
+          className="rounded-xl border border-line bg-surface px-4 py-2"
+          summary={<span className="font-bold text-primary">{texts.otherEnrollments}</span>}
+        >
           <ul className="flex flex-col gap-3">
             {others.map((id) => (
               <li key={id} className="flex flex-col gap-2 border-t border-line pt-2">
@@ -93,7 +105,7 @@ export function RecordGrades({ grades: { overall, finishedYears, years, rows, re
               </li>
             ))}
           </ul>
-        </details>
+        </Fold>
       )}
       {recitations.length > 0 && (
         <div className="flex flex-col gap-2">
@@ -115,7 +127,7 @@ export function RecordGrades({ grades: { overall, finishedYears, years, rows, re
 /** One enrollment: where it was, its grade and its parts, with the way to their history */
 function Enrollment({ row, place }: { row: AdminRow; place: EnrollmentPlaces[string] | undefined }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div id={`grade-${row.enrollmentId}`} className="flex flex-col gap-2">
       {place && <p className="text-sm text-muted">{place.className}</p>}
       <SubjectGrade row={row} />
       <dl className="divide-y divide-line border-t border-line text-sm">

@@ -1,4 +1,5 @@
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { Fold } from '@/components/ui/Fold'
 import Link from 'next/link'
 import type { getStudentRecord, Recorded, RecordMembership } from '@/lib/academics'
 import { fillText, messages } from '@/lib/i18n'
@@ -73,57 +74,65 @@ function Membership({ membership, attendance, today }: {
   const { controls, enrollments, history, result } = membership
 
   return (
-    <article className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="min-w-0">
-          <ClassName of={membership.class} />
-        </h3>
-        <StatusLabel status={controls.status} />
-      </div>
-      <p className="text-sm">
-        {texts.kind[controls.kind]} · <MembershipPeriod {...controls} />
-      </p>
-      {result && <ResultLine record={result} />}
-      {history.map((entry) => (
-        <History key={entry.kind} entry={entry} />
-      ))}
-      <MembershipActions membership={controls} today={today} />
-      {controls.kind === 'SUBJECT_ONLY' && controls.status === 'CURRENT' && (
-        <p className="text-sm text-muted">{texts.note.subjectOnlyResult}</p>
-      )}
-      <ul className="flex flex-col gap-3 border-t border-line pt-3">
-        {enrollments.length === 0 && <li className="text-muted">{texts.new.noSubjects}</li>}
-        {enrollments.map((enrollment) => (
-          <li key={enrollment.id} className="flex flex-col gap-1">
-            <p>
-              <span className="font-bold">{enrollment.subject}</span>{' '}
-              {enrollment.earlier.length > 0 && <span className="text-sm font-bold">({texts.repeat})</span>}
-            </p>
-            <p className="text-sm">
-              {texts.semester[enrollment.semester]} · {texts.pages.enrollmentStatus[enrollment.status]} ·{' '}
-              {fillText(texts.pages.counted, { studyYear: texts.studyYear[enrollment.countedStudyYear] })} ·{' '}
-              {fillText(texts.pages.fromDay, { from: dayText(enrollment.startedOn) })}
-            </p>
-            {enrollment.earlier.length > 0 && (
-              <p className="text-sm text-muted">
-                {fillText(texts.pages.earlier, { names: enrollment.earlier.join(messages.ui.listSeparator) })}
-              </p>
-            )}
-            {enrollment.ended && <History entry={enrollment.ended} />}
-            <AttendanceTotals
-              studentId={controls.studentId}
-              enrollment={enrollment}
-              totals={attendance[enrollment.id]}
-            />
-            <EnrollmentActions
-              studentId={controls.studentId}
-              enrollment={enrollment}
-              startedOn={enrollment.startedOn > controls.startedOn ? enrollment.startedOn : controls.startedOn}
-              today={today}
-            />
-          </li>
-        ))}
-      </ul>
+    <article className="rounded-xl border border-line bg-surface p-4">
+      <Fold
+        open={membership.open}
+        summary={
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="min-w-0">
+              <ClassName of={membership.class} />
+            </h3>
+            <StatusLabel status={controls.status} />
+          </div>
+        }
+      >
+        <div className="mt-3 flex flex-col gap-3">
+          <p className="text-sm">
+            {texts.kind[controls.kind]} · <MembershipPeriod {...controls} />
+          </p>
+          {result && <ResultLine record={result} />}
+          {history.map((entry) => (
+            <History key={entry.kind} entry={entry} />
+          ))}
+          <MembershipActions membership={controls} today={today} />
+          {controls.kind === 'SUBJECT_ONLY' && controls.status === 'CURRENT' && (
+            <p className="text-sm text-muted">{texts.note.subjectOnlyResult}</p>
+          )}
+          <ul className="flex flex-col gap-3 border-t border-line pt-3">
+            {enrollments.length === 0 && <li className="text-muted">{texts.new.noSubjects}</li>}
+            {enrollments.map((enrollment) => (
+              <li key={enrollment.id} id={`subject-${enrollment.id}`} className="flex flex-col gap-1">
+                <p>
+                  <span className="font-bold">{enrollment.subject}</span>{' '}
+                  {enrollment.earlier.length > 0 && <span className="text-sm font-bold">({texts.repeat})</span>}
+                </p>
+                <p className="text-sm">
+                  {texts.semester[enrollment.semester]} · {texts.pages.enrollmentStatus[enrollment.status]} ·{' '}
+                  {fillText(texts.pages.counted, { studyYear: texts.studyYear[enrollment.countedStudyYear] })} ·{' '}
+                  {fillText(texts.pages.fromDay, { from: dayText(enrollment.startedOn) })}
+                </p>
+                {enrollment.earlier.length > 0 && (
+                  <p className="text-sm text-muted">
+                    {fillText(texts.pages.earlier, { names: enrollment.earlier.join(messages.ui.listSeparator) })}
+                  </p>
+                )}
+                {enrollment.ended && <History entry={enrollment.ended} />}
+                <AttendanceTotals
+                  studentId={controls.studentId}
+                  enrollment={enrollment}
+                  totals={attendance[enrollment.id]}
+                />
+                <EnrollmentActions
+                  studentId={controls.studentId}
+                  enrollment={enrollment}
+                  startedOn={enrollment.startedOn > controls.startedOn ? enrollment.startedOn : controls.startedOn}
+                  today={today}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Fold>
     </article>
   )
 }
