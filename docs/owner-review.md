@@ -9,7 +9,7 @@ One list, in the order that saves the most time. Tick a line when it is done. No
 ## 2. Read the Arabic
 
 - [ ] [arabic-wording-questions.md](arabic-wording-questions.md): 18 questions about the choice of words, each with a recommendation. Answer with the numbers, for example "1a, 2b".
-- [ ] [arabic-texts-to-review.md](arabic-texts-to-review.md): every text that we wrote ourselves (533). Change only what is wrong. Everything else counts as accepted.
+- [ ] [arabic-texts-to-review.md](arabic-texts-to-review.md): every text that we wrote ourselves (more than 500). Change only what is wrong. Everything else counts as accepted.
 - [ ] [user-guide/](user-guide/): the guides for admin, teacher and student, and [the notes about them](user-guide/notes-for-owner.md). The student guide needs the address of the site before it is sent.
 
 ## 3. Decisions about the product
