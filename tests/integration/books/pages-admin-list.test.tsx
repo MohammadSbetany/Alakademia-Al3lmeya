@@ -66,6 +66,16 @@ describe('the list of books', () => {
     expect(none).toContain(texts.noResults)
   })
 
+  it('searches for the signs %, _ and \\ as they are, and not for any text', async () => {
+    await logInAs('ADMIN')
+    for (const search of ['%', '_', '\\', 'ف%ه', 'ف_ه', '%%']) expect(names(await open({ search })), search).toEqual([])
+    const odd = ['نسبة 50%', 'سيرة_نبوية', 'نحو\\صرف']
+    for (const name of odd) await subject(name)
+    expect(names(await open({ search: '%' }))).toEqual([odd[0]])
+    expect(names(await open({ search: '_' }))).toEqual([odd[1]])
+    expect(names(await open({ search: '\\' }))).toEqual([odd[2]])
+  })
+
   it('shows 20 subjects on a page, with the filter and the search kept', async () => {
     for (let i = 10; i < 31; i++) await subject(`حديث ${i}`)
     await logInAs('ADMIN')
