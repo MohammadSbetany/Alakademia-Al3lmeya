@@ -118,7 +118,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تنتقل | Plan of a move: subject moves |  |
 | تنتهي | Plan of a move: subject ends |  |
 | تستمر في الصف الجديد | Plan of a move: the new class teaches the same subject too, so the student goes on with it there |  |
-| تنتقل معها علامات الامتحان النصفي والنهائي والأنشطة. ويبقى الحضور وعلامات الامتحانات الإضافية مع الصف السابق. | Plan of a move: below the subjects that go on in the new class |  |
+| تنتقل معها علامات الامتحانين النصفي والنهائي والأنشطة. ويبقى الحضور وعلامات الامتحانات الإضافية مع الصف السابق. | Plan of a move: below the subjects that go on in the new class |  |
 | تم النقل | Message after the move |  |
 
 ### Academic record of a student
@@ -156,6 +156,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | السبب | Label: reason (also teacher and student forms) |  |
 | تسجيل نتيجة السنة | Button: record the result of the study year |  |
 | سجّل نتيجة السنة أولًا | Message: record the year result first |  |
+| اختر السنة التي تُحتسب فيها المادة | Error: no counted study year chosen |  |
+| تاريخ النهاية غير صحيح | Error: wrong end date when a student leaves or is removed |  |
 
 ### Year results
 

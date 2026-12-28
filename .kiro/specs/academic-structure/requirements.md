@@ -347,7 +347,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 10.4 WHEN the enrollment comes from a main membership and neither 10.2 nor 10.3 applies, THE system SHALL use the study year of the class
 
-10.5 WHEN the enrollment is a single subject and neither 10.2 nor 10.3 applies, THE system SHALL require admin to choose the counted study year, without a preselected value, and reject a request without it with error message "اختر السنة التي تُحتسب لها المادة"
+10.5 WHEN the enrollment is a single subject and neither 10.2 nor 10.3 applies, THE system SHALL require admin to choose the counted study year, without a preselected value, and reject a request without it with error message "اختر السنة التي تُحتسب فيها المادة"
 
 10.6 THE system SHALL allow admin to change the counted study year of any enrollment, and show warning W18 when it differs from 10.2 to 10.4
 
@@ -373,7 +373,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 11.3 THE system SHALL fill in today as the end date, and allow admin to choose an earlier date
 
-11.4 WHEN the end date is in the future or before the start date of the membership or enrollment, THE system SHALL reject the request with error message "تاريخ المغادرة غير صحيح"
+11.4 WHEN the end date is in the future or before the start date of the membership or enrollment, THE system SHALL reject the request with error message "تاريخ النهاية غير صحيح"
 
 11.5 WHEN admin ends a membership, THE system SHALL end all its active enrollments, including those of a semester that has not started, with the same date and reason
 
