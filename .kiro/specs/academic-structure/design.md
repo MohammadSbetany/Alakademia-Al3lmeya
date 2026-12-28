@@ -1444,6 +1444,7 @@ export function useChange<I extends object, T>(
 - Lists are cards, not tables: name and label on the first line, details below, one button "إجراءات" that opens the actions.
 - `Navigation` is now a bar at the top with one link, الرئيسية, and `NavLink` marks a link only when the path is exactly the same. This spec adds the links of each role, puts them at the bottom on phones, and also marks them on the pages below.
 - Bottom navigation: admin الرئيسية, الحسابات, الصفوف, طلاب بانتظار صف جديد; teacher الرئيسية, مقرراتي; student الرئيسية, صفوفي, موادي الحالية. The dashboard links all pages.
+- From 64rem the header has more links (`foundation-auth` 20.8). They stand in the same list with `hidden lg:block`, after the links of the phone, so the order of Tab is the order on the screen, and a phone has neither the link nor its loading in advance. Admin has eight links, which do not fit beside the logo: they keep the second line that every role has between 40rem and 64rem.
 - Forms with many choices are one column with the submit button at the end. In a long dialog only the list scrolls, so "متابعة" and "رجوع" stay visible.
 - `not-found.tsx` shows "الصفحة غير موجودة" (18.11).
 

@@ -180,6 +180,7 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 20.5 | `integration/permissions`: the page of the $owner for the $role; the page of the %s links to the questions, exams and practice exams; `unit/layout/navigation`: has the links of %s, at most five; `e2e/login-flow`: ${role} logs in, reaches the dashboard and logs out |
 | 20.6 | `integration/permissions`: the page of the $owner for the $role; the page of the %s links to the questions, exams and practice exams; `unit/layout/navigation`: has the links of %s, at most five; `e2e/login-flow`: ${role} logs in, reaches the dashboard and logs out |
 | 20.7 | `integration/permissions`: the page of the $owner for the $role; the page of the %s needs a valid session |
+| 20.8 | `unit/layout/navigation`: has more links for %s on a computer, after those of the phone; for %s on %s marks only %s; `e2e/header-links`: the header of a computer has more links, and the bar of a phone is as before |
 | 21.1 | `unit/security/normalize`: accepts %s; accepts %s with a space or dash after every character |
 | 21.2 | `unit/security/normalize`: accepts %s; gives the same result when it runs twice on %s; `integration/account-create`: accepts Arabic digits and other phone formats, and keeps the zeros at the start |
 | 21.3 | `unit/security/normalize`: converts every digit and keeps the rest; accepts %s in Arabic and Persian digits; `integration/account-create`: accepts Arabic digits and other phone formats, and keeps the zeros at the start; `integration/login`: accepts %s |

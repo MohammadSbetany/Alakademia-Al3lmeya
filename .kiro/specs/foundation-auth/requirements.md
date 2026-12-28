@@ -494,6 +494,8 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 20.7 THE system SHALL enforce authorization on each dashboard page so that only the correct role can access it
 
+20.8 WHERE the window is at least 64rem wide, THE header SHALL also link, after the links that a phone has in its bar: for admin المحاضرات, الامتحانات, المواد and الكتب; for a teacher بنك الأسئلة and كتبي; for a student علاماتي and كتبي. THE header SHALL mark the open page and the page above it, and the bar of a phone SHALL stay as it is, with at most five links
+
 ### Requirement 21: Phone Number Formats
 
 **User Story:** As the system, I need to accept and normalize various phone number formats so that users can enter their numbers naturally.
