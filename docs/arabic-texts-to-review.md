@@ -276,7 +276,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | هذا الامتحان مسودة ولم يُنشر في الموقع: {exam}. إذا كان ورقيًا فتابع، وستُحتسب علاماته المحفوظة. اترك المسودة كما هي، لأن إلغاءها يُخرج نسبة الامتحان من العلامة. | Warning before the release: an exam is still a draft, often because it was on paper |  |
 | نتائج السنة | Heading of the summary after a release that ends the year of some students |  |
 | ملخص آخر إصدار | Link on the page of the release, and the title of its page: the summary of the last release again |  |
-| صدرت العلامات في {date} | When the last release was |  |
+| صدرت العلامات بتاريخ {date} | When the last release was |  |
 | العودة إلى إصدار العلامات | Link back to the page of the release |  |
 | لم تنتهِ السنة الدراسية لأي طالب في هذا الإصدار | In place of the summary, for example after semester 1 |  |
 | لم تصدر أي علامات بعد | In place of the summary, before the first release |  |

@@ -936,7 +936,7 @@ export const messages = {
     releaseDone: 'تم إصدار العلامات', // N
     // After a release that ends the year of some students
     yearSummary: 'نتائج السنة', // N
-    lastRelease: 'ملخص آخر إصدار', releasedAt: 'صدرت العلامات في {date}', toRelease: 'العودة إلى إصدار العلامات', // N
+    lastRelease: 'ملخص آخر إصدار', releasedAt: 'صدرت العلامات بتاريخ {date}', toRelease: 'العودة إلى إصدار العلامات', // N
     noYearEnded: 'لم تنتهِ السنة الدراسية لأي طالب في هذا الإصدار', noRelease: 'لم تصدر أي علامات بعد', // N
     movedUp: 'طلاب انتقلوا إلى السنة التالية: {count}', // N
     finishedLastYear: 'طلاب نجحوا في السنة الرابعة: {count}', // N
