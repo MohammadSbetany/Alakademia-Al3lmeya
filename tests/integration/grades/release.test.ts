@@ -8,7 +8,7 @@ import { ACTIVITIES, isReady, pendingResults, subjectGrade } from '@/lib/grades'
 import { saveActivities } from '@/lib/grades/activities'
 import { settleStudents } from '@/lib/grades/automatic'
 import { totalText } from '@/lib/grades/student-view'
-import { endRelease, fillWithZero, releaseGrades } from '@/lib/grades/operations'
+import { changePassMark, endRelease, fillWithZero, releaseGrades } from '@/lib/grades/operations'
 import { messages } from '@/lib/i18n'
 import { at, codes, confirm, entriesOf, failsWithItsAuditEntry, fingerprints, insist, passed, saved, tally, unchanged } from '../academics/world'
 import {
@@ -261,6 +261,18 @@ describe('fillWithZero', () => {
     await saved(endMembership(at(s.admin, '2027-01-12'), { membershipId: a.membershipId, kind: 'LEFT', reason: 'x', endedOn: '2027-01-12' }))
     expect(await unchanged(() => zero(s, { [idOf(a)]: [ACTIVITIES] }))).toMatchObject(stale)
   })
+})
+
+it('the entry of a second release has the present grade, not the one of the first release (15.2)', async () => {
+  const { s, a } = await two()
+  await confirm('W47', release(s, [idOf(a)]))
+  await confirm('W51', end(s, [idOf(a)]))
+  // The question that the student had right is worth less now: 5 of 15 points, so 13.33 + 40 + 15
+  await db.examQuestion.updateMany({ where: { examId: s.exams[A].midterm, position: 1 }, data: { points: 5 } })
+  await saved(insist((confirmed) => changePassMark(asAdmin(s.admin), { academicYearId: s.yearId, seen: 60, passMark: '70', confirmed })))
+  const { entries } = await entriesOf(() => confirm('W47', release(s, [idOf(a)])))
+  expect(entries).toMatchObject([{ action: 'subject_grade_released', details: { grade: '68.3', passed: false } }])
+  expect(await sees(s, a)).toEqual(['FINAL', '68.3', false])
 })
 
 describe('endRelease', () => {
