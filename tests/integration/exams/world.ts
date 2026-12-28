@@ -85,7 +85,7 @@ export const content = (text = `سؤال ${(count += 1)}`, extra: Partial<Conten
   text, options: ['أول', 'ثان', 'ثالث', 'رابع'].map((option) => `${option} ${text}`), correct: 1, difficulty: 'MEDIUM', ...extra,
 })
 
-type Added = Partial<Pick<Prisma.QuestionUncheckedCreateInput, 'id' | 'hiddenAt' | 'createdAt'>>
+type Added = Partial<Pick<Prisma.QuestionUncheckedCreateInput, 'id' | 'hiddenAt' | 'createdAt' | 'importId' | 'importNumber'>>
 
 /** A question of the bank with its first version */
 export async function newQuestion(s: Pick<School, 'subjectId' | 'admin'>, c = content(), data: Added = {}): Promise<string> {

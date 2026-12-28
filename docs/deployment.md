@@ -512,7 +512,7 @@ The official `age` program can also open a backup, without this project: `age -d
 The new database is on the database server of the site. Your computer reaches it only through a protected way (see "What depends on the host"), and `localhost:5432` in the lines above becomes that way. Then:
 
 1. Do steps 1 to 5 above. Do not delete the old database.
-2. On the server: stop the site, change the database name in `DATABASE_URL` (`.env`) and in `BACKUP_DATABASE_URL` (`backup.env`), and start it.
+2. On the server: stop the site, change the database name in `DATABASE_URL` (`.env`) and in `BACKUP_DATABASE_URL` (`backup.env`). [Check the data](#check-the-data), then start the site.
 3. Only if the **books** are lost too, follow the next part first.
 4. Log in with your own phone number and ID number. Everybody must log in again.
 
@@ -549,14 +549,24 @@ npm run restore:books -- ~/Downloads/restore/books ~/alakademia-keys/backup-key.
 Do it on your own computer with its own PostgreSQL, with a **real** backup. Once, create the three roles there as in "The database and its three roles" (`psql -d postgres`, other passwords are fine).
 
 1. Do steps 1 to 5 with the database name `alakademia_restored`.
-2. Bring back the books into a local folder: `read -rs HMAC_SECRET` (and `read -rs HMAC_SECRET_EXTRA` if you have one), then `export HMAC_SECRET HMAC_SECRET_EXTRA`, then `export STORAGE_DRIVER=local STORAGE_LOCAL_DIR="$HOME/alakademia-rehearsal-books"`, then `npm run restore:books -- ~/Downloads/restore/books ~/alakademia-keys/backup-key.txt`.
+2. Give the secret of the real site: `read -rs HMAC_SECRET` (and `read -rs HMAC_SECRET_EXTRA` if you have one), then `export HMAC_SECRET HMAC_SECRET_EXTRA`. [Check the data](#check-the-data) with `npm run check:data`. Bring back the books into a local folder: `export STORAGE_DRIVER=local STORAGE_LOCAL_DIR="$HOME/alakademia-rehearsal-books"`, then `npm run restore:books -- ~/Downloads/restore/books ~/alakademia-keys/backup-key.txt`.
 3. Run `npm run dev`, open `http://localhost:3000`, log in with your own account and open one book. Stop with Ctrl+C.
 4. Delete everything, because it is real personal data: `psql -h localhost -U alakademia_owner -d postgres -c 'DROP DATABASE alakademia_restored'`, `rm -rf ~/alakademia-rehearsal-books ~/Downloads/restore`, close the terminal.
 5. Write the date and the result here:
 
-| Date | Backup of | Result (restore, login, one book) |
+| Date | Backup of | Result (restore, data, login, one book) |
 | --- | --- | --- |
 | | | |
+
+### Check the data
+
+After every restore, after an incident, on the first day of each month, and before a new school year. On the server, in the folder of the site. It only reads, and the site can go on:
+
+```bash
+npm run check:data
+```
+
+Each line is one thing that must always be true, for example "The questions of an attempt are of its exam". At the end you should see `Everything is right.` A line with `WRONG` names the first rows by their ID, never a person. Then change nothing by hand: do part D of [incident-plan.md](incident-plan.md), and send the lines to the developer. `WRONG` in the first line means that somebody removed a rule of the database, for example during a repair.
 
 ### A new backup storage, or a new backup key
 

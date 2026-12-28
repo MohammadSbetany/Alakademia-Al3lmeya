@@ -13,6 +13,7 @@ import { content, newQuestion, publish, putIn } from '../exams/world'
 import { gradeSchool, sit } from '../grades/world'
 import { startBuiltServer } from '../setup/built-server'
 import { itIsOnlyForAdmins, logIn, logInAs } from '../setup/log-in'
+import { changeRole } from '../setup/owner-db'
 import { packed, readPdf } from './helpers/pdf'
 import { rename } from './helpers/read'
 
@@ -142,7 +143,7 @@ describe('the answers PDF', () => {
     const ends: [(id: string) => Promise<unknown>, string][] = [
       [(id) => db.session.deleteMany({ where: { userId: id } }), '/login?expired=1'],
       [(id) => db.user.update({ where: { id }, data: { deactivatedAt: new Date() } }), '/login?expired=1'],
-      [(id) => db.user.update({ where: { id }, data: { role: 'TEACHER' } }), '/403'],
+      [(id) => changeRole(id, 'TEACHER'), '/403'],
     ]
     for (const [end, to] of ends) {
       const { id } = await logInAs('ADMIN')

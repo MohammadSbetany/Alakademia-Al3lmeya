@@ -957,10 +957,10 @@ describe('the schema rules', () => {
     expect(await db.user.count({ where: { id } })).toBe(1)
   })
 
-  it('has the two triggers on the users, switched on', async () => {
+  it('has the three triggers on the users, switched on', async () => {
     const triggers = await db.$queryRaw<{ name: string }[]>`
       SELECT tgname::text AS name FROM pg_trigger WHERE tgrelid = 'users'::regclass AND NOT tgisinternal AND tgenabled = 'O' ORDER BY 1`
-    expect(triggers.map(({ name }) => name)).toEqual(['refuse_delete', 'refuse_truncate'])
+    expect(triggers.map(({ name }) => name)).toEqual(['refuse_delete', 'refuse_new_role', 'refuse_truncate'])
   })
 
   // The adapter shifts every date when the connection does not use UTC

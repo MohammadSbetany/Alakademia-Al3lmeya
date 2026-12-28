@@ -97,6 +97,7 @@ Write `npm run` before each name. "Real site" means: only on the server, and onl
 | `create-admin` | Asks for name, phone number and ID number, and creates one more admin | A second admin |
 | `check:storage` | Writes, reads and removes a test file in the storage of the books | Real site, after a change of the storage |
 | `check:exams` | Says if a student is in an exam now. It only reads | Real site, before a new version |
+| `check:data` | Checks that the data is right: students, exams, answers, grades, and the rules of the database. It only reads | Real site: after a restore or an incident, each month, and before a school year |
 | `end-sessions` | Logs out everybody, or one role. It asks first | Real site, after an incident |
 | `add-secret` | Adds a second secret when somebody has seen `HMAC_SECRET`. It asks first | Real site, after an incident |
 | `seed:prod` | Creates the first admin from the three `ADMIN_` settings | Real site, once |

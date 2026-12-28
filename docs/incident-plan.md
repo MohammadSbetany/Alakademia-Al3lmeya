@@ -44,11 +44,12 @@ A server that somebody else controlled is not repaired: make a new one, and set 
 
 1. **Stop the site**, so nothing more changes.
 2. **Keep the broken database.** Never drop it or restore over it.
-3. Find **when** it happened: SQL 3 and 4. Ask the people who noticed it.
+3. Find **what** is wrong: `npm run check:data` on the server names the broken rows by their ID, and only reads ([deployment.md](deployment.md#check-the-data)). It cannot see a wrong value that is possible, like 80 in place of 90. Keep the output.
+   Find **when** it happened: SQL 3 and 4. Ask the people who noticed it.
 4. Choose a backup from **before** that time, by the time that the **storage** shows (a thief with the public key can make a false backup with any name).
 5. Restore into a **new** database on your computer or the database server: deployment.md, "Restore into a new empty database", then `npm run db:deploy`. The owner role must not be a superuser: a false backup could take over the server.
 6. Compare with the broken one, for the lost work: exams, attendance, grades after the time of the backup. Write it down, so teachers can enter it again.
-7. Change the database name in `DATABASE_URL` and `BACKUP_DATABASE_URL`, start the site. Check one login, one book, "حالة الموقع".
+7. Change the database name in `DATABASE_URL` and `BACKUP_DATABASE_URL`, run `npm run check:data` (`Everything is right.`), start the site. Check one login, one book, "حالة الموقع".
 8. A backup from before `npm run add-secret` needs the old `HMAC_SECRET_EXTRA` without the newest secret; then run `npm run add-secret` again with the site stopped.
 9. Tell the teachers and students what is lost.
 

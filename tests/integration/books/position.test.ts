@@ -78,6 +78,7 @@ describe('the last page', () => {
   it('is not used anywhere else in the site', () => {
     const src = join(import.meta.dirname, '../../../src')
     const users = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file !== 'lib/db/queries/database-rules.ts') // Only the names of its constraints
       .filter((file) => /\.tsx?$/.test(file) && !file.startsWith('generated/'))
       .filter((file) => /readingPosition|reading_positions|findPosition|savePosition/.test(readFileSync(join(src, file), 'utf8')))
     expect(users.sort()).toEqual(['lib/books/position.ts', 'lib/db/queries/books.ts'])

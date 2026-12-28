@@ -38,9 +38,9 @@ async function open(studentId: string, examId: string) {
   return { html: renderToStaticMarkup(page), data: JSON.stringify(page) }
 }
 /** An exam with two questions. It started an hour ago and has two hours left */
-async function exam(data: Prisma.ExamUncheckedUpdateInput = {}, id?: string) {
-  const examId = id ?? (await newExam(s.offeringId))
-  await published(s, 2, examId)
+async function exam(data: Prisma.ExamUncheckedUpdateInput = {}, id?: string, of = s) {
+  const examId = id ?? (await newExam(of.offeringId))
+  await published(of, 2, examId)
   await publish(examId, { startsAt: at(-1), endsAt: at(2), ...data })
   return examId
 }
@@ -123,7 +123,7 @@ describe('the exam page', () => {
   it('says when the result comes, and nothing about a makeup exam or a request of another student (7.9)', async () => {
     const x = await school(3)
     const [mine, other, third] = x.students
-    const id = await exam({ startsAt: at(-5), endsAt: at(-2) }, x.midterm)
+    const id = await exam({ startsAt: at(-5), endsAt: at(-2) }, x.midterm, x)
     await submitted(await newAttempt(id, mine, { startedAt: at(-5), endsAt: at(-4) }), at(-4.5))
     const before = await open(mine, id)
     expect(before.html).toContain(resultFrom(at(22)))
