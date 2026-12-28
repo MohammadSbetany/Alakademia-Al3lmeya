@@ -46,6 +46,7 @@ export async function saveSessionSettings(tx: Tx): Promise<void> {
   await tx.$executeRaw`ALTER ROLE CURRENT_USER SET TimeZone FROM CURRENT`
   await tx.$executeRaw`ALTER ROLE CURRENT_USER SET lock_timeout FROM CURRENT`
   await tx.$executeRaw`ALTER ROLE CURRENT_USER SET idle_in_transaction_session_timeout FROM CURRENT`
+  await tx.$executeRaw`ALTER ROLE CURRENT_USER SET statement_timeout FROM CURRENT`
   await tx.$executeRaw`ALTER ROLE CURRENT_USER SET jit FROM CURRENT`
 }
 
@@ -100,7 +101,8 @@ export type DatabaseState = Record<SessionSetting, string> & Omit<RolePower, 'ad
 export async function readDatabaseState(tx: Tx): Promise<DatabaseState> {
   const [{ role, ...settings }] = await tx.$queryRaw<(Record<SessionSetting, string> & { role: string })[]>`
     SELECT current_user::text AS role, current_setting('TimeZone') AS "TimeZone", current_setting('lock_timeout') AS lock_timeout,
-      current_setting('idle_in_transaction_session_timeout') AS idle_in_transaction_session_timeout, current_setting('jit') AS jit`
+      current_setting('idle_in_transaction_session_timeout') AS idle_in_transaction_session_timeout,
+      current_setting('statement_timeout') AS statement_timeout, current_setting('jit') AS jit`
   return { ...settings, ...(await readRolePower(tx, role)) }
 }
 
@@ -287,6 +289,13 @@ export async function readServerState(tx: Tx): Promise<ServerState> {
     SELECT coalesce((SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()), false) AS encrypted,
       current_setting('log_error_verbosity') AS verbosity`
   return row
+}
+
+/** The moments at which these days start in Hebron, by the time zone data of PostgreSQL. The last one is after `days` days */
+export async function readDayStarts(tx: Tx, from: string, days: number): Promise<{ day: string; start: Date }[]> {
+  return tx.$queryRaw<{ day: string; start: Date }[]>`
+    SELECT d.day::text AS day, d.day::timestamp AT TIME ZONE 'Asia/Hebron' AS start
+    FROM (SELECT ${from}::date + n AS day FROM generate_series(0, ${days}::int) n) d ORDER BY d.day`
 }
 
 export async function findLastBackup(tx: Tx): Promise<Date | null> {

@@ -22,7 +22,7 @@ export default async function DecisionsPage({ searchParams }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
+      <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{messages.grades.decisionsTitle}</h1>
         <Decisions {...data} />
       </main>

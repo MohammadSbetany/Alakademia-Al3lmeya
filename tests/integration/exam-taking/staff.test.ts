@@ -78,6 +78,7 @@ describe('the list of an exam (12.1, 12.2)', () => {
     expect(await found({ state: 'RUNNING' })).toEqual([runs, again])
     expect((await list({ state: 'RUNNING' })).totals.SUBMITTED).toBe(1)
     expect(await found({ search: ' بلا' })).toEqual([runs])
+    expect(await found({ search: 'بلآل' })).toEqual([runs])
     expect([await found({ search: '%' }), await found({ search: '_' })]).toEqual([[none], []])
     expect([(await found({ classId: s.classId })).length, await found({ classId: randomUUID() })]).toEqual([5, []])
     expect(await list({ search: 'لا أحد' })).toMatchObject({ items: [], total: 0, page: 1, pages: 1, totals: { TIME: 1 } })

@@ -93,7 +93,7 @@ describe('the settings', () => {
 
 const summary: PublishSummary = {
   name: texts.type.MIDTERM, classes: 'صف ١', start: 'البدء', end: 'الختام', duration: 60, questions: 3, points: '3',
-  intro: 2, startsAt: '2020-01-01T00:00:00.000Z',
+  intro: 2, startsAt: '2020-01-01T00:00:00.000Z', now: '2026-11-10T09:00:00.000Z',
 }
 const none = { publish: false, unpublish: false, cancel: false, restore: false }
 const actionsOf = (allowed: Partial<typeof none>, extra: Partial<PublishSummary> = {}, started = false) =>
@@ -121,6 +121,24 @@ describe('the actions', () => {
     actionsOf({ publish: true }, { startsAt: '2099-01-01T00:00:00.000Z', intro: 0 })
     fireEvent.click(button(texts.action.publish))
     expect(screen.getByRole('dialog').textContent).not.toContain(texts.startsNow)
+  })
+
+  it('knows from the server whether the exam starts at once, also with a wrong clock on the phone', () => {
+    const says = (startsAt: string, phone: string) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(phone) })
+      try {
+        actionsOf({ publish: true }, { startsAt })
+        vi.advanceTimersByTime(60_000) // The page was open for a minute
+        fireEvent.click(button(texts.action.publish))
+        return screen.getByRole('dialog').textContent!.includes(texts.startsNow)
+      } finally {
+        vi.useRealTimers()
+        cleanup()
+      }
+    }
+    for (const phone of ['2026-11-10T06:00:00Z', '2026-11-10T09:00:00Z', '2026-11-10T12:00:00Z']) {
+      expect([says('2026-11-10T09:01:00.000Z', phone), says('2026-11-10T09:02:00.000Z', phone)]).toEqual([true, false])
+    }
   })
 
   it('cancels after the confirmation, and again with the warning (10.8)', async () => {

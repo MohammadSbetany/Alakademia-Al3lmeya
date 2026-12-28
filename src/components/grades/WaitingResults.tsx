@@ -33,7 +33,7 @@ export function WaitingResults({ rows, page, pages }: Props) {
       {rows.length === 0 ? (
         <p className="text-muted">{messages.academics.new.nothingFound}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 lg:grid-cols-2">
           {rows.map((row) => (
             <Result key={`${row.enrollmentId} ${row.examId} ${row.key}`} row={row} onDecided={setSaved} />
           ))}
@@ -75,7 +75,7 @@ function Result({ row, onDecided }: { row: WaitingResult; onDecided: (saved: boo
         <Grade title={texts.newGrade} of={row.result} />
       </dl>
       <div className="-ms-3">
-        <TextLink href={`/admin/grades/enrollments/${row.enrollmentId}`}>{texts.history}</TextLink>
+        <TextLink href={`/admin/grades/enrollments/${row.enrollmentId}`} label={label(texts.history)}>{texts.history}</TextLink>
       </div>
       <ErrorMessage>{change.error?.text}</ErrorMessage>
       <div className="flex flex-col gap-3 sm:flex-row">

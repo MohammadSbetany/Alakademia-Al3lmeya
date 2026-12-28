@@ -201,7 +201,7 @@ export function StartExam({ examId, canStart, waits, intro, replaces, minutes, .
 
       <ErrorMessage>{error}</ErrorMessage>
       {/* Busy for the moment between the start time and the answer of the server */}
-      <Button pending={!canStart} onClick={next}>{showIntro && intro.length > 0 ? i.continue : t.start}</Button>
+      <Button pending={!canStart} onClick={next} className="sm:self-start">{showIntro && intro.length > 0 ? i.continue : t.start}</Button>
       <ConfirmDialog
         open={asking}
         title={t.confirmStart}

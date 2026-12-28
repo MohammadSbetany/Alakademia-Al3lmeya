@@ -53,6 +53,18 @@ export async function writeDownRelease(tx: Tx, examId: string, now: Date): Promi
     WHERE e.id = ${examId}::uuid AND e.released_at IS NULL AND ${conditions(now)}`
 }
 
+/**
+ * When students will see the results if nothing changes, for an exam that is not released yet. Null: it is released, or
+ * it is a draft, cancelled or waits for a decision, so it is not released by itself
+ */
+export async function nextRelease(tx: Tx, examId: string): Promise<Date | null> {
+  const rows = await tx.$queryRaw<{ at: Date }[]>`
+    SELECT ${moment} AS at FROM exams e
+    WHERE e.id = ${examId}::uuid AND e.released_at IS NULL AND e.published_at IS NOT NULL AND e.cancelled_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM makeup_requests r WHERE r.exam_id = e.id AND r.decision IS NULL)`
+  return rows[0]?.at ?? null
+}
+
 /** 9.9 in SQL, for the filters of lists. examState() in lib/exams gives the same answer for one exam */
 export const stateOf = (now: Date) => Prisma.sql`(CASE
   WHEN e.cancelled_at IS NOT NULL THEN 'CANCELLED'

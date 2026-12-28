@@ -2,12 +2,15 @@
 
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { recordYearResultAction, withdrawYearResultAction } from '@/app/actions/class-students'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Pagination } from '@/components/ui/Pagination'
+import { RadioGroup } from '@/components/ui/RadioGroup'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextLink } from '@/components/ui/TextLink'
+import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import type { ResultRow } from '@/lib/academics'
 import { fillText, messages } from '@/lib/i18n'
 import { dayText } from './DateRange'
@@ -54,6 +57,9 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
     }
   )
 
+  const [tries, setTries] = useState(0)
+  const form = useFocusMistake(tries)
+
   const isChosen = (row: ResultRow) => chosen.some((c) => c.id === row.membershipId)
   function choose(next: (now: Chosen[]) => Chosen[]) {
     setChosen(next)
@@ -66,6 +72,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
     event.preventDefault()
     const wrong = { students: chosen.length === 0, result: !result }
     setMissing(wrong)
+    setTries(tries + 1)
     if (wrong.students || !result) return
     change.submit({ memberships: chosen, result })
   }
@@ -74,7 +81,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
 
   return (
     <>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-4">
         <div>
           <Button
             variant="secondary"
@@ -89,7 +96,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
             {texts.pages.selectPage}
           </Button>
         </div>
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 lg:grid-cols-2">
           {rows.map((row) => (
             <li key={row.membershipId} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
               <label className="flex min-h-11 cursor-pointer items-center gap-3">
@@ -125,7 +132,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
               {below?.[row.membershipId]}
               {row.record && <Recorded row={row} record={row.record} onChange={() => choose(() => [])} />}
               <div className="-ms-3">
-                <TextLink href={`/admin/students/${row.studentId}`}>{texts.pages.record}</TextLink>
+                <TextLink href={`/admin/students/${row.studentId}`} label={`${texts.pages.record}: ${row.name}`}>{texts.pages.record}</TextLink>
               </div>
             </li>
           ))}
@@ -133,37 +140,35 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
         <Pagination page={page} pages={pages} href={(number) => `/admin/classes/${classId}/results?page=${number}`} />
 
         <p>{fillText(texts.new.selected, { count: chosen.length })}</p>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="font-bold">{texts.pages.yearResult}</legend>
-          {(['PASSED', 'STAYED'] as const).map((value) => (
-            <label
-              key={value}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-field-border bg-surface px-3 has-checked:border-primary has-checked:bg-tint"
-            >
-              <input
-                type="radio"
-                name="result"
-                className="size-5 shrink-0 accent-primary"
-                checked={result === value}
-                onChange={() => {
-                  setResult(value)
-                  setMissing({})
-                  setSaved(false)
-                  change.back()
-                }}
-              />
-              {texts.result[value]}
-            </label>
-          ))}
-          <ErrorMessage>{missing.result ? texts.pages.resultRequired : undefined}</ErrorMessage>
-        </fieldset>
+        <div className="max-w-xl">
+          <RadioGroup legend={texts.pages.yearResult} error={missing.result ? texts.pages.resultRequired : undefined}>
+            {(['PASSED', 'STAYED'] as const).map((value) => (
+              <label
+                key={value}
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-field-border bg-surface px-3 has-checked:border-primary has-checked:bg-tint"
+              >
+                <input
+                  type="radio"
+                  name="result"
+                  className="size-5 shrink-0 accent-primary"
+                  checked={result === value}
+                  onChange={() => {
+                    setResult(value)
+                    setMissing({})
+                    setSaved(false)
+                    change.back()
+                  }}
+                />
+                {texts.result[value]}
+              </label>
+            ))}
+          </RadioGroup>
+        </div>
         <ErrorMessage>{missing.students ? texts.pages.studentsRequired : change.error?.text}</ErrorMessage>
-        {saved && (
-          <p role="status" className="font-bold text-primary">
-            {texts.new.saved}
-          </p>
-        )}
-        <Button type="submit" pending={change.pending}>
+        <p role="status" className="font-bold text-primary empty:-mb-4">
+          {saved && texts.new.saved}
+        </p>
+        <Button type="submit" pending={change.pending} className="sm:self-start">
           {texts.new.recordResult}
         </Button>
       </form>
@@ -199,6 +204,7 @@ function Recorded({ row, record: { result, by, day }, onChange }: RecordedProps)
     () => {
       close()
       onChange()
+      announceSaved()
     }
   )
 
@@ -224,6 +230,7 @@ function Recorded({ row, record: { result, by, day }, onChange }: RecordedProps)
         open={asked && withdraw.groups.length === 0}
         title={texts.action.withdrawResult}
         description={`${row.name}: ${texts.pages.withdrawResultText}`}
+        confirmLabel={texts.action.withdrawResult}
         pending={withdraw.pending}
         error={withdraw.error?.text}
         onConfirm={() => withdraw.submit({ membershipId: row.membershipId })}

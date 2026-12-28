@@ -480,7 +480,7 @@ export const isBlank = (text: string): boolean => text.replace(invisible, '').tr
 /** For 3.7: only extra spaces and invisible characters do not count */
 const exact = (text: string): string => text.replace(invisible, '').replace(/\s+/gu, ' ').trim()
 
-/** For the search and 3.8. NFKC also turns letters that were copied from a PDF into normal ones, and U+0627 U+0654 into one sign */
+/** Only for 3.8: the saved keys were made with it, so it stays as it is. NFKC also turns letters that were copied from a PDF into normal ones, and U+0627 U+0654 into one sign */
 export const looseText = (text: string): string =>
   text.normalize('NFKC').replace(invisible, '').replace(marks, '')
     .replace(/[أإآٱ]/g, 'ا')
@@ -498,13 +498,13 @@ export function questionKeys({ text, options }: QuestionTexts): QuestionKeys {
   return {
     exactKey: hash(JSON.stringify([exact(text), ...options.map(exact).sort()])),
     similarKey: hash(looseText(text).replaceAll(' ', '')),
-    searchText: [text, ...options].map(looseText).join('\n'),
+    searchText: [text, ...options].map(foldText).join('\n'),
   }
 }
 
 /** Every word must be found somewhere. Empty: no search */
 export const searchWords = (query: string): string[] =>
-  [...new Set(looseText(query).split(' ').filter(Boolean))].slice(0, 10)
+  [...new Set(foldText(query).split(' ').filter(Boolean))].slice(0, 10)
 
 /** 3.4 and 3.3: options that look the same. Tashkeel makes a difference */
 export const hasEqualOptions = (options: readonly string[]): boolean => new Set(options.map(exact)).size < options.length
@@ -522,6 +522,8 @@ export const MAX_OPTION = 500
 - Changing this function later needs a script that calculates the columns of `questions` again. Versions never change, so the script must allow it for this one update.
 
 ### 3.3 Search
+
+`foldText()` in `src/lib/arabic` is the one rule for every search in the site. It joins more letters than `looseText`: also ى and ي, ة and ه, ؤ and و, ئ and ي. The migration `arabic_search` changed the saved `search_text`.
 
 Each word of the search must be a part of `search_text`, in any order: `strpos(q.search_text, $word) > 0`, at most 10 words. No `LIKE`, so `%` and `_` are normal characters. Filters are conditions of the same query, and `count(*) OVER ()` gives the total.
 
@@ -737,7 +739,7 @@ function readClock(c: Change) {
 | 1,200 mixed changes, starts, saves, requests and practice exams by 30 people | No deadlock, nobody gets `auth.busy`, no published exam without a question |
 | Cancelling and publishing | The exam is always cancelled |
 | New questions before the exam and a start | The student answered the old ones, which stay, or gets `academics.staleData` |
-| A date is changed in the same millisecond in which the exam is released | The change that has the lock first decides. A student who loaded the page in this moment may have seen the result once |
+| The exam is released while a change of it is running | `lockExam` remembers the moment of the release, and `runChange` reads the clock again at the end of the work. When the moment has come, everything is undone and the work runs again: now it is a change after the release, with W30, or the request is too late. Only the commit itself, some milliseconds, is left: a student who loaded the page in this moment may have seen the result once |
 
 ### 6.3 The same request twice, and old pages
 
@@ -1205,7 +1207,7 @@ export const examsMessages = {
     inExam: 'موجود في الامتحان', changedInBank: 'تغيّر هذا السؤال في البنك',
     alsoInBank: 'صحّح السؤال في بنك الأسئلة أيضًا',
     shuffleQuestions: 'خلط ترتيب الأسئلة', shuffleOptions: 'خلط ترتيب الخيارات',
-    releaseAt: 'تظهر النتائج للطلاب في {date}، {time}',
+    releaseAt: 'تظهر النتائج للطلاب في {date} في {time}',
     releaseWaits: 'النتائج متوقفة حتى يُبت في طلبات التعويض. عددها: {count}',
     followUp: 'تحتاج إلى متابعة', empty: 'لا توجد امتحانات',
     action: {

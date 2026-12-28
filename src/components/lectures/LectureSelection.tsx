@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { closeLecturesAction, updateLecturesAction } from '@/app/actions/lectures'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Input } from '@/components/ui/Input'
@@ -17,9 +18,9 @@ const confirm = texts.new.confirm
 type Asked = 'TIMES' | 'CANCELLED' | 'MISTAKE'
 type Times = { start: string; end: string }
 const DIALOGS = {
-  TIMES: { title: texts.new.changeTimes, text: '' },
-  CANCELLED: confirm.cancelSeveral,
-  MISTAKE: confirm.mistakeSeveral,
+  TIMES: { title: texts.new.changeTimes, text: '', label: texts.new.changeTimes },
+  CANCELLED: { ...confirm.cancelSeveral, label: texts.action.cancel },
+  MISTAKE: { ...confirm.mistakeSeveral, label: texts.action.mistake },
 }
 
 /**
@@ -37,6 +38,7 @@ export function LectureSelection({ lectures }: { lectures: AdminListItem[] }) {
   const done = () => {
     setAsked(null)
     setChosen(new Set())
+    announceSaved()
   }
   const moving = useChange<Times, null>((input) => updateLecturesAction({ lectures: shown(), ...input }), done)
   const closing = useChange<{ status: 'CANCELLED' | 'MISTAKE' }, null>(
@@ -83,6 +85,7 @@ export function LectureSelection({ lectures }: { lectures: AdminListItem[] }) {
             <li key={lecture.id}>
               <AdminLectureCard
                 lecture={lecture}
+                level="h2"
                 leading={
                   <label className="-ms-2 -mt-2 flex size-11 shrink-0 cursor-pointer items-center justify-center">
                     <input
@@ -126,6 +129,7 @@ export function LectureSelection({ lectures }: { lectures: AdminListItem[] }) {
           open={refused.size === 0 && change.groups.length === 0}
           title={DIALOGS[asked].title}
           description={DIALOGS[asked].text || fillText(texts.new.selected, { count: selected.length })}
+          confirmLabel={DIALOGS[asked].label}
           danger={asked !== 'TIMES'}
           pending={change.pending}
           error={change.error && !change.error.field ? change.error.text : undefined}

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { removeClassSubjectAction } from '@/app/actions/classes'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -17,7 +18,10 @@ const SEMESTERS = ['FIRST', 'SECOND'] as const
 /** The subjects of a class by semester, with their teachers */
 export function ClassSubjects({ classId, subjects }: { classId: string; subjects: ClassSubjectRow[] }) {
   const [removing, setRemoving] = useState<ClassSubjectRow | null>(null)
-  const change = useChange<{ classSubjectId: string }, null>(removeClassSubjectAction, () => setRemoving(null))
+  const change = useChange<{ classSubjectId: string }, null>(removeClassSubjectAction, () => {
+    setRemoving(null)
+    announceSaved()
+  })
 
   function close() {
     change.back()
@@ -38,7 +42,7 @@ export function ClassSubjects({ classId, subjects }: { classId: string; subjects
                   <span className="font-bold">{row.subject}</span>
                   <TeacherNames teachers={row.teachers} />
                   <div className="mt-auto flex flex-wrap gap-2">
-                    <ButtonLink href={`/admin/offerings/${row.offeringId}`} variant="secondary">
+                    <ButtonLink href={`/admin/offerings/${row.offeringId}`} variant="secondary" label={`${texts.pages.offeringPage}: ${row.subject}`}>
                       {texts.pages.offeringPage}
                     </ButtonLink>
                     <Button

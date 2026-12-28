@@ -9,7 +9,7 @@ export const statusText = (status: Status) => messages.lectures.status[status ??
 export function AttendanceList({ rows }: { rows: ListRow[] }) {
   if (rows.length === 0) return <p className="text-muted">{messages.lectures.noStudents}</p>
   return (
-    <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+    <ul className="divide-y divide-line rounded-xl border border-line bg-surface list-columns">
       {rows.map((row, index) => (
         // A key is sent to the browser, and nobody needs the IDs of the students here (11.10)
         <li key={index} className="px-3 py-2">

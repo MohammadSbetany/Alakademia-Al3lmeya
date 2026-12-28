@@ -9,7 +9,7 @@ import { db } from '@/lib/db'
 import { createLocalStorage } from '@/lib/storage/local'
 import { member, user, year } from '../academics/world'
 import { root, startBuiltServer } from '../setup/built-server'
-import { booksUnchanged, newBook, newFile, newUpload, readyUpload, teach, versionOf } from './world'
+import { booksUnchanged, newBook, newFile, newUpload, readyUpload, storeOriginal, teach, versionOf } from './world'
 
 // Every page, route and action of the books against every kind of visitor, through the real answers of the built site.
 // A new one without a row makes the first test fail.
@@ -131,6 +131,7 @@ async function prepare(): Promise<Book> {
   await teach(teacherId, book.offeringId)
   for (const id of studentIds) await member(id, book.group, book.group.all, '2030-09-01', { kind: 'SUBJECT_ONLY' })
   const { id: oldFileId } = await newFile(book.id, { originalName: SECRET_NAME })
+  await storeOriginal(oldFileId)
   const { id: uploadId } = await readyUpload(book.subjectId, { originalName: SECRET_NAME })
   const storage = createLocalStorage(process.env.STORAGE_LOCAL_DIR!)
   for (const id of [book.fileId, uploadId]) {

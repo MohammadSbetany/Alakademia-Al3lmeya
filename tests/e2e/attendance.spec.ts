@@ -118,6 +118,20 @@ test('the bar stays on the screen at every scroll position and hides no student'
   await check()
 })
 
+test('the bar is above the links before scrolling, also below a very long title', async ({ page }, testInfo) => {
+  const course = await insertCourse(testInfo, 10, 13, { students: 14 })
+  await db.subject.update({ where: { id: course.subject }, data: { name: `${'مادة طويلة الاسم '.repeat(6)}${course.subject.slice(0, 8)}` } })
+  await logIn(page, ADMIN)
+  await page.goto(`/admin/lectures/${await course.lecture()}`)
+  await ready(saveButton(page))
+  const below = await page.evaluate(() => {
+    const nav = document.querySelector<HTMLElement>('[data-bottom-nav]')!
+    const end = getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().top : window.innerHeight
+    return document.querySelector('[data-save-bar]')!.getBoundingClientRect().bottom - end
+  })
+  expect(below).toBeLessThanOrEqual(1)
+})
+
 test('with the keyboard the focus never goes behind the bar', async ({ page }, testInfo) => {
   const { names } = await open(page, testInfo, 3, { students: 14 })
   const walk = async () => {

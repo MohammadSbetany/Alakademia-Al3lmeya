@@ -47,6 +47,12 @@ describe('the student search', () => {
     expect((await found(search)).map((s) => s.name)).toEqual(['سمير التميمي'])
   })
 
+  it('finds a name without hamza, and the lists stay in Arabic order', async () => {
+    for (const name of ['احمد همزة ب', 'أحمد همزة أ', 'بلال همزة']) await student(name, '0590000000')
+    expect((await found('احمد همزه')).map((s) => s.name)).toEqual(['أحمد همزة أ', 'احمد همزة ب'])
+    expect((await found('همزة')).map((s) => s.name)).toEqual(['أحمد همزة أ', 'احمد همزة ب', 'بلال همزة'])
+  })
+
   it('lists the active students without a search, and every one by name', async () => {
     const names = (await found('')).map((s) => s.name)
     expect(names).toContain('سمير التميمي')

@@ -41,7 +41,7 @@ const wait = { timeout: 15_000 }
 const actionsOf = (s: School, kind: 'unpublish' | 'restore' | 'cancel') => render(
   <ExamActions
     examId={s.midterm} started={false} allowed={{ publish: false, unpublish: false, cancel: false, restore: false, [kind]: true }}
-    summary={{ name: '', classes: '', start: '', end: '', duration: 60, questions: 1, points: '1', intro: 0, startsAt: null }}
+    summary={{ name: '', classes: '', start: '', end: '', duration: 60, questions: 1, points: '1', intro: 0, startsAt: null, now: '' }}
   />
 )
 
@@ -62,7 +62,7 @@ it('back to a draft, cancel and restore: the warnings of the grades, and then it
   cleanup()
   actionsOf(s, 'restore')
   fireEvent.click(button(action.undo))
-  fireEvent.click(inDialog(action.undo))
+  fireEvent.click(inDialog(messages.examsNew.confirm.restoreTitle))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), wait)
   expect(await exam(s.midterm)).toMatchObject({ cancelledAt: null, publishedAt: null })
 

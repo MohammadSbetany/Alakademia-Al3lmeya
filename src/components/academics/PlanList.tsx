@@ -7,7 +7,7 @@ const texts = messages.academics
 export function PlanList({ title, subjects, note }: { title: string; subjects: PlanSubject[]; note?: string }) {
   return (
     <div>
-      <h3 className="font-bold">{title}</h3>
+      <h2 className="font-bold">{title}</h2>
       {subjects.length === 0 ? (
         <p className="text-sm text-muted">{texts.pages.nothing}</p>
       ) : (

@@ -1,5 +1,6 @@
 import type { Prisma } from '@/generated/prisma/client'
 import type { Semester } from '@/generated/prisma/enums'
+import { compareArabic } from '@/lib/arabic'
 import { fromColumn, hebronDay } from '@/lib/academics/calendar'
 import { isId } from '@/lib/academics/input'
 import { yearName } from '@/lib/academics/rules'
@@ -470,7 +471,7 @@ export async function waitingResultsPage(tx: Tx, page: number, now: Date) {
       inUse: inUse && shown(inUse), result: shown(result), key: resultKey(result),
     }
   })
-  rows.sort((a, b) => collator.compare(a.name, b.name) || collator.compare(a.subject, b.subject) || a.enrollmentId.localeCompare(b.enrollmentId))
+  rows.sort((a, b) => compareArabic(a.name, b.name) || compareArabic(a.subject, b.subject) || a.enrollmentId.localeCompare(b.enrollmentId))
   return pageOf(page, rows.length, async (skip, take) => rows.slice(skip, skip + take))
 }
 
@@ -493,7 +494,6 @@ export async function decisionsPage(tx: Tx, page: number, now: Date) {
   )
 }
 
-const collator = new Intl.Collator('ar')
 async function peopleOf(tx: Tx, ids: string[]) {
   const rows = await tx.user.findMany({ where: { id: { in: ids } }, select: { id: true, fullName: true, deactivatedAt: true } })
   return new Map(rows.map((row) => [row.id, row]))
@@ -533,7 +533,7 @@ export async function resultGrades(
     const isMain = m.kind === 'MAIN'
     const subjects = own
       .filter((f) => !f.endedOn && !f.mistake && (isMain ? f.offering.yearId === m.class.year.id : f.membershipId === m.id))
-      .sort((a, b) => a.offering.semester.localeCompare(b.offering.semester) || collator.compare(a.offering.subject, b.offering.subject))
+      .sort((a, b) => a.offering.semester.localeCompare(b.offering.semester) || compareArabic(a.offering.subject, b.offering.subject))
     const failedBefore = isMain
       ? failedSubjects(s, own, hebronDay(now)).filter(({ fact }) => fact.offering.yearId !== m.class.year.id).map(({ fact }) => fact)
       : []

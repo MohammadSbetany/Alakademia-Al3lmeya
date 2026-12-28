@@ -21,7 +21,7 @@ export function Decisions({ rows, page, pages }: Props) {
       {rows.length === 0 ? (
         <p className="text-muted">{messages.academics.new.nothingFound}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 lg:grid-cols-2">
           {rows.map((row) => (
             <li key={row.studentId} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
               <div>
@@ -56,8 +56,8 @@ export function Decisions({ rows, page, pages }: Props) {
                 </div>
               )}
               <div className="-ms-3 flex flex-wrap">
-                <TextLink href={`/admin/classes/${row.classId}/results`}>{texts.recordResult}</TextLink>
-                <TextLink href={`/admin/students/${row.studentId}`}>{messages.academics.pages.record}</TextLink>
+                <TextLink href={`/admin/classes/${row.classId}/results`} label={`${texts.recordResult}: ${row.name}`}>{texts.recordResult}</TextLink>
+                <TextLink href={`/admin/students/${row.studentId}`} label={`${messages.academics.pages.record}: ${row.name}`}>{messages.academics.pages.record}</TextLink>
               </div>
             </li>
           ))}

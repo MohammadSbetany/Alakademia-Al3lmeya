@@ -95,6 +95,7 @@ describe('a page of the bank', () => {
     ['no filter', {}, 3],
     ['words without tashkeel, in any order', { search: 'الصلاة  النية' }, 1],
     ['another hamza, tatweel and digits, in an option', { search: 'الاول 2 مــكروه' }, 1],
+    ['ه in place of ة', { search: 'الصلاه النيه' }, 1],
     ['a part of a word', { search: 'صلا' }, 1],
     ['one word that is missing', { search: 'الصلاة وضوء' }, 0],
     ['signs that LIKE would understand', { search: '%' }, 1],

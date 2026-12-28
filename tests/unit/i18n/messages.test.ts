@@ -29,6 +29,19 @@ describe('error messages', () => {
   })
 })
 
+it('writes a date with its time in one form', () => {
+  const found: string[] = []
+  const walk = (value: unknown, path: string) => {
+    if (typeof value === 'string') return void (/\{date\}.*\{time\}/.test(value) && !value.includes(messages.dates.dateTime) && found.push(path))
+    for (const [key, part] of Object.entries(value as object)) walk(part, path ? `${path}.${key}` : key)
+  }
+  walk(messages, '')
+  // Here {time} is the start and the end of a lecture
+  expect(found).toEqual([
+    'warning.W20', 'warning.W21', 'warning.W22', 'warning.W23', 'lectures.new.warningDate', 'lectures.new.warningSubjectDate',
+  ])
+})
+
 describe('the texts of foundation-auth', () => {
   it('has every quoted text, exactly', () => {
     const requirements = readFileSync(join(root, '.kiro/specs/foundation-auth/requirements.md'), 'utf8')
@@ -363,8 +376,11 @@ describe('Arabic text', () => {
 
   it('is only in the messages file', () => {
     expect(files.length).toBeGreaterThan(5)
-    // The second one has letters and words that it looks for in a Word file. It shows nothing
-    expect(withArabic.sort()).toEqual(['src/lib/i18n/messages/ar.ts', 'src/lib/question-import/parse-questions.ts'])
+    // The first one has the letters that a search treats as the same. The last one has letters and words that it looks for
+    // in a Word file. Both show nothing
+    expect(withArabic.sort()).toEqual([
+      'src/lib/arabic/search.ts', 'src/lib/i18n/messages/ar.ts', 'src/lib/question-import/parse-questions.ts',
+    ])
   })
 })
 

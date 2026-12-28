@@ -25,21 +25,23 @@ export function SubmitDialog({ open, pager: { missing, go }, sending, failed, on
 
   return (
     <ConfirmDialog
-      open={open} title={t.submit} description={t.confirmSubmit} confirmLabel={t.submit}
+      open={open} title={t.submit} confirmLabel={t.submit}
+      // Both are read when the dialog opens, because the focus starts below them
+      description={missing.length === 0 ? t.confirmSubmit : (
+        <div className="flex flex-col gap-4">
+          <p>{t.confirmSubmit}</p>
+          <p className="font-bold">{fillText(t.missing, { count: missing.length })}</p>
+        </div>
+      )}
       pending={sending} error={failed && !sending ? t.submitFailed : undefined} onConfirm={onSubmit} onClose={onClose}
     >
-      {missing.length > 0 && (
-        <div>
-          <p className="font-bold">{fillText(t.missing, { count: missing.length })}</p>
-          {!sending && (
-            <button
-              type="button" onClick={openFirst}
-              className="min-h-11 cursor-pointer text-start font-bold text-primary underline underline-offset-4 hover:text-primary-strong"
-            >
-              {messages.examTakingNew.firstMissing}
-            </button>
-          )}
-        </div>
+      {missing.length > 0 && !sending && (
+        <button
+          type="button" onClick={openFirst}
+          className="-mt-4 min-h-11 cursor-pointer self-start text-start font-bold text-primary underline underline-offset-4 hover:text-primary-strong"
+        >
+          {messages.examTakingNew.firstMissing}
+        </button>
       )}
     </ConfirmDialog>
   )

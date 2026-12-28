@@ -102,7 +102,7 @@ export function WeeklyPreview({ offeringId, subjectId, from, to, times, preview 
             </Button>
           </div>
         </fieldset>
-        <Button type="submit" variant={preview && !changed ? 'secondary' : 'primary'}>{texts.new.preview}</Button>
+        <Button type="submit" variant={preview && !changed ? 'secondary' : 'primary'} className="sm:self-start">{texts.new.preview}</Button>
       </form>
 
       {preview && !changed && ('error' in preview ? (
@@ -179,6 +179,7 @@ function Lectures({ offeringId, preview, done }: { offeringId: string; preview: 
       <ErrorMessage>{change.error?.text}</ErrorMessage>
       <Button
         pending={change.pending || saved}
+        className="sm:self-start"
         onClick={() => change.submit({ lectures: ticked.map(({ day, start, end }) => ({ day, start, end })) })}
       >
         {texts.new.create}

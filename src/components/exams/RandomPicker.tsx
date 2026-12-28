@@ -6,6 +6,7 @@ import { addQuestionsAction } from '@/app/actions/exam-questions'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
 import { QuestionCard } from '@/components/question-bank/QuestionCard'
+import { announce } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
@@ -25,7 +26,10 @@ export function RandomPicker({ examId }: { examId: string }) {
   const [added, setAdded] = useState<number | null>(null)
   const pick = useChange<Wanted, { rows: BankRow[] }>(
     ({ easy, medium, hard, includeUsed }) => randomQuestionsAction({ examId, easy, medium, hard, includeUsed }),
-    (data) => setRows(data.rows)
+    (data) => {
+      setRows(data.rows)
+      announce(fillText(messages.pagination.found, { count: data.rows.length }))
+    }
   )
   const add = useChange<{ questionIds: string[] }, { added: number }>(
     ({ questionIds, confirmed }) => addQuestionsAction({ examId, questionIds, confirmed }),
