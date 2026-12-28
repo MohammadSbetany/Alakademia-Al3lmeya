@@ -1194,7 +1194,7 @@ export const examsMessages = {
     tooManyQuestions: 'الحد الأقصى 200 سؤال في الامتحان',
     notEnough: 'لا توجد أسئلة كافية. المتاح: سهل {easy}، متوسط {medium}، صعب {hard}',
     countRequired: 'أدخل عدد الأسئلة',
-    endBeforeStart: 'تاريخ النهاية يجب أن يكون بعد تاريخ البداية',
+    endBeforeStart: 'نهاية الامتحان يجب أن تكون بعد بدايته',
     endPassed: 'موعد نهاية الامتحان مضى',
     durationInvalid: 'المدة يجب أن تكون بين 1 و600 دقيقة',
     durationTooLong: 'مدة الامتحان أطول من الفترة بين بدايته ونهايته',

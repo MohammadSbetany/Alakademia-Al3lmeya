@@ -260,7 +260,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تاريخ الاستيراد | Column: import date |  |
 | المدير | Column: the admin who imported |  |
 | عدد الأسئلة | Column: number of questions |  |
-| ستُضاف الأسئلة المختارة إلى بنك الأسئلة لمادة {subject}. عددها: {count} | Confirm text before importing |  |
+| ستُضاف الأسئلة المختارة إلى بنك الأسئلة لمادة {subject}. عددها: {count}. | Confirm text before importing |  |
 | ستُخفى كل أسئلة هذا الملف في البنك. تبقى في الامتحانات التي تحتوي عليها. | Confirm text before hiding all questions of a file |  |
 
 ### Grades: release and decisions
@@ -372,7 +372,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تغيير الموعد | Button: change the time |  |
 | طلبات الامتحان التعويضي | Title: makeup requests |  |
 | طلبات تنتظر القرار: {count} | Dashboard: requests that wait |  |
-| أُرسل في {date} | When the request was sent |  |
+| أُرسل بتاريخ {date} | When the request was sent |  |
 | لم يبدأ الطالب الامتحان | The student did not start the exam |  |
 | قبول الطلب | Button: accept the request |  |
 | رفض الطلب | Button: reject the request |  |
@@ -437,7 +437,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الوقت المتبقي | Label of the timer |  |
 | دقيقة واحدة، دقيقتان، 5 دقائق، 60 دقيقة | Length in minutes |  |
 | النقاط: {points} | Points of a question |  |
-| اذهب إلى أول سؤال بلا إجابة | Button: go to the first question without an answer |  |
+| الانتقال إلى أول سؤال بلا إجابة | Button: go to the first question without an answer |  |
 | انقطع الاتصال. كل إجاباتك محفوظة في الموقع، ويمكنك المتابعة. | Connection lost, all answers are saved |  |
 | إجابات لم تُحفظ في الموقع بعد. تبقى على هذا الجهاز وتُرسل بعد تسجيل الدخول ومتابعة الامتحان. عددها: {count} | Answers that wait for a new login |  |
 | إجابات لا نعرف بعد هل وصلت قبل نهاية الوقت. أبقِ هذه الصفحة مفتوحة حتى يعود الاتصال. عددها: {count} | Answers that may not have arrived in time |  |
@@ -609,6 +609,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | التراجع عن إلغاء الامتحان | Title: undo the cancelling (admin) |  |
 | سيعود الامتحان مسودة، ولن يراه الطلاب حتى تنشره. | The exam comes back as a draft (admin) |  |
 | بدأ طلاب هذا الامتحان، لذلك سيعود منشورًا وسيراه الطلاب فورًا. | The exam comes back published (admin) |  |
+| نهاية الامتحان يجب أن تكون بعد بدايته | Error: the end of an exam is not after its start |  |
 
 ### Exams: questions (admin and teacher)
 
@@ -697,9 +698,9 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 
 | Text | Where it appears | Correction |
 |---|---|---|
-| محاولات الطالب | Title: attempts of a student |  |
+| محاولات الطالب | Title: attempts of a student (also a heading in the academic record) |  |
 | يستمر وقت المحاولة، وتُحتسب الإجابات المحفوظة. لا يستطيع الطالب المتابعة إلا إذا أُعيد تفعيل حسابه قبل نهاية الوقت. | Beside a student who is taking the exam and whose account is not active (admin only) |  |
-| محاولة بدأت في {date} | Attempt that started at a date |  |
+| محاولة بدأت بتاريخ {date} | Attempt that started at a date |  |
 | بدأ في | Label: started at |  |
 | انتهى في | Label: ended at |  |
 | عدد الإجابات المحفوظة | Label: number of saved answers |  |
