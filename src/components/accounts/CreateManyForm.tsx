@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, useTransition } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, useTransition } from 'react'
 import { createManyAccounts } from '@/app/actions/account-management'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
@@ -53,7 +53,8 @@ export function CreateManyForm() {
   useEffect(() => {
     box.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }, [mistakes])
-  useEffect(() => {
+  // In the same moment as the change: otherwise the focus is first at the place of the dialog or button that is gone
+  useLayoutEffect(() => {
     if (done === null) result.current?.focus()
     else message.current?.focus()
   }, [preview, done])
