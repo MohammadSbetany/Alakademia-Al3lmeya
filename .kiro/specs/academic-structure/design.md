@@ -1401,8 +1401,10 @@ Reused: `Button`, `Input`, `ErrorMessage`, `ConfirmDialog`, `Navigation`.
 | `EndDialog` | مغادرة or إزالة with reason and date |
 | `StudentPicker` | Search and select students |
 | `Pagination`, `Select`, `StatusBadge` | New shared parts in `components/ui/`. The badge always has text (17.5) |
+| `EmptyNote` | (Added 2026-12-28.) The one form of an empty list, in `components/ui/`, for every list of the site (18.10): the text, a hint that says why it is empty or what fills it, and a link only for the person who can do that step. After a search or a filter only the text |
+| `FirstStep` | (Added 2026-12-28.) On the admin dashboard while the academy is new (18.10): `findSetupStep()` in `queries/academic-lists.ts` gives the first of year, subjects, class, teachers and students that does not exist yet, and the card links to it. Null when all exist: then nothing is shown |
 
-`ConfirmDialog` needs one change: an optional `children` between the description and the error.
+`ConfirmDialog` needs one change: an optional `children` between the description and the error. Since 2026-12-28 it also requires `confirmLabel`, the words of the action: "متابعة" in `WarningDialog`, and the name of the action in every other dialog (`foundation-auth` design, "Shared UI Parts").
 
 ```typescript
 'use client'
