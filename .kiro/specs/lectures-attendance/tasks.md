@@ -372,6 +372,15 @@ This plan builds `lectures-attendance` (spec 5) from [requirements.md](requireme
   - Tests: `npm run check` passes without the folder; no file mentions it any more, except this plan
   - _Requirements: none, cleaning up_
 
+## Later work (2026-12-28)
+
+Work after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own.
+
+- [x] `lane/brief-check`: a student who left the class after the semester sees no later lectures. _Requirements: 5.3, 10.6_
+- [x] `lane/time-edges`: attendance that waited for another change is saved with the time after the wait (`readClock()`). _Requirements: 6.5; design §3 ("Server time"); `academic-structure` design §6.1, rule 6_
+- [x] `lane/big-data`: the missing attendance with four years of data: `maybeIncomplete()` and the index `attendance_recorded`. _Design: §2.2, §4.3_
+- [x] `lane/look`, `lane/small-ux`, `lane/a11y`: the attendance bar above the links, the filters at 200% text, own names for links with the same words. _`foundation-auth` design, "Shared UI Parts"_
+
 ## Requirements Coverage
 
 Each entry shows a criterion and the tasks that build or test it. Task 40 checks all of them again and is not counted here. The table was written by a script from the tasks above.

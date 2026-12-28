@@ -55,6 +55,6 @@ tests/
 
 Keep dependencies minimal and audited. Prefer standard library or built-in Next.js features over third-party packages.
 
-For Arabic date/time formatting, use `Intl.DateTimeFormat` with `ar-PS` locale (Palestine) for Hebron timezone.
+For Arabic dates and times, use the functions of `src/lib/i18n/format.ts` (Hebron time, the Arabic words from `ar.ts`). Never show a text of `Intl.DateTimeFormat` on a page: each browser has its own Arabic words, so the page would differ from the one of the server.
 
 Before using a library feature you are not sure about, read its docs for the installed version: `node_modules/next/dist/docs/` for Next.js, or the Context7 MCP server for other libraries. Ask Context7 only about public libraries, never with project code, names or data.

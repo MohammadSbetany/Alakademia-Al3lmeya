@@ -1,4 +1,4 @@
-import { Prisma } from '@/generated/prisma/client'
+import { Prisma, type PrismaClient } from '@/generated/prisma/client'
 import type { AttendanceStatus, Semester } from '@/generated/prisma/enums'
 import type { Day, Now, Slot } from '@/lib/academics/calendar'
 import { existingLectures, withAttendanceList, withOpenLists } from './attendance-list'
@@ -382,13 +382,13 @@ export const findLectureOffering = (tx: Tx, id: string) =>
     },
   })
 
-/** What the filters of the admin list offer */
-export const findFilterChoices = (tx: Tx) =>
+/** What the filters of the admin list offer. Three queries at once, so never in a transaction: it has only one connection */
+export const findFilterChoices = (db: PrismaClient) =>
   Promise.all([
-    tx.class.findMany({
+    db.class.findMany({
       select: { id: true, name: true, academicYear: { select: { startDate: true, endDate: true } } },
       orderBy: [{ academicYear: { startDate: 'desc' } }, { name: 'asc' }],
     }),
-    tx.subject.findMany({ select: { id: true, name: true }, orderBy: { name: 'asc' } }),
-    tx.user.findMany({ where: { role: 'TEACHER' }, select: { id: true, fullName: true }, orderBy: { fullName: 'asc' } }),
+    db.subject.findMany({ select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+    db.user.findMany({ where: { role: 'TEACHER' }, select: { id: true, fullName: true }, orderBy: { fullName: 'asc' } }),
   ])

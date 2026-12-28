@@ -64,7 +64,7 @@ Not faults: the pages work. Say which ones you want. The pictures are in the fol
 ## 5. Later, before the real site
 
 - [ ] Choose the host. Then [deployment.md](deployment.md) (spec 11, task 27) and [incident-plan.md](incident-plan.md).
-- [ ] Room on the host. Measured with the data of four years (1,000 students): the database is about 1.2 GB, and all kept backups together need about 28 GB (about 17 GB if hourly copies are kept for 1 day and not 3). The books come on top. Choose a plan with this room, and give PostgreSQL 1 GB of `shared_buffers` ([deployment.md](deployment.md) has the details).
+- [ ] Room on the host. Measured with the data of four years (1,000 students): the database is about 2.2 GB, and all kept backups together need about 28 GB (about 17 GB if hourly copies are kept for 1 day and not 3). The books come on top. Choose a plan with this room, and give PostgreSQL 1 GB of `shared_buffers` ([deployment.md](deployment.md) has the details).
 - [ ] Give the site a domain name of its own (for example `academy-name.org`). If the host only gives a name under a shared domain (for example `name.some-host.com`), tell me before the start: the login cookie then needs another name, so that another site under that domain cannot plant a session.
 - [ ] On the chosen server, before the first real exam: `npm run measure:exam` (6 minutes, [deployment.md](deployment.md), "The speed of an exam"). It plays 500 students and says if the server is fast enough.
 - [ ] Create your own admin account on the real site (spec 1, task 37).
