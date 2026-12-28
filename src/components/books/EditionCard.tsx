@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { BUTTON, VARIANTS } from '@/components/ui/button-style'
+import { useFocusBack } from '@/components/ui/use-focus-back'
 import type { ShownEdition, ShownFile } from '@/lib/book-admin'
 import type { ChangedClass, PlannedChange } from '@/lib/books'
 import { MAX_TITLE_LENGTH } from '@/lib/books/form-rules'
@@ -39,6 +40,7 @@ type Asked =
 export function EditionCard({ subject, version, edition, years, onDone }: Props) {
   /** The fields while the title or the year is being changed */
   const [draft, setDraft] = useState<{ title: string; startYearId: string | null } | null>(null)
+  const { ref: editButton, back } = useFocusBack(draft !== null)
   const [asked, setAsked] = useState<Asked | null>(null)
   const name = edition.title ?? fillText(texts.defaultTitle, { subject: subject.name })
   const base = { subjectId: subject.id, version }
@@ -174,6 +176,7 @@ export function EditionCard({ subject, version, edition, years, onDone }: Props)
               variant="secondary"
               onClick={() => {
                 forget()
+                back()
                 setDraft(null)
               }}
             >
@@ -184,6 +187,7 @@ export function EditionCard({ subject, version, edition, years, onDone }: Props)
       ) : (
         <div className="flex flex-wrap gap-3 border-t border-line pt-3">
           <Button
+            ref={editButton}
             variant="secondary"
             aria-label={`${texts.admin.editEdition}: ${name}, ${editionName(edition)}`}
             onClick={() => {

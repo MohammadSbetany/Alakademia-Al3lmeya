@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { useLayoutEffect, useState, type ReactNode } from 'react'
@@ -188,6 +188,15 @@ describe('Pagination', () => {
       [messages.pagination.next, '/list?page=3'],
     ])
     expect(screen.getByRole('link', { current: 'page' }).textContent).toBe('2')
+  })
+
+  it('keeps the keyboard at its links when "next" goes away on the last page', async () => {
+    const at = (page: number) => <Pagination page={page} pages={3} href={(number) => `/list?page=${number}`} />
+    const { rerender } = render(at(2))
+    screen.getByRole('link', { name: messages.pagination.next }).focus()
+    await act(async () => rerender(at(3)))
+    expect(screen.queryByRole('link', { name: messages.pagination.next })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('navigation').querySelector('ul'))
   })
 
   it('is left out when there is only one page', () => {

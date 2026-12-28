@@ -14,7 +14,7 @@ export async function findSubjectsWithBooks(
   { search, missingOnly, skip, take }: { search: string; missingOnly: boolean; skip: number; take: number }
 ) {
   const where: Prisma.SubjectWhereInput = {
-    ...(search && { name: containing(search) }),
+    ...(search && { searchName: containing(search) }),
     ...(missingOnly && { bookEditions: { none: {} } }),
   }
   const total = await tx.subject.count({ where })

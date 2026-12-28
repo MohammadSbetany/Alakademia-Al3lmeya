@@ -376,8 +376,11 @@ describe('Arabic text', () => {
 
   it('is only in the messages file', () => {
     expect(files.length).toBeGreaterThan(5)
-    // The second one has letters and words that it looks for in a Word file. It shows nothing
-    expect(withArabic.sort()).toEqual(['src/lib/i18n/messages/ar.ts', 'src/lib/question-import/parse-questions.ts'])
+    // The first one has the letters that a search treats as the same. The last one has letters and words that it looks for
+    // in a Word file. Both show nothing
+    expect(withArabic.sort()).toEqual([
+      'src/lib/arabic/search.ts', 'src/lib/i18n/messages/ar.ts', 'src/lib/question-import/parse-questions.ts',
+    ])
   })
 })
 

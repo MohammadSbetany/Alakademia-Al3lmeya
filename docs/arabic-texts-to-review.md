@@ -744,3 +744,15 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الإبلاغات المفتوحة: {count} | Number of open reports |  |
 | المادة | Label: subject (students see it too) |  |
 | الحالة | Label: state (students see it too) |  |
+
+## Only for screen readers (everybody)
+
+Nobody sees these texts. The phone says them to a person who cannot see the screen.
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| عدد النتائج في هذه الصفحة: {count} | Said after a search or a filter changed a list |  |
+| الانتقال إلى محتوى الصفحة | First link of every page: past the menu. Seen only by a person who uses the Tab key |  |
+| {count:minute} | The remaining time of an exam, for example "25 دقيقة", when the student asks for it |  |
+| أقل من دقيقة | The remaining time of an exam in the last minute |  |
+| أُضيفت الأسئلة إلى النموذج، ولم تُحفظ بعد | Said after admin copied the questions before the exam from another exam |  |

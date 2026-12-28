@@ -46,6 +46,24 @@ const actionFor = (page: Page, action: string, name: string, className: string) 
 
 const day = (value: string) => new Date(`${value}T00:00:00Z`).getTime()
 
+test('the student picker finds a name in every spelling, in Arabic order', async ({ page }, testInfo) => {
+  const { a, student } = await twoClasses(testInfo, 8)
+  const code = a.name.match(/\d+$/)![0]
+  const spellings = [`أحمد همزة ${code} ا`, `احمد همزه ${code} ب`]
+  for (const fullName of [...spellings].reverse()) await db.user.update({ where: { id: (await student()).id }, data: { fullName } })
+  await logIn(page, ADMIN)
+  await page.goto(`/admin/classes/${a.id}/students/add`)
+  await ready(page.getByRole('button', { name: t.new.addStudents }))
+  await page.getByLabel(t.pages.studentSearch).fill(`احمد همزة ${code}`)
+  await page.getByRole('button', { name: t.pages.search }).click()
+  const boxes = page.getByRole('checkbox', { name: /همز/ })
+  await expect(boxes).toHaveCount(2)
+  await expect(boxes.nth(0)).toHaveAccessibleName(new RegExp(spellings[0]))
+  await expect(boxes.nth(1)).toHaveAccessibleName(new RegExp(spellings[1]))
+  await expect(page).toHaveURL(`/admin/classes/${a.id}/students/add`)
+  await expectNoSidewaysScroll(page)
+})
+
 test('admin adds students with a warning, records a leaving and undoes it', async ({ page }, testInfo) => {
   const { a, student, ago } = await twoClasses(testInfo, 0)
   const [first, second] = [await student(), await student()]

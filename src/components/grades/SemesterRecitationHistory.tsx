@@ -5,6 +5,7 @@ import { changeSemesterRecitationAction } from '@/app/actions/semester-recitatio
 import { dayText } from '@/components/academics/DateRange'
 import { RecitationFields, type Values } from '@/components/academics/RecitationFields'
 import { useChange } from '@/components/academics/use-change'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -21,7 +22,10 @@ export function SemesterRecitationHistory({ name, entries, today }: { name: stri
   if (entries.length === 0) return null
   return (
     <details>
-      <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-primary">
+      <summary
+        aria-label={`${texts.history} (${entries.length}): ${name}`}
+        className="min-h-11 cursor-pointer content-center text-sm font-bold text-primary"
+      >
         {texts.history} ({entries.length})
       </summary>
       <ul className="flex flex-col gap-2">
@@ -44,7 +48,10 @@ function Entry({ name, entry, today }: { name: string; entry: RecitationEntry; t
   const change = useChange<{ seen: Seen; result: Seen['result'] | null; recitedOn: string }, null>(
     // The operation has no warnings, and its schema takes no other field
     ({ seen, result, recitedOn }) => changeSemesterRecitationAction({ id, seen, result, recitedOn }),
-    close
+    () => {
+      close()
+      announceSaved()
+    }
   )
   const ask = (next: 'EDIT' | 'CANCEL') => {
     change.back()
@@ -80,7 +87,7 @@ function Entry({ name, entry, today }: { name: string; entry: RecitationEntry; t
               <Button
                 key={next}
                 variant="secondary"
-                aria-label={fillText(academics.actionsFor, { action: label, name })}
+                aria-label={fillText(academics.actionsFor, { action: label, name: `${name} (${title})` })}
                 onClick={() => ask(next)}
               >
                 {label}

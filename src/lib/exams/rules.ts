@@ -1,5 +1,5 @@
 import type { ExamType } from '@/generated/prisma/client'
-import { hebronDay, startOfDay, type Day } from '@/lib/academics/calendar'
+import { hebronDay, hebronEndDay, startOfDay, type Day } from '@/lib/academics/calendar'
 import type { MessageKey } from '@/lib/i18n'
 
 // Pure functions: the pages and the operations use the same rules.
@@ -58,8 +58,10 @@ export function mergeSettings(saved: Settings, seen: Settings, wanted: Settings)
 }
 
 /** W27: the days of a new start or end that are outside the semester, each one once */
-export const outsideDays = (moments: (Date | null | undefined)[], semester: { start: Day; end: Day }): Day[] =>
-  [...new Set(moments.filter((moment) => moment != null).map(hebronDay))]
+export const outsideDays = (
+  { startsAt, endsAt }: { startsAt?: Date | null; endsAt?: Date | null }, semester: { start: Day; end: Day }
+): Day[] =>
+  [...new Set([...(startsAt ? [hebronDay(startsAt)] : []), ...(endsAt ? [hebronEndDay(endsAt)] : [])])]
     .filter((day) => day < semester.start || day > semester.end)
     .sort()
 

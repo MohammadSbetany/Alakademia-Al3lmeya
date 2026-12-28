@@ -16,6 +16,7 @@ const EXPECTED_COLUMNS = {
     `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
     `updated_at: ${TIMESTAMP}`,
     `deactivated_at: ${TIMESTAMP}, nullable`,
+    'search_name: text, default fold_text(full_name)', // Generated
   ],
   sessions: [
     'id: uuid',
@@ -187,6 +188,7 @@ const EXPECTED_COLUMNS = {
     `stopped_at: ${TIMESTAMP}, nullable`,
     `created_at: ${TIMESTAMP}, default CURRENT_TIMESTAMP`,
     `updated_at: ${TIMESTAMP}`,
+    'search_name: text, default fold_text(name)', // Generated
   ],
   teacher_assignments: [
     'id: uuid',

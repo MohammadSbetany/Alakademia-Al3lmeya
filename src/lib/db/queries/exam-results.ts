@@ -159,7 +159,7 @@ export async function attemptList(tx: Tx, examId: string, filter: AttemptFilter,
       SELECT l.*, u.full_name, k.name AS class_name,
         ${teacherId === null ? Prisma.sql`u.deactivated_at IS NOT NULL` : Prisma.sql`false`} AS deactivated
       FROM list l JOIN users u ON u.id = l.student_id JOIN classes k ON k.id = l.class_id
-      WHERE u.full_name ILIKE ${namePattern(search)}
+      WHERE u.search_name LIKE ${namePattern(search)}
         AND (${classId}::uuid IS NULL OR l.class_id = ${classId}::uuid) AND (${state}::text IS NULL OR l.state = ${state}::text)
     ),
     shown AS (

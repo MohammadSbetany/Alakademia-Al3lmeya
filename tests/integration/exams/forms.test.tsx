@@ -41,7 +41,7 @@ const wait = { timeout: 15_000 }
 const actionsOf = (s: School, kind: 'unpublish' | 'restore' | 'cancel') => render(
   <ExamActions
     examId={s.midterm} started={false} allowed={{ publish: false, unpublish: false, cancel: false, restore: false, [kind]: true }}
-    summary={{ name: '', classes: '', start: '', end: '', duration: 60, questions: 1, points: '1', intro: 0, startsAt: null }}
+    summary={{ name: '', classes: '', start: '', end: '', duration: 60, questions: 1, points: '1', intro: 0, startsAt: null, now: '' }}
   />
 )
 
