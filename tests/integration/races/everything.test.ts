@@ -13,12 +13,13 @@ import { publishUpload, saveLastPage } from '@/lib/books'
 import { db } from '@/lib/db'
 import { loadStudents } from '@/lib/db/queries/academic-state'
 import { loadFacts } from '@/lib/db/queries/grade-facts'
+import { waitingResults } from '@/lib/db/queries/grade-lists'
 import {
   addQuestions, cancelExam, changeMakeup, correctQuestion, giveMakeups, publishExam, removeQuestion, restoreExam, setPoints, unpublishExam,
   updateExam, withdrawMakeup,
 } from '@/lib/exams'
 import { openAttempt, saveAnswers, startAttempt } from '@/lib/exams/attempts'
-import { ACTIVITIES, isReady, pendingResults, samePoints, subjectGrade } from '@/lib/grades'
+import { ACTIVITIES, isReady, pendingResults, samePoints, subjectGrade, type PendingResult } from '@/lib/grades'
 import { activitiesField, saveActivities } from '@/lib/grades/activities'
 import { tryAgain } from '@/lib/grades/automatic'
 import { staffText } from '@/lib/grades/effects'
@@ -453,12 +454,24 @@ it(`${STEPS} random changes of all specs by ${PEOPLE} people at the same moment`
   })
 
   const roles = new Map((await db.user.findMany()).map(({ id, role }) => [id, role]))
-  for (const e of await loadFacts(db, await enrollmentIds(), now)) {
+  const facts = await loadFacts(db, await enrollmentIds(), now)
+  // What waits for a decision is on the list of admin, so nothing waits unseen
+  const idsOf = (list: PendingResult[]) => list.map(({ enrollment, part, result }) => `${enrollment.id} ${part.key} ${resultKey(result)}`).toSorted()
+  expect(idsOf(await waitingResults(db, now))).toEqual(idsOf(facts.flatMap(pendingResults)))
+  let behindMakeups = 0
+  for (const e of facts) {
     if (!e.releasedAt || e.endedOn) continue
     const g = subjectGrade(e)
     if (!g.final) broken.push(`a release that is not complete: ${e.id}`)
-    for (const { inUse, result } of pendingResults(e)) {
-      if (inUse!.source !== 'ADMIN' && inUse!.attemptId === result.attemptId && !samePoints(inUse!, result)) broken.push(`a correction got lost: ${e.id}`)
+    for (const { part, inUse, result } of pendingResults(e)) {
+      if (inUse!.source === 'ADMIN' || inUse!.attemptId !== result.attemptId || samePoints(inUse!, result)) continue
+      // A correction changes final grades at once. Only a makeup exam that hid the result at that moment lets it wait (grades 3.3, 7.5)
+      const { correctedAt } = await db.exam.findUniqueOrThrow({ where: { id: part.key } })
+      const own = await db.examMakeup.findMany({ where: { examId: part.key, studentId: e.studentId }, include: { attempts: true } })
+      const wasHidden = correctedAt && own.some((m) =>
+        m.createdAt <= correctedAt && (!m.withdrawnAt || m.withdrawnAt > correctedAt) && (m.endsAt > correctedAt || m.attempts.length > 0))
+      if (wasHidden) behindMakeups++
+      else broken.push(`a correction got lost: ${e.id}`)
     }
     const last = e.entered.get(ACTIVITIES)
     if (last && roles.get(last.savedById) === 'TEACHER' && last.savedAt >= e.releasedAt) broken.push(`a teacher changed a final grade: ${e.id}`)
@@ -469,5 +482,6 @@ it(`${STEPS} random changes of all specs by ${PEOPLE} people at the same moment`
       broken.push(`${e.id}: the audit log says ${later ?? grade}, the grade is ${staffText(g, e.offering.passMark)}`)
     }
   }
+  console.log(`## corrections that wait behind a makeup exam: ${behindMakeups}`)
   expect(broken).toEqual([])
 }, 600_000)
