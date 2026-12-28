@@ -3,10 +3,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import ClassPage from '@/app/student/classes/[id]/page'
 import GradesPage from '@/app/student/grades/page'
+import { markAddedByMistake } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { ACTIVITIES } from '@/lib/grades'
 import { messages } from '@/lib/i18n'
-import { member, passed } from '../academics/world'
+import { at, insist, klass, member, passed, saved } from '../academics/world'
 import { markAsMistake } from '../lectures/world'
 import { logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
@@ -190,6 +191,18 @@ describe('the grades on the class page (12.6)', () => {
     expect(body).toContain(texts.movedAway)
     expect(body).not.toContain('من 20')
     expect(await inClass(student, to)).toContain('20 من 40')
+  })
+
+  it('say nothing of a later class that was a mistake', async () => {
+    const from = await gradeSchool(1)
+    const [student] = from.students
+    await fill(from, student, 'a@1', 10, 10, '10')
+    const key = `${from.tag}a@1`
+    const c = await klass(from.yearId, 1, [key], { [key]: from.c.o['a@1'] }) // The same offering
+    const { membershipId } = await transfer(from, student, { ...from, c: { ...c, o: { 'a@1': c.o[key] } } }, '2027-01-12')
+    expect(await inClass(student, from)).toContain(texts.movedAway)
+    await saved(insist((confirmed) => markAddedByMistake(at(from.admin, '2027-01-13'), { membershipId, confirmed })))
+    expect(await inClass(student, from)).not.toContain(texts.movedAway)
   })
 
   it('show nothing of the class of another student', async () => {
