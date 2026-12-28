@@ -252,6 +252,18 @@ Phases 1 and 2 can run at the same time. So can 4 and 5, after 2.
   - Files: none
   - _Requirements: 4.2, 5.9, 6.14, 7.1, 7.2, 8.1, 8.8_
 
+## Later work (2026-12-28)
+
+Work after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own.
+
+- [x] `lane/hosting-list`: `check:deployment` makes a PDF of the answers and looks at the free memory; a missing cleanup is no alarm in development. _Requirements: 5.3, 8.1, 8.5_
+- [x] `lane/speed-grades`: `jit = off` at the connection and at the app role. _Design: §4.3_
+- [x] `lane/time-edges`: `check:deployment` has the line "Clock changes". _Requirements: 8.1_
+- [x] `lane/failures`: a lost connection ends after 35 seconds, `statement_timeout` of 30 seconds (the real site needs `npm run db:deploy` once), and a missing or unknown migration is logged and raises the alarm. _Requirements: 3.8, 3.10, 3.13; design §4.3, §4.4_
+- [x] `lane/sec-audit`: `check:deployment` refuses `auto_explain`; the triggers on `users`; `npm run test:audit-probe` and `tests/integration/built-clean-records.test.ts`. _Requirements: 8.6; design §4.1, §12_
+- [x] `lane/big-data`: the deployment guide says how much room four years need. _Design: §6.5_
+- [x] `lane/slow-net`: the site loads no page in advance, and the login form keeps what was typed when the limit refuses it. _Requirements: 1.7; design §2.4_
+
 ## Requirements Coverage
 
 Each entry shows a criterion and the tasks that build or test it. Task 25 checks all again and is not counted. The table was written by a script.
@@ -268,3 +280,5 @@ Each entry shows a criterion and the tasks that build or test it. Task 25 checks
 | 8. Deployment and Host | 8.1 → 20, 27; 8.2 → 20; 8.3 → 21; 8.4 → 21; 8.5 → 22; 8.6 → 20, 22; 8.7 → 22; 8.8 → 22, 27 |
 
 **Total:** 84 of 84 criteria are covered by at least one task.
+
+Added on 2026-12-28, built by the work under "Later work" and not in the table: 3.13. With it there are 85 criteria.

@@ -121,11 +121,13 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 3.9 WHEN the site starts in production and its connection does not use UTC, THE system SHALL stop with a message, because it would save wrong times
 
-3.10 WHEN the app role can change `audit_logs`, owns a table or is a superuser, or a time limit is missing, THE system SHALL keep running, log the problem and raise the alarm of 5.3
+3.10 WHEN the app role can change `audit_logs`, owns a table or is a superuser, or a time limit is missing, or the database misses a migration of this version of the site or has one that this version does not know, THE system SHALL keep running, log the problem and raise the alarm of 5.3
 
 3.11 WHEN the database cannot be reached at the start, THE system SHALL start, and check 3.9, 3.10 and 7.3 as soon as it can be reached
 
 3.12 THE tests SHALL compare the rights of every table with an exact list, so that a new table without a decision fails
+
+3.13 WHEN a connection to the database says nothing for 35 seconds, THE system SHALL end it together with the change in it, and PostgreSQL SHALL end a query after 30 seconds (the third time limit of 3.8), so that connections that are lost without a word never use up the connections of the site until a restart
 
 ### Requirement 4: Proxy, HTTPS and Headers
 

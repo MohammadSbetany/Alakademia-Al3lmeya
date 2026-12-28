@@ -30,6 +30,7 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 | Two requests at once | Locks and database constraints, tested in parallel | all |
 | Leaks in logs, errors, URLs, caches | No personal data there; private pages are not cached | all |
 | Unsafe packages | `npm audit` for each check, few packages, fixed versions | all |
+| The site stops for everybody: a database that hangs, a lost connection, a flood of requests | Time limits for a lock, a query, a transaction and a silent connection (`SESSION_SETTINGS`, 35 seconds for a socket), one limit for all requests, alarms | 1, 11 |
 
 ## When it is tested
 
@@ -50,6 +51,8 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 - An audit entry holds IDs, dates, numbers, fixed words, names and a reason: never an ID number, an HMAC, a phone number, an answer or the text of a question. A reason or name hides 7 digits in a row, and since 2026-12-28 also an ID number written in groups (`123 456 789`). `tests/integration/built-clean-records.test.ts` runs work of the three roles on the built site and then searches its output, the log of PostgreSQL and the whole audit table.
 - Every change of history has its audit entry in the same transaction. `npm run test:audit-probe` proves it for every path that the integration tests run: the database itself notes what each transaction changes. Run it after a new operation that saves.
 - Nobody deletes an account, also not the owner of the tables: a trigger refuses it since 2026-12-28. Before, the owner could delete an account without history, with its sessions.
+- A page that is not allowed, and a wrong, foreign or malformed ID for a teacher or student, give the same answer: a redirect to `/403`, which has the status 403 since 2026-12-28. The pages for an address without a page read the session with `findVisitor()` and show only the navigation; never use it for a page with data.
+- `users.search_name` and `subjects.search_name` are the name in another form: as personal as the name, so never selected for a page, logged or sent.
 - No page shows the audit log. The operator reads it with SQL ([incident-plan.md](incident-plan.md)); a test refuses code in `src/` that reads it.
 - Known, and left so: the first line of a database error can repeat a value that could not be cast (the site casts only checked IDs, dates and numbers). The app role can add an audit entry with any time and user, which the restore needs. During a login lock, refused attempts write no further entry. The development seeds add their accounts without audit entries, and refuse a database that is not local.
 - Known, and left so: a path with a slash at the end, two slashes or a backslash gets a redirect from Next.js itself, without the headers of the site and without a count. A test holds that it always leads inside the site.
