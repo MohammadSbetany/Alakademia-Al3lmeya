@@ -36,7 +36,7 @@ async function readAlarms(now: Date): Promise<Alarm[]> {
     adminAttack: facts.adminLockSince,
     errors: manyErrorsSince(now),
     backup: missingBackup(facts.backupAt, startedAt, now),
-    cleanup: missingSince(facts.cleanupAt ?? startedAt, now),
+    cleanup: missingCleanup(facts.cleanupAt, startedAt, now),
     configuration: earliest((await hasWrongSettings()) ? now : null, missingAddressSince(now)),
   }
   return (Object.keys(since) as AlarmName[]).map((name) => ({ name, since: since[name] }))
@@ -55,6 +55,12 @@ export const isInFuture = (time: Date, now: Date): boolean => time.getTime() > n
 function missingBackup(last: Date | null, startedAt: Date, now: Date): Date | null {
   if (env.NODE_ENV === 'development') return null
   return last ? missingSince(last, now) : startedAt
+}
+
+/** A developer starts and stops the site all the time. The last run is then from yesterday, and the next one comes after 5 minutes */
+function missingCleanup(last: Date | null, startedAt: Date, now: Date): Date | null {
+  if (env.NODE_ENV === 'development') return null
+  return missingSince(last ?? startedAt, now)
 }
 
 function missingAddressSince(now: Date): Date | null {

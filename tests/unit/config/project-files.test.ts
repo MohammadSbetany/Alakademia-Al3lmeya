@@ -11,7 +11,12 @@ const read = (file: string) => readFileSync(join(root, file), 'utf8')
 describe('the files of the project', () => {
   it('ask for Node.js 24 and exactly the chosen versions (1.1, 1.4)', () => {
     const { engines, dependencies, devDependencies } = JSON.parse(read('package.json'))
-    expect(engines.node).toBe('>=24.0.0')
+    expect(engines.node).toBe('^24.15.0 || >=26.0.0')
+    const { packages } = JSON.parse(read('package-lock.json'))
+    expect(packages[''].engines.node).toBe(engines.node)
+    // The tests need jsdom, and it does not run with every version 24
+    expect(packages['node_modules/jsdom'].engines.node.split(' || ')).toEqual(expect.arrayContaining(engines.node.split(' || ')))
+    expect(read('docs/deployment.md')).toContain('Node.js 24.15 or newer')
     expect({ ...dependencies, ...devDependencies }).toMatchObject({
       next: '16.5.3', typescript: '7.1.2', prisma: '7.10.1', '@prisma/client': '7.10.1', '@prisma/adapter-pg': '7.10.1',
       tailwindcss: '4.3.5', zod: '4.6.7', vitest: '5.1.2', '@playwright/test': '1.66.1',

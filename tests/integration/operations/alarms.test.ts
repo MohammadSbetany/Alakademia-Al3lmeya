@@ -191,6 +191,9 @@ it('the cleanup is missing after 3 hours, or when there was none since a start 3
   expect(await active()).toEqual({})
   uptime.mockReturnValue(3 * 60 * 60 + 60)
   expect(await active()).toEqual({ cleanup: ago(MINUTE) })
+  vi.stubEnv('NODE_ENV', 'development') // The site was off since yesterday
+  await saveCleanup(ago(20 * HOUR))
+  expect(await active()).toEqual({})
 })
 
 it('a time in the future is an alarm too: a computer with a wrong clock saved it, and it would hide missing backups for months', async () => {
@@ -252,6 +255,19 @@ describe('the configuration', () => {
     vi.setSystemTime(now + HOUR)
     expect(await active()).toEqual({})
   })
+})
+
+it('a new site without any data: the missing backup is an alarm on the real site, and nothing is on the computer of a developer', async () => {
+  await ownerDb.backupNote.deleteMany()
+  await ownerDb.siteState.deleteMany()
+  uptime.mockReturnValue(5)
+  vi.mocked(queries.readDatabaseState).mockResolvedValue({
+    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', isSuperuser: false, ownsTables: false, changesAuditLog: false,
+  })
+  vi.stubEnv('NODE_ENV', 'production')
+  expect(Object.keys(await active())).toEqual(['backup'])
+  vi.stubEnv('NODE_ENV', 'development')
+  expect(await active()).toEqual({})
 })
 
 it('writes one line when an alarm starts and one when it ends, and keeps the time of the start', async () => {

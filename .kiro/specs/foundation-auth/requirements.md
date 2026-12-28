@@ -34,7 +34,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 #### Acceptance Criteria
 
-1.1 THE system SHALL initialize a Next.js 16.5.3 project with TypeScript in strict mode, and require Node.js 24 or newer in package.json
+1.1 THE system SHALL initialize a Next.js 16.5.3 project with TypeScript in strict mode, and require Node.js 24.15 or newer, but not 25, in package.json
 
 1.2 THE system SHALL configure Prisma ORM with PostgreSQL 16+ connection
 
