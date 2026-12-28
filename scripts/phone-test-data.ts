@@ -34,7 +34,7 @@ export const PHONE_STUDENTS = {
   iphone: account(101, 'طالب الآيفون'),
   android: account(102, 'طالب الأندرويد'),
 }
-export const EXAMS = [
+const EXAMS = [
   { minutes: 30, name: 'فحص الهاتف: 30 دقيقة', questions: 5 },
   { minutes: 3, name: 'فحص الهاتف: 3 دقائق', questions: 3 },
 ]
@@ -49,7 +49,7 @@ async function student(world: World, { idNumber, ...person }: Account): Promise<
   return { id: (await find())!.id, role: 'STUDENT' }
 }
 
-export async function seedPhoneTest(now: Date): Promise<void> {
+async function seedPhoneTest(now: Date): Promise<void> {
   const world = await seedAll(now)
   const { admin, teacher } = world.people
   const begin = pastMoment(now, world.begin)

@@ -1,6 +1,6 @@
 // The page files of one book file. Keeps the bytes of the shown page and of at most 2 pages ahead.
 
-export const PAGES_AHEAD = 2
+const PAGES_AHEAD = 2
 // A request that never ends would leave the reader loading without the button to try again
 const TIMEOUT_MS = 90_000
 
