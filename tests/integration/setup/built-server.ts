@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { SITE_NAME } from './audit-probe'
+import { checkOutput } from './one-query-at-a-time'
 
 export const root = fileURLToPath(new URL('../../..', import.meta.url))
 
@@ -49,6 +50,7 @@ export async function startBuiltServer(env: Record<string, string> = {}, { cwd =
     async stop() {
       server.kill()
       await closed
+      checkOutput(output)
     },
   }
 }
