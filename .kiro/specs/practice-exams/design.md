@@ -338,7 +338,7 @@ An option is saved with its key, as in ET. The key belongs to the version of the
 
 | Page | Content |
 |------|---------|
-| `/student/practice` | One card for each subject, active ones first, with "اختبار جديد", or the text of 2.5 in its place. An unfinished practice exam stands above the cards with "متابعة الاختبار" and "أُجيب عن 3 من 10"; while an exam is open, with the text of 2.5 in place of the button. After 24 hours it is no longer there. Below, the submitted ones in pages of 20, each a link to its result; while an exam is open without the score |
+| `/student/practice` | One card for each subject, active ones first and the others in a closed `<details>` "مواد سابقة" (1.1), with "اختبار جديد", or the text of 2.5 in its place. An unfinished practice exam stands above the cards with "متابعة الاختبار" and "أُجيب عن 3 من 10"; while an exam is open, with the text of 2.5 in place of the button. After 24 hours it is no longer there. Below, the submitted ones in pages of 20, each a link to its result; while an exam is open without the score |
 | `/student/practice/[id]` | The questions. When over or closed by an exam only the text and a link back. Submitted: redirect to the result |
 | `/student/practice/[id]/result` | Score, then the questions with the words of 4.1, "الإبلاغ عن خطأ", and the note of 4.2. After 24 hours the score with the text of 4.5. While an exam is open only the text of 2.5. Not submitted: redirect to the questions |
 | `/admin/question-reports` | Filters by subject and state in the URL (IDs only), cards of 6.2 to 6.6 |
@@ -349,7 +349,7 @@ Links: student dashboard; admin dashboard with `openReportCount()`.
 |-----------|---------|
 | `NewPractice` | A dialog with the number, 10 filled in. The questions of 1.6 and 1.11 appear in the same dialog, one after the other. The ID of the new practice exam is made when the dialog opens |
 | `PracticeScreen` | The question view of ET without points and time (§15), plus the saving of §6 |
-| `PracticeResult` | An own view, built before the `ResultItem` of ET: every option with "إجابتك" and "الإجابة الصحيحة", with `ReportQuestion` below each question |
+| `PracticeResult` | Since 2026-12-28 the `ResultItem` of ET (`components/exam-taking/ResultView.tsx`), so the result of a practice exam looks like the result of an exam: every option with "إجابتك" and "الإجابة الصحيحة", the note of 4.2 for an edited question, and `ReportQuestion` below each question. Before, it was an own view |
 | `FreshOnReturn` | On the list, the questions, the result and the admin page: the back button shows a page from the memory of the browser, so it is loaded again |
 | `ReportQuestion` | Opens a text area in place, keeps the text after an error |
 | `ReportEntry` | Card for admin: question with "الإجابة الصحيحة" as text, reports, three buttons |

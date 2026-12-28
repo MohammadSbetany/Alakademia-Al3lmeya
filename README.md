@@ -124,6 +124,7 @@ Three more run by themselves: `postinstall` (after `npm ci`), `predev` and `preb
 | `src/lib/i18n/messages/ar.ts` | All Arabic texts |
 | `src/proxy.ts` | Runs before every request: request limit and security headers |
 | `src/instrumentation.ts` | Runs once when the server starts: checks the settings |
+| `src/instrumentation-client.ts` | Runs in the browser before every page: on a slow or lost connection it waits and asks again (`src/components/connection/`) |
 | `prisma/` | `prisma/schema.prisma` has all tables. `prisma/migrations/` has every change of them, in order |
 | `scripts/` | The commands of the table above. The made-up data is in `scripts/dev-seed/` |
 | `tests/` | `tests/unit/`, `tests/integration/` and `tests/e2e/` (browser) |
