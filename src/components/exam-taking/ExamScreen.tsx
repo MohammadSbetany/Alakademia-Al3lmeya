@@ -12,7 +12,7 @@ import { TextLink } from '@/components/ui/TextLink'
 import { fillText, formatTime, messages } from '@/lib/i18n'
 import { AttemptClient, type Notice, type Question, type View } from './attempt-client'
 import { EndText } from './EndText'
-import { ExamBar, offlineText } from './ExamBar'
+import { ExamBar } from './ExamBar'
 import { QuestionPager, usePager, type Pager } from './QuestionPager'
 import { SubmitDialog } from './SubmitDialog'
 

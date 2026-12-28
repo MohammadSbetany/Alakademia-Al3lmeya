@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { bankPage, findBankQuestion, findBanks, findVersions, type Viewer } from '@/lib/db/queries/question-bank'
+import { bankPage, countQuestions, findBankQuestion, findBanks, findVersions, type Viewer } from '@/lib/db/queries/question-bank'
 import { readBankView } from './filter'
 
 // What the pages of the bank show. Every query has the right of the viewer inside (14.3)
@@ -18,7 +18,7 @@ export async function getBankPage(viewer: Viewer, subjectId: string, query: Reco
   const { page, ...filter } = view
   const found = await bankPage(db, subjectId, { ...filter, search }, viewer, { page, now: new Date() })
   // 2.8: hidden questions count too
-  const empty = found.total === 0 && (await db.question.count({ where: { subjectId } })) === 0
+  const empty = found.total === 0 && (await countQuestions(db, subjectId)) === 0
   return { ...found, bank, view: { ...view, page: found.page }, empty }
 }
 

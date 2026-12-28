@@ -6,7 +6,7 @@ import { db } from '@/lib/db'
 import { findWaiting } from '@/lib/db/queries/academic-lists'
 import { placeAutomatically, placeWaiting, settleStudents, stoppedMoves, type Stopped } from '@/lib/grades/automatic'
 import { releaseGrades } from '@/lib/grades/operations'
-import { enrollmentsOf, entriesOf, insist, klass, member, membershipsOf, saved, unchanged, type TestClass } from '../academics/world'
+import { enrollmentsOf, entriesOf, inAnyOrder, insist, klass, member, membershipsOf, saved, unchanged, type TestClass } from '../academics/world'
 import { ownerDb } from '../setup/owner-db'
 import { asAdmin, fill, gradeSchool, NOW, type School, type Student } from './world'
 
@@ -52,7 +52,7 @@ describe('the move after the release (10.2)', () => {
     expect(entries).toHaveLength(3)
     expect(entries).toContainEqual({ userId: null, action: 'class_student_added', details: {
       actionId: expect.any(String), studentId: student.id, classId: next.id, membershipId: expect.any(String), date: DAY,
-      enrolled: next.all, warnings: [], automatic: true,
+      enrolled: inAnyOrder(next.all), warnings: [], automatic: true,
     } })
     expect(await membershipsOf(student.id)).toEqual([old(s.c), moved(next)])
     expect((await enrollmentsOf(student.id)).filter((text) => text.startsWith(next.name))).toHaveLength(2)

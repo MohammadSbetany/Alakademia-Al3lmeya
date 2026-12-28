@@ -2,10 +2,9 @@
 
 import { unstable_rethrow } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import type { Outcome, RefusedRecord } from '@/lib/academics/change'
-import type { WarningGroup } from '@/lib/academics/warnings'
+import type { Outcome, RefusedRecord, WarningGroup } from '@/lib/academics'
 import { fillText, getMessage, messages } from '@/lib/i18n'
-import type { Twin } from '@/lib/question-bank/outcome'
+import type { Twin } from '@/lib/question-bank'
 
 type Confirmed = { confirmed: string[] }
 /** `refused`: the records that are the reason, when an action on several was refused */

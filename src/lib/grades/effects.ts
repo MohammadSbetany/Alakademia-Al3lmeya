@@ -6,10 +6,10 @@ import * as rows from '@/lib/db/queries/grade-changes'
 import { loadFacts } from '@/lib/db/queries/grade-facts'
 import { settleStudents } from './automatic'
 import { hundredths } from './display'
-import { compare, equal, ZERO } from './fraction'
+import { equal } from './fraction'
 import { partialText, studentSubject, totalText } from './student-view'
 import {
-  movedGrade, movedIsAwaited, partsOf, resultNow, samePoints, subjectGrade, type EnrollmentFact, type Part, type PartGrade, type SubjectGrade,
+  counts, movedGrade, movedIsAwaited, partsOf, resultNow, samePoints, subjectGrade, type EnrollmentFact, type PartGrade, type SubjectGrade,
 } from './subject'
 
 export type Options<T> = {
@@ -85,7 +85,6 @@ export async function withGradeEffects<T, Other extends { success: false } = nev
 
 // ---- The results that a final grade uses ----
 
-const counts = (p: Part) => compare(p.percentage, ZERO) > 0
 
 /**
  * New USED points for the final grades (3.7), also in `after` itself. An exam that does not belong to this change keeps its points,

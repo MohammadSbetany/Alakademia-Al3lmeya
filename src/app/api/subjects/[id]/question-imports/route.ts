@@ -1,6 +1,5 @@
 import { z } from 'zod'
-import { fail, type Outcome } from '@/lib/academics/change'
-import { authorizeChange } from '@/lib/academics/server-context'
+import { authorizeChange, fail, type Outcome } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { hasSubject } from '@/lib/db/queries/question-imports'
 import { answer, answerTo, forbidden } from '@/lib/http/save-route'

@@ -6,7 +6,7 @@ import { writePdf } from './test-pdf'
 // npm run make:test-books writes them to samples/, which is not in Git
 
 const MEGABYTE = 1024 * 1024
-export const TEST_BOOKS = [
+const TEST_BOOKS = [
   // The book of requirement 10.2
   { name: 'test-book-150-mb.pdf', pages: 300, imageBytes: (150 * MEGABYTE) / 300 },
   // The book of requirement 10.7

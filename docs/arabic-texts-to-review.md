@@ -73,7 +73,6 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 |---|---|---|
 | إضافة طلاب | Button and title: add students to a class |  |
 | ابحث بالاسم أو رقم الهاتف | Search field for a student |  |
-| ابحث بالاسم أو رقم الهاتف | Search field for a student (another page) |  |
 | الطلاب | Heading of the list of students (teachers see it too) |  |
 | في هذا الصف | Mark of a student who is already in the class |  |
 | الحد الأقصى في المرة الواحدة 100 طالب | Note: most students that can be chosen at once |  |
@@ -126,7 +125,6 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | Text | Where it appears | Correction |
 |---|---|---|
 | السجل الأكاديمي | Title of the academic record |  |
-| السجل الأكاديمي | Link to the academic record |  |
 | العودة إلى السجل الأكاديمي | Link back to the academic record |  |
 | الصفوف | Heading of the classes of the student |  |
 | من {from} إلى {to} | From one date to another |  |
@@ -256,7 +254,6 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | جارٍ قراءة الملف… | Shown while the file is read |  |
 | اختر ملف Word | Button to choose the Word file |  |
 | ملفات Word المستوردة | Title of the list of imported files |  |
-| اسم الملف | Column: file name |  |
 | تاريخ الاستيراد | Column: import date |  |
 | المدير | Column: the admin who imported |  |
 | عدد الأسئلة | Column: number of questions |  |
@@ -326,7 +323,6 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | منقولة من {class} | Grade moved from a class |  |
 | أُزيلت العلامة | History: the grade was removed |  |
 | نتيجة الامتحان | History: grade from an exam result |  |
-| لم يُقدَّم الامتحان: 0 | Not shown anywhere now (the key is not used) |  |
 
 ### Ready results and the answers PDF
 

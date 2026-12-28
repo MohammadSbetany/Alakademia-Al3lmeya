@@ -13,7 +13,7 @@ import { canHaveResult, latestMain } from './rules'
 import type { MembershipState, StudentState } from './state'
 import { groupWarnings, unconfirmed, warningsFor, type Warning } from './warnings'
 
-// The result of a year (Requirement 14). It has no grade: until spec 8, admin decides it by hand.
+// The result of a year (Requirement 14). Whether it fits the grades is a warning from later-specs.ts (grades 10.10).
 
 export type Found = { student: StudentState; membership: MembershipState }
 
