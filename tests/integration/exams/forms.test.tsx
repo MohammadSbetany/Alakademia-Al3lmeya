@@ -62,7 +62,7 @@ it('back to a draft, cancel and restore: the warnings of the grades, and then it
   cleanup()
   actionsOf(s, 'restore')
   fireEvent.click(button(action.undo))
-  fireEvent.click(inDialog(action.undo))
+  fireEvent.click(inDialog(messages.examsNew.confirm.restoreTitle))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), wait)
   expect(await exam(s.midterm)).toMatchObject({ cancelledAt: null, publishedAt: null })
 

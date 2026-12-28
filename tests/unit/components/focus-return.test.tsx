@@ -37,7 +37,7 @@ it('is at the name of the file after its whole import was hidden', async () => {
   const open = screen.getByRole('button', { name: `${messages.questionImport.action.hide}: ${row.fileName}` })
   open.focus()
   fireEvent.click(open)
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: messages.ui.confirm }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: messages.questionImport.action.hide }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   // The page arrives with the new numbers
   view.rerender(<ImportList imports={[{ ...row, visible: 0 }]} />)
@@ -66,7 +66,7 @@ describe('a button that goes away', () => {
         )}
       </ul>
       <div data-testid="place">
-        <ConfirmDialog open={dialog} title="title" description="" pending={false} onConfirm={() => {}} onClose={() => {}} />
+        <ConfirmDialog open={dialog} title="title" description="" confirmLabel="yes" pending={false} onConfirm={() => {}} onClose={() => {}} />
       </div>
     </main>
   )

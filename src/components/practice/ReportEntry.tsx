@@ -40,6 +40,7 @@ export function ReportEntry({ entry, closed }: { entry: Entry; closed: boolean }
     setAsked(which)
   }
   const current = asked === 'close' ? review : hide
+  const action = asked === 'close' ? t.action.close : messages.questionBank.action.hide
 
   return (
     <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4">
@@ -80,7 +81,8 @@ export function ReportEntry({ entry, closed }: { entry: Entry; closed: boolean }
       </div>
       <ConfirmDialog
         open={asked !== null}
-        title={asked === 'close' ? t.action.close : messages.questionBank.action.hide}
+        title={action}
+        confirmLabel={action}
         description={asked === 'close' ? fillText(n.closeTitle, { count: seen.length }) : messages.examsNew.confirm.hideQuestion}
         pending={current.pending}
         error={current.error?.text}

@@ -75,18 +75,21 @@ export function EditionCard({ subject, version, edition, years, onDone }: Props)
   const dialog = asked && {
     save: {
       title: texts.admin.editEdition,
+      label: messages.ui.save,
       text: texts.admin.saveText,
       confirm: () => draft && update.submit({ ...base, editionId: edition.id, ...draft }),
       pending: update.pending,
     },
     visibility: {
       title: visibilityLabel,
+      label: visibilityLabel,
       text: edition.hidden ? texts.admin.showText : texts.admin.hideText,
       confirm: () => visibility.submit({ ...base, editionId: edition.id, hidden: !edition.hidden }),
       pending: visibility.pending,
     },
     restore: {
       title: texts.restore,
+      label: texts.restore,
       text: texts.admin.restoreText,
       confirm: () => asked.kind === 'restore' && restore.submit({ ...base, fileId: asked.file.id }),
       pending: restore.pending,
@@ -207,6 +210,7 @@ export function EditionCard({ subject, version, edition, years, onDone }: Props)
       <ConfirmDialog
         open={dialog !== null}
         title={dialog?.title ?? ''}
+        confirmLabel={dialog?.label ?? ''}
         pending={dialog?.pending ?? false}
         onConfirm={() => void dialog?.confirm()}
         onClose={close}

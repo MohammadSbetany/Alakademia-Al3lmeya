@@ -82,6 +82,8 @@ export function ExamActions({ examId, allowed, summary, started }: Props) {
     setAsked({ kind, startsNow: summary.startsAt !== null && Date.parse(summary.startsAt) <= Date.now() })
   }
 
+  // «تراجع» beside «رجوع» would say nothing
+  const titles = { ...names, restore: labels.confirm.restoreTitle }
   const kinds = (Object.keys(names) as Kind[]).filter((kind) => allowed[kind])
 
   return (
@@ -102,9 +104,9 @@ export function ExamActions({ examId, allowed, summary, started }: Props) {
       {asked && (
         <ConfirmDialog
           open={change.groups.length === 0}
-          title={asked.kind === 'restore' ? labels.confirm.restoreTitle : names[asked.kind]}
+          title={titles[asked.kind]}
           description={description[asked.kind]}
-          confirmLabel={names[asked.kind]}
+          confirmLabel={titles[asked.kind]}
           danger={asked.kind === 'cancel'}
           pending={change.pending}
           error={change.error?.text}

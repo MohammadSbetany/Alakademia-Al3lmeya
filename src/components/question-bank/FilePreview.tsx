@@ -131,6 +131,7 @@ export function FilePreview(props: Props) {
       <ConfirmDialog
         open={asked}
         title={texts.action.confirm}
+        confirmLabel={texts.action.confirm}
         description={fillText(messages.examsNew.confirm.importQuestions, { subject: subject.name, count })}
         pending={change.pending}
         error={change.error?.text}

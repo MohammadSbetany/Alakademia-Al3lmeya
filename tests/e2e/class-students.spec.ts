@@ -119,7 +119,7 @@ test('admin adds students with a warning, records a leaving and undoes it', asyn
   // Undo: the warning of the 4 subjects comes again
   const undo = actionFor(page, t.action.undo, first.name, a.name)
   await undo.click()
-  await dialog.getByRole('button', { name: messages.ui.confirm }).click()
+  await dialog.getByRole('button', { name: t.pages.undoLast }).click()
   await expect(dialog.getByText(fillText(w.W1, { count: 4 }))).toBeVisible()
   await dialog.getByRole('button', { name: messages.ui.cancel }).click()
   await expect(dialog).toBeHidden()
@@ -127,7 +127,7 @@ test('admin adds students with a warning, records a leaving and undoes it', asyn
   expect(await activeSubjects(first.id)).toBe(0)
 
   await undo.click()
-  await dialog.getByRole('button', { name: messages.ui.confirm }).click()
+  await dialog.getByRole('button', { name: t.pages.undoLast }).click()
   await dialog.getByRole('button', { name: w.continue }).click()
   await expect(left).toBeVisible()
   await expect(card).toContainText(t.status.CURRENT)
@@ -168,12 +168,12 @@ test('admin transfers a student, undoes it, and marks the other class as added b
   await ready(undo)
   await undo.click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: messages.ui.confirm }).click()
+  await dialog.getByRole('button', { name: t.pages.undoLast }).click()
   await dialog.getByRole('button', { name: w.continue }).click()
   const offer = page.getByText(fillText(t.pages.wasMovedTo, { class: b.name }))
   await expect(offer).toBeVisible()
   await offer.locator('..').getByRole('button', { name: t.action.mistake }).click()
-  await dialog.getByRole('button', { name: messages.ui.confirm }).click()
+  await dialog.getByRole('button', { name: t.action.mistake }).click()
   await expect(dialog).toBeHidden()
   await expect(offer).toBeHidden()
   await expect.poll(() => membershipsOf(person.id)).toEqual([

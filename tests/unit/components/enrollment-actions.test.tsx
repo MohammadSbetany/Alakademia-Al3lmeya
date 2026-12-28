@@ -74,7 +74,7 @@ describe('the actions of one subject', () => {
     show(ENDED)
     fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${action.undo}`) }))
     expect(undoEnrollmentAction).not.toHaveBeenCalled()
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: messages.ui.confirm }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: pages.undoLast }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(undoEnrollmentAction).toHaveBeenCalledWith({ enrollmentId: 'e1', undoes: 'action-1', confirmed: [] })
   })

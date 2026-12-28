@@ -6,7 +6,6 @@ export const messages = {
     shortName: 'الأكاديمية العلمية',
   },
   ui: {
-    confirm: 'تأكيد',
     // Not 'إلغاء', which is easy to confuse with the action 'إلغاء التفعيل'
     cancel: 'رجوع',
     pending: 'جارٍ التنفيذ…',
@@ -565,6 +564,7 @@ export const messages = {
       actionsFor: '{action}: {name}',
       keptSubjects: 'تبقى هذه المواد مع صفوف أخرى:',
       mistakeText: 'سيُسجَّل أن الطالب أُضيف إلى الصف بالخطأ، وتنتهي كل مواده فيه.',
+      undoLast: 'التراجع عن آخر إجراء',
       undoText: 'سيُلغى آخر إجراء على هذا التسجيل.',
       undoSubjectText: 'ستعود المادة إلى الطالب.',
       wasMovedTo: 'إذا كان النقل إلى «{class}» خطأ، فسجّل ذلك:',

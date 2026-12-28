@@ -79,6 +79,7 @@ function Row({ row }: { row: ShownImport }) {
       <ConfirmDialog
         open={asked}
         title={hide}
+        confirmLabel={hide}
         description={messages.examsNew.confirm.hideImport}
         pending={change.pending}
         error={change.error?.text}

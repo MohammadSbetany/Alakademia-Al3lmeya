@@ -144,6 +144,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الطالب ليس في صف حالي | The student is in no current class |  |
 | تبقى هذه المواد مع صفوف أخرى: | Dialog of leaving: subjects that stay with other classes |  |
 | سيُسجَّل أن الطالب أُضيف إلى الصف بالخطأ، وتنتهي كل مواده فيه. | Confirm text: student was added by mistake |  |
+| التراجع عن آخر إجراء | Confirm button of the undo of a student's class or subject |  |
 | سيُلغى آخر إجراء على هذا التسجيل. | Confirm text: undo the last action |  |
 | ستعود المادة إلى الطالب. | Confirm text: give the subject back |  |
 | إذا كان النقل إلى «{class}» خطأ، فسجّل ذلك: | Question after a move that was an error |  |
@@ -510,7 +511,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لن يرى المعلمون والطلاب هذه المحاضرة، وستبقى ظاهرة للإدارة. يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: lecture added by mistake |  |
 | محاضرات أُضيفت بالخطأ | Dialog title: lectures added by mistake |  |
 | لن يرى المعلمون والطلاب المحاضرات المختارة، وستبقى ظاهرة للإدارة. يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: lectures added by mistake |  |
-| إعادة المحاضرة | Dialog title: bring a lecture back |  |
+| إعادة المحاضرة | Dialog title and confirm button: bring a lecture back |  |
 | ستعود المحاضرة إلى المعلمين والطلاب في موعدها، مع الحضور المسجَّل فيها. | Dialog text: bring a lecture back |  |
 
 ### Recitation of the hizb (admin and teacher; students see some)
@@ -602,7 +603,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | سيرى الطلاب موعد هذا الامتحان بعد نشره، ولن يروا أسئلته قبل أن يبدؤوه. | Confirm text before publishing |  |
 | لن يرى الطلاب هذا الامتحان حتى تنشره مرة أخرى. | Confirm text before going back to draft |  |
 | لن يظهر هذا الامتحان للطلاب ولن يُحتسب. تستطيع الإدارة التراجع عن الإلغاء لاحقًا. | Confirm text before cancelling an exam |  |
-| التراجع عن إلغاء الامتحان | Title: undo the cancelling (admin) |  |
+| التراجع عن إلغاء الامتحان | Dialog title and confirm button: undo the cancelling (admin) |  |
 | سيعود الامتحان مسودة، ولن يراه الطلاب حتى تنشره. | The exam comes back as a draft (admin) |  |
 | بدأ طلاب هذا الامتحان، لذلك سيعود منشورًا وسيراه الطلاب فورًا. | The exam comes back published (admin) |  |
 

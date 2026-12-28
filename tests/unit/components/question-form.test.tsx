@@ -189,7 +189,7 @@ describe('the question page', () => {
     const dialog = screen.getByRole('dialog')
     expect(dialog.textContent).toContain(question)
     expect(actions.hide).not.toHaveBeenCalled()
-    fireEvent.click(within(dialog).getByRole('button', { name: messages.ui.confirm }))
+    fireEvent.click(within(dialog).getByRole('button', { name: action }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(actions.hide).toHaveBeenCalledWith({ id: 'q', hidden: !hidden })
   })

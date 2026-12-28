@@ -110,6 +110,7 @@ export function MembershipActions({ membership, today }: { membership: Membershi
         open={(asked === 'MISTAKE' || asked === 'UNDO') && dialog.groups.length === 0}
         title={asked === 'MISTAKE' ? texts.action.mistake : texts.action.undo}
         description={`${studentName} (${offer && markId === offer.membershipId ? offer.className : className}): ${asked === 'MISTAKE' ? texts.pages.mistakeText : texts.pages.undoText}`}
+        confirmLabel={asked === 'MISTAKE' ? texts.action.mistake : texts.pages.undoLast}
         danger={asked === 'MISTAKE'}
         pending={dialog.pending}
         error={dialog.error?.text}

@@ -17,9 +17,9 @@ const confirm = texts.new.confirm
 type Asked = 'TIMES' | 'CANCELLED' | 'MISTAKE'
 type Times = { start: string; end: string }
 const DIALOGS = {
-  TIMES: { title: texts.new.changeTimes, text: '' },
-  CANCELLED: confirm.cancelSeveral,
-  MISTAKE: confirm.mistakeSeveral,
+  TIMES: { title: texts.new.changeTimes, text: '', label: texts.new.changeTimes },
+  CANCELLED: { ...confirm.cancelSeveral, label: texts.action.cancel },
+  MISTAKE: { ...confirm.mistakeSeveral, label: texts.action.mistake },
 }
 
 /**
@@ -126,6 +126,7 @@ export function LectureSelection({ lectures }: { lectures: AdminListItem[] }) {
           open={refused.size === 0 && change.groups.length === 0}
           title={DIALOGS[asked].title}
           description={DIALOGS[asked].text || fillText(texts.new.selected, { count: selected.length })}
+          confirmLabel={DIALOGS[asked].label}
           danger={asked !== 'TIMES'}
           pending={change.pending}
           error={change.error && !change.error.field ? change.error.text : undefined}

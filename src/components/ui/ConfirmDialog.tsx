@@ -13,7 +13,8 @@ type Props = {
   description: ReactNode
   /** Between the description and the error */
   children?: ReactNode
-  confirmLabel?: string
+  /** What happens, best the words of the button that opened it. Never only "confirm" */
+  confirmLabel: string
   cancelLabel?: string
   danger?: boolean
   /** True while the confirmed action runs */
@@ -31,7 +32,7 @@ export function ConfirmDialog({
   title,
   description,
   children,
-  confirmLabel = messages.ui.confirm,
+  confirmLabel,
   cancelLabel = messages.ui.cancel,
   danger = false,
   pending,
