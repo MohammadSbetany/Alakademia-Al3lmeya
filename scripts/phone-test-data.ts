@@ -6,7 +6,9 @@ import { createAccount } from '@/lib/accounts'
 import { db } from '@/lib/db'
 import { findUserIdByHmac } from '@/lib/db/queries/users'
 import { assignTeacher, createSubject, hebronDay } from '@/lib/academics'
+import { toColumn } from '@/lib/academics/calendar'
 import { createExam } from '@/lib/exams'
+import { createLectures } from '@/lib/lectures'
 import { createQuestion } from '@/lib/question-bank'
 import { computeIdNumberHmac } from '@/lib/security'
 import { join, klass, offering } from './dev-seed/academics'
@@ -78,6 +80,12 @@ export async function seedPhoneTest(now: Date): Promise<void> {
     const added = await student(world, person)
     await join(ctx, added, classId, [offeringId])
     phones.push(added)
+  }
+  // A lecture of today that the teacher can record at any time of the day. Its list is longer than a phone
+  const day = world.today
+  if (!(await db.lecture.findFirst({ where: { offeringId, day: toColumn(day) } }))) {
+    const lectures = [{ day, start: '00:10', end: '01:40' }]
+    await done((confirmed) => createLectures(as(admin, now), { offeringId, lectures, confirmed }))
   }
   for (const type of ['MIDTERM', 'FINAL'] as const) await fullMarks(world, type, { classId, offeringId, subjectId })
 

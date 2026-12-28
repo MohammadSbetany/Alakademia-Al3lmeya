@@ -3,7 +3,9 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { fromColumn, hebronDay } from '@/lib/academics/calendar'
 import { db } from '@/lib/db'
+import { loadRecordable } from '@/lib/db/queries/attendance'
 import { messages } from '@/lib/i18n'
 import { fullMarksMessage } from '@/lib/ready-results/message'
 import { whatsAppAddress } from '@/lib/share'
@@ -19,7 +21,7 @@ const seed = (env: Record<string, string | undefined> = {}) =>
   runScript('seed:phone', { env: { STORAGE_LOCAL_DIR: folder, ...env } })
 const counts = async () => ({
   users: await db.user.count(), classes: await db.class.count(), exams: await db.exam.count(),
-  questions: await db.question.count(), attempts: await db.examAttempt.count(),
+  questions: await db.question.count(), lectures: await db.lecture.count(), attempts: await db.examAttempt.count(),
 })
 
 describe('the data for the phone tests', { timeout: 120_000 }, () => {
@@ -56,6 +58,13 @@ describe('the data for the phone tests', { timeout: 120_000 }, () => {
     expect(winners).toHaveLength(28)
     // Too long for a link, also with nothing but the names
     expect(whatsAppAddress(winners.map((user) => user.fullName).join('\n'))).toBeNull()
+
+    // The teacher can record it at once, for the whole class
+    const lecture = await db.lecture.findFirstOrThrow({
+      where: { offering: { subject: { name: 'فحص الهاتف (تجريبي)' } } },
+    })
+    expect(fromColumn(lecture.day)).toBe(hebronDay(new Date()))
+    expect(await loadRecordable(db, lecture.id, false)).toHaveLength(30)
 
     // Its message has some names and still fits into a link
     const final = await db.exam.findFirstOrThrow({
