@@ -271,6 +271,27 @@ test('the errors of the account form, the list with its pages, and the dialog', 
   await expect(open).toBeFocused()
 })
 
+test('the preview of many accounts, with right and wrong lines', async ({ page }) => {
+  const texts = messages.accounts.many
+  await logIn(page, ADMIN)
+  await page.goto('/admin/accounts/create-many')
+  const long = 'عبد الرحمن بن محمد بن عبد العزيز التميمي الخليلي '
+  const check = page.getByRole('button', { name: texts.check, exact: true })
+  await check.click()
+  await expect(page.getByText(texts.empty)).toBeVisible()
+  await expectAccessible(page)
+  await page.getByLabel(texts.lines).fill([
+    `${long}\t0599123456\t777000001`, `${long}\t+970 599-123 456\t777000002`, `${long}\t059912345\t7770`,
+    `أ\t0599123457\t777000003`, `ب\t0599123457\t777000003`, 'x'.repeat(200),
+  ].join('\n'))
+  await page.getByLabel(messages.accounts.role).selectOption('STUDENT')
+  await check.click()
+  await expect(page.getByRole('heading', { name: texts.wrongLines })).toBeVisible()
+  await expect(page.getByRole('heading', { name: texts.rightLines })).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  await expectAccessible(page)
+})
+
 // The states of the lecture pages that opening a page does not show, with long names (spec 5, task 38)
 test('the lecture pages with a selection, a dialog and messages', async ({ page }, testInfo) => {
   const course = await insertCourse(testInfo, 0, 1)

@@ -184,3 +184,21 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 21.3 | `unit/security/normalize`: converts every digit and keeps the rest; accepts %s in Arabic and Persian digits; `integration/account-create`: accepts Arabic digits and other phone formats, and keeps the zeros at the start; `integration/login`: accepts %s |
 | 21.4 | `unit/security/normalize`: accepts %s; `integration/account-create`: refuses the %s "%s" |
 | 21.5 | `integration/account-create`: refuses the %s "%s" |
+
+Requirement 22 (waits for the owner, 2026-12-28):
+
+| Criterion | Proof |
+|---|---|
+| 22.1 | `integration/account-create-many`: access: refuses a %s; the page: refuses a %s; refuses the role "%s"; `e2e/create-many`: admin pastes lines, corrects the wrong ones and creates all accounts |
+| 22.2 | `unit/accounts/paste`: with %s; keeps a name with a comma or quotation marks; skips empty lines, and counts them |
+| 22.3 | `unit/accounts/paste`: skips the names of the columns; never skips a person |
+| 22.4 | `unit/accounts/paste`: gives the messages of the form for one account, all of them; without three columns is wrong |
+| 22.5 | `unit/accounts/paste`: refuses every line with a repeated ID number; `unit/components/create-many-form`: names the other lines with the same number |
+| 22.6 | `unit/components/create-many-form`: shows every line with its reasons, without sending anything; asks for a new preview after a change |
+| 22.7 | `integration/account-create-many`: saves every %s with one audit entry each; saves nothing when the audit entries fail; refuses an admin who is deactivated while the request runs |
+| 22.8 | `integration/account-create-many`: creates the right lines only, and says of the others nothing but that an ID number is taken; does not say that a phone number has an account |
+| 22.9 | `unit/components/create-many-form`: keeps only the lines without an account, with their reasons; `e2e/create-many` |
+| 22.10 | `integration/account-create-many`: creates nobody twice; works when two admins send the same people at once; looks again when another request took an ID number; `unit/components/create-many-form`: keeps the text without an answer |
+| 22.11 | `unit/accounts/paste`: refuses an empty text and too many lines; `integration/account-create-many`: creates 300 at once, and refuses more |
+| 22.12 | `integration/account-create-many`: leaves no secrets in the output, the answers and the audit log; `unit/components/create-many-form`: cannot put the text into an address; `e2e/create-many` checks every answer and address |
+| 22.13 | `e2e/create-many`; `e2e/accessibility`: the preview of many accounts, with right and wrong lines |

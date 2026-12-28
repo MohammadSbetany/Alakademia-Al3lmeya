@@ -396,17 +396,17 @@ The project owner decided that the phone number and the ID number are the whole 
   - Tests: in `account-edit.test.ts`, `account-create.test.ts`, `create-admin.test.ts` and `logout.test.ts`; each failed before the fix
   - _Requirements: 7.7, 7.8, 12.9, 13.8_
 
-- [ ] 52. Read pasted lines (waits for the owner, as 53 and 54)
+- [x] 52. Read pasted lines (waits for the owner, as 53 and 54)
   - Files: `src/lib/accounts/paste.ts`
   - Tests: `tests/unit/accounts/paste.test.ts`
   - _Requirements: 22.2, 22.3, 22.4, 22.5, 22.11_
 
-- [ ] 53. Create many accounts in one transaction
+- [x] 53. Create many accounts in one transaction
   - Files: `src/lib/accounts/create-many.ts`, `src/lib/accounts/create-account.ts`, `src/lib/db/queries/users.ts`, `src/app/actions/account-management.ts`
   - Tests: `tests/integration/account-create-many.test.ts`
   - _Requirements: 22.1, 22.7, 22.8, 22.10, 22.11, 22.12_
 
-- [ ] 54. The page, its texts and the draft for the guide
+- [x] 54. The page, its texts and the draft for the guide
   - Files: `src/app/admin/accounts/create-many/page.tsx`, `src/components/accounts/CreateManyForm.tsx`, `src/components/accounts/PastedLines.tsx`, `docs/user-guide/admin-bulk-accounts-draft.md`
   - Tests: `tests/unit/components/create-many-form.test.tsx`, `tests/e2e/create-many.spec.ts`
   - _Requirements: 22.1, 22.6, 22.9, 22.10, 22.12, 22.13_
