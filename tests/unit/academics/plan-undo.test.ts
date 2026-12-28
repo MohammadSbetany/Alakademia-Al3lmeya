@@ -97,6 +97,14 @@ describe('a subject that was removed from the class (12.5)', () => {
     expect(planned(setup.undo())).toMatchObject({ opens: true, reopens: [] })
   })
 
+  it('closes nothing for single subjects: a student can have some with several classes', () => {
+    const { m, enrollments, undo } = leaving({ kind: 'SUBJECT_ONLY' })
+    const other = buildMembership(buildClass(2, year, ['nahw@2']), { kind: 'SUBJECT_ONLY' })
+    const open = buildEnrollment(other, other.class.links[0].offering)
+    const plan = planned(undo({ memberships: [m, other], enrollments: [...enrollments, open] }))
+    expect([plan.opens, plan.closes, plan.closeMoves, plan.closeEnds, codes(plan)]).toEqual([true, undefined, [], [], ''])
+  })
+
   it('opens an empty main membership, and takes the mark from an empty subject-only one that was left', () => {
     const main = leaving()
     for (const link of main.c.links) link.removedAt = RECORDED
