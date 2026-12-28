@@ -25,6 +25,7 @@ Work in progress of branch `lane/mut-secrecy` (start: `e5ff7e76`). No break is e
 | 3.14 the answer to a report has the bank ID | Opens something. `tests/integration/practice/reports.test.ts` now checks the answer |
 | 4.36 the log is not protected in production | Opens something. New test in `tests/unit/security/log-error.test.ts` (`protectLog()`) |
 | 4.39 a request error logs the address | Opens something. New test in `tests/integration/log-error.test.ts` |
+| 1.33 `studentResult()` without the check for a running attempt | Opens nothing: a result is visible only after the end of the exam and of the own makeup exam, and `moveDeadlines()` ends a running attempt at the new end when admin changes one. A released exam starts no new attempt without a makeup exam. The check is a second guard. No test, code stays |
 
 ## Tests that I did not run
 
