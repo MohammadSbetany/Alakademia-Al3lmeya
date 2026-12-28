@@ -155,7 +155,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 3.6 WHEN admin makes a stopped subject available again ("إعادة المادة إلى القائمة"), THE system SHALL show it again in the list used to pick class subjects
 
-3.7 THE system SHALL NOT provide a way to delete a subject
+3.7 THE system SHALL NOT provide a way to delete a subject, except an empty one (Requirement 22)
 
 ### Requirement 4: Classes
 
@@ -185,7 +185,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 4.11 WHEN the academic year of a class changes and one of its offerings also serves another class, or has active or completed enrollments through another class, THE system SHALL reject the request with error message "بعض مقررات الصف مشتركة مع صف آخر. أزل المواد المشتركة أولًا"
 
-4.12 THE system SHALL NOT provide a way to delete a class
+4.12 THE system SHALL NOT provide a way to delete a class, except an empty one (Requirement 22)
 
 ### Requirement 5: Class Subjects and Offerings
 
@@ -701,9 +701,9 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 | Area | Actions |
 |------|---------|
-| Academic years | `academic_year_created`, `academic_year_updated` |
-| Subjects | `subject_created`, `subject_updated` |
-| Classes | `class_created`, `class_updated`, `class_subject_added`, `class_subject_removed` |
+| Academic years | `academic_year_created`, `academic_year_updated`, `academic_year_deleted` |
+| Subjects | `subject_created`, `subject_updated`, `subject_deleted` |
+| Classes | `class_created`, `class_updated`, `class_deleted`, `class_subject_added`, `class_subject_removed` |
 | Teachers | `teacher_assigned`, `teacher_unassigned` |
 | Class memberships | `class_student_added`, `class_student_left`, `class_student_removed`, `class_student_added_by_mistake`, `class_student_restored`, `class_student_transferred` |
 | Enrollments | `enrollment_created`, `enrollment_ended`, `enrollment_restored`, `enrollment_study_year_changed` |
@@ -716,7 +716,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 21.4 WHEN the audit entry cannot be saved, THE system SHALL save no part of the change
 
-21.5 THE system SHALL NOT write phone numbers or any part of ID numbers in these entries. In every text that a person writes, such as a reason or the name of a class or subject, every number of 7 or more digits, every phone number written with spaces or dashes, and every number of 9 or more digits written in groups of 3 or more digits (an ID number such as 123 456 789), SHALL be hidden in the audit entry
+21.5 THE system SHALL NOT write phone numbers or any part of ID numbers in these entries. In every text that a person writes, such as a reason or the name of a class or subject, every number of 7 or more digits, every phone number written with spaces or dashes, and every number of 9 or more digits written in groups of 3 or more digits (an ID number such as 123 456 789), every phone number with + or 00 and the country code, also with dots, slashes or brackets, and every passport number (6 to 20 Latin letters and digits, with 5 or more digits, also when its letters stand apart, such as AB 123456) SHALL be hidden in the audit entry
 
 21.6 WHEN a change is automatic, THE system SHALL mark its audit entry as automatic
 
@@ -753,3 +753,33 @@ This text is for the design. It adds no work to this spec.
 6. Spec 8 also sets the result of subject-only memberships (8.11) from the released grades.
 7. After a transfer, the grades of the same subject move with the student to the linked enrollment of 13.4, and admin can correct them.
 8. The overall grade counts only years studied in the site (7.5).
+
+### Requirement 22: Deleting What Was Created by Mistake
+
+**User Story:** As admin, I want to delete a class, a subject or an academic year that I created by mistake, so that the lists show only what is real.
+
+History is never deleted. So only something that is completely empty can be deleted: nothing in the database belongs to it.
+
+#### Acceptance Criteria
+
+22.1 WHEN a class is empty, THE system SHALL let admin delete it. A class is empty when it has no subject and no student, also none that was removed, ended or marked as a mistake, no semester recitation, and is the next class of no other class
+
+22.2 WHEN a subject is empty, THE system SHALL let admin delete it, also when it is stopped. A subject is empty when it has no offering, no edition or upload of a book, no question, no import or preview of an import, and no practice exam
+
+22.3 WHEN an academic year is empty, THE system SHALL let admin delete it. A year is empty when it has no class, no offering, no semester recitation, and no edition of a book starts with it
+
+22.4 THE system SHALL show the button for deleting only while the thing is empty
+
+22.5 WHEN admin presses this button, THE system SHALL ask in a dialog that names the thing, and SHALL say that this cannot be undone
+
+22.6 THE system SHALL check again in the transaction of the deletion that the thing is empty. WHEN something was added to it in the meantime, also by a request at the same moment, THE system SHALL delete nothing and refuse with the message of 20.10
+
+22.7 WHEN the name, dates or another shown value changed since the page was opened, THE system SHALL delete nothing (20.13)
+
+22.8 THE database SHALL refuse to delete a class, subject or academic year while any row of any table points to it, whoever asks. It SHALL still refuse to empty these tables, and to delete from every other table with history
+
+22.9 THE audit entry of the deletion SHALL have the name, and for a class also its study year and the name of its academic year, because nothing else tells later what it was
+
+22.10 WHEN a class or an academic year was deleted, THE system SHALL show the list that it was in
+
+A class that ever got a subject is not empty: its offering has a midterm and a final from the beginning, and both stay. Admin can rename such a class, or use it for the right year (4.7).

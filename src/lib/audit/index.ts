@@ -16,10 +16,13 @@ export type AuditAction =
   // Academic structure
   | 'academic_year_created'
   | 'academic_year_updated'
+  | 'academic_year_deleted'
   | 'subject_created'
   | 'subject_updated'
+  | 'subject_deleted'
   | 'class_created'
   | 'class_updated'
+  | 'class_deleted'
   | 'class_subject_added'
   | 'class_subject_removed'
   | 'teacher_assigned'
@@ -108,8 +111,8 @@ export type AuditAction =
 
 /** These never save a warning. A new action is not here, so it needs a name in the list of the continued warnings to compile */
 type WithoutWarnings =
-  | `account_${string}` | 'admin_created' | `login_${string}` | 'system_initialized' | 'database_restored' | 'all_sessions_ended'
-  | 'academic_year_created' | `subject_${'created' | 'updated'}` | 'teacher_unassigned' | `year3_recitation_${string}` | `book_${string}`
+  | Exclude<Extract<AuditAction, `account_${string}`>, 'account_created' | 'account_phone_updated' | 'account_id_updated'> | 'admin_created' | `login_${string}` | 'system_initialized' | 'database_restored' | 'all_sessions_ended'
+  | 'academic_year_created' | `subject_${'created' | 'updated'}` | `${'academic_year' | 'subject' | 'class'}_deleted` | 'teacher_unassigned' | `year3_recitation_${string}` | `book_${string}`
   | `question_${string}` | `questions_${string}` | 'exam_published' | 'exam_intro_changed' | 'makeup_requested' | 'makeup_rejected'
   | `exam_attempt_${string}` | `activities_grade_${string}` | 'exam_result_declined' | 'recitation_hizb_changed' | `semester_recitation_${string}`
 export type ActionWithWarnings = Exclude<AuditAction, WithoutWarnings>

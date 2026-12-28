@@ -43,7 +43,7 @@ export async function prepareImport(
   if (length > MAX_PREVIEW_LENGTH) return fail('questionImport.tooLarge')
   const fileHash = createHash('sha256').update(file).digest('hex')
   const previewId = await savePreview(db, { subjectId, createdById: admin.id, fileName, fileHash, items, createdAt: now })
-  return { success: true, data: { previewId } }
+  return previewId ? { success: true, data: { previewId } } : fail('academics.staleData')
 }
 
 /** 6.4 to 6.10. Null: no such preview, or one of another admin */

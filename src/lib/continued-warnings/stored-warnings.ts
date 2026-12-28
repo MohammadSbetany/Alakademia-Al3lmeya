@@ -58,6 +58,8 @@ const PARAMS: { [C in WarningCode]: z.ZodType<WarningParams[C]> } = {
   W54: none,
   W55: z.object({ class: text, from: day, to: day }),
   W56: z.object({ exam: text, subject: text }),
+  W57: none,
+  W58: none,
 }
 
 export const WARNING_CODES = Object.keys(PARAMS) as [WarningCode, ...WarningCode[]]

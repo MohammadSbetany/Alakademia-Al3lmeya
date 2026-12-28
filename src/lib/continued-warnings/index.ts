@@ -63,7 +63,8 @@ function linkOf(row: ContinuedRow): ContinuedTime['link'] {
     [row.offeringId, 'offerings', t.open.offering],
     [row.classId, 'classes', t.open.class],
     [row.academicYearId, 'academic-years', t.open.year],
+    [row.accountId, 'accounts', t.open.account, '/edit'],
   ] as const
   const place = places.find(([id]) => z.uuid().safeParse(id).success)
-  return place ? { href: `/admin/${place[1]}/${place[0]}`, text: place[2] } : null
+  return place ? { href: `/admin/${place[1]}/${place[0]}${place[3] ?? ''}`, text: place[2] } : null
 }

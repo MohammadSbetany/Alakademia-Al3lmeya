@@ -28,12 +28,34 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | عرض | Button that applies a filter |  |
 | إنشاء صف | Button and title: create a class |  |
 | تعديل الصف | Title of the page that changes a class |  |
+| حذف الصف | Button and dialog: delete an empty class. Only shown while it is empty |  |
+| حذف الصف «{name}» | Title of this dialog |  |
+| هذا الصف فارغ: لم يدخله أي طالب، ولم تُضف إليه أي مادة. لا يمكن التراجع عن الحذف. | In this dialog |  |
+| حذف المادة | Button and dialog: delete an empty subject |  |
+| حذف المادة «{name}» | Title of this dialog |  |
+| هذه المادة فارغة: لم تُضف إلى أي صف، وليس لها كتاب ولا أسئلة. لا يمكن التراجع عن الحذف. | In this dialog |  |
+| حذف العام الأكاديمي | Button and dialog: delete an empty academic year |  |
+| حذف العام «{name}» | Title of this dialog. {name} is for example 2026-2027 |  |
+| هذا العام فارغ: ليس فيه أي صف. لا يمكن التراجع عن الحذف. | In this dialog |  |
 | اسم الصف | Label of the class name (teacher pages too) |  |
 | العودة إلى الصفوف | Link back to the list of classes |  |
 | صفوف هذا العام | Heading of the classes of an academic year |  |
 | غير محدد | Next class of a class is not chosen |  |
 | لا توجد صفوف | Shown when there is no class |  |
 | العودة إلى الصف | Link back to the class page |  |
+
+### Accounts: a phone or ID number of another form
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة | Below the phone number, in the forms of accounts and at the login (everybody) |  |
+| رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط | Below the ID number, in the forms of accounts and at the login (everybody) |  |
+| رقم الهوية يتكون عادةً من 9 أرقام. راجعه، وإذا كان صحيحًا فاضغط «تسجيل الدخول» مرة أخرى | At the login (everybody): the ID number has only digits, but not 9. Shown once, before it is sent |  |
+| الرقم فيه حروف | Button below the ID number on a phone (everybody): opens the keyboard with letters |  |
+| الرقم أرقام فقط | The same button after that: opens the number keyboard again |  |
+| رقم الهاتف لا يبدأ بـ 05، فهو من دولة أخرى. سيكتبه صاحب الحساب عند كل دخول مع + ورمز الدولة. | Warning before an account is saved |  |
+| رقم الهوية ليس 9 أرقام. تابع فقط إذا كان رقم جواز سفر أو هوية من دولة أخرى، وراجعه جيدًا: سيكتبه صاحب الحساب عند كل دخول. | Warning before an account is saved |  |
+| سيُحفظ رقم الهاتف هكذا: | In this warning, before the phone number |  |
 
 ### Subjects and teachers of a class
 
@@ -385,12 +407,16 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | فتح المقرر | Link to what was changed |  |
 | فتح الصف | Link to what was changed |  |
 | فتح العام الأكاديمي | Link to what was changed |  |
+| فتح الحساب | Link to what was changed |  |
 | تعديل عام أكاديمي | Name of the action |  |
 | إنشاء صف | Name of the action |  |
 | تعديل صف | Name of the action |  |
 | إضافة مادة إلى صف | Name of the action |  |
 | إزالة مادة من صف | Name of the action |  |
 | إسناد معلم | Name of the action |  |
+| إنشاء حساب | Name of the action |  |
+| تغيير رقم هاتف | Name of the action |  |
+| تغيير رقم هوية | Name of the action |  |
 | إضافة طالب إلى صف | Name of the action |  |
 | تسجيل مغادرة طالب | Name of the action |  |
 | إزالة طالب من صف | Name of the action |  |
@@ -477,6 +503,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | نتيجة سنة لا توافق العلامات | Filter: a kind of warning, short |  |
 | طالب في صفين في الأيام نفسها | Filter: a kind of warning, short |  |
 | امتحان ما زال مسودة | Filter: a kind of warning, short |  |
+| رقم هاتف من دولة أخرى | Filter: a kind of warning, short |  |
+| رقم هوية ليس 9 أرقام | Filter: a kind of warning, short |  |
 
 ### Exams, only admin
 
@@ -957,6 +985,26 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | يختلف السؤال في هذا الامتحان عن نسخته الحالية في البنك | Such a report, when the bank has another version of the question |  |
 | المادة | Label: subject (students see it too) |  |
 | الحالة | Label: state (students see it too) |  |
+
+### The main pages
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| كل الأقسام | Title above the cards (teacher and student) |  |
+| محاضراتك اليوم | Title: the lectures of today (teacher and student) |  |
+| المحاضرة القادمة | Title on a day without a lecture: the next one (teacher and student) |  |
+| ما ينتظرك الآن | Title: what waits for admin, with numbers, and for the teacher, exams to prepare and activities grades |  |
+| لم يُنشر بعد. البداية: {date} | There, below an exam that is still a draft (teacher) |  |
+| طلاب بلا علامة: {count} | There, below «علامات الأنشطة»: how many students have no grade (teacher) |  |
+| لديك امتحان متاح الآن | Title of the box with an exam that the student can start now (student) |  |
+| الامتحان القادم | Title: the next exam (student) |  |
+| لا شيء ينتظرك الآن | There, when nothing waits (admin) |  |
+| امتحانات تحتاج إلى متابعة | There: drafts that start soon or have no date (admin) |  |
+| مقررات جاهزة لإصدار العلامات | There: offerings whose grades can be released (admin) |  |
+| الحسابات والصفوف | Title of a group of cards (admin) |  |
+| التدريس | Title of a group of cards (admin) |  |
+| الامتحانات والعلامات | Title of a group of cards (admin) |  |
+| الموقع | Title of a group of cards (admin) |  |
 
 ## Only for screen readers (everybody)
 

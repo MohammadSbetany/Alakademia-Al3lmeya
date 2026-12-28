@@ -1,13 +1,13 @@
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { ADMIN, logIn, messages, STUDENT, TEACHER } from './accounts'
 import { db } from './db'
 
 // The list of the times that admin continued after a warning. An audit entry can never be deleted, so these stay,
-// in a year that no other test uses. What the list may show is tested in tests/integration/academics
+// on a day of long ago that no other run has. What the list may show is tested in tests/integration/academics
 
 const t = messages.continuedWarnings
-const DAY = '2001-05-05'
+const DAY = new Date(Date.UTC(1910, 0, randomInt(30_000))).toISOString().slice(0, 10)
 const LONG = 'التفسير الميسر وأصول الحديث الشريف ومصطلحه للمستوى المتقدم'
 
 test('admin finds the list on the main page, filters it, and nothing is wider than the screen', async ({ page }, testInfo) => {

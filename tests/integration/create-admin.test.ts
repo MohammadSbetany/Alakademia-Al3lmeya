@@ -32,6 +32,9 @@ describe('create-admin', () => {
     ['a long name', args({ ...VALID, name: 'م'.repeat(101) }), 'name'],
     ['a name with an ID number', args({ ...VALID, name: 'مدير 987654321' }), 'name'],
     ['an invalid phone', args({ ...VALID, phone: '12345' }), 'phone'],
+    // The command shows no warning, so it takes only the usual numbers
+    ['a phone of another country', args({ ...VALID, phone: '+962791234567' }), 'phone'],
+    ['a passport', args({ ...VALID, id: 'A1234567' }), 'ID number'],
     ['a short ID', args({ ...VALID, id: '12345678' }), 'ID number'],
     ['a long ID', args({ ...VALID, id: '1234567890' }), 'ID number'],
   ])('refuses %s and saves nothing', async (_case, typed, message) => {
@@ -118,6 +121,8 @@ describe('create-admin', () => {
       ipAddress: null,
       details: { accountId: user.id, name: VALID.name, role: 'ADMIN' },
     })
+    // Exactly these: no phone number and nothing of the ID number, because an entry is never deleted
+    expect(entry.details).toEqual({ accountId: user.id, name: VALID.name, role: 'ADMIN' })
     expect(findSecrets(entry, { idNumbers: [ID] })).toEqual([])
   })
 

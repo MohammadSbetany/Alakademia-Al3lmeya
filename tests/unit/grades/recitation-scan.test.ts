@@ -22,8 +22,9 @@ const MAY_READ = [
   'components/grades/SemesterRecitationHistory.tsx',
   'components/grades/TeacherGradeLines.tsx',
   'lib/audit/index.ts',
+  'lib/db/queries/academic-deletes.ts', // Only whether there is one: then nothing is deleted
   'lib/db/queries/academic-records.ts',
-  'lib/db/queries/data-rules.ts', // This and the next: the command of the operator, never the site
+  'lib/db/queries/data-rules.ts', // npm run check:data
   'lib/db/queries/database-rules.ts',
   'lib/db/queries/grade-pages.ts',
   'lib/db/queries/semester-recitations.ts',

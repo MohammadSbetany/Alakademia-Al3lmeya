@@ -48,9 +48,9 @@ Two more things only a real phone shows. On an iPhone set to Arabic: open any fo
 
 | # | What was seen | Recommendation |
 |---|---------------|----------------|
-| 1 | The main page of a teacher shows nothing about the lecture of today (`teacher-dashboard.png`) | Show today's lectures at the top, with the button for the attendance **Built, waits on a branch: your yes puts it in.** Pictures before and after: `dashboards/` |
-| 2 | The main page of a student shows no next lecture and no open exam (`student-dashboard.png`) | Show both at the top **Built, waits on a branch: your yes puts it in.** Pictures before and after: `dashboards/` |
-| 3 | The main page of admin has 19 cards, and the work of today is far down (`admin-dashboard.png`) | Put "needs you today" at the top, and group the other cards **Built, waits on a branch: your yes puts it in.** Pictures before and after: `dashboards/` |
+| 1 | The main page of a teacher shows nothing about the lecture of today (`teacher-dashboard.png`) | Show today's lectures at the top, with the button for the attendance **Done.** Pictures before and after: `dashboards/` |
+| 2 | The main page of a student shows no next lecture and no open exam (`student-dashboard.png`) | Show both at the top **Done.** Pictures before and after: `dashboards/` |
+| 3 | The main page of admin has 19 cards, and the work of today is far down (`admin-dashboard.png`) | Put "needs you today" at the top, and group the other cards **Done.** Pictures before and after: `dashboards/` |
 | 4 | Dialogs say «تأكيد» in place of the action (`admin-question-hide-dlg.png`) | Name the action on the button, for example «إخفاء السؤال». **Done.** |
 | 5 | A makeup request is offered for an exam that is still open or in the future (`s1-makeup-form.png`) | Offer it only after the student missed the exam. Check the rule of spec 7 first. **Checked, stays as it is:** your rule allows a request from the day the exam is published, so a student who knows about a journey or an operation can ask early |
 | 6 | Dates use both «في» and «،» before the time; some links back lack «العودة إلى» | One form everywhere. **Done:** «{date} في {time}» and «العودة إلى …» |

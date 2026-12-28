@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Prisma } from '@/generated/prisma/client'
+import { deleteAcademicYear, deleteClass, deleteSubject } from '@/lib/academics'
+import { createAccount } from '@/lib/accounts'
 import { db } from '@/lib/db'
 import { DATA_RULES, findBroken, findMissingRules, type BrokenRows } from '@/lib/db/queries/data-rules'
 import { DATABASE_RULES } from '@/lib/db/queries/database-rules'
 import { checkData } from '@/lib/operations/check-data'
 import { seedAll } from '../../../scripts/dev-seed/index'
+import { at } from '../academics/world'
 import { ownerDb } from '../setup/owner-db'
 import { runScript } from '../setup/run-script'
 
@@ -162,6 +165,39 @@ describe('the rules of the data', () => {
     await checkData((line) => lines.push(line))
     expect(wrong(lines)).toEqual([])
     expect(lines).toHaveLength(DATA_RULES.length + 1)
+  })
+
+  // Both change what earlier rules were written for: foundation-auth 23 and academic-structure 22
+  it('stay true with numbers of another form, and after something empty was deleted', async () => {
+    const { id } = await db.user.findFirstOrThrow({ where: { role: 'ADMIN', deactivatedAt: null } })
+    const admin = { id, ipAddress: null }
+    const person = { fullName: 'سامر من الأردن', phoneNumber: '+962 79 123 4567', idNumber: 'KB123456', role: 'STUDENT' as const }
+    const asked = await createAccount(admin, person, [])
+    if (asked.success || !('warnings' in asked)) throw new Error('No warnings')
+    expect(await createAccount(admin, person, asked.warnings.map(({ fingerprint }) => fingerprint))).toMatchObject({ success: true })
+
+    const ctx = at(id, '2026-12-20')
+    const day = (text: string) => new Date(`${text}T00:00:00Z`)
+    const dates = {
+      startDate: '2090-09-01', endDate: '2091-06-30', semester1Start: '2090-09-01', semester1End: '2091-01-15',
+      semester2Start: '2091-02-01', semester2End: '2091-06-30',
+    }
+    const year = await db.academicYear.create({
+      data: {
+        startDate: day(dates.startDate), endDate: day(dates.endDate), semester1Start: day(dates.semester1Start),
+        semester1End: day(dates.semester1End), semester2Start: day(dates.semester2Start), semester2End: day(dates.semester2End),
+      },
+    })
+    const inYear = { name: 'صف بالخطأ', academicYearId: year.id, studyYear: 1 as const }
+    const klass = await db.class.create({ data: inYear })
+    const subject = await db.subject.create({ data: { name: 'مادة بالخطأ' } })
+    expect(await deleteClass(ctx, { id: klass.id, shown: inYear })).toMatchObject({ success: true })
+    expect(await deleteSubject(ctx, { id: subject.id, shown: { name: subject.name, stopped: false } })).toMatchObject({ success: true })
+    expect(await deleteAcademicYear(ctx, { id: year.id, shown: dates })).toMatchObject({ success: true })
+
+    const lines: (BrokenRows & { name: string })[] = []
+    await checkData((line) => lines.push(line))
+    expect(wrong(lines)).toEqual([])
   })
 
   it('all have a test below', () => {

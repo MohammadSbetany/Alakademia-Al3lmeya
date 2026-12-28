@@ -2,7 +2,7 @@
 
 import { z } from 'zod'
 import {
-  authorizeChange, changeInput, createSubject, fail, runAction, updateSubject, type Outcome,
+  authorizeChange, changeInput, createSubject, deleteSubject, fail, runAction, updateSubject, type Outcome,
 } from '@/lib/academics'
 
 const { id, name } = changeInput
@@ -24,4 +24,13 @@ export async function updateSubjectAction(raw: unknown): Promise<Outcome<null>> 
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, changedSubject, raw, updateSubject)
+}
+
+const emptySubject = z.strictObject({ id, shown })
+
+/** Only a subject that nothing belongs to */
+export async function deleteSubjectAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, emptySubject, raw, deleteSubject)
 }

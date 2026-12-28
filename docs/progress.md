@@ -4,38 +4,18 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 
 ## Now
 
-**State on 2026-12-28, 17:40.** The work goes on with fewer agents (owner: "try to use less agents"): about 4 at a time, the others wait in the queue below. `lane/joined-4` (worktree `db-rights` in the scratchpad of the chat) is ahead of `master`: it has also `lane/sec-today`, `lane/deps` and `lane/specs-sync`. If the scratchpad is empty after a restart: run `git worktree prune`, and make a worktree again where you need one (`git worktree add <folder> <branch>`, then `npm ci`). The branches are all in the repository. The brief for subagents is [agent-brief.md](agent-brief.md).
+**State on 2026-12-28, 18:45.** The owner answered all questions ([project-manager.md](project-manager.md), "Decisions of the owner on 2026-12-28 (evening)"): everything that waited for a yes goes into the site now. About 4 agents work at a time (owner: "try to use less agents").
 
-**Read this first: what is in `master` but not fully checked.** The last three merges (`lane/mut-grades`: only tests; `lane/empty-states`; `lane/slow-net`) have: the type check, all unit tests (2,486, one outdated test corrected), the build, 337 database tests of their parts, and 141 of the 169 browser tests on the phone project, all passed. **Not run on this state: the rest of the phone project, and desktop, WebKit and Firefox.** `lane/slow-net` changes how every page and every save is asked for, so the first step of the next chat is the whole browser suite in all four projects with one worker (`$S/pm-check8.sh` shows the commands), then a full check on a quiet computer.
+`master` (`39951c38`) has everything up to `lane/sec-today` part 1, `lane/deps` and `lane/specs-sync`, and passed the whole browser suite with one worker: phone 192, desktop 178, WebKit 94, Firefox 43, none failed. The integration branch is now **`lane/joined-5`** (worktree `joined-5` in the scratchpad of the chat). It has also `lane/data-integrity`, `lane/leftovers`, `lane/sec-today` part 2, `lane/deploy-walk` (2,315 database tests of these parts passed), `lane/owner-questions-2` (questions 13 and 15) and `lane/mut-secrecy`. If the scratchpad is empty after a restart: run `git worktree prune`, and make a worktree again where you need one (`git worktree add <folder> <branch>`, then `npm ci`). The brief for subagents is [agent-brief.md](agent-brief.md).
 
 **Next steps, in order**
 
-1. `$S/pm-check9.sh` runs on `lane/joined-4` (log folder `pm-check9` in the scratchpad): build and unit tests passed (2,488); then database tests, then the whole browser suite in four projects with one worker. When it passes, `master` moves forward.
-2. Review and merge what the four running agents report.
-3. Start the next task of the queue each time an agent finishes.
-4. On a quiet computer: full check, `npm run test:audit-probe`, `npm run measure:grades`, `rate-limit.test.ts`.
-
-**Running now**
-
-| Branch | Task |
-|---|---|
-| `lane/leftovers` | Seven small points of the reports of the day; almost finished |
-| `lane/data-integrity` | Rules held by the database itself, `npm run check:data`; migrations after `20261228150000`; every trigger and constraint also in `src/lib/db/queries/database-rules.ts`. `lane/owner-questions-2` question 13 must come after it |
-| `lane/sec-today` | Second part: an attack on `lane/slow-net` (can a repeated request save twice?), on `lane/empty-states`, and a whole class that logs in within a minute (nobody may see "busy") |
-| `lane/deploy-walk` | The deployment guide followed literally in a fresh copy, guide corrected. Its copy `deploy-walk-site` and database folder `lane-deploy-walk-pg` in the scratchpad can be deleted at the end |
-
-**Queue** (stopped, everything committed; `lane/joined-4` was merged into most of them on 2026-12-28 in the evening; the last commit can be unfinished work)
-
-| Branch | Task | State |
-|---|---|---|
-| `lane/mut-secrecy` | Secrecy and privacy rules broken on purpose, one at a time | Early to middle. No break is in the committed code (`git diff lane/joined-4...lane/mut-secrecy -- src` is empty). Scripts, notes and results in `scripts/mutation-secrecy/` leave the branch at the end |
-| `lane/guide-walk` | The three user guides followed in the browser at phone width, guides corrected | The admin guide is in work. `guide-walk-tmp/` leaves the branch at the end |
-| `lane/other-browsers` | The desktop look in WebKit, Firefox and iPad sizes | Middle |
-| `lane/page-weight` | Weight of every page for a weak phone, `npm run measure:pages` | The measuring script is in work |
-| `lane/desktop-ideas` | Look ideas 7 to 12, one commit each, waits for the owner's yes | All six are committed; last merge, tests and report are missing |
-| `lane/dashboards`, `lane/owner-questions`, `lane/bulk-accounts` | Bring the branches that wait for the owner's yes up to date with `lane/joined-4`, with the Arabic corrections (`pm-arabic-corrections.md` in the scratchpad) | Begun in all three; tests and reports are missing. Go on with a branch when the owner says yes to it |
-
-Test databases of these agents (`alakademia_test_lane_*`, `alakademia_test_other_browsers*`) and old `alakademia_test_manager_*_e2e` may be dropped.
+1. Tests of `lane/joined-5` after the last two merges, then `master` moves forward (then `npx prisma generate` and `npx prisma migrate deploy` in the main folder: five new migrations).
+2. Review and merge the running branches (look ideas 1 to 3, `lane/dashboards`, are merged): `lane/owner-questions` (questions 2, 3, 5, 8, 10, 11), `lane/bulk-accounts` (question 12, on top of question 13), `lane/desktop-ideas` (look ideas 7 to 12).
+3. Then: question 4 (a button for admin to create another admin, with a warning dialog; also let `create-admin` make the first admin, so that no ID number stands in `.env`), and the Arabic words: all 24 of [arabic-wording-questions.md](arabic-wording-questions.md) as recommended.
+4. Then the paused checks, because they need the final pages: `lane/guide-walk` (the user guides at phone width: the admin guide was in work; `guide-walk-tmp/` leaves the branch at the end), `lane/other-browsers` (desktop look in WebKit, Firefox, iPad), `lane/page-weight` (`npm run measure:pages`). A security attack on the features of this evening.
+5. On a quiet computer: full check with all browser projects, the tests with large books (`E2E_LARGE=1`), `npm run test:audit-probe`, `npm run measure:grades`, `npm run measure:exam`, `rate-limit.test.ts`.
+6. With the owner: phone test, reading the Arabic texts, then the hosting at the very end.
 
 **Full check 10** (on `6e4f8111`, quiet computer, 2026-12-28): build good; unit 2,376 passed; integration 4,408 passed (all four groups); desktop 169 passed; Firefox 43 passed; phone 169 passed and 1 failed (`session.spec.ts:210`, the page from the memory of the browser: passed in later runs); WebKit 91 passed and 2 failed (`accessibility.spec.ts`, corrected by `lane/a11y`, which is merged now).
 
@@ -63,17 +43,6 @@ Test databases of these agents (`alakademia_test_lane_*`, `alakademia_test_other
 - With 15 agents the load is 20 to 50. Then a failure by a time limit says nothing: run that test alone. Agents follow `shared-computer.md` in the scratchpad (few tests, 2 workers for Vitest, one run at a time).
 - After a merge that changes `src`, built-site tests need a new build in the worktree.
 - A full check on a quiet computer is due after the branches below are merged, with `npm run test:audit-probe` and `npm run measure:grades` (the dashboards branch added three lines to it), and `tests/integration/rate-limit.test.ts` (its "exactly 200 of 260" fails by time under load).
-
-**Prepared, merged only after the owner's yes** ([owner-review.md](owner-review.md))
-
-| Branch (last commit) | Waits for | State |
-|---|---|---|
-| `lane/bulk-accounts` (`608daa11`) | Question 12: many accounts at once | Finished. After a yes: merge (it is behind `lane/joined-4` by a day: expect conflicts), move `docs/user-guide/admin-bulk-accounts-draft.md` into `admin.md`, delete the draft and its test, remove the "waits for the owner" notes in the spec |
-| `lane/dashboards` (`4a6e441f`) | Ideas 1 to 3 about the look: the main pages show the work of today | Finished and tested on the phone project. Not proven: the limit of 1.7 s of the admin page (run `npm run measure:grades` on a calm computer). The specs do not describe the new parts yet. Pictures: `samples/look-shots/dashboards/` |
-| `lane/owner-questions` (`a6a7e61a`) | Questions 2, 3, 5, 8, 10, 11 | Finished, each question can be taken alone with `git cherry-pick`: Q2 `aa12d9a8 f42f54b3 b8cff448 c5f1b306` (migration `20261228200000_question_reports_from_exams`), Q3 `0d97ae43 3f6d95fa 7eefac82` (page `/admin/continued-warnings`; the last check of `built-clean-records.test.ts` must expect `['lib/db/queries/continued-warnings.ts']`, and the line "No page shows the audit log" in `security-plan.md` changes), Q5 `eabbbc96`, Q8 `8deef04c`, Q10 `fdfad1de`, Q11 `b1b1cad1 8b1c8333`. After a yes to Q2 delete the line "How do I report a mistake in a real exam?" in `docs/user-guide/notes-for-owner.md` |
-| `lane/owner-questions-2` | Questions 13 (phone of another country, passport) and 15 (delete an empty class, subject or year) | Finished. Q15 alone: `git cherry-pick 297b7636 382511bd 9b074c09`. Q13: `92516616 81ce77ec d120ec41 d849b9ef e9ff47e0` (conflicts with the slow-connection work: the agent saved solved patches in the scratchpad, `lane-owner-questions-2/question-13.patch`). Take `28f56e94` too. Migrations `20261228220000_numbers_of_another_form` (Q13, only after `lane/data-integrity`) and `20261228230000_delete_what_is_empty` (Q15). `lane/bulk-accounts` must then know W57 and W58 |
-
-The three finished branches of this table are behind `lane/joined-4`. Before a merge each must take it in and follow its new rules: `@/components/ui/Link` in place of `next/link`, `confirmLabel` for `ConfirmDialog`, `removeUsers()` in tests, and the corrections of the Arabic proofreading (the list is in `pm-arabic-corrections.md` in the scratchpad: if it is gone, proofread the texts that these branches add once more).
 
 A migration that reaches `master` needs `npx prisma generate` and `npx prisma migrate deploy` in the main folder, and its entry in `tests/integration/operations/rights.test.ts`. Migration names must sort in the order of merging.
 

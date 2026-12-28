@@ -140,3 +140,57 @@ test('admin creates a year, subjects and a class with a warning, and assigns a t
   await expect.poll(offeringsOf).toHaveLength(1)
   expect(await offeringsOf()).not.toEqual([{ offeringId: offering.id }])
 })
+
+test('admin deletes an empty class, subject and year, and has no button for anything else (22)', async ({ page }, testInfo) => {
+  // Years 2000 to 2008 belong to this test
+  const start = 2000 + projectNumber(testInfo) * 2 + testInfo.repeatEachIndex * 4
+  const code = `${projectNumber(testInfo) + 1}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
+  const day = (text: string) => new Date(`${text}T00:00:00Z`)
+  const { id: yearId } = await db.academicYear.create({
+    data: {
+      startDate: day(`${start}-09-01`), endDate: day(`${start + 1}-06-30`), semester1Start: day(`${start}-09-01`),
+      semester1End: day(`${start + 1}-01-15`), semester2Start: day(`${start + 1}-02-01`), semester2End: day(`${start + 1}-06-30`),
+    },
+  })
+  const name = `خطأ ${code}`
+  const { id: classId } = await db.class.create({ data: { name, academicYearId: yearId, studyYear: 1 } })
+  const { id: subjectId } = await db.subject.create({ data: { name } })
+  await logIn(page, ADMIN)
+
+  /** Asks for the deletion, looks at the dialog, and confirms it */
+  const remove = async (kind: 'class' | 'subject' | 'year', shown: string) => {
+    const { action, title, text } = t.delete[kind]
+    const button = page.getByRole('button', { name: new RegExp(`^${action}: .*${shown}`) })
+    await ready(button)
+    await button.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('heading')).toContainText(title.split('«')[0])
+    await expect(dialog.getByRole('heading')).toContainText(shown)
+    await expect(dialog).toContainText(text)
+    await expectNoSidewaysScroll(page)
+    await dialog.getByRole('button', { name: action }).click()
+  }
+
+  // The year has a class, so it has no button yet
+  await page.goto(`/admin/academic-years/${yearId}`)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(`${start}`)
+  await expect(page.getByRole('button', { name: new RegExp(t.delete.year.action) })).toHaveCount(0)
+
+  await page.goto(`/admin/classes/${classId}/edit`)
+  await remove('class', name)
+  await expect(page).toHaveURL('/admin/classes')
+  expect(await db.class.count({ where: { id: classId } })).toBe(0)
+
+  await page.goto(`/admin/academic-years/${yearId}`)
+  await remove('year', `${start}-${start + 1}`)
+  await expect(page).toHaveURL('/admin/academic-years')
+  expect(await db.academicYear.count({ where: { id: yearId } })).toBe(0)
+
+  await page.goto('/admin/subjects')
+  await remove('subject', name)
+  await expect(page.getByRole('heading', { name, level: 2, exact: true })).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // The focus is not lost at the top of the page
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false)
+  expect(await db.subject.count({ where: { id: subjectId } })).toBe(0)
+})

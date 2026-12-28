@@ -25,6 +25,7 @@ export type ContinuedRow = {
   offeringId: string | null
   classId: string | null
   academicYearId: string | null
+  accountId: string | null
 }
 type Filter = { from: string | null; to: string | null; code: string | null }
 
@@ -50,12 +51,13 @@ export async function continuedPage(
       SELECT created_at AS at, full_name AS name, action, jsonb_agg(warnings) AS warnings, user_id, details->>'offeringId' AS offering,
         count(DISTINCT details->>'studentId')::int AS students,
         ${id('examId')} AS "examId", ${id('lectureId')} AS "lectureId", ${id('studentId')} AS "studentId",
-        ${id('offeringId')} AS "offeringId", ${id('classId')} AS "classId", ${id('academicYearId')} AS "academicYearId"
+        ${id('offeringId')} AS "offeringId", ${id('classId')} AS "classId", ${id('academicYearId')} AS "academicYearId",
+        ${id('accountId')} AS "accountId"
       FROM entries
       GROUP BY created_at, user_id, full_name, action, details->>'offeringId'
       HAVING ${code}::text IS NULL OR bool_or(warnings @> jsonb_build_array(jsonb_build_object('code', ${code}::text)))
     )
-    SELECT at, name, action, warnings, students, "examId", "lectureId", "studentId", "offeringId", "classId", "academicYearId",
+    SELECT at, name, action, warnings, students, "examId", "lectureId", "studentId", "offeringId", "classId", "academicYearId", "accountId",
       (count(*) OVER ())::int AS total
     FROM times ORDER BY at DESC, user_id, action, offering
     ${range(page, Prisma.sql`SELECT count(*) FROM times`, PER_PAGE)}`

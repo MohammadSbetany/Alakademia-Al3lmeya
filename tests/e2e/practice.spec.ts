@@ -195,9 +195,8 @@ test('the result of a released exam has the same report, and admin sees from whi
   await page.goto(`/exams/${id}`)
   await expect(page.getByRole('article')).toHaveCount(2)
   await expect(page.getByRole('button', { name: new RegExp(`^${reports.action.report}: `) })).toHaveCount(0)
-  const { id: enrollmentId, studentId } = await db.enrollment.findFirstOrThrow({
-    where: { offeringId: course.offering, student: { fullName: course.student.fullName } },
-  })
+  const { id: studentId } = await db.user.findFirstOrThrow({ where: { fullName: course.student.fullName } })
+  const { id: enrollmentId } = await db.enrollment.findFirstOrThrow({ where: { offeringId: course.offering, studentId } })
   const { startsAt } = await db.exam.findUniqueOrThrow({ where: { id } })
   const inExam = await db.examQuestion.findMany({ where: { examId: id }, orderBy: { position: 'asc' } })
   await db.examAttempt.create({

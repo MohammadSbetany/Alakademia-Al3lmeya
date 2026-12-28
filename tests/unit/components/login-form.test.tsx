@@ -99,6 +99,49 @@ describe('the login page', () => {
     expect(loginUser).not.toHaveBeenCalled()
   })
 
+  it('asks once about an ID number of digits that are not 9, and then sends it', async () => {
+    vi.mocked(loginUser).mockResolvedValue({ success: false, error: 'auth.invalidCredentials' })
+    await open()
+    const type = (idNumber: string) => {
+      fill([GOOD[0], idNumber])
+      submit()
+    }
+    type('12345678')
+    expect(alerts()).toEqual([messages.login.checkIdNumber])
+    await waitFor(() => expect(document.activeElement).toBe(input(fields.idNumber)))
+    expect(values()).toEqual([GOOD[0], '12345678'])
+    // Another one of this kind is a new question
+    type('1234567890')
+    expect(alerts()).toEqual([messages.login.checkIdNumber])
+    expect(loginUser).not.toHaveBeenCalled()
+
+    submit()
+    await waitFor(() => expect(loginUser).toHaveBeenCalledOnce())
+    // After an answer of the site there is no second question about the same number
+    await waitFor(() => expect(alerts()).toEqual([messages.auth.invalidCredentials]))
+    submit()
+    await waitFor(() => expect(loginUser).toHaveBeenCalledTimes(2))
+  })
+
+  it.each(['A123456', 'ab 1234567', '١٢٣٤٥٦٧٨٩'])('sends %s at once', async (idNumber) => {
+    await open()
+    fill([GOOD[0], idNumber])
+    submit()
+    await waitFor(() => expect(loginUser).toHaveBeenCalledOnce())
+  })
+
+  it('opens the number keyboard, and the one with letters only after the button', async () => {
+    await open()
+    const field = input(fields.idNumber)
+    expect(field.inputMode).toBe('numeric')
+    fireEvent.change(field, { target: { value: 'A1' } })
+    fireEvent.click(screen.getByRole('button', { name: fields.withLetters }))
+    expect([field.inputMode, field.value, document.activeElement]).toEqual(['text', 'A1', field])
+    fireEvent.click(screen.getByRole('button', { name: fields.onlyDigits }))
+    expect(field.inputMode).toBe('numeric')
+    expect(loginUser).not.toHaveBeenCalled()
+  })
+
   it.each(['auth.invalidCredentials', 'auth.rateLimited', 'auth.busy', 'auth.accountInactive'] as const)(
     'shows %s for the whole form, and keeps what was typed',
     async (error) => {

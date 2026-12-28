@@ -947,7 +947,7 @@ A part with 0% shows its result out of 100 and "لا يُحتسب في العل�
 | `/admin/classes/[id]/results` (AS) | 10.10 |
 | `/admin/waiting` (AS) | §8.3 |
 | `/admin/students/[id]` (AS) | All grades, averages, older results and recitations (13.5) |
-| Dashboard | Three numbers with links (13.6), counted by the same functions as the lists |
+| Dashboard | Three numbers with links (13.6), counted by the same functions as the lists. Each stands on its card and, above zero, also at the top (FA 20.8), and `cache()` of React counts it once |
 
 Lists in pages of 20 (the release page 10), "لا توجد نتائج", and "الصفحة غير موجودة" for a wrong ID (13.7). `readyEnrollments()`, `waitingResults()` and `waitingForResult()` calculate the whole list, then the page cuts 20 out. With 1,000 students all three together take 0.8 to 1.1 s (§15), so the dashboard loads its three numbers in an own `Suspense` part and does not wait for them.
 

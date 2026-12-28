@@ -7,6 +7,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '@/generated/prisma/client'
 import { hebronDay } from '@/lib/academics'
 import { computeIdNumberHmac } from '@/lib/security'
+import { reachedFrom } from '../unit/source-files'
 import { auditProbeFindings, installAuditProbe } from './setup/audit-probe'
 import { root, startBuiltServer } from './setup/built-server'
 import { execute, giveSiteRights, ROLES, startCluster, type Cluster } from './setup/cluster'
@@ -432,7 +433,9 @@ it('one query of the site reads the audit log, and everything else of it is for 
   expect(files.length).toBeGreaterThan(300)
   const reading = /auditLog\s*\.\s*(find|count|aggregate|groupBy)|(FROM|JOIN)\s+"?audit_logs/i
   // For admin only: the times an admin continued after a warning. It returns no other entry and no other field (academic-structure 1.17)
-  expect(files.filter((file) => reading.test(readFileSync(join(root, 'src', file), 'utf8'))).sort())
-    // The second is `npm run check:data` of the operator, and nothing of the site imports it (unit/i18n/continued-warnings)
-    .toEqual(['lib/db/queries/continued-warnings.ts', 'lib/db/queries/data-rules.ts'])
+  const WARNINGS = 'lib/db/queries/continued-warnings.ts'
+  // npm run check:data compares it with the data. It gives only counts and IDs, and nothing in app/ reaches it
+  const CHECK = 'lib/db/queries/data-rules.ts'
+  expect(files.filter((file) => reading.test(readFileSync(join(root, 'src', file), 'utf8'))).sort()).toEqual([WARNINGS, CHECK])
+  expect(files.filter((file) => file.startsWith('app/') && reachedFrom(file).includes(CHECK))).toEqual([])
 })

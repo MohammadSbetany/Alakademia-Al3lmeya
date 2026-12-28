@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { RecitationResult, Semester } from '@/generated/prisma/client'
 import { compareArabic } from '@/lib/arabic'
 import { db } from '@/lib/db'
+import { findEmptySubjects, isEmptyClass, isEmptyYear } from '@/lib/db/queries/academic-deletes'
 import * as lists from '@/lib/db/queries/academic-lists'
 import { findRecitationsInUse, loadMoves, loadStudents } from '@/lib/db/queries/academic-state'
 import { subjectsByClass } from './access'
@@ -50,6 +51,8 @@ export async function getAcademicYear(id: string) {
     hasFirstYearClass: (await lists.countFirstYearClasses(db, id)) > 0,
     /** 2.14: only after the year has ended */
     withoutResult: ended ? await lists.countOpenMainMemberships(db, id) : 0,
+    /** Nothing belongs to it, so it can be deleted (22.3) */
+    empty: await isEmptyYear(db, id),
   }
 }
 
@@ -58,6 +61,12 @@ export type SubjectRow = { id: string; name: string; stopped: boolean }
 export async function getSubjects(): Promise<SubjectRow[]> {
   const rows = await lists.findSubjects(db)
   return rows.map(({ stoppedAt, ...row }) => ({ ...row, stopped: stoppedAt !== null }))
+}
+
+/** For the page of the subjects. `empty`: nothing belongs to it, so it can be deleted (22.2) */
+export async function getSubjectList(): Promise<(SubjectRow & { empty: boolean })[]> {
+  const [subjects, empty] = [await getSubjects(), await findEmptySubjects(db)]
+  return subjects.map((subject) => ({ ...subject, empty: empty.has(subject.id) }))
 }
 
 /** A class is always shown with its study year and academic year (4.6) */
@@ -102,9 +111,10 @@ export async function getClassList(query: Record<string, unknown>) {
   return { years, academicYearId: shown.id, studyYear, classes: found.rows.map(toClass), page: found.page, pages: found.pages }
 }
 
-export async function getClassSummary(id: string): Promise<ClassSummary | null> {
+/** `empty`: nothing belongs to it, so it can be deleted (22.1) */
+export async function getClassSummary(id: string): Promise<(ClassSummary & { empty: boolean }) | null> {
   const row = isId(id) ? await lists.findClass(db, id) : null
-  return row && toClass(row)
+  return row && { ...toClass(row), empty: await isEmptyClass(db, row.id) }
 }
 
 export type OfferingChoiceData = {

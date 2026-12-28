@@ -3,6 +3,7 @@ import type { Change } from '@/lib/academics/change'
 import type { StoredContent } from '@/lib/question-bank/content'
 import type { QuestionKeys } from '@/lib/question-bank/text'
 import type { Known, PreviewItem } from '@/lib/question-import/preview'
+import { unlessGone } from '@/lib/db/unless-gone'
 
 // The previews and imports of Word files. Only for admin, which the caller has checked: they have the correct answers.
 // No file for students or teachers may import it
@@ -28,11 +29,12 @@ type NewPreview = {
   subjectId: string; createdById: string; fileName: string; fileHash: string; createdAt: Date; items: PreviewItem[]
 }
 
-export async function savePreview(tx: Tx, { items, ...data }: NewPreview): Promise<string> {
-  const row = await tx.importPreview.create({
+/** Null: the subject was deleted while the file was read */
+export async function savePreview(tx: Tx, { items, ...data }: NewPreview): Promise<string | null> {
+  const row = await unlessGone(tx.importPreview.create({
     data: { ...data, items: items as unknown as Prisma.InputJsonValue }, select: { id: true },
-  })
-  return row.id
+  }))
+  return row && row.id
 }
 
 /** Only for the admin who uploaded the file. Null also for the preview of another one */

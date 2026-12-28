@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { FirstStep } from '@/components/academics/FirstStep'
 import { WaitingCount } from '@/components/academics/WaitingCount'
 import { FollowUpCount } from '@/components/exams/FollowUpCount'
 import { RequestCount } from '@/components/exams/RequestCount'
 import { DecisionCount, PendingCount, ReadyCount } from '@/components/grades/GradeCounts'
+import { AdminNeeds, NeedsLoading } from '@/components/layout/AdminNeeds'
 import { DashboardLinks } from '@/components/layout/DashboardLinks'
+import { DashboardSection } from '@/components/layout/DashboardSection'
 import { Navigation } from '@/components/layout/Navigation'
 import { MissingCount } from '@/components/lectures/MissingCount'
 import { AlarmNotice } from '@/components/operations/AlarmNotice'
@@ -17,101 +19,59 @@ import { fillText, messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.navigation.dashboard }
 
-const sections = (adminId: string) => [
-  { href: '/admin/accounts', label: messages.navigation.accounts, icon: 'accounts' as const },
-  { href: '/admin/classes', label: messages.academics.new.classes, icon: 'classes' as const },
+const texts = messages.dashboard
+
+/** The numbers take a while over all years, and the page does not wait for them */
+const later = (count: ReactNode) => <Suspense>{count}</Suspense>
+
+/** Each icon only once */
+const groups = (adminId: string) => [
   {
-    href: '/admin/waiting',
-    label: messages.academics.page.waiting,
-    icon: 'waiting' as const,
-    note: (
-      <Suspense>
-        <WaitingCount />
-      </Suspense>
-    ),
-  },
-  { href: '/admin/academic-years', label: messages.academics.new.academicYears, icon: 'years' as const },
-  { href: '/admin/subjects', label: messages.academics.new.subjects, icon: 'subjects' as const },
-  { href: '/admin/books', label: messages.books.title, icon: 'books' as const },
-  { href: '/admin/lectures', label: messages.lectures.page.lectures, icon: 'lectures' as const },
-  {
-    href: '/admin/lectures/missing',
-    label: messages.lectures.page.missing,
-    icon: 'attendance' as const,
-    // The count takes a while over all years, and the page does not wait for it
-    note: (
-      <Suspense>
-        <MissingCount />
-      </Suspense>
-    ),
-  },
-  { href: '/admin/question-bank', label: messages.questionBank.title, icon: 'questions' as const },
-  { href: examsPath('admin'), label: messages.exams.title, icon: 'exams' as const },
-  {
-    href: examsPath('admin', { followUp: true }),
-    label: messages.exams.followUp,
-    icon: 'waiting' as const,
-    note: (
-      <Suspense>
-        <FollowUpCount adminId={adminId} />
-      </Suspense>
-    ),
+    title: texts.group.people,
+    sections: [
+      { href: '/admin/accounts', label: messages.navigation.accounts, icon: 'accounts' as const },
+      { href: '/admin/classes', label: messages.academics.new.classes, icon: 'classes' as const },
+      { href: '/admin/waiting', label: messages.academics.page.waiting, icon: 'waiting' as const, note: later(<WaitingCount />) },
+      { href: '/admin/grades/decisions', label: messages.grades.decisionsTitle, icon: 'decisions' as const, note: later(<DecisionCount />) },
+    ],
   },
   {
-    href: '/admin/makeup-requests',
-    label: messages.makeups.requestsTitle,
-    icon: 'requests' as const,
-    note: (
-      <Suspense>
-        <RequestCount adminId={adminId} />
-      </Suspense>
-    ),
-  },
-  { href: '/admin/ready-results', label: messages.readyResults.title, icon: 'results' as const },
-  {
-    href: '/admin/grades/release?ready=1',
-    label: messages.grades.release,
-    icon: 'grades' as const,
-    // These three calculate over all grades, and the page does not wait for them
-    note: (
-      <Suspense>
-        <ReadyCount />
-      </Suspense>
-    ),
+    title: texts.group.teaching,
+    sections: [
+      { href: '/admin/academic-years', label: messages.academics.new.academicYears, icon: 'years' as const },
+      { href: '/admin/subjects', label: messages.academics.new.subjects, icon: 'subjects' as const },
+      { href: '/admin/books', label: messages.books.title, icon: 'books' as const },
+      { href: '/admin/lectures', label: messages.lectures.page.lectures, icon: 'lectures' as const },
+      { href: '/admin/lectures/missing', label: messages.lectures.page.missing, icon: 'attendance' as const, note: later(<MissingCount />) },
+      { href: '/admin/question-bank', label: messages.questionBank.title, icon: 'questions' as const },
+      { href: '/admin/question-reports', label: messages.questionReports.title, icon: 'reports' as const, note: later(<ReportCount />) },
+    ],
   },
   {
-    href: '/admin/grades/results',
-    label: messages.grades.pendingTitle,
-    icon: 'results' as const,
-    note: (
-      <Suspense>
-        <PendingCount />
-      </Suspense>
-    ),
+    title: texts.group.exams,
+    sections: [
+      { href: examsPath('admin'), label: messages.exams.title, icon: 'exams' as const },
+      {
+        href: examsPath('admin', { followUp: true }), label: messages.exams.followUp, icon: 'followUp' as const,
+        note: later(<FollowUpCount adminId={adminId} />),
+      },
+      {
+        href: '/admin/makeup-requests', label: messages.makeups.requestsTitle, icon: 'requests' as const,
+        note: later(<RequestCount adminId={adminId} />),
+      },
+      { href: '/admin/ready-results', label: messages.readyResults.title, icon: 'results' as const },
+      { href: '/admin/grades/release?ready=1', label: messages.grades.release, icon: 'grades' as const, note: later(<ReadyCount />) },
+      { href: '/admin/grades/results', label: messages.grades.pendingTitle, icon: 'pending' as const, note: later(<PendingCount />) },
+      { href: '/admin/recitations', label: messages.semesterRecitation.title, icon: 'practice' as const },
+    ],
   },
   {
-    href: '/admin/grades/decisions',
-    label: messages.grades.decisionsTitle,
-    icon: 'waiting' as const,
-    note: (
-      <Suspense>
-        <DecisionCount />
-      </Suspense>
-    ),
+    title: texts.group.site,
+    sections: [
+      { href: '/admin/continued-warnings', label: messages.continuedWarnings.title, icon: 'warnings' as const },
+      { href: '/admin/site-status', label: messages.siteStatus.title, icon: 'status' as const },
+    ],
   },
-  { href: '/admin/recitations', label: messages.semesterRecitation.title, icon: 'practice' as const },
-  {
-    href: '/admin/question-reports',
-    label: messages.questionReports.title,
-    icon: 'reports' as const,
-    note: (
-      <Suspense>
-        <ReportCount />
-      </Suspense>
-    ),
-  },
-  { href: '/admin/continued-warnings', label: messages.continuedWarnings.title, icon: 'warnings' as const },
-  { href: '/admin/site-status', label: messages.siteStatus.title, icon: 'status' as const },
 ]
 
 /** 6.1. The page has checked that the user is an admin */
@@ -126,17 +86,26 @@ export default async function AdminDashboardPage() {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
+      <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">
         <h1 className="text-2xl font-bold">
           {messages.dashboard.welcome} {user.fullName}
         </h1>
         <Suspense>
           <FirstStep />
         </Suspense>
-        <Suspense>
-          <AlarmNotice />
-        </Suspense>
-        <DashboardLinks sections={sections(user.id)} />
+        <DashboardSection title={texts.needsYou}>
+          <Suspense>
+            <AlarmNotice />
+          </Suspense>
+          <Suspense fallback={<NeedsLoading />}>
+            <AdminNeeds adminId={user.id} />
+          </Suspense>
+        </DashboardSection>
+        {groups(user.id).map(({ title, sections }) => (
+          <DashboardSection key={title} title={title}>
+            <DashboardLinks sections={sections} />
+          </DashboardSection>
+        ))}
       </main>
     </>
   )

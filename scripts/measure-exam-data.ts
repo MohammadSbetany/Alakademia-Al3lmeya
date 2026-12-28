@@ -130,7 +130,7 @@ export async function makeWorld(count: number): Promise<World> {
   await each(people, async (person) => {
     const account = { fullName: `طالب القياس ${Number(person.idNumber.slice(4)) + 1}`, role: 'STUDENT', ...person }
     const outcome = await createAccount({ id: adminId, ipAddress: null }, account)
-    if (!outcome.success) throw new SeedError(outcome.error)
+    if (!outcome.success) throw new SeedError('error' in outcome ? outcome.error : 'warnings')
     const idNumberHmac = computeIdNumberHmac(person.idNumber)
     person.id = (await db.user.findUniqueOrThrow({ where: { idNumberHmac }, select: { id: true } })).id
     const { token } = await db.$transaction((tx) => createSession(tx, person.id, person.ip, false))

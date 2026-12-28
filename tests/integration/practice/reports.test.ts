@@ -35,7 +35,8 @@ describe('sending a report (Requirement 5)', () => {
   })
 
   it('saves the text for admin, and an entry with IDs only (8.1, 8.2)', async () => {
-    const { entries } = await entriesOf(() => saved(report(s.student, s.id, 1, '  الخيار ب صحيح أيضًا\r\nانظر ص 5 ')))
+    const { data, entries } = await entriesOf(() => saved(report(s.student, s.id, 1, '  الخيار ب صحيح أيضًا\r\nانظر ص 5 ')))
+    expect(data).toBeNull() // The browser knows a question only by its place, never by an ID of the bank
     const row = await db.questionReport.findFirstOrThrow({ where: { studentId: s.student } })
     expect(row).toMatchObject({ questionId: s.questions[0], version: 1, text: 'الخيار ب صحيح أيضًا\nانظر ص 5', createdAt: NOW, closedAt: null })
     expect(entries).toEqual([{

@@ -66,8 +66,9 @@ export function ConfirmDialog({
       cancelAnimationFrame(frame)
       dialog.close()
       opener?.focus()
-      // The new page can come before the dialog closes, without the button that opened it
-      if (!opener?.isConnected) focusNearby(dialog, path)
+      // The new page can come before the dialog closes, without the button that opened it, or in the same step.
+      // It does nothing while the button has the focus
+      if (opener !== document.body) focusNearby(dialog, path)
     }
   }, [open])
 

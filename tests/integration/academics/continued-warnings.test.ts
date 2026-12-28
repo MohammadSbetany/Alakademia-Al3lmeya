@@ -1,17 +1,18 @@
 import { clearCookies } from '../setup/next-mocks'
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import ContinuedWarningsPage from '@/app/admin/continued-warnings/page'
 import type { Prisma } from '@/generated/prisma/client'
 import { addStudents, updateClass } from '@/lib/academics'
+import { createAccount } from '@/lib/accounts'
 import { getContinuedWarnings } from '@/lib/continued-warnings'
 import { db } from '@/lib/db'
 import * as queries from '@/lib/db/queries/continued-warnings'
 import { formatDateTime, messages } from '@/lib/i18n'
 import { itIsOnlyForAdmins, logIn } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
-import { at, insist, klass, member, saved, user, year } from './world'
+import { at, fingerprints, insist, klass, member, saved, user, year } from './world'
 
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
@@ -84,6 +85,25 @@ describe('what it shows of real actions', () => {
     expect(items[0].warnings.map(({ code }) => code)).toEqual(['W6', 'W1', 'W8'])
     expect(items[0].link).toEqual({ href: `/admin/classes/${c.id}`, text: t.open.class })
   })
+})
+
+it('shows a phone or ID number of another form that admin confirmed, with a link to the account and without the number', async () => {
+  await logIn(admin)
+  const phoneNumber = `+9627${String(randomInt(1e8)).padStart(8, '0')}`
+  const idNumber = `P${randomInt(1e6)}X`
+  const name = 'صاحب رقم أجنبي'
+  const create = (confirmed?: string[]) =>
+    createAccount({ id: admin, ipAddress: IP }, { fullName: name, phoneNumber, idNumber, role: 'STUDENT' }, confirmed)
+  const first = await create()
+  expect(await create('warnings' in first ? fingerprints(first) : [])).toMatchObject({ success: true })
+  const { id } = await db.user.findFirstOrThrow({ where: { phoneNumber } })
+  const { items: [item] } = await getContinuedWarnings({ code: 'W57' })
+  expect(item).toMatchObject({
+    action: t.action.account_created, warnings: [{ code: 'W57' }, { code: 'W58' }], unreadable: false,
+    link: { href: `/admin/accounts/${id}/edit`, text: t.open.account },
+  })
+  const html = await page({ code: 'W58' })
+  for (const hidden of [name, phoneNumber, phoneNumber.slice(4), idNumber]) expect(html).not.toContain(hidden)
 })
 
 describe('what it never shows', () => {

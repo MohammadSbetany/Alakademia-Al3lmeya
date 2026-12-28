@@ -128,13 +128,13 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 4.3 WHEN admin submits the create account form with an ID number that already exists, THE system SHALL reject the request with error message "رقم الهوية مستخدم بالفعل"
 
-4.4 WHEN admin submits the create account form with invalid phone number format, THE system SHALL reject the request with error message "صيغة رقم الهاتف غير صحيحة"
+4.4 WHEN admin submits the create account form with invalid phone number format, THE system SHALL reject the request with error message "صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة"
 
 4.5 WHEN admin creates an account, THE system SHALL show that the account was created and that the user logs in with the phone number and ID number, without showing the ID number
 
 4.6 WHEN admin creates an account, THE system SHALL record an audit log entry with action "account_created" including the internal account ID, name and role (excluding ID number and phone)
 
-4.7 THE system SHALL normalize phone numbers to format 05XXXXXXXX before storing
+4.7 THE system SHALL normalize phone numbers to format 05XXXXXXXX before storing, and a number of another country to the format of 23.2
 
 4.8 THE system SHALL accept Arabic digits (٠-٩) and Persian digits (۰-۹) in phone and ID inputs and convert to Western digits (0-9)
 
@@ -312,7 +312,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 #### Acceptance Criteria
 
-13.1 THE system SHALL display only the last 4 digits of ID numbers in all UI as ****1234
+13.1 THE system SHALL display only the last 4 digits of ID numbers in all UI as ****1234, and only the last 3 characters of an ID number with 6 or 7 (23.6)
 
 13.2 THE system SHALL never include full ID numbers or idNumberHmac in API responses
 
@@ -322,11 +322,11 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 13.5 THE system SHALL store the last 4 digits separately in idNumberLast4 for display purposes
 
-13.6 THE system SHALL validate ID number format (exactly 9 digits, leading zeros preserved) before processing, and reject any other value with error message "رقم الهوية يجب أن يتكون من 9 أرقام"
+13.6 THE system SHALL validate ID number format (9 digits, leading zeros preserved, or the other form of 23.3) before processing, and reject any other value with error message "رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط"
 
 13.7 THE system SHALL document that HMAC_SECRET must be backed up securely and never changed, because changing it breaks login for every user
 
-13.8 THE system SHALL refuse a name that contains 7 or more digits in a row, also with spaces or dashes between them, because a name is shown in lists and saved in the audit log, and could hold an ID or phone number typed in the wrong field. Before the check and before saving, THE system SHALL take every sign without a shape out of a name (marks of direction, empty signs and others; the two joiners that Arabic and Persian names need stay inside a word, and count like a space between digits), so a name that consists only of such signs is refused (`normalizeName()`, since 2026-12-28)
+13.8 THE system SHALL refuse a name that contains 7 or more digits in a row, also with spaces or dashes between them, or a phone number of another country or a passport number (`hideNumbers()`, 21.5 of `academic-structure`), because a name is shown in lists and saved in the audit log, and could hold an ID or phone number typed in the wrong field. Before the check and before saving, THE system SHALL take every sign without a shape out of a name (marks of direction, empty signs and others; the two joiners that Arabic and Persian names need stay inside a word, and count like a space between digits), so a name that consists only of such signs is refused (`normalizeName()`, since 2026-12-28)
 
 ### Requirement 14: Audit Log Foundation
 
@@ -506,6 +506,12 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 20.7 THE system SHALL enforce authorization on each dashboard page so that only the correct role can access it
 
+20.8 THE admin dashboard SHALL show at the top, under "ما ينتظرك الآن", the alarm of `security-operations` 5.5 and each number above zero of the makeup requests (QE 11.9), the exams that need follow-up (QE 13.2), the three lists of GR 13.6 and the students waiting for a class (AS 18.1), each with a link to its list, or "لا شيء ينتظرك الآن"; below it all links SHALL stay, in named groups, with their numbers
+
+20.9 THE teacher dashboard SHALL show at the top the lectures of today as on "محاضراتي" (LA 9.1), or the next one that takes place on a day without one; then, only when there are any, under "ما ينتظرك الآن", the drafts of QE 13.2 that have a start, and each offering in which the final exam or the semester is over and students have neither an activities grade nor a final grade, with their number, without those who came by a transfer; then the links. Only offerings with an open assignment SHALL count
+
+20.10 THE student dashboard SHALL show at the top the running exam (ET 1.6), the exams that the student can start now, the next exam, and the lectures of today that have not ended or the next one that takes place, as on the own lists (ET 1.1, LA 10.1); then the links. It SHALL NOT show a result or a grade
+
 ### Requirement 21: Phone Number Formats
 
 **User Story:** As the system, I need to accept and normalize various phone number formats so that users can enter their numbers naturally.
@@ -514,10 +520,45 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 21.1 THE system SHALL accept phone numbers in formats: 05XXXXXXXX, 9705XXXXXXXX, +9705XXXXXXXX, 009705XXXXXXXX, 9725XXXXXXXX, +9725XXXXXXXX, 009725XXXXXXXX, with optional spaces and dashes anywhere
 
-21.2 THE system SHALL normalize all accepted formats to 05XXXXXXXX before storing by removing spaces/dashes and converting country codes
+21.2 THE system SHALL normalize all formats of 21.1 to 05XXXXXXXX before storing by removing spaces/dashes and converting country codes
 
 21.3 THE system SHALL accept Arabic digits (٠-٩) and Persian digits (۰-۹) in input and convert them to Western digits (0-9) before processing
 
-21.4 THE system SHALL validate that the normalized phone number is exactly 10 digits starting with 05
+21.4 THE system SHALL validate that the normalized phone number is exactly 10 digits starting with 05, or a number of another country (23.2)
 
-21.5 WHEN a phone number does not match any accepted format, THE system SHALL reject with error "صيغة رقم الهاتف غير صحيحة"
+21.5 WHEN a phone number does not match any accepted format, THE system SHALL reject with error "صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة"
+
+### Requirement 23: Numbers of Another Form
+
+**User Story:** As an admin, I need to create an account for a person with a phone number of another country or with a passport, so that this person can study too.
+
+Decided by the owner on 2026-12-28. Number 22 belongs to the branch `lane/bulk-accounts`.
+
+#### Acceptance Criteria
+
+23.1 WHEN admin saves a new account, or a new number of an account, with a phone number that does not start with 05 (W57) or an ID number that is not 9 digits (W58), THE system SHALL save nothing, show the warnings in one dialog, and save after admin chooses "متابعة". A number that does not change SHALL give no warning
+
+| Code | Situation | Warning text |
+|------|-----------|--------------|
+| W57 | A phone number of another country | رقم الهاتف لا يبدأ بـ 05، فهو من دولة أخرى. سيكتبه صاحب الحساب عند كل دخول مع + ورمز الدولة. |
+| W58 | An ID number that is not 9 digits | رقم الهوية ليس 9 أرقام. تابع فقط إذا كان رقم جواز سفر أو هوية من دولة أخرى، وراجعه جيدًا: سيكتبه صاحب الحساب عند كل دخول. |
+
+23.2 THE system SHALL accept a phone number of another country only with + and the country code: 8 to 15 digits, the first not 0. Its one form is + and the digits. With the country codes 970 and 972 only the numbers of 21.1 SHALL be accepted, so that one phone never has two forms
+
+23.3 THE system SHALL accept an ID number of 6 to 20 digits and Latin letters. Its one form has capital letters and nothing between them. Another letter or sign SHALL be refused, never left out
+
+23.4 WHEN an ID number has less than 6 characters, THE system SHALL refuse it, also for admin and without a way to continue, because it is the secret of the account
+
+23.5 THE system SHALL use the same form when it saves a number, at the login, for the limits of Requirement 11, for the uniqueness and in the search of admin. Spaces, dashes, dots, slashes, brackets and signs without a shape SHALL not count, and small letters SHALL be the same as capital letters
+
+23.6 THE system SHALL never store or show more characters of an ID number than it hides: the last 4 of 8 or more, and the last 3 of 6 or 7
+
+23.7 THE form and the value of idNumberHmac of every number that was accepted before SHALL stay the same, so that every saved account can log in
+
+23.8 WHEN a change is saved after W57 or W58, THE system SHALL write the codes into its audit entry (`account_created`, `account_phone_updated` or `account_id_updated`), and SHALL NOT write the number or its length
+
+23.9 WHEN a person sends the login form with an ID number that has only digits, but not 9, THE browser SHALL first ask to look at it again, "رقم الهوية يتكون عادةً من 9 أرقام. راجعه، وإذا كان صحيحًا فاضغط «تسجيل الدخول» مرة أخرى", and send the same number the second time. So a forgotten digit is not a failed attempt. The text depends only on what was typed, not on any account
+
+23.10 THE field of the ID number SHALL open the number keyboard on a phone, and SHALL have the button "الرقم فيه حروف" below it, which opens the keyboard with letters
+
+23.11 THE commands `create-admin` and `seed:prod` SHALL accept only the usual numbers (05XXXXXXXX and 9 digits), because they show no warning

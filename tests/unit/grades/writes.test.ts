@@ -6,6 +6,7 @@ import { readSource, sourceFiles } from '../source-files'
 /** The queries that write exams, their questions, makeup exams, the percentages, the pass mark or the tables of the grades */
 const QUERIES = [
   'lib/db/queries/academic-changes.ts', // New years and offerings, and the move of an offering to another year
+  'lib/db/queries/academic-deletes.ts', // Only an academic year without classes and offerings, so without grades
   'lib/db/queries/exam-changes.ts',
   'lib/db/queries/exam-questions.ts',
   'lib/db/queries/exam-release.ts', // Writes down the release
