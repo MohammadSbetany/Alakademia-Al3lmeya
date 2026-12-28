@@ -77,13 +77,13 @@ mkdir -p ~/alakademia-keys && cd ~/alakademia-keys
 age-keygen -y backup-key.txt
 ```
 
-The last command shows the public key (`age1…`) for `BACKUP_PUBLIC_KEY`. `age` must be version 1.3 or newer. Without the `age` program, run this **in the project folder** (after `npm ci`) instead:
+The last command shows the public key (`age1…`) for `BACKUP_PUBLIC_KEY`. `age` must be version 1.3 or newer. Without the `age` program, run this **in the project folder** (after `npm ci`) instead. It also writes the file into `~/alakademia-keys`:
 
 ```bash
-(umask 077; node --input-type=module -e "import { generateIdentity, identityToRecipient } from 'age-encryption'; const key = await generateIdentity(); console.log('# public key: ' + await identityToRecipient(key) + '\n' + key)" > backup-key.txt)
+(umask 077; mkdir -p ~/alakademia-keys; node --input-type=module -e "import { generateIdentity, identityToRecipient } from 'age-encryption'; const key = await generateIdentity(); console.log('# public key: ' + await identityToRecipient(key) + '\n' + key)" > ~/alakademia-keys/backup-key.txt)
 ```
 
-The public key is then in the first line of `backup-key.txt`. Save a copy of the whole file in two safe places. It never goes to the server.
+The public key is then in the first line of `~/alakademia-keys/backup-key.txt`. The file is never in the project folder: one `git add` would send it to GitHub. Save a copy of the whole file in two safe places. It never goes to the server.
 
 ### 2. The database and its three roles
 
