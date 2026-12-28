@@ -22,7 +22,7 @@ export function QuestionContent({ area, data }: Props) {
     <main className="page-3xl flex flex-col gap-5 px-4 py-6">
       <div>
         <div className="-ms-3">
-          <TextLink href={`${base}/${subject.id}`}>{messages.questionBank.title}</TextLink>
+          <TextLink href={`${base}/${subject.id}`}>{messages.questionBankNew.toBank}</TextLink>
         </div>
         <h1 className="text-2xl font-bold">{texts.question}</h1>
         <p className="wrap-anywhere text-muted">{subject.name}</p>

@@ -153,7 +153,7 @@ Correct answers and names before the release; grades, points, difficulty, phone 
 
 ## 11. New texts
 
-All in `ar.ts` (`readyResults`). Not in the requirements: "المادة", "الصفوف", "الفصل", "العام الأكاديمي" (PDF), "عرض", "عرض ملف الإجابات", "كل النتائج الجاهزة", "عرض الرسالة", "كل الصفوف", "كل المواد", "النصفي والنهائي".
+All in `ar.ts` (`readyResults`). Not in the requirements: "المادة", "الصفوف", "الفصل", "العام الأكاديمي" (PDF), "عرض", "عرض ملف الإجابات", "العودة إلى النتائج الجاهزة", "عرض الرسالة", "كل الصفوف", "كل المواد", "النصفي والنهائي".
 
 ## 12. At the same moment
 

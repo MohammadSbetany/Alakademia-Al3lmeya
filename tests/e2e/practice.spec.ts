@@ -135,7 +135,7 @@ test('practice with a lost connection, the result, a report, and no way back', a
   await ready(close)
   await expectNoSidewaysScroll(page)
   await close.click()
-  await inDialog(page, messages.ui.confirm).click()
+  await inDialog(page, reports.action.close).click()
   await expect(entry).toHaveCount(0)
   expect((await db.questionReport.findFirstOrThrow({ where: { text: words } })).closedAt).not.toBeNull()
 })

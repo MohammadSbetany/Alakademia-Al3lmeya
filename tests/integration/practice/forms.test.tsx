@@ -26,8 +26,8 @@ afterEach(cleanup)
 const t = messages.questionReports
 const wait = { timeout: 15_000 }
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}: `) }))
-const confirm = async () => {
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: messages.ui.confirm }))
+const confirm = async (action: string) => {
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: action }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), wait)
 }
 
@@ -49,7 +49,7 @@ it('hiding closes no report, "reviewed" closes those on the page, and "undo" ope
 
   await show(false)
   press(messages.questionBank.action.hide)
-  await confirm()
+  await confirm(messages.questionBank.action.hide)
   expect((await db.question.findUniqueOrThrow({ where: { id: questionId } })).hiddenAt).not.toBeNull()
   await newVersion({ admin: s.admin }, questionId, content())
   expect(await states()).toEqual({ [a]: false, [b]: false })
@@ -58,12 +58,12 @@ it('hiding closes no report, "reviewed" closes those on the page, and "undo" ope
   expect(screen.getAllByText(t.edited)).toHaveLength(2)
   const late = await report() // After the page was opened
   press(t.action.close)
-  await confirm()
+  await confirm(t.action.close)
   expect(await states()).toEqual({ [a]: true, [b]: true, [late]: false })
 
   await show(false)
   press(t.action.close)
-  await confirm()
+  await confirm(t.action.close)
   await show(true)
   // The group that was closed last comes first
   fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`^${messages.exams.action.undo}: `) })[0])

@@ -230,6 +230,7 @@ function Recorded({ row, record: { result, by, day }, onChange }: RecordedProps)
         open={asked && withdraw.groups.length === 0}
         title={texts.action.withdrawResult}
         description={`${row.name}: ${texts.pages.withdrawResultText}`}
+        confirmLabel={texts.action.withdrawResult}
         pending={withdraw.pending}
         error={withdraw.error?.text}
         onConfirm={() => withdraw.submit({ membershipId: row.membershipId })}

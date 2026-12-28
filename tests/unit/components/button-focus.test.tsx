@@ -22,7 +22,7 @@ function Page() {
   return (
     <>
       <Button onClick={() => setOpen(true)}>open</Button>
-      <ConfirmDialog open={open} title="title" description="text" pending={false} onClose={() => setOpen(false)} />
+      <ConfirmDialog open={open} title="title" description="text" confirmLabel="yes" pending={false} onClose={() => setOpen(false)} />
     </>
   )
 }
