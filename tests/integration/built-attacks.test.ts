@@ -1,11 +1,12 @@
 import './setup/next-mocks'
 import { randomUUID } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { newAttempt, newMakeup, newRequest, newStudent, publish, published, school, type School } from './exams/world'
+import { newAttempt, newExam, newMakeup, newRequest, newStudent, publish, published, school, type School } from './exams/world'
 import { fetchMany, root, startBuiltServer } from './setup/built-server'
+import { createUser, newPerson } from './setup/people'
 
 let server: Awaited<ReturnType<typeof startBuiltServer>>
 let s: School, other: School
@@ -173,3 +174,121 @@ it('every page answers the ID of a thing of others like an ID that nobody has', 
   }
   expect(compared).toBeGreaterThan(100)
 }, 100_000)
+
+const newCookie = async (id: string) => `session=${(await db.$transaction((tx) => createSession(tx, id, null, false))).token}`
+
+/** Everybody who may not change accounts, classes, subjects and years. The last one has the login of an admin on another site */
+async function others(): Promise<[who: string, cookie: string, origin: string][]> {
+  const { id } = await createUser(newPerson(), { role: 'ADMIN' })
+  const deactivated = await newCookie(id)
+  await db.user.update({ where: { id }, data: { deactivatedAt: new Date() } })
+  return [
+    ['teacher', await newCookie(s.teacher), server.url], ['student', await newCookie(s.students[0]), server.url], ['visitor', '', server.url],
+    ['deactivated admin', deactivated, server.url], ['another site', await newCookie(s.admin), 'https://other.example'],
+  ]
+}
+const act = (action: string, body: FormData | string, cookie: string, path: string, origin = server.url) =>
+  fetch(server.url + path, {
+    method: 'POST', body, redirect: 'manual',
+    headers: {
+      cookie, origin, 'next-action': actionId(action), accept: 'text/x-component',
+      ...(typeof body === 'string' && { 'content-type': 'text/plain;charset=UTF-8' }),
+    },
+  })
+
+describe('many accounts at once', () => {
+  const path = '/admin/accounts/create-many'
+  const pasted = (text: string, role = 'STUDENT') => {
+    const body = new FormData()
+    body.append('_1_text', text)
+    body.append('_1_role', role)
+    body.append('0', '["$K1"]')
+    return body
+  }
+  const row = ({ phoneNumber, idNumber } = newPerson()) => ['سعاد', phoneNumber, idNumber].join('\t')
+
+  it('are made only by an active admin on this site, and never an admin', async () => {
+    const before = await db.user.count()
+    const requests = await others()
+    for (const [who, cookie, origin] of requests) {
+      const answer = await (await act('createManyAccounts', pasted(row()), cookie, path, origin)).text()
+      expect([who, answer.includes('"created"')]).toEqual([who, false])
+    }
+    const admin = await newCookie(s.admin)
+    expect(await (await act('createManyAccounts', pasted(row(), 'ADMIN'), admin, path)).text()).toContain('account.roleInvalid')
+    expect(await db.user.count()).toBe(before + 1) // The deactivated admin of others()
+    await act('createManyAccounts', pasted(row()), admin, path)
+    expect(await db.user.count()).toBe(before + 2)
+  })
+
+  it('a hostile text does not stop the site for the others', async () => {
+    const numbers = '\t0599123456\t123456789'
+    const texts = ['\u064b\u0650'.repeat(480), `a${'\u200c'.repeat(960)}b`, '\u202e'.repeat(960)]
+      .map((name) => Array(60).fill(name + numbers).join('\n'))
+    for (const text of [...texts, '\n'.repeat(119_000), 'x'.repeat(5_000_000)]) {
+      const admin = await newCookie(s.admin)
+      const slow = Array.from({ length: 10 }, () => act('createManyAccounts', pasted(text), admin, path).then((r) => r.text()))
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      const start = performance.now()
+      expect((await fetch(`${server.url}/api/health`)).status).toBe(200)
+      expect(performance.now() - start).toBeLessThan(4_000)
+      for (const answer of await Promise.all(slow)) expect(answer).not.toContain('"created":[1')
+    }
+  }, 60_000)
+})
+
+it('only an active admin on this site deletes something empty', async () => {
+  const { id } = await db.subject.create({ data: { name: 'مادة فارغة' } })
+  const input = JSON.stringify([{ id, shown: { name: 'مادة فارغة', stopped: false } }])
+  const isThere = async () => (await db.subject.count({ where: { id } })) === 1
+  for (const [who, cookie, origin] of await others()) {
+    await act('deleteSubjectAction', input, cookie, '/admin/subjects', origin)
+    expect([who, await isThere()]).toEqual([who, true])
+  }
+  const admin = await newCookie(s.admin)
+  const used = await db.subject.findUniqueOrThrow({ where: { id: s.subjectId } })
+  const notEmpty = JSON.stringify([{ id: used.id, shown: { name: used.name, stopped: false } }])
+  expect(await (await act('deleteSubjectAction', notEmpty, admin, '/admin/subjects')).text()).toContain('academics.staleData')
+  await act('deleteSubjectAction', input, admin, '/admin/subjects')
+  expect(await isThere()).toBe(false)
+})
+
+it('the main pages show only what the own lists show at this moment', async () => {
+  const s = await school(3)
+  const exam = async (name: string, data: Parameters<typeof newExam>[1] = {}, offeringId = s.offeringId) => {
+    const id = await newExam(offeringId, { type: 'ADDITIONAL', percentage: 5, name })
+    await publish(id, { startsAt: from(-30), endsAt: from(60), publishedAt: from(-9_000), ...data })
+    return id
+  }
+  const found = {
+    open: await exam('مفتوح'),
+    draft: await exam('مسودة', { startsAt: from(60), endsAt: from(120), publishedAt: null }),
+    cancelled: await exam('ملغى', { cancelledAt: from(-20) }),
+    past: await exam('سابق', { startsAt: from(-300), endsAt: from(-200) }),
+    foreign: await exam('غريب', {}, other.offeringId),
+    makeup: s.midterm,
+  }
+  await publish(s.midterm, { startsAt: from(-3_000), endsAt: from(-2_900) })
+  await newMakeup(s, s.students[1], from(-10), from(60))
+  const former = await createUser(newPerson(), { role: 'TEACHER' })
+  await db.teacherAssignment.create({
+    data: {
+      offeringId: s.offeringId, teacherId: former.id, startedById: s.admin, endedById: s.admin,
+      startedOn: new Date('2026-09-01'), endedOn: new Date('2026-10-01'),
+    },
+  })
+  const cases: [string, string, string[]][] = [
+    ['student', s.students[0], ['open']], ['student', s.students[1], ['open', 'makeup']],
+    ['student', await newStudent(s, '2026-10-01'), []],
+    ['teacher', s.teacher, ['draft']], ['teacher', former.id, []], ['teacher', other.teacher, []],
+  ]
+  for (const [role, id, shown] of cases) {
+    const cookie = await newCookie(id)
+    for (const rsc of [false, true]) {
+      const { status, body } = await get(`/${role}/dashboard`, cookie, rsc)
+      expect(status).toBe(200)
+      expect(Object.entries(found).filter(([, examId]) => body.includes(examId)).map(([name]) => name).sort()).toEqual([...shown].sort())
+      expect(body).not.toMatch(/enrollmentId|makeupId|"released"/)
+    }
+  }
+})
