@@ -199,6 +199,35 @@ describe('npm run check:deployment', () => {
     }
   })
 
+  it('finds auto_explain, which writes the values of the statements into the log of the database, also with terse', async () => {
+    const boss = cluster.url('boss', 'postgres')
+    const asApp = (phone: string) => withClient(cluster.url('app', DATABASE), (db) => db.user.count({ where: { phoneNumber: phone } }))
+    const set = async (...settings: string[]) => {
+      for (const setting of settings) await execute(boss, `ALTER ROLE ${ROLES.app} ${setting}`)
+    }
+    const finding = { 'Log of the database': expect.stringContaining('auto_explain.log_min_duration = -1') }
+    try {
+      await set(`SET session_preload_libraries = 'auto_explain'`, 'SET auto_explain.log_min_duration = 0')
+      await asApp('0599000111')
+      expect(cluster.log()).toContain(`$1 = '0599000111'`)
+      expect((await check()).wrong).toEqual(finding)
+
+      // Without the parameters, the plan still repeats the value
+      await set('SET auto_explain.log_parameter_max_length = 0')
+      await asApp('0599000222')
+      expect(cluster.log()).not.toContain(`$1 = '0599000222'`)
+      expect(cluster.log()).toContain('0599000222')
+      expect((await check()).wrong).toEqual(finding)
+
+      await set('SET auto_explain.log_min_duration = -1')
+      await asApp('0599000333')
+      expect(cluster.log()).not.toContain('0599000333')
+      expect((await check()).wrong).toEqual({})
+    } finally {
+      await set('RESET session_preload_libraries', 'RESET auto_explain.log_min_duration', 'RESET auto_explain.log_parameter_max_length')
+    }
+  })
+
   it('finds the role that owns the tables, and a database that was never used or has no backup', async () => {
     await asOwner(async (db) => { await db.siteState.deleteMany(); await db.backupNote.deleteMany() })
     const { wrong } = await check({}, {}, 'owner')

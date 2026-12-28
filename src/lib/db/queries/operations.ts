@@ -279,12 +279,15 @@ export type ServerState = {
   /** The way to PostgreSQL, or only from a connection pooler to it */
   encrypted: boolean
   verbosity: string
+  /** Of auto_explain. Null: not loaded and not set. '-1': it logs nothing */
+  explainFrom: string | null
 }
 
 export async function readServerState(tx: Tx): Promise<ServerState> {
   const [row] = await tx.$queryRaw<ServerState[]>`
     SELECT coalesce((SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()), false) AS encrypted,
-      current_setting('log_error_verbosity') AS verbosity`
+      current_setting('log_error_verbosity') AS verbosity,
+      current_setting('auto_explain.log_min_duration', true) AS "explainFrom"`
   return row
 }
 

@@ -93,8 +93,14 @@ async function checkConnection(): Promise<Finding> {
 }
 
 async function checkVerbosity(): Promise<Finding> {
-  const { verbosity } = await readServerState(db)
-  return verbosity === 'terse' ? good() : wrong('set log_error_verbosity = terse in PostgreSQL. Its log can get values of ID numbers now')
+  const { verbosity, explainFrom } = await readServerState(db)
+  const problems = []
+  if (verbosity !== 'terse') problems.push('set log_error_verbosity = terse in PostgreSQL. Its log can get values of ID numbers now')
+  // terse hides the values of a logged statement, but not the plan that auto_explain writes: a plan repeats the values, also without its parameters
+  if (explainFrom !== null && explainFrom !== '-1') {
+    problems.push('set auto_explain.log_min_duration = -1 in PostgreSQL, or do not load auto_explain. Its log gets phone numbers and other values now')
+  }
+  return goodUnless(problems)
 }
 
 const storageFinding = (problem: string | null): Finding => (problem === null ? good() : wrong(`failed while ${problem}`))
