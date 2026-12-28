@@ -20,10 +20,10 @@ export type Site = {
   stop: () => Promise<void>
 }
 
-/** Starts the built site once more beside the real one, on a free port that only this computer reaches */
-export async function startSite(databaseUrl: string, secret: string, storageDir: string): Promise<Site> {
+/** Starts the built site once more beside the real one, on a free port (or on `port`) that only this computer reaches */
+export async function startSite(databaseUrl: string, secret: string, storageDir: string, port = 0): Promise<Site> {
   const { OWNER_DATABASE_URL: _owner, MEASURE_DATABASE_URL: _measure, ...env } = process.env
-  const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '0'], {
+  const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], {
     cwd: root,
     env: {
       ...env,
