@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PracticeScreen } from '@/components/practice/PracticeScreen'
+import { PracticeScreen, RETRY_AFTER } from '@/components/practice/PracticeScreen'
 import { messages } from '@/lib/i18n'
 
 const router = { replace: vi.fn(), refresh: vi.fn() }
@@ -63,6 +63,20 @@ describe('saving', () => {
     await choose(3)
     expect(sent(2)).toEqual({ answers: [[1, 3], [2, 2]], submit: false })
     expect(state()).toContain(t.saved)
+  })
+
+  it('sends a lost choice again after a few seconds, without a next one', async () => {
+    vi.useFakeTimers()
+    fetched.mockRejectedValueOnce(new TypeError('offline')).mockImplementation(async () => OPEN())
+    open()
+    await choose(1)
+    expect(state()).toBe(offline)
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_AFTER))
+    expect(sent(1)).toEqual({ answers: [[1, 1]], submit: false })
+    expect(state()).toContain(t.saved)
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(fetched).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
   })
 
   it('submits all choices of the page, after it says how many have no answer', async () => {
