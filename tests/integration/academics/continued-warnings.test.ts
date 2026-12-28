@@ -10,6 +10,7 @@ import { db } from '@/lib/db'
 import * as queries from '@/lib/db/queries/continued-warnings'
 import { formatDateTime, messages } from '@/lib/i18n'
 import { itIsOnlyForAdmins, logIn } from '../setup/log-in'
+import { findSecrets } from '../setup/no-secrets'
 import { at, insist, klass, member, saved, user, year } from './world'
 
 vi.mock('next/navigation', async (original) => ({
@@ -119,6 +120,18 @@ describe('what it never shows', () => {
     await logIn(admin)
     expect(await page(days)).toContain(t.unreadable)
   })
+})
+
+it('shows no number of a person on any page: no phone number, ID number, its last digits or its HMAC', async () => {
+  await logIn(admin)
+  const people = await db.user.findMany({ select: { phoneNumber: true, idNumberLast4: true, idNumberHmac: true } })
+  const { pages } = await getContinuedWarnings({})
+  for (let number = 1; number <= pages; number++) {
+    const html = await page({ page: String(number) })
+    expect(findSecrets(html)).toEqual([])
+    expect(people.filter(({ phoneNumber, idNumberHmac }) => html.includes(phoneNumber) || html.includes(idNumberHmac))).toEqual([])
+    expect(html).not.toMatch(/\*{4}|(?<!\d)05\d{8}(?!\d)|\+97[02]/)
+  }
 })
 
 describe('the filter and the pages', () => {
