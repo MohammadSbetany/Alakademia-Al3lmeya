@@ -188,6 +188,7 @@ CREATE TRIGGER refuse_late_answer BEFORE INSERT OR UPDATE ON exam_answers
 ### 2.3 Notes
 
 - `ends_at` before `now()` cannot be a check of the database, because time passes without a change. The trigger compares with `ends_set_at` instead, which is written with every change of `ends_at`. So the database itself refuses to open an ended attempt again.
+- (Added 2026-12-28:) the clock of the server can be set back, and then `now` is before the start of an attempt. `exam_attempts_times` would refuse such an end, and the student could not submit. So every query that ends an attempt or moves its deadline writes `GREATEST(now, started_at)` (`notBeforeStart` in `queries/exam-attempts.ts`: `submitAttempt`, `replaceRunning`, `moveDeadlines`, `endWithdrawn`).
 - The foreign key `(makeup_id, exam_id, student_id)` makes an attempt in the makeup exam of somebody else impossible. `(exam_question_id, exam_id)` does the same for a question of another exam.
 - `exam_intro_answers.intro_question_id` is `Restrict`: this is the refusal that QE §10 waits for.
 - 500 students with 50 answers are 25,000 short rows for one exam. No old rows are deleted (16.4).
@@ -551,7 +552,7 @@ requireRole(user, ['STUDENT'])
 | `/teacher/exams/[id]/students/[studentId]` | Only the counting attempt |
 | `/admin/exams/[id]/intro-answers` | Requirement 18.8 |
 
-- **`ExamScreen`:** the bar with time, save state and "إرسال الإجابات" stays at the top while scrolling. On a window lower than 30 rem it does not stick, so that it never covers the question with very large text (4.3). One question is a `fieldset` with radio buttons: one tap, arrow keys, and the words of the screen reader come from the browser.
+- **`ExamScreen`:** the bar with time, save state and "إرسال الإجابات" stays at the top while scrolling. On a window lower than 30 rem it does not stick, so that it never covers the question with very large text (4.3). One question is a `fieldset` with radio buttons: one tap, arrow keys, and the words of the screen reader come from the browser. (Since 2026-12-28:) the bar is a region with the name "الوقت المتبقي". The digits of the clock are hidden from a screen reader, which would read "25:05" as a time of the day; it gets the minutes in words, and the announcements of 15.4 stay as they are.
 - **Shared with practice exams** (PE §15), so these three know nothing about saving, time or attempts:
 
 | Component | Use |
@@ -604,7 +605,7 @@ export const examTakingMessages = {
     rules: 'لك محاولة واحدة. يستمر الوقت حتى لو أغلقت الصفحة أو انقطع الاتصال.',
     lessTime: 'ينتهي الامتحان في {time}، والوقت المتاح لك {minutes:minute} فقط.',
     confirmStart: 'هل تريد بدء الامتحان الآن؟', onlyNewCounts: 'ستُحتسب محاولتك الجديدة فقط.',
-    notStarted: 'لم يبدأ الامتحان بعد. يبدأ في {date} في {time}',
+    notStarted: 'لم يبدأ الامتحان بعد. يبدأ بتاريخ {date} في {time}',
     over: 'انتهى هذا الامتحان', alreadySent: 'أرسلت إجابات هذا الامتحان من قبل',
     attemptOver: 'انتهت محاولتك في هذا الامتحان',
     sessionTooShort: 'ستنتهي جلستك قبل نهاية الامتحان. سجّل الخروج ثم ادخل من جديد قبل أن تبدأ.',
@@ -616,7 +617,7 @@ export const examTakingMessages = {
     otherPage: 'فُتح الامتحان في صفحة أخرى', continueHere: 'المتابعة هنا',
     submit: 'إرسال الإجابات', confirmSubmit: 'هل تريد إرسال الإجابات؟ لن تستطيع تغييرها بعد الإرسال.',
     missing: 'أسئلة بلا إجابة. عددها: {count}',
-    submitted: 'تم إرسال الإجابات', resultFrom: 'تظهر النتيجة في {date} في {time}، أو بعد ذلك.',
+    submitted: 'تم إرسال الإجابات', resultFrom: 'تظهر النتيجة بتاريخ {date} في {time}، أو بعد ذلك.',
     resultLater: 'لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها.',
     submitFailed: 'تعذّر الإرسال. تحقق من الاتصال وحاول مرة أخرى',
     timeOver: 'انتهى وقت الامتحان. تُحتسب الإجابات التي حُفظت في الموقع قبل نهايته.',
@@ -639,7 +640,7 @@ export const examTakingMessages = {
     state: { NOT_YET: 'لم يبدأ', MISSED: 'لم يُقدَّم الامتحان', RUNNING: 'جارٍ', SUBMITTED: 'أرسل الإجابات', TIME: 'انتهى الوقت' },
   },
   examLink: {
-    share: 'مشاركة في واتساب', copy: 'نسخ الرابط', name: '{exam} - {subject}', ends: 'ينتهي في {date} في {time}',
+    share: 'مشاركة في واتساب', copy: 'نسخ الرابط', name: '{exam} - {subject}', ends: 'ينتهي بتاريخ {date} في {time}',
     copied: 'تم النسخ', copyFailed: 'تعذّر النسخ. حدّد النص وانسخه بنفسك',
   },
   // NEW TEXTS: not in the requirements, for the project owner to review
@@ -648,7 +649,7 @@ export const examTakingMessages = {
     minutes: '{count:minute}', questionCount: 'عدد الأسئلة', totalPoints: 'مجموع النقاط', questionPoints: 'النقاط: {points}',
     firstMissing: 'الانتقال إلى أول سؤال بلا إجابة', openFailed: 'تعذّر فتح الامتحان. تحقق من الاتصال وحاول مرة أخرى', retry: 'حاول مرة أخرى',
     toExam: 'العودة إلى صفحة الامتحان', submittedAt: 'وقت الإرسال: {time}',
-    startedAt: 'بدأ في', endedAt: 'انتهى في', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
+    startedAt: 'بدأ بتاريخ', endedAt: 'انتهى بتاريخ', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
     introAnswers: 'إجابات أسئلة ما قبل الامتحان', noAnswer: 'بلا إجابة', withdrawnExam: 'سُحب الامتحان التعويضي', replaced: 'بدأ امتحانًا تعويضيًا',
   },
 } as const

@@ -43,6 +43,15 @@ afterAll(() => {
 })
 
 describe('creating an account', () => {
+  it('refuses a name that nobody can have typed, before the slow part', async () => {
+    await logInAs('ADMIN')
+    const start = performance.now()
+    const answer = await submit(newPerson(), { fullName: `ا${'\u0651\u064E'.repeat(150_000)}` })
+    expect(answer).toMatchObject({ success: false })
+    // It was two minutes, in which the server answered nobody
+    expect(performance.now() - start).toBeLessThan(5_000)
+  })
+
   it.each(['TEACHER', 'STUDENT'] as const)('saves a %s, who can log in immediately', async (role) => {
     const admin = await logInAs('ADMIN')
     const person = newPerson()

@@ -170,6 +170,12 @@ describe('an offering and one of its students for the teacher', () => {
     }
     for (const id of [NOBODY, 'x', foreign, left]) expect(await getTeacherStudent(teacher, offeringId, id, {}, now)).toBeNull()
     expect(await getTeacherStudent(stranger, offeringId, ali, {}, now)).toBeNull()
+    // And for a teacher whose assignment ended
+    const former = await user('TEACHER')
+    const { id } = await teach(offeringId, former)
+    await db.teacherAssignment.update({ where: { id }, data: { endedOn: new Date('2030-10-01'), endedById: teacher } })
+    expect(await getTeacherOfferingLectures(former, offeringId, [ali], {}, now)).toBeNull()
+    expect((await getTeacherLectures(former, {}, now)).teaches).toBe(false)
   })
 })
 

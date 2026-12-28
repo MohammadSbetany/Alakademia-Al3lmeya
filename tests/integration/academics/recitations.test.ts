@@ -77,9 +77,11 @@ describe('recordRecitation', () => {
         success: false, error: 'academics.recitationResultRequired', field: 'result',
       })
     }
-    expect(await unchanged(() => record(at(admin, TODAY), { recitedOn: '2030-12-11' }))).toEqual({
-      success: false, error: 'academics.recitationDateInvalid', field: 'recitedOn',
-    })
+    for (const result of ['PASSED', 'NOT_PASSED'] as const) {
+      expect(await unchanged(() => record(at(admin, TODAY), { result, recitedOn: '2030-12-11' }))).toEqual({
+        success: false, error: 'academics.recitationDateInvalid', field: 'recitedOn',
+      })
+    }
   })
 
   it('refuses a person who is no student, an unknown ID, and an automatic change', async () => {

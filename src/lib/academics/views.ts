@@ -18,10 +18,12 @@ import type { StudyYear, YearDates } from './state'
 
 export const PAGE_SIZE = 20
 
-export async function pageOf<T>(page: number, total: number, find: (skip: number, take: number) => Promise<T[]>) {
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+export async function pageOf<T>(
+  page: number, total: number, find: (skip: number, take: number) => Promise<T[]>, size = PAGE_SIZE
+) {
+  const pages = Math.max(1, Math.ceil(total / size))
   const shown = Math.min(page, pages)
-  return { rows: await find((shown - 1) * PAGE_SIZE, PAGE_SIZE), page: shown, pages }
+  return { rows: await find((shown - 1) * size, size), page: shown, pages }
 }
 
 // Unknown values count as not given, and a wrong page number as the first page

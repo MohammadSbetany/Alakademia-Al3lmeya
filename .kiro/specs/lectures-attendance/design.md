@@ -159,6 +159,7 @@ CREATE TRIGGER refuse_update BEFORE UPDATE ON attendance_values
 ```
 
 - 12.9 (one status per student and lecture) is the primary key of `attendance`.
+- (Added 2026-12-28, migration `20261228140000_attendance_recorded`:) `CREATE INDEX attendance_recorded ON attendance (lecture_id) WHERE status IS NOT NULL`. A partial index, so it is raw SQL too. It counts the recorded students of each lecture without a look into the table (§4.3, `maybeIncomplete()`); after four years it has 3 MB.
 - The unique index gives P2002, and `runChange` turns it into `staleData`. The operations look first, so the user normally gets the text of 2.5. With the global lock the index is only the second safety.
 - The database role of the app later needs SELECT, INSERT and UPDATE on `lectures` and `attendance`, and only SELECT and INSERT on `attendance_values` (security plan, "Before hosting").
 
@@ -351,7 +352,7 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 ### 4.3 State and totals
 
 - The state is calculated in the query, in the order of the table of 8.2: cancelled, mistake, not started, no students, nobody, some, all. Nothing is stored, so a new student on the list turns "سُجّل الحضور" into "الحضور ناقص" by itself.
-- `lecturePage` without a filter by state chooses the 20 lectures first and counts only these. With this filter it counts every matching lecture.
+- `lecturePage` without a filter by state chooses the 20 lectures first and counts only these. With this filter it counts every lecture that can have the state: a cancelled one needs no list, and for "nobody" and "some" `maybeIncomplete()` first finds the lectures with fewer statuses than students, with one count for each lecture (partial index `attendance_recorded`). It never leaves one out, so `withAttendanceList` still decides alone. The same for `countMissing`.
 - "محاضرات ينقصها الحضور" is `lecturePage` with ended, scheduled lectures and the two states of 8.3. While the lecture day has not ended, the text of 8.4 is beside it.
 - The filters by class and teacher find what the page shows: subjects that are still in the class, and open assignments.
 - Totals per student count only lectures that have started and take place. A future lecture is not "لم يُسجَّل".
@@ -366,7 +367,7 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 | 20 lectures of a page, one offering, one day | 5 to 6 ms |
 | One student, all years | 12 ms |
 | All lectures of one semester (5,040) | 0.27 s |
-| Missing attendance: newest semester, all 5 years | 0.21 s, 0.59 s |
+| Missing attendance: newest semester, all 5 years | 0.21 s, 0.59 s (before `maybeIncomplete()`) |
 
 The dashboard number covers all years, so it is loaded inside `<Suspense>`: the page does not wait for it. No stored counter: it would have to follow every change of AS.
 

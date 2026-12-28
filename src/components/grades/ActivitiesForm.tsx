@@ -5,6 +5,7 @@ import { post } from '@/components/bulk-save/post'
 import { SaveBar } from '@/components/bulk-save/SaveBar'
 import { useBulkSave, type BulkResult } from '@/components/bulk-save/use-bulk-save'
 import { FoundNews } from '@/components/ui/Announcer'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -183,7 +184,7 @@ export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
         <p role="alert" className="font-bold text-danger">{fillText(texts.maxChanged, { max: percentage })}</p>
       )}
       <FoundNews view={`${name.trim()}|${className}|${withoutOnly}`} count={shown.length} />
-      {rows.length === 0 && <p className="text-muted">{messages.academics.new.noStudentsInOffering}</p>}
+      {rows.length === 0 && <EmptyNote text={messages.academics.new.noStudentsInOffering} />}
       {rows.length > 0 && shown.length === 0 && <p className="text-muted">{messages.academics.new.nothingFound}</p>}
       {shown.length > 0 && (
         <ul className="divide-y divide-line rounded-xl border border-line bg-surface list-columns">

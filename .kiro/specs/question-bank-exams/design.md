@@ -1063,7 +1063,7 @@ One thin Server Action per operation of §8.1, in the form of AS §10.3: `author
 - `hasOwnOrigin`, `answer`, `answerTo` and `forbidden` are those of LA §7.3, `authorizeChange` is from AS.
 - The hourly timer `startCleanup()` in `src/instrumentation-node.ts` has a list of jobs. Each one fails alone and is only logged. BL adds its cleanup of uploads to this list.
 - The upload in parts of BL is not used: the file has at most 10 MB and is never stored.
-- The page opens the preview with the ID of the answer. Without an answer it shows "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى"; the lost preview is deleted later.
+- The page opens the preview with the ID of the answer. Without an answer it shows "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى"; the lost preview is deleted later. (Since 2026-12-28:) the page ends the request itself after 60 seconds plus the time that the file needs at 80 kbit/s (`ImportUpload`), because a dead connection can swallow it without an error.
 
 **Next.js cuts the body.** With `proxy.ts`, a route gets only the first 10 MB of a larger body, without an error, and `Content-Length` is changed too. An 11 MB file would be called damaged. `experimental.proxyClientMaxBodySize: '11mb'` in `next.config.ts` solves it: tested with 10 MB (accepted), 10 MB and 1 byte, 11 MB and 30 MB (all "too large"). The browser checks the size before sending as well.
 
@@ -1207,7 +1207,7 @@ export const examsMessages = {
     inExam: 'موجود في الامتحان', changedInBank: 'تغيّر هذا السؤال في البنك',
     alsoInBank: 'صحّح السؤال في بنك الأسئلة أيضًا',
     shuffleQuestions: 'خلط ترتيب الأسئلة', shuffleOptions: 'خلط ترتيب الخيارات',
-    releaseAt: 'تظهر النتائج للطلاب في {date} في {time}',
+    releaseAt: 'تظهر النتائج للطلاب بتاريخ {date} في {time}',
     releaseWaits: 'النتائج متوقفة حتى يُبت في طلبات التعويض. عددها: {count}',
     followUp: 'تحتاج إلى متابعة', empty: 'لا توجد امتحانات',
     action: {

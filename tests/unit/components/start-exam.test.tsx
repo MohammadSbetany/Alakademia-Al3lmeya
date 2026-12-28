@@ -177,7 +177,7 @@ describe('the start of an exam', () => {
     press(t.start)
     confirm()
     await act(() => requests[0].fail())
-    expect(alerts()).toEqual([messages.auth.busy])
+    expect(alerts()).toEqual([messages.connection.noAnswer])
     expect(router.refresh).toHaveBeenCalledTimes(1)
     for (const response of [{ type: 'opaqueredirect' as const }, { json: async () => ({ success: false, error: 'auth.sessionExpired' }) }]) {
       cleanup()

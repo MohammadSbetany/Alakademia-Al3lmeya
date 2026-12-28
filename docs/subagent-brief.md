@@ -1,5 +1,7 @@
 # Common brief for every subagent (2026-12-27)
 
+This is the brief of 2026-12-27, kept for the history. The current one is [agent-brief.md](agent-brief.md).
+
 You start without memory. (The scratchpad is the temporary folder that the project manager gives you.) Project: "/Users/mohammadsbetany/GitHub Projects/Alakademia-Al3lmeya" (main folder, branch `master`): only READ there, never change it. It is an Arabic web app for an Islamic studies academy (Next.js 16, Prisma 7, PostgreSQL, Vitest, Playwright).
 
 Read first, from the main folder (its docs are newer than those of your branch): `docs/agent-rules.md` completely, `docs/project-manager.md`, `docs/product-brief.md`, `docs/open-questions.md`, `docs/security-plan.md`, `docs/progress.md`, all of `.kiro/steering/`. Then in your worktree: the files of your spec in `.kiro/specs/<spec>/` and the skills in `.kiro/skills/` that fit. Read the Next.js guides in `node_modules/next/dist/docs/` before you use a feature.
@@ -18,4 +20,4 @@ Read first, from the main folder (its docs are newer than those of your branch):
 - `useChange` adds the field `confirmed` to every input. A strict schema without that field refuses it. Test each new form together with its real action.
 - The folder of the project was renamed twice on 2026-12-27. It is "GitHub Projects" (with a space) again. If Git says "not a git repository", run `ls -d /Users/mohammadsbetany/GitHub*` and report it; the project manager repairs it.
 - Names in the shared scratchpad: every script, log and folder that you create there starts with the name of your branch (for example `exams-e2e-run.sh`). Two agents overwrote each other's `e2e.sh` on 2026-12-27.
-- Start browser tests with at most 2 workers and one project at a time. A test that fails only while the computer is busy runs again alone. Never raise a time limit or weaken a check because of load.
+- Start browser tests with one worker (since 2026-12-28: `workers: 1` in the config, because the tests share the seed accounts) and one project at a time. A test that fails only while the computer is busy runs again alone. Never raise a time limit or weaken a check because of load.

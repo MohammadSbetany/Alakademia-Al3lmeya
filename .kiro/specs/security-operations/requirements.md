@@ -121,11 +121,13 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 3.9 WHEN the site starts in production and its connection does not use UTC, THE system SHALL stop with a message, because it would save wrong times
 
-3.10 WHEN the app role can change `audit_logs`, owns a table or is a superuser, or a time limit is missing, THE system SHALL keep running, log the problem and raise the alarm of 5.3
+3.10 WHEN the app role can change `audit_logs`, owns a table or is a superuser, or a time limit is missing, or the database misses a migration of this version of the site or has one that this version does not know, THE system SHALL keep running, log the problem and raise the alarm of 5.3
 
 3.11 WHEN the database cannot be reached at the start, THE system SHALL start, and check 3.9, 3.10 and 7.3 as soon as it can be reached
 
 3.12 THE tests SHALL compare the rights of every table with an exact list, so that a new table without a decision fails
+
+3.13 WHEN a connection to the database says nothing for 35 seconds, THE system SHALL end it together with the change in it, and PostgreSQL SHALL end a query after 30 seconds (the third time limit of 3.8), so that connections that are lost without a word never use up the connections of the site until a restart
 
 ### Requirement 4: Proxy, HTTPS and Headers
 
@@ -258,7 +260,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 8.5 THE deployment guide SHALL list what the host must offer, without naming one as required: a server that keeps running, with free memory and native programs for the PDF of the answers, answers of up to 60 minutes, bodies of 11 MB, no buffering, PostgreSQL 16 or newer with three roles, a replaced IP header, HTTPS, private storage, a scheduled command, secrets apart from the code, and one server
 
-8.6 PostgreSQL SHALL run with `log_error_verbosity = terse`, because a duplicate ID number would write its HMAC into the log of the database
+8.6 PostgreSQL SHALL run with `log_error_verbosity = terse`, because a duplicate ID number would write its HMAC into the log of the database, and without `auto_explain`, because its plans repeat the values of the statements also with `terse`. The check of 8.1 finds both
 
 8.7 THE deployment guide SHALL say how updates are made: critical security fixes of Next.js at once, other packages every month, `npm audit` each time, and a backup before each migration
 

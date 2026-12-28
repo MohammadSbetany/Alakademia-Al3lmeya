@@ -337,3 +337,15 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
   - Files: `.kiro/specs/exam-taking/prototype/` (deleted), `design.md` (no links to it); `docs/progress.md` by the project manager
   - Tests: nothing imports it; the type check
   - _Requirements: none_
+
+## Later work (2026-12-28)
+
+Work after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own. `lane/mut-access` and `lane/mut-grades` added only tests.
+
+- [x] `lane/fix-exams`: the student reads when the result comes at the earliest; an attempt that the time ended does not say "تم إرسال الإجابات"; admin sees "حساب غير نشط" beside a student. _Requirements: 1.4, 7.3, 7.6, 7.9, 12.5_
+- [x] `lane/time-edges`: an exam that ends at 00:00 ended on the day before, so nobody gets a 0 for it on the new day. _Requirements: the note at 1.2; design §3_
+- [x] `lane/small-ux`: the exam screen shows the result date that comes with the end of the attempt (`resultFrom` in the answer of the end). _Requirements: 7.9; design §4.1, §10_
+- [x] `lane/failures`: a clock of the server that was set back no longer stops a submission. _Design: §2.3_
+- [x] `lane/a11y`: the clock can be heard in words, and the question before submitting says how many answers are missing. _Requirements: 7.2, 15.3, 15.4; design §10_
+- [x] `lane/desktop-look`: on a computer the options of a question stand in two columns. _`foundation-auth` design, "Shared UI Parts"_
+- [x] `lane/slow-net`: a whole exam on a slow phone with lost requests (`tests/e2e/slow-connection.spec.ts`); no change of the rules. _Requirements: 5 and 6_

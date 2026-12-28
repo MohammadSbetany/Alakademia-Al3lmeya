@@ -117,7 +117,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 2.4 THE system SHALL name an academic year from the calendar years of its start and end dates, for example "2026-2027"
 
-2.5 THE system SHALL treat every date as a full day in Asia/Hebron: a period starts at the beginning of its start date and ends at the end of its end date
+2.5 THE system SHALL treat every date as a full day in Asia/Hebron: a period starts at the beginning of its start date and ends at the end of its end date. An end at exactly 00:00, such as the end of an exam, belongs to the day before: on the new day nothing of it happened
 
 2.6 WHEN an end date is not after its start date, THE system SHALL reject the request with error message "تاريخ النهاية يجب أن يكون بعد تاريخ البداية"
 
@@ -621,7 +621,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 18.9 THE system SHALL show all pages of this spec, for every role, at a width of 360px without horizontal scrolling, with touch targets of at least 44×44px
 
-18.10 WHEN a list is empty, THE system SHALL show a short Arabic text that says so, for example "لا يوجد طلاب في هذا الصف"
+18.10 WHEN a list is empty, THE system SHALL show a short Arabic text that says so, for example "لا يوجد طلاب في هذا الصف"; WHEN nothing exists yet, not after a search or filter, it SHALL also say what fills the list, with a link for admin to that step and without a link for a teacher or student. This holds for every list of the site. WHILE the site has no academic year, no subject, no class, no teacher or no student, the admin dashboard SHALL show the first of these that is missing as the next step, with a link
 
 18.11 WHEN admin opens a class, offering or student record that does not exist, THE system SHALL show the message "الصفحة غير موجودة"
 
@@ -716,7 +716,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 21.4 WHEN the audit entry cannot be saved, THE system SHALL save no part of the change
 
-21.5 THE system SHALL NOT write phone numbers or any part of ID numbers in these entries. In every text that a person writes, such as a reason or the name of a class or subject, every number of 7 or more digits, and every phone number written with spaces or dashes, SHALL be hidden in the audit entry
+21.5 THE system SHALL NOT write phone numbers or any part of ID numbers in these entries. In every text that a person writes, such as a reason or the name of a class or subject, every number of 7 or more digits, every phone number written with spaces or dashes, and every number of 9 or more digits written in groups of 3 or more digits (an ID number such as 123 456 789), SHALL be hidden in the audit entry
 
 21.6 WHEN a change is automatic, THE system SHALL mark its audit entry as automatic
 

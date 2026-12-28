@@ -8,7 +8,7 @@ import { ACTIVITIES, isReady, pendingResults, subjectGrade } from '@/lib/grades'
 import { saveActivities } from '@/lib/grades/activities'
 import { settleStudents } from '@/lib/grades/automatic'
 import { totalText } from '@/lib/grades/student-view'
-import { endRelease, fillWithZero, releaseGrades } from '@/lib/grades/operations'
+import { changePassMark, endRelease, fillWithZero, releaseGrades } from '@/lib/grades/operations'
 import { messages } from '@/lib/i18n'
 import { at, codes, confirm, entriesOf, failsWithItsAuditEntry, fingerprints, insist, passed, saved, tally, unchanged } from '../academics/world'
 import {
@@ -132,6 +132,17 @@ describe('releaseGrades', () => {
     // The grade that was entered by hand counts, and 90.25 has one decimal, halves up (5.5)
     expect(entries).toMatchObject([{ details: { grade: '90.3', passed: true, warnings: [{ code: 'W56' }] } }])
     expect(await sees(s, student)).toEqual(['FINAL', '90.3', true])
+  })
+
+  it('an exam with 0% gives no warning, published or a draft: it is no part of the grade', async () => {
+    const s = await gradeSchool(1)
+    const [student] = s.students
+    await fill(s, student, A, 10, 20, '15')
+    const exam = () => gradeExam({ admin: s.admin, offeringId: s.c.o[A] }, 'ADDITIONAL', '0', '2027-06-25')
+    await exam()
+    await db.exam.update({ where: { id: await exam() }, data: { startsAt: null, endsAt: null, publishedAt: null } })
+    expect(await release(s, [idOf(student)])([])).toEqual({ success: true, data: { released: 1 } })
+    expect(await sees(s, student)).toEqual(['FINAL', '75', true])
   })
 
   it('nobody ready (6.7)', async () => {
@@ -261,6 +272,18 @@ describe('fillWithZero', () => {
     await saved(endMembership(at(s.admin, '2027-01-12'), { membershipId: a.membershipId, kind: 'LEFT', reason: 'x', endedOn: '2027-01-12' }))
     expect(await unchanged(() => zero(s, { [idOf(a)]: [ACTIVITIES] }))).toMatchObject(stale)
   })
+})
+
+it('the entry of a second release has the present grade, not the one of the first release (15.2)', async () => {
+  const { s, a } = await two()
+  await confirm('W47', release(s, [idOf(a)]))
+  await confirm('W51', end(s, [idOf(a)]))
+  // The question that the student had right is worth less now: 5 of 15 points, so 13.33 + 40 + 15
+  await db.examQuestion.updateMany({ where: { examId: s.exams[A].midterm, position: 1 }, data: { points: 5 } })
+  await saved(insist((confirmed) => changePassMark(asAdmin(s.admin), { academicYearId: s.yearId, seen: 60, passMark: '70', confirmed })))
+  const { entries } = await entriesOf(() => confirm('W47', release(s, [idOf(a)])))
+  expect(entries).toMatchObject([{ action: 'subject_grade_released', details: { grade: '68.3', passed: false } }])
+  expect(await sees(s, a)).toEqual(['FINAL', '68.3', false])
 })
 
 describe('endRelease', () => {

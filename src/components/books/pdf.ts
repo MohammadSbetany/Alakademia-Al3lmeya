@@ -1,5 +1,5 @@
 // Everything of the reader that touches pdfjs. Only the reader imports this file, and pdfjs itself
-// is loaded only when a page is shown.
+// is loaded only when a reader opens.
 import { MAX_CANVAS_PIXELS } from './gestures'
 
 /**

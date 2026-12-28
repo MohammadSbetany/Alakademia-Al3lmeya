@@ -111,6 +111,20 @@ describe('the result and the list (Requirement 4)', () => {
     expect(Object.keys(questions[1]).sort()).toEqual(['chosen', 'correct', 'edited', 'options', 'place', 'reported', 'text'])
   })
 
+  it('count the correct answer of the version that the student saw, not the one of a later edit (3.7)', async () => {
+    const s = await banks(1, 5)
+    const id = await made(s.student, s.subjects[0])
+    const seen = await rightAnswers(id)
+    for (const questionId of await questionsOf(id)) await newVersion(s, questionId, content(`جواب آخر ${questionId}`, { correct: 3 }))
+    const keys = await db.answerKey.findMany({ where: { number: 2, questionId: { in: await questionsOf(id) } } })
+    const now = new Map(keys.map(({ questionId, correctKey }) => [questionId, correctKey]))
+    const edited = (await questionsOf(id)).map((questionId, i): (typeof seen)[number] => [seen[i][0], now.get(questionId)!])
+    // The keys of the options are random, so a new one can be the old one
+    const same = edited.filter(([, key], i) => key === seen[i][1]).length
+    await saved(save(s.student, id, edited, true))
+    expect(await resultOf(s.student, id)).toMatchObject({ state: 'SUBMITTED', score: same, total: 5 })
+  })
+
   it('show the questions for 24 hours, and then only the score (4.3, 4.5)', async () => {
     const s = await banks(1, 5)
     const id = await made(s.student, s.subjects[0])

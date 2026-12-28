@@ -5,6 +5,7 @@ import { addClassSubjectAction } from '@/app/actions/classes'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { DoneMessage } from '@/components/ui/DoneMessage'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Select } from '@/components/ui/Select'
 import type { OfferingChoiceData, RefusedStudent, StudentChoice, SubjectRow } from '@/lib/academics'
@@ -86,6 +87,10 @@ export function AddSubjectForm({ classId, subjects, taken, offerings, students, 
     )
   }
 
+  if (subjects.length === 0) {
+    return <EmptyNote text={texts.new.noSubjects} hint={messages.emptyHint.subjectsFirst} href="/admin/subjects" link={texts.new.subjects} />
+  }
+
   const subjectError = change.error?.field === 'subjectId' ? change.error.text : undefined
 
   return (
@@ -107,6 +112,7 @@ export function AddSubjectForm({ classId, subjects, taken, offerings, students, 
         onChange={(event) => choose(semester, event.target.value)}
         error={missing ? messages.ui.fieldRequired : subjectError}
       />
+      {free(semester).length === 0 && <EmptyNote plain text={messages.emptyHint.allSubjectsTaken} />}
       {subjectId && (
         <OfferingChoice
           name="offering"

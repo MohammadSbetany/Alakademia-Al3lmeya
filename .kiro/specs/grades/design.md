@@ -558,7 +558,7 @@ export const samePoints = (a: Pick<PartGrade, 'points' | 'total' | 'attemptId' |
 - An admin grade over a result that is already visible writes a `KEPT` row for it: admin saw that result on the page, so it is no news. A later correction of the exam brings it to the list.
 - After a transfer, a result of the old class waits there: its final grade or admin grade is what the new class takes (8.1). So the old enrollment stays on the list, with its old class. A decision changes the moved grade too, with W49 to W52. An additional exam does not move (8.3), so it is not on it.
 - A missing submission beside an admin grade is not on the list, because it is no result.
-- `waitingResults()` lets SQL find the candidates: another attempt than in the last decision, a correction after it, another total, or a transfer. So every correction after the start must set `exams.corrected_at`.
+- `waitingResults()` lets SQL find the candidates: another attempt than in the last decision, a correction after it that changes the points, another total, or a transfer. So every correction after the start must set `exams.corrected_at`.
 - An exam that is not a part any more (0%) is on the list only when it has an admin grade.
 
 ## 5. Effects of a change
@@ -608,7 +608,7 @@ W49 to W51 count students, not enrollments. The dialog, the fingerprints and the
 | Spec 6: `createExam`, `addQuestions`, `copyQuestions`, `addNewQuestion`, `removeQuestion`, `setPoints`, `correctQuestion`, `cancelExam`, `restoreExam`, `unpublishExam`, `updateExam` | this exam | `subject_grade_recalculated` |
 | Spec 6: `giveMakeups`, `changeMakeup`, `withdrawMakeup` | the first two none, `withdrawMakeup` this exam | `subject_grade_recalculated` |
 
-Every operation that makes a final grade partial also writes `subject_grade_release_ended`, also for the open release of a student who left.
+Every operation that makes a final grade partial also writes `subject_grade_release_ended`, also for the open release of a student who left. In the same way `subject_grade_recalculated` is written for the open release of a student who left or was added by mistake, with the grade that the release has: undoing this brings the final grade back, and it must fit the audit log.
 
 Spec 6 calls it through `withExamEffects()` in its own file `exams/effects.ts`, in place of `stopFor()`. Not in `access.ts`: the student side imports that file, and must never reach the grades. The warnings of spec 6 and W49 to W52 are one dialog. A demo exam has only the warnings of spec 6.
 
@@ -949,7 +949,7 @@ A part with 0% shows its result out of 100 and "لا يُحتسب في العل�
 | `/admin/students/[id]` (AS) | All grades, averages, older results and recitations (13.5) |
 | Dashboard | Three numbers with links (13.6), counted by the same functions as the lists |
 
-Lists in pages of 20, "لا توجد نتائج", and "الصفحة غير موجودة" for a wrong ID (13.7). `readyEnrollments()`, `waitingResults()` and `waitingForResult()` calculate the whole list, then the page cuts 20 out. With 1,000 students all three together take 0.8 to 1.1 s (§15), so the dashboard loads its three numbers in an own `Suspense` part and does not wait for them.
+Lists in pages of 20 (the release page 10), "لا توجد نتائج", and "الصفحة غير موجودة" for a wrong ID (13.7). `readyEnrollments()`, `waitingResults()` and `waitingForResult()` calculate the whole list, then the page cuts 20 out. With 1,000 students all three together take 0.8 to 1.1 s (§15), so the dashboard loads its three numbers in an own `Suspense` part and does not wait for them.
 
 ### 11.4 Actions and routes
 

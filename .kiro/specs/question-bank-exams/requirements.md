@@ -404,7 +404,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 11.8 THE system SHALL show the student the state of the own request: "قيد المراجعة", "مقبول" with the start and end, or "مرفوض" with the note of admin if there is one; WHEN admin withdrew the makeup exam of an accepted request, it SHALL show "سُحب الامتحان التعويضي"
 
-11.9 THE system SHALL provide an admin page "طلبات الامتحانات التعويضية" with the undecided requests first, oldest first, each with student, class, exam, reason, and whether the student started the exam; it SHALL show their number on the admin dashboard, and "لا توجد طلبات" when the list is empty
+11.9 THE system SHALL provide an admin page "طلبات الامتحانات التعويضية" with the undecided requests first, oldest first, then the decided ones, the latest decision first, each with student, class, exam, reason, and whether the student started the exam; it SHALL show their number on the admin dashboard, and "لا توجد طلبات" when the list is empty
 
 11.10 WHEN admin accepts a request, THE system SHALL ask for the start and end and create the makeup exam (11.2 to 11.5) in the same change; a makeup exam given without opening the request SHALL also accept it; WHEN admin rejects it, THE system SHALL allow an optional note to the student
 
@@ -426,7 +426,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 12.3 WHEN admin gives a makeup exam or changes a date after the release, THE system SHALL show warning W30 and keep the results and correct answers visible to the other students; the student with the makeup exam SHALL see them, and get the new result, only after the own makeup exam has ended or was withdrawn; a later end of the exam SHALL NOT let any student start it after the release, only a makeup exam does
 
-12.4 UNTIL an exam is released, THE exam page SHALL show admin and the teachers of the offering "تظهر النتائج للطلاب في [date] في [time]", or "النتائج متوقفة حتى يُبت في طلبات التعويض. عددها: [count]" while a request is undecided
+12.4 UNTIL an exam is released, THE exam page SHALL show admin and the teachers of the offering "تظهر النتائج للطلاب بتاريخ [date] في [time]", or "النتائج متوقفة حتى يُبت في طلبات التعويض. عددها: [count]" while a request is undecided
 
 12.5 THE system SHALL NOT send a student any question of an exam before the student starts it (the questions of Requirement 16 are not questions of the exam), or, before the exam is released and visible to this student (12.3), the correct answers, the difficulty or whether an answer is right; this SHALL apply to pages, actions, routes, error messages, file names and addresses
 

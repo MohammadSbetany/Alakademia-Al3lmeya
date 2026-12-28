@@ -16,13 +16,15 @@ import { PracticeEnd, type End } from './PracticeEnd'
 const t = messages.examTaking
 
 export const SAVE_LIMIT = 10_000
+/** After a lost save */
+export const RETRY_AFTER = 5_000
 
 type Choices = ReadonlyMap<string, number>
 type Refused = Extract<Outcome<Saved>, { error: unknown }>
 
 /**
  * The questions of one practice exam. Each choice is saved at once, one request at a time. A choice that did not arrive
- * stays on the page and goes with the next one, and the submission sends all of this page (3.3, 3.4).
+ * stays on the page and goes with the next one or after a few seconds, and the submission sends all of this page (3.3, 3.4).
  * Nothing is stored on the device.
  */
 export function PracticeScreen({ id, questions }: { id: string; questions: PracticeQuestionView[] }) {
@@ -104,7 +106,7 @@ export function PracticeScreen({ id, questions }: { id: string; questions: Pract
     void save()
   }
 
-  // Also without a next choice, when the connection comes back
+  // Also without a next choice: after a few seconds, and when the connection comes back
   const retry = useRef(save)
   useEffect(() => {
     retry.current = save
@@ -114,6 +116,11 @@ export function PracticeScreen({ id, questions }: { id: string; questions: Pract
     window.addEventListener('online', online)
     return () => window.removeEventListener('online', online)
   }, [])
+  useEffect(() => {
+    if (!failed) return
+    const timer = setInterval(() => void retry.current(), RETRY_AFTER)
+    return () => clearInterval(timer)
+  }, [failed])
 
   async function submitNow() {
     live.current.stopped = true

@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Icon, type IconName } from '@/components/ui/Icon'
+import { Link } from '@/components/ui/Link'
 
 type Section = {
   href: string

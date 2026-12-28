@@ -31,6 +31,17 @@ No host is chosen yet. Everything that depends on the host is in [one place](#wh
 
 Everything here works without a paid service.
 
+### Room for four years
+
+Measured on 2026-12-28 with made-up data: 1,200 students' accounts (600 study at the same time), 40 classes, 5,600 lectures, 40,000 attempts of exams, 166,000 practice exams, 600,000 audit entries. All sizes grow evenly, about a quarter of them each year.
+
+| What | After four years | What to do |
+| --- | --- | --- |
+| Database | About 2.2 GB | Give it 10 GB |
+| One backup of the database | About 240 MB, 1 minute on a busy computer | Nothing. It runs every hour |
+| All backups together, with the ages of [step 3](#3-the-storage) | **About 28 GB**, without the books. Every day 6 GB are sent | Look at the free amount of the storage. Too small: delete `hourly/` after 1 day, then about 17 GB |
+| Memory of PostgreSQL | A page of grades reads 100 to 400 MB from the database. From memory that takes 1 second, from the disk 10 | `shared_buffers` of 1 GB when the server has 4 GB or more. PostgreSQL starts with only 128 MB |
+
 ## The secrets
 
 Every secret of the real site is **new**. Never use one from your own development. Never put one in Git, a chat, an email or a screenshot.
@@ -105,11 +116,12 @@ CREATE ROLE alakademia_app LOGIN;
 CREATE ROLE alakademia_backup LOGIN;
 \password alakademia_backup
 ALTER SYSTEM SET log_error_verbosity = 'terse';
+ALTER SYSTEM SET log_parameter_max_length = 0;
 SELECT pg_reload_conf();
 \q
 ```
 
-You should see `CREATE ROLE` three times, `ALTER SYSTEM`, and `t`. If `ALTER SYSTEM` is refused, set `log_error_verbosity` to `terse` in the panel of the host. None of the three roles is a superuser.
+You should see `CREATE ROLE` three times, `ALTER SYSTEM` twice, and `t`. If `ALTER SYSTEM` is refused, set `log_error_verbosity` to `terse` and `log_parameter_max_length` to `0` in the panel of the host. Both keep the values of the statements (phone numbers and more) out of the log of the database. Never switch on `auto_explain` there: it writes the plan of each statement with its values into the log, also with these two settings. `npm run check:deployment` finds it. None of the three roles is a superuser.
 
 Then create the database **as the owner role** (it asks for its password):
 
@@ -341,9 +353,16 @@ Keep `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` always the same, so a form that is ope
 
 ### Updates of packages
 
-- A critical security fix of Next.js: at once. Other packages: every month.
-- Each time run `npm audit`.
-- Change versions on your own computer, run `npm run check`, commit, and then follow "A new version". The backup before each migration is the second step above.
+A critical security fix of Next.js: at once. Everything else: once a month, on your own computer, never on the server.
+
+1. Look: `npm audit` shows known security problems, `npm outdated` shows newer versions. Take a newer version when it fixes a security problem or a fault that the site has, and read its release notes first. A new first number (for example Prisma 8) is a project of its own, not a monthly update.
+2. Install one package at a time with its exact version, for example `npm install --save-exact next@16.5.4`. Packages that belong together go in one command with the same version: `prisma`, `@prisma/client` and `@prisma/adapter-pg`, or `react` and `react-dom`.
+3. Write the new version into `tests/unit/config/project-files.test.ts`, if the package is there.
+4. After an update of Prisma: take `overrides` out of `package.json`, run `npm install` and `npm audit`. No problem: leave it out. A problem: put it back, with versions that have the fix.
+5. Check: `npm audit`, `npm audit signatures`, `npm run check` and `npm run test:e2e`.
+6. Commit `package.json` and `package-lock.json` together, one commit for each package. Then follow "A new version".
+
+`npm ci` installs exactly what `package-lock.json` says. It needs the internet for `registry.npmjs.org`, and for `binaries.prisma.sh`: from there Prisma loads the program that `npm run db:deploy` uses.
 
 ### The clock in Hebron
 
