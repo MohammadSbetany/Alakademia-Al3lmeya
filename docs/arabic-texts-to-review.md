@@ -733,3 +733,24 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الإبلاغات المفتوحة: {count} | Number of open reports |  |
 | المادة | Label: subject (students see it too) |  |
 | الحالة | Label: state (students see it too) |  |
+
+### The main pages
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| كل الأقسام | Title above the cards (teacher and student) |  |
+| محاضراتك اليوم | Title: the lectures of today (teacher and student) |  |
+| المحاضرة القادمة | Title on a day without a lecture: the next one (teacher and student) |  |
+| بانتظارك | Title: what waits for the teacher, exams to prepare and activities grades |  |
+| لم يُنشر بعد. البداية: {date} | There, below an exam that is still a draft (teacher) |  |
+| طلاب بلا علامة: {count} | There, below «علامات الأنشطة»: how many students have no grade (teacher) |  |
+| لديك امتحان متاح الآن | Title of the box with an exam that the student can start now (student) |  |
+| الامتحان القادم | Title: the next exam (student) |  |
+| يحتاج إليك اليوم | Title: what waits for admin, with numbers |  |
+| لا شيء ينتظرك الآن | There, when nothing waits (admin) |  |
+| امتحانات تحتاج إلى متابعة | There: drafts that start soon or have no date (admin) |  |
+| مقررات جاهزة لإصدار العلامات | There: offerings whose grades can be released (admin) |  |
+| الأشخاص والصفوف | Title of a group of cards (admin) |  |
+| التدريس | Title of a group of cards (admin) |  |
+| الامتحانات والعلامات | Title of a group of cards (admin) |  |
+| الموقع | Title of a group of cards (admin) |  |

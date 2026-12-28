@@ -61,6 +61,10 @@ export const SECTIONS = {
   PAST: (today: Day) => Prisma.sql`l.day < ${today}::date`,
 }
 
+/** For the main pages: every lecture of today, and later ones only when they take place */
+export const fromToday = (today: Day) =>
+  Prisma.sql`(l.day >= ${today}::date AND (l.day = ${today}::date OR l.status = 'SCHEDULED'))`
+
 /** 8.3, together with the states of MISSING */
 export const endedLectures = (now: Now) => Prisma.sql`l.status = 'SCHEDULED' AND ${ended(now)}`
 
@@ -230,23 +234,25 @@ export type StudentLecture = Slot & {
 
 /**
  * Requirement 10. `part`: the lectures that have not ended, from the nearest, or the ended ones by class and subject.
+ * 'SOON' is 'NEXT' with fromToday(), for the main page.
  * A student whose enrollment ended sees only what was added to the site until the last day, and what was recorded (10.6).
  */
 export async function studentLectures(
   tx: Tx,
   studentId: string,
-  { part, page, classId, offeringId }: { part: 'NEXT' | 'ENDED'; page: number; classId?: string; offeringId?: string },
+  { part, page, classId, offeringId }: { part: 'NEXT' | 'SOON' | 'ENDED'; page: number; classId?: string; offeringId?: string },
   now: Now
 ): Promise<Page<StudentLecture>> {
   const where = allOf([
     Prisma.sql`l.status <> 'MISTAKE'`,
     Prisma.sql`l.offering_id IN (SELECT e.offering_id FROM enrollments e WHERE e.student_id = ${studentId}::uuid)`,
     lecturesWith({ offeringId }),
-    part === 'NEXT' ? Prisma.sql`NOT ${ended(now)}` : ended(now),
+    part === 'ENDED' ? ended(now) : Prisma.sql`NOT ${ended(now)}`,
+    ...(part === 'SOON' ? [fromToday(now.day)] : []),
   ])
-  const order = part === 'NEXT'
-    ? Prisma.sql`v.day, v.start_time, v.id`
-    : Prisma.sql`y.start_date DESC, c.name, c.id, o.semester DESC, s.name, o.id, v.day DESC, v.start_time DESC, v.id`
+  const order = part === 'ENDED'
+    ? Prisma.sql`y.start_date DESC, c.name, c.id, o.semester DESC, s.name, o.id, v.day DESC, v.start_time DESC, v.id`
+    : Prisma.sql`v.day, v.start_time, v.id`
   const rows = await tx.$queryRaw<(StudentLecture & { total: number })[]>`
     ${withAttendanceList(existingLectures(where), studentId)},
     visible AS (

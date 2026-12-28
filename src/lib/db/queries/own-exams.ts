@@ -153,6 +153,35 @@ export function runningExams(tx: Tx, studentId: string, now: Date): Promise<OwnE
   return tx.$queryRaw<OwnExam[]>`${own(studentId, now, only)} ORDER BY o.running_ends_at, o.id`
 }
 
+export type CurrentExams = {
+  /** As runningExams() */
+  running: OwnExam[]
+  /** The student can start these now. Demo exams last, then by their end */
+  open: OwnExam[]
+  /** The nearest one that starts later. A demo exam only when there is no other */
+  next: OwnExam | null
+}
+
+/** For the main page: "now" and the first of "next" of ownExamPage(), in one query that leaves out the exams of the past */
+export async function currentExams(tx: Tx, studentId: string, now: Date): Promise<CurrentExams> {
+  const notOver = Prisma.sql`(
+    (e.ends_at > ${now}::timestamptz AND ${everywhere(studentId)})
+    OR e.id IN (
+      SELECT x.exam_id FROM exam_makeups x
+      WHERE x.student_id = ${studentId}::uuid AND x.withdrawn_at IS NULL AND x.ends_at > ${now}::timestamptz
+    )
+    OR e.id IN (
+      SELECT a.exam_id FROM exam_attempts a
+      WHERE a.student_id = ${studentId}::uuid AND a.end_kind IS NULL AND a.ends_at > ${now}::timestamptz
+    )
+  )`
+  const rows = await tx.$queryRaw<OwnExam[]>`
+    SELECT x.* FROM (${own(studentId, now, notOver)}) x WHERE x.state IN ('RUNNING', 'OPEN', 'NOT_YET')
+    ORDER BY x.type = 'DEMO', CASE x.state WHEN 'RUNNING' THEN x."runningEndsAt" WHEN 'OPEN' THEN x."endsAt" ELSE x."startsAt" END, x.id`
+  const of = (state: OwnState) => rows.filter((exam) => exam.state === state)
+  return { running: of('RUNNING'), open: of('OPEN'), next: of('NOT_YET')[0] ?? null }
+}
+
 export type ExamGroup = 'NOW' | 'NEXT' | 'PAST'
 
 const GROUPS: Record<ExamGroup, { states: OwnState[]; order: Prisma.Sql }> = {

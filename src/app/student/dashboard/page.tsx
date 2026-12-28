@@ -1,11 +1,16 @@
 import type { Metadata } from 'next'
+import { NextExam, OpenExams } from '@/components/exam-taking/CurrentExams'
 import { RunningExams } from '@/components/exam-taking/OwnExam'
 import { DashboardLinks } from '@/components/layout/DashboardLinks'
+import { DashboardSection } from '@/components/layout/DashboardSection'
 import { Navigation } from '@/components/layout/Navigation'
+import { LectureCard } from '@/components/lectures/LectureCard'
+import { TodayLectures } from '@/components/lectures/TodayLectures'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { runningExams } from '@/lib/db/queries/own-exams'
+import { currentExams } from '@/lib/db/queries/own-exams'
 import { messages } from '@/lib/i18n'
+import { getStudentToday } from '@/lib/lectures'
 
 export const metadata: Metadata = { title: messages.navigation.dashboard }
 
@@ -25,17 +30,35 @@ export default async function StudentDashboardPage() {
   requireRole(user, ['STUDENT'])
 
   const now = new Date()
-  const running = await runningExams(db, user.id, now)
+  const [{ running, open, next }, lectures] = await Promise.all([currentExams(db, user.id, now), getStudentToday(user.id)])
 
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
+      <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">
         <h1 className="text-2xl font-bold">
           {messages.dashboard.welcome} {user.fullName}
         </h1>
         <RunningExams exams={running} now={now} />
-        <DashboardLinks sections={SECTIONS} />
+        <OpenExams exams={open} />
+        {(next || lectures.next || lectures.today.length > 0) && (
+          <div className="grid items-start gap-6 sm:grid-cols-2">
+            {next && <NextExam exam={next} />}
+            <TodayLectures
+              {...lectures}
+              card={(lecture) => (
+                <LectureCard
+                  title={lecture.subject}
+                  slot={lecture}
+                  badge={lecture.cancelled ? { text: messages.lectures.state.CANCELLED } : undefined}
+                />
+              )}
+            />
+          </div>
+        )}
+        <DashboardSection title={messages.dashboard.all}>
+          <DashboardLinks sections={SECTIONS} />
+        </DashboardSection>
       </main>
     </>
   )

@@ -138,6 +138,36 @@ export async function countFollowUp(tx: Tx, v: Viewer, now: Date): Promise<numbe
   return total
 }
 
+export type TeacherWork = { offeringId: string; type: ExamType; name: string | null; subject: string; classes: string[] } & (
+  /** An exam with a date that needs follow-up (13.2): the teacher adds the questions and publishes it */
+  | { kind: 'EXAM'; examId: string; startsAt: Date }
+  /** The final exam or the semester is over, and so many students have neither an activities grade nor a final grade */
+  | { kind: 'ACTIVITIES'; students: number }
+)
+
+/** What waits for a teacher, for the main page: only in offerings with an open assignment. A draft without a date waits for admin */
+export function teacherWork(tx: Tx, teacherId: string, now: Date): Promise<TeacherWork[]> {
+  const mine = mayOpen({ id: teacherId, role: 'TEACHER' })
+  return tx.$queryRaw<TeacherWork[]>`
+    SELECT 'EXAM' AS kind, e.id AS "examId", o.id AS "offeringId", e.type::text, e.name, s.name AS subject, ${classNames} AS classes,
+      e.starts_at AS "startsAt", NULL::int AS students
+    FROM ${EXAMS} WHERE ${mine} AND e.starts_at IS NOT NULL AND ${needsFollowUp(now)}
+    UNION ALL
+    SELECT 'ACTIVITIES', NULL, o.id, e.type::text, NULL, s.name, ${classNames}, NULL, without.students
+    FROM ${EXAMS}
+    CROSS JOIN LATERAL (
+      SELECT count(*)::int AS students FROM enrollments n JOIN class_memberships cm ON cm.id = n.membership_id
+      WHERE n.offering_id = o.id AND n.ended_on IS NULL AND cm.mistake_action_id IS NULL AND n.transferred_from_id IS NULL
+        AND NOT EXISTS (SELECT 1 FROM grade_releases r WHERE r.enrollment_id = n.id AND r.ended_at IS NULL)
+        AND (
+          SELECT g.value FROM entered_grades g WHERE g.enrollment_id = n.id AND g.exam_id IS NULL ORDER BY g.number DESC LIMIT 1
+        ) IS NULL
+    ) without
+    WHERE ${mine} AND e.type = 'FINAL' AND o.activities_percentage > 0 AND without.students > 0
+      AND (e.ends_at <= ${now}::timestamptz OR ${semesterDay('end')} < ${hebronDay(now)}::date)
+    ORDER BY "startsAt" NULLS LAST, subject, "offeringId"`
+}
+
 type Choice = { id: string; name: string }
 
 /** What the filters offer. Teachers get only their subjects. The classes are those of the academic year `year` */
