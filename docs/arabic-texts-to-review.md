@@ -337,7 +337,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | عرض | Button that applies the filter of ready results |  |
 | عرض الرسالة | Button: show the whole message |  |
 | عرض ملف الإجابات | Button: show the answers file |  |
-| كل النتائج الجاهزة | Link: all ready results |  |
+| العودة إلى النتائج الجاهزة | Link back to the ready results |  |
 | كل الصفوف | Filter: all classes |  |
 | كل المواد | Filter: all subjects |  |
 | النصفي والنهائي | Filter: midterm and final |  |
@@ -426,6 +426,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الاختبارات السابقة | Heading: earlier practice exams |  |
 | أُجيب عن {done} من {total} | How many questions were answered |  |
 | عرض النتيجة | Button: show the result |  |
+| العودة إلى الاختبارات التدريبية | Link back to the practice exams |  |
 | إرسال الإبلاغ | Button: send a report about a question |  |
 
 ### Taking an exam
@@ -497,12 +498,13 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | سجل التغييرات | Heading: history of changes (admin) |  |
 | سجّله {name} في {date} | Who saved the attendance (admin) |  |
 | العودة إلى المحاضرات | Link back to the lectures (admin) |  |
+| العودة إلى المحاضرة | Link back to the lecture whose time is changed (admin) |  |
 | عددها: {count} | Number of lectures without attendance |  |
 | مع صف أُضيف بالخطأ | Mark in the record: with a class added by mistake (admin) |  |
 | لم تُحفظ اختياراتك في الحضور، وستضيع. هل تريد المتابعة؟ | Question before unsaved attendance is lost (admin) |  |
 | إزالة من الاختيار | Button: take a lecture out of the choice (admin) |  |
-| {date}، {time} | One date and time in a warning |  |
-| {subject}: {date}، {time} | Subject, date and time in a warning |  |
+| {date}، {time} | Day of a lecture with its start and end, in a warning |  |
+| {subject}: {date}، {time} | Subject, day, start and end of a lecture in a warning |  |
 | خارج تواريخ الفصل | Short warning name in the weekly preview |  |
 | موعد مضى | Short warning name in the weekly preview |  |
 | تعارض في المقرر نفسه | Short warning name in the weekly preview |  |
@@ -560,7 +562,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | غير المستخدمة في امتحان | Choice: not used in an exam |  |
 | عرض كل الأسئلة | Link that clears the filters |  |
 | عدد الأسئلة: {count} | Number of questions |  |
-| كل بنوك الأسئلة | Link: all question banks |  |
+| العودة إلى بنوك الأسئلة | Link back to all question banks |  |
+| العودة إلى بنك الأسئلة | Link back to the question bank of a subject |  |
 | فتح السؤال | Link: open a question |  |
 | السؤال | Heading: question |  |
 | تم حفظ السؤال | Message after saving a question |  |
@@ -587,6 +590,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | كل الأعوام | Filter: all academic years |  |
 | كل الفصول | Filter: all semesters |  |
 | كل الامتحانات | Filter: all exams |  |
+| العودة إلى الامتحانات | Link back to the list of exams (admin and teacher) |  |
 | عدد الامتحانات: {count} | Number of exams that need follow-up |  |
 | ينقصه: {list} | What a draft exam still needs |  |
 | البداية والنهاية | A missing part: start and end |  |
@@ -690,9 +694,10 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | مجموع النقاط | Label: total points |  |
 | انتهى الوقت | State of an exam in the list and on the exam page: the time ended it, not the student |  |
 | انتهت محاولتك في هذا الامتحان | After "بدء الامتحان" on an old page: the time of the student's attempt is already over |  |
-| تظهر النتيجة في {date}، {time}، أو بعد ذلك. | After the exam: when the result comes at the earliest. It can come later, for example when another student has a makeup exam, and the student must not learn this |  |
+| تظهر النتيجة في {date} في {time}، أو بعد ذلك. | After the exam: when the result comes at the earliest. It can come later, for example when another student has a makeup exam, and the student must not learn this |  |
 | لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها. | The same place, when that time has passed and there is no result yet |  |
 | العودة إلى صفحة الامتحان | Link back to the exam page |  |
+| العودة إلى امتحاناتي | Link back to "my exams" |  |
 | بدأ امتحانًا تعويضيًا | A makeup exam was started instead |  |
 
 ### Exams: attempts of students (admin and teacher)

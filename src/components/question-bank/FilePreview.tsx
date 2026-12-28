@@ -64,7 +64,7 @@ export function FilePreview(props: Props) {
         <p className="font-bold">{fillText(texts.imported, { count: done.imported })}</p>
         {done.skipped > 0 && <p>{fillText(texts.skipped, { count: done.skipped })}</p>}
         <div className="-mx-3 flex flex-col items-start gap-2">
-          <TextLink href={bank}>{messages.questionBank.title}</TextLink>
+          <TextLink href={bank}>{messages.questionBankNew.toBank}</TextLink>
           <TextLink href={`${bank}/imports`}>{messages.examsNew.imports.title}</TextLink>
         </div>
       </div>

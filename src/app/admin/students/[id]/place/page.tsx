@@ -35,7 +35,7 @@ export default async function PlacementPage({ params, searchParams }: Props) {
         <div>
           <div className="-ms-3 flex flex-wrap">
             <TextLink href="/admin/waiting">{texts.new.toWaiting}</TextLink>
-            <TextLink href={`/admin/students/${student.id}`}>{texts.pages.record}</TextLink>
+            <TextLink href={`/admin/students/${student.id}`}>{texts.pages.toRecord}</TextLink>
           </div>
           <h1 className="text-2xl font-bold">{texts.new.place}</h1>
           <p className="font-bold">
