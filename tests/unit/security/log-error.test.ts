@@ -65,6 +65,28 @@ it('hides the details of every error that other code prints', () => {
   expect(JSON.stringify([...error.mock.calls, ...warn.mock.calls])).not.toContain('e46e1d77')
 })
 
+it('the server protects its whole log in production, and leaves it whole for a developer', async () => {
+  const { protectLog } = await import('@/instrumentation-node')
+  for (const method of ['warn', 'log'] as const) vi.spyOn(console, method).mockImplementation(() => {})
+  const prints = { error: console.error, warn: console.warn, log: console.log }
+  const printed = () => JSON.stringify(Object.values(prints).map((print) => vi.mocked(print).mock.calls))
+  const thrown = Object.assign(new Error(SECRET), { meta: SECRET })
+  try {
+    vi.stubEnv('NODE_ENV', 'development')
+    protectLog()
+    expect([console.error, console.warn, console.log]).toEqual(Object.values(prints))
+
+    vi.stubEnv('NODE_ENV', 'production')
+    protectLog()
+    for (const method of ['error', 'warn', 'log'] as const) console[method]('⨯', thrown)
+    expect(printed()).toContain('log-error.test.ts')
+    expect(printed()).not.toContain('e46e1d77')
+  } finally {
+    Object.assign(console, prints)
+    vi.unstubAllEnvs()
+  }
+})
+
 const NEXT = '    at t0 (/site/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:17:12669)'
 const BUNDLED = '    at async l (/site/.next/server/chunks/ssr/node_modules_next_dist_1tvl46c87-b1a._.js:1:11402)'
 const NODE = '    at JSON.parse (<anonymous>)\n    at Writable.end (node:internal/streams/writable:845:5)'
