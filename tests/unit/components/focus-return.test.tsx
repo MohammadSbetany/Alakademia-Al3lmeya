@@ -9,7 +9,11 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { messages } from '@/lib/i18n'
 
 const hide = vi.hoisted(() => vi.fn())
-vi.mock('@/app/actions/subjects', () => ({ createSubjectAction: vi.fn(), updateSubjectAction: vi.fn() }))
+vi.mock('@/app/actions/subjects', () => ({
+  createSubjectAction: vi.fn(), updateSubjectAction: vi.fn(), deleteSubjectAction: vi.fn(),
+}))
+vi.mock('@/app/actions/classes', () => ({ deleteClassAction: vi.fn() }))
+vi.mock('@/app/actions/academic-years', () => ({ deleteAcademicYearAction: vi.fn() }))
 vi.mock('@/app/actions/exam-questions', () => ({ addNewQuestionAction: vi.fn() }))
 vi.mock('@/app/actions/question-bank', () => ({ createQuestionAction: vi.fn(), editQuestionAction: vi.fn() }))
 vi.mock('@/app/actions/question-import', () => ({ hideImportAction: hide }))
@@ -45,7 +49,7 @@ it('is at the name of the file after its whole import was hidden', async () => {
 })
 
 it('is at "rename" of a subject after cancelling', async () => {
-  render(<SubjectList subjects={[{ id: 's', name: 'فقه', stopped: false }]} />)
+  render(<SubjectList subjects={[{ id: 's', name: 'فقه', stopped: false, empty: false }]} />)
   const rename = () => screen.getByRole('button', { name: `${messages.academics.pages.rename}: فقه` })
   fireEvent.click(rename())
   fireEvent.click(screen.getByRole('button', { name: messages.ui.cancel }))

@@ -28,6 +28,15 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | عرض | Button that applies a filter |  |
 | إنشاء صف | Button and title: create a class |  |
 | تعديل الصف | Title of the page that changes a class |  |
+| حذف الصف | Button and dialog: delete an empty class. Only shown while it is empty (question 15) |  |
+| حذف الصف «{name}» | Title of this dialog |  |
+| هذا الصف فارغ: لم يدخله أي طالب، ولم تُضف إليه أي مادة. لا يمكن التراجع عن الحذف. | In this dialog |  |
+| حذف المادة | Button and dialog: delete an empty subject |  |
+| حذف المادة «{name}» | Title of this dialog |  |
+| هذه المادة فارغة: لم تُضف إلى أي صف، وليس لها كتاب ولا أسئلة. لا يمكن التراجع عن الحذف. | In this dialog |  |
+| حذف العام الأكاديمي | Button and dialog: delete an empty academic year |  |
+| حذف العام الأكاديمي «{name}» | Title of this dialog. {name} is for example 2026-2027 |  |
+| هذا العام فارغ: ليس فيه أي صف. لا يمكن التراجع عن الحذف. | In this dialog |  |
 | اسم الصف | Label of the class name (teacher pages too) |  |
 | العودة إلى الصفوف | Link back to the list of classes |  |
 | صفوف هذا العام | Heading of the classes of an academic year |  |

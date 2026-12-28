@@ -11,11 +11,14 @@ import { useFocusBack } from '@/components/ui/use-focus-back'
 import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import type { SubjectRow } from '@/lib/academics'
 import { messages } from '@/lib/i18n'
+import { DeleteEmpty } from './DeleteEmpty'
 import { useChange } from './use-change'
 
 const texts = messages.academics
 
-export function SubjectList({ subjects }: { subjects: SubjectRow[] }) {
+type Listed = SubjectRow & { empty: boolean }
+
+export function SubjectList({ subjects }: { subjects: Listed[] }) {
   return (
     <div className="flex flex-col gap-5">
       <NewSubject />
@@ -65,7 +68,7 @@ function NewSubject() {
   )
 }
 
-function Subject({ subject }: { subject: SubjectRow }) {
+function Subject({ subject }: { subject: Listed }) {
   /** The name in the field, or null when the name is not being changed */
   const [draft, setDraft] = useState<string | null>(null)
   /** What the page showed when the field was opened. The page can get a newer name meanwhile, and the field not */
@@ -123,6 +126,11 @@ function Subject({ subject }: { subject: SubjectRow }) {
           >
             {action}
           </Button>
+          {subject.empty && (
+            <DeleteEmpty
+              kind="subject" id={subject.id} name={subject.name} shown={{ name: subject.name, stopped: subject.stopped }}
+            />
+          )}
         </div>
       ) : (
         <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-3">

@@ -486,6 +486,21 @@ export const messages = {
       left: 'تسجيل مغادرة', removed: 'إزالة', undo: 'تراجع', mistake: 'أُضيف بالخطأ',
       withdrawResult: 'إلغاء النتيجة', nextClass: 'الصف التالي',
     },
+    // Only for something that nothing belongs to
+    delete: {
+      class: {
+        action: 'حذف الصف', title: 'حذف الصف «{name}»',
+        text: 'هذا الصف فارغ: لم يدخله أي طالب، ولم تُضف إليه أي مادة. لا يمكن التراجع عن الحذف.',
+      },
+      subject: {
+        action: 'حذف المادة', title: 'حذف المادة «{name}»',
+        text: 'هذه المادة فارغة: لم تُضف إلى أي صف، وليس لها كتاب ولا أسئلة. لا يمكن التراجع عن الحذف.',
+      },
+      year: {
+        action: 'حذف العام الأكاديمي', title: 'حذف العام الأكاديمي «{name}»',
+        text: 'هذا العام فارغ: ليس فيه أي صف. لا يمكن التراجع عن الحذف.',
+      },
+    },
     page: {
       waiting: 'طلاب بانتظار صف جديد', myOfferings: 'مقرراتي', myClasses: 'صفوفي', mySubjects: 'موادي الحالية',
     },
