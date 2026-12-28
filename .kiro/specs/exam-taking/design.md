@@ -500,6 +500,7 @@ export type ExamResult = {
 | `introAnswersOf(tx, attemptId)` | 18.8: the answers in one attempt, with the texts of the questions and boxes |
 
 - `teacherId` is the teacher of the session, or null for admin. The right of a teacher is inside the query: an open assignment, students whose enrollment did not end early, counting attempts only. The two functions for the answers before the exam have no `teacherId`: only pages of admin may call them.
+- **A deactivated account** (12.5): `attemptList` returns `deactivated` only to admin, and always `false` to a teacher. It is only shown. Nothing about the attempt changes: its time goes on, and it ends with its saved answers (3.4, 3.5, 8.10).
 - **A teacher and a running attempt:** `staffAttempt` gives no question and no answer while it runs.
 - `hasAcademicRecords` of AS (21.12) asks `hasAttempts(tx, membershipId)`: an attempt through an enrollment that belongs to this membership, or belonged to it before the subject moved to another class. For W16 (10.7).
 - Every correction after the first start sets `exams.corrected_at` (QE 15.1). Grades needs it for its waiting results. `hooks.test.ts` proves it for every operation.

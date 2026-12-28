@@ -876,6 +876,7 @@ export const messages = {
     startedAt: 'بدأ في', endedAt: 'انتهى في', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
     introAnswers: 'إجابات أسئلة ما قبل الامتحان', noAnswer: 'بلا إجابة', withdrawnExam: 'سُحب الامتحان التعويضي', replaced: 'بدأ امتحانًا تعويضيًا',
     pageTitle: 'الامتحان', understood: 'فهمت',
+    runsInactive: 'يستمر وقت المحاولة، وتُحتسب الإجابات المحفوظة. لا يستطيع الطالب المتابعة إلا إذا أُعيد تفعيل حسابه قبل نهاية الوقت.',
     studentAttempts: 'محاولات الطالب', attemptAt: 'محاولة بدأت في {date}', studentAnswer: 'إجابة الطالب',
     studentPoints: 'نقاط الطالب: {points} من {total}', removedQuestions: 'أسئلة حذفتها الإدارة، وهي بلا نقاط',
     totals: 'أعداد الطلاب حسب الحالة', questionChoice: 'السؤال', removedQuestion: '{text} (محذوف)',

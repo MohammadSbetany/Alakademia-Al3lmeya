@@ -362,7 +362,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 12.4 THE system SHALL show teachers only the students of AS 19.3 and only counting attempts, without the data of AS 19.5
 
-12.5 THE system SHALL show admin all students with an enrollment or an attempt, also after an enrollment ended early, all attempts of each student, the word "محتسبة" beside the one that counts, and the answers to removed questions (QE 10.5)
+12.5 THE system SHALL show admin all students with an enrollment or an attempt, also after an enrollment ended early, all attempts of each student, the word "محتسبة" beside the one that counts, and the answers to removed questions (QE 10.5); the list of 12.1 SHALL show admin "حساب غير نشط" beside each student whose account is deactivated, and WHILE this student has a running attempt also "يستمر وقت المحاولة، وتُحتسب الإجابات المحفوظة. لا يستطيع الطالب المتابعة إلا إذا أُعيد تفعيل حسابه قبل نهاية الوقت." (8.10); teachers SHALL NOT get this
 
 12.6 THE page of makeup requests (QE 11.9) and the student's academic record (AS 18.5) SHALL link admin to the attempts of the student
 

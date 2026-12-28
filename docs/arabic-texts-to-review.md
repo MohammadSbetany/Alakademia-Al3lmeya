@@ -683,6 +683,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | Text | Where it appears | Correction |
 |---|---|---|
 | محاولات الطالب | Title: attempts of a student |  |
+| يستمر وقت المحاولة، وتُحتسب الإجابات المحفوظة. لا يستطيع الطالب المتابعة إلا إذا أُعيد تفعيل حسابه قبل نهاية الوقت. | Beside a student who is taking the exam and whose account is not active (admin only) |  |
 | محاولة بدأت في {date} | Attempt that started at a date |  |
 | بدأ في | Label: started at |  |
 | انتهى في | Label: ended at |  |
