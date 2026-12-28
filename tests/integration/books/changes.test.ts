@@ -4,7 +4,7 @@ import { changedClasses, restoreFile, setEditionHidden, updateEdition, type Plan
 import { db } from '@/lib/db'
 import { codes, entriesOf, klass, subject, year, type TestClass } from '../academics/world'
 import { itIsASafeChange } from './standard-tests'
-import { booksUnchanged, newEdition, newFile, replaceFile, today, uploader, versionOf } from './world'
+import { booksUnchanged, newEdition, newFile, replaceFile, storeOriginal, today, uploader, versionOf } from './world'
 
 const years: string[] = []
 beforeAll(async () => {
@@ -21,6 +21,7 @@ describe('using an older file again', () => {
   it('makes it the current file, and keeps both', async () => {
     const { id, fileId, subjectId } = await newEdition(await newSubject())
     const newer = await replaceFile(id)
+    await storeOriginal(fileId)
     const { data, entries } = await entriesOf(async () => restoreFile(await today(), { ...(await base(subjectId)), fileId }))
     expect(codes(data)).toBe('saved')
     expect((await editionOf(id)).currentFileId).toBe(fileId)
@@ -44,9 +45,21 @@ describe('using an older file again', () => {
     }
   })
 
+  it('refuses a file that is missing or cut in the storage, because every student would get an error', async () => {
+    const { id, fileId, subjectId } = await newEdition(await newSubject())
+    await replaceFile(id)
+    const run = async () => restoreFile(await today(), { ...(await base(subjectId)), fileId })
+    expect(codes(await booksUnchanged(run))).toBe('books.damaged')
+    await storeOriginal(fileId, 999)
+    expect(codes(await booksUnchanged(run))).toBe('books.damaged')
+    await storeOriginal(fileId)
+    expect(codes(await run())).toBe('saved')
+  })
+
   itIsASafeChange(async () => {
     const { id, subjectId } = await newEdition(await newSubject())
     const { id: fileId } = await newFile(id)
+    await storeOriginal(fileId)
     return { subjectId, change: (ctx, version) => restoreFile(ctx, { subjectId, version, fileId }) }
   })
 })
