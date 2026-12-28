@@ -235,6 +235,22 @@ it('says that the site is busy when no connection is free for 5 seconds', async 
   expect(work).not.toHaveBeenCalled()
 }, 15_000)
 
+it('says that the site is busy, and saves nothing, when all waits together pass the limit of a transaction', async () => {
+  const student = await user('STUDENT')
+  const change = (slow: (c: Change) => Promise<unknown>, then = async () => {}) =>
+    runChange(at(admin, '2030-09-01'), async (c) => {
+      await newAction(c, student)
+      await slow(c) // No wait reaches lock_timeout, but Prisma ends the transaction after 10 seconds
+      await then()
+      return SAVED
+    }, null)
+  const waits = async ({ tx }: Change) => { for (let i = 0; i < 3; i++) await tx.$queryRaw`SELECT pg_sleep(3.5)::text` }
+  // The next query or the commit finds the transaction closed
+  const outcomes = await Promise.all([change(waits), change(waits, () => sleep(500)), change(async () => sleep(10_500))])
+  expect(outcomes.map(codes)).toEqual(['auth.busy', 'auth.busy', 'auth.busy'])
+  expect(await actionsOf(student)).toBe(0)
+}, 25_000)
+
 describe('a lost deadlock', () => {
   const loseUntil = async (lastTry: number, student: string) => {
     const work = vi.fn(async (change: Change) => {

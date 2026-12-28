@@ -74,8 +74,9 @@ function findCause(error: unknown): 'deadlock' | 'busy' | 'duplicate' | null {
   const { cause } = (error.meta?.driverAdapterError ?? {}) as { cause?: AdapterCause }
   if (error.code === 'P2034' || cause?.kind === 'TransactionWriteConflict') return 'deadlock'
   if (cause?.originalCode === '55P03') return 'busy' // Waited longer than lock_timeout
-  // Other changes that wait used up all connections
-  if (error.code === 'P2028' && error.message.includes('Unable to start a transaction')) return 'busy'
+  // Other changes that wait used up all connections. Or several waits together passed the limit of a transaction, which Prisma
+  // has then rolled back: a commit that was sent never gives this error
+  if (error.code === 'P2028' && /Unable to start a transaction|expired transaction/.test(error.message)) return 'busy'
   return error.code === 'P2002' ? 'duplicate' : null
 }
 
