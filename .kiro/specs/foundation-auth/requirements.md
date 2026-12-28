@@ -148,7 +148,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 | Code | Situation | Warning text |
 |------|-----------|--------------|
-| W59 | The new account is an admin | سيكون حساب {name} حساب مدير. يستطيع صاحبه أن يرى كل شيء في الموقع ويغيّره، ومنه الحسابات والعلامات. لا يمكن حذف الحساب أو تغيير دوره لاحقًا، بل إلغاء تفعيله فقط. |
+| W59 | The new account is an admin | سيكون حساب «{name}» حساب مدير. يستطيع صاحبه أن يرى كل شيء في الموقع ويغيّره، ومنه الحسابات والعلامات. لا يمكن حذف الحساب أو تغيير دوره لاحقًا، بل إلغاء تفعيله فقط. |
 
 ### Requirement 5: Account Deactivation
 

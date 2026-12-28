@@ -113,7 +113,7 @@ describe('the create account form', () => {
     fill(typed)
     fireEvent.click(button(texts.create.title))
     const dialog = await screen.findByRole('dialog')
-    for (const text of [`سيكون حساب ${GOOD[0]} حساب مدير`, messages.warning.W57, '+962791234567']) expect(dialog.textContent).toContain(text)
+    for (const text of [`سيكون حساب «${GOOD[0]}» حساب مدير`, messages.warning.W57, '+962791234567']) expect(dialog.textContent).toContain(text)
     expect(screen.queryByRole('button', { name: messages.warning.continue })).toBeNull()
     // Going back is the choice of a quick Enter
     expect(document.activeElement).toBe(button(messages.ui.cancel))
