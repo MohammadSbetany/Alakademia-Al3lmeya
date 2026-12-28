@@ -16,9 +16,18 @@ for (const [who, address] of [[ADMIN, '/admin/exams'], [TEACHER, '/teacher/exams
     const table = main.getByRole('table')
     const cards = main.getByRole('listitem').getByRole('link').filter({ hasText: messages.academics.semester.FIRST })
 
+    /** Only one of the two is there for a screen reader and the keyboard */
+    const expectOnce = async () => {
+      const heard = (await main.getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href')!)))
+        .filter((href) => /[0-9a-f-]{36}$/.test(href))
+      expect(heard.length).toBeGreaterThan(0)
+      expect([...new Set(heard)]).toEqual(heard)
+    }
+
     if (viewport!.width < 1024) {
       await expect(table).toHaveCount(0)
       await expect(cards.first()).toBeVisible()
+      await expectOnce()
       await expectNoSidewaysScroll(page)
       return
     }
@@ -28,6 +37,7 @@ for (const [who, address] of [[ADMIN, '/admin/exams'], [TEACHER, '/teacher/exams
       messages.academics.pages.subject, messages.lectures.new.classLabel, texts.typeLabel, texts.start, texts.end,
       messages.accounts.status, texts.missingHead,
     ])
+    await expectOnce()
     for (const width of [1280, 1024]) {
       await page.setViewportSize({ width, height: 720 })
       expect(await table.evaluate((node) => node.scrollWidth <= node.parentElement!.clientWidth)).toBe(true)
