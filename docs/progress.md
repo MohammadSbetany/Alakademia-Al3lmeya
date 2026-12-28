@@ -10,13 +10,13 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 
 **Next steps, in order**
 
-1. Review and merge `lane/owner-questions` (questions 2, 3, 5, 8, 10, 11) when its agent reports. It puts «علاماتي» into the bar of the student, so the extra link of the computer header must become «موادي الحالية» (`Navigation.tsx`).
+1. `lane/owner-questions` (questions 2, 3, 5, 8, 10, 11) is merged into `lane/joined-6`: after its tests `master` moves forward, with the migration `20261228233000_question_reports_from_exams`.
 2. Review and merge `lane/arabic-words` (all 24 of [arabic-wording-questions.md](arabic-wording-questions.md) as recommended; in work).
 3. Review and merge `lane/other-browsers` (the new pages in WebKit, Firefox, iPad and on paper; in work).
 4. Then the paused checks, because they need the final pages: `lane/guide-walk` (the user guides at phone width: the admin guide was in work; `guide-walk-tmp/` leaves the branch at the end), `lane/page-weight` (`npm run measure:pages`).
 5. On a quiet computer: full check with all browser projects, the tests with large books (`E2E_LARGE=1`), `npm run test:audit-probe`, `npm run measure:grades`, `npm run measure:exam`, `rate-limit.test.ts`.
 6. With the owner: phone test, reading the Arabic texts, then the hosting at the very end.
-7. Two small questions to the owner (2026-12-28, not answered; nothing waits for them): at least 8 characters for the ID number of an admin (recommended: yes, only for admins); a line on the main page of the other admins for 7 days when an admin is created (recommended: yes; needs a column for the creator in `users`, separate from the alarms).
+7. Decided without a new question: an ID number of an admin may also have 6 characters (the owner accepted this with question 13), and there is no line on the main page about a new admin, because the page «إجراءات تمت بعد تنبيه» shows who created which admin (W59).
 
 **Full check 10** (on `6e4f8111`, quiet computer, 2026-12-28): build good; unit 2,376 passed; integration 4,408 passed (all four groups); desktop 169 passed; Firefox 43 passed; phone 169 passed and 1 failed (`session.spec.ts:210`, the page from the memory of the browser: passed in later runs); WebKit 91 passed and 2 failed (`accessibility.spec.ts`, corrected by `lane/a11y`, which is merged now).
 
