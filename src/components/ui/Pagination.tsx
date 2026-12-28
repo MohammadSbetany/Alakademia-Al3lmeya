@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { fillText, messages } from '@/lib/i18n'
 import { ListNews } from './Announcer'
+import { StepLink } from './StepLink'
 
 type Props = {
   page: number
@@ -39,9 +40,9 @@ function Links({ page, pages, href }: Props) {
       <ul className="flex flex-wrap items-center justify-center gap-2">
         {page > 1 && (
           <li>
-            <Link href={href(page - 1)} rel="prev" className={LINK}>
+            <StepLink href={href(page - 1)} rel="prev" className={LINK}>
               {previous}
-            </Link>
+            </StepLink>
           </li>
         )}
         {visiblePages(page, pages).map((number, index) =>
@@ -64,9 +65,9 @@ function Links({ page, pages, href }: Props) {
         )}
         {page < pages && (
           <li>
-            <Link href={href(page + 1)} rel="next" className={LINK}>
+            <StepLink href={href(page + 1)} rel="next" className={LINK}>
               {next}
-            </Link>
+            </StepLink>
           </li>
         )}
       </ul>
