@@ -250,7 +250,11 @@ it('no audit entry of all this has a phone number, an ID number or an HMAC (12.6
   const cancelled = await lecture(offeringId, `${days[0]} 14:00-15:00`, { status: 'CANCELLED' })
   expect(await (await act('restoreLectureAction', { lecture: shown(cancelled), confirmed: [] }, 'admin', '/admin/lectures')).text()).toContain('"success":true')
   expect(await (await act('createLecturesAction', newLecture(days[1]), 'admin', '/admin/lectures')).text()).toContain('"success":true')
+  // And one of the attendance: in the test of the teacher who left, every request can come too late, and then nothing is saved
+  const recorded = await lecture(offeringId, `${today} 00:02-23:57`)
+  expect(await (await save(recorded, 'teacher')).json()).toMatchObject({ success: true, data: { saved: true } })
   const entries = await db.auditLog.findMany({ where: { OR: [{ action: { startsWith: 'lecture_' } }, { action: { startsWith: 'attendance_' } }] } })
+  expect(entries.map((entry) => entry.action)).toEqual(expect.arrayContaining(['lecture_restored', 'lecture_created', 'attendance_recorded']))
   expect(new Set(entries.map((entry) => entry.action)).size).toBeGreaterThan(2)
   for (const entry of entries) {
     expect(findSecrets(entry, { idNumbers })).toEqual([])
