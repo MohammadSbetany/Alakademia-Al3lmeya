@@ -121,10 +121,15 @@ describe('the page of an offering', () => {
     const empty = await open(own.all[0])
     expect(empty).toContain(texts.pages.noOtherTeacher)
     expect(empty).not.toContain(texts.new.nothingFound)
+    // Nothing to choose, so no field and no button that can only fail
+    const form = ['name="search"', 'name="startedOn"']
+    for (const part of form) expect(empty).not.toContain(part)
     await redirectOf(() => searchTeachersAction(searchForm({ search: 'لا أحد' })))
     const searched = await open(own.all[0])
     expect(searched).toContain(texts.new.nothingFound)
     expect(searched).not.toContain(texts.pages.noOtherTeacher)
+    // The search stays, for another try
+    expect(form.map((part) => searched.includes(part))).toEqual([true, false])
   })
 
   it('leads to "not found" for a search with an ID that is none', async () => {
