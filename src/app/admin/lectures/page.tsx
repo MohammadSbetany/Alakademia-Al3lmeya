@@ -38,7 +38,7 @@ export default async function AdminLecturesPage({ searchParams }: Props) {
         <form
           // New fields for another filter, because a <select> does not follow a new defaultValue
           key={JSON.stringify(filter)}
-          className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-3"
+          className="grid gap-3 rounded-xl border border-line bg-surface p-4 min-[20rem]:grid-cols-2 sm:grid-cols-3"
         >
           <Input label={texts.new.from} name="from" type="date" dir="ltr" defaultValue={filter.from} />
           <Input label={texts.new.to} name="to" type="date" dir="ltr" defaultValue={filter.to} />
