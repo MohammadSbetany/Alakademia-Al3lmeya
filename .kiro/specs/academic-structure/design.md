@@ -373,7 +373,7 @@ model Year3RecitationChange {
 }
 ```
 
-**Delete rules:** `Restrict` everywhere. Nothing here is ever deleted, and a user with academic history cannot be deleted.
+**Delete rules:** `Restrict` everywhere. Nothing here is ever deleted except an empty class, subject or academic year (§7.10), and a user with academic history cannot be deleted.
 
 **Indexes:** each index serves a real query: the history of a student, the students of a class or offering, the offerings of a year, the open offerings of a teacher. Foreign keys to `student_actions` have no index: the rows are never deleted, and no page searches by action.
 
@@ -542,6 +542,8 @@ ALTER TABLE users ALTER COLUMN full_name TYPE text COLLATE "ar-x-icu";
 ALTER TABLE subjects ALTER COLUMN name TYPE text COLLATE "ar-x-icu";
 ALTER TABLE classes ALTER COLUMN name TYPE text COLLATE "ar-x-icu";
 ```
+
+The migration `delete_what_is_empty` replaces `refuse_delete` on `academic_years`, `classes` and `subjects`. The trigger keeps its name, and its function `refuse_delete_in_use()` refuses while a row points to the thing (§7.10). `refuse_truncate` stays.
 
 **Prisma and this SQL:** Prisma 7.10.1 ignores partial indexes, check and exclusion constraints, triggers and collations when it compares schemas. `migrate diff` reports no difference after both migrations, so a later `migrate dev` does not drop them.
 
@@ -713,6 +715,7 @@ export function unconfirmed(
 1. Add the code and its parameters to `WarningParams`.
 2. Add its text to `messages.warning`. Without it, `warningText()` does not compile.
 3. If automatic changes should ignore it, add it to `AUTOMATIC_GOES_ON`.
+4. For the list of §5.5, add its short name to `messages.continuedWarnings.code` and its fields to `lib/continued-warnings/stored-warnings.ts`. Without them, neither compiles.
 
 ### 5.4 Two classes on the same days (W55)
 
@@ -725,6 +728,17 @@ export function unconfirmed(
 - An automatic change stops for it (1.11).
 
 **Room for W24 of spec 5:** each operation that creates, reopens or moves an enrollment, or creates an assignment, collects its warnings in one place, directly before `groupWarnings()`, where `c.tx` and the affected student or teacher and offerings are known. Spec 5 adds one call there. Nothing is built for it now. The places are `addStudents`, `transferStudent`, `placeStudent(s)`, `enrollInSubject`, `replaceSubject`, `addClassSubject`, `undoMembership`, `undoEnrollment`, `withdrawYearResult` and `assignTeacher`. `updateClass` is not one of them: it gives no student another offering.
+
+### 5.5 The list of the continued warnings (1.13 to 1.17)
+
+`/admin/continued-warnings`, a card on the main page of admin. It only reads.
+
+- **The only reader of the audit log.** `src/lib/db/queries/continued-warnings.ts` is the one file of the site that reads `audit_logs`. The condition is in the query: entries with a warning, of a user with the role admin, without `automatic`. It returns only the time, the name of the admin, the action, the warnings and six IDs for the link. The rest of `details` and the IP address never leave the database.
+- **Where the warnings stand.** In `details.warnings`, and for a class that moves to another year also in `details.students[].warnings`. An empty list is not a warning.
+- **One confirmation, one row.** An action on many students writes one entry for each of them, all with the time of the transaction. The query groups them by time, user, action and offering. A link is only made to an ID that all of them share, in this order: exam, lecture, student, offering, class, academic year, account. After W57 or W58 of `foundation-auth` it leads to the page of the account; the row itself has no name and no number. A class or year that was deleted later (§7.10) gives the page "not found".
+- **Texts.** `lib/continued-warnings` reads each stored warning with Zod, by its code, and keeps only the fields of `WarningParams`. Then `warningText()` and `WarningLine` show it like the dialog. An entry never changes, so an unknown code or action gets a general text instead of an error. A new code or a new `AuditAction` does not compile without a name.
+- **Filter.** The days, as days of Hebron, and the code. Wrong values count as not given. There is no filter by user, action or text.
+- **Speed.** With 500,000 entries, 1 in 100 with a warning: about 1 second without days on a busy computer, 0.1 to 0.2 seconds for a month (index on `created_at`). So it needs no new index.
 
 ## 6. Concurrency
 
@@ -744,9 +758,9 @@ export function unconfirmed(
 | 1 | One advisory lock of the operation: `academic-structure`, `practice:<student>`, the login keys (phone + ID, phone, ID, IP, in this order) or `create-admin` | `runChange()`, `beginAttempt()`, `failAttempt()`, `lockAttempt()`, `lockAdminCreation()` |
 | 2 | The queues `user:<id>`, sorted by ID. Shared by `lockActor()`, exclusive by `lockAccounts()` and `lockLoginUser()` | Every change, every change of an account, every login |
 | 3 | The rows of these users, sorted by ID | The same functions, directly after place 2 |
-| 4 | The rows of the subjects (their banks), sorted by ID | `lockBank()`, `lockSubjects()`. Only shared, with `academic-structure` from place 1: `lockSubjectsOf()` for an automatic year result |
+| 4 | The rows of the subjects (their banks), sorted by ID | `lockBank()`, `lockSubjects()`. `FOR UPDATE`, with `academic-structure` from place 1: the deletion of an empty subject. Only shared, with `academic-structure` from place 1: `lockSubjectsOf()` for an automatic year result |
 | 5 | The queue `exam:<id>`, then the row of the exam. Only one exam in a transaction | `lockExam()`, `shareExam()` |
-| 6 | The attempts of one student, sorted by ID. Or the rows of another area, which no transaction mixes: lectures, required hizb, semester recitation, upload of a book, reports of a question | The operations of each spec |
+| 6 | The attempts of one student, sorted by ID. Or the rows of another area, which no transaction mixes: lectures, required hizb, semester recitation, upload of a book, reports of a question, the one class or academic year that is deleted (`FOR UPDATE`, with `academic-structure` from place 1) | The operations of each spec |
 
 Three rules keep it free of circles: nobody takes a lock of place 1, 2 or 3 after place 4. Several locks of one place are taken in the order of the table or sorted by ID. A foreign key to a user (`FOR KEY SHARE`) waits only for a change of the ID number, and that transaction waits for nothing after it has changed the row.
 
@@ -1161,6 +1175,29 @@ The result in use is the entry with the latest `recited_on`, then the latest `cr
 
 **`changeRecitation`, `cancelRecitation`**, admin: write the old values to `year3_recitation_changes`, then change the entry or set `cancelled_at`. The form sends `shown` (20.13). `created_at` stays, so a corrected entry keeps its place (16.8). No membership changes (16.15).
 
+### 7.10 Deleting what is empty
+
+`deleteClass`, `deleteSubject` and `deleteAcademicYear` in `deleting.ts` (Requirement 22). They have the same five steps, in `runChange()` with the lock `academic-structure`:
+
+1. `SELECT 1 … FOR UPDATE` of the one row. A foreign key locks the row that it points to with `FOR KEY SHARE`, so from now on nobody can add something to it, also not a change without the lock `academic-structure`, such as an upload of a book or a preview of an import. A transaction that did it before is finished now, and the next query sees its row.
+2. Read the row again. Not there, or another name, date or value than the page showed: `staleData`.
+3. Not empty: `staleData`. The queries in `academic-deletes.ts` have one `where` for "empty" for each table. The pages use the same one for the button. Its type needs every list of the Prisma model, so a new table that points to a class does not compile until it is in there.
+4. Delete the row.
+5. One audit entry with `old`: all values that the page showed. For a class also `academicYear`, the name of its year.
+
+**The narrowest way through the protection of history.** Two things in the database change, both in the migration `delete_what_is_empty`:
+
+- `set_site_rights()` gives the app the right to DELETE on these three tables too.
+- `refuse_delete` on these three tables calls `refuse_delete_in_use()` instead of `refuse_history_change()`. The function goes through all foreign keys in `pg_constraint` that point to the table, and refuses when one row of one of them points to the deleted row. So a table of a later spec is covered without a change here, and so is a key with ON DELETE CASCADE (`import_previews`), which would otherwise take its rows along. It runs also for the owner of the tables.
+
+PostgreSQL locks the row before it runs the trigger, so the trigger alone is also safe against a row that is added at the same moment.
+
+**Someone who waits for a deleted row.** A change of this spec waits at the lock and then finds no class: `staleData`. A new question locks the subject first and finds nothing: `staleData`. An upload of a book and a preview of an import insert without a lock: the foreign key refuses, nothing is saved, and `unlessGone()` makes the same `staleData` of it.
+
+**What "empty" cannot see.** The tables that point here never lose rows, except uploads and previews that were not used, which stop the deletion while they exist. Two things leave no row: a class that moved to another year does not count for its old year, and a next class that was changed does not count for the old one. The audit log keeps both.
+
+**Why not more.** Each offering gets its midterm and final when it is created, and `class_subjects` keeps removed subjects. To delete a class with subjects but without students, the site would need the right to delete from `class_subjects`, `offerings` and `exams`. These tables have real history, so this needs a decision of the owner.
+
 ## 8. Counted study year, repeats and left-out subjects
 
 ### 8.1 The rules
@@ -1299,20 +1336,21 @@ waitingReasons(state, nextClass): WaitingReason[]                   // 15.2. A n
 | URL | Content |
 |-----|---------|
 | `/admin/academic-years` | List with dates, form for a new year |
-| `/admin/academic-years/[id]` | Edit dates, notes of 2.13 and 2.14, link to its classes |
-| `/admin/subjects` | List, add, rename, stop, make available again |
+| `/admin/academic-years/[id]` | Edit dates, notes of 2.13 and 2.14, link to its classes, delete an empty year |
+| `/admin/subjects` | List, add, rename, stop, make available again, delete an empty one |
 | `/admin/classes?year=&studyYear=&page=` | Classes, 20 per page. Default: the year that contains today, else the next one, else the latest |
-| `/admin/classes/create` | Name, years, subjects for each semester with new or existing offering |
+| `/admin/classes/create` | Name, years, subjects for each semester with a new offering (selected first) or an existing one |
 | `/admin/classes/[id]?page=` | Subjects by semester with teachers, students, next class |
-| `/admin/classes/[id]/edit` | Name, study year, academic year |
-| `/admin/classes/[id]/subjects/add?subject=&semester=` | Existing offerings with classes and teachers, students to enroll |
+| `/admin/classes/[id]/edit` | Name, study year, academic year, delete an empty class |
+| `/admin/classes/[id]/subjects/add?subject=&semester=` | A new offering (selected first), existing offerings with classes and teachers, students to enroll |
 | `/admin/classes/[id]/students/add?page=` | Student picker, subjects, start date |
 | `/admin/classes/[id]/results?page=` | Select students, record one result, left-out subjects beside each name |
 | `/admin/offerings/[id]?page=` | Subject, semester, classes, open and ended assignments, students with class |
-| `/admin/students/[id]` | Academic record (18.5) and its actions |
+| `/admin/students/[id]` | Academic record (18.5) and its actions. The current class is open; each earlier class, study year of the grades and year of the exam attempts is closed (`Fold`), with its name, year and result in the line that opens it. `#subject-<enrollment>` and `#grade-<enrollment>` open the right part |
 | `/admin/students/[id]/transfer?class=&date=` | Choose a class and the transfer date, then the plan: تبقى, تنتقل, تستمر في الصف الجديد, تنتهي, مواد جديدة |
 | `/admin/students/[id]/place?class=` | New subjects, subjects taken before, repeats |
 | `/admin/students/[id]/subjects/add?subject=` | Single subject, or replacing one with `&replace=` |
+| `/admin/continued-warnings?from=&to=&code=&page=` | The times that admin continued after a warning, 25 per page (§5.5) |
 | `/admin/waiting?page=&inactive=1` | Waiting list, with placement of several students |
 
 Details:
@@ -1404,6 +1442,7 @@ Reused: `Button`, `Input`, `ErrorMessage`, `ConfirmDialog`, `Navigation`.
 | `WarningDialog` | `ConfirmDialog` with the title "تنبيه", the groups, and "إزالة من القائمة" beside each student of a multiple action |
 | `EndDialog` | مغادرة or إزالة with reason and date |
 | `StudentPicker` | Search and select students |
+| `ActionMenu` | The button "إجراءات" with its list (18.12), in `components/ui/`: the menu button of the WAI-ARIA patterns. The first action gets the focus; arrows, Home, End and a first letter move; Escape and a chosen action go back to the button, so a dialog returns there too; Tab goes on from the button. It opens upwards when the window or the bar of a phone has no room below. `MembershipActions` uses it with `menu` |
 | `Pagination`, `Select`, `StatusBadge` | New shared parts in `components/ui/`. The badge always has text (17.5) |
 | `EmptyNote` | (Added 2026-12-28.) The one form of an empty list, in `components/ui/`, for every list of the site (18.10): the text, a hint that says why it is empty or what fills it, and a link only for the person who can do that step. After a search or a filter only the text |
 | `FirstStep` | (Added 2026-12-28.) On the admin dashboard while the academy is new (18.10): `findSetupStep()` in `queries/academic-lists.ts` gives the first of year, subjects, class, teachers and students that does not exist yet, and the card links to it. Null when all exist: then nothing is shown |
@@ -1463,7 +1502,8 @@ export function useChange<I extends object, T>(
 
 - Lists are cards, not tables: name and label on the first line, details below, one button "إجراءات" that opens the actions.
 - `Navigation` is now a bar at the top with one link, الرئيسية, and `NavLink` marks a link only when the path is exactly the same. This spec adds the links of each role, puts them at the bottom on phones, and also marks them on the pages below.
-- Bottom navigation: admin الرئيسية, الحسابات, الصفوف, طلاب بانتظار صف جديد; teacher الرئيسية, مقرراتي; student الرئيسية, صفوفي, موادي الحالية. The dashboard links all pages.
+- Bottom navigation: admin الرئيسية, الحسابات, الصفوف, قائمة الانتظار; teacher الرئيسية, مقرراتي; student الرئيسية, صفوفي (and محاضراتي, علاماتي, امتحاناتي of later specs: five places, which is the most at 360 px, so موادي الحالية is only a card there, and a link in the header of a computer). The dashboard links all pages.
+- From 64rem the header has more links (`foundation-auth` 20.11). They stand in the same list with `hidden lg:block`, after the links of the phone, so the order of Tab is the order on the screen, and a phone has neither the link nor its loading in advance. Admin has eight links, which do not fit beside the logo: they keep the second line that every role has between 40rem and 64rem.
 - Forms with many choices are one column with the submit button at the end. In a long dialog only the list scrolls, so "متابعة" and "رجوع" stay visible.
 - `not-found.tsx` shows "الصفحة غير موجودة" (18.11).
 
@@ -1474,7 +1514,7 @@ A = allowed, F = "ليس لديك صلاحية…", L = redirect to `/login`.
 | Page or action | Admin | Teacher | Student | Visitor | Deactivated |
 |----------------|:-----:|:-------:|:-------:|:-------:|:-----------:|
 | All pages below `/admin` | A | F | F | L | L |
-| All operations of §7.1 except `recordRecitation` | A | F | F | L | L |
+| All operations of §7.1 and §7.10 except `recordRecitation` | A | F | F | L | L |
 | `recordRecitation` | A | A if `teachesStudent` | F | L | L |
 | `/teacher/offerings` | F | A, own open assignments | F | L | L |
 | `/teacher/offerings/[id]` | F | A with an open assignment | F | L | L |
@@ -1525,16 +1565,16 @@ export const academicsMessages = {
     W7: 'يوجد طلاب مسجلون في هذه الفترة. عدد الطلاب: {count}.',
     W8: 'الطالب مسجل في هذه المادة في مقرر آخر في الفصل نفسه.',
     W9: 'هذا الحساب غير نشط، ولا يستطيع صاحبه الدخول إلى الموقع.',
-    W10: 'الطالب مسجل في صف آخر: {class}. سيُنقل منه، وستظهر له عبارة "غادر الصف" على ذلك الصف.',
+    W10: 'الطالب مسجل في صف آخر: {class}. سيُنقل منه، وستظهر له عبارة «غادر الصف» على ذلك الصف.',
     W11: 'لم يُسجَّل اجتياز الطالب لتسميع السنة الثالثة (جزءان في جلسة واحدة).',
     W12: 'الصف الجديد في عام أكاديمي آخر.',
     W13: 'لم ينتهِ الفصل الثاني بعد.',
-    W14: 'غادر الطالب هذا الصف. ستصبح العبارة الظاهرة له "{label}" بدلًا من "غادر الصف".',
+    W14: 'غادر الطالب هذا الصف. ستصبح العبارة الظاهرة له «{label}» بدلًا من «غادر الصف».',
     W15: 'حسب نتيجة الطالب، الصف المتوقع في {studyYear} في عام أكاديمي لاحق.',
     W16: 'للطالب حضور أو امتحانات أو علامات في هذا الصف، ولن يراها بعد هذا التغيير.',
     W17: 'للطالب صف أحدث: {class}. لن يتغير تسجيله فيه.',
     W18: 'تُحتسب هذه المادة عادةً في {studyYear}.',
-    W55: 'الطالب مسجَّل في صف «{class}» أيضًا من {from} إلى {to}، وسيظهر في كشف حضور الصفين في هذه الأيام.',
+    W55: 'الطالب مسجل في صف «{class}» أيضًا من {from} إلى {to}، وسيظهر في كشف حضور الصفين في هذه الأيام.',
   },
   academics: {
     // Errors: refused for data protection, without a way to continue
@@ -1571,7 +1611,7 @@ export const academicsMessages = {
     kind: { MAIN: 'طالب في الصف', SUBJECT_ONLY: 'مواد محددة' },
     endKind: {
       LEFT: 'مغادرة', REMOVED: 'إزالة', TRANSFERRED: 'نقل',
-      SUBJECT_REMOVED: 'أزيلت المادة من الصف', MISTAKE: 'أُضيف بالخطأ',
+      SUBJECT_REMOVED: 'أُزيلت المادة من الصف', MISTAKE: 'أُضيف بالخطأ',
     },
     recitation: {
       title: 'تسميع السنة الثالثة: جزءان (40 صفحة) في جلسة واحدة',
@@ -1588,7 +1628,7 @@ export const academicsMessages = {
       withdrawResult: 'إلغاء النتيجة', nextClass: 'الصف التالي',
     },
     page: {
-      waiting: 'طلاب بانتظار صف جديد', myOfferings: 'مقرراتي', myClasses: 'صفوفي', mySubjects: 'موادي الحالية',
+      waiting: 'قائمة الانتظار', myOfferings: 'مقرراتي', myClasses: 'صفوفي', mySubjects: 'موادي الحالية',
     },
     // Notes and empty lists
     note: {
@@ -1615,10 +1655,11 @@ export const academicsMessages = {
     needsOwnPlacement: 'لهذا الطالب مواد درسها من قبل. اختر مواده وحده',
     new: {
       academicYears: 'الأعوام الأكاديمية', subjects: 'المواد', classes: 'الصفوف',
-      academicRecord: 'السجل الأكاديمي', transfer: 'نقل إلى صف آخر', place: 'تسكين في صف',
+      academicRecord: 'السجل الأكاديمي', transfer: 'نقل إلى صف آخر', place: 'إضافة إلى صف',
       addStudents: 'إضافة طلاب', addSubject: 'إضافة مادة', replaceSubject: 'استبدال المادة',
       assignTeacher: 'إسناد معلم', recordResult: 'تسجيل نتيجة السنة', chooseResultFirst: 'سجّل نتيجة السنة أولًا',
       newOffering: 'مقرر جديد', existingOffering: 'مقرر موجود', takeOut: 'إزالة من القائمة',
+      sharedOfferingNote: 'لهذه المادة مقرر آخر في الفصل نفسه. اختر «مقرر موجود» فقط إذا كان الصفان سيدرسان معًا، لأن المعلم والمحاضرات والامتحانات ستكون مشتركة.',
       startDate: 'تاريخ البداية', endDate: 'تاريخ النهاية', transferDate: 'تاريخ النقل', reason: 'السبب',
       countedYear: 'السنة المحتسبة', selected: 'المختارون: {count}',
       searchStudent: 'ابحث بالاسم أو رقم الهاتف', showInactive: 'إظهار الحسابات غير النشطة',
@@ -1645,6 +1686,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 | Actions | Fields besides `warnings`, and `automatic: true` if automatic |
 |---------|--------|
 | `academic_year_*`, `subject_*`, `class_created`, `class_updated` | ID, `old`, `new` with only the changed fields. For a new class `new` has its subjects too. For a class that moves to another academic year also `offeringIds`, and `students` with the ID and the warnings W1 and W8 of each student who has one |
+| `academic_year_deleted`, `subject_deleted`, `class_deleted` | ID, `old` with all values. For a class also `academicYear`, the name of its year |
 | `class_subject_added`, `class_subject_removed` | class, offering, subject, semester |
 | `teacher_assigned`, `teacher_unassigned` | assignment, teacher, offering, date |
 | `class_student_added` | action, student, class, membership, date, `enrolled` |
@@ -1658,7 +1700,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 
 - One entry per student (21.3). A new study year of a class writes one `class_updated` and one `enrollment_study_year_changed` per student, with `enrollmentIds`. A new academic year of a class changes no row of a student, so it has only the entry of the class. A class subject that is added or removed writes one entry for the class and one `enrollment_created` or `enrollment_ended` per student. The entry of the class has the warnings about the class, and the entry of a student the warnings about this student. `enrollment_ended` has `kind: 'SUBJECT_REMOVED'` instead of a reason, and `membershipEnded` if an empty subject-only membership ended with it.
 - Everything is written in the same transaction, so a failed entry undoes the change (21.4).
-- **Nothing sensitive:** IDs, dates, names of classes and subjects. No phone or ID number (21.5). Reasons and names are free text, so in every text of the audit entry every run of 7 or more digits (0123 or ٠١٢٣) becomes "…", and so does a phone number with spaces or dashes and an ID number in groups such as 123 456 789 (found by the final security review). Admin still sees the full reason in the academic record.
+- **Nothing sensitive:** IDs, dates, names of classes and subjects. No phone or ID number (21.5). Reasons and names are free text, so in every text of the audit entry every run of 7 or more digits (0123 or ٠١٢٣) becomes "…", and so does a phone number with spaces or dashes an ID number in groups such as 123 456 789 (found by the final security review), a phone number of another country such as +962 (79) 123.4567 and a passport number such as KB123456 or AB 123456. `hideNumbers()` in `src/lib/security/hide-numbers.ts` has the patterns. Dates, years and counts stay, and so do 6 digits alone. Admin still sees the full reason in the academic record.
 
 ## 14. Testing
 
@@ -1713,10 +1755,10 @@ Each entry: criterion → section. A script checked that all criteria appear onc
 
 | Requirement | Criterion → section |
 |---|---|
-| 1. Rule Warnings | 1.1 → 5.2, 10.4, 12; 1.2 → 5.1, 7, 12; 1.3 → 5.2; 1.4 to 1.8 → 5.2; 1.9 → 5.2, 13; 1.10 → 5.2; 1.11 → 5.2; 1.12 → 5.2, 11 |
+| 1. Rule Warnings | 1.1 → 5.2, 10.4, 12; 1.2 → 5.1, 7, 12; 1.3 → 5.2; 1.4 to 1.8 → 5.2; 1.9 → 5.2, 13; 1.10 → 5.2; 1.11 → 5.2; 1.12 → 5.2, 11; 1.13 to 1.17 → 5.5 |
 | 2. Academic Years | 2.1 → 7.2; 2.2 → 2.1, D4; 2.3 → 2.1, 7.2; 2.4 → 7.2; 2.5 → 2.2; 2.6 to 2.9 → 2.3, 7.2; 2.10 → 7.2; 2.11 → 4, 7.2; 2.12 → 7.3; 2.13 to 2.14 → 10.1, 12 |
-| 3. Subject List | 3.1 to 3.3 → 2.3, 7.2; 3.4 → 2.1, 7.2; 3.5 to 3.6 → 7.2; 3.7 → 2.3 |
-| 4. Classes | 4.1 to 4.3 → 7.3; 4.4 to 4.5 → 2.3, 7.3; 4.6 → 10.1; 4.7 to 4.11 → 7.3; 4.12 → 2.3 |
+| 3. Subject List | 3.1 to 3.3 → 2.3, 7.2; 3.4 → 2.1, 7.2; 3.5 to 3.6 → 7.2; 3.7 → 2.3, 7.10 |
+| 4. Classes | 4.1 to 4.3 → 7.3; 4.4 to 4.5 → 2.3, 7.3; 4.6 → 10.1; 4.7 to 4.11 → 7.3; 4.12 → 2.3, 7.10 |
 | 5. Class Subjects | 5.1 to 5.3 → 7.3; 5.4 → 2.3, 7.3; 5.5 to 5.6 → 7.3; 5.7 → 10.1; 5.8 to 5.9 → 2.1; 5.10 to 5.16 → 7.3 |
 | 6. Teacher Assignment | 6.1 → 2.2, 7.4; 6.2 to 6.3 → 2.1, 7.4; 6.4 → 2.3, 7.4; 6.5 to 6.12 → 7.4; 6.13 → 2.2, 7.4 |
 | 7. Adding Students | 7.1 → 2.2, 7.5; 7.2 to 7.3 → 7.5; 7.4 → 7.5; 7.5 → 2.1, 8.1; 7.6 to 7.7 → 7.5; 7.8 → 2.3, 7.5; 7.9 to 7.12 → 7.5; 7.13 → 2.1, 7.5; 7.14 → 7.5; 7.15 → 4, 10.5; 7.16 → 2.2, 7.5; 7.17 → 2.2, 7.5; 7.18 → 5.4 |
@@ -1734,6 +1776,7 @@ Each entry: criterion → section. A script checked that all criteria appear onc
 | 19. Teacher and Student Pages | 19.1 to 19.4 → 10.2, 11; 19.5 → 11; 19.6 to 19.8 → 10.2; 19.9 → 11; 19.10 to 19.11 → 10.2; 19.12 to 19.13 → 10.2, 12; 19.14 → 11 |
 | 20. Permissions | 20.1 to 20.2 → 10.3, 11; 20.3 → 10.3, 11; 20.4 to 20.7 → 11; 20.8 → 9, 10.3, 11; 20.9 → 6.3; 20.10 → 7.1; 20.11 → 2.3, 6.2; 20.12 → 6.1, 10.3; 20.13 → 7.1 |
 | 21. Audit and Later Specs | 21.1 to 21.6 → 13; 21.7 → 9; 21.8 → 9; 21.9 → 2.1; 21.10 to 21.12 → 9; 21.13 → 2.2 |
+| 22. Deleting | 22.1 to 22.3, 22.6 to 22.10 → 7.10; 22.4 to 22.5 → 7.10, 10.1 |
 
 ## 16. Decisions
 

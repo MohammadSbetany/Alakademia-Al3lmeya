@@ -41,7 +41,7 @@ export async function openSite(admin: Account) {
   // The first admin has no page: the command of the deployment guide
   await run(
     '--import', './scripts/register-ts.mjs', 'scripts/create-admin.ts',
-    `--name=${admin.fullName}`, `--phone=${admin.phoneNumber}`, `--id=${admin.idNumber}`
+    `--database=${new URL(databaseUrl).pathname.slice(1)}`, `--name=${admin.fullName}`, `--phone=${admin.phoneNumber}`, `--id=${admin.idNumber}`
   )
   server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--port', String(JOURNEY_PORT)], { env, stdio: 'pipe' })
   for (const stream of [server.stdout, server.stderr]) stream!.on('data', (chunk: Buffer) => { output += chunk })

@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import type { OfferingChoiceData } from '@/lib/academics'
 import { fillText, messages } from '@/lib/i18n'
 import { classText } from './ClassName'
@@ -15,12 +16,13 @@ type Props = {
   name: string
 }
 
-/** A new offering, or one that other classes already take, shown with them and its teachers (5.6, 5.7) */
+/** A new offering first, then those that other classes already take, with their classes and teachers (5.6, 5.7) */
 export function OfferingChoice({ existing, value, onChange, name }: Props) {
-  const choices = [...existing, null]
+  const note = useId()
+  const choices = [null, ...existing]
 
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset aria-describedby={existing.length > 0 ? note : undefined} className="flex flex-col gap-2">
       <legend className="font-bold">{texts.pages.offering}</legend>
       {choices.map((offering) => (
         <label
@@ -37,6 +39,7 @@ export function OfferingChoice({ existing, value, onChange, name }: Props) {
           {offering ? <Existing offering={offering} /> : <span className="font-bold">{texts.new.newOffering}</span>}
         </label>
       ))}
+      {existing.length > 0 && <p id={note} className="text-sm">{texts.new.sharedOfferingNote}</p>}
     </fieldset>
   )
 }

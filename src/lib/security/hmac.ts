@@ -27,6 +27,7 @@ export function maskIdNumber(last4: string): string {
   return `****${last4}`
 }
 
+/** Never more than half of the number: a short one shows only 3 */
 export function extractLast4Digits(idNumber: string): string {
-  return idNumber.slice(-4)
+  return idNumber.slice(-Math.min(4, Math.floor(idNumber.length / 2)))
 }

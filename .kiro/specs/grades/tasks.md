@@ -400,3 +400,4 @@ Work after the plan above, by branches that the project manager reviewed and mer
 - [x] `lane/small-ux`: the page "ملخص آخر إصدار" (`/admin/grades/release/last`). _Requirements: 10.13; design §11_
 - [x] `lane/big-data`: the release page has 10 offerings a page; the waiting results look only at corrections that change points. _Requirements: 13.7; design §4, §11_
 - [x] `lane/races`: the audit entry of a second release has the present grade, and a final grade that a correction changes while the student is out of the class has its entry (`subject_grade_recalculated`). _Design: §5_
+- [x] `lane/arabic-words`: the words that the owner chose, `docs/arabic-wording-questions.md`, questions 11, 15, 16, 17, 19, 21, 24. _Requirements: W47, W50, W51; 11.5, 11.10_

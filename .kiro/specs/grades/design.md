@@ -947,7 +947,7 @@ A part with 0% shows its result out of 100 and "لا يُحتسب في العل�
 | `/admin/classes/[id]/results` (AS) | 10.10 |
 | `/admin/waiting` (AS) | §8.3 |
 | `/admin/students/[id]` (AS) | All grades, averages, older results and recitations (13.5) |
-| Dashboard | Three numbers with links (13.6), counted by the same functions as the lists |
+| Dashboard | Three numbers with links (13.6), counted by the same functions as the lists. Each stands on its card and, above zero, also at the top (FA 20.8), and `cache()` of React counts it once |
 
 Lists in pages of 20 (the release page 10), "لا توجد نتائج", and "الصفحة غير موجودة" for a wrong ID (13.7). `readyEnrollments()`, `waitingResults()` and `waitingForResult()` calculate the whole list, then the page cuts 20 out. With 1,000 students all three together take 0.8 to 1.1 s (§15), so the dashboard loads its three numbers in an own `Suspense` part and does not wait for them.
 
@@ -1002,12 +1002,12 @@ A = allowed, F = forbidden (page `/403`, or the text of AS 20.2), L = `/login`, 
 export const gradesMessages = {
   warning: {
     W46: 'مجموع النسب {total}% وليس 100%. ستكون العلامة النهائية من {total}.',
-    W47: 'تنقص علامات بعض الطلاب، ولن تصدر علاماتهم النهائية الآن. عدد الطلاب: {count}.',
+    W47: 'بعض الطلاب لم تكتمل علاماتهم، ولن تصدر علاماتهم النهائية الآن. عدد الطلاب: {count}.',
     W48: 'لم تصدر نتائج هذا الامتحان بعد: {exam}.',
     W56: 'هذا الامتحان مسودة ولم يُنشر في الموقع: {exam}. إذا كان ورقيًا فتابع، وستُحتسب علاماته المحفوظة. اترك المسودة كما هي، لأن إلغاءها يُخرج نسبة الامتحان من العلامة.',
     W49: 'ستتغير علامات يراها الطلاب. عدد الطلاب: {count}.',
-    W50: 'ستتغير النتيجة في المادة بين "ناجح" و"لم ينجح". عدد الطلاب: {count}.',
-    W51: 'ستصبح علامات نهائية صادرة علامات جزئية. عدد الطلاب: {count}.',
+    W50: 'ستتغير النتيجة في المادة بين «ناجح» و«لم ينجح». عدد الطلاب: {count}.',
+    W51: 'ستتحول علامات نهائية صادرة إلى علامات جزئية. عدد الطلاب: {count}.',
     W52: 'سُجّلت نتيجة السنة: {label}. لن تتغير مع هذا التغيير.',
     W53: 'لم تصدر كل علامات الطالب في هذه السنة: {subjects}.',
     W54: 'هذه النتيجة لا توافق علامات الطالب الصادرة.',
@@ -1042,8 +1042,8 @@ export const gradesMessages = {
     removeAdminGrade: 'إزالة علامة الإدارة', release: 'إصدار العلامات',
     released: 'صادرة', // N
     readyFilter: 'جاهزة للإصدار',
-    counts: 'جاهز: {ready} · غير جاهز: {notReady} · صادرة: {released}', // N
-    notReady: 'غير جاهز. ينقص: {parts}', // N
+    counts: 'جاهزة: {ready} · غير جاهزة: {notReady} · صادرة: {released}', // N
+    notReady: 'غير جاهزة. ينقص: {parts}', // N
     confirmRelease: 'ستصدر علامات {count:student:genitive} في {subject}، وسيرى كل طالب علامته مباشرة.', // N
     releaseDone: 'تم إصدار العلامات', // N
     fillZero: 'احتساب الناقص صفرًا',
@@ -1071,7 +1071,10 @@ export const gradesMessages = {
     noSubmissionInList: 'لم يُقدَّم الامتحان: 0', // N
   },
   semesterRecitation: {
-    title: 'تسميع الحزب', result: 'تسميع الحزب {numbers}: {result}', none: 'لم يُسجَّل بعد', required: 'الحزب المطلوب', // N: required
+    title: 'تسميع الحزب', result: 'تسميع {hizb}: {result}', none: 'لم يُسجَّل بعد',
+    // By how many numbers there are. {hizb} above is one of the first three, in the genitive (src/lib/i18n/hizb.ts)
+    numbered: { one: 'الحزب {numbers}', two: 'الحزبين {numbers}', more: 'الأحزاب {numbers}' },
+    required: { one: 'الحزب المطلوب', two: 'الحزبان المطلوبان', more: 'الأحزاب المطلوبة' }, // N
     save: 'حفظ التسميع', // N
     saved: 'تم حفظ التسميع', PASSED: 'اجتاز', NOT_PASSED: 'لم يجتز',
     hizbInvalid: 'رقم الحزب يجب أن يكون بين 1 و60', hizbMissing: 'لم يُحدَّد الحزب المطلوب لهذا الفصل',

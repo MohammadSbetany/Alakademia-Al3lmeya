@@ -19,7 +19,8 @@ export async function findMigrationProblem(): Promise<'missing' | 'unknown' | nu
   if (own.some((name) => !applied.includes(name))) return 'missing'
   return applied.some((name) => !own.includes(name)) ? 'unknown' : null
 }
-const MIGRATION_PROBLEMS = {
+/** For the log of the site and the output of `npm run check:deployment` */
+export const MIGRATION_PROBLEMS = {
   missing: 'the database does not have all migrations of this version. Run npm run db:deploy',
   unknown: 'the database has a migration that this version of the site does not know. Start the newest version',
 }

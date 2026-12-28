@@ -544,7 +544,7 @@ requireRole(user, ['STUDENT'])
 | Page | Content |
 |------|---------|
 | `/student/exams` | "امتحاناتي": three groups, 20 per page |
-| `/student/dashboard` | "لديك امتحان جارٍ" and links |
+| `/student/dashboard` | "لديك امتحان جارٍ", the open exams, the next exam and lecture (FA 20.10), and links. `currentExams()` in `own-exams.ts` reads the exams in one query |
 | `/exams/[id]` | Data of 1.7, `MakeupRequest` of QE, start with the questions before the exam, end, result |
 | `/exams/[id]/attempt` | `ExamScreen`. Redirects to `/exams/[id]` without a running attempt |
 | `/admin/exams/[id]`, `/teacher/exams/[id]` | Get "محاولات الطلاب" and, while the exam runs, `ExamLink` |
@@ -611,7 +611,7 @@ export const examTakingMessages = {
     sessionTooShort: 'ستنتهي جلستك قبل نهاية الامتحان. سجّل الخروج ثم ادخل من جديد قبل أن تبدأ.',
     question: 'السؤال {number} من {count}', previous: 'السابق', next: 'التالي',
     letters: { a: 'أ', b: 'ب', c: 'ج', d: 'د' },
-    all: 'كل الأسئلة', answered: 'أُجيب', unanswered: 'بلا إجابة',
+    all: 'كل الأسئلة', answered: 'تمت الإجابة', unanswered: 'بلا إجابة',
     saving: 'جارٍ الحفظ…', saved: 'تم الحفظ',
     offline: 'انقطع الاتصال. إجاباتك على هذا الجهاز، وستُحفظ في الموقع عند عودته. عددها: {count}',
     otherPage: 'فُتح الامتحان في صفحة أخرى', continueHere: 'المتابعة هنا',
@@ -623,7 +623,7 @@ export const examTakingMessages = {
     timeOver: 'انتهى وقت الامتحان. تُحتسب الإجابات التي حُفظت في الموقع قبل نهايته.',
     lost: 'إجابات لم تصل قبل نهاية الوقت ولن تُحتسب. عددها: {count}',
     corrected: 'صحّحت الإدارة هذا السؤال. راجع إجابتك.',
-    removed: 'حذفت الإدارة سؤالًا من الامتحان.', added: 'أضافت الإدارة سؤالًا إلى الامتحان.',
+    removed: 'أزالت الإدارة سؤالًا من الامتحان.', added: 'أضافت الإدارة سؤالًا إلى الامتحان.',
     timeChanged: 'تغيّر وقت الامتحان. ينتهي وقتك في {time}.',
     cancelled: 'أُلغي هذا الامتحان.', withdrawn: 'سحبت الإدارة هذا الامتحان التعويضي.',
     left: { ten: 'الوقت المتبقي: 10 دقائق', five: 'الوقت المتبقي: 5 دقائق', one: 'الوقت المتبقي: دقيقة واحدة' },
@@ -647,10 +647,10 @@ export const examTakingMessages = {
   examTakingNew: {
     timeLeft: 'الوقت المتبقي', loading: 'جارٍ فتح الامتحان…', startsAt: 'البداية', endsAt: 'النهاية', duration: 'المدة',
     minutes: '{count:minute}', questionCount: 'عدد الأسئلة', totalPoints: 'مجموع النقاط', questionPoints: 'النقاط: {points}',
-    firstMissing: 'الانتقال إلى أول سؤال بلا إجابة', openFailed: 'تعذّر فتح الامتحان. تحقق من الاتصال وحاول مرة أخرى', retry: 'حاول مرة أخرى',
+    firstMissing: 'الانتقال إلى أول سؤال بلا إجابة', openFailed: 'تعذّر فتح الامتحان. تحقق من الاتصال وحاول مرة أخرى', retry: 'إعادة المحاولة',
     toExam: 'العودة إلى صفحة الامتحان', submittedAt: 'وقت الإرسال: {time}',
     startedAt: 'بدأ بتاريخ', endedAt: 'انتهى بتاريخ', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
-    introAnswers: 'إجابات أسئلة ما قبل الامتحان', noAnswer: 'بلا إجابة', withdrawnExam: 'سُحب الامتحان التعويضي', replaced: 'بدأ امتحانًا تعويضيًا',
+    introAnswers: 'إجابات أسئلة ما قبل الامتحان', noAnswer: 'بلا إجابة', withdrawnExam: 'سُحب الامتحان التعويضي', replaced: 'لا تُحتسب: بدأ الطالب امتحانًا تعويضيًا',
   },
 } as const
 ```

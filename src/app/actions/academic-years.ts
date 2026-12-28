@@ -3,7 +3,8 @@
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import {
-  authorizeChange, changeInput, createAcademicYear, fail, runAction, updateAcademicYear, type Outcome,
+  authorizeChange, changeInput, createAcademicYear, deleteAcademicYear, fail, runAction, updateAcademicYear,
+  type Outcome,
 } from '@/lib/academics'
 
 const { id, day, confirmed } = changeInput
@@ -31,4 +32,13 @@ export async function updateAcademicYearAction(raw: unknown): Promise<Outcome<nu
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, changedDates, raw, updateAcademicYear)
+}
+
+const emptyYear = z.strictObject({ id, shown: dates })
+
+/** Only a year without anything in it. Goes to the list */
+export async function deleteAcademicYearAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, emptyYear, raw, deleteAcademicYear, () => redirect('/admin/academic-years'))
 }

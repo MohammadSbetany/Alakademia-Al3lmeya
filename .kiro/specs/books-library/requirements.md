@@ -275,6 +275,8 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 
 9.15 THE reader SHALL work at a width of 360px, upright and sideways, with touch targets of at least 44×44px and an Arabic name for every control for screen readers
 
+9.16 WHERE the window is as wide as that of a computer (64rem), THE reader SHALL have the button "صفحة كاملة", which shows one page as high as the window above the page buttons. A second press shows the page as wide as before. The zoom of 9.10 SHALL work in both, and the device SHALL remember the choice for every book. On a narrower window the reader SHALL have no such button and ignore the choice
+
 ### Requirement 10: Large Books and Slow Connections
 
 **User Story:** As a student with a slow connection, I need the book to open without waiting for the whole file so that I can read on my phone.
@@ -333,7 +335,7 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 
 12.4 THE system SHALL keep book files in private storage that refuses every request without the site's keys
 
-12.5 WHEN storage fails during an upload or publishing, THE system SHALL keep the current book unchanged and show admin "تعذّر حفظ الملف. لم يتغيّر الكتاب الحالي. حاول مرة أخرى"
+12.5 WHEN storage fails during an upload or publishing, THE system SHALL keep the current book unchanged and show admin "تعذّر حفظ الملف. لم يتغير الكتاب الحالي. حاول مرة أخرى"
 
 12.6 WHEN storage fails, or a file is missing, while a user opens or downloads a book, THE system SHALL show "تعذّر فتح الكتاب الآن. حاول مرة أخرى لاحقًا"
 

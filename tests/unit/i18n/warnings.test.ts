@@ -35,7 +35,7 @@ describe('warningText', () => {
     W11: [{}],
     W12: [{}],
     W13: [{}],
-    W14: [{ label: 'STAYED' }, `"${messages.academics.status.STAYED}"`],
+    W14: [{ label: 'STAYED' }, `«${messages.academics.status.STAYED}»`],
     W15: [{ studyYear: 3 }, messages.academics.studyYear[3]],
     W16: [{}],
     W17: [{ class: 'Class B' }, ': Class B.'],
@@ -71,6 +71,9 @@ describe('warningText', () => {
       { class: 'Class A', from: '2030-10-01', to: '2030-10-10' }, '«Class A»', '1\u00A0تشرين الأول 2030', '10\u00A0تشرين الأول 2030',
     ],
     W56: [{ exam: 'E', subject: 'a' }, ': E.'],
+    W57: [{}],
+    W58: [{}],
+    W59: [{ name: 'مريم أحمد' }, 'حساب «مريم أحمد» حساب مدير'],
   }
 
   it.each(Object.entries(cases))('fills in the text of %s', (code, [params, ...values]) => {

@@ -188,11 +188,12 @@ describe('the answers', () => {
 
 describe('the last change of a grade', () => {
   it('is also the moment when admin withdraws a makeup exam that is over, because the old result is back', async () => {
-    const s = await gradeSchool(1)
+    const s = await gradeSchool(2)
     const { midterm } = s.exams['a@1']
-    const [{ id, e }] = s.students
+    const [{ id, e }, other] = s.students
     await sit(id, midterm, 20)
-    const last = async () => (await lastGradeChanges(db, [midterm], [e['a@1']])).get(gradeKey(midterm, e['a@1']))
+    const last = async (enrollment = e['a@1']) =>
+      (await lastGradeChanges(db, [midterm], [enrollment])).get(gradeKey(midterm, enrollment))
     expect(await last()).toBeUndefined()
     const [start, end] = ['2027-06-01T09:00:00Z', '2027-06-01T12:00:00Z']
     const makeup = await newMakeup(s, id, midterm, start, end)
@@ -202,7 +203,11 @@ describe('the last change of a grade', () => {
     await saved(insist((confirmed) => withdrawMakeup(asAdmin(s.admin), { makeupId: makeup, confirmed })))
     expect(await last()).toEqual(NOW)
     // Withdrawn in the middle: its attempt never counted
-    await db.examMakeup.update({ where: { id: makeup }, data: { withdrawnAt: new Date('2027-06-01T11:00:00Z') } })
-    expect(await last()).toBeUndefined()
+    await sit(other.id, midterm, 20)
+    const second = await newMakeup(s, other.id, midterm, start, end)
+    await sit(other.id, midterm, 10, { id: second, at: new Date(start) })
+    expect(await last(other.e['a@1'])).toEqual(new Date(end))
+    await db.examMakeup.update({ where: { id: second }, data: { withdrawnAt: new Date('2027-06-01T11:00:00Z') } })
+    expect(await last(other.e['a@1'])).toBeUndefined()
   })
 })

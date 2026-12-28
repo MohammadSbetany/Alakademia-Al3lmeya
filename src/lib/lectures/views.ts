@@ -5,7 +5,7 @@ import { yearName } from '@/lib/academics/rules'
 import { db } from '@/lib/db'
 import { loadRecordable } from '@/lib/db/queries/attendance'
 import {
-  allOf, countsByStudent, findTaughtStudent, lecturePage, lecturesWith, SECTIONS, studentInOffering, studentLectures,
+  allOf, countsByStudent, findTaughtStudent, fromToday, lecturePage, lecturesWith, SECTIONS, studentInOffering, studentLectures,
   taughtBy, teaches, type Counts, type LectureItem, type LectureState, type Page, type StudentLecture,
 } from '@/lib/db/queries/lecture-pages'
 import type { Status } from './attendance'
@@ -24,6 +24,20 @@ export const isId = (...ids: string[]) => ids.every((id) => z.uuid().safeParse(i
 type Query = Record<string, unknown>
 export type PageOf<T> = { items: T[]; page: number; pages: number }
 const pageOf = <T, U>({ items, page, pages }: Page<T>, view: (item: T) => U): PageOf<U> => ({ items: items.map(view), page, pages })
+
+/** What a main page shows of lectures */
+export type Today<T> = {
+  /** Every lecture of today, also a cancelled one */
+  today: T[]
+  /** The nearest one that takes place, on a day without such a lecture */
+  next: T | null
+}
+
+/** `items` come from fromToday(), the nearest first */
+function todayOrNext<T extends Slot>(items: T[], isCancelled: (item: T) => boolean, now: Now): Today<T> {
+  const today = items.filter(({ day }) => day === now.day)
+  return { today, next: today.every(isCancelled) ? (items[today.length] ?? null) : null }
+}
 
 // ---- Teachers ----
 
@@ -47,6 +61,13 @@ export async function getTeacherLectures(teacherId: string, query: Query, now: N
     next: await part('NEXT', 'ASC', next),
     past: await part('PAST', 'DESC', past),
   }
+}
+
+/** For the main page: the same lectures as in getTeacherLectures() */
+export async function getTeacherToday(teacherId: string, now: Now = clock()): Promise<Today<TeacherLecture>> {
+  const where = allOf([taughtBy(teacherId), fromToday(now.day)])
+  const { items } = await lecturePage(db, { where, order: 'ASC', page: 1 }, now)
+  return todayOrNext(items.map(toTeacherLecture), ({ state }) => state === 'CANCELLED', now)
 }
 
 export type AttendanceRow = { id: string; name: string; className: string; status: Status }
@@ -129,6 +150,12 @@ export async function getStudentLectures(
 ): Promise<PageOf<StudentLectureView> & { today: Day }> {
   const found = await studentLectures(db, studentId, { part: 'NEXT', page: pageNumber.parse(query.page) }, now)
   return { ...pageOf(found, (row) => ({ ...toSlot(row), ...toSubject(row) })), today: now.day }
+}
+
+/** For the main page: the same lectures as in getStudentLectures(), so one of today only until it ends */
+export async function getStudentToday(studentId: string, now: Now = clock()): Promise<Today<StudentLectureView>> {
+  const { items } = await studentLectures(db, studentId, { part: 'SOON', page: 1 }, now)
+  return todayOrNext(items.map((row) => ({ ...toSlot(row), ...toSubject(row) })), ({ cancelled }) => cancelled, now)
 }
 
 /** One subject in one class. The totals belong to all its lectures, also those on other pages (10.4) */

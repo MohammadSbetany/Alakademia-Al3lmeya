@@ -80,6 +80,7 @@ Details: `foundation-auth/design.md`, "Shared UI Parts".
 - `<main>` of a page has `page-md`, `page-xl`, `page-2xl` or `page-3xl` (`globals.css`); a long list of names has `list-columns`. Look at 360 px and at desktop width
 - Every `page.tsx` exports `metadata` with its own Arabic title, and a page below another has a way back "العودة إلى …"
 - An empty list is an `EmptyNote`: what is missing, why or what fills it, and a link only for who can do that step
+- A list that people compare: cards on a phone and a table from 64rem on, as in `AccountList` and `ExamList`. More than two actions for each row: `ActionMenu`
 - `ConfirmDialog` needs `confirmLabel` with the words of the action, never "تأكيد". Red only for the confirmation in a dialog
 - A form with only a Server Action is an `ActionForm`. After a refused save the focus goes to the first wrong field (`useFocusMistake`)
 - For screen readers: a save that shows no message calls `announceSaved()`, a list that changes has `FoundNews`, and two links or buttons with the same words on one page get their own `label`

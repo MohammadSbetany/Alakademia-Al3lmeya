@@ -125,7 +125,7 @@ The rule for the app, with the 50 tables of all specs (task 5):
 - SELECT on all, also `_prisma_migrations` and `backup_notes`, where it is the only right.
 - INSERT on the other 48.
 - UPDATE on 35. Not where a trigger refuses every UPDATE: the function finds these by the trigger.
-- DELETE on 6, a list in the function: `sessions`, `login_attempts`, `rate_limit_locks`, `import_previews`, `book_uploads`, `exam_intro_questions`. Parts of an upload go with their upload by the foreign key, which needs no right.
+- DELETE on 9, a list in the function: `sessions`, `login_attempts`, `rate_limit_locks`, `import_previews`, `book_uploads`, `exam_intro_questions`, and `academic_years`, `classes`, `subjects` for empty ones that were created by mistake (`academic-structure` §7.10): a trigger refuses while any row points to them. Parts of an upload go with their upload by the foreign key, which needs no right.
 
 The first version took the DELETE right only from tables with a trigger. The app could then delete rows of `users` and `reading_positions`, which no code does. So the list says what is allowed, not what is forbidden. Since the migration `accounts_never_deleted`, `users` has the triggers `refuse_delete` and `refuse_truncate` too: the owner of the tables could delete an account without history, and its sessions and reading positions went with it.
 
@@ -199,8 +199,9 @@ The site already sends the headers (FA). This spec proves them at the real addre
 
 The other lines of 8.1: the checks of §4.4; `pg_stat_ssl` for a database on another computer; `SHOW log_error_verbosity`, and `auto_explain.log_min_duration`, which must be missing or -1 (8.6); a test file in the book storage, written, read and removed; a test file in the backup storage, which may stay there; the last backup; the six ID numbers of the development seed, compared by their HMAC. Each line is "good", or what to do. One wrong line gives exit code 1.
 
-Built in task 20, now with 15 lines, `ok` or `WRONG`. What was decided or found:
+Built in task 20, now with 16 lines, `ok` or `WRONG`. What was decided or found:
 
+- (Added on 2026-12-28, after the first walk through the deployment guide:) the line "Migrations" compares the database with the folder `prisma/migrations` of the version that is installed, like the alarm of the site. Before, a new version that was started without `npm run db:deploy` got "Everything is good".
 - (Added later:) the PDF of the answers is made once with a made-up question, by the same program as in the site. On Linux at least 2 GB of memory must be free, as much as this program may use: with less, the system can stop the site or PostgreSQL. A limit of the service of the site is not seen from the terminal.
 - All 18 accounts of the development seed are searched, not only the first six.
 - The origin has a third request: another origin together with the same false `X-Forwarded-Host`. It shows whether a visitor can choose the host name.
@@ -233,6 +234,8 @@ With a pooler, `pg_stat_ssl` shows only the way from the pooler to PostgreSQL. T
 An active alarm keeps the time of its start in the memory of the server. After a restart it is what the database can prove: the 300th failure of the last hour, the first lock, three hours after the last backup or cleanup. When there was never a backup, it is the start of the server.
 
 After every check that finds a change, one line goes into the log: `Alarm started: backup`. The check runs with each question, and in production once in 5 minutes with a timer, so the log is also right without a watch service. When the alarms cannot be read, one line says so, and one when they can again.
+
+**A new admin is no alarm** (2026-12-28, when admins could create admins in the site). An alarm has no name (5.7) and must end when its reason is over; this one would last for days, set `/api/health/alarms` to 503 all that time, and so hide a missing backup from the watch service. Who created the admin is only in the audit log, which no page reads. A notice of its own would need the creator in `users`.
 
 **The page** `/admin/site-status`, "حالة الموقع": `requireAuth()`, `requireRole(['ADMIN'])`, `Navigation`, a list of six cards. Each has a name, and "سليم" or "تنبيه منذ [time]" as text and not only as a color. An active one also says what to do; on a good one this sentence would sound like a problem. The dashboard shows the text of 5.5 in its own `Suspense`, and nothing when `readAlarms()` fails. It also gets a card with an icon, like every section. (Changed later:) with `npm run dev`, a missing backup and a missing cleanup are no alarm: nobody makes a backup there, and after a night without the site the last cleanup is always too old. A red line that nobody can end teaches people to ignore it. In production both stay, also on the first day of an empty site, until the first backup.
 

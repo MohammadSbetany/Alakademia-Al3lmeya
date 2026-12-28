@@ -8,7 +8,7 @@ A responsive web app for an Islamic studies academy. The entire UI is in Arabic,
 
 Academic rules never block admin. When an action breaks a rule, e.g. a fourth subject in a semester or year 3 without the recitation, the site shows a warning, admin can confirm and continue, and the change is audited. Admin can also change any result.
 
-This does not remove the protection of the data itself: the audit log and history cannot be deleted, exact duplicates and impossible dates are refused, admin cannot deactivate their own account or the last admin, and new admin accounts are created only with the server command.
+This does not remove the protection of the data itself: the audit log and history cannot be deleted, exact duplicates and impossible dates are refused, admin cannot deactivate their own account or the last admin, and an admin account is created only by another admin, after a warning, or with the server command (owner, 2026-12-28).
 
 ## Accounts
 

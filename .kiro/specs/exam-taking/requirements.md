@@ -156,7 +156,7 @@ An exam that ends at 00:00 ends on the day before (`academic-structure` 2.5): on
 
 4.3 THE page SHALL always show the remaining time, the save state (5.3) and the button "إرسال الإجابات", also while the student scrolls, except when the window is too low for it (15.6)
 
-4.4 WHEN the student chooses "كل الأسئلة", THE page SHALL show the numbers of all questions, each with "أُجيب" or "بلا إجابة", and open the question the student chooses
+4.4 WHEN the student chooses "كل الأسئلة", THE page SHALL show the numbers of all questions, each with "تمت الإجابة" or "بلا إجابة", and open the question the student chooses
 
 4.5 THE page SHALL let the student choose exactly one option for a question and change it until the attempt ends
 
@@ -252,7 +252,7 @@ An exam that ends at 00:00 ends on the day before (`academic-structure` 2.5): on
 
 8.2 WHEN admin corrects the text or an option of a question (QE 10.4), THE page SHALL show the new text, keep the student's answer, and show at this question "صحّحت الإدارة هذا السؤال. راجع إجابتك."
 
-8.3 WHEN admin removes a question (QE 10.5), THE page SHALL take it out and show "حذفت الإدارة سؤالًا من الامتحان."; WHEN admin returns it, THE page SHALL show it in its old place with the old answer
+8.3 WHEN admin removes a question (QE 10.5), THE page SHALL take it out and show "أزالت الإدارة سؤالًا من الامتحان."; WHEN admin returns it, THE page SHALL show it in its old place with the old answer
 
 8.4 WHEN admin adds a question after the first start, THE page SHALL show it as the last question with "أضافت الإدارة سؤالًا إلى الامتحان."; an attempt that has ended SHALL get no answer to it
 
@@ -332,7 +332,7 @@ An exam that ends at 00:00 ends on the day before (`academic-structure` 2.5): on
 
 11.1 WHEN the results are visible, THE exam page SHALL show from the next request "نقاطك: [points] من [total]", exact, with at most 2 decimals and without zeros at the end
 
-11.2 THE page SHALL show below it all questions of the exam in the order of the counting attempt, each with its options, the words "إجابتك" and "الإجابة الصحيحة" beside the options they belong to, its points, and "إجابة صحيحة", "إجابة خاطئة" or "بلا إجابة"
+11.2 THE page SHALL show below it all questions of the exam in the order of the counting attempt, each with its options, the words "إجابتك" and "الإجابة الصحيحة" beside the options they belong to, its points, and "إجابة صحيحة", "إجابة خاطئة" or "بلا إجابة", and, only with an own attempt, the button to report a wrong question (`practice-exams` 5.8)
 
 11.3 WHEN the student has no attempt, THE page SHALL show "لم يُقدَّم الامتحان" and the questions with the correct answers in the order of the exam, without points of the student
 

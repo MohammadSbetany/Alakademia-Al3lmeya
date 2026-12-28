@@ -34,7 +34,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 | Repeat | إعادة | An enrollment in a subject that the student already completed before |
 | Left-out subject | مادة مؤجلة | A subject of the student's main class that the student has not taken and must take later |
 | Year result | نتيجة السنة | Admin's decision for a main membership: ناجح (moves up) or لم ينجح (stays) |
-| Placement | التسكين في صف | Adding a student with a year result to a class of a new academic year |
+| Placement | الإضافة إلى صف | Adding a student with a year result to a class of a new academic year |
 | Year 3 recitation | تسميع السنة الثالثة | Reciting 2 juz' (40 Quran pages) in one session, needed to move from year 2 to year 3. It is separate from the semester recitation (تسميع الحزب, spec 8) |
 | Warning | تنبيه | A message about a broken rule that admin can confirm to continue |
 | Automatic change | - | A change made by the system without an admin confirmation, for example the automatic move from spec 8 |
@@ -62,16 +62,16 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 | W7 | Dates change for a period with enrollments | يوجد طلاب مسجلون في هذه الفترة. عدد الطلاب: [count]. |
 | W8 | The student already takes the subject in the same semester through another offering | الطالب مسجل في هذه المادة في مقرر آخر في الفصل نفسه. |
 | W9 | The selected teacher or student is deactivated | هذا الحساب غير نشط، ولا يستطيع صاحبه الدخول إلى الموقع. |
-| W10 | The student has an open main membership in another class | الطالب مسجل في صف آخر: [class]. سيُنقل منه، وستظهر له عبارة "غادر الصف" على ذلك الصف. |
+| W10 | The student has an open main membership in another class | الطالب مسجل في صف آخر: [class]. سيُنقل منه، وستظهر له عبارة «غادر الصف» على ذلك الصف. |
 | W11 | The student goes to year 3 without a passed year 3 recitation | لم يُسجَّل اجتياز الطالب لتسميع السنة الثالثة (جزءان في جلسة واحدة). |
 | W12 | The student is transferred to a class of another academic year | الصف الجديد في عام أكاديمي آخر. |
 | W13 | A year result is recorded before semester 2 has ended | لم ينتهِ الفصل الثاني بعد. |
-| W14 | A year result is recorded for a student who left the class | غادر الطالب هذا الصف. ستصبح العبارة الظاهرة له "[label]" بدلًا من "غادر الصف". |
+| W14 | A year result is recorded for a student who left the class | غادر الطالب هذا الصف. ستصبح العبارة الظاهرة له «[label]» بدلًا من «غادر الصف». |
 | W15 | The chosen class does not follow the year result | حسب نتيجة الطالب، الصف المتوقع في [study year] في عام أكاديمي لاحق. |
 | W16 | "أُضيف بالخطأ" is chosen for a student with attendance, an exam or a grade in the class | للطالب حضور أو امتحانات أو علامات في هذا الصف، ولن يراها بعد هذا التغيير. |
 | W17 | A year result changes while the student has a later main membership | للطالب صف أحدث: [class]. لن يتغير تسجيله فيه. |
 | W18 | Admin chooses another counted study year than the one from 10.2 to 10.4 | تُحتسب هذه المادة عادةً في [study year]. |
-| W55 | The student would be in two main classes on the same days (7.18) | الطالب مسجَّل في صف «[class]» أيضًا من [from] إلى [to]، وسيظهر في كشف حضور الصفين في هذه الأيام. |
+| W55 | The student would be in two main classes on the same days (7.18) | الطالب مسجل في صف «[class]» أيضًا من [from] إلى [to]، وسيظهر في كشف حضور الصفين في هذه الأيام. |
 
 1.3 WHEN admin chooses "متابعة", THE system SHALL save the change
 
@@ -92,6 +92,16 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 1.11 WHEN an automatic change meets any situation of 1.2 except W13, THE system SHALL NOT make the change. W24 does not stop it either (spec 5, 1.7)
 
 1.12 THE system SHALL accept a confirmation of a warning only from an admin
+
+1.13 THE system SHALL show admin a list of the times that an admin continued after a warning, the newest first, 25 on a page, and nothing can be changed there
+
+1.14 Each time SHALL have the date and time, the name of the admin, the action, the texts of the warnings as the dialog showed them, and a link to what was changed when a page for it exists
+
+1.15 WHEN one confirmation was about several students, THE system SHALL show it once for each action and offering, with the number of students and without their names
+
+1.16 Admin SHALL be able to filter the list by days, both included, and by the kind of warning
+
+1.17 THE system SHALL show nothing else of the audit log there: no entry without a warning, no automatic change, no other field of an entry (such as a reason, an old or new value or the IP address), no phone number and no ID number. Teachers and students cannot open it
 
 ### Requirement 2: Academic Years and Semesters
 
@@ -145,7 +155,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 3.6 WHEN admin makes a stopped subject available again ("إعادة المادة إلى القائمة"), THE system SHALL show it again in the list used to pick class subjects
 
-3.7 THE system SHALL NOT provide a way to delete a subject
+3.7 THE system SHALL NOT provide a way to delete a subject, except an empty one (Requirement 22)
 
 ### Requirement 4: Classes
 
@@ -175,7 +185,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 4.11 WHEN the academic year of a class changes and one of its offerings also serves another class, or has active or completed enrollments through another class, THE system SHALL reject the request with error message "بعض مقررات الصف مشتركة مع صف آخر. أزل المواد المشتركة أولًا"
 
-4.12 THE system SHALL NOT provide a way to delete a class
+4.12 THE system SHALL NOT provide a way to delete a class, except an empty one (Requirement 22)
 
 ### Requirement 5: Class Subjects and Offerings
 
@@ -193,9 +203,9 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 5.5 WHEN admin adds a subject that the class already has in the other semester, THE system SHALL show warning W3
 
-5.6 WHEN admin adds a subject to a class, THE system SHALL let admin choose between a new offering and an existing offering of the same subject in the same semester and academic year
+5.6 WHEN admin adds a subject to a class, THE system SHALL let admin choose between a new offering and an existing offering of the same subject in the same semester and academic year, with the new offering first and selected until admin chooses another one, also after a change of the subject, the semester or the academic year
 
-5.7 WHEN an offering of the subject already exists in that semester, THE system SHALL show it with its classes and teachers before admin creates a new one
+5.7 WHEN an offering of the subject already exists in that semester, THE system SHALL show it with its classes and teachers before admin creates a new one, with a note that an existing offering is only for classes that study together, because they share the teacher, the lectures and the exams
 
 5.8 THE system SHALL allow one offering to serve several classes, including classes of different study years
 
@@ -209,7 +219,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 5.13 WHEN admin adds a class subject to a semester that has ended, or removes one that has enrollments from it, THE system SHALL show warning W4
 
-5.14 WHEN a class subject is removed, THE system SHALL end the active enrollments made through that class with the reason "أزيلت المادة من الصف", keep completed enrollments as completed, and keep all records
+5.14 WHEN a class subject is removed, THE system SHALL end the active enrollments made through that class with the reason "أُزيلت المادة من الصف", keep completed enrollments as completed, and keep all records
 
 5.15 WHEN admin removes a class subject from a class that shares its offering, THE system SHALL NOT change the enrollments made through the other classes
 
@@ -489,7 +499,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 #### Acceptance Criteria
 
-15.1 THE system SHALL show admin a list "طلاب بانتظار صف جديد" of students whose latest main membership has a year result, except students with the result ناجح in study year 4
+15.1 THE system SHALL show admin a list "قائمة الانتظار" of students whose latest main membership has a year result, except students with the result ناجح in study year 4
 
 15.2 THE system SHALL show for each student on the list the old class, the result, the left-out subjects and every reason for waiting that applies:
 
@@ -615,6 +625,8 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 18.11 WHEN admin opens a class, offering or student record that does not exist, THE system SHALL show the message "الصفحة غير موجودة"
 
+18.12 THE class page SHALL show the actions of each student's membership (transfer, year result, undo, leaving, removal, "أُضيف بالخطأ") in one menu "إجراءات" on every width, usable with the keyboard and a screen reader. Leaving, removal and "أُضيف بالخطأ" SHALL stand apart in the color of danger, and every action SHALL ask as in 11.12. The academic record of one student SHALL keep its buttons
+
 ### Requirement 19: Teacher and Student Pages
 
 **User Story:** As a teacher or student, I need to see only what belongs to me so that I find my work quickly and other people's data stays private.
@@ -691,9 +703,9 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 | Area | Actions |
 |------|---------|
-| Academic years | `academic_year_created`, `academic_year_updated` |
-| Subjects | `subject_created`, `subject_updated` |
-| Classes | `class_created`, `class_updated`, `class_subject_added`, `class_subject_removed` |
+| Academic years | `academic_year_created`, `academic_year_updated`, `academic_year_deleted` |
+| Subjects | `subject_created`, `subject_updated`, `subject_deleted` |
+| Classes | `class_created`, `class_updated`, `class_deleted`, `class_subject_added`, `class_subject_removed` |
 | Teachers | `teacher_assigned`, `teacher_unassigned` |
 | Class memberships | `class_student_added`, `class_student_left`, `class_student_removed`, `class_student_added_by_mistake`, `class_student_restored`, `class_student_transferred` |
 | Enrollments | `enrollment_created`, `enrollment_ended`, `enrollment_restored`, `enrollment_study_year_changed` |
@@ -706,7 +718,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 21.4 WHEN the audit entry cannot be saved, THE system SHALL save no part of the change
 
-21.5 THE system SHALL NOT write phone numbers or any part of ID numbers in these entries. In every text that a person writes, such as a reason or the name of a class or subject, every number of 7 or more digits, every phone number written with spaces or dashes, and every number of 9 or more digits written in groups of 3 or more digits (an ID number such as 123 456 789), SHALL be hidden in the audit entry
+21.5 THE system SHALL NOT write phone numbers or any part of ID numbers in these entries. In every text that a person writes, such as a reason or the name of a class or subject, every number of 7 or more digits, every phone number written with spaces or dashes, and every number of 9 or more digits written in groups of 3 or more digits (an ID number such as 123 456 789), every phone number with + or 00 and the country code, also with dots, slashes or brackets, and every passport number (6 to 20 Latin letters and digits, with 5 or more digits, also when its letters stand apart, such as AB 123456) SHALL be hidden in the audit entry
 
 21.6 WHEN a change is automatic, THE system SHALL mark its audit entry as automatic
 
@@ -743,3 +755,33 @@ This text is for the design. It adds no work to this spec.
 6. Spec 8 also sets the result of subject-only memberships (8.11) from the released grades.
 7. After a transfer, the grades of the same subject move with the student to the linked enrollment of 13.4, and admin can correct them.
 8. The overall grade counts only years studied in the site (7.5).
+
+### Requirement 22: Deleting What Was Created by Mistake
+
+**User Story:** As admin, I want to delete a class, a subject or an academic year that I created by mistake, so that the lists show only what is real.
+
+History is never deleted. So only something that is completely empty can be deleted: nothing in the database belongs to it.
+
+#### Acceptance Criteria
+
+22.1 WHEN a class is empty, THE system SHALL let admin delete it. A class is empty when it has no subject and no student, also none that was removed, ended or marked as a mistake, no semester recitation, and is the next class of no other class
+
+22.2 WHEN a subject is empty, THE system SHALL let admin delete it, also when it is stopped. A subject is empty when it has no offering, no edition or upload of a book, no question, no import or preview of an import, and no practice exam
+
+22.3 WHEN an academic year is empty, THE system SHALL let admin delete it. A year is empty when it has no class, no offering, no semester recitation, and no edition of a book starts with it
+
+22.4 THE system SHALL show the button for deleting only while the thing is empty
+
+22.5 WHEN admin presses this button, THE system SHALL ask in a dialog that names the thing, and SHALL say that this cannot be undone
+
+22.6 THE system SHALL check again in the transaction of the deletion that the thing is empty. WHEN something was added to it in the meantime, also by a request at the same moment, THE system SHALL delete nothing and refuse with the message of 20.10
+
+22.7 WHEN the name, dates or another shown value changed since the page was opened, THE system SHALL delete nothing (20.13)
+
+22.8 THE database SHALL refuse to delete a class, subject or academic year while any row of any table points to it, whoever asks. It SHALL still refuse to empty these tables, and to delete from every other table with history
+
+22.9 THE audit entry of the deletion SHALL have the name, and for a class also its study year and the name of its academic year, because nothing else tells later what it was
+
+22.10 WHEN a class or an academic year was deleted, THE system SHALL show the list that it was in
+
+A class that ever got a subject is not empty: its offering has a midterm and a final from the beginning, and both stay. Admin can rename such a class, or use it for the right year (4.7).

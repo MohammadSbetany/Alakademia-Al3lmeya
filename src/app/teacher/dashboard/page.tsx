@@ -1,8 +1,14 @@
 import type { Metadata } from 'next'
 import { DashboardLinks } from '@/components/layout/DashboardLinks'
+import { DashboardSection } from '@/components/layout/DashboardSection'
 import { Navigation } from '@/components/layout/Navigation'
+import { TaskList, type Task } from '@/components/layout/TaskList'
+import { TeacherLectureCard } from '@/components/lectures/TeacherLectureCard'
+import { TodayLectures } from '@/components/lectures/TodayLectures'
 import { requireAuth, requireRole } from '@/lib/auth'
-import { messages } from '@/lib/i18n'
+import { getTeacherWork, type TeacherWork } from '@/lib/exams'
+import { fillText, formatDateTime, messages } from '@/lib/i18n'
+import { getTeacherToday } from '@/lib/lectures'
 
 export const metadata: Metadata = { title: messages.navigation.dashboard }
 
@@ -14,18 +20,49 @@ const SECTIONS = [
   { href: '/books', label: messages.books.myBooks, icon: 'books' as const },
 ]
 
+const texts = messages.dashboard
+
+function toTask(work: TeacherWork): Task {
+  const { offeringId, subject, classes } = work
+  const place = classes.join(messages.ui.listSeparator)
+  if (work.kind === 'ACTIVITIES') {
+    return {
+      id: offeringId,
+      href: `/teacher/offerings/${offeringId}/activities`,
+      title: fillText(messages.examLink.name, { exam: messages.grades.activitiesTitle, subject }),
+      lines: [place, fillText(texts.withoutActivities, { count: work.students })],
+    }
+  }
+  return {
+    id: work.examId,
+    href: `/teacher/exams/${work.examId}`,
+    title: fillText(messages.examLink.name, { exam: work.name ?? messages.exams.type[work.type], subject }),
+    lines: [place, fillText(texts.draft, { date: formatDateTime(work.startsAt) })],
+  }
+}
+
 export default async function TeacherDashboardPage() {
   const { user } = await requireAuth()
   requireRole(user, ['TEACHER'])
 
+  const [lectures, work] = await Promise.all([getTeacherToday(user.id), getTeacherWork(user.id)])
+
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
+      <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">
         <h1 className="text-2xl font-bold">
           {messages.dashboard.welcome} {user.fullName}
         </h1>
-        <DashboardLinks sections={SECTIONS} />
+        <TodayLectures {...lectures} card={(lecture) => <TeacherLectureCard lecture={lecture} today />} />
+        {work.length > 0 && (
+          <DashboardSection title={texts.waiting}>
+            <TaskList tasks={work.map(toTask)} />
+          </DashboardSection>
+        )}
+        <DashboardSection title={texts.all}>
+          <DashboardLinks sections={SECTIONS} />
+        </DashboardSection>
       </main>
     </>
   )

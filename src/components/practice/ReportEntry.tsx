@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
+import { TextLink } from '@/components/ui/TextLink'
 import type { ReportEntry as Entry, ReportView, SeenQuestion } from '@/lib/db/queries/question-reports'
 import { fillText, formatDate, messages } from '@/lib/i18n'
 
@@ -69,12 +70,12 @@ export function ReportEntry({ entry, closed }: { entry: Entry; closed: boolean }
                 {messages.exams.action.undo}
               </Button>
             </div>
-            <Reports reports={group.reports} />
+            <Reports reports={group.reports} question={entry.text} />
           </section>
         ))
       ) : (
         <div className="border-t border-line pt-3">
-          <Reports reports={reports} />
+          <Reports reports={reports} question={entry.text} />
         </div>
       )}
       {closed && <ErrorMessage>{review.error?.text}</ErrorMessage>}
@@ -117,7 +118,7 @@ function groups(reports: ReportView[]) {
   return [...found.values()].sort((a, b) => b.closedAt.getTime() - a.closedAt.getTime())
 }
 
-function Reports({ reports }: { reports: ReportView[] }) {
+function Reports({ reports, question }: { reports: ReportView[]; question: string }) {
   return (
     <ul className="flex flex-col gap-3">
       {reports.map((report) => (
@@ -129,9 +130,16 @@ function Reports({ reports }: { reports: ReportView[] }) {
           </p>
           {/* 6.8: plain text */}
           <p dir="auto" className="whitespace-pre-wrap wrap-anywhere">{report.text}</p>
+          {report.examId && (
+            <div className="flex flex-wrap items-center gap-x-1">
+              <p>{n.fromExam}</p>
+              <TextLink href={`/admin/exams/${report.examId}`} label={`${n.toExam}: ${[report.student, question.slice(0, 80)].join(messages.ui.listSeparator)}`}>{n.toExam}</TextLink>
+            </div>
+          )}
           {report.seen && (
             <>
-              <p className="font-bold">{t.edited}</p>
+              {/* An exam can have had another version from the start */}
+              <p className="font-bold">{report.examId ? n.otherInExam : t.edited}</p>
               <details>
                 <summary className="min-h-11 cursor-pointer content-center rounded-lg font-bold">{n.reportedText}</summary>
                 <QuestionCard question={{ ...card(report.seen), hidden: false }} />

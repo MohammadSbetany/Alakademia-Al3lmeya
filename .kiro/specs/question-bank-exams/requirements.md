@@ -56,7 +56,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 | Code | Situation | Text |
 |------|-----------|------|
 | W27 | The start or end of an exam is outside the dates of its semester | موعد الامتحان خارج تواريخ الفصل الدراسي: [date]. |
-| W28 | The content changes after the first start | بدأ طلاب هذا الامتحان، وسيشملهم هذا التغيير. من سلّم إجاباته لن يستطيع الإجابة مرة أخرى. |
+| W28 | The content changes after the first start | بدأ طلاب هذا الامتحان، وسيشملهم هذا التغيير. من أرسل إجاباته لن يستطيع الإجابة مرة أخرى. |
 | W29 | The dates or duration of an exam or a makeup exam change after a student started it | بدأ طلاب هذا الامتحان، وقد يتغير الوقت المتاح لهم. |
 | W30 | A makeup exam is given, or a date changes, after the results were released | ظهرت نتائج هذا الامتحان وإجاباته للطلاب، ولن تُخفى مرة أخرى. قد يعرف الطالب الإجابات. |
 | W31 | An exam is cancelled after the first start | بدأ طلاب هذا الامتحان. بعد إلغائه لن يُحتسب ولن تظهر نتيجته لهم. |
@@ -426,7 +426,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 12.3 WHEN admin gives a makeup exam or changes a date after the release, THE system SHALL show warning W30 and keep the results and correct answers visible to the other students; the student with the makeup exam SHALL see them, and get the new result, only after the own makeup exam has ended or was withdrawn; a later end of the exam SHALL NOT let any student start it after the release, only a makeup exam does
 
-12.4 UNTIL an exam is released, THE exam page SHALL show admin and the teachers of the offering "تظهر النتائج للطلاب بتاريخ [date] في [time]", or "النتائج متوقفة حتى يُبت في طلبات التعويض. عددها: [count]" while a request is undecided
+12.4 UNTIL an exam is released, THE exam page SHALL show admin and the teachers of the offering "تظهر النتائج للطلاب بتاريخ [date] في [time]", or "النتائج متوقفة حتى يُبت في طلبات الامتحانات التعويضية. عددها: [count]" while a request is undecided
 
 12.5 THE system SHALL NOT send a student any question of an exam before the student starts it (the questions of Requirement 16 are not questions of the exam), or, before the exam is released and visible to this student (12.3), the correct answers, the difficulty or whether an answer is right; this SHALL apply to pages, actions, routes, error messages, file names and addresses
 
@@ -457,6 +457,8 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 13.7 WHEN admin opens a bank, question or exam that does not exist, THE system SHALL show the message of AS 18.11
 
 13.8 THE system SHALL apply AS 18.9 to all pages of this spec, and show difficulty, state and correct answer as text, not only as a color
+
+13.9 WHERE the window is at least 64rem wide, THE pages of 13.1 and 13.3 SHALL show the exams as a table with the columns subject, class, type, start, end, state and what is missing, where the type is the link to the exam; on a smaller window they SHALL show the cards of 13.4. The exams, their order, the filters and the pages SHALL be the same in both, and a teacher SHALL see only the exams of 13.3
 
 ### Requirement 14: Permissions
 

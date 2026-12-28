@@ -1,9 +1,10 @@
 import { expect, webkit, type Page, type TestInfo } from '@playwright/test'
+import { fillText } from '../../src/lib/i18n/warnings'
 import { ADMIN, logIn, messages, STUDENT, submitLogin, WRONG_ID } from './accounts'
 import {
   currentYear, db, insertAccount, insertClass, insertCourse, insertListStudents, insertMember, insertStructureClass, newPerson, projectNumber,
 } from './db'
-import { expectNoSidewaysScroll, pressTab, ready } from './lecture-checks'
+import { expectNoSidewaysScroll, pressTab, ready, streamed } from './lecture-checks'
 import { destination, PAGES, pathOf, USERS, type Ids, type Who } from './pages'
 import { test } from './test'
 
@@ -135,6 +136,8 @@ function focusedControl(page: Page) {
  * with an outline that can be seen. Controls side by side go from right to left.
  */
 async function expectKeyboardWorks(page: Page) {
+  // A part that comes later would add controls that have no number
+  await streamed(page)
   const count = await page.evaluate(() => {
     ;(document.activeElement as HTMLElement | null)?.blur()
     const controls = [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary')].filter(
@@ -177,6 +180,7 @@ async function expectKeyboardWorks(page: Page) {
 }
 
 async function expectAccessible(page: Page) {
+  await streamed(page)
   await page.evaluate(() => document.fonts.ready)
   expect(await lowContrast(page), 'contrast').toEqual([])
   expect(await smallTargets(page), 'touch targets').toEqual([])
@@ -200,6 +204,33 @@ test('the checks find a fault when there is one', async ({ page }) => {
   await expect(expectKeyboardWorks(page)).rejects.toThrow('no visible focus')
 })
 
+test('the walk with Tab waits for the parts of the page that come later', async ({ page }) => {
+  await page.goto('/login')
+  await ready(page.getByRole('button', { name: messages.login.submit }))
+  // What React does with a part in <Suspense>: a comment, and later the part behind it
+  await page.evaluate(() => {
+    const mark = document.createComment('$?')
+    document.querySelector('main')!.prepend(mark)
+    setTimeout(() => { mark.data = '$~' }, 300)
+    setTimeout(() => {
+      const late = Object.assign(document.createElement('a'), { href: '/late', textContent: 'late', id: 'late' })
+      Object.assign(late.style, { display: 'block', height: '44px' })
+      mark.after(late)
+      mark.data = '$'
+    }, 600)
+  })
+  await expectKeyboardWorks(page)
+  expect(await page.locator('#late').getAttribute('data-tab')).not.toBeNull()
+})
+
+test('the marks of React for a part that comes later are those that the walk waits for', async ({ page }) => {
+  await logIn(page, ADMIN)
+  const html = await (await page.request.get(ADMIN.home)).text()
+  // The part itself comes at the end of the same answer, so its mark is still there. A new React could have other marks
+  expect(html).toContain('<!--$?-->')
+  expect(html).toContain('"$~"')
+})
+
 // The rows of the table, so a new page is checked too
 for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
   test(`contrast, size, names and keyboard on the pages of ${who}`, async ({ page }) => {
@@ -219,6 +250,8 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
         await expect(page).toHaveURL(pathOf(row, ids))
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
         await expect(page.getByText(messages.examTakingNew.loading)).toHaveCount(0)
+        // What waits for admin comes a moment after the page, and must be checked too
+        await expect(page.getByRole('status').getByText(messages.ui.pending)).toHaveCount(0)
         await expectAccessible(page)
         expect(errors, 'errors of the scripts').toEqual([])
       })
@@ -298,6 +331,35 @@ test('the errors of the account form, the list with its pages, and the dialog', 
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   await expect(open).toBeFocused()
+})
+
+test('the preview of many accounts, with right and wrong lines', async ({ page }) => {
+  const texts = messages.accounts.many
+  await logIn(page, ADMIN)
+  await page.goto('/admin/accounts/create-many')
+  const long = 'عبد الرحمن بن محمد بن عبد العزيز التميمي الخليلي '
+  const check = page.getByRole('button', { name: texts.check, exact: true })
+  await check.click()
+  await expect(page.getByText(texts.empty)).toBeVisible()
+  await expectAccessible(page)
+  await page.getByLabel(texts.lines).fill([
+    `${long}\t0599123456\t777000001`, `${long}\t+970 599-123 456\t777000002`, `${long}\t059912345\t7770`,
+    `أ\t0599123457\t777000003`, `ب\t0599123457\t777000003`, 'x'.repeat(200),
+    `${long}\t+96279912345\t77700004`, `${long}\t599123456\tKB7654321`,
+  ].join('\n'))
+  await page.getByLabel(messages.accounts.role).selectOption('STUDENT')
+  await check.click()
+  await expect(page.getByRole('heading', { name: texts.wrongLines })).toBeVisible()
+  await expect(page.getByRole('heading', { name: texts.reviewLines })).toBeVisible()
+  await expect(page.getByRole('heading', { name: texts.rightLines })).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  await expectAccessible(page)
+  // The dialog: nothing is saved, because nobody confirms it
+  await page.getByRole('button', { name: fillText(texts.submit, { count: 3 }), exact: true }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  expect(await lowContrast(page)).toEqual([])
+  expect(await smallTargets(page)).toEqual([])
 })
 
 // The states of the lecture pages that opening a page does not show, with long names (spec 5, task 38)
@@ -402,13 +464,19 @@ test('a class with long names and a long list, and its dialogs', async ({ page }
 
   await logIn(page, ADMIN)
   await page.goto(`/admin/classes/${klass.id}`)
-  const left = page.getByRole('button', { name: `${messages.academics.action.left}: ${name('00')} (${klass.name})` })
-  await ready(left)
+  const actions = page.getByRole('button', { name: `${messages.academics.action.menu}: ${name('00')} (${klass.name})` })
+  await ready(actions)
   await expectNoSidewaysScroll(page)
   await expectAccessible(page)
-  await left.click()
+  await actions.click()
+  const menu = page.getByRole('menu')
+  await expect(menu).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  expect(await lowContrast(page)).toEqual([])
+  expect(await smallTargets(page)).toEqual([])
+  await menu.getByRole('menuitem', { name: messages.academics.action.left, exact: true }).click()
   await inDialog()
-  await closeWithKeyboard(left)
+  await closeWithKeyboard(actions)
 
   const remove = page.getByRole('button', { name: `${messages.academics.pages.removeSubject}: ${klass.offerings[0].name}` })
   await remove.click()

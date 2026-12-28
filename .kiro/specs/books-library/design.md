@@ -463,6 +463,7 @@ A page number is bound to a file ID, never to an edition. Two files cannot mix.
 - One canvas. A page change destroys the document of the last page. Bytes are kept for at most 3 pages: the shown one and 2 ahead (10.4). The pages ahead load one after another once the shown page is ready. A jump cancels them.
 - The canvas is as wide as the screen in real pixels. After zooming, the page is drawn again at the new size, up to 16 million pixels, the limit of iPhones. That is an A4 page with 400 dpi, so a normal scan keeps its full quality (9.10).
 - Zoom and moving are our own code with pointer events, 1 to 4 times. The page has `touch-action: none` when zoomed, and `pan-y` when not: a page is often higher than the screen, and a finger on it must still scroll. The two page buttons stay at the bottom of the screen, on phones and on computers: a page is higher than both. Not zoomed: a horizontal movement of at least 50 px, wider than high, turns the page. From left to right opens the next page.
+- "صفحة كاملة" (9.16): `whole-page.ts` keeps the choice in `localStorage` as one mark, `reader-whole-page`. Nothing about the book or the person is in it, so 7.10 holds. `room()` gives the drawing the height of the window without the page buttons, or null. The frame then has the width that belongs to this height, in the middle of its place, and the zoom works inside it. A press starts at zoom 1. The top of the page goes to the top of the window at the press, with each new page and with another height of the window, not after a zoom.
 - `isImageDecoderSupported` stays at the default and is one constant. The value `false` halves the memory (409 / 697 MB) but needs 269 instead of 37 ms per page in Chromium. Change it if the iPhone test of 500 pages fails.
 - One page at a time. "الصفحة التالية" is on the left and is disabled on the last page; "الصفحة السابقة" is on the right and is disabled on the first. The left arrow key opens the next page, the right one the previous. No other key alone does something: the keys `+` and `-` for the zoom are gone (WCAG 2.1.4), the zoom has its buttons. While a page loads, "جارٍ تحميل الصفحة…" stands in its place and the controls stay usable.
 - Controls: buttons of 44 px, `aria-label` in Arabic, page text in `aria-live="polite"`. `parseDigits` accepts 0123 and ٠١٢٣. The page itself has `role="img"` and the text "صفحة [n] من [count]". A scan has no text for a screen reader.
@@ -565,7 +566,7 @@ A downloaded original is the file that admin uploaded, with everything inside it
 | `books.password` | الملف محمي بكلمة مرور. أزل الحماية ثم ارفعه مرة أخرى | 3.5 |
 | `books.yearTaken` | توجد طبعة تبدأ من هذا العام. استبدل ملفها بدلًا من ذلك | 4.6 |
 | `books.sameFile` | هذا هو الملف الحالي نفسه | 4.9 |
-| `books.saveFailed` | تعذّر حفظ الملف. لم يتغيّر الكتاب الحالي. حاول مرة أخرى | 12.5 |
+| `books.saveFailed` | تعذّر حفظ الملف. لم يتغير الكتاب الحالي. حاول مرة أخرى | 12.5 |
 | `books.openFailed` | تعذّر فتح الكتاب الآن. حاول مرة أخرى لاحقًا | 12.6 |
 | `books.hidden` | هذا الكتاب غير متاح حاليًا | 4.13 |
 | `books.pageInvalid` | أدخل رقمًا بين 1 و[count] | 9.9 |
@@ -650,7 +651,7 @@ No criterion is wrong or impossible, so no change is proposed. How this design r
 | 6 | 6.1 §5.1 · 6.2 §5.1 · 6.3 §5.1 · 6.4 §5.1 · 6.5 §5.1 · 6.6 §5.2 · 6.7 §5.2 |
 | 7 | 7.1 §5 · 7.2 §5.2, §16 · 7.3 §5.1 · 7.4 §5.2 · 7.5 §5.1, §5.2 · 7.6 §5.2 · 7.7 §5.1 · 7.8 §8.4 · 7.9 §8.1, §9 · 7.10 §8.1, §8.2 · 7.11 D2, §10 |
 | 8 | 8.1 §11 · 8.2 §11 · 8.3 §11 · 8.4 §11 · 8.5 §11 · 8.6 §5.1, §11 · 8.7 §11 · 8.8 §11 |
-| 9 | 9.1 §8.2 · 9.2 §8.2 · 9.3 §8.2 · 9.4 §8.2 · 9.5 §8.2 · 9.6 §8.2 · 9.7 §8.2 · 9.8 §8.2 · 9.9 §8.2, §11 · 9.10 §8.2 · 9.11 §8.2 · 9.12 §8.3 · 9.13 §8.1 · 9.14 §8.3 · 9.15 §8.2, §15 |
+| 9 | 9.1 §8.2 · 9.2 §8.2 · 9.3 §8.2 · 9.4 §8.2 · 9.5 §8.2 · 9.6 §8.2 · 9.7 §8.2 · 9.8 §8.2 · 9.9 §8.2, §11 · 9.10 §8.2 · 9.11 §8.2 · 9.12 §8.3 · 9.13 §8.1 · 9.14 §8.3 · 9.15 §8.2, §15 · 9.16 §8.2 |
 | 10 | 10.1 D1 · 10.2 §2 · 10.3 §2 · 10.4 §8.2 · 10.5 §8.2 · 10.6 §8.1 · 10.7 §2, §8.2, §15 · 10.8 §8.1 (no address expires) · 10.9 §8.1 · 10.10 §8.1, D5 |
 | 11 | 11.1 §9 · 11.2 §9 · 11.3 §9 · 11.4 §9, §15 · 11.5 §9 · 11.6 §9, D5 |
 | 12 | 12.1 §6, §13 · 12.2 §6 · 12.3 §6.2 · 12.4 §6, §14 · 12.5 §7.2, §7.3 · 12.6 §8.1, §9 · 12.7 §11 · 12.8 §6.2 · 12.9 §13 · 12.10 §14 |

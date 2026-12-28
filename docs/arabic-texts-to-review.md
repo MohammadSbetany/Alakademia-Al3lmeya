@@ -28,12 +28,37 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | عرض | Button that applies a filter |  |
 | إنشاء صف | Button and title: create a class |  |
 | تعديل الصف | Title of the page that changes a class |  |
+| حذف الصف | Button and dialog: delete an empty class. Only shown while it is empty |  |
+| حذف الصف «{name}» | Title of this dialog |  |
+| هذا الصف فارغ: لم يدخله أي طالب، ولم تُضف إليه أي مادة. لا يمكن التراجع عن الحذف. | In this dialog |  |
+| حذف المادة | Button and dialog: delete an empty subject |  |
+| حذف المادة «{name}» | Title of this dialog |  |
+| هذه المادة فارغة: لم تُضف إلى أي صف، وليس لها كتاب ولا أسئلة. لا يمكن التراجع عن الحذف. | In this dialog |  |
+| حذف العام الأكاديمي | Button and dialog: delete an empty academic year |  |
+| حذف العام «{name}» | Title of this dialog. {name} is for example 2026-2027 |  |
+| هذا العام فارغ: ليس فيه أي صف. لا يمكن التراجع عن الحذف. | In this dialog |  |
 | اسم الصف | Label of the class name (teacher pages too) |  |
 | العودة إلى الصفوف | Link back to the list of classes |  |
 | صفوف هذا العام | Heading of the classes of an academic year |  |
 | غير محدد | Next class of a class is not chosen |  |
 | لا توجد صفوف | Shown when there is no class |  |
 | العودة إلى الصف | Link back to the class page |  |
+
+### Accounts: a phone or ID number of another form
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة | Below the phone number, in the forms of accounts and at the login (everybody) |  |
+| رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط | Below the ID number, in the forms of accounts and at the login (everybody) |  |
+| رقم الهوية يتكون عادةً من 9 أرقام. راجعه، وإذا كان صحيحًا فاضغط «تسجيل الدخول» مرة أخرى | At the login (everybody): the ID number has only digits, but not 9. Shown once, before it is sent |  |
+| الرقم فيه حروف | Button below the ID number on a phone (everybody): opens the keyboard with letters |  |
+| الرقم أرقام فقط | The same button after that: opens the number keyboard again |  |
+| رقم الهاتف لا يبدأ بـ 05، فهو من دولة أخرى. سيكتبه صاحب الحساب عند كل دخول مع + ورمز الدولة. | Warning before an account is saved |  |
+| رقم الهوية ليس 9 أرقام. تابع فقط إذا كان رقم جواز سفر أو هوية من دولة أخرى، وراجعه جيدًا: سيكتبه صاحب الحساب عند كل دخول. | Warning before an account is saved |  |
+| سيُحفظ رقم الهاتف هكذا: | In this warning, before the phone number |  |
+| سيكون حساب «{name}» حساب مدير. يستطيع صاحبه أن يرى كل شيء في الموقع ويغيّره، ومنه الحسابات والعلامات. لا يمكن حذف الحساب أو تغيير دوره لاحقًا، بل إلغاء تفعيله فقط. | Warning before an account with the role «مدير» is saved |  |
+| إنشاء حساب مدير | The button of this warning |  |
+| اختر الدور من القائمة | Below the role, when none is chosen (before: «اختر الدور: معلم أو طالب») |  |
 
 ### Subjects and teachers of a class
 
@@ -47,6 +72,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | المقرر والصف | Label of the list that pairs an offering with a class |  |
 | مقرر جديد | Choice: make a new offering |  |
 | مقرر موجود | Choice: use an existing offering |  |
+| لهذه المادة مقرر آخر في الفصل نفسه. اختر «مقرر موجود» فقط إذا كان الصفان سيدرسان معًا، لأن المعلم والمحاضرات والامتحانات ستكون مشتركة. | Note under this choice, when another class already has the subject in the semester |  |
 | الصفوف: {names} | Line that lists the classes of an offering |  |
 | لا يدرسه أي صف | Offering that no class takes |  |
 | المعلمون: {names} | Line that lists the teachers of an offering |  |
@@ -88,12 +114,12 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لا توجد مواد | Empty list of subjects (also question banks and practice) |  |
 | لا توجد نتائج | Empty search result (also teacher pages) |  |
 | تم الحفظ | Message after saving (other pages use it too) |  |
-| تسكين في صف | Button and title: place a student in a class |  |
-| تسكين المختارين | Button: place the chosen students |  |
-| تم تسكين الطالب | Message after one student is placed |  |
-| تم تسكين الطلاب. عددهم: {count} | Message after several students are placed |  |
+| إضافة إلى صف | Button and title: place a student in a class |  |
+| إضافة المختارين إلى صف | Button: place the chosen students |  |
+| تمت إضافة الطالب إلى الصف | Message after one student is placed |  |
+| تمت إضافة الطلاب إلى الصف. عددهم: {count} | Message after several students are placed |  |
 | لا يوجد طلاب بانتظار صف جديد | Waiting list is empty |  |
-| طلاب ينتظرون: {count} | Dashboard: students who wait for a new class |  |
+| طلاب ينتظرون صفًا جديدًا: {count} | Dashboard: students who wait for a new class |  |
 | الطالب ليس بانتظار صف جديد | The student does not wait for a class |  |
 | العودة إلى قائمة الانتظار | Link back to the waiting list |  |
 | الصف السابق | Label of the earlier class in the waiting list |  |
@@ -106,11 +132,13 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | مواد جديدة | Heading of new subjects in the plan |  |
 | لا شيء | Empty part of the plan |  |
 | ابحث بالاسم أو رقم الهاتف | Search field of the accounts page |  |
+| الإجراءات | Head of the last column in the table of the accounts, on a computer |  |
 
 ### Moving a student
 
 | Text | Where it appears | Correction |
 |---|---|---|
+| إجراءات | Button beside each student of a class, opens the list of actions (transfer, leaving, …) |  |
 | نقل إلى صف آخر | Button and title: move to another class |  |
 | تاريخ النقل | Label: date of the move |  |
 | عرض ما سيتغير | Button that shows what will change |  |
@@ -131,7 +159,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | من {from} إلى {to} | From one date to another |  |
 | منذ {from} | Since a date |  |
 | {what} بتاريخ {date} | How and when something ended (teacher and student pages too) |  |
-| سجّلها: {name} | Who recorded it |  |
+| سُجّل بواسطة: {name} | Who recorded it |  |
 | تغيير تلقائي | Change that the site made by itself |  |
 | السبب: {reason} | Reason of a change |  |
 | درسها من قبل مع: {names} | Classes the student took the subject with before (students see it too) |  |
@@ -181,13 +209,13 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تسجيل التسميع | Button: record the recitation (teachers too) |  |
 | لم يُسجَّل تسميع السنة الثالثة | No year 3 recitation recorded |  |
 | تعديل | Button: change an entry |  |
-| إلغاء الإدخال | Button: cancel an entry |  |
-| سيُلغى هذا الإدخال لأنه سُجّل بالخطأ. | Confirm text before cancelling an entry |  |
-| المعتمدة | Mark of the entry that counts |  |
+| إلغاء التسميع | Button: cancel an entry |  |
+| سيُلغى هذا التسميع لأنه سُجّل بالخطأ. | Confirm text before cancelling an entry |  |
+| المعتمد | Mark of the entry that counts |  |
 | ملغى | Mark of a cancelled entry |  |
-| سجّلها: {name} بتاريخ {date} | Who entered it and when |  |
-| كانت: {result} بتاريخ {date}. عدّلها: {name} بتاريخ {on} | Old value and who changed it |  |
-| ألغاها: {name} بتاريخ {on} | Who cancelled it |  |
+| سُجّل بواسطة: {name} بتاريخ {date} | Who entered it and when |  |
+| كان: {result} بتاريخ {date}. عُدّل بواسطة: {name} بتاريخ {on} | Old value and who changed it |  |
+| أُلغي بواسطة: {name} بتاريخ {on} | Who cancelled it |  |
 
 ### Books
 
@@ -204,7 +232,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | آخر رفع | Column: last upload |  |
 | اسم الملف | Label: file name |  |
 | تاريخ الرفع | Label: upload date |  |
-| رفعه | Label: who uploaded |  |
+| رُفع بواسطة | Label: who uploaded |  |
 | الطبعات | Heading: editions |  |
 | الطبعة الأولى | Name of the first edition |  |
 | طبعة تبدأ من العام {year} | Edition that starts in a year |  |
@@ -225,12 +253,12 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | اختر العام الأكاديمي | Error: no academic year chosen |  |
 | اختياري. إذا تُرك فارغًا يظهر: كتاب {subject} | Hint of the book title field |  |
 | بعد النشر يستطيع المعلمون والطلاب المسموح لهم قراءته وتحميله. | Note before publishing |  |
-| الصفوف التي سيتغيّر كتابها: | Heading: classes whose book changes |  |
-| لا يتغيّر كتاب أي صف. | No class changes its book |  |
+| الصفوف التي سيتغير كتابها: | Heading: classes whose book changes |  |
+| لا يتغير كتاب أي صف. | No class changes its book |  |
 | تم نشر الكتاب | Message after publishing |  |
 | تم الحفظ | Message after saving |  |
 | حذف الملف المرفوع | Button: delete the uploaded file |  |
-| سيُحذف هذا الملف، ولن يتغيّر شيء في الكتاب المنشور. | Confirm text before deleting it |  |
+| سيُحذف هذا الملف، ولن يتغير شيء في الكتاب المنشور. | Confirm text before deleting it |  |
 | تعديل الطبعة | Button: change an edition |  |
 | سيُحفظ اسم الكتاب وعام بداية الطبعة. | Confirm text before saving an edition |  |
 | لن يستطيع المعلمون والطلاب قراءة هذه الطبعة أو تحميلها حتى تُظهرها. | Confirm text before hiding an edition |  |
@@ -269,8 +297,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | Text | Where it appears | Correction |
 |---|---|---|
 | صادرة | State: released (teachers and students see it too) |  |
-| جاهز: {ready} · غير جاهز: {notReady} · صادرة: {released} | Counts of ready, not ready and released |  |
-| غير جاهز. ينقص: {parts} | Why an offering is not ready |  |
+| جاهزة: {ready} · غير جاهزة: {notReady} · صادرة: {released} | Counts of ready, not ready and released |  |
+| غير جاهزة. ينقص: {parts} | Why an offering is not ready |  |
 | ستصدر علامات 5 طلاب في {subject}، وسيرى كل طالب علامته مباشرة. | Confirm text before release |  |
 | تم إصدار العلامات | Message after release |  |
 | هذا الامتحان مسودة ولم يُنشر في الموقع: {exam}. إذا كان ورقيًا فتابع، وستُحتسب علاماته المحفوظة. اترك المسودة كما هي، لأن إلغاءها يُخرج نسبة الامتحان من العلامة. | Warning before the release: an exam is still a draft, often because it was on paper |  |
@@ -291,7 +319,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الطلاب غير الجاهزين | Heading: students who are not ready |  |
 | اختيار الكل | Checkbox: choose all |  |
 | المقررات المختارة: {count} | Number of chosen offerings |  |
-| الحد الأقصى في المرة الواحدة: 60 مقررًا. أصدر علامات المختارة أولًا، ثم اختر غيرها | Limit of offerings in one release |  |
+| الحد الأقصى في المرة الواحدة: 60 مقررًا. أصدر علامات المقررات المختارة أولًا، ثم اختر غيرها | Limit of offerings in one release |  |
 | الحد الأقصى في المرة الواحدة: 1000 طالب. أزل بعض المقررات وأصدر علاماتها بعد ذلك | Limit of students in one release |  |
 | مقررات جاهزة للإصدار: {count} | Dashboard: offerings ready for release |  |
 | نتائج بانتظار القرار: {count} | Dashboard: results that wait for a decision |  |
@@ -365,6 +393,125 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لم تُحذف سجلات الدخول القديمة منذ ساعات. إذا استمر التنبيه، فاطلب من المسؤول عن الخادم قراءة سجل الموقع | What to do: old logs not deleted |  |
 | اطلب من المسؤول عن الخادم مراجعة إعدادات الخادم وقاعدة البيانات | What to do: server settings |  |
 
+### Continued after a warning
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| إجراءات تمت بعد تنبيه | Title of the page, and the card on the main page |  |
+| المرات التي ظهر فيها تنبيه واختار فيها أحد المديرين «متابعة». الأحدث أولًا. | Below the title |  |
+| لا توجد نتائج | The list is empty |  |
+| يظهر هنا كل إجراء اختار فيه أحد المديرين «متابعة» بعد تنبيه | Second line of the empty list, without a filter |  |
+| نوع التنبيه | Label of the filter |  |
+| كل التنبيهات | Filter: all kinds |  |
+| عدد الطلاب الذين يخصهم التنبيه: {count} | One confirmation about several students |  |
+| تنبيه قديم لا يمكن عرض نصه | An old warning whose text the site no longer has |  |
+| إجراء آخر | An old action whose name the site no longer has |  |
+| فتح الامتحان | Link to what was changed |  |
+| فتح المحاضرة | Link to what was changed |  |
+| فتح صفحة الطالب | Link to what was changed |  |
+| فتح المقرر | Link to what was changed |  |
+| فتح الصف | Link to what was changed |  |
+| فتح العام الأكاديمي | Link to what was changed |  |
+| فتح الحساب | Link to what was changed |  |
+| تعديل عام أكاديمي | Name of the action |  |
+| إنشاء صف | Name of the action |  |
+| تعديل صف | Name of the action |  |
+| إضافة مادة إلى صف | Name of the action |  |
+| إزالة مادة من صف | Name of the action |  |
+| إسناد معلم | Name of the action |  |
+| إنشاء حساب | Name of the action |  |
+| تغيير رقم هاتف | Name of the action |  |
+| تغيير رقم هوية | Name of the action |  |
+| إضافة طالب إلى صف | Name of the action |  |
+| تسجيل مغادرة طالب | Name of the action |  |
+| إزالة طالب من صف | Name of the action |  |
+| طالب أُضيف إلى صف بالخطأ | Name of the action |  |
+| إعادة طالب إلى صف | Name of the action |  |
+| نقل طالب إلى صف آخر | Name of the action |  |
+| تسجيل طالب في مادة | Name of the action |  |
+| إنهاء تسجيل طالب في مادة | Name of the action |  |
+| إعادة مادة إلى طالب | Name of the action |  |
+| تغيير السنة المحتسبة لمادة | Name of the action |  |
+| تسجيل نتيجة السنة | Name of the action |  |
+| تغيير نتيجة السنة | Name of the action |  |
+| إلغاء نتيجة السنة | Name of the action |  |
+| إضافة محاضرة | Name of the action |  |
+| تعديل محاضرة | Name of the action |  |
+| إلغاء محاضرة | Name of the action |  |
+| محاضرة أُضيفت بالخطأ | Name of the action |  |
+| إعادة محاضرة | Name of the action |  |
+| تسجيل حضور | Name of the action |  |
+| تغيير حضور | Name of the action |  |
+| مسح حضور | Name of the action |  |
+| إنشاء امتحان | Name of the action |  |
+| تعديل امتحان | Name of the action |  |
+| تغيير أسئلة امتحان | Name of the action |  |
+| تصحيح أسئلة امتحان بدأ | Name of the action |  |
+| إرجاع امتحان إلى مسودة | Name of the action |  |
+| إلغاء امتحان | Name of the action |  |
+| التراجع عن إلغاء امتحان | Name of the action |  |
+| إعطاء امتحان تعويضي | Name of the action |  |
+| تعديل امتحان تعويضي | Name of the action |  |
+| سحب امتحان تعويضي | Name of the action |  |
+| تعديل النسب | Name of the action |  |
+| تغيير علامة النجاح | Name of the action |  |
+| إدخال علامة من الإدارة | Name of the action |  |
+| إزالة علامة الإدارة | Name of the action |  |
+| اعتماد نتيجة امتحان | Name of the action |  |
+| إصدار علامات نهائية | Name of the action |  |
+| إلغاء إصدار علامة نهائية | Name of the action |  |
+| إعادة حساب علامة نهائية | Name of the action |  |
+| أكثر من 3 مواد لطالب في الفصل | Filter: a kind of warning, short |  |
+| أكثر من 3 مواد لصف في الفصل | Filter: a kind of warning, short |  |
+| المادة موجودة في الفصل الآخر للصف | Filter: a kind of warning, short |  |
+| فصل دراسي انتهى | Filter: a kind of warning, short |  |
+| إنهاء تسجيل طلاب في مادة | Filter: a kind of warning, short |  |
+| تعديل صف فيه مواد أو طلاب | Filter: a kind of warning, short |  |
+| تواريخ فترة فيها طلاب مسجلون | Filter: a kind of warning, short |  |
+| المادة نفسها في مقرر آخر | Filter: a kind of warning, short |  |
+| حساب غير نشط | Filter: a kind of warning, short |  |
+| طالب مسجل في صف آخر | Filter: a kind of warning, short |  |
+| لم يُسجَّل اجتياز تسميع السنة الثالثة | Filter: a kind of warning, short |  |
+| النقل إلى عام أكاديمي آخر | Filter: a kind of warning, short |  |
+| الفصل الثاني لم ينتهِ | Filter: a kind of warning, short |  |
+| تغيير عبارة «غادر الصف» | Filter: a kind of warning, short |  |
+| صف يخالف نتيجة الطالب | Filter: a kind of warning, short |  |
+| للطالب حضور أو علامات في الصف | Filter: a kind of warning, short |  |
+| للطالب صف أحدث | Filter: a kind of warning, short |  |
+| مادة تُحتسب عادةً في سنة أخرى | Filter: a kind of warning, short |  |
+| محاضرة خارج تواريخ الفصل | Filter: a kind of warning, short |  |
+| محاضرة في موعد مضى | Filter: a kind of warning, short |  |
+| محاضرة أخرى للمقرر في الوقت نفسه | Filter: a kind of warning, short |  |
+| محاضرة أخرى للمعلم في الوقت نفسه | Filter: a kind of warning, short |  |
+| محاضرة أخرى للطلاب في الوقت نفسه | Filter: a kind of warning, short |  |
+| تعارض بين محاضرات مادتين | Filter: a kind of warning, short |  |
+| محاضرة سُجّل حضورها | Filter: a kind of warning, short |  |
+| طالب لم يكن مسجلًا يوم المحاضرة | Filter: a kind of warning, short |  |
+| امتحان خارج تواريخ الفصل | Filter: a kind of warning, short |  |
+| امتحان بدأه طلاب | Filter: a kind of warning, short |  |
+| تغيير وقت امتحان بدأ | Filter: a kind of warning, short |  |
+| امتحان ظهرت إجاباته | Filter: a kind of warning, short |  |
+| إلغاء امتحان بدأ | Filter: a kind of warning, short |  |
+| امتحان تعويضي بعد بداية الفصل التالي | Filter: a kind of warning, short |  |
+| امتحان تعويضي لطالب بدأ الامتحان | Filter: a kind of warning, short |  |
+| امتحان تعويضي لطالب غير مسجل | Filter: a kind of warning, short |  |
+| تغيير امتحان ظهرت نتائجه | Filter: a kind of warning, short |  |
+| سحب امتحان تعويضي بدأ | Filter: a kind of warning, short |  |
+| مجموع النسب ليس 100% | Filter: a kind of warning, short |  |
+| علامات ناقصة عند الإصدار | Filter: a kind of warning, short |  |
+| امتحان لم تصدر نتائجه | Filter: a kind of warning, short |  |
+| تغيير علامات يراها الطلاب | Filter: a kind of warning, short |  |
+| تغيير بين «ناجح» و«لم ينجح» | Filter: a kind of warning, short |  |
+| علامات نهائية تصبح جزئية | Filter: a kind of warning, short |  |
+| نتيجة السنة المسجلة لن تتغير | Filter: a kind of warning, short |  |
+| علامات لم تصدر في السنة | Filter: a kind of warning, short |  |
+| نتيجة سنة لا توافق العلامات | Filter: a kind of warning, short |  |
+| طالب في صفين في الأيام نفسها | Filter: a kind of warning, short |  |
+| امتحان ما زال مسودة | Filter: a kind of warning, short |  |
+| رقم هاتف من دولة أخرى | Filter: a kind of warning, short |  |
+| رقم هوية ليس 9 أرقام | Filter: a kind of warning, short |  |
+| حساب مدير جديد | Filter: a kind of warning, short |  |
+
 ### Exams, only admin
 
 | Text | Where it appears | Correction |
@@ -380,12 +527,54 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | إعطاء امتحان تعويضي | Button: give a makeup exam |  |
 | لن يستطيع الطالب تقديم الامتحان التعويضي. | Confirm text before withdrawing it |  |
 | تغيير الموعد | Button: change the time |  |
-| طلبات الامتحان التعويضي | Title: makeup requests |  |
+| طلبات الامتحانات التعويضية | Title: makeup requests |  |
 | طلبات تنتظر القرار: {count} | Dashboard: requests that wait |  |
 | أُرسل بتاريخ {date} | When the request was sent |  |
 | لم يبدأ الطالب الامتحان | The student did not start the exam |  |
 | قبول الطلب | Button: accept the request |  |
 | رفض الطلب | Button: reject the request |  |
+
+### Creating many accounts
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| إنشاء عدة حسابات | Button on the accounts page, and page title: create many accounts |  |
+| أسطر الحسابات | Label of the field for the pasted lines |  |
+| انسخ الأسطر من جدول البيانات والصقها هنا، كل حساب في سطر. ترتيب الأعمدة: الاسم الكامل، ثم رقم الهاتف، ثم رقم الهوية. الحد الأقصى في المرة الواحدة 300 سطر. | Explanation above the field |  |
+| إذا اختفى الصفر من أول الأرقام في الجدول، فاجعل تنسيق العمودين «نص» وأعد كتابة هذه الأرقام قبل النسخ. | Explanation: spreadsheets drop the zero at the start of a number |  |
+| معاينة | Button: check the lines, without saving |  |
+| نتيجة المعاينة | Heading of the result |  |
+| أسطر صحيحة: {count} | Number of right lines |  |
+| أسطر تحتاج إلى مراجعة: {count} | Number of lines with a number of another form: they can be created, but only after a confirmation |  |
+| أسطر فيها أخطاء: {count} | Number of wrong lines |  |
+| السطر {line} فيه أسماء الأعمدة، فلا يُحسب. | The first line has only the names of the columns |  |
+| لن تُنشأ حسابات الأسطر التي فيها أخطاء، وستبقى في المربع لتصحّحها. | Before the creation, when some lines are wrong |  |
+| إذا كان رقم هوية مستخدمًا في حساب آخر، فسيظهر ذلك بعد الإنشاء، ويبقى سطره في المربع. | Before the creation: ID numbers that have an account show only afterwards |  |
+| إنشاء {count:account:genitive} | Button that creates the accounts, for example «إنشاء 25 حسابًا» |  |
+| تغيّر النص أو الدور. اضغط «معاينة» مرة أخرى قبل الإنشاء. | The text or the role changed after the preview |  |
+| الأسطر التي فيها أخطاء | Heading of the wrong lines |  |
+| الأسطر التي تحتاج إلى مراجعة | Heading of the lines with a phone number of another country, or an ID number that is not 9 digits |  |
+| الأسطر الصحيحة | Heading of the right lines |  |
+| قد يكون الصفر الأول في رقم الهاتف ناقصًا، لأن برامج الجداول تحذفه. قارن الرقم بالأصل. | At a line: the phone number is right with a 0 in front of it |  |
+| قد يكون الصفر الأول في رقم الهوية ناقصًا، لأن برامج الجداول تحذفه. قارن الرقم بالأصل. | At a line: the ID number has 9 digits with one or more zeros in front of it |  |
+| قد يكون الصفر الأول ناقصًا في الأسطر: {lines} | The same, once for all lines: in the result of the preview, and in the dialog before the creation |  |
+| رقم هاتف من دولة أخرى في الأسطر: {lines} | Dialog before the creation: the lines of the warning about a phone number |  |
+| رقم هوية ليس 9 أرقام في الأسطر: {lines} | Dialog before the creation: the lines of the warning about an ID number |  |
+| السطر {line} | Number of a line |  |
+| تصحيح السطر {line} | Button: marks this line in the field |  |
+| يجب أن يكون في السطر ثلاثة أعمدة: الاسم الكامل، ثم رقم الهاتف، ثم رقم الهوية | A line without three columns |  |
+| رقم الهوية مكرر في النص. الأسطر الأخرى: {lines} | The same ID number is in several lines |  |
+| رقم الهاتف مكرر في النص. الأسطر الأخرى: {lines}. هذا مسموح إذا كان الهاتف مشتركًا. | Note: the same phone number is in several lines |  |
+| تم إنشاء {count:account:genitive} | After the creation, for example «تم إنشاء 25 حسابًا» |  |
+| لم يُنشأ أي حساب جديد | After the creation, when every line was refused |  |
+| بقيت في المربع الأسطر التي لم تُنشأ حساباتها. صحّحها ثم اضغط «معاينة». | After the creation, when lines are left |  |
+| المحاولة السابقة بقيت بلا رد. إذا ظهرت عند سطر عبارة «رقم الهوية مستخدم بالفعل»، فربما أُنشئ حسابه فيها. ابحث عن الاسم في صفحة «الحسابات» قبل أن تغيّر السطر. | After a second try, when the first one had no answer and lines are left |  |
+| يستطيع أصحاب الحسابات الدخول الآن برقم الهاتف ورقم الهوية. | After the creation of all lines |  |
+| إنشاء حسابات أخرى | Button: start again with an empty field |  |
+| الصق سطرًا واحدًا على الأقل | The field is empty |  |
+| الحد الأقصى في المرة الواحدة 300 سطر. أزل بعض الأسطر وأنشئ حساباتها بعد ذلك | Too many lines |  |
+| النص أطول من المسموح. أزل بعض الأسطر وأنشئ حساباتها بعد ذلك | The text is too long |  |
+| تعذّر التأكد من إنشاء الحسابات، وربما أُنشئت. حاول مرة أخرى، فلن يُنشأ أي حساب مرتين. إذا كان الحساب قد أُنشئ، فستظهر عند سطره عبارة «رقم الهوية مستخدم بالفعل». | No answer came from the site |  |
 
 ## Teacher
 
@@ -400,6 +589,14 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | العودة إلى طلاب المقرر | Link back to the students of the offering |  |
 | لا يوجد طلاب في هذا المقرر | No students in the offering (admin sees it too) |  |
 | العودة إلى محاضراتي | Link back to "my lectures" |  |
+| كشوف للطباعة | Button on the page of an offering, and title of the page with the sheets to print |  |
+| كشف الحضور | Choice and title of a sheet: names, and an empty box for each lecture of a month |  |
+| كشف التواقيع | Choice and title of a sheet: names, and an empty box for the signature |  |
+| الشهر | Label: month of the sheet |  |
+| طباعة | Button: print the sheets |  |
+| م | Head of the column with the number of the student, on a printed sheet |  |
+| التوقيع | Head of the column for the signature |  |
+| العلامة – تعني أن الطالب ليس في قائمة هذه المحاضرة. | Note below the sheet, for example for a student who joined later |  |
 
 ## Student
 
@@ -434,7 +631,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | أُجيب عن {done} من {total} | How many questions were answered |  |
 | عرض النتيجة | Button: show the result |  |
 | العودة إلى الاختبارات التدريبية | Link back to the practice exams |  |
-| إرسال الإبلاغ | Button: send a report about a question |  |
+| إرسال البلاغ | Button: send a report about a question |  |
 | لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا. | Question before a new practice exam, when one is not finished |  |
 | مواد سابقة | The folded list of subjects of earlier semesters |  |
 | لديك امتحان مفتوح في هذه المادة: {exam}. يعود التدريب بتاريخ {date} في {time} | Why practice in a subject is closed, and until when |  |
@@ -446,7 +643,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الامتحان | Title of the exam page |  |
 | جارٍ فتح الامتحان… | Shown while the exam opens |  |
 | تعذّر فتح الامتحان. تحقق من الاتصال وحاول مرة أخرى | The exam could not be opened |  |
-| حاول مرة أخرى | Button: try again |  |
+| إعادة المحاولة | Button: try again |  |
 | فهمت | Button that closes a notice |  |
 | الوقت المتبقي | Label of the timer |  |
 | دقيقة واحدة، دقيقتان، 5 دقائق، 60 دقيقة | Length in minutes |  |
@@ -454,7 +651,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الانتقال إلى أول سؤال بلا إجابة | Button: go to the first question without an answer |  |
 | انقطع الاتصال. كل إجاباتك محفوظة في الموقع، ويمكنك المتابعة. | Connection lost, all answers are saved |  |
 | إجابات لم تُحفظ في الموقع بعد. تبقى على هذا الجهاز وتُرسل بعد تسجيل الدخول ومتابعة الامتحان. عددها: {count} | Answers that wait for a new login |  |
-| إجابات لا نعرف بعد هل وصلت قبل نهاية الوقت. أبقِ هذه الصفحة مفتوحة حتى يعود الاتصال. عددها: {count} | Answers that may not have arrived in time |  |
+| لم نتأكد بعد من وصول بعض إجاباتك قبل نهاية الوقت. أبقِ هذه الصفحة مفتوحة حتى يعود الاتصال. عددها: {count} | Answers that may not have arrived in time |  |
 | وقت الإرسال: {time} | Time of sending |  |
 | إجابات على هذا الجهاز لم تصل قبل الإرسال ولن تُحتسب. عددها: {count} | Answers that did not arrive before sending |  |
 | لم يبدأ الامتحان بعد. يبدأ بتاريخ {date} في {time} | After "بدء الامتحان" before the exam has started |  |
@@ -537,12 +734,12 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | يظهر هنا، بعد إصدار علامات السنة، كل طالب تحتاج نتيجته إلى قرار منك | Students who wait for a decision, when there are none |  |
 | يظهر هنا طلب الطالب الذي فاته امتحان | Makeup requests, when there are none |  |
 | تظهر هنا نتائج الامتحانين النصفي والنهائي بعد انتهاء الامتحان وامتحاناته التعويضية | Ready results, when there are none |  |
-| يظهر هنا إبلاغ الطلاب عن خطأ في سؤال من الاختبارات التدريبية | Question reports, when there are none |  |
+| تظهر هنا بلاغات الطلاب عن خطأ في سؤال من اختبار تدريبي أو من نتيجة امتحان | Question reports, when there are none |  |
 | يظهر هنا الطالب الذي سُجّلت نتيجة سنته ولم يُضف إلى صف جديد بعد | Students who wait for a new class, when there are none |  |
 | تظهر هنا بعد أن تسندها الإدارة إليك | Teacher without offerings |  |
 | تضيف الإدارة الطلاب إلى المقرر | Offering without students (teacher) |  |
 | تضيف الإدارة مواعيد المحاضرات | No lectures (teacher) |  |
-| تحدده الإدارة | The required hizb is missing (teacher) |  |
+| تواصل مع الإدارة | The required hizb is missing (teacher) |  |
 | تظهر هنا امتحانات المقررات التي تسندها الإدارة إليك | Exams of a teacher, when there are none |  |
 | تظهر هنا كتب المقررات التي تسندها الإدارة إليك | Books of a teacher, when there are none |  |
 | تسجّلك الإدارة في صفك ومواده | Student without a class or subjects |  |
@@ -568,6 +765,7 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 |---|---|---|
 | عدد الصفحات: {count} | Number of pages on "my books" |  |
 | انتقال | Button that goes to the typed page |  |
+| صفحة كاملة | Button of the reader, only on a computer: fits one page to the height of the window |  |
 | التنقل بين الصفحات | Screen-reader name of the page buttons |  |
 | العودة إلى كتبي | Link back from the reader to "my books" |  |
 
@@ -596,9 +794,9 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | كل الحالات | Filter: all states |  |
 | كل المواد | Filter: all subjects |  |
 | كل المعلمين | Filter: all teachers (admin) |  |
-| تصفية | Filter button |  |
+| عرض | Button that applies the filter |  |
 | سجل التغييرات | Heading: history of changes (admin) |  |
-| سجّله {name} بتاريخ {date} | Who saved the attendance (admin) |  |
+| سُجّل بواسطة: {name} بتاريخ {date} | Who saved the attendance (admin) |  |
 | العودة إلى المحاضرات | Link back to the lectures (admin) |  |
 | العودة إلى المحاضرة | Link back to the lecture whose time is changed (admin) |  |
 | عددها: {count} | Number of lectures without attendance |  |
@@ -613,15 +811,15 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | تعارض لدى المعلم | Short warning name in the weekly preview |  |
 | تعارض لدى الطلاب | Short warning name in the weekly preview |  |
 | إلغاء المحاضرة | Dialog title: cancel a lecture |  |
-| ستظهر المحاضرة للمعلمين والطلاب بكلمة "ملغاة". يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: cancel a lecture |  |
+| ستظهر المحاضرة للمعلمين والطلاب بكلمة «ملغاة». يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: cancel a lecture |  |
 | إلغاء المحاضرات المختارة | Dialog title: cancel chosen lectures |  |
-| ستظهر المحاضرات المختارة للمعلمين والطلاب بكلمة "ملغاة". يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: cancel chosen lectures |  |
+| ستظهر المحاضرات المختارة للمعلمين والطلاب بكلمة «ملغاة». يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: cancel chosen lectures |  |
 | محاضرة أُضيفت بالخطأ | Dialog title: lecture added by mistake |  |
 | لن يرى المعلمون والطلاب هذه المحاضرة، وستبقى ظاهرة للإدارة. يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: lecture added by mistake |  |
 | محاضرات أُضيفت بالخطأ | Dialog title: lectures added by mistake |  |
 | لن يرى المعلمون والطلاب المحاضرات المختارة، وستبقى ظاهرة للإدارة. يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: lectures added by mistake |  |
 | إعادة المحاضرة | Dialog title and confirm button: bring a lecture back |  |
-| ستعود المحاضرة إلى المعلمين والطلاب في موعدها، مع الحضور المسجَّل فيها. | Dialog text: bring a lecture back |  |
+| ستعود المحاضرة إلى المعلمين والطلاب في موعدها، مع الحضور المسجل فيها. | Dialog text: bring a lecture back |  |
 | غيّر شخص آخر حضور بعض الطلاب، ولم يُحفظ شيء. راجع حضورهم ثم احفظ مرة أخرى | Two people changed the same attendance. Below it: these students and what is saved now |  |
 
 ### Recitation of the hizb (admin and teacher; students see some)
@@ -657,7 +855,7 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | Text | Where it appears | Correction |
 |---|---|---|
 | ابحث في الأسئلة والخيارات | Search field of the bank |  |
-| تصفية | Filter button |  |
+| تصفية | Title of the box with the filters |  |
 | الظهور | Label: visibility filter |  |
 | الظاهرة | Choice: visible questions |  |
 | المخفية | Choice: hidden questions |  |
@@ -681,7 +879,7 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | د | Letter of the fourth option |  |
 | الإجابة الصحيحة | Label: correct answer |  |
 | الصعوبة | Label: difficulty |  |
-| صُحّح في امتحان فقط | Question that was corrected only inside an exam |  |
+| نسخة لامتحان واحد، ولم يتغير بها السؤال في البنك | Question that was corrected only inside an exam |  |
 | لن يستطيع أحد إضافة هذا السؤال إلى امتحان، ولن يظهر في الاختبارات التدريبية. يبقى في الامتحانات التي تحتوي عليه. | Confirm text before hiding a question |  |
 | سيصبح من الممكن إضافة هذا السؤال إلى الامتحانات واستخدامه في الاختبارات التدريبية من جديد. | Confirm text before showing it again |  |
 
@@ -697,6 +895,7 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | العودة إلى الامتحانات | Link back to the list of exams (admin and teacher) |  |
 | عدد الامتحانات: {count} | Number of exams that need follow-up |  |
 | ينقصه: {list} | What a draft exam still needs |  |
+| ينقصه | Head of the last column in the table of exams, on a computer: what the exam still needs |  |
 | البداية والنهاية | A missing part: start and end |  |
 | المدة | A missing part: duration |  |
 | الأسئلة | A missing part: questions |  |
@@ -733,10 +932,10 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | النقاط لكل سؤال | Label: points for every question |  |
 | حفظ النقاط | Button: save the points |  |
 | تطبيق على كل الأسئلة | Button: use for all questions |  |
-| حُذف من الامتحان | Mark: removed from the exam |  |
+| أُزيل من الامتحان | Mark: removed from the exam |  |
 | نقل إلى أعلى | Button: move up |  |
 | نقل إلى أسفل | Button: move down |  |
-| حذف من الامتحان | Button: remove from the exam |  |
+| إزالة من الامتحان | Button: remove from the exam |  |
 | الخيار الحالي | Correction: current option |  |
 | الخيار الجديد | Correction: new option |  |
 | سيشمل التصحيح كل طلاب هذا الامتحان. قارن الخيارات قبل المتابعة. | Confirm text before a correction |  |
@@ -805,7 +1004,7 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها. | The same place, when that time has passed and there is no result yet |  |
 | العودة إلى صفحة الامتحان | Link back to the exam page |  |
 | العودة إلى امتحاناتي | Link back to "my exams" |  |
-| بدأ امتحانًا تعويضيًا | A makeup exam was started instead |  |
+| لا تُحتسب: بدأ الطالب امتحانًا تعويضيًا | A makeup exam was started instead |  |
 
 ### Exams: attempts of students (admin and teacher)
 
@@ -820,13 +1019,13 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | آخر حفظ | Label: last save |  |
 | إجابة الطالب | Label: the student's answer |  |
 | نقاط الطالب: {points} من {total} | Points of the student |  |
-| أسئلة حذفتها الإدارة، وهي بلا نقاط | Heading: questions the admin removed |  |
+| أسئلة أزالتها الإدارة، وهي بلا نقاط | Heading: questions the admin removed |  |
 | أعداد الطلاب حسب الحالة | Heading: number of students in each state |  |
 | سُحب الامتحان التعويضي | The makeup exam was withdrawn |  |
 | إجابات أسئلة ما قبل الامتحان | Title: answers to the questions before the exam |  |
 | بلا إجابة | No answer |  |
 | السؤال | Label: choose a question (admin) |  |
-| {text} (محذوف) | A removed question in the list (admin) |  |
+| {text} (أُزيل من الامتحان) | A removed question in the list (admin) |  |
 | لا توجد أسئلة قبل الامتحان | No questions before the exam (admin) |  |
 | لا توجد إجابات | No answers (admin) |  |
 
@@ -834,13 +1033,65 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 
 | Text | Where it appears | Correction |
 |---|---|---|
-| هل راجعت هذه الإبلاغات؟ عددها: {count} | Question before closing reports |  |
-| أسئلة عليها إبلاغات مفتوحة. عددها: {count} | Dashboard: questions with open reports |  |
+| هل راجعت هذه البلاغات؟ عددها: {count} | Question before closing reports |  |
+| أسئلة عليها بلاغات مفتوحة. عددها: {count} | Dashboard: questions with open reports |  |
 | النص الذي رآه الطالب | The text the student saw |  |
-| راجعها {name} بتاريخ {date} | Who reviewed the report |  |
-| الإبلاغات المفتوحة: {count} | Number of open reports |  |
+| تمت المراجعة بواسطة: {name} بتاريخ {date} | Who reviewed the report |  |
+| البلاغات المفتوحة: {count} | Number of open reports |  |
+| أُرسل من صفحة نتيجة امتحان | Beside a report from the result of a real exam, not of a practice exam |  |
+| فتح الامتحان | Link beside it: opens the page of this exam |  |
+| يختلف السؤال في هذا الامتحان عن نسخته الحالية في البنك | Such a report, when the bank has another version of the question |  |
 | المادة | Label: subject (students see it too) |  |
 | الحالة | Label: state (students see it too) |  |
+
+### The main pages
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| كل الأقسام | Title above the cards (teacher and student) |  |
+| محاضراتك اليوم | Title: the lectures of today (teacher and student) |  |
+| المحاضرة القادمة | Title on a day without a lecture: the next one (teacher and student) |  |
+| ما ينتظرك الآن | Title: what waits for admin, with numbers, and for the teacher, exams to prepare and activities grades |  |
+| لم يُنشر بعد. البداية: {date} | There, below an exam that is still a draft (teacher) |  |
+| طلاب بلا علامة: {count} | There, below «علامات الأنشطة»: how many students have no grade (teacher) |  |
+| لديك امتحان متاح الآن | Title of the box with an exam that the student can start now (student) |  |
+| الامتحان القادم | Title: the next exam (student) |  |
+| لا شيء ينتظرك الآن | There, when nothing waits (admin) |  |
+| امتحانات تحتاج إلى متابعة | There: drafts that start soon or have no date (admin) |  |
+| مقررات جاهزة لإصدار العلامات | There: offerings whose grades can be released (admin) |  |
+| الحسابات والصفوف | Title of a group of cards (admin) |  |
+| التدريس | Title of a group of cards (admin) |  |
+| الامتحانات والعلامات | Title of a group of cards (admin) |  |
+| الموقع | Title of a group of cards (admin) |  |
+
+### Words that changed on 2026-12-28
+
+The choices of [arabic-wording-questions.md](arabic-wording-questions.md), where the text is not in another list of this file.
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| الحساب غير نشط. تواصل مع الإدارة | Login with a deactivated account |  |
+| الطالب مسجل في صف آخر: {class}. سيُنقل منه، وستظهر له عبارة «غادر الصف» على ذلك الصف. | Warning W10 (admin) |  |
+| غادر الطالب هذا الصف. ستصبح العبارة الظاهرة له «{label}» بدلًا من «غادر الصف». | Warning W14 (admin) |  |
+| بدأ طلاب هذا الامتحان، وسيشملهم هذا التغيير. من أرسل إجاباته لن يستطيع الإجابة مرة أخرى. | Warning W28 (admin) |  |
+| بعض الطلاب لم تكتمل علاماتهم، ولن تصدر علاماتهم النهائية الآن. عدد الطلاب: {count}. | Warning W47 before the release (admin) |  |
+| ستتغير النتيجة في المادة بين «ناجح» و«لم ينجح». عدد الطلاب: {count}. | Warning W50 (admin) |  |
+| ستتحول علامات نهائية صادرة إلى علامات جزئية. عدد الطلاب: {count}. | Warning W51 (admin) |  |
+| الطالب مسجل في صف «{class}» أيضًا من {from} إلى {to}، وسيظهر في كشف حضور الصفين في هذه الأيام. | Warning W55 (admin) |  |
+| النتائج متوقفة حتى يُبت في طلبات الامتحانات التعويضية. عددها: {count} | Page of an exam: why the results wait (admin and teacher) |  |
+| أُزيلت المادة من الصف | Academic record: why a subject ended (admin) |  |
+| طلاب ينتظرون صفًا جديدًا | Below «قائمة الانتظار», at the top of the main page (admin) |  |
+| قائمة الانتظار | Card, menu link and page title: the students who wait for a new class (admin) |  |
+| تعذّر حفظ الملف. لم يتغير الكتاب الحالي. حاول مرة أخرى | A book could not be saved (admin) |  |
+| تمت الإجابة | List of all questions in an exam, beside the number of a question (student) |  |
+| أزالت الإدارة سؤالًا من الامتحان. | Notice during an exam (student) |  |
+| الحزبان المطلوبان، الأحزاب المطلوبة | The required hizb, when there are two or more (one: الحزب المطلوب) |  |
+| تسميع الحزب 5: {result}، تسميع الحزبين 5، 6: {result}، تسميع الأحزاب 5، 6، 7: {result} | Result of the recitation, for one hizb, two and more |  |
+| البلاغات عن الأسئلة | Card and page title: reports about questions (admin) |  |
+| تم إرسال البلاغ. شكرًا لك | After a student sent a report |  |
+| وصلت إلى الحد اليومي للبلاغات. حاول غدًا | A student sent 20 reports on one day |  |
+| عُدّل السؤال بعد هذا البلاغ | Beside a report, when the question was changed later (admin) |  |
+| لا توجد بلاغات | Empty list of reports (admin) |  |
 
 ## Only for screen readers (everybody)
 

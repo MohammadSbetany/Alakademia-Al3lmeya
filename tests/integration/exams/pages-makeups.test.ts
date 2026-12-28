@@ -58,6 +58,9 @@ describe('the page of the requests', () => {
   })
 })
 
+/** The heading. The reason why the results wait has the same words, and a teacher may read it */
+const REQUESTS = `>${labels.requests}</h`
+
 describe('the makeup exams on the exam page', () => {
   beforeAll(async () => {
     await newMakeup(s, s.students[1], T('11-20T09:00'), T('11-20T12:00'))
@@ -65,7 +68,7 @@ describe('the makeup exams on the exam page', () => {
 
   it('has for admin the requests, the students and the actions', async () => {
     const html = renderToStaticMarkup(await AdminExamPage(props(s.midterm)))
-    for (const part of [labels.requests, labels.makeups, second, labels.action.give, labels.action.change, 'مرض']) {
+    for (const part of [REQUESTS, labels.makeups, second, labels.action.give, labels.action.change, 'مرض']) {
       expect(html).toContain(part)
     }
   })
@@ -78,7 +81,7 @@ describe('the makeup exams on the exam page', () => {
     const rest = html.replace(/<section aria-labelledby="attempts".*?<\/section>/s, '')
     expect(rest).not.toBe(html)
     expect(rest).not.toContain(name)
-    for (const part of ['مرض', labels.requests, labels.action.give, labels.action.change]) expect(html).not.toContain(part)
+    for (const part of ['مرض', REQUESTS, labels.action.give, labels.action.change]) expect(html).not.toContain(part)
     expect(await redirectOf(() => requests())).toBe('/403')
   })
 })

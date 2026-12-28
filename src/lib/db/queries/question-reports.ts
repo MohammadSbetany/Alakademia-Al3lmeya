@@ -4,7 +4,7 @@ import { range, toPage, type Page } from './pages'
 
 type Tx = Prisma.TransactionClient
 
-// The lists are only for admin: names of students and the correct answers
+// Only for admin: names of students and the correct answers. What a student needs is in report-question.ts
 
 /** `correct` is the place of the right option, from 0 */
 export type SeenQuestion = { text: string; options: string[]; correct: number }
@@ -15,6 +15,8 @@ export type ReportView = {
   createdAt: Date
   closedAt: Date | null
   closedBy: string | null
+  /** 6.9: the exam in whose result the student reported it. Null: a practice exam, never which one (4.9) */
+  examId: string | null
   /** 6.3: the version that the student saw, when it is not the present one */
   seen: SeenQuestion | null
 }
@@ -84,7 +86,7 @@ async function loadEntries(tx: Tx, ids: string[], closed: boolean): Promise<Repo
       hidden: question.hiddenAt !== null,
       open: own.filter((r) => !r.closedAt).length,
       reports: own.filter((r) => (r.closedAt !== null) === closed).map((r) => ({
-        id: r.id, text: r.text, student: r.student.fullName, createdAt: r.createdAt,
+        id: r.id, examId: r.examId, text: r.text, student: r.student.fullName, createdAt: r.createdAt,
         closedAt: r.closedAt, closedBy: r.closedBy?.fullName ?? null,
         seen: r.version === question.version ? null : shown(r.questionVersion),
       })),
@@ -92,22 +94,7 @@ async function loadEntries(tx: Tx, ids: string[], closed: boolean): Promise<Repo
   })
 }
 
-// ---------------------------------------------------------------- The reads and writes of the operations
-
-export const findReported = (tx: Tx, practiceExamId: string, place: number) =>
-  tx.practiceQuestion.findUnique({
-    where: { practiceExamId_place: { practiceExamId, place } }, select: { questionId: true, version: true },
-  })
-
-/** 5.4: in whatever practice exam */
-export const hasReported = async (tx: Tx, studentId: string, question: { questionId: string; version: number }): Promise<boolean> =>
-  (await tx.questionReport.count({ where: { studentId, ...question } })) > 0
-
-export const countReports = (tx: Tx, studentId: string, day: Date): Promise<number> =>
-  tx.questionReport.count({ where: { studentId, day } })
-
-export const insertReport = async (tx: Tx, data: Prisma.QuestionReportUncheckedCreateInput): Promise<string> =>
-  (await tx.questionReport.create({ data, select: { id: true } })).id
+// ---------------------------------------------------------------- Closing and opening again
 
 /** Those that belong to this question, locked, so two admins do not write two audit entries. The IDs are as the database writes them */
 export const lockReports = (tx: Tx, questionId: string, ids: string[]) =>

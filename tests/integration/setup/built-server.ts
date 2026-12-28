@@ -85,6 +85,7 @@ async function startAgain(login: Login): Promise<void> {
  * A request that is no GET counts twice: after a Server Action that ends with a redirect, the server itself asks for the
  * next page with the same cookie, and the limit counts that too.
  * `cookie` is always the first one of the person.
+ * It returns when the whole body is there: a page that still streams would end with a redirect to the login after a new one.
  */
 export async function fetchMany(address: string, cookie: string, init: RequestInit = {}): Promise<Response> {
   const login = logins.get(cookie) ?? { cookie, sent: 0, open: 0 }
@@ -96,7 +97,9 @@ export async function fetchMany(address: string, cookie: string, init: RequestIn
   login.sent += ['GET', 'HEAD', undefined].includes(init.method) ? 1 : 2
   login.open++
   try {
-    return await fetch(address, { ...init, headers: { ...(init.headers as Record<string, string>), cookie: login.cookie } })
+    const response = await fetch(address, { ...init, headers: { ...(init.headers as Record<string, string>), cookie: login.cookie } })
+    await response.clone().arrayBuffer()
+    return response
   } finally {
     login.open--
   }

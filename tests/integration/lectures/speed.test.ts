@@ -1,8 +1,9 @@
 import { beforeAll, expect, it } from 'vitest'
+import { Prisma } from '@/generated/prisma/client'
 import { hebronNow } from '@/lib/academics/calendar'
 import { db } from '@/lib/db'
 import { loadRecordable } from '@/lib/db/queries/attendance'
-import { existingLectures, maybeIncomplete, withAttendanceList } from '@/lib/db/queries/attendance-list'
+import { existingLectures, withAttendanceList, withOpenLists } from '@/lib/db/queries/attendance-list'
 import {
   allOf, countMissing, countsByEnrollment, countsByStudent, endedLectures, lecturePage, lecturesWith, MISSING, SECTIONS,
   studentLectures, taughtBy,
@@ -112,6 +113,8 @@ it.each<[string, number, () => Promise<unknown>]>([
   ['the past lectures of a teacher', 500, () => page({ where: allOf([taughtBy(teacher), SECTIONS.PAST(now.day)]) })],
   ['the lectures of one semester with a state', 3000, () =>
     page({ where: lecturesWith({ from: '2030-02-01', to: '2030-06-30' }), states: ['PARTLY'] })],
+  ['the recorded lectures of all years', 6000, () => page({ states: ['RECORDED'], order: 'ASC' })],
+  ['a late page of them', 6000, () => page({ states: ['RECORDED'], order: 'ASC', page: 500 })],
   ['the missing attendance of all years', 6000, () => page({ where: endedLectures(now), states: MISSING })],
   ['the number of missing attendance', 6000, () => countMissing(db, now)],
   ['all years of one student', 300, async () =>
@@ -127,19 +130,36 @@ it.each<[string, number, () => Promise<unknown>]>([
   expect(time).toBeLessThan(limit)
 }, 60_000)
 
-// The rows of the lists that PostgreSQL builds, not the time: the same on a busy computer
+// The lists that PostgreSQL builds, not the time: the same on a busy computer
 it('builds only the lists of lectures that can miss attendance, and finds the same ones', async () => {
-  const [{ candidates, all }] = await db.$queryRaw<{ candidates: number; all: number }[]>`
-    SELECT count(*) FILTER (WHERE ${maybeIncomplete(endedLectures(now))})::int AS candidates, count(*)::int AS all
-    FROM lectures l WHERE ${endedLectures(now)}`
-  const [{ missing }] = await db.$queryRaw<{ missing: number }[]>`
+  const [{ built, settled }] = await db.$queryRaw<{ built: number; settled: number }[]>`
+    ${withOpenLists(endedLectures(now))}
+    SELECT (SELECT count(*) FROM wanted)::int AS built, (SELECT count(*) FROM settled)::int AS settled`
+  const [{ missing, recorded }] = await db.$queryRaw<{ missing: number; recorded: number }[]>`
     ${withAttendanceList(existingLectures(endedLectures(now)))}
-    SELECT count(*)::int AS missing FROM (
-      SELECT 1 FROM attendance_list GROUP BY lecture_id HAVING count(status) < count(*)
-    ) x`
+    SELECT count(*) FILTER (WHERE recorded < listed)::int AS missing, count(*) FILTER (WHERE recorded = listed)::int AS recorded
+    FROM (SELECT count(status) AS recorded, count(*) AS listed FROM attendance_list GROUP BY lecture_id) x`
   expect(missing).toBeGreaterThan(100)
   expect(await countMissing(db, now)).toBe(missing)
   expect((await page({ where: endedLectures(now), states: MISSING })).total).toBe(missing)
-  expect(all).toBeGreaterThan(16_000)
-  expect(candidates).toBe(missing)
+  expect((await page({ where: endedLectures(now), states: ['RECORDED'] })).total).toBe(recorded)
+  expect(recorded).toBeGreaterThan(16_000)
+  expect([built, settled]).toEqual([missing, recorded])
+}, 60_000)
+
+it.each([1, 500])('reads the statuses once, and the names only for the lectures that it shows: page %i of the recorded ones', async (number) => {
+  type Plan = { 'Shared Hit Blocks': number; 'Shared Read Blocks': number; 'Temp Read Blocks': number }
+  let plan: Plan | undefined
+  const explain = async (parts: TemplateStringsArray, ...values: unknown[]) => {
+    const [row] = await db.$queryRaw<{ 'QUERY PLAN': { Plan: Plan }[] }[]>`
+      EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${Prisma.sql(parts, ...values)}`
+    plan = row['QUERY PLAN'][0].Plan
+    return []
+  }
+  await ownerDb.$executeRaw`VACUUM ANALYZE attendance`
+  const input = { where: lecturesWith({}), states: ['RECORDED' as const], order: 'ASC' as const, page: number }
+  await lecturePage({ $queryRaw: explain } as never, input, now)
+  // 3,400 now. With all 16,800 lists it was 7,200 and 10,000 of temporary files, on a late page 105,000
+  expect(plan!['Shared Hit Blocks'] + plan!['Shared Read Blocks']).toBeLessThan(6000)
+  expect(plan!['Temp Read Blocks']).toBeLessThan(1000)
 }, 60_000)

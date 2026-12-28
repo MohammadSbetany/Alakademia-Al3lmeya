@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatDate, formatDateTime, formatDay, formatSlot, formatTime, formatWeekday } from '@/lib/i18n'
+import { formatDate, formatDateTime, formatDay, formatMonth, formatSlot, formatTime, formatWeekday } from '@/lib/i18n'
 
 const utc = (value: string) => new Date(value)
 
@@ -23,6 +23,10 @@ describe('dates and times in Hebron', () => {
   it('changes the date at Hebron midnight in summer', () => {
     expect(formatDateTime(utc('2027-07-14T20:59:00Z'))).toBe('14\u00A0تموز 2027 في 11:59\u00A0م')
     expect(formatDateTime(utc('2027-07-14T21:00:00Z'))).toBe('15\u00A0تموز 2027 في 12:00\u00A0ص')
+  })
+
+  it('names a month with its year', () => {
+    expect(formatMonth('2026-10')).toBe('تشرين الأول 2026')
   })
 
   it('shows noon as 12 in the afternoon', () => {

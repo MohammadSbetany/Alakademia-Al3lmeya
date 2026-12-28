@@ -473,12 +473,14 @@ Until phase 14, students get no book: `bookPlaces` returns an empty list for the
 
 Work after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own.
 
+- [x] `lane/desktop-ideas`, idea 12: a whole page in the reader from 64rem. _Requirements: 9.16; design §8.2_
 - [x] `lane/sec-input`: the search of the admin list takes `%`, `_` and `\` as they are (`containing()` in `queries/like.ts`). _Requirements: 1.4_
 - [x] `lane/arabic-search`: the search by subject name finds every spelling (`subjects.search_name`). _Requirements: 1.4; `foundation-auth` 19.3_
 - [x] `lane/failures`: an upload or an older file that is missing or cut in the storage is not published and never sent as a whole file; a program that the system stops (`SIGKILL`) is not the fault of the book. _Requirements: 12.11; design §7.3, §7.4, §9_
 - [x] `lane/desktop-look`: the two page buttons of the reader stay on the screen on a computer too. _Design: §8.2_
 - [x] `lane/slow-net`: an upload ends a request in which nothing moves for 60 seconds, and the reader loads its code together with the first page. _Requirements: 2.6; design §7.2, §8.2_
 - [x] `lane/a11y`: the reader has no zoom on single characters (WCAG 2.1.4). _Design: §8.2_
+- [x] `lane/arabic-words`: the words that the owner chose, `docs/arabic-wording-questions.md`, questions 9, 18. _Requirements: 12.5_
 
 ## Requirements Coverage
 

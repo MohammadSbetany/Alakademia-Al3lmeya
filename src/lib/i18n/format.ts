@@ -43,7 +43,12 @@ export function formatDay(value: string): string {
   return dateText(year, month, day)
 }
 export const formatWeekday = (value: string): string => weekdays[new Date(`${value}T00:00:00Z`).getUTCDay()]
-function formatClock(value: string): string {
+/** YYYY-MM */
+export function formatMonth(value: string): string {
+  const [year, month] = numbers(value, '-')
+  return `${months[month - 1]} ${year}`
+}
+export function formatClock(value: string): string {
   const [hour, minute] = numbers(value, ':')
   return timeText(hour, minute)
 }

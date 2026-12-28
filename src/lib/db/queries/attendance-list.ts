@@ -8,8 +8,23 @@ import { Prisma } from '@/generated/prisma/client'
  * `lectures` selects lecture_id, offering_id and day. A lecture that is not saved yet has its new ID already, so it
  * works too.
  */
-export const withAttendanceList = (lectures: Prisma.Sql, studentId?: string) => Prisma.sql`
-  WITH wanted AS MATERIALIZED (${lectures}),
+export const withAttendanceList = (lectures: Prisma.Sql, studentId?: string) =>
+  Prisma.sql`WITH ${attendanceList(lectures, { studentId })}`
+
+/**
+ * For a few lectures that PostgreSQL thinks are thousands: with OFFSET 0 it looks into the index once for each of them, and
+ * does not read the statuses of all years
+ */
+const statusesOneByOne = Prisma.sql`
+  statuses AS MATERIALIZED (
+    SELECT r.* FROM wanted w CROSS JOIN LATERAL (
+      SELECT * FROM attendance WHERE lecture_id = w.lecture_id AND status IS NOT NULL OFFSET 0
+    ) r
+  ),`
+
+/** The same without the word WITH, for a query that has something before it */
+const attendanceList = (lectures: Prisma.Sql, { studentId, few }: { studentId?: string; few?: boolean } = {}) => Prisma.sql`
+  wanted AS MATERIALIZED (${lectures}),
   taken AS (
     -- 5.2: a transfer date belongs only to the new class. 5.3: a completed enrollment has no end, but its class may have
     SELECT e.id, e.student_id, e.offering_id, e.membership_id, e.started_on, e.created_at, COALESCE(LEAST(
@@ -54,10 +69,11 @@ export const withAttendanceList = (lectures: Prisma.Sql, studentId?: string) => 
     WHERE u.deactivated_at IS NULL OR w.day <= (u.deactivated_at AT TIME ZONE 'Asia/Hebron')::date -- 5.8, 5.9
     ORDER BY w.lecture_id, a.student_id, a.from_day DESC, a.created_at DESC
   ),
+  ${few ? statusesOneByOne : Prisma.empty}
   recorded AS (
     SELECT w.lecture_id, r.student_id, r.enrollment_id, r.membership_id, r.status, m.mistake_action_id IS NOT NULL AS mistake
     FROM wanted w
-    JOIN attendance r ON r.lecture_id = w.lecture_id AND r.status IS NOT NULL
+    JOIN ${few ? Prisma.sql`statuses` : Prisma.sql`attendance`} r ON r.lecture_id = w.lecture_id AND r.status IS NOT NULL
       ${studentId ? Prisma.sql`AND r.student_id = ${studentId}::uuid` : Prisma.empty}
     JOIN class_memberships m ON m.id = r.membership_id
   ),
@@ -73,12 +89,12 @@ export const existingLectures = (where: Prisma.Sql) =>
   Prisma.sql`SELECT l.id AS lecture_id, l.offering_id, l.day FROM lectures l WHERE ${where}`
 
 /**
- * The lectures of `where` that can have a listed student without a status. Never leaves one out, but it can have a few too many:
- * withAttendanceList() decides. After some years this is a hundred lectures in place of thousands.
+ * The lectures of `where` with `recorded`, the number of their statuses, and `incomplete`: can a listed student be without a
+ * status? Never false for a lecture that has one, but it can be true for a few too many: withAttendanceList() decides.
  * It counts, for each lecture, the students of the offering without those who were not registered on its day. That is at least
  * the list, and only they are looked up one by one. Everybody with a status is or was a student of the offering (5.10)
  */
-export const maybeIncomplete = (where: Prisma.Sql) => Prisma.sql`l.id IN (
+const compared = (where: Prisma.Sql) => Prisma.sql`
   WITH asked AS MATERIALIZED (SELECT l.id, l.offering_id, l.day FROM lectures l WHERE ${where}),
   -- The days of "taken" above, or a day more. A move can have an earlier date than the enrollment
   registered AS MATERIALIZED (
@@ -103,9 +119,30 @@ export const maybeIncomplete = (where: Prisma.Sql) => Prisma.sql`l.id IN (
     )
     GROUP BY q.id
   )
-  SELECT q.id FROM asked q
-  JOIN (SELECT offering_id, count(*) AS students FROM people GROUP BY offering_id) t USING (offering_id)
+  SELECT q.id, q.offering_id, q.day, COALESCE(s.recorded, 0) AS recorded,
+    COALESCE(t.students, 0) - COALESCE(o.students, 0) > COALESCE(s.recorded, 0) - COALESCE(o.recorded, 0) AS incomplete
+  FROM asked q
+  LEFT JOIN (SELECT offering_id, count(*) AS students FROM people GROUP BY offering_id) t USING (offering_id)
   LEFT JOIN outside o ON o.id = q.id
-  LEFT JOIN (SELECT lecture_id, count(*) AS recorded FROM attendance WHERE status IS NOT NULL GROUP BY lecture_id) s ON s.lecture_id = q.id
-  WHERE t.students - COALESCE(o.students, 0) > COALESCE(s.recorded, 0) - COALESCE(o.recorded, 0)
-)`
+  LEFT JOIN (
+    -- A join, not IN: only so PostgreSQL knows that it is one lecture for each row, and reads the index once for thousands
+    SELECT a.lecture_id, count(*) AS recorded FROM asked JOIN attendance a ON a.lecture_id = asked.id
+    WHERE a.status IS NOT NULL GROUP BY a.lecture_id
+  ) s ON s.lecture_id = q.id`
+
+/**
+ * Like withAttendanceList(), but it builds only the lists that a number cannot replace, for a question about all lectures of
+ * `where`: after some years a hundred lists in place of thousands. The other lectures are in `settled`: everybody on their list
+ * has a status, and `recorded` is the length of the list. A status of a class that is marked as a mistake may not count (5.7),
+ * so a lecture with one gets its list
+ */
+export const withOpenLists = (where: Prisma.Sql) => Prisma.sql`
+  WITH quick AS MATERIALIZED (
+    SELECT x.*, x.incomplete OR x.id IN (
+      SELECT a.lecture_id FROM class_memberships m JOIN attendance a ON a.student_id = m.student_id AND a.membership_id = m.id
+      WHERE m.mistake_action_id IS NOT NULL AND a.status IS NOT NULL
+    ) AS open
+    FROM (${compared(where)}) x
+  ),
+  settled AS (SELECT id AS lecture_id, recorded FROM quick WHERE NOT open),
+  ${attendanceList(existingLectures(Prisma.sql`l.id IN (SELECT id FROM quick WHERE open)`), { few: true })}`

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { SubjectList } from '@/components/academics/SubjectList'
 import { Navigation } from '@/components/layout/Navigation'
-import { getSubjects } from '@/lib/academics'
+import { getSubjectList } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { messages } from '@/lib/i18n'
 
@@ -11,7 +11,7 @@ export default async function SubjectsPage() {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN'])
 
-  const subjects = await getSubjects()
+  const subjects = await getSubjectList()
 
   return (
     <>

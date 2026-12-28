@@ -338,7 +338,7 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 | `loadRecordable(tx, lectureId, withOthers)` | Recording page, lecture page and saving. For admin also the students of 5.10 |
 | `findClashes(tx, planned)` | W21 to W23. A new lecture has its UUID already, so it is asked like a saved one |
 | `lecturePage(tx, { where, states?, order, page }, now)` | Every list of lectures, with the state of 8.2. A page number after the last page gives the last page |
-| `lecturesWith(filter)`, `taughtBy(teacherId)`, `SECTIONS`, `endedLectures(now)` | The conditions for `where`, joined with `allOf()`: the filters of 8.1, the permission of a teacher, today, next and past, and 8.3 |
+| `lecturesWith(filter)`, `taughtBy(teacherId)`, `SECTIONS`, `fromToday(today)`, `endedLectures(now)` | The conditions for `where`, joined with `allOf()`: the filters of 8.1, the permission of a teacher, today, next and past, today and later for the dashboards, and 8.3 |
 | `countMissing(tx, now)` | Number on the dashboard |
 | `countsByStudent(tx, { offeringId, studentIds, teacherId }, now)` | 8.5 with `teacherId: null`, 9.5 |
 | `studentLectures(tx, studentId, { part, page, classId?, offeringId? }, now)` | Requirement 10 |
@@ -352,7 +352,7 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 ### 4.3 State and totals
 
 - The state is calculated in the query, in the order of the table of 8.2: cancelled, mistake, not started, no students, nobody, some, all. Nothing is stored, so a new student on the list turns "سُجّل الحضور" into "الحضور ناقص" by itself.
-- `lecturePage` without a filter by state chooses the 20 lectures first and counts only these. With this filter it counts every lecture that can have the state: a cancelled one needs no list, and for "nobody" and "some" `maybeIncomplete()` first finds the lectures with fewer statuses than students, with one count for each lecture (partial index `attendance_recorded`). It never leaves one out, so `withAttendanceList` still decides alone. The same for `countMissing`.
+- `lecturePage` without a filter by state chooses the 20 lectures first and counts only these. With this filter it looks at every lecture that can have the state, but `withOpenLists()` builds few of their lists. It compares, for each lecture, the number of statuses with the number of students (one reading of the partial index `attendance_recorded`). A lecture with a status for everybody, and no status of a class that is marked as a mistake, is settled: the number of its statuses is the length of its list, so the state is known. For all others `withAttendanceList` still decides alone. The same for `countMissing`. The page is cut out before the names of classes and teachers are looked up.
 - "محاضرات ينقصها الحضور" is `lecturePage` with ended, scheduled lectures and the two states of 8.3. While the lecture day has not ended, the text of 8.4 is beside it.
 - The filters by class and teacher find what the page shows: subjects that are still in the class, and open assignments.
 - Totals per student count only lectures that have started and take place. A future lecture is not "لم يُسجَّل".
@@ -367,7 +367,15 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 | 20 lectures of a page, one offering, one day | 5 to 6 ms |
 | One student, all years | 12 ms |
 | All lectures of one semester (5,040) | 0.27 s |
-| Missing attendance: newest semester, all 5 years | 0.21 s, 0.59 s (before `maybeIncomplete()`) |
+| Missing attendance: newest semester, all 5 years | 0.21 s, 0.59 s (before `withOpenLists()`) |
+
+A search by state in all 5 years reads the blocks of this table (8 KB each, `EXPLAIN (ANALYZE, BUFFERS)`), on every page of the result:
+
+| Search | Before `withOpenLists()` | With it |
+|--------|--------|---------|
+| Recorded, first page | 7,200, and 10,000 of temporary files | 3,500 |
+| Recorded, page 500 | 107,000, and 10,000 of temporary files | 3,500 |
+| Missing | 8,300, and 2,500 of temporary files | 3,500 |
 
 The dashboard number covers all years, so it is loaded inside `<Suspense>`: the page does not wait for it. No stored counter: it would have to follow every change of AS.
 
@@ -784,13 +792,16 @@ Tried in Chromium at 360×640 with 40 students: 5 taps for 3 absent students (7.
 | `/admin/offerings/[id]/lectures/add` | One lecture |
 | `/admin/offerings/[id]/lectures/weekly` | §5.2 |
 | `/admin/offerings/[id]?lectures=` | Existing page: gets the lectures in pages of 20, and three numbers beside each student (8.5) |
+| `/admin/offerings/[id]/sheet?kind=&month=` | Sheets to print (8.10) |
 | `/admin/students/[id]` | Existing page: gets the numbers for every enrollment, with a link to its lectures (8.7) |
 | `/admin/students/[id]/attendance?enrollment=&page=` | The lectures of one enrollment with date and status |
 | `/admin/dashboard` | Links and the number of 8.3 |
+| `/teacher/dashboard`, `/student/dashboard` | The lectures of today or the next one (FA 20.9, 20.10), from `getTeacherToday()` and `getStudentToday()`, which use the queries of the lists |
 
 - Filters are a normal GET form. Wrong values in the URL are ignored after Zod. "Every period" is possible: both dates empty.
 - The selection of 4.9 covers the lectures of the page that is shown. Changing the page or a filter empties it.
 - A cancelled or wrong lecture shows its attendance without buttons (4.7) and "تراجع" (4.8). Each action asks first with `ConfirmDialog`; the warnings come in the same dialog.
+- The sheets (8.10): `OfferingSheets` for both roles, `getOfferingSheets()` in `sheet.ts`. `month` is YYYY-MM; without a month that has a lecture it is the present one, the next one or the last one. The students of a month come from `withAttendanceList()`, so the paper and the recording page have the same names. Two lectures on one day are two columns with their times. More than 12 lectures go on in a second sheet, because the columns are too narrow for a pen otherwise. The print rules are those of `globals.css`; the table repeats its head on each page of paper.
 - The history is grouped by student, newest first: status, name of the person, date and time. Only admin gets it (9.7).
 - A wrong ID or a text that is no UUID: "الصفحة غير موجودة" (8.9).
 
@@ -802,6 +813,7 @@ Tried in Chromium at 360×640 with 40 students: 5 taps for 3 absent students (7.
 | `/teacher/lectures/[id]` | Recording form, or the list to read |
 | `/teacher/offerings/[id]?lectures=` | Existing page: gets the lectures, and three numbers beside each student (9.5) |
 | `/teacher/offerings/[id]/students/[studentId]/attendance?page=` | One student in this offering |
+| `/teacher/offerings/[id]/sheet?kind=&month=` | The sheets of §8.1 for an own offering (9.9) |
 
 - Every query has the condition `taughtBy(teacherId)`: open assignment and no mistake. It is part of the query, never a check afterwards, so a foreign and a wrong ID look the same (11.4, 11.5).
 - "اليوم" has all lectures of today, also those that have ended. The button is on those that have started and are not cancelled (9.3).
@@ -829,7 +841,7 @@ Tried in Chromium at 360×640 with 40 students: 5 taps for 3 absent students (7.
 ### 8.5 Phone layout and navigation
 
 - Lectures are cards: subject and state on the first line, weekday, date and times on the second, classes and teachers below, then the button.
-- Bottom navigation of AS §10.6: teacher الرئيسية, محاضراتي, مقرراتي; student الرئيسية, محاضراتي, صفوفي, موادي الحالية. Admin gets "المحاضرات" on the dashboard, because four links are already there.
+- Bottom navigation of AS §10.6: teacher الرئيسية, محاضراتي, مقرراتي; student الرئيسية, محاضراتي, صفوفي (later علاماتي and امتحاناتي; AS §10.6). Admin gets "المحاضرات" on the dashboard, because four links are already there.
 - `SaveBar` must be above the bottom navigation. `globals.css` has the height of the navigation as `--bottom-nav-height` (0 without a navigation at the bottom), and the bar uses it for `bottom`. If the labels of the links ever need two lines, this height must change too.
 
 ## 9. Permissions
@@ -844,6 +856,7 @@ A = allowed, F = forbidden (page `/403`, or the text of AS 20.2 for an action), 
 | `/teacher/lectures` | F | A | A, with the text of AS 19.2 | F | L |
 | `/teacher/lectures/[id]` | F | A | F | F | L |
 | `/teacher/offerings/[id]/students/[studentId]/attendance` | F | A if the student is shown in the offering (AS 19.3) | F | F | L |
+| `/teacher/offerings/[id]/sheet` | F | A | F | F | L |
 | `/student/lectures`, `/student/attendance` | F | F | F | A, own data | L |
 | Wrong ID | N, action `staleData` | F | F | F | L |
 | Lecture marked as a mistake | A | F | F | F | L |
@@ -858,6 +871,7 @@ There is no student page for a single lecture, so there is nothing to guess (11.
 | `getTeacherLecture`: the form | The lecture as above, the reason why the teacher cannot record now (or null), and the rows: student ID, full name, class, status. No rows while it is cancelled (4.7) |
 | `getTeacherOfferingLectures`, `getTeacherStudent`: numbers | Three numbers for each student of the page |
 | `getTeacherStudent` | Name, class, subject and semester for the title; lectures with day, times and status |
+| `getOfferingSheets` | Subject, semester, year, the months, and for each class its name, the days and the full names. No ID |
 | `getStudentLectures` | day, start, end, cancelled, status, subject, semester, class, academic year; and once the day of today |
 | `getStudentAttendance` | The same, grouped: subject, semester, class, academic year and two totals once, then the lectures |
 
@@ -927,8 +941,8 @@ export const lecturesMessages = {
       date: 'التاريخ', start: 'وقت البداية', end: 'وقت النهاية', weekday: 'اليوم', from: 'من تاريخ', to: 'إلى تاريخ',
       addTime: 'إضافة موعد', removeTime: 'إزالة الموعد', preview: 'عرض المحاضرات', create: 'إنشاء المحاضرات',
       selected: 'عدد المحاضرات المختارة: {count}', changeTimes: 'تغيير الوقت', edit: 'تعديل الموعد',
-      search: 'ابحث بالاسم', allClasses: 'كل الصفوف', allStates: 'كل الحالات', filter: 'تصفية',
-      history: 'سجل التغييرات', savedBy: 'سجّله {name} بتاريخ {date}',
+      search: 'ابحث بالاسم', allClasses: 'كل الصفوف', allStates: 'كل الحالات', filter: 'عرض',
+      history: 'سجل التغييرات', savedBy: 'سُجّل بواسطة: {name} بتاريخ {date}',
       // Added in task 3: allSubjects, allTeachers, takeOut, warningDate, warningSubjectDate, warningName (short
       // names for the weekly preview), confirm (title and text of each confirmation). See ar.ts
     },
@@ -994,7 +1008,7 @@ The eight actions of 12.1 join `AuditAction`. One entry per lecture, and for att
 
 ## 13. Requirements coverage
 
-Each entry: criterion → section. A script checked that all 123 criteria appear once and that every section exists.
+Each entry: criterion → section. A script checked that all 125 criteria appear once and that every section exists.
 
 | Requirement | Criterion → section |
 |---|---|
@@ -1005,8 +1019,8 @@ Each entry: criterion → section. A script checked that all 123 criteria appear
 | 5. Attendance List | 5.1 to 5.5 → 4.1; 5.6 → 4.1, 8.2; 5.7 → 4.1, 4.2, 8.1; 5.8 to 5.9 → 4.1; 5.10 → 4.2, 7.5; 5.11 → 2.1, 4.1, 8.2; 5.12 → 10 |
 | 6. Who and When | 6.1 → 2.1; 6.2 to 6.4 → 3, 7.2, 7.5; 6.5 → 3, 7.3; 6.6 → 7.5; 6.7 to 6.8 → 3, 7.2; 6.9 → 2.1, 7.1; 6.10 → 4.2, 12 |
 | 7. Recording Page | 7.1 → 4.2, 7.5; 7.2 to 7.5 → 7.5; 7.6 → 7.4; 7.7 to 7.8 → 7.2, 10; 7.9 to 7.10 → 7.4; 7.11 → 7.1; 7.12 → 7.4; 7.13 to 7.14 → 6, 7.1; 7.15 → 7.1; 7.16 → 6, 7.2; 7.17 → 7.5 |
-| 8. Admin Pages | 8.1 → 8.1; 8.2 to 8.4 → 4.3, 8.1; 8.5 to 8.7 → 4.2, 8.1; 8.8 → 4.2, 10; 8.9 → 8.1 |
-| 9. Teacher Pages | 9.1 to 9.3 → 8.2; 9.4 → 8.2, 9; 9.5 → 4.2, 8.2; 9.6 → 8.2; 9.7 → 8.2, 9; 9.8 → 4.2, 8.2, 10 |
+| 8. Admin Pages | 8.1 → 8.1; 8.2 to 8.4 → 4.3, 8.1; 8.5 to 8.7 → 4.2, 8.1; 8.8 → 4.2, 10; 8.9 to 8.10 → 8.1 |
+| 9. Teacher Pages | 9.1 to 9.3 → 8.2; 9.4 → 8.2, 9; 9.5 → 4.2, 8.2; 9.6 → 8.2; 9.7 → 8.2, 9; 9.8 → 4.2, 8.2, 10; 9.9 → 8.2, 9 |
 | 10. Student Pages | 10.1 to 10.8 → 8.3; 10.9 → 9; 10.10 → 8.3, 10 |
 | 11. Permissions | 11.1 to 11.2 → 9; 11.3 to 11.5 → 7.2, 9; 11.6 → 6, 7.2; 11.7 → 8.2, 9; 11.8 → 7.3, 9; 11.9 → 7.2; 11.10 → 7.3, 9 |
 | 12. Audit and Safe Changes | 12.1 to 12.3 → 11; 12.4 → 7.1; 12.5 to 12.6 → 11; 12.7 → 5.2, 8.4; 12.8 → 5.1, 7.1; 12.9 → 2.1, 2.2; 12.10 → 11; 12.11 → 12 |

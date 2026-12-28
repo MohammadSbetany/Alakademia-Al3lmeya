@@ -220,6 +220,14 @@ describe('a change of the time (3.7, 3.8)', () => {
     expect(await answersOf(x.attemptId)).toEqual({ [first]: 2 })
   })
 
+  it('a cancelled exam gives a page that is opened now no questions, and the open page stays the one in use (8.7)', async () => {
+    const x = await exam()
+    await db.exam.update({ where: { id: x.midterm }, data: { cancelledAt: at('09:10') } })
+    const opened = await saved(openAttempt(student(x.a, at('09:11')), { attemptId: x.attemptId, arrivedAt: at('09:11') }))
+    expect(opened).toEqual({ state: 'CANCELLED' })
+    expect((await attempt(x.attemptId)).pageNumber).toBe(1)
+  })
+
   it('a withdrawn makeup exam ends its running attempt only (9.5)', async () => {
     const x = await exam()
     const makeupId = await newMakeup(x, x.a, at('09:10'), at('11:00'))

@@ -31,6 +31,15 @@ it('is not fooled by a value that looks like a place', () => {
   const changed = Object.assign(new Error('x\n    at e46e1d77'), { message: 'other' })
   logUnexpectedError('Login failed:', changed)
   expect(logged()).not.toContain('e46e1d77')
+
+  // Node.js makes the stack when it is read first, so the error above has a stack with the new message. This one was read
+  // before the change: nobody knows where its old message ends, and the whole stack is left out
+  const read = new Error('x\n    at e46e1d77')
+  expect(read.stack).toContain('e46e1d77')
+  read.message = 'other'
+  vi.mocked(console.error).mockClear()
+  logUnexpectedError('Login failed:', read)
+  expect(logged()).toBe('Login failed: Error ')
 })
 
 it.each([SECRET, null, undefined, { message: SECRET }, { code: { value: SECRET } }])(
@@ -54,6 +63,28 @@ it('hides the details of every error that other code prints', () => {
   expect(warn).toHaveBeenCalledWith('⨯', expect.stringMatching(/^TypeError P2002\n/), 5)
   expect(log).toHaveBeenCalledWith('Ready')
   expect(JSON.stringify([...error.mock.calls, ...warn.mock.calls])).not.toContain('e46e1d77')
+})
+
+it('the server protects its whole log in production, and leaves it whole for a developer', async () => {
+  const { protectLog } = await import('@/instrumentation-node')
+  for (const method of ['warn', 'log'] as const) vi.spyOn(console, method).mockImplementation(() => {})
+  const prints = { error: console.error, warn: console.warn, log: console.log }
+  const printed = () => JSON.stringify(Object.values(prints).map((print) => vi.mocked(print).mock.calls))
+  const thrown = Object.assign(new Error(SECRET), { meta: SECRET })
+  try {
+    vi.stubEnv('NODE_ENV', 'development')
+    protectLog()
+    expect([console.error, console.warn, console.log]).toEqual(Object.values(prints))
+
+    vi.stubEnv('NODE_ENV', 'production')
+    protectLog()
+    for (const method of ['error', 'warn', 'log'] as const) console[method]('⨯', thrown)
+    expect(printed()).toContain('log-error.test.ts')
+    expect(printed()).not.toContain('e46e1d77')
+  } finally {
+    Object.assign(console, prints)
+    vi.unstubAllEnvs()
+  }
 })
 
 const NEXT = '    at t0 (/site/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:17:12669)'

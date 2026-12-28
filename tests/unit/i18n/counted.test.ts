@@ -23,9 +23,13 @@ describe('fillText with a counted noun', () => {
   })
 })
 
-const { examTaking, examTakingNew, grades, practice } = messages
+const { accounts, examTaking, examTakingNew, grades, practice } = messages
 /** Each text with a counted noun, and the words that 1, 2, 5 and 11 must give in it */
 const cases: [string, (count: number) => string, (words: string) => string, string[]][] = [
+  ['accounts.many.submit', (count) => fillText(accounts.many.submit, { count }),
+    (words) => `إنشاء ${words}`, ['حساب واحد', 'حسابين', '5 حسابات', '11 حسابًا']],
+  ['accounts.many.done', (count) => fillText(accounts.many.done, { count }),
+    (words) => `تم إنشاء ${words}`, ['حساب واحد', 'حسابين', '5 حسابات', '11 حسابًا']],
   ['warning.W1', (count) => warningText({ code: 'W1', params: { count, semester: 'FIRST', subjects: [] } }),
     (words) => `سيصبح لدى الطالب ${words} في هذا الفصل، والحد المعتاد 3 مواد.`, ['مادة واحدة', 'مادتان', '5 مواد', '11 مادة']],
   ['warning.W2', (count) => warningText({ code: 'W2', params: { count, semester: 'FIRST' } }),
@@ -39,7 +43,7 @@ const cases: [string, (count: number) => string, (words: string) => string, stri
   ['grades.confirmRelease', (count) => fillText(grades.confirmRelease, { count, subject: 'الفقه' }),
     (words) => `ستصدر علامات ${words} في الفقه، وسيرى كل طالب علامته مباشرة.`, ['طالب واحد', 'طالبين', '5 طلاب', '11 طالبًا']],
   ['grades.maxOfferings', (count) => fillText(grades.maxOfferings, { count }),
-    (words) => `الحد الأقصى في المرة الواحدة: ${words}. أصدر علامات المختارة أولًا، ثم اختر غيرها`,
+    (words) => `الحد الأقصى في المرة الواحدة: ${words}. أصدر علامات المقررات المختارة أولًا، ثم اختر غيرها`,
     ['مقرر واحد', 'مقرران', '5 مقررات', '11 مقررًا']],
   ['grades.maxStudents', (count) => fillText(grades.maxStudents, { count }),
     (words) => `الحد الأقصى في المرة الواحدة: ${words}. أزل بعض المقررات وأصدر علاماتها بعد ذلك`,

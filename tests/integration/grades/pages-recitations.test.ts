@@ -13,7 +13,7 @@ import { SemesterRecitationHistory } from '@/components/grades/SemesterRecitatio
 import { db } from '@/lib/db'
 import { adminRecitations, teacherRecitations } from '@/lib/db/queries/grade-pages'
 import { recordRecitations, setRequiredHizb } from '@/lib/grades/recitations'
-import { fillText, messages } from '@/lib/i18n'
+import { fillText, messages, requiredHizb } from '@/lib/i18n'
 import { saved, unchanged } from '../academics/world'
 import { logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
@@ -103,7 +103,7 @@ describe('recording several students (11.7)', () => {
   it('saves them with one button and one date, and shows them as text', async () => {
     const { s, names: [a, b, c] } = await school(3)
     await openTeacher(s)
-    expect(has(`${texts.required}: 1${messages.ui.listSeparator}2`)).toBe(true)
+    expect(has(`${requiredHizb([1, 2])}: 1${messages.ui.listSeparator}2`)).toBe(true)
     fireEvent.change(screen.getByLabelText(academics.recitationDate), { target: { value: '2027-01-05' } })
     click(choice('PASSED', a))
     click(choice('NOT_PASSED', b))
@@ -168,7 +168,7 @@ describe('admin changes a result (11.9)', () => {
     cleanup()
     await openAdmin(s)
     expect(has(texts.history)).toBe(true)
-    expect(has(`كانت: ${texts.PASSED}`)).toBe(true)
+    expect(has(fillText(academics.entryWas, { result: texts.PASSED }).split('{')[0].trim())).toBe(true)
 
     change(academics.cancelEntry)
     expect(has(texts.confirmCancel)).toBe(true)

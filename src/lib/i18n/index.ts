@@ -14,6 +14,7 @@ export function getMessage(key: MessageKey): string {
 }
 
 export { counted } from './counted'
-export { formatDate, formatDateTime, formatDay, formatSlot, formatTime, formatWeekday, leftToRight, unbrokenYears } from './format'
+export { formatClock, formatDate, formatDateTime, formatDay, formatMonth, formatSlot, formatTime, formatWeekday, leftToRight, unbrokenYears } from './format'
+export { hizbNumbers, semesterRecitationResult, requiredHizb } from './hizb'
 export { fillText, warningDates, warningText } from './warnings'
 export { messages }

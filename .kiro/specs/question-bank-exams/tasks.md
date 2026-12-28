@@ -314,7 +314,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 - [x] 30. Build the question form and the question page
   - `QuestionForm` for the bank, an exam and a correction. "إضافة سؤال" opens it in the bank.
   - Files: `src/components/question-bank/QuestionForm.tsx`, `src/app/admin/question-bank/[subjectId]/page.tsx`, `src/app/admin/question-bank/[subjectId]/questions/[id]/page.tsx`, `tests/unit/components/question-form.test.tsx`, `tests/integration/question-bank/pages.test.ts`
-  - Tests: medium chosen and no correct answer; errors keep the values; twin and saved version shown above the values; "إضافة السؤال"; lost connection; after an edit the list of exams with links; versions with person, time and "صُحّح في امتحان فقط"; hide and show with confirmation
+  - Tests: medium chosen and no correct answer; errors keep the values; twin and saved version shown above the values; "إضافة السؤال"; lost connection; after an edit the list of exams with links; versions with person, time and "نسخة لامتحان واحد، ولم يتغير بها السؤال في البنك"; hide and show with confirmation
   - _Requirements: 3.2, 3.3, 3.7, 3.8, 3.9, 4.2, 4.4, 4.5, 4.8_
 
 - [x] 31. Build the bank pages of the teacher
@@ -491,12 +491,14 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 Work after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own. `lane/mut-access` and `lane/mut-grades` added only tests.
 
+- [x] `lane/desktop-ideas`, idea 8: the exams are a table from 64rem. _Requirements: 13.9_
 - [x] `lane/fix-exams`: a draft of an exam on paper leaves "تحتاج إلى متابعة" when every student has a released grade. _Requirements: 13.2_
 - [x] `lane/time-edges`: an end at 00:00 belongs to the day before; results that come out while a change of the exam runs are not taken back without W30 (`commitBefore()`). _Requirements: 9.4; design §6.2_
 - [x] `lane/arabic-search`: the search of questions follows the one rule `foldText()`, migration `20261228100000_arabic_search`. _Design: §3.3_
 - [x] `lane/big-data`: the decided makeup requests come latest first, and the lists of exams, requests and imports read only their page. _Requirements: 11.9_
 - [x] `lane/look`, `lane/small-ux`, `lane/arabic-proof`, `lane/arabic-proof-2`: the page of a draft exam shows its questions before its students, the exams of a question show their classes, dates with a time have one form, the confirm buttons name their action. _Requirements: the texts of 13; `foundation-auth` design, "Shared UI Parts"_
 - [x] `lane/slow-net`: the import of a Word file ends by itself on a dead connection. _Design: §11.4_
+- [x] `lane/arabic-words`: the words that the owner chose, `docs/arabic-wording-questions.md`, questions 4, 5, 8, 13, 20. _Requirements: W28; 12.4_
 
 ## Requirements Coverage
 

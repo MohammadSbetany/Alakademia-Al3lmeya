@@ -1,5 +1,5 @@
 import { expect, type Browser, type Locator, type Page, type TestInfo } from '@playwright/test'
-import { fillText } from '../../src/lib/i18n'
+import { fillText, semesterRecitationResult } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages, type Account } from './accounts'
 import {
   currentYear, db, insertAccount, insertMember, insertQuestion, insertStructureClass, newPerson, projectNumber, pastOrFutureYear,
@@ -363,7 +363,6 @@ test('a teacher records semester recitations, admin changes one, and the student
   expect(await stored()).toEqual([row(first, 'PASSED'), row(second, 'NOT_PASSED')])
 
   // Admin changes one of them, with a confirmation
-  const numbers = [5, 6].join(SEPARATOR)
   await admin.goto(`/admin/recitations?year=${w.year.id}&semester=FIRST&class=${w.klass.id}`)
   const item = admin.locator('main li').filter({ hasText: first.fullName }).first()
   await item.getByText(`${recitation.history} (1)`).click()
@@ -378,13 +377,13 @@ test('a teacher records semester recitations, admin changes one, and the student
   await dialog(admin).getByRole('radio', { name: recitation.NOT_PASSED, exact: true }).check()
   await expectUsable(admin)
   await dialog(admin).getByRole('button', { name: messages.ui.save }).dblclick()
-  await expect(item.getByText(texts(recitation.result, { numbers, result: recitation.NOT_PASSED })).first()).toBeVisible()
+  await expect(item.getByText(semesterRecitationResult([5, 6], 'NOT_PASSED')).first()).toBeVisible()
   await expectKeptFocus(admin)
   expect(await stored()).toEqual([row(first, 'NOT_PASSED'), row(second, 'NOT_PASSED')])
   expect(await db.semesterRecitationChange.count({ where: { recitation: { studentId: first.id } } })).toBe(1)
   await admin.context().close()
 
-  await expectStudentSees(browser, first, [texts(recitation.result, { numbers, result: recitation.NOT_PASSED })], [second.fullName])
+  await expectStudentSees(browser, first, [semesterRecitationResult([5, 6], 'NOT_PASSED')], [second.fullName])
   await expectStudentSees(browser, third, [recitation.none], [first.fullName])
 })
 
@@ -643,8 +642,11 @@ test('exam results that arrive after the release wait for the decision of admin'
   await sit(extra, second, 4)
 
   await page.goto('/admin/dashboard')
-  await expect(page.locator('main a[href="/admin/grades/results"]')).toContainText(/\d/)
-  await page.locator('main a[href="/admin/grades/results"]').click()
+  // At the top of the page, and on the card
+  const waiting = page.locator('main a[href="/admin/grades/results"]')
+  await expect(waiting).toHaveCount(2)
+  for (const link of await waiting.all()) await expect(link).toContainText(/\d/)
+  await waiting.first().click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.pendingTitle)
   const button = (action: string, student: Person) => page.getByRole('button', {
     name: texts(t.actionFor, { action, part: [student.fullName, w.offering.name, extra.name].join(SEPARATOR) }), exact: true,
@@ -719,7 +721,7 @@ test('after the last release a student moves up, and one who failed waits for ad
   expect(await memberships(failing)).toEqual([{ classId: w.klass.id, result: null }])
 
   await page.goto('/admin/dashboard')
-  await page.locator('main a[href="/admin/grades/decisions"]').click()
+  await page.locator('main a[href="/admin/grades/decisions"]').first().click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.decisionsTitle)
   const item = (student: Person) => page.locator('main li').filter({ has: page.getByRole('heading', { name: student.fullName }) })
   await expect(item(failing)).toContainText(w.klass.name)

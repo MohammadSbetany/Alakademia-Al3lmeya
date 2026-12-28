@@ -118,23 +118,23 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 ### Requirement 4: Admin Account Creation
 
-**User Story:** As an admin, I need to create user accounts for teachers and students so that they can access the system.
+**User Story:** As an admin, I need to create user accounts for teachers, students and other admins so that they can access the system.
 
 #### Acceptance Criteria
 
-4.1 WHEN admin is authenticated, THE system SHALL provide a form to create a new account with fields: full name (Arabic), phone number, ID number, role (TEACHER or STUDENT)
+4.1 WHEN admin is authenticated, THE system SHALL provide a form to create a new account with fields: full name (Arabic), phone number, ID number, role (TEACHER, STUDENT or ADMIN), without a role chosen at the start
 
 4.2 WHEN admin submits the create account form with valid data, THE system SHALL create a User record, and the user SHALL be able to log in immediately with the phone number and ID number
 
 4.3 WHEN admin submits the create account form with an ID number that already exists, THE system SHALL reject the request with error message "رقم الهوية مستخدم بالفعل"
 
-4.4 WHEN admin submits the create account form with invalid phone number format, THE system SHALL reject the request with error message "صيغة رقم الهاتف غير صحيحة"
+4.4 WHEN admin submits the create account form with invalid phone number format, THE system SHALL reject the request with error message "صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة"
 
 4.5 WHEN admin creates an account, THE system SHALL show that the account was created and that the user logs in with the phone number and ID number, without showing the ID number
 
-4.6 WHEN admin creates an account, THE system SHALL record an audit log entry with action "account_created" including the internal account ID, name and role (excluding ID number and phone)
+4.6 WHEN admin creates an account, THE system SHALL record an audit log entry with action "account_created", or "admin_created" for a new admin, including the acting admin, the internal account ID, name and role (excluding ID number and phone)
 
-4.7 THE system SHALL normalize phone numbers to format 05XXXXXXXX before storing
+4.7 THE system SHALL normalize phone numbers to format 05XXXXXXXX before storing, and a number of another country to the format of 23.2
 
 4.8 THE system SHALL accept Arabic digits (٠-٩) and Persian digits (۰-۹) in phone and ID inputs and convert to Western digits (0-9)
 
@@ -142,7 +142,13 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 4.10 THE system SHALL allow multiple accounts with the same phone number
 
-4.11 THE system SHALL prevent admin from creating accounts with role ADMIN through the UI
+4.11 (changed by the owner on 2026-12-28; before, no page could create an admin) THE form for one account SHALL be the only place of the site that creates an account with role ADMIN: only an active admin with a session SHALL be able to do it, checked in the same transaction as the new row. Every other page or action that creates accounts SHALL refuse the role ADMIN
+
+4.12 WHEN admin submits the form with role ADMIN, THE system SHALL save nothing and show the warning W59 in the dialog of 23.1, together with W57 and W58, and save only after admin confirms with the button "إنشاء حساب مدير". THE server SHALL ask for this confirmation too, and a confirmation for another name or without all shown warnings SHALL NOT count
+
+| Code | Situation | Warning text |
+|------|-----------|--------------|
+| W59 | The new account is an admin | سيكون حساب «{name}» حساب مدير. يستطيع صاحبه أن يرى كل شيء في الموقع ويغيّره، ومنه الحسابات والعلامات. لا يمكن حذف الحساب أو تغيير دوره لاحقًا، بل إلغاء تفعيله فقط. |
 
 ### Requirement 5: Account Deactivation
 
@@ -154,7 +160,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 5.2 WHEN admin deactivates an account, THE system SHALL immediately delete all active sessions for that user
 
-5.3 WHEN a user with deactivatedAt set attempts to log in after all credentials are verified, THE system SHALL reject the login with error message "الحساب غير نشط"
+5.3 WHEN a user with deactivatedAt set attempts to log in after all credentials are verified, THE system SHALL reject the login with error message "الحساب غير نشط. تواصل مع الإدارة"
 
 5.4 WHEN admin deactivates an account, THE system SHALL record an audit log entry with action "account_deactivated"
 
@@ -232,7 +238,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 10.6 (removed on 2026-12-27: the site has no passwords and no activation codes)
 
-10.7 WHEN the phone + ID belong to an account but deactivatedAt is set, THE system SHALL reject the login with error message "الحساب غير نشط"
+10.7 WHEN the phone + ID belong to an account but deactivatedAt is set, THE system SHALL reject the login with error message "الحساب غير نشط. تواصل مع الإدارة"
 
 10.8 WHEN login succeeds, THE system SHALL record a LoginAttempt with successful=true
 
@@ -312,7 +318,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 #### Acceptance Criteria
 
-13.1 THE system SHALL display only the last 4 digits of ID numbers in all UI as ****1234
+13.1 THE system SHALL display only the last 4 digits of ID numbers in all UI as ****1234, and only the last 3 characters of an ID number with 6 or 7 (23.6)
 
 13.2 THE system SHALL never include full ID numbers or idNumberHmac in API responses
 
@@ -322,11 +328,11 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 13.5 THE system SHALL store the last 4 digits separately in idNumberLast4 for display purposes
 
-13.6 THE system SHALL validate ID number format (exactly 9 digits, leading zeros preserved) before processing, and reject any other value with error message "رقم الهوية يجب أن يتكون من 9 أرقام"
+13.6 THE system SHALL validate ID number format (9 digits, leading zeros preserved, or the other form of 23.3) before processing, and reject any other value with error message "رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط"
 
 13.7 THE system SHALL document that HMAC_SECRET must be backed up securely and never changed, because changing it breaks login for every user
 
-13.8 THE system SHALL refuse a name that contains 7 or more digits in a row, also with spaces or dashes between them, because a name is shown in lists and saved in the audit log, and could hold an ID or phone number typed in the wrong field. Before the check and before saving, THE system SHALL take every sign without a shape out of a name (marks of direction, empty signs and others; the two joiners that Arabic and Persian names need stay inside a word, and count like a space between digits), so a name that consists only of such signs is refused (`normalizeName()`, since 2026-12-28)
+13.8 THE system SHALL refuse a name that contains 7 or more digits in a row, also with spaces or dashes between them, or a phone number of another country or a passport number (`hideNumbers()`, 21.5 of `academic-structure`), because a name is shown in lists and saved in the audit log, and could hold an ID or phone number typed in the wrong field. Before the check and before saving, THE system SHALL take every sign without a shape out of a name (marks of direction, empty signs and others; the two joiners that Arabic and Persian names need stay inside a word, and count like a space between digits), so a name that consists only of such signs is refused (`normalizeName()`, since 2026-12-28)
 
 ### Requirement 14: Audit Log Foundation
 
@@ -336,7 +342,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 14.1 THE system SHALL provide a recordAuditLog function accepting: database transaction, userId (nullable), action, details, ipAddress (nullable)
 
-14.2 WHEN an account is created, THE system SHALL record an audit log with action "account_created"
+14.2 WHEN an account is created, THE system SHALL record an audit log with action "account_created", and for an admin "admin_created" (4.6, 16.4) or "system_initialized" (15.5)
 
 14.3 WHEN an account is deactivated, THE system SHALL record an audit log with action "account_deactivated"
 
@@ -374,6 +380,8 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 15.1 WHEN the production seed script runs, THE system SHALL read ADMIN_NAME, ADMIN_PHONE, and ADMIN_ID_NUMBER from environment variables, create one admin account with role ADMIN, and print to the terminal that the admin can log in with the phone number and ID number, without printing either value
 
+(Since 2026-12-28 this script is only for the computer of a developer. On the real server the command of Requirement 16 creates the first admin, so that no ID number stands in a file.)
+
 15.2 (removed on 2026-12-27: the site has no passwords and no activation codes)
 
 15.3 WHEN the production seed script runs, THE system SHALL validate that ADMIN_NAME, ADMIN_PHONE, and ADMIN_ID_NUMBER are present and valid
@@ -388,7 +396,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 ### Requirement 16: Admin Creation Command
 
-**User Story:** As a system administrator, I need to create additional admin accounts securely so that multiple people can manage the system.
+**User Story:** As a system administrator, I need to create the first admin and additional admin accounts securely, so that an empty site gets its admin and nobody is locked out when no admin can log in.
 
 #### Acceptance Criteria
 
@@ -398,9 +406,13 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 16.3 WHEN the create-admin command runs, THE system SHALL print that the admin can log in with the phone number and ID number, without printing either value
 
-16.4 WHEN the create-admin command runs, THE system SHALL record an audit log entry with action "admin_created"
+16.4 WHEN the create-admin command runs, THE system SHALL record an audit log entry without a user, with action "system_initialized" for the first admin and "admin_created" for every other one
 
-16.5 THE system SHALL prevent creating admin accounts through the web UI
+16.5 (changed on 2026-12-28) THE site SHALL have no page or action that uses this command or creates an admin without a logged-in admin; how an admin creates another one is in 4.11 and 4.12
+
+16.6 BEFORE it asks for a value, THE create-admin command SHALL show the name of the database and whether it creates the first admin or another one, and ask to type this name (for scripts: `--database=`). WHEN the name is another one, THE command SHALL ask nothing more, save nothing and exit with an error
+
+16.7 WHEN the site has no admin, also no deactivated one, THE create-admin command SHALL create the first admin. WHEN two commands do this at the same moment, THE system SHALL save exactly one first admin and refuse the other
 
 ### Requirement 17: Authorization Enforcement
 
@@ -486,6 +498,8 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 19.8 THE system SHALL provide pagination controls (previous, next, page numbers)
 
+19.9 WHERE the window is at least 64rem wide, THE page SHALL show the accounts of 19.1 as a table with a head for each column (الاسم الكامل, الدور, رقم الهاتف, رقم الهوية, الحالة, الإجراءات) and the name as the head of each row; on a smaller window it SHALL show them as cards. Order, search, filters, pages and actions SHALL be the same in both
+
 ### Requirement 20: Role Dashboards
 
 **User Story:** As a user, I need a dashboard appropriate to my role so that I can access relevant features.
@@ -506,6 +520,14 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 20.7 THE system SHALL enforce authorization on each dashboard page so that only the correct role can access it
 
+20.8 THE admin dashboard SHALL show at the top, under "ما ينتظرك الآن", the alarm of `security-operations` 5.5 and each number above zero of the makeup requests (QE 11.9), the exams that need follow-up (QE 13.2), the three lists of GR 13.6 and the students waiting for a class (AS 18.1), each with a link to its list, or "لا شيء ينتظرك الآن"; below it all links SHALL stay, in named groups, with their numbers
+
+20.9 THE teacher dashboard SHALL show at the top the lectures of today as on "محاضراتي" (LA 9.1), or the next one that takes place on a day without one; then, only when there are any, under "ما ينتظرك الآن", the drafts of QE 13.2 that have a start, and each offering in which the final exam or the semester is over and students have neither an activities grade nor a final grade, with their number, without those who came by a transfer; then the links. Only offerings with an open assignment SHALL count
+
+20.10 THE student dashboard SHALL show at the top the running exam (ET 1.6), the exams that the student can start now, the next exam, and the lectures of today that have not ended or the next one that takes place, as on the own lists (ET 1.1, LA 10.1); then the links. It SHALL NOT show a result or a grade
+
+20.11 WHERE the window is at least 64rem wide, THE header SHALL also link, after the links that a phone has in its bar: for admin المحاضرات, الامتحانات, المواد and الكتب; for a teacher بنك الأسئلة and كتبي; for a student موادي الحالية and كتبي. THE header SHALL mark the open page and the page above it, and the bar of a phone SHALL stay as it is, with at most five links
+
 ### Requirement 21: Phone Number Formats
 
 **User Story:** As the system, I need to accept and normalize various phone number formats so that users can enter their numbers naturally.
@@ -514,10 +536,83 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 21.1 THE system SHALL accept phone numbers in formats: 05XXXXXXXX, 9705XXXXXXXX, +9705XXXXXXXX, 009705XXXXXXXX, 9725XXXXXXXX, +9725XXXXXXXX, 009725XXXXXXXX, with optional spaces and dashes anywhere
 
-21.2 THE system SHALL normalize all accepted formats to 05XXXXXXXX before storing by removing spaces/dashes and converting country codes
+21.2 THE system SHALL normalize all formats of 21.1 to 05XXXXXXXX before storing by removing spaces/dashes and converting country codes
 
 21.3 THE system SHALL accept Arabic digits (٠-٩) and Persian digits (۰-۹) in input and convert them to Western digits (0-9) before processing
 
-21.4 THE system SHALL validate that the normalized phone number is exactly 10 digits starting with 05
+21.4 THE system SHALL validate that the normalized phone number is exactly 10 digits starting with 05, or a number of another country (23.2)
 
-21.5 WHEN a phone number does not match any accepted format, THE system SHALL reject with error "صيغة رقم الهاتف غير صحيحة"
+21.5 WHEN a phone number does not match any accepted format, THE system SHALL reject with error "صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة"
+
+### Requirement 22: Creating Many Accounts
+
+Decided by the owner on 2026-12-28.
+
+**User Story:** As an admin, I need to create the accounts of many students or teachers from the lines of a spreadsheet, so that the start of a year does not take hours.
+
+#### Acceptance Criteria
+
+22.1 THE accounts page SHALL have a link to a page with one field for pasted lines and one role (TEACHER or STUDENT, never ADMIN) for all of them; only an active admin SHALL open the page or send it
+
+22.2 THE system SHALL read each line as full name, phone number and ID number, separated by tabs, or by commas (, or ،) when the line has no tab. Without tabs, the last two parts SHALL be the numbers, so a name may have a comma. Windows line ends, spaces and direction marks around a value, quotation marks around a whole value, and empty columns at the end SHALL change nothing; empty lines SHALL be skipped
+
+22.3 WHEN the first line has the names of the columns, THE system SHALL skip it and say so
+
+22.4 THE system SHALL check every line alone with the functions of Requirement 4, so that a value has the same rules and messages as in the form for one account; a line without three columns SHALL have its own message
+
+22.5 WHEN one ID number is in several lines, THE system SHALL refuse all of them and name the other lines, because the site cannot know which one is right. WHEN one phone number is in several lines, THE system SHALL show a note only (4.10)
+
+22.6 WHEN admin asks for the preview, THE system SHALL show the number of right and wrong lines and every line with its number, each wrong line with all its reasons. Lines that give a warning of 23.1 SHALL have their own group, each with the text of the warning and the phone number as it will be saved. The preview SHALL be made in the browser: nothing is sent or saved. WHEN the text or the role changes after it, THE system SHALL ask for a new preview before the creation
+
+22.7 WHEN admin confirms, THE system SHALL check the text again on the server, create all right lines in one transaction, and record one audit entry "account_created" for each, as 4.6 says
+
+22.8 WHEN an ID number already has an account, THE system SHALL not create this line and give the message of 4.3. THE system SHALL say this only in the answer to the creation, never in the preview, and never for a line that is wrong for another reason: otherwise a list of guesses would show whole ID numbers without a trace. It SHALL never say that a phone number has an account
+
+22.9 AFTER the creation, THE system SHALL show how many accounts were created, and keep in the field only the lines without an account, with their reasons, so that admin can correct and send only these
+
+22.10 WHEN the same text arrives twice, also at the same moment, THE system SHALL create each account once. WHEN no answer arrives, THE system SHALL keep the text, say that the accounts may exist and that a second try creates nothing twice, and say after the second try that a line with a taken ID number may have got its account in the first one. WHEN the text did not leave the device, THE system SHALL say only that there is no connection
+
+22.11 THE system SHALL refuse more than 300 accounts or 60,000 characters at once, in the browser and on the server, with nothing created; no line longer than 1,000 characters SHALL reach the check of the name, which is slow with a long text
+
+22.12 THE pasted text SHALL reach the server only in the body of the Server Action. It SHALL never be in an address, a cookie, a draft, a log, an audit entry, an error or an answer: the answer has only numbers of lines
+
+22.13 THE page SHALL work at 360 px without sideways scrolling, with the keyboard and with a screen reader: the result of the preview and of the creation gets the focus, and each reason belongs to its line
+
+22.14 WHEN a phone number has its usual form only with one 0 in front, or an ID number only with one to three zeros in front, THE system SHALL say at this line "قد يكون الصفر الأول في رقم الهاتف ناقصًا، لأن برامج الجداول تحذفه. قارن الرقم بالأصل." or "قد يكون الصفر الأول في رقم الهوية ناقصًا، لأن برامج الجداول تحذفه. قارن الرقم بالأصل.", and name these lines in the result of the preview and in the dialog of 22.15. It SHALL never add the zero itself, because an ID number with 6 to 8 digits can also be right
+
+22.15 WHEN right lines give a warning of 23.1, THE system SHALL create nothing, show each warning once in one dialog with the numbers of its lines, and create all right lines after admin chooses "متابعة". Each audit entry SHALL have only the codes of its own account (23.8). The warnings SHALL depend on the text alone, never on the accounts that exist (22.8)
+
+### Requirement 23: Numbers of Another Form
+
+**User Story:** As an admin, I need to create an account for a person with a phone number of another country or with a passport, so that this person can study too.
+
+Decided by the owner on 2026-12-28.
+
+#### Acceptance Criteria
+
+23.1 WHEN admin saves a new account, or a new number of an account, with a phone number that does not start with 05 (W57) or an ID number that is not 9 digits (W58), THE system SHALL save nothing, show the warnings in one dialog, and save after admin chooses "متابعة". A number that does not change SHALL give no warning
+
+| Code | Situation | Warning text |
+|------|-----------|--------------|
+| W57 | A phone number of another country | رقم الهاتف لا يبدأ بـ 05، فهو من دولة أخرى. سيكتبه صاحب الحساب عند كل دخول مع + ورمز الدولة. |
+| W58 | An ID number that is not 9 digits | رقم الهوية ليس 9 أرقام. تابع فقط إذا كان رقم جواز سفر أو هوية من دولة أخرى، وراجعه جيدًا: سيكتبه صاحب الحساب عند كل دخول. |
+
+23.2 THE system SHALL accept a phone number of another country only with + and the country code: 8 to 15 digits, the first not 0. Its one form is + and the digits. With the country codes 970 and 972 only the numbers of 21.1 SHALL be accepted, so that one phone never has two forms
+
+23.3 THE system SHALL accept an ID number of 6 to 20 digits and Latin letters. Its one form has capital letters and nothing between them. Another letter or sign SHALL be refused, never left out
+
+23.4 WHEN an ID number has less than 6 characters, THE system SHALL refuse it, also for admin and without a way to continue, because it is the secret of the account
+
+23.5 THE system SHALL use the same form when it saves a number, at the login, for the limits of Requirement 11, for the uniqueness and in the search of admin. Spaces, dashes, dots, slashes, brackets and signs without a shape SHALL not count, and small letters SHALL be the same as capital letters
+
+23.6 THE system SHALL never store or show more characters of an ID number than it hides: the last 4 of 8 or more, and the last 3 of 6 or 7
+
+23.7 THE form and the value of idNumberHmac of every number that was accepted before SHALL stay the same, so that every saved account can log in
+
+23.8 WHEN a change is saved after W57 or W58, THE system SHALL write the codes into its audit entry (`account_created`, `account_phone_updated` or `account_id_updated`), and SHALL NOT write the number or its length
+
+23.9 WHEN a person sends the login form with an ID number that has only digits, but not 9, THE browser SHALL first ask to look at it again, "رقم الهوية يتكون عادةً من 9 أرقام. راجعه، وإذا كان صحيحًا فاضغط «تسجيل الدخول» مرة أخرى", and send the same number the second time. So a forgotten digit is not a failed attempt. The text depends only on what was typed, not on any account
+
+23.10 THE field of the ID number SHALL open the number keyboard on a phone, and SHALL have the button "الرقم فيه حروف" below it, which opens the keyboard with letters
+
+23.11 THE commands `create-admin` and `seed:prod` SHALL accept only the usual numbers (05XXXXXXXX and 9 digits), because they show no warning

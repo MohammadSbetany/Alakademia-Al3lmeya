@@ -69,7 +69,8 @@ test('a student in the wrong class', async ({ browser }) => {
   })
   await visit(browser, admin, async (page) => {
     await openClass(page, CLASS_A)
-    await press(button(page, fillText(a.pages.actionsFor, { action: a.action.mistake, name: `${khaled.fullName} (${CLASS_A})` })))
+    await press(button(page, fillText(a.pages.actionsFor, { action: a.action.menu, name: `${khaled.fullName} (${CLASS_A})` })))
+    await page.getByRole('menuitem', { name: a.action.mistake }).click()
     // The list has many students, and the dialog hides which one was tapped
     await expect(dialog(page)).toContainText(`${khaled.fullName} (${CLASS_A})`)
     await look(page, 'mistake-question')
@@ -131,7 +132,7 @@ test('an account is deactivated in the middle of an exam', async ({ browser }) =
     await look(page, 'deactivated-in-exam')
     await page.goto('/login')
     await submitLogin(page, omar)
-    await expect(page.getByRole('alert').filter({ hasText: 'الحساب غير نشط' })).toBeVisible()
+    await expect(page.getByRole('alert').filter({ hasText: messages.auth.accountInactive })).toBeVisible()
     await look(page, 'login-refused')
 
     await visit(browser, admin, async (own) => {
@@ -159,7 +160,8 @@ test('a transfer in the middle of the semester', async ({ browser }) => {
   await visit(browser, admin, async (page) => {
     await openClass(page, CLASS_A)
     const card = main(page).getByRole('listitem').filter({ hasText: huda.fullName })
-    await follow(card.getByRole('link', { name: a.new.transfer }).first())
+    await press(card.getByRole('button', { name: new RegExp(`^${a.action.menu}`) }).first())
+    await follow(card.getByRole('menuitem', { name: a.new.transfer }))
     const show = button(page, a.pages.showPlan)
     await ready(show)
     const choice = page.getByLabel(a.pages.targetClass)
