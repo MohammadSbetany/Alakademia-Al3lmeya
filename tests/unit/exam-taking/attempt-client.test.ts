@@ -8,7 +8,7 @@ const KEY = 'exam-choices:attempt'
 const three = ['a', 'b', 'c'].map((id) => question(id))
 const opened = (more: object = {}) => running({ questions: three, page: 1, answers: [], ...more })
 const ended = (by: 'SUBMITTED' | 'TIME' | 'REPLACED' | 'WITHDRAWN', lost = 0): AttemptState =>
-  ({ state: 'ENDED', by, at: '2026-12-27T09:00:00.000Z', lost })
+  ({ state: 'ENDED', by, at: '2026-12-27T09:00:00.000Z', lost, resultFrom: null })
 
 let requests: Request[]
 let client: AttemptClient

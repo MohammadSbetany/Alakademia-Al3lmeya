@@ -111,7 +111,11 @@ export function splitPages(input: SplitInput, limits = SPLIT_LIMITS): Promise<Sp
       else finish(() => resolve({ pageCount, nextPage: message.nextPage }))
     })
     child.on('error', giveUp)
-    child.on('exit', () => giveUp()) // Also after an error of pdfjs for a broken page, and too much memory
+    child.on('exit', (_code, signal) => {
+      // The system had no memory left, maybe because of another program. A good book must not be deleted for it
+      if (signal === 'SIGKILL') finish(() => reject(new Error('The process for the check was stopped')))
+      else giveUp() // Also after an error of pdfjs for a broken page, and too much memory
+    })
     run()
   })
 }

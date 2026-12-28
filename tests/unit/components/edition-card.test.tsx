@@ -47,7 +47,7 @@ const show = (change: Partial<ShownEdition> = {}) =>
   )
 const press = (name: string | RegExp, inside: HTMLElement = document.body) =>
   act(async () => void fireEvent.click(within(inside).getByRole('button', { name })))
-const confirm = () => press(messages.ui.confirm, screen.getByRole('dialog'))
+const confirm = (action: string) => press(action, screen.getByRole('dialog'))
 const change = (label: string, value: string) =>
   act(async () => void fireEvent.change(screen.getByLabelText(new RegExp(label)), { target: { value } }))
 const base = { subjectId: 's1', version: 'v1' }
@@ -74,7 +74,7 @@ describe('an edition', () => {
     show({ hidden })
     await press(new RegExp(label))
     expect(setBookEditionHidden).not.toHaveBeenCalled()
-    await confirm()
+    await confirm(label)
     expect(setBookEditionHidden).toHaveBeenCalledExactlyOnceWith({ ...base, editionId: 'e1', hidden: next })
     expect(done).toHaveBeenCalledWith(texts.admin.saved)
   })
@@ -86,7 +86,7 @@ describe('an edition', () => {
     expect(restoreBookFile).not.toHaveBeenCalled()
     await press(new RegExp(texts.restore))
     within(screen.getByRole('dialog')).getByText('old.pdf')
-    await confirm()
+    await confirm(texts.restore)
     expect(restoreBookFile).toHaveBeenCalledExactlyOnceWith({ ...base, fileId: 'old' })
   })
 
@@ -96,7 +96,7 @@ describe('an edition', () => {
     await change(texts.bookTitle, 'المختصر')
     await press(messages.ui.save)
     expect(updateBookEdition).not.toHaveBeenCalled()
-    await confirm()
+    await confirm(messages.ui.save)
     expect(previewBookChange).not.toHaveBeenCalled()
     expect(updateBookEdition).toHaveBeenCalledWith({ ...base, editionId: 'e1', title: 'المختصر', startYearId: 'y1' })
   })
@@ -110,7 +110,7 @@ describe('an edition', () => {
       subjectId: 's1', change: { kind: 'move', editionId: 'e1', startYearId: 'y2' },
     })
     within(screen.getByRole('dialog')).getByText(texts.admin.noClasses)
-    await confirm()
+    await confirm(messages.ui.save)
     expect(updateBookEdition).toHaveBeenCalledWith({ ...base, editionId: 'e1', title: '', startYearId: 'y2' })
   })
 

@@ -50,7 +50,7 @@ export function EditAccountForm({ account }: Props) {
         error={errorOf('idNumber')}
       />
       <ErrorMessage>{formError}</ErrorMessage>
-      <Button type="submit">{texts.edit.submit}</Button>
+      <Button type="submit" className="sm:self-start">{texts.edit.submit}</Button>
       <p role="status" className="font-bold text-primary">
         {isSaved && texts.edit.saved}
       </p>

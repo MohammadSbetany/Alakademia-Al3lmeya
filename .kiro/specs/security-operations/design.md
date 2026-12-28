@@ -149,7 +149,7 @@ A later migration that adds a table where rows are removed replaces the function
 1. Read `OWNER_DATABASE_URL`, `DATABASE_URL` (only its role and name) and `BACKUP_DATABASE_URL` (only its role). Refuse when two roles are equal or the databases differ.
 2. `prisma migrate deploy` with the owner address in the environment of this one process.
 3. `SELECT set_site_rights($app, $backup)` as the owner. One transaction: all rights or the old ones.
-4. As the app role: `ALTER ROLE CURRENT_USER SET` for `TimeZone`, `lock_timeout`, `idle_in_transaction_session_timeout` and `jit`. A role may do this for itself; the owner of the tables may not do it for another role.
+4. As the app role: `ALTER ROLE CURRENT_USER SET` for `TimeZone`, `lock_timeout`, `idle_in_transaction_session_timeout`, `statement_timeout` and `jit`. A role may do this for itself; the owner of the tables may not do it for another role.
 5. The same checks as at the start of the site (§4.4).
 
 Each step prints its name. An error says the step and the code, never the message, because a message can contain an address.
@@ -174,13 +174,16 @@ The three roles are created once, by the steps in the deployment guide, because 
 | `SHOW TimeZone` is UTC | Stop |
 | Check value of the secret (§7.1) | Stop |
 | Not superuser and nothing that leads to it (making roles, replication, files or programs of the server), owns nothing (database, schema, tables, functions), cannot UPDATE or DELETE `audit_logs` | Alarm |
-| Both time limits are above 0 | Alarm |
+| All three time limits are above 0 | Alarm |
+| The migrations in the folder `prisma/migrations` and in the database are the same: none is missing (`db:deploy` was forgotten), and none is unknown (an old copy of the site was started) | Alarm |
 
 Only the built site checks. On the computer of a developer the site owns the tables, and nothing is checked there.
 
 A stop is an exit with code 1 and one line in the log, before the first request is answered. Next.js may already have written "Ready" then. The order is: time zone, then the secret, so a wrong connection never saves the check value. The names of the other problems go into the log at the start, and the alarm (§6.2) looks at the database again each time, so it ends by itself.
 
 When the database does not answer, or says nothing for 10 seconds, the site starts and asks again every minute until it does. PostgreSQL was stopped and started again in the lab: pages failed at once with 500, the login page still worked, and everything worked again without a restart of the site.
+
+**A connection that is lost without a word** (added later): when the way to another computer is cut, or this computer loses its power, nobody ends the connection. The site then waited forever, and after ten such connections nothing worked until a restart. Now the site ends a connection after 35 seconds without one byte (`MAX_SILENCE_MS`), with the change in it, and PostgreSQL ends a query after 30 seconds (`statement_timeout`). The `query_timeout` of the driver is no way: it gives the connection back to the others in the middle of the old change (`tests/integration/operations/lost-connections.test.ts`).
 
 ## 5. Proxy of the host and HTTPS
 

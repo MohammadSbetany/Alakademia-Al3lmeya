@@ -15,7 +15,7 @@ export function PracticeEnd({ id, text, result }: End & { id: string }) {
       <p className="text-lg font-bold">{text}</p>
       <div className="-mx-3 flex flex-col">
         {result && <TextLink href={`/student/practice/${id}/result`}>{messages.practiceNew.showResult}</TextLink>}
-        <TextLink href="/student/practice">{messages.practice.title}</TextLink>
+        <TextLink href="/student/practice">{messages.practiceNew.toPractice}</TextLink>
       </div>
     </div>
   )

@@ -29,7 +29,7 @@ export default async function SingleSubjectPage({ params, searchParams }: Props)
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-xl flex-col gap-5 px-4 py-6">
+      <main className="page-xl flex flex-col gap-5 px-4 py-6">
         <div>
           <div className="-ms-3">
             <TextLink href={`/admin/students/${student.id}`}>{texts.pages.toRecord}</TextLink>

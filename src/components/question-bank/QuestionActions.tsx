@@ -104,6 +104,7 @@ export function QuestionActions({ id, version, content, hidden, canHide, exams, 
       <ConfirmDialog
         open={asked}
         title={action}
+        confirmLabel={action}
         description={hidden ? confirm.showQuestion : confirm.hideQuestion}
         pending={hide.pending}
         error={hide.error?.text}
