@@ -8,11 +8,15 @@ export function convertArabicDigits(input: string): string {
 const SHAPELESS = /[\p{Default_Ignorable_Code_Point}\ufff9-\ufffb]/gu
 /** They stay inside a word: Persian words and some emoji need them */
 const JOINERS = '\u200c\u200d'
-const JOINERS_AT_END = /^[\u200c\u200d]+|[\u200c\u200d]+$/g
+// The look behind keeps it fast: without it, a long row of joiners inside a word is read again from each of its signs
+const JOINERS_AT_END = /^[\u200c\u200d]+|(?<![\u200c\u200d])[\u200c\u200d]+$/g
 /** Also the empty Braille sign, which looks like a space */
 const SPACES = /[\s\p{Cc}\u2800]+/gu
 
-/** One space between the words, and none of the invisible signs that come with text from other apps */
+/**
+ * One space between the words, and none of the invisible signs that come with text from other apps.
+ * Only for a text with a limited length: NFC needs a minute for one MB of tashkeel, and the whole site waits
+ */
 export function normalizeName(input: string): string {
   return input
     .normalize('NFC')

@@ -10,8 +10,8 @@ import { readSessionCookie, requireAuth, requireRole } from '@/lib/auth'
 import { asForm } from '@/lib/http/as-form'
 import { getTrustedIpAddress, logUnexpectedError } from '@/lib/security'
 
-// A field that is missing, or that is a file, counts as empty
-const text = z.string().catch('')
+// A field that is missing, that is a file, or that nobody can have typed counts as empty. normalizeName() is slow with a very long text
+const text = z.string().max(1_000).catch('')
 
 const STALE: AccountError = { success: false, error: 'account.staleData' }
 
