@@ -343,6 +343,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الصفوف | Label inside the answers PDF |  |
 | الفصل | Label inside the answers PDF |  |
 | العام الأكاديمي | Label inside the answers PDF |  |
+| تعذّر إعداد ملف الإجابات بسبب رمز غير معروف في السؤال رقم {number}. صحّح السؤال في صفحة الامتحان | Error: the answers file cannot be made because of one sign |  |
+| تم تحميل الملف على جهازك. افتح مجموعة واتساب وأرفقه من زر الإرفاق | After the download, when the phone cannot share the file itself |  |
 
 ### Site status
 
@@ -424,6 +426,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | أُجيب عن {done} من {total} | How many questions were answered |  |
 | عرض النتيجة | Button: show the result |  |
 | إرسال الإبلاغ | Button: send a report about a question |  |
+| لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا. | Question before a new practice exam, when one is not finished |  |
 
 ### Taking an exam
 
