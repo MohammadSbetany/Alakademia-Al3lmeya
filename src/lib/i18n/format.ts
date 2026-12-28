@@ -1,37 +1,51 @@
+import { messages } from './messages/ar'
+
+// Every text is put together here. Intl may only be asked for numbers: each browser has its own version of the Arabic
+// texts, and Safari writes a comma between month and year. Then the page differs from the one of the server, and React
+// draws all of it again. Western digits (0123) are the answer to question 13 in docs/open-questions.md
+
 // Times are stored in UTC and shown in Hebron time
-const TIME_ZONE = 'Asia/Hebron'
+const HEBRON = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Hebron',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+})
+const { months, weekdays, morning, afternoon, dateTime } = messages.dates
 
-// Western digits (0123), the answer to question 13 in docs/open-questions.md
-const DIGITS = 'latn'
+const dateText = (year: number, month: number, day: number) => `${day} ${months[month - 1]} ${year}`
+const timeText = (hour: number, minute: number) =>
+  `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? morning : afternoon}`
 
-function formatter(options: Intl.DateTimeFormatOptions) {
-  return new Intl.DateTimeFormat('ar-PS', { ...options, timeZone: TIME_ZONE, numberingSystem: DIGITS })
+const inHebron = (value: Date) =>
+  Object.fromEntries(HEBRON.formatToParts(value).map(({ type, value: part }) => [type, Number(part)]))
+
+export function formatDate(value: Date): string {
+  const { year, month, day } = inHebron(value)
+  return dateText(year, month, day)
 }
+export function formatTime(value: Date): string {
+  const { hour, minute } = inHebron(value)
+  return timeText(hour, minute)
+}
+export const formatDateTime = (value: Date) =>
+  dateTime.replace('{date}', formatDate(value)).replace('{time}', formatTime(value))
 
-const DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' }
-const TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', hour12: true }
+// A calendar day (YYYY-MM-DD) and a time (HH:MM) of a lecture are what the clock in Hebron shows already
+const numbers = (value: string, separator: string) => value.split(separator).map(Number)
 
-const date = formatter(DATE)
-const time = formatter(TIME)
-const dateTime = formatter({ ...DATE, ...TIME })
-
-export const formatDate = (value: Date) => date.format(value)
-export const formatTime = (value: Date) => time.format(value)
-export const formatDateTime = (value: Date) => dateTime.format(value)
-
-// A calendar day (YYYY-MM-DD) and a time (HH:MM) of a lecture are what the clock in Hebron shows already.
-// They are read and formatted as UTC, so no time zone can move them
-const asWritten = (options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat('ar-PS', { ...options, timeZone: 'UTC', numberingSystem: DIGITS })
-const day = asWritten(DATE)
-const weekday = asWritten({ weekday: 'long' })
-const clock = asWritten(TIME)
-
-const dayAsUtc = (value: string) => new Date(`${value}T00:00:00Z`)
-const formatClock = (value: string) => clock.format(new Date(`1970-01-01T${value}:00Z`))
-
-export const formatDay = (value: string) => day.format(dayAsUtc(value))
-export const formatWeekday = (value: string) => weekday.format(dayAsUtc(value))
+export function formatDay(value: string): string {
+  const [year, month, day] = numbers(value, '-')
+  return dateText(year, month, day)
+}
+export const formatWeekday = (value: string): string => weekdays[new Date(`${value}T00:00:00Z`).getUTCDay()]
+function formatClock(value: string): string {
+  const [hour, minute] = numbers(value, ':')
+  return timeText(hour, minute)
+}
 /** Both times, without the day */
 export const formatSlot = ({ start, end }: { start: string; end: string }) =>
   `${formatClock(start)} – ${formatClock(end)}`

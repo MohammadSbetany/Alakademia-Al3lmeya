@@ -36,6 +36,7 @@
     "end-sessions": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/end-sessions.ts",
     "check:deployment": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/check-deployment.ts",
     "check:exams": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/check-exams.ts",
+    "measure:exam": "node --import ./scripts/register-ts.mjs scripts/measure-exam.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

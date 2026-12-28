@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { Decrypter } from 'age-encryption'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/lib/db'
+import { secretCheckValue } from '@/lib/operations/secret-check'
 import { StorageError } from '@/lib/storage'
 import * as local from '@/lib/storage/local'
 import { execute, ROLES } from '../setup/cluster'
@@ -36,6 +37,7 @@ let undo: (() => void) | undefined
 beforeAll(async () => {
   await db.user.create({ data: { fullName: KNOWN_NAME, phoneNumber: '0590000001', idNumberHmac: 'a'.repeat(64), idNumberLast4: '0001', role: 'ADMIN' } })
   await addAttempts(3_000, 'before')
+  await db.siteState.create({ data: { name: 'secret_check', value: secretCheckValue(), updatedAt: new Date() } })
 })
 beforeEach(() => execute(cluster.url('boss', SITE), 'DELETE FROM backup_notes'))
 afterEach(() => {
@@ -64,7 +66,12 @@ describe('npm run backup', () => {
       expect(bytes.subarray(0, 21).toString()).toBe('age-encryption.org/v1')
       for (const text of [KNOWN_NAME, '0590000001', 'login_attempts', 'PGDMP']) expect(bytes.includes(text)).toBe(false)
     }
-    expect(await open(root, `daily/${NAME}.dump.age`)).toContain(KNOWN_NAME)
+    const content = await open(root, `daily/${NAME}.dump.age`)
+    expect(content).toContain(KNOWN_NAME)
+    // The check value is in it, but no secret (6.7)
+    expect(content).toContain(secretCheckValue())
+    const passwords = Object.keys(ROLES).map((role) => new URL(cluster.url(role as keyof typeof ROLES, 'x')).password)
+    for (const secret of [process.env.HMAC_SECRET!, privateKey, ...passwords]) expect(content.includes(secret)).toBe(false)
     expect(await notes()).toEqual({ database: NOW.toISOString(), 'daily:2026-12-27': NOW.toISOString(), 'monthly:2026-12': NOW.toISOString() })
   })
 

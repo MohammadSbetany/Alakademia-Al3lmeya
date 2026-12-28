@@ -36,6 +36,14 @@ export const messages = {
       few: 'اختبارات تدريبية', many: 'اختبارًا تدريبيًا', other: 'اختبار تدريبي',
     },
   },
+  // The words of Intl for ar-PS, so every browser and the server show the same
+  dates: {
+    months: [
+      'كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول',
+    ],
+    weekdays: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+    morning: 'ص', afternoon: 'م', dateTime: '{date} في {time}',
+  },
   fields: {
     phoneNumber: 'رقم الهاتف',
     idNumber: 'رقم الهوية',

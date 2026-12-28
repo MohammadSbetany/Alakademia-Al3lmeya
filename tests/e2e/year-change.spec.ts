@@ -1,9 +1,10 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { classText } from '../../src/components/academics/ClassName'
 import { fillText } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages } from './accounts'
-import { db, insertAccount, insertMember, insertStructureClass, newPerson, pastOrFutureYear } from './db'
+import { db, insertAccount, insertMember, insertStructureClass, newPerson, projectNumber, pastOrFutureYear } from './db'
 import { expectNoSidewaysScroll, ready } from './lecture-checks'
+import { test } from './test'
 
 // Spec 2, task 54: the year results, the waiting list and the placement. The mobile project is 360 × 640
 
@@ -13,7 +14,7 @@ const w = messages.warning
 test.afterAll(() => db.$disconnect())
 
 test('admin records results, sets the next class and places the students in the new year', async ({ page, browser }, testInfo) => {
-  const viewport = testInfo.project.name === 'mobile' ? 0 : 1
+  const viewport = projectNumber(testInfo)
   const code = `${viewport}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
   // A year that has ended, so there is no warning about it, and a later one that has not started
   const oldYear = await pastOrFutureYear(2016 + viewport * 2 + testInfo.repeatEachIndex * 4)

@@ -1,10 +1,11 @@
-import { expect, test, webkit, type Page } from '@playwright/test'
+import { expect, webkit, type Page } from '@playwright/test'
 import { ADMIN, logIn, messages, STUDENT, submitLogin, WRONG_ID } from './accounts'
 import {
-  currentYear, db, insertAccount, insertClass, insertCourse, insertListStudents, insertMember, insertStructureClass, newPerson,
+  currentYear, db, insertAccount, insertClass, insertCourse, insertListStudents, insertMember, insertStructureClass, newPerson, projectNumber,
 } from './db'
-import { expectNoSidewaysScroll, ready } from './lecture-checks'
+import { expectNoSidewaysScroll, pressTab, ready } from './lecture-checks'
 import { destination, PAGES, pathOf, USERS, type Ids, type Who } from './pages'
+import { test } from './test'
 
 let ids: Ids
 let other: ReturnType<typeof newPerson>
@@ -114,7 +115,7 @@ async function expectKeyboardWorks(page: Page) {
 
   const reached: { index: number; x: number; y: number }[] = []
   for (let step = 0; step < count; step++) {
-    await page.keyboard.press('Tab')
+    await pressTab(page)
     // A date or time field has a stop for each of its parts, and one for its calendar or clock
     for (let part = 0; part < 3; part++) {
       const inside = await page.evaluate(
@@ -122,7 +123,7 @@ async function expectKeyboardWorks(page: Page) {
         step - 1
       )
       if (!inside) break
-      await page.keyboard.press('Tab')
+      await pressTab(page)
     }
     const focused = await page.evaluate(() => {
       const element = document.activeElement as HTMLElement
@@ -180,6 +181,9 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
       return first === who && destination(row, who, ids) === pathOf(row, ids)
     })
     test.setTimeout(30_000 + rows.length * 3000) // The table grows with the site. Each check has its own limit
+    // For example a text that the browser writes in another way than the server: React then draws the whole page again
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
     for (const row of rows) {
       await test.step(pathOf(row, ids), async () => {
         await page.goto(pathOf(row, ids))
@@ -187,6 +191,7 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
         await expect(page.getByText(messages.examTakingNew.loading)).toHaveCount(0)
         await expectAccessible(page)
+        expect(errors, 'errors of the scripts').toEqual([])
       })
     }
   })
@@ -256,7 +261,7 @@ test('the errors of the account form, the list with its pages, and the dialog', 
   expect(await smallTargets(page)).toEqual([])
   // The focus stays in the dialog
   for (let i = 0; i < 4; i++) {
-    await page.keyboard.press('Tab')
+    await pressTab(page)
     expect(
       await page.evaluate(() => document.activeElement === document.body || !!document.activeElement?.closest('dialog'))
     ).toBe(true)
@@ -309,7 +314,7 @@ test('the lecture pages with a selection, a dialog and messages', async ({ page 
 
 // Spec 2, task 55: long names, long lists and the dialogs of the academic pages
 test('the academic pages with long names, long lists and dialogs', async ({ page }, testInfo) => {
-  const code = `${testInfo.project.name === 'mobile' ? 1 : 2}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
+  const code = `${projectNumber(testInfo) + 1}${testInfo.repeatEachIndex}${testInfo.workerIndex}`
   const long = 'ومقاصد الشريعة الإسلامية والقواعد الفقهية الكبرى وتاريخ التشريع'
   const year = await currentYear()
   const klass = await insertStructureClass(
@@ -347,7 +352,7 @@ test('the academic pages with long names, long lists and dialogs', async ({ page
     const controls = await dialog.locator('input, select, textarea, button').count()
     const reached = new Set<string>()
     for (let i = 0; i < controls * 6; i++) {
-      await page.keyboard.press('Tab')
+      await pressTab(page)
       const found = await page.evaluate(() => {
         const element = document.activeElement as HTMLElement | null
         const own = element?.closest('dialog') && element.matches('input, select, textarea, button')
@@ -430,13 +435,13 @@ test('the ready results with an open message and the file', async ({ page }) => 
 
 test('login and logout with the keyboard only', async ({ page }) => {
   await page.goto('/login')
-  await page.keyboard.press('Tab')
+  await pressTab(page)
   await expect(page.getByLabel(messages.fields.phoneNumber)).toBeFocused()
   await page.keyboard.type(STUDENT.phoneNumber)
-  await page.keyboard.press('Tab')
+  await pressTab(page)
   await expect(page.getByLabel(messages.fields.idNumber)).toBeFocused()
   await page.keyboard.type(STUDENT.idNumber)
-  await page.keyboard.press('Tab')
+  await pressTab(page)
   await page.keyboard.press('Space')
   await expect(page.getByLabel(messages.login.rememberMe)).toBeChecked()
   await page.keyboard.press('Enter')

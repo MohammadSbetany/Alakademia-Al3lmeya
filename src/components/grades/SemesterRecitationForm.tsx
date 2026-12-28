@@ -116,7 +116,7 @@ export function SemesterRecitationForm({ classId, semester, today, hizb, student
     <div className="flex flex-col gap-3">
       {hizb ? (
         <p className="rounded-lg bg-tint px-3 py-2">
-          {texts.required}: <bdi className="font-bold">{hizbText(hizb)}</bdi>
+          {texts.required}: <bdi dir="rtl" className="font-bold">{hizbText(hizb)}</bdi>
         </p>
       ) : (
         <p className="rounded-lg bg-tint px-3 py-2 font-bold">{texts.hizbMissing}</p>

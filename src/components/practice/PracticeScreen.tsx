@@ -7,18 +7,16 @@ import { useLeaveGuard } from '@/components/bulk-save/use-leave-guard'
 import { QuestionPager, usePager } from '@/components/exam-taking/QuestionPager'
 import { SubmitDialog } from '@/components/exam-taking/SubmitDialog'
 import { Button } from '@/components/ui/Button'
-import { TextLink } from '@/components/ui/TextLink'
 import type { Outcome } from '@/lib/academics/change'
 import type { PracticeQuestionView } from '@/lib/db/queries/practice-exams'
 import { fillText, getMessage, messages } from '@/lib/i18n'
 import type { Saved } from '@/lib/practice/operations'
+import { PracticeEnd, type End } from './PracticeEnd'
 
 const t = messages.examTaking
 
 export const SAVE_LIMIT = 10_000
 
-/** Why the page shows no question anymore */
-type End = { text: string; result?: boolean }
 type Choices = ReadonlyMap<string, number>
 type Refused = Extract<Outcome<Saved>, { error: unknown }>
 
@@ -34,6 +32,7 @@ export function PracticeScreen({ id, questions }: { id: string; questions: Pract
   const [failed, setFailed] = useState(false)
   const [hadFailed, setHadFailed] = useState(false)
   const [submit, setSubmit] = useState<'NO' | 'ASKING' | 'SENDING' | 'FAILED'>('NO')
+  /** Why the page shows no question anymore */
   const [end, setEnd] = useState<End | null>(null)
   // For the requests, which go on after a new drawing
   const live = useRef({ choices: new Map<string, number>(), confirmed: new Map<string, number>(), saving: false, stopped: false, made: 0 })
@@ -126,7 +125,7 @@ export function PracticeScreen({ id, questions }: { id: string; questions: Pract
     setSubmit('FAILED')
   }
 
-  if (end) return <Ended id={id} {...end} />
+  if (end) return <PracticeEnd id={id} {...end} />
 
   const offline = messages.questionBank.connectionLost
   return (
@@ -148,20 +147,5 @@ export function PracticeScreen({ id, questions }: { id: string; questions: Pract
         onSubmit={submitNow} onClose={() => setSubmit('NO')}
       />
     </>
-  )
-}
-
-/** It takes the focus, because the question with the focus is gone */
-function Ended({ id, text, result }: End & { id: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => ref.current?.focus(), [])
-  return (
-    <div ref={ref} tabIndex={-1} role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface p-5">
-      <p className="text-lg font-bold">{text}</p>
-      <div className="-mx-3 flex flex-col">
-        {result && <TextLink href={`/student/practice/${id}/result`}>{messages.practiceNew.showResult}</TextLink>}
-        <TextLink href="/student/practice">{messages.practice.title}</TextLink>
-      </div>
-    </div>
   )
 }

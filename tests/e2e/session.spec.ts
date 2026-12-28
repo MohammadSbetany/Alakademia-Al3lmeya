@@ -1,6 +1,7 @@
-import { chromium, expect, test, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
+import { chromium, expect, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import { logIn, messages, submitLogin, type Account } from './accounts'
 import { db, insertAccount, insertClass, insertStudent, newPerson } from './db'
+import { test } from './test'
 
 // After a logout or another login in one tab, no other tab keeps or brings back a private page (foundation-auth, Logout Flow)
 
@@ -208,7 +209,7 @@ test('a logout loads the login as a new page', async ({ page }, testInfo) => {
 
 test('a page from the memory of the browser is covered until the answer, and keeps what was typed', async ({}, testInfo) => {
   test.skip(testInfo.project.name === 'webkit', 'Playwright cannot switch on the memory of WebKit')
-  const person = await newLogin(testInfo, 24, 'ADMIN')
+  const person = await newLogin(testInfo, 28, 'ADMIN')
   // Playwright switches the memory of the back button off. Here it must be on
   const browser = await chromium.launch({ channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] })
   try {

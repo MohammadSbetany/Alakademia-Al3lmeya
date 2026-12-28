@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { expect, test, type Page, type TestInfo } from '@playwright/test'
+import { expect, type Page, type TestInfo } from '@playwright/test'
 import { ADMIN, logIn, messages, STUDENT, TEACHER, type Account } from './accounts'
-import { db, insertClass, insertExam, insertStudent, newPerson } from './db'
+import { PORT } from './env'
+import { db, insertClass, insertExam, insertStudent, newPerson, projectNumber } from './db'
+import { test } from './test'
 
 // What a person sees when the site answers 429 (security-operations 1.6 and 1.7). Every 429 here is a real one: the test
 // first uses up the limit with other requests of the same session. The mobile project is 360 × 640
@@ -14,6 +16,8 @@ const MINUTE = 60_000
 // These routes have no GET, so the answer is 405 without any work
 const CHEAP = '/api/lectures/x/attendance'
 const CHEAP_EXAM = '/api/attempts/x/page'
+// Without the HTTPS proxy of WebKit, whose certificate Node.js does not know. The limits are the same
+const SITE = `http://localhost:${PORT}`
 
 let ids: Awaited<ReturnType<typeof insertClass>>
 test.beforeAll(async ({}, testInfo) => {
@@ -28,11 +32,10 @@ const leftOf = (length: number) => length - (Date.now() % length)
 async function useUp(page: Page, kind: 'pages' | 'exam', need = kind === 'pages' ? 7_000 : 25_000) {
   const [path, max, length] = kind === 'pages' ? [CHEAP, 120, TEN_SECONDS] : [CHEAP_EXAM, 240, MINUTE]
   const cookie = (await page.context().cookies()).map(({ name, value }) => `${name}=${value}`).join('; ')
-  const { origin } = new URL(page.url())
   if (leftOf(length) < need) await page.waitForTimeout(leftOf(length) + 50)
   const statuses = await Promise.all(
     Array.from({ length: max + 5 }, async () => {
-      const response = await fetch(origin + path, { headers: { cookie } })
+      const response = await fetch(SITE + path, { headers: { cookie } })
       await response.arrayBuffer()
       return response.status
     })
@@ -83,17 +86,16 @@ test('a page and a link: the small page, and its link loads the same address', a
 
 test('the login form shows the page with a second try', async ({ browser }) => {
   // An address of its own, because the limit of a visitor counts for the address
-  const address = test.info().project.name === 'mobile' ? '10.7.0.1' : '10.7.0.2'
+  const address = `10.7.0.${projectNumber(test.info()) + 1}`
   const context = await browser.newContext({ extraHTTPHeaders: { 'x-real-ip': address } })
   const page = await context.newPage()
   if (leftOf(MINUTE) < 30_000) await page.waitForTimeout(leftOf(MINUTE) + 50)
   await page.goto('/login')
   await page.getByLabel(messages.fields.phoneNumber).fill(STUDENT.phoneNumber)
   await page.getByLabel(messages.fields.idNumber).fill(STUDENT.idNumber)
-  const { origin } = new URL(page.url())
   let left = 3_000
   await Promise.all(Array.from({ length: 50 }, async () => {
-    while (left-- > 0) await (await fetch(origin + CHEAP, { headers: { 'x-real-ip': address } })).arrayBuffer()
+    while (left-- > 0) await (await fetch(SITE + CHEAP, { headers: { 'x-real-ip': address } })).arrayBuffer()
   }))
   await page.getByRole('button', { name: messages.login.submit }).click()
   await expect(page.getByRole('heading', { name: messages.failed.title })).toBeVisible()

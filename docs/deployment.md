@@ -115,7 +115,7 @@ Then create the database **as the owner role** (it asks for its password):
 psql -h localhost -U alakademia_owner -d postgres -c 'CREATE DATABASE alakademia'
 ```
 
-You should see `CREATE DATABASE`.
+You should see `CREATE DATABASE`. The host has already made a database? It must belong to the owner role, and nothing in it to the app or the backup role, else step 5 refuses it. As the database admin: `ALTER DATABASE alakademia OWNER TO alakademia_owner;`
 
 The three addresses are:
 
@@ -225,7 +225,7 @@ export OWNER_DATABASE_URL
 unset OWNER_DATABASE_URL
 ```
 
-You should see the steps 1 to 5 and `The database is ready.` When it says `Failed in step "…"`, it names the reason. The command can run again. If a migration failed, read the log of PostgreSQL, and ask the developer.
+You should see the steps 1 to 6 and `The database is ready.` When it says `Failed in step "…"`, it names the reason. It also refuses roles that can do too much: an app role that owns the database, its schema or a table, and a backup role that can do more than read. Correct the role as the database admin. The command can run again. If a migration failed, read the log of PostgreSQL, and ask the developer.
 
 ### 6. The first admin (server)
 
@@ -275,6 +275,17 @@ After one hour, look at `~/backup.log` and at the storage: a new file in `hourly
 
 You should see 13 lines that start with `ok`, and `Everything is good.` A line with `WRONG` says what to do. The command makes one failed login on purpose. If the address line says "private address", run the command from another place too.
 
+"Storage of the backups" is `WRONG` when the key can delete files. It cannot show whether the key can **replace** a file: look yourself that versioning or object lock is on. With a folder it is `ok`, but who gets into that computer can delete the backups.
+
+The command does not check that the proxy refuses `TRACE` and the path `*`. Check it by hand:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X TRACE https://your-address/
+curl -s -o /dev/null -w '%{http_code}\n' --request-target '*' https://your-address
+```
+
+Any number from 400 to 499 is right. `500` means that the request reached the site: see [the proxy](#the-proxy).
+
 ### 10. A watch service
 
 The site sends no message by itself. Create a free account at a watch service, and let it open these addresses every few minutes, with a message to you when the status is not 200:
@@ -284,7 +295,7 @@ The site sends no message by itself. Create a free account at a watch service, a
 
 The admins see the reason on the page "حالة الموقع" (`/admin/site-status`), and the log has `Alarm started: …`.
 
-Then make the first [rehearsal of a restore](#rehearsal-before-going-live-and-every-3-months) **before students use the site**.
+Then make the first [rehearsal of a restore](#rehearsal-before-going-live-and-every-3-months) **before students use the site**, and measure [the speed of an exam](#the-speed-of-an-exam) **before the first real exam**.
 
 ## A new version
 
@@ -328,6 +339,60 @@ Keep `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` always the same, so a form that is ope
 - Each time run `npm audit`.
 - Change versions on your own computer, run `npm run check`, commit, and then follow "A new version". The backup before each migration is the second step above.
 
+## The speed of an exam
+
+**Before the first real exam, and after a change of the host.** The command plays 500 students who take an exam at the same time, and says whether the server is fast enough. It takes about 6 minutes. It never uses the real database: it needs an own one whose name starts with `alakademia_test_`, and refuses every other name.
+
+Run it on the server, in the folder of the site, when nobody uses the site (it needs the whole processor). The real site can go on running.
+
+1. Create the empty database (it asks for the password of the owner role):
+
+   ```bash
+   psql -h localhost -U alakademia_owner -d postgres -c 'CREATE DATABASE alakademia_test_speed'
+   ```
+
+2. **Copy the `read` line alone**, press Enter, paste the **owner** address with the name `alakademia_test_speed` at the end, press Enter. Nothing is shown.
+
+   ```bash
+   read -rs MEASURE_DATABASE_URL
+   ```
+
+3. Measure:
+
+   ```bash
+   export MEASURE_DATABASE_URL
+   npm run measure:exam
+   ```
+
+4. Delete the database, also after a failure. For another try start again with step 1:
+
+   ```bash
+   unset MEASURE_DATABASE_URL
+   psql -h localhost -U alakademia_owner -d postgres -c 'DROP DATABASE alakademia_test_speed'
+   ```
+
+**How to read it.** Each line starts with `ok` or `WRONG`. "95% in 1.80 s" means: 95 of 100 students waited 1.80 seconds or less. At the end you should see `Everything is good.` Part 1 has students at home, each with an own address. Part 2 has all of them in one school, with one address.
+
+| You see | What to do |
+| --- | --- |
+| `NOTE: the computer was busy` | Something else was running. Measure again later |
+| `WRONG` only at "all at the same moment" | It is the hardest moment, and rare: real students need some seconds to press the button. Who gets "حاول مرة أخرى" presses again. Better: a server with a faster processor. One fast core helps more than many slow ones, because the site uses one core |
+| `WRONG` at "Save an answer" | Do not hold an exam with so many students on this server. Try fewer: `npm run measure:exam -- --students=200` |
+| `failed: … auth.busy` or `the site was too busy` | The server is too slow for so many at once: the same two answers |
+| `failed: … refused by the request limit` | Look at `LIMIT_SESSION_PER_MINUTE` and `LIMIT_VISITORS_PER_MINUTE` in `.env`: leave them away |
+| `WRONG` at "In the database" or "A correction" | Ask the developer. No exam before it is clear |
+
+It does not measure the internet, the proxy or the phones of the students.
+
+### Many students in one place
+
+In a school or on the Wi-Fi of the academy, all students have one address. Measured with 500 students, one address and the normal limits, on a developer's computer: all could log in within 45 seconds, start, save and submit. The site counts a student who is logged in alone, not with the address. Two things can still stop them:
+
+- **Wrong logins.** After 200 wrong logins from one address within 15 minutes, nobody there can log in for 15 minutes. With 225 wrong tries, 56 of 500 students stayed outside. Who is logged in already is not affected. So **let the students log in the day before**, with "تذكرني" (the login then lasts 30 days, otherwise 24 hours), and correct wrong numbers then.
+- **The proxy.** Its limit of open requests for one address must be much higher than the number of students: see [The proxy](#the-proxy).
+
+Leave `LIMIT_VISITORS_PER_MINUTE` away for up to about 900 students who log in within one minute (3 requests for each, 3,000 allowed). For more, let them log in earlier, or set 4 for each student.
+
 ## Backup and restore
 
 `npm run backup` saves the whole database, encrypted with the public key, into `hourly/` (and the first one of a day or month also into `daily/` and `monthly/`), each with a `.json` file of row counts. It copies each new book file once into `books/`. The times in the file names are UTC.
@@ -349,7 +414,7 @@ The commands there say `.env not found. Continuing without it.` This is right.
    psql -h localhost -U alakademia_owner -d postgres -c 'CREATE DATABASE alakademia_restored'
    ```
 
-3. Give the three addresses, all with the **new** database name. Copy each `read` line **alone**, press Enter, paste the address, press Enter. Nothing is shown.
+3. Give the three addresses, all with the **new** database name. The owner role must be a plain role as in "The database and its three roles". The command refuses a superuser, and a role that may use files or programs of the database server: a false backup could take over the whole server with it. Copy each `read` line **alone**, press Enter, paste the address, press Enter. Nothing is shown.
 
    ```bash
    cd ~/alakademia-tools
@@ -375,6 +440,7 @@ The commands there say `.env not found. Continuing without it.` This is right.
 
    - `Not restored. …`: nothing was changed. Read the reason (wrong key, damaged file, database not empty).
    - `… tables have another number of rows`: the database is restored, but compare the list above.
+   - `HMAC_SECRET is not the one of this backup`: the database is restored, but this terminal has the secret of another database. Correct it before the next commands.
 
 5. Set the rights and the newest migrations:
 
@@ -400,10 +466,16 @@ The site must have **the same `HMAC_SECRET`** (and `HMAC_SECRET_EXTRA`) as when 
 
 ### Bring back the books (own computer)
 
-Download the folder `books/` of the backup storage. In the same terminal as the restore, give the settings of the site. Each `read` line alone:
+Download the folder `books/` of the backup storage. In the same terminal as the restore, give the settings of the site: the secret of the restored database, and the storage by its name. Without them the command refuses and changes nothing. Each `read` line alone:
 
 ```bash
 read -rs HMAC_SECRET
+```
+
+If the site has a `HMAC_SECRET_EXTRA`, also this one:
+
+```bash
+read -rs HMAC_SECRET_EXTRA
 ```
 
 ```bash
@@ -411,12 +483,12 @@ read -rs S3_SECRET_ACCESS_KEY
 ```
 
 ```bash
-export HMAC_SECRET S3_SECRET_ACCESS_KEY
+export HMAC_SECRET HMAC_SECRET_EXTRA S3_SECRET_ACCESS_KEY
 export STORAGE_DRIVER=s3 S3_ENDPOINT='https://…' S3_REGION='…' S3_BUCKET='…' S3_ACCESS_KEY_ID='…'
 npm run restore:books -- ~/Downloads/restore/books ~/alakademia-keys/backup-key.txt
 ```
 
-`DATABASE_URL` is still set from the restore (the app role, the restored database). Each book should end with `restored` or `was complete`. It also makes the pages for the reader again. `NOT RESTORED` names the file ID. The command can run again. With a `local` storage: use `export STORAGE_DRIVER=local STORAGE_LOCAL_DIR="$HOME/books-restored"`, then copy that folder to the folder of the server, for the user of the site.
+`DATABASE_URL` is still set from the restore (the app role, the restored database). The first line names the database and the kind of storage: with a wrong one, stop with Ctrl+C. Each book should end with `restored` or `was complete`. It also makes the pages for the reader again. `NOT RESTORED` names the file ID. The command can run again. With a `local` storage: use `export STORAGE_DRIVER=local STORAGE_LOCAL_DIR="$HOME/books-restored"`, then copy that folder to the folder of the server, for the user of the site.
 
 ### Rehearsal: before going live, and every 3 months
 
@@ -486,16 +558,18 @@ Admins are never created on the website. On the server:
 npm run create-admin
 ```
 
-It asks for the full name, the phone number and the ID number. The ID number is not shown while you type. Never give an ID number as `--id` on the command line: the history and the list of processes can keep it. The command does not check that `HMAC_SECRET` is the one of the database, so run it only in the folder of the running site.
+It asks for the full name, the phone number and the ID number. The ID number is not shown while you type. Never give an ID number as `--id` on the command line: the history and the list of processes can keep it. Run it in the folder of the running site: with the `HMAC_SECRET` of another database it refuses and saves nothing (`npm run seed:prod` too).
 
 ## The proxy
 
 - It **replaces** the header of `TRUSTED_IP_HEADER` with the real address of the visitor. It does not add to it and does not pass on the one of the visitor. A host that only adds to `X-Forwarded-For` needs an own small proxy in front.
-- It passes on the public host name, and replaces `X-Forwarded-Host`.
+- It passes on the public host name, and replaces `X-Forwarded-Host`. The site answers 403 to every form whose `Origin` is not this name. If **nobody** can log in and the log says `A form was refused: its Origin header is not the address of the site`, the proxy passes on a wrong name.
 - It answers http only with a redirect (301, 307 or 308) to https and the same host.
 - It passes on the headers of the site as they are, and caches no answer.
+- It refuses the method `TRACE` and the path `*` (nginx should do both by itself: check it as in step 9). The site answers them with an error 500 before its own limit, so they are not counted, and each one costs work.
 - It accepts bodies of 11 MB, collects no answer before it sends it, and ends no answer before 60 minutes.
-- It protects the memory of the site: the site keeps up to 11 MB of every unfinished request, and 100 of them used about 700 MB. So the proxy collects the whole request first (nginx: leave `proxy_request_buffering on`), refuses bodies over 11 MB (`client_max_body_size 11m`), ends a request that sends nothing for 30 seconds (`client_body_timeout 30s`), and allows about 20 open requests for each address (`limit_conn`). Many students can share one address, so no very small number.
+- It protects the memory of the site: the site keeps up to 11 MB of every unfinished request, and 100 of them used about 700 MB. So the proxy collects the whole request first (nginx: leave `proxy_request_buffering on`), refuses bodies over 11 MB (`client_max_body_size 11m`), and ends a request that sends nothing for 30 seconds (`client_body_timeout 30s`).
+- It limits the open requests of one address (`limit_conn`), but **a whole school can share one address**, and 500 students who start an exam together have 500 requests open at the same moment. So **not tested, set it with the host**: 1000 for each address, with bodies of at most 1 MB (`client_max_body_size 1m`). Only the two paths for large files, `/api/books/uploads/` and `/api/subjects/`, get 11 MB, and there 20 open requests for each address are enough. A limit of 20 for everything would refuse most students of a school.
 - The site itself listens only on the server (`127.0.0.1`), so nobody can go around the proxy.
 
 Books pass through the site. 100 downloads of a book of 150 MB are 15 GB in each direction: check what the host charges. A book needs about twice its size in the storage, and one upload at most about 2.5 GB.

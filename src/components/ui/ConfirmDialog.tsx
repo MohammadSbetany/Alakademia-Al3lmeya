@@ -55,7 +55,10 @@ export function ConfirmDialog({
     // The safe choice, so a quick Enter changes nothing. With large text the dialog still shows its title first
     cancelRef.current?.focus({ preventScroll: true })
     dialog.scrollTop = 0
+    // Safari scrolls to the button after this, so with large text only the buttons would show
+    const frame = requestAnimationFrame(() => { dialog.scrollTop = 0 })
     return () => {
+      cancelAnimationFrame(frame)
       dialog.close()
       opener?.focus()
       // The new page can come before the dialog closes, without the button that opened it
@@ -92,7 +95,7 @@ export function ConfirmDialog({
           <h2 id={titleId} className="text-xl font-bold">
             {title}
           </h2>
-          <div id={textId} className="max-h-[max(10rem,calc(100dvh-22rem))] overflow-y-auto">
+          <div id={textId} className="max-h-[max(10rem,calc(100dvh-22rem))] overflow-y-auto scroll-shadows">
             {description}
           </div>
           {children}

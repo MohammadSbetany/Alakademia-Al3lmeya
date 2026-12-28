@@ -1,9 +1,10 @@
 import './setup/next-mocks'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import http from 'node:http'
 import { connect, type Socket } from 'node:net'
 import { availableParallelism, loadavg } from 'node:os'
+import { join, relative } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { createSession } from '@/lib/auth'
@@ -188,6 +189,21 @@ it('has no image service: it asked the site without an address, which made a fal
     expect((await ask(`/_next/image?url=${encodeURIComponent(url)}&w=${url.length > 20 ? 256 : 128}&q=75`)).status).toBe(404)
   }
   expect(server.output().slice(before)).toBe('')
+})
+
+it('does not count the built files, fonts, images, icons and the files of the reader (1.1)', async () => {
+  const { cookie } = await newLogin()
+  const files = ['images', 'fonts', 'pdfjs'].map((folder) => {
+    const file = readdirSync(`${root}/public/${folder}`, { recursive: true, withFileTypes: true }).find((entry) => entry.isFile())!
+    return `/${relative(join(root, 'public'), join(file.parentPath, file.name))}`
+  })
+  const [script] = /\/_next\/static\/[^"]+\.js/.exec((await ask('/login')).text)!
+  files.push(script, '/icon.svg', '/apple-icon.png', '/manifest.webmanifest', '/api/health')
+  await inOneWindow(TEN_SECONDS, 7_000)
+  // They use up nothing: the 121st request of the session is still the first one that is refused
+  for (const file of files) for (let i = 0; i < 16; i++) expect([file, (await ask(file, { headers: { cookie } })).status]).toEqual([file, 200])
+  expect(await statuses(125, CHEAP, { headers: { cookie } })).toEqual({ 405: 120, 429: 5 })
+  for (const file of files) expect([file, (await ask(file, { headers: { cookie } })).status]).toEqual([file, 200])
 })
 
 it('draws no page for a missing file in a folder that is not counted, and runs no action there', async () => {

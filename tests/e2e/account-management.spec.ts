@@ -1,7 +1,8 @@
-import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
+import { expect, type Browser, type Locator, type Page } from '@playwright/test'
 import { ADMIN, logIn, messages, submitLogin, type Account } from './accounts'
 import { db, insertAccount, newPerson } from './db'
 import { watchResponses } from './secrets'
+import { test } from './test'
 
 const texts = messages.accounts
 const { phoneNumber, idNumber } = messages.fields
