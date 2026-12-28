@@ -4,27 +4,37 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 
 ## Now
 
-**State on 2026-12-27, 22:20.** `master` has everything that is finished and checked. Six subagents still work (see the table).
+**State on 2026-12-28, morning.** `master` (`176d23f7`) has everything that passed check 8. `lane/joined-4` (worktree `wt/db-rights` in the scratchpad) is ahead of it with: the whole-year journeys (16 browser tests, five page faults fixed), spec 11 tasks 25 and 26 (74 of 84 criteria proved, the others need the real host), the Safari work (five real faults fixed, 90 tests in WebKit), the speed of exams (spec 7 tasks 26 and 31: all targets met with 500 students, `npm run measure:exam`), and [owner-review.md](owner-review.md): the one list of what waits for the owner. **No full check has run on this joined version yet.**
 
-- **Last full run (check 8, 2026-12-27, 22:11), on `a3ae35ef`:** build, 2,292 unit tests, 4,356 integration tests in 239 files, 150 browser tests on phone size and 150 on desktop, 36 in WebKit. One browser test was outdated and is corrected (the alarm page made its errors with broken forms, which do not count any more).
-- In `master`: all ten specs with their reviews, browser tests and criteria (`coverage.md` in each spec); spec 11 tasks 1 to 24 (limit, database rights, start checks, health, alarms, "حالة الموقع", backup and restore, keys, sessions, deployment checks, deployment guide, incident plan, the attack: three serious and seven medium problems, all fixed); the final security review of the whole app in two halves (no serious or medium problem, three low ones fixed); the list of small faults; Arabic numbers with their nouns (`{count:noun}`, `src/lib/i18n/counted.ts`); the phone test in one session ([phone-test.md](phone-test.md), `npm run seed:phone`).
-- For the owner to read: [arabic-texts-to-review.md](arabic-texts-to-review.md) (533 texts), [arabic-wording-questions.md](arabic-wording-questions.md) (18 questions), [user-guide/](user-guide/) with its notes, [deployment.md](deployment.md), [incident-plan.md](incident-plan.md), [phone-test.md](phone-test.md).
+- **Last full run (check 8, 2026-12-27, 22:11), on `a3ae35ef`:** build, 2,292 unit tests, 4,356 integration tests in 239 files, 150 browser tests on phone size and 150 on desktop, 36 in WebKit.
 - The development database has all 19 migrations. In development use `npm run prisma:migrate deploy`; `npm run db:deploy` is for the real site with its three roles.
 
-| Branch (worktree in the scratchpad under `wt/`) | Work | From |
-|---|---|---|
-| `lane/safari` | The 46 browser tests that failed in WebKit when it ran all files by accident: real fault, habit of Safari, or slow; then more files for WebKit | `933cf4e2` |
-| `lane/journeys` | Whole-year journeys in the browser (normal year, repeating student, corrections) | `29f8a580` |
-| `lane/ops-criteria` | Spec 11 tasks 25 (84 criteria, documents against the attack fixes) and 26 | `a3ae35ef` |
-| `lane/speed-exam` | Spec 7 task 26 (500 students, also all behind one address), then 31 | `a3ae35ef` |
-| `lane/speed-grades` | Spec 8 task 37 (1,000 students) | `a3ae35ef` |
-| `lane/look` | A look at every page at 360 px: consistency, right-to-left, unclear states | `a3ae35ef` |
+Running since 2026-12-28 (all from `lane/joined-4`, except the first two, which continue from `a3ae35ef`):
 
-The two speed agents measure one at a time, with the lock `pm-measure.lock` in the scratchpad, when the load is low. For each branch: review, merge into `lane/joined-4` (worktree `wt/db-rights`), test what changed, then move `master` forward.
+| Branch (worktree in the scratchpad under `wt/`) | Work |
+|---|---|
+| `lane/speed-grades` | Spec 8 task 37 (1,000 students). Was stopped by the usage limit, continues |
+| `lane/look` | A look at every page at 360 px. Was stopped by the usage limit, continues |
+| `lane/fix-academics` | Faults that the journeys showed: teacher line, waiting list, card number, transfer plan, summary after the year results |
+| `lane/fix-grades` | Order of the semesters, "علامة جزئية (0 من 1)", 30.25 shown as 30.3, draft exam after a paper midterm |
+| `lane/fix-exams` | Date in the result text, deactivated account on the admin exam page, text when the time ended |
+| `lane/phone-walk` | Every step of [phone-test.md](phone-test.md) tried in a browser at phone size, before the owner does it |
+| `lane/guide-check` | The Arabic user guides against the real pages |
+| `lane/sec-input` | Final security review, third part: input, files, headers, output |
+| `lane/sec-audit` | Final security review, fourth part: the audit log is complete, and no log has personal data |
+| `lane/hosting-list` | Every point of "To check before hosting" below |
+| `lane/code-health` | Unused code and texts, the structure rules, the unstable `placement.test.ts` |
+| `lane/a11y` | Keyboard and screen reader on every page |
+| `lane/mut-access` | Break each permission check on purpose: a test must fail |
+| `lane/mut-grades` | Break each grade and secrecy rule on purpose: a test must fail |
+
+After these: a look at desktop width, every list with the data of four years, the browser tests once in Firefox, a README.
+
+For each branch: review, merge into `lane/joined-4`, test what changed. Then one full check, and `master` moves forward.
 
 **Next**
 
-1. Merge the branches above.
+1. Merge the branches above, run the full check, move `master`.
 2. The owner: the phone test (one session), the Arabic texts and the wording questions, the notes of the user guide. Then correct the texts.
 3. Then ask the owner about hosting (spec 11 task 27).
 
@@ -40,7 +50,7 @@ The two speed agents measure one at a time, with the lock `pm-measure.lock` in t
 - The request limit is 120 requests in 10 seconds for one login (60 for pages loaded in advance). Tests that send more use `fetchMany()` (`tests/integration/setup/built-server.ts`): it logs in again after 50, and counts a request that is no GET twice, because the server asks for the next page itself after an action with a redirect. There is no bypass for tests. New forms with only `action={serverAction}` must use `ActionForm`.
 - WebKit runs only the files in `testMatch` of `playwright.config.ts`. A pattern must match the file name only: the folder of a worktree can also start with "books-".
 
-**Open tasks:** spec 1: 37, 41 (owner); spec 2: 56 (owner); spec 3: 45 (owner), 46, 47; spec 5: 39 (owner); spec 6: 49 (owner); spec 7: 26, 28 and 29 (owner), 31; spec 8: 37, 39 (owner); spec 9: 18 to 20 (owner); spec 10: 17 (owner); spec 11: 25 to 27.
+**Open tasks:** spec 1: 37, 41 (owner); spec 2: 56 (owner); spec 3: 45 (owner), 46, 47; spec 5: 39 (owner); spec 6: 49 (owner); spec 7: 28 and 29 (owner); spec 8: 37, 39 (owner); spec 9: 18 to 20 (owner); spec 10: 17 (owner); spec 11: 27 (owner).
 
 - Spec 8 task 34 (security review) must also look at tasks 20 to 22, 24 to 30 and 16: they have had only the review of the project manager.
 - The PDF of the answers needs about 2 GB of free memory, the folder `src/lib/ready-results` on the server, and a host that allows native programs. Spec 11 and the deployment guide need this.
@@ -65,11 +75,11 @@ The two speed agents measure one at a time, with the lock `pm-measure.lock` in t
 | 4 | book-text-extraction | Removed from version 1 (answer 15) |
 | 5 | lectures-attendance | Finished: all 123 criteria proved, prototype deleted. Open: 39 (owner) |
 | 6 | question-bank-exams | Finished: all 147 criteria proved, prototype deleted. Open: 49 (owner). The owner has no real Word files: I made 6 samples in `samples/` (outside Git), and the owner checks them |
-| 7 | exam-taking | Built, reviewed, 147 of 149 criteria proved (two are the speed on the real server). Open: 26 (speed), 28 and 29 (owner), 31 |
+| 7 | exam-taking | Finished: 147 of 149 criteria proved (two are the speed on the real server), speed measured with 500 students, prototype deleted. Open: 28 and 29 (owner) |
 | 8 | grades | Finished: all 141 criteria proved, reviewed (34, 35), prototype deleted. Open: 37 (speed), 39 (owner) |
 | 9 | results-publishing | Finished: 59 of 61 criteria proved (two need the real server and phones), prototype deleted. Open: 18 to 20 (owner). One package: `@myriaddreamin/typst-ts-node-compiler` 0.7.0 (Apache-2.0) |
 | 10 | practice-exams | Finished: all 68 criteria proved, prototype deleted. Open: 17 (owner) |
-| 11 | security-operations | Tasks 1 to 23 built: limit, database rights, start checks, health, alarms, backup and restore, keys, sessions, deployment checks, deployment guide, incident plan. The attack (24) found three serious and seven medium problems, all fixed. Open: 25, 26 (running), 27 (owner, after the host is chosen). One package: `age-encryption` 0.4.0 (BSD-3-Clause) |
+| 11 | security-operations | Tasks 1 to 23 built: limit, database rights, start checks, health, alarms, backup and restore, keys, sessions, deployment checks, deployment guide, incident plan. The attack (24) found three serious and seven medium problems, all fixed. Tasks 25 and 26 done: 74 of 84 criteria proved, the others need the real host. Open: 27 (owner, after the host is chosen). One package: `age-encryption` 0.4.0 (BSD-3-Clause) |
 
 Security: [security-plan.md](security-plan.md). A separate security tester attacks each spec, and a spec is not finished while a serious or medium problem is open. The reviews of spec 1 (login, sessions, account pages) are done (2026-12-27).
 
