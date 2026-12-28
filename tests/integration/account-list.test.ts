@@ -134,7 +134,7 @@ describe('the search', () => {
       ids = []
       for (const name of NAMES) ids.push(await add(name))
     })
-    afterAll(() => ownerDb.user.deleteMany({ where: { id: { in: ids } } }))
+    afterAll(() => removeUsers(ownerDb, ids))
 
     it.each<[string, string, number[]]>([
       ['no hamza', 'احمد مصطفى', [1, 0]],
