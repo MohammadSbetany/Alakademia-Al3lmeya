@@ -35,7 +35,8 @@ const make = (data: AnswersData, signal?: AbortSignal) => new Promise<AnswersPdf
     const question = code === 2 ? Number(output.toString()) : 0
     if (code === 0 && output.length > 0) resolve({ bytes: new Uint8Array(output) })
     else if (question >= 1) resolve({ unknownSignIn: question })
-    else fail(killedBy === 'SIGKILL' ? AnswersTooLong : Error)
+    // SIGUSR2: its own limit of memory. `killed`: the limit of time. SIGKILL from the system says nothing about the texts
+    else fail(killedBy === 'SIGUSR2' || program.killed ? AnswersTooLong : Error)
   })
   program.stdin.end(JSON.stringify(data))
 })

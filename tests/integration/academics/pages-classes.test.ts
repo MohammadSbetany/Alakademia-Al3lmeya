@@ -87,6 +87,7 @@ describe('the classes', () => {
 
   it('can have subjects in both semesters from the start', async () => {
     await logInAs('ADMIN')
+    await subject('فقه') // Without a subject on the site there is nothing to choose
     const html = renderToStaticMarkup(await CreateClassPage())
     for (const semester of ['FIRST', 'SECOND'] as const) {
       expect(html).toContain(texts.pages.addToSemester.replace('{semester}', texts.semester[semester]))
@@ -225,7 +226,7 @@ describe('the students of a class', () => {
   })
 
   it('can be searched by name, and an empty class says so', async () => {
-    expect((await getClassStudents(room.id, {}, 'أمل')).students).toHaveLength(1)
+    for (const search of ['أمل', 'امل']) expect((await getClassStudents(room.id, {}, search)).students).toHaveLength(1)
     await logInAs('ADMIN')
     expect(await openClass(room.id)).toContain(texts.inactive)
     const empty = await klass(await year(2099), 1, [])

@@ -9,7 +9,7 @@ fileMatchPattern: ["prisma/**/*", "src/lib/db/**/*"]
 
 Use Prisma schema with these principles:
 
-- **Soft deletes**: add `deactivatedAt DateTime?` for accounts, never hard delete
+- **Soft deletes**: add `deactivatedAt DateTime?` for accounts, never hard delete. A trigger on `users` refuses DELETE and TRUNCATE for everybody (migration `accounts_never_deleted`)
 - **Audit trails**: include `createdAt`, `updatedAt` on all models
 - **Dates**: use `@db.Timestamptz(3)` for every moment, stored in UTC. The exceptions are the lecture times below, and a calendar day in Asia/Hebron, such as the start of an academic year: use `@db.Date`, and convert it only in the query files with `toColumn` and `fromColumn` from `src/lib/academics/calendar.ts`
 - **Lecture times**: a day with a time that the clock in Hebron shows is stored as `@db.Date` and `@db.Time(0)`, never as a moment, so a new clock rule cannot move it. Only the query files convert it, and raw queries return it as text (`YYYY-MM-DD`, `HH:MM`)
@@ -61,6 +61,13 @@ model Grade {
   @@unique([studentId, offeringId])
 }
 ```
+
+## Search and order of Arabic texts
+
+- One rule for every search: `foldText()` in `src/lib/arabic`, and the same rule in SQL, `fold_text()`. `users.search_name` and `subjects.search_name` are generated columns, so PostgreSQL keeps them in step. Use `containing()` or `containingPattern()` of `queries/like.ts` with them, never `ILIKE` on the name
+- `search_name` is as personal as the name: never select, log or send it
+- A change of the rule needs a migration that replaces the function and calculates `search_name` and `questions.search_text` again
+- Order: the columns of names have the collation `ar-x-icu`, so `ORDER BY` is right. In the code: `compareArabic()`, never `.sort()` alone for names
 
 ## Migrations
 
@@ -119,8 +126,13 @@ export async function getStudentWithGrades(studentId: string) {
 
 Avoid inline Prisma queries in Server Actions or components. Centralize for consistency and testing.
 
+## Changes and time limits
+
+- Every change of the data since spec 2 (classes, lectures, exams, grades, books, practice) runs in `runChange()` (`src/lib/academics/change.ts`), with its audit entry in the same transaction; login and accounts have their own locks. The work can run again (deadlock, duplicate key, `commitBefore()`), so it changes nothing outside its transaction. After a wait for a further lock call `readClock()`. The rules and the one order of all locks: `academic-structure/design.md` §6
+- Settings of the connection only in `SESSION_SETTINGS` (`src/lib/db/session-settings.ts`); `npm run db:deploy` saves them at the app role. A query ends after 30 seconds, a change after 10, a page that reads in one state after 20
+
 ## Migrations with several statements
 
 Prisma 7 saves each statement of a migration for itself, so a migration that fails stays half applied. Start a new migration that has more than one statement with `BEGIN;` and end it with `COMMIT;`. Never change a migration that is already committed.
 
-A new table needs an entry in `tests/integration/operations/rights.test.ts`. If the site deletes rows from it, the migration must also replace `set_site_rights()` with a longer list of tables.
+Migration names must sort in the order of merging. A new table needs an entry in `tests/integration/operations/rights.test.ts`. If the site deletes rows from it, the migration must also replace `set_site_rights()` with a longer list of tables.

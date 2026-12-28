@@ -10,7 +10,7 @@ import { requireAuth, requireRole } from '@/lib/auth'
 import { getMessage, messages } from '@/lib/i18n'
 import { getTeacherLecture } from '@/lib/lectures'
 
-export const metadata: Metadata = { title: messages.lectures.page.mine }
+export const metadata: Metadata = { title: messages.tab.lecture }
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -28,7 +28,7 @@ export default async function TeacherLecturePage({ params }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6">
+      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
         <div>
           <div className="-ms-3">
             <TextLink href="/teacher/lectures">{texts.new.toMine}</TextLink>

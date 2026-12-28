@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** written 2026-12-27, approved by the project manager 2026-12-27. Requirements: [requirements.md](requirements.md) (84 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [books-library](../books-library/design.md) (BL) and [exam-taking](../exam-taking/design.md) (ET).
+**Status:** written 2026-12-27, approved by the project manager 2026-12-27. Requirements: [requirements.md](requirements.md) (85 criteria since 2026-12-28). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [books-library](../books-library/design.md) (BL) and [exam-taking](../exam-taking/design.md) (ET).
 
 Numbers such as 3.7 are criteria of the requirements. "§3" is a section of this document. §11 says what was tested, §12 what was not, and [coverage.md](coverage.md) the proof of each criterion. The first code and the scripts that measured it were deleted with task 26; Git keeps them.
 
@@ -77,10 +77,10 @@ What the browser then does, tried in Chromium on the built site at 360 px (`test
 |-------|--------|
 | A full load | The small page. Its link loads the same address |
 | Click on a link | Next.js cannot use the answer, loads the page fully and shows the small page |
-| Page loaded in advance | Nothing. The later click works, without a full load |
+| Page loaded in advance | Nothing. The later click works, without a full load. Since 2026-12-28 the site loads no page in advance (`components/ui/Link.tsx`); the limit stays for other programs |
 | Form with `useChange` or `send`, attendance, form of an account | A message. The form keeps its values |
 | Search of students, teachers, accounts and questions, and the logout | `auth.busy` beside the form. The words and the chosen students stay |
-| Login form | The error page with "إعادة المحاولة" (1.7) |
+| Login form | `auth.busy` in the form, which keeps what was typed. 1.7 also allows the error page; before the code of the page is loaded, that one still comes |
 | Reader | "تعذّر تحميل الصفحة…" with "إعادة المحاولة" |
 | Start of an exam | `auth.busy`. The answers before the exam stay |
 | Exam page, practice exam | Any answer that is not 200 or 403 counts as lost: it keeps the choices and sends them later without a click (ET 5.4) |
@@ -127,7 +127,7 @@ The rule for the app, with the 50 tables of all specs (task 5):
 - UPDATE on 35. Not where a trigger refuses every UPDATE: the function finds these by the trigger.
 - DELETE on 6, a list in the function: `sessions`, `login_attempts`, `rate_limit_locks`, `import_previews`, `book_uploads`, `exam_intro_questions`. Parts of an upload go with their upload by the foreign key, which needs no right.
 
-The first version took the DELETE right only from tables with a trigger. The app could then delete rows of `users` and `reading_positions`, which no code does. So the list says what is allowed, not what is forbidden.
+The first version took the DELETE right only from tables with a trigger. The app could then delete rows of `users` and `reading_positions`, which no code does. So the list says what is allowed, not what is forbidden. Since the migration `accounts_never_deleted`, `users` has the triggers `refuse_delete` and `refuse_truncate` too: the owner of the tables could delete an account without history, and its sessions and reading positions went with it.
 
 `FOR UPDATE` and `FOR SHARE` need the right to UPDATE. A table that never changes must therefore never be locked by a row; its parent is locked instead. No code does it today.
 
@@ -149,7 +149,7 @@ A later migration that adds a table where rows are removed replaces the function
 1. Read `OWNER_DATABASE_URL`, `DATABASE_URL` (only its role and name) and `BACKUP_DATABASE_URL` (only its role). Refuse when two roles are equal or the databases differ.
 2. `prisma migrate deploy` with the owner address in the environment of this one process.
 3. `SELECT set_site_rights($app, $backup)` as the owner. One transaction: all rights or the old ones.
-4. As the app role: `ALTER ROLE CURRENT_USER SET` for `TimeZone`, `lock_timeout`, `idle_in_transaction_session_timeout` and `jit`. A role may do this for itself; the owner of the tables may not do it for another role.
+4. As the app role: `ALTER ROLE CURRENT_USER SET` for `TimeZone`, `lock_timeout`, `idle_in_transaction_session_timeout`, `statement_timeout` and `jit`. A role may do this for itself; the owner of the tables may not do it for another role.
 5. The same checks as at the start of the site (§4.4).
 
 Each step prints its name. An error says the step and the code, never the message, because a message can contain an address.
@@ -174,13 +174,16 @@ The three roles are created once, by the steps in the deployment guide, because 
 | `SHOW TimeZone` is UTC | Stop |
 | Check value of the secret (§7.1) | Stop |
 | Not superuser and nothing that leads to it (making roles, replication, files or programs of the server), owns nothing (database, schema, tables, functions), cannot UPDATE or DELETE `audit_logs` | Alarm |
-| Both time limits are above 0 | Alarm |
+| All three time limits are above 0 | Alarm |
+| The migrations in the folder `prisma/migrations` and in the database are the same: none is missing (`db:deploy` was forgotten), and none is unknown (an old copy of the site was started) | Alarm |
 
 Only the built site checks. On the computer of a developer the site owns the tables, and nothing is checked there.
 
 A stop is an exit with code 1 and one line in the log, before the first request is answered. Next.js may already have written "Ready" then. The order is: time zone, then the secret, so a wrong connection never saves the check value. The names of the other problems go into the log at the start, and the alarm (§6.2) looks at the database again each time, so it ends by itself.
 
 When the database does not answer, or says nothing for 10 seconds, the site starts and asks again every minute until it does. PostgreSQL was stopped and started again in the lab: pages failed at once with 500, the login page still worked, and everything worked again without a restart of the site.
+
+**A connection that is lost without a word** (3.13, added later): when the way to another computer is cut, or this computer loses its power, nobody ends the connection. The site then waited forever, and after ten such connections nothing worked until a restart. Now the site ends a connection after 35 seconds without one byte (`MAX_SILENCE_MS`), with the change in it, and PostgreSQL ends a query after 30 seconds (`statement_timeout`). The `query_timeout` of the driver is no way: it gives the connection back to the others in the middle of the old change (`tests/integration/operations/lost-connections.test.ts`).
 
 ## 5. Proxy of the host and HTTPS
 
@@ -194,9 +197,9 @@ The site already sends the headers (FA). This spec proves them at the real addre
 | Origin (4.5) | A POST to `/api/exams/<random id>/attempt` without a session, once with the own origin and once with another one. Both change nothing; only the first may reach the login check |
 | Cache | A second request has no `Age` header |
 
-The other lines of 8.1: the checks of §4.4; `pg_stat_ssl` for a database on another computer; `SHOW log_error_verbosity`; a test file in the book storage, written, read and removed; a test file in the backup storage, which may stay there; the last backup; the six ID numbers of the development seed, compared by their HMAC. Each line is "good", or what to do. One wrong line gives exit code 1.
+The other lines of 8.1: the checks of §4.4; `pg_stat_ssl` for a database on another computer; `SHOW log_error_verbosity`, and `auto_explain.log_min_duration`, which must be missing or -1 (8.6); a test file in the book storage, written, read and removed; a test file in the backup storage, which may stay there; the last backup; the six ID numbers of the development seed, compared by their HMAC. Each line is "good", or what to do. One wrong line gives exit code 1.
 
-Built in task 20, now with 14 lines, `ok` or `WRONG`. What was decided or found:
+Built in task 20, now with 15 lines, `ok` or `WRONG`. What was decided or found:
 
 - (Added later:) the PDF of the answers is made once with a made-up question, by the same program as in the site. On Linux at least 2 GB of memory must be free, as much as this program may use: with less, the system can stop the site or PostgreSQL. A limit of the service of the site is not seen from the terminal.
 - All 18 accounts of the development seed are searched, not only the first six.
@@ -279,6 +282,8 @@ Until this is done, the reader shows its message for a storage problem, and ever
 ### 6.5 Size
 
 500 students with one exam and few answers: 14 MB in the database, 0.6 MB encrypted. With 200,000 login attempts more: 13 MB. A full year with 300,000 answers is estimated, not measured, at 20 MB for each backup, so about 72 + 35 + 13 files or 2.4 GB. Book files come on top, each once.
+
+(Measured later, 2026-12-28, `lane/big-data`:) four years of made-up data with 1,200 accounts of students, 40,000 attempts, 166,000 practice exams and 600,000 audit entries give about 240 MB for one backup, so all backups together need about 28 GB, far more than the estimate above. The table and what to do are in the deployment guide, "Room for four years".
 
 ## 7. Keys and incidents
 
@@ -414,6 +419,10 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 - **The size of a full year,** and a backup during a rush of 500 students.
 
 **Known after the attack (task 24), and left so:** the app role can change its own password and hold the lock of the book copies (it can only stop work with it, not change history; the backup then says that another one copies the books). A backup on a folder that is killed leaves an encrypted `.upload` file. With 100,000 keys in the counters, new visitors are not counted until the next minute, and somebody with many IPv6 networks of /64 gets a limit for each: both need a flood, which the host must stop.
+
+**The final review, part 4 (audit log and logs):** `npm run test:audit-probe` runs the integration tests while triggers in a schema `probe` note what each transaction of the site changes (`tests/integration/setup/audit-probe.ts`): a change of a table with history without an audit entry in the same transaction fails the test file, and so does an entry alone. `tests/integration/built-clean-records.test.ts` runs work of the three roles on the built site, on a cluster that logs every statement, and searches the output of the site, the log of PostgreSQL and the audit table for the ID numbers, HMAC values, phone numbers, answers and question texts of its data. With `terse`, a logged statement has `$1` and no values, and the lines with a duplicate key or a failing row are hidden. `auto_explain` is not covered by `terse`: its plan repeats the values, also with `auto_explain.log_parameter_max_length = 0`, so the check of 8.1 refuses it. Found and fixed: this check, and an ID number in groups (`123 456 789`) in a reason.
+
+**Known after part 4, and left so:** the first line of an error can repeat a value that could not be cast (`invalid input syntax for type uuid`): the site casts only checked IDs, dates and numbers, and sends every value as a parameter. The app role can insert an audit entry with any time and user: the restore needs it. One `login_rate_limited` entry for each lock, and no entry for the attempts that the lock refuses. `seed:dev`, `seed:phone` and the measuring scripts insert their accounts without audit entries; they refuse a database that is not local.
 
 ## 13. Requirements coverage
 

@@ -4,11 +4,14 @@ import { useState, type KeyboardEvent } from 'react'
 import { post } from '@/components/bulk-save/post'
 import { SaveBar } from '@/components/bulk-save/SaveBar'
 import { useBulkSave, type BulkResult } from '@/components/bulk-save/use-bulk-save'
+import { FoundNews } from '@/components/ui/Announcer'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useSafeRefresh } from '@/components/ui/use-safe-refresh'
+import { compareArabic, isFound } from '@/lib/arabic'
 import type { ActivitiesRow } from '@/lib/db/queries/grade-pages'
 import { readNumber } from '@/lib/grades'
 import type { ActivitiesSaved } from '@/lib/grades/activities'
@@ -107,9 +110,9 @@ export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
   const without = rows.filter((row) => savedOf(row) === '').length
   // By what is saved, so a row does not leave the list while its grade is typed
   const shown = rows.filter(
-    (row) => row.name.includes(name.trim()) && (!className || row.className === className) && (!withoutOnly || savedOf(row) === '')
+    (row) => isFound(row.name, name) && (!className || row.className === className) && (!withoutOnly || savedOf(row) === '')
   )
-  const classes = [...new Set(rows.map((row) => row.className))].sort((a, b) => a.localeCompare(b, 'ar'))
+  const classes = [...new Set(rows.map((row) => row.className))].sort(compareArabic)
   const { notice } = form
   const conflicts = new Map(notice?.kind === 'conflict' ? notice.conflicts.map((c) => [c.id, c.value]) : [])
   const savedNow = (value: string) =>
@@ -164,7 +167,7 @@ export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
   // Plain elements and no <form>, so searching never asks before leaving
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid max-w-2xl grid-cols-1 gap-2 min-[20rem]:grid-cols-2">
         <Input label={search.search} type="search" value={name} onChange={(e) => setName(e.target.value)} />
         <Select
           label={search.classLabel}
@@ -180,18 +183,19 @@ export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
       {first !== percentage && (
         <p role="alert" className="font-bold text-danger">{fillText(texts.maxChanged, { max: percentage })}</p>
       )}
-      {rows.length === 0 && <p className="text-muted">{messages.academics.new.noStudentsInOffering}</p>}
+      <FoundNews view={`${name.trim()}|${className}|${withoutOnly}`} count={shown.length} />
+      {rows.length === 0 && <EmptyNote text={messages.academics.new.noStudentsInOffering} />}
       {rows.length > 0 && shown.length === 0 && <p className="text-muted">{messages.academics.new.nothingFound}</p>}
       {shown.length > 0 && (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+        <ul className="divide-y divide-line rounded-xl border border-line bg-surface list-columns">
           {shown.map((row) => {
             const error = checked[row.id] && isWrong(row) ? fillText(texts.valueInvalid, { max: percentage }) : undefined
             const conflict = conflicts.get(keyFor(row.id))
             const errorId = `${inputId(row.id)}-error`
             return (
               <li key={row.id} className="flex flex-col gap-1 px-3 py-2">
-                <div className="flex items-center gap-3">
-                  <label htmlFor={editable(row.id) ? inputId(row.id) : undefined} className="min-w-0 flex-1 break-words">
+                <div className="flex flex-wrap items-center gap-x-3">
+                  <label htmlFor={editable(row.id) ? inputId(row.id) : undefined} className="min-w-32 flex-1 break-words">
                     <span className="block font-bold leading-snug">{row.name}</span>
                     <span className="block text-sm leading-snug text-muted">{row.className}</span>
                   </label>

@@ -114,12 +114,40 @@ describe('the form for many accounts', () => {
     expect(area().value).toBe('')
   })
 
-  it('keeps the text without an answer, and says that the accounts may exist', async () => {
-    vi.mocked(createManyAccounts).mockRejectedValue(new TypeError('Failed to fetch'))
+  /** As patientFetch() throws it */
+  const failure = (name: string) => Object.assign(new Error('A Server Action got no answer'), { name })
+
+  it('keeps the text without an answer, and says the truth after the second try', async () => {
+    vi.mocked(createManyAccounts).mockRejectedValueOnce(failure('LostAnswer'))
+      .mockResolvedValueOnce({ success: true, data: { created: [], taken: [1, 2] } })
     preview(`${GOOD}\n${OTHER}`)
     click(submit(2))
     await screen.findByText(texts.noAnswer)
     expect(area().value).toBe(`${GOOD}\n${OTHER}`)
-    expect(screen.getByRole('button', { name: submit(2) })).toBeTruthy()
+    // Never by itself: admin decides
+    expect(createManyAccounts).toHaveBeenCalledTimes(1)
+    click(submit(2))
+    await screen.findByText(texts.restAfterLost)
+    expect(screen.getByText(texts.none)).toBeTruthy()
+    expect(area().value).toBe(`${GOOD}\n${OTHER}`)
+    expect(line(2).getByText(messages.account.idNumberTaken)).toBeTruthy()
+  })
+
+  it('says only that there is no connection when nothing left the device', async () => {
+    vi.mocked(createManyAccounts).mockRejectedValueOnce(failure('Offline'))
+      .mockResolvedValueOnce({ success: true, data: { created: [1], taken: [2] } })
+    preview(`${GOOD}\n${OTHER}`)
+    click(submit(2))
+    await screen.findByText(messages.connection.noAnswer)
+    click(submit(2))
+    await screen.findByText(texts.rest)
+    expect(screen.queryByText(texts.restAfterLost)).toBeNull()
+  })
+
+  it('counts a busy site as unsure too', async () => {
+    vi.mocked(createManyAccounts).mockResolvedValue({ success: false, error: 'auth.busy' })
+    preview(GOOD)
+    click(submit(1))
+    await screen.findByText(texts.noAnswer)
   })
 })

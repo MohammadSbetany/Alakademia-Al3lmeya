@@ -7,7 +7,7 @@ import { watchResponses } from './secrets'
 import { test } from './test'
 
 const texts = messages.accounts.many
-const person = (number: number) => newPerson(test.info(), 29, number)
+const person = (number: number) => newPerson(test.info(), 32, number)
 const row = ({ fullName, phoneNumber, idNumber }: ReturnType<typeof person>) => [fullName, phoneNumber, idNumber].join('\t')
 const area = (page: Page) => page.getByLabel(texts.lines)
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -77,6 +77,39 @@ test('admin pastes lines, corrects the wrong ones and creates all accounts', asy
   const context = await browser.newContext()
   await logIn(await context.newPage(), short)
   await context.close()
+})
+
+test('an answer that is lost: the accounts exist, the second try creates none twice, and the page says so', async ({ page }) => {
+  const people = [10, 11].map(person)
+  await logIn(page, ADMIN)
+  await page.goto('/admin/accounts/create-many')
+  await area(page).fill(people.map(row).join('\n'))
+  await page.getByLabel(messages.accounts.role).selectOption('STUDENT')
+  await button(page, texts.check).click()
+
+  let sent = 0
+  await page.route('**/admin/accounts/create-many', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    // The site does the work, and the answer is lost on the way back
+    if (++sent === 1) await route.fetch()
+    return sent === 1 ? route.abort('connectionreset') : route.fallback()
+  })
+  await button(page, submit(2)).click()
+  await expect(page.getByText(texts.noAnswer)).toBeVisible()
+  await expect(area(page)).toHaveValue(people.map(row).join('\n'))
+  const phones = { in: people.map(({ phoneNumber }) => phoneNumber) }
+  const made = await db.user.findMany({ where: { phoneNumber: phones }, select: { id: true } })
+  expect(made).toHaveLength(2)
+
+  await button(page, submit(2)).click()
+  await expect(page.getByText(texts.none)).toBeVisible()
+  await expect(page.getByText(texts.restAfterLost)).toBeVisible()
+  await expect(card(page, 1)).toContainText(messages.account.idNumberTaken)
+  expect(sent).toBe(2)
+  expect(await db.user.count({ where: { phoneNumber: phones } })).toBe(2)
+  for (const { id } of made) {
+    expect(await db.auditLog.count({ where: { action: 'account_created', details: { path: ['accountId'], equals: id } } })).toBe(1)
+  }
 })
 
 test('300 lines stay usable: the button is above them, and the text scrolls inside its field', async ({ page }) => {

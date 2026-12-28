@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
 import { Button } from '@/components/ui/Button'
@@ -69,6 +69,14 @@ export function QuestionForm<T>({ send, initial = EMPTY, onSaved, onCancel, ques
   const textError = error?.text === texts.textRequired ? error.text : undefined
   const optionsError =
     error && ([texts.optionsRequired, texts.equalOptions, texts.correctRequired] as string[]).includes(error.text) ? error.text : undefined
+  const errorId = useId()
+  /** The options that the error is about, as they are typed now */
+  const isWrong = (index: number) => {
+    const typed = options.map((option) => option.trim())
+    if (optionsError === texts.optionsRequired) return !typed[index]
+    return optionsError === texts.equalOptions && typed.indexOf(typed[index]) !== typed.lastIndexOf(typed[index])
+  }
+  const noCorrect = optionsError === texts.correctRequired && correct === null
   const twinText = {
     duplicate: texts.duplicate, similar: texts.similar, changed: messages.academics.staleData,
     changedInBank: messages.exams.changedInBank,
@@ -105,30 +113,36 @@ export function QuestionForm<T>({ send, initial = EMPTY, onSaved, onCancel, ques
         error={textError}
         className={font}
       />
-      {options.map((option, index) => (
-        <div key={index} className="flex flex-col gap-1">
-          <Textarea
-            label={fillText(labels.option, { letter: LETTERS[index] })}
-            required
-            maxLength={MAX_TYPED}
-            value={option}
-            onChange={(event) => set({ options: options.map((old, i) => (i === index ? event.target.value : old)) })}
-            className={font}
-          />
-          <label className="flex min-h-11 items-center gap-2 self-start">
-            <input
-              type="radio"
-              name="correct"
-              checked={correct === index}
-              onChange={() => set({ correct: index })}
-              aria-label={`${labels.correctAnswer}: ${LETTERS[index]}`}
-              className="size-5 accent-primary"
+      <div className="grid gap-4 sm:grid-cols-2">
+        {options.map((option, index) => (
+          <div key={index} className="flex flex-col gap-1">
+            <Textarea
+              label={fillText(labels.option, { letter: LETTERS[index] })}
+              required
+              maxLength={MAX_TYPED}
+              value={option}
+              onChange={(event) => set({ options: options.map((old, i) => (i === index ? event.target.value : old)) })}
+              aria-invalid={isWrong(index) || undefined}
+              aria-describedby={isWrong(index) ? errorId : undefined}
+              className={font}
             />
-            {labels.correctAnswer}
-          </label>
-        </div>
-      ))}
-      <ErrorMessage>{optionsError}</ErrorMessage>
+            <label className="flex min-h-11 items-center gap-2 self-start">
+              <input
+                type="radio"
+                name="correct"
+                checked={correct === index}
+                onChange={() => set({ correct: index })}
+                aria-label={`${labels.correctAnswer}: ${LETTERS[index]}`}
+                aria-invalid={noCorrect || undefined}
+                aria-describedby={noCorrect ? errorId : undefined}
+                className="size-5 accent-primary"
+              />
+              {labels.correctAnswer}
+            </label>
+          </div>
+        ))}
+      </div>
+      <ErrorMessage id={errorId}>{optionsError}</ErrorMessage>
       <Select
         label={labels.difficulty}
         options={DIFFICULTIES}

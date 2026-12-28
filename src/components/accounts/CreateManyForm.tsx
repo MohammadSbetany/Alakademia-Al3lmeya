@@ -35,6 +35,8 @@ export function CreateManyForm() {
   const [error, setError] = useState<string>()
   /** How many accounts the last creation made */
   const [done, setDone] = useState<number | null>(null)
+  /** An earlier try had no answer, so its accounts may exist */
+  const [lost, setLost] = useState(false)
   const [pending, startTransition] = useTransition()
 
   const hintId = useId()
@@ -70,7 +72,10 @@ export function CreateManyForm() {
       const answer = await send(() => createManyAccounts(form))
       startTransition(() => {
         if (!answer.success) {
-          setError(answer.error === 'auth.busy' ? texts.noAnswer : getMessage(answer.error))
+          // Also "busy" can come from a server in front of the site, after the site has done the work
+          const unsure = answer.error === 'connection.maybeSaved' || answer.error === 'auth.busy'
+          if (unsure) setLost(true)
+          setError(unsure ? texts.noAnswer : getMessage(answer.error))
           return
         }
         const { created, taken } = answer.data
@@ -111,7 +116,14 @@ export function CreateManyForm() {
           <p>{texts.canLogIn}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button onClick={() => setDone(null)}>{texts.another}</Button>
+          <Button
+            onClick={() => {
+              setDone(null)
+              setLost(false)
+            }}
+          >
+            {texts.another}
+          </Button>
           <ButtonLink href="/admin/accounts" variant="secondary">
             {messages.accounts.toList}
           </ButtonLink>
@@ -131,6 +143,7 @@ export function CreateManyForm() {
         <div ref={message} tabIndex={-1} className="flex flex-col gap-2 rounded-xl border border-primary bg-tint p-5">
           <h2 className="text-lg font-bold">{done === 0 ? texts.none : fillText(texts.done, { count: done })}</h2>
           <p>{texts.rest}</p>
+          {lost && preview!.taken.length > 0 && <p>{texts.restAfterLost}</p>}
         </div>
       )}
 

@@ -107,7 +107,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 2.4 THE system SHALL name an academic year from the calendar years of its start and end dates, for example "2026-2027"
 
-2.5 THE system SHALL treat every date as a full day in Asia/Hebron: a period starts at the beginning of its start date and ends at the end of its end date
+2.5 THE system SHALL treat every date as a full day in Asia/Hebron: a period starts at the beginning of its start date and ends at the end of its end date. An end at exactly 00:00, such as the end of an exam, belongs to the day before: on the new day nothing of it happened
 
 2.6 WHEN an end date is not after its start date, THE system SHALL reject the request with error message "تاريخ النهاية يجب أن يكون بعد تاريخ البداية"
 
@@ -347,7 +347,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 10.4 WHEN the enrollment comes from a main membership and neither 10.2 nor 10.3 applies, THE system SHALL use the study year of the class
 
-10.5 WHEN the enrollment is a single subject and neither 10.2 nor 10.3 applies, THE system SHALL require admin to choose the counted study year, without a preselected value, and reject a request without it with error message "اختر السنة التي تُحتسب لها المادة"
+10.5 WHEN the enrollment is a single subject and neither 10.2 nor 10.3 applies, THE system SHALL require admin to choose the counted study year, without a preselected value, and reject a request without it with error message "اختر السنة التي تُحتسب فيها المادة"
 
 10.6 THE system SHALL allow admin to change the counted study year of any enrollment, and show warning W18 when it differs from 10.2 to 10.4
 
@@ -373,7 +373,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 11.3 THE system SHALL fill in today as the end date, and allow admin to choose an earlier date
 
-11.4 WHEN the end date is in the future or before the start date of the membership or enrollment, THE system SHALL reject the request with error message "تاريخ المغادرة غير صحيح"
+11.4 WHEN the end date is in the future or before the start date of the membership or enrollment, THE system SHALL reject the request with error message "تاريخ النهاية غير صحيح"
 
 11.5 WHEN admin ends a membership, THE system SHALL end all its active enrollments, including those of a semester that has not started, with the same date and reason
 
@@ -611,7 +611,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 18.9 THE system SHALL show all pages of this spec, for every role, at a width of 360px without horizontal scrolling, with touch targets of at least 44×44px
 
-18.10 WHEN a list is empty, THE system SHALL show a short Arabic text that says so, for example "لا يوجد طلاب في هذا الصف"
+18.10 WHEN a list is empty, THE system SHALL show a short Arabic text that says so, for example "لا يوجد طلاب في هذا الصف"; WHEN nothing exists yet, not after a search or filter, it SHALL also say what fills the list, with a link for admin to that step and without a link for a teacher or student. This holds for every list of the site. WHILE the site has no academic year, no subject, no class, no teacher or no student, the admin dashboard SHALL show the first of these that is missing as the next step, with a link
 
 18.11 WHEN admin opens a class, offering or student record that does not exist, THE system SHALL show the message "الصفحة غير موجودة"
 
@@ -677,7 +677,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 20.11 THE system SHALL refuse a second open main membership, a second enrollment in the same offering and a duplicate assignment also when the requests arrive at the same time
 
-20.12 WHEN the sessions of a user end while a change of this user waits to be saved, for example because another admin changed the phone or ID number of a login that someone else uses, THE system SHALL change nothing and show the message "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى". A newer login of the same user does not stop the change
+20.12 WHEN the sessions of a user end while a change of this user waits to be saved, for example because another admin changed the phone or ID number of a login that someone else uses, THE system SHALL change nothing and show the message "انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى". A newer login of the same user does not stop the change
 
 20.13 WHEN another admin changed the dates of an academic year, the name of a subject, the name, study year, academic year or next class of a class, a year result, or an entry of the year 3 recitation, after the page was opened, and saving would bring the old value back, THE system SHALL change nothing and show the message of 20.10
 
@@ -706,7 +706,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 21.4 WHEN the audit entry cannot be saved, THE system SHALL save no part of the change
 
-21.5 THE system SHALL NOT write phone numbers or any part of ID numbers in these entries. In every text that a person writes, such as a reason or the name of a class or subject, every number of 7 or more digits, and every phone number written with spaces or dashes, SHALL be hidden in the audit entry
+21.5 THE system SHALL NOT write phone numbers or any part of ID numbers in these entries. In every text that a person writes, such as a reason or the name of a class or subject, every number of 7 or more digits, every phone number written with spaces or dashes, and every number of 9 or more digits written in groups of 3 or more digits (an ID number such as 123 456 789), SHALL be hidden in the audit entry
 
 21.6 WHEN a change is automatic, THE system SHALL mark its audit entry as automatic
 

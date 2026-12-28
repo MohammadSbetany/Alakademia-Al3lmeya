@@ -41,7 +41,7 @@ export function Input({ label, hint, error, kind, id, required, className = '', 
         {...props}
         id={inputId}
         aria-required={required || undefined}
-        aria-invalid={error ? true : undefined}
+        aria-invalid={error ? true : props['aria-invalid']}
         aria-describedby={describedBy || undefined}
         className={`min-h-11 w-full min-w-0 rounded-lg border bg-surface px-3 py-2 text-base disabled:cursor-not-allowed disabled:bg-disabled disabled:text-on-disabled ${
           error ? 'border-2 border-danger' : 'border-field-border'

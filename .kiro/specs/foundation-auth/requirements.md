@@ -104,6 +104,18 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 3.7 THE system SHALL keep all UI text and error messages in src/lib/i18n/messages/ar.ts; server code SHALL return message keys, and the UI SHALL display the matching Arabic text
 
+3.8 THE system SHALL give every page its own Arabic title in the tab of the browser, different for all pages that one person can open
+
+3.9 THE system SHALL load no page in advance: a page comes from the database at the tap, so every link of the site uses the shared link of `src/components/ui/Link.tsx`, never `next/link` directly
+
+3.10 WHEN a person opens another page, THE system SHALL show a line at the top of the screen at once, and after 8 seconds "الاتصال بطيء أو مقطوع. ستُفتح الصفحة عند وصولها"; WHEN the page does not arrive, THE system SHALL ask for it again until it is there or another page is asked for, and SHALL keep the open page as it is, with what was typed
+
+3.11 WHEN a Server Action gets no answer within 30 seconds, THE page SHALL end the wait, keep what was typed, and show "لم يصل رد من الموقع، وقد يكون التغيير محفوظًا. تحقق من الاتصال وحاول مرة أخرى" for an action that changes something, or else "لم يصل رد من الموقع. تحقق من الاتصال وحاول مرة أخرى"; THE system SHALL never send a Server Action again by itself, because it may have been saved
+
+3.12 UNTIL the code of a page has loaded, THE page SHALL let nobody tap or fill what needs this code, and SHALL show after 20 seconds "تأخر تحميل الصفحة، والأزرار لا تعمل قبل اكتماله. إذا طال الانتظار، فتحقق من الاتصال وأعد التحميل" with the link "إعادة تحميل الصفحة"; a form that works without the code, such as the login, SHALL stay usable
+
+3.13 THE system SHALL let a person use every page with the keyboard alone and with a screen reader: the first stop of Tab on a page with the menu is "الانتقال إلى محتوى الصفحة"; a save, the result of a search or filter, and another page of a list are announced; an error belongs to its field, and after a refused save the focus is on the first wrong field; links and buttons with the same words on one page have names of their own; and the focus stays near when a button goes away or a dialog closes
+
 ### Requirement 4: Admin Account Creation
 
 **User Story:** As an admin, I need to create user accounts for teachers and students so that they can access the system.
@@ -155,6 +167,8 @@ This spec excludes class management, exam systems, grade calculations, and book 
 5.8 THE system SHALL prevent admin from deactivating the last remaining admin account, including when two admins deactivate each other at the same time
 
 5.9 THE system SHALL deactivate an account only through a Server Action submitted from a confirmation dialog; opening a page SHALL never change data
+
+5.10 THE database SHALL refuse DELETE and TRUNCATE on the table of the accounts with a trigger, also for the role that owns the tables: an account is only deactivated, never deleted
 
 ### Requirement 6: Account Reactivation
 
@@ -276,7 +290,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 12.1 WHEN a user performs any authenticated action, THE system SHALL validate the session token and expiry
 
-12.2 WHEN a session token is invalid or expired, THE system SHALL redirect to the login page with message "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى"
+12.2 WHEN a session token is invalid or expired, THE system SHALL redirect to the login page with message "انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى"
 
 12.3 WHEN a user clicks the logout button, THE system SHALL delete the session record, clear the session cookie, and redirect to the login page
 
@@ -312,7 +326,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 13.7 THE system SHALL document that HMAC_SECRET must be backed up securely and never changed, because changing it breaks login for every user
 
-13.8 THE system SHALL refuse a name that contains 7 or more digits in a row, also with spaces or dashes between them, because a name is shown in lists and saved in the audit log, and could hold an ID or phone number typed in the wrong field
+13.8 THE system SHALL refuse a name that contains 7 or more digits in a row, also with spaces or dashes between them, because a name is shown in lists and saved in the audit log, and could hold an ID or phone number typed in the wrong field. Before the check and before saving, THE system SHALL take every sign without a shape out of a name (marks of direction, empty signs and others; the two joiners that Arabic and Persian names need stay inside a word, and count like a space between digits), so a name that consists only of such signs is refused (`normalizeName()`, since 2026-12-28)
 
 ### Requirement 14: Audit Log Foundation
 
@@ -400,7 +414,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 17.3 WHEN an unauthenticated user accesses a protected page, THE system SHALL redirect to /login
 
-17.4 WHEN an authenticated user accesses a page without the required role, THE system SHALL show error "ليس لديك صلاحية للوصول إلى هذه الصفحة"
+17.4 WHEN an authenticated user accesses a page without the required role, THE system SHALL show error "ليس لديك صلاحية للوصول إلى هذه الصفحة" on the page `/403`, with the status 403 and the navigation of the role
 
 17.5 THE system SHALL check authorization on the server in every page component before rendering
 
@@ -422,7 +436,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 17.14 THE code sent to the browser SHALL NOT contain secrets, HMAC values, database code or other server-only code
 
-17.15 WHEN a page does not exist, THE system SHALL show the message "الصفحة غير موجودة" with a link to the start page; WHEN a page fails, it SHALL show "تعذّر فتح الصفحة" with a button to try again, and no details of the error, also when the layout itself fails
+17.15 WHEN a page does not exist, THE system SHALL show the message "الصفحة غير موجودة" with a link to the start page; WHEN a page fails, it SHALL show "تعذّر فتح الصفحة" with a button to try again and a link to the start page, and no details of the error, also when the layout itself fails. A person who is logged in SHALL also see the navigation on the page for an address without a page. WHEN Next.js itself refuses an address that it cannot read, such as `/admin/classes/%FF`, THE answer SHALL be in Arabic too, with the status 400
 
 17.16 WHEN an unexpected error happens in a page, a Server Action, an API route or any other code of the production server, THE server log SHALL contain its name, its code, where it happened in the code and the route, and SHALL NOT contain its message or its other properties, because they can contain values of a query
 
@@ -460,7 +474,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 19.2 THE system SHALL sort accounts by role (ADMIN first, then TEACHER, then STUDENT) and creation date descending
 
-19.3 THE system SHALL provide a search box that filters accounts by full name or phone number (partial match, case-insensitive)
+19.3 THE system SHALL provide a search box that filters accounts by full name or phone number (partial match, case-insensitive). The name is found in every spelling: tashkeel, tatweel, invisible signs and extra spaces do not count, and أ إ آ ٱ are ا, ى and ئ are ي, ؤ is و, ة is ه, and 0123 is ٠١٢٣. Every other search by name in the site follows the same rule
 
 19.4 THE system SHALL allow admin to filter accounts by role using a dropdown
 
@@ -534,9 +548,9 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 22.9 AFTER the creation, THE system SHALL show how many accounts were created, and keep in the field only the lines without an account, with their reasons, so that admin can correct and send only these
 
-22.10 WHEN the same text arrives twice, also at the same moment, THE system SHALL create each account once. WHEN no answer arrives, THE system SHALL say that the accounts may exist and that a second try creates nothing twice
+22.10 WHEN the same text arrives twice, also at the same moment, THE system SHALL create each account once. WHEN no answer arrives, THE system SHALL keep the text, say that the accounts may exist and that a second try creates nothing twice, and say after the second try that a line with a taken ID number may have got its account in the first one. WHEN the text did not leave the device, THE system SHALL say only that there is no connection
 
-22.11 THE system SHALL refuse more than 300 accounts or 60,000 characters at once, in the browser and on the server, with nothing created
+22.11 THE system SHALL refuse more than 300 accounts or 60,000 characters at once, in the browser and on the server, with nothing created; no line longer than 1,000 characters SHALL reach the check of the name, which is slow with a long text
 
 22.12 THE pasted text SHALL reach the server only in the body of the Server Action. It SHALL never be in an address, a cookie, a draft, a log, an audit entry, an error or an answer: the answer has only numbers of lines
 

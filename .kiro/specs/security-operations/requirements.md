@@ -117,15 +117,17 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 3.7 THE running site SHALL NOT know the address or password of the owner role
 
-3.8 THE command of 3.6 SHALL save the time zone UTC and the two time limits of the site as settings of the app role, so that they also hold behind a connection pooler that drops the startup options
+3.8 THE command of 3.6 SHALL save the time zone UTC and the three time limits of the site as settings of the app role, so that they also hold behind a connection pooler that drops the startup options
 
 3.9 WHEN the site starts in production and its connection does not use UTC, THE system SHALL stop with a message, because it would save wrong times
 
-3.10 WHEN the app role can change `audit_logs`, owns a table or is a superuser, or a time limit is missing, THE system SHALL keep running, log the problem and raise the alarm of 5.3
+3.10 WHEN the app role can change `audit_logs`, owns a table or is a superuser, or a time limit is missing, or the database misses a migration of this version of the site or has one that this version does not know, THE system SHALL keep running, log the problem and raise the alarm of 5.3
 
 3.11 WHEN the database cannot be reached at the start, THE system SHALL start, and check 3.9, 3.10 and 7.3 as soon as it can be reached
 
 3.12 THE tests SHALL compare the rights of every table with an exact list, so that a new table without a decision fails
+
+3.13 WHEN a connection to the database says nothing for 35 seconds, THE system SHALL end it together with the change in it, and PostgreSQL SHALL end a query after 30 seconds (the third time limit of 3.8), so that connections that are lost without a word never use up the connections of the site until a restart
 
 ### Requirement 4: Proxy, HTTPS and Headers
 
@@ -248,7 +250,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 #### Acceptance Criteria
 
-8.1 THE system SHALL have a command that checks a deployment and prints one line for each point, with "good" or what to do: the points of 3.10, 4.2 to 4.5, 7.3, the encrypted connection, the storage of the books and the backups, the PDF of the answers with its memory, the last backup, `log_error_verbosity`, and that no account of the development seed exists; WHEN a point is wrong, it SHALL end with an error
+8.1 THE system SHALL have a command that checks a deployment and prints one line for each point, with "good" or what to do: the points of 3.10, 4.2 to 4.5, 7.3, the encrypted connection, the storage of the books and the backups, the PDF of the answers with its memory, the last backup, `log_error_verbosity`, that Node.js and PostgreSQL agree about the days on which the clock in Hebron changes, with these days, and that no account of the development seed exists; WHEN a point is wrong, it SHALL end with an error
 
 8.2 THE command SHALL change nothing except its one failed login of 4.2, its test files, which it removes where it may, and the audit entry of this login
 
@@ -258,7 +260,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 8.5 THE deployment guide SHALL list what the host must offer, without naming one as required: a server that keeps running, with free memory and native programs for the PDF of the answers, answers of up to 60 minutes, bodies of 11 MB, no buffering, PostgreSQL 16 or newer with three roles, a replaced IP header, HTTPS, private storage, a scheduled command, secrets apart from the code, and one server
 
-8.6 PostgreSQL SHALL run with `log_error_verbosity = terse`, because a duplicate ID number would write its HMAC into the log of the database
+8.6 PostgreSQL SHALL run with `log_error_verbosity = terse`, because a duplicate ID number would write its HMAC into the log of the database, and without `auto_explain`, because its plans repeat the values of the statements also with `terse`. The check of 8.1 finds both
 
 8.7 THE deployment guide SHALL say how updates are made: critical security fixes of Next.js at once, other packages every month, `npm audit` each time, and a backup before each migration
 

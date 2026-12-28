@@ -4,7 +4,7 @@ import {
   isReady, mainSituation, pendingResults, subjectOnlyChanges, type EnrollmentFact, type Failed, type PendingResult,
 } from '@/lib/grades'
 import { loadStudents } from './academic-state'
-import { countingAttempts, TOTAL } from './exam-points'
+import { countingAttempts, pointsOf, TOTAL } from './exam-points'
 import { resultsByHand } from './grade-changes'
 import { isTransferredTo, loadFacts, loadStudentFacts } from './grade-facts'
 
@@ -39,11 +39,16 @@ export async function readyEnrollments(tx: Tx, now: Date): Promise<EnrollmentFac
 }
 
 /**
- * 7.5: results of exams that wait for a decision of admin. A result has the points of the last decision about it, unless the student has another
- * attempt now, or the exam was corrected afterwards or has other points in total. Those are the candidates.
- * A moved grade can change with the old class, so it always is one. The old enrollment of a transfer still has its own results
+ * 7.5: the enrollments that can have a result that waits for a decision of admin. A result has the points of the last decision about it,
+ * unless the student has another attempt now, or the exam was corrected afterwards or has other points in total. After a correction
+ * most students have the same points as before, so these are counted here. A moved grade can change with the old class, so it always
+ * is one. The old enrollment of a transfer still has its own results.
+ * The last decisions are read once for all, not for each result: after some years these are tens of thousands
  */
-export async function waitingResults(tx: Tx, now: Date): Promise<PendingResult[]> {
+export async function waitingCandidates(tx: Tx): Promise<string[]> {
+  const lastDecisions = (admin: boolean) => Prisma.sql`(
+    SELECT DISTINCT ON (enrollment_id, exam_id) ${admin}::boolean AS admin, enrollment_id, exam_id, attempt_id, points, total, decided_at
+    FROM exam_result_decisions ${admin ? Prisma.sql`WHERE kind = 'KEPT'` : Prisma.empty} ORDER BY enrollment_id, exam_id, number DESC)`
   const rows = await tx.$queryRaw<{ id: string }[]>`
     WITH last AS (
       SELECT DISTINCT ON (enrollment_id, exam_id) enrollment_id, exam_id, value
@@ -62,21 +67,27 @@ export async function waitingResults(tx: Tx, now: Date): Promise<PendingResult[]
         l.value IS NOT NULL OR EXISTS (SELECT 1 FROM grade_releases r WHERE r.enrollment_id = e.id AND r.ended_at IS NULL)
       )
     ),
-    counting AS MATERIALIZED (${countingAttempts(Prisma.sql`a.exam_id IN (SELECT exam_id FROM watched)`)})
-    SELECT DISTINCT w.id FROM watched w
-    LEFT JOIN counting a ON a.exam_id = w.exam_id AND a.student_id = w.student_id
-    LEFT JOIN LATERAL (
-      SELECT d.attempt_id, d.total, d.decided_at FROM exam_result_decisions d
-      WHERE d.enrollment_id = w.id AND d.exam_id = w.exam_id AND (d.kind = 'KEPT' OR NOT w.admin)
-      ORDER BY d.number DESC LIMIT 1
-    ) d ON true
-    WHERE w.moved OR (
-      (a.id IS NOT NULL OR NOT w.admin)
-      AND (d.decided_at IS NULL OR d.attempt_id IS DISTINCT FROM a.id OR d.total <> w.total OR w.corrected_at >= d.decided_at)
-    )
-    ORDER BY w.id`
-  return (await factsOf(tx, rows.map(({ id }) => id), now)).flatMap(pendingResults)
+    counting AS MATERIALIZED (${countingAttempts(Prisma.sql`a.exam_id IN (SELECT exam_id FROM watched)`, Prisma.sql`a.id, a.exam_id, a.student_id`)}),
+    decisions AS MATERIALIZED (${lastDecisions(false)} UNION ALL ${lastDecisions(true)}),
+    compared AS MATERIALIZED (
+      SELECT w.id, w.moved, a.id AS attempt_id, d.points,
+        d.decided_at IS NULL OR d.attempt_id IS DISTINCT FROM a.id OR d.total <> w.total AS other,
+        w.corrected_at >= d.decided_at AS corrected
+      FROM watched w
+      LEFT JOIN counting a ON a.exam_id = w.exam_id AND a.student_id = w.student_id
+      LEFT JOIN decisions d ON d.enrollment_id = w.id AND d.exam_id = w.exam_id AND d.admin = w.admin
+      WHERE w.moved OR a.id IS NOT NULL OR NOT w.admin
+    ),
+    points AS MATERIALIZED (${pointsOf(Prisma.sql`SELECT attempt_id FROM compared WHERE corrected AND NOT other AND NOT moved`)})
+    SELECT DISTINCT c.id FROM compared c LEFT JOIN points p ON p.attempt_id = c.attempt_id
+    WHERE c.moved OR c.other OR (c.corrected AND c.points <> COALESCE(p.points, 0))
+    ORDER BY c.id`
+  return rows.map(({ id }) => id)
 }
+
+/** 7.5: results of exams that wait for a decision of admin */
+export const waitingResults = async (tx: Tx, now: Date): Promise<PendingResult[]> =>
+  (await factsOf(tx, await waitingCandidates(tx), now)).flatMap(pendingResults)
 
 export type UndecidedStudent = {
   studentId: string; name: string

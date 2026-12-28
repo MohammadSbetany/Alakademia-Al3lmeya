@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromColumn, hebronDay, hebronMoment, hebronNow, startOfDay, toColumn } from '@/lib/academics/calendar'
+import { fromColumn, hebronDay, hebronEndDay, hebronMoment, hebronNow, startOfDay, toColumn } from '@/lib/academics/calendar'
 
 describe('hebronDay', () => {
   it.each([
@@ -97,5 +97,14 @@ describe('calendar days in the database', () => {
   it('are midnight UTC, and come back unchanged', () => {
     expect(toColumn('2030-02-28')).toEqual(new Date('2030-02-28T00:00:00Z'))
     expect(fromColumn(toColumn('2028-02-29'))).toBe('2028-02-29')
+  })
+})
+
+describe('hebronEndDay', () => {
+  it('gives an end at midnight to the day before, also around the two clock changes', () => {
+    for (const [day, before] of [['2026-11-11', '2026-11-10'], ['2027-03-27', '2027-03-26'], ['2027-10-31', '2027-10-30'], ['2027-01-01', '2026-12-31'], ['2028-03-01', '2028-02-29']]) {
+      const midnight = hebronMoment(day, '00:00')
+      expect([hebronEndDay(midnight), hebronEndDay(new Date(midnight.getTime() + 1)), hebronDay(midnight)]).toEqual([before, day, day])
+    }
   })
 })

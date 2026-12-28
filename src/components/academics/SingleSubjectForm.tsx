@@ -4,9 +4,13 @@ import { useState, type FormEvent } from 'react'
 import { enrollInSubjectAction, replaceSubjectAction } from '@/app/actions/student-record'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { DoneMessage } from '@/components/ui/DoneMessage'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
+import { RadioGroup } from '@/components/ui/RadioGroup'
 import { Select } from '@/components/ui/Select'
+import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import type { SubjectChoice } from '@/lib/academics'
 import { messages } from '@/lib/i18n'
 import { classText } from './ClassName'
@@ -50,25 +54,26 @@ export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }
         : enrollInSubjectAction(input),
     () => setDone(true)
   )
+  const [tries, setTries] = useState(0)
+  const form = useFocusMistake(tries, change.error)
   const choice = choices.find((c) => keyOf(c) === picked)
 
   if (done) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface p-5">
-        <p role="status" className="font-bold text-primary">
-          {texts.new.saved}
-        </p>
+        <DoneMessage>{texts.new.saved}</DoneMessage>
         <ButtonLink href={`/admin/students/${studentId}`}>{texts.pages.toRecord}</ButtonLink>
       </div>
     )
   }
   if (replacedGone) return <ErrorMessage>{texts.staleData}</ErrorMessage>
-  if (choices.length === 0) return <p className="text-muted">{texts.new.nothingFound}</p>
+  if (choices.length === 0) return <EmptyNote text={texts.new.nothingFound} hint={messages.emptyHint.singleSubject} />
 
   function submit(event: FormEvent) {
     event.preventDefault()
     const noReason = Boolean(replaced) && !reason.trim()
     setMistakes({ choice: !choice, counted: !counted, reason: noReason })
+    setTries(tries + 1)
     if (!choice || !counted || noReason) return
     change.submit({
       studentId,
@@ -81,9 +86,8 @@ export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }
   const yearError = change.error?.field === 'countedStudyYear' ? change.error.text : undefined
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <fieldset className="flex flex-col gap-2">
-        <legend className="font-bold">{texts.pages.offeringAndClass}</legend>
+    <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <RadioGroup legend={texts.pages.offeringAndClass} error={mistakes.choice ? messages.ui.fieldRequired : undefined}>
         {choices.map((option) => (
           <label
             key={keyOf(option)}
@@ -116,8 +120,7 @@ export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }
             </span>
           </label>
         ))}
-        <ErrorMessage>{mistakes.choice ? messages.ui.fieldRequired : undefined}</ErrorMessage>
-      </fieldset>
+      </RadioGroup>
       <Select
         label={texts.new.countedYear}
         required
@@ -143,7 +146,7 @@ export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }
         />
       )}
       <ErrorMessage>{yearError ? undefined : change.error?.text}</ErrorMessage>
-      <Button type="submit" pending={change.pending}>
+      <Button type="submit" pending={change.pending} className="sm:self-start">
         {replaced ? texts.new.replaceSubject : texts.new.addSubject}
       </Button>
       <WarningDialog

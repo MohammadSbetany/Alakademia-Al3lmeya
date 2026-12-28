@@ -150,7 +150,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 5.2 WHEN an enrollment ended early by leaving, removal or removal of the subject, THE system SHALL count its end date as the last day on the list; WHEN it ended by a transfer, the transfer date SHALL belong only to the new class
 
-5.3 WHEN an enrollment did not end early, THE system SHALL keep the student on the list of later lectures of the offering, also after the semester ended or a year result was recorded
+5.3 WHEN an enrollment did not end early, THE system SHALL keep the student on the list of later lectures of the offering, also after the semester ended or a year result was recorded; WHEN the student later leaves the class, is removed from it or transferred, the day of 5.2 SHALL be the last day here too, because a student who left sees no later lectures (brief, "Student book access")
 
 5.4 WHEN a student already has recorded attendance in a lecture, THE system SHALL keep the student on its list, also when the lecture, the enrollment or the account changes later, except in the case of 5.7
 
@@ -228,7 +228,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 7.13 WHEN two people save different students of one lecture at the same time, THE system SHALL keep the choices of both
 
-7.14 WHEN another person changed the status of a student after the page was opened, and the user chose a different status for the same student, THE system SHALL save nothing, keep the user's choices, and show "غيّر شخص آخر حضور بعض الطلاب" with each of these students and the status now saved; WHEN the user saves again, THE system SHALL save the user's choices
+7.14 WHEN another person changed the status of a student after the page was opened, and the user chose a different status for the same student, THE system SHALL save nothing, keep the user's choices, and show "غيّر شخص آخر حضور بعض الطلاب، ولم يُحفظ شيء. راجع حضورهم ثم احفظ مرة أخرى" with each of these students and the status now saved; WHEN the user saves again, THE system SHALL save the user's choices
 
 7.15 WHEN a request contains a student who may not be recorded in this lecture, THE system SHALL save the others and show "لم يُحفظ حضور بعض الطلاب لأنهم ليسوا في القائمة. عددهم: [count]", without names
 
@@ -308,7 +308,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 10.5 THE system SHALL link each subject on the student's class page (AS 19.7) to its attendance, for current and past classes with any label
 
-10.6 WHEN an enrollment ended early, THE system SHALL show the student only lectures up to the last day of 5.2 that were added to the site on or before that day, and every lecture in which the student has recorded attendance, except those hidden by 4.5 or 5.7
+10.6 WHEN an enrollment ended early, or the student left its class after the semester (5.3), THE system SHALL show the student only lectures up to the last day of 5.2 that were added to the site on or before that day, and every lecture in which the student has recorded attendance, except those hidden by 4.5 or 5.7
 
 10.7 WHEN a student repeats a subject, THE system SHALL show the attendance of each time separately, with its class and academic year
 

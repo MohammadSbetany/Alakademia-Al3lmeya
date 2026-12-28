@@ -5,6 +5,7 @@ import { Navigation } from '@/components/layout/Navigation'
 import { FreshOnReturn } from '@/components/practice/FreshOnReturn'
 import { ReportEntry } from '@/components/practice/ReportEntry'
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { getSubjects } from '@/lib/academics'
@@ -43,7 +44,7 @@ export default async function QuestionReportsPage({ searchParams }: Props) {
     <>
       <Navigation user={user} />
       <FreshOnReturn stamp={randomUUID()} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+      <main className="page-3xl flex flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{t.title}</h1>
         <form
           // New fields after each change, because a <select> does not follow a new defaultValue
@@ -65,7 +66,7 @@ export default async function QuestionReportsPage({ searchParams }: Props) {
           </div>
           <Button type="submit" className="self-start sm:self-end">{list.submit}</Button>
         </form>
-        {found.items.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{t.empty}</p>}
+        {found.items.length === 0 && <EmptyNote text={t.empty} hint={subjectId || closed ? undefined : messages.emptyHint.reports} />}
         <ul className="flex flex-col gap-4">
           {found.items.map((entry) => (
             <li key={entry.questionId}>

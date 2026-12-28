@@ -3,6 +3,7 @@
 import { unstable_rethrow, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { reportQuestionAction } from '@/app/actions/question-reports'
+import { isLostAnswer } from '@/components/connection/patient-fetch'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Textarea } from '@/components/ui/Textarea'
@@ -45,7 +46,9 @@ export function ReportQuestion({ practiceExamId, place, name, reported }: Props)
         })
       } catch (thrown) {
         unstable_rethrow(thrown) // A redirect to the login
-        startTransition(() => setError({ text: messages.questionBank.connectionLost }))
+        startTransition(() => setError({
+          text: isLostAnswer(thrown) ? messages.connection.maybeSaved : messages.questionBank.connectionLost,
+        }))
       }
     })
   }

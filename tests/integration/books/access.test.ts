@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { allowedEdition, bookPlaces, fileAccess, type Reader } from '@/lib/books'
+import { allowedEdition, bookPlaces, fileAccess, fileBook, type Reader } from '@/lib/books'
 import { db } from '@/lib/db'
 import { klass, subject, year } from '../academics/world'
 import {
@@ -96,6 +96,9 @@ describe('a teacher', () => {
     await teach(teacher.id, old.o['فقه@1'])
     expect(await bookAnswer({ id: randomUUID(), role: 'TEACHER' }, editions.fiqhFirst)).toBe('forbidden')
     expect(await bookAnswer({ id: teacher.id, role: 'STUDENT' }, editions.fiqhFirst)).toBe('forbidden')
+    // The page with one file is only for admin, also for a file that the teacher may read
+    expect(await fileBook(teacher, editions.fiqhFirst.fileId)).toBeNull()
+    expect(await fileBook(admin, editions.fiqhFirst.fileId)).not.toBeNull()
   })
 })
 

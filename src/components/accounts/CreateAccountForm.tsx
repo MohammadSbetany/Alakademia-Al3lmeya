@@ -66,7 +66,7 @@ function Form({ onAnother }: { onAnother: () => void }) {
         error={errorOf('role')}
       />
       <ErrorMessage>{formError}</ErrorMessage>
-      <Button type="submit">{texts.create.title}</Button>
+      <Button type="submit" className="sm:self-start">{texts.create.title}</Button>
     </form>
   )
 }

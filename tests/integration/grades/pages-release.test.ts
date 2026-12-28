@@ -3,13 +3,14 @@ import { randomUUID } from 'node:crypto'
 import { renderToReadableStream } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fillWithZeroAction, releaseGradesAction } from '@/app/actions/grade-release'
+import LastReleasePage from '@/app/admin/grades/release/last/page'
 import ReleasePage from '@/app/admin/grades/release/page'
 import { getWaitingPage } from '@/lib/academics'
 import { recordYearResult } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { yearOutcome } from '@/lib/db/queries/year-outcome'
 import { ACTIVITIES } from '@/lib/grades'
-import { fillText, messages } from '@/lib/i18n'
+import { fillText, formatDateTime, messages } from '@/lib/i18n'
 import { itIsAnAdminAction } from '../academics/action-checks'
 import { codes, fingerprints, insist, klass, member, saved, type TestClass } from '../academics/world'
 import { itIsOnlyForAdmins, logIn } from '../setup/log-in'
@@ -72,6 +73,10 @@ describe('the release page', () => {
     const wrong = await textOf(releasePage({ year: 'x', semester: 'x', class: '%00', page: '-1' }))
     expect(wrong).toContain(fillText(texts.counts, { ready: 1, notReady: 1, released: 0 }))
   })
+})
+
+describe('the page of the last release', () => {
+  itIsOnlyForAdmins(LastReleasePage)
 })
 
 describe('releaseGradesAction', () => {
@@ -141,6 +146,14 @@ describe('the summary of the year (10.13)', () => {
     }
     const waiting = (await getWaitingPage({ inactive: '1' })).students.map((x) => x.studentId)
     expect(s.students.map((x) => waiting.includes(x.id))).toEqual([false, true, true, false])
+    // Later: the page of the last release has the same numbers, only for admin
+    const later = await textOf(LastReleasePage)
+    expect(later).toContain(formatDateTime((await db.gradeRelease.findFirstOrThrow({ where: { enrollmentId: s.students[0].e[LAST] } })).releasedAt))
+    for (const text of [
+      fillText(texts.movedUp, { count: 1 }), next!.name, fillText(texts.waitForClass, { count: 2 }), fillText(texts.waitForDecision, { count: 1 }),
+      '/admin/waiting?inactive=1', '/admin/grades/decisions',
+    ]) expect(later).toContain(text)
+    expect(later).not.toContain(fillText(texts.waitForClass, { count: 3 }))
     // The same request again releases nobody, so there is nothing to tell
     expect(await again()).toEqual({ success: true, data: { released: 0, year: null } })
   })
@@ -163,6 +176,7 @@ describe('the summary of the year (10.13)', () => {
       await member(x.students[0].id, other, other.all, '2026-09-01', { kind: 'SUBJECT_ONLY', source: 'ADMIN' })
     })
     expect(answer).toEqual({ success: true, data: { released: 1, year: null } })
+    expect(await textOf(LastReleasePage)).toContain(texts.noYearEnded)
 
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.mocked(yearOutcome).mockRejectedValueOnce(new Error('no connection'))

@@ -1,20 +1,26 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { taughtOffering } from '@/lib/academics/access'
-import { fail, readClock, recordChange, type Change, type Outcome } from '@/lib/academics/change'
+import { commitBefore, fail, readClock, recordChange, type Change, type Outcome } from '@/lib/academics/change'
 import { groupWarnings, withoutNames, type Warning, type WarningGroup } from '@/lib/academics/warnings'
 import type { AuditAction } from '@/lib/audit'
 import { startedStudents, type StartedStudent } from '@/lib/db/queries/exam-attempts'
 import { findExamPlace, loadExam, lockExamRow, shareExamRow } from '@/lib/db/queries/exam-changes'
-import { writeDownRelease } from '@/lib/db/queries/exam-release'
+import { nextRelease, writeDownRelease } from '@/lib/db/queries/exam-release'
 import { lockBank } from '@/lib/question-bank/locks'
 
 // The lock order is in question-bank/locks.ts. Every change of an exam goes through these functions
 
-/** Also writes down the release (exam-release.ts), so no change can forget it */
+/**
+ * Also writes down the release (exam-release.ts), so no change can forget it. When the results come out while the change is
+ * still running, students can see them: then it runs again, and now it is a change after the release (W30, 11.6)
+ */
 export async function lockExam(c: Change, examId: string) {
   await lockExamRow(c.tx, examId)
   readClock(c)
   await writeDownRelease(c.tx, examId, c.now)
+  const release = await nextRelease(c.tx, examId)
+  // A moment that has passed would repeat the change for ever. It cannot be: writeDownRelease() has just written such a release down
+  if (release && release > c.now) commitBefore(c, release)
   return loadExam(c.tx, examId)
 }
 export type LockedExam = Awaited<ReturnType<typeof lockExam>>

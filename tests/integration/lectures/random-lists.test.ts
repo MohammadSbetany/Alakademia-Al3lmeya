@@ -1,4 +1,5 @@
 import { beforeAll, expect, it } from 'vitest'
+import { Prisma } from '@/generated/prisma/client'
 import type { AttendanceStatus } from '@/generated/prisma/client'
 import {
   addClassSubject, addStudents, endEnrollment, endMembership, enrollInSubject, removeClassSubject, replaceSubject,
@@ -9,6 +10,7 @@ import { isOpen, openMain } from '@/lib/academics/rules'
 import type { OfferingState, StudentState } from '@/lib/academics/state'
 import { db } from '@/lib/db'
 import { loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
+import { existingLectures, maybeIncomplete, withAttendanceList } from '@/lib/db/queries/attendance-list'
 import { insist, klass, user, year } from '../academics/world'
 import { checkList } from './reference'
 import { lecture, mark, save, type TestLecture } from './world'
@@ -50,6 +52,17 @@ function inOrder({ enrollments }: StudentState) {
   const key = (e: StudentState['enrollments'][number]) =>
     `${String(actions.indexOf(e.startActionId)).padStart(4, '0')} ${nameOf(e.offering)}`
   return enrollments.toSorted((a, b) => (key(a) < key(b) ? -1 : 1))
+}
+
+/** The quick search finds each lecture that has a listed student without a status, (maybeIncomplete can have a few too many) */
+async function checkIncomplete(lectureIds: string[], where: string) {
+  const asked = Prisma.sql`l.id = ANY(${lectureIds}::uuid[])`
+  const missing = (lectures: Prisma.Sql) => db.$queryRaw<{ id: string }[]>`
+    ${withAttendanceList(existingLectures(lectures))}
+    SELECT lecture_id::text AS id FROM attendance_list GROUP BY 1 HAVING count(status) < count(*) ORDER BY 1`
+  const all = await missing(asked)
+  expect(await missing(maybeIncomplete(asked)), where).toEqual(all)
+  if (all.length > 0 && all.length < lectureIds.length) note('some lectures are incomplete')
 }
 
 async function runSeed(seed: number) {
@@ -171,6 +184,7 @@ async function runSeed(seed: number) {
         else note(status ? 'listed with a status' : 'listed')
       }
     }
+    if (step % 5 === 4) await checkIncomplete(lectureIds, where)
   }
 }
 
@@ -183,6 +197,7 @@ it('really tried each action, and each kind of row', () => {
   const names = [
     'add', 'single', 'transfer', 'undo', 'leave', 'mistake', 'result', 'withdraw', 'undo subject', 'end subject', 'replace',
     'class subject', 'attendance', 'kept by its status', 'listed with a status', 'listed',
+    'some lectures are incomplete',
   ]
   expect(names.filter((name) => !seen[name])).toEqual([])
 })

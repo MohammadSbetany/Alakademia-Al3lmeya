@@ -50,7 +50,9 @@ it('prevents submission before start date', async () => {
 })
 ```
 
-Use a separate test database. The audit log triggers block DELETE and TRUNCATE, so reset by recreating the test database, never by cleaning tables.
+Use a separate test database. The audit log triggers block DELETE and TRUNCATE, so reset by recreating the test database, never by cleaning tables. An account cannot be deleted either: a test that needs one gone uses `removeUsers()` of `tests/integration/setup/people.ts`.
+
+After a new operation that saves, run `npm run test:audit-probe`: it fails when history changes without an audit entry in the same transaction.
 
 Speed is not in the normal run: `npm run measure:exam` and `npm run measure:grades` (1,000 students, four years, about 2 minutes), each with an own empty database in `MEASURE_DATABASE_URL`. See `docs/deployment.md`.
 
@@ -76,7 +78,7 @@ test('student completes exam and sees confirmation', async ({ page }) => {
 })
 ```
 
-Test on mobile viewport (360×640) and desktop (1280×720).
+Test on mobile viewport (360×640) and desktop (1280×720). Always with one worker (`workers: 1` in the config): the tests share the seed accounts, and a second login ends the first.
 
 Many students use an iPhone. So the project `webkit` runs the files of the student side, and every page once with its contrast, size, names, keyboard and script errors. The list is `testMatch` in `playwright.config.ts`: add a new file with something for students. What a test must know about Safari:
 
@@ -87,6 +89,11 @@ Many students use an iPhone. So the project `webkit` runs the files of the stude
 - CDP exists only in Chromium
 - Arabic texts of `Intl` differ in each browser: use the functions of `src/lib/i18n/format.ts`
 - `webkit` shares the database with the other projects: take numbers from `projectNumber()` in `db.ts`
+
+Admin and teachers may use Firefox on a computer. The project `firefox` runs every page once, and a few files with date fields, the upload, the reader, downloads and copying. What a test must know about Firefox:
+
+- `innerText` leaves out signs of direction such as U+200F: compare `textContent`
+- Each question to the page costs up to 15 ms: ask once with `evaluateAll()`, not once for each element
 
 ## Permission Tests
 

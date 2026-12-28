@@ -107,9 +107,10 @@ describe('reading the text', () => {
 
   it('reads the worst text quickly', () => {
     const start = performance.now()
-    for (const sign of [' ', '\u200e', ',', '"', '1', '\u200d']) {
-      read(`${`${sign.repeat(995)}x\n`.repeat(60)}`)
-      read(`${sign.repeat(MAX_PASTE_LENGTH - 1)}x`)
+    // The last one: marks of tashkeel in an order that NFC has to change, minutes for one MB
+    for (const sign of [' ', '\u200e', ',', '"', '1', '\u200d', '\u0651\u064e\u0316']) {
+      read(`${`${sign.repeat(990 / sign.length)}x\n`.repeat(60)}`)
+      read(`${sign.repeat((MAX_PASTE_LENGTH - 3) / sign.length)}x`)
     }
     expect(performance.now() - start).toBeLessThan(3000)
   })

@@ -23,7 +23,7 @@ export default async function AcademicYearPage({ params }: { params: Promise<{ i
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-xl flex-col gap-5 px-4 py-6">
+      <main className="page-xl flex flex-col gap-5 px-4 py-6">
         <div>
           <div className="-ms-3">
             <TextLink href="/admin/academic-years">{texts.pages.toYears}</TextLink>
@@ -33,7 +33,12 @@ export default async function AcademicYearPage({ params }: { params: Promise<{ i
           </h1>
         </div>
         {!hasFirstYearClass && (
-          <p className="rounded-xl border border-primary bg-tint p-4">{texts.note.noFirstYearClass}</p>
+          <div className="flex flex-col items-start gap-3 rounded-xl border border-primary bg-tint p-4">
+            <p>{texts.note.noFirstYearClass}</p>
+            <ButtonLink href="/admin/classes/create" variant="secondary">
+              {texts.pages.createClass}
+            </ButtonLink>
+          </div>
         )}
         {withoutResult > 0 && (
           <p className="rounded-xl border border-primary bg-tint p-4">

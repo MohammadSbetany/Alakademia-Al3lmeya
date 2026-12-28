@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { AccountFilters } from '@/components/accounts/AccountFilters'
 import { AccountList } from '@/components/accounts/AccountList'
 import { Navigation } from '@/components/layout/Navigation'
+import { FoundNews } from '@/components/ui/Announcer'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Pagination } from '@/components/ui/Pagination'
 import { accountListPath, listAccounts, readAccountSearch, readListView } from '@/lib/accounts'
@@ -33,6 +34,7 @@ export default async function AccountsPage({ searchParams }: Props) {
           </div>
         </div>
         <AccountFilters search={search} view={view} />
+        <FoundNews view={[search, view.role, view.status].join('|')} count={accounts.length} />
         <p className="text-muted">
           {messages.accounts.list.count} {total}
         </p>

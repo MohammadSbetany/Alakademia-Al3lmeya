@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { LectureSelection } from '@/components/lectures/LectureSelection'
 import { Navigation } from '@/components/layout/Navigation'
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
@@ -38,7 +39,7 @@ export default async function AdminLecturesPage({ searchParams }: Props) {
         <form
           // New fields for another filter, because a <select> does not follow a new defaultValue
           key={JSON.stringify(filter)}
-          className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-3"
+          className="grid gap-3 rounded-xl border border-line bg-surface p-4 grid-cols-1 min-[20rem]:grid-cols-2 sm:grid-cols-3"
         >
           <Input label={texts.new.from} name="from" type="date" dir="ltr" defaultValue={filter.from} />
           <Input label={texts.new.to} name="to" type="date" dir="ltr" defaultValue={filter.to} />
@@ -70,15 +71,21 @@ export default async function AdminLecturesPage({ searchParams }: Props) {
             options={[all(texts.new.allStates), ...Object.entries(texts.state).map(([value, label]) => ({ value, label }))]}
             defaultValue={filter.state}
           />
-          <div className="col-span-2 sm:col-span-3">
+          <div className="col-span-full">
             <Button type="submit">{texts.new.filter}</Button>
           </div>
         </form>
-        {items.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{texts.noLectures}</p>}
+        {items.length === 0 && <NoLectures filter={filter} />}
         {/* A new one for another page or filter, so the choice is empty then */}
         <LectureSelection key={href(page)} lectures={items} />
         <Pagination page={page} pages={pages} href={href} />
       </main>
     </>
   )
+}
+
+/** The page opens with the lectures of today, so "none" can also mean another day */
+function NoLectures({ filter: { from: _from, to: _to, ...others } }: { filter: Awaited<ReturnType<typeof getAdminLectures>>['filter'] }) {
+  if (Object.values(others).some(Boolean)) return <EmptyNote text={texts.noLectures} />
+  return <EmptyNote text={texts.noLectures} hint={messages.emptyHint.lectures} href="/admin/classes" link={messages.academics.new.classes} />
 }

@@ -4,6 +4,7 @@ import { SemesterRecitationForm } from '@/components/grades/SemesterRecitationFo
 import { SemesterRecitationHistory } from '@/components/grades/SemesterRecitationHistory'
 import { Navigation } from '@/components/layout/Navigation'
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Select } from '@/components/ui/Select'
 import { getClassList, hebronDay } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -12,7 +13,7 @@ import { oneState } from '@/lib/db/one-state'
 import { findClasses } from '@/lib/db/queries/academic-lists'
 import { adminRecitations } from '@/lib/db/queries/grade-pages'
 import { allRequiredHizb } from '@/lib/db/queries/semester-recitations'
-import { messages } from '@/lib/i18n'
+import { fillText, messages } from '@/lib/i18n'
 
 export const metadata: Metadata = { title: messages.semesterRecitation.title }
 
@@ -41,7 +42,7 @@ export default async function AdminRecitationsPage({ searchParams }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+      <main className="page-3xl flex flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.title}</h1>
         <details className="rounded-xl border border-line bg-surface px-4 py-2">
           <summary className="min-h-11 cursor-pointer content-center font-bold">{texts.requiredTitle}</summary>
@@ -77,7 +78,13 @@ export default async function AdminRecitationsPage({ searchParams }: Props) {
             <Button type="submit" className="justify-self-start">{academics.pages.show}</Button>
           </form>
         ) : (
-          <p>{academics.new.noYears}</p>
+          <EmptyNote text={academics.new.noYears} hint={messages.emptyHint.yearFirst} href="/admin/academic-years" link={academics.new.academicYears} />
+        )}
+        {academicYearId && classes.length === 0 && (
+          <EmptyNote
+            text={academics.new.noClassesYet} hint={messages.emptyHint.recitationClass}
+            href="/admin/classes/create" link={academics.pages.createClass}
+          />
         )}
         {found && (
           <section className="flex flex-col gap-3">
@@ -92,6 +99,7 @@ export default async function AdminRecitationsPage({ searchParams }: Props) {
                 semester={found.semester}
                 today={today}
                 hizb={found.hizb}
+                hizbHint={fillText(messages.emptyHint.hizb, { title: texts.requiredTitle })}
                 students={found.students.map(({ id, name, recorded }) => ({ id, name, recorded }))}
                 below={Object.fromEntries(
                   found.students.map((s) => [s.id, <SemesterRecitationHistory key={s.id} name={s.name} entries={s.entries} today={today} />])

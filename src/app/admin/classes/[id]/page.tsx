@@ -12,7 +12,7 @@ import { readClassSearch } from '@/lib/accounts'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { messages } from '@/lib/i18n'
 
-export const metadata: Metadata = { title: messages.academics.new.classes }
+export const metadata: Metadata = { title: messages.tab.class }
 
 type Props = {
   params: Promise<{ id: string }>

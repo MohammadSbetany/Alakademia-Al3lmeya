@@ -11,7 +11,7 @@ Use the `ui-ux-pro-max` skill when designing a new page or checking its usabilit
 
 - Keep the colors in `src/app/globals.css` and the IBM Plex Sans Arabic font. Light theme only
 - No new UI, icon or animation library, and no fonts or images loaded from other sites
-- Buttons, inputs and dialogs come from `src/components/ui/`
+- Buttons, inputs and dialogs come from `src/components/ui/`. The rules of these shared parts are below ("Shared parts")
 - Every section on a dashboard has an icon (owner, 2026-12-27): use `DashboardLinks` with an icon of `src/components/ui/Icon.tsx`
 - Search it in English, with `--rtl` for styles, and never put project data in a search
 
@@ -69,8 +69,20 @@ Never hardcode Arabic strings directly in components. Use message keys.
 
 - A number beside a noun in a text: write `{count:minute}` (or `{count:student:genitive}`), with the noun in `messages.nouns`. `fillText()` then chooses the right form (دقيقتان، 5 دقائق، 11 دقيقة). After a colon a plain `{count}` is enough
 - Display numbers as 0123. Accept both 0123 and ٠١٢٣ in inputs
-- Format dates with `Intl.DateTimeFormat('ar-PS')` for Palestine locale
+- Format dates and times only with `src/lib/i18n/format.ts` (Hebron time). No Arabic text from `Intl`: it differs in each browser
 - Display times in 12-hour format with Arabic AM/PM (ص/م)
+
+## Shared parts (since 2026-12-28)
+
+Details: `foundation-auth/design.md`, "Shared UI Parts".
+
+- Links: `Link`, `TextLink` or `ButtonLink` of `src/components/ui/`, never `next/link` (a unit test refuses it): no page is loaded in advance
+- `<main>` of a page has `page-md`, `page-xl`, `page-2xl` or `page-3xl` (`globals.css`); a long list of names has `list-columns`. Look at 360 px and at desktop width
+- Every `page.tsx` exports `metadata` with its own Arabic title, and a page below another has a way back "العودة إلى …"
+- An empty list is an `EmptyNote`: what is missing, why or what fills it, and a link only for who can do that step
+- `ConfirmDialog` needs `confirmLabel` with the words of the action, never "تأكيد". Red only for the confirmation in a dialog
+- A form with only a Server Action is an `ActionForm`. After a refused save the focus goes to the first wrong field (`useFocusMistake`)
+- For screen readers: a save that shows no message calls `announceSaved()`, a list that changes has `FoundNews`, and two links or buttons with the same words on one page get their own `label`
 
 ## Forms and Validation
 

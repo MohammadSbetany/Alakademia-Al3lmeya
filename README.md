@@ -84,6 +84,7 @@ Write `npm run` before each name. "Real site" means: only on the server, and onl
 | `test:unit` | Tests of the rules, without a database. Fast | After every change |
 | `test:integration` | Tests with a real database, which they create and delete | After a change of a rule, query or permission |
 | `test:app-role` | The same tests, with the few database rights of the real site. It starts its own PostgreSQL | After a new table, or a change of the rights |
+| `test:audit-probe` | The same tests, while the database notes every change: each change of history must have its audit entry in the same transaction | After a new operation that saves, or a new table with history |
 | `test:e2e` | Builds the site and tests it in real browsers | After a change of a page |
 | `check` | `prisma:generate`, `typecheck`, `build` and `test`, one after the other. No browser tests | Before a new version |
 | `prisma:generate` | Makes the database client again | After a change of `prisma/schema.prisma` |
@@ -122,6 +123,7 @@ Three more run by themselves: `postinstall` (after `npm ci`), `predev` and `preb
 | `src/lib/i18n/messages/ar.ts` | All Arabic texts |
 | `src/proxy.ts` | Runs before every request: request limit and security headers |
 | `src/instrumentation.ts` | Runs once when the server starts: checks the settings |
+| `src/instrumentation-client.ts` | Runs in the browser before every page: on a slow or lost connection it waits and asks again (`src/components/connection/`) |
 | `prisma/` | `prisma/schema.prisma` has all tables. `prisma/migrations/` has every change of them, in order |
 | `scripts/` | The commands of the table above. The made-up data is in `scripts/dev-seed/` |
 | `tests/` | `tests/unit/`, `tests/integration/` and `tests/e2e/` (browser) |
@@ -165,7 +167,7 @@ npm run test:unit -- tests/unit/lectures
 npm run test:integration -- tests/integration/lectures/saving.test.ts
 npm run test:e2e -- --project=mobile attendance.spec.ts
 ```
-You should see `passed` and no `failed`. Before the first browser test, run `npx playwright install chromium webkit` once. The tests use their own databases (`alakademia_test…`), never your development data. If a test fails, find the reason. Never delete a test to make it pass.
+You should see `passed` and no `failed`. Before the first browser test, run `npx playwright install chromium webkit firefox` once. The tests use their own databases (`alakademia_test…`), never your development data. If a test fails, find the reason. Never delete a test to make it pass.
 
 **Everything**, before a new version. Stop `npm run dev` first, because both use `.next/`:
 ```bash
@@ -179,7 +181,7 @@ mkdir -p ~/alakademia-check-logs
 cd ~/alakademia-check && npm ci
 BASE='postgresql://alakademia:alakademia_local@localhost:5432' docs/full-check.sh ~/alakademia-check ~/alakademia-check-logs
 ```
-You should see `build 0`, `mobile 0`, `desktop 0`, `webkit 0`, and no line with `FAIL`. Then go back to the project folder and delete the copy with `git worktree remove ~/alakademia-check`.
+You should see `build 0`, `mobile 0`, `desktop 0`, `webkit 0`, `firefox 0`, and no line with `FAIL`. Then go back to the project folder and delete the copy with `git worktree remove ~/alakademia-check`.
 
 ### Rules that must never break
 

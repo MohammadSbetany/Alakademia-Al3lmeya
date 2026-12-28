@@ -1,5 +1,7 @@
-import Link from 'next/link'
-import { messages } from '@/lib/i18n'
+import { fillText, messages } from '@/lib/i18n'
+import { ListNews } from './Announcer'
+import { Link } from './Link'
+import { StepLink } from './StepLink'
 
 type Props = {
   page: number
@@ -20,7 +22,17 @@ export function visiblePages(page: number, pages: number): (number | null)[] {
 }
 
 export function Pagination({ page, pages, href }: Props) {
-  if (pages <= 1) return null
+  const text = pages > 1 ? fillText(messages.books.position, { number: page, count: pages }) : ''
+  return (
+    <>
+      {/* The links stay where they are, so without this nobody hears that the list above them is another one */}
+      <ListNews view={`${page} ${pages}`} text={text} />
+      {pages > 1 && <Links page={page} pages={pages} href={href} />}
+    </>
+  )
+}
+
+function Links({ page, pages, href }: Props) {
   const { label, page: pageLabel, previous, next } = messages.pagination
 
   return (
@@ -28,9 +40,9 @@ export function Pagination({ page, pages, href }: Props) {
       <ul className="flex flex-wrap items-center justify-center gap-2">
         {page > 1 && (
           <li>
-            <Link href={href(page - 1)} rel="prev" className={LINK}>
+            <StepLink href={href(page - 1)} rel="prev" className={LINK}>
               {previous}
-            </Link>
+            </StepLink>
           </li>
         )}
         {visiblePages(page, pages).map((number, index) =>
@@ -53,9 +65,9 @@ export function Pagination({ page, pages, href }: Props) {
         )}
         {page < pages && (
           <li>
-            <Link href={href(page + 1)} rel="next" className={LINK}>
+            <StepLink href={href(page + 1)} rel="next" className={LINK}>
               {next}
-            </Link>
+            </StepLink>
           </li>
         )}
       </ul>

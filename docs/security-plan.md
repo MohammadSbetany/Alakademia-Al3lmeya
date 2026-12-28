@@ -30,6 +30,7 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 | Two requests at once | Locks and database constraints, tested in parallel | all |
 | Leaks in logs, errors, URLs, caches | No personal data there; private pages are not cached | all |
 | Unsafe packages | `npm audit` for each check, few packages, fixed versions | all |
+| The site stops for everybody: a database that hangs, a lost connection, a flood of requests | Time limits for a lock, a query, a transaction and a silent connection (`SESSION_SETTINGS`, 35 seconds for a socket), one limit for all requests, alarms | 1, 11 |
 
 ## When it is tested
 
@@ -47,6 +48,13 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 - A text that a person types into a search with `contains` goes through `src/lib/db/queries/like.ts`: Prisma does not escape `%`, `_` and `\`, so each of them matched any text (found and fixed on 2026-12-28 in the book list of admin).
 - A name has no sign without a shape (`normalizeName()`): an account could have an invisible name, and a hidden sign between the digits hid a phone number in a name (found and fixed on 2026-12-28). The two signs that Arabic and Persian names need inside a word stay.
 - No key and no backup is ever in the project folder. `.gitignore` refuses them anyway (`backup-key*`, `*.env`, `*.age`, `*.dump`, `*.pem`, `*.key`): the guide wrote the private backup key there before 2026-12-28.
+- An audit entry holds IDs, dates, numbers, fixed words, names and a reason: never an ID number, an HMAC, a phone number, an answer or the text of a question. A reason or name hides 7 digits in a row, and since 2026-12-28 also an ID number written in groups (`123 456 789`). `tests/integration/built-clean-records.test.ts` runs work of the three roles on the built site and then searches its output, the log of PostgreSQL and the whole audit table.
+- Every change of history has its audit entry in the same transaction. `npm run test:audit-probe` proves it for every path that the integration tests run: the database itself notes what each transaction changes. Run it after a new operation that saves.
+- Nobody deletes an account, also not the owner of the tables: a trigger refuses it since 2026-12-28. Before, the owner could delete an account without history, with its sessions.
+- A page that is not allowed, and a wrong, foreign or malformed ID for a teacher or student, give the same answer: a redirect to `/403`, which has the status 403 since 2026-12-28. The pages for an address without a page read the session with `findVisitor()` and show only the navigation; never use it for a page with data.
+- `users.search_name` and `subjects.search_name` are the name in another form: as personal as the name, so never selected for a page, logged or sent.
+- No page shows the audit log. The operator reads it with SQL ([incident-plan.md](incident-plan.md)); a test refuses code in `src/` that reads it.
+- Known, and left so: the first line of a database error can repeat a value that could not be cast (the site casts only checked IDs, dates and numbers). The app role can add an audit entry with any time and user, which the restore needs. During a login lock, refused attempts write no further entry. The development seeds add their accounts without audit entries, and refuse a database that is not local.
 - Known, and left so: a path with a slash at the end, two slashes or a backslash gets a redirect from Next.js itself, without the headers of the site and without a count. A test holds that it always leads inside the site.
 
 ## Before hosting
@@ -56,7 +64,7 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 - New keys for production, never the ones from development; kept in the secret store of the host
 - `HMAC_SECRET` has a separate safe backup: without it nobody can log in, and with it and the database someone could find ID numbers
 - No development accounts on the real site, and no real data in test databases
-- PostgreSQL runs with `log_error_verbosity = terse`. Otherwise a duplicate ID number writes its HMAC into the log of the database
+- PostgreSQL runs with `log_error_verbosity = terse`. Otherwise a duplicate ID number writes its HMAC into the log of the database. It runs without `auto_explain`, which writes phone numbers and other values into this log also with `terse`, and with `log_parameter_max_length = 0` as a second protection. `npm run check:deployment` checks the first two
 - The proxy in front of the site limits requests that are not finished: Next.js keeps up to 11 MB of each one in memory before the login check, and 100 requests from visitors used about 700 MB. The settings are in [deployment.md](deployment.md)
 - The database is not open to the internet, the connection to it is encrypted, and the app uses a role that cannot change `audit_logs` or the tables
 - Storage bucket is private
@@ -66,7 +74,35 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 - A short plan for an incident: end all sessions, change the keys, read the audit log, restore, inform the academy
 - Limits against floods of requests, also for logged-in users, and a cleanup of `login_attempts`
 - `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is always set, also with one server: without it an open form fails after each new version
-- The two time limits of the database connection and the time zone are saved at the database role, because a connection pooler can silently drop the startup options
+- The three time limits of the database connection and the time zone are saved at the database role, because a connection pooler can silently drop the startup options
 - How each of these points is built and checked: `.kiro/specs/security-operations/`
 - The site has a domain name of its own, for example `academy.example` or one name under it where every other name belongs to the academy. The session cookie has no `__Host-` in its name, so another site under the same domain could give a visitor a session cookie of its own. If the host gives only a name under a shared domain, rename the cookie to `__Host-session` first (it then works only over HTTPS, so not in the phone tests over http)
 - Critical security fixes of Next.js at once, other updates of packages every month
+
+## 2026-12-28: the code that was merged on this day
+
+Ten branches came in beside the final review. A separate tester attacked them on the built site, as student, teacher, admin and visitor, and read the changed code.
+
+Found and fixed:
+
+- **Medium: one search stopped the whole site.** `normalizeName()` needs quadratic time for a long row of joiners or of changing tashkeel. A teacher who sent 300 KB as a search stopped the server for 7 to 9 seconds, also for running exams, and a text of 600 KB took two minutes. A search is now cut before it, and a field of an account form has at most 1,000 signs. Rule: `normalize()` of a text from outside only after its length is limited.
+- **Medium: a visitor took all database connections.** 600 logins at once from one address made the page of a student wait 5 seconds and then fail. At most four logins now use the database at the same moment (`src/lib/auth/login-queue.ts`), and the others wait up to 5 seconds. In the same attack the pages of the student all came.
+- **Low: more ways to write a phone or ID number are hidden in the audit log**, for example `0599.123.456`, `(0599) 123 456` and `123.456.789`.
+
+Attacked without a result:
+
+- The Arabic search: `%`, `_`, `\`, `％`, a zero byte, half characters, bytes that are no text, SQL, 100,000 signs, and cookies made by hand. A teacher finds only the present students of the own offering. A student who left or a student of another class looks the same as a name that does not exist, and `search_name` is in no answer.
+- `/admin/grades/release/last`: only admin, also as data for a link. It has numbers and no names.
+- The end of an attempt: the same answer with and without a makeup exam or a request of another student.
+- A change that runs again (`runChange`): at most three times, with nothing saved by a lost try, so one audit entry and one side effect.
+- The quick queries for many years: the same rows as the old ones in random data with students who left, mistakes, ended assignments and released grades.
+- The pages of a teacher and a student, as HTML and as data: no phone number, HMAC or masked ID number, and no name of another class.
+- Books: another role, another class, a hidden file, a part of a file and a file that is cut in the storage.
+
+`tests/integration/built-attacks.test.ts` keeps the attacks on the search, the pages, the last release and the end of an attempt.
+
+Known, and left so:
+
+- A person with a login can send 120 requests in 10 seconds, and then the others wait a second or more on a busy computer, but their pages come. Admin can deactivate the account.
+- During a flood of logins, other logins are slow or say that the site is busy. A flood from many addresses must be stopped by the server in front of the site.
+- A number in words, in groups of one or two digits, or with letters between them stays in a reason. Only admin writes reasons, and only the operator reads the audit log.

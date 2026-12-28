@@ -37,7 +37,7 @@ const row = (id: string, inExam = false): BankRow => ({
   difficulty: 'EASY', hidden: false, mine: false, inExam, uses: [], usedElsewhere: false,
 })
 const picker = (rows: BankRow[]) => (
-  <QuestionPicker examId="e" rows={rows} emptyText="فارغ" pagination={null}>
+  <QuestionPicker examId="e" rows={rows} empty="فارغ" pagination={null}>
     <p />
   </QuestionPicker>
 )

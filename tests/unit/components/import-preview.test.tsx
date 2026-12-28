@@ -79,7 +79,7 @@ describe('the preview of a file', () => {
     const dialog = screen.getByRole('dialog')
     expect(dialog.textContent).toContain(fillText(messages.examsNew.confirm.importQuestions, { subject: 'الفقه', count: 2 }))
     expect(actions.importQuestions).not.toHaveBeenCalled()
-    fireEvent.click(within(dialog).getByRole('button', { name: messages.ui.confirm }))
+    fireEvent.click(within(dialog).getByRole('button', { name: texts.action.confirm }))
     await screen.findByText(fillText(texts.imported, { count: 3 }))
     expect(actions.importQuestions).toHaveBeenCalledWith({ previewId: 'p', changed: [1, 2, 21] })
     expect(screen.queryByRole('checkbox')).toBeNull()
@@ -89,7 +89,7 @@ describe('the preview of a file', () => {
     actions.importQuestions.mockResolvedValue({ success: true, data: { imported: 2, skipped: 1 } })
     render(<FilePreview {...props([question(1)])} />)
     fireEvent.click(button(texts.action.confirm))
-    fireEvent.click(button(messages.ui.confirm))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: texts.action.confirm }))
     await screen.findByText(fillText(texts.skipped, { count: 1 }))
   })
 
@@ -98,7 +98,7 @@ describe('the preview of a file', () => {
     render(<FilePreview {...props([question(1)])} />)
     fireEvent.click(box(1))
     fireEvent.click(button(texts.action.confirm))
-    fireEvent.click(button(messages.ui.confirm))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: texts.action.confirm }))
     await screen.findByText(messages.questionBank.connectionLost)
     expect(box(1).checked).toBe(false)
   })
@@ -140,18 +140,18 @@ describe('the list of imports', () => {
 
   it('asks before it hides the questions of an import (6.13)', async () => {
     actions.hide.mockResolvedValue({ success: true, data: { hidden: 4 } })
-    render(<ImportList imports={[row, { ...row, id: 'j', fileName: 'قديم.docx', visible: 0 }]} />)
+    render(<ImportList subjectId="s" imports={[row, { ...row, id: 'j', fileName: 'قديم.docx', visible: 0 }]} />)
     expect(screen.getAllByRole('button')).toHaveLength(1)
     fireEvent.click(button(`${texts.action.hide}: ${row.fileName}`))
     expect(screen.getByRole('dialog').textContent).toContain(messages.examsNew.confirm.hideImport)
     expect(actions.hide).not.toHaveBeenCalled()
-    fireEvent.click(button(messages.ui.confirm))
+    fireEvent.click(button(texts.action.hide))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(actions.hide).toHaveBeenCalledWith({ importId: 'i' })
   })
 
   it('says when nothing was imported', () => {
-    render(<ImportList imports={[]} />)
+    render(<ImportList subjectId="s" imports={[]} />)
     expect(screen.getByText(labels.empty)).toBeDefined()
   })
 })

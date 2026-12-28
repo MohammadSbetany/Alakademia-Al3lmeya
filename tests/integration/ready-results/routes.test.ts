@@ -115,7 +115,7 @@ describe('the answers PDF', () => {
     await putIn(exam, await newQuestion({ subjectId, admin: s.admin }, content('سري 中')))
     await logInAs('ADMIN')
     const output = captureOutput()
-    expect(await refusal(await file(exam))).toEqual([422, 'تعذّر إعداد ملف الإجابات بسبب رمز غير معروف في السؤال رقم 4'])
+    expect(await refusal(await file(exam))).toEqual([422, 'تعذّر إعداد ملف الإجابات بسبب رمز غير معروف في السؤال رقم 4. صحّح السؤال في صفحة الامتحان'])
     expect(output).toEqual([])
   })
 

@@ -11,7 +11,9 @@ import { asForm } from '@/lib/http/as-form'
 import { getTrustedIpAddress, logUnexpectedError } from '@/lib/security'
 
 // A field that is missing, or that is a file, counts as empty
-const text = z.string().catch('')
+const anyText = z.string().catch('')
+/** Also empty when nobody can have typed it: normalizeName() is slow with a very long text */
+const text = z.string().max(1_000).catch('')
 
 const STALE: AccountError = { success: false, error: 'account.staleData' }
 
@@ -21,7 +23,7 @@ export async function searchAccounts(raw: FormData): Promise<void> {
   const form = asForm(raw)
 
   const showAll = form.has('all')
-  await accounts.saveAccountSearch(showAll ? '' : text.parse(form.get('search')))
+  await accounts.saveAccountSearch(showAll ? '' : anyText.parse(form.get('search')))
   // A new search starts on the first page
   const { role, status } = accounts.readListView(showAll ? {} : Object.fromEntries(form))
   redirect(accounts.accountListPath({ role, status }))

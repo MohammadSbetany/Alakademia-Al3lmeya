@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { Link } from '@/components/ui/Link'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import type { ShownRecitation } from '@/lib/db/queries/grade-pages'
 import type { AdminPart, AdminRow, TeacherPart, TeacherRow } from '@/lib/grades/staff-view'
@@ -121,7 +121,7 @@ export function GradesTable({ rows }: { rows: GradesTableRow[] }) {
       </ul>
       {/* Only an offering with many additional exams is wider than the page */}
       <div className="hidden overflow-x-auto rounded-xl border border-line bg-surface md:block">
-        <table className="w-full border-collapse">
+        <table aria-label={messages.grades.studentsAndGrades} className="w-full border-collapse">
           <thead>
             <tr className="border-b border-line">
               <th scope="col" className={CELL}>{texts.student}</th>

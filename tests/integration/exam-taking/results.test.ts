@@ -5,6 +5,7 @@ import { examResultsOf } from '@/lib/db/queries/exam-points'
 import { examResults, studentResult } from '@/lib/db/queries/exam-results'
 import { ownExam } from '@/lib/db/queries/own-exams'
 import { addQuestions, cancelExam, correctQuestion, removeQuestion, setPoints, withdrawMakeup } from '@/lib/exams'
+import { editQuestion } from '@/lib/question-bank'
 import { insist, saved, user } from '../academics/world'
 import { newMakeup, newQuestion, publish, putIn, result, school, T, type School } from '../exams/world'
 import { addedByMistake, admin, at, begin, leaves, option, student } from './world'
@@ -70,6 +71,29 @@ describe('the examples of 10.9', () => {
       expect([name, await shown(x)]).toEqual([name, expected])
       expect(await db.examAnswer.findMany({ where: { attemptId } })).toEqual(answers)
     }
+  })
+
+  it('a removed question takes its points away, also from a student who had it right', async () => {
+    const x = await exam()
+    await takes(x, x.a, [true, false, true])
+    await confirmed((list) =>
+      removeQuestion(admin(x, '09:40'), { examId: x.midterm, examQuestionId: x.questions[2], take: true, confirmed: list }))
+    expect(await shown(x)).toBe('1 of 3')
+  })
+
+  it('another correct answer in the bank changes no points: the exam keeps its own version (5)', async () => {
+    const x = await exam()
+    await takes(x, x.a, [true, false, true])
+    const { questionId, questionVersion } = await db.examQuestion.findUniqueOrThrow({
+      where: { id: x.questions[0] }, include: { questionVersion: true },
+    })
+    const { text, options, optionKeys } = questionVersion
+    const correct = optionKeys.indexOf(await option(x.questions[0], false))
+    const edited = await editQuestion(admin(x, '09:40'), {
+      id: questionId, seenVersion: 1, addAnyway: true, content: { text, options, correct, difficulty: 'MEDIUM' },
+    })
+    expect(edited).toMatchObject({ success: true, data: { version: 2 } })
+    expect(await shown(x)).toBe('3.5 of 5.5')
   })
 
   it('5 and 6: no answer is 0, no attempt is "no submission", and a running attempt has no points', async () => {
