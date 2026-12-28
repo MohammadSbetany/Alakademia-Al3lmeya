@@ -77,13 +77,13 @@ function smallTargets(page: Page) {
 async function unnamed(page: Page) {
   const found: string[] = []
   for (const role of ['link', 'button', 'textbox', 'combobox', 'checkbox'] as const) {
-    for (const element of await page.getByRole(role).all()) {
-      const name = await element.evaluate((node) => {
+    // All in one call: a long list has more than 100 of them
+    found.push(...await page.getByRole(role).evaluateAll((nodes) =>
+      nodes.filter((node) => {
         const labels = [...((node as HTMLInputElement).labels ?? [])].map((label) => label.textContent).join('')
-        return (node.getAttribute('aria-label') || labels || node.textContent || '').trim()
-      })
-      if (!name) found.push(await element.evaluate((node) => node.outerHTML.slice(0, 120)))
-    }
+        return !(node.getAttribute('aria-label') || labels || node.textContent || '').trim()
+      }).map((node) => node.outerHTML.slice(0, 120))
+    ))
   }
   return found
 }
@@ -109,6 +109,24 @@ function badStructure(page: Page) {
       pages.set(name, link.href)
     }
     return found
+  })
+}
+
+/** The control that has the keyboard. `index` is its place in the page, from expectKeyboardWorks */
+function focusedControl(page: Page) {
+  return page.evaluate(() => {
+    const element = document.activeElement as HTMLElement
+    const style = getComputedStyle(element)
+    const { x, y, width, height } = element.getBoundingClientRect()
+    return {
+      index: Number(element.dataset.tab ?? -1),
+      hasParts: element.matches('[type=date], [type=time]'),
+      html: element.outerHTML.slice(0, 120),
+      outline: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2,
+      x: x + width / 2,
+      // In the page, not in the window: focus scrolls, and two rows would look like one
+      y: y + height / 2 + window.scrollY,
+    }
   })
 }
 
@@ -140,28 +158,12 @@ async function expectKeyboardWorks(page: Page) {
   const reached: { index: number; x: number; y: number }[] = []
   for (let step = 0; step < count; step++) {
     await pressTab(page)
+    let focused = await focusedControl(page)
     // A date or time field has a stop for each of its parts, and one for its calendar or clock
-    for (let part = 0; part < 3; part++) {
-      const inside = await page.evaluate(
-        (last) => document.activeElement?.matches(`:is([type=date], [type=time])[data-tab="${last}"]`) ?? false,
-        step - 1
-      )
-      if (!inside) break
+    for (let part = 0; part < 3 && focused.hasParts && focused.index === step - 1; part++) {
       await pressTab(page)
+      focused = await focusedControl(page)
     }
-    const focused = await page.evaluate(() => {
-      const element = document.activeElement as HTMLElement
-      const style = getComputedStyle(element)
-      const { x, y, width, height } = element.getBoundingClientRect()
-      return {
-        index: Number(element.dataset.tab ?? -1),
-        html: element.outerHTML.slice(0, 120),
-        outline: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2,
-        x: x + width / 2,
-        // In the page, not in the window: focus scrolls, and two rows would look like one
-        y: y + height / 2 + window.scrollY,
-      }
-    })
     expect(focused.index, `Tab number ${step + 1} is on ${focused.html}`).toBe(step)
     expect(focused.outline, `no visible focus on ${focused.html}`).toBe(true)
     reached.push(focused)
@@ -185,6 +187,8 @@ async function expectAccessible(page: Page) {
 
 test('the checks find a fault when there is one', async ({ page }) => {
   await page.goto('/login')
+  // React would draw a page that is not the one of the server again, without this button
+  await ready(page.getByRole('button', { name: messages.login.submit }))
   await page.evaluate(() => {
     const bad = document.createElement('button')
     bad.textContent = 'x'
