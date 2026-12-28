@@ -3,8 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import ClassPage from '@/app/student/classes/[id]/page'
 import GradesPage from '@/app/student/grades/page'
+import { getStudentClassOfferings } from '@/lib/academics'
 import { markAddedByMistake } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
+import { gradesInClass } from '@/lib/db/queries/student-grades'
 import { ACTIVITIES } from '@/lib/grades'
 import { messages } from '@/lib/i18n'
 import { at, insist, klass, member, passed, saved } from '../academics/world'
@@ -203,6 +205,10 @@ describe('the grades on the class page (12.6)', () => {
     expect(await inClass(student, from)).toContain(texts.movedAway)
     await saved(insist((confirmed) => markAddedByMistake(at(from.admin, '2027-01-13'), { membershipId, confirmed })))
     expect(await inClass(student, from)).not.toContain(texts.movedAway)
+    // The page of the mistaken class is closed, and what it reads would be empty
+    expect(await redirectOf(classPage(c.id))).toBe('/403')
+    expect(await getStudentClassOfferings(student.id, c.id)).toEqual([])
+    expect(await gradesInClass(db, student.id, c.id, NOW)).toEqual([])
   })
 
   it('show nothing of the class of another student', async () => {

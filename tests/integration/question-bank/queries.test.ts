@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { searchQuestionsAction } from '@/app/actions/question-bank'
 import { db } from '@/lib/db'
 import {
-  bankPage, findBankQuestion, findBanks, findVersions, randomQuestions, type BankRow, type Viewer,
+  bankPage, bankRows, findBankQuestion, findBanks, findVersions, randomQuestions, type BankRow, type Viewer,
 } from '@/lib/db/queries/question-bank'
 import { bankPath, readBankView, readQuestionSearch, saveQuestionSearch, type BankFilter } from '@/lib/question-bank'
 import { user } from '../academics/world'
@@ -66,8 +66,11 @@ describe('the list of the banks', () => {
     await db.teacherAssignment.create({
       data: { offeringId: second.offeringId, teacherId: s.teacher, startedOn: new Date('2026-09-01'), startedById: s.admin },
     })
-    await newQuestion(s, content(undefined, { difficulty: 'EASY' }))
+    const own = await newQuestion(s, content(undefined, { difficulty: 'EASY' }))
     expect(await findBanks(db, teacher(s))).toMatchObject([{ id: s.subjectId, EASY: 1 }])
+    // The cards have the correct answers, so they are not made for questions of others
+    const cards = await bankRows(db, [own, await newQuestion(other)], teacher(s), { examId: s.midterm, now: NOW })
+    expect(cards.map(({ id }) => id)).toEqual([own])
     expect(await findBanks(db, teacher(s), other.subjectId)).toEqual([])
     expect(await findBanks(db, admin(s), randomUUID())).toEqual([])
     await endAssignments(teacher(s), s.admin)
