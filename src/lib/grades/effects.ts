@@ -146,7 +146,7 @@ function shownTo(e: EnrollmentFact, g: SubjectGrade): string | null {
   return JSON.stringify([view.state, view.grade, view.passed, view.parts.filter((p) => p.grade && !p.notCounted)])
 }
 
-const sameGrade = ({ old, now }: Effect) =>
+const sameGrade = ({ old, now }: Pick<Effect, 'old' | 'now'>) =>
   old.final === now.final && old.passed === now.passed && equal(old.value, now.value) && equal(old.total, now.total)
 
 async function effectWarnings(c: Change, effects: Effect[]): Promise<WarningGroup[]> {
@@ -200,9 +200,20 @@ export const placeOf = (e: EnrollmentFact) => ({
 })
 type Entry = Parameters<typeof recordChange>[1][number]
 
+/**
+ * The grade of an open release, also of a student who is out of the class: undoing that brings this final grade back, so a
+ * correction in the meantime needs its entry too
+ */
+const releasedGrade = (e: EnrollmentFact) => subjectGrade({ ...e, endedOn: null, mistake: false })
+
 function entryOf(effect: Effect, ended: boolean, { recalculated }: Options<never>, groups: WarningGroup[]): Entry[] {
-  const { was, e, old, now } = effect
-  if (!ended && !(recalculated && old.final && now.final && !sameGrade(effect))) return []
+  const { was, e } = effect
+  let { old, now } = effect
+  if (!ended) {
+    if (!recalculated || !was.releasedAt || !e.releasedAt) return []
+    if (e.endedOn || e.mistake) [old, now] = [releasedGrade(was), releasedGrade(e)]
+    if (!old.final || !now.final || sameGrade({ old, now })) return []
+  }
   return [{
     action: ended ? 'subject_grade_release_ended' : 'subject_grade_recalculated',
     details: {

@@ -294,7 +294,7 @@ export const messages = {
     inExam: 'موجود في الامتحان', changedInBank: 'تغيّر هذا السؤال في البنك',
     alsoInBank: 'صحّح السؤال في بنك الأسئلة أيضًا',
     shuffleQuestions: 'خلط ترتيب الأسئلة', shuffleOptions: 'خلط ترتيب الخيارات',
-    releaseAt: 'تظهر النتائج للطلاب في {date} في {time}',
+    releaseAt: 'تظهر النتائج للطلاب بتاريخ {date} في {time}',
     releaseWaits: 'النتائج متوقفة حتى يُبت في طلبات التعويض. عددها: {count}',
     followUp: 'تحتاج إلى متابعة', empty: 'لا توجد امتحانات',
     action: {
@@ -314,7 +314,7 @@ export const messages = {
   examIntro: {
     title: 'أسئلة قبل الامتحان', open: 'سؤال مفتوح', checkboxes: 'مربعات اختيار', required: 'مطلوب',
     boxRequired: 'نص كل مربع مطلوب', tooMany: 'الحد الأقصى 10 أسئلة قبل الامتحان', copy: 'نسخ من امتحان آخر',
-    copied: 'أُضيفت الأسئلة إلى النموذج، ولم تُحفظ بعد',
+    copied: 'تم نسخ الأسئلة، ولم تُحفظ بعد',
   },
   // NEW TEXTS of the makeup request of a student, for the project owner to review
   makeupRequestNew: { send: 'إرسال الطلب', state: 'حالة الطلب', note: 'ملاحظة الإدارة' },
@@ -841,7 +841,7 @@ export const messages = {
     rules: 'لك محاولة واحدة. يستمر الوقت حتى لو أغلقت الصفحة أو انقطع الاتصال.',
     lessTime: 'ينتهي الامتحان في {time}، والوقت المتاح لك {minutes:minute} فقط.',
     confirmStart: 'هل تريد بدء الامتحان الآن؟', onlyNewCounts: 'ستُحتسب محاولتك الجديدة فقط.',
-    notStarted: 'لم يبدأ الامتحان بعد. يبدأ في {date} في {time}',
+    notStarted: 'لم يبدأ الامتحان بعد. يبدأ بتاريخ {date} في {time}',
     over: 'انتهى هذا الامتحان', alreadySent: 'أرسلت إجابات هذا الامتحان من قبل',
     attemptOver: 'انتهت محاولتك في هذا الامتحان',
     sessionTooShort: 'ستنتهي جلستك قبل نهاية الامتحان. سجّل الخروج ثم ادخل من جديد قبل أن تبدأ.',
@@ -853,7 +853,7 @@ export const messages = {
     otherPage: 'فُتح الامتحان في صفحة أخرى', continueHere: 'المتابعة هنا',
     submit: 'إرسال الإجابات', confirmSubmit: 'هل تريد إرسال الإجابات؟ لن تستطيع تغييرها بعد الإرسال.',
     missing: 'أسئلة بلا إجابة. عددها: {count}',
-    submitted: 'تم إرسال الإجابات', resultFrom: 'تظهر النتيجة في {date} في {time}، أو بعد ذلك.',
+    submitted: 'تم إرسال الإجابات', resultFrom: 'تظهر النتيجة بتاريخ {date} في {time}، أو بعد ذلك.',
     resultLater: 'لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها.',
     submitFailed: 'تعذّر الإرسال. تحقق من الاتصال وحاول مرة أخرى',
     timeOver: 'انتهى وقت الامتحان. تُحتسب الإجابات التي حُفظت في الموقع قبل نهايته.',
@@ -876,7 +876,7 @@ export const messages = {
     state: { NOT_YET: 'لم يبدأ', MISSED: 'لم يُقدَّم الامتحان', RUNNING: 'جارٍ', SUBMITTED: 'أرسل الإجابات', TIME: 'انتهى الوقت' },
   },
   examLink: {
-    share: 'مشاركة في واتساب', copy: 'نسخ الرابط', name: '{exam} - {subject}', ends: 'ينتهي في {date} في {time}',
+    share: 'مشاركة في واتساب', copy: 'نسخ الرابط', name: '{exam} - {subject}', ends: 'ينتهي بتاريخ {date} في {time}',
     copied: 'تم النسخ', copyFailed: 'تعذّر النسخ. حدّد النص وانسخه بنفسك',
   },
   // NEW TEXTS: not in the requirements, for the project owner to review
@@ -885,7 +885,7 @@ export const messages = {
     minutes: '{count:minute}', questionCount: 'عدد الأسئلة', totalPoints: 'مجموع النقاط', questionPoints: 'النقاط: {points}',
     firstMissing: 'الانتقال إلى أول سؤال بلا إجابة', openFailed: 'تعذّر فتح الامتحان. تحقق من الاتصال وحاول مرة أخرى', retry: 'حاول مرة أخرى',
     toExam: 'العودة إلى صفحة الامتحان', toMyExams: 'العودة إلى امتحاناتي', submittedAt: 'وقت الإرسال: {time}',
-    startedAt: 'بدأ في', endedAt: 'انتهى في', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
+    startedAt: 'بدأ بتاريخ', endedAt: 'انتهى بتاريخ', answerCount: 'عدد الإجابات المحفوظة', lastSaved: 'آخر حفظ',
     introAnswers: 'إجابات أسئلة ما قبل الامتحان', noAnswer: 'بلا إجابة', withdrawnExam: 'سُحب الامتحان التعويضي', replaced: 'بدأ امتحانًا تعويضيًا',
     pageTitle: 'الامتحان', understood: 'فهمت',
     runsInactive: 'يستمر وقت المحاولة، وتُحتسب الإجابات المحفوظة. لا يستطيع الطالب المتابعة إلا إذا أُعيد تفعيل حسابه قبل نهاية الوقت.',
@@ -1020,7 +1020,7 @@ export const messages = {
     notEnough: 'لا توجد أسئلة كافية في هذه المادة الآن',
     dayLimit: 'وصلت إلى الحد اليومي: {count:practiceExam}. يمكنك إنشاء اختبار جديد غدًا',
     unfinished: 'لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا.',
-    openExam: 'لديك امتحان مفتوح في هذه المادة: {exam}. يعود التدريب بعد {date} في {time}',
+    openExam: 'لديك امتحان مفتوح في هذه المادة: {exam}. يعود التدريب بتاريخ {date} في {time}',
     over: 'انتهى هذا الاختبار. أنشئ اختبارًا جديدًا',
     score: 'نتيجتك: {correct} من {total}',
     edited: 'عُدّل هذا السؤال بعد إنشاء الاختبار، وقد تكون إجابته هنا غير دقيقة',
