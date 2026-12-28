@@ -281,15 +281,15 @@ describe('ConfirmDialog', () => {
       return (
         <>
           <button onClick={() => setStep(1)}>opener</button>
-          <ConfirmDialog open={step === 1} title="first" description="" cancelLabel="back 1" pending={false} onConfirm={() => setStep(2)} onClose={onClose} />
-          {step === 2 && <ConfirmDialog open title="second" description="" cancelLabel="back 2" pending={false} onClose={() => setStep(3)} />}
+          <ConfirmDialog open={step === 1} title="first" description="" confirmLabel="next" cancelLabel="back 1" pending={false} onConfirm={() => setStep(2)} onClose={onClose} />
+          {step === 2 && <ConfirmDialog open title="second" description="" confirmLabel="next" cancelLabel="back 2" pending={false} onClose={() => setStep(3)} />}
         </>
       )
     }
     render(<Two />)
     button('opener').focus()
     fireEvent.click(button('opener'))
-    fireEvent.click(button(messages.ui.confirm))
+    fireEvent.click(button('next'))
     fireEvent.click(button('back 2'))
     expect(painted).toEqual([['', ''], ['first', 'back 1'], ['second', 'back 2'], ['', 'opener']])
   })
@@ -342,7 +342,7 @@ describe('ConfirmDialog', () => {
 
   it('shows its children between the description and the error', () => {
     render(
-      <ConfirmDialog open title="title" description="description" pending={false} error="failed" onConfirm={onConfirm} onClose={onClose}>
+      <ConfirmDialog open title="title" description="description" confirmLabel="yes" pending={false} error="failed" onConfirm={onConfirm} onClose={onClose}>
         <span>question</span>
       </ConfirmDialog>
     )

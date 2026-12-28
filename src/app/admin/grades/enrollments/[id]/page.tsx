@@ -29,7 +29,7 @@ export default async function EnrollmentGradesPage({ params }: { params: Promise
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
+      <main className="page-3xl flex flex-col gap-6 px-4 py-6">
         <div>
           <div className="-ms-3">
             <TextLink href={`/admin/offerings/${offering.id}`}>{texts.toOffering}</TextLink>

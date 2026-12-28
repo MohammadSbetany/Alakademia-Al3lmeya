@@ -830,7 +830,7 @@ The list shows 20 students, so it calls `stoppedMoves()` for these 20, which sav
 
 `placeAutomatically` runs again after the commit when the year 3 recitation becomes اجتاز, when admin sets or changes the next class (for its students who wait), and when an account is reactivated (10.4). The three operations of AS call `placeAfter(c, studentIds)`; it adds `placeWaiting()` to `afterCommit`. "إعادة المحاولة" is `tryAgain`: it checks admin in an own short transaction, then the two automatic changes run as always. Its audit entries are automatic ones, without a user. After a success, the latest main class is the new one and has no result, so a second try does nothing.
 
-The answer of `releaseGradesAction` has the summary of 10.13 (`year`). The automatic changes run before the answer, so `yearOutcome()` in `queries/year-outcome.ts` only reads what they saved, in one read-only state. It asks the queries of the two lists for the students of this release, so its numbers and the lists agree. Moved and ناجح in year 4 count only since the start of the release. Nobody gets لم ينجح by a release (10.6): these students wait for the decision of admin, and the summary says so. If the summary cannot be read, the release stays a success without it.
+The answer of `releaseGradesAction` has the summary of 10.13 (`year`). The automatic changes run before the answer, so `yearOutcome()` in `queries/year-outcome.ts` only reads what they saved, in one read-only state. It asks the queries of the two lists for the students of this release, so its numbers and the lists agree. Moved and ناجح in year 4 count only since the start of the release. Nobody gets لم ينجح by a release (10.6): these students wait for the decision of admin, and the summary says so. If the summary cannot be read, the release stays a success without it. `/admin/grades/release/last` shows it again: `lastYearOutcome()` finds the last release by its moment, which all its rows share, and asks the same query. Nothing is saved for it.
 
 ### 8.5 Lists, and a result by hand
 
@@ -939,6 +939,7 @@ A part with 0% shows its result out of 100 and "لا يُحتسب في العل�
 | `/admin/offerings/[id]/activities` | The form of the teacher |
 | `/admin/grades/enrollments/[id]` | One student in one offering: each part with source, person, time and all earlier values, admin grade, remove, "إلغاء الإصدار" |
 | `/admin/grades/release?year=&semester=&class=&ready=1` | Offerings with total and the three numbers (6.2). One or several can be chosen. Below each one the students who are not ready with the missing parts (6.5), selection for "احتساب الناقص صفرًا" |
+| `/admin/grades/release/last` | The summary of 10.13 for the last release, with its date |
 | `/admin/grades/results` | 7.5 with both buttons |
 | `/admin/grades/decisions` | 10.6 with class, failed subjects, grades, link to the result (AS 14.1), "إعادة المحاولة" |
 | `/admin/recitations` | Required hizb for the 8 semesters; choice of year, semester and class for recording; change and cancel with a confirmation, old values below |

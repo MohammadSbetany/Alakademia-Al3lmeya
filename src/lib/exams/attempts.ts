@@ -10,6 +10,7 @@ import { formatDate, formatTime } from '@/lib/i18n'
 import { shareExam } from './access'
 import { contentTag, inOrder, shuffled } from './attempt-rules'
 import { checkIntroAnswers, type IntroAnswerInput } from './intro-answers'
+import { resultsFrom } from './rules'
 
 // What a student does in an exam. Lock order: the user, the exam (FOR SHARE), the attempts of this student. So students
 // never wait for each other, and a change of the exam waits for all of them (§5 of the design).
@@ -42,6 +43,8 @@ type Ended = {
   at: string
   /** How many of the choices in this request are not saved (7.7) */
   lost: number
+  /** 7.9, with the times that the exam has now. Null: the moment has passed. The page of the exam says the same */
+  resultFrom: string | null
 }
 
 /** `arrivedAt`: when the whole request had reached the server. It decides what is late, not the wait for a lock (3.2) */
@@ -163,7 +166,7 @@ export function saveAnswers(
     if (submit) {
       const endsAt = await rows.submitAttempt(c.tx, attempt.id, arrivedAt, c.now)
       await recordChange(c, [{ action: 'exam_attempt_submitted', details: idsOf(attempt) }])
-      return { success: true, data: { state: 'ENDED', by: 'SUBMITTED', at: endsAt.toISOString(), lost: 0 } }
+      return { success: true, data: await ended(c, attempt.examId, 'SUBMITTED', endsAt) }
     }
     const state = await running(c, attempt, arrivedAt, tag)
     return { success: true, data: { ...state, ...(newer.length > 0 && { newer }) } }
@@ -202,9 +205,15 @@ async function enter(c: Change, attemptId: string, arrivedAt: Date): Promise<Ent
   if (!attempt.allowed) return { stop: fail('auth.forbidden') } // 8.9
   const { endKind, endsAt, cancelled } = attempt
   if (endKind !== null || arrivedAt >= endsAt) {
-    return { stop: null, attempt, over: { state: 'ENDED', by: endKind ?? 'TIME', at: endsAt.toISOString(), lost: 0 } }
+    return { stop: null, attempt, over: await ended(c, attempt.examId, endKind ?? 'TIME', endsAt) }
   }
   return { stop: null, attempt, over: cancelled ? { state: 'CANCELLED' } : null }
+}
+
+async function ended(c: Change, examId: string, by: Ended['by'], at: Date): Promise<Ended> {
+  const exam = await ownExam(c.tx, c.actorId!, examId, c.now)
+  const from = exam && resultsFrom(exam)
+  return { state: 'ENDED', by, at: at.toISOString(), lost: 0, resultFrom: from && from > c.now ? from.toISOString() : null }
 }
 
 async function running(c: Change, attempt: LockedAttempt, arrivedAt: Date, seenTag: string | null): Promise<Running> {

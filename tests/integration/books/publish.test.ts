@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Prisma } from '@/generated/prisma/client'
-import { publishUpload, UPLOAD_LIFETIME_MS, type Target } from '@/lib/books'
+import { originalKey, publishUpload, UPLOAD_LIFETIME_MS, type Target } from '@/lib/books'
 import { db } from '@/lib/db'
+import { bookStorage } from '@/lib/storage'
 import { codes, entriesOf, subject, year } from '../academics/world'
 import { itIsASafeChange } from './standard-tests'
-import { booksUnchanged, newEdition, newUpload, readyUpload, today, uploader, versionOf } from './world'
+import { booksUnchanged, newEdition, newUpload, readyUpload, storeOriginal, today, uploader, versionOf } from './world'
 
 let year2030: string
 let year2031: string
@@ -54,6 +55,17 @@ describe('publishing the first book', () => {
     const subjectId = await newSubject()
     const { id: uploadId } = await readyUpload(subjectId)
     return { subjectId, change: (ctx, version) => publishUpload(ctx, { subjectId, version, uploadId, target: FIRST }) }
+  })
+
+  it('is refused when the file is missing or cut in the storage, and works when it is back', async () => {
+    const subjectId = await newSubject()
+    const { id } = await readyUpload(subjectId)
+    await bookStorage().remove(originalKey(id))
+    expect(await refuses(subjectId, id, FIRST)).toBe('books.damaged')
+    await storeOriginal(id, 999)
+    expect(await refuses(subjectId, id, FIRST)).toBe('books.damaged')
+    await storeOriginal(id)
+    expect(codes(await publish(subjectId, id, FIRST))).toBe('saved')
   })
 
   it('is refused when the subject has a book', async () => {

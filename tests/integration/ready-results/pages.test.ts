@@ -112,8 +112,8 @@ describe('the list of the ready results', () => {
 
     const html = await asAdmin()
     expect(html).toContain('إذا شاركتها الآن. عددهم: 1')
-    expect(html).toContain('آخر تصحيح: 15\u00A0حزيران 2027، 12:05\u00A0م')
-    expect(html).toContain('آخر تغيير: 20\u00A0حزيران 2027، 12:00\u00A0م')
+    expect(html).toContain('آخر تصحيح: 15\u00A0حزيران 2027 في 12:05\u00A0م')
+    expect(html).toContain('آخر تغيير: 20\u00A0حزيران 2027 في 12:00\u00A0م')
   })
 
   it('shows 20 exams on a page, and keeps the filter on the next one (1.1)', async () => {

@@ -22,12 +22,10 @@ type Props = {
   attemptId: string
   examId: string
   title: string
-  /** 7.9, as it was when the page was made */
-  resultFrom: string
 }
 
 /** The page itself contains no question. They come only with the answer to a POST, and live only in the memory of this component (§6) */
-export function ExamScreen({ attemptId, examId, title, resultFrom }: Props) {
+export function ExamScreen({ attemptId, examId, title }: Props) {
   const router = useRouter()
   const [client] = useState(() => new AttemptClient(attemptId))
   const view = useSyncExternalStore(client.subscribe, client.getView, client.getView)
@@ -51,7 +49,7 @@ export function ExamScreen({ attemptId, examId, title, resultFrom }: Props) {
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-10">
       <h1 className="pt-3 text-lg font-bold">{title}</h1>
-      <Body view={view} client={client} pager={pager} examId={examId} resultFrom={resultFrom} />
+      <Body view={view} client={client} pager={pager} examId={examId} />
     </main>
   )
 }
@@ -72,9 +70,9 @@ function useEmptyAfterLeaving(): boolean {
   return hidden
 }
 
-type BodyProps = { view: View; client: AttemptClient; pager: Pager<Question>; examId: string; resultFrom: string }
+type BodyProps = { view: View; client: AttemptClient; pager: Pager<Question>; examId: string }
 
-function Body({ view, client, pager, examId, resultFrom }: BodyProps) {
+function Body({ view, client, pager, examId }: BodyProps) {
   switch (view.phase) {
     case 'LOADING':
       return <p role="status">{n.loading}</p>
@@ -105,7 +103,7 @@ function Body({ view, client, pager, examId, resultFrom }: BodyProps) {
         <Message>
           <EndText
             by={view.ended?.by ?? 'TIME'} at={view.ended?.at ?? ''} lost={view.ended?.lost ?? 0}
-            resultFrom={view.ended ? resultFrom : undefined}
+            resultFrom={view.ended?.resultFrom}
           />
           {!view.ended && view.offline && view.waiting > 0 && <p>{fillText(n.unknownAtEnd, { count: view.waiting })}</p>}
           {view.ended && <ButtonLink href={`/exams/${examId}`} variant="secondary">{n.toExam}</ButtonLink>}
