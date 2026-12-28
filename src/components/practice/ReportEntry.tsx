@@ -69,12 +69,12 @@ export function ReportEntry({ entry, closed }: { entry: Entry; closed: boolean }
                 {messages.exams.action.undo}
               </Button>
             </div>
-            <Reports reports={group.reports} />
+            <Reports reports={group.reports} question={entry.text} />
           </section>
         ))
       ) : (
         <div className="border-t border-line pt-3">
-          <Reports reports={reports} />
+          <Reports reports={reports} question={entry.text} />
         </div>
       )}
       {closed && <ErrorMessage>{review.error?.text}</ErrorMessage>}
@@ -116,7 +116,7 @@ function groups(reports: ReportView[]) {
   return [...found.values()].sort((a, b) => b.closedAt.getTime() - a.closedAt.getTime())
 }
 
-function Reports({ reports }: { reports: ReportView[] }) {
+function Reports({ reports, question }: { reports: ReportView[]; question: string }) {
   return (
     <ul className="flex flex-col gap-3">
       {reports.map((report) => (
@@ -131,7 +131,7 @@ function Reports({ reports }: { reports: ReportView[] }) {
           {report.examId && (
             <div className="flex flex-wrap items-center gap-x-1">
               <p>{n.fromExam}</p>
-              <TextLink href={`/admin/exams/${report.examId}`} label={`${n.toExam}: ${report.student}`}>{n.toExam}</TextLink>
+              <TextLink href={`/admin/exams/${report.examId}`} label={`${n.toExam}: ${[report.student, question.slice(0, 80)].join(messages.ui.listSeparator)}`}>{n.toExam}</TextLink>
             </div>
           )}
           {report.seen && (
