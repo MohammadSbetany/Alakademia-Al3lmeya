@@ -149,6 +149,25 @@ describe('without a move the result stays, with the reason (10.3)', () => {
     expect(await reasonOf(student.id)).toBeUndefined()
   })
 
+  it('of one student in a whole class: the others are placed in the same change, each with the own audit entry', async () => {
+    const { s, next } = await twoClasses({ students: 4 })
+    const [first, inactive, repeats, last] = s.students
+    await deactivateAccount({ id: s.admin, ipAddress: null }, inactive.id)
+    const early = await klass((await gradeSchool(0, [], { start: 2025 })).yearId, 1, [`${s.tag}n@1`])
+    await member(repeats.id, early, early.all, '2025-09-01', { kind: 'SUBJECT_ONLY', source: 'ADMIN' })
+    const { entries } = await entriesOf(() => releaseOf(s, s.students))
+    const added = (entries as { action: string; details: { studentId: string; warnings: unknown[]; enrolled: string[] } }[])
+      .filter((x) => x.action === 'class_student_added').map((x) => x.details)
+    expect(added.map((x) => x.studentId).sort()).toEqual([first.id, last.id].sort())
+    for (const x of added) expect(x).toMatchObject({ warnings: [], enrolled: next.all })
+    for (const x of [first, last]) expect(await membershipsOf(x.id)).toEqual([old(s.c), moved(next)])
+    // Saved together: the same moment
+    const opened = await db.classMembership.findMany({ where: { classId: next.id }, select: { createdAt: true } })
+    expect(new Set(opened.map((x) => x.createdAt.getTime())).size).toBe(1)
+    expect([await reasonOf(inactive.id), await reasonOf(repeats.id)]).toEqual(['WARNINGS W9', 'OWN_PLACEMENT'])
+    expect(logUnexpectedError).not.toHaveBeenCalled()
+  })
+
   it('a failure of the move: the result stays, the log has only the ID, and the waiting list can tell', async () => {
     const { s, next, student } = await twoClasses({ students: 2 })
     const [, other] = s.students

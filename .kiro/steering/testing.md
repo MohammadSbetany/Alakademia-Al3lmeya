@@ -52,6 +52,8 @@ it('prevents submission before start date', async () => {
 
 Use a separate test database. The audit log triggers block DELETE and TRUNCATE, so reset by recreating the test database, never by cleaning tables.
 
+Speed is not in the normal run: `npm run measure:exam` and `npm run measure:grades` (1,000 students, four years, about 2 minutes), each with an own empty database in `MEASURE_DATABASE_URL`. See `docs/deployment.md`.
+
 ## E2E Tests (Playwright)
 
 Test critical user flows:

@@ -26,10 +26,10 @@ it.each([undefined, '', 'alakademia_test_speed', 'mysql://localhost/alakademia_t
   expect(refusedMeasureDatabase(value)).toMatch(/^MEASURE_DATABASE_URL is/)
 })
 
-it('the command itself refuses another database before it connects, and does not show the password', async () => {
+it.each(['exam', 'grades'])('measure:%s itself refuses another database before it connects, and does not show the password', async (name) => {
   const [status, output] = await new Promise<[unknown, string]>((resolve) => {
     execFile(
-      process.execPath, ['--import', './scripts/register-ts.mjs', 'scripts/measure-exam.ts'],
+      process.execPath, ['--import', './scripts/register-ts.mjs', `scripts/measure-${name}.ts`],
       // The real address of the site must not be used either
       { cwd: root, env: { PATH: process.env.PATH, MEASURE_DATABASE_URL: address('alakademia'), DATABASE_URL: address('alakademia_test_x') } as unknown as NodeJS.ProcessEnv },
       (error, stdout, stderr) => resolve([error?.code, stdout + stderr])

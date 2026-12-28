@@ -18,7 +18,7 @@ Only facts are stored: points of exams, entered grades, releases and decisions o
 | D6 | The result of admin's decision "keep" is written down with its points (`KEPT`) | 7.6: the entry leaves the list, and comes back only when the result changes again |
 | D7 | One frame, `withGradeEffects()`, around every change that can change a grade, also those of spec 6. It makes the change, compares all grades before and after, and takes everything back when warnings are not confirmed | W49 to W52 need no prediction. The dialog shows exactly what will be saved |
 | D8 | Lock: the subject rows, as in QE. No new kind of lock | A change of a grade and a change of an exam already wait for each other. An offering has one subject |
-| D9 | Automatic results run after the commit of the change, one transaction for the result and one for the move, one student at a time | 10.12 |
+| D9 | Automatic results run after the commit of the change, one transaction for the results and one for the moves of up to 50 students. When a group cannot be saved, each of its students is tried alone (§8.2) | 10.12 |
 | D10 | Reasons for a stopped move are not stored. The lists calculate them | They are never old |
 | D11 | One file, `student-view.ts`, makes everything that a student gets. It returns texts | 14.5. The question "does the student see this change" (W49) uses the same function, so the two can never differ |
 | D12 | "Results released" and "visible to this student" come only from QE §7.1, through ET | One definition for all specs |
@@ -641,8 +641,8 @@ These operations of spec 6 have no frame: `publishExam` (its end is still to com
 |--------|----------------------|
 | Grades, percentages, release, decisions, activities | user row (AS §6.1) → subject rows `FOR NO KEY UPDATE`, in the order of their IDs |
 | Exams (QE §6.1) | user row → subject row → exam row |
-| Automatic result | `academic-structure` → subject rows of the student `FOR SHARE`, in the order of their IDs |
-| Automatic move | `academic-structure` only: it reads no grade |
+| Automatic results | `academic-structure` → subject rows of the students of the group `FOR SHARE`, in the order of their IDs |
+| Automatic moves | `academic-structure` only: they read no grade |
 | Changes of AS | `academic-structure` only |
 | Semester recitation | user row → the unique index decides; students are sorted. A change of admin locks its row |
 
@@ -744,7 +744,7 @@ All run in `runChange(ctx, work, null)`: no lock `academic-structure`. The first
 
 - The dialog sends, for each offering, the enrollments that it showed as ready, without those that admin took out (6.4). If one of them is not ready any more: `staleData`. Somebody who became ready meanwhile is not released unseen.
 - Nobody ready: 6.7. Everybody already released: success, nothing saved.
-- The operations check the limits of §11.4 too: 60 offerings, 1,000 students. With both at the limit, the dialog and the release together took 0.7 s.
+- The operations check the limits of §11.4 too: 60 offerings, 1,000 students. With both at the limit, the dialog and the release together took 0.7 s without automatic results, and 2.7 to 3.9 s with 280 year results (§15).
 - The group of W46 to W48 and W56 has the name of the subject. When two offerings of one release have the same subject, the names of their classes follow it.
 - Each release writes the `USED` points, the release and one entry per student with the final grade.
 - Later students use the same action; the others are not touched (6.9). There is no check of dates (6.11).
@@ -794,9 +794,11 @@ export function subjectOnlyResult(facts: EnrollmentFact[], membershipId: string)
 `settleStudents(ids, clock)` runs after the commit of a release or change, before the answer:
 
 1. One read without a lock finds the students with something to do. After most releases this is nobody. If this read fails, every student of it is tried alone.
-2. For each of them, one transaction: locks of §6.1, load again, results of single subjects (10.11), then the main class (10.1), through `recordYearResultIn()` of AS with the actor `automatic` (15.3).
-3. If the main class got ناجح now: a second transaction for the move, through `placeStudentIn()` (10.2).
-4. An error of one student goes to the log with the ID only. The next student goes on, and the release stays (10.12).
+2. For each group of 50 of them, one transaction: locks of §6.1, load again, results of single subjects (10.11), then the main classes (10.1), through `recordYearResultIn()` of AS with the actor `automatic` (15.3).
+3. For those whose main class got ناجح now: a second transaction for the moves, through `placeStudentsIn()` (10.2). A student whose move is stopped is left out of it, and the others are placed.
+4. When a transaction of a group fails, nothing of it is saved. Then each student of this group is tried alone, in the same way. So an error stays with its student and goes to the log with the ID only. The others go on, and the release stays (10.12).
+
+One student after the other needed about 100 queries and 50 ms for each, and the answer of the release waits for all of them: 24 s when 500 students finished their year with one release.
 
 A result that admin recorded by hand is never touched: `result_action.recorded_by_id` is not null. The result of a main class never changes by itself after it is recorded (7.8).
 
@@ -804,12 +806,12 @@ A result that admin recorded by hand is never touched: `result_action.recorded_b
 
 ### 8.3 The move
 
-`placeAutomatically(studentId, clock)` runs in its own `runChange` with the lock `academic-structure`:
+`placeWaiting(studentIds, clock)` places groups of 50 students, and `placeAutomatically(studentId, clock)` one. Each group runs in its own `runChange` with the lock `academic-structure`:
 
-1. `planMove()` answers in this order: null when the student does not wait after ناجح (a later main class, year 4, another result), then `BY_HAND`, `NO_CLASS` (also for a next class that does not fit any more, AS 15.3), `MISTAKE`, `OWN_PLACEMENT`, or the placement in the next class with all its subjects.
-2. `placeStudentIn()` places the student, or stops with warnings.
+1. `planMoves()` answers for each student in this order: nothing when the student does not wait after ناجح (a later main class, year 4, another result), then `BY_HAND`, `NO_CLASS` (also for a next class that does not fit any more, AS 15.3), `MISTAKE`, `OWN_PLACEMENT`, or the placement in the next class with all its subjects.
+2. `placeStudentsIn()` places the students. One whose warnings stop the move is left out.
 
-It returns null (placed, or nothing to place) or `Stopped`. It reads no grade, because the result does not change any more (7.8), so it locks no subject. `stoppedMoves(tx, studentIds, today)` asks the same `planMove()` and then `planPlacement()` for a page of the waiting list. When nothing stops the move and the student still waits, the last try failed: `ERROR`.
+`placeAutomatically()` returns null (placed, or nothing to place) or `Stopped`. It reads no grade, because the result does not change any more (7.8), so it locks no subject. `stoppedMoves(tx, studentIds, today)` asks the same `planMoves()` and then `planPlacements()` for a page of the waiting list. When nothing stops the move and the student still waits, the last try failed: `ERROR`.
 
 | Reason | Shown on `/admin/waiting` (10.3) |
 |--------|-------|
@@ -946,7 +948,7 @@ A part with 0% shows its result out of 100 and "لا يُحتسب في العل�
 | `/admin/students/[id]` (AS) | All grades, averages, older results and recitations (13.5) |
 | Dashboard | Three numbers with links (13.6), counted by the same functions as the lists |
 
-Lists in pages of 20, "لا توجد نتائج", and "الصفحة غير موجودة" for a wrong ID (13.7). `readyEnrollments()`, `waitingResults()` and `waitingForResult()` calculate the whole list, then the page cuts 20 out. With 1,000 students all three together took 1.7 s, so the dashboard loads its three numbers in an own `Suspense` part and does not wait for them.
+Lists in pages of 20, "لا توجد نتائج", and "الصفحة غير موجودة" for a wrong ID (13.7). `readyEnrollments()`, `waitingResults()` and `waitingForResult()` calculate the whole list, then the page cuts 20 out. With 1,000 students all three together take 0.8 to 1.1 s (§15), so the dashboard loads its three numbers in an own `Suspense` part and does not wait for them.
 
 ### 11.4 Actions and routes
 
@@ -1124,8 +1126,32 @@ The 16 action names of 15.1 join `AuditAction`. Entries are written with `record
 | Secrecy | §10 |
 | Parallel | §6.2 |
 | Lists | The three lists of admin equal brute force |
-| Speed, 1,000 students, 15,050 enrollments, 32,348 attempts | Page of a student 23 to 35 ms, offering with 364 students 43 to 62 ms, dialog of percentages 93 to 176 ms, saving them 0.4 to 1.1 s. Release of 60 offerings with 331 students and 34 automatic results 3.0 s; 10.8 s while other programs used the whole computer |
+| Speed of the trial, 1,000 students, 15,050 enrollments, 32,348 attempts | Page of a student 23 to 35 ms, offering with 364 students 43 to 62 ms, dialog of percentages 93 to 176 ms, saving them 0.4 to 1.1 s. Release of 60 offerings with 331 students and 34 automatic results 3.0 s; 10.8 s while other programs used the whole computer |
 | Release and parallel tests of QE with the frame, once | 11 passed, 3 failed: one expects only W31 where W49 is right now (§19); one expects W30 after going back to a draft, which already failed without this spec; one has a limit of 5 s and took 5.2 s on the busy computer |
+
+**Speed of the finished code** (task 37): `npm run measure:grades`. 1,000 students in 28 classes after four years: 24,818 enrollments, 55,718 attempts with 2.2 million answers, 45,967 decisions, transfers, repeated subjects, makeup exams, corrections after a release. Middle times of three runs, 2026-12-27, Apple M4, load 3 to 8. The limits are the numbers of the trial above. Where it had none, they are own ones: marked with *.
+
+| What | Run 1 | Run 2 | Run 3 | Limit |
+|------|-------|-------|-------|-------|
+| Student: my grades / one class | 22 / 15 ms | 20 / 15 ms | 20 / 16 ms | 35 ms |
+| Offering, 20 of 248 students: admin / teacher | 13 / 11 ms | 17 / 17 ms | 11 / 8 ms | 62 ms |
+| Form of activities, 248 students | 45 ms | 73 ms | 48 ms | 100 ms* |
+| Percentages form / dialog / save, 248 students | 1 / 141 / 145 ms | 1 / 136 / 151 ms | 1 / 133 / 144 ms | 62 / 176 / 1,100 ms |
+| Pass mark of a year: dialog / save | 1.4 / 2.0 s | 1.1 / 1.6 s | 1.1 / 1.5 s | 3 s* |
+| Lists: ready / results / students that wait | 358 / 796 / 981 ms | 396 / 671 / 641 ms | 238 / 522 / 604 ms | 1 s* each |
+| Dashboard, the three together | 1.1 s | 0.8 s | 0.9 s | 1.7 s |
+| Ready results of an exam with 7 classes | 69 ms | 76 ms | 73 ms | 100 ms* |
+| Release at both limits: 60 offerings, 985 grades, about 280 year results and 160 moves | 3.6 s | 2.5 s | 2.6 s | 3 s |
+| Release of the last subject: about 510 year results and 310 moves | 5.0 s | 4.7 s | 4.2 s | 10 s |
+| Results by hand of 250 students: dialog / save | 0.5 / 0.5 s | 0.4 / 0.4 s | 0.4 / 0.5 s | 1 s* |
+
+With 250 students the same work took a quarter to a fifth of these times for lists and releases, so nothing grows faster than the academy. What was slow before:
+
+- **Automatic results and moves**, one student after the other: 24 s for 510 students on a busy computer. Now in groups (§8.2).
+- **A result by hand** read the grades once for each student in one transaction: 4 s for 250, so the 1,000 that the action allows would have reached the limit of 10 s. Now one read (`resultWarnings()`).
+- **The list of students that wait** read all years of everybody who ever repeated a subject, so it grew with every year, and took 1.0 to 1.4 s after a release. It was changed after the three runs: now it reads only these single subjects. SQL still says who can wait because of the main class.
+- **W24** sorted all lectures that meet by Arabic names: 130 ms for 50 students, now 35 ms.
+- **JIT.** PostgreSQL expects 10 to 100 times more rows than the lists have, so with JIT it compiles their queries each time. The connection says `jit=off` (the client in the design of FA), and `npm run db:deploy` saves it at the app role. This computer has no JIT, so this was not measured.
 
 **Not tried:** what happens when a function in `afterCommit` throws; the code that catches it was written last and only type-checked. The pages, Server Actions, routes, phone layout and permissions over HTTP. W53 and W54, `tryAgain`, `placeAfter`, `planPlacement`, the query of §9.2 and `grade-pages.ts` are only described. The change of a pass mark in a new year, the seed, and the migration behind the newest `master` too.
 
@@ -1210,7 +1236,8 @@ The changes to earlier specs are listed here. An audit action `exam_attempt_cont
 | A new operation changes a grade without the frame | A scan test: `exams.percentage`, `points`, `state`, `version`, `activities_percentage`, `pass_mark` and the grade tables are written only in the files that use it |
 | Somebody shows a student the row of staff | The scan and the secrecy test of §10 |
 | The lists get slow after many years | They calculate all candidates. 1.7 s with 1,000 students and one unrealistic number of waiting results (5,886). First step then: limit the list to the last academic years |
-| A large release takes long | 10 s are possible on a slow server. The release is committed first, and the page shows a waiting state. A second tap does nothing |
+| The points come from the single answers, about 340 MB after four years | They are fast while the database keeps them in memory. With 13 other programs that filled the memory and the disk, the same query with the same plan took 33 s instead of 0.2 s, because it read 42,000 pages from the disk (task 37). The site stops such a page after 20 s. First step: more memory for PostgreSQL. Second: an index of `exam_answers` that also holds the chosen option; it makes each save in an exam slower, so measure the exam again |
+| A large release takes long | 5 s when 500 students finish their year with it, so 10 s or more are possible on a slow server. The release is committed first, and the page shows a waiting state. A second tap does nothing |
 | The server stops between the release and the automatic results | The students are on the list of 10.6 with "إعادة المحاولة" |
 | Rules of the academy change | Pure functions in one folder, and a second program that must agree |
 

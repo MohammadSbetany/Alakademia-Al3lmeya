@@ -297,7 +297,7 @@ The site sends no message by itself. Create a free account at a watch service, a
 
 The admins see the reason on the page "حالة الموقع" (`/admin/site-status`), and the log has `Alarm started: …`.
 
-Then make the first [rehearsal of a restore](#rehearsal-before-going-live-and-every-3-months) **before students use the site**, and measure [the speed of an exam](#the-speed-of-an-exam) **before the first real exam**.
+Then make the first [rehearsal of a restore](#rehearsal-before-going-live-and-every-3-months) **before students use the site**, and measure [the speed of an exam](#the-speed-of-an-exam) and [of the grades](#the-speed-of-the-grades) **before the first real exam**.
 
 ## A new version
 
@@ -385,6 +385,26 @@ Run it on the server, in the folder of the site, when nobody uses the site (it n
 | `WRONG` at "In the database" or "A correction" | Ask the developer. No exam before it is clear |
 
 It does not measure the internet, the proxy or the phones of the students.
+
+### The speed of the grades
+
+**Before the academy uses the grades, and after a change of the host.** The command makes an academy with 1,000 students and four years of grades, opens the pages, releases grades, and moves students to the next year. It takes about 2 minutes and 1 GB of disk. The steps are those above, with this command in step 3:
+
+```bash
+export MEASURE_DATABASE_URL
+npm run measure:grades
+```
+
+Each line starts with `ok` or `WRONG`, with the time that half of the tries needed. The allowed times come from a fast developer's computer, so a server can be slower without a problem:
+
+| You see | What to do |
+| --- | --- |
+| `NOTE: the computer was busy` | Something else was running. Measure again later |
+| `WRONG` at a page, a list or a dialog, but under 1 second | Nothing |
+| `WRONG` at a page, a list or a dialog, over 3 seconds | The server is too slow. A faster processor, or more memory for the database |
+| `WRONG` at "pass mark of a year", "percentages", "activities" or "results by hand", over 5 seconds | The site stops such a change after 10 seconds and saves nothing. Do not wait for that: a faster server |
+| `stopped after …`, then `Failed: P2028` | The site itself ended a page or a change that took too long. The computer was very busy, or the server is much too slow |
+| `WRONG` at a "release" | The grades are saved first, so nothing is lost: admin only waits longer. Over 20 seconds: release fewer offerings at once |
 
 ### Many students in one place
 

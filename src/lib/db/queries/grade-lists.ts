@@ -90,11 +90,12 @@ export type UndecidedStudent = {
 
 /**
  * 10.6 and 10.12: the students who wait for a decision of admin, by name. Candidates: an open main class, everything released
- * in its academic year, with a subject of semester 2 in this class. Or single subjects whose result admin did not record.
+ * in its academic year, with a subject of semester 2 in this class. Or single subjects whose result admin did not record:
+ * everybody who ever repeated a subject, so of those it reads only these subjects and not all years.
  * `among`: only these students
  */
 export async function waitingForResult(tx: Tx, now: Date, among?: string[]): Promise<UndecidedStudent[]> {
-  const rows = await tx.$queryRaw<{ id: string }[]>`
+  const rows = await tx.$queryRaw<{ id: string; complete: boolean }[]>`
     WITH open AS (
       SELECT m.id, m.student_id, c.academic_year_id FROM class_memberships m JOIN classes c ON c.id = m.class_id
       WHERE m.kind = 'MAIN' AND m.ended_on IS NULL AND m.result IS NULL AND m.mistake_action_id IS NULL
@@ -114,18 +115,27 @@ export async function waitingForResult(tx: Tx, now: Date, among?: string[]): Pro
           SELECT 1 FROM enrollments e JOIN grade_releases r ON r.enrollment_id = e.id AND r.ended_at IS NULL WHERE e.membership_id = m.id
         ))
     )
-    SELECT u.id FROM users u WHERE u.id IN (SELECT student_id FROM complete UNION ALL SELECT student_id FROM singles)
+    SELECT u.id, u.id IN (SELECT student_id FROM complete) AS complete FROM users u
+    WHERE u.id IN (SELECT student_id FROM complete UNION ALL SELECT student_id FROM singles)
       ${among ? Prisma.sql`AND u.id = ANY(${among}::uuid[])` : Prisma.empty}
     ORDER BY u.full_name, u.id`
   const found: UndecidedStudent[] = []
   for (let i = 0; i < rows.length; i += 300) {
-    const ids = rows.slice(i, i + 300).map(({ id }) => id)
+    const piece = rows.slice(i, i + 300)
+    const ids = piece.map(({ id }) => id)
     const states = await loadStudents(tx, ids)
-    const facts = Map.groupBy(await loadStudentFacts(tx, ids, now), (f) => f.studentId)
+    const singles = piece.filter((row) => !row.complete).flatMap(({ id }) => {
+      const { memberships, enrollments } = states.get(id)!
+      const single = new Set(memberships.filter((m) => m.kind === 'SUBJECT_ONLY').map((m) => m.id))
+      return enrollments.filter((e) => single.has(e.membershipId)).map((e) => e.id)
+    })
+    const complete = piece.filter((row) => row.complete).map(({ id }) => id)
+    const loaded = [...(await loadStudentFacts(tx, complete, now)), ...(await loadFacts(tx, singles, now))]
+    const facts = Map.groupBy(loaded, (f) => f.studentId)
     const byHand = await resultsByHand(tx, ids)
-    for (const id of ids) {
+    for (const { id, complete: isComplete } of piece) {
       const [s, own] = [states.get(id)!, facts.get(id) ?? []]
-      const main = mainSituation(s, own, hebronDay(now))
+      const main = isComplete ? mainSituation(s, own, hebronDay(now)) : { state: 'NOT_YET' as const }
       const [single] = subjectOnlyChanges(s, own, byHand)
       const membership = main.state === 'NOT_YET' ? s.memberships.find((m) => m.id === single?.membershipId) : main.membership
       if (!membership) continue
