@@ -26,8 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="ar" dir="rtl" data-loading="">
       <head>
         {PRELOADED_FONTS.map((href) => (
-          // Low: on a slow connection the buttons work three seconds earlier, and the text shows in another font until then
-          <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="anonymous" fetchPriority="low" />
+          <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="anonymous" />
         ))}
       </head>
       <body>
