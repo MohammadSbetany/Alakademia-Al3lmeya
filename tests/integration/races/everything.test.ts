@@ -479,7 +479,7 @@ it(`${STEPS} random changes of all specs by ${PEOPLE} people at the same moment`
     const { action, details } = own.at(-1)!
     const { grade, new: later } = details as { grade?: string; new?: string }
     if (/^subject_grade_/.test(action) && g.final && (later ?? grade) !== staffText(g, e.offering.passMark)) {
-      broken.push(`${e.id}: the audit log says ${later ?? grade}, the grade is ${staffText(g, e.offering.passMark)}`)
+      broken.push(`${e.id}: the audit log says ${later ?? grade}, the grade is ${staffText(g, e.offering.passMark)}, after ${own.map((x) => x.action)}`)
     }
   }
   console.log(`## corrections that wait behind a makeup exam: ${behindMakeups}`)

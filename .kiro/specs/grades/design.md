@@ -608,7 +608,7 @@ W49 to W51 count students, not enrollments. The dialog, the fingerprints and the
 | Spec 6: `createExam`, `addQuestions`, `copyQuestions`, `addNewQuestion`, `removeQuestion`, `setPoints`, `correctQuestion`, `cancelExam`, `restoreExam`, `unpublishExam`, `updateExam` | this exam | `subject_grade_recalculated` |
 | Spec 6: `giveMakeups`, `changeMakeup`, `withdrawMakeup` | the first two none, `withdrawMakeup` this exam | `subject_grade_recalculated` |
 
-Every operation that makes a final grade partial also writes `subject_grade_release_ended`, also for the open release of a student who left.
+Every operation that makes a final grade partial also writes `subject_grade_release_ended`, also for the open release of a student who left. In the same way `subject_grade_recalculated` is written for the open release of a student who left or was added by mistake, with the grade that the release has: undoing this brings the final grade back, and it must fit the audit log.
 
 Spec 6 calls it through `withExamEffects()` in its own file `exams/effects.ts`, in place of `stopFor()`. Not in `access.ts`: the student side imports that file, and must never reach the grades. The warnings of spec 6 and W49 to W52 are one dialog. A demo exam has only the warnings of spec 6.
 
