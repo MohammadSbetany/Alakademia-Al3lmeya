@@ -52,11 +52,16 @@ async function main(): Promise<string | void> {
   const refused = refusedDatabase(env.DATABASE_URL, 'The site for the phones')
   if (refused) return refused
 
-  const own = { NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1' } as const
-  execFileSync('npm', ['run', 'build'], { stdio: 'inherit', env: { ...process.env, ...own } })
-  // Before the site starts, so that a used port stops everything
+  // First, so that a used port is known before the long build
   const proxy = await startPhoneProxy(PORT, SITE_PORT).catch(() => null)
   if (!proxy) return `Port ${PORT} is used. Stop the other server (npm run dev) first, then start this again.`
+  const own = { NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1' } as const
+  try {
+    execFileSync('npm', ['run', 'build'], { stdio: 'inherit', env: { ...process.env, ...own } })
+  } catch {
+    proxy.close()
+    return 'The site could not be built. Copy the lines above to Claude.'
+  }
 
   const site = spawn(process.execPath, [NEXT, 'start', '--hostname', '127.0.0.1', '--port', String(SITE_PORT)], {
     stdio: ['ignore', 'pipe', 'inherit'],
