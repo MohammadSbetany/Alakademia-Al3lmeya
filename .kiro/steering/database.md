@@ -29,7 +29,7 @@ model User {
   id String @id @default(uuid()) @db.Uuid
   phoneNumber String @map("phone_number")  // Not unique - can be shared
   idNumberHmac String @unique @map("id_number_hmac")  // HMAC-SHA256, must be unique
-  idNumberLast4 String @map("id_number_last4")  // Display only
+  idNumberLast4 String @map("id_number_last4")  // Display only. 3 characters for a passport number with 6 or 7
   // ...
   @@map("users")
 }

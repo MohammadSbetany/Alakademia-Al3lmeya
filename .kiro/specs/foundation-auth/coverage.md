@@ -184,3 +184,14 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 21.3 | `unit/security/normalize`: converts every digit and keeps the rest; accepts %s in Arabic and Persian digits; `integration/account-create`: accepts Arabic digits and other phone formats, and keeps the zeros at the start; `integration/login`: accepts %s |
 | 21.4 | `unit/security/normalize`: accepts %s; `integration/account-create`: refuses the %s "%s" |
 | 21.5 | `integration/account-create`: refuses the %s "%s" |
+| 23.1 | `integration/account-create`: warns about %s, and saves it after the confirmation with the codes in the audit entry; does not ask for a usual number, whatever the form confirms; asks again when the confirmation is for another warning, or is no fingerprint; `integration/account-edit`: warns about a new number of another form, and never about one that stays |
+| 23.2 | `unit/security/normalize`: accepts %s of another country, always with the +; refuses %s |
+| 23.3 | `unit/security/normalize`: changes %j to the one form %s; refuses %s |
+| 23.4 | `integration/account-create`: refuses the %s "%s"; `unit/security/normalize`: refuses %s |
+| 23.5 | `integration/login`: finds a person with a phone number of another country and a passport, in every way to type them; counts the failures of one number together, however it is typed; `integration/account-create`: refuses the same passport in another way to type it; the database refuses a number that no login can have; `integration/account-list`: finds a phone number of another country, whole or a part of it |
+| 23.6 | `unit/security/hmac`: takes %s to %s, never more than it hides |
+| 23.7 | `unit/security/normalize`: the numbers that were accepted before have the same form now; `unit/security/hmac`: matches the value of OpenSSL for %s |
+| 23.8 | `integration/account-create`: warns about %s, and saves it after the confirmation with the codes in the audit entry; leaves no secrets in the output and the audit log |
+| 23.9 | `unit/components/login-form`: asks once about an ID number of digits that are not 9, and then sends it; sends %s at once |
+| 23.10 | `unit/components/login-form`: opens the number keyboard, and the one with letters only after the button; `e2e/other-numbers`: the button for letters is only on a phone |
+| 23.11 | `integration/create-admin`: refuses %s and saves nothing |

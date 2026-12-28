@@ -35,6 +35,19 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لا توجد صفوف | Shown when there is no class |  |
 | العودة إلى الصف | Link back to the class page |  |
 
+### Accounts: a phone or ID number of another form (question 13)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة | Below the phone number, in the forms of accounts and at the login (everybody) |  |
+| رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط | Below the ID number, in the forms of accounts and at the login (everybody) |  |
+| رقم الهوية يتكون عادةً من 9 أرقام. راجعه، وإذا كان صحيحًا فاضغط «تسجيل الدخول» مرة أخرى | At the login (everybody): the ID number has only digits, but not 9. Shown once, before it is sent |  |
+| الرقم فيه حروف | Button below the ID number on a phone (everybody): opens the keyboard with letters |  |
+| الرقم أرقام فقط | The same button after that: opens the number keyboard again |  |
+| رقم الهاتف لا يبدأ بـ 05، فهو من دولة أخرى. سيكتبه صاحب الحساب عند كل دخول مع + ورمز الدولة. | Warning before an account is saved |  |
+| رقم الهوية ليس 9 أرقام. تابع فقط إذا كان رقم جواز سفر أو هوية من دولة أخرى، وراجعه جيدًا: سيكتبه صاحب الحساب عند كل دخول. | Warning before an account is saved |  |
+| سيُحفظ رقم الهاتف هكذا: | In this warning, before the phone number |  |
+
 ### Subjects and teachers of a class
 
 | Text | Where it appears | Correction |

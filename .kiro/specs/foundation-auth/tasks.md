@@ -396,12 +396,12 @@ The project owner decided that the phone number and the ID number are the whole 
   - Tests: in `account-edit.test.ts`, `account-create.test.ts`, `create-admin.test.ts` and `logout.test.ts`; each failed before the fix
   - _Requirements: 7.7, 7.8, 12.9, 13.8_
 
-- [ ] 55. Numbers of another form: rules, login and database (waits for the owner, question 13. 52 to 54 are in `lane/bulk-accounts`)
+- [x] 55. Numbers of another form: rules, login and database (waits for the owner, question 13. 52 to 54 are in `lane/bulk-accounts`)
   - Files: `src/lib/security/normalize.ts`, `hmac.ts`, `src/lib/auth/form-rules.ts`, `src/components/auth/`, `src/components/ui/`, `prisma/migrations/20261228220000_numbers_of_another_form/`
   - Tests: every number of the old rules keeps its form and HMAC; the other forms; login, locks and uniqueness with them; the database refuses another form
   - _Requirements: 23.2 to 23.7, 23.9 to 23.11_
 
-- [ ] 56. Numbers of another form: warnings for admin
+- [x] 56. Numbers of another form: warnings for admin
   - Files: `src/lib/accounts/`, `src/app/actions/account-management.ts`, `src/components/accounts/`, `src/lib/academics/warnings.ts`
   - Tests: warning, confirmation and audit entry for a new account and for each changed number; wrong roles; the dialog
   - _Requirements: 23.1, 23.8_
@@ -435,4 +435,4 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 21. Phone Number Formats | 21.1 → 12; 21.2 → 12; 21.3 → 12; 21.4 → 12; 21.5 → 12 |
 | 23. Numbers of Another Form (waits for the owner) | 23.1 → 56; 23.2 → 55; 23.3 → 55; 23.4 → 55; 23.5 → 55; 23.6 → 55; 23.7 → 55; 23.8 → 56; 23.9 → 55; 23.10 → 55; 23.11 → 55 |
 
-**Total:** 174 of 174 criteria in 19 requirements are covered by at least one task. Requirements 8 and 9 and the criteria 10.6, 10.14, 14.8, 14.9, 15.2 are removed.
+**Total:** 185 of 185 criteria in 20 requirements are covered by at least one task. Requirements 8 and 9 and the criteria 10.6, 10.14, 14.8, 14.9, 15.2 are removed.
