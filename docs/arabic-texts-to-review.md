@@ -56,6 +56,9 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | رقم الهاتف لا يبدأ بـ 05، فهو من دولة أخرى. سيكتبه صاحب الحساب عند كل دخول مع + ورمز الدولة. | Warning before an account is saved |  |
 | رقم الهوية ليس 9 أرقام. تابع فقط إذا كان رقم جواز سفر أو هوية من دولة أخرى، وراجعه جيدًا: سيكتبه صاحب الحساب عند كل دخول. | Warning before an account is saved |  |
 | سيُحفظ رقم الهاتف هكذا: | In this warning, before the phone number |  |
+| سيكون حساب «{name}» حساب مدير. يستطيع صاحبه أن يرى كل شيء في الموقع ويغيّره، ومنه الحسابات والعلامات. لا يمكن حذف الحساب أو تغيير دوره لاحقًا، بل إلغاء تفعيله فقط. | Warning before an account with the role «مدير» is saved |  |
+| إنشاء حساب مدير | The button of this warning |  |
+| اختر الدور من القائمة | Below the role, when none is chosen (before: «اختر الدور: معلم أو طالب») |  |
 
 ### Subjects and teachers of a class
 

@@ -1,4 +1,5 @@
-// Production seed: the first admin, from ADMIN_NAME, ADMIN_PHONE and ADMIN_ID_NUMBER
+// The first admin from ADMIN_NAME, ADMIN_PHONE and ADMIN_ID_NUMBER, on the computer of a developer.
+// On the real server use `npm run create-admin`: there no ID number stands in a file
 import { createFirstAdmin } from '@/lib/accounts'
 import { printResult } from '../scripts/admin-output'
 import { runScript } from '../scripts/run-script'

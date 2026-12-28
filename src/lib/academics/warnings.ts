@@ -62,6 +62,8 @@ export type WarningParams = {
   // Accounts with a phone or ID number of another form (spec 1, 23.1). Never the number: this goes into the audit log
   W57: None
   W58: None
+  // The new account is an admin (spec 1, 4.12)
+  W59: { name: string }
 }
 export type GradeChange = { name: string; old: string; new: string }
 export type WarningCode = keyof WarningParams

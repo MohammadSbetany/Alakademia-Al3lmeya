@@ -210,6 +210,7 @@ export const messages = {
       done: 'تم إنشاء حساب',
       canLogIn: 'يستطيع صاحب الحساب الدخول الآن برقم الهاتف ورقم الهوية.',
       another: 'إنشاء حساب آخر',
+      admin: 'إنشاء حساب مدير', // The button of the dialog of W59
     },
     // New, for the project owner to review. The page for the lines of a spreadsheet
     many: {
@@ -281,7 +282,7 @@ export const messages = {
   // Error texts, the same as the table in the design
   account: {
     nameInvalid: 'اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف',
-    roleInvalid: 'اختر الدور: معلم أو طالب',
+    roleInvalid: 'اختر الدور من القائمة',
     phoneInvalid: 'صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة',
     idNumberInvalid: 'رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط',
     idNumberTaken: 'رقم الهوية مستخدم بالفعل',
@@ -358,6 +359,7 @@ export const messages = {
     // Accounts (spec 1, 23.1)
     W57: 'رقم الهاتف لا يبدأ بـ 05، فهو من دولة أخرى. سيكتبه صاحب الحساب عند كل دخول مع + ورمز الدولة.',
     W58: 'رقم الهوية ليس 9 أرقام. تابع فقط إذا كان رقم جواز سفر أو هوية من دولة أخرى، وراجعه جيدًا: سيكتبه صاحب الحساب عند كل دخول.',
+    W59: 'سيكون حساب «{name}» حساب مدير. يستطيع صاحبه أن يرى كل شيء في الموقع ويغيّره، ومنه الحسابات والعلامات. لا يمكن حذف الحساب أو تغيير دوره لاحقًا، بل إلغاء تفعيله فقط.',
   },
   // Question bank and exams
   questionBank: {

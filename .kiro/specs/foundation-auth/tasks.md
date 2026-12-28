@@ -441,6 +441,7 @@ Work on the whole site after the plan above, by branches that the project manage
 - [x] `lane/sec-audit`: the triggers on `users` against DELETE and TRUNCATE, migration `20261228110000_accounts_never_deleted`. _Requirements: 5.10_
 - [x] `lane/empty-states`: `/403` with the status 403 and the navigation, the pages for an address without a page, `findVisitor()`, a title for every tab. _Requirements: 3.8, 17.4, 17.15_
 - [x] `lane/slow-net`: the site on a slow or lost connection, and no page loaded in advance. _Requirements: 3.9 to 3.12_
+- [x] `lane/second-admin`: an admin creates another admin in the form, with the warning W59; `create-admin` makes the first admin too and asks for the name of the database. _Requirements: 4.1, 4.6, 4.11, 4.12, 16.4 to 16.7_
 
 ## Requirements Coverage
 
@@ -474,4 +475,4 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 
 **Total:** 200 of 200 criteria in 21 requirements are covered by at least one task. Requirements 8 and 9 and the criteria 10.6, 10.14, 14.8, 14.9, 15.2 are removed.
 
-Added on 2026-12-28, built by the work under "Later work" and not in the table: 3.8 to 3.13 and 5.10. With them there are 207 criteria.
+Added on 2026-12-28, built by the work under "Later work" and not in the table: 3.8 to 3.13, 4.12, 5.10, 16.6, 16.7, 19.9 and 20.8 to 20.11. With them there are 214 criteria.
