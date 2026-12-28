@@ -47,7 +47,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | المقرر والصف | Label of the list that pairs an offering with a class |  |
 | مقرر جديد | Choice: make a new offering |  |
 | مقرر موجود | Choice: use an existing offering |  |
-| لهذه المادة مقرر آخر في الفصل نفسه. اختر «مقرر موجود» فقط إذا كان الصفان سيدرسان معًا، لأن المعلم والمحاضرات والامتحانات ستكون مشتركة | Note under this choice, when another class already has the subject in the semester |  |
+| لهذه المادة مقرر آخر في الفصل نفسه. اختر «مقرر موجود» فقط إذا كان الصفان سيدرسان معًا، لأن المعلم والمحاضرات والامتحانات ستكون مشتركة. | Note under this choice, when another class already has the subject in the semester |  |
 | الصفوف: {names} | Line that lists the classes of an offering |  |
 | لا يدرسه أي صف | Offering that no class takes |  |
 | المعلمون: {names} | Line that lists the teachers of an offering |  |

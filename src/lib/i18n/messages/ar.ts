@@ -695,7 +695,7 @@ export const messages = {
       addStudents: 'إضافة طلاب', addSubject: 'إضافة مادة', replaceSubject: 'استبدال المادة',
       assignTeacher: 'إسناد معلم', recordResult: 'تسجيل نتيجة السنة', chooseResultFirst: 'سجّل نتيجة السنة أولًا',
       newOffering: 'مقرر جديد', existingOffering: 'مقرر موجود', takeOut: 'إزالة من القائمة',
-      sharedOfferingNote: 'لهذه المادة مقرر آخر في الفصل نفسه. اختر «مقرر موجود» فقط إذا كان الصفان سيدرسان معًا، لأن المعلم والمحاضرات والامتحانات ستكون مشتركة',
+      sharedOfferingNote: 'لهذه المادة مقرر آخر في الفصل نفسه. اختر «مقرر موجود» فقط إذا كان الصفان سيدرسان معًا، لأن المعلم والمحاضرات والامتحانات ستكون مشتركة.',
       startDate: 'تاريخ البداية', endDate: 'تاريخ النهاية', transferDate: 'تاريخ النقل', reason: 'السبب',
       countedYear: 'السنة المحتسبة', selected: 'المختارون: {count}',
       showInactive: 'إظهار الحسابات غير النشطة',
