@@ -7,6 +7,7 @@ import { db } from '@/lib/db'
 import { ACTIVITIES } from '@/lib/grades'
 import { messages } from '@/lib/i18n'
 import { member, passed } from '../academics/world'
+import { markAsMistake } from '../lectures/world'
 import { logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { enter, fill, gradeSchool, release, NOW, transfer, type School, type Student } from './world'
@@ -114,6 +115,9 @@ describe('"علاماتي"', () => {
     expect(body).not.toContain(`: ${recitation.PASSED}`)
     expect(body).toContain(`: ${recitation.NOT_PASSED}`)
     expect(body).toContain(semesters.SECOND)
+    // A class that was a mistake does not show through its recitation
+    await markAsMistake(student.membershipId)
+    expect(await page(student)).not.toContain(`: ${recitation.NOT_PASSED}`)
   })
 
   it('has the overall grade with the names of its years', async () => {
