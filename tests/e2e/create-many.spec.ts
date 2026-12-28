@@ -30,7 +30,7 @@ test('admin pastes lines, corrects the wrong ones and creates all accounts', asy
   await expect(page.getByRole('heading', { level: 1, name: texts.title })).toBeVisible()
 
   // As a spreadsheet copies it on Windows
-  const wrong = { ...short, idNumber: short.idNumber.slice(1) }
+  const wrong = { ...short, idNumber: short.idNumber.slice(4) }
   await area(page).fill(['الاسم\tرقم الهاتف\tرقم الهوية', row(first), row(wrong), row(taken), row(second), ''].join('\r\n'))
   await page.getByLabel(messages.accounts.role).selectOption('STUDENT')
   asked.length = 0
@@ -109,6 +109,56 @@ test('an answer that is lost: the accounts exist, the second try creates none tw
   expect(await db.user.count({ where: { phoneNumber: phones } })).toBe(2)
   for (const { id } of made) {
     expect(await db.auditLog.count({ where: { action: 'account_created', details: { path: ['accountId'], equals: id } } })).toBe(1)
+  }
+})
+
+test('a passport, a phone of another country and a zero that the spreadsheet dropped: marked, and created after one confirmation', async ({ page, browser }) => {
+  const [usual, foreign, cut, noPhone] = [20, 21, 22, 23].map(person)
+  Object.assign(foreign, { phoneNumber: `+96279${foreign.phoneNumber.slice(3)}`, idNumber: `KB${foreign.idNumber.slice(2)}` })
+  const whole = `0${cut.idNumber.slice(1)}`
+  await logIn(page, ADMIN)
+  await page.goto('/admin/accounts/create-many')
+  await area(page).fill([
+    row(usual), row(foreign), row({ ...cut, idNumber: whole.slice(1) }), row({ ...noPhone, phoneNumber: noPhone.phoneNumber.slice(1) }),
+  ].join('\n'))
+  await page.getByLabel(messages.accounts.role).selectOption('STUDENT')
+  await button(page, texts.check).click()
+
+  await expect(page.getByText(fillText(texts.zeroLines, { lines: '3، 4' }))).toBeVisible()
+  await expect(card(page, 3)).toContainText(texts.zeroLost.idNumber)
+  await expect(card(page, 3).getByText(whole.slice(1), { exact: true })).toBeVisible()
+  await expect(card(page, 4)).toContainText(texts.zeroLost.phoneNumber)
+  await expect(card(page, 4)).toContainText(messages.account.phoneInvalid)
+  await expect(card(page, 2)).toContainText(foreign.phoneNumber)
+  await expectNoSidewaysScroll(page)
+
+  await button(page, submit(3)).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText(messages.warning.W57)
+  await expect(dialog).toContainText(fillText(texts.otherIdLines, { lines: '2، 3' }))
+  await expect(dialog).toContainText(fillText(texts.zeroLines, { lines: '3' }))
+  await expectNoSidewaysScroll(page)
+  const phones = { in: [usual, foreign, cut].map(({ phoneNumber }) => phoneNumber) }
+  expect(await db.user.count({ where: { phoneNumber: phones } })).toBe(0)
+
+  // Back: admin looks at the original, and puts the zero there
+  await button(page, messages.ui.cancel).click()
+  await button(page, fillText(texts.fix, { line: 3 })).click()
+  await page.keyboard.insertText(row({ ...cut, idNumber: whole }))
+  await button(page, texts.check).click()
+  await button(page, submit(3)).click()
+  await expect(dialog).toContainText(fillText(texts.otherIdLines, { lines: '2' }))
+  await expect(dialog).not.toContainText(whole)
+  await button(page, messages.warning.continue).click()
+  const done = page.locator('[tabindex="-1"]').filter({ has: page.getByRole('heading', { name: fillText(texts.done, { count: 3 }) }) })
+  await expect(done).toBeFocused()
+  await expect(dialog).toBeHidden()
+  expect(await db.user.count({ where: { phoneNumber: phones } })).toBe(3)
+
+  for (const who of [foreign, { ...cut, idNumber: whole }]) {
+    const context = await browser.newContext()
+    await logIn(await context.newPage(), who)
+    await context.close()
   }
 })
 

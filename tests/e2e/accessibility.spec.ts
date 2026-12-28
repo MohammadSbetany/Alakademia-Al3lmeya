@@ -1,4 +1,5 @@
 import { expect, webkit, type Page, type TestInfo } from '@playwright/test'
+import { fillText } from '../../src/lib/i18n/warnings'
 import { ADMIN, logIn, messages, STUDENT, submitLogin, WRONG_ID } from './accounts'
 import {
   currentYear, db, insertAccount, insertClass, insertCourse, insertListStudents, insertMember, insertStructureClass, newPerson, projectNumber,
@@ -342,13 +343,21 @@ test('the preview of many accounts, with right and wrong lines', async ({ page }
   await page.getByLabel(texts.lines).fill([
     `${long}\t0599123456\t777000001`, `${long}\t+970 599-123 456\t777000002`, `${long}\t059912345\t7770`,
     `أ\t0599123457\t777000003`, `ب\t0599123457\t777000003`, 'x'.repeat(200),
+    `${long}\t+96279912345\t77700004`, `${long}\t599123456\tKB7654321`,
   ].join('\n'))
   await page.getByLabel(messages.accounts.role).selectOption('STUDENT')
   await check.click()
   await expect(page.getByRole('heading', { name: texts.wrongLines })).toBeVisible()
+  await expect(page.getByRole('heading', { name: texts.reviewLines })).toBeVisible()
   await expect(page.getByRole('heading', { name: texts.rightLines })).toBeVisible()
   await expectNoSidewaysScroll(page)
   await expectAccessible(page)
+  // The dialog: nothing is saved, because nobody confirms it
+  await page.getByRole('button', { name: fillText(texts.submit, { count: 3 }), exact: true }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  expect(await lowContrast(page)).toEqual([])
+  expect(await smallTargets(page)).toEqual([])
 })
 
 // The states of the lecture pages that opening a page does not show, with long names (spec 5, task 38)
