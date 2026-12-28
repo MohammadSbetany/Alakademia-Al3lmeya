@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { SemesterRecitationForm } from '@/components/grades/SemesterRecitationForm'
 import { Navigation } from '@/components/layout/Navigation'
 import { BUTTON, VARIANTS } from '@/components/ui/button-style'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { TextLink } from '@/components/ui/TextLink'
 import { hebronDay } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -64,7 +65,9 @@ export default async function TeacherRecitationsPage({ params, searchParams }: P
         )}
         {groups.length === 1 && <h2 className="text-lg font-bold">{group.className}</h2>}
         {!started && <p>{texts.notStarted}</p>}
-        {!group && withoutClass.length === 0 && <p className="text-muted">{messages.academics.new.noStudentsInOffering}</p>}
+        {!group && withoutClass.length === 0 && (
+          <EmptyNote text={messages.academics.new.noStudentsInOffering} hint={messages.emptyHint.adminAddsStudents} />
+        )}
         {started && group && (
           <SemesterRecitationForm
             key={group.classId}
@@ -72,6 +75,7 @@ export default async function TeacherRecitationsPage({ params, searchParams }: P
             semester={offering.semester}
             today={hebronDay(now)}
             hizb={group.hizb}
+            hizbHint={messages.emptyHint.adminSetsHizb}
             students={group.students}
           />
         )}

@@ -7,7 +7,7 @@ import { db } from '@/lib/db'
 import { ownExam } from '@/lib/db/queries/own-exams'
 import { messages } from '@/lib/i18n'
 
-export const metadata: Metadata = { title: messages.examTakingNew.pageTitle }
+export const metadata: Metadata = { title: messages.tab.attempt }
 
 type Props = { params: Promise<{ id: string }> }
 

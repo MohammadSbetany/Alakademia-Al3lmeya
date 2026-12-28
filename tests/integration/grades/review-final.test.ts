@@ -74,6 +74,23 @@ describe('a transfer after the grades moved', () => {
     expect(entries).toContainEqual(expect.objectContaining({ action: 'subject_grade_release_ended' }))
     expect((await factOf(now.e[A])).releasedAt).toBeNull()
   })
+
+  it('ends the release two classes later too', async () => {
+    const { first, second, student, now, admin } = await moved()
+    const third = await gradeSchool(0, [A], first)
+    const last = await transfer(second, now, third, '2027-01-09')
+    await release(third, last.e[A])
+    expect(await parts(last.e[A])).toBe('MOVED 20/20, MOVED 20/20, MOVED 20/20')
+    await saved(insist((confirmed) => recordYearResult(admin, { memberships: [{ id: last.membershipId }], result: 'PASSED', confirmed })))
+    const { entries } = await entriesOf(() => saved(insist((confirmed) => undoMembership(admin, { membershipId: student.membershipId, confirmed }))))
+    expect(entries).toContainEqual({ userId: first.admin, action: 'subject_grade_release_ended', details: expect.objectContaining({ enrollmentId: last.e[A] }) })
+    expect((await factOf(last.e[A])).releasedAt).toBeNull()
+  })
+
+  it('has no warning about grades when the new class closes: the student sees the ones of the old class again', async () => {
+    const { student, admin } = await moved()
+    await confirm('W10 W55', (confirmed) => undoMembership(admin, { membershipId: student.membershipId, confirmed }))
+  })
 })
 
 // A colleague recorded the same student at the same time, and the request waited for it with its old permission

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { messages } from '@/lib/i18n'
 import type { Bank } from '@/lib/question-bank'
@@ -11,9 +12,11 @@ export function BankList({ area, banks }: { area: 'admin' | 'teacher'; banks: Ba
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
       <h1 className="text-2xl font-bold">{title}</h1>
-      {banks.length === 0 && (
-        <p className="rounded-xl border border-line bg-surface p-5">{messages.academics.new.noSubjects}</p>
-      )}
+      {banks.length === 0 && (area === 'admin' ? (
+        <EmptyNote text={messages.academics.new.noSubjects} hint={messages.emptyHint.banks} href="/admin/subjects" link={messages.academics.new.subjects} />
+      ) : (
+        <EmptyNote text={messages.academics.note.noAssignments} hint={messages.emptyHint.assigned} />
+      ))}
       <ul className="grid gap-3 sm:grid-cols-2">
         {banks.map((bank) => (
           <li key={bank.id}>

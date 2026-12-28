@@ -79,7 +79,8 @@ alakademia-al3lmeya/
 │   │   ├── student/
 │   │   │   └── dashboard/
 │   │   │       └── page.tsx
-│   │   ├── not-found.tsx       # The 404 page
+│   │   ├── global-not-found.tsx # The 404 page for an address without a page
+│   │   ├── not-found.tsx       # The 404 page for notFound() in a page
 │   │   ├── error.tsx           # Shown when a page fails
 │   │   ├── globals.css         # Tailwind import and theme
 │   │   └── layout.tsx          # Root layout with RTL setup
@@ -594,7 +595,7 @@ Redirect to dashboard based on role
 ### Logout Flow
 
 ```
-User clicks "تسجيل الخروج" (in the navigation and on /403)
+User clicks "تسجيل الخروج" (in the navigation, also on /403)
   ↓
 Server Action: logoutUser (public, so it also works with an expired session)
   ↓
@@ -622,7 +623,7 @@ Login and logout replace the page in the browser history. When the logout gets n
 - **An open page asks** 1 and 5 seconds after a login or a logout in another tab, and when its tab is shown again. The other tab sends only the word `login` or `logout` on `BroadcastChannel('session')`: `LogoutButton` when it is pressed and when the logout is done, `LoginForm` when it goes away. A page that nobody touches asks nothing.
 - **A page that comes back** is covered until the answer is there. `Navigation` gives every answer of the server a new random `stamp`, so a stamp that was already shown comes from the memory of the router. For the memory of the browser, the page is covered when it is left (`pagehide`), and asks at `pageshow`. Covered means `visibility: hidden` for the whole page (`data-covered` in `globals.css`), so typed text and the place on the page stay. The cost is one small request for each use of the back button.
 - **Unsaved work** (`useLeaveGuard`) holds the page only while the answer is not clear. When the session is over, nothing can be saved any more and the data of someone else may be on the screen, so `stopGuarding()` ends the question of the browser and the page goes.
-- `/403` has a logout button but no private data, so it has no `SessionWatch`.
+- `/403` has the navigation like every page with a login, so it has `SessionWatch` too.
 
 ### Account List
 
@@ -763,8 +764,21 @@ Redirect to /403
 Display: "ليس لديك صلاحية للوصول إلى هذه الصفحة"
 (Without a valid session, /403 itself redirects to /login)
 Link to appropriate dashboard based on current user role
-Logout button
+Navigation of the role, with the logout button
 ```
+
+The status of the page is 403. A page cannot set its own status, so `src/proxy.ts` gives it with `NextResponse.next({ status: 403 })`. Next.js does not write about this use, so `tests/integration/built-server.test.ts` proves it on the built site.
+
+### An address that does not exist (404 pages)
+
+| Case | File | Navigation |
+|---|---|---|
+| No page has this address | `src/app/global-not-found.tsx` (`experimental.globalNotFound`) | When the person is logged in. Without a session, or when the database is down, the page still opens |
+| `notFound()` in a page of admin | `src/app/admin/not-found.tsx` | Yes, only for admin: Next.js sends this page along with every answer under `/admin`, also with a refused one |
+| A wrong, foreign or malformed ID for a teacher or student | `/403`, always the same answer | Yes |
+| An address that cannot be read, such as `/%FF` below a page with an ID | `src/pages/_error.tsx`, status 400 | No: Next.js answers before the proxy and the session |
+
+`src/app/not-found.tsx` stays without navigation: Next.js sends it along with every page of the site, also with a running exam.
 
 ## Error Handling
 
@@ -1089,7 +1103,7 @@ object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 ```
 
 - **Nonces, not `'unsafe-inline'`:** Next.js puts inline scripts in every page. Without a nonce the policy would have to allow every inline script, also one that an attacker adds. The usual price of nonces is that no page can be static. Here every page reads the session or the address anyway, so they cost nothing. Next.js reads the nonce from the request header and adds it to its own scripts.
-- **Consequences:** a static page would not work, so every page must be dynamic (`await connection()` if nothing else makes it so). That is why there are own pages `src/app/not-found.tsx` and `src/app/error.tsx`: those of Next.js are static or use inline styles, and are in English. `src/app/global-error.tsx` replaces the whole document when the layout fails. Its button is a plain form, which loads the address again. Only an error outside the rendering, for example in the proxy, still gives the fixed 500 page of Next.js. It is in English and without its styles, but has no details, and the App Router has no way to replace it. `style` attributes in the HTML are blocked: use Tailwind classes. A `<script>` of our own needs the nonce, but there should be none.
+- **Consequences:** a static page would not work, so every page must be dynamic (`await connection()` if nothing else makes it so; the 404 page reads the cookie). That is why there are own pages `src/app/global-not-found.tsx`, `src/app/not-found.tsx` and `src/app/error.tsx`: those of Next.js are static or use inline styles, and are in English. `src/app/global-error.tsx` replaces the whole document when the layout fails. Its buttons are plain forms, which load the address or the start page again. An error outside the rendering, for example in the proxy, and an address that Next.js cannot read get `src/pages/_error.tsx` with `src/pages/_document.tsx`, the only pages of the Pages Router: the App Router has no way to replace the English ones of Next.js. `style` attributes in the HTML are blocked: use Tailwind classes. A `<script>` of our own needs the nonce, but there should be none.
 - **Development** also needs `'unsafe-eval'` for React and `'unsafe-inline'` for styles.
 - **Another origin** is added only to the directive that needs it, in the list in `src/proxy.ts`. The books need none: all their files come from the site itself (`books-library` 10.1).
 - The proxy runs for every request except the built files and the fonts, images and pdfjs files, also for prefetches: a page without the policy could otherwise be opened from the prefetch cache. It makes no permission decisions; those stay in the page, action or route.

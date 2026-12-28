@@ -15,7 +15,7 @@ import { newBook } from './world'
 
 const openFile = () => {
   const cancel = vi.fn()
-  const open = vi.fn(async () => ({ body: new ReadableStream<Uint8Array<ArrayBuffer>>({ cancel }), size: 10 }))
+  const open = vi.fn(async () => ({ body: new ReadableStream<Uint8Array<ArrayBuffer>>({ cancel }), size: 1000 }))
   breakStorage({ open })
   return { open, cancel }
 }

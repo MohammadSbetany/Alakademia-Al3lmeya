@@ -92,7 +92,7 @@ describe('the banks of a teacher', () => {
       where: { teacherId: ended.teacher }, data: { endedOn: new Date('2026-10-01'), endedById: ended.admin },
     })
     expect(await redirectOf(bank(ended.subjectId))).toBe('/403')
-    expect(await list()).toContain(messages.academics.new.noSubjects)
+    expect(await list()).toContain(messages.academics.note.noAssignments)
   })
 
   it.each(['STUDENT', 'ADMIN'] as const)('refuses a %s on every page', async (role) => {
