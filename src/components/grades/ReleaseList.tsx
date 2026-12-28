@@ -138,7 +138,7 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
               </p>
               {o.ready.length > 0 && (
                 <details className="border-t border-line">
-                  <summary className="min-h-11 cursor-pointer content-center font-bold text-primary">{texts.readyStudents}</summary>
+                  <summary className="min-h-11 cursor-pointer content-center font-bold text-primary" aria-label={`${texts.readyStudents}: ${o.subject}`}>{texts.readyStudents}</summary>
                   <ul className="grid gap-x-4 sm:grid-cols-2">
                     {o.ready.map((s) => (
                       <li key={s.enrollmentId}>
@@ -161,7 +161,7 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
               )}
               {o.notReady.length > 0 && (
                 <details className="border-t border-line">
-                  <summary className="min-h-11 cursor-pointer content-center font-bold text-primary">{texts.notReadyStudents}</summary>
+                  <summary className="min-h-11 cursor-pointer content-center font-bold text-primary" aria-label={`${texts.notReadyStudents}: ${o.subject}`}>{texts.notReadyStudents}</summary>
                   <div className="flex flex-col gap-2">
                     <ul className="divide-y divide-line">
                       {o.notReady.map((s) => {

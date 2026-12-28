@@ -127,7 +127,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
               {below?.[row.membershipId]}
               {row.record && <Recorded row={row} record={row.record} onChange={() => choose(() => [])} />}
               <div className="-ms-3">
-                <TextLink href={`/admin/students/${row.studentId}`}>{texts.pages.record}</TextLink>
+                <TextLink href={`/admin/students/${row.studentId}`} label={`${texts.pages.record}: ${row.name}`}>{texts.pages.record}</TextLink>
               </div>
             </li>
           ))}

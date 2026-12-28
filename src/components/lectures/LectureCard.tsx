@@ -42,7 +42,12 @@ export function LectureCard({ title, href, slot, badge, lines = [], leading, chi
         <div className="flex items-start justify-between gap-2">
           <h3 className="min-w-0 font-bold">
             {href ? (
-              <Link href={href} className="inline-flex min-h-11 min-w-11 items-center text-primary underline underline-offset-4">
+              // Many lectures have the same subject, so the name of the link has the day and the times
+              <Link
+                href={href}
+                aria-label={[title, formatWeekday(slot.day), formatDay(slot.day), formatSlot(slot)].join(messages.ui.listSeparator)}
+                className="inline-flex min-h-11 min-w-11 items-center text-primary underline underline-offset-4"
+              >
                 {title}
               </Link>
             ) : (

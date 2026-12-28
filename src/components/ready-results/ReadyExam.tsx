@@ -12,6 +12,8 @@ const NOTE = 'rounded-lg border border-line bg-tint p-3'
 const at = (text: string, time: Date) => fillText(text, { date: formatDate(time), time: formatTime(time) })
 const typeOf = ({ type }: ExamView) => messages.exams.type[type]
 
+const nameOf = (exam: ExamView) => [exam.subject, typeOf(exam), messages.academics.semester[exam.semester], exam.year].join(messages.ui.listSeparator)
+
 /** One exam of the list. Its file is only a link (4.11). `classId`: the filter shows only this class, already open (1.4) */
 export function ReadyExam({ exam, classId }: { exam: ExamView; classId?: string }) {
   const address = `/admin/ready-results/${exam.id}${classId ? `?class=${classId}` : ''}`
@@ -19,7 +21,7 @@ export function ReadyExam({ exam, classId }: { exam: ExamView; classId?: string 
     <Card exam={exam} title={<h2 className="text-xl font-bold wrap-anywhere">{exam.subject}</h2>}>
       <FileSection exam={exam} title="h3">
         <div className="flex flex-col sm:items-start">
-          <ButtonLink href={address} variant="secondary" label={`${texts.openAnswers}: ${exam.subject} - ${typeOf(exam)}`}>
+          <ButtonLink href={address} variant="secondary" label={`${texts.openAnswers}: ${nameOf(exam)}`}>
             {texts.openAnswers}
           </ButtonLink>
         </div>
@@ -77,22 +79,22 @@ function Messages({ exam, title: Title, open }: { exam: ExamView; title: Level; 
     <section>
       <Title className="font-bold">{texts.messageTitle}</Title>
       <ul className="divide-y divide-line">
-        {exam.classes.map((c) => <ClassMessage key={c.id} of={c} open={open} />)}
+        {exam.classes.map((c) => <ClassMessage key={c.id} of={c} name={`${nameOf(exam)} (${c.name})`} open={open} />)}
       </ul>
     </section>
   )
 }
 
-function ClassMessage({ of, open }: { of: ClassView; open: boolean }) {
+function ClassMessage({ of, name, open }: { of: ClassView; name: string; open: boolean }) {
   return (
     <li className="flex flex-col gap-2 py-3 last:pb-0">
       <ClassName of={of} />
       {of.changedAt && <p className={NOTE}>{at(texts.gradesChanged, of.changedAt)}</p>}
       {of.message === null ? <p>{texts.noFullMarks}</p> : (
         <details open={open}>
-          <summary className="min-h-11 cursor-pointer content-center rounded-lg font-bold">{texts.openFull}</summary>
+          <summary className="min-h-11 cursor-pointer content-center rounded-lg font-bold" aria-label={`${texts.openFull}: ${name}`}>{texts.openFull}</summary>
           {/* A new one for another text, so a note such as "copied" never stands under it */}
-          <ShareText key={of.message} text={of.message} />
+          <ShareText key={of.message} text={of.message} name={name} />
         </details>
       )}
     </li>

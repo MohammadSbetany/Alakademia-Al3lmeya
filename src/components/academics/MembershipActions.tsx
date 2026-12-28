@@ -50,6 +50,7 @@ export function MembershipActions({ membership, today }: { membership: Membershi
   const open = status === 'CURRENT'
   const canUndo = status === 'MISTAKE' || membership.endedOn !== null
   const label = (action: string) => fillText(texts.pages.actionsFor, { action, name: `${studentName} (${className})` })
+  const resultAction = membership.hasResult ? texts.pages.changeResult : texts.new.recordResult
   const dialog = asked === 'MISTAKE' ? mistake : undo
 
   function ask(next: Asked, membershipId = id) {
@@ -70,13 +71,13 @@ export function MembershipActions({ membership, today }: { membership: Membershi
         {open && button('LEFT', texts.action.left)}
         {open && button('REMOVED', texts.action.removed)}
         {open && membership.kind === 'MAIN' && (
-          <ButtonLink href={`/admin/students/${studentId}/transfer`} variant="secondary">
+          <ButtonLink href={`/admin/students/${studentId}/transfer`} variant="secondary" label={label(texts.new.transfer)}>
             {texts.new.transfer}
           </ButtonLink>
         )}
         {membership.canHaveResult && (
-          <ButtonLink href={`/admin/classes/${membership.classId}/results`} variant="secondary">
-            {membership.hasResult ? texts.pages.changeResult : texts.new.recordResult}
+          <ButtonLink href={`/admin/classes/${membership.classId}/results`} variant="secondary" label={label(resultAction)}>
+            {resultAction}
           </ButtonLink>
         )}
         {canUndo && membership.undoes && button('UNDO', texts.action.undo)}

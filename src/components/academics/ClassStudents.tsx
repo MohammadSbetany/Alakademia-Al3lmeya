@@ -73,7 +73,7 @@ export function ClassStudents({ classId, students, page, pages, search, today }:
               {!student.active && <StatusBadge tone="neutral">{texts.inactive}</StatusBadge>}
             </div>
             <div className="-ms-3">
-              <TextLink href={`/admin/students/${student.id}`}>{texts.pages.record}</TextLink>
+              <TextLink href={`/admin/students/${student.id}`} label={`${texts.pages.record}: ${student.name}`}>{texts.pages.record}</TextLink>
             </div>
             <ul className="flex flex-col gap-3">
               {student.memberships.map((membership) => (

@@ -56,7 +56,7 @@ export function AccountList({ accounts, ownId }: { accounts: Account[]; ownId: s
             </dl>
             {account.role === 'STUDENT' && (
               <div className="-ms-3">
-                <TextLink href={`/admin/students/${account.id}`}>{messages.academics.pages.record}</TextLink>
+                <TextLink href={`/admin/students/${account.id}`} label={`${messages.academics.pages.record}: ${account.fullName}`}>{messages.academics.pages.record}</TextLink>
               </div>
             )}
             <AccountActions

@@ -49,7 +49,7 @@ describe('the account list', () => {
   it('links only a student to the academic record', () => {
     cleanup()
     render(<AccountList accounts={[...ACCOUNTS, { ...account('s', 'سلمى'), role: 'STUDENT' }]} ownId="own" />)
-    const links = screen.getAllByRole('link', { name: messages.academics.pages.record })
+    const links = screen.getAllByRole('link', { name: `${messages.academics.pages.record}: سلمى` })
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/admin/students/s'])
   })
 

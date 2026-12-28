@@ -42,7 +42,7 @@ export function ClassSubjects({ classId, subjects }: { classId: string; subjects
                   <span className="font-bold">{row.subject}</span>
                   <TeacherNames teachers={row.teachers} />
                   <div className="mt-auto flex flex-wrap gap-2">
-                    <ButtonLink href={`/admin/offerings/${row.offeringId}`} variant="secondary">
+                    <ButtonLink href={`/admin/offerings/${row.offeringId}`} variant="secondary" label={`${texts.pages.offeringPage}: ${row.subject}`}>
                       {texts.pages.offeringPage}
                     </ButtonLink>
                     <Button

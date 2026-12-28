@@ -41,7 +41,7 @@ describe('the actions of one subject', () => {
   it('shows only what is possible', () => {
     show(OPEN)
     expect(names()).toEqual([action.left, action.removed, pages.changeYear])
-    expect(screen.getByRole('link', { name: texts.replaceSubject }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: `${texts.replaceSubject}: فقه` }).getAttribute('href')).toBe(
       '/admin/students/s1/subjects/add?replace=e1'
     )
     cleanup()

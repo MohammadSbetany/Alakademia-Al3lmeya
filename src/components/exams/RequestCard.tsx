@@ -81,7 +81,11 @@ export function RequestCard({ request }: { request: ShownRequest }) {
       </div>
       {request.exam && (
         <p className="wrap-anywhere">
-          <Link href={request.exam.href} className="inline-flex min-h-11 items-center font-bold text-primary underline">
+          <Link
+            href={request.exam.href}
+            aria-label={`${request.exam.title}: ${request.exam.place}`}
+            className="inline-flex min-h-11 items-center font-bold text-primary underline"
+          >
             {request.exam.title}
           </Link>
           <span className="block text-muted">{request.exam.place}</span>

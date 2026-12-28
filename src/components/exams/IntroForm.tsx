@@ -105,7 +105,7 @@ export function IntroForm({ examId, intro }: IntroFormProps) {
         <CopyFrom examId={examId} onCopy={(copied) => change([...questions, ...copied.map(fresh)])} />
         <ErrorMessage>{error?.field === undefined ? error?.text : undefined}</ErrorMessage>
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" pending={save.pending}>
+          <Button type="submit" pending={save.pending} aria-label={`${messages.ui.save}: ${texts.title}`}>
             {messages.ui.save}
           </Button>
           <p role="status" className="font-bold">

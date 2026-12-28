@@ -81,7 +81,7 @@ export function WaitingList({ students, classes, withInactive, page, pages, stop
               <span className="font-bold">{fillText(texts.new.notAdded, { name })}</span>
               <span className="block text-sm text-muted">{getMessage(error)}</span>
               <span className="-ms-3 block">
-                <TextLink href={`/admin/students/${studentId}/place`}>{texts.new.place}</TextLink>
+                <TextLink href={`/admin/students/${studentId}/place`} label={`${texts.new.place}: ${name}`}>{texts.new.place}</TextLink>
               </span>
             </li>
           ))}
@@ -153,8 +153,8 @@ export function WaitingList({ students, classes, withInactive, page, pages, stop
                 </div>
               )}
               <div className="-ms-3 flex flex-wrap">
-                <TextLink href={`/admin/students/${student.studentId}/place`}>{texts.new.place}</TextLink>
-                <TextLink href={`/admin/students/${student.studentId}`}>{texts.pages.record}</TextLink>
+                <TextLink href={`/admin/students/${student.studentId}/place`} label={`${texts.new.place}: ${student.name}`}>{texts.new.place}</TextLink>
+                <TextLink href={`/admin/students/${student.studentId}`} label={`${texts.pages.record}: ${student.name}`}>{texts.pages.record}</TextLink>
               </div>
             </li>
           ))}

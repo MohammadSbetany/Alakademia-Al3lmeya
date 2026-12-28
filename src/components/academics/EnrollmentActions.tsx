@@ -66,7 +66,11 @@ export function EnrollmentActions({ studentId, enrollment, startedOn, today }: P
       {open && button('REMOVED', texts.action.removed)}
       {canUndo && button('UNDO', texts.action.undo)}
       {open && (
-        <ButtonLink href={`/admin/students/${studentId}/subjects/add?replace=${id}`} variant="secondary">
+        <ButtonLink
+          href={`/admin/students/${studentId}/subjects/add?replace=${id}`}
+          variant="secondary"
+          label={fillText(texts.pages.actionsFor, { action: texts.new.replaceSubject, name: subject })}
+        >
           {texts.new.replaceSubject}
         </ButtonLink>
       )}
