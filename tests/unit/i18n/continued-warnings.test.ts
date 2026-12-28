@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { withoutNames, type Warning } from '@/lib/academics/warnings'
 import { readWarning, WARNING_CODES } from '@/lib/continued-warnings/stored-warnings'
 import { messages, warningText } from '@/lib/i18n'
+import { importsOf, readSource, sourceFiles } from '../source-files'
 
 const slot = { day: '2030-10-05', start: '10:00', end: '11:30' }
 /** Every field that a warning can have */
@@ -31,4 +32,15 @@ describe('a warning of an audit entry', () => {
 
   it.each([null, 'W1', {}, { code: 'W0', params: {} }, { code: 'toString', params: {} }, { code: 'W5' }, { code: 'W19', params: { days: ['x'] } }])(
     'does not fail with %j', (value) => expect(readWarning(value)).toBeNull())
+})
+
+it('one file reads the audit log, and it leads only to the page of admin', () => {
+  const QUERY = 'lib/db/queries/continued-warnings.ts'
+  const DOMAIN = 'lib/continued-warnings/index.ts'
+  const reading = /auditLog\s*\.\s*(find|count|aggregate|groupBy)|(FROM|JOIN)\s+(public\.)?"?audit_logs/i
+  expect(sourceFiles.length).toBeGreaterThan(300)
+  expect(sourceFiles.filter((file) => reading.test(readSource(file)))).toEqual([QUERY])
+  const users = (of: string) => sourceFiles.filter((file) => importsOf(file).includes(of))
+  expect(users(QUERY)).toEqual([DOMAIN])
+  expect(users(DOMAIN)).toEqual(['app/admin/continued-warnings/page.tsx'])
 })

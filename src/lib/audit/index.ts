@@ -106,6 +106,14 @@ export type AuditAction =
   | 'login_secret_changed'
   | 'all_sessions_ended'
 
+/** These never save a warning. A new action is not here, so it needs a name in the list of the continued warnings to compile */
+type WithoutWarnings =
+  | `account_${string}` | 'admin_created' | `login_${string}` | 'system_initialized' | 'database_restored' | 'all_sessions_ended'
+  | 'academic_year_created' | `subject_${'created' | 'updated'}` | 'teacher_unassigned' | `year3_recitation_${string}` | `book_${string}`
+  | `question_${string}` | `questions_${string}` | 'exam_published' | 'exam_intro_changed' | 'makeup_requested' | 'makeup_rejected'
+  | `exam_attempt_${string}` | `activities_grade_${string}` | 'exam_result_declined' | 'recitation_hizb_changed' | `semester_recitation_${string}`
+export type ActionWithWarnings = Exclude<AuditAction, WithoutWarnings>
+
 /**
  * `tx` is the transaction that makes the change, so both are saved or neither is.
  * Never put ID numbers or HMAC values in `details`:

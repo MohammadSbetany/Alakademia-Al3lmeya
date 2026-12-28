@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { AuditAction } from '@/lib/audit'
+import type { ActionWithWarnings } from '@/lib/audit'
 import type { Warning, WarningCode } from '@/lib/academics'
 import { db } from '@/lib/db'
 import { continuedPage, type ContinuedRow } from '@/lib/db/queries/continued-warnings'
@@ -10,13 +10,7 @@ import { readWarning, WARNING_CODES, warningCode } from './stored-warnings'
 
 const t = messages.continuedWarnings
 
-/** These never save a warning. Every other action needs a name, so a new one does not compile without a decision */
-type WithoutWarnings =
-  | `account_${string}` | 'admin_created' | `login_${string}` | 'system_initialized' | 'database_restored' | 'all_sessions_ended'
-  | 'academic_year_created' | `subject_${'created' | 'updated'}` | 'teacher_unassigned' | `year3_recitation_${string}` | `book_${string}`
-  | `question_${string}` | `questions_${string}` | 'exam_published' | 'exam_intro_changed' | 'makeup_requested' | 'makeup_rejected'
-  | `exam_attempt_${string}` | `activities_grade_${string}` | 'exam_result_declined' | 'recitation_hizb_changed' | `semester_recitation_${string}`
-const ACTIONS: Record<Exclude<AuditAction, WithoutWarnings>, string> = t.action
+const ACTIONS: Record<ActionWithWarnings, string> = t.action
 const CODES: Record<WarningCode, string> = t.code
 
 // Unknown values in the address count as not given
