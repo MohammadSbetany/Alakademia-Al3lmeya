@@ -10,17 +10,17 @@ Two more things only a real phone shows. On an iPhone set to Arabic: open any fo
 
 ## 2. Read the Arabic
 
-- [ ] [arabic-wording-questions.md](arabic-wording-questions.md): 24 questions about the choice of words, each with a recommendation. Answer with the numbers, for example "1a, 2b".
+- [x] [arabic-wording-questions.md](arabic-wording-questions.md): 24 questions about the choice of words. Answered: all as recommended.
 - [ ] [arabic-texts-to-review.md](arabic-texts-to-review.md): every text that we wrote ourselves (more than 500). Change only what is wrong. Everything else counts as accepted.
 - [ ] [user-guide/](user-guide/): the guides for admin, teacher and student, and [the notes about them](user-guide/notes-for-owner.md). The student guide needs the address of the site before it is sent.
-- [ ] Three small questions of taste from the second proofreading (the first choice is in the site now):
+- [x] Three small questions of taste from the second proofreading. Answered: the first choice stays, as it is in the site now:
   1. The new sentences with a date and a time read «بتاريخ {date} في {time}» (before: «في {date} في {time}»). Good?
   2. When practice is closed because of an open exam: «يعود التدريب بتاريخ … في …», or «ينتهي بتاريخ … في …، ثم يعود التدريب»?
   3. In the summary of the last release: «لم تنتهِ السنة الدراسية لأي طالب في هذا الإصدار», or «… بعد هذا الإصدار»?
 
 ## 3. Decisions about the product
 
-Each has a recommendation. "Yes" to the recommendation is enough.
+**All answered on 2026-12-28.** Question 1: no contact on the login page. Question 14: no blind students. All others: as recommended. The exact answers are in [project-manager.md](project-manager.md); the table stays for the reasons.
 
 | # | Question | Recommendation |
 |---|----------|----------------|
@@ -44,7 +44,7 @@ Each has a recommendation. "Yes" to the recommendation is enough.
 
 ## 4. Ideas from the look at every page
 
-Not faults: the pages work. Say which ones you want. The pictures are in the folder `samples/look-shots/` of the project (not in Git).
+**Answered on 2026-12-28: yes to all.** Not faults: the pages work. The pictures are in the folder `samples/look-shots/` of the project (not in Git).
 
 | # | What was seen | Recommendation |
 |---|---------------|----------------|

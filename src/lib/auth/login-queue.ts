@@ -1,8 +1,11 @@
-import { MAX_WAIT_MS } from '@/lib/db/session-settings'
-
 // The site has ten database connections. Logins get only some of them, so a visitor who sends hundreds of logins at once
 // slows down other logins, and never the pages and exams of the people who are already inside
 const MAX_AT_ONCE = 4
+/**
+ * A class that logs in at the same moment waits here, and nobody of it is refused: 500 students need 4 to 7 seconds. Waiting
+ * takes no connection. The login form gives up after 30 seconds, and the login itself needs some of them
+ */
+const MAX_QUEUE_MS = 20_000
 
 let running = 0
 /** The first one in has the next turn */
@@ -29,7 +32,7 @@ function waitForTurn(): Promise<boolean> {
       resolve(isTurn)
     }
     const start = () => end(true)
-    const timer = setTimeout(() => end(false), MAX_WAIT_MS)
+    const timer = setTimeout(() => end(false), MAX_QUEUE_MS)
     waiting.add(start)
   })
 }

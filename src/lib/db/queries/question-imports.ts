@@ -102,8 +102,10 @@ export async function hideQuestionsOf(tx: Tx, importId: string, now: Date): Prom
   return (await tx.question.updateMany({ where: { importId, hiddenAt: null }, data: { hiddenAt: now } })).count
 }
 
+export const countImports = (tx: Tx, subjectId: string) => tx.questionImport.count({ where: { subjectId } })
+
 /** 6.13: the imports of a bank, the latest first */
-export async function findImports(tx: Tx, subjectId: string) {
+export async function findImports(tx: Tx, subjectId: string, page: { skip?: number; take?: number } = {}) {
   const rows = await tx.questionImport.findMany({
     where: { subjectId },
     select: {
@@ -113,6 +115,7 @@ export async function findImports(tx: Tx, subjectId: string) {
       _count: { select: { questions: { where: { hiddenAt: null, subjectId } } } },
     },
     orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+    ...page,
   })
   return rows.map(({ createdBy, _count, ...row }) => ({ ...row, admin: createdBy.fullName, visible: _count.questions }))
 }

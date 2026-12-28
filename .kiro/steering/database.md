@@ -44,6 +44,11 @@ model Exam {
 
 For constraints Prisma doesn't support natively (like check constraints), add them in migrations with raw SQL.
 
+A rule that must always be true belongs in the database when it can: a `CHECK`, a unique index, a foreign key, or a trigger. A trigger that reads another table is only safe without a lock when what it reads never changes; otherwise it locks the row (`FOR SHARE`).
+
+- Every new constraint, unique index and trigger goes into `src/lib/db/queries/database-rules.ts`
+- What the database cannot hold goes into `src/lib/db/queries/data-rules.ts`, with a break in `tests/integration/operations/check-data.test.ts`. `npm run check:data` reads both
+
 ## Indexes
 
 Add indexes for:
