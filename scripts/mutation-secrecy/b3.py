@@ -73,7 +73,7 @@ B = [
   [t('unit/http', 'integration/exam-taking/routes', 'integration/practice/route'), t('integration/lectures/route', 'integration/exam-taking/secrecy')]),
 ('1.24-proxy-cache', 1, 'the proxy does not add Cache-Control: private, no-store', [
   ('src/proxy.ts', "  response.headers.set('Cache-Control', 'private, no-store')\n", "")],
-  [t('unit/security', 'unit/layout', 'unit/config'), t('integration/operations/check-deployment', 'integration/permissions')]),
+  [t('unit/security'), t('integration/operations/check-deployment', 'integration/permissions')]),
 ('1.25-marks-cached', 1, 'the marks of the ready results may be stored by a cache', [
   ('src/app/api/ready-results/marks/route.ts', "{ headers: PRIVATE_HEADERS })\n}", "{})\n}")],
   [t('integration/ready-results/routes'), RR2]),

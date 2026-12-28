@@ -53,7 +53,7 @@ B = [
 ('4.46-failures-kept', 4, 'old failed login attempts (phone number with the HMAC) are never deleted', [
   (cl, "  ['failed login attempts', deleteOldFailures],\n", "")], [CLEAN]),
 ('4.47-attempt-raw-id', 4, 'a login attempt is saved with the ID number itself instead of its HMAC', [
-  ('src/lib/auth/login-user.ts', "idNumberHmac: computeIdNumberHmac(idNumber), ipAddress })", "idNumberHmac: idNumber, ipAddress })")], [LOGIN]),
+  ('src/lib/auth/login-user.ts', "idNumberHmac: computeIdNumberHmac(idNumber), ipAddress }", "idNumberHmac: idNumber, ipAddress }")], [LOGIN]),
 ('4.48-exam-link-any-text', 4, 'the login returns to any text in the address, not only to the ID of an exam', [
   ('src/lib/auth/exam-link.ts', "id.safeParse(value).data?.toLowerCase() ?? null", "(typeof value === 'string' && value ? value : null)")],
   [t('unit/auth'), t('integration/exam-taking/login-return', 'integration/exam-taking/exam-link-pages', 'integration/login')]),
@@ -91,5 +91,5 @@ B = [
   [t('integration/session', 'integration/permissions'), t('unit/components/session-watch', 'integration/logout')]),
 ('6.19-proxy-logs-cookie', 6, 'the proxy logs the address and the cookies of a refused form', [
   ('src/proxy.ts', "logOnceAMinute('A form was refused: its Origin header is not the address of the site')", "console.error(`A form was refused: ${request.url} ${request.headers.get('cookie')}`)")],
-  [t('unit/security', 'unit/layout'), t('integration/log-error', 'integration/permissions')]),
+  [t('unit/security'), t('integration/log-error', 'integration/permissions')]),
 ]
