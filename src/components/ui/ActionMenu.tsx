@@ -30,6 +30,7 @@ const ITEM =
 export function ActionMenu({ children, label, actions }: Props) {
   const [open, setOpen] = useState<'first' | 'last' | null>(null)
   const [up, setUp] = useState(false)
+  const [atStart, setAtStart] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -38,6 +39,7 @@ export function ActionMenu({ children, label, actions }: Props) {
 
   function show(at: 'first' | 'last') {
     setUp(false)
+    setAtStart(false)
     setOpen(at)
   }
 
@@ -54,6 +56,9 @@ export function ActionMenu({ children, label, actions }: Props) {
       // With very large text the list fits on neither side
       else menu.current!.scrollIntoView({ block: 'nearest' })
     }
+    // It ends where the button ends, so a button at the start of the window would push it out
+    const { left, right } = menu.current!.getBoundingClientRect()
+    if (left < 0 || right > document.documentElement.clientWidth) setAtStart(true)
     items().at(open === 'first' ? 0 : -1)?.focus({ preventScroll: true })
   }, [open])
 
@@ -151,9 +156,9 @@ export function ActionMenu({ children, label, actions }: Props) {
           role="menu"
           aria-labelledby={id}
           onKeyDown={onMenuKey}
-          className={`absolute end-0 z-10 w-max min-w-full max-w-[calc(100vw-4rem)] rounded-xl border border-field-border bg-surface p-2 shadow-lg ${
+          className={`absolute z-10 w-max min-w-full max-w-[calc(100vw-4rem)] rounded-xl border border-field-border bg-surface p-2 shadow-lg ${
             up ? 'bottom-full mb-1' : 'top-full mt-1'
-          }`}
+          } ${atStart ? 'start-0' : 'end-0'}`}
         >
           {normal.map(itemOf)}
           {normal.length > 0 && dangerous.length > 0 && <div role="separator" className="my-2 border-t border-line" />}
