@@ -924,6 +924,15 @@ export const messages = {
     notReady: 'غير جاهز. ينقص: {parts}', // N
     confirmRelease: 'ستصدر علامات {count:student:genitive} في {subject}، وسيرى كل طالب علامته مباشرة.', // N
     releaseDone: 'تم إصدار العلامات', // N
+    // After a release that ends the year of some students
+    yearSummary: 'نتائج السنة', // N
+    movedUp: 'طلاب انتقلوا إلى السنة التالية: {count}', // N
+    finishedLastYear: 'طلاب نجحوا في السنة الرابعة: {count}', // N
+    waitForClass: 'طلاب نجحوا وينتظرون صفًا جديدًا: {count}', // N
+    stayInYear: 'طلاب يبقون في السنة نفسها وينتظرون صفًا: {count}', // N
+    waitForDecision: 'طلاب بانتظار قرار الإدارة: {count}', // N
+    failedSome: 'لم ينجحوا في مادة أو أكثر', // N
+    decideHint: 'تقرر الإدارة: ينتقلون إلى السنة التالية، أو يبقون في السنة نفسها', // N
     readyStudents: 'الطلاب الجاهزون', // N
     notReadyStudents: 'الطلاب غير الجاهزين', // N
     chooseAll: 'اختيار الكل', // N

@@ -336,6 +336,16 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 10.12 THE system SHALL save a release first and then handle each student separately, so that a failure for one student changes neither the release nor other students; it SHALL show such a student on the list of 10.6 with "تعذّر النقل التلقائي" and the button "إعادة المحاولة"
 
+10.13 WHEN a release leaves students of this release in one of these situations, THE release page SHALL show a summary "نتائج السنة" below its message, with the number of students in each and a link to where they are:
+
+- moved up by 10.2, for each new class
+- ناجح in study year 4
+- ناجح and on the list of AS 15.1, with the number for each reason of AS 15.2
+- لم ينجح, recorded by admin before, and on the list of AS 15.1
+- on the list of 10.6
+
+It SHALL show only what was saved, no names, and nothing when no student is in one of them, for example after semester 1
+
 ### Requirement 11: Semester Recitation
 
 **User Story:** As an admin or teacher, I need to record whether a student recited the required hizb so that it appears beside the grades.

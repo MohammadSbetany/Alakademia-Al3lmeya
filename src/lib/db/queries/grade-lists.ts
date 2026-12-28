@@ -90,9 +90,10 @@ export type UndecidedStudent = {
 
 /**
  * 10.6 and 10.12: the students who wait for a decision of admin, by name. Candidates: an open main class, everything released
- * in its academic year, with a subject of semester 2 in this class. Or single subjects whose result admin did not record
+ * in its academic year, with a subject of semester 2 in this class. Or single subjects whose result admin did not record.
+ * `among`: only these students
  */
-export async function waitingForResult(tx: Tx, now: Date): Promise<UndecidedStudent[]> {
+export async function waitingForResult(tx: Tx, now: Date, among?: string[]): Promise<UndecidedStudent[]> {
   const rows = await tx.$queryRaw<{ id: string }[]>`
     WITH open AS (
       SELECT m.id, m.student_id, c.academic_year_id FROM class_memberships m JOIN classes c ON c.id = m.class_id
@@ -114,6 +115,7 @@ export async function waitingForResult(tx: Tx, now: Date): Promise<UndecidedStud
         ))
     )
     SELECT u.id FROM users u WHERE u.id IN (SELECT student_id FROM complete UNION ALL SELECT student_id FROM singles)
+      ${among ? Prisma.sql`AND u.id = ANY(${among}::uuid[])` : Prisma.empty}
     ORDER BY u.full_name, u.id`
   const found: UndecidedStudent[] = []
   for (let i = 0; i < rows.length; i += 300) {

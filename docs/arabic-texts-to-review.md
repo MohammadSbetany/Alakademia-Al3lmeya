@@ -272,6 +272,14 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | غير جاهز. ينقص: {parts} | Why an offering is not ready |  |
 | ستصدر علامات 5 طلاب في {subject}، وسيرى كل طالب علامته مباشرة. | Confirm text before release |  |
 | تم إصدار العلامات | Message after release |  |
+| نتائج السنة | Heading of the summary after a release that ends the year of some students |  |
+| طلاب انتقلوا إلى السنة التالية: {count} | Summary after a release: students who moved up by themselves, with their new classes below |  |
+| طلاب نجحوا في السنة الرابعة: {count} | Summary after a release: students who passed study year 4 |  |
+| طلاب نجحوا وينتظرون صفًا جديدًا: {count} | Summary after a release: students who passed and are not in a new class yet, with the reasons below |  |
+| طلاب يبقون في السنة نفسها وينتظرون صفًا: {count} | Summary after a release: students for whom admin recorded لم ينجح before, and who are not in a new class yet |  |
+| طلاب بانتظار قرار الإدارة: {count} | Summary after a release: students about whom admin decides |  |
+| لم ينجحوا في مادة أو أكثر | Below it: how many of them did not pass a subject |  |
+| تقرر الإدارة: ينتقلون إلى السنة التالية، أو يبقون في السنة نفسها | Below it: what admin decides |  |
 | الطلاب الجاهزون | Heading: ready students |  |
 | الطلاب غير الجاهزين | Heading: students who are not ready |  |
 | اختيار الكل | Checkbox: choose all |  |
