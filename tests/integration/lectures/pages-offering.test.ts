@@ -67,7 +67,7 @@ describe('the offering page of the teacher', () => {
   it('shows the lectures in pages of 20 and three numbers beside each student', async () => {
     await logIn(teacher)
     const page = await unchanged(() => open())
-    expect(page).toContain(fillText(texts.totals, { present: 1, absent: 1, notRecorded: 17 }))
+    expect(page).toContain(fillText(texts.totals, { present: 1, late: 0, absent: 1, notRecorded: 17 }))
     expect(page).toContain(`/teacher/offerings/${offeringId}/students/${ali}/attendance`)
     expect(page).toContain(`/teacher/lectures/${past[0].id}`)
     expect(page).toContain(`/teacher/lectures/${cancelled.id}`)
@@ -111,7 +111,7 @@ describe('the offering page of admin', () => {
     expect(page).toContain(`/admin/offerings/${offeringId}/lectures/add`)
     expect(page).toContain(`/admin/offerings/${offeringId}/lectures/weekly`)
     expect(page).toContain(`/admin/lectures/${mistake.id}`)
-    expect(page).toContain(fillText(texts.totals, { present: 1, absent: 1, notRecorded: 18 }))
+    expect(page).toContain(fillText(texts.totals, { present: 1, late: 0, absent: 1, notRecorded: 18 }))
     expect(page).toContain('lectures=2')
   })
 })

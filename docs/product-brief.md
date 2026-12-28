@@ -92,9 +92,9 @@ Removed from version 1. The questions are prepared outside the app and imported,
 
 Admin schedules lecture dates and times per offering.
 
-The teacher records present/absent for each lecture.
+The teacher records present, late or absent (حاضر، متأخر، غائب) for each lecture.
 
-Students see upcoming lectures and the days they attended or missed.
+Students see upcoming lectures and the days they attended, came late or missed.
 
 The teacher can change attendance until the end of the same day. After that, only admin can correct it. All changes are audited.
 

@@ -118,7 +118,7 @@ describe('the input', () => {
     ['the same student twice', () => body({ choices: [mark(ids[0], 'PRESENT'), mark(ids[0], 'ABSENT')] })],
     ['no choice', () => body({ choices: [] })],
     ['more than 1000 choices', () => body({ choices: Array.from({ length: 1001 }, (_, i) => mark(`00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, 'ABSENT')) })],
-    ['another status', () => body({ choices: [{ id: ids[0], value: 'LATE', seen: [null] }] })],
+    ['another status', () => body({ choices: [{ id: ids[0], value: 'EXCUSED', seen: [null] }] })],
     ['a choice without what the page knew', () => body({ choices: [{ id: ids[0], value: 'PRESENT', seen: [] }] })],
     ['a student without a correct ID', () => body({ choices: [mark('x', 'PRESENT')] })],
     ['a wrong day', () => body({ lecture: { ...shown(l), day: '2026-02-30' } })],
@@ -180,5 +180,15 @@ describe('the answer', () => {
     expect(await response.text()).toBe('')
     expect(output.join()).toContain('Saving attendance failed')
     expect(output.join()).not.toContain(ids[0])
+  })
+})
+
+describe('every status', () => {
+  it('can be saved, also with all of them as what the page knew', async () => {
+    await logIn(teacher)
+    for (const value of ['PRESENT', 'LATE', 'ABSENT', null] as const) {
+      const choices = [mark(ids[1], value, null, 'PRESENT', 'LATE', 'ABSENT')]
+      expect((await read(await send(body({ choices })))).body).toMatchObject({ success: true, data: { values: { [ids[1]]: value } } })
+    }
   })
 })

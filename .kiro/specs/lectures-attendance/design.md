@@ -64,6 +64,7 @@ enum LectureStatus {
 
 enum AttendanceStatus {
   PRESENT // حاضر
+  LATE // متأخر
   ABSENT // غائب
 }
 
@@ -772,7 +773,7 @@ These specs have their own route handler with `save-route.ts` and their own row 
 
 - One client component gets all rows. Search and class filter are state of the component, so choices stay (7.5).
 - "تحديد الباقين حاضرين" works on the rows that are shown after search and filter, and only on لم يُسجَّل (7.2).
-- Each row: name, class and status as text, two buttons of 72×44 px with `aria-pressed` and the label "حاضر: [name]". The chosen one has a check mark and a color (7.17). A second tap takes the choice back (7.4).
+- Each row: name, class and status as text, three buttons of at least 72×44 px, below the name where they do not fit beside it, with `aria-pressed` and the label "حاضر: [name]". The chosen one has a check mark and a color (7.17). A second tap takes the choice back (7.4).
 - Not started, or the day has ended for a teacher: the same list without buttons and bar, with the text of 6.2 or 6.4. If the day ends while the page is open, the server refuses, and the choices stay visible (6.6).
 - Admin gets a second list, "طلاب لم يكونوا مسجلين في هذا التاريخ", below the first. A student who is saved there moves up (5.10). Taking such a student back to لم يُسجَّل moves the student down again.
 - Messages are in the bar in a `role="status"` area, because the user is somewhere in a long list.
@@ -906,7 +907,7 @@ export const lecturesMessages = {
     notStarted: 'يبدأ تسجيل الحضور عند بداية المحاضرة',
     dayEnded: 'انتهى يوم المحاضرة. تسجيل الحضور وتعديله للإدارة فقط',
     // Labels
-    status: { PRESENT: 'حاضر', ABSENT: 'غائب', NONE: 'لم يُسجَّل' },
+    status: { PRESENT: 'حاضر', LATE: 'متأخر', ABSENT: 'غائب', NONE: 'لم يُسجَّل' },
     state: {
       CANCELLED: 'ملغاة', MISTAKE: 'أُضيفت بالخطأ', NOT_STARTED: 'لم تبدأ', NO_STUDENTS: 'لا يوجد طلاب',
       NOT_RECORDED: 'لم يُسجَّل الحضور', PARTLY: 'الحضور ناقص', RECORDED: 'سُجّل الحضور',
@@ -924,8 +925,8 @@ export const lecturesMessages = {
     outside: 'خارج تواريخ الفصل',
     teacherUntilMidnight: 'يمكن للمعلم التسجيل حتى نهاية اليوم',
     recordToday: 'سجّل الحضور قبل نهاية اليوم',
-    totals: 'حاضر: {present}، غائب: {absent}، لم يُسجَّل: {notRecorded}',
-    studentTotals: 'حاضر: {present}، غائب: {absent}',
+    totals: 'حاضر: {present}، متأخر: {late}، غائب: {absent}، لم يُسجَّل: {notRecorded}',
+    studentTotals: 'حاضر: {present}، متأخر: {late}، غائب: {absent}',
     saved: 'تم حفظ الحضور',
     stillMissing: 'بقي طلاب بلا تسجيل. عددهم: {count}',
     conflict: 'غيّر شخص آخر حضور بعض الطلاب، ولم يُحفظ شيء. راجع حضورهم ثم احفظ مرة أخرى',

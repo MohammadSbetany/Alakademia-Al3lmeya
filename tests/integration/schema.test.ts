@@ -738,7 +738,7 @@ const EXPECTED_FOREIGN_KEYS = [
 
 const EXPECTED_ENUMS = [
   'AttemptEnd: SUBMITTED, REPLACED, WITHDRAWN',
-  'AttendanceStatus: PRESENT, ABSENT',
+  'AttendanceStatus: PRESENT, LATE, ABSENT',
   'CountedYearSource: REPEAT, LEFT_OUT, CLASS, ADMIN',
   'Difficulty: EASY, MEDIUM, HARD',
   'EndKind: LEFT, REMOVED, TRANSFERRED, SUBJECT_REMOVED, MISTAKE',

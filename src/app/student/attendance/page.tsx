@@ -48,7 +48,7 @@ export default async function StudentAttendancePage({ searchParams }: Props) {
               {group.className} · {messages.academics.semester[group.semester]} · <bdi dir="ltr">{group.year}</bdi>
             </p>
             <p className="font-bold">
-              {fillText(texts.studentTotals, { present: group.present, absent: group.absent })}
+              {fillText(texts.studentTotals, { present: group.present, late: group.late, absent: group.absent })}
             </p>
             <ul className="divide-y divide-line">
               {group.lectures.map((lecture, row) => (

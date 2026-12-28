@@ -112,7 +112,7 @@ A box "تنبيه" may appear here and below. That is a warning of a rule: read 
 ## 3. Teacher
 
 - [ ] 30 [Both] Log in as teacher. "محاضراتي" → today's "التفسير" lecture → "تسجيل الحضور".
-- [ ] 31 [Any] "تحديد الباقين حاضرين", mark one student "غائب", "حفظ الحضور". You see "تم حفظ الحضور".
+- [ ] 31 [Any] "تحديد الباقين حاضرين", mark one student "غائب" and another one "متأخر", "حفظ الحضور". You see "تم حفظ الحضور".
 - [ ] 32 [Both] Change one student from "حاضر" to "غائب", or choose for a student without one. Turn on airplane mode (check that Wi-Fi is really off). "حفظ الحضور". You see "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى", and your choice is still there. Turn it off and save again.
 - [ ] 33 [Both] Change one student and press the back button (iPhone: swipe). Does the phone ask first? (An old iPhone may not.) Stay, and save.
 - [ ] 34 [Both] "محاضراتي" → today's "فحص الهاتف" lecture → "تسجيل الحضور": 30 students. Scroll the list. "حفظ الحضور" stays on the screen, and not behind the menu at the bottom.
@@ -121,7 +121,7 @@ A box "تنبيه" may appear here and below. That is a warning of a rule: read 
 
 ## 4. Student
 
-- [ ] 37 [Both] Log in as student. Open "محاضراتي" and "سجل الحضور" (from "الرئيسية"): the lectures and حاضر / غائب are right. (The lecture of today comes to "سجل الحضور" only after its end.)
+- [ ] 37 [Both] Log in as student. Open "محاضراتي" and "سجل الحضور" (from "الرئيسية"): the lectures and حاضر / متأخر / غائب are right. (The lecture of today comes to "سجل الحضور" only after its end.)
 - [ ] 38 [Any] Open "صفوفي", "موادي الحالية", "علاماتي" and "امتحاناتي": readable, nothing cut.
 - [ ] 39 [iPhone] "كتبي" → "التفسير (تجريبي)" → "قراءة" (the 500-page book). Go from page 1 to page 500 with "الصفحة التالية", as fast as you like, and look now and then that the number on the page is right. Then try "الانتقال إلى صفحة". **Does Safari reload the page by itself?** Write yes or no.
 - [ ] 40 [Both] In a book: zoom with two fingers, move the page, swipe both ways, turn the phone sideways and back.

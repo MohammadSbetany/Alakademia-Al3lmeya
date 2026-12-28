@@ -54,6 +54,7 @@ beforeAll(async () => {
   await record(running, ali, a, 'PRESENT', teacher)
   await record(running, other, b, 'ABSENT', teacher)
   await record(old[20], ali, a, 'ABSENT', teacher)
+  await record(old[10], ali, a, 'LATE', teacher)
   await record(old[0], ali, a, 'PRESENT', teacher)
 })
 
@@ -103,10 +104,11 @@ describe('the pages of the student', () => {
     const [first, second] = [await attendance(), await attendance({ page: '2' })]
     for (const page of [first, second]) {
       expect(page).toContain('>فقه</h2>')
-      expect(page).toContain(fillText(texts.studentTotals, { present: 1, absent: 1 }))
+      expect(page).toContain(fillText(texts.studentTotals, { present: 1, late: 1, absent: 1 }))
     }
     expect(first).toContain(texts.state.CANCELLED)
     expect(first).toContain(texts.status.NONE)
+    expect(first).toContain(`>${texts.status.LATE}</p>`)
     expect(first).toContain('href="/student/attendance?page=2"')
     const foreign = '00000000-0000-4000-8000-000000000000'
     expect(await attendance({ class: foreign })).toContain(texts.noPastLectures)
@@ -123,7 +125,7 @@ describe('the pages of the student', () => {
     await logInAs('STUDENT')
     expect(await lectures()).toContain(texts.noNextLectures)
     expect(await attendance()).toContain(texts.noPastLectures)
-    expect(await db.attendance.count()).toBe(4)
+    expect(await db.attendance.count()).toBe(5)
   })
 })
 

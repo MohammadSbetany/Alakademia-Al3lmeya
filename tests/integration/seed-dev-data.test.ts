@@ -170,7 +170,7 @@ describe('the data of the development seed', { timeout: 120_000 }, () => {
     expect(lectures.find((l) => l.day.toISOString().startsWith(missing[2]))!.attendance).toEqual([])
     expect((await getStudentAttendance(people.first.id, {})).items).toHaveLength(2)
     const mine = lectures.flatMap((l) => l.attendance).filter((row) => row.studentId === people.first.id)
-    expect(new Set(mine.map(({ status }) => status))).toEqual(new Set(['PRESENT', 'ABSENT']))
+    expect(new Set(mine.map(({ status }) => status))).toEqual(new Set(['PRESENT', 'LATE', 'ABSENT']))
     // Recorded by the teacher on the day itself
     const [value] = await db.attendanceValue.findMany({ take: 1, orderBy: { savedAt: 'asc' } })
     expect(value).toMatchObject({ savedById: people.teacher.id, savedAt: new Date('2026-12-06T08:00:00Z') })

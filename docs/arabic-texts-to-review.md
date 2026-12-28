@@ -1105,3 +1105,5 @@ Nobody sees these texts. The phone says them to a person who cannot see the scre
 | أقل من دقيقة | The remaining time of an exam in the last minute |  |
 | تم نسخ الأسئلة، ولم تُحفظ بعد | Said after admin copied the questions before the exam from another exam |  |
 | لم يُسجَّل الطالب في أي صف بعد | Admin reads it in «السجل الأكاديمي» of a student who has no class yet. Before, the page showed the student's own text «لم تُسجَّل في أي صف بعد» |  |
+| متأخر | Attendance: the student came late. A button for the teacher, beside «حاضر» and «غائب», and a word on the pages of the student |  |
+| حاضر: {present}، متأخر: {late}، غائب: {absent} | Totals of the attendance, now with the late ones. Teacher and admin also see «لم يُسجَّل» |  |

@@ -145,7 +145,7 @@ function AttendanceTotals({ studentId, enrollment: { id, subject }, totals }: {
 }) {
   const { counts, mistake } = totals ?? { counts: null, mistake: null }
   const lectures = messages.lectures
-  const none = { present: 0, absent: 0, notRecorded: 0 }
+  const none = { present: 0, late: 0, absent: 0, notRecorded: 0 }
   return (
     <div>
       {(counts || !mistake) && <p className="text-sm">{fillText(lectures.totals, counts ?? none)}</p>}

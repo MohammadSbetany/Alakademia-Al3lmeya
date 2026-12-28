@@ -4,8 +4,8 @@ import { answer, answerTo, forbidden, readInput } from '@/lib/http/save-route'
 import { saveAttendance, timeInput } from '@/lib/lectures'
 import { hasOwnOrigin } from '@/lib/security'
 
-const status = z.enum(['PRESENT', 'ABSENT']).nullable()
-const choice = z.strictObject({ id: z.uuid(), value: status, seen: z.array(status).min(1).max(3) })
+const status = z.enum(['PRESENT', 'LATE', 'ABSENT']).nullable()
+const choice = z.strictObject({ id: z.uuid(), value: status, seen: z.array(status).min(1).max(4) })
 const input = z.strictObject({
   lecture: z.strictObject({ day: z.iso.date(), start: timeInput, end: timeInput }),
   choices: z.array(choice).min(1).max(1000).refine((all) => new Set(all.map(({ id }) => id)).size === all.length),

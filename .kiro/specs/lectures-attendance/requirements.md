@@ -4,7 +4,7 @@
 
 ## Introduction
 
-This specification covers the lectures of الأكاديمية العلمية للعلوم الشرعية: admin schedules lecture dates and times for each offering, teachers record who was present or absent, and admin, teachers and students see the lectures and the attendance that belong to them.
+This specification covers the lectures of الأكاديمية العلمية للعلوم الشرعية: admin schedules lecture dates and times for each offering, teachers record who was present, late or absent, and admin, teachers and students see the lectures and the attendance that belong to them.
 
 It builds on `foundation-auth` (sessions, permission checks, audit log, confirmation dialogs, message keys) and `academic-structure` (offerings, classes, enrollments, assignments, warnings).
 
@@ -14,7 +14,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 - Recitations, activities and grades. Attendance never affects them.
 - Notifications and reminders. The site never sends messages, so students and teachers see a changed or cancelled lecture only on their pages.
-- Live video, statuses other than present and absent, and printed or exported attendance reports.
+- Live video, statuses other than present, late and absent (the owner added late on 2026-12-28), and printed or exported attendance reports.
 
 ## Glossary
 
@@ -26,8 +26,8 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 | Cancelled | ملغاة | The lecture does not take place. Teachers and students still see it with this word |
 | Lecture added by mistake | أُضيفت بالخطأ | The lecture should not be in the schedule. Only admin sees it |
 | Attendance list | قائمة الحضور | The students who belong to one lecture (Requirement 5) |
-| Status | الحضور | حاضر (present), غائب (absent) or لم يُسجَّل (not recorded yet) |
-| Recorded attendance | - | The status حاضر or غائب |
+| Status | الحضور | حاضر (present), متأخر (came late), غائب (absent) or لم يُسجَّل (not recorded yet) |
+| Recorded attendance | - | The status حاضر, متأخر or غائب |
 | Overlap | تعارض | Each of two lectures starts before the other one ends |
 | Offering, enrollment, assignment, ended early, main and subject-only membership | see `academic-structure` | Same meaning as in that spec |
 
@@ -202,7 +202,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 #### Acceptance Criteria
 
-7.1 THE page SHALL show all students of the list on one page without page numbers, sorted by name, each with full name, class and the buttons "حاضر" and "غائب"
+7.1 THE page SHALL show all students of the list on one page without page numbers, sorted by name, each with full name, class and the buttons "حاضر", "متأخر" and "غائب". One student has one status only. Where the name and the three buttons do not fit side by side, the buttons are below the name
 
 7.2 WHEN the user chooses "تحديد الباقين حاضرين", THE page SHALL choose حاضر for every shown student whose status is لم يُسجَّل, and leave the others as they are
 
@@ -212,7 +212,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 7.5 THE page SHALL offer a search by name and a filter by class, and keep all choices while they are used
 
-7.6 THE page SHALL always show the button "حفظ الحضور" and the totals "حاضر: [count]، غائب: [count]، لم يُسجَّل: [count]" on the screen while the user scrolls
+7.6 THE page SHALL always show the button "حفظ الحضور" and the totals "حاضر: [count]، متأخر: [count]، غائب: [count]، لم يُسجَّل: [count]" on the screen while the user scrolls
 
 7.7 WHEN the user chooses "حفظ الحضور", THE system SHALL save all changed statuses together in one request and show "تم حفظ الحضور"
 
@@ -313,9 +313,9 @@ The sheets SHALL hold names and class, and no other data of a student
 
 10.2 WHEN one of these lectures is cancelled, THE page SHALL still show it with the word "ملغاة", and on a lecture of today with both words
 
-10.3 THE system SHALL provide a page "سجل الحضور" with the ended lectures that have the student on their list, grouped by class and subject with the newest academic year first, each with date, times and حاضر, غائب, "لم يُسجَّل" or "ملغاة"
+10.3 THE system SHALL provide a page "سجل الحضور" with the ended lectures that have the student on their list, grouped by class and subject with the newest academic year first, each with date, times and حاضر, متأخر, غائب, "لم يُسجَّل" or "ملغاة"
 
-10.4 THE page SHALL show for each subject the totals "حاضر: [count]، غائب: [count]"
+10.4 THE page SHALL show for each subject the totals "حاضر: [count]، متأخر: [count]، غائب: [count]". A late lecture is in its own number, not in حاضر
 
 10.5 THE system SHALL link each subject on the student's class page (AS 19.7) to its attendance, for current and past classes with any label
 
@@ -370,8 +370,8 @@ The sheets SHALL hold names and class, and no other data of a student
 | Lecture cancelled | `lecture_cancelled` |
 | Lecture marked "أُضيفت بالخطأ" | `lecture_added_by_mistake` |
 | Lecture restored with "تراجع" | `lecture_restored` |
-| Status changed from لم يُسجَّل to حاضر or غائب | `attendance_recorded` |
-| Status changed between حاضر and غائب | `attendance_changed` |
+| Status changed from لم يُسجَّل to حاضر, متأخر or غائب | `attendance_recorded` |
+| Status changed between حاضر, متأخر and غائب | `attendance_changed` |
 | Status changed back to لم يُسجَّل | `attendance_cleared` |
 
 12.2 THE system SHALL record a separate entry for each lecture, and for attendance for each student

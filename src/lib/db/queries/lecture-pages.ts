@@ -162,10 +162,10 @@ export async function countMissing(tx: Tx, now: Now): Promise<number> {
 
 // ---- One student ----
 
-export type Counts = { present: number; absent: number; notRecorded: number }
+export type Counts = { present: number; late: number; absent: number; notRecorded: number }
 
 const COUNTS = Prisma.sql`count(*) FILTER (WHERE status = 'PRESENT')::int AS present,
-  count(*) FILTER (WHERE status = 'ABSENT')::int AS absent, count(*) FILTER (WHERE status IS NULL)::int AS "notRecorded"`
+  count(*) FILTER (WHERE status = 'LATE')::int AS late, count(*) FILTER (WHERE status = 'ABSENT')::int AS absent, count(*) FILTER (WHERE status IS NULL)::int AS "notRecorded"`
 
 /** Lectures that count in totals: they have started and take place (4.7) */
 const counted = (now: Now) => Prisma.sql`l.status = 'SCHEDULED' AND ${started(now)}`
@@ -242,6 +242,7 @@ export type StudentLecture = Slot & {
   endDate: Day
   /** 10.4: of the whole subject in this class, not only of this page */
   present: number
+  late: number
   absent: number
 }
 
@@ -281,6 +282,7 @@ export async function studentLectures(
       s.name AS subject, o.semester::text AS semester, c.id::text AS "classId", c.name AS "className",
       y.start_date::text AS "startDate", y.end_date::text AS "endDate",
       (count(*) FILTER (WHERE v.attendance = 'PRESENT') OVER one)::int AS present,
+      (count(*) FILTER (WHERE v.attendance = 'LATE') OVER one)::int AS late,
       (count(*) FILTER (WHERE v.attendance = 'ABSENT') OVER one)::int AS absent, (count(*) OVER ())::int AS total
     FROM visible v
     JOIN offerings o ON o.id = v.offering_id

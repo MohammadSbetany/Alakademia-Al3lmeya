@@ -918,7 +918,7 @@ export const messages = {
     notStarted: 'يبدأ تسجيل الحضور عند بداية المحاضرة',
     dayEnded: 'انتهى يوم المحاضرة. تسجيل الحضور وتعديله للإدارة فقط',
     // Labels
-    status: { PRESENT: 'حاضر', ABSENT: 'غائب', NONE: 'لم يُسجَّل' },
+    status: { PRESENT: 'حاضر', LATE: 'متأخر', ABSENT: 'غائب', NONE: 'لم يُسجَّل' },
     state: {
       CANCELLED: 'ملغاة', MISTAKE: 'أُضيفت بالخطأ', NOT_STARTED: 'لم تبدأ', NO_STUDENTS: 'لا يوجد طلاب',
       NOT_RECORDED: 'لم يُسجَّل الحضور', PARTLY: 'الحضور ناقص', RECORDED: 'سُجّل الحضور',
@@ -936,8 +936,8 @@ export const messages = {
     outside: 'خارج تواريخ الفصل',
     teacherUntilMidnight: 'يمكن للمعلم التسجيل حتى نهاية اليوم',
     recordToday: 'سجّل الحضور قبل نهاية اليوم',
-    totals: 'حاضر: {present}، غائب: {absent}، لم يُسجَّل: {notRecorded}',
-    studentTotals: 'حاضر: {present}، غائب: {absent}',
+    totals: 'حاضر: {present}، متأخر: {late}، غائب: {absent}، لم يُسجَّل: {notRecorded}',
+    studentTotals: 'حاضر: {present}، متأخر: {late}، غائب: {absent}',
     saved: 'تم حفظ الحضور',
     stillMissing: 'بقي طلاب بلا تسجيل. عددهم: {count}',
     conflict: 'غيّر شخص آخر حضور بعض الطلاب، ولم يُحفظ شيء. راجع حضورهم ثم احفظ مرة أخرى',

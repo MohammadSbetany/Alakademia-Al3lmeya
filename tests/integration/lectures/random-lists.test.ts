@@ -182,7 +182,7 @@ async function runSeed(seed: number) {
     if (l && random() < 0.5) {
       const lectureId = l.id
       const row = await db.attendance.findUnique({ where: { lectureId_studentId: { lectureId, studentId: s } } })
-      const value = pick<AttendanceStatus | null>(['PRESENT', 'PRESENT', 'ABSENT', null])!
+      const value = pick<AttendanceStatus | null>(['PRESENT', 'LATE', 'ABSENT', null])!
       const recording = await insist((confirmed) =>
         save(l, { id: admin, role: 'ADMIN' }, [mark(s, value, row?.status ?? null)], {
           when: new Date(moment()).toISOString(), confirmed,

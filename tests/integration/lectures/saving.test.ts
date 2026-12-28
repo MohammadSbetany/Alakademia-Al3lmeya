@@ -185,6 +185,15 @@ describe('what is saved', () => {
     expectBoth(second, [entry('attendance_changed', a, 'PRESENT', 'ABSENT'), entry('attendance_cleared', b, 'ABSENT', null)])
   })
 
+  it('saves a student who came late, and a change from absent to late, with the audit log', async () => {
+    const { l, ids: [a, b] } = await room(2)
+    expect(await save(l, t1, [mark(a, 'ABSENT'), mark(b, 'LATE')])).toEqual(saved({ [a]: 'ABSENT', [b]: 'LATE' }))
+    const { data, entries } = await entriesOf(() => save(l, t1, [mark(a, 'LATE', 'ABSENT')]))
+    expect(data).toEqual(saved({ [a]: 'LATE', [b]: 'LATE' }))
+    expect(entries).toMatchObject([{ action: 'attendance_changed', details: { studentId: a, old: 'ABSENT', new: 'LATE' } }])
+    expect(await stored(l)).toEqual({ [a]: 'LATE', [b]: 'LATE' })
+  })
+
   it('changes nothing when the same request comes again after a lost answer', async () => {
     const { l, ids: [a, b] } = await room(2)
     const first = await save(l, t1, [mark(a, 'PRESENT'), mark(b, 'ABSENT')])

@@ -26,9 +26,10 @@ type Props = {
 }
 
 const texts = messages.lectures
-const CHOICES = ['PRESENT', 'ABSENT'] as const
+const CHOICES = ['PRESENT', 'LATE', 'ABSENT'] as const
 const CHOSEN = {
   PRESENT: 'border-primary bg-primary text-on-primary',
+  LATE: 'border-late bg-late text-on-primary',
   ABSENT: 'border-danger bg-danger text-on-primary',
 }
 
@@ -68,28 +69,31 @@ export function AttendanceForm({ lecture, rows }: Props) {
       {items.map((row) => {
         const value = form.valueOf(row.id)
         return (
-          <li key={row.id} className="flex items-center gap-2 px-3 py-2">
-            <div className="min-w-0 flex-1">
+          <li key={row.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+            {/* The buttons go below the name where both do not fit, as on a phone. Then they fill the line */}
+            <div className="min-w-0 grow-999 basis-40">
               <p className="font-bold leading-snug">{row.name}</p>
               <p className="text-sm leading-snug text-muted">
                 {row.className} · {statusText(value)}
               </p>
             </div>
-            {CHOICES.map((status) => (
-              <button
-                key={status}
-                type="button"
-                aria-pressed={value === status}
-                aria-label={`${texts.status[status]}: ${row.name}`}
-                onClick={() => form.choose({ [row.id]: value === status ? null : status })}
-                className={`min-h-11 w-18 shrink-0 cursor-pointer select-none rounded-lg border px-1 font-bold ${
-                  value === status ? CHOSEN[status] : 'border-field-border bg-surface text-ink hover:bg-tint'
-                }`}
-              >
-                {value === status && <span aria-hidden="true">✓ </span>}
-                {texts.status[status]}
-              </button>
-            ))}
+            <div className="flex grow gap-2">
+              {CHOICES.map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  aria-pressed={value === status}
+                  aria-label={`${texts.status[status]}: ${row.name}`}
+                  onClick={() => form.choose({ [row.id]: value === status ? null : status })}
+                  className={`min-h-11 min-w-18 flex-1 cursor-pointer select-none rounded-lg border px-1 font-bold ${
+                    value === status ? CHOSEN[status] : 'border-field-border bg-surface text-ink hover:bg-tint'
+                  }`}
+                >
+                  {value === status && <span aria-hidden="true">✓ </span>}
+                  {texts.status[status]}
+                </button>
+              ))}
+            </div>
           </li>
         )
       })}
@@ -139,7 +143,9 @@ export function AttendanceForm({ lecture, rows }: Props) {
           label={texts.action.save}
           pending={form.pending}
           onSave={form.save}
-          totals={fillText(texts.totals, { present: count('PRESENT'), absent: count('ABSENT'), notRecorded: count(null) })}
+          totals={fillText(texts.totals, {
+            present: count('PRESENT'), late: count('LATE'), absent: count('ABSENT'), notRecorded: count(null),
+          })}
         >
           {notice?.kind === 'error' && <p className="font-bold text-danger">{getMessage(notice.error)}</p>}
           {notice?.kind === 'saved' && (

@@ -29,12 +29,12 @@ const row = (id: string, name: string, more: Partial<FormRow> = {}): FormRow =>
   ({ id, name, className: 'صف أ', status: null, ...more })
 const forty = Array.from({ length: 40 }, (_, i) => row(`s${i}`, `طالب ${String(i).padStart(2, '0')}`))
 
-const button = (status: 'PRESENT' | 'ABSENT', name: string) =>
+const button = (status: 'PRESENT' | 'LATE' | 'ABSENT', name: string) =>
   screen.getByRole('button', { name: `${texts.status[status]}: ${name}` })
 const rest = () => screen.getByRole('button', { name: texts.action.restPresent })
 const saveButton = () => screen.getByRole('button', { name: texts.action.save })
-const totals = (present: number, absent: number, notRecorded: number) =>
-  screen.getByText(fillText(texts.totals, { present, absent, notRecorded }))
+const totals = (present: number, late: number, absent: number, notRecorded: number) =>
+  screen.getByText(fillText(texts.totals, { present, late, absent, notRecorded }))
 const sent = (call = 0) => JSON.parse(fetchMock.mock.calls[call][1]!.body as string)
 const answer = (data: unknown) => fetchMock.mockImplementationOnce(async () => Response.json(data))
 const save = () => act(async () => { fireEvent.click(saveButton()) })
@@ -48,7 +48,7 @@ describe('the recording form', () => {
 
     for (const name of ['طالب 03', 'طالب 07', 'طالب 11']) fireEvent.click(button('ABSENT', name)) // 3 taps
     fireEvent.click(rest()) // 4
-    totals(37, 3, 0)
+    totals(37, 0, 3, 0)
     await save() // 5
 
     expect(sent().choices).toHaveLength(40)
@@ -58,13 +58,28 @@ describe('the recording form', () => {
     expect(refresh, 'the state above the form').toHaveBeenCalledOnce()
   })
 
+  it('records a student who came late, and "the rest are present" leaves this student as it is', async () => {
+    render(<AttendanceForm lecture={lecture} rows={[row('a', 'أحمد'), row('b', 'بلال'), row('c', 'جمال')]} />)
+    fireEvent.click(button('ABSENT', 'أحمد'))
+    fireEvent.click(button('LATE', 'أحمد')) // One status only
+    expect(['PRESENT', 'LATE', 'ABSENT'].map((s) => button(s as 'LATE', 'أحمد').getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false'])
+    fireEvent.click(button('ABSENT', 'بلال'))
+    fireEvent.click(rest())
+    totals(1, 1, 1, 0)
+    const values = { a: 'LATE', b: 'ABSENT', c: 'PRESENT' }
+    answer({ success: true, data: { saved: true, notInList: 0, values } })
+    await save()
+    expect(sent().choices).toEqual(Object.entries(values).map(([id, value]) => ({ id, value, seen: [null] })))
+    expect(screen.getAllByRole('listitem')[0].textContent).toContain(`صف أ · ${texts.status.LATE}`)
+  })
+
   it('clears a status with a second tap, and keeps choices through search and class filter', () => {
     render(<AttendanceForm lecture={lecture} rows={[row('a', 'أحمد'), row('b', 'بلال', { className: 'صف ب' })]} />)
     fireEvent.click(button('PRESENT', 'أحمد'))
     expect(button('PRESENT', 'أحمد').getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(button('PRESENT', 'أحمد'))
     expect(button('PRESENT', 'أحمد').getAttribute('aria-pressed')).toBe('false')
-    totals(0, 0, 2)
+    totals(0, 0, 0, 2)
 
     fireEvent.click(button('ABSENT', 'أحمد'))
     fireEvent.change(screen.getByLabelText(texts.new.search), { target: { value: 'بلا' } })
@@ -74,7 +89,7 @@ describe('the recording form', () => {
     fireEvent.change(screen.getByLabelText(texts.new.classLabel), { target: { value: 'صف أ' } })
     expect(screen.queryByText('بلال')).toBeNull()
     expect(button('ABSENT', 'أحمد').getAttribute('aria-pressed')).toBe('true')
-    totals(1, 1, 0) // of all students, also the hidden ones
+    totals(1, 0, 1, 0) // of all students, also the hidden ones
     expect(screen.getByRole('listitem').textContent).toContain(`صف أ · ${texts.status.ABSENT}`)
   })
 
@@ -121,7 +136,7 @@ describe('the second list of admin', () => {
   it('moves a saved student up, and down again when cleared', async () => {
     render(<AttendanceForm lecture={lecture} rows={rows} />)
     expect(within(second()).getByText('عمر')).toBeTruthy()
-    totals(0, 0, 1) // the other student does not count without a status
+    totals(0, 0, 0, 1) // the other student does not count without a status
 
     fireEvent.click(rest()) // never marks the others
     expect(button('PRESENT', 'عمر').getAttribute('aria-pressed')).toBe('false')
@@ -129,7 +144,7 @@ describe('the second list of admin', () => {
     answer({ success: true, data: { saved: true, notInList: 0, values: { a: 'PRESENT', o: 'PRESENT' } } })
     await save()
     expect(screen.queryByRole('heading', { name: texts.others })).toBeNull()
-    totals(2, 0, 0)
+    totals(2, 0, 0, 0)
     expect(refresh).toHaveBeenCalledOnce()
 
     fireEvent.click(button('PRESENT', 'عمر'))
@@ -163,7 +178,7 @@ describe('the second list of admin', () => {
     page.rerender(<AttendanceForm lecture={lecture} rows={[...rows, row('n', 'نادر')]} />)
     expect(button('PRESENT', 'أحمد').getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(button('ABSENT', 'نادر'))
-    totals(1, 1, 0)
+    totals(1, 0, 1, 0)
   })
 })
 

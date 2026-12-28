@@ -106,8 +106,8 @@ export async function getTeacherOfferingLectures(
 export function withZeros(studentIds: string[], found: (Counts & { studentId: string })[]): Record<string, Counts> {
   const known = new Map(found.map((row) => [row.studentId, row]))
   return Object.fromEntries(studentIds.map((id) => {
-    const { present = 0, absent = 0, notRecorded = 0 } = known.get(id) ?? {}
-    return [id, { present, absent, notRecorded }]
+    const { present = 0, late = 0, absent = 0, notRecorded = 0 } = known.get(id) ?? {}
+    return [id, { present, late, absent, notRecorded }]
   }))
 }
 
@@ -159,7 +159,7 @@ export async function getStudentToday(studentId: string, now: Now = clock()): Pr
 }
 
 /** One subject in one class. The totals belong to all its lectures, also those on other pages (10.4) */
-export type StudentSubject = ReturnType<typeof toSubject> & { present: number; absent: number; lectures: StudentSlot[] }
+export type StudentSubject = ReturnType<typeof toSubject> & { present: number; late: number; absent: number; lectures: StudentSlot[] }
 
 const recordQuery = z.object({ page: pageNumber, class: uuid, offering: uuid })
 
@@ -174,7 +174,7 @@ export async function getStudentAttendance(
   for (const row of found.items) {
     // The rows of one subject in one class follow each other
     if (row.classId !== last?.classId || row.offeringId !== last.offeringId) {
-      subjects.push({ ...toSubject(row), present: row.present, absent: row.absent, lectures: [] })
+      subjects.push({ ...toSubject(row), present: row.present, late: row.late, absent: row.absent, lectures: [] })
     }
     subjects.at(-1)!.lectures.push(toSlot(row))
     last = row

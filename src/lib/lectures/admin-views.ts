@@ -99,9 +99,9 @@ export type EnrollmentTotals = {
 /** 8.7: for the academic record, by enrollment ID. An enrollment without a started lecture is not in the result */
 export async function getRecordAttendance(studentId: string, now: Now = clock()) {
   const found: Record<string, EnrollmentTotals> = {}
-  for (const { enrollmentId, mistake, present, absent, notRecorded } of await countsByEnrollment(db, studentId, now)) {
+  for (const { enrollmentId, mistake, present, late, absent, notRecorded } of await countsByEnrollment(db, studentId, now)) {
     const totals = (found[enrollmentId] ??= { counts: null, mistake: null })
-    totals[mistake ? 'mistake' : 'counts'] = { present, absent, notRecorded }
+    totals[mistake ? 'mistake' : 'counts'] = { present, late, absent, notRecorded }
   }
   return found
 }

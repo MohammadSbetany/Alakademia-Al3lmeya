@@ -292,7 +292,7 @@ it(`${STEPS} random changes of all specs by ${PEOPLE} people at the same moment`
       const text = (value: Date) => value.toISOString().slice(11, 16)
       const known = new Map((await db.attendance.findMany({ where: { lectureId: id } })).map((a) => [a.studentId, a.status]))
       const shown = { id, day: l.day.toISOString().slice(0, 10), start: text(l.startTime), end: text(l.endTime) }
-      const choices = studentIds.map((student) => mark(student, pick(['PRESENT', 'ABSENT']), known.get(student) ?? null))
+      const choices = studentIds.map((student) => mark(student, pick(['PRESENT', 'LATE', 'ABSENT']), known.get(student) ?? null))
       return (confirmed) => saveAttendance(ctx, new Date(time), { lecture: shown, choices, confirmed })
     },
     'a lecture': async () => {

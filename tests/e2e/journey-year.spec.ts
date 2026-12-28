@@ -205,7 +205,7 @@ test('the makeup exam: a request, the answer of admin, and the exam', async ({ b
     await go(page, t.listTitle, /تدريب على الطهارة/)
     await expect(page.getByRole('heading', { name: fillText(t.points, { points: 2, total: 2 }) })).toBeVisible()
     await go(page, l.page.attendance)
-    await expect(main(page)).toContainText(fillText(l.studentTotals, { present: 1, absent: 0 }))
+    await expect(main(page)).toContainText(fillText(l.studentTotals, { present: 1, late: 0, absent: 0 }))
     await look(page, 'student-attendance')
   })
   await visit(browser, jaber, async (page) => {

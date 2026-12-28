@@ -136,7 +136,7 @@ describe('an offering and one of its students for the teacher', () => {
   it('have the lectures and three numbers for each student', async () => {
     const view = await unchanged(() => getTeacherOfferingLectures(teacher, offeringId, [ali, omar], {}, now))
     expect(view!.counts).toEqual({
-      [ali]: { present: 1, absent: 0, notRecorded: 2 }, [omar]: { present: 0, absent: 1, notRecorded: 2 },
+      [ali]: { present: 1, late: 0, absent: 0, notRecorded: 2 }, [omar]: { present: 0, late: 0, absent: 1, notRecorded: 2 },
     })
     expect(view!.lectures).toEqual({
       items: [
@@ -147,13 +147,13 @@ describe('an offering and one of its students for the teacher', () => {
     })
     // A student without any started lecture, and one of another offering
     expect((await getTeacherOfferingLectures(teacher, offeringId, [foreign], {}, now))!.counts)
-      .toEqual({ [foreign]: { present: 0, absent: 0, notRecorded: 0 } })
+      .toEqual({ [foreign]: { present: 0, late: 0, absent: 0, notRecorded: 0 } })
   })
 
   it('have the status of the student in each started lecture, and no other data', async () => {
     expect(await unchanged(() => getTeacherStudent(teacher, offeringId, omar, {}, now))).toEqual({
       name: expect.stringMatching(/^Omar \d+$/), className: c.name, subject: 'فقه', semester: 'FIRST',
-      counts: { present: 0, absent: 1, notRecorded: 2 },
+      counts: { present: 0, late: 0, absent: 1, notRecorded: 2 },
       lectures: {
         items: [
           { ...slot(l.running), status: null }, { ...slot(l.recorded), status: 'ABSENT' }, { ...slot(l.old), status: null },
@@ -193,7 +193,7 @@ describe('what a student sees', () => {
     const view = await unchanged(() => getStudentAttendance(ali, {}, now))
     expect(view).toEqual({
       items: [{
-        ...subject(), present: 1, absent: 0,
+        ...subject(), present: 1, late: 0, absent: 0,
         lectures: [
           { ...slot(l.cancelled), cancelled: true, status: null },
           { ...slot(l.recorded), cancelled: false, status: 'PRESENT' },

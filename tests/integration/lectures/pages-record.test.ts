@@ -66,10 +66,10 @@ describe('the attendance in the academic record', () => {
   it('has the numbers of every enrollment, also an ended one and a mistake', async () => {
     await logInAs('ADMIN')
     const page = await unchanged(openRecord)
-    expect(page).toContain(fillText(texts.totals, { present: 0, absent: 0, notRecorded: 20 }))
-    expect(page).toContain(fillText(texts.totals, { present: 1, absent: 0, notRecorded: 0 }))
+    expect(page).toContain(fillText(texts.totals, { present: 0, late: 0, absent: 0, notRecorded: 20 }))
+    expect(page).toContain(fillText(texts.totals, { present: 1, late: 0, absent: 0, notRecorded: 0 }))
     expect(page).toContain(
-      `${texts.new.withMistake} · ${fillText(texts.totals, { present: 0, absent: 1, notRecorded: 0 })}`
+      `${texts.new.withMistake} · ${fillText(texts.totals, { present: 0, late: 0, absent: 1, notRecorded: 0 })}`
     )
     for (const id of [ids.kept, ids.left, ids.wrong]) expect(page).toContain(`/attendance?enrollment=${id}`)
     expect(findSecrets(page)).toEqual([])

@@ -23,11 +23,11 @@ async function open(page: Page, testInfo: TestInfo, number: number, options?: Pa
 
 const bar = (page: Page) => page.locator('[data-save-bar]')
 const saveButton = (page: Page) => bar(page).getByRole('button')
-const choice = (page: Page, status: 'PRESENT' | 'ABSENT', name: string) =>
+const choice = (page: Page, status: 'PRESENT' | 'LATE' | 'ABSENT', name: string) =>
   page.getByRole('button', { name: `${t.status[status]}: ${name}`, exact: true })
 const restPresent = (page: Page) => page.getByRole('button', { name: t.action.restPresent })
-const totals = (page: Page, present: number, absent: number, notRecorded: number) =>
-  expect(bar(page)).toContainText(`حاضر: ${present}، غائب: ${absent}، لم يُسجَّل: ${notRecorded}`)
+const totals = (page: Page, present: number, absent: number, notRecorded: number, late = 0) =>
+  expect(bar(page)).toContainText(`حاضر: ${present}، متأخر: ${late}، غائب: ${absent}، لم يُسجَّل: ${notRecorded}`)
 const saved = (page: Page) => expect(bar(page).getByText(t.saved, { exact: true })).toBeVisible()
 const notSaved = async (page: Page) => {
   await expect(bar(page).getByText(bulk.noAnswer)).toBeVisible()
@@ -79,6 +79,28 @@ test('a teacher records 40 students, 3 of them absent, with 5 taps', async ({ pa
   await page.reload()
   await totals(page, 37, 3, 0)
   await expect(choice(page, 'ABSENT', names[17])).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('a student who came late has an own status, and the three buttons fit on the screen', async ({ page }, testInfo) => {
+  const { id, names } = await open(page, testInfo, 14)
+  await choice(page, 'ABSENT', names[0]).click()
+  await choice(page, 'LATE', names[0]).click()
+  await expect(choice(page, 'ABSENT', names[0])).toHaveAttribute('aria-pressed', 'false')
+  await restPresent(page).click()
+  await totals(page, 2, 0, 0, 1)
+  for (const status of ['PRESENT', 'LATE', 'ABSENT'] as const) {
+    const box = (await choice(page, status, names[0]).boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+  }
+  await expectNoSidewaysScroll(page)
+  await saveButton(page).click()
+  await saved(page)
+  await page.screenshot({ path: testInfo.outputPath('late.png') })
+  expect((await stored(id)).statuses).toEqual({ [names[0]]: 'LATE', [names[1]]: 'PRESENT', [names[2]]: 'PRESENT' })
+  await page.reload()
+  await totals(page, 2, 0, 0, 1)
 })
 
 test('the bar stays on the screen at every scroll position and hides no student', async ({ page }, testInfo) => {

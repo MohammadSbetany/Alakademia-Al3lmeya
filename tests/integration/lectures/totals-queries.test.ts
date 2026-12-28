@@ -25,7 +25,7 @@ async function join(c: TestClass, startedOn = START, id?: string): Promise<Joine
   const { id: membershipId, enrollments } = await member(studentId, c, c.all, startedOn, { kind: id ? 'SUBJECT_ONLY' : 'MAIN' })
   return { id: studentId, membershipId, enrollmentId: enrollments[c.all[0]] }
 }
-const mark = (l: TestLecture, s: Joined, status: 'PRESENT' | 'ABSENT' | null, by = teacher) => record(l, s.id, s, status, by)
+const mark = (l: TestLecture, s: Joined, status: 'PRESENT' | 'LATE' | 'ABSENT' | null, by = teacher) => record(l, s.id, s, status, by)
 type Filter = { page?: number; classId?: string; offeringId?: string }
 const next = (studentId: string, filter: Filter = {}, at = now) =>
   studentLectures(db, studentId, { part: 'NEXT', page: 1, ...filter }, at)
@@ -39,18 +39,19 @@ describe('the numbers beside each student', () => {
     await teach(c.all[0], teacher)
     const [a, b, quiet] = [await join(c), await join(c), await join(c, '2030-12-01')]
     const [first, second] = await onDays(c.all[0], '2030-10-01', '2030-10-02')
-    await lecture(c.all[0], '2030-10-10 11:30-12:30') // Has just started
+    const third = await lecture(c.all[0], '2030-10-10 11:30-12:30') // Has just started
     await lecture(c.all[0], '2030-10-10 11:31-12:30')
     const cancelled = await lecture(c.all[0], '2030-10-03 10:00-11:00', { status: 'CANCELLED' })
     const mistake = await lecture(c.all[0], '2030-10-04 10:00-11:00', { status: 'MISTAKE' })
     for (const l of [first, second, cancelled, mistake]) await mark(l, a, 'PRESENT')
     await mark(first, b, 'ABSENT')
-    await mark(second, b, null)
+    await mark(second, b, 'LATE')
+    await mark(third, b, null)
 
     const counts = (teacherId: string | null, studentIds = [a.id, b.id, quiet.id]) =>
       countsByStudent(db, { offeringId: c.all[0], studentIds, teacherId }, now)
     const rows = [
-      { studentId: a.id, present: 2, absent: 0, notRecorded: 1 }, { studentId: b.id, present: 0, absent: 1, notRecorded: 2 },
+      { studentId: a.id, present: 2, late: 0, absent: 0, notRecorded: 1 }, { studentId: b.id, present: 0, late: 1, absent: 1, notRecorded: 1 },
     ]
     for (const who of [teacher, null]) {
       const found = await counts(who)
@@ -127,10 +128,12 @@ describe('the lectures of a student', () => {
     expect((await next(s.id)).items[0]).toEqual({
       day: '2030-10-10', start: '11:00', end: '12:00', cancelled: false, attendance: 'PRESENT', offeringId: c.all[0],
       subject: 'فقه', semester: 'FIRST', classId: c.id, className: c.name, startDate: START, endDate: '2031-06-30',
-      present: 1, absent: 0,
+      present: 1, late: 0, absent: 0,
     })
     await mark(running, s, 'ABSENT')
     expect((await next(s.id)).items[0].attendance).toBe('ABSENT')
+    await mark(running, s, 'LATE')
+    expect((await next(s.id)).items[0]).toMatchObject({ attendance: 'LATE', present: 0, late: 1, absent: 0 })
   })
 
   it('show no status of a cancelled lecture, and no mistake', async () => {
@@ -138,7 +141,7 @@ describe('the lectures of a student', () => {
     const s = await join(c)
     await mark(await lecture(c.all[0], '2030-10-01 10:00-11:00', { status: 'CANCELLED' }), s, 'ABSENT')
     await mark(await lecture(c.all[0], '2030-10-02 10:00-11:00', { status: 'MISTAKE' }), s, 'ABSENT')
-    expect((await ended(s.id)).items).toMatchObject([{ day: '2030-10-01', cancelled: true, attendance: null, present: 0, absent: 0 }])
+    expect((await ended(s.id)).items).toMatchObject([{ day: '2030-10-01', cancelled: true, attendance: null, present: 0, late: 0, absent: 0 }])
   })
 
   it('end with the enrollment: only what was added until the last day, and what was recorded', async () => {
@@ -228,15 +231,15 @@ describe('what only admin sees', () => {
     await mark(l2, s, 'ABSENT')
     const counts = async () => (await countsByEnrollment(db, s.id, now)).sort((a, b) => b.present - a.present)
     expect(await counts()).toEqual([
-      { enrollmentId: s.enrollmentId, mistake: false, present: 1, absent: 1, notRecorded: 1 },
-      { enrollmentId: ok.enrollmentId, mistake: false, present: 0, absent: 0, notRecorded: 1 },
+      { enrollmentId: s.enrollmentId, mistake: false, present: 1, late: 0, absent: 1, notRecorded: 1 },
+      { enrollmentId: ok.enrollmentId, mistake: false, present: 0, late: 0, absent: 0, notRecorded: 1 },
     ])
     await endEnrollment(s.enrollmentId, 'MISTAKE', '2030-10-05')
     await markAsMistake(s.membershipId)
     expect(days(await ended(s.id))).toEqual(['2030-10-04'])
     expect(await counts()).toEqual([
-      { enrollmentId: s.enrollmentId, mistake: true, present: 1, absent: 1, notRecorded: 0 },
-      { enrollmentId: ok.enrollmentId, mistake: false, present: 0, absent: 0, notRecorded: 1 },
+      { enrollmentId: s.enrollmentId, mistake: true, present: 1, late: 0, absent: 1, notRecorded: 0 },
+      { enrollmentId: ok.enrollmentId, mistake: false, present: 0, late: 0, absent: 0, notRecorded: 1 },
     ])
     const page = await enrollmentLectures(db, { studentId: s.id, enrollmentId: s.enrollmentId, page: 1 }, now)
     expect(page.items).toEqual([
@@ -258,7 +261,7 @@ describe('what only admin sees', () => {
       ['2030-10-04', 'SCHEDULED', null], ['2030-10-02', 'MISTAKE', 'PRESENT'], ['2030-10-01', 'CANCELLED', 'PRESENT'],
     ])
     expect(await countsByEnrollment(db, s.id, now))
-      .toEqual([{ enrollmentId: s.enrollmentId, mistake: false, present: 0, absent: 0, notRecorded: 1 }])
+      .toEqual([{ enrollmentId: s.enrollmentId, mistake: false, present: 0, late: 0, absent: 0, notRecorded: 1 }])
   })
 
   it('has pages of 20 for one enrollment, and nothing for an enrollment of another student', async () => {

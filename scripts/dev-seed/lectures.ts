@@ -20,13 +20,14 @@ async function schedule({ now, today, begin, people }: World, offeringId: string
   return lectures.map((lecture, i) => ({ ...lecture, id: ids[i] }))
 }
 
-/** The teacher records it on its day. Every student is absent once in a while, and `without` stays not recorded */
+/** The teacher records it on its day. Every student is absent or late once in a while, and `without` stays not recorded */
 async function record({ now, people }: World, lecture: Lecture, turn: number, without?: string): Promise<void> {
   const moment = pastMoment(now, lecture.day, '10:00')
   const order = Object.values(people).map(({ id }) => id)
   const list = (await loadRecordable(db, lecture.id, false)).filter(({ studentId }) => studentId !== without)
   const choices = list.map(({ studentId }) => {
-    const value: Status = (order.indexOf(studentId) + turn) % 4 === 0 ? 'ABSENT' : 'PRESENT'
+    const place = (order.indexOf(studentId) + turn) % 4
+    const value: Status = place === 0 ? 'ABSENT' : place === 1 ? 'LATE' : 'PRESENT'
     return { id: studentId, value, seen: [null] }
   })
   await done((confirmed) => saveAttendance(as(people.teacher, moment), moment, { lecture, choices, confirmed }))
