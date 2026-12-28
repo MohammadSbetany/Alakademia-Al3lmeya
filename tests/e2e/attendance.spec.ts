@@ -119,7 +119,7 @@ test('the bar stays on the screen at every scroll position and hides no student'
 })
 
 test('the bar is above the links before scrolling, also below a very long title', async ({ page }, testInfo) => {
-  const course = await insertCourse(testInfo, 10, 12, { students: 14 })
+  const course = await insertCourse(testInfo, 10, 13, { students: 14 })
   await db.subject.update({ where: { id: course.subject }, data: { name: `${'مادة طويلة الاسم '.repeat(6)}${course.subject.slice(0, 8)}` } })
   await logIn(page, ADMIN)
   await page.goto(`/admin/lectures/${await course.lecture()}`)
