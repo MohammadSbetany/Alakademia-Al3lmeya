@@ -148,6 +148,9 @@ export async function bankPage(
   return { rows: rows.map(toRow), total, page: shown, pages }
 }
 
+/** Hidden questions count too (2.8) */
+export const countQuestions = (tx: Tx, subjectId: string): Promise<number> => tx.question.count({ where: { subjectId } })
+
 /** The cards of these questions in this order, for the random selection that is shown before it is added (8.2) */
 export async function bankRows(
   tx: Tx,

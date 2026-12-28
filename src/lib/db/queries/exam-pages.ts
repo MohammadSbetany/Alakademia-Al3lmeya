@@ -289,6 +289,10 @@ export async function findExamPage(tx: Tx, v: Viewer, id: string, now: Date): Pr
   }
 }
 
+/** For the preview. The caller has found the exam with findExam() */
+export const findShuffling = (tx: Tx, id: string) =>
+  tx.exam.findUniqueOrThrow({ where: { id }, select: { shuffleQuestions: true, shuffleOptions: true } })
+
 export type CopySource = {
   id: string
   type: ExamType
