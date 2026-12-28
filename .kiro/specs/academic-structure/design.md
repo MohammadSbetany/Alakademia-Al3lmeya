@@ -1429,6 +1429,7 @@ Reused: `Button`, `Input`, `ErrorMessage`, `ConfirmDialog`, `Navigation`.
 | `WarningDialog` | `ConfirmDialog` with the title "تنبيه", the groups, and "إزالة من القائمة" beside each student of a multiple action |
 | `EndDialog` | مغادرة or إزالة with reason and date |
 | `StudentPicker` | Search and select students |
+| `ActionMenu` | The button "إجراءات" with its list (18.12), in `components/ui/`: the menu button of the WAI-ARIA patterns. The first action gets the focus; arrows, Home, End and a first letter move; Escape and a chosen action go back to the button, so a dialog returns there too; Tab goes on from the button. It opens upwards when the window or the bar of a phone has no room below. `MembershipActions` uses it with `menu` |
 | `Pagination`, `Select`, `StatusBadge` | New shared parts in `components/ui/`. The badge always has text (17.5) |
 | `EmptyNote` | (Added 2026-12-28.) The one form of an empty list, in `components/ui/`, for every list of the site (18.10): the text, a hint that says why it is empty or what fills it, and a link only for the person who can do that step. After a search or a filter only the text |
 | `FirstStep` | (Added 2026-12-28.) On the admin dashboard while the academy is new (18.10): `findSetupStep()` in `queries/academic-lists.ts` gives the first of year, subjects, class, teachers and students that does not exist yet, and the card links to it. Null when all exist: then nothing is shown |
@@ -1489,6 +1490,7 @@ export function useChange<I extends object, T>(
 - Lists are cards, not tables: name and label on the first line, details below, one button "إجراءات" that opens the actions.
 - `Navigation` is now a bar at the top with one link, الرئيسية, and `NavLink` marks a link only when the path is exactly the same. This spec adds the links of each role, puts them at the bottom on phones, and also marks them on the pages below.
 - Bottom navigation: admin الرئيسية, الحسابات, الصفوف, طلاب بانتظار صف جديد; teacher الرئيسية, مقرراتي; student الرئيسية, صفوفي, موادي الحالية. The dashboard links all pages.
+- From 64rem the header has more links (`foundation-auth` 20.11). They stand in the same list with `hidden lg:block`, after the links of the phone, so the order of Tab is the order on the screen, and a phone has neither the link nor its loading in advance. Admin has eight links, which do not fit beside the logo: they keep the second line that every role has between 40rem and 64rem.
 - Forms with many choices are one column with the submit button at the end. In a long dialog only the list scrolls, so "متابعة" and "رجوع" stay visible.
 - `not-found.tsx` shows "الصفحة غير موجودة" (18.11).
 

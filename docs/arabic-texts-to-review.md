@@ -128,11 +128,13 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | مواد جديدة | Heading of new subjects in the plan |  |
 | لا شيء | Empty part of the plan |  |
 | ابحث بالاسم أو رقم الهاتف | Search field of the accounts page |  |
+| الإجراءات | Head of the last column in the table of the accounts, on a computer |  |
 
 ### Moving a student
 
 | Text | Where it appears | Correction |
 |---|---|---|
+| إجراءات | Button beside each student of a class, opens the list of actions (transfer, leaving, …) |  |
 | نقل إلى صف آخر | Button and title: move to another class |  |
 | تاريخ النقل | Label: date of the move |  |
 | عرض ما سيتغير | Button that shows what will change |  |
@@ -464,6 +466,14 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | العودة إلى طلاب المقرر | Link back to the students of the offering |  |
 | لا يوجد طلاب في هذا المقرر | No students in the offering (admin sees it too) |  |
 | العودة إلى محاضراتي | Link back to "my lectures" |  |
+| كشوف للطباعة | Button on the page of an offering, and title of the page with the sheets to print |  |
+| كشف الحضور | Choice and title of a sheet: names, and an empty box for each lecture of a month |  |
+| كشف التواقيع | Choice and title of a sheet: names, and an empty box for the signature |  |
+| الشهر | Label: month of the sheet |  |
+| طباعة | Button: print the sheets |  |
+| م | Head of the column with the number of the student, on a printed sheet |  |
+| التوقيع | Head of the column for the signature |  |
+| العلامة – تعني أن الطالب ليس في قائمة هذه المحاضرة. | Note below the sheet, for example for a student who joined later |  |
 
 ## Student
 
@@ -632,6 +642,7 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 |---|---|---|
 | عدد الصفحات: {count} | Number of pages on "my books" |  |
 | انتقال | Button that goes to the typed page |  |
+| صفحة كاملة | Button of the reader, only on a computer: fits one page to the height of the window |  |
 | التنقل بين الصفحات | Screen-reader name of the page buttons |  |
 | العودة إلى كتبي | Link back from the reader to "my books" |  |
 
@@ -761,6 +772,7 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | العودة إلى الامتحانات | Link back to the list of exams (admin and teacher) |  |
 | عدد الامتحانات: {count} | Number of exams that need follow-up |  |
 | ينقصه: {list} | What a draft exam still needs |  |
+| ينقصه | Head of the last column in the table of exams, on a computer: what the exam still needs |  |
 | البداية والنهاية | A missing part: start and end |  |
 | المدة | A missing part: duration |  |
 | الأسئلة | A missing part: questions |  |

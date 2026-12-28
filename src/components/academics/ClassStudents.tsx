@@ -77,12 +77,12 @@ export function ClassStudents({ classId, students, page, pages, search, today }:
             </div>
             <ul className="flex flex-col gap-3">
               {student.memberships.map((membership) => (
-                <li key={membership.id} className="flex flex-col gap-2">
+                <li key={membership.id} className="flex flex-wrap items-center justify-between gap-x-3">
                   <p className="text-sm text-muted">
                     <MembershipPeriod {...membership} />
                     {student.memberships.length > 1 && ` · ${texts.status[membership.status]}`}
                   </p>
-                  <MembershipActions membership={membership} today={today} />
+                  <MembershipActions membership={membership} today={today} menu />
                 </li>
               ))}
             </ul>

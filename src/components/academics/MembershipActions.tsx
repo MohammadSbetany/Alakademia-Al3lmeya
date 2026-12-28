@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { endMembershipAction, markAddedByMistakeAction, undoMembershipAction } from '@/app/actions/class-students'
+import { ActionMenu, type MenuAction } from '@/components/ui/ActionMenu'
 import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
@@ -16,8 +17,15 @@ const texts = messages.academics
 
 type Asked = 'LEFT' | 'REMOVED' | 'MISTAKE' | 'UNDO'
 
-/** The buttons of one membership. Nothing changes before the dialog is confirmed (11.12) */
-export function MembershipActions({ membership, today }: { membership: MembershipControls; today: string }) {
+type Props = {
+  membership: MembershipControls
+  today: string
+  /** One button that opens a list, for a page with many students (18.12). The parent is a flex row that wraps */
+  menu?: boolean
+}
+
+/** The actions of one membership. Nothing changes before the dialog is confirmed (11.12) */
+export function MembershipActions({ membership, today, menu = false }: Props) {
   const { id, studentId, studentName, className, status, movedTo } = membership
   const [asked, setAsked] = useState<Asked | null>(null)
   const [gone, setGone] = useState<string[]>([])
@@ -59,38 +67,68 @@ export function MembershipActions({ membership, today }: { membership: Membershi
     setAsked(next)
   }
 
+  const can = {
+    leave: open,
+    transfer: open && membership.kind === 'MAIN',
+    result: membership.canHaveResult,
+    undo: canUndo && Boolean(membership.undoes),
+    mistake: status !== 'MISTAKE',
+  }
+  const transferPage = `/admin/students/${studentId}/transfer`
+  const resultPage = `/admin/classes/${membership.classId}/results`
+
   const button = (next: Asked, action: string) => (
     <Button variant="secondary" aria-label={label(action)} onClick={() => ask(next)}>
       {action}
     </Button>
   )
+  const inMenu: MenuAction[] = [
+    ...(can.transfer ? [{ label: texts.new.transfer, href: transferPage }] : []),
+    ...(can.result ? [{ label: resultAction, href: resultPage }] : []),
+    ...(can.undo ? [{ label: texts.action.undo, onSelect: () => ask('UNDO') }] : []),
+    ...(can.leave
+      ? [
+          { label: texts.action.left, danger: true, onSelect: () => ask('LEFT') },
+          { label: texts.action.removed, danger: true, onSelect: () => ask('REMOVED') },
+        ]
+      : []),
+    ...(can.mistake ? [{ label: texts.action.mistake, danger: true, onSelect: () => ask('MISTAKE') }] : []),
+  ]
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
-        {open && button('LEFT', texts.action.left)}
-        {open && button('REMOVED', texts.action.removed)}
-        {open && membership.kind === 'MAIN' && (
-          <ButtonLink href={`/admin/students/${studentId}/transfer`} variant="secondary" label={label(texts.new.transfer)}>
-            {texts.new.transfer}
-          </ButtonLink>
-        )}
-        {membership.canHaveResult && (
-          <ButtonLink href={`/admin/classes/${membership.classId}/results`} variant="secondary" label={label(resultAction)}>
-            {resultAction}
-          </ButtonLink>
-        )}
-        {canUndo && membership.undoes && button('UNDO', texts.action.undo)}
-        {status !== 'MISTAKE' && button('MISTAKE', texts.action.mistake)}
-      </div>
+    <div className={menu ? 'contents' : 'flex flex-col gap-2'}>
+      {menu ? (
+        inMenu.length > 0 && (
+          <ActionMenu label={label(texts.action.menu)} actions={inMenu}>
+            {texts.action.menu}
+          </ActionMenu>
+        )
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {can.leave && button('LEFT', texts.action.left)}
+          {can.leave && button('REMOVED', texts.action.removed)}
+          {can.transfer && (
+            <ButtonLink href={transferPage} variant="secondary" label={label(texts.new.transfer)}>
+              {texts.new.transfer}
+            </ButtonLink>
+          )}
+          {can.result && (
+            <ButtonLink href={resultPage} variant="secondary" label={label(resultAction)}>
+              {resultAction}
+            </ButtonLink>
+          )}
+          {can.undo && button('UNDO', texts.action.undo)}
+          {can.mistake && button('MISTAKE', texts.action.mistake)}
+        </div>
+      )}
 
-      <div role="status" className="flex flex-col gap-2 font-bold text-danger empty:-mb-2">
+      <div role="status" className={`flex flex-col gap-2 font-bold text-danger ${menu ? 'basis-full' : 'empty:-mb-2'}`}>
         {gone.map((subject) => (
           <p key={subject}>{fillText(texts.note.subjectGone, { subject })}</p>
         ))}
       </div>
       {offer && (
-        <div className="flex flex-col items-start gap-2 rounded-lg border border-line p-3">
+        <div className="flex basis-full flex-col items-start gap-2 rounded-lg border border-line p-3">
           <p>{fillText(texts.pages.wasMovedTo, { class: offer.className })}</p>
           <Button variant="secondary" onClick={() => ask('MISTAKE', offer.membershipId)}>
             {texts.action.mistake}

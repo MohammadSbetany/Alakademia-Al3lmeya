@@ -486,6 +486,8 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 19.8 THE system SHALL provide pagination controls (previous, next, page numbers)
 
+19.9 WHERE the window is at least 64rem wide, THE page SHALL show the accounts of 19.1 as a table with a head for each column (الاسم الكامل, الدور, رقم الهاتف, رقم الهوية, الحالة, الإجراءات) and the name as the head of each row; on a smaller window it SHALL show them as cards. Order, search, filters, pages and actions SHALL be the same in both
+
 ### Requirement 20: Role Dashboards
 
 **User Story:** As a user, I need a dashboard appropriate to my role so that I can access relevant features.
@@ -511,6 +513,8 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 20.9 THE teacher dashboard SHALL show at the top the lectures of today as on "محاضراتي" (LA 9.1), or the next one that takes place on a day without one; then, only when there are any, under "ما ينتظرك الآن", the drafts of QE 13.2 that have a start, and each offering in which the final exam or the semester is over and students have neither an activities grade nor a final grade, with their number, without those who came by a transfer; then the links. Only offerings with an open assignment SHALL count
 
 20.10 THE student dashboard SHALL show at the top the running exam (ET 1.6), the exams that the student can start now, the next exam, and the lectures of today that have not ended or the next one that takes place, as on the own lists (ET 1.1, LA 10.1); then the links. It SHALL NOT show a result or a grade
+
+20.11 WHERE the window is at least 64rem wide, THE header SHALL also link, after the links that a phone has in its bar: for admin المحاضرات, الامتحانات, المواد and الكتب; for a teacher بنك الأسئلة and كتبي; for a student علاماتي and كتبي. THE header SHALL mark the open page and the page above it, and the bar of a phone SHALL stay as it is, with at most five links
 
 ### Requirement 21: Phone Number Formats
 

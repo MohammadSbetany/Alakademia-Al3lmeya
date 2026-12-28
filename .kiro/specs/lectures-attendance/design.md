@@ -792,6 +792,7 @@ Tried in Chromium at 360×640 with 40 students: 5 taps for 3 absent students (7.
 | `/admin/offerings/[id]/lectures/add` | One lecture |
 | `/admin/offerings/[id]/lectures/weekly` | §5.2 |
 | `/admin/offerings/[id]?lectures=` | Existing page: gets the lectures in pages of 20, and three numbers beside each student (8.5) |
+| `/admin/offerings/[id]/sheet?kind=&month=` | Sheets to print (8.10) |
 | `/admin/students/[id]` | Existing page: gets the numbers for every enrollment, with a link to its lectures (8.7) |
 | `/admin/students/[id]/attendance?enrollment=&page=` | The lectures of one enrollment with date and status |
 | `/admin/dashboard` | Links and the number of 8.3 |
@@ -800,6 +801,7 @@ Tried in Chromium at 360×640 with 40 students: 5 taps for 3 absent students (7.
 - Filters are a normal GET form. Wrong values in the URL are ignored after Zod. "Every period" is possible: both dates empty.
 - The selection of 4.9 covers the lectures of the page that is shown. Changing the page or a filter empties it.
 - A cancelled or wrong lecture shows its attendance without buttons (4.7) and "تراجع" (4.8). Each action asks first with `ConfirmDialog`; the warnings come in the same dialog.
+- The sheets (8.10): `OfferingSheets` for both roles, `getOfferingSheets()` in `sheet.ts`. `month` is YYYY-MM; without a month that has a lecture it is the present one, the next one or the last one. The students of a month come from `withAttendanceList()`, so the paper and the recording page have the same names. Two lectures on one day are two columns with their times. More than 12 lectures go on in a second sheet, because the columns are too narrow for a pen otherwise. The print rules are those of `globals.css`; the table repeats its head on each page of paper.
 - The history is grouped by student, newest first: status, name of the person, date and time. Only admin gets it (9.7).
 - A wrong ID or a text that is no UUID: "الصفحة غير موجودة" (8.9).
 
@@ -811,6 +813,7 @@ Tried in Chromium at 360×640 with 40 students: 5 taps for 3 absent students (7.
 | `/teacher/lectures/[id]` | Recording form, or the list to read |
 | `/teacher/offerings/[id]?lectures=` | Existing page: gets the lectures, and three numbers beside each student (9.5) |
 | `/teacher/offerings/[id]/students/[studentId]/attendance?page=` | One student in this offering |
+| `/teacher/offerings/[id]/sheet?kind=&month=` | The sheets of §8.1 for an own offering (9.9) |
 
 - Every query has the condition `taughtBy(teacherId)`: open assignment and no mistake. It is part of the query, never a check afterwards, so a foreign and a wrong ID look the same (11.4, 11.5).
 - "اليوم" has all lectures of today, also those that have ended. The button is on those that have started and are not cancelled (9.3).
@@ -853,6 +856,7 @@ A = allowed, F = forbidden (page `/403`, or the text of AS 20.2 for an action), 
 | `/teacher/lectures` | F | A | A, with the text of AS 19.2 | F | L |
 | `/teacher/lectures/[id]` | F | A | F | F | L |
 | `/teacher/offerings/[id]/students/[studentId]/attendance` | F | A if the student is shown in the offering (AS 19.3) | F | F | L |
+| `/teacher/offerings/[id]/sheet` | F | A | F | F | L |
 | `/student/lectures`, `/student/attendance` | F | F | F | A, own data | L |
 | Wrong ID | N, action `staleData` | F | F | F | L |
 | Lecture marked as a mistake | A | F | F | F | L |
@@ -867,6 +871,7 @@ There is no student page for a single lecture, so there is nothing to guess (11.
 | `getTeacherLecture`: the form | The lecture as above, the reason why the teacher cannot record now (or null), and the rows: student ID, full name, class, status. No rows while it is cancelled (4.7) |
 | `getTeacherOfferingLectures`, `getTeacherStudent`: numbers | Three numbers for each student of the page |
 | `getTeacherStudent` | Name, class, subject and semester for the title; lectures with day, times and status |
+| `getOfferingSheets` | Subject, semester, year, the months, and for each class its name, the days and the full names. No ID |
 | `getStudentLectures` | day, start, end, cancelled, status, subject, semester, class, academic year; and once the day of today |
 | `getStudentAttendance` | The same, grouped: subject, semester, class, academic year and two totals once, then the lectures |
 
@@ -1003,7 +1008,7 @@ The eight actions of 12.1 join `AuditAction`. One entry per lecture, and for att
 
 ## 13. Requirements coverage
 
-Each entry: criterion → section. A script checked that all 123 criteria appear once and that every section exists.
+Each entry: criterion → section. A script checked that all 125 criteria appear once and that every section exists.
 
 | Requirement | Criterion → section |
 |---|---|
@@ -1014,8 +1019,8 @@ Each entry: criterion → section. A script checked that all 123 criteria appear
 | 5. Attendance List | 5.1 to 5.5 → 4.1; 5.6 → 4.1, 8.2; 5.7 → 4.1, 4.2, 8.1; 5.8 to 5.9 → 4.1; 5.10 → 4.2, 7.5; 5.11 → 2.1, 4.1, 8.2; 5.12 → 10 |
 | 6. Who and When | 6.1 → 2.1; 6.2 to 6.4 → 3, 7.2, 7.5; 6.5 → 3, 7.3; 6.6 → 7.5; 6.7 to 6.8 → 3, 7.2; 6.9 → 2.1, 7.1; 6.10 → 4.2, 12 |
 | 7. Recording Page | 7.1 → 4.2, 7.5; 7.2 to 7.5 → 7.5; 7.6 → 7.4; 7.7 to 7.8 → 7.2, 10; 7.9 to 7.10 → 7.4; 7.11 → 7.1; 7.12 → 7.4; 7.13 to 7.14 → 6, 7.1; 7.15 → 7.1; 7.16 → 6, 7.2; 7.17 → 7.5 |
-| 8. Admin Pages | 8.1 → 8.1; 8.2 to 8.4 → 4.3, 8.1; 8.5 to 8.7 → 4.2, 8.1; 8.8 → 4.2, 10; 8.9 → 8.1 |
-| 9. Teacher Pages | 9.1 to 9.3 → 8.2; 9.4 → 8.2, 9; 9.5 → 4.2, 8.2; 9.6 → 8.2; 9.7 → 8.2, 9; 9.8 → 4.2, 8.2, 10 |
+| 8. Admin Pages | 8.1 → 8.1; 8.2 to 8.4 → 4.3, 8.1; 8.5 to 8.7 → 4.2, 8.1; 8.8 → 4.2, 10; 8.9 to 8.10 → 8.1 |
+| 9. Teacher Pages | 9.1 to 9.3 → 8.2; 9.4 → 8.2, 9; 9.5 → 4.2, 8.2; 9.6 → 8.2; 9.7 → 8.2, 9; 9.8 → 4.2, 8.2, 10; 9.9 → 8.2, 9 |
 | 10. Student Pages | 10.1 to 10.8 → 8.3; 10.9 → 9; 10.10 → 8.3, 10 |
 | 11. Permissions | 11.1 to 11.2 → 9; 11.3 to 11.5 → 7.2, 9; 11.6 → 6, 7.2; 11.7 → 8.2, 9; 11.8 → 7.3, 9; 11.9 → 7.2; 11.10 → 7.3, 9 |
 | 12. Audit and Safe Changes | 12.1 to 12.3 → 11; 12.4 → 7.1; 12.5 to 12.6 → 11; 12.7 → 5.2, 8.4; 12.8 → 5.1, 7.1; 12.9 → 2.1, 2.2; 12.10 → 11; 12.11 → 12 |

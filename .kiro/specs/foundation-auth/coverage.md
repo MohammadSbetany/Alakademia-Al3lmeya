@@ -5,7 +5,7 @@ The files are in `tests/`, without their ending. `%s`, `%j` and `$...` stand for
 
 Checked with this work: no fault in the code. The texts of 1.3, 2.10 and 20.4 to 20.6 were older than the later specs and are corrected. New tests: 1.1, 1.3 to 1.6, 1.8, 3.7, 5.5, 13.2 (without JavaScript) and 17.11.
 
-Added on 2026-12-28, after this check: 3.8 to 3.13, 5.10, 20.8 to 20.10 and Requirement 23 (195 criteria now), and more in 13.8, 17.4 and 17.15. They describe work of that day that had tests but no criterion. Their rows name these tests; nobody ran them again for this table.
+Added on 2026-12-28, after this check: 3.8 to 3.13, 5.10, 19.9, 20.8 to 20.11 and Requirement 23 (197 criteria now), and more in 13.8, 17.4 and 17.15. They describe work of that day that had tests but no criterion. Their rows name these tests; nobody ran them again for this table.
 
 Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the header of the real proxy), 17.11 (real HTTPS). With the owner: tasks 37 and 41 (the own admin account and the phones).
 12.3 is proved for the server and the back button. What another open tab still shows after the logout is not part of this criterion: see 7.8 of books-library and branch `lane/books-final`.
@@ -181,6 +181,7 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 19.6 | `integration/account-list`: the page > access, the search form > access: refuses a %s; refuses a visitor; refuses a deactivated admin whose session was not deleted |
 | 19.7 | `integration/account-list`: shows and marks the accounts, without secrets |
 | 19.8 | `e2e/account-management`: 20 accounts on a page, with the previous, next and numbered pages; `unit/components/ui`: links the other pages and marks the open one |
+| 19.9 | `unit/components/account-list`: the account list as cards and as table; has a head for every column, and the name as the head of its row; `e2e/accounts-table`: the accounts are a table on a computer and cards on a phone |
 | 20.1 | `integration/login`: lets the %s in immediately, also the first time; `e2e/login-flow`: ${role} logs in, reaches the dashboard and logs out |
 | 20.2 | `integration/login`: lets the %s in immediately, also the first time; `e2e/login-flow`: ${role} logs in, reaches the dashboard and logs out |
 | 20.3 | `integration/login`: lets the %s in immediately, also the first time; `e2e/login-flow`: ${role} logs in, reaches the dashboard and logs out |
@@ -191,6 +192,7 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 20.8 | `integration/dashboards/admin`: says that nothing waits, but not beside an alarm; shows only what has a number above zero, with a link to its list; has every section once in a group, each with an icon of its own; `e2e/journey-year`: the next year, the year results and the move |
 | 20.9 | `integration/dashboards/teacher`: are the same as on the list of lectures; are the next one that takes place on a day without a lecture, or with cancelled ones only; has the drafts with a date from 7 days before their start, until they are published; shows today, then what waits, then the sections, and nothing of others; `integration/dashboards/teacher-activities`: the work of a teacher has the offerings where activities grades are missing, only after the final exam |
 | 20.10 | `integration/dashboards/student`: are the same as on the list of exams, also for a student who left or was added by mistake; are those of today until they end, then the next one that takes place; shows the exam that is open, the next exam and the lecture before the sections; says nothing about a submitted exam and its result, before and after the release |
+| 20.11 | `unit/layout/navigation`: has more links for %s on a computer, after those of the phone; for %s on %s marks only %s; `e2e/header-links`: the header of a computer has more links, and the bar of a phone is as before |
 | 21.1 | `unit/security/normalize`: accepts %s; accepts %s with a space or dash after every character |
 | 21.2 | `unit/security/normalize`: accepts %s; gives the same result when it runs twice on %s; `integration/account-create`: accepts Arabic digits and other phone formats, and keeps the zeros at the start |
 | 21.3 | `unit/security/normalize`: converts every digit and keeps the rest; accepts %s in Arabic and Persian digits; `integration/account-create`: accepts Arabic digits and other phone formats, and keeps the zeros at the start; `integration/login`: accepts %s |

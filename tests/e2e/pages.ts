@@ -289,6 +289,12 @@ export const PAGES: PageRow[] = [
     path: ({ offering }) => `/admin/offerings/${offering}/lectures/weekly?t=0-1000-1100`,
     heading: messages.lectures.action.addWeekly,
   },
+  {
+    folder: 'admin/offerings/[id]/sheet',
+    allow: 'ADMIN',
+    path: ({ offering }) => `/admin/offerings/${offering}/sheet`,
+    heading: messages.lectures.sheet.title,
+  },
   // Admin reads every book. The teacher and the student of these tests have none
   { folder: 'books/[editionId]', allow: 'ADMIN', path: ({ edition }) => `/books/${edition}` },
   { folder: 'admin/books/files/[fileId]', allow: 'ADMIN', path: ({ file }) => `/admin/books/files/${file}` },
@@ -397,6 +403,12 @@ export const PAGES: PageRow[] = [
     allow: 'TEACHER',
     path: ({ own }) => `/teacher/offerings/${own.offering}/activities`,
     heading: messages.grades.activitiesTitle,
+  },
+  {
+    folder: 'teacher/offerings/[id]/sheet',
+    allow: 'TEACHER',
+    path: ({ own }) => `/teacher/offerings/${own.offering}/sheet?kind=signatures`,
+    heading: messages.lectures.sheet.title,
   },
   {
     folder: 'teacher/offerings/[id]/recitations',

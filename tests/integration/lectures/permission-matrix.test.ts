@@ -77,7 +77,7 @@ const STALE = { success: false, error: 'academics.staleData' }
 /** Reaching one of these means: lectures or attendance. lib/academics uses the queries of W24, but none of these */
 const OF_THIS_SPEC = [
   'lib/lectures/index.ts', 'lib/lectures/views.ts', 'lib/lectures/admin-views.ts', 'lib/lectures/attendance.ts', 'lib/lectures/lectures.ts',
-  'lib/db/queries/lecture-pages.ts', 'lib/db/queries/attendance.ts',
+  'lib/db/queries/lecture-pages.ts', 'lib/db/queries/attendance.ts', 'lib/lectures/sheet.ts', 'lib/db/queries/offering-sheet.ts',
 ]
 const ENTRY = /^(app\/(.*\/)?(page|route|default|layout)\.[jt]sx?|app\/actions\/.*|pages\/.*)$/
 const found = sourceFiles.filter((file) => ENTRY.test(file) && (
@@ -111,6 +111,7 @@ const PAGES: Record<string, Row> = {
   'app/admin/offerings/[id]/page.tsx': { params: ofOffering, allowed: ['admin'], unknown: 'not found' },
   'app/admin/offerings/[id]/lectures/add/page.tsx': { params: ofOffering, allowed: ['admin'], unknown: 'not found' },
   'app/admin/offerings/[id]/lectures/weekly/page.tsx': { params: ofOffering, allowed: ['admin'], unknown: 'not found' },
+  'app/admin/offerings/[id]/sheet/page.tsx': { params: ofOffering, allowed: ['admin'], unknown: 'not found' },
   'app/admin/students/[id]/page.tsx': { params: ofStudent, allowed: ['admin'], unknown: 'not found' },
   'app/admin/students/[id]/attendance/page.tsx': {
     params: ofStudent, query: () => ({ enrollment: enrollmentId }), allowed: ['admin'], unknown: 'not found',
@@ -119,6 +120,7 @@ const PAGES: Record<string, Row> = {
   'app/teacher/lectures/page.tsx': { allowed: ANY_TEACHER },
   'app/teacher/lectures/[id]/page.tsx': { params: ofLecture, allowed: ['teacher'], unknown: F, mistake: F },
   'app/teacher/offerings/[id]/page.tsx': { params: ofOffering, allowed: ['teacher'], unknown: F },
+  'app/teacher/offerings/[id]/sheet/page.tsx': { params: ofOffering, allowed: ['teacher'], unknown: F },
   'app/teacher/offerings/[id]/students/[studentId]/attendance/page.tsx': {
     params: () => ({ id: offeringId, studentId: ids['a student']! }), allowed: ['teacher'], unknown: F,
   },
@@ -175,6 +177,9 @@ describe('pages', () => {
     await become('teacher')
     expect(await visit('app/teacher/lectures/[id]/page.tsx', { id: foreign.id })).toBe(F)
     expect(await visit('app/teacher/offerings/[id]/page.tsx', { id: otherOffering })).toBe(F)
+    for (const kind of ['attendance', 'signatures']) {
+      expect(await visit('app/teacher/offerings/[id]/sheet/page.tsx', { id: otherOffering }, { kind })).toBe(F)
+    }
     const student = 'app/teacher/offerings/[id]/students/[studentId]/attendance/page.tsx'
     for (const [id, studentId] of [[otherOffering, ids['another student']!], [offeringId, ids['another student']!], [otherOffering, ids['a student']!]]) {
       expect(await visit(student, { id, studentId })).toBe(F)
