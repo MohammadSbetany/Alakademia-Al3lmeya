@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { Link } from '@/components/ui/Link'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import type { ShownRecitation } from '@/lib/db/queries/grade-pages'
 import type { AdminPart, AdminRow, TeacherPart, TeacherRow } from '@/lib/grades/staff-view'

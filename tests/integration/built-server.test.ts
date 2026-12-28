@@ -54,6 +54,8 @@ describe('the security headers', () => {
     ['a redirect to the login page', 307, () => get('/student/dashboard')],
     ['a redirect to the 403 page', 307, () => get('/admin/dashboard', { cookie })],
     ['a page that does not exist', 404, () => get('/no/such/page')],
+    ['a page that does not exist, with a login', 404, () => get('/no/such/page', { cookie })],
+    ['the 403 page', 403, () => get('/403', { cookie })],
     ['the activation page, which was removed', 404, () => get('/activate')],
     ['a page that fails', 500, () => fetch(`${withoutDatabase.url}/student/dashboard`, { headers: { cookie } })],
     ['a page that is loaded in advance', 200, () => get('/login', { purpose: 'prefetch', 'next-router-prefetch': '1' })],
@@ -163,6 +165,36 @@ describe('the answers of pages', () => {
     const html = await (await get('/no/such/page')).text()
     expect(html).toContain(messages.notFound.title)
     expect(html).toContain('href="/"')
+    expect(html).not.toContain('<nav')
+  })
+
+  it('have the navigation there, for a person who is logged in', async () => {
+    const response = await get('/no/such/page', { cookie })
+    expect(response.status).toBe(404)
+    const html = await response.text()
+    expect(html).toContain(`<title>${messages.notFound.title}</title>`)
+    expect(html).toContain('href="/student/dashboard"')
+    expect((await fetch(`${withoutDatabase.url}/no/such/page`, { headers: { cookie } })).status).toBe(404)
+  })
+
+  it('have the status 403 when something is not allowed, the same for every kind of ID', async () => {
+    const answers = await Promise.all(['x', '%00', '00000000-0000-4000-8000-000000000000'].map((id) => get(`/student/classes/${id}`, { cookie })))
+    for (const { status, headers } of answers) expect([status, headers.get('location')]).toEqual([307, '/403'])
+    const response = await get('/403', { cookie })
+    expect(response.status).toBe(403)
+    expect(await response.text()).toContain(messages.auth.forbidden)
+    // Without a login the redirect wins
+    const visitor = await get('/403')
+    expect([visitor.status, visitor.headers.get('location')]).toEqual([307, '/login'])
+  })
+
+  it('are Arabic also for an address that Next.js cannot read', async () => {
+    const response = await get('/admin/classes/%FF')
+    expect(response.status).toBe(400)
+    const html = await response.text()
+    expect(html).toMatch(/<html lang="ar" dir="rtl">/)
+    expect(html).toContain(messages.notFound.title)
+    expect(html.replace(/<(script|style)[\s\S]*?<\/\1>|<[^>]+>/g, ' ')).not.toMatch(/[A-Za-z]{2}/)
   })
 })
 

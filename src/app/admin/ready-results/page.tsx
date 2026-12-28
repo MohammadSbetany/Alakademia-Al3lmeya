@@ -4,6 +4,7 @@ import { Navigation } from '@/components/layout/Navigation'
 import { ReadyExam } from '@/components/ready-results/ReadyExam'
 import { ResultsWatch } from '@/components/ready-results/ResultsWatch'
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -56,7 +57,7 @@ export default async function ReadyResultsPage({ searchParams }: Props) {
           </form>
         )}
         {empty && (
-          <p className="rounded-xl border border-line bg-surface p-5">{empty === 'NONE' ? texts.none : texts.noneFound}</p>
+          <EmptyNote text={empty === 'NONE' ? texts.none : texts.noneFound} hint={empty === 'NONE' ? messages.emptyHint.ready : undefined} />
         )}
         <ResultsWatch marks={Object.fromEntries(exams.map((exam) => [exam.id, exam.mark]))} classId={filter.class}>
           <div className="grid gap-5 empty:hidden lg:grid-cols-2">

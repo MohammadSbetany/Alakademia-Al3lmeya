@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { LectureSelection } from '@/components/lectures/LectureSelection'
 import { Navigation } from '@/components/layout/Navigation'
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
@@ -74,11 +75,17 @@ export default async function AdminLecturesPage({ searchParams }: Props) {
             <Button type="submit">{texts.new.filter}</Button>
           </div>
         </form>
-        {items.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{texts.noLectures}</p>}
+        {items.length === 0 && <NoLectures filter={filter} />}
         {/* A new one for another page or filter, so the choice is empty then */}
         <LectureSelection key={href(page)} lectures={items} />
         <Pagination page={page} pages={pages} href={href} />
       </main>
     </>
   )
+}
+
+/** The page opens with the lectures of today, so "none" can also mean another day */
+function NoLectures({ filter: { from: _from, to: _to, ...others } }: { filter: Awaited<ReturnType<typeof getAdminLectures>>['filter'] }) {
+  if (Object.values(others).some(Boolean)) return <EmptyNote text={texts.noLectures} />
+  return <EmptyNote text={texts.noLectures} hint={messages.emptyHint.lectures} href="/admin/classes" link={messages.academics.new.classes} />
 }

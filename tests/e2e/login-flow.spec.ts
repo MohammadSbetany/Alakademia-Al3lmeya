@@ -135,7 +135,8 @@ test('without JavaScript the login works, and no form puts a number into an addr
   await page.getByLabel(texts.fullName).fill('بلا نص برمجي')
   await page.getByLabel(phoneNumber).fill(phone)
   await page.getByLabel(idNumber).fill(typed)
-  await page.getByRole('button', { name: texts.create.title }).click()
+  // A finger cannot reach this button before the code is there (globals.css), but the keyboard still sends the form
+  await page.getByRole('button', { name: texts.create.title }).press('Enter')
   await page.goto('/admin/accounts')
   await page.getByLabel(texts.list.search).fill(phone)
   await page.getByRole('button', { name: texts.list.submit, exact: true }).click()

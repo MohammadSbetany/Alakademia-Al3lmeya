@@ -7,7 +7,7 @@ import { requireAuth, requireRole } from '@/lib/auth'
 import { fileBook } from '@/lib/books'
 import { messages } from '@/lib/i18n'
 
-export const metadata: Metadata = { title: messages.books.read }
+export const metadata: Metadata = { title: messages.tab.readFile }
 
 /** One file as it is, before publishing or after it was replaced. No page is saved for it */
 export default async function BookFilePage({ params }: { params: Promise<{ fileId: string }> }) {

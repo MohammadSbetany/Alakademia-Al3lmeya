@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { TextLink } from '@/components/ui/TextLink'
@@ -81,7 +82,7 @@ export function ExamList({ area, data }: Props) {
           <Button type="submit">{messages.lectures.new.filter}</Button>
         </div>
       </form>
-      {rows.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{texts.empty}</p>}
+      {rows.length === 0 && <NoExams area={area} view={view} />}
       <ul className="grid gap-3 sm:grid-cols-2">
         {rows.map((exam) => (
           <li key={exam.id} className="min-w-0">
@@ -92,4 +93,13 @@ export function ExamList({ area, data }: Props) {
       <Pagination page={page} pages={pages} href={(number) => examsPath(area, { ...view, page: number })} />
     </main>
   )
+}
+
+function NoExams({ area, view }: { area: 'admin' | 'teacher'; view: Props['data']['view'] }) {
+  const hint = messages.emptyHint
+  // Not the semester: the page opens with the current one
+  if (view.class || view.subject || view.type || view.state) return <EmptyNote text={texts.empty} />
+  if (view.followUp) return <EmptyNote text={texts.empty} hint={hint.followUp} />
+  if (area === 'teacher') return <EmptyNote text={texts.empty} hint={hint.teacherExams} />
+  return <EmptyNote text={texts.empty} hint={hint.exams} href="/admin/classes" link={messages.academics.new.classes} />
 }

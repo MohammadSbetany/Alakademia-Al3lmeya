@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PracticeScreen } from '@/components/practice/PracticeScreen'
+import { PracticeScreen, RETRY_AFTER } from '@/components/practice/PracticeScreen'
 import { messages } from '@/lib/i18n'
 
 const router = { replace: vi.fn(), refresh: vi.fn() }
@@ -65,6 +65,20 @@ describe('saving', () => {
     expect(state()).toContain(t.saved)
   })
 
+  it('sends a lost choice again after a few seconds, without a next one', async () => {
+    vi.useFakeTimers()
+    fetched.mockRejectedValueOnce(new TypeError('offline')).mockImplementation(async () => OPEN())
+    open()
+    await choose(1)
+    expect(state()).toBe(offline)
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_AFTER))
+    expect(sent(1)).toEqual({ answers: [[1, 1]], submit: false })
+    expect(state()).toContain(t.saved)
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(fetched).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
+  })
+
   it('submits all choices of the page, after it says how many have no answer', async () => {
     fetched.mockImplementation(async () => OPEN())
     open()
@@ -84,8 +98,8 @@ describe('saving', () => {
   it.each([
     ['practice.over', undefined, messages.practice.over, true],
     [
-      'practice.openExam', { exam: 'امتحان نصفي', date: 'اليوم', time: '10:00' },
-      'لديك امتحان مفتوح في هذه المادة: امتحان نصفي. يعود التدريب بعد اليوم في 10:00', true,
+      'practice.openExam', { exam: 'امتحان نصفي', date: '28 كانون الأول 2026', time: '10:00' },
+      'لديك امتحان مفتوح في هذه المادة: امتحان نصفي. يعود التدريب بتاريخ 28 كانون الأول 2026 في 10:00', true,
     ],
     ['academics.staleData', undefined, messages.academics.staleData, false],
     ['auth.actionForbidden', undefined, messages.auth.actionForbidden, false],

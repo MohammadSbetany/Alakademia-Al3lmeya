@@ -30,6 +30,7 @@ export default async function ImportsPage({ params, searchParams }: Props) {
       <main className="page-3xl flex flex-col gap-5 px-4 py-6">
         <ImportHeader subject={found.subject} title={messages.examsNew.imports.title} />
         <ImportList
+          subjectId={found.subject.id}
           imports={found.imports.map(({ id, fileName, createdAt, admin, count, visible }) => ({
             id, fileName, date: formatDateTime(createdAt), admin, count, visible,
           }))}
