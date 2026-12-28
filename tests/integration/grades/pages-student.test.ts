@@ -8,7 +8,7 @@ import { markAddedByMistake } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { gradesInClass } from '@/lib/db/queries/student-grades'
 import { ACTIVITIES } from '@/lib/grades'
-import { messages } from '@/lib/i18n'
+import { messages, recitationResult } from '@/lib/i18n'
 import { at, insist, klass, member, passed, saved } from '../academics/world'
 import { markAsMistake } from '../lectures/world'
 import { logIn, logInAs } from '../setup/log-in'
@@ -86,7 +86,7 @@ describe('"علاماتي"', () => {
     expect(body).toContain('15 من 20') // The activities of a
     expect(body).toContain(texts.notSubmitted) // b: nothing submitted
     expect(body).toContain(texts.passed)
-    expect(body).toContain('الحزب 1، 2: اجتاز')
+    expect(body).toContain(recitationResult([1, 2], 'PASSED'))
     expect(body).toContain(`${recitation.title}: ${recitation.none}`)
     // Nothing of another student or of staff, and no ID
     expect(body).not.toContain('<bdi>100</bdi>')
