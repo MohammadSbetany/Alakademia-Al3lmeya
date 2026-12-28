@@ -140,7 +140,7 @@ describe('the list of imports', () => {
 
   it('asks before it hides the questions of an import (6.13)', async () => {
     actions.hide.mockResolvedValue({ success: true, data: { hidden: 4 } })
-    render(<ImportList imports={[row, { ...row, id: 'j', fileName: 'قديم.docx', visible: 0 }]} />)
+    render(<ImportList subjectId="s" imports={[row, { ...row, id: 'j', fileName: 'قديم.docx', visible: 0 }]} />)
     expect(screen.getAllByRole('button')).toHaveLength(1)
     fireEvent.click(button(`${texts.action.hide}: ${row.fileName}`))
     expect(screen.getByRole('dialog').textContent).toContain(messages.examsNew.confirm.hideImport)
@@ -151,7 +151,7 @@ describe('the list of imports', () => {
   })
 
   it('says when nothing was imported', () => {
-    render(<ImportList imports={[]} />)
+    render(<ImportList subjectId="s" imports={[]} />)
     expect(screen.getByText(labels.empty)).toBeDefined()
   })
 })

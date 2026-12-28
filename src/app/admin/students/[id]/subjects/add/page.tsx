@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { SingleSubjectForm } from '@/components/academics/SingleSubjectForm'
 import { Navigation } from '@/components/layout/Navigation'
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Select } from '@/components/ui/Select'
 import { TextLink } from '@/components/ui/TextLink'
 import { getSingleSubjectPage } from '@/lib/academics'
@@ -54,16 +55,16 @@ export default async function SingleSubjectPage({ params, searchParams }: Props)
             </Button>
           </form>
         ) : (
-          <p className="text-muted">{texts.new.noYears}</p>
+          <EmptyNote text={texts.new.noYears} hint={messages.emptyHint.yearFirst} href="/admin/academic-years" link={texts.new.academicYears} />
         )}
         {/* The key is from the address: after a replacement the old subject cannot be replaced any more */}
-        <SingleSubjectForm
+        {yearId && <SingleSubjectForm
           key={`${query.year}`}
           studentId={student.id}
           choices={choices}
           replaced={replaced}
           replacedGone={query.replace !== undefined && !replaced}
-        />
+        />}
       </main>
     </>
   )

@@ -5,6 +5,7 @@ import { enrollInSubjectAction, replaceSubjectAction } from '@/app/actions/stude
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { DoneMessage } from '@/components/ui/DoneMessage'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { RadioGroup } from '@/components/ui/RadioGroup'
@@ -66,7 +67,7 @@ export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }
     )
   }
   if (replacedGone) return <ErrorMessage>{texts.staleData}</ErrorMessage>
-  if (choices.length === 0) return <p className="text-muted">{texts.new.nothingFound}</p>
+  if (choices.length === 0) return <EmptyNote text={texts.new.nothingFound} hint={messages.emptyHint.singleSubject} />
 
   function submit(event: FormEvent) {
     event.preventDefault()

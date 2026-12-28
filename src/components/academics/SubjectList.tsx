@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { createSubjectAction, updateSubjectAction } from '@/app/actions/subjects'
 import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -19,9 +20,7 @@ export function SubjectList({ subjects }: { subjects: SubjectRow[] }) {
   return (
     <div className="flex flex-col gap-5">
       <NewSubject />
-      {subjects.length === 0 && (
-        <p className="rounded-xl border border-line bg-surface p-5">{texts.new.noSubjects}</p>
-      )}
+      {subjects.length === 0 && <EmptyNote text={texts.new.noSubjects} hint={messages.emptyHint.subject} />}
       <ul className="flex flex-col gap-3">
         {subjects.map((subject) => (
           <Subject key={subject.id} subject={subject} />

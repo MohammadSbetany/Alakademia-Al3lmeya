@@ -8,6 +8,7 @@ import { PercentageList } from '@/components/grades/PercentageList'
 import { Navigation } from '@/components/layout/Navigation'
 import { AdminLectureCard } from '@/components/lectures/AdminLectureCard'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Pagination } from '@/components/ui/Pagination'
 import { TextLink } from '@/components/ui/TextLink'
 import { getOfferingPage, pageNumber } from '@/lib/academics'
@@ -115,7 +116,7 @@ export default async function OfferingPage({ params, searchParams }: Props) {
               {messages.grades.release}
             </ButtonLink>
           </div>
-          {students.length === 0 && <p className="text-muted">{texts.new.noStudentsInOffering}</p>}
+          {students.length === 0 && <EmptyNote text={texts.new.noStudentsInOffering} hint={messages.emptyHint.offeringStudents} />}
           <GradesTable
             rows={students.map((student) => ({
               ...student,
@@ -127,7 +128,7 @@ export default async function OfferingPage({ params, searchParams }: Props) {
         </section>
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold">{messages.lectures.page.lectures}</h2>
-          {lectures.items.length === 0 && <p className="text-muted">{messages.lectures.noLectures}</p>}
+          {lectures.items.length === 0 && <EmptyNote text={messages.lectures.noLectures} hint={messages.emptyHint.offeringLectures} />}
           <ul className="grid gap-3 sm:grid-cols-2">
             {lectures.items.map((lecture) => (
               <li key={lecture.id}>

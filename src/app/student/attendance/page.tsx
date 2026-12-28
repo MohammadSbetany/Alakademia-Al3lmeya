@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { LectureWhen } from '@/components/lectures/LectureCard'
 import { statusText } from '@/components/lectures/AttendanceList'
 import { Navigation } from '@/components/layout/Navigation'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Pagination } from '@/components/ui/Pagination'
 import { TextLink } from '@/components/ui/TextLink'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -39,7 +40,7 @@ export default async function StudentAttendancePage({ searchParams }: Props) {
             <TextLink href="/student/lectures">{texts.page.mine}</TextLink>
           </div>
         </div>
-        {items.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{texts.noPastLectures}</p>}
+        {items.length === 0 && <EmptyNote text={texts.noPastLectures} hint={messages.emptyHint.attendance} />}
         {items.map((group, index) => (
           <section key={index} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
             <h2 className="text-xl font-bold">{group.subject}</h2>

@@ -33,14 +33,14 @@ it('is at "add a question" of an exam after cancelling', async () => {
 it('is at the name of the file after its whole import was hidden', async () => {
   hide.mockResolvedValue({ success: true, data: null })
   const row = { id: 'i', fileName: 'أسئلة.docx', date: '1/1', admin: 'المدير', count: 3, visible: 3 }
-  const view = render(<ImportList imports={[row]} />)
+  const view = render(<ImportList subjectId="s" imports={[row]} />)
   const open = screen.getByRole('button', { name: `${messages.questionImport.action.hide}: ${row.fileName}` })
   open.focus()
   fireEvent.click(open)
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: messages.ui.confirm }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   // The page arrives with the new numbers
-  view.rerender(<ImportList imports={[{ ...row, visible: 0 }]} />)
+  view.rerender(<ImportList subjectId="s" imports={[{ ...row, visible: 0 }]} />)
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: row.fileName })))
 })
 

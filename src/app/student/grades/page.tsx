@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { GradeCard, StudentGradeBody } from '@/components/grades/GradeCard'
 import { Navigation } from '@/components/layout/Navigation'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Icon } from '@/components/ui/Icon'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { oneState } from '@/lib/db/one-state'
@@ -110,7 +111,7 @@ export default async function StudentGradesPage() {
       <Navigation user={user} />
       <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.title}</h1>
-        {empty && <p className="rounded-xl border border-line bg-surface p-5">{texts.none}</p>}
+        {empty && <EmptyNote text={texts.none} hint={messages.emptyHint.ownGrades} />}
         {subjects.length > 0 && (
           <section className="flex items-start gap-3 rounded-xl border border-line bg-surface p-4">
             <span className="rounded-full bg-tint p-3 text-primary">

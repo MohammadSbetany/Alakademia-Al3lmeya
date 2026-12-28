@@ -419,3 +419,19 @@ export async function findOpenMainClasses(tx: Tx, classId: string, studentIds: s
   })
   return new Map(rows.map((row) => [row.studentId, row.classId]))
 }
+
+/** What a new academy needs before its first lecture, in the order of the guide for admin */
+export const SETUP_STEPS = ['year', 'subjects', 'class', 'teachers', 'students'] as const
+
+/** The first step that nobody has done yet. Null: the academy is set up */
+export async function findSetupStep(tx: Tx): Promise<(typeof SETUP_STEPS)[number] | null> {
+  const select = { id: true }
+  const found = await Promise.all([
+    tx.academicYear.findFirst({ select }),
+    tx.subject.findFirst({ select }),
+    tx.class.findFirst({ select }),
+    tx.user.findFirst({ where: { role: 'TEACHER' }, select }),
+    tx.user.findFirst({ where: { role: 'STUDENT' }, select }),
+  ])
+  return SETUP_STEPS.find((_step, index) => !found[index]) ?? null
+}

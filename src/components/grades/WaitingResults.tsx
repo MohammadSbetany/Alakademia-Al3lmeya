@@ -5,6 +5,7 @@ import { decideResultAction } from '@/app/actions/grades'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Pagination } from '@/components/ui/Pagination'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -31,7 +32,7 @@ export function WaitingResults({ rows, page, pages }: Props) {
         {saved ? texts.decisionSaved : ''}
       </p>
       {rows.length === 0 ? (
-        <p className="text-muted">{messages.academics.new.nothingFound}</p>
+        <EmptyNote text={messages.academics.new.nothingFound} hint={messages.emptyHint.results} />
       ) : (
         <ul className="flex flex-col gap-3">
           {rows.map((row) => (

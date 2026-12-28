@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { ClassForm } from '@/components/academics/ClassForm'
 import { Navigation } from '@/components/layout/Navigation'
-import { ButtonLink } from '@/components/ui/ButtonLink'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { TextLink } from '@/components/ui/TextLink'
 import { getClassFormData } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -33,10 +33,7 @@ export default async function CreateClassPage() {
             pick={{ subjects, offerings }}
           />
         ) : (
-          <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface p-5">
-            <p>{texts.new.noYears}</p>
-            <ButtonLink href="/admin/academic-years">{texts.new.academicYears}</ButtonLink>
-          </div>
+          <EmptyNote text={texts.new.noYears} hint={messages.emptyHint.yearFirst} href="/admin/academic-years" link={texts.new.academicYears} />
         )}
       </main>
     </>

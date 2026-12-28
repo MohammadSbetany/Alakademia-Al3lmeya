@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { LectureCard } from '@/components/lectures/LectureCard'
 import { statusText } from '@/components/lectures/AttendanceList'
 import { Navigation } from '@/components/layout/Navigation'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Pagination } from '@/components/ui/Pagination'
 import { TextLink } from '@/components/ui/TextLink'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -36,7 +37,7 @@ export default async function StudentLecturesPage({ searchParams }: Props) {
             <TextLink href="/student/attendance">{texts.page.attendance}</TextLink>
           </div>
         </div>
-        {items.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{texts.noNextLectures}</p>}
+        {items.length === 0 && <EmptyNote text={texts.noNextLectures} hint={messages.emptyHint.ownLectures} />}
         <ul className="grid gap-3 sm:grid-cols-2">
           {items.map((lecture, index) => (
             // Students get no ID of a lecture

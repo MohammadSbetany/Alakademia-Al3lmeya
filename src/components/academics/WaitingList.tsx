@@ -6,6 +6,7 @@ import { StoppedReason } from '@/components/grades/StoppedReason'
 import { TriedMessage, TryAgain, type Tried } from '@/components/grades/TryAgain'
 import { Button } from '@/components/ui/Button'
 import { DoneMessage } from '@/components/ui/DoneMessage'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
@@ -109,7 +110,7 @@ export function WaitingList({ students, classes, withInactive, page, pages, stop
       <>
         <TriedMessage tried={tried} />
         {result}
-        <p className="text-muted">{texts.new.noWaiting}</p>
+        <EmptyNote text={texts.new.noWaiting} hint={messages.emptyHint.waiting} />
       </>
     )
   }

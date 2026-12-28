@@ -136,6 +136,6 @@ describe('the lectures of the teacher', () => {
     await teach((await klass(y, 1, ['فقه@1'])).all[0], newTeacher)
     clearCookies()
     await logIn(newTeacher)
-    expect((await list()).split(texts.noLectures)).toHaveLength(4)
+    expect((await list()).split(texts.noLectures)).toHaveLength(2)
   })
 })

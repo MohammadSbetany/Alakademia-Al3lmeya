@@ -5,6 +5,7 @@ import { StatusLabel } from '@/components/academics/MembershipStatus'
 import { BookButtons } from '@/components/books/BookButtons'
 import { GradeCard, StudentGradeBody } from '@/components/grades/GradeCard'
 import { Navigation } from '@/components/layout/Navigation'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { TextLink } from '@/components/ui/TextLink'
 import { getStudentClass, getStudentClassOfferings } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -52,7 +53,7 @@ export default async function StudentClassPage({ params }: Props) {
         </div>
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold">{texts.pages.subjects}</h2>
-          {offerings.length === 0 && <p className="text-muted">{texts.new.noSubjects}</p>}
+          {offerings.length === 0 && <EmptyNote text={texts.new.noSubjects} hint={messages.emptyHint.adminAddsSubjects} />}
           <ul className="flex flex-col gap-2">
             {offerings.map(({ offeringId, subject, semester }) => (
               <li key={offeringId} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">

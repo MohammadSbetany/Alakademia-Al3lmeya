@@ -6,6 +6,7 @@ import { useChange } from '@/components/academics/use-change'
 import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { fillText, messages } from '@/lib/i18n'
 
 export type ShownImport = {
@@ -21,9 +22,14 @@ export type ShownImport = {
 const labels = messages.examsNew.imports
 const hide = messages.questionImport.action.hide
 
-export function ImportList({ imports }: { imports: ShownImport[] }) {
+export function ImportList({ subjectId, imports }: { subjectId: string; imports: ShownImport[] }) {
   if (imports.length === 0) {
-    return <p className="rounded-xl border border-line bg-surface p-5">{messages.questionImportNew.empty}</p>
+    return (
+      <EmptyNote
+        text={messages.questionImportNew.empty} hint={messages.emptyHint.import}
+        href={`/admin/question-bank/${subjectId}/import`} link={messages.questionImport.action.open}
+      />
+    )
   }
   return (
     <ul className="flex flex-col gap-3">

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { AcademicYearForm } from '@/components/academics/AcademicYearForm'
 import { DateRange } from '@/components/academics/DateRange'
 import { Navigation } from '@/components/layout/Navigation'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { getAcademicYears } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { messages } from '@/lib/i18n'
@@ -21,7 +22,7 @@ export default async function AcademicYearsPage() {
       <Navigation user={user} />
       <main className="mx-auto flex max-w-xl flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.new.academicYears}</h1>
-        {years.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{texts.new.noYears}</p>}
+        {years.length === 0 && <EmptyNote text={texts.new.noYears} hint={messages.emptyHint.year} />}
         <ul className="flex flex-col gap-3">
           {years.map((year) => (
             <li key={year.id}>
