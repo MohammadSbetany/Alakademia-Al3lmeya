@@ -1,4 +1,5 @@
 import { BookButtons } from '@/components/books/BookButtons'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import type { getStudentSubjects } from '@/lib/academics'
 import type { bookFinder } from '@/lib/books'
 import { fillText, messages } from '@/lib/i18n'
@@ -15,9 +16,7 @@ type Props = {
 export function StudentSubjects({ data: { semesters, leftOut, recitation }, bookOf }: Props) {
   return (
     <>
-      {semesters.length === 0 && (
-        <p className="rounded-xl border border-line bg-surface p-5">{texts.note.noCurrentSubjects}</p>
-      )}
+      {semesters.length === 0 && <EmptyNote text={texts.note.noCurrentSubjects} hint={messages.emptyHint.enrolled} />}
       {semesters.map((group) => (
         <section key={group.startsOn} className="flex flex-col gap-2">
           <div>

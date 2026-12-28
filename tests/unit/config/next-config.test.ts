@@ -56,3 +56,11 @@ describe('Strict-Transport-Security (17.11)', () => {
     expect(all.headers.find(({ key }) => key === 'Strict-Transport-Security')?.value).toBe(expected)
   })
 })
+
+describe('Cache-Control of the files of the site', () => {
+  it('lets a phone keep fonts and pictures, and names no page', async () => {
+    const rules = await (await import('../../../next.config')).default.headers!()
+    const kept = rules.filter(({ headers }) => headers.some(({ key }) => key === 'Cache-Control')).map(({ source }) => source)
+    expect(kept).toEqual(['/fonts/:path*', '/images/:path*', '/pdfjs/:path*'])
+  })
+})

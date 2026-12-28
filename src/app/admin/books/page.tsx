@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import Form from 'next/form'
-import Link from 'next/link'
 import { Navigation } from '@/components/layout/Navigation'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Input } from '@/components/ui/Input'
+import { Link } from '@/components/ui/Link'
 import { Pagination } from '@/components/ui/Pagination'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextLink } from '@/components/ui/TextLink'
@@ -41,6 +42,7 @@ export default async function BooksPage({ searchParams }: Props) {
       <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.title}</h1>
         <Form
+          prefetch={false}
           // New fields after each search, because they do not follow a new defaultValue
           key={`${missingOnly}|${search}`}
           action="/admin/books"
@@ -60,7 +62,12 @@ export default async function BooksPage({ searchParams }: Props) {
         <p className="text-muted">
           {texts.admin.count} {total}
         </p>
-        {rows.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{texts.noResults}</p>}
+        {rows.length === 0 && (search || missingOnly ? <EmptyNote text={texts.noResults} /> : (
+          <EmptyNote
+            text={messages.academics.new.noSubjects} hint={messages.emptyHint.books}
+            href="/admin/subjects" link={messages.academics.new.subjects}
+          />
+        ))}
         <ul className="grid gap-3 sm:grid-cols-2">
           {rows.map(({ subjectId, name, stopped, book }) => (
             <li key={subjectId} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">

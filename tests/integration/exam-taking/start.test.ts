@@ -49,6 +49,7 @@ describe('a start (2.1 to 2.8)', () => {
     expect(early).toMatchObject({ error: 'examTaking.notStarted', params: { date: expect.stringContaining('2026'), time: expect.stringContaining('11:00') } })
     // Arrived before the start, and waited for a lock until after it
     expect(codes(await start(a, s.midterm, at('09:01'), [], at('08:59')))).toBe('examTaking.notStarted')
+    expect(codes(await start(a, s.midterm, at('09:00'), [], new Date(at('09:00').getTime() - 1)))).toBe('examTaking.notStarted')
     // Arrived before the end, and waited over it: an attempt of 0 seconds would help nobody
     expect(codes(await start(a, s.midterm, at('12:00'), [], at('11:59')))).toBe('examTaking.over')
     await leaves(left, '2026-11-10')

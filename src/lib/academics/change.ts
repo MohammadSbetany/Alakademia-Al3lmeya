@@ -80,8 +80,9 @@ function findCause(error: unknown): 'deadlock' | 'late' | 'busy' | 'duplicate' |
   const { cause } = (error.meta?.driverAdapterError ?? {}) as { cause?: AdapterCause }
   if (error.code === 'P2034' || cause?.kind === 'TransactionWriteConflict') return 'deadlock'
   if (cause?.originalCode === '55P03') return 'busy' // Waited longer than lock_timeout
-  // Other changes that wait used up all connections
-  if (error.code === 'P2028' && error.message.includes('Unable to start a transaction')) return 'busy'
+  // Other changes that wait used up all connections. Or several waits together passed the limit of a transaction, which Prisma
+  // has then rolled back: a commit that was sent never gives this error
+  if (error.code === 'P2028' && /Unable to start a transaction|expired transaction/.test(error.message)) return 'busy'
   return error.code === 'P2002' ? 'duplicate' : null
 }
 
@@ -90,7 +91,8 @@ const TRIES = 3
 /**
  * Every change of the academic structure runs in here, one at a time. Lock order: the advisory lock,
  * the queue and the row of the acting user, everything else (all locks: §6.1 of the design). Never call it while holding a user row or a login lock.
- * `work` can run again after a deadlock or after commitBefore(), so it changes nothing outside its transaction.
+ * `work` can run again after a deadlock, after commitBefore() or when a unique index refused it, so it changes nothing outside its
+ * transaction.
  * `lock` is only for later specs that do not change this structure: another advisory lock, or null for none.
  */
 export async function runChange<T>(
@@ -109,7 +111,9 @@ export async function runChange<T>(
     } catch (error) {
       if (error instanceof Rollback) return error.outcome
       const cause = findCause(error)
-      if ((cause === 'deadlock' || cause === 'late') && attempt < TRIES) continue // Everything was rolled back
+      // Everything was rolled back. After a duplicate, `work` now sees the row that another change saved first, and answers
+      // as if it came later: the same request sent twice at the same moment is saved, not refused
+      if ((cause === 'deadlock' || cause === 'late' || cause === 'duplicate') && attempt < TRIES) continue
       if (cause === 'duplicate') return fail('academics.staleData') // A unique index caught it
       if (cause === 'busy' || cause === 'late') return fail('auth.busy')
       throw error
@@ -187,12 +191,15 @@ export async function recordChange(
  * An ID number in groups is hidden too. A number that admin writes in another way, for example in words, stays.
  */
 const LONG_NUMBER = /\p{Nd}{7,}|(?:\+[\s-]?\p{Nd}|[0\u0660\u06F0])(?:[\s-]?\p{Nd}){8,}/gu
-/** An ID number in groups, such as 123 456 789: groups of 3 or more digits with 9 or more in all. A date has groups of 2 */
-const GROUPED_NUMBER = /(?<!\p{Nd})\p{Nd}{3,}(?:[\s-]\p{Nd}{3,})+(?!\p{Nd})/gu
+/** 0599.123.456, 0599/123456 or (0599) 123 456. A date never starts with 05 and a third digit */
+const PHONE_NUMBER = /(?<!\p{Nd})[0\u0660\u06F0][5\u0665\u06F5]\p{Nd}(?:[^\p{L}\p{Nd}]{0,3}\p{Nd}){7}/gu
+/** An ID number in groups, such as 123 456 789 or 123.456.789: groups of 3 or more digits with 9 or more in all. A date has groups of 2 */
+const GROUPED_NUMBER = /(?<!\p{Nd})\p{Nd}{3,}(?:[\s./_\u2010-\u2015-]\p{Nd}{3,})+(?!\p{Nd})/gu
 const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const hideNumbers = (text: string): string =>
   text
     .replace(LONG_NUMBER, '…')
+    .replace(PHONE_NUMBER, '…')
     .replace(GROUPED_NUMBER, (groups) => (groups.replace(/\P{Nd}/gu, '').length >= 9 ? '…' : groups))
 /** In every text of the entry, also inside `old`, `new` and the warnings */
 const withoutLongNumbers = (details: Prisma.InputJsonObject): Prisma.InputJsonObject =>

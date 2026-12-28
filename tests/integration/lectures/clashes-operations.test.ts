@@ -6,7 +6,7 @@ import {
 } from '@/lib/academics'
 import { recordYearResult, undoMembership, withdrawYearResult } from '@/lib/academics/placing'
 import { runChange } from '@/lib/academics/change'
-import { placeStudentIn } from '@/lib/academics/main-membership'
+import { placeStudentIn, placeStudentsIn } from '@/lib/academics/main-membership'
 import { recordYearResultIn } from '@/lib/academics/year-results'
 import { db } from '@/lib/db'
 import {
@@ -134,6 +134,21 @@ describe('a placement', () => {
     expect(entries).toMatchObject([
       { userId: null, details: { studentId: s, automatic: true, warnings: [W24('أ', 'ب')] } },
     ])
+  })
+
+  it('that is automatic, of several students: each audit entry has only the own warnings', async () => {
+    const { from, to, repeat } = await targets()
+    const [plain, busy] = [await waiting(from), await waiting(from)]
+    await member(busy.s, repeat, repeat.all, '2031-09-01', { kind: 'SUBJECT_ONLY', source: 'ADMIN' })
+    const placements = [plain, busy].map(({ id }) => ({ membershipId: id, classId: to.id, offeringIds: to.all, singles: [] }))
+    const { entries } = await entriesOf(() => runChange(at('automatic', NEXT_YEAR), async (c) => {
+      const outcomes = await placeStudentsIn(c, placements, [])
+      return { success: true, data: outcomes.map(codes) }
+    }))
+    const details = (entries as { details: { studentId: string; warnings: unknown[] } }[]).map((entry) => entry.details)
+    expect(new Map(details.map((x) => [x.studentId, x.warnings]))).toEqual(new Map([
+      [plain.s, [W24('أ', 'ب')]], [busy.s, [W24('أ', 'ب'), W24('أ', 'ت'), W24('ب', 'ت')]],
+    ]))
   })
 })
 

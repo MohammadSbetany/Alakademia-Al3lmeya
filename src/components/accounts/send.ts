@@ -1,4 +1,5 @@
 import { unstable_rethrow } from 'next/navigation'
+import { failureKey } from '@/components/connection/patient-fetch'
 import type { AccountResult } from '@/lib/accounts'
 
 /**
@@ -10,6 +11,6 @@ export async function send<T>(action: () => Promise<AccountResult<T>>): Promise<
     return await action()
   } catch (error) {
     unstable_rethrow(error) // A redirect, for example to the login page
-    return { success: false, error: 'auth.busy' }
+    return { success: false, error: failureKey(error, 'connection.maybeSaved') }
   }
 }

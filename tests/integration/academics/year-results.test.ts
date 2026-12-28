@@ -147,8 +147,10 @@ describe('recordYearResult', () => {
     expect(codes(await unchanged(() => record(ids, 'PASSED', FEBRUARY, one)))).toBe('W13 W13 W14')
     const { entries } = await entriesOf(() => confirm('W13 W13 W14', (confirmed) => record(ids, 'PASSED', FEBRUARY, confirmed)))
     expect(entries).toHaveLength(2)
-    expect(new Set(entries.map((e) => (e as { details: { studentId: string } }).details.studentId))).toEqual(
-      new Set([a.s, left.s])
+    // The warning that somebody left is only in the entry of this student
+    const details = entries.map((e) => (e as { details: { studentId: string; warnings: { code: string }[] } }).details)
+    expect(new Map(details.map((x) => [x.studentId, x.warnings.map((w) => w.code)]))).toEqual(
+      new Map([[a.s, ['W13']], [left.s, ['W13', 'W14']]])
     )
     const rows = await Promise.all(ids.map(rowOf))
     expect(rows.map((row) => row.result)).toEqual(['PASSED', 'PASSED', 'PASSED'])

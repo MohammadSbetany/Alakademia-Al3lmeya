@@ -202,6 +202,16 @@ Skill `arabic-rtl-review` before each commit. Look at each page at 360 px and at
   - Files: `.kiro/specs/results-publishing/prototype/` (deleted), `design.md`
   - _Requirements: none, cleaning up_
 
+## Later work (2026-12-28)
+
+Work after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own.
+
+- [x] `lane/hosting-list`: `npm run check:deployment` makes a small PDF of the answers and looks at the free memory. _`security-operations` 8.1_
+- [x] `lane/arabic-search`: the names of a message are sorted with `compareArabic()`. _Design: "Message"_
+- [x] `lane/failures`: a program that the system stops (`SIGKILL`) is not the fault of the texts, and admin is told to try again. _Design: §4_
+- [x] `lane/small-ux`, `lane/arabic-proof-2`: dates with a time have one form, and "العودة إلى النتائج الجاهزة". _Requirements: 5.4, 5.5_
+- [x] `lane/a11y`: the names of the buttons also tell the classes. _`foundation-auth` 3.13_
+
 ## Requirements Coverage
 
 Each entry shows a criterion and the tasks that build or test it. Task 21 checks all again and is not counted. The table was written by a script.

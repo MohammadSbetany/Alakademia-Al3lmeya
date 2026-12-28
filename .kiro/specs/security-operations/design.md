@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** written 2026-12-27, approved by the project manager 2026-12-27. Requirements: [requirements.md](requirements.md) (84 criteria). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [books-library](../books-library/design.md) (BL) and [exam-taking](../exam-taking/design.md) (ET).
+**Status:** written 2026-12-27, approved by the project manager 2026-12-27. Requirements: [requirements.md](requirements.md) (85 criteria since 2026-12-28). Builds on [foundation-auth](../foundation-auth/design.md) (FA), [academic-structure](../academic-structure/design.md) (AS), [books-library](../books-library/design.md) (BL) and [exam-taking](../exam-taking/design.md) (ET).
 
 Numbers such as 3.7 are criteria of the requirements. "§3" is a section of this document. §11 says what was tested, §12 what was not, and [coverage.md](coverage.md) the proof of each criterion. The first code and the scripts that measured it were deleted with task 26; Git keeps them.
 
@@ -77,10 +77,10 @@ What the browser then does, tried in Chromium on the built site at 360 px (`test
 |-------|--------|
 | A full load | The small page. Its link loads the same address |
 | Click on a link | Next.js cannot use the answer, loads the page fully and shows the small page |
-| Page loaded in advance | Nothing. The later click works, without a full load |
+| Page loaded in advance | Nothing. The later click works, without a full load. Since 2026-12-28 the site loads no page in advance (`components/ui/Link.tsx`); the limit stays for other programs |
 | Form with `useChange` or `send`, attendance, form of an account | A message. The form keeps its values |
 | Search of students, teachers, accounts and questions, and the logout | `auth.busy` beside the form. The words and the chosen students stay |
-| Login form | The error page with "إعادة المحاولة" (1.7) |
+| Login form | `auth.busy` in the form, which keeps what was typed. 1.7 also allows the error page; before the code of the page is loaded, that one still comes |
 | Reader | "تعذّر تحميل الصفحة…" with "إعادة المحاولة" |
 | Start of an exam | `auth.busy`. The answers before the exam stay |
 | Exam page, practice exam | Any answer that is not 200 or 403 counts as lost: it keeps the choices and sends them later without a click (ET 5.4) |
@@ -183,7 +183,7 @@ A stop is an exit with code 1 and one line in the log, before the first request 
 
 When the database does not answer, or says nothing for 10 seconds, the site starts and asks again every minute until it does. PostgreSQL was stopped and started again in the lab: pages failed at once with 500, the login page still worked, and everything worked again without a restart of the site.
 
-**A connection that is lost without a word** (added later): when the way to another computer is cut, or this computer loses its power, nobody ends the connection. The site then waited forever, and after ten such connections nothing worked until a restart. Now the site ends a connection after 35 seconds without one byte (`MAX_SILENCE_MS`), with the change in it, and PostgreSQL ends a query after 30 seconds (`statement_timeout`). The `query_timeout` of the driver is no way: it gives the connection back to the others in the middle of the old change (`tests/integration/operations/lost-connections.test.ts`).
+**A connection that is lost without a word** (3.13, added later): when the way to another computer is cut, or this computer loses its power, nobody ends the connection. The site then waited forever, and after ten such connections nothing worked until a restart. Now the site ends a connection after 35 seconds without one byte (`MAX_SILENCE_MS`), with the change in it, and PostgreSQL ends a query after 30 seconds (`statement_timeout`). The `query_timeout` of the driver is no way: it gives the connection back to the others in the middle of the old change (`tests/integration/operations/lost-connections.test.ts`).
 
 ## 5. Proxy of the host and HTTPS
 
@@ -282,6 +282,8 @@ Until this is done, the reader shows its message for a storage problem, and ever
 ### 6.5 Size
 
 500 students with one exam and few answers: 14 MB in the database, 0.6 MB encrypted. With 200,000 login attempts more: 13 MB. A full year with 300,000 answers is estimated, not measured, at 20 MB for each backup, so about 72 + 35 + 13 files or 2.4 GB. Book files come on top, each once.
+
+(Measured later, 2026-12-28, `lane/big-data`:) four years of made-up data with 1,200 accounts of students, 40,000 attempts, 166,000 practice exams and 600,000 audit entries give about 240 MB for one backup, so all backups together need about 28 GB, far more than the estimate above. The table and what to do are in the deployment guide, "Room for four years".
 
 ## 7. Keys and incidents
 

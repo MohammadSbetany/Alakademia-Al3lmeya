@@ -120,6 +120,21 @@ describe('runChange', () => {
     expect(await db.teacherAssignment.count({ where: { teacherId: teacher } })).toBe(1)
   })
 
+  it('runs again after a unique index refused the change, and then sees the row that was faster', async () => {
+    const teacher = await user('TEACHER')
+    const seen: number[] = []
+    const assign = () => runChange(at(admin, '2030-09-01'), async (change) => {
+      const before = await change.tx.teacherAssignment.count({ where: { teacherId: teacher } })
+      seen.push(before)
+      if (before > 0) return SAVED
+      await sleep(50) // Both have looked before one of them saves
+      return assignAndRecord(change, teacher)
+    }, null)
+    expect((await Promise.all([assign(), assign()])).map(codes)).toEqual(['saved', 'saved'])
+    expect(seen).toEqual([0, 0, 1])
+    expect(await db.auditLog.count({ where: { details: { path: ['teacherId'], equals: teacher } } })).toBe(1)
+  })
+
   it('waits at most 5 seconds for another change, and then says that the site is busy', async () => {
     const student = await user('STUDENT')
     let free = () => {}
@@ -234,6 +249,22 @@ it('says that the site is busy when no connection is free for 5 seconds', async 
   expect(codes(outcome)).toBe('auth.busy')
   expect(work).not.toHaveBeenCalled()
 }, 15_000)
+
+it('says that the site is busy, and saves nothing, when all waits together pass the limit of a transaction', async () => {
+  const student = await user('STUDENT')
+  const change = (slow: (c: Change) => Promise<unknown>, then = async () => {}) =>
+    runChange(at(admin, '2030-09-01'), async (c) => {
+      await newAction(c, student)
+      await slow(c) // No wait reaches lock_timeout, but Prisma ends the transaction after 10 seconds
+      await then()
+      return SAVED
+    }, null)
+  const waits = async ({ tx }: Change) => { for (let i = 0; i < 3; i++) await tx.$queryRaw`SELECT pg_sleep(3.5)::text` }
+  // The next query or the commit finds the transaction closed
+  const outcomes = await Promise.all([change(waits), change(waits, () => sleep(500)), change(async () => sleep(10_500))])
+  expect(outcomes.map(codes)).toEqual(['auth.busy', 'auth.busy', 'auth.busy'])
+  expect(await actionsOf(student)).toBe(0)
+}, 25_000)
 
 describe('a lost deadlock', () => {
   const loseUntil = async (lastTry: number, student: string) => {
@@ -407,6 +438,9 @@ describe('recordChange', () => {
     ['غادر في 2030-12-01، الصف 123456', 'غادر في 2030-12-01، الصف 123456'],
     // An ID number in groups, as people write it to read it out
     ['رقم هويته 123 456 789', 'رقم هويته …'],
+    ['رقم هويته 123.456.789 أو 123–456–789', 'رقم هويته … أو …'],
+    ['اتصل 0599.123.456 أو (0599) 123 456 أو ٠٥٩٩/١٢٣٤٥٦', 'اتصل … أو (… أو …'],
+    ['من 05/09/2026 10:30 حتى 05.10.2026 12:00، 2026/2027', 'من 05/09/2026 10:30 حتى 05.10.2026 12:00، 2026/2027'],
     ['هويته ٩٨٧-٦٥٤-٣٢١ أو 1234 56789', 'هويته … أو …'],
     ['العام 2025-2026، من 2026-01-05 إلى 2026-06-30، 120 طالبا في 3 صفوف', 'العام 2025-2026، من 2026-01-05 إلى 2026-06-30، 120 طالبا في 3 صفوف'],
   ])('hides 7 or more digits in the reason: %s', async (reason, expected) => {

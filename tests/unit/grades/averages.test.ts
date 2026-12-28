@@ -68,6 +68,15 @@ describe('averages', () => {
     s.take(m, 'b@1', 100, { mistake: true })
     expect(shown(s).lines[1]).toBe('1.1 67.5 (2/2)')
   })
+
+  it.each([['ended early', { endedOn: '2030-12-01' }], ['was a mistake', { mistake: true }]])(
+    'do not wait for a subject whose only enrollment %s (8.8)', (_name, data) => {
+      const { s } = firstYear()
+      const before = shown(s)
+      s.take(s.join(buildClass(2, Y1, ['z@1']), { kind: 'SUBJECT_ONLY' }), 'z@1', undefined, { ...data, countedStudyYear: 1 })
+      expect(shown(s)).toEqual(before)
+    }
+  )
 })
 
 describe('a repeated subject', () => {
@@ -126,6 +135,12 @@ describe('a study year', () => {
     expect(shown(s).finishedYears).toEqual([])
   })
 
+  it('is not finished any more when the student passed it once and stayed later (9.7)', () => {
+    const { s } = firstYear(PASSED)
+    s.join(buildClass(1, Y2), { ...STAYED, openedAt: new Date('2031-08-01T00:00:00Z') })
+    expect(shown(s)).toMatchObject({ overall: null, finishedYears: [] })
+  })
+
   it('with one semester has the grade of that semester (9.8)', () => {
     const s = newStudent()
     const m = s.join(buildClass(2, Y1, ['a@2', 'b@2']), PASSED)
@@ -170,5 +185,25 @@ describe('a left-out subject', () => {
     // A repeat of it has the same place
     s.take(s.join(buildClass(3, Y3, ['late@2'])), 'late@2', 75, { countedYearSource: 'REPEAT', countedStudyYear: 1 })
     expect(shown(s).lines.slice(0, 3)).toEqual(['1 finished 72.5', '1.1 70 (3/3)', '1.2 75 (1/1)'])
+  })
+
+  it('has the place of the class that has it now, when the first class lost it (9.2)', () => {
+    const { s, m } = firstYear(STAYED)
+    m.class.links.push(buildLink(buildOffering('late@1', Y1), { removedAt: new Date('2030-10-01') }))
+    s.join(buildClass(1, Y2, ['late@2']), { ...PASSED, openedAt: new Date('2031-08-01') })
+    expect(shown(s).lines).toEqual(['1 partial 71.3', '1.1 67.5 (2/2)', '1.2 75 (1/2)'])
+    s.take(s.join(buildClass(2, Y3, ['late@1'])), 'late@1', 85, { countedYearSource: 'LEFT_OUT', countedStudyYear: 1 })
+    expect(shown(s).lines.slice(0, 3)).toEqual(['1 finished 73.8', '1.1 67.5 (2/2)', '1.2 80 (2/2)'])
+  })
+
+  it('keeps its place when the student takes it in a repeat of the same study year, and the first class loses it later (9.2)', () => {
+    const { s, m } = firstYear(STAYED)
+    m.class.links.push(buildLink(buildOffering('late@1', Y1)))
+    const again = s.join(buildClass(1, Y2, ['late@2']), { ...PASSED, openedAt: new Date('2031-08-01T00:00:00Z') })
+    s.take(again, 'late@2', 90, { countedYearSource: 'LEFT_OUT' })
+    const lines = ['1 finished 75', '1.1 75 (3/3)', '1.2 75 (1/1)']
+    expect(shown(s).lines).toEqual(lines)
+    m.class.links.at(-1)!.removedAt = new Date()
+    expect(shown(s).lines).toEqual(lines)
   })
 })
