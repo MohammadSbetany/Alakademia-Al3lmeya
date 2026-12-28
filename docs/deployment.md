@@ -401,6 +401,7 @@ Each line starts with `ok` or `WRONG`, with the time that half of the tries need
 | `WRONG` at a page, a list or a dialog, but under 1 second | Nothing |
 | `WRONG` at a page, a list or a dialog, over 3 seconds | The server is too slow. A faster processor, or more memory for the database |
 | `WRONG` at "pass mark of a year", "percentages", "activities" or "results by hand", over 5 seconds | The site stops such a change after 10 seconds and saves nothing. Do not wait for that: a faster server |
+| `stopped after …`, then `Failed: P2028` | The site itself ended a page or a change that took too long. The computer was very busy, or the server is much too slow |
 | `WRONG` at a "release" | The grades are saved first, so nothing is lost: admin only waits longer. Over 20 seconds: release fewer offerings at once |
 
 ### Many students in one place

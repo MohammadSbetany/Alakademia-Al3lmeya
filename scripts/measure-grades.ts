@@ -31,10 +31,21 @@ const S = 1000
 const problems: string[] = []
 const time = (ms: number) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} s`)
 
+/** P2028: Prisma ended the transaction, because it took longer than the site allows. A user would get an error, and nothing would be saved */
+async function stoppable<T>(what: string, run: () => Promise<T>): Promise<T> {
+  const from = performance.now()
+  try {
+    return await run()
+  } catch (error) {
+    if ((error as { code?: string }).code === 'P2028') console.log(`WRONG ${what}: stopped after ${time(performance.now() - from)}`)
+    throw error
+  }
+}
+
 type Note<T> = (last: T) => string | number | Promise<string>
 /** Runs once for each item, after one run that fills the caches as on a site in use. `allowed`: for the middle time */
 async function measure<I, T>(what: string, allowed: number, items: I[], run: (item: I) => Promise<T>, note: Note<T> = () => ''): Promise<T> {
-  await run(items[0])
+  await stoppable(what, () => run(items[0]))
   return once(what, allowed, items, run, note)
 }
 /** For changes: every run counts */
@@ -43,7 +54,7 @@ async function once<I, T>(what: string, allowed: number, items: I[], run: (item:
   const times: number[] = []
   for (const item of items) {
     const from = performance.now()
-    last = await run(item)
+    last = await stoppable(what, () => run(item))
     times.push(performance.now() - from)
   }
   times.sort((a, b) => a - b)
