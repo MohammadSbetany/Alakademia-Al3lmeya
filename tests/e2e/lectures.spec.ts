@@ -46,6 +46,8 @@ test('admin adds the weekly lectures of a month, without a holiday', async ({ pa
   const month = `${course.startYear}-10`
   const sundays = daysOf(month, 0)
   const holiday = sundays[1]
+  // Playwright reads the spaces of the page as normal ones, also those that keep a date on one line
+  const holidayName = formatDay(holiday).replace(/\s/g, ' ')
   await logIn(page, ADMIN)
   await page.goto(`/admin/offerings/${course.offering}`)
   await page.getByRole('link', { name: t.action.addWeekly }).click()
@@ -55,7 +57,7 @@ test('admin adds the weekly lectures of a month, without a holiday', async ({ pa
   const boxes = page.getByRole('checkbox')
   await expect(boxes).toHaveCount(sundays.length)
   for (const day of sundays) await expect(page.getByText(formatDay(day))).toBeVisible()
-  await expect(page.getByRole('checkbox', { name: new RegExp(`${formatWeekday(holiday)}.*${formatDay(holiday)}`) })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: new RegExp(`${formatWeekday(holiday)}.*${holidayName}`) })).toBeChecked()
   await selected(page, sundays.length)
   await expectNoSidewaysScroll(page)
   expect(await lecturesOf(course.offering), 'the preview saves nothing').toEqual([])
@@ -66,7 +68,7 @@ test('admin adds the weekly lectures of a month, without a holiday', async ({ pa
   await page.getByLabel(n.end).fill('11:00')
   await expect(boxes).toHaveCount(sundays.length)
 
-  await page.getByRole('checkbox', { name: new RegExp(formatDay(holiday)) }).uncheck()
+  await page.getByRole('checkbox', { name: new RegExp(holidayName) }).uncheck()
   await selected(page, sundays.length - 1)
   await create(page).click()
   await expect(page).toHaveURL(/\/admin\/lectures\?/)
