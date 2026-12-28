@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, type ReactNode } from 'react'
-import { classText } from '@/components/academics/ClassName'
+import { ClassPeriod } from '@/components/academics/ClassName'
 import { TextLink } from '@/components/ui/TextLink'
 import type { YearOutcome } from '@/lib/db/queries/year-outcome'
 import { fillText, messages } from '@/lib/i18n'
@@ -29,11 +29,14 @@ function Summary({ of: { moved, finished, waiting, staying, undecided, withInact
     <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
       <h2 className="text-lg font-bold">{texts.yearSummary}</h2>
       <Part text={texts.movedUp} count={sum}>
-        <ul>
+        <ul className="flex flex-col gap-2">
           {moved.map(({ class: c, count }) => (
-            <li key={c.id} className="flex flex-wrap items-center">
-              <TextLink href={`/admin/classes/${c.id}`}>{classText(c)}</TextLink>
-              <span className="text-sm text-muted">{fillText(messages.academics.pages.studentCount, { count })}</span>
+            <li key={c.id}>
+              <TextLink href={`/admin/classes/${c.id}`}>{c.name}</TextLink>
+              <span className="block text-sm text-muted">
+                <ClassPeriod {...c} />
+              </span>
+              <span className="block text-sm text-muted">{fillText(messages.academics.pages.studentCount, { count })}</span>
             </li>
           ))}
         </ul>
