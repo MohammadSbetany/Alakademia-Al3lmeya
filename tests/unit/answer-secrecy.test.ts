@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { importsIn, importsOf, reachedFrom, readSource, sourceFiles } from './source-files'
+import { DATA_CHECK, importsIn, importsOf, reachedFrom, readSource, sourceFiles } from './source-files'
 
 // The correct answers and difficulties are only in answer_keys, and in the items of an import preview.
 
@@ -10,6 +10,7 @@ import { importsIn, importsOf, reachedFrom, readSource, sourceFiles } from './so
  * A task that adds such a file adds it here. A student page, action or query must never import one of them.
  */
 const READERS: string[] = [
+  ...DATA_CHECK, // The command of the operator, never the site
   'lib/db/queries/exam-pages.ts',
   'lib/db/queries/exam-points.ts',
   'lib/db/queries/exam-results.ts',

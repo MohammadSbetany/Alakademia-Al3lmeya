@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { withoutNames, type Warning } from '@/lib/academics/warnings'
 import { readWarning, WARNING_CODES } from '@/lib/continued-warnings/stored-warnings'
 import { messages, warningText } from '@/lib/i18n'
-import { importsOf, readSource, sourceFiles } from '../source-files'
+import { DATA_CHECK, importsOf, readSource, sourceFiles } from '../source-files'
 
 const slot = { day: '2030-10-05', start: '10:00', end: '11:30' }
 /** Every field that a warning can have */
@@ -39,8 +39,11 @@ it('one file reads the audit log, and it leads only to the page of admin', () =>
   const DOMAIN = 'lib/continued-warnings/index.ts'
   const reading = /auditLog\s*\.\s*(find|count|aggregate|groupBy)|(FROM|JOIN)\s+(public\.)?"?audit_logs/i
   expect(sourceFiles.length).toBeGreaterThan(300)
-  expect(sourceFiles.filter((file) => reading.test(readSource(file)))).toEqual([QUERY])
+  expect(sourceFiles.filter((file) => reading.test(readSource(file)))).toEqual([QUERY, DATA_CHECK[0]])
   const users = (of: string) => sourceFiles.filter((file) => importsOf(file).includes(of))
   expect(users(QUERY)).toEqual([DOMAIN])
   expect(users(DOMAIN)).toEqual(['app/admin/continued-warnings/page.tsx'])
+  // The other file belongs to the command of the operator. No page, action or route can reach it
+  expect(DATA_CHECK.flatMap(users).sort()).toEqual([DATA_CHECK[0], 'lib/operations/check-data.ts'])
+  expect(users('lib/operations/check-data.ts')).toEqual([])
 })

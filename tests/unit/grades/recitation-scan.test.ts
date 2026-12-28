@@ -23,6 +23,8 @@ const MAY_READ = [
   'components/grades/TeacherGradeLines.tsx',
   'lib/audit/index.ts',
   'lib/db/queries/academic-records.ts',
+  'lib/db/queries/data-rules.ts', // This and the next: the command of the operator, never the site
+  'lib/db/queries/database-rules.ts',
   'lib/db/queries/grade-pages.ts',
   'lib/db/queries/semester-recitations.ts',
   'lib/db/queries/student-grades.ts',

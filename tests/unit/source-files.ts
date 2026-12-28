@@ -10,6 +10,9 @@ export const sourceFiles = readdirSync(src, { recursive: true, encoding: 'utf8' 
 
 export const readSource = (file: string) => readFileSync(join(src, file), 'utf8')
 
+/** `npm run check:data` of the operator looks at every table. The test of the audit log checks that nothing of the site imports them */
+export const DATA_CHECK = ['lib/db/queries/data-rules.ts', 'lib/db/queries/database-rules.ts']
+
 const TYPES_ONLY = /\b(?:import|export)\s+type\s+(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?|\w+)\s+from\s+(['"])[^'"\n]+\1/g
 const ENDINGS = ['', '.ts', '.tsx', '/index.ts', '/index.tsx']
 

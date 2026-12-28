@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { importsOf, reachedFrom, readSource, sourceFiles } from '../source-files'
+import { DATA_CHECK, importsOf, reachedFrom, readSource, sourceFiles } from '../source-files'
 
 // Practice exams are only for their student: no grade, list or export of another spec may ever use them (4.8, 4.9)
 
@@ -17,7 +17,7 @@ const RELATIONS = /\b(practiceExams|practiceQuestions|questionReports|closedRepo
 
 describe('the tables of practice exams and reports', () => {
   it('are used only in their query files', () => {
-    expect(sourceFiles.filter((file) => usesTables(readSource(file))).sort()).toEqual(QUERIES)
+    expect(sourceFiles.filter((file) => usesTables(readSource(file))).sort()).toEqual([...DATA_CHECK, ...QUERIES])
     const allowed = [...QUERIES, 'lib/i18n/messages/ar.ts']
     expect(sourceFiles.filter((file) => RELATIONS.test(readSource(file)) && !allowed.includes(file))).toEqual([])
   })

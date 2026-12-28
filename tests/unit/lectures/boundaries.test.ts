@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { importsOf, reachedFrom, readSource, sourceFiles } from '../source-files'
+import { DATA_CHECK, importsOf, reachedFrom, readSource, sourceFiles } from '../source-files'
 
 // Who may use lectures and attendance at all (design §4.2 and §12). Writes: tests/unit/academics/writes.test.ts
 
@@ -13,6 +13,7 @@ const LIST = 'lib/db/queries/attendance-list.ts'
  */
 const READERS = [
   LIST,
+  DATA_CHECK[0], // The command of the operator, never the site
   'lib/db/queries/academic-records.ts', // W16: only whether there is a recorded status
   'lib/db/queries/attendance.ts',
   'lib/db/queries/lecture-pages.ts',

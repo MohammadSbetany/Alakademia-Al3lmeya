@@ -432,5 +432,7 @@ it('one query of the site reads the audit log, and everything else of it is for 
   expect(files.length).toBeGreaterThan(300)
   const reading = /auditLog\s*\.\s*(find|count|aggregate|groupBy)|(FROM|JOIN)\s+"?audit_logs/i
   // For admin only: the times an admin continued after a warning. It returns no other entry and no other field (academic-structure 1.17)
-  expect(files.filter((file) => reading.test(readFileSync(join(root, 'src', file), 'utf8')))).toEqual(['lib/db/queries/continued-warnings.ts'])
+  expect(files.filter((file) => reading.test(readFileSync(join(root, 'src', file), 'utf8'))).sort())
+    // The second is `npm run check:data` of the operator, and nothing of the site imports it (unit/i18n/continued-warnings)
+    .toEqual(['lib/db/queries/continued-warnings.ts', 'lib/db/queries/data-rules.ts'])
 })
