@@ -19,7 +19,8 @@ export async function lockExam(c: Change, examId: string) {
   readClock(c)
   await writeDownRelease(c.tx, examId, c.now)
   const release = await nextRelease(c.tx, examId)
-  if (release) commitBefore(c, release)
+  // A moment that has passed would repeat the change for ever. It cannot be: writeDownRelease() has just written such a release down
+  if (release && release > c.now) commitBefore(c, release)
   return loadExam(c.tx, examId)
 }
 export type LockedExam = Awaited<ReturnType<typeof lockExam>>
