@@ -951,9 +951,9 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | النص الذي رآه الطالب | The text the student saw |  |
 | راجعها {name} بتاريخ {date} | Who reviewed the report |  |
 | الإبلاغات المفتوحة: {count} | Number of open reports |  |
-| أُرسل من نتيجة امتحان. | Beside a report from the result of a real exam, not of a practice exam |  |
+| أُرسل من صفحة نتيجة امتحان | Beside a report from the result of a real exam, not of a practice exam |  |
 | فتح الامتحان | Link beside it: opens the page of this exam |  |
-| السؤال في هذا الامتحان يختلف عن السؤال الآن في البنك | Such a report, when the bank has another version of the question |  |
+| يختلف السؤال في هذا الامتحان عن نسخته الحالية في البنك | Such a report, when the bank has another version of the question |  |
 | المادة | Label: subject (students see it too) |  |
 | الحالة | Label: state (students see it too) |  |
 

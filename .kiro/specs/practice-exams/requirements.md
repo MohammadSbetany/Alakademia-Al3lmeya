@@ -166,7 +166,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 6.2 THE entry SHALL show the subject, the question as it is now in the bank with its options and correct answer, "مخفي" if it is hidden, the number of open reports, and for each report the text, the student's name and the date
 
-6.3 WHEN the question was edited after a report, THE entry SHALL show beside this report "عُدّل السؤال بعد هذا الإبلاغ" and the reported version; for a report from an exam (6.9) the text SHALL be "السؤال في هذا الامتحان يختلف عن السؤال الآن في البنك", because an exam can keep another version from the start
+6.3 WHEN the question was edited after a report, THE entry SHALL show beside this report "عُدّل السؤال بعد هذا الإبلاغ" and the reported version; for a report from an exam (6.9) the text SHALL be "يختلف السؤال في هذا الامتحان عن نسخته الحالية في البنك", because an exam can keep another version from the start
 
 6.4 THE entry SHALL offer "تعديل السؤال" (QE 4.1 to 4.4), "إخفاء السؤال" (QE 4.5) and "تمت المراجعة"; after an edit, QE 4.4 SHALL show the exams that still contain the old version
 

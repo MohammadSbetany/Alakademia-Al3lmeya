@@ -428,7 +428,7 @@ export const practiceMessages = {
     closeTitle: 'هل راجعت هذه الإبلاغات؟ عددها: {count}', openReports: 'أسئلة عليها إبلاغات مفتوحة. عددها: {count}',
     reportedText: 'النص الذي رآه الطالب', closedBy: 'راجعها {name} بتاريخ {date}', send: 'إرسال الإبلاغ',
     openCount: 'الإبلاغات المفتوحة: {count}', subject: 'المادة', state: 'الحالة',
-    fromExam: 'أُرسل من نتيجة امتحان.', toExam: 'فتح الامتحان', otherInExam: 'السؤال في هذا الامتحان يختلف عن السؤال الآن في البنك',
+    fromExam: 'أُرسل من صفحة نتيجة امتحان', toExam: 'فتح الامتحان', otherInExam: 'يختلف السؤال في هذا الامتحان عن نسخته الحالية في البنك',
   },
 } as const
 ```
