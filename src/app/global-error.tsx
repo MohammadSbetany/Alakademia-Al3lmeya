@@ -6,7 +6,7 @@ import './globals.css'
 
 /**
  * Replaces the whole document when the layout fails.
- * The button is a plain form: it loads the page again, with a new layout.
+ * The buttons are plain forms: they load the page again, or the start page, with a new layout.
  */
 export default function GlobalErrorPage() {
   return (
@@ -20,6 +20,9 @@ export default function GlobalErrorPage() {
           <p role="alert">{messages.failed.text}</p>
           <form>
             <Button type="submit">{messages.failed.retry}</Button>
+          </form>
+          <form action="/">
+            <Button type="submit" variant="secondary">{messages.notFound.toStart}</Button>
           </form>
         </main>
       </body>
