@@ -13,5 +13,5 @@ export {
   examState, requestDeadline, validShare,
   type ExamFacts, type ExamState, type Missing, type Settings,
 } from './rules'
-export { getAddPage, getExamList, getExamPage, getFollowUpCount, getOfferingExams, getMakeupRequests, getPreview, getRequestCount, pickRandomQuestions } from './views'
-export type { ExamDetails, ExamPage, ExamPageQuestion, ExamRow, MakeupRequestRow, MakeupStudent } from '@/lib/db/queries/exam-pages'
+export { getAddPage, getExamList, getExamPage, getFollowUpCount, getOfferingExams, getMakeupRequests, getPreview, getRequestCount, getTeacherWork, pickRandomQuestions } from './views'
+export type { ExamDetails, ExamPage, ExamPageQuestion, ExamRow, MakeupRequestRow, MakeupStudent, TeacherWork } from '@/lib/db/queries/exam-pages'

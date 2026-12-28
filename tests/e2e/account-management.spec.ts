@@ -12,10 +12,15 @@ test.afterAll(() => db.$disconnect())
 const person = (number: number, role: 'TEACHER' | 'STUDENT' = 'STUDENT') =>
   newPerson(test.info(), 1, number, role)
 
+// Cards on a phone, and rows of a table on a computer (19.9). Only one of them is shown
 const row = (page: Page, who: Account) =>
   page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: who.fullName, exact: true }) })
+    .or(page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: who.fullName, exact: true }) }))
 
-const names = (page: Page) => page.getByRole('main').getByRole('listitem').getByRole('heading')
+const names = (page: Page) => {
+  const main = page.getByRole('main')
+  return main.getByRole('listitem').getByRole('heading').or(main.getByRole('rowheader'))
+}
 
 /** Another browser, where this person is logged in */
 async function session(browser: Browser, who: Account) {

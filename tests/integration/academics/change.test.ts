@@ -443,6 +443,8 @@ describe('recordChange', () => {
     ['من 05/09/2026 10:30 حتى 05.10.2026 12:00، 2026/2027', 'من 05/09/2026 10:30 حتى 05.10.2026 12:00، 2026/2027'],
     ['هويته ٩٨٧-٦٥٤-٣٢١ أو 1234 56789', 'هويته … أو …'],
     ['العام 2025-2026، من 2026-01-05 إلى 2026-06-30، 120 طالبا في 3 صفوف', 'العام 2025-2026، من 2026-01-05 إلى 2026-06-30، 120 طالبا في 3 صفوف'],
+    // Numbers of another form (foundation-auth, Requirement 23). Every kind: unit/security/hide-numbers
+    ['هاتفه +962 (79) 123.4567 وجوازه KB123456', 'هاتفه … وجوازه …'],
   ])('hides 7 or more digits in the reason: %s', async (reason, expected) => {
     const student = await user('STUDENT')
     await record(admin, { studentId: student, reason })

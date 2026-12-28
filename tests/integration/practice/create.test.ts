@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { codes, saved, tally, user } from '../academics/world'
 import { as, content, newExam, newQuestion, newVersion, published, publish, putIn, school } from '../exams/world'
 import { waitingForLocks } from '../setup/locks'
+import { pickForPractice } from '@/lib/db/queries/practice-questions'
 import { waitForKeys } from '@/lib/db/queries/rate-limits'
 import { after, bank, banks, DAY, everythingOf, HOUR, LIMIT, made, make, NOW, older, questionsOf, save, student } from './world'
 
@@ -39,6 +40,25 @@ describe('the questions (1.5 to 1.7)', () => {
       submittedAt: null, score: null, replacedAt: null,
     })
     expect(await db.auditLog.count({ where: { userId: id } })).toBe(0) // 8.3
+  })
+
+  it('have the same chance, whether they are in an exam or not (1.5, 12.6)', async () => {
+    const s = await school(1)
+    const ids = await bank(s, 12)
+    const inExam = ids.slice(0, 6)
+    for (const id of inExam) await putIn(s.midterm, id)
+    await publish(s.midterm)
+
+    // 30 times 5 of 12: a question that never comes has a chance of one in ten million
+    const picked = new Set<string>()
+    let onlyOfExam = 0
+    for (let i = 0; i < 30; i++) {
+      const rows = await pickForPractice(db, s.subjectId, 5)
+      for (const { id } of rows) picked.add(id)
+      if (rows.every(({ id }) => inExam.includes(id))) onlyOfExam += 1
+    }
+    expect([...picked].sort()).toEqual(ids.toSorted())
+    expect(onlyOfExam).toBeLessThan(10) // Expected: one in 132
   })
 
   it('are asked for when there are fewer, and refused below 5', async () => {

@@ -5,7 +5,7 @@ The files are in `tests/`, without their ending. `%s`, `%j` and `$...` stand for
 
 Checked with this work: no fault in the code. The texts of 1.3, 2.10 and 20.4 to 20.6 were older than the later specs and are corrected. New tests: 1.1, 1.3 to 1.6, 1.8, 3.7, 5.5, 13.2 (without JavaScript) and 17.11.
 
-Added on 2026-12-28, after this check: 3.8 to 3.13 and 5.10 (181 criteria now), and more in 13.8, 17.4 and 17.15. They describe work of that day that had tests but no criterion. Their rows name these tests; nobody ran them again for this table.
+Added on 2026-12-28, after this check: 3.8 to 3.13, 5.10, 19.9, 20.8 to 20.11 and Requirement 23, and more in 13.8, 17.4 and 17.15. Added later on the same day: Requirement 22, 4.12, 16.6 and 16.7, and new rows for 4.11 and 16.2 to 16.5 (214 criteria now). They describe work of that day that had tests but no criterion. Their rows name these tests; nobody ran them again for this table.
 
 Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the header of the real proxy), 17.11 (real HTTPS). With the owner: tasks 37 and 41 (the own admin account and the phones).
 12.3 is proved for the server and the back button. What another open tab still shows after the logout is not part of this criterion: see 7.8 of books-library and branch `lane/books-final`.
@@ -47,7 +47,7 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 3.11 | `unit/components/patient-fetch`: a Server Action > is sent once, and ends after 30 seconds without an answer; is never sent again by itself when the connection breaks; certainly did not run without a connection, so its answer is not lost; `unit/components/action-form`: keeps what was typed when there is no answer, says so, and can be sent again; `e2e/slow-connection`: a form of admin: a lost answer says that the change may be saved, and no answer ends after 30 seconds; login: a lost answer and no answer keep the numbers, and a double tap logs in once |
 | 3.12 | `e2e/slow-connection`: until the code of the page is here, nothing can be tapped or typed in vain; the login works before the code of the page is here; code that never arrives: the page says so, and loads again |
 | 3.13 | `e2e/accessibility`: contrast, size, names and keyboard on the pages of ${who}; login and logout with the keyboard only; `unit/components/skip-link`: moves the keyboard past the menu to the content, which is no stop of its own afterwards; `unit/components/announcer`: all tests; `unit/components/focus-mistake`: all tests; `unit/components/focus-return`: all tests; `unit/components/ui`: announces its error and links it to the input; keeps the keyboard at its links when "next" goes away on the last page |
-| 4.1 | `unit/components/create-account-form`: offers only teacher and student, with no role chosen at the start; `e2e/account-management`: admin creates a student, who logs in immediately, and no page shows the ID number again |
+| 4.1 | `unit/components/create-account-form`: offers teacher, student and, last, admin, with no role chosen at the start; `e2e/account-management`: admin creates a student, who logs in immediately, and no page shows the ID number again |
 | 4.2 | `integration/account-create`: saves a %s, who can log in immediately; `e2e/account-management`: admin creates a student, who logs in immediately, and no page shows the ID number again |
 | 4.3 | `integration/account-create`: refuses an ID number that is taken, also by a deactivated account; saves one account when requests with the same ID number arrive in parallel |
 | 4.4 | `integration/account-create`: refuses the %s "%s" |
@@ -57,7 +57,8 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 4.8 | `unit/security/normalize`: converts every digit and keeps the rest; accepts %s in Arabic and Persian digits; `integration/account-create`: accepts Arabic digits and other phone formats, and keeps the zeros at the start; `integration/login`: accepts %s |
 | 4.9 | `integration/account-create`: accepts Arabic digits and other phone formats, and keeps the zeros at the start; `integration/create-admin`: refuses a duplicate ID number, also in Arabic digits |
 | 4.10 | `integration/account-create`: accepts a phone number that another account has; `integration/schema`: lets two users share a phone number |
-| 4.11 | `integration/account-create`: refuses the %s "%s"; `unit/components/create-account-form`: offers only teacher and student, with no role chosen at the start |
+| 4.11 | `integration/account-create`: saves the admin after it, who can log in, and the audit entry says who did it, without a number; saves nothing for an admin who %s while the request runs; with the confirmation in a forged request; an account that exists never becomes one, whatever the form for changes sends; `unit/accounts/who-creates-admins`: the usual rules for a new account refuse an admin, so only a page that asks for the others can create one; nothing else in the site uses the rules or the functions that allow an admin |
+| 4.12 | `integration/account-create`: saves nothing without the confirmation, or with the one of another person or another warning; asks once for this and for numbers of another form, and one of them is not enough; `unit/components/create-account-form`: says what an admin can do, together with the other warnings, and the button names the action; `e2e/create-admin`: an admin creates another admin after the dialog, and this admin logs in and can create accounts |
 | 5.1 | `integration/account-status`: ends the session at once, blocks the login, and gives the login back |
 | 5.2 | `integration/account-status`: ends the session at once, blocks the login, and gives the login back |
 | 5.3 | `integration/account-status`: ends the session at once, blocks the login, and gives the login back; `integration/login`: says that the account is inactive only when both numbers are right |
@@ -122,7 +123,7 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 13.5 | `integration/account-create`: saves a %s, who can log in immediately; `integration/account-edit`: saves a new phone and ID number, which then work for the login, and the old ones do not |
 | 13.6 | `integration/account-create`: refuses the %s "%s"; `unit/components/login-form`: shows every mistake at its field, and sends nothing; `integration/login`: does not count a wrong format (%#) |
 | 13.7 | `docs/deployment.md`, section "HMAC_SECRET: back it up and never change it", and the note in `.env.example`. A document, so no test |
-| 13.8 | `integration/account-create`: refuses the %s "%s"; `integration/account-edit`: refuses the %s "%s" and changes nothing; `integration/create-admin`: refuses %s and saves nothing; `unit/security/normalize`: removes every sign without a shape, also inside a word and when Unicode calls it a letter; keeps the two joiners inside a word, which Persian words and some emoji need |
+| 13.8 | `integration/account-create`: refuses the %s "%s"; `integration/account-edit`: refuses the %s "%s" and changes nothing; `integration/create-admin`: refuses %s and saves nothing; `unit/security/normalize`: removes every sign without a shape, also inside a word and when Unicode calls it a letter; keeps the two joiners inside a word, which Persian words and some emoji need; `unit/security/hide-numbers`: hides the phone number %s; hides the passport number %s |
 | 14.1 | `integration/audit-log`: accepts no user and no IP address; accepts a new entry, also without a user |
 | 14.2 | `integration/account-create`: saves a %s, who can log in immediately |
 | 14.3 | `integration/account-status`: ends the session at once, blocks the login, and gives the login back |
@@ -133,7 +134,7 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 14.10 | `integration/rate-limit`: writes one audit entry for each lock, also when a slow check fails during the lock; does not record or count blocked requests |
 | 14.11 | `integration/login`: gives the same answer and the same record when one number is right, or none; `integration/rate-limit`: saves the attempt before the check, and its result and audit entry after it |
 | 14.12 | `integration/audit-log`: refuses UPDATE; refuses DELETE; refuses TRUNCATE, also through the users table; `integration/operations/rights`: the %s: %s |
-| 14.13 | `integration/account-status`: ends the session at once, blocks the login, and gives the login back; `integration/audit-log`: accepts no user and no IP address; `integration/create-admin`: creates an admin, prints neither number and writes admin_created |
+| 14.13 | `integration/account-status`: ends the session at once, blocks the login, and gives the login back; `integration/audit-log`: accepts no user and no IP address; `integration/create-admin`: creates the first admin of an empty site, says so, prints neither number and writes system_initialized |
 | 14.14 | `integration/audit-log`: accepts no user and no IP address; accepts a new entry, also without a user |
 | 14.15 | `integration/login`: leaves no secrets in audit entries, answers, addresses or the output; `integration/rate-limit`: leaves no secrets in audit entries or in the output; `integration/account-edit`: leaves no secrets in the output and the audit log; `integration/log-error`: the real error of Prisma for %s contains the value, but the log does not |
 | 14.16 | `integration/audit-log`: leaves no entry when the transaction is rolled back; undoes the change when the entry cannot be saved; `integration/account-status`: saves nothing for a %s when the audit entry fails |
@@ -144,10 +145,12 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 15.6 | `integration/seed-dev`: creates one admin, two teachers and three students, and more students behind them; lets all six log in with the phone and ID number that it prints |
 | 15.7 | `integration/seed-dev`: refuses production with the exact error, before it looks at the database; refuses a database on another computer (%#); refuses the local database %s |
 | 16.1 | `integration/create-admin`: asks for the values, and saves nothing with %s; refuses an invalid %s from stdin without repeating it; reads %s from stdin and never shows the phone or ID number; does not wait for ever when stdin stays open |
-| 16.2 | `integration/create-admin`: creates an admin who can log in immediately |
-| 16.3 | `integration/create-admin`: creates an admin, prints neither number and writes admin_created |
-| 16.4 | `integration/create-admin`: creates an admin, prints neither number and writes admin_created |
-| 16.5 | `integration/account-create`: refuses the %s "%s"; `unit/components/create-account-form`: offers only teacher and student, with no role chosen at the start |
+| 16.2 | `integration/create-admin`: creates the first admin of an empty site, says so, prints neither number and writes system_initialized; creates another admin after that, also when the first is deactivated, says so and writes admin_created |
+| 16.3 | `integration/create-admin`: creates the first admin of an empty site, says so, prints neither number and writes system_initialized |
+| 16.4 | `integration/create-admin`: creates the first admin of an empty site, says so, prints neither number and writes system_initialized; creates another admin after that, also when the first is deactivated, says so and writes admin_created |
+| 16.5 | `unit/accounts/who-creates-admins`: nothing else in the site uses the rules or the functions that allow an admin |
+| 16.6 | `integration/create-admin`: stops at another name of the database, %s, before it asks for a number; asks for the values, and saves nothing with %s |
+| 16.7 | `integration/create-admin`: creates one first admin when it runs twice at the same moment on an empty site; creates the first admin of an empty site, says so, prints neither number and writes system_initialized |
 | 17.1 | `integration/permissions`: returns the user of the session, without private data; refuses a deactivated %s on the next request |
 | 17.2 | `integration/permissions`: $role where $allowed may enter; uses the role from the database, also when it changes during the session |
 | 17.3 | `integration/permissions`: redirects to the login page without a cookie; `e2e/login-flow`: a visitor is sent to the login page |
@@ -181,6 +184,7 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 19.6 | `integration/account-list`: the page > access, the search form > access: refuses a %s; refuses a visitor; refuses a deactivated admin whose session was not deleted |
 | 19.7 | `integration/account-list`: shows and marks the accounts, without secrets |
 | 19.8 | `e2e/account-management`: 20 accounts on a page, with the previous, next and numbered pages; `unit/components/ui`: links the other pages and marks the open one |
+| 19.9 | `unit/components/account-list`: the account list as cards and as table; has a head for every column, and the name as the head of its row; `e2e/accounts-table`: the accounts are a table on a computer and cards on a phone |
 | 20.1 | `integration/login`: lets the %s in immediately, also the first time; `e2e/login-flow`: ${role} logs in, reaches the dashboard and logs out |
 | 20.2 | `integration/login`: lets the %s in immediately, also the first time; `e2e/login-flow`: ${role} logs in, reaches the dashboard and logs out |
 | 20.3 | `integration/login`: lets the %s in immediately, also the first time; `e2e/login-flow`: ${role} logs in, reaches the dashboard and logs out |
@@ -188,8 +192,43 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 20.5 | `integration/permissions`: the page of the $owner for the $role; the page of the %s links to the questions, exams and practice exams; `unit/layout/navigation`: has the links of %s, at most five; `e2e/login-flow`: ${role} logs in, reaches the dashboard and logs out |
 | 20.6 | `integration/permissions`: the page of the $owner for the $role; the page of the %s links to the questions, exams and practice exams; `unit/layout/navigation`: has the links of %s, at most five; `e2e/login-flow`: ${role} logs in, reaches the dashboard and logs out |
 | 20.7 | `integration/permissions`: the page of the $owner for the $role; the page of the %s needs a valid session |
+| 20.8 | `integration/dashboards/admin`: says that nothing waits, but not beside an alarm; shows only what has a number above zero, with a link to its list; has every section once in a group, each with an icon of its own; `e2e/journey-year`: the next year, the year results and the move |
+| 20.9 | `integration/dashboards/teacher`: are the same as on the list of lectures; are the next one that takes place on a day without a lecture, or with cancelled ones only; has the drafts with a date from 7 days before their start, until they are published; shows today, then what waits, then the sections, and nothing of others; `integration/dashboards/teacher-activities`: the work of a teacher has the offerings where activities grades are missing, only after the final exam |
+| 20.10 | `integration/dashboards/student`: are the same as on the list of exams, also for a student who left or was added by mistake; are those of today until they end, then the next one that takes place; shows the exam that is open, the next exam and the lecture before the sections; says nothing about a submitted exam and its result, before and after the release |
+| 20.11 | `unit/layout/navigation`: has more links for %s on a computer, after those of the phone; for %s on %s marks only %s; `e2e/header-links`: the header of a computer has more links, and the bar of a phone is as before |
 | 21.1 | `unit/security/normalize`: accepts %s; accepts %s with a space or dash after every character |
 | 21.2 | `unit/security/normalize`: accepts %s; gives the same result when it runs twice on %s; `integration/account-create`: accepts Arabic digits and other phone formats, and keeps the zeros at the start |
 | 21.3 | `unit/security/normalize`: converts every digit and keeps the rest; accepts %s in Arabic and Persian digits; `integration/account-create`: accepts Arabic digits and other phone formats, and keeps the zeros at the start; `integration/login`: accepts %s |
 | 21.4 | `unit/security/normalize`: accepts %s; `integration/account-create`: refuses the %s "%s" |
 | 21.5 | `integration/account-create`: refuses the %s "%s" |
+| 23.1 | `integration/account-create`: warns about %s, and saves it after the confirmation with the codes in the audit entry; does not ask for a usual number, whatever the form confirms; asks again when the confirmation is for another warning, or is no fingerprint; `integration/account-edit`: warns about a new number of another form, and never about one that stays |
+| 23.2 | `unit/security/normalize`: accepts %s of another country, always with the +; refuses %s |
+| 23.3 | `unit/security/normalize`: changes %j to the one form %s; refuses %s |
+| 23.4 | `integration/account-create`: refuses the %s "%s"; `unit/security/normalize`: refuses %s |
+| 23.5 | `integration/login`: finds a person with a phone number of another country and a passport, in every way to type them; counts the failures of one number together, however it is typed; `integration/account-create`: refuses the same passport in another way to type it; the database refuses a number that no login can have; `integration/account-list`: finds a phone number of another country, whole or a part of it |
+| 23.6 | `unit/security/hmac`: takes %s to %s, never more than it hides |
+| 23.7 | `unit/security/normalize`: the numbers that were accepted before have the same form now; `unit/security/hmac`: matches the value of OpenSSL for %s |
+| 23.8 | `integration/account-create`: warns about %s, and saves it after the confirmation with the codes in the audit entry; leaves no secrets in the output and the audit log |
+| 23.9 | `unit/components/login-form`: asks once about an ID number of digits that are not 9, and then sends it; sends %s at once |
+| 23.10 | `unit/components/login-form`: opens the number keyboard, and the one with letters only after the button; `e2e/other-numbers`: the button for letters is only on a phone |
+| 23.11 | `integration/create-admin`: refuses %s and saves nothing |
+
+Requirement 22 (many accounts at once, 2026-12-28):
+
+| Criterion | Proof |
+|---|---|
+| 22.1 | `integration/account-create-many`: access: refuses a %s; the page: refuses a %s; refuses the role "%s"; `e2e/create-many`: admin pastes lines, corrects the wrong ones and creates all accounts |
+| 22.2 | `unit/accounts/paste`: with %s; keeps a name with a comma or quotation marks; skips empty lines, and counts them |
+| 22.3 | `unit/accounts/paste`: skips the names of the columns; never skips a person |
+| 22.4 | `unit/accounts/paste`: gives the messages of the form for one account, all of them; without three columns is wrong |
+| 22.5 | `unit/accounts/paste`: refuses every line with a repeated ID number; `unit/components/create-many-form`: names the other lines with the same number |
+| 22.6 | `unit/components/create-many-form`: shows every line with its reasons, without sending anything; asks for a new preview after a change |
+| 22.7 | `integration/account-create-many`: saves every %s with one audit entry each; saves nothing when the audit entries fail; refuses an admin who is deactivated while the request runs |
+| 22.8 | `integration/account-create-many`: creates the right lines only, and says of the others nothing but that an ID number is taken; does not say that a phone number has an account |
+| 22.9 | `unit/components/create-many-form`: keeps only the lines without an account, with their reasons; `e2e/create-many` |
+| 22.10 | `integration/account-create-many`: creates nobody twice; works when two admins send the same people at once; looks again when another request took an ID number; `unit/components/create-many-form`: keeps the text without an answer |
+| 22.11 | `unit/accounts/paste`: refuses an empty text and too many lines; `integration/account-create-many`: creates 300 at once, and refuses more |
+| 22.12 | `integration/account-create-many`: leaves no secrets in the output, the answers and the audit log; `unit/components/create-many-form`: cannot put the text into an address; `e2e/create-many` checks every answer and address |
+| 22.13 | `e2e/create-many`; `e2e/accessibility`: the preview of many accounts, with right and wrong lines |
+| 22.14 | `unit/accounts/paste`: says where the first zero may be missing, and changes nothing; `unit/components/create-many-form`: marks the lines with a number of another form, and says where the first zero may be missing; `e2e/create-many` |
+| 22.15 | `integration/account-create-many`: asks once for all lines and saves nothing before, then writes to each account only its own codes; asks again when the confirmation is for another warning, or is no fingerprint; does not ask about a line that is wrong anyway, and does not tell with a warning that an ID number is taken; `unit/components/create-many-form`: asks once for all lines, names them, and sends the same text again with the confirmation |

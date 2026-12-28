@@ -1,5 +1,6 @@
 import { parseEnv } from '@/lib/config/env'
 import { db } from '@/lib/db'
+import { errorCode } from '@/lib/operations/deploy-database'
 
 /**
  * Checks the environment, runs the script and closes the database.
@@ -12,9 +13,9 @@ export async function runScript(main: () => Promise<string | void>): Promise<voi
     const problem = await main()
     if (problem) fail(problem)
   } catch (error) {
-    // The message of a database error can hold the values that were sent, so only its kind is shown
-    const { code, name } = error as { code?: string; name?: string }
-    fail(`Failed: ${code ?? name}. Check that the database is running and migrated.`)
+    // The message of a database error can hold the values that were sent, so only its code is shown: the one of PostgreSQL
+    // where there is one (28P01 is a wrong password), because Prisma has one code for many reasons. docs/deployment.md lists them
+    fail(`Failed: ${errorCode(error)}. Check that the database is running and migrated.`)
   } finally {
     await db.$disconnect()
   }

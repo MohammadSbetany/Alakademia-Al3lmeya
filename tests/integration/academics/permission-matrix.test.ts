@@ -206,6 +206,14 @@ const ACTIONS: Record<string, Record<string, Row>> = {
       },
       warns: '', entries: ['academic_year_updated'],
     },
+    deleteAcademicYearAction: {
+      make: async () => {
+        const shown = datesIn(2090 - number++)
+        const days = Object.entries(shown).map(([name, value]) => [name, new Date(`${value}T00:00:00Z`)])
+        return { id: (await db.academicYear.create({ data: Object.fromEntries(days) })).id, shown }
+      },
+      entries: ['academic_year_deleted'],
+    },
   },
   subjects: {
     createSubjectAction: { make: async () => ({ name: unique('مادة') }), entries: ['subject_created'] },
@@ -215,6 +223,13 @@ const ACTIONS: Record<string, Record<string, Row>> = {
         return { id: await subject(name), name: unique('اسم'), shown: { name, stopped: false } }
       },
       entries: ['subject_updated'],
+    },
+    deleteSubjectAction: {
+      make: async () => {
+        const name = unique('مادة')
+        return { id: await subject(name), shown: { name, stopped: false } }
+      },
+      entries: ['subject_deleted'],
     },
   },
   classes: {
@@ -229,6 +244,13 @@ const ACTIONS: Record<string, Record<string, Row>> = {
         return { id: c.id, ...shown, studyYear: 2, shown }
       },
       warns: 'W6', entries: ['class_updated', 'enrollment_study_year_changed'],
+    },
+    deleteClassAction: {
+      make: async () => {
+        const { id, name } = await klass(thisYear, 1, [])
+        return { id, shown: { name, academicYearId: thisYear, studyYear: 1 } }
+      },
+      entries: ['class_deleted'],
     },
     addClassSubjectAction: {
       make: async () => {

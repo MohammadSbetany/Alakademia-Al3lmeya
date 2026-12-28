@@ -109,7 +109,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 3.3 THE app role SHALL be able to read and add entries of `audit_logs`, and SHALL NOT be able to change or delete them
 
-3.4 THE app role SHALL NOT be able to change a row in a table whose trigger refuses every change, and SHALL be able to delete rows only in tables of an explicit list; `users` and every table with history SHALL NOT be on it
+3.4 THE app role SHALL NOT be able to change a row in a table whose trigger refuses every change, and SHALL be able to delete rows only in tables of an explicit list; `users` and every table with history SHALL NOT be on it. The only exceptions are `academic_years`, `classes` and `subjects`, where a trigger refuses to delete a row that anything points to (`academic-structure` 22.8)
 
 3.5 THE backup role SHALL be able to read all tables and to save the time of the last backup, and nothing else
 
@@ -238,7 +238,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 7.6 WHEN a command of 7.4 or 7.5 succeeds, THE system SHALL record `login_secret_changed` or `all_sessions_ended` in the audit log in the same transaction, without a secret
 
-7.7 THE commands of 3.6, 6.9, 7.4 and 7.5 SHALL run only in the terminal of the server or the operator, never from a page; before a change, those of 6.9, 7.4 and 7.5 SHALL show the name of the database and ask to type it
+7.7 THE commands of 3.6, 6.9, 7.4 and 7.5 SHALL run only in the terminal of the server or the operator, never from a page; before a change, those of 6.9, 7.4 and 7.5, and `create-admin` (FA 16.6), SHALL show the name of the database and ask to type it
 
 7.8 No command of this spec SHALL print or log a secret, a connection address, a phone number or an ID number, also not in an error
 

@@ -3,7 +3,7 @@ import { globSync, readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { messages } from '@/lib/i18n'
+import { fillText, messages } from '@/lib/i18n'
 import { user } from '../academics/world'
 import { hidesAnswers, hidesQuestions } from '../exams/secrets'
 import { newAttempt, newQuestion, publish, published, school, type School } from '../exams/world'
@@ -102,10 +102,15 @@ const STAFF_PAGES = () => ['admin', 'teacher'].flatMap((area) => [
   `/${area}/question-bank/${s.subjectId}/questions/${bankId}`,
 ]).concat([`/admin/ready-results/${s.final}`, '/admin/ready-results'])
 
-/** What is new in every answer: the nonce, the ID of a request, the stamps, the clock and the seconds that are left */
+/** The minutes that are left, in the only sentence that has them: a minute can pass between two answers */
+const [beforeMinutes, afterMinutes] = messages.examTaking.lessTime.split('، ')[1].split('{minutes:minute}')
+const minutesLeft = new RegExp(`(?<=${beforeMinutes})\\d+ دقيقة(?=${afterMinutes.replace('.', '\\.')})`, 'g')
+/** What is new in every answer: the nonce, the ID of a request, the stamps, the clock, and the seconds and minutes that are left */
 const NEW = [
   /nonce(=|\\?":)\\?"[^"\\]+/g, /"[\w-]{21}[mv]"/g, /stamp\\?":\\?"[\da-f-]{36}/g, /\d{4}-\d\d-\d\dT[\d:.]+Z/g, /\b\d\d:\d\d\b/g, /left\\?":\d+/g,
+  minutesLeft,
 ]
+const withoutNew = (body: string) => NEW.reduce((text, part) => text.replace(part, ''), body)
 async function get(path: string, userId: string): Promise<unknown[]> {
   const answers: unknown[] = []
   for (const headers of path.startsWith('/api/') ? [{}] : [{}, { rsc: '1' }] as Record<string, string>[]) {
@@ -113,7 +118,7 @@ async function get(path: string, userId: string): Promise<unknown[]> {
     let response = await ask(path)
     const to = response.headers.get('location')
     if (headers.rsc && to?.match(/[?&]_rsc\b/)) response = await ask(to)
-    const body = NEW.reduce((text, part) => text.replace(part, ''), await response.text())
+    const body = withoutNew(await response.text())
     answers.push([path, response.status, response.headers.get('location'), response.headers.get('content-disposition'), body])
   }
   return answers
@@ -127,6 +132,13 @@ it('knows every page and every GET route that is not only for staff', () => {
   const routes = globSync('src/app/**/route.ts', { cwd: root })
     .filter((file) => /export (async function|const) GET\b/.test(readFileSync(`${root}/${file}`, 'utf8')))
   expect(names(routes, /^src\/app\/api\//)).toEqual(Object.keys(ROUTES).sort())
+})
+
+it('leaves out the minutes that are left, and no other number', () => {
+  const minutes = (count: number) => withoutNew(fillText(messages.examTaking.lessTime, { time: '10:30 ص', minutes: count }))
+  expect(minutes(58)).toBe(minutes(59))
+  expect(minutes(58)).toContain(beforeMinutes)
+  for (const text of ['المدة 59 دقيقة', '59 دقيقة فقط', `${beforeMinutes}59 سؤال`, 'النقاط 59']) expect(withoutNew(text)).toBe(text)
 })
 
 describe('while an exam runs and the results of another one are not released', () => {

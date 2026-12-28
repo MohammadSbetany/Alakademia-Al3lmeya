@@ -44,6 +44,17 @@ const activeSubjects = (studentId: string) => db.enrollment.count({ where: { stu
 const actionFor = (page: Page, action: string, name: string, className: string) =>
   page.getByRole('button', { name: fillText(t.pages.actionsFor, { action, name: `${name} (${className})` }), exact: true })
 
+/** Opens the menu of one student on the page of a class (18.12). A click before the page is ready does nothing */
+async function openMenu(page: Page, name: string, className: string) {
+  const trigger = actionFor(page, t.action.menu, name, className)
+  const menu = page.getByRole('menu')
+  await expect(async () => {
+    await trigger.click()
+    await expect(menu).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  return { trigger, item: (action: string) => menu.getByRole('menuitem', { name: action, exact: true }) }
+}
+
 const day = (value: string) => new Date(`${value}T00:00:00Z`).getTime()
 
 test('the student picker finds a name in every spelling, in Arabic order', async ({ page }, testInfo) => {
@@ -113,9 +124,8 @@ test('admin adds students with a warning, records a leaving and undoes it', asyn
 
   // Leaving, with a day in the past
   await page.goto(`/admin/classes/${a.id}`)
-  const left = actionFor(page, t.action.left, first.name, a.name)
-  await ready(left)
-  await left.click()
+  const { trigger, item } = await openMenu(page, first.name, a.name)
+  await item(t.action.left).click()
   await dialog.getByRole('button', { name: t.action.left }).click()
   await expect(dialog.getByText(t.reasonRequired)).toBeVisible()
   await dialog.getByLabel(t.new.reason).fill('انتقل إلى مدينة أخرى')
@@ -135,20 +145,22 @@ test('admin adds students with a warning, records a leaving and undoes it', asyn
   expect(await activeSubjects(first.id)).toBe(0)
 
   // Undo: the warning of the 4 subjects comes again
-  const undo = actionFor(page, t.action.undo, first.name, a.name)
-  await undo.click()
+  await openMenu(page, first.name, a.name)
+  await item(t.action.undo).click()
   await dialog.getByRole('button', { name: t.pages.undoLast }).click()
   await expect(dialog.getByText(fillText(w.W1, { count: 4 }))).toBeVisible()
   await dialog.getByRole('button', { name: messages.ui.cancel }).click()
   await expect(dialog).toBeHidden()
-  await expect(undo).toBeFocused()
+  await expect(trigger).toBeFocused()
   expect(await activeSubjects(first.id)).toBe(0)
 
-  await undo.click()
+  await openMenu(page, first.name, a.name)
+  await item(t.action.undo).click()
   await dialog.getByRole('button', { name: t.pages.undoLast }).click()
   await dialog.getByRole('button', { name: w.continue }).click()
-  await expect(left).toBeVisible()
   await expect(card).toContainText(t.status.CURRENT)
+  await openMenu(page, first.name, a.name)
+  await expect(item(t.action.left)).toBeVisible()
   expect(await activeSubjects(first.id)).toBe(4)
 })
 
@@ -183,7 +195,11 @@ test('admin transfers a student, undoes it, and marks the other class as added b
 
   await page.getByRole('link', { name: t.pages.toRecord }).last().click()
   const undo = actionFor(page, t.action.undo, person.name, a.name)
-  await ready(undo)
+  // The class before the transfer is an earlier one, so it is closed
+  const earlier = page.getByRole('article').filter({ has: page.getByRole('heading', { name: new RegExp(a.name) }) }).locator('summary')
+  await ready(earlier)
+  await expect(undo).toBeHidden()
+  await earlier.click()
   await undo.click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: t.pages.undoLast }).click()

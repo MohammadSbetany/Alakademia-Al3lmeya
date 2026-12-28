@@ -7,16 +7,18 @@ import { db } from '@/lib/db'
 import { secretCheckValue } from '@/lib/operations/secret-check'
 import { findSecrets } from '../setup/no-secrets'
 import { runScript } from '../setup/run-script'
+import { checkTestDatabase, siteDatabaseUrl } from '../setup/test-db'
 
 // Commands read .env, which can have the secret of another database. What they save with it, nobody could use
 
+const DATABASE = checkTestDatabase(siteDatabaseUrl()).name
 const OTHER = { HMAC_SECRET: 'of-development-'.padEnd(40, 'z') }
 const ADMIN = { ADMIN_NAME: 'مدير', ADMIN_PHONE: '0599000001', ADMIN_ID_NUMBER: '123456789' }
 const folder = mkdtempSync(join(tmpdir(), 'alakademia_test_other_secret_'))
 const key = join(folder, 'key.txt')
 const STORAGE = { STORAGE_DRIVER: 'local', STORAGE_LOCAL_DIR: folder }
 const COMMANDS: [string, Parameters<typeof runScript>[1]][] = [
-  ['create-admin', { args: ['--name=مدير', '--phone=0599000002', '--id=223456789'] }],
+  ['create-admin', { args: [`--database=${DATABASE}`, '--name=مدير', '--phone=0599000002', '--id=223456789'] }],
   ['seed:prod', { env: ADMIN }],
   ['seed:dev', { env: STORAGE }],
   ['restore:books', { env: STORAGE, args: [folder, key] }],

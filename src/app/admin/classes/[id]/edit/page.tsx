@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ClassForm } from '@/components/academics/ClassForm'
+import { DeleteEmpty } from '@/components/academics/DeleteEmpty'
 import { Navigation } from '@/components/layout/Navigation'
 import { TextLink } from '@/components/ui/TextLink'
 import { getClassFormData, getClassSummary } from '@/lib/academics'
@@ -16,7 +17,7 @@ export default async function EditClassPage({ params }: { params: Promise<{ id: 
   const found = await getClassSummary((await params).id)
   if (!found) notFound()
   const { years } = await getClassFormData()
-  const { id, name, studyYear, year } = found
+  const { id, name, studyYear, year, empty } = found
   const texts = messages.academics
 
   return (
@@ -30,6 +31,7 @@ export default async function EditClassPage({ params }: { params: Promise<{ id: 
           <h1 className="text-2xl font-bold">{texts.pages.editClass}</h1>
         </div>
         <ClassForm id={id} years={years} initial={{ name, academicYearId: year.id, studyYear: String(studyYear) }} />
+        {empty && <DeleteEmpty kind="class" id={id} name={name} shown={{ name, academicYearId: year.id, studyYear }} />}
       </main>
     </>
   )

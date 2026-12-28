@@ -10,17 +10,17 @@ Two more things only a real phone shows. On an iPhone set to Arabic: open any fo
 
 ## 2. Read the Arabic
 
-- [ ] [arabic-wording-questions.md](arabic-wording-questions.md): 24 questions about the choice of words, each with a recommendation. Answer with the numbers, for example "1a, 2b".
+- [x] [arabic-wording-questions.md](arabic-wording-questions.md): 24 questions about the choice of words. Answered: all as recommended.
 - [ ] [arabic-texts-to-review.md](arabic-texts-to-review.md): every text that we wrote ourselves (more than 500). Change only what is wrong. Everything else counts as accepted.
 - [ ] [user-guide/](user-guide/): the guides for admin, teacher and student, and [the notes about them](user-guide/notes-for-owner.md). The student guide needs the address of the site before it is sent.
-- [ ] Three small questions of taste from the second proofreading (the first choice is in the site now):
+- [x] Three small questions of taste from the second proofreading. Answered: the first choice stays, as it is in the site now:
   1. The new sentences with a date and a time read «بتاريخ {date} في {time}» (before: «في {date} في {time}»). Good?
   2. When practice is closed because of an open exam: «يعود التدريب بتاريخ … في …», or «ينتهي بتاريخ … في …، ثم يعود التدريب»?
   3. In the summary of the last release: «لم تنتهِ السنة الدراسية لأي طالب في هذا الإصدار», or «… بعد هذا الإصدار»?
 
 ## 3. Decisions about the product
 
-Each has a recommendation. "Yes" to the recommendation is enough.
+**All answered on 2026-12-28.** Question 1: no contact on the login page. Question 14: no blind students. All others: as recommended. The exact answers are in [project-manager.md](project-manager.md); the table stays for the reasons.
 
 | # | Question | Recommendation |
 |---|----------|----------------|
@@ -44,22 +44,22 @@ Each has a recommendation. "Yes" to the recommendation is enough.
 
 ## 4. Ideas from the look at every page
 
-Not faults: the pages work. Say which ones you want. The pictures are in the folder `samples/look-shots/` of the project (not in Git).
+**Answered on 2026-12-28: yes to all.** Not faults: the pages work. The pictures are in the folder `samples/look-shots/` of the project (not in Git).
 
 | # | What was seen | Recommendation |
 |---|---------------|----------------|
-| 1 | The main page of a teacher shows nothing about the lecture of today (`teacher-dashboard.png`) | Show today's lectures at the top, with the button for the attendance **Built, waits on a branch: your yes puts it in.** Pictures before and after: `dashboards/` |
-| 2 | The main page of a student shows no next lecture and no open exam (`student-dashboard.png`) | Show both at the top **Built, waits on a branch: your yes puts it in.** Pictures before and after: `dashboards/` |
-| 3 | The main page of admin has 19 cards, and the work of today is far down (`admin-dashboard.png`) | Put "needs you today" at the top, and group the other cards **Built, waits on a branch: your yes puts it in.** Pictures before and after: `dashboards/` |
+| 1 | The main page of a teacher shows nothing about the lecture of today (`teacher-dashboard.png`) | Show today's lectures at the top, with the button for the attendance **Done.** Pictures before and after: `dashboards/` |
+| 2 | The main page of a student shows no next lecture and no open exam (`student-dashboard.png`) | Show both at the top **Done.** Pictures before and after: `dashboards/` |
+| 3 | The main page of admin has 19 cards, and the work of today is far down (`admin-dashboard.png`) | Put "needs you today" at the top, and group the other cards **Done.** Pictures before and after: `dashboards/` |
 | 4 | Dialogs say «تأكيد» in place of the action (`admin-question-hide-dlg.png`) | Name the action on the button, for example «إخفاء السؤال». **Done.** |
 | 5 | A makeup request is offered for an exam that is still open or in the future (`s1-makeup-form.png`) | Offer it only after the student missed the exam. Check the rule of spec 7 first. **Checked, stays as it is:** your rule allows a request from the day the exam is published, so a student who knows about a journey or an operation can ask early |
 | 6 | Dates use both «في» and «،» before the time; some links back lack «العودة إلى» | One form everywhere. **Done:** «{date} في {time}» and «العودة إلى …» |
-| 7 | On a computer the accounts are a long list of cards (`desktop/accounts-list.png`) | A real table on a computer, cards on a phone |
-| 8 | On a computer the exams are cards, so admin cannot compare them (`desktop/exams-cards.png`) | A table with subject, class, dates and state |
-| 9 | On a computer subjects, books, lectures and exams are reached only from the main page (`desktop/admin-dashboard-and-navigation.png`) | More links in the header on a computer |
-| 10 | Each student card of a class has up to five buttons (`desktop/class-student-cards.png`) | One «إجراءات» menu for each student, so a class of 30 can be read |
-| 11 | There is no sheet to print for a class (`desktop/print-attendance.png`) | A print page with the names and empty boxes for attendance or signatures |
-| 12 | A page of a book is higher than a laptop screen (`desktop/book-reader.png`) | A «صفحة كاملة» button that fits the page to the height |
+| 7 | On a computer the accounts are a long list of cards (`desktop/accounts-list.png`) | A real table on a computer, cards on a phone. **Done.** Pictures before and after: `desktop-ideas/` |
+| 8 | On a computer the exams are cards, so admin cannot compare them (`desktop/exams-cards.png`) | A table with subject, class, dates and state. **Done.** Pictures before and after: `desktop-ideas/` |
+| 9 | On a computer subjects, books, lectures and exams are reached only from the main page (`desktop/admin-dashboard-and-navigation.png`) | More links in the header on a computer. **Done.** Pictures before and after: `desktop-ideas/` |
+| 10 | Each student card of a class has up to five buttons (`desktop/class-student-cards.png`) | One «إجراءات» menu for each student, so a class of 30 can be read. **Done.** Pictures before and after: `desktop-ideas/` |
+| 11 | There is no sheet to print for a class (`desktop/print-attendance.png`) | A print page with the names and empty boxes for attendance or signatures. **Done.** Pictures before and after: `desktop-ideas/` |
+| 12 | A page of a book is higher than a laptop screen (`desktop/book-reader.png`) | A «صفحة كاملة» button that fits the page to the height. **Done.** Pictures before and after: `desktop-ideas/` |
 
 ## 5. Later, before the real site
 

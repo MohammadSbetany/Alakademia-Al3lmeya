@@ -11,7 +11,7 @@ import { bookStorage, checkAddOnlyStorage, checkStorage, createStorage } from '@
 import { isInFuture } from './alarms'
 import { errorCode } from './deploy-database'
 import { secretCheckValue } from './secret-check'
-import { findDatabaseProblems, PROBLEMS } from './start-checks'
+import { findDatabaseProblems, findMigrationProblem, MIGRATION_PROBLEMS, PROBLEMS } from './start-checks'
 
 // Only for scripts/check-deployment.ts, so index.ts does not export it. It changes nothing except one failed login with
 // its audit entry, and its test files. No line has a secret, a phone number, an ID number or the address of a database
@@ -47,6 +47,7 @@ export async function checkDeployment(site: URL, { backupEnv, seedIdNumbers, now
   const loginPages = once(() => readLoginPages(site))
   const checks: [string, () => Promise<Finding>][] = [
     ['Database role', checkRole],
+    ['Migrations', checkMigrations],
     ['HMAC_SECRET', checkSecret],
     ['Connection to the database', checkConnection],
     ['Log of the database', checkVerbosity],
@@ -74,6 +75,15 @@ export async function checkDeployment(site: URL, { backupEnv, seedIdNumbers, now
 
 async function checkRole(): Promise<Finding> {
   return goodUnless(findDatabaseProblems(await readDatabaseState(db)).map((problem) => PROBLEMS[problem]))
+}
+
+/**
+ * The command runs in the folder of the site, so the migrations beside it are those of the version that is installed.
+ * Without this line, a new version that was started without `npm run db:deploy` got "Everything is good"
+ */
+async function checkMigrations(): Promise<Finding> {
+  const problem = await findMigrationProblem()
+  return problem === null ? good() : wrong(MIGRATION_PROBLEMS[problem])
 }
 
 async function checkSecret(): Promise<Finding> {

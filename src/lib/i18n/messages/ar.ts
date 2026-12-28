@@ -30,6 +30,7 @@ export const messages = {
     student: { one: 'طالب واحد', two: 'طالبان', twoGenitive: 'طالبين', few: 'طلاب', many: 'طالبًا', other: 'طالب' },
     offering: { one: 'مقرر واحد', two: 'مقرران', twoGenitive: 'مقررين', few: 'مقررات', many: 'مقررًا', other: 'مقرر' },
     question: { one: 'سؤال واحد', two: 'سؤالان', twoGenitive: 'سؤالين', few: 'أسئلة', many: 'سؤالًا', other: 'سؤال' },
+    account: { one: 'حساب واحد', two: 'حسابان', twoGenitive: 'حسابين', few: 'حسابات', many: 'حسابًا', other: 'حساب' },
     practiceExam: {
       one: 'اختبار تدريبي واحد', two: 'اختباران تدريبيان', twoGenitive: 'اختبارين تدريبيين',
       few: 'اختبارات تدريبية', many: 'اختبارًا تدريبيًا', other: 'اختبار تدريبي',
@@ -46,11 +47,14 @@ export const messages = {
   fields: {
     phoneNumber: 'رقم الهاتف',
     idNumber: 'رقم الهوية',
+    // The button below the ID number on a phone: which keyboard the field opens
+    withLetters: 'الرقم فيه حروف', onlyDigits: 'الرقم أرقام فقط',
   },
   login: {
     title: 'تسجيل الدخول',
     rememberMe: 'تذكرني',
     submit: 'تسجيل الدخول',
+    checkIdNumber: 'رقم الهوية يتكون عادةً من 9 أرقام. راجعه، وإذا كان صحيحًا فاضغط «تسجيل الدخول» مرة أخرى',
   },
   // Titles in the browser tab, for the pages that would have the title of their list. All new, for the project owner to review.
   // Without the name of a person, a class or a subject: the browser keeps them in its history
@@ -158,6 +162,17 @@ export const messages = {
   },
   dashboard: {
     welcome: 'مرحبًا',
+    // NEW TEXTS: for the project owner to review
+    all: 'كل الأقسام',
+    today: 'محاضراتك اليوم', nextLecture: 'المحاضرة القادمة',
+    // The teacher
+    waiting: 'ما ينتظرك الآن', draft: 'لم يُنشر بعد. البداية: {date}', withoutActivities: 'طلاب بلا علامة: {count}',
+    // The student
+    openExam: 'لديك امتحان متاح الآن', nextExam: 'الامتحان القادم',
+    // Admin
+    needsYou: 'ما ينتظرك الآن', nothing: 'لا شيء ينتظرك الآن',
+    followUp: 'امتحانات تحتاج إلى متابعة', ready: 'مقررات جاهزة لإصدار العلامات',
+    group: { people: 'الحسابات والصفوف', teaching: 'التدريس', exams: 'الامتحانات والعلامات', site: 'الموقع' },
   },
   roles: {
     ADMIN: 'مدير',
@@ -185,14 +200,62 @@ export const messages = {
       clear: 'عرض كل الحسابات',
       count: 'عدد الحسابات:',
       empty: 'لا توجد حسابات مطابقة',
+      actions: 'الإجراءات', // Head of a column. New, for the project owner to review
     },
     toList: 'العودة إلى الحسابات',
+    savedPhone: 'سيُحفظ رقم الهاتف هكذا:', // In the dialog of W57, before the number
     create: {
       title: 'إنشاء حساب',
       chooseRole: 'اختر الدور',
       done: 'تم إنشاء حساب',
       canLogIn: 'يستطيع صاحب الحساب الدخول الآن برقم الهاتف ورقم الهوية.',
       another: 'إنشاء حساب آخر',
+      admin: 'إنشاء حساب مدير', // The button of the dialog of W59
+    },
+    // New, for the project owner to review. The page for the lines of a spreadsheet
+    many: {
+      title: 'إنشاء عدة حسابات',
+      lines: 'أسطر الحسابات',
+      order: 'انسخ الأسطر من جدول البيانات والصقها هنا، كل حساب في سطر. ترتيب الأعمدة: الاسم الكامل، ثم رقم الهاتف، ثم رقم الهوية. الحد الأقصى في المرة الواحدة 300 سطر.',
+      zeros: 'إذا اختفى الصفر من أول الأرقام في الجدول، فاجعل تنسيق العمودين «نص» وأعد كتابة هذه الأرقام قبل النسخ.',
+      check: 'معاينة',
+      preview: 'نتيجة المعاينة',
+      right: 'أسطر صحيحة: {count}',
+      review: 'أسطر تحتاج إلى مراجعة: {count}',
+      wrong: 'أسطر فيها أخطاء: {count}',
+      header: 'السطر {line} فيه أسماء الأعمدة، فلا يُحسب.',
+      // Not shown: a line with one of them in a number column has the names of the columns
+      columnWords: ['هاتف', 'جوال', 'موبايل', 'محمول', 'هوية', 'هويه'],
+      wrongStay: 'لن تُنشأ حسابات الأسطر التي فيها أخطاء، وستبقى في المربع لتصحّحها.',
+      takenLater: 'إذا كان رقم هوية مستخدمًا في حساب آخر، فسيظهر ذلك بعد الإنشاء، ويبقى سطره في المربع.',
+      submit: 'إنشاء {count:account:genitive}',
+      changed: 'تغيّر النص أو الدور. اضغط «معاينة» مرة أخرى قبل الإنشاء.',
+      wrongLines: 'الأسطر التي فيها أخطاء',
+      reviewLines: 'الأسطر التي تحتاج إلى مراجعة',
+      rightLines: 'الأسطر الصحيحة',
+      zeroLost: {
+        phoneNumber: 'قد يكون الصفر الأول في رقم الهاتف ناقصًا، لأن برامج الجداول تحذفه. قارن الرقم بالأصل.',
+        idNumber: 'قد يكون الصفر الأول في رقم الهوية ناقصًا، لأن برامج الجداول تحذفه. قارن الرقم بالأصل.',
+      },
+      zeroLines: 'قد يكون الصفر الأول ناقصًا في الأسطر: {lines}',
+      // In the dialog of the warnings, below their texts
+      otherPhoneLines: 'رقم هاتف من دولة أخرى في الأسطر: {lines}',
+      otherIdLines: 'رقم هوية ليس 9 أرقام في الأسطر: {lines}',
+      line: 'السطر {line}',
+      fix: 'تصحيح السطر {line}',
+      columns: 'يجب أن يكون في السطر ثلاثة أعمدة: الاسم الكامل، ثم رقم الهاتف، ثم رقم الهوية',
+      sameIdNumber: 'رقم الهوية مكرر في النص. الأسطر الأخرى: {lines}',
+      samePhoneNumber: 'رقم الهاتف مكرر في النص. الأسطر الأخرى: {lines}. هذا مسموح إذا كان الهاتف مشتركًا.',
+      done: 'تم إنشاء {count:account:genitive}',
+      none: 'لم يُنشأ أي حساب جديد',
+      rest: 'بقيت في المربع الأسطر التي لم تُنشأ حساباتها. صحّحها ثم اضغط «معاينة».',
+      restAfterLost: 'المحاولة السابقة بقيت بلا رد. إذا ظهرت عند سطر عبارة «رقم الهوية مستخدم بالفعل»، فربما أُنشئ حسابه فيها. ابحث عن الاسم في صفحة «الحسابات» قبل أن تغيّر السطر.',
+      canLogIn: 'يستطيع أصحاب الحسابات الدخول الآن برقم الهاتف ورقم الهوية.',
+      another: 'إنشاء حسابات أخرى',
+      empty: 'الصق سطرًا واحدًا على الأقل',
+      tooMany: 'الحد الأقصى في المرة الواحدة 300 سطر. أزل بعض الأسطر وأنشئ حساباتها بعد ذلك',
+      tooLong: 'النص أطول من المسموح. أزل بعض الأسطر وأنشئ حساباتها بعد ذلك',
+      noAnswer: 'تعذّر التأكد من إنشاء الحسابات، وربما أُنشئت. حاول مرة أخرى، فلن يُنشأ أي حساب مرتين. إذا كان الحساب قد أُنشئ، فستظهر عند سطره عبارة «رقم الهوية مستخدم بالفعل».',
     },
     edit: {
       title: 'تعديل الحساب',
@@ -219,9 +282,9 @@ export const messages = {
   // Error texts, the same as the table in the design
   account: {
     nameInvalid: 'اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف',
-    roleInvalid: 'اختر الدور: معلم أو طالب',
-    phoneInvalid: 'صيغة رقم الهاتف غير صحيحة',
-    idNumberInvalid: 'رقم الهوية يجب أن يتكون من 9 أرقام',
+    roleInvalid: 'اختر الدور من القائمة',
+    phoneInvalid: 'صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة',
+    idNumberInvalid: 'رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط',
     idNumberTaken: 'رقم الهوية مستخدم بالفعل',
     staleData: 'تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى',
     cannotDeactivateSelf: 'لا يمكنك إلغاء تفعيل حسابك',
@@ -293,6 +356,10 @@ export const messages = {
     W56: 'هذا الامتحان مسودة ولم يُنشر في الموقع: {exam}. إذا كان ورقيًا فتابع، وستُحتسب علاماته المحفوظة. اترك المسودة كما هي، لأن إلغاءها يُخرج نسبة الامتحان من العلامة.',
     // Two main classes on the same days (spec 2)
     W55: 'الطالب مسجَّل في صف «{class}» أيضًا من {from} إلى {to}، وسيظهر في كشف حضور الصفين في هذه الأيام.',
+    // Accounts (spec 1, 23.1)
+    W57: 'رقم الهاتف لا يبدأ بـ 05، فهو من دولة أخرى. سيكتبه صاحب الحساب عند كل دخول مع + ورمز الدولة.',
+    W58: 'رقم الهوية ليس 9 أرقام. تابع فقط إذا كان رقم جواز سفر أو هوية من دولة أخرى، وراجعه جيدًا: سيكتبه صاحب الحساب عند كل دخول.',
+    W59: 'سيكون حساب «{name}» حساب مدير. يستطيع صاحبه أن يرى كل شيء في الموقع ويغيّره، ومنه الحسابات والعلامات. لا يمكن حذف الحساب أو تغيير دوره لاحقًا، بل إلغاء تفعيله فقط.',
   },
   // Question bank and exams
   questionBank: {
@@ -421,6 +488,7 @@ export const messages = {
     // Lists
     typeLabel: 'نوع الامتحان', allTypes: 'كل الأنواع', allYears: 'كل الأعوام', allSemesters: 'كل الفصول',
     allExams: 'كل الامتحانات', toExams: 'العودة إلى الامتحانات', missingLine: 'ينقصه: {list}', examCount: 'عدد الامتحانات: {count}',
+    missingHead: 'ينقصه', // Head of a column
     // The page of an exam
     settings: 'إعدادات الامتحان', totalPoints: 'مجموع النقاط: {points}', classes: 'الصفوف', saved: 'تم الحفظ',
     // The questions of an exam
@@ -556,6 +624,22 @@ export const messages = {
       stopSubject: 'إيقاف المادة', resumeSubject: 'إعادة المادة إلى القائمة',
       left: 'تسجيل مغادرة', removed: 'إزالة', undo: 'تراجع', mistake: 'أُضيف بالخطأ',
       withdrawResult: 'إلغاء النتيجة', nextClass: 'الصف التالي',
+      menu: 'إجراءات', // Button that opens the list of the actions above. New, for the project owner to review
+    },
+    // Only for something that nothing belongs to
+    delete: {
+      class: {
+        action: 'حذف الصف', title: 'حذف الصف «{name}»',
+        text: 'هذا الصف فارغ: لم يدخله أي طالب، ولم تُضف إليه أي مادة. لا يمكن التراجع عن الحذف.',
+      },
+      subject: {
+        action: 'حذف المادة', title: 'حذف المادة «{name}»',
+        text: 'هذه المادة فارغة: لم تُضف إلى أي صف، وليس لها كتاب ولا أسئلة. لا يمكن التراجع عن الحذف.',
+      },
+      year: {
+        action: 'حذف العام الأكاديمي', title: 'حذف العام «{name}»',
+        text: 'هذا العام فارغ: ليس فيه أي صف. لا يمكن التراجع عن الحذف.',
+      },
     },
     page: {
       waiting: 'طلاب بانتظار صف جديد', myOfferings: 'مقرراتي', myClasses: 'صفوفي', mySubjects: 'موادي الحالية',
@@ -758,6 +842,7 @@ export const messages = {
     position: 'صفحة {number} من {count}',
     goTo: 'الانتقال إلى صفحة',
     pageInvalid: 'أدخل رقمًا بين 1 و{count}',
+    wholePage: 'صفحة كاملة',
     zoomIn: 'تكبير',
     zoomOut: 'تصغير',
     pageLoading: 'جارٍ تحميل الصفحة…',
@@ -859,6 +944,12 @@ export const messages = {
     noLectures: 'لا توجد محاضرات',
     noNextLectures: 'لا توجد محاضرات قادمة',
     noPastLectures: 'لا توجد محاضرات سابقة',
+    // Sheets to print for one offering
+    sheet: {
+      title: 'كشوف للطباعة', attendance: 'كشف الحضور', signatures: 'كشف التواقيع', toOffering: 'العودة إلى المقرر',
+      month: 'الشهر', show: 'عرض', print: 'طباعة', number: 'م', name: 'الاسم', signature: 'التوقيع', date: 'التاريخ',
+      notListed: 'العلامة – تعني أن الطالب ليس في قائمة هذه المحاضرة.',
+    },
     // NEW TEXTS: not in the requirements, for the project owner to review
     notScheduled: 'المحاضرة ملغاة أو أُضيفت بالخطأ، فلا يمكن تعديلها',
     new: {

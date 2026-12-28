@@ -28,12 +28,37 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | عرض | Button that applies a filter |  |
 | إنشاء صف | Button and title: create a class |  |
 | تعديل الصف | Title of the page that changes a class |  |
+| حذف الصف | Button and dialog: delete an empty class. Only shown while it is empty |  |
+| حذف الصف «{name}» | Title of this dialog |  |
+| هذا الصف فارغ: لم يدخله أي طالب، ولم تُضف إليه أي مادة. لا يمكن التراجع عن الحذف. | In this dialog |  |
+| حذف المادة | Button and dialog: delete an empty subject |  |
+| حذف المادة «{name}» | Title of this dialog |  |
+| هذه المادة فارغة: لم تُضف إلى أي صف، وليس لها كتاب ولا أسئلة. لا يمكن التراجع عن الحذف. | In this dialog |  |
+| حذف العام الأكاديمي | Button and dialog: delete an empty academic year |  |
+| حذف العام «{name}» | Title of this dialog. {name} is for example 2026-2027 |  |
+| هذا العام فارغ: ليس فيه أي صف. لا يمكن التراجع عن الحذف. | In this dialog |  |
 | اسم الصف | Label of the class name (teacher pages too) |  |
 | العودة إلى الصفوف | Link back to the list of classes |  |
 | صفوف هذا العام | Heading of the classes of an academic year |  |
 | غير محدد | Next class of a class is not chosen |  |
 | لا توجد صفوف | Shown when there is no class |  |
 | العودة إلى الصف | Link back to the class page |  |
+
+### Accounts: a phone or ID number of another form
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة | Below the phone number, in the forms of accounts and at the login (everybody) |  |
+| رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط | Below the ID number, in the forms of accounts and at the login (everybody) |  |
+| رقم الهوية يتكون عادةً من 9 أرقام. راجعه، وإذا كان صحيحًا فاضغط «تسجيل الدخول» مرة أخرى | At the login (everybody): the ID number has only digits, but not 9. Shown once, before it is sent |  |
+| الرقم فيه حروف | Button below the ID number on a phone (everybody): opens the keyboard with letters |  |
+| الرقم أرقام فقط | The same button after that: opens the number keyboard again |  |
+| رقم الهاتف لا يبدأ بـ 05، فهو من دولة أخرى. سيكتبه صاحب الحساب عند كل دخول مع + ورمز الدولة. | Warning before an account is saved |  |
+| رقم الهوية ليس 9 أرقام. تابع فقط إذا كان رقم جواز سفر أو هوية من دولة أخرى، وراجعه جيدًا: سيكتبه صاحب الحساب عند كل دخول. | Warning before an account is saved |  |
+| سيُحفظ رقم الهاتف هكذا: | In this warning, before the phone number |  |
+| سيكون حساب «{name}» حساب مدير. يستطيع صاحبه أن يرى كل شيء في الموقع ويغيّره، ومنه الحسابات والعلامات. لا يمكن حذف الحساب أو تغيير دوره لاحقًا، بل إلغاء تفعيله فقط. | Warning before an account with the role «مدير» is saved |  |
+| إنشاء حساب مدير | The button of this warning |  |
+| اختر الدور من القائمة | Below the role, when none is chosen (before: «اختر الدور: معلم أو طالب») |  |
 
 ### Subjects and teachers of a class
 
@@ -106,11 +131,13 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | مواد جديدة | Heading of new subjects in the plan |  |
 | لا شيء | Empty part of the plan |  |
 | ابحث بالاسم أو رقم الهاتف | Search field of the accounts page |  |
+| الإجراءات | Head of the last column in the table of the accounts, on a computer |  |
 
 ### Moving a student
 
 | Text | Where it appears | Correction |
 |---|---|---|
+| إجراءات | Button beside each student of a class, opens the list of actions (transfer, leaving, …) |  |
 | نقل إلى صف آخر | Button and title: move to another class |  |
 | تاريخ النقل | Label: date of the move |  |
 | عرض ما سيتغير | Button that shows what will change |  |
@@ -387,6 +414,48 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | قبول الطلب | Button: accept the request |  |
 | رفض الطلب | Button: reject the request |  |
 
+### Creating many accounts
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| إنشاء عدة حسابات | Button on the accounts page, and page title: create many accounts |  |
+| أسطر الحسابات | Label of the field for the pasted lines |  |
+| انسخ الأسطر من جدول البيانات والصقها هنا، كل حساب في سطر. ترتيب الأعمدة: الاسم الكامل، ثم رقم الهاتف، ثم رقم الهوية. الحد الأقصى في المرة الواحدة 300 سطر. | Explanation above the field |  |
+| إذا اختفى الصفر من أول الأرقام في الجدول، فاجعل تنسيق العمودين «نص» وأعد كتابة هذه الأرقام قبل النسخ. | Explanation: spreadsheets drop the zero at the start of a number |  |
+| معاينة | Button: check the lines, without saving |  |
+| نتيجة المعاينة | Heading of the result |  |
+| أسطر صحيحة: {count} | Number of right lines |  |
+| أسطر تحتاج إلى مراجعة: {count} | Number of lines with a number of another form: they can be created, but only after a confirmation |  |
+| أسطر فيها أخطاء: {count} | Number of wrong lines |  |
+| السطر {line} فيه أسماء الأعمدة، فلا يُحسب. | The first line has only the names of the columns |  |
+| لن تُنشأ حسابات الأسطر التي فيها أخطاء، وستبقى في المربع لتصحّحها. | Before the creation, when some lines are wrong |  |
+| إذا كان رقم هوية مستخدمًا في حساب آخر، فسيظهر ذلك بعد الإنشاء، ويبقى سطره في المربع. | Before the creation: ID numbers that have an account show only afterwards |  |
+| إنشاء {count:account:genitive} | Button that creates the accounts, for example «إنشاء 25 حسابًا» |  |
+| تغيّر النص أو الدور. اضغط «معاينة» مرة أخرى قبل الإنشاء. | The text or the role changed after the preview |  |
+| الأسطر التي فيها أخطاء | Heading of the wrong lines |  |
+| الأسطر التي تحتاج إلى مراجعة | Heading of the lines with a phone number of another country, or an ID number that is not 9 digits |  |
+| الأسطر الصحيحة | Heading of the right lines |  |
+| قد يكون الصفر الأول في رقم الهاتف ناقصًا، لأن برامج الجداول تحذفه. قارن الرقم بالأصل. | At a line: the phone number is right with a 0 in front of it |  |
+| قد يكون الصفر الأول في رقم الهوية ناقصًا، لأن برامج الجداول تحذفه. قارن الرقم بالأصل. | At a line: the ID number has 9 digits with one or more zeros in front of it |  |
+| قد يكون الصفر الأول ناقصًا في الأسطر: {lines} | The same, once for all lines: in the result of the preview, and in the dialog before the creation |  |
+| رقم هاتف من دولة أخرى في الأسطر: {lines} | Dialog before the creation: the lines of the warning about a phone number |  |
+| رقم هوية ليس 9 أرقام في الأسطر: {lines} | Dialog before the creation: the lines of the warning about an ID number |  |
+| السطر {line} | Number of a line |  |
+| تصحيح السطر {line} | Button: marks this line in the field |  |
+| يجب أن يكون في السطر ثلاثة أعمدة: الاسم الكامل، ثم رقم الهاتف، ثم رقم الهوية | A line without three columns |  |
+| رقم الهوية مكرر في النص. الأسطر الأخرى: {lines} | The same ID number is in several lines |  |
+| رقم الهاتف مكرر في النص. الأسطر الأخرى: {lines}. هذا مسموح إذا كان الهاتف مشتركًا. | Note: the same phone number is in several lines |  |
+| تم إنشاء {count:account:genitive} | After the creation, for example «تم إنشاء 25 حسابًا» |  |
+| لم يُنشأ أي حساب جديد | After the creation, when every line was refused |  |
+| بقيت في المربع الأسطر التي لم تُنشأ حساباتها. صحّحها ثم اضغط «معاينة». | After the creation, when lines are left |  |
+| المحاولة السابقة بقيت بلا رد. إذا ظهرت عند سطر عبارة «رقم الهوية مستخدم بالفعل»، فربما أُنشئ حسابه فيها. ابحث عن الاسم في صفحة «الحسابات» قبل أن تغيّر السطر. | After a second try, when the first one had no answer and lines are left |  |
+| يستطيع أصحاب الحسابات الدخول الآن برقم الهاتف ورقم الهوية. | After the creation of all lines |  |
+| إنشاء حسابات أخرى | Button: start again with an empty field |  |
+| الصق سطرًا واحدًا على الأقل | The field is empty |  |
+| الحد الأقصى في المرة الواحدة 300 سطر. أزل بعض الأسطر وأنشئ حساباتها بعد ذلك | Too many lines |  |
+| النص أطول من المسموح. أزل بعض الأسطر وأنشئ حساباتها بعد ذلك | The text is too long |  |
+| تعذّر التأكد من إنشاء الحسابات، وربما أُنشئت. حاول مرة أخرى، فلن يُنشأ أي حساب مرتين. إذا كان الحساب قد أُنشئ، فستظهر عند سطره عبارة «رقم الهوية مستخدم بالفعل». | No answer came from the site |  |
+
 ## Teacher
 
 ### Offerings and students
@@ -400,6 +469,14 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | العودة إلى طلاب المقرر | Link back to the students of the offering |  |
 | لا يوجد طلاب في هذا المقرر | No students in the offering (admin sees it too) |  |
 | العودة إلى محاضراتي | Link back to "my lectures" |  |
+| كشوف للطباعة | Button on the page of an offering, and title of the page with the sheets to print |  |
+| كشف الحضور | Choice and title of a sheet: names, and an empty box for each lecture of a month |  |
+| كشف التواقيع | Choice and title of a sheet: names, and an empty box for the signature |  |
+| الشهر | Label: month of the sheet |  |
+| طباعة | Button: print the sheets |  |
+| م | Head of the column with the number of the student, on a printed sheet |  |
+| التوقيع | Head of the column for the signature |  |
+| العلامة – تعني أن الطالب ليس في قائمة هذه المحاضرة. | Note below the sheet, for example for a student who joined later |  |
 
 ## Student
 
@@ -568,6 +645,7 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 |---|---|---|
 | عدد الصفحات: {count} | Number of pages on "my books" |  |
 | انتقال | Button that goes to the typed page |  |
+| صفحة كاملة | Button of the reader, only on a computer: fits one page to the height of the window |  |
 | التنقل بين الصفحات | Screen-reader name of the page buttons |  |
 | العودة إلى كتبي | Link back from the reader to "my books" |  |
 
@@ -697,6 +775,7 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | العودة إلى الامتحانات | Link back to the list of exams (admin and teacher) |  |
 | عدد الامتحانات: {count} | Number of exams that need follow-up |  |
 | ينقصه: {list} | What a draft exam still needs |  |
+| ينقصه | Head of the last column in the table of exams, on a computer: what the exam still needs |  |
 | البداية والنهاية | A missing part: start and end |  |
 | المدة | A missing part: duration |  |
 | الأسئلة | A missing part: questions |  |
@@ -841,6 +920,26 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | الإبلاغات المفتوحة: {count} | Number of open reports |  |
 | المادة | Label: subject (students see it too) |  |
 | الحالة | Label: state (students see it too) |  |
+
+### The main pages
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| كل الأقسام | Title above the cards (teacher and student) |  |
+| محاضراتك اليوم | Title: the lectures of today (teacher and student) |  |
+| المحاضرة القادمة | Title on a day without a lecture: the next one (teacher and student) |  |
+| ما ينتظرك الآن | Title: what waits for admin, with numbers, and for the teacher, exams to prepare and activities grades |  |
+| لم يُنشر بعد. البداية: {date} | There, below an exam that is still a draft (teacher) |  |
+| طلاب بلا علامة: {count} | There, below «علامات الأنشطة»: how many students have no grade (teacher) |  |
+| لديك امتحان متاح الآن | Title of the box with an exam that the student can start now (student) |  |
+| الامتحان القادم | Title: the next exam (student) |  |
+| لا شيء ينتظرك الآن | There, when nothing waits (admin) |  |
+| امتحانات تحتاج إلى متابعة | There: drafts that start soon or have no date (admin) |  |
+| مقررات جاهزة لإصدار العلامات | There: offerings whose grades can be released (admin) |  |
+| الحسابات والصفوف | Title of a group of cards (admin) |  |
+| التدريس | Title of a group of cards (admin) |  |
+| الامتحانات والعلامات | Title of a group of cards (admin) |  |
+| الموقع | Title of a group of cards (admin) |  |
 
 ## Only for screen readers (everybody)
 

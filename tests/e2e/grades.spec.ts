@@ -643,8 +643,11 @@ test('exam results that arrive after the release wait for the decision of admin'
   await sit(extra, second, 4)
 
   await page.goto('/admin/dashboard')
-  await expect(page.locator('main a[href="/admin/grades/results"]')).toContainText(/\d/)
-  await page.locator('main a[href="/admin/grades/results"]').click()
+  // At the top of the page, and on the card
+  const waiting = page.locator('main a[href="/admin/grades/results"]')
+  await expect(waiting).toHaveCount(2)
+  for (const link of await waiting.all()) await expect(link).toContainText(/\d/)
+  await waiting.first().click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.pendingTitle)
   const button = (action: string, student: Person) => page.getByRole('button', {
     name: texts(t.actionFor, { action, part: [student.fullName, w.offering.name, extra.name].join(SEPARATOR) }), exact: true,
@@ -719,7 +722,7 @@ test('after the last release a student moves up, and one who failed waits for ad
   expect(await memberships(failing)).toEqual([{ classId: w.klass.id, result: null }])
 
   await page.goto('/admin/dashboard')
-  await page.locator('main a[href="/admin/grades/decisions"]').click()
+  await page.locator('main a[href="/admin/grades/decisions"]').first().click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.decisionsTitle)
   const item = (student: Person) => page.locator('main li').filter({ has: page.getByRole('heading', { name: student.fullName }) })
   await expect(item(failing)).toContainText(w.klass.name)

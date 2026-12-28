@@ -2,6 +2,7 @@ import type { Prisma } from '@/generated/prisma/client'
 import type { Day } from '@/lib/academics'
 import { fromColumn } from '@/lib/academics/calendar'
 import type { Edition } from '@/lib/books/editions'
+import { unlessGone } from '@/lib/db/unless-gone'
 
 type Tx = Prisma.TransactionClient
 
@@ -110,8 +111,9 @@ export async function subjectExists(tx: Tx, id: string): Promise<boolean> {
   return (await tx.subject.count({ where: { id } })) === 1
 }
 
-export async function createUpload(tx: Tx, data: Prisma.BookUploadUncheckedCreateInput): Promise<void> {
-  await tx.bookUpload.create({ data, select: { id: true } })
+/** False: the subject was deleted a moment ago */
+export async function createUpload(tx: Tx, data: Prisma.BookUploadUncheckedCreateInput): Promise<boolean> {
+  return (await unlessGone(tx.bookUpload.create({ data, select: { id: true } }))) !== null
 }
 
 type UploadChange = Partial<{ storageUploadId: string | null; contentHash: string }>

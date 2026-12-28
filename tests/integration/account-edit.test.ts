@@ -94,6 +94,39 @@ describe('editing an account', () => {
     expect(await login(next)).toBe('/student/dashboard')
   })
 
+  it('warns about a new number of another form, and never about one that stays', async () => {
+    const { person, user, admin, submit } = await setUp()
+    const send = async (changes: Record<string, string>, confirmed: string[] = []) => {
+      const form = formData({ id: user.id, fullName: NAME, phoneNumber: person.phoneNumber, idNumber: '', ...changes })
+      for (const fingerprint of confirmed) form.append('confirmed', fingerprint)
+      return editAccount(null, form)
+    }
+    const codesOf = (answer: Awaited<ReturnType<typeof send>>) =>
+      'warnings' in answer ? answer.warnings.flatMap(({ warnings }) => warnings.map(({ code }) => code)) : answer
+    const numbers = { phoneNumber: '+962 79 666 0001', idNumber: 'kf1234567' }
+
+    const first = await send({ ...numbers, fullName: 'اسم جديد' })
+    expect(codesOf(first)).toEqual(['W57', 'W58'])
+    // Nothing is saved, also not the name
+    expect(await reload(user.id)).toEqual(user)
+    expect(await entriesOf(admin.id)).toEqual([])
+
+    const seen = 'warnings' in first ? first.warnings.map(({ fingerprint }) => fingerprint) : []
+    expect(await send(numbers, seen)).toEqual(SAVED)
+    expect(await reload(user.id)).toMatchObject({
+      phoneNumber: '+962796660001', idNumberHmac: computeIdNumberHmac('KF1234567'), idNumberLast4: '4567',
+    })
+    const entries = (await entriesOf(admin.id)).map(({ action, details }) => ({ action, details }))
+    expect(entries).toHaveLength(2)
+    expect(entries).toEqual(expect.arrayContaining([
+      { action: 'account_phone_updated', details: { accountId: user.id, warnings: [{ code: 'W57', params: {} }] } },
+      { action: 'account_id_updated', details: { accountId: user.id, warnings: [{ code: 'W58', params: {} }] } },
+    ]))
+    // Both stay, so there is no question about them
+    expect(await submit({ ...numbers, fullName: 'اسم جديد' })).toEqual(SAVED)
+    expect(await login({ ...person, ...numbers })).toBe('/student/dashboard')
+  })
+
   it('writes one entry for each changed field, and none when nothing changed', async () => {
     const { person, user, admin, submit } = await setUp()
     // The same values in another form are not a change
@@ -127,8 +160,9 @@ describe('editing an account', () => {
     ['fullName', '', 'account.nameInvalid'],
     ['fullName', 'ا'.repeat(101), 'account.nameInvalid'],
     ['fullName', 'مريم 123456789', 'account.nameInvalid'],
+    ['fullName', 'مريم AB 123456', 'account.nameInvalid'],
     ['phoneNumber', '12', 'account.phoneInvalid'],
-    ['idNumber', '12345678', 'account.idNumberInvalid'],
+    ['idNumber', '12345', 'account.idNumberInvalid'],
   ])('refuses the %s "%s" and changes nothing', async (field, value, error) => {
     const { user, admin, submit } = await setUp()
     const others = { fullName: 'اسم جديد', phoneNumber: '0599999999' }

@@ -117,6 +117,13 @@ describe('the search', () => {
     expect(await find(search)).toEqual([name])
   })
 
+  it('finds a phone number of another country, whole or a part of it', async () => {
+    await add('زيد عمان', {}, '+962797778888')
+    for (const search of ['+962797778888', '+962 79 777', '٧٩٧٧٧٨٨', '+962-797-778-888']) {
+      expect(await find(search), search).toEqual(['زيد عمان'])
+    }
+  })
+
   it.each(['%', '_', '\\', "' OR 1=1 --", '%%', 'رقم_1', '-', '+'])('reads %s as plain text', async (search) => {
     const found = await find(search)
     expect(found.every((name) => name.includes(search))).toBe(true)
@@ -176,8 +183,12 @@ describe('the page', () => {
     const html = await open({ role: 'TEACHER' })
     expect(html).toContain('0593334444')
     expect(html).toContain('سارة_أحمد')
-    expect(html.match(new RegExp(`>${messages.accounts.inactive}</span>`, 'g'))).toHaveLength(1)
-    expect(html.match(new RegExp(`>${messages.accounts.active}</span>`, 'g'))).toHaveLength(1)
+    // Each account once in the cards and once in the table: CSS shows one of them (19.9)
+    const parts = [html.slice(0, html.indexOf('<table')), html.slice(html.indexOf('<table'))]
+    for (const part of parts) {
+      expect(part.match(new RegExp(`>${messages.accounts.inactive}</span>`, 'g'))).toHaveLength(1)
+      expect(part.match(new RegExp(`>${messages.accounts.active}</span>`, 'g'))).toHaveLength(1)
+    }
     expect(html).toMatch(/<bdi dir="ltr">\*{4}\d{4}<\/bdi>/)
     expect(html).not.toContain('المدير الثاني')
     expect(findSecrets(html, { idNumbers })).toEqual([])

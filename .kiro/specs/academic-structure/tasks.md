@@ -467,15 +467,27 @@ This plan builds `academic-structure` from [requirements.md](requirements.md) an
   - Tests: `npm run check` passes without the folder; no file mentions it any more, except this plan
   - _Requirements: none, cleaning up_
 
+- [x] 62. Delete an empty class, subject or academic year: database and operations
+  - The migration `delete_what_is_empty`: the trigger function `refuse_delete_in_use()` on three tables, and a longer list in `set_site_rights()`. The three operations with their queries, audit entries and Server Actions (§7.10).
+  - Tests: every kind of row that points to the thing stops it, also for the owner of the tables; parallel requests; the rights of the app; wrong roles; the audit entries
+  - _Requirements: 3.7, 4.12, 21.1, 22.1, 22.2, 22.3, 22.6, 22.7, 22.8, 22.9_
+
+- [x] 63. Delete an empty class, subject or academic year: pages
+  - The button with its dialog on the subjects page, the page of a year and the page that edits a class. The texts and the guide for admin.
+  - Tests: the button only while it is empty, the dialog with the name, the way back to the list; in the browser at 360 px and on a computer
+  - _Requirements: 22.4, 22.5, 22.10_
+
 ## Later work (2026-12-28)
 
 Work after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own. `lane/mut-access` and `lane/mut-grades` added only tests.
 
+- [x] `lane/desktop-ideas`, idea 10: one menu of actions for each student of a class (`ActionMenu`). _Requirements: 18.12; design §10.4_
 - [x] `lane/fix-academics`: the transfer plan shows a subject of both classes once, the waiting list names each reason once, the dashboard has the number of waiting students. _Requirements: 13.8, 15.2, 18.1_
 - [x] `lane/speed-grades`: `placeStudentsIn()` and `planPlacements()` for groups of students, one read of the grades for `resultWarnings()`. _Design: §7.8 (rules 7 and 8), and "For spec 8" in §9_
 - [x] `lane/time-edges`: `commitBefore()` in `runChange()`, the time after the wait for changes that waited for a lock, and `hebronEndDay()`: an end at 00:00 belongs to the day before. _Requirements: 2.5; design §2.2, §6.1, §6.2 ("Too late")_
 - [x] `lane/races`: a change runs again after a duplicate key, and several waits that pass the limit of a transaction answer `auth.busy`. _Design: §6.2 ("A duplicate", "Waiting")_
 - [x] `lane/sec-audit`: an ID number written in groups is hidden in audit entries. _Requirements: 21.5_
+- [x] `lane/owner-questions-2`: `hideNumbers()` in `src/lib/security` also hides phone numbers of other countries and passport numbers, and `unlessGone()` answers `staleData` to an upload or a preview whose subject was just deleted. _Requirements: 21.5, 22.6_
 - [x] `lane/empty-states`: `EmptyNote` for every empty list, and `FirstStep` on the admin dashboard. _Requirements: 18.10_
 
 ## Requirements Coverage
@@ -486,8 +498,8 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 |---|---|
 | 1. Rule Warnings | 1.1 → 15, 53; 1.2 → 3, 4; 1.3 → 3, 15; 1.4 → 15, 53; 1.5 → 3, 15; 1.6 → 3, 15, 21, 24; 1.7 → 5, 21; 1.8 → 3, 21, 29, 53; 1.9 → 21; 1.10 → 15, 21; 1.11 → 3, 40; 1.12 → 9, 36 |
 | 2. Academic Years and Semesters | 2.1 → 10, 16, 53; 2.2 → 1; 2.3 → 10, 16; 2.4 → 10; 2.5 → 3, 7; 2.6 → 2, 10; 2.7 → 2, 10; 2.8 → 2, 10; 2.9 → 2, 10; 2.10 → 10; 2.11 → 7, 10; 2.12 → 11; 2.13 → 16; 2.14 → 16 |
-| 3. Subject List | 3.1 → 10, 16; 3.2 → 10; 3.3 → 2, 10; 3.4 → 10; 3.5 → 10, 11, 16; 3.6 → 10, 16; 3.7 → 2 |
-| 4. Classes | 4.1 → 11; 4.2 → 11; 4.3 → 11; 4.4 → 11; 4.5 → 2, 11; 4.6 → 17, 33, 43; 4.7 → 13, 17; 4.8 → 13; 4.9 → 13; 4.10 → 13; 4.11 → 13; 4.12 → 2 |
+| 3. Subject List | 3.1 → 10, 16; 3.2 → 10; 3.3 → 2, 10; 3.4 → 10; 3.5 → 10, 11, 16; 3.6 → 10, 16; 3.7 → 2, 62 |
+| 4. Classes | 4.1 → 11; 4.2 → 11; 4.3 → 11; 4.4 → 11; 4.5 → 2, 11; 4.6 → 17, 33, 43; 4.7 → 13, 17; 4.8 → 13; 4.9 → 13; 4.10 → 13; 4.11 → 13; 4.12 → 2, 62 |
 | 5. Class Subjects and Offerings | 5.1 → 11, 17, 53; 5.2 → 11; 5.3 → 11; 5.4 → 2, 11; 5.5 → 11; 5.6 → 11, 18; 5.7 → 18; 5.8 → 1, 11; 5.9 → 1, 11; 5.10 → 11; 5.11 → 12, 18; 5.12 → 12; 5.13 → 12; 5.14 → 12; 5.15 → 12; 5.16 → 12 |
 | 6. Teacher Assignment | 6.1 → 14, 19, 53; 6.2 → 1, 14; 6.3 → 19; 6.4 → 2, 14; 6.5 → 14; 6.6 → 14; 6.7 → 14, 19; 6.8 → 44; 6.9 → 14; 6.10 → 14, 19; 6.11 → 19; 6.12 → 44; 6.13 → 14 |
 | 7. Adding Students to a Class | 7.1 → 21, 24, 53; 7.2 → 24; 7.3 → 21; 7.4 → 21; 7.5 → 21; 7.6 → 21, 41; 7.7 → 20, 21, 32; 7.8 → 2, 21; 7.9 → 20, 21; 7.10 → 21; 7.11 → 21, 24; 7.12 → 21, 24; 7.13 → 21; 7.14 → 20; 7.15 → 25; 7.16 → 21; 7.17 → 21; 7.18 → 57 |
@@ -505,5 +517,6 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 19. Teacher and Student Pages | 19.1 → 46, 48; 19.2 → 48; 19.3 → 46, 48, 55; 19.4 → 48; 19.5 → 46, 48, 51; 19.6 → 46, 49, 55; 19.7 → 49; 19.8 → 46, 50, 55; 19.9 → 50; 19.10 → 50; 19.11 → 50; 19.12 → 50; 19.13 → 49; 19.14 → 46, 49, 51 |
 | 20. Permissions and Safe Changes | 20.1 → 9, 36, 51; 20.2 → 9, 36, 51; 20.3 → 9, 36, 51, 55; 20.4 → 36, 51, 55; 20.5 → 46, 51; 20.6 → 46, 51; 20.7 → 46, 51; 20.8 → 9, 36, 46, 51; 20.9 → 21, 36, 45; 20.10 → 5, 23, 36; 20.11 → 2, 5, 14, 21, 28, 32, 39; 20.12 → 59; 20.13 → 60 |
 | 21. Audit and Data for Later Specs | 21.1 → 5, 10, 31, 52; 21.2 → 10, 22; 21.3 → 12, 21; 21.4 → 5; 21.5 → 5, 36; 21.6 → 5, 40; 21.7 → 44; 21.8 → 12, 44; 21.9 → 1, 6, 44; 21.10 → 37, 40, 61; 21.11 → 40; 21.12 → 22, 44; 21.13 → 5, 40 |
+| 22. Deleting What Was Created by Mistake | 22.1 → 62; 22.2 → 62; 22.3 → 62; 22.4 → 63; 22.5 → 63; 22.6 → 62; 22.7 → 62; 22.8 → 62; 22.9 → 62; 22.10 → 63 |
 
-**Total:** 254 of 254 criteria in 21 requirements are covered by at least one task.
+**Total:** 264 of 264 criteria in 22 requirements are covered by at least one task.

@@ -222,14 +222,26 @@ test('a page from the memory of the browser is covered until the answer, and kee
       const response = await route.fetch()
       await route.fulfill({ response, headers: { ...response.headers(), 'cache-control': 'private, max-age=0' } })
     })
-    await page.goto('/admin/accounts/create')
-    await page.getByLabel(messages.fields.phoneNumber).fill('0590000000')
-    await page.evaluate(() => Object.assign(window, { old: true }))
-    await page.goto('/admin/classes')
-    await context.route('**/api/session', (route) => route.abort())
-    await page.goBack({ waitUntil: 'commit' })
-    const kept = await page.evaluate(() => 'old' in window)
-    expect(kept).toBe(true)
+    /** Types, leaves the page and goes back. Returns why the browser did not keep the page, or null when it did */
+    const leaveAndGoBack = async () => {
+      await context.unroute('**/api/session')
+      await page.goto('/admin/accounts/create')
+      await page.getByLabel(messages.fields.phoneNumber).fill('0590000000')
+      await page.evaluate(() => Object.assign(window, { old: true }))
+      await page.goto('/admin/classes')
+      await context.route('**/api/session', (route) => route.abort())
+      await page.goBack({ waitUntil: 'commit' })
+      return page.evaluate(() => {
+        if ('old' in window) return null
+        const [entry] = performance.getEntriesByType('navigation') as (PerformanceEntry & { notRestoredReasons?: { reasons?: { reason: string }[] } })[]
+        return entry?.notRestoredReasons?.reasons?.map(({ reason }) => reason).join() || 'no reason given'
+      })
+    }
+    let dropped = await leaveAndGoBack()
+    // About one time in eight Chromium drops the page for a reason of its own, which it calls "masked". What a page does
+    // wrong has a name, such as "unload-listener", and fails here at once
+    for (let again = 0; dropped === 'masked' && again < 4; again++) dropped = await leaveAndGoBack()
+    expect(dropped, 'why the browser did not keep the page').toBeNull()
     await expect(page.getByText(t.unknown)).toBeVisible()
     await expect(page.locator('main')).toBeHidden()
     await context.unroute('**/api/session')

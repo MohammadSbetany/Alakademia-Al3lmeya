@@ -1,7 +1,7 @@
 import { db } from '@/lib/db'
 import { startedStudents } from '@/lib/db/queries/exam-attempts'
 import { introQuestions } from '@/lib/db/queries/exam-intro'
-import { copySources, countFollowUp, countRequests, makeupRequests, makeupStudents, examChoices, findExam, findExamPage, findExams, findShuffling, withCurrentSemester } from '@/lib/db/queries/exam-pages'
+import { copySources, countFollowUp, countRequests, makeupRequests, makeupStudents, examChoices, findExam, findExamPage, findExams, findShuffling, teacherWork, withCurrentSemester } from '@/lib/db/queries/exam-pages'
 import { otherVersionInBank } from '@/lib/db/queries/exam-questions'
 import { studentQuestions } from '@/lib/db/queries/exam-view'
 import { bankPage, bankRows, randomQuestions, type Viewer } from '@/lib/db/queries/question-bank'
@@ -29,6 +29,9 @@ export const getOfferingExams = (viewer: Viewer, offeringId: string, query: Reco
 
 /** 13.2: the number on the admin dashboard */
 export const getFollowUpCount = (viewer: Viewer) => countFollowUp(db, viewer, new Date())
+
+/** For the main page of a teacher */
+export const getTeacherWork = (teacherId: string) => teacherWork(db, teacherId, new Date())
 
 /** Null: a wrong ID, or an exam that this teacher may not open */
 export async function getExamPage(viewer: Viewer, id: string) {

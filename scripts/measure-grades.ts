@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto'
 import { availableParallelism, loadavg } from 'node:os'
 import { mock } from 'node:test'
 import { parseArgs } from 'node:util'
-import { getResultsPage, getStudentRecord, getWaitingPage, hebronDay, placeStudents, type Outcome } from '@/lib/academics'
+import { getResultsPage, getStudentRecord, getWaitingCount, getWaitingPage, hebronDay, hebronNow, placeStudents, type Outcome } from '@/lib/academics'
 import { recordYearResult, setNextClass } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { oneState } from '@/lib/db/one-state'
@@ -13,11 +13,15 @@ import {
   activitiesPage, adminGrades, adminRecitations, decisionsPage, enrollmentPage, percentagesPage, recordGrades, releasePage, resultGrades, teacherGrades,
   teacherRecitations, waitingResultsPage,
 } from '@/lib/db/queries/grade-pages'
+import { currentExams } from '@/lib/db/queries/own-exams'
+import { openReportCount } from '@/lib/db/queries/question-reports'
 import { gradesInClass, myGrades } from '@/lib/db/queries/student-grades'
 import { yearOutcome } from '@/lib/db/queries/year-outcome'
+import { getFollowUpCount, getRequestCount, getTeacherWork } from '@/lib/exams'
 import { saveActivities } from '@/lib/grades/activities'
 import { stoppedMoves } from '@/lib/grades/automatic'
 import { changePassMark, changePercentages, MAX_OFFERINGS, MAX_STUDENTS, releaseGrades, type Shares } from '@/lib/grades/operations'
+import { getMissingCount, getStudentToday, getTeacherToday } from '@/lib/lectures'
 import { getMarks, getReadyExam, getReadyResults } from '@/lib/ready-results'
 import { as, SeedError } from './dev-seed/tools'
 import { migrate, refusedContent, refusedMeasureDatabase } from './measure-exam-data'
@@ -126,6 +130,21 @@ async function measureAll(a: Academy): Promise<void> {
     await measure('page: results that wait', S, again(5), () => oneState((tx) => waitingResultsPage(tx, 1, now)))
     await measure('page: students that wait', S, again(5), () => oneState((tx) => decisionsPage(tx, 1, now)))
     await measure('dashboard: the three numbers', 1.7 * S, again(5), () => Promise.all([lists.ready(), lists.waiting(), lists.decisions()]))
+    // All that the page counts, each number once, also when it stands at the top and on a card
+    const admin = { id: a.admin, role: 'ADMIN' as const }
+    await measure('main page of admin: all its numbers', 1.7 * S, again(5), () => Promise.all([
+      lists.ready(), lists.waiting(), lists.decisions(), getWaitingCount(), getFollowUpCount(admin), getRequestCount(admin), getMissingCount(), openReportCount(db),
+    ]), ([, , , ...others]) => `the others: ${others.join(', ')}`)
+  }
+
+  const mainPages = async () => {
+    // Six days before the midterms of the second semester, with lectures on this day
+    const day = new Date('2027-04-04T06:00:00Z')
+    const old = [...new Set(inOffering(current().find((o) => o.studyYear === 4 && o.shared)!.id).map((e) => e.studentId))].slice(0, 25)
+    await measure('main page of a student', 100, old, (id) => Promise.all([currentExams(db, id, day), getStudentToday(id, hebronNow(day))]),
+      ([exams, lectures]) => `${exams.next ? 'with' : 'without'} a next exam, ${lectures.today.length} lectures`)
+    await measure('main page of a teacher', 100, a.teachers.slice(0, 25), (id) => Promise.all([getTeacherToday(id, hebronNow(day)), getTeacherWork(id)]),
+      ([lectures, work]) => `${lectures.today.length} lectures, ${work.length} rows that wait`)
   }
 
   const readyResults = async () => {
@@ -227,6 +246,7 @@ async function measureAll(a: Academy): Promise<void> {
   for (const [title, run] of [
     ['Pages', pages],
     ['The three lists and the dashboard', lists],
+    ['The main pages of students and teachers', mainPages],
     ['Ready results', readyResults],
     ['Percentages and pass mark', sharesAndPassMark],
     ['Activities', activities],

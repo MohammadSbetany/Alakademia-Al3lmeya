@@ -16,10 +16,13 @@ export type AuditAction =
   // Academic structure
   | 'academic_year_created'
   | 'academic_year_updated'
+  | 'academic_year_deleted'
   | 'subject_created'
   | 'subject_updated'
+  | 'subject_deleted'
   | 'class_created'
   | 'class_updated'
+  | 'class_deleted'
   | 'class_subject_added'
   | 'class_subject_removed'
   | 'teacher_assigned'

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BookReader } from '@/components/books/BookReader'
+import { chooseWholePage } from '@/components/books/whole-page'
 import { LogoutButton } from '@/components/layout/LogoutButton'
 import { fillText, messages } from '@/lib/i18n'
 
@@ -45,11 +46,16 @@ let refusal: (() => Response) | null
 let saved: { url: string; init: RequestInit }[]
 let checks: string[]
 
+/** Whether the window is as wide as that of a computer. jsdom has no matchMedia */
+let computer: boolean
+
 const pageFile = (page: number) => new Response(new Uint8Array([page]))
 
 beforeEach(() => {
   requests = []
   hold = false
+  computer = false
+  vi.stubGlobal('matchMedia', () => ({ matches: computer, addEventListener: () => {}, removeEventListener: () => {} }))
   refusal = null
   saved = []
   checks = []
@@ -281,6 +287,114 @@ describe('BookReader, zoom and swipes', () => {
     pointer('pointerup', 100, 200, 1)
     expect(button(texts.zoomOut).disabled).toBe(false)
     expect(screen.getByText(position(3))).toBeTruthy()
+  })
+})
+
+describe('BookReader, a whole page (9.16)', () => {
+  const toggle = () => button(texts.wholePage)
+  const frame = () => screen.getByRole('img')
+  let scrolls: number
+
+  // The page of the engine is 100 × 200. The buttons below it have 60 px, and 8 px stay free
+  beforeEach(() => {
+    computer = true
+    scrolls = 0
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(700)
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(60)
+    HTMLElement.prototype.scrollIntoView = () => void scrolls++
+    vi.stubGlobal('innerHeight', 668)
+  })
+  afterEach(() => {
+    chooseWholePage(false)
+    vi.restoreAllMocks()
+  })
+  const size = (width: string, height: string) =>
+    waitFor(() => expect([frame().style.width, frame().style.height]).toEqual([width, height]))
+
+  it('fits the page to the height of the window, and back', async () => {
+    open(3)
+    await drawn(3)
+    await size('', '1400px')
+    expect(toggle().getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(toggle())
+    expect(toggle().getAttribute('aria-pressed')).toBe('true')
+    await size('300px', '600px')
+    expect(scrolls).toBe(1)
+    fireEvent.click(toggle())
+    await size('', '1400px')
+    expect(scrolls).toBe(1)
+  })
+
+  it('is never wider than its place', async () => {
+    vi.stubGlobal('innerHeight', 3000)
+    open(3)
+    await drawn(3)
+    fireEvent.click(toggle())
+    await size('700px', '1400px')
+  })
+
+  it('follows the height of the window, and shows the next page whole too', async () => {
+    open(3)
+    await drawn(3)
+    fireEvent.click(toggle())
+    await size('300px', '600px')
+    vi.stubGlobal('innerHeight', 468)
+    fireEvent(window, new Event('resize'))
+    await size('200px', '400px')
+    // The browser may have moved the page to fill the new window
+    expect(scrolls).toBe(2)
+    fireEvent.click(button(texts.nextPage))
+    await drawn(4)
+    await size('200px', '400px')
+    expect(scrolls).toBe(3)
+  })
+
+  it('still zooms, and begins with the whole page', async () => {
+    open(3)
+    await drawn(3)
+    fireEvent.click(button(texts.zoomIn))
+    fireEvent.click(toggle())
+    await size('300px', '600px')
+    expect(button(texts.zoomOut).disabled).toBe(true)
+    fireEvent.click(button(texts.zoomIn))
+    expect(button(texts.zoomOut).disabled).toBe(false)
+    expect(canvases()[0].style.width).toBe('150%')
+    // The sharp drawing after the zoom does not move the screen
+    await act(() => new Promise((resolve) => setTimeout(resolve, 250)))
+    await size('300px', '600px')
+    expect(scrolls).toBe(1)
+  })
+
+  it('is remembered on this device, as one mark without a book', async () => {
+    open(3)
+    fireEvent.click(toggle())
+    cleanup()
+    open(5)
+    await drawn(5)
+    expect(toggle().getAttribute('aria-pressed')).toBe('true')
+    await size('300px', '600px')
+    expect({ ...localStorage }).toEqual({ 'reader-whole-page': '1' })
+    fireEvent.click(toggle())
+    expect(localStorage).toHaveLength(0)
+  })
+
+  it('works when the device keeps nothing', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    open(3)
+    await drawn(3)
+    fireEvent.click(toggle())
+    await size('300px', '600px')
+  })
+
+  it('does nothing on a phone, also when it was chosen before', async () => {
+    chooseWholePage(true)
+    computer = false
+    open(3)
+    await drawn(3)
+    await size('', '1400px')
+    expect(scrolls).toBe(0)
   })
 })
 

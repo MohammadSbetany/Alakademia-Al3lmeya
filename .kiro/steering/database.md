@@ -14,7 +14,7 @@ Use Prisma schema with these principles:
 - **Dates**: use `@db.Timestamptz(3)` for every moment, stored in UTC. The exceptions are the lecture times below, and a calendar day in Asia/Hebron, such as the start of an academic year: use `@db.Date`, and convert it only in the query files with `toColumn` and `fromColumn` from `src/lib/academics/calendar.ts`
 - **Lecture times**: a day with a time that the clock in Hebron shows is stored as `@db.Date` and `@db.Time(0)`, never as a moment, so a new clock rule cannot move it. Only the query files convert it, and raw queries return it as text (`YYYY-MM-DD`, `HH:MM`)
 - **Names**: snake_case tables and columns in the database, through `@@map` and `@map`
-- **History preservation**: never delete grades, attendance, or enrollments
+- **History preservation**: never delete grades, attendance, or enrollments. Only a class, subject or academic year that no row points to can be deleted; the trigger `refuse_delete_in_use()` checks it
 - Explicit foreign keys with `onDelete` behavior:
   - `Cascade` only for data without a history of its own (e.g. user → sessions). Never for exams, questions, grades or attendance
   - `Restrict` for referenced data (e.g. student → grades)
@@ -29,7 +29,7 @@ model User {
   id String @id @default(uuid()) @db.Uuid
   phoneNumber String @map("phone_number")  // Not unique - can be shared
   idNumberHmac String @unique @map("id_number_hmac")  // HMAC-SHA256, must be unique
-  idNumberLast4 String @map("id_number_last4")  // Display only
+  idNumberLast4 String @map("id_number_last4")  // Display only. 3 characters for a passport number with 6 or 7
   // ...
   @@map("users")
 }
@@ -43,6 +43,11 @@ model Exam {
 ```
 
 For constraints Prisma doesn't support natively (like check constraints), add them in migrations with raw SQL.
+
+A rule that must always be true belongs in the database when it can: a `CHECK`, a unique index, a foreign key, or a trigger. A trigger that reads another table is only safe without a lock when what it reads never changes; otherwise it locks the row (`FOR SHARE`).
+
+- Every new constraint, unique index and trigger goes into `src/lib/db/queries/database-rules.ts`
+- What the database cannot hold goes into `src/lib/db/queries/data-rules.ts`, with a break in `tests/integration/operations/check-data.test.ts`. `npm run check:data` reads both
 
 ## Indexes
 

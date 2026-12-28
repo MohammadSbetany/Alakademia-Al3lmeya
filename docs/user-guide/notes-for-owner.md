@@ -23,7 +23,7 @@ These are no faults, but they surprise. The admin guide explains each one.
 
 1. `academics.pages.offeringPage` «المعلمون والطلاب»: this button opens the page of the offering, which also has lectures, exams, percentages and grades. «صفحة المقرر» would be easier to find.
 2. `academics.page.waiting` «طلاب بانتظار صف جديد» and `grades.decisionsTitle` «طلاب بانتظار قرار الإدارة» are easy to confuse. The link back to the first one has a third name: `academics.new.toWaiting` «العودة إلى قائمة الانتظار».
-3. `exams.followUp` «تحتاج إلى متابعة»: on the main page it does not say that it is about exams.
+3. `exams.followUp` «تحتاج إلى متابعة»: on its card it does not say that it is about exams. The line at the top of the main page now does: «امتحانات تحتاج إلى متابعة».
 4. «أُضيف بالخطأ», «تسجيل مغادرة» and «نقل إلى صف آخر» stand together, and the page does not explain the difference before the click.
 5. `lectures.page.today` and `lectures.new.weekday` are both «اليوم»: once "today", once "day of the week".
 6. The button that shows a filtered list is «عرض», «تصفية» or «بحث», depending on the page.
@@ -40,4 +40,4 @@ These are no faults, but they surprise. The admin guide explains each one.
 - "How do I report a mistake in a real exam?" The report button exists only in practice exams.
 - "Can I change my own phone number?" No, only the admin can.
 - Admins: "Who continued after a warning?" The site saves it, but no page shows the whole list.
-- Admins: "How do I add another admin?" The site has no page for it.
+- Admins: "How do I add another admin?" In «إنشاء حساب», with the role «مدير». The guide explains it. The other admins get no message about it: they see the new admin in «الحسابات».
