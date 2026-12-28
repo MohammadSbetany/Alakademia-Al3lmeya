@@ -19,7 +19,7 @@ done as written: 237, done differently: 10, missing: 2, more than asked: 19, con
 | 9 | Exact duplicates are refused | done as written | W: same ID number; T constraints.test |
 | 10 | Impossible dates are refused | done as written | T tests/integration/academics/years-subjects, lectures/create, exams |
 | 11 | Admin cannot deactivate the own account or the last admin | done as written | W: no button on the own row; T tests/integration/account-status |
-| 12 | New admin accounts only with the server command | done as written | W: the form offers only معلم and طالب; T create-admin.test |
+| 12 | New admin accounts only with the server command | done as written, then changed by the owner on 2026-12-28: also in the site, after a confirmation | W: the form offers only معلم and طالب; T create-admin.test. Since the change: T account-create.test, "creating an admin" |
 | 13 | "Academic rules never block admin": the ID number must have exactly 9 digits | more than asked | W: 8 digits and a passport number (A1234567) refused, no way to continue |
 | 14 | "Academic rules never block admin": the phone number must be 05… (also +970 / +972) | more than asked | W: +962791234567 refused, no way to continue |
 | 15 | "Academic rules never block admin": a class that shares an offering cannot get another academic year | more than asked | W: refused with "أزل المواد المشتركة أولًا" |

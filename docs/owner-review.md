@@ -54,12 +54,12 @@ Two more things only a real phone shows. On an iPhone set to Arabic: open any fo
 | 4 | Dialogs say «تأكيد» in place of the action (`admin-question-hide-dlg.png`) | Name the action on the button, for example «إخفاء السؤال». **Done.** |
 | 5 | A makeup request is offered for an exam that is still open or in the future (`s1-makeup-form.png`) | Offer it only after the student missed the exam. Check the rule of spec 7 first. **Checked, stays as it is:** your rule allows a request from the day the exam is published, so a student who knows about a journey or an operation can ask early |
 | 6 | Dates use both «في» and «،» before the time; some links back lack «العودة إلى» | One form everywhere. **Done:** «{date} في {time}» and «العودة إلى …» |
-| 7 | On a computer the accounts are a long list of cards (`desktop/accounts-list.png`) | A real table on a computer, cards on a phone |
-| 8 | On a computer the exams are cards, so admin cannot compare them (`desktop/exams-cards.png`) | A table with subject, class, dates and state |
-| 9 | On a computer subjects, books, lectures and exams are reached only from the main page (`desktop/admin-dashboard-and-navigation.png`) | More links in the header on a computer |
-| 10 | Each student card of a class has up to five buttons (`desktop/class-student-cards.png`) | One «إجراءات» menu for each student, so a class of 30 can be read |
-| 11 | There is no sheet to print for a class (`desktop/print-attendance.png`) | A print page with the names and empty boxes for attendance or signatures |
-| 12 | A page of a book is higher than a laptop screen (`desktop/book-reader.png`) | A «صفحة كاملة» button that fits the page to the height |
+| 7 | On a computer the accounts are a long list of cards (`desktop/accounts-list.png`) | A real table on a computer, cards on a phone. **Done.** Pictures before and after: `desktop-ideas/` |
+| 8 | On a computer the exams are cards, so admin cannot compare them (`desktop/exams-cards.png`) | A table with subject, class, dates and state. **Done.** Pictures before and after: `desktop-ideas/` |
+| 9 | On a computer subjects, books, lectures and exams are reached only from the main page (`desktop/admin-dashboard-and-navigation.png`) | More links in the header on a computer. **Done.** Pictures before and after: `desktop-ideas/` |
+| 10 | Each student card of a class has up to five buttons (`desktop/class-student-cards.png`) | One «إجراءات» menu for each student, so a class of 30 can be read. **Done.** Pictures before and after: `desktop-ideas/` |
+| 11 | There is no sheet to print for a class (`desktop/print-attendance.png`) | A print page with the names and empty boxes for attendance or signatures. **Done.** Pictures before and after: `desktop-ideas/` |
+| 12 | A page of a book is higher than a laptop screen (`desktop/book-reader.png`) | A «صفحة كاملة» button that fits the page to the height. **Done.** Pictures before and after: `desktop-ideas/` |
 
 ## 5. Later, before the real site
 

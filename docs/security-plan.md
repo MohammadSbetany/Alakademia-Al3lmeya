@@ -16,6 +16,7 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 |--------|------------|------|
 | Guessing the phone or ID number | Rate limits per combination, phone, ID number and IP, same message for every failure | 1 |
 | Someone knows both numbers of another person | The site cannot stop this: the owner decided on login without a password. Admin can change the phone number, which ends the session, or deactivate the account | 1 |
+| Somebody with the login of an admin creates an admin for later | The owner knows and accepts this (2026-12-28). Only an active admin with a session can do it, checked in the transaction, after a confirmation (W59), and only in the form for one account. The audit entry `admin_created` says who, whom and when. The list of accounts has admins first, the newest on top, and the incident plan looks there first. The role of an account never changes | 1 |
 | Stolen database | ID numbers only as HMAC; the key is outside the database | 1 |
 | Stolen or fixed session | Secure cookies, new session at login, ended at logout, deactivation and a change of the phone or ID number | 1 |
 | Script injection, clickjacking, wrong file types | Security headers with a content security policy, no raw HTML | 1, then all |
@@ -53,8 +54,11 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 - Nobody deletes an account, also not the owner of the tables: a trigger refuses it since 2026-12-28. Before, the owner could delete an account without history, with its sessions.
 - A page that is not allowed, and a wrong, foreign or malformed ID for a teacher or student, give the same answer: a redirect to `/403`, which has the status 403 since 2026-12-28. The pages for an address without a page read the session with `findVisitor()` and show only the navigation; never use it for a page with data.
 - `users.search_name` and `subjects.search_name` are the name in another form: as personal as the name, so never selected for a page, logged or sent.
+- Other pages that create accounts use `NEW_ACCOUNT_ROLES` and `checkNewAccount()`, which refuse the role ADMIN. A test has the list of files that may use the other rules (`tests/unit/accounts/who-creates-admins.test.ts`).
+- No ID number stands in a file on the server, also not for a minute: `npm run create-admin` asks for the numbers of the first admin too, and does not show the ID number.
 - No page shows the audit log. The operator reads it with SQL ([incident-plan.md](incident-plan.md)); a test refuses code in `src/` that reads it.
 - Known, and left so: the first line of a database error can repeat a value that could not be cast (the site casts only checked IDs, dates and numbers). The app role can add an audit entry with any time and user, which the restore needs. During a login lock, refused attempts write no further entry. The development seeds add their accounts without audit entries, and refuse a database that is not local.
+- Known, and left so: the site does not tell the other admins that a new admin was created. It is no alarm (`security-operations` §6.2). They see it in the list of accounts with the role «مدير».
 - Known, and left so: a path with a slash at the end, two slashes or a backslash gets a redirect from Next.js itself, without the headers of the site and without a count. A test holds that it always leads inside the site.
 
 ## Before hosting

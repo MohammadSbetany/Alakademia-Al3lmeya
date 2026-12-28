@@ -11,8 +11,11 @@ import { PageCanvas, type PageControls } from './PageCanvas'
 import { createPageStore, type PageFailure } from './page-store'
 import { createPdfEngine, type PdfEngine } from './pdf'
 import { isEnd, useAccessCheck, useSavedPosition, type End } from './session'
+import { chooseWholePage, useWholePage } from './whole-page'
 
 const texts = messages.books
+// Below a whole page, so that it does not touch the buttons
+const GAP_PX = 8
 // One press of an arrow key on a zoomed page
 const MOVE_PX = 80
 const ARROWS: Record<string, [number, number]> = {
@@ -87,6 +90,18 @@ function Reader({ fileId, pageCount, title, startPage, editionId }: Props) {
   useEffect(() => {
     if (pageTop.current && pageTop.current.getBoundingClientRect().top < 0) pageTop.current.scrollIntoView()
   }, [page])
+
+  // 9.16: a whole page stands between the top of the window and the page buttons
+  const whole = useWholePage()
+  const pageButtons = useRef<HTMLElement>(null)
+  const room = () => (whole ? window.innerHeight - pageButtons.current!.offsetHeight - GAP_PX : null)
+  // Once for each page, each press of the button and each height of the window, not again after a zoom
+  const placed = useRef('')
+  function showWhole() {
+    const place = whole ? `${page} ${window.innerHeight}` : ''
+    if (whole && placed.current !== place) pageTop.current?.scrollIntoView()
+    placed.current = place
+  }
 
   const key = `${page}:${attempt}`
   // Everything of another page or an earlier try does not count
@@ -189,6 +204,11 @@ function Reader({ fileId, pageCount, title, startPage, editionId }: Props) {
           {position}
         </p>
         <div className="flex flex-wrap gap-2">
+          <div className="hidden lg:block">
+            <Button variant={whole ? 'primary' : 'secondary'} aria-pressed={whole} onClick={() => chooseWholePage(!whole)}>
+              {texts.wholePage}
+            </Button>
+          </div>
           <Button ref={zoomOutButton} variant="secondary" disabled={zoom <= 1} onClick={() => pressZoom(1 / ZOOM_STEP)}>
             {texts.zoomOut}
           </Button>
@@ -205,7 +225,10 @@ function Reader({ fileId, pageCount, title, startPage, editionId }: Props) {
           label={position}
           onZoom={setZoom}
           onSwipe={turn}
+          room={room}
+          whole={whole}
           onDrawn={() => {
+            showWhole()
             setLoad({ ...current, drawn: true })
             void store.loadAhead(page).then((failure) => failure && isEnd(failure) && end(failure))
           }}
@@ -224,6 +247,7 @@ function Reader({ fileId, pageCount, title, startPage, editionId }: Props) {
 
       {/* Always on the screen: a page of a book is higher than the window, also on a computer */}
       <nav
+        ref={pageButtons}
         aria-label={texts.readerExtra.pages}
         className="sticky bottom-(--bottom-nav-height) flex flex-wrap gap-2 bg-page py-2"
       >

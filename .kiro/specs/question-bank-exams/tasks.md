@@ -491,6 +491,7 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
 
 Work after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own. `lane/mut-access` and `lane/mut-grades` added only tests.
 
+- [x] `lane/desktop-ideas`, idea 8: the exams are a table from 64rem. _Requirements: 13.9_
 - [x] `lane/fix-exams`: a draft of an exam on paper leaves "تحتاج إلى متابعة" when every student has a released grade. _Requirements: 13.2_
 - [x] `lane/time-edges`: an end at 00:00 belongs to the day before; results that come out while a change of the exam runs are not taken back without W30 (`commitBefore()`). _Requirements: 9.4; design §6.2_
 - [x] `lane/arabic-search`: the search of questions follows the one rule `foldText()`, migration `20261228100000_arabic_search`. _Design: §3.3_

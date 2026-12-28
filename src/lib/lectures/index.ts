@@ -8,6 +8,7 @@ export { lectureInput, timeInput } from './input'
 export {
   closeLectures, createLectures, previewWeekly, restoreLecture, updateLectures, type ShownLecture, type WeeklyPreview,
 } from './lectures'
+export { getOfferingSheets, type OfferingSheets, type Sheet } from './sheet'
 export {
   MAX_LECTURES,
   type Period, type Slot, type WeeklyTime,

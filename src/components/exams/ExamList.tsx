@@ -6,6 +6,7 @@ import { TextLink } from '@/components/ui/TextLink'
 import { examsPath, type getExamList } from '@/lib/exams'
 import { leftToRight, messages } from '@/lib/i18n'
 import { ExamCard } from './ExamCard'
+import { ExamTable } from './ExamTable'
 
 type Props = { area: 'admin' | 'teacher'; data: Awaited<ReturnType<typeof getExamList>> }
 
@@ -16,7 +17,7 @@ const options = (all: string, values: Record<string, string>) =>
   [{ value: '', label: all }, ...Object.entries(values).map(([value, label]) => ({ value, label }))]
 const choicesOf = (rows: { id: string; name: string }[]) => Object.fromEntries(rows.map(({ id, name }) => [id, name]))
 
-/** 13.1 to 13.6 */
+/** 13.1 to 13.6, 13.9 */
 export function ExamList({ area, data }: Props) {
   const { view, choices, rows, page, pages } = data
 
@@ -83,13 +84,14 @@ export function ExamList({ area, data }: Props) {
         </div>
       </form>
       {rows.length === 0 && <NoExams area={area} view={view} />}
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:hidden">
         {rows.map((exam) => (
           <li key={exam.id} className="min-w-0">
             <ExamCard area={area} exam={exam} />
           </li>
         ))}
       </ul>
+      {rows.length > 0 && <ExamTable area={area} exams={rows} />}
       <Pagination page={page} pages={pages} href={(number) => examsPath(area, { ...view, page: number })} />
     </main>
   )

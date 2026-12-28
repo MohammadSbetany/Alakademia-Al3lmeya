@@ -73,8 +73,8 @@ Do the parts 2 and 3 on the same day, before midnight: the teacher can record a 
 
 - [ ] 5 [Both] "الحسابات": open "إلغاء التفعيل" of any account. A confirmation box opens. Press "رجوع": nothing changes.
 - [ ] 6 [Any] "الصفوف" → "صف تجريبي" → "إضافة طلاب": search for "طالب تجريبي بلا صف", tick the name, press "إضافة طلاب" at the end of the page. Then "العودة إلى الصف": the student is in the list.
-- [ ] 7 [Any] In the same class, on "طالب تجريبي خامس": "تسجيل مغادرة", write a reason, keep the date, confirm. The student is "غادر الصف". Then "تراجع" → "التراجع عن آخر إجراء". The student is "حالي" again.
-- [ ] 8 [Any] On "طالب تجريبي سادس": "نقل إلى صف آخر" → choose "صف تجريبي مسائي", keep the date → "عرض ما سيتغير" → press "نقل إلى صف آخر" under the list. You see "تم النقل".
+- [ ] 7 [Any] In the same class, on "طالب تجريبي خامس": "إجراءات" → "تسجيل مغادرة", write a reason, keep the date, confirm. The student is "غادر الصف". Then "إجراءات" → "تراجع" → "التراجع عن آخر إجراء". The student is "حالي" again.
+- [ ] 8 [Any] On "طالب تجريبي سادس": "إجراءات" → "نقل إلى صف آخر" → choose "صف تجريبي مسائي", keep the date → "عرض ما سيتغير" → press "نقل إلى صف آخر" under the list. You see "تم النقل".
 - [ ] 9 [Any] "الرئيسية" → "طلاب بانتظار صف جديد" → on "طالب تجريبي ينتظر": "تسكين في صف" → choose "صف تجريبي سنة ثانية" → "عرض ما سيتغير" → press "تسكين في صف" under the list. You see "تم تسكين الطالب".
 
 A box "تنبيه" may appear here and below. That is a warning of a rule: read it and press "متابعة".

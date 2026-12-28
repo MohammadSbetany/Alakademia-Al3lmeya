@@ -8,7 +8,7 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { IdNumberInput } from '@/components/ui/IdNumberInput'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
-import { checkNewAccount, NEW_ACCOUNT_ROLES } from '@/lib/accounts/form-rules'
+import { checkSingleAccount, NEW_ACCOUNT_ROLES } from '@/lib/accounts/form-rules'
 import { messages } from '@/lib/i18n'
 import { NumberWarnings } from './NumberWarnings'
 import { useAccountForm } from './use-account-form'
@@ -19,6 +19,8 @@ export const ROLE_OPTIONS = [
   { value: '', label: texts.create.chooseRole },
   ...NEW_ACCOUNT_ROLES.map((role) => ({ value: role, label: messages.roles[role] })),
 ]
+// Only in the form for one account (4.11)
+const WITH_ADMIN = [...ROLE_OPTIONS, { value: 'ADMIN', label: messages.roles.ADMIN }]
 
 export function CreateAccountForm() {
   const [round, setRound] = useState(0)
@@ -27,7 +29,7 @@ export function CreateAccountForm() {
 }
 
 function Form({ onAnother }: { onAnother: () => void }) {
-  const { form, kept, errorOf, formError, saved, warning } = useAccountForm(createAccount, checkNewAccount)
+  const { form, kept, errorOf, formError, saved, warning } = useAccountForm(createAccount, checkSingleAccount)
   if (saved) return <Created {...saved} onAnother={onAnother} />
 
   return (
@@ -62,7 +64,7 @@ function Form({ onAnother }: { onAnother: () => void }) {
         name="role"
         label={texts.role}
         required
-        options={ROLE_OPTIONS}
+        options={WITH_ADMIN}
         defaultValue={kept?.role}
         error={errorOf('role')}
       />

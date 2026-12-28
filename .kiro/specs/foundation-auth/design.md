@@ -564,10 +564,12 @@ State of 2026-12-28. Later specs and the reviews of the whole site added parts t
 
 - **Links:** `Link` wraps `next/link` with `prefetch={false}` (3.9). `TextLink`, `ButtonLink`, `StepLink` ("previous" and "next" of a list), `NavLink` and `DashboardLinks` build on it. A unit test refuses `next/link` in any other file, and a `next/form` without `prefetch={false}`.
 - **Width of a page:** `<main>` has one of the classes `page-md`, `page-xl`, `page-2xl` and `page-3xl` (`@utility page-*` in `globals.css`). The title then starts under the logo at every width, and nothing in the page is wider than the size in the name; a dialog keeps its own width. `list-columns` puts a long list of names into two columns from 64rem on. The navigation is a bar at the bottom on a phone, an own row below the logo on a tablet, and level with the logo on a computer.
-- **Print:** `@media print` in `globals.css` hides the navigation, the save bar and every button, and keeps a card, a row and a title with its text on one sheet.
+- **Print:** `@media print` in `globals.css` hides the navigation, the save bar and every button, and keeps a card, a row and a title with its text on one sheet. `PrintButton` opens the print window and is not on the paper. A page made for paper, like the sheets of an offering (`lectures-attendance` 8.10), fits A4 upright.
 - **Title of the tab** (3.8): every `page.tsx` exports `metadata` with a title from `ar.ts`.
 - **Way back:** a page below another one has a `TextLink` with "العودة إلى …" and the name of that page.
 - **An empty list:** `EmptyNote` with the text, with why it is empty or what fills it, and with a link only for the person who can do that step (`academic-structure` 18.10).
+- **Cards and a table:** a list that people compare (accounts 19.9, exams `question-bank-exams` 13.9) is cards below 64rem and a real `<table>` with column and row headers from there on. Both are in the page, with the same data, and CSS hides one of them with `display: none` (`lg:hidden` and `hidden lg:block`), so a screen reader and the keyboard meet everything once. Dialogs and messages stand outside of both, because a turned tablet changes between them.
+- **Several actions for one row:** `ActionMenu`, one button that opens a list (`academic-structure` 18.12). It follows the menu button of the WAI-ARIA patterns: arrows, Home, End and a first letter move, Escape closes, and the focus goes back to the button. An action in the color of danger still asks in a dialog.
 - **Dialogs:** `ConfirmDialog` requires `confirmLabel`, the words of the action (best those of the button that opened it), never a general "confirm". The other button says "رجوع". Only the confirmation of a dialog can be red (`danger`). The focus starts on "رجوع" and returns to the button that opened the dialog, or to the nearest part of the page when that button is gone (`use-focus-back.ts`).
 - **Forms:** a form with only a Server Action is an `ActionForm` (`security-operations` 1.7). `useFocusMistake()` puts the focus on the first wrong field after a refused save. `RadioGroup` joins radio buttons with their question and their error. `DoneMessage` is the message that takes the place of a form, and gets the focus.
 - **Screen readers** (3.13): one `Announcer` in the layout. `announce()` and `announceSaved()` say what the page shows only in its data, and `FoundNews` and `ListNews` say the result of a search, a filter or another page of a list. `SkipLink` is the first stop of Tab in `Navigation`. Two links or buttons with the same words on one page get a `label` with the student, subject, lecture, exam or question.
@@ -655,6 +657,8 @@ Login and logout replace the page in the browser history. When the logout gets n
 
 The search compares `foldText()` of the typed text (`src/lib/arabic`) with `users.search_name`, a generated column that PostgreSQL fills with `fold_text(full_name)`, the same rule in SQL. A test compares both for every character. There is no index: with 1,200 accounts a search takes 0.65 ms and with 12,000 about 5 ms, and `pg_trgm` is an extension that not every host allows. The words must stand in the typed order. A search of a phone number is as before. `search_name` is as personal as the name: never select it.
 
+**Cards and table (19.9).** `AccountList` writes both, and CSS shows one: cards below 64rem, a real `<table>` from there, as in `GradesTable`. Not one `<table>` that CSS turns into cards: with another `display` some browsers drop the table for a screen reader, and on a phone nobody would hear any more that a list starts, how many accounts it has, and the names as headings. What is not shown is `display: none`, so no screen reader and no Tab finds an account twice. The dialog (`AccountChange`) belongs to the list and not to the row: it stays open when a tablet is turned and the other layout comes.
+
 `accountsMatching()` in `queries/users.ts` builds the filter, and `PERSON` is what a list may show of a person: without the phone number. The student picker of `academic-structure` uses both.
 
 ### Admin Account Management Flow
@@ -669,11 +673,11 @@ After the lock, each flow checks again that the acting admin is an active admin.
 
 | Action | Details |
 |--------|---------|
-| `account_created` | name, role |
+| `account_created`, `admin_created` (a new admin) | name, role |
 | `account_name_updated` | old name, new name |
 | `account_phone_updated`, `account_id_updated`, `account_deactivated`, `account_reactivated` | nothing |
 
-After W57 or W58 (Requirement 23) `account_created`, `account_phone_updated` and `account_id_updated` also have `warnings: [{ code, params: {} }]`, as every other change after a warning.
+After W57, W58 (Requirement 23) or W59 (4.12) `account_created`, `admin_created`, `account_phone_updated` and `account_id_updated` also have `warnings: [{ code, params }]`, as every other change after a warning. `params` is empty, and for W59 the name.
 
 Deactivate and reactivate are buttons on the account list. Each opens a confirmation dialog, and only confirming it submits the Server Action. No page changes data when opened.
 
@@ -682,14 +686,15 @@ Deactivate and reactivate are buttons on the account list. Each opens a confirma
 ```
 Admin → /admin/accounts/create
   ↓
-Form: fullName (Arabic), phoneNumber, idNumber, role (TEACHER or STUDENT)
+Form: fullName (Arabic), phoneNumber, idNumber, role (TEACHER, STUDENT or ADMIN)
   ↓
 Server: Normalize phone, compute ID HMAC and last4
+Warnings W57, W58, W59 that are not confirmed: save nothing, show all of them in one dialog
 Check uniqueness (idNumberHmac)
   → Duplicate: "رقم الهوية مستخدم بالفعل"
   ↓
 Create User. The user can log in immediately
-Record audit log: account_created
+Record audit log: account_created, or admin_created for an admin
   ↓
 Display: "تم إنشاء حساب" with the name, and "يستطيع صاحب الحساب الدخول الآن برقم الهاتف ورقم الهوية."
 The answer of the server has only the name, and the page does not show the numbers again
@@ -719,7 +724,7 @@ Browser: keeps the lines that are not in `created`, marks the ones in `taken`
 ```
 
 - `src/lib/accounts/paste.ts` reads the text. It has no rules of its own: names, phone numbers and ID numbers go through `checkNewAccount()`. Browser and server use it, so both see the same lines. The server never trusts the preview.
-- `newUserOf()` and `createdDetails()` in `create-account.ts` decide what is saved and audited of a new account, for one and for many.
+- `userWith()` and `createdDetails()` in `create-account.ts` decide what is saved and audited of a new account, for one and for many. `newUserOf()`, for many accounts, refuses the role ADMIN.
 - **A zero that is missing.** A spreadsheet takes 012345678 for a number and copies 12345678. Since Requirement 23 this is a number that can be saved, and its owner could then not log in with the right one. So `readPastedAccounts()` marks each number that has its usual form with zeros in front (`zeroLost`). The page says it at the line, in the result and in the dialog. The site never adds the zero: a foreign ID number can have 8 digits, and only admin has the original.
 - **One confirmation.** The server sends each code once, whatever the number of lines, so the fingerprint is the same as in the form for one account. It makes the warnings from the text before it looks into the database, so they do not tell which ID numbers have an account.
 - Two queries and not two for each account: 600 took more than the 10 seconds of a transaction on a busy computer.
@@ -727,6 +732,15 @@ Browser: keeps the lines that are not in `created`, marks the ones in `taken`
 - Order of the HMAC: two requests with the same people in another order would otherwise wait for each other for ever.
 - The action takes a `FormData`: in development, Next.js prints the arguments of an action, and of a `FormData` it prints only `{}`. The page has no `<form>` and its field has no name: a form that is sent before the page has loaded its code would put the text into the address.
 - The field has `spellCheck={false}`, because some browsers send a text to a server to check its spelling, and `autoComplete="off"`, so the browser does not bring the text back after the page was left.
+
+**Create another admin (the owner, 2026-12-28):** the role "مدير" of the same form. Until then only the command on the server could do it.
+
+- **One place.** `createAccount()` and its form use `checkSingleAccount()`, which also accepts ADMIN. Everything else uses `NEW_ACCOUNT_ROLES`, `NewAccountRole` and `checkNewAccount()`, which refuse ADMIN, so a page for many accounts cannot create an admin by mistake. `tests/unit/accounts/who-creates-admins.test.ts` has the list of files that may use it.
+- **The confirmation** is the warning W59 of the common mechanism, in one group with W57 and W58, so there is one dialog and one fingerprint. The name is a parameter: the dialog says who becomes an admin, and the confirmation of one name does not count for another. The button says "إنشاء حساب مدير" (`confirmLabel` of `WarningDialog`). The fingerprint is no secret and no protection against a stolen login; it makes sure that nobody creates an admin by mistake.
+- **The protection** is `requireActiveAdmin()` after `lockAccounts()` in the transaction of the insert: an admin who was deactivated, or whose session ended, saves nothing.
+- **The audit entry** is `admin_created`, as from the command, so one search finds every admin after the first. With a user it came from the site, without a user from the server.
+- **No alarm for the other admins** (`security-operations` §6.2 says why). The list of accounts has admins first and the newest on top, and the incident plan looks there.
+- A role never changes afterwards: `editAccount()` has no role, and the trigger `refuse_new_role` refuses it.
 
 **Deactivate Account:**
 
@@ -791,7 +805,14 @@ Every account change checks again, after it has locked the rows, that the acting
 
 ```
 Server console: npm run create-admin
-(for scripts: npm run create-admin -- --name="Name" --phone="05..." --id="123456789")
+(for scripts: npm run create-admin -- --database="Name of the database" --name="Name" --phone="05..." --id="123456789")
+  ↓
+Compare HMAC_SECRET with the check value of the database
+  → Another secret: exit with error
+  ↓
+Print to stderr: the name of the database, and "This creates the FIRST admin" or "ANOTHER admin"
+Ask to type the name of the database
+  → Another name: ask nothing more, exit with error
   ↓
 Ask on stderr for every value that was not given as an argument
   → Terminal: the ID number is not shown while it is typed
@@ -803,8 +824,11 @@ Normalize phone, compute ID HMAC and last4
 Check uniqueness
   → Duplicate: exit with error
   ↓
+First admin: take the advisory lock `create-admin` and count again
+  → Somebody else was faster: exit with error
+  ↓
 Create User with role ADMIN
-Record audit log: admin_created
+Record audit log: system_initialized for the first admin, otherwise admin_created
   ↓
 Print to stdout: "Admin account created. The admin can now log in with the phone number and ID number."
 ```
@@ -870,7 +894,7 @@ type ErrorResponse = {
 | Invalid phone format | `account.phoneInvalid` | صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة |
 | Invalid ID number format | `account.idNumberInvalid` | رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط |
 | Name without letters, with 7 or more digits in a row or another phone or passport number, or longer than 100 characters | `account.nameInvalid` | اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف |
-| Role other than teacher or student | `account.roleInvalid` | اختر الدور: معلم أو طالب |
+| No role, or an unknown one. Where only teachers and students are created, also admin | `account.roleInvalid` | اختر الدور من القائمة |
 | Duplicate ID number | `account.idNumberTaken` | رقم الهوية مستخدم بالفعل |
 | Invalid credentials | `auth.invalidCredentials` | بيانات الدخول غير صحيحة |
 | Account deactivated | `auth.accountInactive` | الحساب غير نشط |
@@ -1484,7 +1508,7 @@ describe('authorization enforcement', () => {
 - `TRUSTED_IP_HEADER`: Header name set by hosting proxy for client IP, e.g. 'x-real-ip'. No default: if it is missing, the IP limit is skipped and a configuration error is logged
 - `NODE_ENV`: "production"
 
-**Required only for the production seed script (the app starts without them):**
+**Only for `npm run seed:prod` on the computer of a developer (the app starts without them). Never on the real server: there `npm run create-admin` asks for the values, and no ID number stands in a file:**
 - `ADMIN_NAME`: Full name for first admin account
 - `ADMIN_PHONE`: Phone number for first admin account
 - `ADMIN_ID_NUMBER`: ID number for first admin account
@@ -1514,11 +1538,16 @@ npm run prisma:migrate dev
 
 ### Seed Scripts
 
-**Production seed (one-time):**
+**The first admin on the real server (one-time):**
+```bash
+npm run create-admin
+```
+Prints that the admin can log in. It never prints the phone or ID number.
+
+**The first admin from the three `ADMIN_` lines of `.env`, only on the computer of a developer:**
 ```bash
 npm run seed:prod
 ```
-Prints that the admin can log in. It never prints the phone or ID number.
 
 **Development seed (repeatable):**
 ```bash

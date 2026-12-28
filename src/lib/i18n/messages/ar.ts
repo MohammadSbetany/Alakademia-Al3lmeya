@@ -200,6 +200,7 @@ export const messages = {
       clear: 'عرض كل الحسابات',
       count: 'عدد الحسابات:',
       empty: 'لا توجد حسابات مطابقة',
+      actions: 'الإجراءات', // Head of a column. New, for the project owner to review
     },
     toList: 'العودة إلى الحسابات',
     savedPhone: 'سيُحفظ رقم الهاتف هكذا:', // In the dialog of W57, before the number
@@ -209,6 +210,7 @@ export const messages = {
       done: 'تم إنشاء حساب',
       canLogIn: 'يستطيع صاحب الحساب الدخول الآن برقم الهاتف ورقم الهوية.',
       another: 'إنشاء حساب آخر',
+      admin: 'إنشاء حساب مدير', // The button of the dialog of W59
     },
     // New, for the project owner to review. The page for the lines of a spreadsheet
     many: {
@@ -280,7 +282,7 @@ export const messages = {
   // Error texts, the same as the table in the design
   account: {
     nameInvalid: 'اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف',
-    roleInvalid: 'اختر الدور: معلم أو طالب',
+    roleInvalid: 'اختر الدور من القائمة',
     phoneInvalid: 'صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة',
     idNumberInvalid: 'رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط',
     idNumberTaken: 'رقم الهوية مستخدم بالفعل',
@@ -357,6 +359,7 @@ export const messages = {
     // Accounts (spec 1, 23.1)
     W57: 'رقم الهاتف لا يبدأ بـ 05، فهو من دولة أخرى. سيكتبه صاحب الحساب عند كل دخول مع + ورمز الدولة.',
     W58: 'رقم الهوية ليس 9 أرقام. تابع فقط إذا كان رقم جواز سفر أو هوية من دولة أخرى، وراجعه جيدًا: سيكتبه صاحب الحساب عند كل دخول.',
+    W59: 'سيكون حساب «{name}» حساب مدير. يستطيع صاحبه أن يرى كل شيء في الموقع ويغيّره، ومنه الحسابات والعلامات. لا يمكن حذف الحساب أو تغيير دوره لاحقًا، بل إلغاء تفعيله فقط.',
   },
   // Question bank and exams
   questionBank: {
@@ -485,6 +488,7 @@ export const messages = {
     // Lists
     typeLabel: 'نوع الامتحان', allTypes: 'كل الأنواع', allYears: 'كل الأعوام', allSemesters: 'كل الفصول',
     allExams: 'كل الامتحانات', toExams: 'العودة إلى الامتحانات', missingLine: 'ينقصه: {list}', examCount: 'عدد الامتحانات: {count}',
+    missingHead: 'ينقصه', // Head of a column
     // The page of an exam
     settings: 'إعدادات الامتحان', totalPoints: 'مجموع النقاط: {points}', classes: 'الصفوف', saved: 'تم الحفظ',
     // The questions of an exam
@@ -620,6 +624,7 @@ export const messages = {
       stopSubject: 'إيقاف المادة', resumeSubject: 'إعادة المادة إلى القائمة',
       left: 'تسجيل مغادرة', removed: 'إزالة', undo: 'تراجع', mistake: 'أُضيف بالخطأ',
       withdrawResult: 'إلغاء النتيجة', nextClass: 'الصف التالي',
+      menu: 'إجراءات', // Button that opens the list of the actions above. New, for the project owner to review
     },
     // Only for something that nothing belongs to
     delete: {
@@ -837,6 +842,7 @@ export const messages = {
     position: 'صفحة {number} من {count}',
     goTo: 'الانتقال إلى صفحة',
     pageInvalid: 'أدخل رقمًا بين 1 و{count}',
+    wholePage: 'صفحة كاملة',
     zoomIn: 'تكبير',
     zoomOut: 'تصغير',
     pageLoading: 'جارٍ تحميل الصفحة…',
@@ -938,6 +944,12 @@ export const messages = {
     noLectures: 'لا توجد محاضرات',
     noNextLectures: 'لا توجد محاضرات قادمة',
     noPastLectures: 'لا توجد محاضرات سابقة',
+    // Sheets to print for one offering
+    sheet: {
+      title: 'كشوف للطباعة', attendance: 'كشف الحضور', signatures: 'كشف التواقيع', toOffering: 'العودة إلى المقرر',
+      month: 'الشهر', show: 'عرض', print: 'طباعة', number: 'م', name: 'الاسم', signature: 'التوقيع', date: 'التاريخ',
+      notListed: 'العلامة – تعني أن الطالب ليس في قائمة هذه المحاضرة.',
+    },
     // NEW TEXTS: not in the requirements, for the project owner to review
     notScheduled: 'المحاضرة ملغاة أو أُضيفت بالخطأ، فلا يمكن تعديلها',
     new: {

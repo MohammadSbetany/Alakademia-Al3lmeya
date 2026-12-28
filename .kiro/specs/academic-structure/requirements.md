@@ -615,6 +615,8 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 18.11 WHEN admin opens a class, offering or student record that does not exist, THE system SHALL show the message "الصفحة غير موجودة"
 
+18.12 THE class page SHALL show the actions of each student's membership (transfer, year result, undo, leaving, removal, "أُضيف بالخطأ") in one menu "إجراءات" on every width, usable with the keyboard and a screen reader. Leaving, removal and "أُضيف بالخطأ" SHALL stand apart in the color of danger, and every action SHALL ask as in 11.12. The academic record of one student SHALL keep its buttons
+
 ### Requirement 19: Teacher and Student Pages
 
 **User Story:** As a teacher or student, I need to see only what belongs to me so that I find my work quickly and other people's data stays private.

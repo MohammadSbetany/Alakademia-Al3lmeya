@@ -235,6 +235,8 @@ An active alarm keeps the time of its start in the memory of the server. After a
 
 After every check that finds a change, one line goes into the log: `Alarm started: backup`. The check runs with each question, and in production once in 5 minutes with a timer, so the log is also right without a watch service. When the alarms cannot be read, one line says so, and one when they can again.
 
+**A new admin is no alarm** (2026-12-28, when admins could create admins in the site). An alarm has no name (5.7) and must end when its reason is over; this one would last for days, set `/api/health/alarms` to 503 all that time, and so hide a missing backup from the watch service. Who created the admin is only in the audit log, which no page reads. A notice of its own would need the creator in `users`.
+
 **The page** `/admin/site-status`, "حالة الموقع": `requireAuth()`, `requireRole(['ADMIN'])`, `Navigation`, a list of six cards. Each has a name, and "سليم" or "تنبيه منذ [time]" as text and not only as a color. An active one also says what to do; on a good one this sentence would sound like a problem. The dashboard shows the text of 5.5 in its own `Suspense`, and nothing when `readAlarms()` fails. It also gets a card with an icon, like every section. (Changed later:) with `npm run dev`, a missing backup and a missing cleanup are no alarm: nobody makes a backup there, and after a night without the site the last cleanup is always too old. A red line that nobody can end teaches people to ignore it. In production both stay, also on the first day of an empty site, until the first backup.
 
 ### 6.3 `npm run backup`

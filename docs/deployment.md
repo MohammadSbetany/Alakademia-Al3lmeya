@@ -243,7 +243,7 @@ nano .env
 
 In `nano`: paste with the right mouse button or Ctrl+Shift+V, save with Ctrl+O and Enter, leave with Ctrl+X. Afterwards `ls -l .env` must start with `-rw-------`.
 
-Its lines (the names and their meaning are in `.env.example`). Put each value in single quotes, and never copy the `.env` of your own computer. Without `STORAGE_DRIVER` nothing starts: not the site, and also not `npm run create-admin` and `npm run seed:prod`. They say `STORAGE_DRIVER is missing`.
+Its lines (the names and their meaning are in `.env.example`). Put each value in single quotes, and never copy the `.env` of your own computer. Without `STORAGE_DRIVER` nothing starts: not the site, and also not `npm run create-admin`. It says `STORAGE_DRIVER is missing`.
 
 ```text
 NODE_ENV='production'
@@ -324,11 +324,17 @@ You should see the steps 1 to 6, under step 2 the names of all migrations, and `
 
 Run this once, before anyone else has an admin account.
 
-1. Add three lines to `.env` with `nano .env`: `ADMIN_NAME='…'` (the full name, in Arabic), `ADMIN_PHONE='…'` (like `0599123456`), `ADMIN_ID_NUMBER='…'` (9 digits). They are your own real numbers: you log in with them.
-2. Run `npm run seed:prod`. You should see `Admin account created. The admin can now log in with the phone number and ID number.`
-3. **Delete the three `ADMIN_` lines** from `.env`. The site does not need them.
+```bash
+npm run create-admin
+```
 
-The command does not show the phone number or ID number. A number in a wrong form is refused, and nothing is saved. It does nothing when an admin already exists, also a deactivated one. Never run `npm run seed:dev` on the server: its accounts can be read in the code.
+1. It shows the name of the database, and `This creates the FIRST admin: the site has no admin yet.` When it says `ANOTHER admin`, this database already has one: stop with Ctrl+C, and look at `DATABASE_URL`.
+2. Type the name of the database, as it is shown.
+3. Type your full name in Arabic, your phone number (like `0599123456`) and your ID number (9 digits). They are your own real numbers: you log in with them. The ID number is not shown while you type.
+
+You should see `Admin account created. The admin can now log in with the phone number and ID number.`
+
+No number is written into a file or shown in the answer. A number in a wrong form is refused, and nothing is saved: run the command again. Never write an ID number into `.env`, and never run `npm run seed:dev` on the server: its accounts can be read in the code.
 
 ### 7. Build and start (server)
 
@@ -409,7 +415,7 @@ The admins see the reason on the page "حالة الموقع" (`/admin/site-stat
 
 - [ ] `npm run check:deployment` says `Everything is good.`, and "حالة الموقع" shows no alarm.
 - [ ] `HMAC_SECRET` and the private backup key are in two safe places each, and none of them is on the server or beside a backup.
-- [ ] The three `ADMIN_` lines are gone from `.env`, and `OWNER_DATABASE_URL` is in no file.
+- [ ] `.env` has no line that starts with `ADMIN_`, and `OWNER_DATABASE_URL` is in no file.
 - [ ] `~/backup.log` has a backup for each of the last hours, and the storage has the files.
 - [ ] The first [rehearsal of a restore](#rehearsal-before-going-live-and-every-3-months) worked, with a real backup.
 - [ ] Restart the server once (`sudo reboot`): after two minutes the site answers again by itself, and `timedatectl` still says `System clock synchronized: yes`.
@@ -747,13 +753,15 @@ Only for a database from before 2026-12-27. The migration `login_without_passwor
 
 ## Add another admin
 
-Admins are never created on the website. On the server:
+In the site: **الحسابات**, **إنشاء حساب**, the role **مدير**. The site asks once more, because an admin can see and change everything.
+
+When no admin can log in, on the server:
 
 ```bash
 npm run create-admin
 ```
 
-It asks for the full name, the phone number and the ID number. The ID number is not shown while you type. Never give an ID number as `--id` on the command line: the history and the list of processes can keep it. Run it in the folder of the running site: with the `HMAC_SECRET` of another database it refuses and saves nothing (`npm run seed:prod` too).
+It says `This creates ANOTHER admin`, and asks for the name of the database, the full name, the phone number and the ID number. The ID number is not shown while you type. Never give an ID number as `--id` on the command line: the history and the list of processes can keep it. Run it in the folder of the running site: with the `HMAC_SECRET` of another database it refuses and saves nothing.
 
 ## When a command says only a code
 

@@ -1078,6 +1078,7 @@ One thin Server Action per operation of §8.1, in the form of AS §10.3: `author
 | `ExamQuestions` | Order with "up" and "down" buttons, no dragging. Points, remove, correct |
 | `useChange` (AS) | Gets the third result of `SaveOutcome`, `adminOnly`, and "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى" when the request fails, with all values kept (3.9) |
 
+- **The table of exams (13.9).** `ExamList` writes the cards and `ExamTable` from the same rows, and CSS shows one: the table from 64rem. The cards on the page of an offering stay cards there, because they have one subject. Duration and number of questions stand below the type, the semester below the subject. The query does not change.
 - All as cards at 360 px. The correct option has the words "الإجابة الصحيحة", never only a color (13.8). State and difficulty are `StatusBadge` with text.
 - Date and time are two fields, as in LA. Both empty: no date yet. Only one of them: "التاريخ ووقت البداية ووقت النهاية مطلوبة" (LA 2.3). The action changes them into a moment with `hebronMoment(day, time)`, and pages show the moment as Hebron time again, so the shown time stays the same after a clock change (9.1). In the night of the clock change, an hour that comes twice means the first one, and a skipped time becomes one hour later; the confirmation of 9.5 shows it. Tested for every day of 5 years and every minute around both changes of 2026.
 - Links in the bottom navigation: teacher "الامتحانات"; everything else on the dashboard.

@@ -183,8 +183,12 @@ describe('the page', () => {
     const html = await open({ role: 'TEACHER' })
     expect(html).toContain('0593334444')
     expect(html).toContain('سارة_أحمد')
-    expect(html.match(new RegExp(`>${messages.accounts.inactive}</span>`, 'g'))).toHaveLength(1)
-    expect(html.match(new RegExp(`>${messages.accounts.active}</span>`, 'g'))).toHaveLength(1)
+    // Each account once in the cards and once in the table: CSS shows one of them (19.9)
+    const parts = [html.slice(0, html.indexOf('<table')), html.slice(html.indexOf('<table'))]
+    for (const part of parts) {
+      expect(part.match(new RegExp(`>${messages.accounts.inactive}</span>`, 'g'))).toHaveLength(1)
+      expect(part.match(new RegExp(`>${messages.accounts.active}</span>`, 'g'))).toHaveLength(1)
+    }
     expect(html).toMatch(/<bdi dir="ltr">\*{4}\d{4}<\/bdi>/)
     expect(html).not.toContain('المدير الثاني')
     expect(findSecrets(html, { idNumbers })).toEqual([])

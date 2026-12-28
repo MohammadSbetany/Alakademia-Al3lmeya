@@ -118,11 +118,11 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 ### Requirement 4: Admin Account Creation
 
-**User Story:** As an admin, I need to create user accounts for teachers and students so that they can access the system.
+**User Story:** As an admin, I need to create user accounts for teachers, students and other admins so that they can access the system.
 
 #### Acceptance Criteria
 
-4.1 WHEN admin is authenticated, THE system SHALL provide a form to create a new account with fields: full name (Arabic), phone number, ID number, role (TEACHER or STUDENT)
+4.1 WHEN admin is authenticated, THE system SHALL provide a form to create a new account with fields: full name (Arabic), phone number, ID number, role (TEACHER, STUDENT or ADMIN), without a role chosen at the start
 
 4.2 WHEN admin submits the create account form with valid data, THE system SHALL create a User record, and the user SHALL be able to log in immediately with the phone number and ID number
 
@@ -132,7 +132,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 4.5 WHEN admin creates an account, THE system SHALL show that the account was created and that the user logs in with the phone number and ID number, without showing the ID number
 
-4.6 WHEN admin creates an account, THE system SHALL record an audit log entry with action "account_created" including the internal account ID, name and role (excluding ID number and phone)
+4.6 WHEN admin creates an account, THE system SHALL record an audit log entry with action "account_created", or "admin_created" for a new admin, including the acting admin, the internal account ID, name and role (excluding ID number and phone)
 
 4.7 THE system SHALL normalize phone numbers to format 05XXXXXXXX before storing, and a number of another country to the format of 23.2
 
@@ -142,7 +142,13 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 4.10 THE system SHALL allow multiple accounts with the same phone number
 
-4.11 THE system SHALL prevent admin from creating accounts with role ADMIN through the UI
+4.11 (changed by the owner on 2026-12-28; before, no page could create an admin) THE form for one account SHALL be the only place of the site that creates an account with role ADMIN: only an active admin with a session SHALL be able to do it, checked in the same transaction as the new row. Every other page or action that creates accounts SHALL refuse the role ADMIN
+
+4.12 WHEN admin submits the form with role ADMIN, THE system SHALL save nothing and show the warning W59 in the dialog of 23.1, together with W57 and W58, and save only after admin confirms with the button "إنشاء حساب مدير". THE server SHALL ask for this confirmation too, and a confirmation for another name or without all shown warnings SHALL NOT count
+
+| Code | Situation | Warning text |
+|------|-----------|--------------|
+| W59 | The new account is an admin | سيكون حساب «{name}» حساب مدير. يستطيع صاحبه أن يرى كل شيء في الموقع ويغيّره، ومنه الحسابات والعلامات. لا يمكن حذف الحساب أو تغيير دوره لاحقًا، بل إلغاء تفعيله فقط. |
 
 ### Requirement 5: Account Deactivation
 
@@ -336,7 +342,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 14.1 THE system SHALL provide a recordAuditLog function accepting: database transaction, userId (nullable), action, details, ipAddress (nullable)
 
-14.2 WHEN an account is created, THE system SHALL record an audit log with action "account_created"
+14.2 WHEN an account is created, THE system SHALL record an audit log with action "account_created", and for an admin "admin_created" (4.6, 16.4) or "system_initialized" (15.5)
 
 14.3 WHEN an account is deactivated, THE system SHALL record an audit log with action "account_deactivated"
 
@@ -374,6 +380,8 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 15.1 WHEN the production seed script runs, THE system SHALL read ADMIN_NAME, ADMIN_PHONE, and ADMIN_ID_NUMBER from environment variables, create one admin account with role ADMIN, and print to the terminal that the admin can log in with the phone number and ID number, without printing either value
 
+(Since 2026-12-28 this script is only for the computer of a developer. On the real server the command of Requirement 16 creates the first admin, so that no ID number stands in a file.)
+
 15.2 (removed on 2026-12-27: the site has no passwords and no activation codes)
 
 15.3 WHEN the production seed script runs, THE system SHALL validate that ADMIN_NAME, ADMIN_PHONE, and ADMIN_ID_NUMBER are present and valid
@@ -388,7 +396,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 ### Requirement 16: Admin Creation Command
 
-**User Story:** As a system administrator, I need to create additional admin accounts securely so that multiple people can manage the system.
+**User Story:** As a system administrator, I need to create the first admin and additional admin accounts securely, so that an empty site gets its admin and nobody is locked out when no admin can log in.
 
 #### Acceptance Criteria
 
@@ -398,9 +406,13 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 16.3 WHEN the create-admin command runs, THE system SHALL print that the admin can log in with the phone number and ID number, without printing either value
 
-16.4 WHEN the create-admin command runs, THE system SHALL record an audit log entry with action "admin_created"
+16.4 WHEN the create-admin command runs, THE system SHALL record an audit log entry without a user, with action "system_initialized" for the first admin and "admin_created" for every other one
 
-16.5 THE system SHALL prevent creating admin accounts through the web UI
+16.5 (changed on 2026-12-28) THE site SHALL have no page or action that uses this command or creates an admin without a logged-in admin; how an admin creates another one is in 4.11 and 4.12
+
+16.6 BEFORE it asks for a value, THE create-admin command SHALL show the name of the database and whether it creates the first admin or another one, and ask to type this name (for scripts: `--database=`). WHEN the name is another one, THE command SHALL ask nothing more, save nothing and exit with an error
+
+16.7 WHEN the site has no admin, also no deactivated one, THE create-admin command SHALL create the first admin. WHEN two commands do this at the same moment, THE system SHALL save exactly one first admin and refuse the other
 
 ### Requirement 17: Authorization Enforcement
 
@@ -486,6 +498,8 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 19.8 THE system SHALL provide pagination controls (previous, next, page numbers)
 
+19.9 WHERE the window is at least 64rem wide, THE page SHALL show the accounts of 19.1 as a table with a head for each column (الاسم الكامل, الدور, رقم الهاتف, رقم الهوية, الحالة, الإجراءات) and the name as the head of each row; on a smaller window it SHALL show them as cards. Order, search, filters, pages and actions SHALL be the same in both
+
 ### Requirement 20: Role Dashboards
 
 **User Story:** As a user, I need a dashboard appropriate to my role so that I can access relevant features.
@@ -511,6 +525,8 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 20.9 THE teacher dashboard SHALL show at the top the lectures of today as on "محاضراتي" (LA 9.1), or the next one that takes place on a day without one; then, only when there are any, under "ما ينتظرك الآن", the drafts of QE 13.2 that have a start, and each offering in which the final exam or the semester is over and students have neither an activities grade nor a final grade, with their number, without those who came by a transfer; then the links. Only offerings with an open assignment SHALL count
 
 20.10 THE student dashboard SHALL show at the top the running exam (ET 1.6), the exams that the student can start now, the next exam, and the lectures of today that have not ended or the next one that takes place, as on the own lists (ET 1.1, LA 10.1); then the links. It SHALL NOT show a result or a grade
+
+20.11 WHERE the window is at least 64rem wide, THE header SHALL also link, after the links that a phone has in its bar: for admin المحاضرات, الامتحانات, المواد and الكتب; for a teacher بنك الأسئلة and كتبي; for a student علاماتي and كتبي. THE header SHALL mark the open page and the page above it, and the bar of a phone SHALL stay as it is, with at most five links
 
 ### Requirement 21: Phone Number Formats
 

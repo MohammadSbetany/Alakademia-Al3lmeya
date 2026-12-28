@@ -2,21 +2,26 @@ import { redirectOf } from './setup/next-mocks'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { loginUser } from '@/app/actions/auth'
 import { db } from '@/lib/db'
+import { lockAdminCreation } from '@/lib/db/queries/users'
 import { computeIdNumberHmac } from '@/lib/security'
 import { findSecrets } from './setup/no-secrets'
 import { comeFrom, formData } from './setup/people'
 import { runScript } from './setup/run-script'
-import { siteDatabaseUrl } from './setup/test-db'
+import { waitingForLocks } from './setup/locks'
+import { checkTestDatabase, recreateDatabase, siteDatabaseUrl, templateDatabase, testDatabase } from './setup/test-db'
 
 const DONE = 'Admin account created. The admin can now log in with the phone number and ID number.\n'
 const ID = '123456789'
 
 const args = (values: Record<string, string>) =>
   Object.entries(values).map(([name, value]) => `--${name}=${value}`)
-const VALID = { name: 'مدير تجريبي', phone: '+970 59-900-0001', id: ID }
+const DATABASE = checkTestDatabase(siteDatabaseUrl()).name
+const FIRST = `Database: ${DATABASE}\nThis creates the FIRST admin: the site has no admin yet.\n`
+const ANOTHER = `Database: ${DATABASE}\nThis creates ANOTHER admin: the site already has at least one.\n`
+const VALID = { database: DATABASE, name: 'مدير تجريبي', phone: '+970 59-900-0001', id: ID }
 
 const run = (values: Record<string, string> = VALID) => runScript('create-admin', { args: args(values) })
 
@@ -47,8 +52,9 @@ describe('create-admin', () => {
 
   it.each([
     ['no input', ''],
-    ['input that ends after the name', 'مدير\n'],
-    ['input that ends before the ID number', 'مدير\n0599000001\n'],
+    ['input that ends after the name of the database', `${DATABASE}\n`],
+    ['input that ends after the name', `${DATABASE}\nمدير\n`],
+    ['input that ends before the ID number', `${DATABASE}\nمدير\n0599000001\n`],
   ])('asks for the values, and saves nothing with %s', async (_case, input) => {
     const result = await runScript('create-admin', { input })
     expect(result).toMatchObject({ status: 1, stdout: '' })
@@ -62,10 +68,22 @@ describe('create-admin', () => {
     ['ID number', 'مدير\n0599000001\n87654321\n'],
     ['ID number', 'مدير\n0599000001\n1234567890\n'],
   ])('refuses an invalid %s from stdin without repeating it', async (message, input) => {
-    const result = await runScript('create-admin', { input })
+    const result = await runScript('create-admin', { input: `${DATABASE}\n${input}` })
     expect(result).toMatchObject({ status: 1, stdout: '' })
     expect(result.stderr).toContain(message)
     expect(result.stderr).not.toMatch(/12345|87654321|0599000001/)
+    expect(await savedRows()).toEqual([0, 0])
+  })
+
+  it.each([
+    ['typed', [], 'alakademia_dev\nمدير\n0599000001\n123456789\n'],
+    ['given as an argument', args({ ...VALID, database: 'alakademia_dev' }), ''],
+  ])('stops at another name of the database, %s, before it asks for a number', async (_case, typed, input) => {
+    const result = await runScript('create-admin', { args: typed, input })
+    expect(result).toMatchObject({ status: 1, stdout: '' })
+    expect(result.stderr).toContain(FIRST)
+    expect(result.stderr).toContain('This is not the name of the database. Nothing was changed.')
+    expect(result.stderr).not.toMatch(/Full name|ID number|123456789/)
     expect(await savedRows()).toEqual([0, 0])
   })
 
@@ -100,9 +118,9 @@ describe('create-admin', () => {
     expect(result.stderr).not.toMatch(/123456789|alakademia_local/)
   })
 
-  it('creates an admin, prints neither number and writes admin_created', async () => {
+  it('creates the first admin of an empty site, says so, prints neither number and writes system_initialized', async () => {
     const result = await run()
-    expect(result).toEqual({ status: 0, stdout: DONE, stderr: '' })
+    expect(result).toEqual({ status: 0, stdout: DONE, stderr: FIRST })
 
     const user = await db.user.findUniqueOrThrow({ where: { idNumberHmac: computeIdNumberHmac(ID) } })
     expect(user).toMatchObject({
@@ -116,7 +134,7 @@ describe('create-admin', () => {
     const [entry, ...others] = await db.auditLog.findMany()
     expect(others).toEqual([])
     expect(entry).toMatchObject({
-      action: 'admin_created',
+      action: 'system_initialized',
       userId: null,
       ipAddress: null,
       details: { accountId: user.id, name: VALID.name, role: 'ADMIN' },
@@ -126,17 +144,23 @@ describe('create-admin', () => {
     expect(findSecrets(entry, { idNumbers: [ID] })).toEqual([])
   })
 
-  it('creates an admin who can log in immediately', async () => {
+  it('creates another admin after that, also when the first is deactivated, says so and writes admin_created', async () => {
+    await db.user.updateMany({ data: { deactivatedAt: new Date() } })
     const person = { phoneNumber: '0599000003', idNumber: '423456789' }
-    await run({ name: 'مدير', phone: person.phoneNumber, id: person.idNumber })
+    const result = await run({ ...VALID, name: 'مدير', phone: person.phoneNumber, id: person.idNumber })
+    expect(result).toEqual({ status: 0, stdout: DONE, stderr: ANOTHER })
+    const user = await db.user.findUniqueOrThrow({ where: { idNumberHmac: computeIdNumberHmac(person.idNumber) } })
+    const entry = await db.auditLog.findFirstOrThrow({ where: { action: 'admin_created' } })
+    expect(entry).toMatchObject({ userId: null, ipAddress: null })
+    expect(entry.details).toEqual({ accountId: user.id, name: 'مدير', role: 'ADMIN' })
 
     comeFrom('10.0.0.1')
     expect(await redirectOf(() => loginUser(null, formData(person)))).toBe('/admin/dashboard')
   })
 
   it.each([
-    ['all values', [], 'مدير\n0599000004\n523456789\n', '523456789'],
-    ['the ID number only', args({ name: 'مدير', phone: '0599000004' }), '623456789\n', '623456789'],
+    ['all values', [], `${DATABASE}\nمدير\n0599000004\n523456789\n`, '523456789'],
+    ['the ID number only', args({ database: DATABASE, name: 'مدير', phone: '0599000004' }), '623456789\n', '623456789'],
   ])('reads %s from stdin and never shows the phone or ID number', async (_case, typed, input, id) => {
     const result = await runScript('create-admin', { args: typed, input })
     expect(result.status).toBe(0)
@@ -167,5 +191,26 @@ describe('create-admin', () => {
     const before = await db.user.count({ where: { role: 'ADMIN' } })
     expect(await run({ ...VALID, id: '323456789' })).toMatchObject({ status: 0 })
     expect(await db.user.count({ where: { role: 'ADMIN' } })).toBe(before + 1)
+  })
+
+  it('creates one first admin when it runs twice at the same moment on an empty site', async () => {
+    await db.$disconnect()
+    await recreateDatabase(testDatabase().url, templateDatabase().url)
+    const ids = ['723456789', '823456789']
+    const results = await db.$transaction(async (tx) => {
+      // Both have seen the empty site, and wait here to save
+      await lockAdminCreation(tx)
+      const runs = ids.map((id) => run({ ...VALID, id }))
+      // Two new processes can take some seconds to start
+      await vi.waitFor(() => waitingForLocks(2), { timeout: 12_000 })
+      return { runs }
+    }, { timeout: 20_000 }).then(({ runs }) => Promise.all(runs))
+    expect(results.map(({ status }) => status).sort()).toEqual([0, 1])
+    const refused = results.find(({ status }) => status === 1)!
+    expect(refused.stderr).toContain(FIRST)
+    expect(refused.stderr).toContain('An admin account already exists')
+    expect(refused.stderr).not.toMatch(/[78]23456789|0599000001/)
+    expect(await savedRows()).toEqual([1, 1])
+    expect(await db.auditLog.count({ where: { action: 'system_initialized' } })).toBe(1)
   })
 })
