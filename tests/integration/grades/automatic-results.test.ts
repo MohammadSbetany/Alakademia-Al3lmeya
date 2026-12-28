@@ -135,6 +135,26 @@ describe('the result of single subjects (10.11)', () => {
     expect(await resultOf(single.membershipId)).toBeNull()
   })
 
+  it('is withdrawn for every student of a group, each with the own audit entry', async () => {
+    const s = await gradeSchool(2, [B])
+    const singles = [await addSingle(s, s.students[0]), await addSingle(s, s.students[1])]
+    for (const single of singles) {
+      await setGrade(s, single.enrollmentId, '100')
+      await releaseSingle(single)
+    }
+    await db.gradeRelease.updateMany({
+      where: { enrollmentId: { in: singles.map((x) => x.enrollmentId) } }, data: { endedAt: NOW, endedById: s.admin },
+    })
+    const { entries } = await entriesOf(() => settleStudents(s.students.map((x) => x.id), clock))
+    const withdrawn = singles.map((x, i) => ({
+      userId: null, action: 'year_result_withdrawn',
+      details: expect.objectContaining({ studentId: s.students[i].id, membershipId: x.membershipId, old: 'PASSED' }),
+    }))
+    expect(entries).toHaveLength(2)
+    expect(entries).toEqual(expect.arrayContaining(withdrawn))
+    for (const x of singles) expect(await resultOf(x.membershipId)).toBeNull()
+  })
+
   it('of admin is never touched', async () => {
     const s = await gradeSchool(1, [B])
     const single = await addSingle(s, s.students[0])
