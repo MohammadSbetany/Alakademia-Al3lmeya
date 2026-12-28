@@ -19,6 +19,7 @@ No host is chosen yet. Everything that depends on the host is in [one place](#wh
 | Exactly **one** server | The limits are counted in its memory |
 | Answers of up to 60 minutes, bodies of 11 MB, no buffering of answers | Books and Word files |
 | PostgreSQL 16 or newer, three roles, not open to the internet, `log_error_verbosity = terse` | [Database](#2-the-database-and-its-three-roles) |
+| PostgreSQL built with ICU, and a database with the encoding UTF8. Check: `SELECT count(*) FROM pg_collation WHERE collname = 'ar-x-icu'` gives 1, and `SHOW server_encoding` gives `UTF8`. No extension is needed | Names in Arabic order, and the search in every spelling. The migrations fail without them |
 | Encrypted connection with a checked certificate, when the database is on another computer | |
 | A direct connection for migrations and backups. A pooler is allowed for the site | [A connection pooler](#a-connection-pooler) |
 | A proxy that replaces one IP header, redirects http to https, passes on the host name | [Proxy](#the-proxy) |

@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/Input'
 import { useFocusBack } from '@/components/ui/use-focus-back'
 import type { RefusedStudent } from '@/lib/academics'
 import type { MakeupStudent } from '@/lib/exams'
+import { isFound } from '@/lib/arabic'
 import { fillText, getMessage, messages } from '@/lib/i18n'
 import { PeriodFields, type Period } from './PeriodFields'
 
@@ -104,7 +105,7 @@ export function GiveMakeups({ examId, students }: { examId: string; students: Ma
             </p>
             <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto">
               {students
-                .filter((student) => student.name.includes(search.trim()))
+                .filter((student) => isFound(student.name, search))
                 .map((student) => (
                   <li key={student.id}>
                     <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-field-border p-3 has-checked:border-primary has-checked:bg-tint has-disabled:cursor-not-allowed has-disabled:bg-disabled">

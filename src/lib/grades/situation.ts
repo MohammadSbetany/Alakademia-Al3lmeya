@@ -1,3 +1,4 @@
+import { compareArabic } from '@/lib/arabic'
 import type { Day } from '@/lib/academics/calendar'
 import { openMain } from '@/lib/academics/rules'
 import type { MembershipState, StudentState } from '@/lib/academics/state'
@@ -53,7 +54,7 @@ export function resultByHandWarnings(
 ): Warning[] {
   const isMain = m.kind === 'MAIN'
   const own = countingInYear(facts, m).filter((f) => isMain || f.membershipId === m.id)
-  const open = [...new Set(own.filter((f) => !subjectGrade(f).final).map((f) => f.offering.subject))].sort((a, b) => a.localeCompare(b, 'ar'))
+  const open = [...new Set(own.filter((f) => !subjectGrade(f).final).map((f) => f.offering.subject))].sort(compareArabic)
   const warnings: Warning[] = open.length > 0 ? [{ code: 'W53', params: { subjects: open } }] : []
   const graded = isMain ? null : subjectOnlyResult(facts, m.id)
   const differs = isMain ? result === 'STAYED' && failedSubjects(s, facts, today).length === 0 : graded !== null && graded !== result

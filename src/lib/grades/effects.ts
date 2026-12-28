@@ -1,5 +1,6 @@
 import type { Prisma } from '@/generated/prisma/client'
 import type { ExamType } from '@/generated/prisma/enums'
+import { compareArabic } from '@/lib/arabic'
 import { recordChange, stopFor, type Change, type Outcome } from '@/lib/academics/change'
 import { groupWarnings, withoutNames, type GradeChange, type Warning, type WarningGroup } from '@/lib/academics/warnings'
 import * as rows from '@/lib/db/queries/grade-changes'
@@ -147,7 +148,6 @@ function shownTo(e: EnrollmentFact, g: SubjectGrade): string | null {
 
 const sameGrade = ({ old, now }: Effect) =>
   old.final === now.final && old.passed === now.passed && equal(old.value, now.value) && equal(old.total, now.total)
-const compareText = (a: string, b: string) => a.localeCompare(b, 'ar') || (a < b ? -1 : a > b ? 1 : 0)
 
 async function effectWarnings(c: Change, effects: Effect[]): Promise<WarningGroup[]> {
   const seen = effects.filter((x) => x.seen)
@@ -161,7 +161,7 @@ async function effectWarnings(c: Change, effects: Effect[]): Promise<WarningGrou
     .map(({ was, e, old, now }): GradeChange => ({
       name: names.get(e.studentId)!, old: staffText(old, was.offering.passMark), new: staffText(now, e.offering.passMark),
     }))
-    .sort((a, b) => compareText(a.name, b.name) || compareText(a.old, b.old) || compareText(a.new, b.new))
+    .sort((a, b) => compareArabic(a.name, b.name) || compareArabic(a.old, b.old) || compareArabic(a.new, b.new))
   const count = (list: Effect[]) => new Set(list.map(({ e }) => e.studentId)).size
   const general: Warning[] = []
   if (seen.length > 0) general.push({ code: 'W49', params: { count: count(seen), students } })
@@ -176,7 +176,7 @@ async function effectWarnings(c: Change, effects: Effect[]): Promise<WarningGrou
   }))
   const perStudent = [...recorded]
     .map(([id, label]) => ({ id, name: names.get(id)!, label }))
-    .sort((a, b) => compareText(a.name, b.name) || compareText(a.id, b.id))
+    .sort((a, b) => compareArabic(a.name, b.name) || compareArabic(a.id, b.id))
     .flatMap(({ label, ...student }) => groupWarnings(student, [{ code: 'W52', params: { label } }]))
   return [...groupWarnings(null, general), ...perStudent]
 }

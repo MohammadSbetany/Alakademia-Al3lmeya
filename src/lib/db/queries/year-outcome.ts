@@ -1,4 +1,5 @@
 import type { Prisma } from '@/generated/prisma/client'
+import { compareArabic } from '@/lib/arabic'
 import { waitingReasons, type WaitingReason } from '@/lib/academics/access'
 import { toClass, type ClassSummary } from '@/lib/academics/views'
 import { CLASS, findWaitingAmong } from './academic-lists'
@@ -37,7 +38,7 @@ export async function yearOutcome(tx: Tx, enrollmentIds: string[], since: Date, 
   })
   const moved = [...Map.groupBy(placed, (row) => row.class.id).values()]
     .map((rows) => ({ class: toClass(rows[0].class), count: rows.length }))
-    .sort((a, b) => a.class.studyYear - b.class.studyYear || a.class.name.localeCompare(b.class.name, 'ar'))
+    .sort((a, b) => a.class.studyYear - b.class.studyYear || compareArabic(a.class.name, b.class.name))
   const finished = await tx.classMembership.count({ where: { ...main, result: 'PASSED', resultAt: { gte: since }, class: { studyYear: 4 } } })
 
   const rows = await findWaitingAmong(tx, ids)
