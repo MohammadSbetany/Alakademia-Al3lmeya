@@ -1031,7 +1031,7 @@ export const gradesMessages = {
     passMarkInvalid: 'علامة النجاح يجب أن تكون رقمًا صحيحًا بين 1 و100',
     // Activities form
     outOf: '{grade} من {max}', withoutGrade: 'بلا علامة', withoutGradeCount: 'بلا علامة: {count}', save: 'حفظ العلامات', saved: 'تم حفظ العلامات',
-    conflict: 'غيّر شخص آخر علامات بعض الطلاب',
+    conflict: 'غيّر شخص آخر علامات بعض الطلاب، ولم يُحفظ شيء. راجع علاماتهم ثم احفظ مرة أخرى',
     savedNow: 'المحفوظ الآن: {grade}', // N
     noActivities: 'لا تُحتسب الأنشطة في هذا المقرر', valueInvalid: 'أدخل رقمًا بين 0 و{max}، بمنزلتين عشريتين على الأكثر',
     alreadyReleased: 'صدرت العلامة النهائية. التعديل للإدارة فقط',
