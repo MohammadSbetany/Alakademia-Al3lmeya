@@ -108,6 +108,7 @@ Write `npm run` before each name. "Real site" means: only on the server, and onl
 | `restore:books` | Brings the book files back | After a loss, and to practise |
 | `measure:exam` | Plays 500 students in one exam, and says if the computer is fast enough. About 6 minutes, in an own empty database | On the new server, before the first exam |
 | `measure:grades` | Plays an academy of 1,000 students, and says if the pages of the grades and a release are fast enough. About 2 minutes, in an own empty database | On the new server, before the first release |
+| `measure:pages` | Opens every page as a cheap phone on a slow connection, and says how heavy and how slow each one is. About 15 minutes, in an own empty database | After a change that adds a package or a large component |
 
 Three more run by themselves: `postinstall` (after `npm ci`), `predev` and `prebuild` (they copy files for the book reader).
 
