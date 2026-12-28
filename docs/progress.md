@@ -4,29 +4,36 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 
 ## Now
 
-**State on 2026-12-28, evening: stopped by the owner (usage limit). All agents are stopped; unfinished work is in a commit "Work in progress at the stop" on its branch.** `master` is the joined version (`lane/joined-4`, worktree `db-rights` in the scratchpad of the chat). If the scratchpad is empty after a restart: run `git worktree prune`, and make a worktree again where you need one (`git worktree add <folder> <branch>`, then `npm ci`). The branches are all in the repository. The brief for subagents is [agent-brief.md](agent-brief.md).
+**State on 2026-12-28, 17:40.** The work goes on with fewer agents (owner: "try to use less agents"): about 4 at a time, the others wait in the queue below. `lane/joined-4` (worktree `db-rights` in the scratchpad of the chat) is ahead of `master`: it has also `lane/sec-today`, `lane/deps` and `lane/specs-sync`. If the scratchpad is empty after a restart: run `git worktree prune`, and make a worktree again where you need one (`git worktree add <folder> <branch>`, then `npm ci`). The branches are all in the repository. The brief for subagents is [agent-brief.md](agent-brief.md).
 
 **Read this first: what is in `master` but not fully checked.** The last three merges (`lane/mut-grades`: only tests; `lane/empty-states`; `lane/slow-net`) have: the type check, all unit tests (2,486, one outdated test corrected), the build, 337 database tests of their parts, and 141 of the 169 browser tests on the phone project, all passed. **Not run on this state: the rest of the phone project, and desktop, WebKit and Firefox.** `lane/slow-net` changes how every page and every save is asked for, so the first step of the next chat is the whole browser suite in all four projects with one worker (`$S/pm-check8.sh` shows the commands), then a full check on a quiet computer.
 
 **Next steps, in order**
 
-1. The browser suite of `lane/joined-4` in four projects, one worker.
-2. Merge the three finished branches (reviewed by the project manager, nothing wrong found): `lane/sec-today` (two medium problems fixed: a very long search text blocked the site; hundreds of logins at once took all database connections, now at most four logins use the database at once, `src/lib/auth/login-queue.ts`; run its tests `login.test.ts`, `account-create.test.ts`, `account-edit.test.ts`, `academics/change.test.ts`, `built-attacks.test.ts`, unit `security/normalize`), `lane/deps` (`b473740d`: `src/lib/db/one-by-one.ts` sends the queries of a transaction in turn, a guard fails tests on the `pg` warning; `findSetupStep` and `findFilterChoices` take only the pool), `lane/specs-sync` (`e83c42c7`: only documents; it also changed `docs/subagent-brief.md` to one browser worker).
-3. On a quiet computer: full check, `npm run test:audit-probe`, `npm run measure:grades`, `rate-limit.test.ts`, and `npm run measure:exam` to see that a whole class that logs in at the start of an exam never sees "busy" with the new login queue.
-4. Resume the stopped agents (each: read its branch and its last commits, then go on with the same task; the tasks are in the list below).
+1. `$S/pm-check9.sh` runs on `lane/joined-4` (log folder `pm-check9` in the scratchpad): build and unit tests passed (2,488); then database tests, then the whole browser suite in four projects with one worker. When it passes, `master` moves forward.
+2. Review and merge what the four running agents report.
+3. Start the next task of the queue each time an agent finishes.
+4. On a quiet computer: full check, `npm run test:audit-probe`, `npm run measure:grades`, `rate-limit.test.ts`.
 
-**Stopped in the middle** (branch, worktree `wt/<name>` in the scratchpad, state):
+**Running now**
 
-| Branch | Task | State at the stop |
+| Branch | Task |
+|---|---|
+| `lane/leftovers` | Seven small points of the reports of the day; almost finished |
+| `lane/data-integrity` | Rules held by the database itself, `npm run check:data`; migrations after `20261228150000`; every trigger and constraint also in `src/lib/db/queries/database-rules.ts`. `lane/owner-questions-2` question 13 must come after it |
+| `lane/sec-today` | Second part: an attack on `lane/slow-net` (can a repeated request save twice?), on `lane/empty-states`, and a whole class that logs in within a minute (nobody may see "busy") |
+| `lane/deploy-walk` | The deployment guide followed literally in a fresh copy, guide corrected. Its copy `deploy-walk-site` and database folder `lane-deploy-walk-pg` in the scratchpad can be deleted at the end |
+
+**Queue** (stopped, everything committed; `lane/joined-4` was merged into most of them on 2026-12-28 in the evening; the last commit can be unfinished work)
+
+| Branch | Task | State |
 |---|---|---|
-| `lane/data-integrity` | Rules held by the database itself, `npm run check:data`; migrations after `20261228150000`; every trigger and constraint also in `src/lib/db/queries/database-rules.ts` | Far: it was applying its migrations to a large academy (2.2 million answers) to time them. `lane/owner-questions-2` question 13 must come after it |
-| `lane/leftovers` | Seven small points (built secrecy test and `fetchMany()`, accessibility helper, `/admin/lectures` with "recorded", the long student record, pages for imports, races in built attack tests, focus test) | Almost finished: all committed, `lane/joined-4` merged in, 25 browser tests passed; the last test runs and the report are missing |
-| `lane/desktop-ideas` | Look ideas 7 to 12, one commit each, waits for the owner's yes | Committed up to idea 10; pictures were being copied |
-| `lane/other-browsers` | The desktop look in WebKit, Firefox and iPad sizes | In the middle |
-| `lane/mut-secrecy` | Secrecy and privacy rules broken on purpose, one at a time (answers before release, practice, ID number, logs) | Early. **Its last commit may hold a break made on purpose: look at `git diff lane/joined-4 -- src` and undo it before anything else** |
-| `lane/deploy-walk` | The deployment guide followed literally in a fresh copy, guide corrected | In the middle (it was adding a "Migrations" line to `check:deployment`). Its copy `deploy-walk-site` in the scratchpad can be deleted |
-| `lane/guide-walk` | The three user guides followed in the browser at phone width, guides corrected | Early: only the build was done |
-| `lane/page-weight` | Weight of every page for a weak phone, `npm run measure:pages` | Early: the measuring script was started |
+| `lane/mut-secrecy` | Secrecy and privacy rules broken on purpose, one at a time | Early to middle. No break is in the committed code (`git diff lane/joined-4...lane/mut-secrecy -- src` is empty). Scripts, notes and results in `scripts/mutation-secrecy/` leave the branch at the end |
+| `lane/guide-walk` | The three user guides followed in the browser at phone width, guides corrected | The admin guide is in work. `guide-walk-tmp/` leaves the branch at the end |
+| `lane/other-browsers` | The desktop look in WebKit, Firefox and iPad sizes | Middle |
+| `lane/page-weight` | Weight of every page for a weak phone, `npm run measure:pages` | The measuring script is in work |
+| `lane/desktop-ideas` | Look ideas 7 to 12, one commit each, waits for the owner's yes | All six are committed; last merge, tests and report are missing |
+| `lane/dashboards`, `lane/owner-questions`, `lane/bulk-accounts` | Bring the branches that wait for the owner's yes up to date with `lane/joined-4`, with the Arabic corrections (`pm-arabic-corrections.md` in the scratchpad) | Begun in all three; tests and reports are missing. Go on with a branch when the owner says yes to it |
 
 Test databases of these agents (`alakademia_test_lane_*`, `alakademia_test_other_browsers*`) and old `alakademia_test_manager_*_e2e` may be dropped.
 
@@ -119,7 +126,7 @@ After all specs: full journeys as admin, teacher, student and repeating student,
 
 ## How we work
 
-- The main chat is project manager and technical lead. Subagents write requirements, design, tasks, code and tests. Up to 15 subagents may run at the same time (owner, 2026-12-27); each one commits often, because the usage limit can stop them. There are always separate subagents that test the work of the others and fix the faults. Each one that changes code has its own Git worktree and branch (`lane/...`), and the main chat reviews and merges into `master`. The common rules are in [agent-rules.md](agent-rules.md).
+- The main chat is project manager and technical lead. Subagents write requirements, design, tasks, code and tests. About 4 subagents run at the same time (owner, 2026-12-28: "try to use less agents"); each one commits often, because the usage limit can stop them. There are always separate subagents that test the work of the others and fix the faults. Each one that changes code has its own Git worktree and branch (`lane/...`), and the main chat reviews and merges into `master`. The common rules are in [agent-rules.md](agent-rules.md).
 - For each spec: requirements, design, tasks, then code. The main chat reviews and approves each stage.
 - Opus for design, database, security, login, exams and grades. Sonnet for normal pages, seeds and browser tests. Haiku for small text jobs. A separate reviewer checks login, permissions, exams, grades and results.
 - One local commit per finished task. Never delete, skip or weaken a test. If an approved spec is wrong, correct it before the code.
