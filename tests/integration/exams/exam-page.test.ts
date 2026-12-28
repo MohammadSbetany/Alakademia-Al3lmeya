@@ -126,7 +126,7 @@ describe('the questions of an exam', () => {
     expect(await uses(teacher(s))).toEqual({ exams: [s.final], elsewhere: false })
     expect(await uses(teacher(s), RELEASED)).toEqual({ exams: [s.final], elsewhere: true })
     expect((await page(teacher(s), s.midterm, RELEASED)).questions[0].uses[0]).toEqual({
-      examId: s.final, type: 'FINAL', name: null, semester: 'FIRST', year: '2026-2027', version: 1,
+      examId: s.final, type: 'FINAL', name: null, classes: [expect.any(String)], semester: 'FIRST', year: '2026-2027', version: 1,
     })
   })
 })
@@ -232,10 +232,10 @@ describe('exams to copy from (8.6)', () => {
     await newExam(s.offeringId) // Empty
     await published(foreign, 1)
 
-    const final = { id: s.final, type: 'FINAL', name: null, semester: 'FIRST', year: '2026-2027', questionCount: 4, available: 1 }
+    const final = { id: s.final, type: 'FINAL', name: null, classes: [expect.any(String)], semester: 'FIRST', year: '2026-2027', questionCount: 4, available: 1 }
     expect(await copySources(db, teacher(s), s.midterm)).toEqual([final])
     expect(await copySources(db, admin(s), s.midterm)).toEqual([
-      { ...final, id: later, semester: 'SECOND', questionCount: 1 }, final,
+      { ...final, id: later, classes: [], semester: 'SECOND', questionCount: 1 }, final,
     ])
     // The ID of an exam of others in the address
     expect(await copySources(db, other.teacher, s.midterm)).toEqual([])

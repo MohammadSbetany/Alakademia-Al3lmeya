@@ -5,28 +5,28 @@ const utc = (value: string) => new Date(value)
 
 describe('dates and times in Hebron', () => {
   it('adds 2 hours in winter', () => {
-    expect(formatDateTime(utc('2027-01-15T10:05:00Z'))).toBe('15 كانون الثاني 2027 في 12:05 م')
-    expect(formatTime(utc('2027-01-15T06:05:00Z'))).toBe('8:05 ص')
+    expect(formatDateTime(utc('2027-01-15T10:05:00Z'))).toBe('15\u00A0كانون الثاني 2027 في 12:05\u00A0م')
+    expect(formatTime(utc('2027-01-15T06:05:00Z'))).toBe('8:05\u00A0ص')
   })
 
   it('adds 3 hours in summer', () => {
-    expect(formatDateTime(utc('2027-07-15T10:05:00Z'))).toBe('15 تموز 2027 في 1:05 م')
-    expect(formatTime(utc('2027-07-15T06:05:00Z'))).toBe('9:05 ص')
+    expect(formatDateTime(utc('2027-07-15T10:05:00Z'))).toBe('15\u00A0تموز 2027 في 1:05\u00A0م')
+    expect(formatTime(utc('2027-07-15T06:05:00Z'))).toBe('9:05\u00A0ص')
   })
 
   it('changes the date at Hebron midnight, not at UTC midnight, in winter', () => {
-    expect(formatDateTime(utc('2026-12-31T21:59:00Z'))).toBe('31 كانون الأول 2026 في 11:59 م')
-    expect(formatDateTime(utc('2026-12-31T22:00:00Z'))).toBe('1 كانون الثاني 2027 في 12:00 ص')
-    expect(formatDate(utc('2026-12-31T22:00:00Z'))).toBe('1 كانون الثاني 2027')
+    expect(formatDateTime(utc('2026-12-31T21:59:00Z'))).toBe('31\u00A0كانون الأول 2026 في 11:59\u00A0م')
+    expect(formatDateTime(utc('2026-12-31T22:00:00Z'))).toBe('1\u00A0كانون الثاني 2027 في 12:00\u00A0ص')
+    expect(formatDate(utc('2026-12-31T22:00:00Z'))).toBe('1\u00A0كانون الثاني 2027')
   })
 
   it('changes the date at Hebron midnight in summer', () => {
-    expect(formatDateTime(utc('2027-07-14T20:59:00Z'))).toBe('14 تموز 2027 في 11:59 م')
-    expect(formatDateTime(utc('2027-07-14T21:00:00Z'))).toBe('15 تموز 2027 في 12:00 ص')
+    expect(formatDateTime(utc('2027-07-14T20:59:00Z'))).toBe('14\u00A0تموز 2027 في 11:59\u00A0م')
+    expect(formatDateTime(utc('2027-07-14T21:00:00Z'))).toBe('15\u00A0تموز 2027 في 12:00\u00A0ص')
   })
 
   it('shows noon as 12 in the afternoon', () => {
-    expect(formatTime(utc('2027-07-15T09:00:00Z'))).toBe('12:00 م')
+    expect(formatTime(utc('2027-07-15T09:00:00Z'))).toBe('12:00\u00A0م')
   })
 })
 
@@ -41,11 +41,15 @@ describe('the texts do not depend on the browser', () => {
 
   it('are the same as the ones of Intl in Node.js', () => {
     const [dates, times, both, weekdays] = [old(date), old(time), old({ ...date, ...time }), old({ weekday: 'long' })]
+    // Only the space after the day and the one before ص or م differ: there a line must not end
+    const spaces = (text: string) => text.replaceAll('\u00A0', ' ')
     for (const moment of moments) {
-      expect(formatDate(moment)).toBe(dates.format(moment))
-      expect(formatTime(moment)).toBe(times.format(moment))
-      expect(formatDateTime(moment)).toBe(both.format(moment))
+      expect(spaces(formatDate(moment))).toBe(dates.format(moment))
+      expect(spaces(formatTime(moment))).toBe(times.format(moment))
+      expect(spaces(formatDateTime(moment))).toBe(both.format(moment))
     }
+    expect(formatDate(moments[0])).toMatch(/^\d+\u00A0\S+ \d{4}$/)
+    expect(formatTime(moments[0])).toMatch(/^\d+:\d{2}\u00A0\S$/)
     for (const day of ['2027-03-01', '2027-03-02', '2027-03-03', '2027-03-04', '2027-03-05', '2027-03-06', '2027-03-07']) {
       expect(formatWeekday(day)).toBe(weekdays.format(utc(`${day}T12:00:00Z`)))
     }
@@ -68,10 +72,10 @@ describe('the day and times of a lecture', () => {
   })
 
   it('are shown as they are written, with 0123 digits and 12 hours', () => {
-    expect(formatDay('2030-10-05')).toBe('5 تشرين الأول 2030')
+    expect(formatDay('2030-10-05')).toBe('5\u00A0تشرين الأول 2030')
     expect(formatWeekday('2030-10-05')).toBe('السبت')
-    expect(formatSlot({ start: '10:00', end: '13:30' })).toBe('10:00 ص – 1:30 م')
-    expect(formatSlot({ start: '00:05', end: '12:00' })).toBe('12:05 ص – 12:00 م')
+    expect(formatSlot({ start: '10:00', end: '13:30' })).toBe('10:00\u00A0ص – 1:30\u00A0م')
+    expect(formatSlot({ start: '00:05', end: '12:00' })).toBe('12:05\u00A0ص – 12:00\u00A0م')
   })
 
   it.each(['Pacific/Kiritimati', 'Pacific/Pago_Pago', 'Asia/Hebron'])('are the same on a computer in %s', async (zone) => {
@@ -80,8 +84,8 @@ describe('the day and times of a lecture', () => {
     const format = await import('@/lib/i18n/format')
     const midnight = new Date(2030, 9, 5)
     expect(midnight.toISOString()).not.toBe('2030-10-05T00:00:00.000Z') // The time zone is really another one
-    expect(format.formatDay('2030-10-05')).toBe('5 تشرين الأول 2030')
+    expect(format.formatDay('2030-10-05')).toBe('5\u00A0تشرين الأول 2030')
     expect(format.formatWeekday('2030-10-05')).toBe('السبت')
-    expect(format.formatSlot({ start: '00:05', end: '23:59' })).toBe('12:05 ص – 11:59 م')
+    expect(format.formatSlot({ start: '00:05', end: '23:59' })).toBe('12:05\u00A0ص – 11:59\u00A0م')
   })
 })

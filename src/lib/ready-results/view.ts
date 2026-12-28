@@ -10,7 +10,7 @@ import {
   lastGradeChanges, readyChoices, type OfferingClass, type ReadyClass, type ReadyExam, type ReadyFilter, type ReadyType,
 } from '@/lib/db/queries/ready-results'
 import type { EnrollmentFact } from '@/lib/grades'
-import { messages } from '@/lib/i18n'
+import { leftToRight, messages } from '@/lib/i18n'
 import { normalizeName } from '@/lib/security/normalize'
 import { answersData, type AnswersData, type AnswersFacts } from './answers'
 import { countedGrade, hasFullMarks } from './full-marks'
@@ -179,7 +179,7 @@ export async function getAnswers(examId: unknown, now = new Date()): Promise<Ans
     // The invisible marks keep each name, and the two years, in their own order. Without a class there is no such line
     const names = classes.map((name) => `\u2068${normalizeName(name)}\u2069`)
     if (names.length > 0) facts.push([pdf.classes, names.join(messages.ui.listSeparator)])
-    facts.push([pdf.semester, messages.academics.semester[exam.semester]], [pdf.year, `\u2066${year}\u2069`])
+    facts.push([pdf.semester, messages.academics.semester[exam.semester]], [pdf.year, leftToRight(year)])
 
     const data = answersData(
       { title: `${pdf.answers} ${type}`, facts, note: exam.shuffled ? pdf.shuffled : null, day: hebronDay(now), questions },

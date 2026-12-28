@@ -19,7 +19,7 @@ const stateText = ({ state, lastEndKind }: Pick<OwnExam, 'state' | 'lastEndKind'
 export function ExamBadges({ exam }: { exam: Pick<OwnExam, 'state' | 'lastEndKind' | 'makeupId' | 'type'> }) {
   return (
     <span className="flex flex-wrap gap-2">
-      <StatusBadge tone={exam.state === 'RUNNING' || exam.state === 'OPEN' ? 'positive' : 'neutral'}>
+      <StatusBadge tone={exam.state === 'RUNNING' || exam.state === 'OPEN' || exam.state === 'VISIBLE' ? 'positive' : 'neutral'}>
         {stateText(exam)}
       </StatusBadge>
       {exam.makeupId && <StatusBadge tone="neutral">{t.makeup}</StatusBadge>}

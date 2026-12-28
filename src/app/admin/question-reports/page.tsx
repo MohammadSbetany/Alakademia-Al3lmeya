@@ -43,7 +43,7 @@ export default async function QuestionReportsPage({ searchParams }: Props) {
     <>
       <Navigation user={user} />
       <FreshOnReturn stamp={randomUUID()} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
+      <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{t.title}</h1>
         <form
           // New fields after each change, because a <select> does not follow a new defaultValue
@@ -54,7 +54,7 @@ export default async function QuestionReportsPage({ searchParams }: Props) {
           <div className="min-w-0 flex-1">
             <Select
               label={n.subject} name="subject" defaultValue={subjectId ?? ''}
-              options={[{ value: '', label: list.all }, ...subjects.map(({ id, name }) => ({ value: id, label: name }))]}
+              options={[{ value: '', label: messages.lectures.new.allSubjects }, ...subjects.map(({ id, name }) => ({ value: id, label: name }))]}
             />
           </div>
           <div className="min-w-0 flex-1">
@@ -63,7 +63,7 @@ export default async function QuestionReportsPage({ searchParams }: Props) {
               options={[{ value: 'open', label: t.state.OPEN }, { value: 'closed', label: t.state.CLOSED }]}
             />
           </div>
-          <Button type="submit">{list.submit}</Button>
+          <Button type="submit" className="self-start sm:self-end">{list.submit}</Button>
         </form>
         {found.items.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{t.empty}</p>}
         <ul className="flex flex-col gap-4">

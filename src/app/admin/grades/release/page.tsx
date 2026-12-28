@@ -92,7 +92,7 @@ async function Releases({ query }: { query: Query }) {
           <input type="checkbox" name="ready" value="1" defaultChecked={ready} className="size-5 shrink-0 accent-primary" />
           {texts.readyFilter}
         </label>
-        <Button type="submit">{messages.academics.pages.show}</Button>
+        <Button type="submit" className="justify-self-start">{messages.academics.pages.show}</Button>
       </Form>
       <ReleaseList offerings={offerings} />
       <Pagination page={page} pages={pages} href={(number) => `/admin/grades/release?${new URLSearchParams({ ...filters, page: String(number) })}`} />

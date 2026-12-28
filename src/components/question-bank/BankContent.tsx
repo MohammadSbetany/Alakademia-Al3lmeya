@@ -35,7 +35,9 @@ export function BankContent({ area, search, newId, data }: Props) {
           <ButtonLink href={`${base}/${bank.id}/import`} variant="secondary">
             {messages.questionImport.action.open}
           </ButtonLink>
-          <TextLink href={`${base}/${bank.id}/imports`}>{messages.examsNew.imports.title}</TextLink>
+          <div className="-mx-3">
+            <TextLink href={`${base}/${bank.id}/imports`}>{messages.examsNew.imports.title}</TextLink>
+          </div>
         </div>
       )}
       <AddQuestion key={bank.id} base={base} subjectId={bank.id} newId={newId} />

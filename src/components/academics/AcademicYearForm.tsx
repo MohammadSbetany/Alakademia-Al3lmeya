@@ -5,6 +5,7 @@ import { createAcademicYearAction, updateAcademicYearAction } from '@/app/action
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
+import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import type { YearDates } from '@/lib/academics'
 import { messages } from '@/lib/i18n'
 import { useChange } from './use-change'
@@ -37,6 +38,9 @@ export function AcademicYearForm({ id, initial }: { id?: string; initial: Partia
     () => setSaved(true)
   )
 
+  const [tries, setTries] = useState(0)
+  const form = useFocusMistake(tries, change.error)
+
   function set(field: keyof YearDates, value: string) {
     setSaved(false)
     // The note on a field goes away when the field is changed
@@ -58,6 +62,7 @@ export function AcademicYearForm({ id, initial }: { id?: string; initial: Partia
       })
     )
     setMistakes(found)
+    setTries(tries + 1)
     setSaved(false)
     if (Object.keys(found).length === 0) change.submit(dates)
   }
@@ -66,7 +71,7 @@ export function AcademicYearForm({ id, initial }: { id?: string; initial: Partia
     mistakes[field] ?? (change.error?.field === field ? change.error.text : undefined)
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+    <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-5">
       {GROUPS.map(({ title, start, end }) => (
         <fieldset key={start} className="flex flex-col gap-2">
           <legend className="text-lg font-bold">{title}</legend>

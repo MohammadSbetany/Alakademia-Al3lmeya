@@ -8,6 +8,7 @@ import { WarningDialog } from '@/components/academics/WarningDialog'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
+import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import { messages } from '@/lib/i18n'
 import type { ShownLecture } from '@/lib/lectures'
 
@@ -36,6 +37,8 @@ export function LectureForm(props: Props) {
     }
   )
 
+  const form = useFocusMistake(change.error)
+
   function submit(event: FormEvent) {
     event.preventDefault()
     if (!done) change.submit(values)
@@ -56,7 +59,7 @@ export function LectureForm(props: Props) {
   )
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-4">
       {field('day', texts.new.date, 'date')}
       {field('start', texts.new.start, 'time')}
       {field('end', texts.new.end, 'time')}
