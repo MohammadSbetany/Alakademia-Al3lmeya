@@ -1,0 +1,88 @@
+S1-deactivated-session [20s] caught: FAIL  |integration| tests/integration/account-edit.test.ts > editing an account > access > refuses a deactivated admin whose session was not deleted
+S2-expired-session [59s] caught: FAIL  |integration| tests/integration/permissions.test.ts > requireAuth > redirects with the expired message after the session ends
+S3-requireRole [8s] caught: FAIL  |integration| tests/integration/permissions.test.ts > requireRole > ADMIN where [] may enter
+S4-authorizeChange [38s] caught: FAIL  |integration| tests/integration/exams/permission-matrix.test.ts > the actions and the route > introSourcesAction
+S5-lockActor-active [18s] caught: FAIL  |integration| tests/integration/academics/change.test.ts > another lock, or none > still checks the acting user first, and says busy after a row lock of 5 seconds
+S6-lockActor-role [82s] caught: FAIL  |integration| tests/integration/academics/change.test.ts > the acting user > must be active, and must still have the role
+S7-change-hasSession [103s] caught: FAIL  |integration| tests/integration/academics/authorize.test.ts > authorizeChange > gives a context that saves nothing when the sessions end while the change waits
+G1-mayOpen-teacher [214s] caught: FAIL  |integration| tests/integration/grades/permissions.test.ts > the pages > teacher/offerings/[id]/activities
+S8-stopFor [38s] caught: FAIL  |integration| tests/integration/exams/settings.test.ts > updateExam > W27 for days outside the semester
+P1-owner [21s] caught: FAIL  |integration| tests/integration/practice/state.test.ts > practiceState > is null for another student, an unknown ID, and a subject that is not allowed any more (7.3)
+S9-activeAdmin-row [23s] caught: FAIL  |integration| tests/integration/account-create.test.ts > creating an account > refuses an admin who is deactivated while the request runs
+P2-subject-allowed [36s] caught: FAIL  |integration| tests/integration/practice/state.test.ts > practiceState > is null for another student, an unknown ID, and a subject that is not allowed any more (7.3)
+P3-closed [27s] caught: FAIL  |integration| tests/integration/practice/state.test.ts > practiceState > is open for 24 hours, and the details are open for 24 hours after the submission
+P4-subjects-student [20s] caught: FAIL  |integration| tests/integration/practice/state.test.ts > the subjects of a student (1.1, 1.2) > are each subject once, the active ones first, also ended, stopped and removed ones
+G2-mayOpen-ended [105s] caught: FAIL  |integration| tests/integration/grades/page-queries.test.ts > a teacher > gets nothing without an open assignment, and the same for a wrong ID (14.3, 14.4)
+P5-subjects-mistake [21s] caught: FAIL  |integration| tests/integration/practice/state.test.ts > the subjects of a student (1.1, 1.2) > are not those of a membership by mistake, but the time in an earlier class counts
+S10-activeAdmin-role [124s] NOT CAUGHT
+S11-activeAdmin-session [22s] caught: FAIL  |integration| tests/integration/account-edit.test.ts > the sessions after an edit > cannot change anything when they end while the request waits
+G3-open-left [77s] caught: FAIL  |integration| tests/integration/grades/page-queries.test.ts > a teacher > gets nothing about a student of another offering, or one who left (13.3)
+S12-edit-ends-sessions [21s] caught: FAIL  |integration| tests/integration/account-edit.test.ts > the sessions after an edit > end at once when the phone number of another user changes
+S13-edit-phone-only [24s] caught: FAIL  |integration| tests/integration/account-edit.test.ts > the sessions after an edit > end at once when the ID number of another user changes
+P6-moves-student [141s] NOT CAUGHT
+P7-moves-mistake [21s] caught: FAIL  |integration| tests/integration/practice/state.test.ts > the subjects of a student (1.1, 1.2) > are not those of a membership by mistake, but the time in an earlier class counts
+P8-details-24h [24s] caught: FAIL  |integration| tests/integration/practice/state.test.ts > practiceState > is open for 24 hours, and the details are open for 24 hours after the submission
+S14-deactivate-sessions [107s] caught: FAIL  |integration| tests/integration/account-status.test.ts > deactivating and reactivating > ends the session at once, blocks the login, and gives the login back
+S15-deactivate-self [107s] caught: FAIL  |integration| tests/integration/account-status.test.ts > deactivating and reactivating > refuses the own account, also when the ID is written in another way
+P9-list-owner [227s] NOT CAUGHT
+S16-last-admin [148s] caught: FAIL  |integration| tests/integration/account-status.test.ts > the last admin > stays active when two admins deactivate each other at the same time
+E1-findOwnAttempt [90s] caught: FAIL  |integration| tests/integration/exam-taking/save.test.ts > who may use an attempt (14.1, 14.3) > only its student: everybody else gets the answer of an unknown ID
+P10-list-subjects [177s] NOT CAUGHT
+P11-list-score [26s] caught: FAIL  |integration| tests/integration/practice/answer.test.ts > the result and the list (Requirement 4) > hide the scores of a subject while its exam is open, and keep unfinished work (2.7, 7.8)
+E1b-both-attempt-owner [77s] caught: FAIL  |integration| tests/integration/exam-taking/save.test.ts > who may use an attempt (14.1, 14.3) > only its student: everybody else gets the answer of an unknown ID
+P12-page-open-only [29s] caught: FAIL  |integration| tests/integration/practice/answer.test.ts > submitting > counts one point for each right answer, and none without an answer (3.4, 4.1)
+P13-result-closed [71s] caught: FAIL  |integration| tests/integration/practice/secrecy.test.ts > an open exam (2.5, 7.7, 7.8) > saves and shows nothing in its subject at the first millisecond
+P14-result-unfinished [25s] caught: FAIL  |integration| tests/integration/practice/answer.test.ts > submitting > counts one point for each right answer, and none without an answer (3.4, 4.1)
+P15-result-details [46s] caught: FAIL  |integration| tests/integration/practice/answer.test.ts > the result and the list (Requirement 4) > show the questions for 24 hours, and then only the score (4.3, 4.5)
+P16-reported-by-other [38s] caught: FAIL  |integration| tests/integration/practice/reports.test.ts > sending a report (Requirement 5) > changes nothing in the bank, and tells nobody else about it (5.7)
+E2-lockAttempt-owner [261s] NOT CAUGHT
+E3-attempt-allowed [93s] caught: FAIL  |integration| tests/integration/exam-taking/save.test.ts > who may use an attempt (14.1, 14.3) > goes on after leaving, but not after "added by mistake" (8.8, 8.9)
+P17-byStudent-role [159s] NOT CAUGHT
+G4-open-mistake [979s] NOT CAUGHT
+E4-known-exam [107s] caught: FAIL  |integration| tests/integration/exam-taking/save.test.ts > saving > saves nothing with a question of another exam or a page that does not exist (5.6)
+P18-save-closed [119s] caught: FAIL  |integration| tests/integration/practice/secrecy.test.ts > an open exam (2.5, 7.7, 7.8) > saves and shows nothing in its subject at the first millisecond
+P19-save-submitted [25s] caught: FAIL  |integration| tests/integration/practice/answer.test.ts > submitting > keeps the first submission, and refuses an answer after it (3.5)
+G5-findHead [47s] caught: FAIL  |integration| tests/integration/grades/page-queries.test.ts > a teacher > gets nothing without an open assignment, and the same for a wrong ID (14.3, 14.4)
+P20-save-over [14s] caught: FAIL  |integration| tests/integration/practice/answer.test.ts > answering (Requirement 3) > saves nothing when one place does not exist
+E5-known-dropped [78s] caught: FAIL  |integration| tests/integration/exam-taking/save.test.ts > saving > saves nothing with a question of another exam or a page that does not exist (5.6)
+P21-create-subject [55s] caught: FAIL  |integration| tests/integration/practice/permission-matrix.test.ts > who may do what > other student: create is refused
+E6-known-check [61s] caught: FAIL  |integration| tests/integration/exam-taking/save.test.ts > saving > saves nothing with a question of another exam or a page that does not exist (5.6)
+P22-create-closed [22s] caught: FAIL  |integration| tests/integration/practice/answer.test.ts > the result and the list (Requirement 4) > hide the scores of a subject while its exam is open, and keep unfinished work (2.7, 7.8)
+E7-start-role [18s] caught: FAIL  |integration| tests/integration/exam-taking/start.test.ts > a start (2.1 to 2.8) > is only for students (14.1)
+P23-create-other-id [34s] caught: FAIL  |integration| tests/integration/practice/create.test.ts > one unfinished practice exam in a subject (1.11) > creates one when the form is sent twice, and refuses the ID of another student
+E8-enter-role [64s] caught: FAIL  |integration| tests/integration/exam-taking/save.test.ts > who may use an attempt (14.1, 14.3) > only its student: everybody else gets the answer of an unknown ID
+P24-create-limit [58s] caught: FAIL  |integration| tests/integration/practice/create.test.ts > the limit of a day (1.8 to 1.10) > counts every created one until the end of the day in Hebron
+E9-start-before [45s] caught: FAIL  |integration| tests/integration/exam-taking/start.test.ts > a start (2.1 to 2.8) > is refused with the text of 2.5, and creates nothing
+E9b-start-before-and-canStart [15s] caught: FAIL  |integration| tests/integration/exam-taking/start.test.ts > a start (2.1 to 2.8) > is refused with the text of 2.5, and creates nothing
+E10-canStart [19s] caught: FAIL  |integration| tests/integration/exam-taking/start.test.ts > a start (2.1 to 2.8) > is refused with the text of 2.5, and creates nothing
+P25-report-closed [74s] caught: FAIL  |integration| tests/integration/practice/secrecy.test.ts > an open exam (2.5, 7.7, 7.8) > saves and shows nothing in its subject at the first millisecond
+G6-teacherGrades-offering [290s] NOT CAUGHT
+E11-late-save [76s] caught: FAIL  |integration| tests/integration/exam-taking/save.test.ts > the end (3.2, 3.5, 3.6) > is exact to the millisecond, by the arrival and not by the wait for the database
+P26-report-unsubmitted [83s] caught: FAIL  |integration| tests/integration/practice/secrecy.test.ts > nothing says that a question is in an exam or hidden (4.4, 7.6) > when questions are in a draft
+P27-report-details [53s] caught: FAIL  |integration| tests/integration/practice/reports.test.ts > sending a report (Requirement 5) > needs the details of an own submitted practice exam (5.5)
+E12-ended-save [87s] caught: FAIL  |integration| tests/integration/exam-taking/save.test.ts > the end (3.2, 3.5, 3.6) > a submission saves the last choices, and is confirmed again (7.3, 7.5)
+P28-reports-admin [49s] caught: FAIL  |integration| tests/integration/practice/reports.test.ts > closing reports (Requirement 6) > refuses IDs that do not belong together, and everybody except admin
+P29-demo-closes-nothing [24s] caught: FAIL  |integration| tests/integration/practice/state.test.ts > the exams that close practice (Requirement 2) > are those of the student in the subject, from the start until the last millisecond
+Q1-mayUse-teacher [40s] caught: FAIL  |integration| tests/integration/question-bank/pages-teacher.test.ts > the banks of a teacher > lists only the subjects of open assignments (2.3)
+E13-cancelled [94s] caught: FAIL  |integration| tests/integration/exam-taking/save.test.ts > a change of the time (3.7, 3.8) > a cancelled exam takes no answer, and its time goes on (8.7)
+E14-already-sent [24s] caught: FAIL  |integration| tests/integration/exam-taking/start.test.ts > a start (2.1 to 2.8) > is refused with the text of 2.5, and creates nothing
+Q2-mayUse-ended [37s] caught: FAIL  |integration| tests/integration/question-bank/pages-teacher.test.ts > the banks of a teacher > refuses at once after the assignment ended (14.4)
+E15-route-origin [13s] caught: FAIL  |integration| tests/integration/exam-taking/routes.test.ts > who gets an answer (14.1 to 14.3) > start: refuses a foreign origin before the login, a visitor, an ended and a deactivated account
+Q3-mayUse-subject [9s] caught: FAIL  |integration| tests/integration/question-bank/pages-teacher.test.ts > the banks of a teacher > lists only the subjects of open assignments (2.3)
+Q4-mayOpen-teacher [6s] caught: FAIL  |integration| tests/integration/exams/lists.test.ts > a row (13.4) > has everything that a card shows
+G7-teacherGrades-other-offering [273s] NOT CAUGHT
+Q5-mayOpen-ended [7s] caught: FAIL  |integration| tests/integration/exams/lists.test.ts > a teacher (13.3, 14.3) > sees nothing after the assignment ended, or in another offering of the same subject
+Q6-mayOpen-offering [6s] caught: FAIL  |integration| tests/integration/exams/lists.test.ts > a row (13.4) > has everything that a card shows
+Q7-findBanks [9s] caught: FAIL  |integration| tests/integration/question-bank/pages-teacher.test.ts > the banks of a teacher > lists only the subjects of open assignments (2.3)
+Q8-bankPage [9s] caught: FAIL  |integration| tests/integration/question-bank/queries.test.ts > a page of the bank > gives other people nothing, also with the right ID (14.3)
+E16-route-roles [51s] NOT CAUGHT
+Q9-usesOf-details [11s] caught: FAIL  |integration| tests/integration/question-bank/queries.test.ts > in which exams a question is (2.7) > shows the exam to admin and its teachers, and others only that it was used, after the release
+O1-periods-student [10s] caught: FAIL  |integration| tests/integration/exam-taking/start.test.ts > a start (2.1 to 2.8) > is refused with the text of 2.5, and creates nothing
+O2-periods-mistake [8s] caught: FAIL  |integration| tests/integration/exam-taking/start.test.ts > a start (2.1 to 2.8) > gives the same answer for everything that is not an own exam (14.3)
+Q10-usedElsewhere-secret [15s] caught: FAIL  |integration| tests/integration/question-bank/queries.test.ts > in which exams a question is (2.7) > shows the exam to admin and its teachers, and others only that it was used, after the release
+O3-moves-student [12s] caught: FAIL  |integration| tests/integration/exam-taking/own-exams.test.ts > the list (1.1) > has three groups in their order, in pages of 20
+Q11-used-filter [14s] caught: FAIL  |integration| tests/integration/question-bank/queries.test.ts > in which exams a question is (2.7) > shows the exam to admin and its teachers, and others only that it was used, after the release
+Q12-inExam [11s] caught: FAIL  |integration| tests/integration/question-bank/queries.test.ts > in which exams a question is (2.7) > marks the questions of the exam that is filled, but only for people who may open it
+G8-activitiesPage [93s] NOT CAUGHT
+G9-act-teacher [4s] caught: FAIL  |integration| tests/integration/grades/activities.test.ts > saveActivities > only for admin and a teacher with an open assignment, and for students of the offering (4.2, 14.2)
+O4-moves-mistake [46s] NOT CAUGHT
