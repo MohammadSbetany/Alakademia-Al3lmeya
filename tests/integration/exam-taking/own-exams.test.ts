@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { toColumn } from '@/lib/academics/calendar'
 import { db } from '@/lib/db'
 import { examSize, openExams, ownExam, ownExamPage, runningExams } from '@/lib/db/queries/own-exams'
-import { newExam, newMakeup, newRequest, published, publish, school, T } from '../exams/world'
+import { newExam, newMakeup, newRequest, NOVEMBER, published, publish, school, T } from '../exams/world'
 import { addedByMistake, at, enrollmentOf, leaves, newAttempt, submitted } from './world'
 
 const RELEASED = T('11-11T12:00') // 24 hours after the end
@@ -89,6 +89,7 @@ describe('an own exam (1.2)', () => {
     const [a] = s.students
     await published(s)
     await published(other)
+    await db.exam.update({ where: { id: s.final }, data: NOVEMBER }) // A draft can have its dates already
     expect(await stateOf(s.final, a, at('09:30'))).toBe('none')
     expect(await stateOf(other.midterm, a, at('09:30'))).toBe('none')
     expect(await stateOf(randomUUID(), a, at('09:30'))).toBe('none')
