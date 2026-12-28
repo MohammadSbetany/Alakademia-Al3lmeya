@@ -344,6 +344,7 @@ export const messages = {
     // Lists
     typeLabel: 'نوع الامتحان', allTypes: 'كل الأنواع', allYears: 'كل الأعوام', allSemesters: 'كل الفصول',
     allExams: 'كل الامتحانات', toExams: 'العودة إلى الامتحانات', missingLine: 'ينقصه: {list}', examCount: 'عدد الامتحانات: {count}',
+    missingHead: 'ينقصه', // Head of a column
     // The page of an exam
     settings: 'إعدادات الامتحان', totalPoints: 'مجموع النقاط: {points}', classes: 'الصفوف', saved: 'تم الحفظ',
     // The questions of an exam

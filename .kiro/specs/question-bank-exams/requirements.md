@@ -458,6 +458,8 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 13.8 THE system SHALL apply AS 18.9 to all pages of this spec, and show difficulty, state and correct answer as text, not only as a color
 
+13.9 WHERE the window is at least 64rem wide, THE pages of 13.1 and 13.3 SHALL show the exams as a table with the columns subject, class, type, start, end, state and what is missing, where the type is the link to the exam; on a smaller window they SHALL show the cards of 13.4. The exams, their order, the filters and the pages SHALL be the same in both, and a teacher SHALL see only the exams of 13.3
+
 ### Requirement 14: Permissions
 
 **User Story:** As the academy, we need every request checked on the server so that nobody sees or changes questions and exams without permission.

@@ -603,6 +603,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | العودة إلى الامتحانات | Link back to the list of exams (admin and teacher) |  |
 | عدد الامتحانات: {count} | Number of exams that need follow-up |  |
 | ينقصه: {list} | What a draft exam still needs |  |
+| ينقصه | Head of the last column in the table of exams, on a computer: what the exam still needs |  |
 | البداية والنهاية | A missing part: start and end |  |
 | المدة | A missing part: duration |  |
 | الأسئلة | A missing part: questions |  |
