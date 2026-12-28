@@ -143,8 +143,7 @@ describe('a page of the bank', () => {
       data: { id: importId, subjectId: b.subjectId, fileName: 'x', fileHash: 'x', count: 20, createdById: b.admin, createdAt: NOW },
     })
     for (let i = 20; i >= 1; i--) {
-      const id = await newQuestion(b, content(`من الملف ${i}`), { createdAt: T('10-01T08:00') })
-      await db.question.update({ where: { id }, data: { importId, importNumber: i } })
+      await newQuestion(b, content(`من الملف ${i}`), { createdAt: T('10-01T08:00'), importId, importNumber: i })
     }
     await newQuestion(b, content('الأقدم'), { createdAt: T('09-02T08:00') })
     await newQuestion(b, content('الأحدث'), { createdAt: T('10-02T08:00') })

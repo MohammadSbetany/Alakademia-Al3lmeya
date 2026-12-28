@@ -149,11 +149,12 @@ describe('practiceState', () => {
     id = s.students[0]
     ;[question] = await bank(s, 1)
   })
-  const practice = async (data: Partial<Prisma.PracticeExamUncheckedCreateInput> = {}) => {
+  const practice = async (end: Prisma.PracticeExamUncheckedUpdateInput = {}) => {
     const row = { id: randomUUID(), studentId: id, subjectId: s.subjectId, day: date('2026-11-01'), dayNumber: (number += 1), questionCount: 5 }
     await db.practiceExam.create({
-      data: { ...row, createdAt: CREATED, ...data, questions: { create: { place: 1, questionId: question, version: 1 } } },
+      data: { ...row, createdAt: CREATED, questions: { create: { place: 1, questionId: question, version: 1 } } },
     })
+    await db.practiceExam.update({ where: { id: row.id }, data: end }) // An exam that ended takes no questions
     return row.id
   }
   const stateOf = async (practiceId: string, now: Date, studentId = id) => {
@@ -176,6 +177,7 @@ describe('practiceState', () => {
     for (const one of [open, replaced, submitted]) {
       expect(await practiceState(db, id, one, T('11-10T10:00'))).toEqual({ state: 'CLOSED', exam: expect.objectContaining({ type: 'MIDTERM' }) })
     }
+    await db.practiceExam.update({ where: { id: open }, data: { replacedAt: at(1) } }) // Only one can be open
   })
 
   it('is null for another student, an unknown ID, and a subject that is not allowed any more (7.3)', async () => {
