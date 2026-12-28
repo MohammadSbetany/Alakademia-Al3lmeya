@@ -78,6 +78,7 @@ export const PAGES: PageRow[] = [
   { folder: 'admin/dashboard', allow: 'ADMIN', heading: welcome(ADMIN) },
   { folder: 'admin/accounts', allow: 'ADMIN', heading: messages.accounts.title },
   { folder: 'admin/accounts/create', allow: 'ADMIN', heading: messages.accounts.create.title },
+  { folder: 'admin/accounts/create-many', allow: 'ADMIN', heading: messages.accounts.many.title },
   {
     folder: 'admin/accounts/[id]/edit',
     allow: 'ADMIN',

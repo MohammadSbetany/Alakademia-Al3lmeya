@@ -374,6 +374,40 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | قبول الطلب | Button: accept the request |  |
 | رفض الطلب | Button: reject the request |  |
 
+### Creating many accounts (only when you say yes to question 12)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| إنشاء عدة حسابات | Button on the accounts page, and page title: create many accounts |  |
+| أسطر الحسابات | Label of the field for the pasted lines |  |
+| انسخ الأسطر من جدول البيانات والصقها هنا، سطر لكل حساب. ترتيب الأعمدة: الاسم الكامل، ثم رقم الهاتف، ثم رقم الهوية. الحد الأقصى في المرة الواحدة 300 سطر. | Explanation above the field |  |
+| إذا اختفى الصفر من أول الأرقام في الجدول، فاجعل تنسيق العمودين «نص» وأعد كتابة هذه الأرقام قبل النسخ. | Explanation: spreadsheets drop the zero at the start of a number |  |
+| معاينة | Button: check the lines, without saving |  |
+| نتيجة المعاينة | Heading of the result |  |
+| أسطر صحيحة: {count} | Number of right lines |  |
+| أسطر فيها أخطاء: {count} | Number of wrong lines |  |
+| السطر {line} فيه أسماء الأعمدة، فلا يُحسب. | The first line has only the names of the columns |  |
+| لن تُنشأ حسابات الأسطر التي فيها أخطاء، وستبقى في المربع لتصحّحها. | Before the creation, when some lines are wrong |  |
+| إذا كان رقم هوية مستخدمًا في حساب آخر، فسيظهر ذلك بعد الإنشاء، ويبقى سطره في المربع. | Before the creation: ID numbers that have an account show only afterwards |  |
+| إنشاء {count:account:genitive} | Button that creates the accounts, for example «إنشاء 25 حسابًا» |  |
+| تغيّر النص أو الدور. اضغط «معاينة» مرة أخرى قبل الإنشاء. | The text or the role changed after the preview |  |
+| الأسطر التي فيها أخطاء | Heading of the wrong lines |  |
+| الأسطر الصحيحة | Heading of the right lines |  |
+| السطر {line} | Number of a line |  |
+| تصحيح السطر {line} | Button: marks this line in the field |  |
+| يجب أن يكون في السطر ثلاثة أعمدة: الاسم الكامل، ثم رقم الهاتف، ثم رقم الهوية | A line without three columns |  |
+| رقم الهوية مكرر في النص. الأسطر الأخرى: {lines} | The same ID number is in several lines |  |
+| رقم الهاتف مكرر في النص. الأسطر الأخرى: {lines}. هذا مسموح إذا كان الهاتف مشتركًا. | Note: the same phone number is in several lines |  |
+| تم إنشاء {count:account:genitive} | After the creation, for example «تم إنشاء 25 حسابًا» |  |
+| لم يُنشأ أي حساب | After the creation, when every line was refused |  |
+| في المربع الآن الأسطر التي لم تُنشأ حساباتها فقط. صحّحها ثم اضغط «معاينة». | After the creation, when lines are left |  |
+| يستطيع أصحاب الحسابات الدخول الآن برقم الهاتف ورقم الهوية. | After the creation of all lines |  |
+| إنشاء حسابات أخرى | Button: start again with an empty field |  |
+| الصق سطرًا واحدًا على الأقل | The field is empty |  |
+| الحد الأقصى في المرة الواحدة 300 سطر. أزل بعض الأسطر وأنشئ حساباتها بعد ذلك | Too many lines |  |
+| النص أطول من المسموح. أزل بعض الأسطر وأنشئ حساباتها بعد ذلك | The text is too long |  |
+| لم يكتمل الطلب، وقد تكون الحسابات أُنشئت. حاول مرة أخرى: لا يُنشأ حساب مرتين، والحساب الذي أُنشئ يظهر رقم هويته مستخدمًا بالفعل. | No answer came from the site |  |
+
 ## Teacher
 
 ### Offerings and students

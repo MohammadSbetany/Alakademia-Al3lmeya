@@ -1,0 +1,51 @@
+import { randomUUID } from 'node:crypto'
+import { recordAuditLogs } from '@/lib/audit'
+import { findTakenIdNumbers, insertUsers, lockAccounts } from '@/lib/db/queries/users'
+import { changeAccount, requireActiveAdmin, type ActingAdmin } from './change'
+import { createdDetails, newUserOf } from './create-account'
+import { isNewAccountRole, type AccountResult } from './form-rules'
+import { isRight, readPastedAccounts, type ManyCreated } from './paste'
+
+const MAX_TRIES = 3
+
+/**
+ * Creates the accounts of all right lines together. The answer says "taken" only here, and only for a line that would
+ * otherwise be created: a wrong guess of an ID number makes an account, as in the form for one (22.8).
+ */
+export async function createManyAccounts(
+  admin: ActingAdmin,
+  { text, role }: { text: string; role: string }
+): Promise<AccountResult<ManyCreated>> {
+  if (!isNewAccountRole(role)) return { success: false, error: 'account.roleInvalid', field: 'role' }
+  const { mistake, lines } = readPastedAccounts(text, role)
+  if (mistake) return { success: false, error: mistake }
+
+  const wanted = lines
+    .filter(isRight)
+    .map(({ line, values }) => ({ line, user: newUserOf({ ...values, role })! }))
+    // One order for everybody. Two requests with the same people in another order would wait for each other for ever
+    .sort((a, b) => (a.user.idNumberHmac < b.user.idNumberHmac ? -1 : 1))
+
+  for (let tries = 0; tries < MAX_TRIES; tries++) {
+    const answer = await changeAccount(async (tx) => {
+      await requireActiveAdmin(tx, await lockAccounts(tx, [admin.id]), admin)
+      const taken = await findTakenIdNumbers(tx, wanted.map(({ user }) => user.idNumberHmac))
+      const free = wanted.filter(({ user }) => !taken.has(user.idNumberHmac))
+      // Two queries for all of them: 600 single ones took more than 10 seconds on a busy computer, and Prisma stops there
+      const accounts = free.map(({ user }) => ({ id: randomUUID(), user }))
+      await insertUsers(tx, accounts.map(({ id, user }) => ({ id, ...user })))
+      await recordAuditLogs(tx, accounts.map(({ id, user }) => ({
+        userId: admin.id, action: 'account_created', details: createdDetails(id, user), ipAddress: admin.ipAddress,
+      })))
+      return {
+        created: numbersOf(free),
+        taken: numbersOf(wanted.filter(({ user }) => taken.has(user.idNumberHmac))),
+      }
+    })
+    // Another request saved one of these ID numbers after the look at them. Nothing is saved yet, so look again
+    if (answer.success || answer.field !== 'idNumber') return answer
+  }
+  return { success: false, error: 'auth.busy' }
+}
+
+const numbersOf = (lines: { line: number }[]) => lines.map(({ line }) => line).sort((a, b) => a - b)

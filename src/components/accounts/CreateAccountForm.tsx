@@ -13,7 +13,7 @@ import { useAccountForm } from './use-account-form'
 
 const texts = messages.accounts
 // The role cannot be changed later, so admin must choose it
-const ROLES = [
+export const ROLE_OPTIONS = [
   { value: '', label: texts.create.chooseRole },
   ...NEW_ACCOUNT_ROLES.map((role) => ({ value: role, label: messages.roles[role] })),
 ]
@@ -61,7 +61,7 @@ function Form({ onAnother }: { onAnother: () => void }) {
         name="role"
         label={texts.role}
         required
-        options={ROLES}
+        options={ROLE_OPTIONS}
         defaultValue={kept?.role}
         error={errorOf('role')}
       />

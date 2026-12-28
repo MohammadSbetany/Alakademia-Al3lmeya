@@ -38,6 +38,13 @@ describe.each(guides)('the guide %s', (file) => {
   })
 })
 
+// A part of the admin guide that waits for the owner (question 12 in docs/owner-review.md). Goes away when it is moved
+it('the draft about many accounts names only texts that the site has', () => {
+  const labels = labelsOf('admin-bulk-accounts-draft.md')
+  expect(labels.length).toBeGreaterThan(8)
+  expect(labels.filter((label) => !texts.has(label))).toEqual([])
+})
+
 it('has only exceptions that are needed and that fit the site', () => {
   const used = new Set(guides.flatMap(labelsOf))
   expect(Object.keys(EXCEPTIONS).filter((label) => !used.has(label) || texts.has(label))).toEqual([])

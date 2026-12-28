@@ -121,6 +121,11 @@ export async function insertUser(tx: Tx, data: Prisma.UserCreateInput): Promise<
   return id
 }
 
+/** Many new users with one query, in this order */
+export async function insertUsers(tx: Tx, data: Prisma.UserCreateManyInput[]): Promise<void> {
+  await tx.user.createMany({ data })
+}
+
 export type LockedAccount = {
   id: string
   fullName: string
@@ -161,4 +166,13 @@ export async function updateUser(tx: Tx, id: string, data: UserChanges): Promise
 
 export function findUserIdByHmac(tx: Tx, idNumberHmac: string): Promise<{ id: string } | null> {
   return tx.user.findUnique({ where: { idNumberHmac }, select: { id: true } })
+}
+
+/** Which of these ID numbers have an account, also a deactivated one */
+export async function findTakenIdNumbers(tx: Tx, idNumberHmacs: string[]): Promise<Set<string>> {
+  const found = await tx.user.findMany({
+    where: { idNumberHmac: { in: idNumberHmacs } },
+    select: { idNumberHmac: true },
+  })
+  return new Set(found.map(({ idNumberHmac }) => idNumberHmac))
 }

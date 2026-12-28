@@ -679,7 +679,7 @@ Server: Zod (size), the same readPastedAccounts(), then
 BEGIN TRANSACTION
   Lock the acting admin and check them again
   Look up which of the ID numbers have an account: these lines are left out
-  For each other line, in the order of the HMAC: insertUser, audit account_created
+  Insert the others with one query, in the order of the HMAC, and one audit entry account_created for each with another
 COMMIT
   → Another request saved one of these ID numbers meanwhile (P2002): nothing is saved, start again, at most 3 times
   ↓
@@ -688,7 +688,8 @@ Browser: keeps the lines that are not in `created`, marks the ones in `taken`
 ```
 
 - `src/lib/accounts/paste.ts` reads the text. It has no rules of its own: names, phone numbers and ID numbers go through `checkNewAccount()`. Browser and server use it, so both see the same lines. The server never trusts the preview.
-- `saveNewAccount()` in `create-account.ts` is the one way to save an account from a page, for one and for many.
+- `newUserOf()` and `createdDetails()` in `create-account.ts` decide what is saved and audited of a new account, for one and for many.
+- Two queries and not two for each account: 600 took more than the 10 seconds of a transaction on a busy computer.
 - **Why the preview does not know the ID numbers that have an account:** admin sees the phone number and the last 4 digits of everybody. A preview that also said which ID numbers exist would let a stolen admin session, or an admin, try 300 numbers with each request, and find the whole ID number, which is the login, of every person within minutes and without a trace. The form for one account does not allow this: each wrong guess makes an account and an audit entry. So the answer comes only with the creation, and only for lines that would otherwise have been created.
 - Order of the HMAC: two requests with the same people in another order would otherwise wait for each other for ever.
 - The action takes a `FormData`: in development, Next.js prints the arguments of an action, and of a `FormData` it prints only `{}`. The page has no `<form>` and its field has no name: a form that is sent before the page has loaded its code would put the text into the address.
