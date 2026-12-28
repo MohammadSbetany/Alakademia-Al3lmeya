@@ -77,13 +77,13 @@ mkdir -p ~/alakademia-keys && cd ~/alakademia-keys
 age-keygen -y backup-key.txt
 ```
 
-The last command shows the public key (`age1…`) for `BACKUP_PUBLIC_KEY`. `age` must be version 1.3 or newer. Without the `age` program, run this **in the project folder** (after `npm ci`) instead:
+The last command shows the public key (`age1…`) for `BACKUP_PUBLIC_KEY`. `age` must be version 1.3 or newer. Without the `age` program, run this **in the project folder** (after `npm ci`) instead. It also writes the file into `~/alakademia-keys`:
 
 ```bash
-(umask 077; node --input-type=module -e "import { generateIdentity, identityToRecipient } from 'age-encryption'; const key = await generateIdentity(); console.log('# public key: ' + await identityToRecipient(key) + '\n' + key)" > backup-key.txt)
+(umask 077; mkdir -p ~/alakademia-keys; node --input-type=module -e "import { generateIdentity, identityToRecipient } from 'age-encryption'; const key = await generateIdentity(); console.log('# public key: ' + await identityToRecipient(key) + '\n' + key)" > ~/alakademia-keys/backup-key.txt)
 ```
 
-The public key is then in the first line of `backup-key.txt`. Save a copy of the whole file in two safe places. It never goes to the server.
+The public key is then in the first line of `~/alakademia-keys/backup-key.txt`. The file is never in the project folder: one `git add` would send it to GitHub. Save a copy of the whole file in two safe places. It never goes to the server.
 
 ### 2. The database and its three roles
 
@@ -569,6 +569,7 @@ It asks for the full name, the phone number and the ID number. The ID number is 
 - It answers http only with a redirect (301, 307 or 308) to https and the same host.
 - It passes on the headers of the site as they are, and caches no answer.
 - It refuses the method `TRACE` and the path `*` (nginx should do both by itself: check it as in step 9). The site answers them with an error 500 before its own limit, so they are not counted, and each one costs work.
+- A path with a slash at the end, two slashes or a backslash (`/login/`, `//login`, `/\login`) gets a redirect 308 from Next.js itself, before the code of the site: it has no headers of the site and is not counted by the limit. It always leads to a path inside the site (`tests/integration/built-server.test.ts`), and costs little work. The limit of the proxy for each address covers a flood of them.
 - It accepts bodies of 11 MB, collects no answer before it sends it, and ends no answer before 60 minutes.
 - It protects the memory of the site: the site keeps up to 11 MB of every unfinished request, and 100 of them used about 700 MB. So the proxy collects the whole request first (nginx: leave `proxy_request_buffering on`), refuses bodies over 11 MB (`client_max_body_size 11m`), and ends a request that sends nothing for 30 seconds (`client_body_timeout 30s`).
 - It limits the open requests of one address (`limit_conn`), but **a whole school can share one address**, and 500 students who start an exam together have 500 requests open at the same moment. So **not tested, set it with the host**: 1000 for each address, with bodies of at most 1 MB (`client_max_body_size 1m`). Only the two paths for large files, `/api/books/uploads/` and `/api/subjects/`, get 11 MB, and there 20 open requests for each address are enough. A limit of 20 for everything would refuse most students of a school.

@@ -1,5 +1,6 @@
 import type { Prisma, Role } from '@/generated/prisma/client'
 import { convertArabicDigits, normalizeName, normalizePhoneNumber } from '@/lib/security/normalize'
+import { containing, escapeLike } from './like'
 import { shareKey, waitForKeys } from './rate-limits'
 
 type Tx = Prisma.TransactionClient
@@ -70,9 +71,6 @@ function phonePart(search: string): string | null {
   return /^\d+$/.test(part) ? part : null
 }
 
-// Prisma does not do this: % and _ would match any text
-const escapeLike = (text: string) => text.replace(/[\\%_]/g, '\\$&')
-const containing = (text: string) => ({ contains: escapeLike(text), mode: 'insensitive' as const })
 
 /** Only by name: a teacher must not find out with a search which phone number a student has */
 export const namedLike = (search: string): Prisma.UserWhereInput => ({ fullName: containing(normalizeName(search)) })

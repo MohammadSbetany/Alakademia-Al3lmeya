@@ -34,6 +34,7 @@ Each has a recommendation. "Yes" to the recommendation is enough.
 ## 4. Later, before the real site
 
 - [ ] Choose the host. Then [deployment.md](deployment.md) (spec 11, task 27) and [incident-plan.md](incident-plan.md).
+- [ ] Give the site a domain name of its own (for example `academy-name.org`). If the host only gives a name under a shared domain (for example `name.some-host.com`), tell me before the start: the login cookie then needs another name, so that another site under that domain cannot plant a session.
 - [ ] On the chosen server, before the first real exam: `npm run measure:exam` (6 minutes, [deployment.md](deployment.md), "The speed of an exam"). It plays 500 students and says if the server is fast enough.
 - [ ] Create your own admin account on the real site (spec 1, task 37).
 - [ ] Real scans of the academy's books, to try the upload with them (spec 3, task 47). Optional.

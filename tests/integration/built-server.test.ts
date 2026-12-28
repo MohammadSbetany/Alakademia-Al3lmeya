@@ -1,5 +1,6 @@
 import './setup/next-mocks'
 import { readdirSync, readFileSync } from 'node:fs'
+import { request } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -116,6 +117,36 @@ describe('the security headers', () => {
     expect(headers.get('strict-transport-security')).toBe('max-age=31536000')
     expect(headers.has('x-powered-by')).toBe(false)
   }
+})
+
+// Next.js answers these before the proxy of the site: `/login/` and `//login` become `/login`. So they have no headers of
+// the site and no limit counts them, like TRACE (docs/deployment.md, "The proxy"). What matters is where they lead
+describe('a redirect that Next.js makes itself, for a slash at the end, two slashes or a backslash', () => {
+  /** The path exactly as it is written here: fetch() would clean it up first */
+  const raw = (path: string) => new Promise<{ status: number; location?: string; refresh?: string; text: string }>((resolve, reject) => {
+    const { hostname, port } = new URL(server.url)
+    request({ hostname, port, path, headers: { 'x-real-ip': '10.8.1.1' } }, (answer) => {
+      let text = ''
+      answer.setEncoding('utf8').on('data', (part) => (text += part)).on('end', () =>
+        resolve({ status: answer.statusCode!, location: answer.headers.location, refresh: answer.headers.refresh as string | undefined, text }))
+    }).on('error', reject).end()
+  })
+
+  it.each([
+    '/login/', '/login/?next=//evil.example/', '//evil.example/', '//evil.example', '///evil.example//', '/\\evil.example/',
+    '/\\/evil.example/', '/\\\\evil.example', '/.//evil.example/', '/x/..//evil.example/', '//evil.example/..', '//@evil.example/',
+    '//evil.example\\@localhost/', '//localhost@evil.example/', '/http://evil.example/', '/https:\\\\evil.example/',
+    '/%5c%5cevil.example/', '/%2f%2fevil.example/', '/%09/evil.example/', '//%0d%0aSet-Cookie:x=1/',
+    '/%0d%0aLocation:%20https://evil.example/', '/<script>alert(1)</script>/', '/"onmouseover="alert(1)/',
+  ])('stays on the site, and repeats no sign of HTML: %s', async (path) => {
+    const { status, location, refresh, text } = await raw(path)
+    expect(status).toBe(308)
+    // One slash, and then neither a slash nor a backslash: a browser reads this as a path of the same site
+    expect(location).toMatch(/^\/(?![/\\])/)
+    expect(location).not.toMatch(/[<>"\s]/)
+    expect(refresh).toBe(`0;url=${location}`)
+    expect(text).toBe(location)
+  })
 })
 
 describe('the answers of pages', () => {
