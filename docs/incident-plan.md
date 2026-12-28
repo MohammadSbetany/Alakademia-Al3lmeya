@@ -27,17 +27,17 @@ For any other alarm: open `/admin/site-status` ("حالة الموقع"), each c
 
 ## C. The server, a password or a key was seen
 
-A server that somebody else controlled is not repaired: make a new one, and set it up as in deployment.md, steps 4 and 5.
+A server that somebody else controlled is not repaired: make a new one, and set it up as in deployment.md, steps 0, 4, 5, 7 and 8, with the new values of the steps below. Not step 6: the admins are in the database.
 
 1. **Stop the site.** Keep the old server switched off or cut from the internet (it is the evidence). Note the time.
 2. **New database passwords**, all three, as the database admin: `\password alakademia_owner`, `\password alakademia_app`, `\password alakademia_backup`.
 3. **New keys** at both storages (books and backups). Delete the old keys.
-4. New `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, new SSH keys and host password. Write the new values into `.env` and `backup.env`. Take `BACKUP_PUBLIC_KEY` from **your own** key file (`age-keygen -y backup-key.txt`), never from the old server.
+4. New `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (`openssl rand -base64 32`), new SSH keys and host password, and a new deploy key for the code (delete the old one at GitHub). Write the new values into `.env` and `backup.env`. Take `BACKUP_PUBLIC_KEY` from **your own** key file (`age-keygen -y backup-key.txt`), never from the old server.
 5. **`HMAC_SECRET` was on the server, so it was seen.** Add a second secret: `openssl rand -hex 32`, put it at the end of `HMAC_SECRET_EXTRA` in `.env`, then `npm run add-secret` (deployment.md, "If someone has seen `HMAC_SECRET`"). It ends all sessions.
    - Only a database password or a storage key was seen, never the server or `.env`: run `npm run end-sessions` instead.
 6. **If the thief could also copy the database** (app or backup password, or the server): they can find the ID numbers from the old secret and that copy, **whatever you change now**. Login needs both numbers, so **change the phone numbers of all admins first**, then of teachers, then of students.
-7. Look for what the thief added: SQL 1 (all admins) and 3. A thief with the app role can add accounts **without** an audit entry. Deactivate every account that you do not know.
-8. Run `npm run db:deploy` (deployment.md, step 5): it sets the rights and settings of the app and backup role again, and refuses when one of them can do too much. Was data changed too? Go to D before starting.
+7. Look for what the thief added: SQL 1 (all admins) and 3. A thief with the app role can add accounts **without** an audit entry. Deactivate every account that you do not know. No account can be deleted, also not with SQL: the database refuses it.
+8. Run `npm run build`, so the site uses the new key of the forms. Then run `npm run db:deploy` (deployment.md, step 5): it sets the rights and settings of the app and backup role again, and refuses when one of them can do too much. Was data changed too? Go to D before starting.
 9. **Start the site**, run `npm run check:deployment -- https://your-address` (deployment.md, step 9). Watch "حالة الموقع" for some days. Then E, if data could be read.
 
 ## D. Data was changed or is gone
@@ -71,12 +71,16 @@ Nothing is saved by half, and no saved answer of a student is lost. The page of 
 | --- | --- | --- |
 | The database is off, or does not answer | "تعذّر فتح الصفحة", and at the login "الموقع مشغول الآن" | Start the database. The site works again by itself, without a restart. After a lost connection it can take 35 seconds |
 | The database is very slow | The same, after 5 seconds of waiting | Look at the server of the database: disk, memory, another program |
+| The site does not start | Nothing opens: the proxy answers with an error 502 | Read the log of the site. `Invalid environment variables:` names the wrong lines of `.env`. `The site stops, because …` says what to do. `EADDRINUSE`: a copy is running already |
+| The server was restarted, by the host or after a loss of power | Nothing opens for a minute or two | The site, PostgreSQL and the proxy must start by themselves: `systemctl is-enabled alakademia postgresql nginx` says `enabled` three times. Then look at "حالة الموقع", and at the row below |
+| The certificate has ended | The browser warns that the connection is not safe | Renew it (deployment.md, "The proxy"). Never tell people to go on in spite of the warning |
 | The site was stopped in the middle of work | The connection is lost | Start it. An exam whose time ended meanwhile is ended correctly. After a release of grades look at "طلاب بانتظار قرار الإدارة" and the waiting list: students whose result or move is missing have "إعادة المحاولة" |
-| The disk is full | Pages still work. An upload of a book waits and tries again | Make room. Nothing must be repeated by hand. The log misses the lines of this time |
+| The disk is full | Pages still work. An upload of a book waits and tries again | `df -h` shows it. Make room: old lines of the log (`sudo journalctl --vacuum-size=500M`), and with a folder as backup storage the files in `hourly/` that are older than 3 days. Never delete files of PostgreSQL or of the books. Nothing must be repeated by hand. The log misses the lines of this time |
 | The storage of the books is off, or a book file is lost | "تعذّر فتح الكتاب الآن" | Start the storage. A lost file: [Bring back the books](deployment.md#bring-back-the-books-own-computer). Until then such a file cannot be published |
 | No memory left | "حاول مرة أخرى" at a PDF or an upload | Try again. If it comes back, the server needs more memory |
 | The clock jumped | Exams end too early or too late | Correct the clock, then give a makeup exam to everybody who lost time |
-| The alarm "إعدادات الخادم" after a new version | Some pages can fail | The log says it with `Configuration error`. A missing migration: `npm run db:deploy`. A database that is newer than the site: an old copy was started, start the newest version |
+| The alarm "إعدادات الخادم" after a new version | Some pages can fail | The log says it with `Configuration error`, and `npm run check:deployment` at "Migrations". A missing migration: `npm run db:deploy`; the alarm ends within a minute, without a restart. A database that is newer than the site: an old copy was started, start the newest version |
+| The alarm "إعدادات الخادم" with `the trusted IP header is missing` in the log | Nothing | A request came around the proxy, mostly your own test at port 3000. The alarm ends after one hour. If it was not you: port 3000 is open to the internet, close it in the firewall (deployment.md, step 0) |
 | A second copy of the site was started | On the same port it stops by itself. On another port both work | Stop one: each copy counts the login limits and requests for itself |
 
 ## Read the audit log
@@ -110,11 +114,11 @@ SELECT id, full_name, role, created_at, deactivated_at FROM users WHERE role = '
 :log WHERE a.user_id = :'who' OR a.details::text LIKE '%' || :'who' || '%' ORDER BY a.created_at DESC LIMIT 200;
 ```
 
-**3. By action:** changes of accounts and keys:
+**3. By action:** changes of accounts and keys (`system_initialized` is the first admin, and `admin_created` every later one from the server):
 
 ```sql
-:log WHERE a.action IN ('account_created', 'admin_created', 'account_phone_updated', 'account_id_updated',
-  'account_reactivated', 'account_deactivated', 'teacher_assigned', 'login_secret_changed', 'database_restored')
+:log WHERE a.action IN ('system_initialized', 'account_created', 'admin_created', 'account_phone_updated', 'account_id_updated',
+  'account_reactivated', 'account_deactivated', 'teacher_assigned', 'login_secret_changed', 'all_sessions_ended', 'database_restored')
   ORDER BY a.created_at DESC LIMIT 200;
 ```
 

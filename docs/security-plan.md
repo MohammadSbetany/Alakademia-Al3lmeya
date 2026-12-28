@@ -60,6 +60,8 @@ The project owner wants excellent security: nobody breaks in, and no data leaks.
 ## Before hosting
 
 - HTTPS only, with HSTS. The trusted IP header is replaced by the proxy
+- The site listens only on `127.0.0.1`, and the firewall lets in only SSH, http and https: the site believes the IP header and `X-Forwarded-Host` from everybody who reaches its port. A request that comes around the proxy raises the alarm "إعدادات الخادم" for one hour
+- The server: SSH with keys only, security updates by themselves, a user of the site without `sudo`, and a key that can only read the code. Next.js sends no figures of use from the server (`npx next telemetry disable`)
 - The proxy also replaces `X-Forwarded-Host` with the real host name and never passes on the one of a visitor: `hasOwnOrigin()` trusts it
 - New keys for production, never the ones from development; kept in the secret store of the host
 - `HMAC_SECRET` has a separate safe backup: without it nobody can log in, and with it and the database someone could find ID numbers
