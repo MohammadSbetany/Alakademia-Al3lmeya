@@ -95,4 +95,5 @@ The numbers are those of [owner-review.md](owner-review.md). Never ask these aga
 - **Hosting:** nothing is chosen. It comes at the very end; do not ask before.
 - **Placing a student who stays in the year:** the failed subjects start as repeated, and the passed subjects stay «لا يعيدها». Admin still sees everything and can change it before saving (academic-structure 15.15).
 - **Attendance:** a student can be حاضر, متأخر or غائب. A late lecture has its own number in the totals; it changes no grade, like all attendance (lectures-attendance 7.1).
+- **GitHub:** the owner asked for the upload on 2026-12-28. The repository `MohammadSbetany/Alakademia-Al3lmeya` is private, and only `master` is there (not the `lane/` branches). Before the upload all versions of all files were scanned: no real secret. Making it public, or a deployment, still needs the owner.
 - **When students start, and how many:** the admin of the academy sets this up in the site. No question to the owner.

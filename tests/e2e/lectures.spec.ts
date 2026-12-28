@@ -229,7 +229,7 @@ test('the student sees the lecture, the status and a cancelled one', async ({ pa
 
   await student.goto('/student/attendance')
   await expect(card(past)).toContainText(t.status.ABSENT)
-  await expect(student.getByText('حاضر: 0، غائب: 1')).toBeVisible()
+  await expect(student.getByText('حاضر: 0، متأخر: 0، غائب: 1')).toBeVisible()
   // Nothing about the others, and nobody who recorded it (10.8, 10.9)
   for (const hidden of [course.names[1], course.names[2], ADMIN.fullName]) {
     await expect(student.getByText(hidden)).toHaveCount(0)
@@ -240,6 +240,6 @@ test('the student sees the lecture, the status and a cancelled one', async ({ pa
   await record(before, 'PRESENT')
   await student.reload()
   await expect(card(past)).toContainText(t.status.PRESENT)
-  await expect(student.getByText('حاضر: 1، غائب: 0')).toBeVisible()
+  await expect(student.getByText('حاضر: 1، متأخر: 0، غائب: 0')).toBeVisible()
   await context.close()
 })
