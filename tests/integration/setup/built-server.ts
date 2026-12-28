@@ -5,6 +5,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
+import { SITE_NAME } from './audit-probe'
 
 export const root = fileURLToPath(new URL('../../..', import.meta.url))
 
@@ -22,6 +23,8 @@ export async function startBuiltServer(env: Record<string, string> = {}, { cwd =
       NEXT_TELEMETRY_DISABLED: '1',
       // STORAGE_LOCAL_DIR is the temporary folder of each-file.ts
       STORAGE_DRIVER: 'local',
+      // The probe of audit-probe.ts knows the site by this name of its database connections
+      PGAPPNAME: SITE_NAME,
       ...env,
     },
   })

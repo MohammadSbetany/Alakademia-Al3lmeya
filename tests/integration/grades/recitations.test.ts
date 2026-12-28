@@ -126,6 +126,9 @@ describe('recording', () => {
     const { id } = await teach(c.o['r@1'], former)
     await db.teacherAssignment.update({ where: { id }, data: { endedOn: new Date('2030-09-02'), endedById: admin } })
     await refuses('auth.actionForbidden', teaching(former), input([mine]))
+    const ofSecond = await user('TEACHER')
+    await teach(c.o['r@2'], ofSecond)
+    await refuses('auth.actionForbidden', teaching(ofSecond), input([mine]))
   })
 
   it('takes the first of two results, saves the others, and accepts the same request again', async () => {

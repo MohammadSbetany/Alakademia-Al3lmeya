@@ -1,8 +1,9 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, beforeAll } from 'vitest'
+import { afterAll, beforeAll, expect } from 'vitest'
 import { db } from '@/lib/db'
+import { auditProbeFindings, hasAuditProbe, markSiteTransactions } from './audit-probe'
 import { giveSiteRights } from './cluster'
 import { ownerDb } from './owner-db'
 import { recreateDatabase, siteDatabaseUrl, templateDatabase, testDatabase } from './test-db'
@@ -20,6 +21,14 @@ beforeAll(async () => {
   // The tables have their rights from the template. The rights of the database itself are not copied
   if (process.env.TEST_SITE_DATABASE_URL) await giveSiteRights(testDatabase().url)
 })
+
+// With TEST_AUDIT_PROBE=1: no change of history without an audit entry in its transaction, on every path that this file ran
+if (process.env.TEST_AUDIT_PROBE) {
+  markSiteTransactions()
+  afterAll(async () => {
+    if (await hasAuditProbe(testDatabase().url)) expect(await auditProbeFindings(testDatabase().url)).toEqual([])
+  })
+}
 
 // An open connection would block the DROP DATABASE of the next file
 afterAll(async () => {

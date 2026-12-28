@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, expect, it } from 'vitest'
 import { endMembership, type ChangeContext, type Outcome } from '@/lib/academics'
@@ -5,6 +6,7 @@ import { undoMembership } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
 import { loadFacts } from '@/lib/db/queries/grade-facts'
 import { waitingResults } from '@/lib/db/queries/grade-lists'
+import { insertRecitations } from '@/lib/db/queries/semester-recitations'
 import { cancelExam, giveMakeups, restoreExam, setPoints, withdrawMakeup } from '@/lib/exams'
 import { ACTIVITIES, isReady, pendingResults, samePoints, subjectGrade, type EnrollmentFact } from '@/lib/grades'
 import { activitiesField, saveActivities } from '@/lib/grades/activities'
@@ -16,7 +18,7 @@ import { recordRecitations, setRequiredHizb } from '@/lib/grades/recitations'
 import { adminRow, resultKey } from '@/lib/grades/staff-view'
 import { codes, fingerprints, insist, saved, user } from '../academics/world'
 import { teach } from '../lectures/world'
-import { waitingForLocks } from '../setup/locks'
+import { duringTheWait, waitingForLocks } from '../setup/locks'
 import {
   asAdmin, asTeacher, factOf, fill, gradeSchool, newMakeup, NOW, parts, sit, type School, type Student,
 } from './world'
@@ -137,6 +139,40 @@ describe('two teachers', () => {
       const rows = await db.semesterRecitation.findMany({ where: { recordedById: by, studentId: { in: ids } } })
       expect(rows.map((row) => row.studentId).sort()).toEqual(answers[i].saved.toSorted())
     }
+  })
+})
+
+describe('a teacher whose assignment ends during the wait saves nothing', () => {
+  const ends = (s: School) => () => db.teacherAssignment.updateMany({
+    where: { offeringId: s.c.o[A], teacherId: s.teacher }, data: { endedOn: new Date('2027-01-10'), endedById: s.admin },
+  })
+
+  it('no activities grade (14.2)', async () => {
+    const { s, id } = await ready()
+    const { subjectId } = await db.offering.findUniqueOrThrow({ where: { id: s.c.o[A] } })
+    const answer = await duringTheWait(
+      (tx) => tx.$queryRaw`SELECT 1 FROM subjects WHERE id = ${subjectId}::uuid FOR NO KEY UPDATE`, () => type(s, id, '3', '15/1'), ends(s)
+    )
+    expect(answer).toMatchObject({ success: false, error: 'auth.actionForbidden' })
+    expect(activitiesField(await factOf(id)).key).toBe('15/1')
+  })
+
+  it('no recitation (11.6)', async () => {
+    const s = await gradeSchool(1, [A], { studyYear: 2 })
+    const studentId = s.students[0].id
+    await saved(setRequiredHizb(asAdmin(s.admin), { studyYear: 2, semester: 'FIRST', seen: [], numbers: [59] }))
+    const [place, result, recitedOn] = [{ classId: s.c.id, semester: 'FIRST' }, 'PASSED', '2027-01-10'] as const
+    const row = {
+      ...place, academicYearId: s.yearId, studyYear: 2 as const, hizbNumbers: [59], recitedOn, recordedById: s.admin,
+      rows: [{ id: randomUUID(), studentId, result }],
+    }
+    const answer = await duringTheWait(
+      (tx) => insertRecitations(tx, row, NOW),
+      () => recordRecitations(asTeacher(s.teacher), { ...place, recitedOn, hizb: [59], results: [{ studentId, result }] }),
+      ends(s)
+    )
+    expect(answer).toMatchObject({ success: false, error: 'auth.actionForbidden' })
+    expect(await db.semesterRecitation.count({ where: { studentId } })).toBe(0)
   })
 })
 
