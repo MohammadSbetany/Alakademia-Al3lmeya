@@ -61,6 +61,16 @@ describe('the move after the release (10.2)', () => {
     expect(await reasonOf(student.id)).toBeUndefined()
   })
 
+  it('without a subject that was removed from the next class', async () => {
+    const { s, next, student } = await twoClasses()
+    const [removed, stays] = next.all
+    await db.classSubject.updateMany({ where: { classId: next.id, offeringId: removed }, data: { removedAt: NOW } })
+    await releaseOf(s, [student])
+    expect(await membershipsOf(student.id)).toEqual([old(s.c), moved(next)])
+    const enrolled = await db.enrollment.findMany({ where: { studentId: student.id, membership: { classId: next.id } } })
+    expect(enrolled.map((e) => e.offeringId)).toEqual([stays])
+  })
+
   it('to study year 3 needs the year 3 recitation, and goes on when it is passed (10.4)', async () => {
     const { s, next, student } = await twoClasses({ studyYear: 2 })
     await releaseOf(s, [student])
