@@ -65,11 +65,15 @@ beforeAll(async () => {
       time '08:00' + (o.n % 5) * interval '90 minutes', time '09:20' + (o.n % 5) * interval '90 minutes', now(), now()
     FROM (SELECT *, row_number() OVER (ORDER BY id) AS n FROM offerings) o
     JOIN academic_years y ON y.id = o.academic_year_id CROSS JOIN generate_series(0, 27) g`
-  await db.$executeRaw`
-    INSERT INTO attendance (lecture_id, student_id, enrollment_id, membership_id, status, created_at, updated_at)
-    SELECT l.id, e.student_id, e.id, e.membership_id, (CASE WHEN random() < 0.9 THEN 'PRESENT' ELSE 'ABSENT' END)::"AttendanceStatus",
-      now(), now()
-    FROM lectures l JOIN enrollments e ON e.offering_id = l.offering_id WHERE hashtext(l.id::text) % 50 <> 0`
+  // One year at a time: all five in one query can need longer than a query of the site may take
+  for (let start = 2025; start < 2030; start++) {
+    await db.$executeRaw`
+      INSERT INTO attendance (lecture_id, student_id, enrollment_id, membership_id, status, created_at, updated_at)
+      SELECT l.id, e.student_id, e.id, e.membership_id, (CASE WHEN random() < 0.9 THEN 'PRESENT' ELSE 'ABSENT' END)::"AttendanceStatus",
+        now(), now()
+      FROM lectures l JOIN enrollments e ON e.offering_id = l.offering_id
+      WHERE hashtext(l.id::text) % 50 <> 0 AND e.started_on = ${`${start}-09-01`}::date`
+  }
   await db.$executeRaw`
     INSERT INTO teacher_assignments (id, offering_id, teacher_id, started_on, started_by_id, updated_at)
     SELECT gen_random_uuid(), o.id, (${teachers}::uuid[])[1 + o.n % 20], '2025-09-01', ${teacher}::uuid, now()
