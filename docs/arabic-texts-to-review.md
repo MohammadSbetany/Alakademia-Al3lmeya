@@ -351,6 +351,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | العام الأكاديمي | Label inside the answers PDF |  |
 | تعذّر إعداد ملف الإجابات بسبب رمز غير معروف في السؤال رقم {number}. صحّح السؤال في صفحة الامتحان | Error: the answers file cannot be made because of one sign |  |
 | تم تحميل الملف على جهازك. افتح مجموعة واتساب وأرفقه من زر الإرفاق | After the download, when the phone cannot share the file itself |  |
+| تغيّرت علامات بعد ظهور النتائج. آخر تغيير: {date} في {time} | Note beside the message: grades changed after the release |  |
+| صُحّح الامتحان بعد ظهور النتائج. آخر تصحيح: {date} في {time} | Note beside the answers file: the exam was corrected after the release |  |
 
 ### Site status
 
@@ -434,6 +436,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | العودة إلى الاختبارات التدريبية | Link back to the practice exams |  |
 | إرسال الإبلاغ | Button: send a report about a question |  |
 | لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا. | Question before a new practice exam, when one is not finished |  |
+| مواد سابقة | The folded list of subjects of earlier semesters |  |
+| لديك امتحان مفتوح في هذه المادة: {exam}. يعود التدريب بتاريخ {date} في {time} | Why practice in a subject is closed, and until when |  |
 
 ### Taking an exam
 
@@ -453,6 +457,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | إجابات لا نعرف بعد هل وصلت قبل نهاية الوقت. أبقِ هذه الصفحة مفتوحة حتى يعود الاتصال. عددها: {count} | Answers that may not have arrived in time |  |
 | وقت الإرسال: {time} | Time of sending |  |
 | إجابات على هذا الجهاز لم تصل قبل الإرسال ولن تُحتسب. عددها: {count} | Answers that did not arrive before sending |  |
+| لم يبدأ الامتحان بعد. يبدأ بتاريخ {date} في {time} | After "بدء الامتحان" before the exam has started |  |
 
 ## All (more than one role)
 
@@ -475,6 +480,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | عدد الصفحات: {count} | Number of pages on "my books" |  |
 | انتقال | Button that goes to the typed page |  |
 | التنقل بين الصفحات | Screen-reader name of the page buttons |  |
+| العودة إلى كتبي | Link back from the reader to "my books" |  |
 
 ### Lectures and attendance (admin and teacher; some also students)
 
@@ -625,6 +631,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | سيعود الامتحان مسودة، ولن يراه الطلاب حتى تنشره. | The exam comes back as a draft (admin) |  |
 | بدأ طلاب هذا الامتحان، لذلك سيعود منشورًا وسيراه الطلاب فورًا. | The exam comes back published (admin) |  |
 | نهاية الامتحان يجب أن تكون بعد بدايته | Error: the end of an exam is not after its start |  |
+| تظهر النتائج للطلاب بتاريخ {date} في {time} | On the page of an exam: when the students see the results |  |
+| ينتهي بتاريخ {date} في {time} | In the message for WhatsApp with the link of an exam |  |
 
 ### Exams: questions (admin and teacher)
 
@@ -704,7 +712,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | مجموع النقاط | Label: total points |  |
 | انتهى الوقت | State of an exam in the list and on the exam page: the time ended it, not the student |  |
 | انتهت محاولتك في هذا الامتحان | After "بدء الامتحان" on an old page: the time of the student's attempt is already over |  |
-| تظهر النتيجة في {date} في {time}، أو بعد ذلك. | After the exam: when the result comes at the earliest. It can come later, for example when another student has a makeup exam, and the student must not learn this |  |
+| تظهر النتيجة بتاريخ {date} في {time}، أو بعد ذلك. | After the exam: when the result comes at the earliest. It can come later, for example when another student has a makeup exam, and the student must not learn this |  |
 | لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها. | The same place, when that time has passed and there is no result yet |  |
 | العودة إلى صفحة الامتحان | Link back to the exam page |  |
 | العودة إلى امتحاناتي | Link back to "my exams" |  |
@@ -717,8 +725,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | محاولات الطالب | Title: attempts of a student (also a heading in the academic record) |  |
 | يستمر وقت المحاولة، وتُحتسب الإجابات المحفوظة. لا يستطيع الطالب المتابعة إلا إذا أُعيد تفعيل حسابه قبل نهاية الوقت. | Beside a student who is taking the exam and whose account is not active (admin only) |  |
 | محاولة بدأت بتاريخ {date} | Attempt that started at a date |  |
-| بدأ في | Label: started at |  |
-| انتهى في | Label: ended at |  |
+| بدأ بتاريخ | Label: started at |  |
+| انتهى بتاريخ | Label: ended at |  |
 | عدد الإجابات المحفوظة | Label: number of saved answers |  |
 | آخر حفظ | Label: last save |  |
 | إجابة الطالب | Label: the student's answer |  |
@@ -745,12 +753,6 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | المادة | Label: subject (students see it too) |  |
 | الحالة | Label: state (students see it too) |  |
 
-### After four years of data
-
-| Text | Where it appears | Correction |
-|---|---|---|
-| مواد سابقة | Practice page of a student: the folded list of subjects of earlier semesters |  |
-
 ## Only for screen readers (everybody)
 
 Nobody sees these texts. The phone says them to a person who cannot see the screen.
@@ -761,4 +763,4 @@ Nobody sees these texts. The phone says them to a person who cannot see the scre
 | الانتقال إلى محتوى الصفحة | First link of every page: past the menu. Seen only by a person who uses the Tab key |  |
 | {count:minute} | The remaining time of an exam, for example "25 دقيقة", when the student asks for it |  |
 | أقل من دقيقة | The remaining time of an exam in the last minute |  |
-| أُضيفت الأسئلة إلى النموذج، ولم تُحفظ بعد | Said after admin copied the questions before the exam from another exam |  |
+| تم نسخ الأسئلة، ولم تُحفظ بعد | Said after admin copied the questions before the exam from another exam |  |
