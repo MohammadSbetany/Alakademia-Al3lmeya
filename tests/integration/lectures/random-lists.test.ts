@@ -10,7 +10,8 @@ import { isOpen, openMain } from '@/lib/academics/rules'
 import type { OfferingState, StudentState } from '@/lib/academics/state'
 import { db } from '@/lib/db'
 import { loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
-import { existingLectures, maybeIncomplete, withAttendanceList } from '@/lib/db/queries/attendance-list'
+import { existingLectures, withAttendanceList } from '@/lib/db/queries/attendance-list'
+import { lecturePage, type LectureState } from '@/lib/db/queries/lecture-pages'
 import { insist, klass, user, year } from '../academics/world'
 import { checkList } from './reference'
 import { lecture, mark, save, type TestLecture } from './world'
@@ -54,15 +55,31 @@ function inOrder({ enrollments }: StudentState) {
   return enrollments.toSorted((a, b) => (key(a) < key(b) ? -1 : 1))
 }
 
-/** The quick search finds each lecture that has a listed student without a status, (maybeIncomplete can have a few too many) */
-async function checkIncomplete(lectureIds: string[], where: string) {
+const LATER = { day: '2040-01-01', time: '00:00' } // Every lecture has started
+
+/** The search by state, which builds few lists, finds the same lectures as all lists together */
+async function checkStates(lectureIds: string[], where: string) {
   const asked = Prisma.sql`l.id = ANY(${lectureIds}::uuid[])`
-  const missing = (lectures: Prisma.Sql) => db.$queryRaw<{ id: string }[]>`
-    ${withAttendanceList(existingLectures(lectures))}
-    SELECT lecture_id::text AS id FROM attendance_list GROUP BY 1 HAVING count(status) < count(*) ORDER BY 1`
-  const all = await missing(asked)
-  expect(await missing(maybeIncomplete(asked)), where).toEqual(all)
-  if (all.length > 0 && all.length < lectureIds.length) note('some lectures are incomplete')
+  const lists = await db.$queryRaw<{ id: string; listed: number; recorded: number }[]>`
+    ${withAttendanceList(existingLectures(asked))}
+    SELECT w.lecture_id::text AS id, count(a.lecture_id)::int AS listed, count(a.status)::int AS recorded
+    FROM wanted w LEFT JOIN attendance_list a USING (lecture_id) GROUP BY 1`
+  const stateOf = ({ listed, recorded }: (typeof lists)[number]): LectureState =>
+    listed === 0 ? 'NO_STUDENTS' : recorded === 0 ? 'NOT_RECORDED' : recorded < listed ? 'PARTLY' : 'RECORDED'
+  for (const state of ['NO_STUDENTS', 'NOT_RECORDED', 'PARTLY', 'RECORDED'] as const) {
+    const found: string[] = []
+    for (let page = 1, pages = 1; page <= pages; page++) {
+      const result = await lecturePage(db, { where: asked, states: [state], order: 'ASC', page }, LATER)
+      pages = result.pages
+      for (const item of result.items) {
+        expect(item.state, where).toBe(state)
+        found.push(item.id)
+      }
+    }
+    const right = lists.filter((list) => stateOf(list) === state).map(({ id }) => id)
+    expect(found.toSorted(), `${where}, ${state}`).toEqual(right.toSorted())
+    if (right.length > 0) note(`lectures: ${state}`)
+  }
 }
 
 async function runSeed(seed: number) {
@@ -184,7 +201,7 @@ async function runSeed(seed: number) {
         else note(status ? 'listed with a status' : 'listed')
       }
     }
-    if (step % 5 === 4) await checkIncomplete(lectureIds, where)
+    if (step % 5 === 4) await checkStates(lectureIds, where)
   }
 }
 
@@ -197,7 +214,7 @@ it('really tried each action, and each kind of row', () => {
   const names = [
     'add', 'single', 'transfer', 'undo', 'leave', 'mistake', 'result', 'withdraw', 'undo subject', 'end subject', 'replace',
     'class subject', 'attendance', 'kept by its status', 'listed with a status', 'listed',
-    'some lectures are incomplete',
+    'lectures: NO_STUDENTS', 'lectures: NOT_RECORDED', 'lectures: PARTLY', 'lectures: RECORDED',
   ]
   expect(names.filter((name) => !seen[name])).toEqual([])
 })

@@ -91,13 +91,17 @@ function sendSlowly(cookie: string, path: string, body: string, cut: number, pau
 }
 
 it('a request that begins before the deadline and ends after it is late (3.2)', async () => {
-  const { examId, cookies: [a] } = await exam(2.5 / 60)
+  const { examId, cookies: [a] } = await exam()
   const { data: { attemptId } } = await (await send('POST', `/api/exams/${examId}/attempt`, { intro: [] }, a)).json()
-  const { data: { page, tag, questions, left } } = await (await send('POST', `/api/attempts/${attemptId}/page`, {}, a)).json()
-  expect(left).toBeGreaterThan(500) // The requests below begin in time
+  const { data: { page, tag, questions } } = await (await send('POST', `/api/attempts/${attemptId}/page`, {}, a)).json()
   // The space makes the JSON complete before the body is
   const body = (submit: boolean) => `${JSON.stringify({ page, tag, submit, choices: [[questions[0].id, 1, page, 1]] })} `
   const path = `/api/attempts/${attemptId}/answers`
+  // Only now, so that a slow computer cannot use up the time before the requests begin
+  const endsAt = new Date(Date.now() + 2000)
+  await ownerDb.examAttempt.update({ where: { id: attemptId }, data: { endsAt } })
+  const left = endsAt.getTime() - Date.now()
+  expect(left).toBeGreaterThan(500) // The requests below begin in time
   const responses = await Promise.all([
     sendSlowly(a, path, body(false), body(false).length - 1, left + 300), sendSlowly(a, path, body(true), 5, left + 300),
   ])

@@ -5,6 +5,19 @@ export async function ready(control: Locator) {
   await expect.poll(() => control.evaluate((node) => Object.keys(node).some((key) => key.startsWith('__reactProps')))).toBe(true)
 }
 
+/**
+ * The page has all its parts. <Suspense> sends some of them later, and React shows them up to 300 ms after the last byte, so
+ * also after `load`. Until then the comment in front of such a part is "$?" (not here yet) or "$~" (here, not shown yet)
+ */
+export async function streamed(page: Page) {
+  await expect.poll(() => page.evaluate(() => {
+    if (document.readyState === 'loading') return false
+    const comments = document.createTreeWalker(document.body, NodeFilter.SHOW_COMMENT)
+    while (comments.nextNode()) if (['$?', '$~'].includes((comments.currentNode as Comment).data)) return false
+    return true
+  }), { message: 'a part of the page never came' }).toBe(true)
+}
+
 export async function expectNoSidewaysScroll(page: Page) {
   const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(extra, 'horizontal scrolling').toBeLessThanOrEqual(0)
