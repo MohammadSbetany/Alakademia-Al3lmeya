@@ -8,7 +8,7 @@ export function RecitationText({ of }: { of: ShownRecitation }) {
   if (of.state !== 'RECORDED') return of.state === 'MISSING' ? texts.none : texts.noMainClass
   return (
     <>
-      {texts[of.result]} <bdi className="text-muted">({of.hizb.join(messages.ui.listSeparator)})</bdi>
+      {texts[of.result]} <bdi dir="rtl" className="text-muted">({of.hizb.join(messages.ui.listSeparator)})</bdi>
     </>
   )
 }

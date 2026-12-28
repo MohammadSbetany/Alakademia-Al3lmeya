@@ -53,7 +53,7 @@ export const partsOf = (o: OfferingFact): Part[] => [
   ...o.exams.map((exam): Part => ({ key: exam.id, type: exam.type, percentage: exam.percentage, exam })),
   { key: ACTIVITIES, type: ACTIVITIES, percentage: o.activities, exam: null },
 ]
-const counts = (p: Part) => compare(p.percentage, ZERO) > 0
+export const counts = (p: Part) => compare(p.percentage, ZERO) > 0
 
 function own(e: EnrollmentFact, part: Part): PartGrade | null {
   const entered = e.entered.get(part.key)

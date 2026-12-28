@@ -42,14 +42,16 @@ describe('the transfer page', () => {
     const now = (await getTransferPage(student, { class: target.id }))!
     expect(now.date).toBe(today)
     expect(names(now.plan!.moves)).toEqual(['نحو'])
-    expect(names([...now.plan!.ends, ...now.plan!.stays])).toEqual(['تفسير', 'فقه'])
+    // فقه stays when semester 1 is over today, and goes on before that
+    expect(names([...now.plan!.ends, ...now.plan!.stays, ...now.plan!.continues])).toEqual(['تفسير', 'فقه'])
     expect(names(now.plan!.choices)).toContain('عقيدة')
 
-    // On the first day nothing was completed, so both subjects of the old class end
+    // On the first day nothing was completed. The new class has فقه too, so it goes on there, and is shown only once
     const past = (await getTransferPage(student, { class: target.id, date: `${start}-09-01` }))!
-    expect(names(past.plan!.ends)).toEqual(['تفسير', 'فقه'])
+    expect(names(past.plan!.ends)).toEqual(['تفسير'])
     expect(past.plan!.stays).toEqual([])
-    expect(names(past.plan!.continued)).toEqual(['فقه'])
+    expect(names(past.plan!.continues)).toEqual(['فقه'])
+    expect(names(past.plan!.choices)).toEqual(['عقيدة'])
     expect(findSecrets(past)).toEqual([])
   })
 
@@ -59,6 +61,17 @@ describe('the transfer page', () => {
     for (const text of [old.name, target.name, texts.studyYear[2], texts.new.moves]) expect(html).toContain(text)
     expect(html).not.toContain('countedYearSource')
     expect(findSecrets(html)).toEqual([])
+  })
+
+  it('says what happens to the grades of a subject that goes on in the new class', async () => {
+    await logInAs('ADMIN')
+    const html = async (query: Record<string, string>) => renderToStaticMarkup(await run(student, query)())
+    expect(await html({ class: target.id, date: `${start}-09-01` })).toContain(texts.new.continuesNote)
+    // Nothing goes on in a class without subjects
+    const empty = await html({ class: (await klass(await year(start + 1), 2, [])).id })
+    expect(empty).toContain(texts.new.continues)
+    expect(empty).not.toContain(texts.new.continuesNote)
+    expect(empty).toContain(texts.pages.newSubjects)
   })
 
   it('refuses a date before the academic year, and has no plan without a class', async () => {

@@ -17,7 +17,7 @@ export function decimal(text: string): Fraction {
   const digits = m[3] ?? ''
   return make(BigInt(`${m[1]}${m[2]}${digits}`), 10n ** BigInt(digits.length))
 }
-export const add = (a: Fraction, b: Fraction) => make(a.n * b.d + b.n * a.d, a.d * b.d)
+const add = (a: Fraction, b: Fraction) => make(a.n * b.d + b.n * a.d, a.d * b.d)
 export const times = (a: Fraction, b: Fraction) => make(a.n * b.n, a.d * b.d)
 export const over = (a: Fraction, b: Fraction) => make(a.n * b.d, a.d * b.n)
 export const compare = (a: Fraction, b: Fraction) => { const x = a.n * b.d - b.n * a.d; return x < 0n ? -1 : x > 0n ? 1 : 0 }

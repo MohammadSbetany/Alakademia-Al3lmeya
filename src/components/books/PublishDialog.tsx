@@ -11,7 +11,7 @@ import { Select } from '@/components/ui/Select'
 import type { ShownEdition, ShownFile } from '@/lib/book-admin'
 import type { ChangedClass, PlannedChange } from '@/lib/books'
 import { MAX_TITLE_LENGTH } from '@/lib/books/form-rules'
-import { fillText, messages } from '@/lib/i18n'
+import { fillText, leftToRight, messages } from '@/lib/i18n'
 import { ChangedClasses } from './ChangedClasses'
 import { FileFacts, viewPath } from './FileFacts'
 import { useBookChange } from './use-book-change'
@@ -33,7 +33,7 @@ type Props = {
 }
 
 export const editionName = (edition: ShownEdition) =>
-  edition.startYear ? fillText(texts.admin.fromYear, { year: edition.startYear }) : texts.admin.firstEdition
+  edition.startYear ? fillText(texts.admin.fromYear, { year: leftToRight(edition.startYear) }) : texts.admin.firstEdition
 
 /** One uploaded file that nobody else can see yet, with the dialog that publishes it */
 export function PublishDialog({ subject, version, file, editions, years, intent, onDone }: Props) {

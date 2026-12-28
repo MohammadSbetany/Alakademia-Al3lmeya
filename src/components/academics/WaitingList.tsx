@@ -9,7 +9,7 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { TextLink } from '@/components/ui/TextLink'
-import type { ClassSummary, RefusedStudent, WaitingStudent } from '@/lib/academics'
+import type { ClassSummary, RefusedStudent, WaitingReason, WaitingStudent, WarningCode } from '@/lib/academics'
 import type { Stopped } from '@/lib/grades/automatic'
 import { fillText, getMessage, messages } from '@/lib/i18n'
 import { ClassName, classText } from './ClassName'
@@ -20,6 +20,20 @@ import { WarningDialog } from './WarningDialog'
 
 const texts = messages.academics
 const LIMIT = 100
+
+/** A warning that says the same as a reason of the list */
+const SAME: Partial<Record<WaitingReason, WarningCode>> = { recitation: 'W11', inactive: 'W9' }
+
+/** What stopped the move, without what the reasons above it say already (AS 15.2). Null: nothing is left to say */
+function notSaidYet(stopped: Stopped, reasons: WaitingReason[]): Stopped | null {
+  if (stopped.reason === 'NO_CLASS') return reasons.includes('nextClass') ? null : stopped
+  if (stopped.reason !== 'WARNINGS') return stopped
+  const said = new Set(reasons.map((reason) => SAME[reason]))
+  const warnings = stopped.warnings
+    .map((group) => ({ ...group, warnings: group.warnings.filter(({ code }) => !said.has(code)) }))
+    .filter((group) => group.warnings.length > 0)
+  return warnings.length > 0 ? { ...stopped, warnings } : null
+}
 
 type Chosen = { membershipId: string; studentId: string; name: string }
 type Placements = { membershipIds: string[]; classId: string }
@@ -107,58 +121,60 @@ export function WaitingList({ students, classes, withInactive, page, pages, stop
       {result}
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <ul className="flex flex-col gap-3">
-          {students.map((student) => (
-            <li key={student.membershipId} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
-                <input
-                  type="checkbox"
-                  className="size-5 shrink-0 accent-primary"
-                  checked={isChosen(student.membershipId)}
-                  onChange={() =>
-                    isChosen(student.membershipId)
-                      ? takeOut(student.membershipId)
-                      : choose((now) => [...now, student])
-                  }
-                />
-                <span className="min-w-0 flex-1">
-                  <PersonName name={student.name} active={student.active} idLast4={student.idLast4} />
-                </span>
-                <StatusLabel status={student.result} />
-              </label>
-              <div>
-                <span className="text-sm text-muted">{texts.new.oldClass}</span>
-                <ClassName of={student.oldClass} />
-              </div>
-              {student.leftOut.length > 0 && (
-                <p className="text-sm font-bold text-danger">
-                  {texts.leftOut}:{' '}
-                  {student.leftOut
-                    .map((s) => `${s.subject} (${texts.studyYear[s.studyYear]})`)
-                    .join(messages.ui.listSeparator)}
-                </p>
-              )}
-              <ul className="rounded-lg bg-tint px-3 py-2 text-sm font-bold">
-                {student.reasons.map((reason) => (
-                  <li key={reason}>{texts.waiting[reason]}</li>
-                ))}
-              </ul>
-              {stopped[student.studentId] && (
-                <div className="flex flex-col items-start gap-2 rounded-lg border border-line px-3 py-2 text-sm">
-                  {/* The reason of a missing next class is in the list above already (AS 15.2) */}
-                  {!(stopped[student.studentId].reason === 'NO_CLASS' && student.reasons.includes('nextClass')) && (
-                    <StoppedReason stopped={stopped[student.studentId]} />
-                  )}
-                  {stopped[student.studentId].reason !== 'BY_HAND' && (
-                    <TryAgain studentId={student.studentId} name={student.name} onTried={(answer) => onTried(student.studentId, answer)} />
-                  )}
+          {students.map((student) => {
+            const why = stopped[student.studentId]
+            const more = why && notSaidYet(why, student.reasons)
+            const canTry = why && why.reason !== 'BY_HAND'
+            return (
+              <li key={student.membershipId} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                  <input
+                    type="checkbox"
+                    className="size-5 shrink-0 accent-primary"
+                    checked={isChosen(student.membershipId)}
+                    onChange={() =>
+                      isChosen(student.membershipId)
+                        ? takeOut(student.membershipId)
+                        : choose((now) => [...now, student])
+                    }
+                  />
+                  <span className="min-w-0 flex-1">
+                    <PersonName name={student.name} active={student.active} idLast4={student.idLast4} />
+                  </span>
+                  <StatusLabel status={student.result} />
+                </label>
+                <div>
+                  <span className="text-sm text-muted">{texts.new.oldClass}</span>
+                  <ClassName of={student.oldClass} />
                 </div>
-              )}
-              <div className="-ms-3 flex flex-wrap">
-                <TextLink href={`/admin/students/${student.studentId}/place`}>{texts.new.place}</TextLink>
-                <TextLink href={`/admin/students/${student.studentId}`}>{texts.pages.record}</TextLink>
-              </div>
-            </li>
-          ))}
+                {student.leftOut.length > 0 && (
+                  <p className="text-sm font-bold text-danger">
+                    {texts.leftOut}:{' '}
+                    {student.leftOut
+                      .map((s) => `${s.subject} (${texts.studyYear[s.studyYear]})`)
+                      .join(messages.ui.listSeparator)}
+                  </p>
+                )}
+                <ul className="rounded-lg bg-tint px-3 py-2 text-sm font-bold">
+                  {student.reasons.map((reason) => (
+                    <li key={reason}>{texts.waiting[reason]}</li>
+                  ))}
+                </ul>
+                {(more || canTry) && (
+                  <div className="flex flex-col items-start gap-2 rounded-lg border border-line px-3 py-2 text-sm">
+                    {more && <StoppedReason stopped={more} />}
+                    {canTry && (
+                      <TryAgain studentId={student.studentId} name={student.name} onTried={(answer) => onTried(student.studentId, answer)} />
+                    )}
+                  </div>
+                )}
+                <div className="-ms-3 flex flex-wrap">
+                  <TextLink href={`/admin/students/${student.studentId}/place`}>{texts.new.place}</TextLink>
+                  <TextLink href={`/admin/students/${student.studentId}`}>{texts.pages.record}</TextLink>
+                </div>
+              </li>
+            )
+          })}
         </ul>
         <Pagination
           page={page}
@@ -197,7 +213,7 @@ export function WaitingList({ students, classes, withInactive, page, pages, stop
           error={missing.class ? messages.ui.fieldRequired : undefined}
         />
         <ErrorMessage>
-          {missing.students ? messages.ui.fieldRequired : chosen.length > LIMIT ? texts.pages.limit : change.error?.text}
+          {missing.students ? texts.pages.studentsRequired : chosen.length > LIMIT ? texts.pages.limit : change.error?.text}
         </ErrorMessage>
         <Button type="submit" pending={change.pending}>
           {texts.new.placeSelected}

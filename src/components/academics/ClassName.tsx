@@ -1,5 +1,5 @@
 import type { ClassSummary } from '@/lib/academics'
-import { messages } from '@/lib/i18n'
+import { leftToRight, messages } from '@/lib/i18n'
 
 /** The study year and the academic year, to show beside a class wherever admin sees or chooses one (4.6) */
 export function ClassPeriod({ studyYear, year }: Pick<ClassSummary, 'studyYear' | 'year'>) {
@@ -23,6 +23,6 @@ export function ClassName({ of }: { of: ClassSummary }) {
   )
 }
 
-/** For an <option>, which can hold only text. The marks keep the two years in their order */
+/** For an <option>, which can hold only text */
 export const classText = ({ name, studyYear, year }: ClassSummary) =>
-  [name, messages.academics.studyYear[studyYear], `\u2066${year.name}\u2069`].join(messages.ui.listSeparator)
+  [name, messages.academics.studyYear[studyYear], leftToRight(year.name)].join(messages.ui.listSeparator)

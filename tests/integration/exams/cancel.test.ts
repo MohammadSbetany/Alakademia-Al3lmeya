@@ -1,6 +1,6 @@
 import '../setup/next-mocks'
 import { randomUUID } from 'node:crypto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { cancelExamAction, restoreExamAction } from '@/app/actions/exams'
 import { db } from '@/lib/db'
 import { resultsVisible } from '@/lib/db/queries/exam-release'

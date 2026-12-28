@@ -6,7 +6,7 @@ import { QuestionForm } from '@/components/question-bank/QuestionForm'
 import { QuestionText } from '@/components/question-bank/QuestionText'
 import type { ExamPageQuestion } from '@/lib/exams'
 import { fillText, messages } from '@/lib/i18n'
-import type { ContentInput } from '@/lib/question-bank/content'
+import type { ContentInput } from '@/lib/question-bank'
 
 const texts = messages.exams
 const labels = messages.examsNew

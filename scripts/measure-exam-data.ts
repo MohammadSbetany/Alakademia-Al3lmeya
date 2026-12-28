@@ -18,7 +18,7 @@ import { yearAround } from './dev-seed/years'
 
 export const QUESTIONS = 50
 /** They take the exam before the others, because the first requests of a new server are slow and say nothing */
-export const WARM_UP = 5
+const WARM_UP = 5
 const TEST_NAME = /^alakademia_test_[a-z0-9_]{1,40}$/
 /** Only for a database on another computer. Others, such as `host` and `dbname`, would lead to another database */
 const ALLOWED = ['sslmode', 'sslrootcert']

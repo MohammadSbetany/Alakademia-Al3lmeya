@@ -24,7 +24,7 @@ export default async function AddLecturePage({ params }: Props) {
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6">
         <div>
           <div className="-ms-3">
-            <TextLink href={`/admin/offerings/${offering.id}`}>{messages.academics.pages.offeringPage}</TextLink>
+            <TextLink href={`/admin/offerings/${offering.id}`}>{messages.grades.toOffering}</TextLink>
           </div>
           <h1 className="text-2xl font-bold">{messages.lectures.action.add}</h1>
           <p className="text-muted">

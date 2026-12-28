@@ -1029,7 +1029,7 @@ Spec 7 adds each of its pages, actions and routes to the list of this test, and 
 | `/admin/exams/[id]/preview` | 9.10: the questions of Requirement 16 first, then `studentQuestions()` with the components of the student. It says when an order will be shuffled |
 | `/admin/makeup-requests` | 11.9 |
 
-The current semester of 13.1 is the one that contains today, or the next one, or the last one. It applies when the address has neither a year nor a semester. Without them, "تحتاج إلى متابعة" is about all semesters, so its list has as many exams as the number on the dashboard says. Dashboard: links with the number of 13.2 and of undecided requests. The page of an offering (AS 18.4) gets the list of its exams with "إضافة امتحان" and "إضافة امتحان تجريبي".
+The current semester of 13.1 is the one that contains today, or the next one, or the last one. It applies when the address has neither a year nor a semester. Without them, "تحتاج إلى متابعة" is about all semesters, so its list has as many exams as the number on the dashboard says. A draft leaves the list when every student of its offering has a released grade: a midterm or final on paper stays a draft, and admin must not cancel it, because this takes its percentage out of the grade (GR 2.10). An offering without students stays in the list, and so does one where a release was ended again. Only the list changes, not the draft. Dashboard: links with the number of 13.2 and of undecided requests. The page of an offering (AS 18.4) gets the list of its exams with "إضافة امتحان" and "إضافة امتحان تجريبي".
 
 ### 11.2 Teacher
 

@@ -157,7 +157,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
           ))}
           <ErrorMessage>{missing.result ? texts.pages.resultRequired : undefined}</ErrorMessage>
         </fieldset>
-        <ErrorMessage>{missing.students ? messages.ui.fieldRequired : change.error?.text}</ErrorMessage>
+        <ErrorMessage>{missing.students ? texts.pages.studentsRequired : change.error?.text}</ErrorMessage>
         {saved && (
           <p role="status" className="font-bold text-primary">
             {texts.new.saved}

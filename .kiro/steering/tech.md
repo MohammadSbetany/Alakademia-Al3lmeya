@@ -6,7 +6,7 @@ inclusion: always
 
 ## Core
 
-- **Node.js 24+**
+- **Node.js 24.15+**, not 25
 - **Next.js 16+** with App Router
 - **TypeScript** in strict mode
 - **PostgreSQL 16+** as the database

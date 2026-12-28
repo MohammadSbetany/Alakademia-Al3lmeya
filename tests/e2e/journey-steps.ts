@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { testPdf } from '../../scripts/test-pdf'
 import { fillText } from '../../src/lib/i18n'
 import { lines, makeDocx, t as emptyLine } from '../unit/question-import/make-docx'
-import { messages, type Account } from './accounts'
+import { messages, RESULT_FROM, type Account } from './accounts'
 import { rest } from './journey-site'
 import { ready } from './lecture-checks'
 
@@ -344,7 +344,7 @@ export async function takeExam(page: Page, exam: string | RegExp, questions: Que
 /** Sends the answers and goes back to the page of the exam. There is no result yet */
 export async function handIn(page: Page) {
   await sendAnswers(page)
-  await expect(page.getByText(t.resultLater)).toBeVisible()
+  await expect(page.getByText(RESULT_FROM)).toBeVisible()
   await follow(linkTo(page, messages.examTakingNew.toExam))
 }
 

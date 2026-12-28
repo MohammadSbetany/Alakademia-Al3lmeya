@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { fail, type Outcome } from '@/lib/academics'
+import { DONE, fail, type Outcome } from '@/lib/academics/change'
 import { db } from '@/lib/db'
 import {
   claimRemoval, createUpload, deleteRemovedUpload, findRemovedUpload, findUpload, findUploadsToRemove, findUploadWithParts,
@@ -14,7 +14,6 @@ import { splitPages, type SplitResult } from './split'
 /** 2.12: a day without activity */
 export const UPLOAD_LIFETIME_MS = 24 * 60 * 60 * 1000
 
-const SAVED = { success: true as const, data: null }
 const stale = fail('academics.staleData')
 const sha256 = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex')
 const partCount = (sizeBytes: number) => Math.ceil(sizeBytes / PART_BYTES)
@@ -81,14 +80,14 @@ export async function savePart(uploadId: string, part: number, bytes: Uint8Array
     if (await findUpload(db, uploadId)) throw error
     return stale
   }
-  return SAVED
+  return DONE
 }
 
 /** Joins the parts. Can be repeated, also at the same time and after an answer that was lost */
 export async function finishUpload(uploadId: string): Promise<Outcome<null>> {
   const upload = await findUploadWithParts(db, uploadId)
   if (!upload) return stale
-  if (upload.contentHash) return SAVED
+  if (upload.contentHash) return DONE
   const { sizeBytes, storageUploadId, parts } = upload
   if (!storageUploadId || parts.length !== partCount(sizeBytes)) return stale
 
@@ -106,7 +105,7 @@ export async function finishUpload(uploadId: string): Promise<Outcome<null>> {
   // All uploads use the same size of parts, so equal files give equal hashes
   const contentHash = sha256(parts.map((part) => part.sha256).join(''))
   const saved = await saveUpload(db, uploadId, new Date(), { contentHash, storageUploadId: null })
-  return saved ? SAVED : cleanUpAfterRemoval(uploadId)
+  return saved ? DONE : cleanUpAfterRemoval(uploadId)
 }
 
 class PagesTooLarge extends Error {}

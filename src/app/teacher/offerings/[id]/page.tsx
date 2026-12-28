@@ -67,15 +67,17 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
         </div>
         <BookButtons book={bookOf(offering.subject, offering.year)} />
         {/* 2.3: the bank of the subject */}
-        <ButtonLink href={`/teacher/question-bank/${offering.subjectId}`} variant="secondary">
-          {messages.questionBank.title}
-        </ButtonLink>
-        <ButtonLink href={`/teacher/offerings/${offering.id}/activities`} variant="secondary">
-          {messages.grades.activitiesTitle}
-        </ButtonLink>
-        <ButtonLink href={`/teacher/offerings/${offering.id}/recitations`} variant="secondary">
-          {messages.semesterRecitation.title}
-        </ButtonLink>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <ButtonLink href={`/teacher/question-bank/${offering.subjectId}`} variant="secondary">
+            {messages.questionBank.title}
+          </ButtonLink>
+          <ButtonLink href={`/teacher/offerings/${offering.id}/activities`} variant="secondary">
+            {messages.grades.activitiesTitle}
+          </ButtonLink>
+          <ButtonLink href={`/teacher/offerings/${offering.id}/recitations`} variant="secondary">
+            {messages.semesterRecitation.title}
+          </ButtonLink>
+        </div>
         <OfferingExams area="teacher" offeringId={offering.id} exams={exams} href={(number) => href(lectures.page, number)} />
         <OfferingStudents offering={offering} counts={counts} grades={grades} lecturePage={lectures.page} examPage={exams.page} />
         <section className="flex flex-col gap-3">

@@ -16,9 +16,10 @@ const HEBRON = new Intl.DateTimeFormat('en-US', {
 })
 const { months, weekdays, morning, afternoon, dateTime } = messages.dates
 
-const dateText = (year: number, month: number, day: number) => `${day} ${months[month - 1]} ${year}`
+// A line does not end between the day and its month, or between a time and its last letter
+const dateText = (year: number, month: number, day: number) => `${day}\u00A0${months[month - 1]} ${year}`
 const timeText = (hour: number, minute: number) =>
-  `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? morning : afternoon}`
+  `${hour % 12 || 12}:${String(minute).padStart(2, '0')}\u00A0${hour < 12 ? morning : afternoon}`
 
 const inHebron = (value: Date) =>
   Object.fromEntries(HEBRON.formatToParts(value).map(({ type, value: part }) => [type, Number(part)]))
@@ -49,3 +50,9 @@ function formatClock(value: string): string {
 /** Both times, without the day */
 export const formatSlot = ({ start, end }: { start: string; end: string }) =>
   `${formatClock(start)} – ${formatClock(end)}`
+
+/** Keeps "2026-2027" in its order inside an Arabic text. In JSX use <bdi dir="ltr"> */
+export const leftToRight = (value: string) => `\u2066${value}\u2069`
+
+/** The same for the two years on the site, where a line must not end after their hyphen */
+export const unbrokenYears = (value: string) => leftToRight(value.replace('-', '-\u2060'))

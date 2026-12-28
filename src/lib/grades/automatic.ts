@@ -1,13 +1,13 @@
 import type { Prisma } from '@/generated/prisma/client'
 import { hebronDay, type Day } from '@/lib/academics/calendar'
 import { DONE, fail, runChange, type Change, type ChangeContext, type Op, type Outcome } from '@/lib/academics/change'
-import { placeStudentIn, planPlacement, waitingStudyYear, type Placement } from '@/lib/academics/main-membership'
+import { placeStudentsIn, planPlacements, waitingStudyYear, type Placement } from '@/lib/academics/main-membership'
 import { countingOfferings, fitsAsNextClass, latestMain } from '@/lib/academics/rules'
-import type { StudentState } from '@/lib/academics/state'
+import type { ClassState, MembershipState, StudentState } from '@/lib/academics/state'
 import { unconfirmed, type WarningGroup } from '@/lib/academics/warnings'
 import { recordYearResultIn } from '@/lib/academics/year-results'
 import { db } from '@/lib/db'
-import { findNextClassId } from '@/lib/db/queries/academic-changes'
+import { findNextClassIds } from '@/lib/db/queries/academic-changes'
 import { loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
 import { resultsByHand } from '@/lib/db/queries/grade-changes'
 import { loadStudentFacts } from '@/lib/db/queries/grade-facts'
@@ -24,35 +24,47 @@ const automatic = (clock: () => Date): ChangeContext => ({ actor: 'automatic', i
 
 /**
  * After the commit of a change of grades: records the year results that follow from them,
- * and moves the students up who passed (10.2). Each student alone (10.12):
- * a failure stops neither the others nor the change. The log has only the ID, and the list of 10.6 shows the student
+ * and moves the students up who passed (10.2). A failure of one student stops neither the others nor the change (10.12).
+ * The log has only the ID, and the list of 10.6 shows the student
  */
 export async function settleStudents(studentIds: string[], clock: () => Date): Promise<void> {
-  for (const id of await withSomethingToDo([...new Set(studentIds)], clock())) {
-    await alone(id, async () => {
-      const outcome = await settleResults(id, clock)
-      if (!outcome.success) logStopped(id, outcome)
-      else if (outcome.data) await place(id, clock)
-    })
+  const settle = async (ids: string[]) => {
+    const outcome = await settleTogether(ids, clock)
+    if (outcome.success) await placeWaiting(outcome.data, clock)
+    return outcome
   }
+  await inGroups(await withSomethingToDo([...new Set(studentIds)], clock()), settle)
 }
 
 /** 10.4: tries the move again for students who may wait for it, for example after a passed year 3 recitation */
 export async function placeWaiting(studentIds: string[], clock: () => Date): Promise<void> {
-  for (const id of [...new Set(studentIds)].sort()) await alone(id, () => place(id, clock))
+  await inGroups([...new Set(studentIds)].sort(), async (ids) => {
+    const outcome = await placeTogether(ids, clock)
+    if (!outcome.success) return outcome
+    // Another reason is no failure, because admin can see it on the waiting list
+    for (const [id, stopped] of outcome.data) {
+      if (stopped.reason === 'ERROR') logStopped(id, fail(stopped.error ?? 'auth.busy'))
+    }
+    return outcome
+  })
 }
 
-/** A reason that admin can see on the waiting list is no failure */
-async function place(studentId: string, clock: () => Date): Promise<void> {
-  const stopped = await placeAutomatically(studentId, clock)
-  if (stopped?.reason === 'ERROR') logStopped(studentId, { success: false, error: stopped.error ?? 'auth.busy' })
-}
+/** One transaction for so many students. Each one alone needed about 100 queries, and all others wait for the lock meanwhile */
+const GROUP = 50
 
-async function alone(studentId: string, work: () => Promise<void>): Promise<void> {
-  try {
-    await work()
-  } catch (error) {
-    logFailure(studentId, error)
+/** When a group cannot be saved, nothing of it is. Then each of its students is tried alone, so a failure stays with its student */
+async function inGroups(studentIds: string[], work: (ids: string[]) => Promise<Outcome<unknown>>): Promise<void> {
+  for (let i = 0; i < studentIds.length; i += GROUP) {
+    const group = studentIds.slice(i, i + GROUP)
+    if (group.length > 1 && (await work(group).then((x) => x.success, () => false))) continue
+    for (const id of group) {
+      try {
+        const outcome = await work([id])
+        if (!outcome.success) logStopped(id, outcome)
+      } catch (error) {
+        logFailure(id, error)
+      }
+    }
   }
 }
 const logFailure = (studentId: string, error: unknown) =>
@@ -88,24 +100,46 @@ async function withSomethingToDo(studentIds: string[], now: Date): Promise<strin
   return found.sort()
 }
 
-/** 10.1 and 10.11, in one transaction. True: the main class got the result now, so the student can move up */
-export function settleResults(studentId: string, clock: () => Date): Promise<Outcome<boolean>> {
-  return runChange<boolean>(automatic(clock), async (c: Change) => {
-    await lockSubjectsOf(c, studentId)
-    const s = (await loadStudents(c.tx, [studentId])).get(studentId)
-    if (!s) return fail('academics.staleData')
-    const facts = await loadStudentFacts(c.tx, [studentId], c.now)
+/** 10.1 and 10.11 for these students, all of them or none. The answer: whose main class got the result now, so they can move up */
+function settleTogether(studentIds: string[], clock: () => Date): Promise<Outcome<string[]>> {
+  return runChange<string[]>(automatic(clock), async (c: Change) => {
+    await lockSubjectsOf(c, studentIds)
+    const states = await loadStudents(c.tx, studentIds)
+    if (states.size < studentIds.length) return fail('academics.staleData')
+    const facts = Map.groupBy(await loadStudentFacts(c.tx, studentIds, c.now), (f) => f.studentId)
+    const byHand = await resultsByHand(c.tx, studentIds)
+    const students = studentIds.map((id) => ({ s: states.get(id)!, facts: facts.get(id) ?? [] }))
 
-    for (const { membershipId, to } of subjectOnlyChanges(s, facts, await resultsByHand(c.tx, [studentId]))) {
-      const memberships: [{ id: string }] = [{ id: membershipId }]
-      const saved = await recordYearResultIn(c, to ? { memberships, result: to, confirmed: [] } : { memberships, result: null, confirmed: [] })
-      if (!saved.success) return saved
+    // At most one membership of each student at a time, so each audit entry has only its own warnings
+    const singles = students.flatMap(({ s, facts }) => subjectOnlyChanges(s, facts, byHand).map((change, i) => ({ ...change, i })))
+    for (const some of Map.groupBy(singles, (x) => `${x.i} ${x.to}`).values()) {
+      const { to } = some[0]
+      const memberships = some.map((x) => ({ id: x.membershipId }))
+      if (to) {
+        const saved = await recordYearResultIn(c, { memberships, result: to, confirmed: [] })
+        if (!saved.success) return saved
+        continue
+      }
+      for (const membership of memberships) {
+        const saved = await recordYearResultIn(c, { memberships: [membership], result: null, confirmed: [] })
+        if (!saved.success) return saved
+      }
     }
-    const main = mainSituation(s, facts, c.today)
-    if (main.state !== 'PASSED') return { success: true, data: false }
-    const saved = await recordYearResultIn(c, { memberships: [{ id: main.membership.id }], result: 'PASSED', confirmed: [] })
-    return saved.success ? { success: true, data: true } : saved
+
+    const passed = students.flatMap(({ s, facts }) => {
+      const main = mainSituation(s, facts, c.today)
+      return main.state === 'PASSED' ? [{ studentId: s.id, id: main.membership.id }] : []
+    })
+    if (passed.length === 0) return { success: true, data: [] }
+    const saved = await recordYearResultIn(c, { memberships: passed.map(({ id }) => ({ id })), result: 'PASSED', confirmed: [] })
+    return saved.success ? { success: true, data: passed.map((x) => x.studentId) } : saved
   })
+}
+
+/** True: the main class got the result now */
+export async function settleResults(studentId: string, clock: () => Date): Promise<Outcome<boolean>> {
+  const outcome = await settleTogether([studentId], clock)
+  return outcome.success ? { success: true, data: outcome.data.length > 0 } : outcome
 }
 
 // ---- The move to the next class (10.2 to 10.5) ----
@@ -120,13 +154,22 @@ export type Stopped =
   | { reason: 'WARNINGS'; warnings: WarningGroup[] }
   | { reason: 'ERROR'; error?: MessageKey }
 
-/** Null: this student does not wait after a passed year, for example because of a new class, year 4 or no result */
-async function planMove(tx: Prisma.TransactionClient, s: StudentState): Promise<Placement | Stopped | null> {
-  const old = latestMain(s)
-  if (!old || old.result !== 'PASSED' || !waitingStudyYear(s, old)) return null
-  if ((await resultsByHand(tx, [s.id])).has(old.id)) return { reason: 'BY_HAND' }
-  const nextId = await findNextClassId(tx, old.class.id)
-  const next = nextId ? (await loadClasses(tx, [nextId])).get(nextId) : undefined
+/** Without the students who do not wait after a passed year, for example because of a new class, year 4 or no result */
+async function planMoves(tx: Prisma.TransactionClient, studentIds: string[]): Promise<Map<string, Placement | Stopped>> {
+  const waiting = [...(await loadStudents(tx, studentIds)).values()].flatMap((s) => {
+    const old = latestMain(s)
+    return old?.result === 'PASSED' && waitingStudyYear(s, old) ? [{ s, old }] : []
+  })
+  if (waiting.length === 0) return new Map()
+  const byHand = await resultsByHand(tx, waiting.map(({ s }) => s.id))
+  const nextIds = await findNextClassIds(tx, [...new Set(waiting.map(({ old }) => old.class.id))])
+  const classes = await loadClasses(tx, [...new Set(nextIds.values())])
+  return new Map(waiting.map(({ s, old }) =>
+    [s.id, byHand.has(old.id) ? { reason: 'BY_HAND' } : planMove(s, old, classes.get(nextIds.get(old.class.id) ?? ''))]
+  ))
+}
+
+function planMove(s: StudentState, old: MembershipState, next: ClassState | undefined): Placement | Stopped {
   if (!next || !fitsAsNextClass(old.class, next)) return { reason: 'NO_CLASS' }
   if (s.memberships.some((m) => m.class.id === next.id && m.mistakeActionId)) return { reason: 'MISTAKE' }
   const offerings = next.links.filter((link) => !link.removedAt).map((link) => link.offering)
@@ -135,19 +178,37 @@ async function planMove(tx: Prisma.TransactionClient, s: StudentState): Promise<
   return { membershipId: old.id, classId: next.id, offeringIds: offerings.map((o) => o.id), singles: [] }
 }
 
+/** The students who are stopped already, and those who can be planned */
+function split(moves: Map<string, Placement | Stopped>) {
+  const stopped = new Map<string, Stopped>()
+  const ready: { id: string; placement: Placement }[] = []
+  for (const [id, move] of moves) {
+    if ('reason' in move) stopped.set(id, move)
+    else ready.push({ id, placement: move })
+  }
+  return { stopped, ready }
+}
+
 /**
- * Places a student who passed automatically in the next class, with all its subjects. Null: placed, or the student does not wait.
+ * Places the students who passed automatically in the next class, with all its subjects. The answer: who still waits, and why.
  * It reads no grade, because the result does not change any more (7.8), so it needs no lock of a subject
  */
-export async function placeAutomatically(studentId: string, clock: () => Date): Promise<Stopped | null> {
-  const outcome = await runChange<Stopped | null>(automatic(clock), async (c) => {
-    const s = (await loadStudents(c.tx, [studentId])).get(studentId)
-    const move = s ? await planMove(c.tx, s) : null
-    if (!move || 'reason' in move) return { success: true, data: move }
-    const placed = await placeStudentIn(c, { ...move, confirmed: [] })
-    return placed.success ? { success: true, data: null } : placed
+function placeTogether(studentIds: string[], clock: () => Date): Promise<Outcome<Map<string, Stopped>>> {
+  return runChange<Map<string, Stopped>>(automatic(clock), async (c) => {
+    const { stopped, ready } = split(await planMoves(c.tx, studentIds))
+    const outcomes = await placeStudentsIn(c, ready.map((x) => x.placement), [])
+    for (const [i, outcome] of outcomes.entries()) {
+      if (outcome.success) continue
+      stopped.set(ready[i].id, 'error' in outcome ? { reason: 'ERROR', error: outcome.error } : { reason: 'WARNINGS', warnings: outcome.warnings })
+    }
+    return { success: true, data: stopped }
   })
-  if (outcome.success) return outcome.data
+}
+
+/** Null: placed, or the student does not wait */
+export async function placeAutomatically(studentId: string, clock: () => Date): Promise<Stopped | null> {
+  const outcome = await placeTogether([studentId], clock)
+  if (outcome.success) return outcome.data.get(studentId) ?? null
   return 'error' in outcome ? { reason: 'ERROR', error: outcome.error } : { reason: 'WARNINGS', warnings: outcome.warnings }
 }
 
@@ -170,21 +231,12 @@ export const tryAgain: Op<{ studentId: string }, Stopped | null> = async (ctx, {
  * Students who do not wait are not in the result. Only for pages of admin
  */
 export async function stoppedMoves(tx: Prisma.TransactionClient, studentIds: string[], today: Day): Promise<Map<string, Stopped>> {
-  const found = new Map<string, Stopped>()
-  for (const [id, s] of await loadStudents(tx, studentIds)) {
-    const move = await planMove(tx, s)
-    if (!move) continue
-    if ('reason' in move) {
-      found.set(id, move)
-      continue
-    }
-    const planned = await planPlacement(tx, move, today)
-    if ('error' in planned) {
-      found.set(id, { reason: 'ERROR', error: planned.error })
-      continue
-    }
-    const warnings = unconfirmed(planned.groups, [], true) // Those of an automatic change
-    found.set(id, warnings ? { reason: 'WARNINGS', warnings } : { reason: 'ERROR' })
+  const { stopped, ready } = split(await planMoves(tx, studentIds))
+  const planned = await planPlacements(tx, ready.map((x) => x.placement), today)
+  for (const [i, plan] of planned.entries()) {
+    const warnings = 'error' in plan ? null : unconfirmed(plan.groups, [], true) // Those of an automatic change
+    if (warnings) stopped.set(ready[i].id, { reason: 'WARNINGS', warnings })
+    else stopped.set(ready[i].id, 'error' in plan ? { reason: 'ERROR', error: plan.error } : { reason: 'ERROR' })
   }
-  return found
+  return stopped
 }

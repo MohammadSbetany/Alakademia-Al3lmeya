@@ -74,3 +74,14 @@ export const validShare = (value: string): boolean =>
 /** 11.6: the first moment that is too late for a request. requestTime in exam-release.ts says the same in SQL */
 export const requestDeadline = ({ type, endsAt }: { type: ExamType; endsAt: Date | null }): Date =>
   new Date(endsAt!.getTime() + (type === 'DEMO' ? 0 : 24 * 3_600_000)) // A published exam always has its dates
+
+type OwnTimes = { type: ExamType; examEndsAt: Date; /** The end of the own period */ endsAt: Date; released: boolean }
+/**
+ * exam-taking 7.9: before this moment the results cannot be visible to this student. They can come later, because of a
+ * makeup exam or a request of another student. The student must not learn this, so it looks only at the exam and the own
+ * period. After the release only an own makeup exam still holds them back (12.3).
+ */
+export const resultsFrom = ({ type, examEndsAt, endsAt, released }: OwnTimes): Date => {
+  const waits = requestDeadline({ type, endsAt: examEndsAt })
+  return released || endsAt > waits ? endsAt : waits
+}

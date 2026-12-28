@@ -28,7 +28,7 @@ const WITHOUT = [
   'lib/exams/questions.ts logContent', // Only the time of the correction
   'lib/exams/questions.ts moveQuestion',
   'lib/grades/activities.ts saveActivities', // Refuses final grades, and no student sees these grades before the release
-  'lib/grades/operations.ts releaseGrades', // The beginning of a final grade, with W46 to W48
+  'lib/grades/operations.ts releaseGrades', // The beginning of a final grade, with W46 to W48 and W56
 ]
 
 /** The functions at the top level of a file, by their names */

@@ -112,7 +112,11 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <fieldset className="flex flex-col gap-2">
             <legend className="font-bold">{texts.pages.chooseTeacher}</legend>
-            {choices.length === 0 && <p className="text-muted">{texts.new.nothingFound}</p>}
+            {choices.length === 0 && (
+              <p className="text-muted">
+                {search ? texts.new.nothingFound : teachers.length > 0 ? texts.pages.noOtherTeacher : texts.pages.noTeacherAccounts}
+              </p>
+            )}
             {choices.map((choice) => (
               <label
                 key={choice.id}

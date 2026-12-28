@@ -145,6 +145,15 @@ describe('the row of admin (13.4)', () => {
   })
 })
 
+it('one decimal with halves up is the same for the student, the teacher and admin (5.5)', () => {
+  const c: Case = { exams: [{ admin: ['30.25', '40'] }, final], activities: ['17.25', '20'], released: true }
+  const shown = '77.5 passed | امتحان نصفي 30.3/40 | امتحان نهائي 30/40 | الأنشطة 17.3/20'
+  expect(student(c)).toBe(`FINAL ${shown}`)
+  for (const row of [teacher(c), adminRow(buildFact(c))]) {
+    expect(`${row.grade} passed | ${row.parts.map((p) => `${p.name} ${p.grade}/${p.percentage}`).join(' | ')}`).toBe(shown)
+  }
+})
+
 describe('"علاماتي" (12.1, 12.5)', () => {
   /** Year 1, and a repeat of one subject in the next year */
   function repeating(grade: number | undefined) {

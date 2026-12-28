@@ -58,7 +58,7 @@ describe('a start (2.1 to 2.8)', () => {
     await submitted(await newAttempt(s.midterm, b), at('09:20'))
     expect(codes(await start(b, s.midterm, at('09:30')))).toBe('examTaking.alreadySent')
     await newAttempt(s.midterm, c)
-    expect(codes(await start(c, s.midterm, at('10:00')))).toBe('examTaking.alreadySent') // Its time is over
+    expect(codes(await start(c, s.midterm, at('10:00')))).toBe('examTaking.attemptOver') // Its time is over
     await db.exam.update({ where: { id: s.midterm }, data: { releasedAt: at('09:00') } })
     expect(codes(await start(a, s.midterm, at('09:30')))).toBe('examTaking.over')
     expect(await db.auditLog.count({ where: { userId: { in: s.students } } })).toBe(0)
@@ -118,7 +118,7 @@ describe('the start of a makeup exam (9.1 to 9.3)', () => {
     ])
     const details = { attemptId, examId: s.midterm, offeringId: s.offeringId, makeupId, endedAttemptId: first }
     expect(entries).toEqual([{ userId: s.a, action: 'exam_attempt_started', details }])
-    expect(codes(await start(s.a, s.midterm, at('09:50')))).toBe('examTaking.alreadySent')
+    expect(codes(await start(s.a, s.midterm, at('09:50')))).toBe('examTaking.attemptOver')
   })
 
   it('leaves an ended first attempt as it is, also without an open enrollment and after the release', async () => {

@@ -20,6 +20,8 @@ import { codes, confirm, entriesOf, insist, klass, member, membershipsOf, saved,
 import { NOW as LATER, randomWorld } from './helpers/random-world'
 import { asAdmin, asTeacher, enter, fill, gradeSchool, NOW, release, type School, type Student } from './world'
 
+vi.mock('@/lib/db/queries/grade-facts', { spy: true })
+
 const [A, B] = ['a@1', 'b@2']
 const clock = () => NOW
 const waitingRow = async (studentId: string) => {
@@ -170,6 +172,23 @@ describe('a result by hand that does not fit the grades (10.10)', () => {
   })
 })
 
+it('a whole class at once: every student gets the own warnings, with one read of the grades', async () => {
+  const s = await gradeSchool(3, [A, B])
+  const [good, fails, open] = s.students
+  for (const x of [good, fails]) {
+    await fill(s, x, A, x === good ? 20 : 0, x === good ? 20 : 10, '5')
+    await fill(s, x, B, 20, 20, '20')
+    await releaseAll(s, x)
+  }
+  const read = vi.mocked(loadStudentFacts).mockClear()
+  const input = { memberships: s.students.map((x) => ({ id: x.membershipId })), result: 'STAYED' as const, confirmed: [] }
+  const outcome = await unchanged(() => recordYearResult(asAdmin(s.admin), input))
+  expect(read).toHaveBeenCalledOnce()
+  if (outcome.success || !('warnings' in outcome)) throw new Error('no warnings')
+  const codesOf = (id: string) => outcome.warnings.filter((g) => g.student?.id === id).flatMap((g) => g.warnings.map((w) => w.code)).sort()
+  expect([good, fails, open].map((x) => codesOf(x.id))).toEqual([['W13', 'W54'], ['W13'], ['W13', 'W53', 'W54']])
+})
+
 describe('tryAgainAction', () => {
   itIsAnAdminAction(tryAgainAction, () => ({ studentId: randomUUID() }), [{ studentId: 'x' }, { studentId: null }, { confirmed: ['x'] }])
 
@@ -223,4 +242,23 @@ it('the lists are the same as a search over all students (13.6)', async () => {
     expect(list.map((x) => `${x.studentId} ${x.failed.length > 0} ${x.automaticFailed}`).sort()).toEqual(found.sort())
     for (const end of [' true false', ' false true']) expect([end, found.some((text) => text.endsWith(end))]).toEqual([end, true])
   }
+
+  // All of them at once: every result that the grades give, and nothing else. In groups, so with few reads
+  const ids = (await db.user.findMany({ where: { role: 'STUDENT' }, select: { id: true } })).map(({ id }) => id)
+  const [states, facts] = [await loadStudents(db, ids), Map.groupBy(await loadStudentFacts(db, ids, LATER), (f) => f.studentId)]
+  const hand = await resultsByHand(db, ids)
+  const results = async () => new Map((await db.classMembership.findMany({ select: { id: true, result: true } })).map((m) => [m.id, m.result]))
+  const expected = await results()
+  const changed = ids.flatMap((id) => {
+    const [s, own] = [states.get(id)!, facts.get(id) ?? []]
+    const main = mainSituation(s, own, hebronDay(LATER))
+    const singles = subjectOnlyChanges(s, own, hand).map((x) => ({ id: x.membershipId, to: x.to }))
+    return [...singles, ...(main.state === 'PASSED' ? [{ id: main.membership.id, to: 'PASSED' as const }] : [])]
+  })
+  for (const { id, to } of changed) expected.set(id, to)
+  expect(changed.length).toBeGreaterThan(20)
+  const read = vi.mocked(loadStudentFacts).mockClear()
+  await settleStudents(ids, () => LATER)
+  expect(read.mock.calls.length).toBeLessThan(changed.length / 5)
+  expect(await results()).toEqual(expected)
 }, 120_000)

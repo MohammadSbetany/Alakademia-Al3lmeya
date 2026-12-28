@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
+import { WaitingCount } from '@/components/academics/WaitingCount'
 import { FollowUpCount } from '@/components/exams/FollowUpCount'
 import { RequestCount } from '@/components/exams/RequestCount'
 import { DecisionCount, PendingCount, ReadyCount } from '@/components/grades/GradeCounts'
@@ -18,7 +19,16 @@ export const metadata: Metadata = { title: messages.navigation.dashboard }
 const sections = (adminId: string) => [
   { href: '/admin/accounts', label: messages.navigation.accounts, icon: 'accounts' as const },
   { href: '/admin/classes', label: messages.academics.new.classes, icon: 'classes' as const },
-  { href: '/admin/waiting', label: messages.academics.page.waiting, icon: 'waiting' as const },
+  {
+    href: '/admin/waiting',
+    label: messages.academics.page.waiting,
+    icon: 'waiting' as const,
+    note: (
+      <Suspense>
+        <WaitingCount />
+      </Suspense>
+    ),
+  },
   { href: '/admin/academic-years', label: messages.academics.new.academicYears, icon: 'years' as const },
   { href: '/admin/subjects', label: messages.academics.new.subjects, icon: 'subjects' as const },
   { href: '/admin/books', label: messages.books.title, icon: 'books' as const },
