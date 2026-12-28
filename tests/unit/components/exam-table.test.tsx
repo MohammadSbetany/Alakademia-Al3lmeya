@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ExamList } from '@/components/exams/ExamList'
 import type { ExamRow, getExamList } from '@/lib/exams'
-import { formatDateTime, messages } from '@/lib/i18n'
+import { formatDate, formatTime, messages } from '@/lib/i18n'
 
 // Only a path is needed from there, and the rest reads the database
 vi.mock('@/lib/exams', () => ({ examsPath: (area: string) => `/${area}/exams` }))
@@ -26,6 +26,7 @@ function show(area: 'admin' | 'teacher', rows: ExamRow[]) {
   render(<ExamList area={area} data={data as Awaited<ReturnType<typeof getExamList>>} />)
 }
 const rows = () => within(screen.getByRole('table', { name: messages.exams.title })).getAllByRole('row').slice(1)
+const when = (at: Date) => `${formatDate(at)} ${formatTime(at)}`
 const cells = (row: HTMLElement) => within(row).getAllByRole('cell').map((cell) => cell.textContent)
 
 describe('the table of the exams (13.9)', () => {
@@ -41,7 +42,7 @@ describe('the table of the exams (13.9)', () => {
     show('admin', EXAMS)
     const [planned, draft] = rows()
     expect(cells(planned)).toEqual([
-      `الفقه${messages.academics.semester.FIRST} 2026-2027`, 'صف أ، صف ب', formatDateTime(DATES.startsAt), formatDateTime(DATES.endsAt),
+      `الفقه${messages.academics.semester.FIRST} 2026-2027`, 'صف أ، صف ب', when(DATES.startsAt), when(DATES.endsAt),
       messages.exams.state.PUBLISHED, '',
     ])
     expect(cells(draft).slice(2)).toEqual(['', '', messages.exams.state.DRAFT, `${texts.missing.dates}، ${texts.missing.duration}`])

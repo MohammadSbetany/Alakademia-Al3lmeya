@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import type { ExamRow } from '@/lib/exams'
-import { fillText, formatDateTime, messages } from '@/lib/i18n'
+import { fillText, formatDate, formatTime, messages } from '@/lib/i18n'
 import { examName, ExamState } from './ExamCard'
 
 const texts = messages.examsNew
-const HEAD = 'p-3 text-start'
-const CELL = 'p-3 align-top wrap-anywhere'
+const HEAD = 'px-2 py-3 text-start first:ps-3 last:pe-3'
+const CELL = 'px-2 py-3 align-top wrap-anywhere first:ps-3 last:pe-3'
 
 /** 13.9: the list of exams on a computer, to compare them. On a phone the same rows are cards */
 export function ExamTable({ area, exams }: { area: 'admin' | 'teacher'; exams: ExamRow[] }) {
@@ -26,14 +26,14 @@ export function ExamTable({ area, exams }: { area: 'admin' | 'teacher'; exams: E
         <tbody className="divide-y divide-line">
           {exams.map((exam) => (
             <tr key={exam.id}>
-              <td className={`${CELL} min-w-32`}>
+              <td className={`${CELL} min-w-36`}>
                 {exam.subject}
-                <span className="block text-sm text-muted">
+                <span className="block text-sm whitespace-nowrap text-muted">
                   {messages.academics.semester[exam.semester]} <bdi dir="ltr">{exam.year}</bdi>
                 </span>
               </td>
               <td className={`${CELL} min-w-28`}>{exam.classes.join(messages.ui.listSeparator)}</td>
-              <th scope="row" className={`${CELL} min-w-40 pt-1 text-start font-normal`}>
+              <th scope="row" className={`${CELL} min-w-32 pt-1 text-start font-normal`}>
                 <Link
                   href={`/${area}/exams/${exam.id}`}
                   className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4 hover:text-primary-strong"
@@ -48,13 +48,13 @@ export function ExamTable({ area, exams }: { area: 'admin' | 'teacher'; exams: E
                 </span>
               </th>
               {/* Without a date the cell stays empty: the last column says that it is missing */}
-              <td className={CELL}>{exam.startsAt && formatDateTime(exam.startsAt)}</td>
-              <td className={CELL}>{exam.endsAt && formatDateTime(exam.endsAt)}</td>
+              <td className={CELL}>{exam.startsAt && <When at={exam.startsAt} />}</td>
+              <td className={CELL}>{exam.endsAt && <When at={exam.endsAt} />}</td>
               <td className={CELL}>
                 <span className="whitespace-nowrap"><ExamState state={exam.state} /></span>
                 {area === 'admin' && exam.outside && <span className="block font-bold">{texts.outsideSemester}</span>}
               </td>
-              <td className={`${CELL} font-bold`}>
+              <td className={`${CELL} min-w-36 font-bold`}>
                 {exam.missing.map((part) => texts.missing[part]).join(messages.ui.listSeparator)}
               </td>
             </tr>
@@ -64,3 +64,10 @@ export function ExamTable({ area, exams }: { area: 'admin' | 'teacher'; exams: E
     </div>
   )
 }
+
+/** The day and the time below each other, so that the days of two exams are easy to compare */
+const When = ({ at }: { at: Date }) => (
+  <>
+    <span className="block whitespace-nowrap">{formatDate(at)}</span> <span className="block whitespace-nowrap">{formatTime(at)}</span>
+  </>
+)
