@@ -669,11 +669,11 @@ After the lock, each flow checks again that the acting admin is an active admin.
 
 | Action | Details |
 |--------|---------|
-| `account_created` | name, role |
+| `account_created`, `admin_created` (a new admin) | name, role |
 | `account_name_updated` | old name, new name |
 | `account_phone_updated`, `account_id_updated`, `account_deactivated`, `account_reactivated` | nothing |
 
-After W57 or W58 (Requirement 23) `account_created`, `account_phone_updated` and `account_id_updated` also have `warnings: [{ code, params: {} }]`, as every other change after a warning.
+After W57, W58 (Requirement 23) or W59 (4.12) `account_created`, `admin_created`, `account_phone_updated` and `account_id_updated` also have `warnings: [{ code, params }]`, as every other change after a warning. `params` is empty, and for W59 the name.
 
 Deactivate and reactivate are buttons on the account list. Each opens a confirmation dialog, and only confirming it submits the Server Action. No page changes data when opened.
 
@@ -682,18 +682,28 @@ Deactivate and reactivate are buttons on the account list. Each opens a confirma
 ```
 Admin → /admin/accounts/create
   ↓
-Form: fullName (Arabic), phoneNumber, idNumber, role (TEACHER or STUDENT)
+Form: fullName (Arabic), phoneNumber, idNumber, role (TEACHER, STUDENT or ADMIN)
   ↓
 Server: Normalize phone, compute ID HMAC and last4
+Warnings W57, W58, W59 that are not confirmed: save nothing, show all of them in one dialog
 Check uniqueness (idNumberHmac)
   → Duplicate: "رقم الهوية مستخدم بالفعل"
   ↓
 Create User. The user can log in immediately
-Record audit log: account_created
+Record audit log: account_created, or admin_created for an admin
   ↓
 Display: "تم إنشاء حساب" with the name, and "يستطيع صاحب الحساب الدخول الآن برقم الهاتف ورقم الهوية."
 The answer of the server has only the name, and the page does not show the numbers again
 ```
+
+**Create another admin (the owner, 2026-12-28):** the role "مدير" of the same form. Until then only the command on the server could do it.
+
+- **One place.** `createAccount()` and its form use `SINGLE_ACCOUNT_ROLES` and `checkSingleAccount()`. Everything else uses `NEW_ACCOUNT_ROLES`, `NewAccountRole` and `checkNewAccount()`, which refuse ADMIN, so a page for many accounts cannot create an admin by mistake. `tests/unit/accounts/who-creates-admins.test.ts` has the list of files that may use the first two.
+- **The confirmation** is the warning W59 of the common mechanism, in one group with W57 and W58, so there is one dialog and one fingerprint. The name is a parameter: the dialog says who becomes an admin, and the confirmation of one name does not count for another. The button says "إنشاء حساب مدير" (`confirmLabel` of `WarningDialog`). The fingerprint is no secret and no protection against a stolen login; it makes sure that nobody creates an admin by mistake.
+- **The protection** is `requireActiveAdmin()` after `lockAccounts()` in the transaction of the insert: an admin who was deactivated, or whose session ended, saves nothing.
+- **The audit entry** is `admin_created`, as from the command, so one search finds every admin after the first. With a user it came from the site, without a user from the server.
+- **No alarm for the other admins** (`security-operations` §6.2 says why). The list of accounts has admins first and the newest on top, and the incident plan looks there.
+- A role never changes afterwards: `editAccount()` has no role, and the trigger `refuse_new_role` refuses it.
 
 **Deactivate Account:**
 
@@ -758,7 +768,14 @@ Every account change checks again, after it has locked the rows, that the acting
 
 ```
 Server console: npm run create-admin
-(for scripts: npm run create-admin -- --name="Name" --phone="05..." --id="123456789")
+(for scripts: npm run create-admin -- --database="Name of the database" --name="Name" --phone="05..." --id="123456789")
+  ↓
+Compare HMAC_SECRET with the check value of the database
+  → Another secret: exit with error
+  ↓
+Print to stderr: the name of the database, and "This creates the FIRST admin" or "ANOTHER admin"
+Ask to type the name of the database
+  → Another name: ask nothing more, exit with error
   ↓
 Ask on stderr for every value that was not given as an argument
   → Terminal: the ID number is not shown while it is typed
@@ -770,8 +787,11 @@ Normalize phone, compute ID HMAC and last4
 Check uniqueness
   → Duplicate: exit with error
   ↓
+First admin: take the advisory lock `create-admin` and count again
+  → Somebody else was faster: exit with error
+  ↓
 Create User with role ADMIN
-Record audit log: admin_created
+Record audit log: system_initialized for the first admin, otherwise admin_created
   ↓
 Print to stdout: "Admin account created. The admin can now log in with the phone number and ID number."
 ```
@@ -1451,7 +1471,7 @@ describe('authorization enforcement', () => {
 - `TRUSTED_IP_HEADER`: Header name set by hosting proxy for client IP, e.g. 'x-real-ip'. No default: if it is missing, the IP limit is skipped and a configuration error is logged
 - `NODE_ENV`: "production"
 
-**Required only for the production seed script (the app starts without them):**
+**Only for `npm run seed:prod` on the computer of a developer (the app starts without them). Never on the real server: there `npm run create-admin` asks for the values, and no ID number stands in a file:**
 - `ADMIN_NAME`: Full name for first admin account
 - `ADMIN_PHONE`: Phone number for first admin account
 - `ADMIN_ID_NUMBER`: ID number for first admin account
@@ -1481,11 +1501,16 @@ npm run prisma:migrate dev
 
 ### Seed Scripts
 
-**Production seed (one-time):**
+**The first admin on the real server (one-time):**
+```bash
+npm run create-admin
+```
+Prints that the admin can log in. It never prints the phone or ID number.
+
+**The first admin from the three `ADMIN_` lines of `.env`, only on the computer of a developer:**
 ```bash
 npm run seed:prod
 ```
-Prints that the admin can log in. It never prints the phone or ID number.
 
 **Development seed (repeatable):**
 ```bash

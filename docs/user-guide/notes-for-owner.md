@@ -40,4 +40,4 @@ These are no faults, but they surprise. The admin guide explains each one.
 - "How do I report a mistake in a real exam?" The report button exists only in practice exams.
 - "Can I change my own phone number?" No, only the admin can.
 - Admins: "Who continued after a warning?" The site saves it, but no page shows the whole list.
-- Admins: "How do I add another admin?" The site has no page for it.
+- Admins: "How do I add another admin?" In «إنشاء حساب», with the role «مدير». The guide explains it. The other admins get no message about it: they see the new admin in «الحسابات».

@@ -18,6 +18,7 @@ For any other alarm: open `/admin/site-status` ("حالة الموقع"), each c
 1. In the site: **الحسابات** → the account → **تعديل** → new **رقم الهاتف** → **حفظ التغييرات**. This ends the session at once, and the old number no longer works. If you cannot get a new number now: **إلغاء التفعيل**.
 2. An **admin** account: another admin does step 1. If there is no other admin, run `npm run create-admin` on the server, log in, and do step 1.
 3. Read what was done with the account: SQL 2 and 5 below. An admin account: also SQL 3 and 4, and correct what was changed.
+4. An **admin** account can create other admins. Open **الحسابات**, choose the role **مدير** (the newest is on top), and deactivate (**إلغاء التفعيل**) every admin that you do not know. SQL 3 shows who created whom.
 
 ## B. Many failed logins
 
@@ -114,7 +115,7 @@ SELECT id, full_name, role, created_at, deactivated_at FROM users WHERE role = '
 :log WHERE a.user_id = :'who' OR a.details::text LIKE '%' || :'who' || '%' ORDER BY a.created_at DESC LIMIT 200;
 ```
 
-**3. By action:** changes of accounts and keys (`system_initialized` is the first admin, and `admin_created` every later one from the server):
+**3. By action:** changes of accounts and keys (`system_initialized` is the first admin, and `admin_created` every later one: with a name in `done_by` it was created in the site, without one on the server):
 
 ```sql
 :log WHERE a.action IN ('system_initialized', 'account_created', 'admin_created', 'account_phone_updated', 'account_id_updated',

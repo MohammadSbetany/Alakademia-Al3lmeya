@@ -238,7 +238,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 7.6 WHEN a command of 7.4 or 7.5 succeeds, THE system SHALL record `login_secret_changed` or `all_sessions_ended` in the audit log in the same transaction, without a secret
 
-7.7 THE commands of 3.6, 6.9, 7.4 and 7.5 SHALL run only in the terminal of the server or the operator, never from a page; before a change, those of 6.9, 7.4 and 7.5 SHALL show the name of the database and ask to type it
+7.7 THE commands of 3.6, 6.9, 7.4 and 7.5 SHALL run only in the terminal of the server or the operator, never from a page; before a change, those of 6.9, 7.4 and 7.5, and `create-admin` (FA 16.6), SHALL show the name of the database and ask to type it
 
 7.8 No command of this spec SHALL print or log a secret, a connection address, a phone number or an ID number, also not in an error
 
