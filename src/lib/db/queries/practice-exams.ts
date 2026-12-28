@@ -69,10 +69,10 @@ export async function practiceTexts(tx: Tx, id: string): Promise<PracticeQuestio
   const rows = await tx.practiceQuestion.findMany({
     where: { practiceExamId: id },
     orderBy: { place: 'asc' },
-    select: { place: true, optionKey: true, questionId: true, version: true, questionVersion: { select: { text: true, options: true, optionKeys: true } } },
+    select: { place: true, optionKey: true, questionVersion: { select: { text: true, options: true, optionKeys: true } } },
   })
-  return rows.map(({ place, optionKey, questionId, version, questionVersion: { text, options, optionKeys } }) => ({
-    place, questionId, version, text, options: options.map((option, i) => ({ key: optionKeys[i], text: option })), chosen: optionKey,
+  return rows.map(({ place, optionKey, questionVersion: { text, options, optionKeys } }) => ({
+    place, text, options: options.map((option, i) => ({ key: optionKeys[i], text: option })), chosen: optionKey,
   }))
 }
 
