@@ -1,5 +1,5 @@
 import { ButtonLink } from '@/components/ui/ButtonLink'
-import Link from 'next/link'
+import { Link } from '@/components/ui/Link'
 import type { getStudentRecord, Recorded, RecordMembership } from '@/lib/academics'
 import { fillText, messages } from '@/lib/i18n'
 import type { EnrollmentTotals } from '@/lib/lectures'

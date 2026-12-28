@@ -1169,6 +1169,14 @@ export const messages = {
     filter: 'عرض', openAnswers: 'عرض ملف الإجابات', toAll: 'العودة إلى النتائج الجاهزة', openFull: 'عرض الرسالة',
     allClasses: 'كل الصفوف', allSubjects: 'كل المواد', allExams: 'النصفي والنهائي',
   },
+  // NEW TEXTS: a slow or lost connection, for the project owner to review
+  connection: {
+    slow: 'الاتصال بطيء أو مقطوع. ستُفتح الصفحة عند وصولها',
+    pageSlow: 'تأخر تحميل الصفحة، والأزرار لا تعمل قبل اكتماله. إذا طال الانتظار، فتحقق من الاتصال وأعد التحميل',
+    reload: 'إعادة تحميل الصفحة',
+    noAnswer: 'لم يصل رد من الموقع. تحقق من الاتصال وحاول مرة أخرى',
+    maybeSaved: 'لم يصل رد من الموقع، وقد يكون التغيير محفوظًا. تحقق من الاتصال وحاول مرة أخرى',
+  },
   // The alarms of the site, only for admin
   siteStatus: {
     title: 'حالة الموقع', good: 'سليم', since: 'تنبيه منذ {time}',

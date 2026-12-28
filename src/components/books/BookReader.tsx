@@ -47,6 +47,9 @@ function useResources(fileId: string, pageCount: number) {
     return engine.current
   }, [])
 
+  // Together with the first page, not after it. The canvas asks again and shows a failure
+  useEffect(() => void getEngine().catch(() => {}), [getEngine])
+
   useEffect(
     () => () => {
       store.clear()

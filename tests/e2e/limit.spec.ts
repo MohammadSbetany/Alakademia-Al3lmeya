@@ -84,7 +84,7 @@ test('a page and a link: the small page, and its link loads the same address', a
   await expect(page).toHaveURL('/student/classes')
 })
 
-test('the login form shows the page with a second try', async ({ browser }) => {
+test('the login form keeps what was typed', async ({ browser }) => {
   // An address of its own, because the limit of a visitor counts for the address
   const address = `10.7.0.${projectNumber(test.info()) + 1}`
   const context = await browser.newContext({ extraHTTPHeaders: { 'x-real-ip': address } })
@@ -98,8 +98,10 @@ test('the login form shows the page with a second try', async ({ browser }) => {
     while (left-- > 0) await (await fetch(SITE + CHEAP, { headers: { 'x-real-ip': address } })).arrayBuffer()
   }))
   await page.getByRole('button', { name: messages.login.submit }).click()
-  await expect(page.getByRole('heading', { name: messages.failed.title })).toBeVisible()
-  await expect(page.getByRole('button', { name: messages.failed.retry })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText(busy)
+  await expectSamePage(page, '/login')
+  await expect(page.getByLabel(messages.fields.phoneNumber)).toHaveValue(STUDENT.phoneNumber)
+  await expect(page.getByLabel(messages.fields.idNumber)).toHaveValue(STUDENT.idNumber)
   await context.close()
 })
 
