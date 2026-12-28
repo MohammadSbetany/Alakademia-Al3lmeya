@@ -82,7 +82,7 @@ Ten branches came in beside the final review. A separate tester attacked them on
 
 Found and fixed:
 
-- **Medium: one search stopped the whole site.** `normalizeName()` needs quadratic time for a long row of joiners or of changing tashkeel. A teacher who sent 300 KB as a search stopped the server for 7 to 9 seconds, also for running exams, and a full form of 1 MB would take about 90. A search is now cut before it, and a field of an account form has at most 1,000 signs. Rule: `normalize()` of a text from outside only after its length is limited.
+- **Medium: one search stopped the whole site.** `normalizeName()` needs quadratic time for a long row of joiners or of changing tashkeel. A teacher who sent 300 KB as a search stopped the server for 7 to 9 seconds, also for running exams, and a text of 600 KB took two minutes. A search is now cut before it, and a field of an account form has at most 1,000 signs. Rule: `normalize()` of a text from outside only after its length is limited.
 - **Medium: a visitor took all database connections.** 600 logins at once from one address made the page of a student wait 5 seconds and then fail. At most four logins now use the database at the same moment (`src/lib/auth/login-queue.ts`), and the others wait up to 5 seconds. In the same attack the pages of the student all came.
 - **Low: more ways to write a phone or ID number are hidden in the audit log**, for example `0599.123.456`, `(0599) 123 456` and `123.456.789`.
 

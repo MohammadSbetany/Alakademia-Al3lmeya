@@ -15,7 +15,7 @@ const SPACES = /[\s\p{Cc}\u2800]+/gu
 
 /**
  * One space between the words, and none of the invisible signs that come with text from other apps.
- * Only for a text with a limited length: NFC needs a minute for one MB of tashkeel, and the whole site waits
+ * Only for a text with a limited length: NFC needs minutes for one MB of tashkeel, and the whole site waits
  */
 export function normalizeName(input: string): string {
   return input
