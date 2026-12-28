@@ -4,7 +4,31 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 
 ## Now
 
-**State on 2026-12-28, 15:00.** `master` is the joined version (`lane/joined-4`, worktree `db-rights` in the scratchpad of the chat). If the scratchpad is empty after a restart: run `git worktree prune`, and make a worktree again where you need one (`git worktree add <folder> <branch>`, then `npm ci`). The branches are all in the repository. The brief for subagents is [agent-brief.md](agent-brief.md).
+**State on 2026-12-28, evening: stopped by the owner (usage limit). All agents are stopped; unfinished work is in a commit "Work in progress at the stop" on its branch.** `master` is the joined version (`lane/joined-4`, worktree `db-rights` in the scratchpad of the chat). If the scratchpad is empty after a restart: run `git worktree prune`, and make a worktree again where you need one (`git worktree add <folder> <branch>`, then `npm ci`). The branches are all in the repository. The brief for subagents is [agent-brief.md](agent-brief.md).
+
+**Read this first: what is in `master` but not fully checked.** The last three merges (`lane/mut-grades`: only tests; `lane/empty-states`; `lane/slow-net`) have: the type check, all unit tests (2,486, one outdated test corrected), the build, 337 database tests of their parts, and 141 of the 169 browser tests on the phone project, all passed. **Not run on this state: the rest of the phone project, and desktop, WebKit and Firefox.** `lane/slow-net` changes how every page and every save is asked for, so the first step of the next chat is the whole browser suite in all four projects with one worker (`$S/pm-check8.sh` shows the commands), then a full check on a quiet computer.
+
+**Next steps, in order**
+
+1. The browser suite of `lane/joined-4` in four projects, one worker.
+2. Merge the three finished branches (reviewed by the project manager, nothing wrong found): `lane/sec-today` (two medium problems fixed: a very long search text blocked the site; hundreds of logins at once took all database connections, now at most four logins use the database at once, `src/lib/auth/login-queue.ts`; run its tests `login.test.ts`, `account-create.test.ts`, `account-edit.test.ts`, `academics/change.test.ts`, `built-attacks.test.ts`, unit `security/normalize`), `lane/deps` (`b473740d`: `src/lib/db/one-by-one.ts` sends the queries of a transaction in turn, a guard fails tests on the `pg` warning; `findSetupStep` and `findFilterChoices` take only the pool), `lane/specs-sync` (`e83c42c7`: only documents; it also changed `docs/subagent-brief.md` to one browser worker).
+3. On a quiet computer: full check, `npm run test:audit-probe`, `npm run measure:grades`, `rate-limit.test.ts`, and `npm run measure:exam` to see that a whole class that logs in at the start of an exam never sees "busy" with the new login queue.
+4. Resume the stopped agents (each: read its branch and its last commits, then go on with the same task; the tasks are in the list below).
+
+**Stopped in the middle** (branch, worktree `wt/<name>` in the scratchpad, state):
+
+| Branch | Task | State at the stop |
+|---|---|---|
+| `lane/data-integrity` | Rules held by the database itself, `npm run check:data`; migrations after `20261228150000`; every trigger and constraint also in `src/lib/db/queries/database-rules.ts` | Far: it was applying its migrations to a large academy (2.2 million answers) to time them. `lane/owner-questions-2` question 13 must come after it |
+| `lane/leftovers` | Seven small points (built secrecy test and `fetchMany()`, accessibility helper, `/admin/lectures` with "recorded", the long student record, pages for imports, races in built attack tests, focus test) | Almost finished: all committed, `lane/joined-4` merged in, 25 browser tests passed; the last test runs and the report are missing |
+| `lane/desktop-ideas` | Look ideas 7 to 12, one commit each, waits for the owner's yes | Committed up to idea 10; pictures were being copied |
+| `lane/other-browsers` | The desktop look in WebKit, Firefox and iPad sizes | In the middle |
+| `lane/mut-secrecy` | Secrecy and privacy rules broken on purpose, one at a time (answers before release, practice, ID number, logs) | Early. **Its last commit may hold a break made on purpose: look at `git diff lane/joined-4 -- src` and undo it before anything else** |
+| `lane/deploy-walk` | The deployment guide followed literally in a fresh copy, guide corrected | In the middle (it was adding a "Migrations" line to `check:deployment`). Its copy `deploy-walk-site` in the scratchpad can be deleted |
+| `lane/guide-walk` | The three user guides followed in the browser at phone width, guides corrected | Early: only the build was done |
+| `lane/page-weight` | Weight of every page for a weak phone, `npm run measure:pages` | Early: the measuring script was started |
+
+Test databases of these agents (`alakademia_test_lane_*`, `alakademia_test_other_browsers*`) and old `alakademia_test_manager_*_e2e` may be dropped.
 
 **Full check 10** (on `6e4f8111`, quiet computer, 2026-12-28): build good; unit 2,376 passed; integration 4,408 passed (all four groups); desktop 169 passed; Firefox 43 passed; phone 169 passed and 1 failed (`session.spec.ts:210`, the page from the memory of the browser: passed in later runs); WebKit 91 passed and 2 failed (`accessibility.spec.ts`, corrected by `lane/a11y`, which is merged now).
 
@@ -22,6 +46,9 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 - `lane/mut-access`: 311 permission checks broken one at a time: 258 caught by old tests, 27 got a new test, 26 open nothing. No real hole. Only test files changed.
 - `lane/races`: many people at the same moment. Two faults of the audit log of grades corrected; a change runs again after a duplicate key (`change.ts`); the mixed random test passes 20 of 20.
 - `lane/arabic-proof-2`: spelling and grammar of the texts; three questions of taste are in `owner-review.md`.
+- `lane/mut-grades`: 486 rules of grades and exams broken one at a time: 429 caught by old tests, 46 got a new test, 11 need none. No rule was wrong. Only tests changed.
+- `lane/empty-states`: an empty academy on the first day: one form for an empty list (`EmptyNote`), the next step for admin (`FirstStep`), `/403` with status 403 and the navigation, a page for an unknown address (`global-not-found.tsx`, `admin/not-found.tsx`), an Arabic page for what Next.js answers before the proxy (`src/pages/_error.tsx`), a title of its own for every browser tab.
+- `lane/slow-net`: the site on a slow phone connection: `window.fetch` waits and tries again for pages and Server Actions (`patient-fetch.ts`, `instrumentation-client.ts`), a line at the top while a page loads, buttons wait for the code of the page (`data-loading`), links load nothing in advance (`@/components/ui/Link`: a unit test refuses `next/link` anywhere else).
 
 **Lessons of today, for the project manager**
 
@@ -30,15 +57,6 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 - After a merge that changes `src`, built-site tests need a new build in the worktree.
 - A full check on a quiet computer is due after the branches below are merged, with `npm run test:audit-probe` and `npm run measure:grades` (the dashboards branch added three lines to it), and `tests/integration/rate-limit.test.ts` (its "exactly 200 of 260" fails by time under load).
 
-**Finished by their agents, to merge next** (review, type check, their tests):
-
-| Branch (last commit) | What it has | Notes for the merge |
-|---|---|---|
-| `lane/empty-states` (`3dab4146`) | An empty academy on the first day: one form for an empty list (`EmptyNote`), the next step for admin (`FirstStep`), `/403` with status 403 and the navigation, a page for an unknown address with the navigation (`global-not-found.tsx`, `admin/not-found.tsx`), an Arabic page for what Next.js answers before the proxy (`src/pages/_error.tsx`), a title of its own for every browser tab | The proxy and permission part is reviewed. Merges without a conflict. With `lane/dashboards` later: keep `FirstStep` above the alarm notice in the admin dashboard |
-| `lane/slow-net` (`46038496`) | The site on a slow phone connection: `window.fetch` waits and tries again for pages and Server Actions (`patient-fetch.ts`, `instrumentation-client.ts`), a line at the top while a page loads, buttons wait for the code of the page (`data-loading`), links load nothing in advance (`ui/Link`: a unit test refuses `next/link` anywhere else) | After the merge: every file that imports `next/link` must use `@/components/ui/Link` (ten files of `lane/empty-states`). It changes how every page and every save is asked for: **the whole browser suite in all four projects, one worker, before it reaches `master`** |
-
-**Still working** (each in its worktree; at a stop the state is in its last commits): `lane/mut-grades` (rules of grades and exams broken on purpose), `lane/deps` (the `pg` warning: an adapter that sends the queries of a transaction in turn, and a guard), `lane/data-integrity` (rules in the database and `npm run check:data`; migrations after `20261228150000`; every trigger and constraint must be in `src/lib/db/queries/database-rules.ts`), `lane/leftovers` (seven small points of today's reports: the built secrecy test and `fetchMany()`, `/admin/lectures` with "recorded", the long student record, pages for the list of imports), `lane/sec-today` (an attack on everything merged today), `lane/other-browsers` (the desktop look in WebKit, Firefox and iPad sizes).
-
 **Prepared, merged only after the owner's yes** ([owner-review.md](owner-review.md))
 
 | Branch (last commit) | Waits for | State |
@@ -46,8 +64,7 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 | `lane/bulk-accounts` (`608daa11`) | Question 12: many accounts at once | Finished. After a yes: merge (it is behind `lane/joined-4` by a day: expect conflicts), move `docs/user-guide/admin-bulk-accounts-draft.md` into `admin.md`, delete the draft and its test, remove the "waits for the owner" notes in the spec |
 | `lane/dashboards` (`4a6e441f`) | Ideas 1 to 3 about the look: the main pages show the work of today | Finished and tested on the phone project. Not proven: the limit of 1.7 s of the admin page (run `npm run measure:grades` on a calm computer). The specs do not describe the new parts yet. Pictures: `samples/look-shots/dashboards/` |
 | `lane/owner-questions` (`a6a7e61a`) | Questions 2, 3, 5, 8, 10, 11 | Finished, each question can be taken alone with `git cherry-pick`: Q2 `aa12d9a8 f42f54b3 b8cff448 c5f1b306` (migration `20261228200000_question_reports_from_exams`), Q3 `0d97ae43 3f6d95fa 7eefac82` (page `/admin/continued-warnings`; the last check of `built-clean-records.test.ts` must expect `['lib/db/queries/continued-warnings.ts']`, and the line "No page shows the audit log" in `security-plan.md` changes), Q5 `eabbbc96`, Q8 `8deef04c`, Q10 `fdfad1de`, Q11 `b1b1cad1 8b1c8333`. After a yes to Q2 delete the line "How do I report a mistake in a real exam?" in `docs/user-guide/notes-for-owner.md` |
-| `lane/desktop-ideas` (in work) | Ideas 7 to 12 about the look at desktop width | One commit for each idea |
-| `lane/owner-questions-2` (in work) | Questions 13 (other ways to write a phone or ID number) and 15 (delete an empty class, subject or year made by mistake) | Migrations of question 15 after `20261228210000` |
+| `lane/owner-questions-2` | Questions 13 (phone of another country, passport) and 15 (delete an empty class, subject or year) | Finished. Q15 alone: `git cherry-pick 297b7636 382511bd 9b074c09`. Q13: `92516616 81ce77ec d120ec41 d849b9ef e9ff47e0` (conflicts with the slow-connection work: the agent saved solved patches in the scratchpad, `lane-owner-questions-2/question-13.patch`). Take `28f56e94` too. Migrations `20261228220000_numbers_of_another_form` (Q13, only after `lane/data-integrity`) and `20261228230000_delete_what_is_empty` (Q15). `lane/bulk-accounts` must then know W57 and W58 |
 
 The three finished branches of this table are behind `lane/joined-4`. Before a merge each must take it in and follow its new rules: `@/components/ui/Link` in place of `next/link`, `confirmLabel` for `ConfirmDialog`, `removeUsers()` in tests, and the corrections of the Arabic proofreading (the list is in `pm-arabic-corrections.md` in the scratchpad: if it is gone, proofread the texts that these branches add once more).
 
