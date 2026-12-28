@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { generateX25519Identity, identityToRecipient } from 'age-encryption'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { PrismaClient } from '@/generated/prisma/client'
-import { readSiteAddress } from '@/lib/operations/check-deployment'
+import { memoryFinding, readSiteAddress } from '@/lib/operations/check-deployment'
 import { deployDatabase } from '@/lib/operations/deploy-database'
 import { secretCheckValue } from '@/lib/operations/secret-check'
 import { computeIdNumberHmac } from '@/lib/security'
@@ -62,10 +62,11 @@ beforeEach(async () => {
 })
 
 /** Runs the command and returns the text of every point that is wrong */
-async function check(mistakes: Mistakes = {}, env: Record<string, string> = {}, role: RoleName = 'app') {
+async function check(mistakes: Mistakes = {}, env: Record<string, string> = {}, role: RoleName = 'app', cwd?: string) {
   proxy.mistakes = mistakes
   const { status, stdout, stderr } = await runScript('check:deployment', {
     args: [proxy.url],
+    cwd,
     env: {
       DATABASE_URL: cluster.url(role, DATABASE), NODE_ENV: 'production', TRUSTED_IP_HEADER: 'x-real-ip',
       STORAGE_DRIVER: 'local', STORAGE_LOCAL_DIR: books, NODE_EXTRA_CA_CERTS: proxy.certificate,
@@ -82,7 +83,7 @@ async function check(mistakes: Mistakes = {}, env: Record<string, string> = {}, 
     const [, state, point, text] = /^(ok   |WRONG) ([^:]+): (.*)$/.exec(line) ?? []
     return state ? [{ isGood: state !== 'WRONG', point, text }] : []
   })
-  expect(lines).toHaveLength(13)
+  expect(lines).toHaveLength(14)
   const isWrong = lines.filter(({ isGood }) => !isGood)
   expect(status).toBe(isWrong.length > 0 ? 1 : 0)
   return {
@@ -211,6 +212,11 @@ describe('npm run check:deployment', () => {
     expect(await asOwner((db) => db.siteState.count())).toBe(0)
   })
 
+  it('finds a server that cannot make the PDF of the answers', async () => {
+    // The program and its fonts are not in this folder
+    expect((await check({}, {}, 'app', backups)).wrong).toEqual({ 'PDF of the answers': expect.stringContaining('The host must allow native programs') })
+  })
+
   it('finds a backup of a computer with a wrong clock', async () => {
     await noteBackup(-1)
     expect((await check()).wrong).toEqual({ 'Last backup': expect.stringContaining('in the future') })
@@ -271,6 +277,14 @@ describe('npm run check:deployment', () => {
       expect(result).toMatchObject({ status: 1, stdout: '' })
       expect(result.stderr).toMatch(/^Usage: npm run check:deployment -- https:\/\/the-address-of-the-site[^\n]*\n$/)
     })
+})
+
+it('wants as much free memory as the program of the answers may use', () => {
+  const maker = readFileSync('src/lib/ready-results/answers-maker.mjs', 'utf8')
+  const most = Number(/maxMemory: ([\d_]+)/.exec(maker)![1].replaceAll('_', ''))
+  expect(memoryFinding(most)).toEqual({ isGood: true, text: 'good' })
+  expect(memoryFinding(most - 1)).toMatchObject({ isGood: false, text: expect.stringContaining('only 1.9 GB of memory are free') })
+  expect(memoryFinding(null).isGood).toBe(true)
 })
 
 it.each([
