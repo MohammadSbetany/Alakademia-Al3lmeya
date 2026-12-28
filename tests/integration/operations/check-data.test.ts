@@ -228,7 +228,9 @@ describe('the rules of the database', () => {
         WHERE connamespace = 'public'::regnamespace AND contype NOT IN ('n', 'p')
       UNION SELECT indrelid::regclass || '.' || indexrelid::regclass FROM pg_index JOIN pg_class c ON c.oid = indrelid
         WHERE indisunique AND NOT indisprimary AND relnamespace = 'public'::regnamespace`
-    expect(rows.map(({ name }) => name).sort()).toEqual([...DATABASE_RULES].sort())
+    // `npm run test:audit-probe` puts its own trigger on the tables, in the test database only
+    const isOfSite = (name: string) => !(process.env.TEST_AUDIT_PROBE && name.endsWith('.probe_note'))
+    expect(rows.map(({ name }) => name).filter(isOfSite).sort()).toEqual([...DATABASE_RULES].sort())
   })
 
   it('are missed when they are switched off or gone', async () => {
