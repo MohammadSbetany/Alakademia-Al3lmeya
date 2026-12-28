@@ -30,7 +30,7 @@ export default async function ReleaseGradesPage({ searchParams }: { searchParams
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+      <main className="page-3xl flex flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.release}</h1>
         {/* Not loading.tsx: it would answer a refused visitor with 200 in place of the redirect */}
         <Suspense fallback={<SkeletonCards />}>

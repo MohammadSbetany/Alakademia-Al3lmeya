@@ -145,7 +145,7 @@ export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }
         />
       )}
       <ErrorMessage>{yearError ? undefined : change.error?.text}</ErrorMessage>
-      <Button type="submit" pending={change.pending}>
+      <Button type="submit" pending={change.pending} className="sm:self-start">
         {replaced ? texts.new.replaceSubject : texts.new.addSubject}
       </Button>
       <WarningDialog

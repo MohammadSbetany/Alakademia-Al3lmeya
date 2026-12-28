@@ -19,7 +19,7 @@ export function QuestionContent({ area, data }: Props) {
   const examHref = (examId: string) => `/${area}/exams/${examId}`
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+    <main className="page-3xl flex flex-col gap-5 px-4 py-6">
       <div>
         <div className="-ms-3">
           <TextLink href={`${base}/${subject.id}`}>{messages.questionBank.title}</TextLink>

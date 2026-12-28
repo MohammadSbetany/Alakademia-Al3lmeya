@@ -24,7 +24,7 @@ export default async function EditLecturePage({ params }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6">
+      <main className="page-md flex flex-col gap-4 px-4 py-6">
         <div>
           <div className="-ms-3">
             <TextLink href={`/admin/lectures/${id}`}>{subject}</TextLink>

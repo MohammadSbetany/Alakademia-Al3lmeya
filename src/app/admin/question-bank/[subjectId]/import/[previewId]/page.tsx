@@ -27,7 +27,7 @@ export default async function WordPreviewPage({ params, searchParams }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+      <main className="page-3xl flex flex-col gap-5 px-4 py-6">
         <ImportHeader subject={subject} title={messages.questionImportNew.preview} />
         <p className="wrap-anywhere">
           <bdi>{fileName}</bdi>

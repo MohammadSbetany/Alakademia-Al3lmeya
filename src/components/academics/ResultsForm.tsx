@@ -96,7 +96,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
             {texts.pages.selectPage}
           </Button>
         </div>
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 lg:grid-cols-2">
           {rows.map((row) => (
             <li key={row.membershipId} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
               <label className="flex min-h-11 cursor-pointer items-center gap-3">
@@ -140,33 +140,35 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
         <Pagination page={page} pages={pages} href={(number) => `/admin/classes/${classId}/results?page=${number}`} />
 
         <p>{fillText(texts.new.selected, { count: chosen.length })}</p>
-        <RadioGroup legend={texts.pages.yearResult} error={missing.result ? texts.pages.resultRequired : undefined}>
-          {(['PASSED', 'STAYED'] as const).map((value) => (
-            <label
-              key={value}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-field-border bg-surface px-3 has-checked:border-primary has-checked:bg-tint"
-            >
-              <input
-                type="radio"
-                name="result"
-                className="size-5 shrink-0 accent-primary"
-                checked={result === value}
-                onChange={() => {
-                  setResult(value)
-                  setMissing({})
-                  setSaved(false)
-                  change.back()
-                }}
-              />
-              {texts.result[value]}
-            </label>
-          ))}
-        </RadioGroup>
+        <div className="max-w-xl">
+          <RadioGroup legend={texts.pages.yearResult} error={missing.result ? texts.pages.resultRequired : undefined}>
+            {(['PASSED', 'STAYED'] as const).map((value) => (
+              <label
+                key={value}
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-field-border bg-surface px-3 has-checked:border-primary has-checked:bg-tint"
+              >
+                <input
+                  type="radio"
+                  name="result"
+                  className="size-5 shrink-0 accent-primary"
+                  checked={result === value}
+                  onChange={() => {
+                    setResult(value)
+                    setMissing({})
+                    setSaved(false)
+                    change.back()
+                  }}
+                />
+                {texts.result[value]}
+              </label>
+            ))}
+          </RadioGroup>
+        </div>
         <ErrorMessage>{missing.students ? texts.pages.studentsRequired : change.error?.text}</ErrorMessage>
         <p role="status" className="font-bold text-primary empty:-mb-4">
           {saved && texts.new.saved}
         </p>
-        <Button type="submit" pending={change.pending}>
+        <Button type="submit" pending={change.pending} className="sm:self-start">
           {texts.new.recordResult}
         </Button>
       </form>

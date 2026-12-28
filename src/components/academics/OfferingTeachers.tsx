@@ -157,7 +157,7 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
             error={dateError}
           />
           <ErrorMessage>{assignment.error && !teacherError && !dateError ? assignment.error.text : undefined}</ErrorMessage>
-          <Button type="submit" pending={assignment.pending}>
+          <Button type="submit" pending={assignment.pending} className="sm:self-start">
             {texts.new.assignTeacher}
           </Button>
           <p role="status" className="font-bold text-primary">
