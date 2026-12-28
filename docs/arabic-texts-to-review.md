@@ -105,6 +105,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لا يوجد لها مقرر في عام الصف الجديد | No offering to repeat the subject with |  |
 | مواد جديدة | Heading of new subjects in the plan |  |
 | لا شيء | Empty part of the plan |  |
+| ابحث بالاسم أو رقم الهاتف | Search field of the accounts page |  |
 
 ### Moving a student
 
@@ -545,7 +546,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 
 | Text | Where it appears | Correction |
 |---|---|---|
-| البحث في الأسئلة والخيارات | Search field of the bank |  |
+| ابحث في الأسئلة والخيارات | Search field of the bank |  |
 | تصفية | Filter button |  |
 | الظهور | Label: visibility filter |  |
 | الظاهرة | Choice: visible questions |  |

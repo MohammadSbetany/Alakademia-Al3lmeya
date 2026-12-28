@@ -100,7 +100,7 @@ export const messages = {
     active: 'نشط',
     inactive: 'غير نشط',
     list: {
-      search: 'الاسم أو رقم الهاتف',
+      search: 'ابحث بالاسم أو رقم الهاتف',
       all: 'الكل',
       submit: 'بحث',
       clear: 'عرض كل الحسابات',
@@ -393,7 +393,7 @@ export const messages = {
   },
   // NEW TEXTS of the bank pages: not in the requirements, for the project owner to review
   questionBankNew: {
-    search: 'البحث في الأسئلة والخيارات',
+    search: 'ابحث في الأسئلة والخيارات',
     filter: 'تصفية',
     visibility: 'الظهور',
     visible: 'الظاهرة',
