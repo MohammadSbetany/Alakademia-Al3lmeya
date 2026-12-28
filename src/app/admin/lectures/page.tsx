@@ -70,7 +70,7 @@ export default async function AdminLecturesPage({ searchParams }: Props) {
             options={[all(texts.new.allStates), ...Object.entries(texts.state).map(([value, label]) => ({ value, label }))]}
             defaultValue={filter.state}
           />
-          <div className="col-span-2 sm:col-span-3">
+          <div className="col-span-full">
             <Button type="submit">{texts.new.filter}</Button>
           </div>
         </form>
