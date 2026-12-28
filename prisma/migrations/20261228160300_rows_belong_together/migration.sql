@@ -5,7 +5,8 @@ SET LOCAL lock_timeout = '10s';
 -- Two rows that a third one connects must belong together: an attempt needs an enrollment of the same student in the subject
 -- of the exam. A foreign key sees only that each of them exists.
 -- Everything that is read here never changes (migration rows_keep_their_place, and the triggers of the exams), so one look
--- when the row is saved is enough, without a lock and also for requests at the same moment.
+-- when the row is saved is enough, without a lock and also for requests at the same moment. The end of a practice exam is the exception.
+-- AFTER: a CHECK or a foreign key that says more exactly what is wrong comes first.
 -- search_path: a temporary table with the same name must not come first (security-operations 4.1)
 CREATE FUNCTION refuse_wrong_place() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
@@ -41,15 +42,16 @@ BEGIN
         SELECT 1 FROM exam_attempts a JOIN exam_intro_questions q ON q.exam_id = a.exam_id
         WHERE a.id = NEW.attempt_id AND q.id = NEW.intro_question_id AND (q.type = 'OPEN') = (NEW.text IS NOT NULL)
           AND NOT EXISTS (SELECT 1 FROM unnest(NEW.boxes) b WHERE b >= cardinality(q.boxes)));
-    WHEN 'practice_questions' THEN -- And never a question more after the end
+    WHEN 'practice_questions' THEN -- And never a question more after the end. Only this can change, so it waits for a submission
       fits := EXISTS (
         SELECT 1 FROM practice_exams p JOIN questions q ON q.subject_id = p.subject_id
-        WHERE p.id = NEW.practice_exam_id AND q.id = NEW.question_id AND p.submitted_at IS NULL AND p.replaced_at IS NULL);
+        WHERE p.id = NEW.practice_exam_id AND q.id = NEW.question_id AND p.submitted_at IS NULL AND p.replaced_at IS NULL
+        FOR SHARE OF p);
   END CASE;
   IF NOT fits THEN
     RAISE EXCEPTION 'This row does not belong here: % on %', TG_OP, TG_TABLE_NAME;
   END IF;
-  RETURN NEW;
+  RETURN NULL;
 END;
 $$;
 
@@ -58,16 +60,17 @@ DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY['class_memberships', 'teacher_assignments', 'exam_questions', 'exam_attempts', 'exam_intro_answers',
     'practice_questions'] LOOP
-    EXECUTE format('CREATE TRIGGER refuse_wrong_place BEFORE INSERT ON %I
+    EXECUTE format('CREATE TRIGGER refuse_wrong_place AFTER INSERT ON %I
       FOR EACH ROW EXECUTE FUNCTION refuse_wrong_place()', t);
   END LOOP;
 END;
 $$;
-CREATE TRIGGER refuse_wrong_place BEFORE INSERT ON enrollments
-  FOR EACH ROW WHEN (NEW.transferred_from_id IS NOT NULL) EXECUTE FUNCTION refuse_wrong_place();
-CREATE TRIGGER refuse_wrong_place BEFORE INSERT OR UPDATE OF makeup_id ON makeup_requests
+-- One that continues itself has its own CHECK
+CREATE TRIGGER refuse_wrong_place AFTER INSERT ON enrollments
+  FOR EACH ROW WHEN (NEW.transferred_from_id <> NEW.id) EXECUTE FUNCTION refuse_wrong_place();
+CREATE TRIGGER refuse_wrong_place AFTER INSERT OR UPDATE OF makeup_id ON makeup_requests
   FOR EACH ROW WHEN (NEW.makeup_id IS NOT NULL) EXECUTE FUNCTION refuse_wrong_place();
-CREATE TRIGGER refuse_wrong_place BEFORE INSERT OR UPDATE OF enrollment_id ON attendance
+CREATE TRIGGER refuse_wrong_place AFTER INSERT OR UPDATE OF enrollment_id ON attendance
   FOR EACH ROW EXECUTE FUNCTION refuse_wrong_place();
 
 COMMIT;

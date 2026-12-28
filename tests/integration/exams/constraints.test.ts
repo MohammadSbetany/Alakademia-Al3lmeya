@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
+import { questionKeys } from '@/lib/question-bank'
 import { ownerDb } from '../setup/owner-db'
 import { content, newExam, newMakeup, newQuestion, newRequest, newVersion, published, putIn, school, T, type School } from './world'
 
@@ -47,6 +48,10 @@ const newIntro = (data: Partial<Prisma.ExamIntroQuestionUncheckedCreateInput> = 
 const exam = (data: Prisma.ExamUncheckedUpdateInput, id = s.midterm) => db.exam.update({ where: { id }, data })
 const points = (value: string) => db.examQuestion.update({ where: { id: row }, data: { points: value } })
 const decide = (data: Prisma.MakeupRequestUncheckedUpdateInput) => db.makeupRequest.update({ where: { id: request }, data })
+// The reason of a request, and the import of a question, never change, so these are new rows
+const ask = (reason: string) => db.makeupRequest.create({ data: { examId: s.final, studentId: s.students[1], reason, createdAt: now } })
+const question = (data: { importId?: string; importNumber?: number }) =>
+  db.question.create({ data: { id: randomUUID(), subjectId: s.subjectId, version: 1, addedById: s.admin, createdAt: now, ...questionKeys(content()), ...data } })
 const version = (data: Partial<Prisma.QuestionVersionUncheckedCreateInput>) =>
   db.questionVersion.create({
     data: {
@@ -137,8 +142,8 @@ describe('values', () => {
     ['version 0', 'question_versions_number', () => version({ number: 0 })],
     ['the correct answer 0', 'answer_keys_correct', () => version({ answerKey: { create: { correctKey: 0, difficulty: 'EASY' } } } as never)],
     ['the correct answer 5', 'answer_keys_correct', () => version({ answerKey: { create: { correctKey: 5, difficulty: 'EASY' } } } as never)],
-    ['an import without the place in the file', 'questions_import', () => db.question.update({ where: { id: other }, data: { importId } })],
-    ['a place in the file without an import', 'questions_import', () => db.question.update({ where: { id: other }, data: { importNumber: 1 } })],
+    ['an import without the place in the file', 'questions_import', () => question({ importId })],
+    ['a place in the file without an import', 'questions_import', () => question({ importNumber: 1 })],
     ['a midterm with a name', 'exams_name_by_type', () => exam({ name: 'x' })],
     ['a demo exam without a name', 'exams_name_by_type', () => exam({ name: null }, demo)],
     ['an empty name', 'exams_name_by_type', () => exam({ name: '' }, demo)],
@@ -156,8 +161,8 @@ describe('values', () => {
     ['0 points', 'exam_questions_points', () => points('0')],
     ['points above 100', 'exam_questions_points', () => points('100.01')],
     ['a makeup exam that ends at its start', 'exam_makeups_dates', () => newMakeup(s, s.students[1], now, now)],
-    ['a request without a reason', 'makeup_requests_reason', () => decide({ reason: '' })],
-    ['a reason of 501 characters', 'makeup_requests_reason', () => decide({ reason: 'ا'.repeat(501) })],
+    ['a request without a reason', 'makeup_requests_reason', () => ask('')],
+    ['a reason of 501 characters', 'makeup_requests_reason', () => ask('ا'.repeat(501))],
     ['a note of 501 characters', 'makeup_requests_reason', () => decide({ note: 'ا'.repeat(501), decision: 'REJECTED', decidedAt: now, decidedById: s.admin })],
     ['a decision without a person', 'makeup_requests_decision', () => decide({ decision: 'REJECTED', decidedAt: now })],
     ['a person without a decision', 'makeup_requests_decision', () => decide({ decidedById: s.admin })],

@@ -29,6 +29,12 @@ const EXAM_TABLES = [
 const EXAM_UNCHANGEABLE = ['answer_keys', 'question_imports', 'question_versions']
 // Tested in tests/integration/lectures/constraints.test.ts
 const LECTURE_TABLES = ['attendance', 'attendance_values', 'lectures']
+// Migrations rows_keep_their_place and rows_belong_together, tested in tests/integration/operations/data-rules.test.ts
+const SAME_PLACE = [
+  'attendance', 'class_memberships', 'class_subjects', 'enrollments', 'exam_makeups', 'exam_questions', 'exams', 'lectures',
+  'makeup_requests', 'offerings', 'questions', 'teacher_assignments', 'year3_recitations',
+]
+const RIGHT_PLACE = ['attendance', 'class_memberships', 'enrollments', 'exam_questions', 'makeup_requests', 'teacher_assignments']
 const UNCHANGEABLE = ['enrollment_moves', 'student_actions', 'year3_recitation_changes']
 
 const DAY = new Date('2030-09-10')
@@ -48,7 +54,7 @@ const newMembership = (kind: 'MAIN' | 'SUBJECT_ONLY', studentId = student, start
   db.classMembership.create({
     data: { studentId, classId: a.id, kind, startedOn: DAY, openedAt: now, startActionId },
   })
-const newEnrollment = (offeringId: string, data: { studentId?: string; membershipId?: string } = {}) =>
+const newEnrollment = (offeringId: string, data: { id?: string; transferredFromId?: string; studentId?: string; membershipId?: string } = {}) =>
   db.enrollment.create({
     data: {
       studentId: student,
@@ -188,7 +194,8 @@ describe('the rules in the PostgreSQL catalog', () => {
           AND tgrelid::regclass::text = ANY(${[...TABLES, ...EXAM_TABLES, ...LECTURE_TABLES, 'exam_intro_questions']})`)
     ).toEqual([
       ...expected, ...[...UNCHANGEABLE, ...EXAM_UNCHANGEABLE, 'attendance_values'].map((table) => `${table} refuse_update`),
-      'exam_intro_questions refuse_new_content',
+      ...SAME_PLACE.map((table) => `${table} refuse_new_place`), ...RIGHT_PLACE.map((table) => `${table} refuse_wrong_place`),
+      'exam_intro_questions refuse_new_content', 'exam_makeups refuse_change_after_withdrawal', 'year3_recitations refuse_change_after_cancel',
     ].sort())
   })
 
@@ -297,7 +304,10 @@ describe('values', () => {
     ['counted study year 5', 'enrollments_study_year', () => enrolled({ countedStudyYear: 5 })],
     ['an ended enrollment without kind and action', 'enrollments_end', () => enrolled({ endedOn: DAY })],
     ['an enrollment that ends before it starts', 'enrollments_end', () => enrolled({ endedOn: early, endKind: 'LEFT', endActionId: action })],
-    ['an enrollment that continues itself', 'enrollments_not_from_itself', () => enrolled({ transferredFromId: enrollment })],
+    ['an enrollment that continues itself', 'enrollments_not_from_itself', () => {
+      const id = randomUUID() // `transferredFromId` never changes, so this is a new row
+      return newEnrollment(a.o['نحو@2'], { id, transferredFromId: id })
+    }],
   ])('refuses %s', async (_case, constraint, run) => {
     await expect(run()).rejects.toThrow(constraint)
   })

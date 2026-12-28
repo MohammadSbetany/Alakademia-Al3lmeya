@@ -59,7 +59,9 @@ it('the catalog has exactly the designed checks and triggers', async () => {
   expect(triggers.map(({ line }) => line).sort()).toEqual([
     'exam_answers refuse_delete', 'exam_answers refuse_late_answer', 'exam_answers refuse_truncate',
     'exam_attempts keep_attempt_ended', 'exam_attempts refuse_delete', 'exam_attempts refuse_new_start', 'exam_attempts refuse_truncate',
+    'exam_attempts refuse_wrong_place',
     'exam_intro_answers refuse_delete', 'exam_intro_answers refuse_truncate', 'exam_intro_answers refuse_update',
+    'exam_intro_answers refuse_wrong_place',
   ])
 })
 

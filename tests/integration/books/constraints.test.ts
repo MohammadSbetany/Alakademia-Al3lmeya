@@ -53,7 +53,7 @@ describe('the rules in the PostgreSQL catalog', () => {
         SELECT format('%s %s', tgrelid::regclass, tgname) AS "line" FROM pg_trigger
         WHERE tgname LIKE 'refuse_%' AND tgenabled = 'O' AND tgrelid::regclass::text = ANY(${TABLES})`)
     ).toEqual([
-      'book_editions refuse_delete', 'book_editions refuse_truncate',
+      'book_editions refuse_delete', 'book_editions refuse_new_place', 'book_editions refuse_truncate',
       'book_files refuse_delete', 'book_files refuse_truncate', 'book_files refuse_update',
     ])
   })
