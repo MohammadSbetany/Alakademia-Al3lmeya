@@ -1,4 +1,4 @@
-import type { Outcome } from '@/lib/academics/change'
+import type { Outcome } from '@/lib/academics'
 
 export const NO_ANSWER_AFTER = 20_000
 

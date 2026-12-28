@@ -40,11 +40,11 @@ export default async function TeacherRecitationsPage({ params, searchParams }: P
       <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
         <div>
           <div className="-ms-3">
-            <TextLink href={`/teacher/offerings/${offering.id}`}>{offering.subject}</TextLink>
+            <TextLink href={`/teacher/offerings/${offering.id}`}>{messages.grades.toOffering}</TextLink>
           </div>
           <h1 className="text-2xl font-bold">{texts.title}</h1>
           <p className="text-muted">
-            {messages.academics.semester[offering.semester]} · <bdi dir="ltr">{offering.year}</bdi>
+            {offering.subject} · {messages.academics.semester[offering.semester]} · <bdi dir="ltr">{offering.year}</bdi>
           </p>
         </div>
         {groups.length > 1 && (

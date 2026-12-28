@@ -31,11 +31,14 @@ export function ExamContent({ area, exam, attempts }: {
   /** 10.1: after the first start only admin changes an exam */
   const canEdit = !cancelled && (isAdmin || !started)
   const datesEditable = isAdmin || type === 'DEMO'
+  /** Before the publishing the questions are the work, and nobody can start: the attempts stand below them */
+  const unused = draft && !started
+  const attemptList = <AttemptList area={area} examId={id} data={attempts} />
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
       <div className="flex flex-col gap-2">
-        <div className="-ms-3">
+        <div className="-ms-3 -mb-2">
           <TextLink href={examsPath(area)}>{labels.allExams}</TextLink>
         </div>
         <h1 className="text-2xl font-bold wrap-anywhere">{examName(exam)}</h1>
@@ -120,7 +123,7 @@ export function ExamContent({ area, exam, attempts }: {
 
       <Makeups area={area} exam={exam} />
 
-      <AttemptList area={area} examId={id} data={attempts} />
+      {!unused && attemptList}
 
       <div className="flex flex-wrap gap-3">
         {canEdit && <ButtonLink href={`/${area}/exams/${id}/questions/add`}>{labels.addQuestions}</ButtonLink>}
@@ -138,6 +141,8 @@ export function ExamContent({ area, exam, attempts }: {
         totalPoints={exam.totalPoints}
         canEdit={canEdit}
       />
+
+      {unused && attemptList}
 
       {/* 16.1: only admin changes the questions before the exam. A cancelled exam takes no change */}
       {attempts.introAnswers && (

@@ -11,7 +11,7 @@ import { loadFacts } from '@/lib/db/queries/grade-facts'
 import { codes, confirm, entriesOf, failsWithItsAuditEntry, fingerprints, saved, tally, unchanged } from '../academics/world'
 import { NOW as LATER, randomWorld } from './helpers/random-world'
 import {
-  asAdmin, asTeacher, enter, factOf, fill, gradeSchool, newMakeup, NOW, parts, release, sit, transfer, type School, type Student,
+  asAdmin, asTeacher, enter, factOf, fill, gradeSchool, newMakeup, parts, release, sit, transfer, type School, type Student,
 } from './world'
 
 const A = 'a@1'

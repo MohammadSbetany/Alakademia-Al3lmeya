@@ -26,6 +26,23 @@ describe('normalizeName', () => {
     expect(normalizeName('فقه 💡')).toBe('فقه 💡')
   })
 
+  it('removes every sign without a shape, also inside a word and when Unicode calls it a letter', () => {
+    // Soft hyphen, joiners of marks and words, fillers that count as letters, invisible operators, marks beside a text, tags
+    const hidden = ['\u00ad', '\u034f', '\u115f', '\u1160', '\u180e', '\u2060', '\u2061', '\u2064', '\u206a', '\u3164', '\uffa0', '\ufff9', '\u{e0001}', '\u{e0061}']
+    for (const sign of hidden) {
+      expect(normalizeName(`مح${sign}مد`), sign.codePointAt(0)!.toString(16)).toBe('محمد')
+      expect(normalizeName(sign), sign.codePointAt(0)!.toString(16)).toBe('')
+    }
+    // An empty Braille sign looks like a space
+    expect(normalizeName('عبد\u2800الله\u2800')).toBe('عبد الله')
+  })
+
+  it('keeps the two joiners inside a word, which Persian words and some emoji need', () => {
+    expect(normalizeName('می\u200cخواهم')).toBe('می\u200cخواهم')
+    expect(normalizeName('👨\u200d👩\u200d👧')).toBe('👨\u200d👩\u200d👧')
+    expect(normalizeName('\u200c\u200d')).toBe('')
+  })
+
   it('writes the same letters in the same way, and keeps the tashkeel', () => {
     expect(normalizeName('\u0627\u0654حمد')).toBe('\u0623حمد')
     expect(normalizeName('مُحَمَّد')).toBe('مُحَمَّد'.normalize('NFC'))

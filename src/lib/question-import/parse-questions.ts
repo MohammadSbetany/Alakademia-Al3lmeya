@@ -91,7 +91,7 @@ type Part =
   | { kind: 'auto'; text: string } // Lettered by Word: the letter follows from the place
   | { kind: 'answer'; value: string } | { kind: 'difficulty'; value: string }
 
-export function partOf(line: Pick<Line, 'text' | 'auto' | 'object'>): Part {
+function partOf(line: Pick<Line, 'text' | 'auto' | 'object'>): Part {
   const { text } = line
   if (isBlank(text)) return line.object ? { kind: 'text' } : { kind: 'blank' }
   const { plain, end } = headOf(text)

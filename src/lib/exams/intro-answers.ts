@@ -1,7 +1,7 @@
 import { fail, type Outcome, type RefusedRecord } from '@/lib/academics/change'
 import { cleanText, isBlank, lengthOf } from '@/lib/question-bank/text'
 
-export const MAX_INTRO_ANSWER = 1000
+const MAX_INTRO_ANSWER = 1000
 
 /** One entry for every question that the page showed, also without an answer, so that a changed list is noticed (18.5) */
 export type IntroAnswerInput = { id: string; text: string | null; boxes: number[] }

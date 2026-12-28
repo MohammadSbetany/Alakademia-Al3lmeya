@@ -81,7 +81,9 @@ describe('the start of an exam', () => {
   })
 
   it('tells about a short time, and counts it down', async () => {
-    const text = (minutes: number) => fillText(t.lessTime, { time: formatTime(new Date(inMinutes(40))), minutes })
+    // getByText reads every space of the page as a plain one
+    const time = formatTime(new Date(inMinutes(40))).replace('\u00A0', ' ')
+    const text = (minutes: number) => fillText(t.lessTime, { time, minutes })
     show({ now: inMinutes(0), endsAt: inMinutes(40) })
     expect(screen.getByText(text(40))).toBeDefined()
     await wait(5 * 60_000)

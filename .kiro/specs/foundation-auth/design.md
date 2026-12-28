@@ -42,7 +42,7 @@ There is one login flow for every role: phone number and ID number, also the fir
 | Unit tests | vitest | 5.1.2 | Fast unit test runner |
 | E2E tests | @playwright/test | 1.66.1 | Browser automation |
 
-**Node.js requirement:** 24 or newer, set in package.json as `"engines": { "node": ">=24.0.0" }`. Do not use Node.js 25: Vitest 5.1.2 does not support it.
+**Node.js requirement:** 24.15 or newer, set in package.json as `"engines": { "node": "^24.15.0 || >=26.0.0" }`. Before 24.15, `jsdom` 31.3.0 of the tests is not supported, and with Node.js 25 neither `jsdom` nor Vitest 5.1.2.
 
 **Version selection rationale:**
 - Next.js 16.5.3: Latest stable patch (avoids critical vulnerability in 15.x)
@@ -302,8 +302,9 @@ const adapter = new PrismaPg({
   // Waiting for a free connection ends after 5 seconds
   connectionTimeoutMillis: 5_000,
   // The adapter sends and reads dates without their offset, so the connection must use UTC.
-  // PostgreSQL ends waiting for a lock after 5 seconds, and a transaction that does nothing after 15
-  options: '-c TimeZone=UTC -c lock_timeout=5000 -c idle_in_transaction_session_timeout=15000',
+  // PostgreSQL ends waiting for a lock after 5 seconds, and a transaction that does nothing after 15.
+  // jit=off: it does not compile large queries, which would take longer than the queries (`grades` §15)
+  options: '-c TimeZone=UTC -c lock_timeout=5000 -c idle_in_transaction_session_timeout=15000 -c jit=off',
 })
 export const db = new PrismaClient({
   adapter,

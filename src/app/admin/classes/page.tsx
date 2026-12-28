@@ -58,7 +58,7 @@ export default async function ClassesPage({ searchParams }: Props) {
               options={STUDY_YEARS}
               defaultValue={studyYear ?? ''}
             />
-            <Button type="submit">{texts.pages.show}</Button>
+            <Button type="submit" className="justify-self-start">{texts.pages.show}</Button>
           </form>
         ) : (
           <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface p-5">

@@ -36,11 +36,11 @@ export const isNewAccountRole = (role: string): role is NewAccountRole =>
   (NEW_ACCOUNT_ROLES as readonly string[]).includes(role)
 
 /**
- * Takes a name from normalizeName. At least one letter, and no 7 digits in a row, also with spaces or dashes
- * between them: a phone or ID number in the wrong field would stay in the audit log for ever.
+ * Takes a name from normalizeName. At least one letter, and no 7 digits in a row, also with a space, a dash or
+ * an invisible joiner between them: a phone or ID number in the wrong field would stay in the audit log for ever.
  */
 export const isValidName = (name: string) =>
-  /\p{L}/u.test(name) && !/(?:\p{Nd}[\s-]?){7}/u.test(name) && name.length <= MAX_NAME_LENGTH
+  /\p{L}/u.test(name) && !/(?:\p{Nd}[\s\u200c\u200d-]?){7}/u.test(name) && name.length <= MAX_NAME_LENGTH
 
 function checkDetails({ fullName, phoneNumber, idNumber }: Details): AccountFieldErrors {
   const errors: AccountFieldErrors = {}

@@ -107,6 +107,13 @@ export async function member(
   return { id, enrollments }
 }
 
+/**
+ * Exactly these IDs, in any order. The subjects of a class have the order of their creation, and those that klass()
+ * creates in the same millisecond come in a random one
+ */
+export const inAnyOrder = (ids: string[]) =>
+  expect.toSatisfy((found: string[]) => `${[...found].sort()}` === `${[...ids].sort()}`)
+
 let looks = 0
 
 /** An admin, or the system, who works on this day. Each look at a clock is a millisecond later, so the order is clear */

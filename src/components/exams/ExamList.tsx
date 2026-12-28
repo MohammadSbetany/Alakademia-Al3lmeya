@@ -3,7 +3,7 @@ import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { TextLink } from '@/components/ui/TextLink'
 import { examsPath, type getExamList } from '@/lib/exams'
-import { messages } from '@/lib/i18n'
+import { leftToRight, messages } from '@/lib/i18n'
 import { ExamCard } from './ExamCard'
 
 type Props = { area: 'admin' | 'teacher'; data: Awaited<ReturnType<typeof getExamList>> }
@@ -46,7 +46,7 @@ export function ExamList({ area, data }: Props) {
               options={[
                 // Without a year, the page takes the current one
                 ...(view.year ? [] : [{ value: '', label: labels.allYears }]),
-                ...choices.years.map(({ id, name }) => ({ value: id, label: `\u2066${name}\u2069` })),
+                ...choices.years.map(({ id, name }) => ({ value: id, label: leftToRight(name) })),
               ]}
               defaultValue={view.year ?? ''}
             />

@@ -136,6 +136,28 @@ it('a part that fails: the others go on, the log has no data, and no time is sav
   expect(await savedTime()).toEqual(NOW)
 })
 
+it('the limits of the login count on after a cleanup: the fifth failure still locks, and the lock stays', async () => {
+  const person = newPerson()
+  await createUser(person)
+  comeFrom(person.ipAddress)
+  const { phoneNumber } = person
+  // The same wrong ID number each time
+  const wrong = newPerson().idNumber
+  const fail = () => loginUser(null, formData({ phoneNumber, idNumber: wrong }))
+  for (let i = 0; i < 4; i++) expect(await fail()).toMatchObject({ success: false })
+  await cleanLoginRecords(new Date())
+  expect(await db.loginAttempt.count({ where: { phoneNumber, successful: false } })).toBe(4)
+  expect(await db.rateLimitLock.count()).toBe(0)
+
+  await fail()
+  const locks = () => db.rateLimitLock.findMany({ select: { identifier: true, lockedUntil: true } })
+  const made = await locks()
+  expect(made.map(({ identifier }) => identifier.split(':')[0])).toEqual(['phone-id'])
+  expect(made[0].lockedUntil.getTime()).toBeGreaterThan(Date.now())
+  await cleanLoginRecords(new Date())
+  expect(await locks()).toEqual(made)
+})
+
 it('people log in while it runs', async () => {
   const [person, stranger] = [newPerson(), newPerson()]
   const user = await createUser(person)

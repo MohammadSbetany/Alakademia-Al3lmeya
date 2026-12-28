@@ -4,14 +4,24 @@ export function convertArabicDigits(input: string): string {
   return input.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) & 0xf))
 }
 
+/** Signs without a shape, also those that Unicode calls a letter, and the marks beside a text */
+const SHAPELESS = /[\p{Default_Ignorable_Code_Point}\ufff9-\ufffb]/gu
+/** They stay inside a word: Persian words and some emoji need them */
+const JOINERS = '\u200c\u200d'
+const JOINERS_AT_END = /^[\u200c\u200d]+|[\u200c\u200d]+$/g
+/** Also the empty Braille sign, which looks like a space */
+const SPACES = /[\s\p{Cc}\u2800]+/gu
+
 /** One space between the words, and none of the invisible signs that come with text from other apps */
 export function normalizeName(input: string): string {
   return input
     .normalize('NFC')
     .replace(/\p{Cs}/gu, '') // Half of a character, which PostgreSQL refuses
-    .replace(/[\u061c\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
-    .replace(/[\s\p{Cc}]+/gu, ' ')
-    .trim()
+    .replace(SHAPELESS, (sign) => (JOINERS.includes(sign) ? sign : ''))
+    .split(SPACES)
+    .map((word) => word.replace(JOINERS_AT_END, '')) // There they join nothing
+    .filter(Boolean)
+    .join(' ')
 }
 
 /** Returns 05XXXXXXXX, or null if the input is not an accepted phone number */

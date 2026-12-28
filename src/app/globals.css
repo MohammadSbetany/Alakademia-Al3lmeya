@@ -149,6 +149,11 @@
     }
   }
 
+  /* A year, a percentage or a phone number does not break at its hyphen */
+  bdi[dir='ltr'] {
+    white-space: nowrap;
+  }
+
   /* Safari does not call a date or time field :focus-visible */
   :focus-visible,
   input:is([type='date'], [type='time']):focus {

@@ -10,8 +10,8 @@ export async function lockSubjects(c: Change, where: { offeringIds: string[] } |
   readClock(c) // A release that waited uses the present state of the exams
 }
 
-/** For an automatic result of one student. The only place that takes these rows while it holds `academic-structure` */
-export async function lockSubjectsOf(c: Change, studentId: string): Promise<void> {
-  await shareSubjectRows(c.tx, studentId)
+/** For the automatic results of these students. The only place that takes these rows while it holds `academic-structure` */
+export async function lockSubjectsOf(c: Change, studentIds: string[]): Promise<void> {
+  await shareSubjectRows(c.tx, studentIds)
   readClock(c)
 }

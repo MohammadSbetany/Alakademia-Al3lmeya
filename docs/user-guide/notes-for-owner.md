@@ -1,17 +1,28 @@
 # Notes for the owner about the user guides
 
-The guides describe the code. I read the pages, but did not use the running site or a real phone. Please try the student guide once on a phone before you send it.
+On 2026-12-28 all three guides were followed step by step in the real site, in a browser as narrow as a phone (360 px), with test data. Steps that did not fit were corrected. A real phone was not used, and nothing was really sent to WhatsApp: please try the student guide once on your phone before you send it.
+
+A test (`tests/unit/config/user-guides.test.ts`) checks that every name between «» in the guides is a text of the site. If somebody changes a button, the test says which guide must change too. It does not check the order of the steps.
 
 ## Before you send the guides
 
 - The student guide has one empty place: the address of the site, `[يُكتب الرابط هنا]`.
-- The guides speak to the reader in the plural (افتحوا), because this fits women and men. The site mostly uses the singular (`academics.pages.choose` اختر). Is this difference fine for you?
-- Please decide how the admin checks who is calling before a phone or ID number is changed. The guide only says: ask for the number, do not read the saved one aloud.
+- The open questions about the guides and the site, each with a recommendation, are in `docs/owner-review.md`, part 3. Your answers may add a sentence to a guide, for example how admin knows who is calling.
+
+## Good to know for admins
+
+These are no faults, but they surprise. The admin guide explains each one.
+
+- A new class shares a subject without asking: if another class already has the subject in that semester, the site chooses «مقرر موجود». A class that studies alone needs «مقرر جديد».
+- «إصدار العلامات» on the main page first shows only offerings with students who are ready. The others appear after switching off «جاهزة للإصدار».
+- If admin records the result of a year by hand, the site never moves this student: admin chooses the class.
+- Practice exams use the whole bank, so they can show a question of a coming exam with its answer. The admin and teacher guides say: add a new question shortly before the exam. The student guide does not mention it.
+- If the site starts in the middle of a year, do not add the subjects of the first semester to the classes. They would show as «مواد مؤجلة».
 
 ## Texts of the site that seemed unclear (keys in `ar.ts`)
 
 1. `academics.pages.offeringPage` «المعلمون والطلاب»: this button opens the page of the offering, which also has lectures, exams, percentages and grades. «صفحة المقرر» would be easier to find.
-2. `academics.page.waiting` «طلاب بانتظار صف جديد» and `grades.decisionsTitle` «طلاب بانتظار قرار الإدارة» are easy to confuse. The link back to the first one has a third name: `academics.new.toWaiting` «قائمة الانتظار».
+2. `academics.page.waiting` «طلاب بانتظار صف جديد» and `grades.decisionsTitle` «طلاب بانتظار قرار الإدارة» are easy to confuse. The link back to the first one has a third name: `academics.new.toWaiting` «العودة إلى قائمة الانتظار».
 3. `exams.followUp` «تحتاج إلى متابعة»: on the main page it does not say that it is about exams.
 4. «أُضيف بالخطأ», «تسجيل مغادرة» and «نقل إلى صف آخر» stand together, and the page does not explain the difference before the click.
 5. `lectures.page.today` and `lectures.new.weekday` are both «اليوم»: once "today", once "day of the week".

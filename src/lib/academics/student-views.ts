@@ -428,6 +428,8 @@ export async function getTransferPage(studentId: string, query: Record<string, u
     semester: offering.semester,
   })
   const moving = new Set([...planned.moves.map((m) => m.enrollment.id), ...planned.ends.map((e) => e.id)])
+  // Without chosen subjects, the plan starts only enrollments that continue an old one
+  const linked = new Set(planned.creates.map((e) => e.from?.id))
   // Subjects that the student has or gets anyway cannot be chosen again
   const has = new Set([
     ...s.enrollments.filter((e) => !e.endedOn && !planned.ends.includes(e)).map((e) => e.offering.id),
@@ -443,8 +445,9 @@ export async function getTransferPage(studentId: string, query: Record<string, u
         .filter((e) => e.membershipId === current.id && !e.endedOn && !moving.has(e.id))
         .map((e) => shown(e.offering)),
       moves: planned.moves.map((m) => shown(m.enrollment.offering)),
-      ends: planned.ends.map((e) => shown(e.offering)),
-      continued: planned.creates.map((e) => shown(e.offering)),
+      // 13.4: one enrollment ends and a linked one starts, but for admin it is one subject that goes on
+      continues: planned.creates.map((e) => shown(e.offering)),
+      ends: planned.ends.filter((e) => !linked.has(e.id)).map((e) => shown(e.offering)),
       choices: state.links
         .filter((link) => !link.removedAt && !has.has(link.offering.id))
         .map((link) => ({ ...shown(link.offering), ended: semesterEnded(link.offering, today) })),
@@ -543,6 +546,9 @@ export type WaitingStudent = {
   leftOut: { subject: string; studyYear: StudyYear }[]
   reasons: WaitingReason[]
 }
+
+/** The students of the list as it opens, without the deactivated ones (15.14). Only for pages of admin */
+export const getWaitingCount = (): Promise<number> => lists.countWaiting(db, false)
 
 export async function getWaitingPage(query: Record<string, unknown>) {
   const withInactive = query.inactive === '1'

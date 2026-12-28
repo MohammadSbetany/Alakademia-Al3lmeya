@@ -18,7 +18,7 @@ import { codes, fingerprints, insist, saved, user } from '../academics/world'
 import { teach } from '../lectures/world'
 import { waitingForLocks } from '../setup/locks'
 import {
-  asAdmin, asTeacher, enter, factOf, fill, gradeSchool, newMakeup, NOW, parts, sit, type School, type Student,
+  asAdmin, asTeacher, factOf, fill, gradeSchool, newMakeup, NOW, parts, sit, type School, type Student,
 } from './world'
 
 // The table of §6.2 of the design: what happens at the same moment. A test in order holds the row of the subject until both

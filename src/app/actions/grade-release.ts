@@ -1,9 +1,12 @@
 'use server'
 
 import { z } from 'zod'
-import { authorizeChange, changeInput, fail, runAction, type Outcome } from '@/lib/academics'
+import { authorizeChange, changeInput, fail, runAction, type Outcome, type UserContext } from '@/lib/academics'
+import { oneState } from '@/lib/db/one-state'
+import { yearOutcome, type YearOutcome } from '@/lib/db/queries/year-outcome'
 import { ACTIVITIES } from '@/lib/grades'
 import { fillWithZero, MAX_OFFERINGS, MAX_STUDENTS, releaseGrades } from '@/lib/grades/operations'
+import { logUnexpectedError } from '@/lib/security'
 
 const { id, confirmed } = changeInput
 
@@ -21,10 +24,29 @@ const zero = z.strictObject({
   confirmed,
 })
 
-export async function releaseGradesAction(raw: unknown): Promise<Outcome<{ released: number }>> {
+export type Released = { released: number; year: YearOutcome | null }
+
+export async function releaseGradesAction(raw: unknown): Promise<Outcome<Released>> {
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
-  return runAction(ctx, release, raw, releaseGrades)
+  return runAction(ctx, release, raw, releaseWithOutcome)
+}
+
+/** The year results and moves are saved when releaseGrades() answers, so the page can say what happened (10.13) */
+async function releaseWithOutcome(ctx: UserContext, input: z.output<typeof release>): Promise<Outcome<Released>> {
+  const since = ctx.clock()
+  const outcome = await releaseGrades(ctx, input)
+  if (!outcome.success) return outcome
+  const { released } = outcome.data
+  if (released === 0) return { success: true, data: { released, year: null } } // Sent twice
+  const ids = input.offerings.flatMap(({ ready }) => ready)
+  try {
+    return { success: true, data: { released, year: await oneState((tx) => yearOutcome(tx, ids, since, ctx.clock())) } }
+  } catch (error) {
+    // The release is saved, so its answer stays a success. The lists show the same students
+    logUnexpectedError('The summary of a release failed:', error)
+    return { success: true, data: { released, year: null } }
+  }
 }
 
 export async function fillWithZeroAction(raw: unknown): Promise<Outcome<{ students: number }>> {

@@ -2,6 +2,15 @@
 .env
 .env.*
 !.env.example
+# Also backup.env, the settings of the backups
+*.env
+# The private key of the backups and other keys. The guide keeps them outside of the project
+backup-key*
+*.pem
+*.key
+# Backups, also opened ones: they have all personal data
+*.age
+*.dump
 
 # Dependencies
 node_modules/

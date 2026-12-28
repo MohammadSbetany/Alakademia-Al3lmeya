@@ -4,23 +4,23 @@ export {
   classAccess, offeringAccess, subjectsByClass, taughtOffering, taughtSubjects, teachesStudent, waitingReasons,
   year3Result, type Access, type StudentSubject, type WaitingReason,
 } from './access'
-export { hebronDay, hebronMoment, hebronNow, startOfDay, type Day, type Now, type Time } from './calendar'
+export { hebronDay, hebronMoment, hebronNow, type Day, type Now, type Time } from './calendar'
 export {
   fail, type ChangeContext, type Outcome, type RefusedRecord, type RefusedStudent, type UserContext,
 } from './change'
 export {
-  endMembership, planUndo, type Ending, type UndoPlan,
+  endMembership, type Ending,
 } from './corrections'
 export { changeInput, isId } from './input'
 export {
-  addStudents, placeStudent, placeStudents, planMain, planPlacement, transferStudent, type AddResult, type MainPlan,
-  type Placement, type Single,
+  addStudents, placeStudent, placeStudents, planPlacement, transferStudent, type AddResult,
+  type Placement,
 } from './main-membership'
 export type { Recitation } from './recitations'
-export { fitsAsNextClass, newYearDates, yearName } from './rules'
+export { newYearDates, yearName } from './rules'
 export { authorizeChange, runAction } from './server-context'
 export {
-  changeCountedYear, endEnrollment, enrollInSubject, planSingle, replaceSubject, undoEnrollment, type SinglePlan,
+  changeCountedYear, endEnrollment, enrollInSubject, replaceSubject, undoEnrollment,
   type SingleSubject,
 } from './single-subjects'
 export type { StudyYear, YearDates } from './state'

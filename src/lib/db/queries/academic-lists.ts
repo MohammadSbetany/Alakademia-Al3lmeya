@@ -1,4 +1,4 @@
-import { Prisma } from '@/generated/prisma/client'
+import { Prisma, type YearResult } from '@/generated/prisma/client'
 import { fromColumn } from '@/lib/academics/calendar'
 import { accountsMatching, namedLike } from './users'
 
@@ -39,7 +39,7 @@ export function findSubjects(tx: Tx): Promise<{ id: string; name: string; stoppe
   return tx.subject.findMany({ select: { id: true, name: true, stoppedAt: true }, orderBy: { name: 'asc' } })
 }
 
-const CLASS = {
+export const CLASS = {
   id: true,
   name: true,
   studyYear: true,
@@ -260,6 +260,13 @@ export function findWaiting(
       c.next_class_id AS "nextClassId"
     FROM ${waiting(withDeactivated)}
     ORDER BY u.full_name, u.id LIMIT ${take} OFFSET ${skip}`
+}
+
+/** Those of these students who are on the list, also deactivated ones */
+export function findWaitingAmong(tx: Tx, studentIds: string[]) {
+  return tx.$queryRaw<{ studentId: string; nextClassId: string | null; result: YearResult }[]>`
+    SELECT m.student_id AS "studentId", c.next_class_id AS "nextClassId", m.result::text AS result
+    FROM ${waiting(true)} AND u.id = ANY(${studentIds}::uuid[])`
 }
 
 /** Who did each action, when, and why. Only for admin */

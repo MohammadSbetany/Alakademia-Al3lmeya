@@ -23,7 +23,7 @@ export function EndRelease({ enrollmentId, released = true }: { enrollmentId: st
   if (!released) return null
   return (
     <div className="flex flex-col items-start gap-2">
-      <Button variant="danger" pending={change.pending} onClick={() => change.submit({ enrollmentIds: [enrollmentId] })}>
+      <Button variant="secondary" pending={change.pending} onClick={() => change.submit({ enrollmentIds: [enrollmentId] })}>
         {messages.grades.endRelease}
       </Button>
       <ErrorMessage>{change.error?.text}</ErrorMessage>

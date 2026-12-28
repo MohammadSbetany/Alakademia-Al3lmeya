@@ -8,7 +8,7 @@ export type PreviewProblem = FileProblem | { code: 'inBank' | 'inBankHidden' | '
 export type PreviewQuestion = Omit<FileQuestion, 'problems'> & { problems: PreviewProblem[] }
 export type PreviewItem = PreviewQuestion | FileOther
 
-export const isQuestion = (item: PreviewItem): item is PreviewQuestion => item.kind === 'question'
+const isQuestion = (item: PreviewItem): item is PreviewQuestion => item.kind === 'question'
 
 export const keysOf = ({ text, options }: PreviewQuestion): QuestionKeys =>
   questionKeys({ text, options: options.map((option) => option.text) })
@@ -48,7 +48,7 @@ export async function compare(
 }
 
 /** 6.6: selected at first */
-export const selectedAtFirst = ({ problems, notes }: PreviewQuestion): boolean =>
+const selectedAtFirst = ({ problems, notes }: PreviewQuestion): boolean =>
   problems.length === 0 && !notes.includes('similar')
 
 /** `changed`: the numbers whose selection admin changed. A question with an error is never chosen */

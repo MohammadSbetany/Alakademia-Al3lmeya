@@ -144,7 +144,7 @@ describe('the page of one student in one offering', () => {
     const text = page.replace(/<[^>]*>/g, '')
     for (const shown of [
       `${texts.source.ADMIN}: 37.25 من 40`, `${texts.source.RESULT}: 10 من 20`, `37.25 من 40 · ${texts.source.ADMIN}`, `31 من 40 · ${texts.source.ADMIN}`,
-      texts.cleared, 'admin of the grades', '20 حزيران 2027', texts.passed, texts.released, texts.endRelease, texts.removeAdminGrade, texts.removeGrade,
+      texts.cleared, 'admin of the grades', '20\u00A0حزيران 2027', texts.passed, texts.released, texts.endRelease, texts.removeAdminGrade, texts.removeGrade,
     ]) expect(text).toContain(shown)
     expect(findSecrets(page)).toEqual([])
   })
