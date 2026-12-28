@@ -1,4 +1,4 @@
-import { Prisma, type YearResult } from '@/generated/prisma/client'
+import { Prisma, type PrismaClient, type YearResult } from '@/generated/prisma/client'
 import { fromColumn } from '@/lib/academics/calendar'
 import { accountsMatching, namedLike } from './users'
 
@@ -418,4 +418,20 @@ export async function findOpenMainClasses(tx: Tx, classId: string, studentIds: s
     select: { studentId: true, classId: true },
   })
   return new Map(rows.map((row) => [row.studentId, row.classId]))
+}
+
+/** What a new academy needs before its first lecture, in the order of the guide for admin */
+export const SETUP_STEPS = ['year', 'subjects', 'class', 'teachers', 'students'] as const
+
+/** The first step that nobody has done yet. Null: the academy is set up. Five queries at once, so never in a transaction */
+export async function findSetupStep(db: PrismaClient): Promise<(typeof SETUP_STEPS)[number] | null> {
+  const select = { id: true }
+  const found = await Promise.all([
+    db.academicYear.findFirst({ select }),
+    db.subject.findFirst({ select }),
+    db.class.findFirst({ select }),
+    db.user.findFirst({ where: { role: 'TEACHER' }, select }),
+    db.user.findFirst({ where: { role: 'STUDENT' }, select }),
+  ])
+  return SETUP_STEPS.find((_step, index) => !found[index]) ?? null
 }

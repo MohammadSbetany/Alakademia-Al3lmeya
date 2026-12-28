@@ -134,6 +134,17 @@ describe('releaseGrades', () => {
     expect(await sees(s, student)).toEqual(['FINAL', '90.3', true])
   })
 
+  it('an exam with 0% gives no warning, published or a draft: it is no part of the grade', async () => {
+    const s = await gradeSchool(1)
+    const [student] = s.students
+    await fill(s, student, A, 10, 20, '15')
+    const exam = () => gradeExam({ admin: s.admin, offeringId: s.c.o[A] }, 'ADDITIONAL', '0', '2027-06-25')
+    await exam()
+    await db.exam.update({ where: { id: await exam() }, data: { startsAt: null, endsAt: null, publishedAt: null } })
+    expect(await release(s, [idOf(student)])([])).toEqual({ success: true, data: { released: 1 } })
+    expect(await sees(s, student)).toEqual(['FINAL', '75', true])
+  })
+
   it('nobody ready (6.7)', async () => {
     const s = await gradeSchool(1)
     for (const offerings of [[], [{ offeringId: s.c.o[A], ready: [] }]]) {

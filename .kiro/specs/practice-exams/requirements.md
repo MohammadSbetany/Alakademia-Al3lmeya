@@ -40,7 +40,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 #### Acceptance Criteria
 
-1.1 THE system SHALL provide a page "الاختبارات التدريبية", linked from the student dashboard, with every subject in which the student has or ever had an enrollment, each once: first those with an active enrollment, then the others
+1.1 THE system SHALL provide a page "الاختبارات التدريبية", linked from the student dashboard, with every subject in which the student has or ever had an enrollment, each once: first those with an active enrollment, then the others, closed under "مواد سابقة" (open when no subject is active), because after some years they are many and would push the list of the practice exams out of sight
 
 1.2 THE system SHALL include subjects of enrollments that ended early or are completed, subjects that were removed from the class, and stopped subjects; it SHALL NOT include a subject that the student has only through a membership marked "أُضيف بالخطأ", or in which the student never had an enrollment
 
@@ -96,7 +96,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 3.2 THE system SHALL save each chosen answer at once, with the states "جارٍ الحفظ…" and "تم الحفظ" of ET 5.3, and show the saved answers when the student continues, also on another device
 
-3.3 WHEN an answer cannot be saved because of the connection, THE page SHALL keep it, show "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى", and send it again with the next answer or the submission
+3.3 WHEN an answer cannot be saved because of the connection, THE page SHALL keep it, show "تعذّر الحفظ. تحقق من الاتصال وحاول مرة أخرى", and send it again with the next answer, after a few seconds, or with the submission
 
 3.4 WHEN the student chooses "إرسال الإجابات", THE system SHALL ask for confirmation with the dialog of ET 7.1 and 7.2, and count questions without an answer as wrong
 

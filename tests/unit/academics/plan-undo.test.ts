@@ -97,6 +97,14 @@ describe('a subject that was removed from the class (12.5)', () => {
     expect(planned(setup.undo())).toMatchObject({ opens: true, reopens: [] })
   })
 
+  it('closes nothing for single subjects: a student can have some with several classes', () => {
+    const { m, enrollments, undo } = leaving({ kind: 'SUBJECT_ONLY' })
+    const other = buildMembership(buildClass(2, year, ['nahw@2']), { kind: 'SUBJECT_ONLY' })
+    const open = buildEnrollment(other, other.class.links[0].offering)
+    const plan = planned(undo({ memberships: [m, other], enrollments: [...enrollments, open] }))
+    expect([plan.opens, plan.closes, plan.closeMoves, plan.closeEnds, codes(plan)]).toEqual([true, undefined, [], [], ''])
+  })
+
   it('opens an empty main membership, and takes the mark from an empty subject-only one that was left', () => {
     const main = leaving()
     for (const link of main.c.links) link.removedAt = RECORDED
@@ -141,6 +149,15 @@ describe('the undo of a transfer', () => {
       // The old class has these days again, and the new one keeps them
       { code: 'W55', params: { class: now.class.name, from: '2030-12-01', to: '2031-02-09' } },
     ])
+  })
+
+  it('gives no W8 for a moved subject that the student already takes twice', () => {
+    const { old, now, enrollments } = transfer()
+    const single = buildMembership(buildClass(1, year, ['fiqh@1']), { kind: 'SUBJECT_ONLY' })
+    const student = buildStudent([old, now, single], [...enrollments, buildEnrollment(single, single.class.links[0].offering)])
+    const plan = planned(planUndo(student, old, new Map([[enrollments[0].id, RECORDED]]), TODAY))
+    expect(names(plan.movesBack)).toEqual(['fiqh1'])
+    expect(codes(plan)).toBe('W10 W55')
   })
 
   it('moves what came later into the class if it has the subject, and ends the rest', () => {

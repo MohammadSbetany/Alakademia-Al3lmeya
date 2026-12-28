@@ -11,7 +11,8 @@ import { endRelease, releaseGrades, saveAdminGrade } from '@/lib/grades/operatio
 import { entryKey, resultKeyOf } from '@/lib/grades/staff-view'
 import { confirm, entriesOf, insist, member, membershipsOf, saved, unchanged } from '../academics/world'
 import { waitingForLocks } from '../setup/locks'
-import { asAdmin, factOf, fill, gradeSchool, gradeStudent, NOW, release, type School, type Student } from './world'
+import { ownerDb } from '../setup/owner-db'
+import { asAdmin, enter, factOf, fill, gradeSchool, gradeStudent, NOW, release, type School, type Student } from './world'
 
 vi.mock('@/lib/db/queries/grade-facts', { spy: true })
 afterEach(() => vi.restoreAllMocks())
@@ -134,6 +135,26 @@ describe('the result of single subjects (10.11)', () => {
     expect(await resultOf(single.membershipId)).toBeNull()
   })
 
+  it('is withdrawn for every student of a group, each with the own audit entry', async () => {
+    const s = await gradeSchool(2, [B])
+    const singles = [await addSingle(s, s.students[0]), await addSingle(s, s.students[1])]
+    for (const single of singles) {
+      await setGrade(s, single.enrollmentId, '100')
+      await releaseSingle(single)
+    }
+    await db.gradeRelease.updateMany({
+      where: { enrollmentId: { in: singles.map((x) => x.enrollmentId) } }, data: { endedAt: NOW, endedById: s.admin },
+    })
+    const { entries } = await entriesOf(() => settleStudents(s.students.map((x) => x.id), clock))
+    const withdrawn = singles.map((x, i) => ({
+      userId: null, action: 'year_result_withdrawn',
+      details: expect.objectContaining({ studentId: s.students[i].id, membershipId: x.membershipId, old: 'PASSED' }),
+    }))
+    expect(entries).toHaveLength(2)
+    expect(entries).toEqual(expect.arrayContaining(withdrawn))
+    for (const x of singles) expect(await resultOf(x.membershipId)).toBeNull()
+  })
+
   it('of admin is never touched', async () => {
     const s = await gradeSchool(1, [B])
     const single = await addSingle(s, s.students[0])
@@ -180,6 +201,71 @@ describe('a failure (10.12)', () => {
     await saved(insist((confirmed) => endRelease(asAdmin(s.admin), { enrollmentIds: [single.enrollmentId], confirmed })))
     expect(log.mock.calls.map(([text]) => text)).toEqual([expect.stringMatching(new RegExp(`${student.id}: Error academics.staleData`))])
     expect(await resultOf(single.membershipId)).toBe('PASSED')
+  })
+
+  it('of one student among 52: the group of 50 and the other one of the next group are saved, each with one own audit entry', async () => {
+    const s = await gradeSchool(0, [B])
+    await db.exam.updateMany({ where: { offeringId: s.c.o[B] }, data: { percentage: '0' } })
+    await db.offering.update({ where: { id: s.c.o[B] }, data: { activitiesPercentage: '100' } })
+    const students = await Promise.all(Array.from({ length: 52 }, async () => {
+      const x = await gradeStudent(s)
+      await enter(s, x.e[B], ACTIVITIES, '100', '100')
+      await release(s, x.e[B])
+      return x
+    }))
+    const ids = students.map((x) => x.id).sort() // The order of the groups: 50 and 2
+    const broken = ids[50]
+    await ownerDb.$executeRawUnsafe(`CREATE FUNCTION refuse_result() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+      IF NEW.student_id = '${broken}' THEN RAISE EXCEPTION 'STUDENT 0599123456'; END IF; RETURN NEW; END $$`)
+    await ownerDb.$executeRaw`CREATE TRIGGER refuse_result BEFORE UPDATE ON class_memberships FOR EACH ROW EXECUTE FUNCTION refuse_result()`
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const settled = async () => (await entriesOf(() => settleStudents(ids, clock))).entries as (Entry & { details: { studentId: string } })[]
+    const entries = await settled().finally(() => ownerDb.$executeRaw`DROP TRIGGER refuse_result ON class_memberships`)
+    const passed = async () => (await db.classMembership.findMany({ where: { classId: s.c.id, result: 'PASSED' } })).map((m) => m.studentId).sort()
+    const others = ids.filter((id) => id !== broken)
+    expect(await passed()).toEqual(others)
+    expect(entries.map((x) => x.details.studentId).sort()).toEqual(others)
+    for (const entry of entries) {
+      expect(entry).toMatchObject({ userId: null, action: 'year_result_recorded', details: { new: 'PASSED', warnings: [{ code: 'W13' }], automatic: true } })
+    }
+    const failures = log.mock.calls.map(([text]) => String(text)).filter((text) => text.startsWith('Automatic year result'))
+    expect(failures).toEqual([expect.stringContaining(broken)])
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/0599|STUDENT/)
+    // The next time only the one that is left
+    expect(await settled()).toMatchObject([{ details: { studentId: broken } }])
+    expect(await passed()).toEqual(ids)
+  })
+
+  it('an answer that refuses one student of a group stops none of the others', async () => {
+    const s = await gradeSchool(2, [B])
+    const singles = [await addSingle(s, s.students[0]), await addSingle(s, s.students[1])]
+    for (const single of singles) {
+      await setGrade(s, single.enrollmentId, '100')
+      await releaseSingle(single)
+    }
+    // Admin opened the same class again for the one who comes first, so this result cannot be withdrawn
+    const [first, second] = s.students[0].id < s.students[1].id ? [0, 1] : [1, 0]
+    await member(s.students[first].id, singles[first].school.c, [], '2027-06-01', { kind: 'SUBJECT_ONLY' })
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await db.gradeRelease.updateMany({
+      where: { enrollmentId: { in: singles.map((x) => x.enrollmentId) } }, data: { endedAt: NOW, endedById: s.admin },
+    })
+    await settleStudents(s.students.map((x) => x.id), clock)
+    expect(await resultOf(singles[first].membershipId)).toBe('PASSED')
+    expect(await resultOf(singles[second].membershipId)).toBeNull()
+    expect(log.mock.calls.map(([text]) => text)).toEqual([expect.stringContaining(`${s.students[first].id}: Error academics.staleData`)])
+  })
+
+  it('none at the border of the 200 students that are read at once', async () => {
+    const s = await gradeSchool(3, [B])
+    for (const x of s.students) {
+      await fill(s, x, B, 20, 20, '20')
+      await release(s, x.e[B])
+    }
+    const [a, b, c] = s.students.map((x) => x.id)
+    const unknown = Array.from({ length: 198 }, () => randomUUID())
+    await settleStudents([a, ...unknown, b, c], clock) // b is number 200, c is number 201
+    expect(await Promise.all(s.students.map((x) => resultOf(x.membershipId)))).toEqual(['PASSED', 'PASSED', 'PASSED'])
   })
 
   it('an unknown student changes nothing', async () => {

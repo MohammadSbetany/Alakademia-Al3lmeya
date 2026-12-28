@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { LectureCard } from '@/components/lectures/LectureCard'
 import { Navigation } from '@/components/layout/Navigation'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Pagination } from '@/components/ui/Pagination'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { messages } from '@/lib/i18n'
@@ -38,7 +39,9 @@ export default async function TeacherLecturesPage({ searchParams }: Props) {
       <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.page.mine}</h1>
         {!found.teaches ? (
-          <p className="rounded-xl border border-line bg-surface p-5">{messages.academics.note.noAssignments}</p>
+          <EmptyNote text={messages.academics.note.noAssignments} hint={messages.emptyHint.assigned} />
+        ) : SECTIONS.every(([key]) => found[key].items.length === 0) ? (
+          <EmptyNote text={texts.noLectures} hint={messages.emptyHint.adminAddsLectures} />
         ) : (
           SECTIONS.map(([key, title]) => (
             <Section key={key} title={title} today={key === 'today'} lectures={found[key]} href={href(key)} />

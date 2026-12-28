@@ -6,6 +6,7 @@ import { ActionForm } from '@/components/ui/ActionForm'
 import { announceSaved, FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { RadioGroup } from '@/components/ui/RadioGroup'
@@ -123,11 +124,14 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
         <FoundNews view={search} count={choices.length} />
         <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-4">
           <RadioGroup legend={texts.pages.chooseTeacher} error={teacherError}>
-            {choices.length === 0 && (
-              <p className="text-muted">
-                {search ? texts.new.nothingFound : teachers.length > 0 ? texts.pages.noOtherTeacher : texts.pages.noTeacherAccounts}
-              </p>
-            )}
+            {choices.length === 0 && (search ? <EmptyNote plain text={texts.new.nothingFound} /> : (
+              <EmptyNote
+                plain
+                text={teachers.length > 0 ? texts.pages.noOtherTeacher : texts.pages.noTeacherAccounts}
+                hint={teachers.length > 0 ? undefined : messages.emptyHint.teacherAccounts}
+                href="/admin/accounts/create" link={messages.accounts.create.title}
+              />
+            ))}
             {choices.map((choice) => (
               <label
                 key={choice.id}

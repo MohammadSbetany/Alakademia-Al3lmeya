@@ -12,7 +12,7 @@ import { db } from '@/lib/db'
 import { practiceResult } from '@/lib/db/queries/practice-results'
 import { fillText, formatDate, messages } from '@/lib/i18n'
 
-export const metadata: Metadata = { title: messages.practice.title }
+export const metadata: Metadata = { title: messages.tab.practiceResult }
 
 type Props = { params: Promise<{ id: string }> }
 

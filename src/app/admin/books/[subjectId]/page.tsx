@@ -8,7 +8,7 @@ import { requireAuth, requireRole } from '@/lib/auth'
 import { subjectBook } from '@/lib/book-admin'
 import { messages } from '@/lib/i18n'
 
-export const metadata: Metadata = { title: messages.books.title }
+export const metadata: Metadata = { title: messages.tab.subjectBook }
 
 type Props = { params: Promise<{ subjectId: string }> }
 

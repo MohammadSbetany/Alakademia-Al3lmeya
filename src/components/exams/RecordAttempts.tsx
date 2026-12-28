@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/Link'
 import type { getRecordAttempts } from '@/lib/exams'
 import { fillText, formatDateTime, messages } from '@/lib/i18n'
 import { Badges } from './AttemptData'

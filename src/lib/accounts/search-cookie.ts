@@ -15,17 +15,18 @@ const ATTEMPTS = {
   teacher: { name: 'teacher-attempt-search', path: '/teacher/exams' },
 }
 const MAX_LENGTH = 100
+/** What is typed, with invisible signs and extra spaces. Cut before normalizeName(), which is slow with a very long text */
+const MAX_TYPED = 1_000
+const clean = (typed: string) => normalizeName(typed.slice(0, MAX_TYPED)).slice(0, MAX_LENGTH)
 const HOUR_SECONDS = 60 * 60
 
 async function read({ name }: typeof ACCOUNTS): Promise<string> {
-  const value = fromCookie((await cookies()).get(name)?.value)
-  return normalizeName(value).slice(0, MAX_LENGTH)
+  return clean(fromCookie((await cookies()).get(name)?.value))
 }
 
 /** An empty text ends the search */
-async function save(cookie: typeof ACCOUNTS, search: string): Promise<void> {
+async function save(cookie: typeof ACCOUNTS, value: string): Promise<void> {
   const cookieStore = await cookies()
-  const value = normalizeName(search).slice(0, MAX_LENGTH + 40)
   if (!value) {
     cookieStore.delete(cookie)
     return
@@ -43,16 +44,16 @@ async function save(cookie: typeof ACCOUNTS, search: string): Promise<void> {
 export const readAccountSearch = () => read(ACCOUNTS)
 export const readTeacherSearch = () => read(TEACHERS)
 // Only in a Server Action
-export const saveAccountSearch = (search: string) => save(ACCOUNTS, search)
-export const saveTeacherSearch = (search: string) => save(TEACHERS, search)
+export const saveAccountSearch = (search: string) => save(ACCOUNTS, clean(search))
+export const saveTeacherSearch = (search: string) => save(TEACHERS, clean(search))
 
 async function readFor(cookie: typeof ACCOUNTS, id: string): Promise<string> {
   const value = fromCookie((await cookies()).get(cookie.name)?.value)
-  return value.startsWith(`${id} `) ? normalizeName(value.slice(id.length)).slice(0, MAX_LENGTH) : ''
+  return value.startsWith(`${id} `) ? clean(value.slice(id.length)) : ''
 }
 
 async function saveFor(cookie: typeof ACCOUNTS, id: string, search: string): Promise<void> {
-  const text = normalizeName(search).slice(0, MAX_LENGTH)
+  const text = clean(search)
   await save(cookie, text && `${id} ${text}`)
 }
 
