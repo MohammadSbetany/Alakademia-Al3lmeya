@@ -507,3 +507,37 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 21.4 THE system SHALL validate that the normalized phone number is exactly 10 digits starting with 05
 
 21.5 WHEN a phone number does not match any accepted format, THE system SHALL reject with error "صيغة رقم الهاتف غير صحيحة"
+
+### Requirement 22: Creating Many Accounts
+
+**Waits for the owner's answer to question 12 of `docs/owner-review.md`. The branch is merged only after a "yes".**
+
+**User Story:** As an admin, I need to create the accounts of many students or teachers from the lines of a spreadsheet, so that the start of a year does not take hours.
+
+#### Acceptance Criteria
+
+22.1 THE accounts page SHALL have a link to a page with one field for pasted lines and one role (TEACHER or STUDENT, never ADMIN) for all of them; only an active admin SHALL open the page or send it
+
+22.2 THE system SHALL read each line as full name, phone number and ID number, separated by tabs, or by commas (, or ،) when the line has no tab. Without tabs, the last two parts SHALL be the numbers, so a name may have a comma. Windows line ends, spaces and direction marks around a value, quotation marks around a whole value, and empty columns at the end SHALL change nothing; empty lines SHALL be skipped
+
+22.3 WHEN the first line has the names of the columns, THE system SHALL skip it and say so
+
+22.4 THE system SHALL check every line alone with the functions of Requirement 4, so that a value has the same rules and messages as in the form for one account; a line without three columns SHALL have its own message
+
+22.5 WHEN one ID number is in several lines, THE system SHALL refuse all of them and name the other lines, because the site cannot know which one is right. WHEN one phone number is in several lines, THE system SHALL show a note only (4.10)
+
+22.6 WHEN admin asks for the preview, THE system SHALL show the number of right and wrong lines and every line with its number, each wrong line with all its reasons. The preview SHALL be made in the browser: nothing is sent or saved. WHEN the text or the role changes after it, THE system SHALL ask for a new preview before the creation
+
+22.7 WHEN admin confirms, THE system SHALL check the text again on the server, create all right lines in one transaction, and record one audit entry "account_created" for each, as 4.6 says
+
+22.8 WHEN an ID number already has an account, THE system SHALL not create this line and give the message of 4.3. THE system SHALL say this only in the answer to the creation, never in the preview, and never for a line that is wrong for another reason: otherwise a list of guesses would show whole ID numbers without a trace. It SHALL never say that a phone number has an account
+
+22.9 AFTER the creation, THE system SHALL show how many accounts were created, and keep in the field only the lines without an account, with their reasons, so that admin can correct and send only these
+
+22.10 WHEN the same text arrives twice, also at the same moment, THE system SHALL create each account once. WHEN no answer arrives, THE system SHALL say that the accounts may exist and that a second try creates nothing twice
+
+22.11 THE system SHALL refuse more than 300 accounts or 60,000 characters at once, in the browser and on the server, with nothing created
+
+22.12 THE pasted text SHALL reach the server only in the body of the Server Action. It SHALL never be in an address, a cookie, a draft, a log, an audit entry, an error or an answer: the answer has only numbers of lines
+
+22.13 THE page SHALL work at 360 px without sideways scrolling, with the keyboard and with a screen reader: the result of the preview and of the creation gets the focus, and each reason belongs to its line

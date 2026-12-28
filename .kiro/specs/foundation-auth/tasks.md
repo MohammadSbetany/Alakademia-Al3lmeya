@@ -396,6 +396,21 @@ The project owner decided that the phone number and the ID number are the whole 
   - Tests: in `account-edit.test.ts`, `account-create.test.ts`, `create-admin.test.ts` and `logout.test.ts`; each failed before the fix
   - _Requirements: 7.7, 7.8, 12.9, 13.8_
 
+- [ ] 52. Read pasted lines (waits for the owner, as 53 and 54)
+  - Files: `src/lib/accounts/paste.ts`
+  - Tests: `tests/unit/accounts/paste.test.ts`
+  - _Requirements: 22.2, 22.3, 22.4, 22.5, 22.11_
+
+- [ ] 53. Create many accounts in one transaction
+  - Files: `src/lib/accounts/create-many.ts`, `src/lib/accounts/create-account.ts`, `src/lib/db/queries/users.ts`, `src/app/actions/account-management.ts`
+  - Tests: `tests/integration/account-create-many.test.ts`
+  - _Requirements: 22.1, 22.7, 22.8, 22.10, 22.11, 22.12_
+
+- [ ] 54. The page, its texts and the draft for the guide
+  - Files: `src/app/admin/accounts/create-many/page.tsx`, `src/components/accounts/CreateManyForm.tsx`, `src/components/accounts/PastedLines.tsx`, `docs/user-guide/admin-bulk-accounts-draft.md`
+  - Tests: `tests/unit/components/create-many-form.test.tsx`, `tests/e2e/create-many.spec.ts`
+  - _Requirements: 22.1, 22.6, 22.9, 22.10, 22.12, 22.13_
+
 ## Requirements Coverage
 
 Each entry shows a requirement criterion and the tasks that build or test it. Task 42 checks all of them again and is not counted here.
@@ -423,5 +438,6 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 | 19. Account Listing and Search | 19.1 → 28; 19.2 → 28; 19.3 → 28, 39; 19.4 → 28, 39; 19.5 → 28, 39; 19.6 → 28, 40; 19.7 → 28; 19.8 → 28, 39 |
 | 20. Role Dashboards | 20.1 → 25; 20.2 → 25; 20.3 → 25; 20.4 → 21, 27, 28; 20.5 → 21, 27; 20.6 → 21, 27; 20.7 → 21, 40 |
 | 21. Phone Number Formats | 21.1 → 12; 21.2 → 12; 21.3 → 12; 21.4 → 12; 21.5 → 12 |
+| 22. Creating Many Accounts | 22.1 → 53, 54; 22.2 → 52; 22.3 → 52; 22.4 → 52; 22.5 → 52; 22.6 → 54; 22.7 → 53; 22.8 → 53; 22.9 → 54; 22.10 → 53, 54; 22.11 → 52, 53; 22.12 → 53, 54; 22.13 → 54 |
 
-**Total:** 174 of 174 criteria in 19 requirements are covered by at least one task. Requirements 8 and 9 and the criteria 10.6, 10.14, 14.8, 14.9, 15.2 are removed.
+**Total:** 187 of 187 criteria in 20 requirements are covered by at least one task. Requirements 8 and 9 and the criteria 10.6, 10.14, 14.8, 14.9, 15.2 are removed.
