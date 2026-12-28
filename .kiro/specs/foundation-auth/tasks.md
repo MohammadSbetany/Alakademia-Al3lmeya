@@ -400,6 +400,7 @@ The project owner decided that the phone number and the ID number are the whole 
 
 Work on the whole site after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own.
 
+- [x] `lane/desktop-ideas`, idea 7: the accounts are a table from 64rem. _Requirements: 19.9_
 - [x] `lane/hosting-list`: Node.js 24.15 or newer, not 25. _Requirements: 1.1_
 - [x] `lane/sec-input`: a name has no sign without a shape, and a search with `contains` goes through `queries/like.ts`. _Requirements: 13.8; `docs/security-plan.md`_
 - [x] `lane/look`, `lane/desktop-look`, `lane/small-ux`: one look for filters, status, ways back and dialogs, the pages at desktop width, a clean printed page, `confirmLabel`. _Design: "Shared UI Parts"_
