@@ -500,7 +500,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 | The account is deactivated | الحساب غير نشط |
 | None of the above | بانتظار اختيار الصف |
 
-For a student whose automatic placement was stopped, THE system SHALL also show the text of every warning that stopped it (spec 8, 10.3).
+For a student whose automatic placement was stopped, THE system SHALL also show the text of every warning that stopped it (spec 8, 10.3), except W11 beside the reason of the recitation and W9 beside the reason of the account, because they say the same.
 
 15.3 THE system SHALL let admin set for each class its next class ("الصف التالي"), chosen from the classes of the next study year in a later academic year
 

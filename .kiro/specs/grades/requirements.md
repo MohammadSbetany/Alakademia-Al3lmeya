@@ -316,7 +316,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 10.2 WHEN 10.1 recorded the result and the study year is 1 to 3, THE system SHALL place the student in the next class of the old class with all its subjects, as an automatic change
 
-10.3 WHEN the placement is stopped (AS 21.11), THE system SHALL keep the result ناجح and show the student on the list of AS 15.1 with the reasons of AS 15.2 and the text of every warning that stopped it
+10.3 WHEN the placement is stopped (AS 21.11), THE system SHALL keep the result ناجح and show the student on the list of AS 15.1 with the reasons of AS 15.2 and the text of every warning that stopped it, each reason only once
 
 10.4 WHEN the year 3 recitation of a student who waits after 10.2 becomes اجتاز, admin sets or changes the next class, or the account is reactivated, THE system SHALL try the placement again; admin can also start it with "إعادة المحاولة"
 

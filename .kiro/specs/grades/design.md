@@ -814,7 +814,7 @@ It returns null (placed, or nothing to place) or `Stopped`. It reads no grade, b
 | Reason | Shown on `/admin/waiting` (10.3) |
 |--------|-------|
 | `NO_CLASS` | The reason of AS 15.2 for a missing next class |
-| `WARNINGS` | The reasons of AS 15.2 and the text of each warning, for example W9 for a missing year 3 recitation |
+| `WARNINGS` | The reasons of AS 15.2 and the text of each warning, for example W4 for a semester that has ended. W11 and W9 are left out when a reason says the same already: "بانتظار اجتياز تسميع السنة الثالثة" and "الحساب غير نشط" |
 | `OWN_PLACEMENT` | "لهذا الطالب مواد من الصف التالي درسها من قبل. اختر مواده وحده" |
 | `MISTAKE` | "سبق أن أُضيف الطالب إلى الصف التالي بالخطأ" (10.5) |
 | `BY_HAND` | "سجّلت الإدارة نتيجة هذا الطالب، فاختر صفه بنفسك", without "إعادة المحاولة": this student waits for admin as in AS (10.5) |

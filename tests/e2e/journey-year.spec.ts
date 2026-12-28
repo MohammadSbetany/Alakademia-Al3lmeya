@@ -373,6 +373,9 @@ test('the next year, the year results and the move', async ({ browser }) => {
     await look(page, 'waiting')
     await expect(main(page)).toContainText(jaber.fullName)
     await expect(main(page)).toContainText(dawud.fullName)
+    // Named once for each of them, as a reason and not as a warning too
+    await expect(main(page).getByText(a.waiting.recitation)).toHaveCount(2)
+    await expect(main(page)).not.toContainText(messages.warning.W11)
     await expect(main(page), 'moved by himself').not.toContainText(anas.fullName)
     await go(page, new RegExp(g.decisionsTitle))
     await look(page, 'decisions')
