@@ -1,9 +1,9 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from './Button'
 import { Icon } from './Icon'
+import { Link } from './Link'
 
 export type MenuAction = {
   label: string
