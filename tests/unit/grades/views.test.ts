@@ -99,6 +99,8 @@ describe('what a student sees of one subject (12.2, 12.3)', () => {
     const from = buildFact({ id: 'old', exams: [midterm, { admin: ['8', '40'] }], activities: ['17', '20'], endedOn: '2026-12-01', transferredTo: true })
     const moved = student({ exams: [{}, {}], from, startedOn: '2026-12-01' })
     expect(moved).toBe(`PARTIAL ${partial('34', '40')} | امتحان نصفي 34/40 | امتحان نهائي -/40 | الأنشطة -/20`)
+    // A hidden admin grade over it leaves no sign: the moved one does not disappear (12.3, 14.5)
+    expect(student({ exams: [{ admin: ['1', '40'] }, {}], from, startedOn: '2026-12-01' })).toBe(moved)
   })
 })
 
