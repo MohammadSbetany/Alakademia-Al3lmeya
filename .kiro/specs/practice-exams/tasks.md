@@ -195,6 +195,16 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
   - Tests: type check; no file names the folder, except this plan
   - _Requirements: none, cleaning up_
 
+## Later work (2026-12-28)
+
+Work after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own. `lane/mut-access` and `lane/mut-grades` added only tests.
+
+- [x] `lane/look`: the result of a practice exam is the shared `ResultItem` of the exams. _Design: §8_
+- [x] `lane/slow-net`: a lost choice is sent again after 5 seconds, not only with the next one. _Requirements: 3.3; design §6_
+- [x] `lane/big-data`: the practice page shows the subjects of earlier years closed under "مواد سابقة". _Requirements: 1.1; design §8_
+- [x] `lane/small-ux`, `lane/arabic-proof`, `lane/arabic-proof-2`: dates with a time have one form, and the way back has one wording. _Requirements: 2.5_
+- [x] `lane/desktop-look`: the practice exam stands in the middle like the real one. _`foundation-auth` design, "Shared UI Parts"_
+
 ## Requirements Coverage
 
 Each entry shows a criterion and the tasks that build or test it. Task 18 checks all again and is not counted. The table was written by a script.

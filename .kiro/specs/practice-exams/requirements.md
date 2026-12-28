@@ -40,7 +40,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 #### Acceptance Criteria
 
-1.1 THE system SHALL provide a page "الاختبارات التدريبية", linked from the student dashboard, with every subject in which the student has or ever had an enrollment, each once: first those with an active enrollment, then the others
+1.1 THE system SHALL provide a page "الاختبارات التدريبية", linked from the student dashboard, with every subject in which the student has or ever had an enrollment, each once: first those with an active enrollment, then the others, closed under "مواد سابقة" (open when no subject is active), because after some years they are many and would push the list of the practice exams out of sight
 
 1.2 THE system SHALL include subjects of enrollments that ended early or are completed, subjects that were removed from the class, and stopped subjects; it SHALL NOT include a subject that the student has only through a membership marked "أُضيف بالخطأ", or in which the student never had an enrollment
 

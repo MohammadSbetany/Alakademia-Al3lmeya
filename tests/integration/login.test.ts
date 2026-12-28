@@ -9,6 +9,7 @@ import {
 } from '@/lib/accounts'
 import { beginAttempt, dashboardPath, failAttempt, readSessionCookie, validateSession, type AuthError } from '@/lib/auth'
 import { db } from '@/lib/db'
+import { waitForKeys } from '@/lib/db/queries/rate-limits'
 import * as users from '@/lib/db/queries/users'
 import { readQuestionSearch, saveQuestionSearch } from '@/lib/question-bank'
 import { computeIdNumberHmac } from '@/lib/security'
@@ -350,6 +351,21 @@ describe('other requests at the same moment', () => {
     expect(await login).toBe('/student/dashboard')
     expect((await attemptsOf(person)).map(({ successful }) => successful)).toEqual([false, true])
   })
+
+  it('leave database connections for the people who are already inside', async () => {
+    const { person } = await member()
+    let logins!: ReturnType<typeof submit>[]
+    await db.$transaction(async (tx) => {
+      await waitForKeys(tx, [`phone:${person.phoneNumber}`])
+      logins = Array.from({ length: 20 }, () => submit(person))
+      await waitingForLocks(4)
+      // All ten were waiting here, and every page and exam with them
+      const inside = db.session.count().then(() => 'answered')
+      expect(await Promise.race([inside, ...logins])).toBe('answered')
+    })
+    // Those without a turn have one now
+    expect((await Promise.all(logins)).filter((answer) => answer !== '/student/dashboard')).toEqual([])
+  }, 15_000)
 
   it('leave no session next to a deactivation, and never deadlock', async () => {
     const members = await Promise.all(Array.from({ length: 15 }, () => member()))

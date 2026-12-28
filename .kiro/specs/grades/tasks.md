@@ -388,3 +388,15 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Keep what spec 9 needs written in §17. Remove `prototype/` and the links to it.
   - Files: `.kiro/specs/grades/`
   - _Requirements: none_
+
+## Later work (2026-12-28)
+
+Work after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own. `lane/mut-grades` and `lane/mut-access` added only tests.
+
+- [x] `lane/fix-grades`: W56 for an exam that is still a draft at the release; no "علامة جزئية" before the first final grade; the released activities grade has one decimal in its form too. _Requirements: 6.4, 9.6, 9.7, W56 in the table of warnings_
+- [x] `lane/fix-academics`: the summary "نتائج السنة" after a release that ends the year, and each reason of the waiting list once. _Requirements: 10.3, 10.13; design §8_
+- [x] `lane/speed-grades`: automatic results and moves in groups of 50, one read of the grades for a result by hand, `jit = off`, `npm run measure:grades` (task 37). _Design: D9, §8, §15_
+- [x] `lane/time-edges`: an exam that ends at 00:00 ended on the day before; a recitation that waited is saved with the time after the wait. _Requirements: 3.2; `academic-structure` design §6.1, rule 6_
+- [x] `lane/small-ux`: the page "ملخص آخر إصدار" (`/admin/grades/release/last`). _Requirements: 10.13; design §11_
+- [x] `lane/big-data`: the release page has 10 offerings a page; the waiting results look only at corrections that change points. _Requirements: 13.7; design §4, §11_
+- [x] `lane/races`: the audit entry of a second release has the present grade, and a final grade that a correction changes while the student is out of the class has its entry (`subject_grade_recalculated`). _Design: §5_

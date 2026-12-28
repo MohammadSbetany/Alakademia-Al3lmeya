@@ -21,7 +21,7 @@ const PLACES: [string, ReactElement, string?][] = [
   ['the name of a person', <>{twins.map((x) => <PersonName key={x.id} {...x} />)}</>],
   ['adding students', <StudentPicker key="s" classId="c" search="" page={1} pages={1} selected={[]} onToggle={() => {}}
     students={twins.map((x) => ({ ...x, inClass: false }))} />],
-  ['a new subject', <AddSubjectForm key="n" classId="c" subjects={[]} taken={[]} offerings={[]} initial={{ semester: 'FIRST', subjectId: '' }}
+  ['a new subject', <AddSubjectForm key="n" classId="c" subjects={[{ id: 'f', name: 'فقه', stopped: false }]} taken={[]} offerings={[]} initial={{ semester: 'FIRST', subjectId: '' }}
     students={twins.map((x) => ({ ...x, room: [] }))} />],
   ['makeup exams', <GiveMakeups key="m" examId="e" students={twins.map(({ id, name, idLast4 }) => (
     { id, name, idLast4: idLast4 ?? null, className: 'صف', left: false, deactivated: false, waiting: false }

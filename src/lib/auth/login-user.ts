@@ -3,7 +3,8 @@ import { db } from '@/lib/db'
 import { lockLoginUser } from '@/lib/db/queries/users'
 import { computeIdNumberHmac, normalizeIdNumber, normalizePhoneNumber } from '@/lib/security'
 import { checkIdentity, firstError, type AuthError } from './form-rules'
-import { beginAttempt, failAttempt, lockAttempt, succeedAttempt, type Attempt } from './rate-limit'
+import { inLoginQueue } from './login-queue'
+import { beginAttempt, failAttempt, lockAttempt, succeedAttempt, type Attempt, type AttemptInput } from './rate-limit'
 import { createSession } from './session'
 
 export type LoginInput = {
@@ -18,6 +19,7 @@ export type LoginResult = { success: true; data: { token: string; role: Role } }
 
 const INVALID: AuthError = { success: false, error: 'auth.invalidCredentials' }
 const INACTIVE: AuthError = { success: false, error: 'auth.accountInactive' }
+const BUSY: AuthError = { success: false, error: 'auth.busy' }
 
 /** The phone number and the ID number are the whole login. It lasts 24 hours, or 30 days with `rememberMe`. */
 export async function loginWithNumbers(input: LoginInput): Promise<LoginResult> {
@@ -26,7 +28,12 @@ export async function loginWithNumbers(input: LoginInput): Promise<LoginResult> 
   if (phoneNumber === null || idNumber === null) return firstError(checkIdentity(input))!
 
   const { rememberMe, ipAddress } = input
-  const begun = await beginAttempt({ phoneNumber, idNumberHmac: computeIdNumberHmac(idNumber), ipAddress })
+  const attempt = { phoneNumber, idNumberHmac: computeIdNumberHmac(idNumber), ipAddress }
+  return (await inLoginQueue(() => tryLogin(attempt, rememberMe))) ?? BUSY
+}
+
+async function tryLogin(input: AttemptInput, rememberMe: boolean): Promise<LoginResult> {
+  const begun = await beginAttempt(input)
   if (!begun.success) return begun
 
   const { userId, result } = await finishLogin(begun.data, rememberMe)
