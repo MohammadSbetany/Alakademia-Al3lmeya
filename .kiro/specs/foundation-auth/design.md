@@ -448,7 +448,9 @@ export function extractLast4Digits(idNumber: string): string
 
 // src/lib/security/normalize.ts
 export function normalizePhoneNumber(input: string): string | null
-export function normalizeIdNumber(input: string): string | null // Exactly 9 digits, otherwise null
+export function normalizeIdNumber(input: string): string | null // 6 to 20 digits and capital letters, otherwise null
+export function isUsualPhoneNumber(phoneNumber: string): boolean // 05XXXXXXXX. Takes the normal form
+export function isUsualIdNumber(idNumber: string): boolean // 9 digits. Takes the normal form
 export function convertArabicDigits(input: string): string // ٠-٩ and ۰-۹ to 0-9
 ```
 
@@ -464,7 +466,7 @@ export function computeIdNumberHmac(idNumber: string): string {
 }
 ```
 
-**Phone normalization logic:**
+**Phone normalization logic** (the usual numbers; the others are in "Numbers of Another Form" below):
 
 ```typescript
 export function normalizePhoneNumber(input: string): string | null {
@@ -648,6 +650,8 @@ After the lock, each flow checks again that the acting admin is an active admin.
 | `account_name_updated` | old name, new name |
 | `account_phone_updated`, `account_id_updated`, `account_deactivated`, `account_reactivated` | nothing |
 
+After W57 or W58 (Requirement 23) `account_created`, `account_phone_updated` and `account_id_updated` also have `warnings: [{ code, params: {} }]`, as every other change after a warning.
+
 Deactivate and reactivate are buttons on the account list. Each opens a confirmation dialog, and only confirming it submits the Server Action. No page changes data when opened.
 
 **Create Account:**
@@ -771,7 +775,7 @@ Logout button
 ### Client-Side Validation
 
 - Phone format check (before submit)
-- ID number format: 9 digits (before submit)
+- ID number format: 9 digits, or 6 to 20 digits and Latin letters (before submit)
 - Arabic digit conversion
 
 The browser and the server use the same rules, in `src/lib/auth/form-rules.ts`. A form with a mistake is not sent, and nothing that was typed is lost. After an error from the server, only the phone and the ID number stay filled in: they are kept in the browser and are never part of the answer.
@@ -792,8 +796,9 @@ type ErrorResponse = {
 
 | Scenario | Key | Message |
 |----------|-----|---------|
-| Invalid phone format | `account.phoneInvalid` | صيغة رقم الهاتف غير صحيحة |
-| Invalid ID number format | `account.idNumberInvalid` | رقم الهوية يجب أن يتكون من 9 أرقام |
+| Invalid phone format | `account.phoneInvalid` | صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة |
+| Invalid ID number format | `account.idNumberInvalid` | رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط |
+| Login with an ID number of digits, but not 9, for the first time (only in the browser) | `login.checkIdNumber` | رقم الهوية يتكون عادةً من 9 أرقام. راجعه، وإذا كان صحيحًا فاضغط «تسجيل الدخول» مرة أخرى |
 | Name without letters, with 7 or more digits in a row, or longer than 100 characters | `account.nameInvalid` | اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف |
 | Role other than teacher or student | `account.roleInvalid` | اختر الدور: معلم أو طالب |
 | Duplicate ID number | `account.idNumberTaken` | رقم الهوية مستخدم بالفعل |
@@ -985,6 +990,35 @@ The owner decided on 2026-12-27 that the phone number and the ID number are the 
 - **Never next to each other:** a phone number is never shown or sent together with any part of the ID number, except to admin.
 - **What protects the login:** the four rate limits, one message for every wrong pair, a session that ends when admin changes one of the numbers, and deactivation.
 - **What the site cannot stop:** someone who knows both numbers of a person can log in as that person, also as an admin. A phone number is no secret, and an ID number has only 9 digits and is written on many documents. Every limit can also be used to lock out a person whose phone or ID number is known, for 15 minutes each time.
+
+### Numbers of Another Form
+
+Requirement 23. It waits for the owner's answer to question 13.
+
+**One form for each number, made in one place.** `normalizePhoneNumber()` and `normalizeIdNumber()` run when a number is saved, at the login and in the search. The HMAC, the unique index and the keys of the four locks get only their result, so nothing else had to change. Both first change Arabic digits to 0-9 and leave out spaces, dashes, dots, slashes, brackets and signs without a shape (a number copied from the contacts of a phone in Arabic has some).
+
+| | Usual form, no warning | Other form, admin gets a warning |
+|---|---|---|
+| Phone | 05 and 8 digits, also typed with 970 or 972 | `+`, the country code and the number: `^\+[1-9][0-9]{7,14}$` (E.164 has at most 15 digits) |
+| ID number | 9 digits | `^[0-9A-Z]{6,20}$` |
+
+- **A foreign number needs the +.** Without it, 0791234567 can be a number of Jordan or of ten other countries, and admin and student would write it in two ways. 00 in place of + is refused too: 00599123456 is far more often 0599123456 with a 0 too much than a number of Curaçao. The message says how to write it, and a wrong form is no failed attempt.
+- **970 and 972 stay strict.** +9720599123456 is a typing mistake, and accepting it would give one phone two forms.
+- **The 0 after a country code stays** (+962 0791234567 and +962 791234567 are two numbers for the site): some countries need it. So the dialog of W57 shows the phone number as it will be saved. The dialog of W58 does not show the ID number, because of 13.1.
+- **Other letters are refused, not left out.** Without this أب123456 would become 123456, a weaker secret that also looks like the number of somebody else. O and 0 stay different.
+- **The old numbers do not change.** Every text that the old rules accepted gives the same result as before. `normalize.test.ts` has a copy of the old rules and compares them over some thousand texts, and one HMAC is written in the test.
+
+**At least 6 characters, also for admin.** The rule "warn, never block" is about academic rules. This is the protection of an account: the phone number is no secret, so the ID number is all that keeps others out. After 20 wrong tries a phone is locked for 15 minutes, which leaves 1,920 tries a day. All 10,000 numbers with 4 digits are tried in about 5 days, and 100,000 with 5 digits in 52 days. With 6 digits it is more than a year, with every try in the audit log and an alarm. Passports have 6 to 9 characters, so 7 would refuse real ones.
+
+**The last characters.** `extractLast4Digits()` gives half of the number at most: 3 of 6 or 7, and 4 from 8 on. With 4 of 6 digits only 100 numbers would be left for somebody who sees the list of admin or an old backup.
+
+**The database** has the same rules as CHECK constraints (migration `20261228220000_numbers_of_another_form`). They replace the stricter ones with the same names of the branch `lane/data-integrity`, which knows only the usual numbers.
+
+**Warnings.** The account forms keep their one way: `changeAccount()`, not `runChange()`, which may not run while a user row is locked (§6.1 of `academic-structure`). They use the same groups, fingerprints and dialog. `editAccount` compares with the locked row first, so a foreign number that stays gives no warning again.
+
+**The login page.** The field keeps the number keyboard. The button below it changes only `inputmode`, and shows only on a device without a mouse. Whoever types a digit too few gets the question of 23.9 in place of a failed attempt, as before this change. A number with letters or of 9 digits is sent at once.
+
+**Known and accepted:** an ID number of another form in a reason or a name is hidden in the audit log only when it has 7 digits in a row. A passport of the USA has 9 digits, so it gives no warning. If it were equal to an ID number here, the second person would get "رقم الهوية مستخدم بالفعل".
 
 ### ID Number Protection
 
