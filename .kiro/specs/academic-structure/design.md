@@ -1502,7 +1502,7 @@ export function useChange<I extends object, T>(
 
 - Lists are cards, not tables: name and label on the first line, details below, one button "إجراءات" that opens the actions.
 - `Navigation` is now a bar at the top with one link, الرئيسية, and `NavLink` marks a link only when the path is exactly the same. This spec adds the links of each role, puts them at the bottom on phones, and also marks them on the pages below.
-- Bottom navigation: admin الرئيسية, الحسابات, الصفوف, طلاب بانتظار صف جديد; teacher الرئيسية, مقرراتي; student الرئيسية, صفوفي (and محاضراتي, علاماتي, امتحاناتي of later specs: five places, which is the most at 360 px, so موادي الحالية is only a card there, and a link in the header of a computer). The dashboard links all pages.
+- Bottom navigation: admin الرئيسية, الحسابات, الصفوف, قائمة الانتظار; teacher الرئيسية, مقرراتي; student الرئيسية, صفوفي (and محاضراتي, علاماتي, امتحاناتي of later specs: five places, which is the most at 360 px, so موادي الحالية is only a card there, and a link in the header of a computer). The dashboard links all pages.
 - From 64rem the header has more links (`foundation-auth` 20.11). They stand in the same list with `hidden lg:block`, after the links of the phone, so the order of Tab is the order on the screen, and a phone has neither the link nor its loading in advance. Admin has eight links, which do not fit beside the logo: they keep the second line that every role has between 40rem and 64rem.
 - Forms with many choices are one column with the submit button at the end. In a long dialog only the list scrolls, so "متابعة" and "رجوع" stay visible.
 - `not-found.tsx` shows "الصفحة غير موجودة" (18.11).
@@ -1565,16 +1565,16 @@ export const academicsMessages = {
     W7: 'يوجد طلاب مسجلون في هذه الفترة. عدد الطلاب: {count}.',
     W8: 'الطالب مسجل في هذه المادة في مقرر آخر في الفصل نفسه.',
     W9: 'هذا الحساب غير نشط، ولا يستطيع صاحبه الدخول إلى الموقع.',
-    W10: 'الطالب مسجل في صف آخر: {class}. سيُنقل منه، وستظهر له عبارة "غادر الصف" على ذلك الصف.',
+    W10: 'الطالب مسجل في صف آخر: {class}. سيُنقل منه، وستظهر له عبارة «غادر الصف» على ذلك الصف.',
     W11: 'لم يُسجَّل اجتياز الطالب لتسميع السنة الثالثة (جزءان في جلسة واحدة).',
     W12: 'الصف الجديد في عام أكاديمي آخر.',
     W13: 'لم ينتهِ الفصل الثاني بعد.',
-    W14: 'غادر الطالب هذا الصف. ستصبح العبارة الظاهرة له "{label}" بدلًا من "غادر الصف".',
+    W14: 'غادر الطالب هذا الصف. ستصبح العبارة الظاهرة له «{label}» بدلًا من «غادر الصف».',
     W15: 'حسب نتيجة الطالب، الصف المتوقع في {studyYear} في عام أكاديمي لاحق.',
     W16: 'للطالب حضور أو امتحانات أو علامات في هذا الصف، ولن يراها بعد هذا التغيير.',
     W17: 'للطالب صف أحدث: {class}. لن يتغير تسجيله فيه.',
     W18: 'تُحتسب هذه المادة عادةً في {studyYear}.',
-    W55: 'الطالب مسجَّل في صف «{class}» أيضًا من {from} إلى {to}، وسيظهر في كشف حضور الصفين في هذه الأيام.',
+    W55: 'الطالب مسجل في صف «{class}» أيضًا من {from} إلى {to}، وسيظهر في كشف حضور الصفين في هذه الأيام.',
   },
   academics: {
     // Errors: refused for data protection, without a way to continue
@@ -1611,7 +1611,7 @@ export const academicsMessages = {
     kind: { MAIN: 'طالب في الصف', SUBJECT_ONLY: 'مواد محددة' },
     endKind: {
       LEFT: 'مغادرة', REMOVED: 'إزالة', TRANSFERRED: 'نقل',
-      SUBJECT_REMOVED: 'أزيلت المادة من الصف', MISTAKE: 'أُضيف بالخطأ',
+      SUBJECT_REMOVED: 'أُزيلت المادة من الصف', MISTAKE: 'أُضيف بالخطأ',
     },
     recitation: {
       title: 'تسميع السنة الثالثة: جزءان (40 صفحة) في جلسة واحدة',
@@ -1628,7 +1628,7 @@ export const academicsMessages = {
       withdrawResult: 'إلغاء النتيجة', nextClass: 'الصف التالي',
     },
     page: {
-      waiting: 'طلاب بانتظار صف جديد', myOfferings: 'مقرراتي', myClasses: 'صفوفي', mySubjects: 'موادي الحالية',
+      waiting: 'قائمة الانتظار', myOfferings: 'مقرراتي', myClasses: 'صفوفي', mySubjects: 'موادي الحالية',
     },
     // Notes and empty lists
     note: {
@@ -1655,7 +1655,7 @@ export const academicsMessages = {
     needsOwnPlacement: 'لهذا الطالب مواد درسها من قبل. اختر مواده وحده',
     new: {
       academicYears: 'الأعوام الأكاديمية', subjects: 'المواد', classes: 'الصفوف',
-      academicRecord: 'السجل الأكاديمي', transfer: 'نقل إلى صف آخر', place: 'تسكين في صف',
+      academicRecord: 'السجل الأكاديمي', transfer: 'نقل إلى صف آخر', place: 'إضافة إلى صف',
       addStudents: 'إضافة طلاب', addSubject: 'إضافة مادة', replaceSubject: 'استبدال المادة',
       assignTeacher: 'إسناد معلم', recordResult: 'تسجيل نتيجة السنة', chooseResultFirst: 'سجّل نتيجة السنة أولًا',
       newOffering: 'مقرر جديد', existingOffering: 'مقرر موجود', takeOut: 'إزالة من القائمة',

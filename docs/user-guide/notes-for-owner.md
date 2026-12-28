@@ -20,11 +20,11 @@ These are no faults, but they surprise. The admin guide explains each one.
 ## Texts of the site that seemed unclear (keys in `ar.ts`)
 
 1. `academics.pages.offeringPage` «المعلمون والطلاب»: this button opens the page of the offering, which also has lectures, exams, percentages and grades. «صفحة المقرر» would be easier to find.
-2. `academics.page.waiting` «طلاب بانتظار صف جديد» and `grades.decisionsTitle` «طلاب بانتظار قرار الإدارة» are easy to confuse. The link back to the first one has a third name: `academics.new.toWaiting` «العودة إلى قائمة الانتظار».
+2. Solved on 2026-12-28: `academics.page.waiting` was easy to confuse with `grades.decisionsTitle` «طلاب بانتظار قرار الإدارة», and its link back had another name. The page and the link now both say «قائمة الانتظار».
 3. `exams.followUp` «تحتاج إلى متابعة»: on its card it does not say that it is about exams. The line at the top of the main page now does: «امتحانات تحتاج إلى متابعة».
 4. «أُضيف بالخطأ», «تسجيل مغادرة» and «نقل إلى صف آخر» stand together, and the page does not explain the difference before the click.
 5. `lectures.page.today` and `lectures.new.weekday` are both «اليوم»: once "today", once "day of the week".
-6. The button that shows a filtered list is «عرض», «تصفية» or «بحث», depending on the page.
+6. The button that shows a filtered list is «عرض», or «بحث» where the page has a field for words to search. (Since 2026-12-28 no button says «تصفية».)
 7. `examTaking.resultLater` says the result comes after the exam ends for all students. It does not say that this takes at least 24 hours, and longer with makeup exams.
 8. `auth.sessionExpired` «الجلسة» and `examTaking.sessionTooShort` «جلستك» are technical words. «جلسة» is also used for the recitation.
 9. «استيراد من Word» is a name with an English word, so the admin guide has it too, and also "PDF".

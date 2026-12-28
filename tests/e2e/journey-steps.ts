@@ -258,7 +258,7 @@ export async function importQuestions(page: Page, subject: string, questions: Qu
   const input = page.getByLabel(x.chooseFile)
   await ready(input)
   await input.setInputFiles({ name: 'أسئلة.docx', mimeType: 'application/octet-stream', buffer: file })
-  await button(page, texts.action.open).click()
+  await button(page, messages.questionImportNew.preview).click()
   await expect(page.getByText(fillText(texts.totals, { valid: questions.length, errors: 0, duplicates: 0, notes: 0 }))).toBeVisible()
   await press(button(page, texts.action.confirm))
   await inDialog(page, texts.action.confirm).click()

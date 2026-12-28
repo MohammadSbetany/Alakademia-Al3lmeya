@@ -34,7 +34,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 | Repeat | إعادة | An enrollment in a subject that the student already completed before |
 | Left-out subject | مادة مؤجلة | A subject of the student's main class that the student has not taken and must take later |
 | Year result | نتيجة السنة | Admin's decision for a main membership: ناجح (moves up) or لم ينجح (stays) |
-| Placement | التسكين في صف | Adding a student with a year result to a class of a new academic year |
+| Placement | الإضافة إلى صف | Adding a student with a year result to a class of a new academic year |
 | Year 3 recitation | تسميع السنة الثالثة | Reciting 2 juz' (40 Quran pages) in one session, needed to move from year 2 to year 3. It is separate from the semester recitation (تسميع الحزب, spec 8) |
 | Warning | تنبيه | A message about a broken rule that admin can confirm to continue |
 | Automatic change | - | A change made by the system without an admin confirmation, for example the automatic move from spec 8 |
@@ -62,16 +62,16 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 | W7 | Dates change for a period with enrollments | يوجد طلاب مسجلون في هذه الفترة. عدد الطلاب: [count]. |
 | W8 | The student already takes the subject in the same semester through another offering | الطالب مسجل في هذه المادة في مقرر آخر في الفصل نفسه. |
 | W9 | The selected teacher or student is deactivated | هذا الحساب غير نشط، ولا يستطيع صاحبه الدخول إلى الموقع. |
-| W10 | The student has an open main membership in another class | الطالب مسجل في صف آخر: [class]. سيُنقل منه، وستظهر له عبارة "غادر الصف" على ذلك الصف. |
+| W10 | The student has an open main membership in another class | الطالب مسجل في صف آخر: [class]. سيُنقل منه، وستظهر له عبارة «غادر الصف» على ذلك الصف. |
 | W11 | The student goes to year 3 without a passed year 3 recitation | لم يُسجَّل اجتياز الطالب لتسميع السنة الثالثة (جزءان في جلسة واحدة). |
 | W12 | The student is transferred to a class of another academic year | الصف الجديد في عام أكاديمي آخر. |
 | W13 | A year result is recorded before semester 2 has ended | لم ينتهِ الفصل الثاني بعد. |
-| W14 | A year result is recorded for a student who left the class | غادر الطالب هذا الصف. ستصبح العبارة الظاهرة له "[label]" بدلًا من "غادر الصف". |
+| W14 | A year result is recorded for a student who left the class | غادر الطالب هذا الصف. ستصبح العبارة الظاهرة له «[label]» بدلًا من «غادر الصف». |
 | W15 | The chosen class does not follow the year result | حسب نتيجة الطالب، الصف المتوقع في [study year] في عام أكاديمي لاحق. |
 | W16 | "أُضيف بالخطأ" is chosen for a student with attendance, an exam or a grade in the class | للطالب حضور أو امتحانات أو علامات في هذا الصف، ولن يراها بعد هذا التغيير. |
 | W17 | A year result changes while the student has a later main membership | للطالب صف أحدث: [class]. لن يتغير تسجيله فيه. |
 | W18 | Admin chooses another counted study year than the one from 10.2 to 10.4 | تُحتسب هذه المادة عادةً في [study year]. |
-| W55 | The student would be in two main classes on the same days (7.18) | الطالب مسجَّل في صف «[class]» أيضًا من [from] إلى [to]، وسيظهر في كشف حضور الصفين في هذه الأيام. |
+| W55 | The student would be in two main classes on the same days (7.18) | الطالب مسجل في صف «[class]» أيضًا من [from] إلى [to]، وسيظهر في كشف حضور الصفين في هذه الأيام. |
 
 1.3 WHEN admin chooses "متابعة", THE system SHALL save the change
 
@@ -219,7 +219,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 5.13 WHEN admin adds a class subject to a semester that has ended, or removes one that has enrollments from it, THE system SHALL show warning W4
 
-5.14 WHEN a class subject is removed, THE system SHALL end the active enrollments made through that class with the reason "أزيلت المادة من الصف", keep completed enrollments as completed, and keep all records
+5.14 WHEN a class subject is removed, THE system SHALL end the active enrollments made through that class with the reason "أُزيلت المادة من الصف", keep completed enrollments as completed, and keep all records
 
 5.15 WHEN admin removes a class subject from a class that shares its offering, THE system SHALL NOT change the enrollments made through the other classes
 
@@ -499,7 +499,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 #### Acceptance Criteria
 
-15.1 THE system SHALL show admin a list "طلاب بانتظار صف جديد" of students whose latest main membership has a year result, except students with the result ناجح in study year 4
+15.1 THE system SHALL show admin a list "قائمة الانتظار" of students whose latest main membership has a year result, except students with the result ناجح in study year 4
 
 15.2 THE system SHALL show for each student on the list the old class, the result, the left-out subjects and every reason for waiting that applies:
 

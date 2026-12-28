@@ -173,3 +173,12 @@ Known, and left so:
 
 - The confirmation of W59 belongs to the name, not to the numbers, and is no secret: it protects an admin from a mistake, not from somebody who uses the login of an admin.
 - An admin can also get an ID number of 6 digits after the warning W58. See above how long guessing takes.
+
+### Reports from the result of an exam, and the continued warnings
+
+Nothing was found. Attacked without a result:
+
+- Reporting a question of an exam in 14 states: before the release, within the 24 hours, without an attempt, with an undecided request, with an own makeup exam that is open or later, cancelled or a draft again after the release, and others. The action accepts exactly the questions that the own page shows with the points. A question of another exam, a removed one, the ID of the question in the bank, another role and another site are refused.
+- Practice and exams: after five reports in practice, the page of the exam is the same as the one of a student without them, except the own IDs, times and random values, and each question can still be reported there. "Already reported" speaks only about the same place, also when the limit of the day is reached. The limit counts both places together, so it tells nothing about a question.
+- `/admin/continued-warnings` as teacher, student, visitor and deactivated admin, as HTML and as data: nothing of the list. For admin: no address, reason, old or new value, phone or ID number, also when they stand inside a warning. An admin made by the command and an entry of a teacher are not in it. HTML in a name stays text. 17 forged addresses and broken entries give the usual page. With 400,000 entries in the log it needs 0.2 seconds.
+- The unique index: of eight equal reports at the same moment, without the lock of the site, one is saved, in practice and in an exam. The trigger refuses to change the exam of a report.

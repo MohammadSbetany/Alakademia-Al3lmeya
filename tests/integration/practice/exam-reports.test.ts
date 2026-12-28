@@ -161,6 +161,20 @@ describe('one report for each student, version and place (5.4)', () => {
     await saved(report(x, x.b, x.ids[0]))
   })
 
+  it('the database itself keeps one, also without an exam, and never moves a report to another exam', async () => {
+    const x = await exam(1)
+    const add = (examId: string | null) => db.questionReport.create({
+      data: { studentId: x.a, questionId: x.bank[0], version: 1, examId, day: new Date('2026-11-12'), text: 'خطأ', createdAt: LATER },
+    })
+    for (const examId of [null, x.midterm]) {
+      const answers = await Promise.allSettled([1, 2, 3, 4].map(() => add(examId)))
+      expect(answers.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+      for (const answer of answers) if (answer.status === 'rejected') expect(answer.reason).toMatchObject({ code: 'P2002' })
+    }
+    const { id } = await db.questionReport.findFirstOrThrow({ where: { studentId: x.a, examId: null } })
+    await expect(db.questionReport.update({ where: { id }, data: { examId: x.midterm } })).rejects.toThrow('History cannot be deleted or rewritten')
+  })
+
   it('a correction in this exam is another version, and admin sees the one that the student saw', async () => {
     const x = await exam(1)
     await saved(report(x, x.a, x.ids[0]))

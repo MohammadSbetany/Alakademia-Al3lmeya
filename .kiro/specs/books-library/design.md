@@ -566,7 +566,7 @@ A downloaded original is the file that admin uploaded, with everything inside it
 | `books.password` | الملف محمي بكلمة مرور. أزل الحماية ثم ارفعه مرة أخرى | 3.5 |
 | `books.yearTaken` | توجد طبعة تبدأ من هذا العام. استبدل ملفها بدلًا من ذلك | 4.6 |
 | `books.sameFile` | هذا هو الملف الحالي نفسه | 4.9 |
-| `books.saveFailed` | تعذّر حفظ الملف. لم يتغيّر الكتاب الحالي. حاول مرة أخرى | 12.5 |
+| `books.saveFailed` | تعذّر حفظ الملف. لم يتغير الكتاب الحالي. حاول مرة أخرى | 12.5 |
 | `books.openFailed` | تعذّر فتح الكتاب الآن. حاول مرة أخرى لاحقًا | 12.6 |
 | `books.hidden` | هذا الكتاب غير متاح حاليًا | 4.13 |
 | `books.pageInvalid` | أدخل رقمًا بين 1 و[count] | 9.9 |
