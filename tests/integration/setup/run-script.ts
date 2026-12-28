@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { checkOutput } from './one-query-at-a-time'
 import { siteDatabaseUrl } from './test-db'
 
 const root = fileURLToPath(new URL('../../..', import.meta.url))
@@ -32,7 +33,7 @@ export function runScript(name: string, { args = [], env = {}, cwd = root, input
       return part.endsWith('.ts') ? `${root}/${part}` : part
     })
 
-  return new Promise<ScriptResult>((resolve) => {
+  return new Promise<ScriptResult>((resolve, reject) => {
     const childEnv: Record<string, string | undefined> = {
       PATH: process.env.PATH,
       DATABASE_URL: siteDatabaseUrl(),
@@ -40,6 +41,11 @@ export function runScript(name: string, { args = [], env = {}, cwd = root, input
       ...env,
     }
     const child = execFile(process.execPath, [...nodeArgs, ...args], { cwd, env: childEnv as NodeJS.ProcessEnv }, (error, stdout, stderr) => {
+      try {
+        checkOutput(stderr)
+      } catch (fault) {
+        return reject(fault)
+      }
       resolve({ status: error ? Number(error.code) : 0, stdout, stderr })
     })
     if (input !== null) child.stdin!.end(input)

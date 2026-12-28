@@ -71,7 +71,7 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 
 2.5 WHEN admin tries to leave the page during an upload, THE system SHALL ask for confirmation, where the browser allows it
 
-2.6 WHEN the connection is lost during an upload, THE system SHALL show "انقطع الاتصال. سيُستكمل الرفع عند عودته" and keep the part already uploaded
+2.6 WHEN the connection is lost during an upload, THE system SHALL show "انقطع الاتصال. سيُستكمل الرفع عند عودته" and keep the part already uploaded. A request in which no byte moves for 60 seconds counts as a lost connection, because a dead connection can swallow a request without an error
 
 2.7 WHEN the connection returns while the page is still open, THE system SHALL continue the upload from the part already uploaded, not from the beginning
 
@@ -346,6 +346,8 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 12.9 THE development seed SHALL add a generated sample book with several pages, and SHALL NOT include a real book
 
 12.10 THE deployment guide SHALL say that book files need their own backup, together with the database backup
+
+12.11 WHEN admin publishes an upload, or brings back an older file, and the original file is missing in the storage or has another size there than the one that was saved, THE system SHALL change nothing and show the text of 3.4, because every reader would get an error; WHEN a user downloads such a file, THE system SHALL show the text of 12.6 and never send a part of the file as the whole
 
 ### Requirement 13: Audit and Safe Changes
 

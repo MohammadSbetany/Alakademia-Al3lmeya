@@ -1,6 +1,6 @@
 # Design Document
 
-**Status:** approved, 2026-12-27. Requirements: [requirements.md](requirements.md) (128 criteria). Builds on [foundation-auth](../foundation-auth/design.md) and [academic-structure](../academic-structure/design.md).
+**Status:** approved, 2026-12-27. Requirements: [requirements.md](requirements.md) (129 criteria since 2026-12-28). Builds on [foundation-auth](../foundation-auth/design.md) and [academic-structure](../academic-structure/design.md).
 
 Numbers such as 7.3 are criteria of the requirements. "§4" is a section of this document. The Prisma schema, the SQL, the server code and the delivery were run on PostgreSQL 16, Prisma 7.10.1 and a production build of Next.js 16.5.3, with a local folder and with an S3 server as storage. What was not run is marked "not tested".
 
@@ -380,7 +380,7 @@ lockReadyUpload(tx, id, activeSince); claimRemoval(tx, id, now, idleSince?); sav
 2. **Row first, then storage.** `startUpload` saves the `book_uploads` row and then starts the upload in the storage. Whatever fails, the cleanup finds the row.
 3. The browser sends the parts one after another with `XMLHttpRequest`, which reports progress. Each part is one `PUT` with the bytes as the body.
 4. `savePart` checks that the part has exactly the expected length. Part 1 must contain `%PDF-` in its first 1024 bytes; if not, the upload is removed and admin sees 3.3 after 5 MiB, not after 500 MB. Then it stores the part, and saves its etag and hash. Sending a part again replaces it.
-5. No answer, or 500 and above: the browser shows 2.6 and tries the same part again after 1, 2, 4 … at most 30 s, and at once when the browser reports that the connection is back. If the answer comes from `/login` (`responseURL`), the session ended: `auth.sessionExpired` with a link that opens the login in a new tab; the upload continues after it (not tested).
+5. No answer, or 500 and above: the browser shows 2.6 and tries the same part again after 1, 2, 4 … at most 30 s, and at once when the browser reports that the connection is back. A request in which no byte moves for 60 seconds is stopped and counts as no answer (`NOTHING_MOVES` in `upload-job.ts`, for parts and for the steps of the check): a dead connection can swallow a request without an error. If the answer comes from `/login` (`responseURL`), the session ended: `auth.sessionExpired` with a link that opens the login in a new tab; the upload continues after it (not tested).
 6. While uploading, a screen wake lock is requested where it exists. `beforeunload` asks before leaving; links inside the site ask with `ConfirmDialog`.
 7. "إلغاء الرفع" stops the request and calls `cancelBookUpload`.
 
@@ -459,13 +459,13 @@ A page number is bound to a file ID, never to an edition. Two files cannot mix.
 
 ### 8.2 The reader
 
-- `pdfjs-dist/legacy/build/pdf.min.mjs` and its worker, loaded only by the reader page: 156 + 394 KB compressed. The legacy build also runs in older phones and costs 0.2 s more. One browser worker for the whole visit. `wasm`, `cmaps`, `standard_fonts` and `iccs` come from `/pdfjs/`, only when a page needs them.
+- `pdfjs-dist/legacy/build/pdf.min.mjs` and its worker, loaded only by the reader page: 156 + 394 KB compressed. The legacy build also runs in older phones and costs 0.2 s more. One browser worker for the whole visit. `wasm`, `cmaps`, `standard_fonts` and `iccs` come from `/pdfjs/`, only when a page needs them. (Since 2026-12-28:) the reader asks for this code when it opens, together with the first page and not after it; when it does not arrive, the page asks again and shows the failure.
 - One canvas. A page change destroys the document of the last page. Bytes are kept for at most 3 pages: the shown one and 2 ahead (10.4). The pages ahead load one after another once the shown page is ready. A jump cancels them.
 - The canvas is as wide as the screen in real pixels. After zooming, the page is drawn again at the new size, up to 16 million pixels, the limit of iPhones. That is an A4 page with 400 dpi, so a normal scan keeps its full quality (9.10).
 - Zoom and moving are our own code with pointer events, 1 to 4 times. The page has `touch-action: none` when zoomed, and `pan-y` when not: a page is often higher than the screen, and a finger on it must still scroll. The two page buttons stay at the bottom of the screen, on phones and on computers: a page is higher than both. Not zoomed: a horizontal movement of at least 50 px, wider than high, turns the page. From left to right opens the next page.
 - "صفحة كاملة" (9.16): `whole-page.ts` keeps the choice in `localStorage` as one mark, `reader-whole-page`. Nothing about the book or the person is in it, so 7.10 holds. `room()` gives the drawing the height of the window without the page buttons, or null. The frame then has the width that belongs to this height, in the middle of its place, and the zoom works inside it. A press starts at zoom 1. The top of the page goes to the top of the window at the press, with each new page and with another height of the window, not after a zoom.
 - `isImageDecoderSupported` stays at the default and is one constant. The value `false` halves the memory (409 / 697 MB) but needs 269 instead of 37 ms per page in Chromium. Change it if the iPhone test of 500 pages fails.
-- One page at a time. "الصفحة التالية" is on the left and is disabled on the last page; "الصفحة السابقة" is on the right and is disabled on the first. The left arrow key opens the next page, the right one the previous. While a page loads, "جارٍ تحميل الصفحة…" stands in its place and the controls stay usable.
+- One page at a time. "الصفحة التالية" is on the left and is disabled on the last page; "الصفحة السابقة" is on the right and is disabled on the first. The left arrow key opens the next page, the right one the previous. No other key alone does something: the keys `+` and `-` for the zoom are gone (WCAG 2.1.4), the zoom has its buttons. While a page loads, "جارٍ تحميل الصفحة…" stands in its place and the controls stay usable.
 - Controls: buttons of 44 px, `aria-label` in Arabic, page text in `aria-live="polite"`. `parseDigits` accepts 0123 and ٠١٢٣. The page itself has `role="img"` and the text "صفحة [n] من [count]". A scan has no text for a screen reader.
 
 Gestures, the zoom and the 16 million pixels are not tested; they belong to the implementation and to §15.

@@ -23,7 +23,7 @@ Checked with this work: 4.6 and 8.7 were missing on two forms and are built now.
 | 2.2 | `integration/academics/years-subjects`: saves the year with its two semesters and one audit entry |
 | 2.3 | `integration/academics/years-subjects`: the form for a new year > follows the latest year: %s; `integration/academics/pages-structure`: fills in the form for a new year, with two dates empty |
 | 2.4 | `integration/academics/years-subjects`: names a year from its two calendar years |
-| 2.5 | `unit/academics/calendar`: is 3 hours before UTC in summer and 2 hours in winter; `integration/academics/calendar`: starts every day from 2024 to 2035 at the same moment as PostgreSQL; `unit/academics/status`: is active up to the last day of the semester, and completed after it; `integration/academics/classes`: warns about the end of a semester only from the next day |
+| 2.5 | `unit/academics/calendar`: is 3 hours before UTC in summer and 2 hours in winter; `integration/academics/calendar`: starts every day from 2024 to 2035 at the same moment as PostgreSQL; `unit/academics/status`: is active up to the last day of the semester, and completed after it; `integration/academics/classes`: warns about the end of a semester only from the next day; `unit/academics/calendar`: hebronEndDay > gives an end at midnight to the day before, also around the two clock changes |
 | 2.6 | `integration/academics/years-subjects`: createAcademicYear > refuses %s (end dates) |
 | 2.7 | `integration/academics/years-subjects`: createAcademicYear > refuses %s (a semester outside the year) |
 | 2.8 | `integration/academics/years-subjects`: createAcademicYear > refuses %s (semester 2 too early) |

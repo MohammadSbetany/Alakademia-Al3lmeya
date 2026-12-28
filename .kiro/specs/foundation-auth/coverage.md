@@ -5,6 +5,8 @@ The files are in `tests/`, without their ending. `%s`, `%j` and `$...` stand for
 
 Checked with this work: no fault in the code. The texts of 1.3, 2.10 and 20.4 to 20.6 were older than the later specs and are corrected. New tests: 1.1, 1.3 to 1.6, 1.8, 3.7, 5.5, 13.2 (without JavaScript) and 17.11.
 
+Added on 2026-12-28, after this check: 3.8 to 3.13 and 5.10 (181 criteria now), and more in 13.8, 17.4 and 17.15. They describe work of that day that had tests but no criterion. Their rows name these tests; nobody ran them again for this table.
+
 Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the header of the real proxy), 17.11 (real HTTPS). With the owner: tasks 37 and 41 (the own admin account and the phones).
 12.3 is proved for the server and the back button. What another open tab still shows after the logout is not part of this criterion: see 7.8 of books-library and branch `lane/books-final`.
 
@@ -39,6 +41,12 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 3.5 | `unit/layout/root-layout`: uses a line height of 1.8 |
 | 3.6 | `unit/layout/root-layout`: preloads the regular and bold fonts; preloads the font files the CSS uses, except the one for Quran signs, and all are woff2 files |
 | 3.7 | `unit/i18n/messages`: is only in the messages file; %s matches the design exactly; has every quoted text, exactly |
+| 3.8 | `integration/page-titles`: says on every page where the person is |
+| 3.9 | `unit/config/project-files`: load no page in advance: links come from ui/Link, and a search form says so itself; `e2e/slow-connection`: no page is loaded in advance |
+| 3.10 | `unit/components/patient-fetch`: a page > is asked for again until it is here; is asked for at once when the connection is back; is given up without an error when another page was asked for; `e2e/slow-connection`: a tap on a link shows a sign at once, a lost page is asked for again, and the open page stays; another link counts while the first page does not come |
+| 3.11 | `unit/components/patient-fetch`: a Server Action > is sent once, and ends after 30 seconds without an answer; is never sent again by itself when the connection breaks; certainly did not run without a connection, so its answer is not lost; `unit/components/action-form`: keeps what was typed when there is no answer, says so, and can be sent again; `e2e/slow-connection`: a form of admin: a lost answer says that the change may be saved, and no answer ends after 30 seconds; login: a lost answer and no answer keep the numbers, and a double tap logs in once |
+| 3.12 | `e2e/slow-connection`: until the code of the page is here, nothing can be tapped or typed in vain; the login works before the code of the page is here; code that never arrives: the page says so, and loads again |
+| 3.13 | `e2e/accessibility`: contrast, size, names and keyboard on the pages of ${who}; login and logout with the keyboard only; `unit/components/skip-link`: moves the keyboard past the menu to the content, which is no stop of its own afterwards; `unit/components/announcer`: all tests; `unit/components/focus-mistake`: all tests; `unit/components/focus-return`: all tests; `unit/components/ui`: announces its error and links it to the input; keeps the keyboard at its links when "next" goes away on the last page |
 | 4.1 | `unit/components/create-account-form`: offers only teacher and student, with no role chosen at the start; `e2e/account-management`: admin creates a student, who logs in immediately, and no page shows the ID number again |
 | 4.2 | `integration/account-create`: saves a %s, who can log in immediately; `e2e/account-management`: admin creates a student, who logs in immediately, and no page shows the ID number again |
 | 4.3 | `integration/account-create`: refuses an ID number that is taken, also by a deactivated account; saves one account when requests with the same ID number arrive in parallel |
@@ -59,6 +67,7 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 5.7 | `integration/account-status`: refuses the own account, also when the ID is written in another way; `unit/components/account-list`: offers the right change for each account, and not the deactivation of the own one |
 | 5.8 | `integration/account-status`: stays active when two admins deactivate each other at the same time; stays active when many admins deactivate each other in a circle |
 | 5.9 | `unit/components/account-list`: sends nothing before the confirmation, and nothing after going back; `integration/account-status`: changes nothing when pages are opened; `e2e/account-management`: deactivate and reactivate with the dialog, and a cancelled dialog changes nothing |
+| 5.10 | `integration/schema`: has the two triggers on the users, switched on; refuses to delete a user who has audit log entries; `integration/operations/rights`: the cases `DELETE FROM users` and `TRUNCATE users CASCADE` of the app role |
 | 6.1 | `integration/account-status`: ends the session at once, blocks the login, and gives the login back |
 | 6.2 | `integration/account-status`: ends the session at once, blocks the login, and gives the login back |
 | 6.3 | `integration/account-status`: ends the session at once, blocks the login, and gives the login back |
@@ -113,7 +122,7 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 13.5 | `integration/account-create`: saves a %s, who can log in immediately; `integration/account-edit`: saves a new phone and ID number, which then work for the login, and the old ones do not |
 | 13.6 | `integration/account-create`: refuses the %s "%s"; `unit/components/login-form`: shows every mistake at its field, and sends nothing; `integration/login`: does not count a wrong format (%#) |
 | 13.7 | `docs/deployment.md`, section "HMAC_SECRET: back it up and never change it", and the note in `.env.example`. A document, so no test |
-| 13.8 | `integration/account-create`: refuses the %s "%s"; `integration/account-edit`: refuses the %s "%s" and changes nothing; `integration/create-admin`: refuses %s and saves nothing |
+| 13.8 | `integration/account-create`: refuses the %s "%s"; `integration/account-edit`: refuses the %s "%s" and changes nothing; `integration/create-admin`: refuses %s and saves nothing; `unit/security/normalize`: removes every sign without a shape, also inside a word and when Unicode calls it a letter; keeps the two joiners inside a word, which Persian words and some emoji need |
 | 14.1 | `integration/audit-log`: accepts no user and no IP address; accepts a new entry, also without a user |
 | 14.2 | `integration/account-create`: saves a %s, who can log in immediately |
 | 14.3 | `integration/account-status`: ends the session at once, blocks the login, and gives the login back |
@@ -142,7 +151,7 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 17.1 | `integration/permissions`: returns the user of the session, without private data; refuses a deactivated %s on the next request |
 | 17.2 | `integration/permissions`: $role where $allowed may enter; uses the role from the database, also when it changes during the session |
 | 17.3 | `integration/permissions`: redirects to the login page without a cookie; `e2e/login-flow`: a visitor is sent to the login page |
-| 17.4 | `integration/permissions`: shows the message and a link to the dashboard of the %s; `e2e/permissions`: what ${who} gets from every page |
+| 17.4 | `integration/permissions`: shows the message and a link to the dashboard of the %s; `e2e/permissions`: what ${who} gets from every page; `integration/built-server`: have the status 403 when something is not allowed, the same for every kind of ID |
 | 17.5 | `unit/auth/authorization-coverage`: checks the login and the role, or is on the public list; `e2e/permissions`: what ${who} gets from every page |
 | 17.6 | `unit/auth/authorization-coverage`: checks the login and the role, or is on the public list; refuses an action %s |
 | 17.7 | `unit/auth/authorization-coverage`: checks the login and the role, or is on the public list; refuses a route %s; `e2e/permissions`: a route that changes data cannot be opened, needs a login, and refuses other sites and the wrong role |
@@ -153,7 +162,7 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 17.12 | `integration/built-server`: are right for %s; runs for the own site, and its answer is not cached; `e2e/permissions`: a route that changes data cannot be opened, needs a login, and refuses other sites and the wrong role |
 | 17.13 | `integration/built-server`: does not run for the origin %s |
 | 17.14 | `integration/built-server`: contain no secrets and no server code |
-| 17.15 | `integration/built-server`: show an Arabic page for an address that does not exist; `unit/components/error-page`: shows an Arabic text and a button to try again, and nothing about the error; shows the same without the layout, with a button that loads the page again |
+| 17.15 | `integration/built-server`: show an Arabic page for an address that does not exist; have the navigation there, for a person who is logged in; are Arabic also for an address that Next.js cannot read; `unit/components/error-page`: shows an Arabic text and a button to try again, and nothing about the error; shows the same without the layout, with a button that loads the page again |
 | 17.16 | `integration/built-server`: has the name, the code, the place and the route of an error, but no details; `unit/security/log-error`: hides the details of every error that other code prints |
 | 18.1 | `unit/config/env`: names every bad variable at once; never puts a value in the error |
 | 18.2 | `unit/config/env`: refuses a missing DATABASE_URL (%j) |

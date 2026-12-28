@@ -3,6 +3,8 @@
 Task 48, 2026-12-27: for each of the 128 criteria, the code and the test were read. 125 have a proof. 9.1, 10.7 and 11.4 are proved only in part: "not proved" stands in the row.
 The files are in `tests/`, without their ending. `%s`, `%j` and `$...` stand for the cases of a table in the test.
 
+Added on 2026-12-28, after this check: 12.11, and one sentence in 2.6 (129 criteria now). Both describe work of that day (`lane/failures`, `lane/slow-net`) that had tests but no criterion.
+
 Checked with this work: 13.6 was wrong: when one admin published an upload as a replacement and a second admin published the same upload in another way, the second one read "published". Now the second one reads that the data changed. New tests: 7.10 and 13.6.
 
 Proved with an S3 server of the tests, and to be looked at again with the real bucket (`npm run check:storage`): 12.2 and 12.4. `e2e/books-large` runs only with `E2E_LARGE=1`; on 2026-12-27 the first page came after 8.4 seconds and each jump after 2.8 seconds.
@@ -23,7 +25,7 @@ Proved with an S3 server of the tests, and to be looked at again with the real b
 | 2.3 | `unit/components/book-uploader`: sends the parts one after the other, checks until all pages are ready, and reports the upload; `e2e/books-admin`: upload with a lost connection, check, preview and publish |
 | 2.4 | `unit/components/book-uploader`: cancels: stops the request, removes the upload and sends nothing more; `integration/books/cleanup`: cancelling an %s upload leaves no row and no file; `e2e/books-admin`: cancel during the upload |
 | 2.5 | `unit/components/book-uploader`: asks before the page is left, and before a link, only while it runs |
-| 2.6 | `unit/components/book-uploader`: sends a lost part again after 1, 2, 4 seconds, and at once when the connection is back; stops the running request as soon as the browser is offline, and waits at most 30 seconds; `e2e/books-admin`: upload with a lost connection, check, preview and publish |
+| 2.6 | `unit/components/book-uploader`: sends a lost part again after 1, 2, 4 seconds, and at once when the connection is back; stops the running request as soon as the browser is offline, and waits at most 30 seconds; `e2e/books-admin`: upload with a lost connection, check, preview and publish; stops a request that a dead connection swallows, but not a slow one |
 | 2.7 | `unit/components/book-uploader`: sends a lost part again after 1, 2, 4 seconds, and at once when the connection is back; stops the running request as soon as the browser is offline, and waits at most 30 seconds; `e2e/books-admin`: upload with a lost connection, check, preview and publish |
 | 2.8 | `unit/components/book-uploader`: sends the parts one after the other, checks until all pages are ready, and reports the upload; `e2e/books-admin`: upload with a lost connection, check, preview and publish |
 | 2.9 | `unit/components/publish-dialog`: shows subject, file name, pages, size and a link to the pages before anything is published; `integration/books/page-route`: shows a checked upload only to admin |
@@ -131,6 +133,7 @@ Proved with an S3 server of the tests, and to be looked at again with the real b
 | 12.8 | `unit/config/env`: starts while the storage does not answer (12.8); `integration/books/download`: answers HEAD without opening the storage, and refuses other methods |
 | 12.9 | `integration/seed-dev`: gives the first teacher a subject with a book of 12 pages and one without a book; `e2e/books-student`: the first student of the seed reads the sample book |
 | 12.10 | `docs/deployment.md`, section "Backup". A document, so no test |
+| 12.11 | `integration/books/publish`: is refused when the file is missing or cut in the storage, and works when it is back; `integration/books/changes`: refuses a file that is missing or cut in the storage, because every student would get an error; `integration/books/download`: shows the message when the file is cut in the storage, and never sends a part of it as the whole |
 | 13.1 | `integration/books/publish`: makes an edition for all classes, and writes the entry; uses the new file, keeps the old one, and writes both into the entry; `integration/books/changes`: saves both, and writes the old and new values; hides it and shows it again, each with an entry; `integration/books/actions`: makes every change, with the person of the session in the entry |
 | 13.2 | `integration/books/publish`: makes an edition for all classes, and writes the entry; uses the new file, keeps the old one, and writes both into the entry; `integration/books/changes`: saves both, and writes the old and new values; hides it and shows it again, each with an entry; `integration/books/actions`: makes every change, with the person of the session in the entry |
 | 13.3 | `integration/books/standard-tests`: saves nothing when its audit entry cannot be saved |

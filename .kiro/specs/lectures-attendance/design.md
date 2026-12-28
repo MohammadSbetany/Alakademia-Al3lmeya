@@ -159,6 +159,7 @@ CREATE TRIGGER refuse_update BEFORE UPDATE ON attendance_values
 ```
 
 - 12.9 (one status per student and lecture) is the primary key of `attendance`.
+- (Added 2026-12-28, migration `20261228140000_attendance_recorded`:) `CREATE INDEX attendance_recorded ON attendance (lecture_id) WHERE status IS NOT NULL`. A partial index, so it is raw SQL too. It counts the recorded students of each lecture without a look into the table (§4.3, `maybeIncomplete()`); after four years it has 3 MB.
 - The unique index gives P2002, and `runChange` turns it into `staleData`. The operations look first, so the user normally gets the text of 2.5. With the global lock the index is only the second safety.
 - The database role of the app later needs SELECT, INSERT and UPDATE on `lectures` and `attendance`, and only SELECT and INSERT on `attendance_values` (security plan, "Before hosting").
 

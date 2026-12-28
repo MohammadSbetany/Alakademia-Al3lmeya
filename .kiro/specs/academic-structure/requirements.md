@@ -107,7 +107,7 @@ Books, lectures, attendance, exams, grades and the semester recitations are buil
 
 2.4 THE system SHALL name an academic year from the calendar years of its start and end dates, for example "2026-2027"
 
-2.5 THE system SHALL treat every date as a full day in Asia/Hebron: a period starts at the beginning of its start date and ends at the end of its end date
+2.5 THE system SHALL treat every date as a full day in Asia/Hebron: a period starts at the beginning of its start date and ends at the end of its end date. An end at exactly 00:00, such as the end of an exam, belongs to the day before: on the new day nothing of it happened
 
 2.6 WHEN an end date is not after its start date, THE system SHALL reject the request with error message "تاريخ النهاية يجب أن يكون بعد تاريخ البداية"
 

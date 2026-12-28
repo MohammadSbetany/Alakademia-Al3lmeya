@@ -1,7 +1,7 @@
 import { Socket } from 'node:net'
-import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '@/generated/prisma/client'
 import { env } from '@/lib/config/env'
+import { OneByOnePg } from './one-by-one'
 import { MAX_SILENCE_MS, MAX_WAIT_MS, SESSION_SETTINGS } from './session-settings'
 
 // Prisma ends a transaction that takes longer. It cannot stop a running query, so PostgreSQL has its own limits
@@ -17,7 +17,7 @@ function createSocket(): Socket {
 }
 
 function createClient() {
-  const adapter = new PrismaPg({
+  const adapter = new OneByOnePg({
     // Read on the first query, not on import, so the build does not need the variable
     get connectionString() {
       return env.DATABASE_URL
