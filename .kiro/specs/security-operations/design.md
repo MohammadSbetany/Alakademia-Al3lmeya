@@ -175,6 +175,7 @@ The three roles are created once, by the steps in the deployment guide, because 
 | Check value of the secret (§7.1) | Stop |
 | Not superuser and nothing that leads to it (making roles, replication, files or programs of the server), owns nothing (database, schema, tables, functions), cannot UPDATE or DELETE `audit_logs` | Alarm |
 | All three time limits are above 0 | Alarm |
+| The migrations in the folder `prisma/migrations` and in the database are the same: none is missing (`db:deploy` was forgotten), and none is unknown (an old copy of the site was started) | Alarm |
 
 Only the built site checks. On the computer of a developer the site owns the tables, and nothing is checked there.
 

@@ -1,9 +1,28 @@
+import { readdir } from 'node:fs/promises'
+import { join } from 'node:path'
 import { db } from '@/lib/db'
-import { readDatabaseState, saveOrCompareSecret, type DatabaseState } from '@/lib/db/queries/operations'
+import { readDatabaseState, readMigrations, saveOrCompareSecret, type DatabaseState } from '@/lib/db/queries/operations'
 import { secretCheckValue } from './secret-check'
 
 /** What can be wrong with the connection of the site. The first one makes the site save wrong times */
 export type DatabaseProblem = 'timeZone' | 'superuser' | 'ownsTables' | 'auditLog' | 'timeLimits'
+
+/**
+ * Compares the database with the migrations beside the code. An older database misses columns or protections. A newer one is the
+ * work of a newer version, so somebody started an old copy of the site. Null: they fit, or the folder is not there
+ */
+export async function findMigrationProblem(): Promise<'missing' | 'unknown' | null> {
+  const names = await readdir(join(/*turbopackIgnore: true*/ process.cwd(), 'prisma/migrations')).catch(() => [])
+  const own = names.filter((name) => /^\d{14}_/.test(name))
+  if (own.length === 0) return null
+  const applied = await readMigrations(db)
+  if (own.some((name) => !applied.includes(name))) return 'missing'
+  return applied.some((name) => !own.includes(name)) ? 'unknown' : null
+}
+const MIGRATION_PROBLEMS = {
+  missing: 'the database does not have all migrations of this version. Run npm run db:deploy',
+  unknown: 'the database has a migration that this version of the site does not know. Start the newest version',
+}
 
 /** For the log of the site and the output of `npm run db:deploy`. No role, address or name */
 export const PROBLEMS: Record<DatabaseProblem, string> = {
@@ -45,6 +64,8 @@ export async function checkDatabase(): Promise<string | null> {
   }
   if (secret === 'saved') console.log('The check value of HMAC_SECRET is saved now. From now on the site starts only with this secret')
   for (const problem of problems) console.error(`Configuration error: ${PROBLEMS[problem]}`)
+  const migration = await findMigrationProblem()
+  if (migration) console.error(`Configuration error: ${MIGRATION_PROBLEMS[migration]}`)
   if (knowsOwnerAddress()) console.error('Configuration error: the site has OWNER_DATABASE_URL. Set it only for npm run db:deploy')
   return null
 }

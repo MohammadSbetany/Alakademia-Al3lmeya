@@ -235,6 +235,19 @@ describe('the configuration', () => {
     expect(await active()).toEqual({})
   })
 
+  it('is wrong while the database misses a migration of this version, and good again after it was applied', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    state.mockResolvedValue(GOOD)
+    const [{ name }] = await ownerDb.$queryRaw<{ name: string }[]>`SELECT max(migration_name) AS name FROM _prisma_migrations`
+    try {
+      await ownerDb.$executeRaw`UPDATE _prisma_migrations SET rolled_back_at = now() WHERE migration_name = ${name}`
+      expect(await active()).toEqual({ configuration: ago(0) })
+    } finally {
+      await ownerDb.$executeRaw`UPDATE _prisma_migrations SET rolled_back_at = NULL WHERE migration_name = ${name}`
+    }
+    expect(await active()).toEqual({})
+  })
+
   it('does not look at the role on the computer of a developer, who owns the tables', async () => {
     for (const mode of ['development', 'test']) {
       vi.stubEnv('NODE_ENV', mode)
