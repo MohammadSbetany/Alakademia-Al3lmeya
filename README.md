@@ -1,18 +1,45 @@
 # الأكاديمية العلمية للعلوم الشرعية
 
-This is the web app of an academy for Islamic studies. All pages are in Arabic, from right to left, and made for phones first.
+A web app that runs an academy for Islamic studies: classes, books, lectures, attendance, exams and grades. All pages are in Arabic, from right to left, and made for phones first.
+
+<div dir="rtl">
+
+موقع لإدارة أكاديمية للعلوم الشرعية: الصفوف والكتب والمحاضرات والحضور والامتحانات والعلامات. لكل من الإدارة والمعلم والطالب صفحاته الخاصة، والموقع مصمم للهاتف أولًا.
+
+</div>
+
+**Status:** all parts are built and tested. The site is not online yet.
+
+| The main page of a student | A teacher records the attendance | The grades of a student |
+| --- | --- | --- |
+| ![The main page of a student on a phone](docs/images/student-home.png) | ![Three buttons for each student: present, late, absent](docs/images/attendance.png) | ![The grades of a student on a phone](docs/images/student-grades.png) |
+
+All names and numbers in the pictures are made up.
+
+## What it does
+
 The program has 4 study years. Each year has 2 semesters, and each semester has 3 subjects.
-The site has classes, books (PDF), lectures, attendance, a question bank, exams, practice exams and grades.
-Nobody can register alone: admin creates every account. Login is only phone number + ID number, without a password.
-The site never sends messages. Admin shares the results in WhatsApp with a button.
 
 | Role | What this person can do |
 | --- | --- |
-| Admin | Everything. Academic rules only warn admin, and admin can continue |
-| Teacher | Only the own subjects: attendance, exams, grades, questions |
-| Student | Only the own data: books, lectures, exams, practice, grades |
+| Admin | Creates all accounts, classes and lectures, releases the grades, and sees everything. Academic rules only warn admin, and admin can continue |
+| Teacher | Only the own subjects: attendance, questions, exams and grades |
+| Student | Only the own data: books, lectures, exams, practice and grades |
 
-The site uses Next.js (pages and server), TypeScript, PostgreSQL (database), Prisma (queries), Tailwind CSS (style), Vitest and Playwright (tests).
+- **Books:** scanned PDF books, read page by page in the browser. Large files upload in parts, and go on after a lost connection.
+- **Lectures and attendance:** present, late or absent. A teacher marks a class of 40 with a few taps.
+- **Question bank and exams:** questions are written in the site or imported from a Word file. An exam has a time limit, saves every answer at once, and goes on after a lost connection. There are makeup exams too.
+- **Practice exams:** students make their own from the question bank. They are closed while the student has an open exam in the subject.
+- **Grades:** percentages for each part, averages, repeated subjects, and the move to the next year after the release.
+- **Ready results:** the site never sends messages. Admin shares the results in WhatsApp with a button.
+
+Three decisions explain a lot of the code:
+
+1. Nobody can register alone. Login is only phone number + ID number, without a password, so the ID number is treated like a password: the database has only a code made from it (HMAC) and the last 4 digits.
+2. Students never get a correct answer before the results are released, also not hidden in a response of the server.
+3. History is never deleted. Every important change writes an entry in the audit log, in the same transaction.
+
+**Built with** Next.js and TypeScript (pages and server), PostgreSQL and Prisma (database), Tailwind CSS (style), Zod (input checks), Vitest and Playwright (more than 7,000 automated tests).
 
 ## First start on your computer
 
@@ -20,8 +47,10 @@ You need **Node.js** 24.15 or newer, or 26 or newer (not 25), and **PostgreSQL 1
 
 If the site already ran on this computer, you have a `.env` and a database. Then do only steps 1, 4, 5 and 6.
 
-**1. Install the packages.** This also makes the database client in `src/generated/`.
+**1. Get the project and install the packages.** If you have the folder already, start with `node -v`. `npm ci` also makes the database client in `src/generated/`.
 ```bash
+git clone https://github.com/MohammadSbetany/Alakademia-Al3lmeya.git
+cd Alakademia-Al3lmeya
 node -v
 npm ci
 ```
@@ -202,8 +231,8 @@ The full list is [.kiro/steering/security.md](.kiro/steering/security.md).
 | Document | What it is for |
 | --- | --- |
 | [docs/progress.md](docs/progress.md) | What is finished, what is open, and the decisions. Read it first |
-| [docs/owner-review.md](docs/owner-review.md) and [docs/arabic-texts-to-review.md](docs/arabic-texts-to-review.md) | What waits for you, and the Arabic texts to check |
-| [docs/product-brief.md](docs/product-brief.md) and [docs/open-questions.md](docs/open-questions.md) | What the site must do, and your answers |
+| [docs/owner-review.md](docs/owner-review.md) and [docs/arabic-texts-to-review.md](docs/arabic-texts-to-review.md) | What the owner still has to check, and the list of Arabic texts |
+| [docs/product-brief.md](docs/product-brief.md) and [docs/open-questions.md](docs/open-questions.md) | What the site must do, and the decisions of the owner |
 | [docs/phone-test.md](docs/phone-test.md) | The test on real phones, step by step |
 | [docs/deployment.md](docs/deployment.md) | Put the site on a real server, new versions, backup and restore |
 | [docs/incident-plan.md](docs/incident-plan.md) | What to do when something bad happened |
