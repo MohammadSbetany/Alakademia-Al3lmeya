@@ -30,6 +30,9 @@ const nextConfig: NextConfig = {
   }),
   headers: async () => [
     { source: '/:path*', headers },
+    // Else the browser asks at every full load whether they are still the same. A new font needs a new file name
+    { source: '/fonts/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+    { source: '/images/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
     // The version of pdfjs is in the path, so an update gets new addresses
     { source: '/pdfjs/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
   ],

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { BookButtons } from '@/components/books/BookButtons'
 import { Navigation } from '@/components/layout/Navigation'
+import { Link } from '@/components/ui/Link'
 import { Pagination } from '@/components/ui/Pagination'
 import { getTeacherOfferings } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'

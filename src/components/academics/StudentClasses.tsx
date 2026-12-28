@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/Link'
 import type { StudentClass } from '@/lib/academics'
 import { messages } from '@/lib/i18n'
 import { ClassPeriod } from './ClassName'

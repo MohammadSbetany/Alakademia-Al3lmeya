@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { BUTTON, VARIANTS } from './button-style'
+import { Link } from './Link'
 
 type Props = {
   href: string

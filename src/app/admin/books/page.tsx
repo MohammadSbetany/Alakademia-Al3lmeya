@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 import Form from 'next/form'
-import Link from 'next/link'
 import { Navigation } from '@/components/layout/Navigation'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Input } from '@/components/ui/Input'
+import { Link } from '@/components/ui/Link'
 import { Pagination } from '@/components/ui/Pagination'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextLink } from '@/components/ui/TextLink'
@@ -41,6 +41,7 @@ export default async function BooksPage({ searchParams }: Props) {
       <main className="mx-auto flex max-w-xl flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.title}</h1>
         <Form
+          prefetch={false}
           // New fields after each search, because they do not follow a new defaultValue
           key={`${missingOnly}|${search}`}
           action="/admin/books"

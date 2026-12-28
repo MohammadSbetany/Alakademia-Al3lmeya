@@ -60,6 +60,7 @@ async function Releases({ query }: { query: Query }) {
   return (
     <>
       <Form
+        prefetch={false}
         action="/admin/grades/release"
         // New fields for another filter, because a <select> does not follow a new defaultValue
         key={new URLSearchParams(filters).toString()}

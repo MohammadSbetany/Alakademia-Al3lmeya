@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import { fillText, messages } from '@/lib/i18n'
 import { ListNews } from './Announcer'
+import { Link } from './Link'
 import { StepLink } from './StepLink'
 
 type Props = {

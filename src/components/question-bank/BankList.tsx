@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/Link'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { messages } from '@/lib/i18n'
 import type { Bank } from '@/lib/question-bank'

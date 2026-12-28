@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import Link from 'next/link'
+import { Link } from '@/components/ui/Link'
 import { dashboardPath, type CurrentUser } from '@/lib/auth'
 import { messages } from '@/lib/i18n'
 import { Logo } from './Logo'

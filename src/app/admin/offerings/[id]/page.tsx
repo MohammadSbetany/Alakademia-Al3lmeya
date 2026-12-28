@@ -8,6 +8,7 @@ import { PercentageList } from '@/components/grades/PercentageList'
 import { Navigation } from '@/components/layout/Navigation'
 import { AdminLectureCard } from '@/components/lectures/AdminLectureCard'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { Link } from '@/components/ui/Link'
 import { Pagination } from '@/components/ui/Pagination'
 import { TextLink } from '@/components/ui/TextLink'
 import { getOfferingPage, pageNumber } from '@/lib/academics'
@@ -18,7 +19,6 @@ import { adminGrades } from '@/lib/db/queries/grade-pages'
 import { getOfferingExams } from '@/lib/exams'
 import { fillText, messages } from '@/lib/i18n'
 import { getAdminOfferingLectures } from '@/lib/lectures'
-import Link from 'next/link'
 
 export const metadata: Metadata = { title: messages.academics.pages.offeringPage }
 
