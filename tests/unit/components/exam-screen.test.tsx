@@ -92,6 +92,17 @@ describe('the exam screen', () => {
     expect(document.activeElement).toBe(document.body)
   })
 
+  it('has the remaining time in words, which change only with the minute', async () => {
+    await open({ left: 121_000 })
+    const words = () => within(screen.getByRole('region', { name: n.timeLeft })).getByRole('timer').querySelector('.sr-only')!.textContent
+    expect(words()).toBe('دقيقتان')
+    await act(() => vi.advanceTimersByTimeAsync(5_000))
+    expect(words()).toBe('دقيقة واحدة')
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(words()).toBe(n.lastMinute)
+    expect(screen.getByRole('timer').getAttribute('aria-live')).toBe('off')
+  })
+
   it('shows hours', async () => {
     await open({ left: 2 * 3_600_000 + 65_000 })
     expect(screen.getByRole('timer').textContent).toContain('2:01:05')
