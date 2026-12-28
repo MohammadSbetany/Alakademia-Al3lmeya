@@ -69,7 +69,7 @@ function SemesterSection({ semester: s }: { semester: Semester }) {
         )}
       </div>
       {s.subjects.length > 0 && (
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3">
           {s.subjects.map((row, index) => (
             <Subject key={index} row={row} />
           ))}

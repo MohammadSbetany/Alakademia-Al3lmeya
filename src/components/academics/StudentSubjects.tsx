@@ -28,7 +28,7 @@ export function StudentSubjects({ data: { semesters, leftOut, recitation }, book
               <DateRange from={group.startsOn} to={group.endsOn} />
             </p>
           </div>
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3">
             {group.subjects.map((row) => (
               <li key={`${row.subject} ${row.className}`} className="rounded-xl border border-line bg-surface p-4">
                 <p className="font-bold">{row.subject}</p>

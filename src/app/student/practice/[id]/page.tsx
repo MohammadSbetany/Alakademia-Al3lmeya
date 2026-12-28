@@ -31,7 +31,7 @@ export default async function PracticeExamPage({ params }: Props) {
     <>
       <Navigation user={user} />
       <FreshOnReturn stamp={randomUUID()} />
-      <main className="page-2xl flex flex-col gap-4 px-4 pb-10">
+      <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-10">
         <div className="pt-3">
           <div className="-ms-3">
             <TextLink href="/student/practice">{messages.practice.title}</TextLink>

@@ -53,7 +53,7 @@ export default async function StudentClassPage({ params }: Props) {
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold">{texts.pages.subjects}</h2>
           {offerings.length === 0 && <p className="text-muted">{texts.new.noSubjects}</p>}
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3">
             {offerings.map(({ offeringId, subject, semester }) => (
               <li key={offeringId} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
                 <span className="font-bold">
@@ -76,7 +76,7 @@ export default async function StudentClassPage({ params }: Props) {
         {grades.length > 0 && (
           <section className="flex flex-col gap-3">
             <h2 className="text-xl font-bold">{messages.grades.inClass}</h2>
-            <ul className="grid gap-3 lg:grid-cols-2">
+            <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3">
               {grades.map((row, index) => (
                 <GradeCard key={index} subject={row.subject} detail={gradedTwice(row.subject) ? texts.semester[row.semester] : null} level={3}>
                   <StudentGradeBody view={row.view} />
