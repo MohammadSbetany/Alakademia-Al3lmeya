@@ -196,8 +196,9 @@ The site already sends the headers (FA). This spec proves them at the real addre
 
 The other lines of 8.1: the checks of §4.4; `pg_stat_ssl` for a database on another computer; `SHOW log_error_verbosity`; a test file in the book storage, written, read and removed; a test file in the backup storage, which may stay there; the last backup; the six ID numbers of the development seed, compared by their HMAC. Each line is "good", or what to do. One wrong line gives exit code 1.
 
-Built in task 20 with 13 lines, `ok` or `WRONG`. What was decided or found:
+Built in task 20, now with 14 lines, `ok` or `WRONG`. What was decided or found:
 
+- (Added later:) the PDF of the answers is made once with a made-up question, by the same program as in the site. On Linux at least 2 GB of memory must be free, as much as this program may use: with less, the system can stop the site or PostgreSQL. A limit of the service of the site is not seen from the terminal.
 - All 18 accounts of the development seed are searched, not only the first six.
 - The origin has a third request: another origin together with the same false `X-Forwarded-Host`. It shows whether a visitor can choose the host name.
 - The phone number of the wrong login is a new one each time and starts with 05000, the ID number with 000, so no real person gets a failure and no lock grows.
@@ -343,7 +344,7 @@ It has the SQL to read the audit log by time, by user and by action, for a role 
 
 | Point | Why |
 |-------|-----|
-| A server or container that keeps running, Node.js 24, 2 GB of free memory for the site or more, native programs allowed | Counters, timers and the splitting of books need one lasting process. Not functions. The PDF of the answers (spec 9) needs the memory and a native package, and the folder `src/lib/ready-results` on the server |
+| A server or container that keeps running, Node.js 24.15 or newer, 2 GB of free memory for the site or more, native programs allowed | Counters, timers and the splitting of books need one lasting process. Not functions. The PDF of the answers (spec 9) needs the memory and a native package, and the folder `src/lib/ready-results` on the server |
 | Answers of up to 60 minutes, bodies of 11 MB, no buffering | Books and Word files (BL, QE). So not Vercel |
 | Exactly one server | D10 |
 | PostgreSQL 16 or newer with three roles, not open to the internet, encrypted, `log_error_verbosity = terse` | §4 |

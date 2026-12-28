@@ -24,7 +24,7 @@ This plan builds `foundation-auth` from [requirements.md](requirements.md) and [
 ### Phase 1: Project setup
 
 - [x] 1. Create the base Next.js project
-  - Set up by hand, because `create-next-app` refuses a folder that already has files. Pin the exact versions from the design and add `"engines": { "node": ">=24.0.0" }`.
+  - Set up by hand, because `create-next-app` refuses a folder that already has files. Pin the exact versions from the design and add `"engines": { "node": "^24.15.0 || >=26.0.0" }`.
   - Set TypeScript strict mode and the `@/` alias to `src/`. Folders from the design appear as later tasks add their files.
   - Write `.gitignore` first, so `.env` can never be committed. Also ignore `src/generated/`.
   - Files: `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `.gitignore`, `src/app/layout.tsx`, `src/app/page.tsx`
