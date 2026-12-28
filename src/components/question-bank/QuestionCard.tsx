@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextLink } from '@/components/ui/TextLink'
-import { leftToRight, messages } from '@/lib/i18n'
+import { unbrokenYears, messages } from '@/lib/i18n'
 import type { ExamUse } from '@/lib/question-bank'
 import { QuestionText } from './QuestionText'
 
@@ -32,7 +32,7 @@ type Props = {
 /** The type and name of an exam, with its classes and semester (7.4) */
 export function examLabel({ type, name, classes, semester, year }: ExamUse): string {
   const exam = name ? `${messages.exams.type[type]}: ${name}` : messages.exams.type[type]
-  return [exam, ...classes, `${messages.academics.semester[semester]} ${leftToRight(year)}`].join(messages.ui.listSeparator)
+  return [exam, ...classes, `${messages.academics.semester[semester]} ${unbrokenYears(year)}`].join(messages.ui.listSeparator)
 }
 
 /** A question with its correct answer, so only for admin and the teachers of the subject */

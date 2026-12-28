@@ -8,8 +8,8 @@ afterEach(cleanup)
 
 const use: ExamUse = { examId: 'e1', type: 'MIDTERM', name: null, classes: ['صف أ', 'صف ب'], semester: 'FIRST', year: '2026-2027', version: 1 }
 
-it('names an exam with its classes, and keeps the two years in their order', () => {
-  expect(examLabel(use)).toBe('امتحان نصفي، صف أ، صف ب، الفصل الأول \u20662026-2027\u2069')
+it('names an exam with its classes, and keeps the two years together and in their order', () => {
+  expect(examLabel(use)).toBe('امتحان نصفي، صف أ، صف ب، الفصل الأول \u20662026-\u20602027\u2069')
 })
 
 it('links to the exams where the question is, for those who may open them', () => {

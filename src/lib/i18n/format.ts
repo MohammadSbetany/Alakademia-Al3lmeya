@@ -41,3 +41,6 @@ export const formatSlot = ({ start, end }: { start: string; end: string }) =>
 
 /** Keeps "2026-2027" in its order inside an Arabic text. In JSX use <bdi dir="ltr"> */
 export const leftToRight = (value: string) => `\u2066${value}\u2069`
+
+/** The same for the two years on the site, where a line must not end after their hyphen */
+export const unbrokenYears = (value: string) => leftToRight(value.replace('-', '-\u2060'))
