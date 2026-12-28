@@ -698,7 +698,7 @@ The answer of the server has only the name, and the page does not show the numbe
 
 **Create another admin (the owner, 2026-12-28):** the role "مدير" of the same form. Until then only the command on the server could do it.
 
-- **One place.** `createAccount()` and its form use `SINGLE_ACCOUNT_ROLES` and `checkSingleAccount()`. Everything else uses `NEW_ACCOUNT_ROLES`, `NewAccountRole` and `checkNewAccount()`, which refuse ADMIN, so a page for many accounts cannot create an admin by mistake. `tests/unit/accounts/who-creates-admins.test.ts` has the list of files that may use the first two.
+- **One place.** `createAccount()` and its form use `checkSingleAccount()`, which also accepts ADMIN. Everything else uses `NEW_ACCOUNT_ROLES`, `NewAccountRole` and `checkNewAccount()`, which refuse ADMIN, so a page for many accounts cannot create an admin by mistake. `tests/unit/accounts/who-creates-admins.test.ts` has the list of files that may use it.
 - **The confirmation** is the warning W59 of the common mechanism, in one group with W57 and W58, so there is one dialog and one fingerprint. The name is a parameter: the dialog says who becomes an admin, and the confirmation of one name does not count for another. The button says "إنشاء حساب مدير" (`confirmLabel` of `WarningDialog`). The fingerprint is no secret and no protection against a stolen login; it makes sure that nobody creates an admin by mistake.
 - **The protection** is `requireActiveAdmin()` after `lockAccounts()` in the transaction of the insert: an admin who was deactivated, or whose session ended, saves nothing.
 - **The audit entry** is `admin_created`, as from the command, so one search finds every admin after the first. With a user it came from the site, without a user from the server.

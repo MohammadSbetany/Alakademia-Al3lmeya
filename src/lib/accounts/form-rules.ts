@@ -12,7 +12,7 @@ export const NEW_ACCOUNT_ROLES = ['TEACHER', 'STUDENT'] as const
 export type NewAccountRole = (typeof NEW_ACCOUNT_ROLES)[number]
 
 /** Only for createAccount() and its form: an admin needs the confirmation of W59 for each person (4.12) */
-export const SINGLE_ACCOUNT_ROLES = [...NEW_ACCOUNT_ROLES, 'ADMIN'] as const
+const SINGLE_ACCOUNT_ROLES = [...NEW_ACCOUNT_ROLES, 'ADMIN'] as const
 export type SingleAccountRole = (typeof SINGLE_ACCOUNT_ROLES)[number]
 
 export type AccountField = 'fullName' | 'phoneNumber' | 'idNumber' | 'role'
