@@ -769,7 +769,7 @@ export const messages = {
     studentTotals: 'حاضر: {present}، غائب: {absent}',
     saved: 'تم حفظ الحضور',
     stillMissing: 'بقي طلاب بلا تسجيل. عددهم: {count}',
-    conflict: 'غيّر شخص آخر حضور بعض الطلاب',
+    conflict: 'غيّر شخص آخر حضور بعض الطلاب، ولم يُحفظ شيء. راجع حضورهم ثم احفظ مرة أخرى',
     notInList: 'لم يُحفظ حضور بعض الطلاب لأنهم ليسوا في القائمة. عددهم: {count}',
     others: 'طلاب لم يكونوا مسجلين في هذا التاريخ',
     noStudents: 'لا يوجد طلاب في هذه المحاضرة',
@@ -783,7 +783,7 @@ export const messages = {
       addTime: 'إضافة موعد', removeTime: 'إزالة الموعد', preview: 'عرض المحاضرات', create: 'إنشاء المحاضرات',
       selected: 'عدد المحاضرات المختارة: {count}', changeTimes: 'تغيير الوقت', edit: 'تعديل الموعد',
       search: 'ابحث بالاسم', allClasses: 'كل الصفوف', allStates: 'كل الحالات', filter: 'تصفية',
-      history: 'سجل التغييرات', savedBy: 'سجّله {name} في {date}',
+      history: 'سجل التغييرات', savedBy: 'سجّله {name} بتاريخ {date}',
       // Added for the pages (tasks 20 to 27)
       classLabel: 'الصف', toMine: 'العودة إلى محاضراتي', toLectures: 'العودة إلى المحاضرات',
       missingCount: 'عددها: {count}', weeklyTimes: 'المواعيد الأسبوعية',
@@ -915,7 +915,7 @@ export const messages = {
     passMarkInvalid: 'علامة النجاح يجب أن تكون رقمًا صحيحًا بين 1 و100',
     // Activities form
     outOf: '{grade} من {max}', withoutGrade: 'بلا علامة', withoutGradeCount: 'بلا علامة: {count}', save: 'حفظ العلامات', saved: 'تم حفظ العلامات',
-    conflict: 'غيّر شخص آخر علامات بعض الطلاب',
+    conflict: 'غيّر شخص آخر علامات بعض الطلاب، ولم يُحفظ شيء. راجع علاماتهم ثم احفظ مرة أخرى',
     savedNow: 'المحفوظ الآن: {grade}', // N
     noActivities: 'لا تُحتسب الأنشطة في هذا المقرر', valueInvalid: 'أدخل رقمًا بين 0 و{max}، بمنزلتين عشريتين على الأكثر',
     alreadyReleased: 'صدرت العلامة النهائية. التعديل للإدارة فقط',

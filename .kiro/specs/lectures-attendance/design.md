@@ -910,7 +910,7 @@ export const lecturesMessages = {
     studentTotals: 'حاضر: {present}، غائب: {absent}',
     saved: 'تم حفظ الحضور',
     stillMissing: 'بقي طلاب بلا تسجيل. عددهم: {count}',
-    conflict: 'غيّر شخص آخر حضور بعض الطلاب',
+    conflict: 'غيّر شخص آخر حضور بعض الطلاب، ولم يُحفظ شيء. راجع حضورهم ثم احفظ مرة أخرى',
     notInList: 'لم يُحفظ حضور بعض الطلاب لأنهم ليسوا في القائمة. عددهم: {count}',
     others: 'طلاب لم يكونوا مسجلين في هذا التاريخ',
     noStudents: 'لا يوجد طلاب في هذه المحاضرة',
@@ -924,7 +924,7 @@ export const lecturesMessages = {
       addTime: 'إضافة موعد', removeTime: 'إزالة الموعد', preview: 'عرض المحاضرات', create: 'إنشاء المحاضرات',
       selected: 'عدد المحاضرات المختارة: {count}', changeTimes: 'تغيير الوقت', edit: 'تعديل الموعد',
       search: 'ابحث بالاسم', allClasses: 'كل الصفوف', allStates: 'كل الحالات', filter: 'تصفية',
-      history: 'سجل التغييرات', savedBy: 'سجّله {name} في {date}',
+      history: 'سجل التغييرات', savedBy: 'سجّله {name} بتاريخ {date}',
       // Added in task 3: allSubjects, allTeachers, takeOut, warningDate, warningSubjectDate, warningName (short
       // names for the weekly preview), confirm (title and text of each confirmation). See ar.ts
     },

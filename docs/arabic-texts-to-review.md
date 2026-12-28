@@ -493,7 +493,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | كل المعلمين | Filter: all teachers (admin) |  |
 | تصفية | Filter button |  |
 | سجل التغييرات | Heading: history of changes (admin) |  |
-| سجّله {name} في {date} | Who saved the attendance (admin) |  |
+| سجّله {name} بتاريخ {date} | Who saved the attendance (admin) |  |
 | العودة إلى المحاضرات | Link back to the lectures (admin) |  |
 | عددها: {count} | Number of lectures without attendance |  |
 | مع صف أُضيف بالخطأ | Mark in the record: with a class added by mistake (admin) |  |
@@ -516,6 +516,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لن يرى المعلمون والطلاب المحاضرات المختارة، وستبقى ظاهرة للإدارة. يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: lectures added by mistake |  |
 | إعادة المحاضرة | Dialog title: bring a lecture back |  |
 | ستعود المحاضرة إلى المعلمين والطلاب في موعدها، مع الحضور المسجَّل فيها. | Dialog text: bring a lecture back |  |
+| غيّر شخص آخر حضور بعض الطلاب، ولم يُحفظ شيء. راجع حضورهم ثم احفظ مرة أخرى | Two people changed the same attendance. Below it: these students and what is saved now |  |
 
 ### Recitation of the hizb (admin and teacher; students see some)
 
@@ -543,6 +544,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لم تُحفظ: {grade} | A value that was not saved |  |
 | تغيّرت نسبة الأنشطة إلى {max}%. راجع العلامات المكتوبة ثم احفظها | The weight of activities changed while typing |  |
 | علامة الأنشطة | History: grade from activities |  |
+| غيّر شخص آخر علامات بعض الطلاب، ولم يُحفظ شيء. راجع علاماتهم ثم احفظ مرة أخرى | Two people changed the same grades. Below it: these students and what is saved now |  |
 
 ### Question bank (admin and teacher)
 
