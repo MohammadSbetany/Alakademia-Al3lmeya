@@ -3,8 +3,10 @@ import type { EndKind } from '@/generated/prisma/client'
 import {
   addStudents, endEnrollment as endSubject, endMembership, removeClassSubject, transferStudent, undoEnrollment,
 } from '@/lib/academics'
+import { hebronNow } from '@/lib/academics/calendar'
 import { markAddedByMistake, recordYearResult, undoMembership } from '@/lib/academics/placing'
 import { db } from '@/lib/db'
+import { studentLectures } from '@/lib/db/queries/lecture-pages'
 import { at, insist, klass, member, saved, user, year, type TestClass } from '../academics/world'
 import {
   classesOf, endEnrollment, lecture, list, markAsMistake, moveEnrollment, mark, onDays, plannedList, record,
@@ -269,6 +271,36 @@ describe('with the real operations', () => {
     await saved(insist((confirmed) => endSubject(now(), { enrollmentId, ...ending, confirmed })))
     expect(await letters(lectures, student, c)).toBe('AA--')
     await saved(insist((confirmed) => undoEnrollment(now(), { enrollmentId, confirmed })))
+    expect(await letters(lectures, student, c)).toBe('AAAA')
+  })
+
+  it.each([
+    ['LEFT', 'AA--'],
+    ['REMOVED', 'AA--'],
+    ['TRANSFERRED', 'A---'],
+  ] as const)('%s after the semester: the completed subject stays, without lectures of later (5.3, 10.6)', async (kind, expected) => {
+    const { c, student, membershipId, enrollmentId } = await added('ك')
+    const [offeringId] = c.all
+    // Semester 1 ends on January 15. These lectures are later, which admin may do after W19
+    const lectures = await onDays(offeringId, '2031-01-20', '2031-01-25', '2031-01-26', '2031-01-30')
+    const ctx = at(admin, '2031-01-25')
+    const morning = hebronNow(new Date('2031-01-25T07:00:00Z'))
+    const seen = async () => (await studentLectures(db, student, { part: 'NEXT', page: 1 }, morning)).items.map(({ day }) => day)
+    expect(await letters(lectures, student, c)).toBe('AAAA')
+    expect(await seen()).toEqual(['2031-01-25', '2031-01-26', '2031-01-30'])
+
+    if (kind === 'TRANSFERRED') {
+      const next = await klass(y, 1, ['ل@2'])
+      await saved(insist((confirmed) =>
+        transferStudent(ctx, { membershipId, classId: next.id, offeringIds: next.all, date: '2031-01-25', confirmed })))
+    } else {
+      await saved(endMembership(ctx, { membershipId, kind, reason: 'x', endedOn: '2031-01-25' }))
+    }
+    expect((await db.enrollment.findUniqueOrThrow({ where: { id: enrollmentId } })).endedOn).toBeNull() // Completed
+    expect(await letters(lectures, student, c)).toBe(expected)
+    expect(await seen()).toEqual(kind === 'TRANSFERRED' ? [] : ['2031-01-25'])
+
+    await saved(insist((confirmed) => undoMembership(ctx, { membershipId, confirmed })))
     expect(await letters(lectures, student, c)).toBe('AAAA')
   })
 

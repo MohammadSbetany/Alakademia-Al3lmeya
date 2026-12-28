@@ -1,4 +1,5 @@
 import type { CountedYearSource, MembershipKind, Semester } from '@/generated/prisma/client'
+import { compareArabic } from '@/lib/arabic'
 import type { MessageKey } from '@/lib/i18n'
 import { dayBefore, type Day } from './calendar'
 import type {
@@ -286,7 +287,7 @@ export function subjectWarnings(
     const now = after.filter((o) => semesterOf(o) === key)
     const earlier = before.filter((o) => semesterOf(o) === key).length
     if (now.length > MAX_SUBJECTS_PER_SEMESTER && now.length > earlier) {
-      const subjects = now.map((o) => o.subject).sort()
+      const subjects = now.map((o) => o.subject).sort(compareArabic)
       warnings.push({ code: 'W1', params: { count: now.length, semester: now[0].semester, subjects } })
     }
   }

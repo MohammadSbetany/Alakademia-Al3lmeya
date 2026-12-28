@@ -1,4 +1,5 @@
 import type { Prisma } from '@/generated/prisma/client'
+import { compareArabic } from '@/lib/arabic'
 import type { Now } from '@/lib/academics/calendar'
 import type { Warning, WarningCode } from '@/lib/academics/warnings'
 import { findClashes, type Clash, type LectureOffering, type Planned } from '@/lib/db/queries/lectures'
@@ -55,8 +56,8 @@ export function lectureWarnings(
 
   const same = clashes.filter(sameOffering)
   if (same.length > 0) warnings.push({ code: 'W21', params: { slots: sortedSlots(same) } })
-  const others = clashes.filter((c) => !sameOffering(c)).sort((a, b) => byText(a.subject, b.subject))
-  for (const teacher of [...new Set(others.flatMap((c) => c.teachers))].sort()) {
+  const others = clashes.filter((c) => !sameOffering(c)).sort((a, b) => compareArabic(a.subject, b.subject))
+  for (const teacher of [...new Set(others.flatMap((c) => c.teachers))].sort(compareArabic)) {
     const theirs = others.filter((c) => c.teachers.includes(teacher))
     for (const [subject, list] of Map.groupBy(theirs, (c) => c.subject)) {
       warnings.push({ code: 'W22', params: { teacher, subject, slots: sortedSlots(list) } })

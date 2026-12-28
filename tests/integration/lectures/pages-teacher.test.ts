@@ -5,7 +5,7 @@ import TeacherDashboardPage from '@/app/teacher/dashboard/page'
 import TeacherLecturePage from '@/app/teacher/lectures/[id]/page'
 import TeacherLecturesPage from '@/app/teacher/lectures/page'
 import { hebronNow } from '@/lib/academics/calendar'
-import { messages } from '@/lib/i18n'
+import { formatSlot, messages } from '@/lib/i18n'
 import { klass, member, unchanged, user, year } from '../academics/world'
 import { logIn, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
@@ -116,7 +116,7 @@ describe('the lectures of the teacher', () => {
     const order = [texts.page.today, texts.page.next, texts.page.past].map((title) => page.indexOf(`>${title}</h2>`))
     expect(order.every((at, i) => at > (order[i - 1] ?? -1))).toBe(true)
     // Today: the button and the reminder, because Ali has no status
-    expect(page).toContain(`aria-label="${texts.action.record}: فقه"`)
+    expect(page).toContain(`aria-label="${texts.action.record}: فقه${messages.ui.listSeparator}${formatSlot({ start: '00:00', end: '23:59' })}"`)
     expect(page).toContain(texts.recordToday)
     expect(page.split(`>${texts.action.record}</a>`)).toHaveLength(2)
     expect(page).toContain(texts.state.CANCELLED)

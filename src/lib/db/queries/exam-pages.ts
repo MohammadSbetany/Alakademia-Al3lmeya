@@ -51,14 +51,12 @@ function pageOf(page: number, total: number) {
 const EXAMS = Prisma.sql`exams e JOIN offerings o ON o.id = e.offering_id
   JOIN subjects s ON s.id = o.subject_id JOIN academic_years y ON y.id = o.academic_year_id`
 
-/** One border of the semester of an exam */
-const semesterDay = (side: 'start' | 'end') => side === 'start'
-  ? Prisma.sql`CASE o.semester WHEN 'FIRST' THEN y.semester1_start ELSE y.semester2_start END`
-  : Prisma.sql`CASE o.semester WHEN 'FIRST' THEN y.semester1_end ELSE y.semester2_end END`
-/** False without a date. A draft can have only one of them */
-const isOutside = Prisma.sql`COALESCE(
-  LEAST(e.starts_at, e.ends_at) < ${semesterDay('start')}::timestamp AT TIME ZONE 'Asia/Hebron'
-  OR GREATEST(e.starts_at, e.ends_at) >= (${semesterDay('end')} + 1)::timestamp AT TIME ZONE 'Asia/Hebron', false)`
+/** The moments at which the semester of an exam starts and is over */
+const semesterStart = Prisma.sql`(CASE o.semester WHEN 'FIRST' THEN y.semester1_start ELSE y.semester2_start END::timestamp AT TIME ZONE 'Asia/Hebron')`
+const semesterOver = Prisma.sql`((CASE o.semester WHEN 'FIRST' THEN y.semester1_end ELSE y.semester2_end END + 1)::timestamp AT TIME ZONE 'Asia/Hebron')`
+/** As outsideDays(): an end at midnight belongs to the day before. False without a date. A draft can have only one of them */
+const isOutside = Prisma.sql`COALESCE(e.starts_at < ${semesterStart} OR e.starts_at >= ${semesterOver}
+  OR e.ends_at <= ${semesterStart} OR e.ends_at > ${semesterOver}, false)`
 
 /** Every student of the offering has a final grade. False without students. They are those of the release page (grades 6.3) */
 const allReleased = Prisma.sql`COALESCE((
@@ -164,7 +162,7 @@ export function teacherWork(tx: Tx, teacherId: string, now: Date): Promise<Teach
         ) IS NULL
     ) without
     WHERE ${mine} AND e.type = 'FINAL' AND o.activities_percentage > 0 AND without.students > 0
-      AND (e.ends_at <= ${now}::timestamptz OR ${semesterDay('end')} < ${hebronDay(now)}::date)
+      AND (e.ends_at <= ${now}::timestamptz OR ${semesterOver} <= ${now}::timestamptz)
     ORDER BY "startsAt" NULLS LAST, subject, "offeringId"`
 }
 

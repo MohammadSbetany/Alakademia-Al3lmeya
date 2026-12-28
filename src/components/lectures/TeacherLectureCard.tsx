@@ -1,5 +1,5 @@
 import { ButtonLink } from '@/components/ui/ButtonLink'
-import { messages } from '@/lib/i18n'
+import { formatSlot, messages } from '@/lib/i18n'
 import type { TeacherLecture } from '@/lib/lectures'
 import { LectureCard } from './LectureCard'
 
@@ -23,7 +23,11 @@ export function TeacherLectureCard({ lecture, today }: { lecture: TeacherLecture
       {open && (
         <div className="flex flex-col items-start gap-1 pt-1">
           {missing && <p className="font-bold text-primary">{texts.recordToday}</p>}
-          <ButtonLink href={`/teacher/lectures/${id}`} label={`${texts.action.record}: ${subject}`}>
+          {/* Two lectures of one day can have the same subject */}
+          <ButtonLink
+            href={`/teacher/lectures/${id}`}
+            label={`${texts.action.record}: ${[subject, formatSlot(lecture)].join(messages.ui.listSeparator)}`}
+          >
             {texts.action.record}
           </ButtonLink>
         </div>

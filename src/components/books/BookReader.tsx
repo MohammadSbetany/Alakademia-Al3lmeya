@@ -131,9 +131,7 @@ function Reader({ fileId, pageCount, title, startPage, editionId }: Props) {
       if (event.target instanceof HTMLInputElement) return
       const arrow = ARROWS[event.key]
       const sideways = event.key === 'ArrowLeft' || event.key === 'ArrowRight'
-      if (event.key === '+' || event.key === '=') controls.current?.zoomBy(ZOOM_STEP)
-      else if (event.key === '-') controls.current?.zoomBy(1 / ZOOM_STEP)
-      else if (sideways && !event.shiftKey) turn(event.key === 'ArrowLeft' ? 1 : -1)
+      if (sideways && !event.shiftKey) turn(event.key === 'ArrowLeft' ? 1 : -1)
       else if (arrow && zoom > 1) controls.current?.move(...arrow)
       else return
       event.preventDefault()
@@ -183,11 +181,11 @@ function Reader({ fileId, pageCount, title, startPage, editionId }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <h1 className="text-xl font-bold">{title}</h1>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p aria-live="polite" className="font-bold">
           {position}
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button ref={zoomOutButton} variant="secondary" disabled={zoom <= 1} onClick={() => pressZoom(1 / ZOOM_STEP)}>
             {texts.zoomOut}
           </Button>
@@ -224,7 +222,7 @@ function Reader({ fileId, pageCount, title, startPage, editionId }: Props) {
       {/* Within reach of the thumb on phones, also turned sideways. A large screen needs no bar over the page */}
       <nav
         aria-label={texts.readerExtra.pages}
-        className="sticky bottom-(--bottom-nav-height) flex gap-2 bg-page py-2 [@media_(min-width:40rem)_and_(min-height:32rem)]:static"
+        className="sticky bottom-(--bottom-nav-height) flex flex-wrap gap-2 bg-page py-2 [@media_(min-width:40rem)_and_(min-height:32rem)]:static"
       >
         {/* In an Arabic row the first button is on the right */}
         <Button ref={previousButton} variant="secondary" className="flex-1" disabled={page <= 1} onClick={() => press(-1)}>

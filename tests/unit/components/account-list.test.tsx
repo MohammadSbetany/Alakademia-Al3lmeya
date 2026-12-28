@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import * as actions from '@/app/actions/account-management'
 import { AccountList } from '@/components/accounts/AccountList'
 import type { Account } from '@/lib/accounts'
-import { messages } from '@/lib/i18n'
+import { leftToRight, messages } from '@/lib/i18n'
 
 vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn() }))
 vi.mock('@/app/actions/account-management', () => ({
@@ -49,8 +49,18 @@ describe('the account list', () => {
   it('links only a student to the academic record', () => {
     cleanup()
     render(<AccountList accounts={[...ACCOUNTS, { ...account('s', 'سلمى'), role: 'STUDENT' }]} ownId="own" />)
-    const links = screen.getAllByRole('link', { name: messages.academics.pages.record })
+    const links = screen.getAllByRole('link', { name: `${messages.academics.pages.record}: سلمى` })
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/admin/students/s'])
+  })
+
+  it('tells two people with the same name apart by the end of the ID number, also in the dialog', () => {
+    cleanup()
+    const twin = { ...account('twin', 'مريم'), maskedIdNumber: '****1234' }
+    render(<AccountList accounts={[...ACCOUNTS, twin]} ownId="own" />)
+    expect(button(label('deactivate', `مريم ${leftToRight('****5678')}`))).toBeTruthy()
+    fireEvent.click(button(label('deactivate', `مريم ${leftToRight('****1234')}`)))
+    expect(screen.getByRole('dialog', { name: `${texts.deactivate.title} مريم ${leftToRight('****1234')}` })).toBeTruthy()
+    expect(button(label('reactivate', 'خالد'))).toBeTruthy()
   })
 
   it('sends nothing before the confirmation, and nothing after going back', () => {

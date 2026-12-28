@@ -225,7 +225,7 @@ describe('the students of a class', () => {
   })
 
   it('can be searched by name, and an empty class says so', async () => {
-    expect((await getClassStudents(room.id, {}, 'أمل')).students).toHaveLength(1)
+    for (const search of ['أمل', 'امل']) expect((await getClassStudents(room.id, {}, search)).students).toHaveLength(1)
     await logInAs('ADMIN')
     expect(await openClass(room.id)).toContain(texts.inactive)
     const empty = await klass(await year(2099), 1, [])

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
+import { Announcer } from '@/components/ui/Announcer'
 import { messages } from '@/lib/i18n'
 import './globals.css'
 
@@ -26,7 +27,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="anonymous" />
         ))}
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Announcer />
+      </body>
     </html>
   )
 }

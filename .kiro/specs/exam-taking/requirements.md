@@ -62,6 +62,8 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 - the student's enrollment ended early, on or after the day the exam ended, and started on or before that day
 - the student has an attempt, or a makeup exam that was not withdrawn
 
+An exam that ends at 00:00 ends on the day before (`academic-structure` 2.5): on the new day nobody could take it
+
 1.3 WHILE the student's only enrollment in the offering is marked "أُضيف بالخطأ", THE system SHALL NOT treat its exams as own exams, also not with an attempt or a makeup exam
 
 1.4 THE page SHALL show for each exam the name, type (QE 7.4), subject, start and end of the own period, duration and one state, the first one that applies:

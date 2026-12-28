@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { createSubjectAction, updateSubjectAction } from '@/app/actions/subjects'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
@@ -34,7 +35,10 @@ function NewSubject() {
   const [name, setName] = useState('')
   const change = useChange<{ name: string }, unknown>(
     ({ name }) => createSubjectAction({ name }),
-    () => setName('')
+    () => {
+      setName('')
+      announceSaved()
+    }
   )
   const form = useFocusMistake(change.error)
 
@@ -73,11 +77,16 @@ function Subject({ subject }: { subject: SubjectRow }) {
   }
   const rename = useChange<{ name: string }, unknown>(
     ({ name }) => updateSubjectAction({ id: subject.id, name, shown }),
-    close
+    () => {
+      close()
+      announceSaved()
+    }
   )
   const form = useFocusMistake(rename.error)
-  const stop = useChange<{ stopped: boolean }, unknown>(({ stopped }) =>
-    updateSubjectAction({ id: subject.id, stopped, shown: { name: subject.name, stopped: subject.stopped } })
+  const stop = useChange<{ stopped: boolean }, unknown>(
+    ({ stopped }) =>
+      updateSubjectAction({ id: subject.id, stopped, shown: { name: subject.name, stopped: subject.stopped } }),
+    announceSaved
   )
   const action = subject.stopped ? texts.action.resumeSubject : texts.action.stopSubject
 

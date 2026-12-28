@@ -23,6 +23,9 @@ const periods = (studentId: string) => Prisma.sql`
   JOIN class_memberships fm ON fm.id = mv.from_membership_id
   WHERE en.student_id = ${studentId}::uuid AND fm.mistake_action_id IS NULL`
 
+/** The same as hebronEndDay(): an exam that ends at 00:00 ends on the day before */
+const END_DAY = Prisma.sql`((e.ends_at - interval '1 millisecond') AT TIME ZONE 'Asia/Hebron')::date`
+
 /** 8.9: false when the only enrollment in this offering was "added by mistake" */
 export const inOffering = (studentId: string, offeringId: Prisma.Sql) => Prisma.sql`EXISTS (
   SELECT 1 FROM (${periods(studentId)}) p WHERE p.offering_id = ${offeringId}
@@ -73,8 +76,8 @@ const ownExams = (studentId: string, now: Date, only: Prisma.Sql, { orCancelled 
     OR EXISTS (SELECT 1 FROM exam_attempts a WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid)
     OR EXISTS (
       SELECT 1 FROM (${periods(studentId)}) p
-      WHERE p.offering_id = e.offering_id AND p.started_on <= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date
-        AND (p.ended_on IS NULL OR p.ended_on >= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date)
+      WHERE p.offering_id = e.offering_id AND p.started_on <= ${END_DAY}
+        AND (p.ended_on IS NULL OR p.ended_on >= ${END_DAY})
     )
   )`
 

@@ -14,13 +14,15 @@ const texts = messages.accounts
 type Change = 'deactivate' | 'reactivate'
 type Props = {
   account: Account
+  /** Tells this account from the others of the list */
+  name: string
   /** The account of the admin who looks at the list. Nobody can deactivate their own account. */
   isOwn: boolean
   onSaved: (message: string) => void
 }
 
 /** The buttons of one account. Nothing is sent before admin confirms it in the dialog. */
-export function AccountActions({ account, isOwn, onSaved }: Props) {
+export function AccountActions({ account, name, isOwn, onSaved }: Props) {
   // Not read from the account: the refreshed list would turn the open dialog into the opposite question
   const [change, setChange] = useState<Change | null>(null)
   const [error, setError] = useState<string>()
@@ -42,7 +44,7 @@ export function AccountActions({ account, isOwn, onSaved }: Props) {
         return
       }
       setChange(null)
-      onSaved(`${texts[change].done} ${account.fullName}`)
+      onSaved(`${texts[change].done} ${name}`)
     })
   }
 
@@ -51,19 +53,19 @@ export function AccountActions({ account, isOwn, onSaved }: Props) {
       <ButtonLink
         href={`/admin/accounts/${account.id}/edit`}
         variant="secondary"
-        label={`${texts.edit.open}: ${account.fullName}`}
+        label={`${texts.edit.open}: ${name}`}
       >
         {texts.edit.open}
       </ButtonLink>
       {!(account.active && isOwn) && (
-        <Button variant="secondary" aria-label={`${texts[possible].open}: ${account.fullName}`} onClick={open}>
+        <Button variant="secondary" aria-label={`${texts[possible].open}: ${name}`} onClick={open}>
           {texts[possible].open}
         </Button>
       )}
       {change && (
         <ConfirmDialog
           open
-          title={`${texts[change].title} ${account.fullName}`}
+          title={`${texts[change].title} ${name}`}
           description={texts[change].text}
           confirmLabel={texts[change].open}
           danger={change === 'deactivate'}
