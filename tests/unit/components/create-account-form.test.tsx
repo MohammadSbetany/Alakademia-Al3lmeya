@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAccount } from '@/app/actions/account-management'
 import { CreateAccountForm } from '@/components/accounts/CreateAccountForm'
+import type { WarningGroup } from '@/lib/academics'
 import { getMessage, messages } from '@/lib/i18n'
 
 vi.mock('@/app/actions/account-management', () => ({ createAccount: vi.fn() }))
@@ -32,12 +33,13 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('the create account form', () => {
-  it('offers only teacher and student, with no role chosen at the start', () => {
+  it('offers teacher, student and, last, admin, with no role chosen at the start', () => {
     const options = screen.getAllByRole('option').map((option) => [option.getAttribute('value'), option.textContent])
     expect(options).toEqual([
       ['', texts.create.chooseRole],
       ['TEACHER', messages.roles.TEACHER],
       ['STUDENT', messages.roles.STUDENT],
+      ['ADMIN', messages.roles.ADMIN],
     ])
     expect(values()).toEqual(['', '', '', ''])
   })
@@ -99,6 +101,28 @@ describe('the create account form', () => {
     const [fullName, phoneNumber, idNumber, role] = typed
     expect(forms.map((form) => form.getAll('confirmed'))).toEqual([[], [], [groups[0].fingerprint]])
     expect(Object.fromEntries(forms[2])).toEqual({ fullName, phoneNumber, idNumber, role, confirmed: groups[0].fingerprint })
+  })
+
+  it('says what an admin can do, together with the other warnings, and the button names the action', async () => {
+    const groups: WarningGroup[] = [{
+      student: null, fingerprint: 'e'.repeat(64),
+      warnings: [{ code: 'W59', params: { name: GOOD[0] } }, { code: 'W57', params: {} }],
+    }]
+    vi.mocked(createAccount).mockResolvedValue({ success: false, warnings: groups })
+    const typed = [GOOD[0], '+962791234567', GOOD[2], 'ADMIN']
+    fill(typed)
+    fireEvent.click(button(texts.create.title))
+    const dialog = await screen.findByRole('dialog')
+    for (const text of [`سيكون حساب ${GOOD[0]} حساب مدير`, messages.warning.W57, '+962791234567']) expect(dialog.textContent).toContain(text)
+    expect(screen.queryByRole('button', { name: messages.warning.continue })).toBeNull()
+    // Going back is the choice of a quick Enter
+    expect(document.activeElement).toBe(button(messages.ui.cancel))
+
+    vi.mocked(createAccount).mockResolvedValue({ success: true, data: { fullName: GOOD[0] } })
+    fireEvent.click(button(texts.create.admin))
+    await screen.findByText(`${texts.create.done} ${GOOD[0]}`)
+    const forms = vi.mocked(createAccount).mock.calls.map(([, form]) => form)
+    expect(forms.map((form) => [form.get('role'), form.getAll('confirmed')])).toEqual([['ADMIN', []], ['ADMIN', [groups[0].fingerprint]]])
   })
 
   it('says in place of the form that the user can log in, without the numbers, and then gives an empty form', async () => {

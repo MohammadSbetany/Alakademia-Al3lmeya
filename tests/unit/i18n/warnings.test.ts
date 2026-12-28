@@ -73,6 +73,7 @@ describe('warningText', () => {
     W56: [{ exam: 'E', subject: 'a' }, ': E.'],
     W57: [{}],
     W58: [{}],
+    W59: [{ name: 'مريم أحمد' }, 'حساب مريم أحمد حساب مدير'],
   }
 
   it.each(Object.entries(cases))('fills in the text of %s', (code, [params, ...values]) => {

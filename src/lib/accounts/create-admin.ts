@@ -28,7 +28,7 @@ export type CreateAdminResult =
   | { success: true }
   | { success: false; error: 'name' | 'phone' | 'id' | 'duplicate' | 'admin-exists' }
 
-/** Only for scripts on the server: no page or Server Action may create an admin. The admin can log in immediately. */
+/** Only for scripts on the server: nobody is asked who is logged in. The site uses createAccount(). The admin can log in immediately. */
 export function createAdmin(input: NewAdmin): Promise<CreateAdminResult> {
   return save(input, 'admin_created')
 }

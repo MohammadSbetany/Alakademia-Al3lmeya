@@ -1,5 +1,5 @@
 import { WarningDialog } from '@/components/academics/WarningDialog'
-import type { WarningGroup } from '@/lib/academics'
+import type { WarningCode, WarningGroup } from '@/lib/academics'
 import { messages } from '@/lib/i18n'
 import { normalizePhoneNumber } from '@/lib/security/normalize'
 
@@ -9,14 +9,15 @@ type Props = {
   phoneNumber: string | undefined
 }
 
-/** W57 and W58. It shows how the phone number is saved, because the person must type the same number at the login */
+/** W57 to W59, all in one dialog. It shows how the phone number is saved, because the person must type the same number at the login */
 export function NumberWarnings({ warning, phoneNumber = '' }: Props) {
-  const otherPhone = warning.groups.some(({ warnings }) => warnings.some(({ code }) => code === 'W57'))
+  const has = (wanted: WarningCode) => warning.groups.some(({ warnings }) => warnings.some(({ code }) => code === wanted))
   return (
     <WarningDialog
       {...warning}
+      confirmLabel={has('W59') ? messages.accounts.create.admin : undefined}
       details={
-        otherPhone && (
+        has('W57') && (
           <p>
             {messages.accounts.savedPhone} <bdi dir="ltr" className="font-bold">{normalizePhoneNumber(phoneNumber)}</bdi>
           </p>

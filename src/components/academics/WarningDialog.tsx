@@ -20,17 +20,21 @@ type Props = {
   extra?: (group: WarningGroup) => ReactNode
   /** Below the warnings, what they are about */
   details?: ReactNode
+  /** The name of the action, when "continue" does not say enough */
+  confirmLabel?: string
 }
 
 /** Every warning of one action, in one dialog with one confirmation */
-export function WarningDialog({ groups, pending, onConfirm, onBack, adminOnly = false, onDrop, extra, details }: Props) {
+export function WarningDialog({
+  groups, pending, onConfirm, onBack, adminOnly = false, onDrop, extra, details, confirmLabel = messages.warning.continue,
+}: Props) {
   if (groups.length === 0) return null
 
   return (
     <ConfirmDialog
       open
       title={messages.warning.title}
-      confirmLabel={messages.warning.continue}
+      confirmLabel={confirmLabel}
       pending={pending}
       onConfirm={adminOnly ? undefined : onConfirm}
       onClose={onBack}

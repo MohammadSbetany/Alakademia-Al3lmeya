@@ -837,7 +837,7 @@ type ErrorResponse = {
 | Invalid phone format | `account.phoneInvalid` | صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة |
 | Invalid ID number format | `account.idNumberInvalid` | رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط |
 | Name without letters, with 7 or more digits in a row or another phone or passport number, or longer than 100 characters | `account.nameInvalid` | اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف |
-| Role other than teacher or student | `account.roleInvalid` | اختر الدور: معلم أو طالب |
+| No role, or an unknown one. Where only teachers and students are created, also admin | `account.roleInvalid` | اختر الدور من القائمة |
 | Duplicate ID number | `account.idNumberTaken` | رقم الهوية مستخدم بالفعل |
 | Invalid credentials | `auth.invalidCredentials` | بيانات الدخول غير صحيحة |
 | Account deactivated | `auth.accountInactive` | الحساب غير نشط |

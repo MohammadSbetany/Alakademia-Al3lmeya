@@ -8,7 +8,7 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { IdNumberInput } from '@/components/ui/IdNumberInput'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
-import { checkNewAccount, NEW_ACCOUNT_ROLES } from '@/lib/accounts/form-rules'
+import { checkSingleAccount, SINGLE_ACCOUNT_ROLES } from '@/lib/accounts/form-rules'
 import { messages } from '@/lib/i18n'
 import { NumberWarnings } from './NumberWarnings'
 import { useAccountForm } from './use-account-form'
@@ -17,7 +17,7 @@ const texts = messages.accounts
 // The role cannot be changed later, so admin must choose it
 const ROLES = [
   { value: '', label: texts.create.chooseRole },
-  ...NEW_ACCOUNT_ROLES.map((role) => ({ value: role, label: messages.roles[role] })),
+  ...SINGLE_ACCOUNT_ROLES.map((role) => ({ value: role, label: messages.roles[role] })),
 ]
 
 export function CreateAccountForm() {
@@ -27,7 +27,7 @@ export function CreateAccountForm() {
 }
 
 function Form({ onAnother }: { onAnother: () => void }) {
-  const { form, kept, errorOf, formError, saved, warning } = useAccountForm(createAccount, checkNewAccount)
+  const { form, kept, errorOf, formError, saved, warning } = useAccountForm(createAccount, checkSingleAccount)
   if (saved) return <Created {...saved} onAnother={onAnother} />
 
   return (
