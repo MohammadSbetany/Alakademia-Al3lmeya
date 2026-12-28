@@ -798,7 +798,6 @@ type ErrorResponse = {
 |----------|-----|---------|
 | Invalid phone format | `account.phoneInvalid` | صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة |
 | Invalid ID number format | `account.idNumberInvalid` | رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط |
-| Login with an ID number of digits, but not 9, for the first time (only in the browser) | `login.checkIdNumber` | رقم الهوية يتكون عادةً من 9 أرقام. راجعه، وإذا كان صحيحًا فاضغط «تسجيل الدخول» مرة أخرى |
 | Name without letters, with 7 or more digits in a row, or longer than 100 characters | `account.nameInvalid` | اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف |
 | Role other than teacher or student | `account.roleInvalid` | اختر الدور: معلم أو طالب |
 | Duplicate ID number | `account.idNumberTaken` | رقم الهوية مستخدم بالفعل |

@@ -46,11 +46,14 @@ export const messages = {
   fields: {
     phoneNumber: 'رقم الهاتف',
     idNumber: 'رقم الهوية',
+    // The button below the ID number on a phone: which keyboard the field opens
+    withLetters: 'الرقم فيه حروف', onlyDigits: 'الرقم أرقام فقط',
   },
   login: {
     title: 'تسجيل الدخول',
     rememberMe: 'تذكرني',
     submit: 'تسجيل الدخول',
+    checkIdNumber: 'رقم الهوية يتكون عادةً من 9 أرقام. راجعه، وإذا كان صحيحًا فاضغط «تسجيل الدخول» مرة أخرى',
   },
   forbidden: {
     title: 'الوصول غير مسموح',
@@ -142,8 +145,8 @@ export const messages = {
   account: {
     nameInvalid: 'اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف',
     roleInvalid: 'اختر الدور: معلم أو طالب',
-    phoneInvalid: 'صيغة رقم الهاتف غير صحيحة',
-    idNumberInvalid: 'رقم الهوية يجب أن يتكون من 9 أرقام',
+    phoneInvalid: 'صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة',
+    idNumberInvalid: 'رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط',
     idNumberTaken: 'رقم الهوية مستخدم بالفعل',
     staleData: 'تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى',
     cannotDeactivateSelf: 'لا يمكنك إلغاء تفعيل حسابك',

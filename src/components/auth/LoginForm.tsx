@@ -5,8 +5,9 @@ import { loginUser } from '@/app/actions/auth'
 import { tellOtherTabs } from '@/components/books/session'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
+import { IdNumberInput } from '@/components/ui/IdNumberInput'
 import { Input } from '@/components/ui/Input'
-import { checkIdentity, type AuthError, type FieldErrors } from '@/lib/auth/form-rules'
+import { checkIdentity, doubtfulIdNumber, type AuthError, type FieldErrors } from '@/lib/auth/form-rules'
 import { getMessage, messages } from '@/lib/i18n'
 
 // Filled in again after an error. It stays in the browser: the server never sends it back.
@@ -30,6 +31,8 @@ export function LoginForm({ notice, examId }: Props) {
   // An answer is old as soon as the form is submitted again
   const [oldAnswer, setOldAnswer] = useState<AuthError | null>(null)
   const [mistakes, setMistakes] = useState<FieldErrors>({})
+  // The ID number that the person was asked to look at again. The second time it is sent
+  const [asked, setAsked] = useState<string | null>(null)
   const [kept, setKept] = useState<Kept>()
   const [sent, setSent] = useState(false)
   const [offline, setOffline] = useState(false)
@@ -37,6 +40,11 @@ export function LoginForm({ notice, examId }: Props) {
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     const form = readForm(new FormData(event.currentTarget))
     const found = checkIdentity(form)
+    const doubtful = doubtfulIdNumber(form.idNumber)
+    if (Object.keys(found).length === 0 && doubtful !== null && doubtful !== asked) {
+      found.idNumber = 'login.checkIdNumber'
+      setAsked(doubtful)
+    }
     setOldAnswer(answer)
     setMistakes(found)
     setKept(form)
@@ -73,9 +81,8 @@ export function LoginForm({ notice, examId }: Props) {
         defaultValue={kept?.phoneNumber}
         error={errorOf('phoneNumber')}
       />
-      <Input
+      <IdNumberInput
         name="idNumber"
-        kind="idNumber"
         label={messages.fields.idNumber}
         required
         defaultValue={kept?.idNumber}

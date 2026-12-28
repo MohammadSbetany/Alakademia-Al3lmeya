@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { convertArabicDigits, normalizeIdNumber, normalizeName, normalizePhoneNumber } from '@/lib/security'
+import {
+  convertArabicDigits, isUsualIdNumber, isUsualPhoneNumber, normalizeIdNumber, normalizeName, normalizePhoneNumber,
+} from '@/lib/security'
 
 const PHONE = '0599123456'
 
@@ -86,7 +88,14 @@ describe('normalizePhoneNumber', () => {
     ['another prefix', '0699123456'],
     ['no zero at the start', '599123456'],
     ['a zero after the country code', '+9720599123456'],
-    ['another country code', '+962599123456'],
+    ['another country without the +', '962791234567'],
+    ['another country with 00', '00962791234567'],
+    ['a zero too much at the start', '00599123456'],
+    ['a zero after the +', '+0962791234567'],
+    ['a number of here that is not a mobile phone', '+97022345678'],
+    ['another country with too few digits', '+9627912'],
+    ['another country with too many digits', '+9627912345678901'],
+    ['a + in the middle', '962+791234567'],
     ['two country codes', '970970599123456'],
     ['a plus without a country code', '+0599123456'],
     ['a plus after 00', '00+970599123456'],
@@ -96,6 +105,19 @@ describe('normalizePhoneNumber', () => {
     ['digits of another script', '05९९१२३४५६'],
   ])('refuses %s', (_case, input) => {
     expect(normalizePhoneNumber(input)).toBeNull()
+  })
+
+  it.each([
+    ['+962791234567', '+962791234567'],
+    [' +962 (79) 123-4567 ', '+962791234567'],
+    ['+٩٦٢ ٧٩ ١٢٣ ٤٥٦٧', '+962791234567'],
+    // Copied from the contacts of a phone in Arabic
+    ['\u202a+962\u00a079\u2011123.4567\u202c', '+962791234567'],
+    ['+1 212 555 0100', '+12125550100'],
+  ])('accepts %s of another country, always with the +', (input, expected) => {
+    expect(normalizePhoneNumber(input)).toBe(expected)
+    expect(normalizePhoneNumber(expected)).toBe(expected)
+    expect(isUsualPhoneNumber(expected)).toBe(false)
   })
 
   it.each(accepted)('gives the same result when it runs twice on %s', (input) => {
@@ -118,15 +140,75 @@ describe('normalizeIdNumber', () => {
   })
 
   it.each([
+    ['a123456', 'A123456'],
+    ['A 123-456', 'A123456'],
+    ['12.34.56/789', '123456789'],
+    ['123 456 789\n', '123456789'],
+    ['\u200fab١٢٣٤٥٦\u200e', 'AB123456'],
+    ['12345678', '12345678'],
+    ['1234567890', '1234567890'],
+    ['123456', '123456'],
+    ['A'.repeat(20), 'A'.repeat(20)],
+  ])('changes %j to the one form %s', (input, expected) => {
+    expect(normalizeIdNumber(input)).toBe(expected)
+    expect(normalizeIdNumber(expected)).toBe(expected)
+    expect(isUsualIdNumber(expected)).toBe(expected === '123456789')
+  })
+
+  it.each([
     ['nothing', ''],
-    ['8 digits', '12345678'],
-    ['10 digits', '1234567890'],
-    ['letters', '12345678a'],
-    ['a sign', '-12345678'],
-    ['a decimal point', '1234567.9'],
-    ['spaces', '123 456 789'],
-    ['a line break at the end', '123456789\n'],
+    ['4 digits, also for admin', '1234'],
+    ['5 digits, also for admin', '12345'],
+    ['5 characters with signs between them', '1-2-3-4-5'],
+    ['21 characters', '1'.repeat(21)],
+    // Left out, it would be a shorter secret, and the number of somebody else
+    ['Arabic letters', 'أب123456'],
+    ['a letter that looks like a Latin one', '\u0410123456'],
+    // toUpperCase() makes I, S and SS out of these
+    ['letters that become Latin ones', '\u0131123456'],
+    ['a long s', '\u017f123456'],
+    ['a sharp s', '\u00df123456'],
+    ['digits of another script', '\uff11\uff12\uff13\uff14\uff15\uff16\uff17\uff18\uff19'],
+    ['a comma', '123456,789'],
+    ['an underline', '1234_56789'],
   ])('refuses %s', (_case, input) => {
     expect(normalizeIdNumber(input)).toBeNull()
+  })
+})
+
+// The HMAC of every saved ID number was made from the old form, and every saved phone number has it.
+// These are the rules from before the numbers of another form. Never change this copy
+describe('the numbers that were accepted before', () => {
+  const digits = (text: string) =>
+    text.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) & 0xf))
+  const oldPhone = (input: string) => {
+    const phone = digits(input).replace(/[\s-]/g, '').replace(/^(?:00|\+)?97[02]/, '0')
+    return /^05\d{8}$/.test(phone) ? phone : null
+  }
+  const oldIdNumber = (input: string) => (/^\d{9}$/.test(digits(input)) ? digits(input) : null)
+
+  // The same texts in every run
+  let seed = 1
+  const random = (below: number) => (seed = (seed * 48271) % 2147483647) % below
+  const pick = (from: string[]) => from[random(from.length)]
+  const typeDigit = () => String.fromCharCode(pick(['0', '\u0660', '\u06f0']).charCodeAt(0) + random(10))
+  const typed = (starts: string[], length: number, between: string[]) =>
+    pick(starts) + Array.from({ length }, () => typeDigit() + pick(between)).join('')
+
+  it('have the same form now', () => {
+    let accepted = 0
+    for (let i = 0; i < 20_000; i++) {
+      const phone = typed(['05', '+9705', '009725', '972 5', '9705', '\u0660\u0665', '+96279', '5', '06'], 8 + (random(8) === 0 ? 1 : 0), ['', '', ' ', '-'])
+      const idNumber = typed([''], 9 + (random(8) === 0 ? 1 : 0), [''])
+      for (const [before, now] of [[oldPhone(phone), normalizePhoneNumber(phone)], [oldIdNumber(idNumber), normalizeIdNumber(idNumber)]]) {
+        if (before === null) continue
+        accepted += 1
+        expect(now).toBe(before)
+      }
+      if (oldPhone(phone)) expect(isUsualPhoneNumber(normalizePhoneNumber(phone)!)).toBe(true)
+      // What is new is never usual, so admin always gets the warning
+      else if (normalizePhoneNumber(phone)) expect(isUsualPhoneNumber(normalizePhoneNumber(phone)!)).toBe(false)
+    }
+    expect(accepted).toBeGreaterThan(20_000)
   })
 })
