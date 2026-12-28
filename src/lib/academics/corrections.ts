@@ -167,7 +167,6 @@ export function planUndo(
   const opens = isOpen(after)
 
   // 1. What comes back
-  const inClass = (e: EnrollmentState) => hasOffering(m.class, e.offering.id)
   const ended = s.enrollments.filter((e) => e.membershipId === m.id && e.endActionId === actionId)
   const moved = s.enrollments.filter((e) => {
     if (!movedAway.has(e.id) || e.membershipId === m.id) return false

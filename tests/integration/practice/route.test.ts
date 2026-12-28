@@ -1,4 +1,4 @@
-import { clearCookies, redirectOf } from '../setup/next-mocks'
+import { clearCookies } from '../setup/next-mocks'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPracticeAction } from '@/app/actions/practice-exams'

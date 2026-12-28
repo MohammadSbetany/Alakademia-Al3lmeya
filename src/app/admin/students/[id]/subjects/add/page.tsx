@@ -49,7 +49,7 @@ export default async function SingleSubjectPage({ params, searchParams }: Props)
                 defaultValue={yearId}
               />
             </div>
-            <Button type="submit" variant="secondary">
+            <Button type="submit" variant="secondary" className="self-start sm:self-end">
               {texts.pages.show}
             </Button>
           </form>

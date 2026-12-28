@@ -3,6 +3,9 @@ import { messages } from '../../src/lib/i18n/messages/ar'
 
 export { messages }
 
+/** exam-taking 7.9, with any date */
+export const RESULT_FROM = new RegExp(messages.examTaking.resultFrom.replace(/\{\w+\}/g, '.+').replace(/\.$/, '\\.'))
+
 /** The accounts of scripts/dev-seed.ts */
 const account = (number: number, fullName: string, home: string) => ({
   fullName,

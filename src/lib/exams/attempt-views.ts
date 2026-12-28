@@ -17,7 +17,6 @@ const listView = z.object({
   state: z.enum(['NOT_YET', 'MISSED', 'RUNNING', 'SUBMITTED', 'TIME']).optional().catch(undefined),
   page: pageNumber,
 })
-export type AttemptView = z.infer<typeof listView>
 
 /** The address of the list, also from a form with other values. Without the search, because it is the name of a student */
 export function attemptListPath(area: 'admin' | 'teacher', examId: string, query: Record<string, unknown>) {

@@ -2,8 +2,9 @@ import { createHash, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { fail, recordChange, runChange, type Op, type Outcome } from '@/lib/academics/change'
 import { db } from '@/lib/db'
+import { findSubjectName } from '@/lib/db/queries/book-pages'
 import {
-  addImport, findImport, findImports, findKnownKeys, findPreview, findPreviewPlace, findSameFile, findSubject,
+  addImport, findImport, findImports, findKnownKeys, findPreview, findPreviewPlace, findSameFile,
   hideQuestionsOf, removePreview, removePreviewsBefore, savePreview,
 } from '@/lib/db/queries/question-imports'
 import { newKeys, store } from '@/lib/question-bank/content'
@@ -60,7 +61,7 @@ export async function getPreview(admin: { id: string }, id: string, view: Previe
 
 /** The bank that the pages of the import are about. Null: a wrong ID */
 export const getImportSubject = (subjectId: string) =>
-  z.uuid().safeParse(subjectId).success ? findSubject(db, subjectId) : Promise.resolve(null)
+  z.uuid().safeParse(subjectId).success ? findSubjectName(db, subjectId) : Promise.resolve(null)
 
 /** 6.13. Null: a wrong ID */
 export async function getImports(subjectId: string) {

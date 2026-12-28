@@ -1,4 +1,4 @@
-import type { Slot } from '@/lib/lectures/time'
+import type { Slot } from '@/lib/lectures'
 import { LectureWhen } from './LectureCard'
 
 export type DatedRow = Slot & { status: string; note?: string }

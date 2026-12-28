@@ -6,7 +6,7 @@ import { db } from '@/lib/db'
 import { findWaiting } from '@/lib/db/queries/academic-lists'
 import { placeAutomatically, placeWaiting, settleStudents, stoppedMoves, type Stopped } from '@/lib/grades/automatic'
 import { releaseGrades } from '@/lib/grades/operations'
-import { enrollmentsOf, entriesOf, insist, klass, member, membershipsOf, saved, unchanged, type TestClass } from '../academics/world'
+import { enrollmentsOf, entriesOf, inAnyOrder, insist, klass, member, membershipsOf, saved, unchanged, type TestClass } from '../academics/world'
 import { ownerDb } from '../setup/owner-db'
 import { asAdmin, fill, gradeSchool, NOW, type School, type Student } from './world'
 
@@ -52,7 +52,7 @@ describe('the move after the release (10.2)', () => {
     expect(entries).toHaveLength(3)
     expect(entries).toContainEqual({ userId: null, action: 'class_student_added', details: {
       actionId: expect.any(String), studentId: student.id, classId: next.id, membershipId: expect.any(String), date: DAY,
-      enrolled: next.all, warnings: [], automatic: true,
+      enrolled: inAnyOrder(next.all), warnings: [], automatic: true,
     } })
     expect(await membershipsOf(student.id)).toEqual([old(s.c), moved(next)])
     expect((await enrollmentsOf(student.id)).filter((text) => text.startsWith(next.name))).toHaveLength(2)
@@ -147,6 +147,25 @@ describe('without a move the result stays, with the reason (10.3)', () => {
     await connect(s, next.id)
     expect(await membershipsOf(student.id)).toEqual([old(s.c), `${chosen.name} MAIN 2027-06-21`])
     expect(await reasonOf(student.id)).toBeUndefined()
+  })
+
+  it('of one student in a whole class: the others are placed in the same change, each with the own audit entry', async () => {
+    const { s, next } = await twoClasses({ students: 4 })
+    const [first, inactive, repeats, last] = s.students
+    await deactivateAccount({ id: s.admin, ipAddress: null }, inactive.id)
+    const early = await klass((await gradeSchool(0, [], { start: 2025 })).yearId, 1, [`${s.tag}n@1`])
+    await member(repeats.id, early, early.all, '2025-09-01', { kind: 'SUBJECT_ONLY', source: 'ADMIN' })
+    const { entries } = await entriesOf(() => releaseOf(s, s.students))
+    const added = (entries as { action: string; details: { studentId: string; warnings: unknown[]; enrolled: string[] } }[])
+      .filter((x) => x.action === 'class_student_added').map((x) => x.details)
+    expect(added.map((x) => x.studentId).sort()).toEqual([first.id, last.id].sort())
+    for (const x of added) expect(x).toMatchObject({ warnings: [], enrolled: next.all })
+    for (const x of [first, last]) expect(await membershipsOf(x.id)).toEqual([old(s.c), moved(next)])
+    // Saved together: the same moment
+    const opened = await db.classMembership.findMany({ where: { classId: next.id }, select: { createdAt: true } })
+    expect(new Set(opened.map((x) => x.createdAt.getTime())).size).toBe(1)
+    expect([await reasonOf(inactive.id), await reasonOf(repeats.id)]).toEqual(['WARNINGS W9', 'OWN_PLACEMENT'])
+    expect(logUnexpectedError).not.toHaveBeenCalled()
   })
 
   it('a failure of the move: the result stays, the log has only the ID, and the waiting list can tell', async () => {

@@ -1,5 +1,5 @@
 import { unstable_rethrow } from 'next/navigation'
-import type { AccountResult } from '@/lib/accounts/form-rules'
+import type { AccountResult } from '@/lib/accounts'
 
 /**
  * Without a connection there is no answer, and the page would crash.

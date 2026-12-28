@@ -74,7 +74,7 @@ export default async function AdminRecitationsPage({ searchParams }: Props) {
               defaultValue={chosen?.id ?? ''}
               options={[{ value: '', label: texts.chooseClass }, ...classes.map((row) => ({ value: row.id, label: row.name }))]}
             />
-            <Button type="submit">{academics.pages.show}</Button>
+            <Button type="submit" className="justify-self-start">{academics.pages.show}</Button>
           </form>
         ) : (
           <p>{academics.new.noYears}</p>

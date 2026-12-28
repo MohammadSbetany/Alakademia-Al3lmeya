@@ -7,8 +7,7 @@ import { Navigation } from '@/components/layout/Navigation'
 import { Button } from '@/components/ui/Button'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
-import { getAcademicYears, pageNumber } from '@/lib/academics'
-import { isId } from '@/lib/academics/input'
+import { getAcademicYears, isId, pageNumber } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { oneState } from '@/lib/db/one-state'
@@ -93,7 +92,7 @@ async function Releases({ query }: { query: Query }) {
           <input type="checkbox" name="ready" value="1" defaultChecked={ready} className="size-5 shrink-0 accent-primary" />
           {texts.readyFilter}
         </label>
-        <Button type="submit">{messages.academics.pages.show}</Button>
+        <Button type="submit" className="justify-self-start">{messages.academics.pages.show}</Button>
       </Form>
       <ReleaseList offerings={offerings} />
       <Pagination page={page} pages={pages} href={(number) => `/admin/grades/release?${new URLSearchParams({ ...filters, page: String(number) })}`} />

@@ -57,6 +57,8 @@ export type WarningParams = {
   W54: None
   // Two main classes on the same days (7.18)
   W55: { class: string; from: Day; to: Day }
+  // W48 for an exam that is still a draft (spec 8)
+  W56: { exam: string; subject: string }
 }
 export type GradeChange = { name: string; old: string; new: string }
 export type WarningCode = keyof WarningParams

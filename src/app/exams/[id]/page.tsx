@@ -7,13 +7,14 @@ import { StartExam } from '@/components/exam-taking/StartExam'
 import { MakeupRequest } from '@/components/exams/MakeupRequest'
 import { Navigation } from '@/components/layout/Navigation'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { TextLink } from '@/components/ui/TextLink'
 import { currentLogin, examPath, readExamId, requireAuth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { introForStudent } from '@/lib/db/queries/exam-intro'
 import { studentResult } from '@/lib/db/queries/exam-results'
 import { ownRequest } from '@/lib/db/queries/makeups'
 import { examSize, ownExam } from '@/lib/db/queries/own-exams'
-import { requestDeadline } from '@/lib/exams/rules' // Not the index: it reaches the correct answers
+import { requestDeadline, resultsFrom } from '@/lib/exams/rules' // Not the index: it reaches the correct answers
 import { fillText, formatDateTime, messages } from '@/lib/i18n'
 
 // The same for every ID, also in the preview of WhatsApp (17.9)
@@ -46,6 +47,7 @@ export default async function ExamPage({ params }: Props) {
   ])
   /** 11.6 of question-bank-exams. The server checks it again */
   const mayRequest = exam.enrolled && now < requestDeadline({ type: exam.type, endsAt: exam.examEndsAt })
+  const resultFrom = resultsFrom(exam)
   const facts = [
     [n.startsAt, formatDateTime(exam.startsAt)],
     [n.endsAt, formatDateTime(exam.endsAt)],
@@ -59,6 +61,9 @@ export default async function ExamPage({ params }: Props) {
       <Navigation user={user} />
       <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6">
         <div className="flex flex-col gap-2">
+          <div className="-ms-3 -mb-2">
+            <TextLink href="/student/exams">{t.listTitle}</TextLink>
+          </div>
           <h1 className="text-2xl font-bold wrap-anywhere">{examTitle(exam)}</h1>
           {exam.name && <p>{messages.exams.type[exam.type]}</p>}
           <ExamBadges exam={exam} />
@@ -80,6 +85,7 @@ export default async function ExamPage({ params }: Props) {
               attemptId={exam.lastId}
               by={exam.lastEndKind ?? 'TIME'}
               at={exam.lastEndsAt!.toISOString()}
+              resultFrom={resultFrom > now ? resultFrom.toISOString() : null}
               onlyLost={exam.state !== 'ENDED'}
             />
           )

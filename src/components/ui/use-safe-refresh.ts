@@ -1,5 +1,5 @@
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
+import { useCallback, useEffect, useRef, useTransition } from 'react'
 
 /** A small static file that the proxy skips, so asking for it renders nothing */
 const PROBE = '/images/logo.svg'

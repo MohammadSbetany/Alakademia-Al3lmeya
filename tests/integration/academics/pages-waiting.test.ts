@@ -1,11 +1,13 @@
 import { clearCookies } from '../setup/next-mocks'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { placeStudentsAction } from '@/app/actions/student-record'
+import AdminDashboardPage from '@/app/admin/dashboard/page'
 import WaitingPage from '@/app/admin/waiting/page'
-import { getWaitingPage } from '@/lib/academics'
+import { WaitingCount } from '@/components/academics/WaitingCount'
+import { getWaitingCount, getWaitingPage } from '@/lib/academics'
 import { db } from '@/lib/db'
-import { messages } from '@/lib/i18n'
+import { fillText, messages } from '@/lib/i18n'
 import { itIsOnlyForAdmins, logInAs } from '../setup/log-in'
 import { findSecrets } from '../setup/no-secrets'
 import { fingerprints, klass, member, membershipsOf, user, year, type TestClass } from './world'
@@ -81,6 +83,17 @@ describe('the waiting list', () => {
     expect(await idsOf({ inactive: '1' })).toEqual([passed, repeating, inactive])
     const shown = (await getWaitingPage({ inactive: '1' })).students[2]
     expect(shown).toMatchObject({ active: false, reasons: ['inactive'] })
+  })
+
+  it('has its number on the dashboard, without deactivated students (18.1)', async () => {
+    const count = (n: number) => fillText(texts.new.waitingCount, { count: n })
+    expect(await WaitingCount()).toBe(count(2))
+    expect(await getWaitingCount()).toBe((await getWaitingPage({})).students.length)
+    await logInAs('ADMIN')
+    // The number loads in its own Suspense part, so the whole stream is read
+    const stream = await renderToReadableStream(await AdminDashboardPage())
+    await stream.allReady
+    expect(await new Response(stream).text()).toContain(count(2))
   })
 
   it('places several students, and names those who must be placed alone', async () => {

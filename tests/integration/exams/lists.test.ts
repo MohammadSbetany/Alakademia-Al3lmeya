@@ -5,6 +5,7 @@ import { countFollowUp, examChoices, findExams, withCurrentSemester } from '@/li
 import type { Viewer } from '@/lib/db/queries/question-bank'
 import { currentSemester, examsPath, readExamsView, type ExamFilter } from '@/lib/exams'
 import { klass, subject, user, year } from '../academics/world'
+import { leaves } from '../exam-taking/world'
 import { newExam, newMakeup, newQuestion, NOVEMBER, publish, published, putIn, school, T, type School } from './world'
 
 const NOW = T('11-10T10:00') // While the exams of November run
@@ -164,6 +165,33 @@ describe('"needs follow-up" (13.2)', () => {
     await set(t.midterm, T('10-01T09:00')) // It has passed
     expect(await found()).toEqual([t.midterm, t.final].sort())
     expect(await countFollowUp(db, admin(t), NOW)).toBe((await list(admin(t), { followUp: true })).total)
+  })
+
+  it('leaves out the draft of an exam on paper, once every student has a released grade', async () => {
+    const t = await school(3)
+    const [first, second, third] = t.students
+    const found = () => ids(admin(t), { followUp: true, offeringId: t.offeringId })
+    const drafts = expect.arrayContaining([t.midterm, t.final])
+    const enrollment = (studentId: string) => db.enrollment.findFirstOrThrow({ where: { studentId, offeringId: t.offeringId } })
+    const release = async (studentId: string) => db.gradeRelease.create({
+      data: { enrollmentId: (await enrollment(studentId)).id, releasedAt: NOW, releasedById: t.admin },
+    })
+    const before = await countFollowUp(db, admin(t), NOW)
+    expect(await found()).toEqual(drafts)
+    await release(first)
+    const { id: releaseId } = await release(second)
+    expect(await found()).toEqual(drafts) // The third one is not released
+
+    // Leaving early: this student never gets a final grade (grades 8.8)
+    await leaves(third, '2026-10-20')
+    expect(await found()).toEqual([])
+    expect(await countFollowUp(db, admin(t), NOW)).toBe(before - 2)
+    // Only the follow-up: the drafts stay as they are
+    const shown = (await list(admin(t), { offeringId: t.offeringId })).rows
+    expect(shown.map(({ id, state }) => [id, state])).toEqual(expect.arrayContaining([[t.midterm, 'DRAFT'], [t.final, 'DRAFT']]))
+
+    await db.gradeRelease.update({ where: { id: releaseId }, data: { endedAt: NOW, endedById: t.admin } })
+    expect(await found()).toEqual(drafts)
   })
 })
 

@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import {
   countUsersByHmac, findAttemptAddress, findLastBackup, readDatabaseState, readSecretCheck, readServerState,
 } from '@/lib/db/queries/operations'
+import { ANSWERS_MEMORY, checkAnswersPdf } from '@/lib/ready-results'
 import { computeIdNumberHmac } from '@/lib/security'
 import { bookStorage, checkAddOnlyStorage, checkStorage, createStorage } from '@/lib/storage'
 import { isInFuture } from './alarms'
@@ -50,6 +51,7 @@ export async function checkDeployment(site: URL, { backupEnv, seedIdNumbers, now
     ['Log of the database', checkVerbosity],
     ['Storage of the books', async () => storageFinding(await checkStorage(bookStorage))],
     ['Storage of the backups', () => checkBackupStorage(backupEnv)],
+    ['PDF of the answers', checkPdf],
     ['Last backup', () => checkLastBackup(now)],
     ['Development accounts', () => checkSeedAccounts(seedIdNumbers)],
     ['http', () => checkRedirect(site)],
@@ -117,6 +119,24 @@ async function checkBackupStorage(backupEnv: Options['backupEnv']): Promise<Find
   if (isFolder) return good('good. It is a folder, so who gets into this computer can delete the backups')
   if (canDelete) return wrong('the key can delete files, so who gets into this server can delete all backups. Give it only the right to add')
   return good('good. This does not show whether the key can replace a file: the storage must keep old versions or lock them')
+}
+
+async function checkPdf(): Promise<Finding> {
+  try {
+    await checkAnswersPdf()
+  } catch {
+    return wrong('it cannot be made. The host must allow native programs, and the packages and the folder src/lib/ready-results must be on the server')
+  }
+  // Another system counts free memory in its own way, and the real server is Linux
+  return memoryFinding(process.platform === 'linux' ? process.availableMemory() : null)
+}
+
+/** `free` in bytes. Null: it is not known */
+export function memoryFinding(free: number | null): Finding {
+  if (free === null) return good('good. The free memory is checked only on Linux')
+  return free >= ANSWERS_MEMORY
+    ? good()
+    : wrong(`only ${Math.floor(free / 1e8) / 10} GB of memory are free. A file with many long questions needs up to 2 GB, and without it the system can stop the site or PostgreSQL`)
 }
 
 async function checkLastBackup(now: Date): Promise<Finding> {

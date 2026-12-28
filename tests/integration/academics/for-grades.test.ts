@@ -35,7 +35,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   c = await klass(thisYear, 1, [FIQH, HADITH])
   vi.clearAllMocks()
-  vi.mocked(resultWarnings).mockResolvedValue([])
+  vi.mocked(resultWarnings).mockImplementation(async (_c, memberships) => memberships.map(() => []))
 })
 
 type Result = 'PASSED' | 'STAYED' | null
@@ -127,12 +127,12 @@ it('the withdrawal of a main class inside an open change is the same as from the
 
 it('admin sees the warnings of a later spec too, in one group. An automatic change does not ask for them', async () => {
   const [a, b] = [await main(), await main()]
-  vi.mocked(resultWarnings).mockResolvedValue([{ code: 'W15', params: { studyYear: 2 } }]) // Any other code
+  vi.mocked(resultWarnings).mockResolvedValue([[{ code: 'W15', params: { studyYear: 2 } }]]) // Any other code
   const { entries } = await entriesOf(() =>
     confirm('W13 W15', (confirmed) => settle(at(admin, NOVEMBER), a.id, 'STAYED', confirmed))
   )
   expect(entries).toMatchObject([{ details: { warnings: [{ code: 'W13' }, { code: 'W15' }] } }])
-  expect(vi.mocked(resultWarnings).mock.lastCall?.slice(1)).toMatchObject([{ id: a.s }, { id: a.id }, 'STAYED'])
+  expect(vi.mocked(resultWarnings).mock.lastCall?.slice(1)).toMatchObject([[{ student: { id: a.s }, membership: { id: a.id } }], 'STAYED'])
   expect(codes(await automatic(b.id, 'PASSED'))).toBe('saved')
 })
 

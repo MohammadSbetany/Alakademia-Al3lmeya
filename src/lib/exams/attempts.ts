@@ -71,7 +71,9 @@ export function startAttempt(
     if (!own) return fail('auth.forbidden')
     const { id: examId, offeringId, makeupId } = own
     if (own.hereId) {
-      if (own.hereId !== own.runningId) return fail('examTaking.alreadySent')
+      if (own.hereId !== own.runningId) {
+        return fail(own.lastEndKind === 'SUBMITTED' ? 'examTaking.alreadySent' : 'examTaking.attemptOver')
+      }
       return { success: true, data: { attemptId: own.hereId } }
     }
     if (own.startsAt > input.arrivedAt) {

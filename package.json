@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=24.0.0"
+    "node": "^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "postinstall": "prisma generate",
@@ -30,6 +30,7 @@
     "seed:prod": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs prisma/seed.ts",
     "seed:dev": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/dev-seed.ts",
     "seed:phone": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/phone-test-data.ts",
+    "phone:site": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/phone-site.ts",
     "make:test-books": "node --import ./scripts/register-ts.mjs scripts/make-test-books.ts",
     "make:test-questions": "node --import ./scripts/register-ts.mjs scripts/make-test-questions.ts",
     "check:storage": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/check-storage.ts",
@@ -38,6 +39,7 @@
     "check:deployment": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/check-deployment.ts",
     "check:exams": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/check-exams.ts",
     "measure:exam": "node --import ./scripts/register-ts.mjs scripts/measure-exam.ts",
+    "measure:grades": "node --import ./scripts/register-ts.mjs scripts/measure-grades.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

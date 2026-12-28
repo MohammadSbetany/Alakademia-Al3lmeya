@@ -38,7 +38,7 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
         <div>
           <div className="-ms-3">
-            <TextLink href="/admin/accounts">{messages.accounts.title}</TextLink>
+            <TextLink href="/admin/accounts">{messages.accounts.toList}</TextLink>
           </div>
           <h1 className="text-2xl font-bold">{record.student.name}</h1>
           <p className="flex flex-wrap items-center gap-2 text-muted">

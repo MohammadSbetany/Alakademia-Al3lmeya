@@ -16,7 +16,7 @@ const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 export const sortedSlots = (all: Slot[]): Slot[] =>
   [...new Map(all.map((s) => [text(s), slotOf(s)])).values()].sort((a, b) => byText(text(a), text(b)))
 
-export const outsideSemester = (day: string, semester: Period): boolean => day < semester.start || day > semester.end
+const outsideSemester = (day: string, semester: Period): boolean => day < semester.start || day > semester.end
 const outside = (p: Planned, offerings: Offerings) => outsideSemester(p.day, offerings.get(p.offeringId)!.semester)
 
 /** Pure. The codes of each planned lecture, by its ID. The preview shows them beside the lecture (3.4) */

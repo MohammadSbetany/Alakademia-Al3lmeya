@@ -1,7 +1,7 @@
 import { db } from '@/lib/db'
 import { startedStudents } from '@/lib/db/queries/exam-attempts'
 import { introQuestions } from '@/lib/db/queries/exam-intro'
-import { copySources, countFollowUp, countRequests, makeupRequests, makeupStudents, examChoices, findExam, findExamPage, findExams, withCurrentSemester } from '@/lib/db/queries/exam-pages'
+import { copySources, countFollowUp, countRequests, makeupRequests, makeupStudents, examChoices, findExam, findExamPage, findExams, findShuffling, withCurrentSemester } from '@/lib/db/queries/exam-pages'
 import { otherVersionInBank } from '@/lib/db/queries/exam-questions'
 import { studentQuestions } from '@/lib/db/queries/exam-view'
 import { bankPage, bankRows, randomQuestions, type Viewer } from '@/lib/db/queries/question-bank'
@@ -92,8 +92,6 @@ export async function pickRandomQuestions(
 export async function getPreview(viewer: Viewer, id: string) {
   const exam = await findExam(db, viewer, id, new Date())
   if (!exam) return null
-  const { shuffleQuestions, shuffleOptions } = await db.exam.findUniqueOrThrow({
-    where: { id }, select: { shuffleQuestions: true, shuffleOptions: true },
-  })
+  const { shuffleQuestions, shuffleOptions } = await findShuffling(db, id)
   return { exam, shuffleQuestions, shuffleOptions, intro: await introQuestions(db, id), questions: await studentQuestions(db, id) }
 }

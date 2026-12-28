@@ -9,7 +9,7 @@ import { settleResults, settleStudents } from '@/lib/grades/automatic'
 import { lockSubjects } from '@/lib/grades/locks'
 import { endRelease, releaseGrades, saveAdminGrade } from '@/lib/grades/operations'
 import { entryKey, resultKeyOf } from '@/lib/grades/staff-view'
-import { confirm, entriesOf, insist, klass, member, membershipsOf, saved, unchanged } from '../academics/world'
+import { confirm, entriesOf, insist, member, membershipsOf, saved, unchanged } from '../academics/world'
 import { waitingForLocks } from '../setup/locks'
 import { asAdmin, factOf, fill, gradeSchool, gradeStudent, NOW, release, type School, type Student } from './world'
 

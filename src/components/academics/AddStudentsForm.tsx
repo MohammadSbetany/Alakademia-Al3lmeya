@@ -122,7 +122,7 @@ export function AddStudentsForm({ classId, subjects, today, ...found }: Props) {
           error={dateError}
         />
         <ErrorMessage>
-          {missing ? messages.ui.fieldRequired : dateError ? undefined : change.error?.text}
+          {missing ? texts.pages.studentsRequired : dateError ? undefined : change.error?.text}
         </ErrorMessage>
         <Button type="submit" pending={change.pending}>
           {texts.new.addStudents}

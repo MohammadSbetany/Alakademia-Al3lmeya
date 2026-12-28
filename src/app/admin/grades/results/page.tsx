@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { WaitingResults } from '@/components/grades/WaitingResults'
 import { Navigation } from '@/components/layout/Navigation'
-import { pageNumber } from '@/lib/academics/views'
+import { pageNumber } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { oneState } from '@/lib/db/one-state'
 import { waitingResultsPage } from '@/lib/db/queries/grade-pages'

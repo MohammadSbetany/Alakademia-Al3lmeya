@@ -15,12 +15,12 @@ No host is chosen yet. Everything that depends on the host is in [one place](#wh
 
 | Point | Why |
 | --- | --- |
-| A server or container that keeps running (no functions, so not Vercel), Node.js 24, 2 GB of free memory or more, native programs allowed | Limits and timers need one lasting process. Splitting books and the PDF of the answers need memory |
+| A server or container that keeps running (no functions, so not Vercel), Node.js 24.15 or newer (24 or 26, not 25), 2 GB of free memory or more **beside** the site and PostgreSQL, native programs allowed | Limits and timers need one lasting process. Splitting books needs memory. The PDF of the answers is made by a native program that may use up to 2 GB |
 | Exactly **one** server | The limits are counted in its memory |
 | Answers of up to 60 minutes, bodies of 11 MB, no buffering of answers | Books and Word files |
 | PostgreSQL 16 or newer, three roles, not open to the internet, `log_error_verbosity = terse` | [Database](#2-the-database-and-its-three-roles) |
 | Encrypted connection with a checked certificate, when the database is on another computer | |
-| A direct connection for migrations and backups. A pooler is allowed for the site | |
+| A direct connection for migrations and backups. A pooler is allowed for the site | [A connection pooler](#a-connection-pooler) |
 | A proxy that replaces one IP header, redirects http to https, passes on the host name | [Proxy](#the-proxy) |
 | A limit for floods in front of the site | The site alone can be filled with requests |
 | Private storage for the books, and another one at another place for the backups, with a key that can only add files and deletion by age | |
@@ -77,13 +77,13 @@ mkdir -p ~/alakademia-keys && cd ~/alakademia-keys
 age-keygen -y backup-key.txt
 ```
 
-The last command shows the public key (`age1…`) for `BACKUP_PUBLIC_KEY`. `age` must be version 1.3 or newer. Without the `age` program, run this **in the project folder** (after `npm ci`) instead:
+The last command shows the public key (`age1…`) for `BACKUP_PUBLIC_KEY`. `age` must be version 1.3 or newer. Without the `age` program, run this **in the project folder** (after `npm ci`) instead. It also writes the file into `~/alakademia-keys`:
 
 ```bash
-(umask 077; node --input-type=module -e "import { generateIdentity, identityToRecipient } from 'age-encryption'; const key = await generateIdentity(); console.log('# public key: ' + await identityToRecipient(key) + '\n' + key)" > backup-key.txt)
+(umask 077; mkdir -p ~/alakademia-keys; node --input-type=module -e "import { generateIdentity, identityToRecipient } from 'age-encryption'; const key = await generateIdentity(); console.log('# public key: ' + await identityToRecipient(key) + '\n' + key)" > ~/alakademia-keys/backup-key.txt)
 ```
 
-The public key is then in the first line of `backup-key.txt`. Save a copy of the whole file in two safe places. It never goes to the server.
+The public key is then in the first line of `~/alakademia-keys/backup-key.txt`. The file is never in the project folder: one `git add` would send it to GitHub. Save a copy of the whole file in two safe places. It never goes to the server.
 
 ### 2. The database and its three roles
 
@@ -155,7 +155,7 @@ cd /srv/alakademia
 nano .env
 ```
 
-Its lines (the names and their meaning are in `.env.example`). Put each value in single quotes:
+Its lines (the names and their meaning are in `.env.example`). Put each value in single quotes. Without `STORAGE_DRIVER` nothing starts: not the site, and also not `npm run create-admin` and `npm run seed:prod`. They say `STORAGE_DRIVER is missing`.
 
 ```text
 NODE_ENV='production'
@@ -209,7 +209,7 @@ npm ci --include=dev
 npm run check:storage
 ```
 
-`--include=dev` is needed: the migration tool and the build use these packages. You should see `The storage works (…)`. When it fails, it names the step and a short code. Run it as the same user as the site, also after every change of the storage settings.
+`--include=dev` is needed: the build and the migration tool use these packages, and with `NODE_ENV=production` npm leaves them out. The installation also makes the database client (`postinstall`), so never use `--ignore-scripts`. You should see `The storage works (…)`. When it fails, it names the step and a short code. Run it as the same user as the site, also after every change of the storage settings.
 
 Now the database. The owner address is typed hidden, so it is not saved in the history of the terminal. **Copy the `read` line alone**, press Enter, paste the address, press Enter:
 
@@ -246,7 +246,7 @@ perl -pi -e "s/^NEXT_DEPLOYMENT_ID=.*/NEXT_DEPLOYMENT_ID='$(git rev-parse --shor
 npm run build
 ```
 
-Then start the site with the service of the host (see below). The log of the site should say `The check value of HMAC_SECRET is saved now`, and no line with `Configuration error`. Open `https://your-address/login` and log in.
+Then start the site with the service of the host (see below). The log of the site should say `The check value of HMAC_SECRET is saved now`, and no line with `Configuration error`. Open `https://your-address/login` and log in. The main page of admin shows a red line "يوجد تنبيه في حالة الموقع". This is right: there is no backup yet. It goes away within a minute after the first backup (step 8). If it stays, open "حالة الموقع": it says what else is wrong.
 
 ### 8. Backups every hour (server)
 
@@ -273,7 +273,9 @@ After one hour, look at `~/backup.log` and at the storage: a new file in `hourly
 (set -a; . /etc/alakademia/backup.env; set +a; cd /srv/alakademia && npm run check:deployment -- https://your-address)
 ```
 
-You should see 13 lines that start with `ok`, and `Everything is good.` A line with `WRONG` says what to do. The command makes one failed login on purpose. If the address line says "private address", run the command from another place too.
+You should see 14 lines that start with `ok`, and `Everything is good.` A line with `WRONG` says what to do. The command makes one failed login on purpose. If the address line says "private address", run the command from another place too.
+
+"PDF of the answers" makes a small file with the same program as the site, and looks at the free memory. `WRONG` means: admin cannot share the answers of an exam, or the server is too small for a large exam. Run the command as the user of the site. A limit that is set only in the service of the site (for example of its memory) is not seen.
 
 "Storage of the backups" is `WRONG` when the key can delete files. It cannot show whether the key can **replace** a file: look yourself that versioning or object lock is on. With a folder it is `ok`, but who gets into that computer can delete the backups.
 
@@ -295,7 +297,7 @@ The site sends no message by itself. Create a free account at a watch service, a
 
 The admins see the reason on the page "حالة الموقع" (`/admin/site-status`), and the log has `Alarm started: …`.
 
-Then make the first [rehearsal of a restore](#rehearsal-before-going-live-and-every-3-months) **before students use the site**, and measure [the speed of an exam](#the-speed-of-an-exam) **before the first real exam**.
+Then make the first [rehearsal of a restore](#rehearsal-before-going-live-and-every-3-months) **before students use the site**, and measure [the speed of an exam](#the-speed-of-an-exam) and [of the grades](#the-speed-of-the-grades) **before the first real exam**.
 
 ## A new version
 
@@ -383,6 +385,26 @@ Run it on the server, in the folder of the site, when nobody uses the site (it n
 | `WRONG` at "In the database" or "A correction" | Ask the developer. No exam before it is clear |
 
 It does not measure the internet, the proxy or the phones of the students.
+
+### The speed of the grades
+
+**Before the academy uses the grades, and after a change of the host.** The command makes an academy with 1,000 students and four years of grades, opens the pages, releases grades, and moves students to the next year. It takes about 2 minutes and 1 GB of disk. The steps are those above, with this command in step 3:
+
+```bash
+export MEASURE_DATABASE_URL
+npm run measure:grades
+```
+
+Each line starts with `ok` or `WRONG`, with the time that half of the tries needed. The allowed times come from a fast developer's computer, so a server can be slower without a problem:
+
+| You see | What to do |
+| --- | --- |
+| `NOTE: the computer was busy` | Something else was running. Measure again later |
+| `WRONG` at a page, a list or a dialog, but under 1 second | Nothing |
+| `WRONG` at a page, a list or a dialog, over 3 seconds | The server is too slow. A faster processor, or more memory for the database |
+| `WRONG` at "pass mark of a year", "percentages", "activities" or "results by hand", over 5 seconds | The site stops such a change after 10 seconds and saves nothing. Do not wait for that: a faster server |
+| `stopped after …`, then `Failed: P2028` | The site itself ended a page or a change that took too long. The computer was very busy, or the server is much too slow |
+| `WRONG` at a "release" | The grades are saved first, so nothing is lost: admin only waits longer. Over 20 seconds: release fewer offerings at once |
 
 ### Many students in one place
 
@@ -567,12 +589,24 @@ It asks for the full name, the phone number and the ID number. The ID number is 
 - It answers http only with a redirect (301, 307 or 308) to https and the same host.
 - It passes on the headers of the site as they are, and caches no answer.
 - It refuses the method `TRACE` and the path `*` (nginx should do both by itself: check it as in step 9). The site answers them with an error 500 before its own limit, so they are not counted, and each one costs work.
+- A path with a slash at the end, two slashes or a backslash (`/login/`, `//login`, `/\login`) gets a redirect 308 from Next.js itself, before the code of the site: it has no headers of the site and is not counted by the limit. It always leads to a path inside the site (`tests/integration/built-server.test.ts`), and costs little work. The limit of the proxy for each address covers a flood of them.
 - It accepts bodies of 11 MB, collects no answer before it sends it, and ends no answer before 60 minutes.
 - It protects the memory of the site: the site keeps up to 11 MB of every unfinished request, and 100 of them used about 700 MB. So the proxy collects the whole request first (nginx: leave `proxy_request_buffering on`), refuses bodies over 11 MB (`client_max_body_size 11m`), and ends a request that sends nothing for 30 seconds (`client_body_timeout 30s`).
 - It limits the open requests of one address (`limit_conn`), but **a whole school can share one address**, and 500 students who start an exam together have 500 requests open at the same moment. So **not tested, set it with the host**: 1000 for each address, with bodies of at most 1 MB (`client_max_body_size 1m`). Only the two paths for large files, `/api/books/uploads/` and `/api/subjects/`, get 11 MB, and there 20 open requests for each address are enough. A limit of 20 for everything would refuse most students of a school.
 - The site itself listens only on the server (`127.0.0.1`), so nobody can go around the proxy.
 
 Books pass through the site. 100 downloads of a book of 150 MB are 15 GB in each direction: check what the host charges. A book needs about twice its size in the storage, and one upload at most about 2.5 GB.
+
+## A connection pooler
+
+Leave it away when you can: the site keeps at most ten connections. When the host has one, only `DATABASE_URL` goes through it. `OWNER_DATABASE_URL` and `BACKUP_DATABASE_URL` connect directly.
+
+- The site sends its time zone and time limits when it connects. The pooler may ignore them, because `npm run db:deploy` also saves them at the app role. It must not refuse them. PgBouncer needs `ignore_startup_parameters = options`.
+- PgBouncer in transaction mode also needs `max_prepared_statements = 200`.
+- After the first `npm run db:deploy`, and after each one that changes these settings, restart the pooler: its old connections keep the old settings.
+- With another time zone the site stops at the start. A missing time limit is an alarm, and `WRONG` at "Database role" in `npm run check:deployment`.
+
+Tried with PgBouncer 1.26 on one computer, not on a real host.
 
 ## What depends on the host
 

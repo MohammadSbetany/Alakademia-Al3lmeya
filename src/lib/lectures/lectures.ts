@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { LectureStatus, Prisma } from '@/generated/prisma/client'
 import { hebronNow, type Day, type Now, type Time } from '@/lib/academics/calendar'
 import {
-  fail, recordChange, runChange, type Change, type ChangeContext, type Outcome, type RefusedRecord,
+  DONE, fail, recordChange, runChange, type Change, type ChangeContext, type Confirmed, type Outcome, type RefusedRecord,
 } from '@/lib/academics/change'
 import { groupWarnings, unconfirmed, type Warning, type WarningCode } from '@/lib/academics/warnings'
 import type { AuditAction } from '@/lib/audit'
@@ -15,10 +15,6 @@ import { checkPlanned, findProblems, slotOf, sortedSlots, type Offerings } from 
 import { hasStarted, MAX_LECTURES, sameSlot, weeklySlots, type Slot, type WeeklyTime } from './time'
 
 // Adding and changing lectures (Requirements 2 to 4). Only admin may call these
-
-/** The fingerprints of the warnings that admin saw. Empty on the first try */
-type Confirmed = { confirmed: string[] }
-const DONE = { success: true as const, data: null }
 
 /** 2.3 and 2.4 */
 function slotError(slot: Slot): ReturnType<typeof fail> | null {

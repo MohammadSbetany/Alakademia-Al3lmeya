@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest'
-import { db } from '@/lib/db'
 import { school } from '../exams/world'
 import { ownerDb } from '../setup/owner-db'
 import { made, NOW, questionsOf } from './world'

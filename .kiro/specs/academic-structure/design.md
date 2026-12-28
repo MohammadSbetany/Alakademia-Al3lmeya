@@ -1128,8 +1128,8 @@ A subject-only membership that would be empty does not come back, also not one w
 4. W13: first result of a main membership, and semester 2 has not ended. W14: first result of a membership that ended early. W17: the result changes and there is a later main membership, except for an automatic change of a subject-only membership (14.13).
 5. Set `result`, `result_action_id` and, only the first time, `result_at` to `c.now`. Enrollments are not touched (§4).
 6. One action and one audit entry per student. The page shows the left-out subjects before saving (14.10).
-7. Two forms. `recordYearResult(ctx, input)` opens the change. `recordYearResultIn(c, input)` does the work inside a change that is open already; `result: null` withdraws, for one membership. `grades` uses the second one, because it must read the grades under the same lock. The same for `placeStudent` and `placeStudentIn`. No Server Action may use the second forms.
-8. For admin, the warnings of `resultWarnings(c, student, membership, result)` from `later-specs.ts` are added before `groupWarnings()`: W53 and W54 of spec 8.
+7. Two forms. `recordYearResult(ctx, input)` opens the change. `recordYearResultIn(c, input)` does the work inside a change that is open already; `result: null` withdraws, for one membership. `grades` uses the second one, because it must read the grades under the same lock. The same for `placeStudent` and `placeStudentIn`, and `placeStudentsIn` for several students, each with an own answer. No Server Action may use the second forms.
+8. For admin, the warnings of `resultWarnings(c, memberships, result)` from `later-specs.ts` are added before `groupWarnings()`: W53 and W54 of spec 8. It gives one list for each membership, with one read of the grades for all.
 
 **`withdrawYearResult`**: clears the result. If the membership is open again, steps 5 to 8 of the undo apply, without an undone action: another open main membership closes with W10 (14.14). If the student had left before the result, the membership is "left" again, and its completed enrollments stay completed. W9, W11 and W55 are checked too. No enrollment is opened, so W1 and W8 cannot happen. With the mark "أُضيف بالخطأ" on top: `staleData`, because admin undoes the mark first. `shown` as above; when the result is gone already, the second request has nothing to do and the answer is "saved".
 
@@ -1267,8 +1267,8 @@ waitingReasons(state, nextClass): WaitingReason[]                   // 15.2. A n
 
 **For spec 8**
 
-1. It calls `recordYearResultIn` and `placeStudentIn` inside its own `runChange` with `actor: 'automatic'` and `ipAddress: null`, one student per call. The checks, warnings and audit entries are the same as for admin (21.10). The audit entry has `automatic: true` and no user.
-2. If `placeStudentIn` returns `warnings`, the student stays on the waiting list with these reasons (21.11). The result stays, because it was saved in its own transaction. `planPlacement(tx, input, today)`, the part of `placeStudentIn` before saving, gives the same warnings without a change, except W24 of spec 5, which never stops an automatic placement: the waiting list shows them for its 20 students.
+1. It calls `recordYearResultIn` and `placeStudentsIn` inside its own `runChange` with `actor: 'automatic'` and `ipAddress: null`, for a group of students, and for each one alone when the group fails (`grades` §8.2). The checks, warnings and audit entries are the same as for admin (21.10). The audit entry has `automatic: true` and no user.
+2. If `placeStudentsIn` returns `warnings` for a student, this student stays on the waiting list with these reasons (21.11). The result stays, because it was saved in its own transaction. `planPlacements(tx, inputs, today)`, the part of `placeStudentsIn` before saving, gives the same warnings without a change, except W24 of spec 5, which never stops an automatic placement: the waiting list shows them for its 20 students.
 3. The target is the valid next class of the old class, with all its subjects. A student who took one of these subjects before is not placed automatically, as in `placeStudents` (15.12).
 4. It tries again after a passed year 3 recitation, a new next class and a reactivated account. These three operations call `placeAfter(c, studentIds)` from `later-specs.ts` before they return. It needs only `clock` and `afterCommit`. A reactivation does not run in `runChange()`, so `changeAccount()` of `lib/accounts` has the same list. It runs when the user rows are free again, so rule 3 of §6.1 holds. A second call after a success places nobody twice.
 5. For the grades of a transferred subject it follows `transferred_from_id` from the new enrollment to the old one. A moved enrollment needs nothing.
@@ -1292,7 +1292,7 @@ waitingReasons(state, nextClass): WaitingReason[]                   // 15.2. A n
 | `/admin/classes/[id]/results?page=` | Select students, record one result, left-out subjects beside each name |
 | `/admin/offerings/[id]?page=` | Subject, semester, classes, open and ended assignments, students with class |
 | `/admin/students/[id]` | Academic record (18.5) and its actions |
-| `/admin/students/[id]/transfer?class=&date=` | Choose a class and the transfer date, then the plan: تبقى, تنتقل, تنتهي, جديدة |
+| `/admin/students/[id]/transfer?class=&date=` | Choose a class and the transfer date, then the plan: تبقى, تنتقل, تستمر في الصف الجديد, تنتهي, مواد جديدة |
 | `/admin/students/[id]/place?class=` | New subjects, subjects taken before, repeats |
 | `/admin/students/[id]/subjects/add?subject=` | Single subject, or replacing one with `&replace=` |
 | `/admin/waiting?page=&inactive=1` | Waiting list, with placement of several students |
@@ -1304,11 +1304,11 @@ Details:
 - **Year page:** "لا يوجد صف للسنة الأولى في هذا العام" while there is none (2.13). After the end date, the number of open main memberships (2.14).
 - **Academic record:** all memberships, newest first, with label, dates, exact action, reason and who recorded it (11.10); enrollments with counted year, repeats and earlier classes; left-out subjects with year and class, and "غير مكتملة" beside that study year (10.10, 10.11); all recitation entries with their old values (16.11). A membership marked as a mistake stays visible with its mark (12.11). It is linked from the account list (18.6).
 - **Adding a student who is in another class** (7.6): the dialog with W10 has a link "سجّل نتيجة السنة أولًا" to the results page of the old class.
-- **Transfer page:** the plan depends on the transfer date, so the date is in the URL and the server calculates the plan again when it changes. The form sends the date of the plan that is shown.
+- **Transfer page:** a subject of 13.4 ends in one offering and starts in another, but it is shown once, under "تستمر في الصف الجديد" with what happens to its grades. The plan depends on the transfer date, so the date is in the URL and the server calculates the plan again when it changes. The form sends the date of the plan that is shown.
 - **After the undo of a transfer:** a message with the button "أُضيف بالخطأ" for the class that was closed (§7.6).
 - **Subject-only membership** without active subjects: buttons for the result, with the note of 8.11.
 - **Placement page:** first the classes of the expected study year in a later academic year, then all others (15.4, 15.5). For ناجح the valid next class is selected; for لم ينجح none. If no such class exists: "لا يوجد صف مناسب في العام الجديد" (15.13). The student can take all, some or none of the subjects again (15.10).
-- **Waiting list:** old class, result, left-out subjects and all reasons of 15.2. Deactivated students are hidden until admin shows them (15.14).
+- **Waiting list:** old class, result, left-out subjects and all reasons of 15.2. Deactivated students are hidden until admin shows them (15.14). The dashboard shows their number with the same query (18.1).
 
 ### 10.2 Teacher and student
 

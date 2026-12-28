@@ -1,8 +1,7 @@
 'use server'
 
 import { z } from 'zod'
-import { fail, type Outcome } from '@/lib/academics/change'
-import { authorizeChange, runAction } from '@/lib/academics/server-context'
+import { authorizeChange, fail, runAction, type Outcome } from '@/lib/academics'
 import { env } from '@/lib/config/env'
 import { createPractice, type Created } from '@/lib/practice/create'
 import { MAX_QUESTIONS, MIN_QUESTIONS } from '@/lib/practice/rules'

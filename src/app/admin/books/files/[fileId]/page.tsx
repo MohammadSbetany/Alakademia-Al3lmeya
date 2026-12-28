@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { BookReader } from '@/components/books/BookReader'
 import { Navigation } from '@/components/layout/Navigation'
+import { TextLink } from '@/components/ui/TextLink'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { fileBook } from '@/lib/books'
 import { messages } from '@/lib/i18n'
@@ -20,6 +21,9 @@ export default async function BookFilePage({ params }: { params: Promise<{ fileI
     <>
       <Navigation user={user} />
       <main className="mx-auto max-w-3xl px-4 py-4">
+        <div className="-ms-3">
+          <TextLink href="/admin/books">{messages.books.admin.toBooks}</TextLink>
+        </div>
         <BookReader {...book} startPage={1} />
       </main>
     </>
