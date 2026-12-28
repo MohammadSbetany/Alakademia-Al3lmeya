@@ -335,7 +335,7 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 
 12.4 THE system SHALL keep book files in private storage that refuses every request without the site's keys
 
-12.5 WHEN storage fails during an upload or publishing, THE system SHALL keep the current book unchanged and show admin "تعذّر حفظ الملف. لم يتغيّر الكتاب الحالي. حاول مرة أخرى"
+12.5 WHEN storage fails during an upload or publishing, THE system SHALL keep the current book unchanged and show admin "تعذّر حفظ الملف. لم يتغير الكتاب الحالي. حاول مرة أخرى"
 
 12.6 WHEN storage fails, or a file is missing, while a user opens or downloads a book, THE system SHALL show "تعذّر فتح الكتاب الآن. حاول مرة أخرى لاحقًا"
 

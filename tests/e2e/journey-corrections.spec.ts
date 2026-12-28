@@ -132,7 +132,7 @@ test('an account is deactivated in the middle of an exam', async ({ browser }) =
     await look(page, 'deactivated-in-exam')
     await page.goto('/login')
     await submitLogin(page, omar)
-    await expect(page.getByRole('alert').filter({ hasText: 'الحساب غير نشط' })).toBeVisible()
+    await expect(page.getByRole('alert').filter({ hasText: messages.auth.accountInactive })).toBeVisible()
     await look(page, 'login-refused')
 
     await visit(browser, admin, async (own) => {

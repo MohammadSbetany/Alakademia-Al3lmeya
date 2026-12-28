@@ -34,7 +34,7 @@ test('admin imports a Word file, changes the selection, and loses the connection
   await logIn(page, ADMIN)
   await page.goto(`/admin/question-bank/${id}`)
   await page.getByRole('link', { name: imports.action.open }).click()
-  const open = page.getByRole('button', { name: imports.action.open })
+  const open = page.getByRole('button', { name: messages.questionImportNew.preview })
   const input = page.getByLabel(labels.chooseFile)
   await ready(input)
   await input.setInputFiles({ name: 'أسئلة.docx', mimeType: 'application/octet-stream', buffer: file })

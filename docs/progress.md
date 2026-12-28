@@ -11,7 +11,7 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 **Next steps, in order**
 
 1. Done: `lane/sec-today` attacked the report from the result of an exam and the page of continued warnings, and found nothing. Every new part of this evening has had its attack.
-2. Review and merge `lane/arabic-words` (all 24 of [arabic-wording-questions.md](arabic-wording-questions.md) as recommended; in work).
+2. Done: all 24 Arabic words of [arabic-wording-questions.md](arabic-wording-questions.md) are in the site, the specs and the guides.
 3. Review and merge `lane/other-browsers` (the new pages in WebKit, Firefox, iPad and on paper; in work).
 4. Review and merge `lane/page-weight` (`npm run measure:pages`; in work). Then, after the Arabic words, the paused `lane/guide-walk` (the user guides at phone width: the admin guide was in work; `guide-walk-tmp/` leaves the branch at the end).
 5. On a quiet computer: full check with all browser projects, the tests with large books (`E2E_LARGE=1`), `npm run test:audit-probe`, `npm run measure:grades`, `npm run measure:exam`, `rate-limit.test.ts`.

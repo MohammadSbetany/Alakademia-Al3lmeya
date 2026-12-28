@@ -9,7 +9,7 @@ import { getMessage, messages } from '@/lib/i18n'
 import { MAX_FILE_BYTES } from '@/lib/question-import/limits'
 
 const { connectionLost } = messages.questionBank
-const { tooLarge, action } = messages.questionImport
+const { tooLarge } = messages.questionImport
 
 /** For the reading, and for sending with at least 80 kbit/s */
 const longest = (bytes: number) => 60_000 + Math.ceil(bytes / 10)
@@ -73,7 +73,7 @@ export function ImportUpload({ subjectId }: { subjectId: string }) {
         }}
       />
       <Button type="submit" pending={reading} disabled={!file}>
-        {action.open}
+        {messages.questionImportNew.preview}
       </Button>
       <p role="status" className="font-bold">
         {reading ? messages.examsNew.reading : ''}

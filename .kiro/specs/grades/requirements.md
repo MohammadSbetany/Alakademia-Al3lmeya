@@ -53,11 +53,11 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 | Code | Situation | Text |
 |------|-----------|------|
 | W46 | Grades are released while the percentages do not total 100% | مجموع النسب [total]% وليس 100%. ستكون العلامة النهائية من [total]. |
-| W47 | Grades are released while some students have a part without a grade | تنقص علامات بعض الطلاب، ولن تصدر علاماتهم النهائية الآن. عدد الطلاب: [count]. |
+| W47 | Grades are released while some students have a part without a grade | بعض الطلاب لم تكتمل علاماتهم، ولن تصدر علاماتهم النهائية الآن. عدد الطلاب: [count]. |
 | W48 | Grades are released before the results of a published exam that is a part | لم تصدر نتائج هذا الامتحان بعد: [exam]. |
 | W49 | A change affects grades that students already see | ستتغير علامات يراها الطلاب. عدد الطلاب: [count]. |
-| W50 | A change moves final grades across the pass mark | ستتغير النتيجة في المادة بين "ناجح" و"لم ينجح". عدد الطلاب: [count]. |
-| W51 | A change makes final grades partial | ستصبح علامات نهائية صادرة علامات جزئية. عدد الطلاب: [count]. |
+| W50 | A change moves final grades across the pass mark | ستتغير النتيجة في المادة بين «ناجح» و«لم ينجح». عدد الطلاب: [count]. |
+| W51 | A change makes final grades partial | ستتحول علامات نهائية صادرة إلى علامات جزئية. عدد الطلاب: [count]. |
 | W52 | A change affects a final grade of a student whose main class already has a year result | سُجّلت نتيجة السنة: [label]. لن تتغير مع هذا التغيير. |
 | W53 | Admin records a year result while a subject of that year has no final grade | لم تصدر كل علامات الطالب في هذه السنة: [subjects]. |
 | W54 | Admin records لم ينجح for a student without a failed subject, or a result of single subjects that differs from their grades | هذه النتيجة لا توافق علامات الطالب الصادرة. |
@@ -361,7 +361,7 @@ It SHALL show only what was saved, no names, and nothing when no student is in o
 
 11.4 THE system SHALL save the required hizb numbers with each result, so that a later change of 11.1 applies only to new results
 
-11.5 WHILE no hizb is set for the study year and semester, THE system SHALL accept no result and show "لم يُحدَّد الحزب المطلوب لهذا الفصل"
+11.5 WHILE no hizb is set for the study year and semester, THE system SHALL accept no result and show "لم يُحدَّد الحزب المطلوب لهذا الفصل", and to a teacher also "تواصل مع الإدارة"
 
 11.6 THE system SHALL allow admin to record a result for any student, and a teacher only for a student with an enrollment that did not end early in an offering of that semester to which the teacher has an open assignment
 
@@ -371,7 +371,7 @@ It SHALL show only what was saved, no names, and nothing when no student is in o
 
 11.9 THE system SHALL allow only admin to change or cancel a result, with a confirmation, and keep the old values visible to admin
 
-11.10 THE system SHALL show the result to the student from the next request as "تسميع الحزب [numbers]: [result]", separate from the grades, or "لم يُسجَّل بعد"
+11.10 THE system SHALL show the result to the student from the next request as "تسميع [hizb]: [result]", where [hizb] is "الحزب [numbers]" for one number, "الحزبين [numbers]" for two and "الأحزاب [numbers]" for more, separate from the grades, or "لم يُسجَّل بعد"
 
 11.11 THE system SHALL NOT use this result in any grade, subject result, year result, class label or move, also not in the move to study year 3
 

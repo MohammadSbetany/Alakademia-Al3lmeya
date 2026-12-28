@@ -160,7 +160,7 @@ This spec excludes class management, exam systems, grade calculations, and book 
 
 5.2 WHEN admin deactivates an account, THE system SHALL immediately delete all active sessions for that user
 
-5.3 WHEN a user with deactivatedAt set attempts to log in after all credentials are verified, THE system SHALL reject the login with error message "الحساب غير نشط"
+5.3 WHEN a user with deactivatedAt set attempts to log in after all credentials are verified, THE system SHALL reject the login with error message "الحساب غير نشط. تواصل مع الإدارة"
 
 5.4 WHEN admin deactivates an account, THE system SHALL record an audit log entry with action "account_deactivated"
 
@@ -238,7 +238,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 10.6 (removed on 2026-12-27: the site has no passwords and no activation codes)
 
-10.7 WHEN the phone + ID belong to an account but deactivatedAt is set, THE system SHALL reject the login with error message "الحساب غير نشط"
+10.7 WHEN the phone + ID belong to an account but deactivatedAt is set, THE system SHALL reject the login with error message "الحساب غير نشط. تواصل مع الإدارة"
 
 10.8 WHEN login succeeds, THE system SHALL record a LoginAttempt with successful=true
 
