@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { saveAdminGradeAction } from '@/app/actions/grades'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Input } from '@/components/ui/Input'
@@ -34,6 +35,7 @@ export function PartActions({ enrollmentId, part, children }: Props) {
     () => {
       if (asked === 'REMOVE') focusEnter.back()
       setAsked(null)
+      announceSaved()
     }
   )
   const { error } = change

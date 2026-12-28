@@ -129,10 +129,11 @@ describe('teacher', () => {
     await student('علي حسن', b)
     await student('سعيد', a)
     expect(await namesOf({}, 'علي')).toEqual(['أحمد علي', 'علي حسن'])
+    expect(await namesOf({}, 'احمد على')).toEqual(['أحمد علي'])
     expect(await namesOf({ class: b.id }, 'علي')).toEqual(['علي حسن'])
     expect(await namesOf({ class: a.id })).toEqual(['أحمد علي', 'سعيد'])
     // Every test user has this number
-    for (const q of ['0599000000', '0599', '%', '_', 'لا أحد']) expect(await namesOf({}, q)).toEqual([])
+    for (const q of ['0599000000', '0599', '٠٥٩٩', '%', '_', 'لا أحد']) expect(await namesOf({}, q)).toEqual([])
     // Values that no form sends count as not given
     const wrong = [{ q: 'علي' }, { class: NOBODY }, { class: 'x' }, { class: [a.id] }, { page: '-1' }]
     for (const query of wrong) expect(await namesOf(query)).toHaveLength(3)

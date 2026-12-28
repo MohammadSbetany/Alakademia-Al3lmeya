@@ -68,6 +68,7 @@ export const messages = {
   },
   navigation: {
     label: 'القائمة الرئيسية',
+    skip: 'الانتقال إلى محتوى الصفحة',
     dashboard: 'الرئيسية',
     accounts: 'الحسابات',
     logout: 'تسجيل الخروج',
@@ -91,6 +92,7 @@ export const messages = {
     page: 'صفحة',
     previous: 'السابق',
     next: 'التالي',
+    found: 'عدد النتائج في هذه الصفحة: {count}', // Only for screen readers. New, for the project owner to review
   },
   accounts: {
     title: 'الحسابات',
@@ -313,6 +315,7 @@ export const messages = {
   examIntro: {
     title: 'أسئلة قبل الامتحان', open: 'سؤال مفتوح', checkboxes: 'مربعات اختيار', required: 'مطلوب',
     boxRequired: 'نص كل مربع مطلوب', tooMany: 'الحد الأقصى 10 أسئلة قبل الامتحان', copy: 'نسخ من امتحان آخر',
+    copied: 'أُضيفت الأسئلة إلى النموذج، ولم تُحفظ بعد',
   },
   // NEW TEXTS of the makeup request of a student, for the project owner to review
   makeupRequestNew: { send: 'إرسال الطلب', state: 'حالة الطلب', note: 'ملاحظة الإدارة' },
@@ -877,7 +880,7 @@ export const messages = {
   },
   // NEW TEXTS: not in the requirements, for the project owner to review
   examTakingNew: {
-    timeLeft: 'الوقت المتبقي', loading: 'جارٍ فتح الامتحان…', startsAt: 'البداية', endsAt: 'النهاية', duration: 'المدة',
+    timeLeft: 'الوقت المتبقي', minutesLeft: '{count:minute}', lastMinute: 'أقل من دقيقة', loading: 'جارٍ فتح الامتحان…', startsAt: 'البداية', endsAt: 'النهاية', duration: 'المدة',
     minutes: '{count:minute}', questionCount: 'عدد الأسئلة', totalPoints: 'مجموع النقاط', questionPoints: 'النقاط: {points}',
     firstMissing: 'الانتقال إلى أول سؤال بلا إجابة', openFailed: 'تعذّر فتح الامتحان. تحقق من الاتصال وحاول مرة أخرى', retry: 'حاول مرة أخرى',
     toExam: 'العودة إلى صفحة الامتحان', submittedAt: 'وقت الإرسال: {time}',

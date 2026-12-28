@@ -30,7 +30,7 @@ export function RunningExam({ title, href, left, now }: { title: string; href: s
   }, [over, refresh])
 
   return (
-    <section aria-label={t.runningNow} className="flex flex-col gap-3 rounded-xl border-2 border-primary bg-surface p-4">
+    <section aria-label={`${t.runningNow}: ${title}`} className="flex flex-col gap-3 rounded-xl border-2 border-primary bg-surface p-4">
       <div>
         <h2 className="text-lg font-bold">{t.runningNow}</h2>
         <p className="wrap-anywhere">{title}</p>
@@ -38,7 +38,7 @@ export function RunningExam({ title, href, left, now }: { title: string; href: s
           {messages.examTakingNew.timeLeft}: <bdi dir="ltr" className="font-bold tabular-nums">{clock(Math.max(0, left - passed))}</bdi>
         </p>
       </div>
-      <ButtonLink href={href}>{t.resume}</ButtonLink>
+      <ButtonLink href={href} label={`${t.resume}: ${title}`}>{t.resume}</ButtonLink>
     </section>
   )
 }

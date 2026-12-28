@@ -13,9 +13,9 @@ const labels = messages.examsNew
 test.afterAll(() => db.$disconnect())
 
 const inDialog = (page: Page, name: string) => page.getByRole('dialog').getByRole('button', { name, exact: true })
-/** The "save" of the form that has this field: a page of an exam has several */
+/** The "save" of the form that has this field: a page of an exam has several, and one says what it saves */
 const save = (page: Page, field: string = labels.duration) =>
-  page.locator('form').filter({ has: page.getByLabel(field) }).getByRole('button', { name: messages.ui.save, exact: true })
+  page.locator('form').filter({ has: page.getByLabel(field) }).getByRole('button', { name: new RegExp(`^${messages.ui.save}(:|$)`) })
 
 async function fillPeriod(page: Page, start: [string, string], end: [string, string]) {
   for (const [key, [day, time]] of [['start', start], ['end', end]] as const) {

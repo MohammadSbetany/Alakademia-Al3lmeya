@@ -16,6 +16,7 @@ enum Role {
 model User {
   id            String    @id @default(uuid()) @db.Uuid
   fullName      String    @map("full_name")
+  searchName    String    @default(dbgenerated()) @map("search_name") // PostgreSQL makes it from fullName, only for the search. As personal as the name
   phoneNumber   String    @map("phone_number") // Normalized to 05XXXXXXXX
   idNumberHmac  String    @unique @map("id_number_hmac")
   idNumberLast4 String    @map("id_number_last4") // For display only
@@ -182,11 +183,12 @@ model AcademicYear {
 }
 
 model Subject {
-  id        String    @id @default(uuid()) @db.Uuid
-  name      String    @unique // Trimmed, with single spaces
-  stoppedAt DateTime? @map("stopped_at") @db.Timestamptz(3)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id         String    @id @default(uuid()) @db.Uuid
+  name       String    @unique // Trimmed, with single spaces
+  searchName String    @default(dbgenerated()) @map("search_name") // PostgreSQL makes it from name, only for the search
+  stoppedAt  DateTime? @map("stopped_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   offerings       Offering[]
   questions       Question[]

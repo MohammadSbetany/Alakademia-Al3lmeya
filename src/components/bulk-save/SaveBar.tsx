@@ -12,8 +12,8 @@ export function SaveBar({ totals, label, pending, onSave, children }: Props) {
     // As wide as the page: the negative margin is the padding of <main>
     <div data-save-bar className="sticky bottom-(--bottom-nav-height) z-10 -mx-4 border-t border-line bg-surface px-4 py-2">
       <div role="status" className="max-h-40 overflow-y-auto">{children}</div>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm">{totals}</p>
+      <div className="flex flex-wrap items-center gap-x-3">
+        <p className="min-w-24 flex-1 text-sm">{totals}</p>
         <Button pending={pending} {...pressButton(onSave)} className="shrink-0">{label}</Button>
       </div>
     </div>

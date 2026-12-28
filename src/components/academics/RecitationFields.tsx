@@ -1,5 +1,5 @@
-import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
+import { RadioGroup } from '@/components/ui/RadioGroup'
 import type { Recitation } from '@/lib/academics'
 import { messages } from '@/lib/i18n'
 
@@ -19,8 +19,7 @@ type Props = {
 export function RecitationFields({ value, onChange, today, resultError, dateError }: Props) {
   return (
     <>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="font-bold">{texts.pages.recitationResult}</legend>
+      <RadioGroup legend={texts.pages.recitationResult} error={resultError}>
         {(['PASSED', 'NOT_PASSED'] as const).map((result) => (
           <label
             key={result}
@@ -36,8 +35,7 @@ export function RecitationFields({ value, onChange, today, resultError, dateErro
             {texts.recitation[result]}
           </label>
         ))}
-        <ErrorMessage>{resultError}</ErrorMessage>
-      </fieldset>
+      </RadioGroup>
       <Input
         type="date"
         label={texts.pages.recitationDate}

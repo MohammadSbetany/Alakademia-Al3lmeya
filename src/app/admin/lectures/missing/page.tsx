@@ -33,7 +33,7 @@ export default async function MissingLecturesPage({ searchParams }: Props) {
         <ul className="grid gap-3 sm:grid-cols-2">
           {items.map((lecture) => (
             <li key={lecture.id}>
-              <AdminLectureCard lecture={lecture}>
+              <AdminLectureCard lecture={lecture} level="h2">
                 {lecture.day === today && <p className="font-bold text-primary">{texts.teacherUntilMidnight}</p>}
               </AdminLectureCard>
             </li>

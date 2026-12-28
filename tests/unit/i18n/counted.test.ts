@@ -34,6 +34,8 @@ const cases: [string, (count: number) => string, (words: string) => string, stri
     (words) => `ينتهي الامتحان في 1:05 م، والوقت المتاح لك ${words} فقط.`, ['دقيقة واحدة', 'دقيقتان', '5 دقائق', '11 دقيقة']],
   ['examTakingNew.minutes', (count) => fillText(examTakingNew.minutes, { count }),
     (words) => words, ['دقيقة واحدة', 'دقيقتان', '5 دقائق', '11 دقيقة']],
+  ['examTakingNew.minutesLeft', (count) => fillText(examTakingNew.minutesLeft, { count }),
+    (words) => words, ['دقيقة واحدة', 'دقيقتان', '5 دقائق', '11 دقيقة']],
   ['grades.confirmRelease', (count) => fillText(grades.confirmRelease, { count, subject: 'الفقه' }),
     (words) => `ستصدر علامات ${words} في الفقه، وسيرى كل طالب علامته مباشرة.`, ['طالب واحد', 'طالبين', '5 طلاب', '11 طالبًا']],
   ['grades.maxOfferings', (count) => fillText(grades.maxOfferings, { count }),

@@ -82,7 +82,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 2.4 THE bank SHALL show for each question the text, the four options, the correct answer, the difficulty and the word "مخفي" if it is hidden, newest first, in pages of 20
 
-2.5 THE search SHALL find words in the text and options, and ignore tashkeel, tatweel, extra spaces, the forms of hamza (أ إ آ ا), and the difference between 0123 and ٠١٢٣
+2.5 THE search SHALL find words in the text and options, and ignore tashkeel, tatweel, extra spaces, the forms of hamza (أ إ آ ا, also ؤ as و and ئ as ي), the difference between ى and ي and between ة and ه, and the difference between 0123 and ٠١٢٣
 
 2.6 THE bank SHALL offer filters by difficulty, visible or hidden, used or not used in an exam that the user may open, and "أسئلة أضفتها"
 
@@ -329,7 +329,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 | The duration is not a whole number from 1 to 600 | المدة يجب أن تكون بين 1 و600 دقيقة |
 | The duration is longer than the time between start and end | مدة الامتحان أطول من الفترة بين بدايته ونهايته |
 
-9.4 WHEN the user sets a start or end outside the semester of the offering, THE system SHALL show warning W27; WHEN the semester changes later, LA 4.11 SHALL apply to exams
+9.4 WHEN the user sets a start or end outside the semester of the offering, THE system SHALL show warning W27 (an end at 00:00 belongs to the day before); WHEN the semester changes later, LA 4.11 SHALL apply to exams
 
 9.5 WHEN admin or a teacher of the offering chooses "نشر الامتحان", THE system SHALL show the name, classes, dates, duration, number of questions and total points, and publish after confirmation; WHEN the start has passed, the dialog SHALL also say "سيبدأ الامتحان فورًا"
 
