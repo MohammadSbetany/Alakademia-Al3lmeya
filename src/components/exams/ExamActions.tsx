@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { cancelExamAction, publishExamAction, restoreExamAction, unpublishExamAction } from '@/app/actions/exams'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { fillText, messages } from '@/lib/i18n'
@@ -49,7 +50,10 @@ export function ExamActions({ examId, allowed, summary, started }: Props) {
   const [asked, setAsked] = useState<{ kind: Kind; startsNow: boolean } | null>(null)
   const change = useChange<{ kind: Kind }, null>(
     ({ kind, confirmed }) => (kind === 'publish' ? publishExamAction({ examId }) : ACTIONS[kind]({ examId, confirmed })),
-    () => setAsked(null)
+    () => {
+      setAsked(null)
+      announceSaved()
+    }
   )
 
   const names: Record<Kind, string> = {

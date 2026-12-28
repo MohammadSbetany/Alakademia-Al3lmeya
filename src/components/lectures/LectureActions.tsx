@@ -5,6 +5,7 @@ import { closeLecturesAction, restoreLectureAction } from '@/app/actions/lecture
 import { useChange } from '@/components/academics/use-change'
 import { mayLose } from '@/components/bulk-save/use-leave-guard'
 import { WarningDialog } from '@/components/academics/WarningDialog'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -20,11 +21,15 @@ const DIALOGS = { CANCELLED: confirm.cancel, MISTAKE: confirm.mistake, RESTORE: 
 export function LectureActions({ lecture }: { lecture: ShownLecture }) {
   const [asked, setAsked] = useState<Asked | null>(null)
   const close = () => setAsked(null)
+  const done = () => {
+    close()
+    announceSaved()
+  }
   const closing = useChange<{ status: 'CANCELLED' | 'MISTAKE' }, null>(
     ({ status, confirmed }) => closeLecturesAction({ lectures: [lecture], status, confirmed }),
-    close
+    done
   )
-  const restoring = useChange<object, null>(({ confirmed }) => restoreLectureAction({ lecture, confirmed }), close)
+  const restoring = useChange<object, null>(({ confirmed }) => restoreLectureAction({ lecture, confirmed }), done)
   const change = asked === 'RESTORE' ? restoring : closing
   const { status } = lecture
 

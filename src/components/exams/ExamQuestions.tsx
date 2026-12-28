@@ -7,6 +7,7 @@ import {
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
 import { QuestionCard } from '@/components/question-bank/QuestionCard'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
@@ -75,6 +76,7 @@ export function ExamQuestions(props: Props) {
     () => {
       // The saved points are shown now
       if (active) setTyped((old) => Object.fromEntries(Object.entries(old).filter(([key]) => key !== active.place)))
+      announceSaved()
     }
   )
 

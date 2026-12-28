@@ -5,14 +5,15 @@ import { LectureCard } from './LectureCard'
 
 const texts = messages.lectures
 
-type Props = { lecture: AdminListItem; leading?: ReactNode; children?: ReactNode }
+type Props = { lecture: AdminListItem; level?: 'h2' | 'h3'; leading?: ReactNode; children?: ReactNode }
 
 /** A lecture in the lists of admin, with classes, teachers and state (8.2) */
-export function AdminLectureCard({ lecture, leading, children }: Props) {
+export function AdminLectureCard({ lecture, level, leading, children }: Props) {
   const { id, subject, classes, teachers, state, outside } = lecture
   return (
     <LectureCard
       title={subject}
+      level={level}
       href={`/admin/lectures/${id}`}
       slot={lecture}
       badge={{ text: texts.state[state], positive: state === 'RECORDED' }}

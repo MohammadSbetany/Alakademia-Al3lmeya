@@ -4,6 +4,7 @@ import { useState, type KeyboardEvent } from 'react'
 import { post } from '@/components/bulk-save/post'
 import { SaveBar } from '@/components/bulk-save/SaveBar'
 import { useBulkSave, type BulkResult } from '@/components/bulk-save/use-bulk-save'
+import { FoundNews } from '@/components/ui/Announcer'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -164,7 +165,7 @@ export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
   // Plain elements and no <form>, so searching never asks before leaving
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 min-[20rem]:grid-cols-2">
         <Input label={search.search} type="search" value={name} onChange={(e) => setName(e.target.value)} />
         <Select
           label={search.classLabel}
@@ -180,6 +181,7 @@ export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
       {first !== percentage && (
         <p role="alert" className="font-bold text-danger">{fillText(texts.maxChanged, { max: percentage })}</p>
       )}
+      <FoundNews view={`${name.trim()}|${className}|${withoutOnly}`} count={shown.length} />
       {rows.length === 0 && <p className="text-muted">{messages.academics.new.noStudentsInOffering}</p>}
       {rows.length > 0 && shown.length === 0 && <p className="text-muted">{messages.academics.new.nothingFound}</p>}
       {shown.length > 0 && (
@@ -190,8 +192,8 @@ export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
             const errorId = `${inputId(row.id)}-error`
             return (
               <li key={row.id} className="flex flex-col gap-1 px-3 py-2">
-                <div className="flex items-center gap-3">
-                  <label htmlFor={editable(row.id) ? inputId(row.id) : undefined} className="min-w-0 flex-1 break-words">
+                <div className="flex flex-wrap items-center gap-x-3">
+                  <label htmlFor={editable(row.id) ? inputId(row.id) : undefined} className="min-w-32 flex-1 break-words">
                     <span className="block font-bold leading-snug">{row.name}</span>
                     <span className="block text-sm leading-snug text-muted">{row.className}</span>
                   </label>

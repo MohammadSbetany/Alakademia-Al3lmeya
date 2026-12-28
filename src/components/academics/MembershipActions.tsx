@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { endMembershipAction, markAddedByMistakeAction, undoMembershipAction } from '@/app/actions/class-students'
+import { announceSaved } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -24,19 +25,23 @@ export function MembershipActions({ membership, today }: { membership: Membershi
   const [offer, setOffer] = useState<MembershipControls['movedTo']>()
   const [markId, setMarkId] = useState(id)
   const close = () => setAsked(null)
+  const done = () => {
+    close()
+    announceSaved()
+  }
 
   const ending = useChange<Ending, null>(
     ({ kind, reason, endedOn }) => endMembershipAction({ membershipId: id, kind, reason, endedOn }),
-    close
+    done
   )
   const mistake = useChange<{ membershipId: string }, null>(markAddedByMistakeAction, () => {
-    close()
+    done()
     setOffer(undefined)
   })
   const undo = useChange<{ membershipId: string; undoes: string }, { gone: string[] }>(
     undoMembershipAction,
     (result) => {
-      close()
+      done()
       setGone(result.gone)
       setOffer(movedTo)
     }
@@ -45,6 +50,7 @@ export function MembershipActions({ membership, today }: { membership: Membershi
   const open = status === 'CURRENT'
   const canUndo = status === 'MISTAKE' || membership.endedOn !== null
   const label = (action: string) => fillText(texts.pages.actionsFor, { action, name: `${studentName} (${className})` })
+  const resultAction = membership.hasResult ? texts.pages.changeResult : texts.new.recordResult
   const dialog = asked === 'MISTAKE' ? mistake : undo
 
   function ask(next: Asked, membershipId = id) {
@@ -65,24 +71,24 @@ export function MembershipActions({ membership, today }: { membership: Membershi
         {open && button('LEFT', texts.action.left)}
         {open && button('REMOVED', texts.action.removed)}
         {open && membership.kind === 'MAIN' && (
-          <ButtonLink href={`/admin/students/${studentId}/transfer`} variant="secondary">
+          <ButtonLink href={`/admin/students/${studentId}/transfer`} variant="secondary" label={label(texts.new.transfer)}>
             {texts.new.transfer}
           </ButtonLink>
         )}
         {membership.canHaveResult && (
-          <ButtonLink href={`/admin/classes/${membership.classId}/results`} variant="secondary">
-            {membership.hasResult ? texts.pages.changeResult : texts.new.recordResult}
+          <ButtonLink href={`/admin/classes/${membership.classId}/results`} variant="secondary" label={label(resultAction)}>
+            {resultAction}
           </ButtonLink>
         )}
         {canUndo && membership.undoes && button('UNDO', texts.action.undo)}
         {status !== 'MISTAKE' && button('MISTAKE', texts.action.mistake)}
       </div>
 
-      {gone.map((subject) => (
-        <p key={subject} role="status" className="font-bold text-danger">
-          {fillText(texts.note.subjectGone, { subject })}
-        </p>
-      ))}
+      <div role="status" className="flex flex-col gap-2 font-bold text-danger empty:-mb-2">
+        {gone.map((subject) => (
+          <p key={subject}>{fillText(texts.note.subjectGone, { subject })}</p>
+        ))}
+      </div>
       {offer && (
         <div className="flex flex-col items-start gap-2 rounded-lg border border-line p-3">
           <p>{fillText(texts.pages.wasMovedTo, { class: offer.className })}</p>
