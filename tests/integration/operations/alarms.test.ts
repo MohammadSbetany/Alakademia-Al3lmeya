@@ -208,14 +208,14 @@ it('a time in the future is an alarm too: a computer with a wrong clock saved it
 
 describe('the configuration', () => {
   const GOOD = {
-    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', jit: 'off', isSuperuser: false, ownsTables: false, changesAuditLog: false,
+    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', statement_timeout: '30s', jit: 'off', isSuperuser: false, ownsTables: false, changesAuditLog: false,
   }
   const state = vi.mocked(queries.readDatabaseState)
 
   it('is wrong for each problem of the role, and good again when somebody corrected it', async () => {
     vi.stubEnv('NODE_ENV', 'production')
     for (const problem of [
-      { TimeZone: 'Asia/Hebron' }, { lock_timeout: '0' }, { idle_in_transaction_session_timeout: '0' },
+      { TimeZone: 'Asia/Hebron' }, { lock_timeout: '0' }, { idle_in_transaction_session_timeout: '0' }, { statement_timeout: '0' },
       { isSuperuser: true }, { ownsTables: true }, { changesAuditLog: true },
     ]) {
       state.mockResolvedValueOnce({ ...GOOD, ...problem })
@@ -262,7 +262,7 @@ it('a new site without any data: the missing backup is an alarm on the real site
   await ownerDb.siteState.deleteMany()
   uptime.mockReturnValue(5)
   vi.mocked(queries.readDatabaseState).mockResolvedValue({
-    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', jit: 'off', isSuperuser: false, ownsTables: false, changesAuditLog: false,
+    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', statement_timeout: '30s', jit: 'off', isSuperuser: false, ownsTables: false, changesAuditLog: false,
   })
   vi.stubEnv('NODE_ENV', 'production')
   expect(Object.keys(await active())).toEqual(['backup'])

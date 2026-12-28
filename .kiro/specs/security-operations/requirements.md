@@ -117,7 +117,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 3.7 THE running site SHALL NOT know the address or password of the owner role
 
-3.8 THE command of 3.6 SHALL save the time zone UTC and the two time limits of the site as settings of the app role, so that they also hold behind a connection pooler that drops the startup options
+3.8 THE command of 3.6 SHALL save the time zone UTC and the three time limits of the site as settings of the app role, so that they also hold behind a connection pooler that drops the startup options
 
 3.9 WHEN the site starts in production and its connection does not use UTC, THE system SHALL stop with a message, because it would save wrong times
 

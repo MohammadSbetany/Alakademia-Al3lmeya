@@ -21,7 +21,7 @@ export function findDatabaseProblems(state: DatabaseState): DatabaseProblem[] {
     ['superuser', state.isSuperuser],
     ['ownsTables', state.ownsTables],
     ['auditLog', state.changesAuditLog],
-    ['timeLimits', state.lock_timeout === '0' || state.idle_in_transaction_session_timeout === '0'],
+    ['timeLimits', [state.lock_timeout, state.idle_in_transaction_session_timeout, state.statement_timeout].includes('0')],
   ]
   return checks.filter(([, isWrong]) => isWrong).map(([problem]) => problem)
 }
