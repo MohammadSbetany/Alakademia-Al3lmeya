@@ -3,9 +3,12 @@
 // once with an empty cache and once again. How to run it and to read the table: docs/deployment.md, "The weight of the pages"
 import { randomBytes } from 'node:crypto'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import http from 'node:http'
 import { availableParallelism, loadavg, tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
+import { createGunzip } from 'node:zlib'
 import { chromium, type BrowserContext, type CDPSession, type Page } from '@playwright/test'
 import { messages } from '@/lib/i18n'
 import { PAGES, pathOf, type PageRow } from '../tests/e2e/pages'
@@ -29,6 +32,8 @@ const PAGE_LIMIT_MS = 90_000
 const QUIET_MS = 1_000
 /** So long it waits for the requests that follow a ready page, such as the next pages of a book */
 const QUIET_LIMIT_MS = 30_000
+/** A request of which the page hears nothing for so long has its end somewhere else (see sizeOf) */
+const SILENT_MS = 5_000
 
 type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT' | 'examStudent'
 type Visit = { who: Who; path: string; ready: string }
@@ -64,13 +69,32 @@ type Load = {
   /** The page data that Next.js adds at the end of the HTML for the Client Components, unpacked, and the whole HTML */
   flight: number
   htmlUnpacked: number
-  /** Requests that had no end some time after the page was ready. Their bytes are not counted */
+  /** Requests without an answer some time after the page was ready. Their bytes are not counted */
   unfinished: string[]
   endedAt: string
 }
-type Sent = { requestId: string; type?: string; request: { url: string }; redirectResponse?: { encodedDataLength: number } }
+type Sent = { requestId: string; type?: string; request: { url: string; method: string }; redirectResponse?: { encodedDataLength: number } }
 
 const KIND: Record<string, Kind> = { Document: 'html', Script: 'js', Stylesheet: 'css', Font: 'font' }
+// The code of a browser worker is no "Script" for the browser
+const kindOf = (type: string | undefined, url: string): Kind => (/\.m?js$/.test(new URL(url).pathname) ? 'js' : (KIND[type ?? ''] ?? 'other'))
+
+/**
+ * The browser tells the page nothing about the end of two kinds of requests: the code of a worker (the one of the PDF
+ * reader is the largest file of the site) and a request that may outlive the page (`keepalive`, only its head counts).
+ * So this asks for the file of the worker once more, as the browser did, and counts what comes
+ */
+function sizeOf(url: string): Promise<{ sent: number; unpacked: number }> {
+  return new Promise((resolve) => {
+    http.get(url, { headers: { 'accept-encoding': 'gzip, deflate', 'x-real-ip': '127.0.0.1' }, agent: false }, (response) => {
+      let [sent, unpacked] = [response.rawHeaders.join('  ').length, 0]
+      response.on('data', (part: Buffer) => (sent += part.length))
+      const plain = response.headers['content-encoding'] === 'gzip' ? response.pipe(createGunzip()) : response
+      plain.on('data', (part: Buffer) => (unpacked += part.length))
+      plain.on('end', () => resolve({ sent, unpacked })).on('error', () => resolve({ sent, unpacked }))
+    }).on('error', () => resolve({ sent: 0, unpacked: 0 }))
+  })
+}
 
 type Seen = { usable: number; longestTask: number; blocked: number; shift: number }
 type Watched = { measured: Seen }
@@ -99,19 +123,23 @@ function watchPage(selector: string): void {
   watch.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-loading'] })
 }
 
-async function load(page: Page, cdp: CDPSession, address: string, { path }: Visit): Promise<Load> {
+async function load(page: Page, cdp: CDPSession, address: string, { path }: Visit, hasCache: boolean): Promise<Load> {
   const bytes: Record<Kind, number> = { html: 0, js: 0, css: 0, font: 0, other: 0 }
   const kinds = new Map<string, Kind>()
   const urls = new Map<string, string>()
   const open = new Set<string>()
+  /** Has an answer, and the bytes of its head */
+  const answered = new Map<string, number>()
+  const heard = new Map<string, number>()
   let [requests, jsUnpacked, lastChange, documentId] = [0, 0, Date.now(), '']
   const listeners = {
     'Network.requestWillBeSent': ({ requestId, type, request, redirectResponse }: Sent) => {
-      const kind = KIND[type ?? ''] ?? 'other'
+      const kind = kindOf(type, request.url)
       if (redirectResponse) bytes[kind] += redirectResponse.encodedDataLength
       if (kind === 'html' && !documentId) documentId = requestId
       kinds.set(requestId, kind)
       urls.set(requestId, request.url)
+      heard.set(requestId, Date.now())
       open.add(requestId)
       requests++
       lastChange = Date.now()
@@ -120,8 +148,13 @@ async function load(page: Page, cdp: CDPSession, address: string, { path }: Visi
     'Network.requestServedFromCache': ({ requestId }: { requestId: string }) => {
       if (open.delete(requestId)) requests--
     },
+    'Network.responseReceived': ({ requestId, response }: { requestId: string; response: { encodedDataLength: number } }) => {
+      answered.set(requestId, response.encodedDataLength)
+      heard.set(requestId, Date.now())
+    },
     'Network.dataReceived': ({ requestId, dataLength }: { requestId: string; dataLength: number }) => {
       if (open.has(requestId) && kinds.get(requestId) === 'js') jsUnpacked += dataLength
+      heard.set(requestId, Date.now())
     },
     'Network.loadingFinished': ({ requestId, encodedDataLength }: { requestId: string; encodedDataLength: number }) => {
       if (open.delete(requestId)) bytes[kinds.get(requestId)!] += encodedDataLength
@@ -141,8 +174,22 @@ async function load(page: Page, cdp: CDPSession, address: string, { path }: Visi
     await page.waitForFunction(() => (window as unknown as Watched).measured.usable > 0, null, { timeout: PAGE_LIMIT_MS, polling: 200 })
     // What comes after it also counts: a font, the first question, a page of the book
     const from = Date.now()
-    while ((open.size > 0 || Date.now() - lastChange < QUIET_MS) && Date.now() - from < QUIET_LIMIT_MS) await page.waitForTimeout(200)
+    const waiting = () => [...open].some((id) => Date.now() - heard.get(id)! < SILENT_MS) || Date.now() - lastChange < QUIET_MS
+    while (waiting() && Date.now() - from < QUIET_LIMIT_MS) await page.waitForTimeout(200)
     usable = await page.evaluate(() => (window as unknown as Watched).measured.usable)
+    for (const id of open) {
+      const [kind, url] = [kinds.get(id)!, urls.get(id)!]
+      const isBuilt = new URL(url).pathname.startsWith('/_next/static/')
+      if (!isBuilt && !answered.has(id)) continue
+      open.delete(id)
+      // A built file never changes, so the browser has kept it
+      if (isBuilt && hasCache) requests--
+      else if (isBuilt) {
+        const { sent, unpacked } = await sizeOf(url)
+        bytes[kind] += sent
+        if (kind === 'js') jsUnpacked += unpacked
+      } else bytes[kind] += answered.get(id)!
+    }
   } catch {
     // Named under the table
   }
@@ -193,8 +240,8 @@ async function measureAll(address: string, academy: Academy, network: keyof type
         await cdp.send('Network.clearBrowserCache')
         await cdp.send('Network.emulateNetworkConditions', { offline: false, ...NETWORKS[network] })
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOWER_PROCESSOR })
-        const first = await load(page, cdp, address, visit)
-        const again = await load(page, cdp, address, visit)
+        const first = await load(page, cdp, address, visit, false)
+        const again = await load(page, cdp, address, visit, true)
         rows.push({ ...visit, first, again })
         await page.close()
         process.stdout.write(`\r      ${rows.length} of ${visits.length} pages`)
@@ -274,7 +321,10 @@ async function runAll({ network, only, port, json }: NonNullable<ReturnType<type
   if (busy > cores / 2) console.log('      NOTE: the computer was busy before the start, so the times can be too long. The kB are right.')
 
   const site = await startSite(address, secret, process.env.STORAGE_LOCAL_DIR!, port)
-  site.newLines() // What it says at the start
+  // What it says at the start and with the first request
+  await fetch(`${site.address.origin}/api/health`).catch(() => {})
+  await sleep(2000)
+  site.newLines()
   try {
     const rows = await measureAll(site.address.origin, academy, network, only)
     console.log('')
