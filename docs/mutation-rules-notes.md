@@ -1,0 +1,424 @@
+# Breaking the rules on purpose: notes
+
+Work of the branch `lane/mut-grades`, stopped on 2026-12-28 before the end. Each break changes one rule in a copy of the
+code, and then a test must fail. The breaks were only in copies, never in this branch. No rule was found wrong so far.
+
+State: 384 breaks are written, 207 have run. 182 were caught at once. 25 were not caught: 19 of them have a new test now
+(each was run against its break and failed), 5 change nothing, and 1 is open. 177 have not run.
+
+## Not caught, and why
+
+- No effect, because another check does the same: `sub-total-graded`, `sub-own-unreleased-shown`,
+  `sub-own-activities-shown`, `sub-shown-without`. No test is needed.
+- `ops-fill-released`: no effect as far as the code shows. A released grade is always complete (`effects.ts` ends the
+  release otherwise), so nothing is missing. Read only, not proved by a test.
+- **Open: `ops-w48-zero`** (`operations.ts`): should a release warn (W46 to W48) about a part of 0%? The code leaves these
+  parts out, but no test says so. Next step: a test in `tests/integration/grades/release.test.ts`.
+
+## How to continue
+
+1. The files are in `scripts/mutation-rules/`: the breaks (`mut-grades-m1.txt` grades, `m2` operations, effects,
+   recitations and year results, `m3` exams, practice, login limits), the runner, and `results/`.
+2. The scripts have fixed paths to the old scratchpad. Put the files directly in the new scratchpad, and change the paths.
+   Make the copies `mut-grades-lab1`, `mut-grades-lab2` ... of the worktree with node_modules and without `.git`.
+3. `node mut-grades-run.mjs mut-grades-m2.txt mut-grades-r2.jsonl 1,2,3`, and the same with m3 and r3. The runner leaves
+   out what is in the results already. `mut-grades-verify.sh <batch> <ids>` tries new tests against a break in lab 4.
+4. MISSED: write a test with the exact border, or explain why the break has no effect. ODD: run it again alone.
+5. The local databases `alakademia_test_lane_mut_grades_*` (1 to 6, w, and their templates) still exist. Drop them at the end.
+6. Not in the list yet: the ID mask in the components (`PersonName`, `StudentPicker`, `AddSubjectForm`, `MakeupForm`), the
+   answers of a manual intro, which of two saved choices is the newest, `academics/undo` and `academics/corrections`.
+
+# All breaks
+
+## Batch 1
+
+- sub-zero-counts (src/lib/grades/subject.ts): caught. unit/grades/averages.test.ts :: averages give each subject the same weight, and each semester half of the year (9.5)
+- sub-pass-border (src/lib/grades/subject.ts): caught. unit/grades/situation.test.ts :: (file)
+- sub-pass-fixed60 (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a final grade passes with exactly the pass mark, and not just below (5.4)
+- sub-complete-any (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: the examples of 5.11 6
+- sub-complete-empty (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: the grade in use (3.1 to 3.4) has no grade when every part has 0%
+- sub-final-unreleased (src/lib/grades/subject.ts): caught. unit/grades/averages.test.ts :: (file)
+- sub-final-ended (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a final grade is neither ready nor final when the enrollment ended
+- sub-final-mistake (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a final grade is neither ready nor final when it was a mistake
+- sub-value-skip-last (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: the examples of 5.11 1
+- sub-activities-out (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: the examples of 5.11 1
+- sub-of-all (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: the examples of 5.11 6
+- sub-total-graded (src/lib/grades/subject.ts): NOT CAUGHT
+- sub-worth-100 (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: the examples of 5.11 1
+- sub-own-unreleased-shown (src/lib/grades/subject.ts): NOT CAUGHT
+- sub-own-makeup-shown (src/lib/grades/subject.ts): caught. unit/grades/views.test.ts :: what a student sees of one subject (12.2, 12.3) an admin grade only with the results of its exam, or with the final grade
+- sub-own-activities-shown (src/lib/grades/subject.ts): NOT CAUGHT
+- sub-result-hidden-used (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: the examples of 5.11 6
+- sub-result-no-points (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: the grade in use (3.1 to 3.4) a result that is without points (5.1) is not used (3.3)
+- sub-zero-start-border (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: the grade in use (3.1 to 3.4) a missing submission is 0 only for a student who was there (3.2): started on the last day
+- sub-zero-start-ignored (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: the grade in use (3.1 to 3.4) a missing submission is 0 only for a student who was there (3.2): started one day later
+- sub-zero-ended-border (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: the grade in use (3.1 to 3.4) a missing submission is 0 only for a student who was there (3.2): ended early on the last day
+- sub-zero-ended-ignored (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: the grade in use (3.1 to 3.4) a missing submission is 0 only for a student who was there (3.2): ended early one day before
+- sub-awaited-ignored (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a moved grade (8.1 to 8.4, 8.10) the new exam gives no 0 while the grade of the old class is awaited (3.3, 8.1): submitted, and the results are not out
+- sub-moved-additional (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a moved grade (8.1 to 8.4, 8.10) an additional exam does not move (8.3)
+- sub-moved-mistake (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a moved grade (8.1 to 8.4, 8.10) nothing moves from a membership that was a mistake
+- sub-moved-zero-border (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a moved grade (8.1 to 8.4, 8.10) a 0 for a missing submission moves only when the new exam ended before (8.2): on the day of the transfer
+- sub-moved-zero-always (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a moved grade (8.1 to 8.4, 8.10) a 0 for a missing submission moves only when the new exam ended before (8.2): on the day of the transfer
+- sub-await-running (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a moved grade (8.1 to 8.4, 8.10) the new exam gives no 0 while the grade of the old class is awaited (3.3, 8.1): still running
+- sub-await-hidden (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a moved grade (8.1 to 8.4, 8.10) the new exam gives no 0 while the grade of the old class is awaited (3.3, 8.1): submitted, and the results are not out
+- sub-await-makeup (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a moved grade (8.1 to 8.4, 8.10) the new exam gives no 0 while the grade of the old class is awaited (3.3, 8.1): nothing submitted, and an own makeup exam is open
+- sub-await-chain (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a moved grade (8.1 to 8.4, 8.10) the new exam gives no 0 while the grade of the old class is awaited (3.3, 8.1): submitted, and the results are not out
+- sub-admin-not-first (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: the grade in use (3.1 to 3.4) takes the first source that exists, in the order of the table
+- sub-used-ignored (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a final grade keeps the points of the release when the exam gives others later (3.7), but an admin grade wins
+- sub-used-unreleased (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a final grade keeps the points of the release when the exam gives others later (3.7), but an admin grade wins
+- sub-used-zero-part (src/lib/grades/subject.ts): not caught, covered now. unit/grades/subject.test.ts :: a final grade does not keep the points of a part that has 0% now, because it is no part of the grade (3.7)
+- sub-shown-all (src/lib/grades/subject.ts): caught. unit/grades/views.test.ts :: what a student sees of one subject (12.2, 12.3) an admin grade only with the results of its exam, or with the final grade
+- sub-shown-without (src/lib/grades/subject.ts): NOT CAUGHT
+- sub-shown-sign (src/lib/grades/subject.ts): caught. integration/grades/activities.test.ts :: (file)
+- sub-ready-incomplete (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a final grade is neither ready nor final when a part has no grade
+- sub-ready-released (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a final grade is ready first, and final after the release
+- sub-ready-ended (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a final grade is neither ready nor final when the enrollment ended
+- sub-ready-mistake (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: a final grade is neither ready nor final when it was a mistake
+- sub-nowhere-transfer (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: results that wait for a decision (3.7, 7.5, 7.6) still has a result of the old class after a transfer (8.1), but not of an additional exam (8.3)
+- sub-nowhere-ended (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: results that wait for a decision (3.7, 7.5, 7.6) has nothing of an enrollment that ended or was a mistake
+- sub-pending-old-additional (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: results that wait for a decision (3.7, 7.5, 7.6) still has a result of the old class after a transfer (8.1), but not of an additional exam (8.3)
+- sub-pending-missing (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: results that wait for a decision (3.7, 7.5, 7.6) has a result beside an admin grade, but not a missing submission
+- sub-pending-kept (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: results that wait for a decision (3.7, 7.5, 7.6) leaves out a result that admin kept away, until it changes again
+- sub-pending-unreleased (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: results that wait for a decision (3.7, 7.5, 7.6) has a changed result beside a final grade, once
+- sub-pending-zero-part (src/lib/grades/subject.ts): not caught, covered now. unit/grades/subject.test.ts :: results that wait for a decision (3.7, 7.5, 7.6) has a changed result beside a final grade, once
+- sub-same-attempt (src/lib/grades/subject.ts): not caught, covered now. unit/grades/subject.test.ts :: results that wait for a decision (3.7, 7.5, 7.6) is another result with another attempt, another old class, or other points, and never without one
+- sub-same-total (src/lib/grades/subject.ts): caught. unit/grades/subject.test.ts :: results that wait for a decision (3.7, 7.5, 7.6) is another result with another attempt, another old class, or other points, and never without one
+- avg-semester-order (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: a repeated subject in the same year counts too, in the semester of the first one
+- avg-created-order (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: a repeated subject of the same semester counts with the enrollment that was created last (9.1)
+- avg-repeat-semester (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: a repeated subject counts with the latest final grade, in the first year and semester, also when it is lower (9.1, 9.2)
+- avg-repeat-year (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: a left-out subject keeps its year unfinished, until its grade is final in the semester where the class had it (9.2, 9.7)
+- avg-leftout-semester (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: a left-out subject keeps its year unfinished, until its grade is final in the semester where the class had it (9.2, 9.7)
+- avg-leftout-late (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: a left-out subject keeps its year unfinished, until its grade is final in the semester where the class had it (9.2, 9.7)
+- avg-leftout-now (src/lib/grades/averages.ts): not caught, covered now. unit/grades/averages.test.ts :: a left-out subject has the place of the class that has it now, when the first class lost it (9.2)
+- avg-leftout-own (src/lib/grades/averages.ts): not caught, covered now. unit/grades/averages.test.ts :: a left-out subject keeps its place when the student takes it in a repeat of the same study year, and the first class loses it later (9.2)
+- avg-ended-counts (src/lib/grades/averages.ts): not caught, covered now. unit/grades/averages.test.ts :: averages do not wait for a subject whose only enrollment ended early (8.8)
+- avg-mistake-counts (src/lib/grades/averages.ts): not caught, covered now. unit/grades/averages.test.ts :: averages do not wait for a subject whose only enrollment was a mistake (8.8)
+- avg-partial-counts (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: averages are partial with an unfinished or left-out subject, and without a number before the first final grade (9.6)
+- avg-old-counts (src/lib/grades/averages.ts): caught. unit/grades/situation.test.ts :: the main class (10.1) waits for a failed subject of an older year, until a better grade counts
+- avg-best-counts (src/lib/grades/averages.ts): caught. unit/grades/display.test.ts :: rounding is only in display.ts (5.3)
+- avg-leftout-ignored (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: averages are partial with an unfinished or left-out subject, and without a number before the first final grade (9.6)
+- avg-year-pooled (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: averages give each subject the same weight, and each semester half of the year (9.5)
+- avg-partial-never (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: a left-out subject keeps its year unfinished, until its grade is final in the semester where the class had it (9.2, 9.7)
+- avg-finished-no-result (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: a repeated subject counts with the latest final grade, in the first year and semester, also when it is lower (9.1, 9.2)
+- avg-finished-partial (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: a study year counts in the overall grade only when it is finished (9.9)
+- avg-overall-all (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: averages are partial with an unfinished or left-out subject, and without a number before the first final grade (9.6)
+- avg-only-semester (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: a repeated subject counts with the latest final grade, in the first year and semester, also when it is lower (9.1, 9.2)
+- avg-passed-main (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: a study year that the student did not study here is never finished by a single subject (9.11)
+- avg-passed-mistake (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: a study year that is repeated keeps the subjects that the student does not take again (9.4), and its latest result decides (9.7)
+- avg-passed-first (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: a study year that is repeated keeps the subjects that the student does not take again (9.4), and its latest result decides (9.7)
+- avg-passed-any (src/lib/grades/averages.ts): not caught, covered now. unit/grades/averages.test.ts :: a study year is not finished any more when the student passed it once and stayed later (9.7)
+- avg-passed-opened (src/lib/grades/averages.ts): caught. unit/grades/averages.test.ts :: a study year that is repeated keeps the subjects that the student does not take again (9.4), and its latest result decides (9.7)
+- avg-fraction-len (src/lib/grades/fraction.ts): caught. unit/grades/averages.test.ts :: (file)
+- dis-full-look (src/lib/grades/display.ts): caught. unit/grades/display.test.ts :: the shown grade (5.5, 5.6) never reaches the maximum by rounding. A full grade looks like the maximum
+- dis-pass-round (src/lib/grades/display.ts): caught. unit/grades/display.test.ts :: the shown grade (5.5, 5.6) never reaches the pass mark by rounding, and is not changed at or above it
+- dis-max-round (src/lib/grades/display.ts): caught. unit/grades/display.test.ts :: the shown grade (5.5, 5.6) 99.95 is shown as 99.9
+- dis-limit-border (src/lib/grades/display.ts): caught. unit/grades/display.test.ts :: the shown grade (5.5, 5.6) 99.95 is shown as 99.9
+- dis-half-down (src/lib/grades/display.ts): caught. unit/grades/averages.test.ts :: a repeated subject counts with the latest final grade, in the first year and semester, also when it is lower (9.1, 9.2)
+- dis-read-max (src/lib/grades/display.ts): caught. unit/grades/display.test.ts :: a typed number (4.3, 4.4) 20 is 20
+- dis-read-3dec (src/lib/grades/display.ts): caught. unit/grades/display.test.ts :: a typed number (4.3, 4.4) refuses 17.555
+- sit-failed-passed (src/lib/grades/situation.ts): caught. unit/grades/situation.test.ts :: the main class (10.1) is passed when every grade of the year is final and none is below the pass mark
+- sit-other-year (src/lib/grades/situation.ts): caught. unit/grades/situation.test.ts :: the main class (10.1) needs the final grades of other classes in the same academic year too, but not of other years
+- sit-ended (src/lib/grades/situation.ts): caught. unit/grades/situation.test.ts :: the main class (10.1) needs the final grades of other classes in the same academic year too, but not of other years
+- sit-mistake (src/lib/grades/situation.ts): not caught, covered now. unit/grades/situation.test.ts :: the main class (10.1) needs the final grades of other classes in the same academic year too, but not of other years
+- sit-second-any-class (src/lib/grades/situation.ts): caught. unit/grades/situation.test.ts :: the main class (10.1) needs a semester 2 subject of this class (10.7)
+- sit-no-second (src/lib/grades/situation.ts): caught. unit/grades/situation.test.ts :: the main class (10.1) needs a semester 2 subject of this class (10.7)
+- sit-not-all-final (src/lib/grades/situation.ts): caught. unit/grades/situation.test.ts :: the main class (10.1) is passed when every grade of the year is final and none is below the pass mark
+- sit-one-failed-ok (src/lib/grades/situation.ts): caught. unit/grades/situation.test.ts :: the main class (10.1) is passed when every grade of the year is final and none is below the pass mark
+- sit-only-empty (src/lib/grades/situation.ts): caught. unit/grades/situation.test.ts :: a single subject (10.11) is passed when all are passed, and has no result while a grade is not final
+- sit-only-some-final (src/lib/grades/situation.ts): caught. unit/grades/situation.test.ts :: a single subject (10.11) is passed when all are passed, and has no result while a grade is not final
+- sit-only-some-passed (src/lib/grades/situation.ts): caught. unit/grades/situation.test.ts :: a single subject (10.11) is passed when all are passed, and has no result while a grade is not final
+- sit-only-byhand (src/lib/grades/situation.ts): caught. unit/grades/situation.test.ts :: a single subject (10.11) changes by itself, but never against admin, and never for a main class, an end or a mistake
+- sit-only-ended (src/lib/grades/situation.ts): not caught, covered now. unit/grades/situation.test.ts :: a single subject (10.11) is not stopped by a subject that ended early or was a mistake
+- sit-w53 (src/lib/grades/situation.ts): not caught, covered now. unit/grades/situation.test.ts :: the warnings for a result that admin records by hand (10.10) name every subject of the year whose grade is not final, also a single one
+- sit-w54-stayed (src/lib/grades/situation.ts): caught. unit/grades/situation.test.ts :: the warnings for a result that admin records by hand (10.10) name every subject of the year whose grade is not final, also a single one
+- sit-w54-failed (src/lib/grades/situation.ts): not caught, covered now. unit/grades/situation.test.ts :: the warnings for a result that admin records by hand (10.10) say that the student failed nothing, only when admin keeps the student
+- sit-w54-single (src/lib/grades/situation.ts): not caught, covered now. unit/grades/situation.test.ts :: the warnings for a result that admin records by hand (10.10) say that a single subject has another result by its grade
+- stu-partial-as-final (src/lib/grades/student-view.ts): caught. unit/grades/views.test.ts :: what a student sees of one subject (12.2, 12.3) exam grades with the release of the exam, everything with the release of the grade
+- stu-activities-early (src/lib/grades/student-view.ts): caught. unit/grades/views.test.ts :: what a student sees of one subject (12.2, 12.3) exam grades with the release of the exam, everything with the release of the grade
+- stu-hidden-grade (src/lib/grades/student-view.ts): caught. unit/grades/views.test.ts :: what a student sees of one subject (12.2, 12.3) an admin grade only with the results of its exam, or with the final grade
+- stu-left-zero (src/lib/grades/student-view.ts): caught. unit/grades/views.test.ts :: what a student sees of one subject (12.2, 12.3) after leaving: what was submitted, and the activities (8.9)
+- stu-draft-shown (src/lib/grades/student-view.ts): caught. unit/grades/views.test.ts :: what a student sees of one subject (12.2, 12.3) a draft of an additional exam only when it is a part of the final grade (QE 9.7)
+- stu-mistake-shown (src/lib/grades/student-view.ts): caught. unit/grades/views.test.ts :: what a student sees of one subject (12.2, 12.3) only a sentence after a transfer, and nothing of a mistake (8.10, 12.6)
+- stu-moved (src/lib/grades/student-view.ts): caught. unit/grades/views.test.ts :: what a student sees of one subject (12.2, 12.3) only a sentence after a transfer, and nothing of a mistake (8.10, 12.6)
+- stu-total-of (src/lib/grades/student-view.ts): caught. unit/grades/views.test.ts :: what a student sees of one subject (12.2, 12.3) exam grades with the release of the exam, everything with the release of the grade
+- stu-partial-zero-part (src/lib/grades/student-view.ts): not caught, covered now. unit/grades/views.test.ts :: what a student sees of one subject (12.2, 12.3) a part with 0% out of 100, and outside of the grade (2.6)
+- stu-zero-share-100 (src/lib/grades/student-view.ts): caught. unit/grades/views.test.ts :: what a student sees of one subject (12.2, 12.3) a part with 0% out of 100, and outside of the grade (2.6)
+- stu-pass-hidden (src/lib/grades/student-view.ts): not caught, covered now. unit/grades/views.test.ts :: what a student sees of one subject (12.2, 12.3) a final grade just below the pass mark never looks like the pass mark (5.6)
+- stu-year-partial (src/lib/grades/student-view.ts): caught. unit/grades/views.test.ts :: "علاماتي" (12.1, 12.5) is newest first, with the counting grade and the older ones
+- stu-recitation-mistake (src/lib/grades/student-view.ts): not caught, covered now. unit/grades/views.test.ts :: the semester recitation beside the grades (11.10) is not shown for a class that was a mistake (AS 12.10)
+- stf-hidden (src/lib/grades/staff-view.ts): caught. unit/grades/views.test.ts :: the row of a teacher (13.2, 13.3) has the activities at once, and exam grades after the release of the results
+- stf-ended (src/lib/grades/staff-view.ts): caught. unit/grades/views.test.ts :: the row of a teacher (13.2, 13.3) is missing for a student who is not on the list of a teacher (8.10, AS 19.3)
+- stf-entrykey (src/lib/grades/staff-view.ts): caught. unit/grades/views.test.ts :: the row of admin (13.4) has the source of each grade and the old class
+
+## Batch 2
+
+- act-released-changed (src/lib/grades/activities.ts): caught. integration/grades/parallel.test.ts :: a release and the activities grade of a teacher (15.9) the release first: the teacher is refused with the name (4.11)
+- act-zero-share (src/lib/grades/activities.ts): caught. integration/grades/activities.test.ts :: saveActivities another percentage: an old page is refused, and a scaled grade is no change (4.10, 5.2)
+- act-over-max (src/lib/grades/activities.ts): caught. integration/grades/activities.test.ts :: saveActivities one wrong value saves nothing, and names the field (4.4)
+- act-left-student (src/lib/grades/activities.ts): caught. integration/grades/activities.test.ts :: saveActivities only for admin and a teacher with an open assignment, and for students of the offering (4.2, 14.2)
+- ops-pct-over100 (src/lib/grades/operations.ts): caught. integration/grades/percentages.test.ts :: changePercentages accepts 0 to 100 with at most 2 decimals, and names the wrong field (2.3)
+- ops-pct-not-recalc (src/lib/grades/operations.ts): caught. integration/grades/percentages.test.ts :: changePercentages counts for every class of the offering, with one entry for each final grade (2.9, 15.2)
+- ops-passmark-zero (src/lib/grades/operations.ts): caught. integration/grades/percentages.test.ts :: changePassMark accepts a whole number from 1 to 100 (5.10)
+- ops-passmark-dec (src/lib/grades/operations.ts): caught. integration/grades/percentages.test.ts :: changePassMark accepts a whole number from 1 to 100 (5.10)
+- ops-passmark-max (src/lib/grades/operations.ts): caught. integration/grades/percentages.test.ts :: changePassMark accepts a whole number from 1 to 100 (5.10)
+- ops-admin-zero-part (src/lib/grades/operations.ts): caught. integration/grades/admin-grade.test.ts :: saveAdminGrade refuses what is no part of the grade: 0%, demo, cancelled, another offering (3.5)
+- ops-admin-norefresh (src/lib/grades/operations.ts): caught. integration/grades/admin-grade.test.ts :: saveAdminGrade removing uses the next source: the present result (3.6)
+- ops-admin-kept (src/lib/grades/operations.ts): caught. integration/grades/admin-grade.test.ts :: saveAdminGrade the result that is there already is decided, a corrected one waits (3.7, 7.5)
+- ops-fill-released (src/lib/grades/operations.ts): NOT CAUGHT
+- ops-fill-unseen (src/lib/grades/operations.ts): caught. integration/grades/release.test.ts :: fillWithZero refuses other missing parts than the shown ones, and other students (15.8)
+- ops-release-notready (src/lib/grades/operations.ts): caught. integration/grades/release.test.ts :: releaseGrades refuses when a shown student is not ready any more, and never releases one that was not shown
+- ops-w46 (src/lib/grades/operations.ts): caught. integration/grades/release.test.ts :: releaseGrades W46 and W48, for several offerings in one action, each with its own warnings (6.1)
+- ops-w46-over (src/lib/grades/operations.ts): caught. integration/grades/release.test.ts :: releaseGrades W46 and W48, for several offerings in one action, each with its own warnings (6.1)
+- ops-w47 (src/lib/grades/operations.ts): caught. integration/grades/release.test.ts :: releaseGrades for the ready students, without the one that admin took out (6.4, 6.8)
+- ops-w48 (src/lib/grades/operations.ts): caught. integration/grades/release.test.ts :: releaseGrades W46 and W48, for several offerings in one action, each with its own warnings (6.1)
+- ops-w48-zero (src/lib/grades/operations.ts): NOT CAUGHT
+- ops-release-used (src/lib/grades/operations.ts): caught. integration/grades/release.test.ts :: releaseGrades writes down the points, so a corrected exam changes nothing by itself (3.7), but the next release has them
+- ops-release-nosettle (src/lib/grades/operations.ts): caught. integration/grades/release.test.ts :: releaseGrades for the ready students, without the one that admin took out (6.4, 6.8)
+- ops-decide-key (src/lib/grades/operations.ts): caught. integration/grades/waiting-results.test.ts :: a result that waits corrected again after the page was opened: nothing is saved (15.8)
+- ops-decide-keeps-admin (src/lib/grades/operations.ts): caught. integration/grades/waiting-results.test.ts :: a result that waits a makeup exam after the release: the final grade stays, until admin uses it (3.7, 7.5, 7.6)
+- ops-decide-swapped (src/lib/grades/operations.ts): caught. integration/grades/waiting-results.test.ts :: a result that waits a makeup exam after the release: the final grade stays, until admin uses it (3.7, 7.5, 7.6)
+- eff-incomplete-stays-final (src/lib/grades/effects.ts): caught. integration/grades/exam-changes.test.ts :: exams that come and go (2.5, 2.10) a new exam with a percentage makes final grades partial, and is saved once
+- eff-other-exam-refreshed (src/lib/grades/effects.ts): caught. integration/grades/effects.test.ts :: the points of a final grade (3.7) change only for the exam of this change
+- eff-moved-not-refreshed (src/lib/grades/effects.ts): caught. integration/grades/effects.test.ts :: the points of a final grade (3.7) follow a correction in the old class after two transfers (8.1), but not over an own result that waits
+- eff-new-part-old-points (src/lib/grades/effects.ts): NOT RUN
+- eff-hidden-deletes (src/lib/grades/effects.ts): caught. integration/grades/effects.test.ts :: the points of a final grade (3.7) stay behind an own makeup exam (3.3), and a new attempt waits for admin, also after a correction (7.5)
+- eff-gone-stays (src/lib/grades/effects.ts): caught. integration/grades/effects.test.ts :: the points of a final grade (3.7) stay behind an own makeup exam (3.3), and a new attempt waits for admin, also after a correction (7.5)
+- eff-other-attempt-taken (src/lib/grades/effects.ts): NOT RUN
+- eff-gone-ignored (src/lib/grades/effects.ts): NOT RUN
+- eff-order (src/lib/grades/effects.ts): NOT RUN
+- eff-w49-self (src/lib/grades/effects.ts): NOT RUN
+- eff-w49-end (src/lib/grades/effects.ts): NOT RUN
+- eff-w50 (src/lib/grades/effects.ts): NOT RUN
+- eff-w50-down (src/lib/grades/effects.ts): NOT RUN
+- eff-w51 (src/lib/grades/effects.ts): NOT RUN
+- eff-w52 (src/lib/grades/effects.ts): NOT RUN
+- eff-settle (src/lib/grades/effects.ts): NOT RUN
+- eff-settle-final (src/lib/grades/effects.ts): NOT RUN
+- eff-endrelease-rows (src/lib/grades/effects.ts): NOT RUN
+- eff-ready-w49-notcounted (src/lib/grades/effects.ts): NOT RUN
+- rec-hizb-60 (src/lib/grades/recitations.ts): NOT RUN
+- rec-hizb-61 (src/lib/grades/recitations.ts): NOT RUN
+- rec-hizb-0 (src/lib/grades/recitations.ts): NOT RUN
+- rec-future (src/lib/grades/recitations.ts): NOT RUN
+- rec-today (src/lib/grades/recitations.ts): NOT RUN
+- rec-change-future (src/lib/grades/recitations.ts): NOT RUN
+- rec-before-start (src/lib/grades/recitations.ts): NOT RUN
+- rec-other-class (src/lib/grades/recitations.ts): NOT RUN
+- rec-old-hizb (src/lib/grades/recitations.ts): NOT RUN
+- auto-byhand (src/lib/grades/automatic.ts): NOT RUN
+- auto-taken (src/lib/grades/automatic.ts): NOT RUN
+- auto-mistake (src/lib/grades/automatic.ts): NOT RUN
+- auto-notfit (src/lib/grades/automatic.ts): NOT RUN
+- auto-stayed-moves (src/lib/grades/automatic.ts): NOT RUN
+- auto-removed-subject (src/lib/grades/automatic.ts): NOT RUN
+- auto-confirms (src/lib/grades/automatic.ts): NOT RUN
+- warn-auto-w11 (src/lib/academics/warnings.ts): NOT RUN
+- warn-auto-w1 (src/lib/academics/warnings.ts): NOT RUN
+- warn-auto-w24 (src/lib/academics/warnings.ts): NOT RUN
+- warn-blocks-admin (src/lib/academics/warnings.ts): NOT RUN
+- warn-any-confirm (src/lib/academics/warnings.ts): NOT RUN
+- rul-max3-4 (src/lib/academics/rules.ts): NOT RUN
+- rul-max3-border (src/lib/academics/rules.ts): NOT RUN
+- rul-max3-old (src/lib/academics/rules.ts): NOT RUN
+- rul-max3-semester (src/lib/academics/rules.ts): NOT RUN
+- rul-w2 (src/lib/academics/rules.ts): NOT RUN
+- rul-w2-grows (src/lib/academics/rules.ts): NOT RUN
+- rul-y3-year (src/lib/academics/rules.ts): NOT RUN
+- rul-y3-ge (src/lib/academics/rules.ts): NOT RUN
+- rul-y3-recited (src/lib/academics/rules.ts): NOT RUN
+- rul-y3-first (src/lib/academics/rules.ts): NOT RUN
+- rul-y3-fourth (src/lib/academics/rules.ts): NOT RUN
+- rul-y3-mistake (src/lib/academics/rules.ts): NOT RUN
+- rul-y3-single (src/lib/academics/rules.ts): NOT RUN
+- rul-y3-reopened (src/lib/academics/rules.ts): NOT RUN
+- rul-next-year (src/lib/academics/rules.ts): NOT RUN
+- rul-next-start (src/lib/academics/rules.ts): NOT RUN
+- rul-repeat-year (src/lib/academics/rules.ts): NOT RUN
+- rul-repeat-none (src/lib/academics/rules.ts): NOT RUN
+- rul-repeat-completed (src/lib/academics/rules.ts): NOT RUN
+- rul-repeat-ended (src/lib/academics/rules.ts): NOT RUN
+- rul-leftout-year (src/lib/academics/rules.ts): NOT RUN
+- rul-semester-last-day (src/lib/academics/rules.ts): NOT RUN
+- rul-wait-year4 (src/lib/academics/main-membership.ts): NOT RUN
+- rul-wait-stayed (src/lib/academics/main-membership.ts): NOT RUN
+- rul-w11-dropped (src/lib/academics/main-membership.ts): NOT RUN
+- rec3-inuse-order (src/lib/db/queries/academic-state.ts): NOT RUN
+- rec3-inuse-created (src/lib/db/queries/academic-state.ts): NOT RUN
+- rec3-cancelled (src/lib/db/queries/academic-state.ts): NOT RUN
+- rec3-any (src/lib/db/queries/academic-state.ts): NOT RUN
+- rec3-future (src/lib/academics/recitations.ts): NOT RUN
+- rec3-today (src/lib/academics/recitations.ts): NOT RUN
+- rec3-teacher-again (src/lib/academics/recitations.ts): NOT RUN
+- rec3-place (src/lib/academics/recitations.ts): NOT RUN
+- yr-w13 (src/lib/academics/year-results.ts): NOT RUN
+- yr-w14 (src/lib/academics/year-results.ts): NOT RUN
+- fact-demo (src/lib/db/queries/grade-facts.ts): NOT RUN
+- fact-cancelled (src/lib/db/queries/grade-facts.ts): NOT RUN
+- fact-old-entry (src/lib/db/queries/grade-facts.ts): NOT RUN
+- fact-old-decision (src/lib/db/queries/grade-facts.ts): NOT RUN
+- fact-ended-release (src/lib/db/queries/grade-facts.ts): NOT RUN
+- fact-makeup-border (src/lib/db/queries/grade-facts.ts): NOT RUN
+- fact-makeup-withdrawn (src/lib/db/queries/grade-facts.ts): NOT RUN
+- fact-undone-transfer (src/lib/db/queries/grade-facts.ts): NOT RUN
+- chg-pct-demo (src/lib/db/queries/grade-changes.ts): NOT RUN
+- chg-open-mistake (src/lib/db/queries/grade-changes.ts): NOT RUN
+- chg-byhand (src/lib/db/queries/grade-changes.ts): NOT RUN
+
+## Batch 3
+
+- ex-state-start (src/lib/exams/rules.ts): caught. unit/exams/rules.test.ts :: examState at the start
+- ex-state-end (src/lib/exams/rules.ts): caught. unit/exams/rules.test.ts :: examState at the end
+- ex-dur-long (src/lib/exams/rules.ts): caught. unit/exams/rules.test.ts :: checkDates refuses a duration that is longer than the exam
+- ex-dur-600 (src/lib/exams/rules.ts): caught. unit/exams/rules.test.ts :: checkDates accepts 1 to 600 whole minutes
+- ex-end-passed (src/lib/exams/rules.ts): caught. unit/exams/rules.test.ts :: checkDates refuses a new end that has passed, but not one that was there before
+- ex-end-start (src/lib/exams/rules.ts): caught. unit/exams/rules.test.ts :: checkDates refuses an end at the start, and accepts one a millisecond later
+- ex-next-sem (src/lib/exams/rules.ts): caught. unit/exams/rules.test.ts :: reachesNextSemester is false for an end at midnight in Hebron, and true a millisecond later
+- ex-share-0 (src/lib/exams/rules.ts): caught. unit/exams/rules.test.ts :: validShare refuses "0"
+- ex-share-100 (src/lib/exams/rules.ts): caught. unit/exams/rules.test.ts :: validShare accepts 100
+- ex-req-24 (src/lib/exams/rules.ts): caught. integration/exams/requests.test.ts :: requestMakeup (11.6, 11.7) until 24 hours after the end, or until the end of a demo exam, to the millisecond
+- ex-req-demo (src/lib/exams/rules.ts): caught. integration/exams/requests.test.ts :: requestMakeup (11.6, 11.7) until 24 hours after the end, or until the end of a demo exam, to the millisecond
+- ex-req-border (src/lib/exams/request-makeup.ts): caught. integration/exams/requests.test.ts :: requestMakeup (11.6, 11.7) until 24 hours after the end, or until the end of a demo exam, to the millisecond
+- ex-req-twice (src/lib/exams/request-makeup.ts): caught. integration/exams/requests.test.ts :: requestMakeup (11.6, 11.7) only once, also with requests at the same time, and after a rejection
+- ex-shuffle-biased (src/lib/exams/attempt-rules.ts): caught. unit/exam-taking/rules.test.ts :: the order of an attempt is mixed with equal chances
+- ex-shuffle-none (src/lib/exams/attempt-rules.ts): caught. unit/exam-taking/rules.test.ts :: the order of an attempt is mixed with equal chances
+- ex-option-seed (src/lib/exams/attempt-rules.ts): caught. unit/exam-taking/rules.test.ts :: the order of an attempt gives the same options for the same seed, and mixes them
+- ex-order-new (src/lib/exams/attempt-rules.ts): caught. unit/exam-taking/rules.test.ts :: the order of an attempt puts a returned question back, and new ones last by their time and then their ID
+- at-deadline-late (src/lib/exams/attempts.ts): caught. integration/exam-taking/start.test.ts :: a start (2.1 to 2.8) ends at the end of the period when that is earlier (10.9, example 9)
+- at-deadline-end (src/lib/exams/attempts.ts): caught. integration/exam-taking/save.test.ts :: the page (4.1, 6.5, 6.7) gets all questions in the order of the attempt, the saved answers and the time
+- at-twice (src/lib/exams/attempts.ts): caught. integration/exam-taking/start.test.ts :: a start (2.1 to 2.8) is refused with the text of 2.5, and creates nothing
+- at-early (src/lib/exams/attempts.ts): not caught, covered now. integration/exam-taking/start.test.ts :: a start (2.1 to 2.8) is refused with the text of 2.5, and creates nothing
+- at-early-border (src/lib/exams/attempts.ts): caught. integration/exam-taking/start.test.ts :: a start (2.1 to 2.8) saves nothing when its entry cannot be saved (16.1)
+- at-over (src/lib/exams/attempts.ts): caught. integration/exam-taking/start.test.ts :: a start (2.1 to 2.8) is refused with the text of 2.5, and creates nothing
+- at-late-save (src/lib/exams/attempts.ts): caught. integration/exam-taking/hooks.test.ts :: new dates and a new duration (3.7, 3.8) move the deadline of every running attempt, longer, shorter and to now, and never an ended one
+- at-late-save-any (src/lib/exams/attempts.ts): caught. integration/exam-taking/hooks.test.ts :: new dates and a new duration (3.7, 3.8) move the deadline of every running attempt, longer, shorter and to now, and never an ended one
+- at-after-submit (src/lib/exams/attempts.ts): caught. integration/exam-taking/save.test.ts :: the end (3.2, 3.5, 3.6) a submission saves the last choices, and is confirmed again (7.3, 7.5)
+- at-other-page (src/lib/exams/attempts.ts): caught. integration/exam-taking/save.test.ts :: the page (4.1, 6.5, 6.7) is the only one that saves and submits
+- at-shuffle-q (src/lib/exams/attempts.ts): caught. integration/exam-taking/save.test.ts :: a change of the content (8.1 to 8.5) leaves the order as it was at the start, also after a new setting (4.7)
+- at-shuffle-o (src/lib/exams/attempts.ts): caught. integration/exam-taking/secrecy.test.ts :: nothing changes for a student when only the order in the exam and in the bank changes: opening the page
+- at-corrected-border (src/lib/exams/attempts.ts): caught. integration/exam-taking/save.test.ts :: a change of the content (8.1 to 8.5) reaches the page with the next answer, and a new correct answer never does
+- at-move-more (src/lib/db/queries/exam-attempts.ts): caught. integration/exam-taking/hooks.test.ts :: new dates and a new duration (3.7, 3.8) move the deadline of every running attempt, longer, shorter and to now, and never an ended one
+- at-move-ended (src/lib/db/queries/exam-attempts.ts): caught. integration/exam-taking/hooks.test.ts :: new dates and a new duration (3.7, 3.8) move the deadline of every running attempt, longer, shorter and to now, and never an ended one
+- at-move-makeup (src/lib/db/queries/exam-attempts.ts): caught. integration/exam-taking/hooks.test.ts :: new dates and a new duration (3.7, 3.8) of a makeup exam move its attempt only, and withdrawing ends it only while it runs (9.5)
+- rel-24h (src/lib/db/queries/exam-release.ts): caught. integration/exams/release.test.ts :: 12.1 without a change 24 hours after the end, to the millisecond, and nothing is written
+- rel-demo (src/lib/db/queries/exam-release.ts): caught. integration/exams/release.test.ts :: 12.1 without a change a demo exam at its end, also to the millisecond, and an additional exam after 24 hours
+- rel-border (src/lib/db/queries/exam-release.ts): caught. integration/exams/release.test.ts :: 12.1 without a change 24 hours after the end, to the millisecond, and nothing is written
+- rel-end-only (src/lib/db/queries/exam-release.ts): caught. integration/exams/release.test.ts :: 12.1 without a change 24 hours after the end, to the millisecond, and nothing is written
+- rel-makeup (src/lib/db/queries/exam-release.ts): caught. integration/exams/release.test.ts :: 12.1 without a change waits for makeup exams and requests, whatever comes last
+- rel-makeup-border (src/lib/db/queries/exam-release.ts): caught. integration/exams/release.test.ts :: 12.1 and 12.3: once released, it stays released one makeup exam before the release and one at the very moment of it
+- rel-makeup-withdrawn (src/lib/db/queries/exam-release.ts): caught. integration/exams/release.test.ts :: 12.1 without a change a withdrawn makeup exam does not wait, and one of another exam neither
+- rel-requests (src/lib/db/queries/exam-release.ts): caught. integration/exams/release.test.ts :: 12.1 without a change waits for makeup exams and requests, whatever comes last
+- rel-draft (src/lib/db/queries/exam-release.ts): caught. integration/exams/release.test.ts :: 12.1 and 12.3: once released, it stays released a draft that keeps an old release in the database stays hidden all the same
+- rel-cancelled (src/lib/db/queries/exam-release.ts): caught. integration/exams/release.test.ts :: 12.1 and 12.3: once released, it stays released cancelled after the release: hidden, and restored at once with the old moment
+- rel-stays (src/lib/db/queries/exam-release.ts): caught. integration/exams/release.test.ts :: 12.1 and 12.3: once released, it stays released a later makeup exam hides the results only from its student
+- rel-own-makeup (src/lib/db/queries/exam-release.ts): caught. integration/exams/release.test.ts :: 12.1 and 12.3: once released, it stays released a later makeup exam hides the results only from its student
+- rel-own-withdrawn (src/lib/db/queries/exam-release.ts): caught. integration/exams/release.test.ts :: 12.1 and 12.3: once released, it stays released one makeup exam before the release and one at the very moment of it
+- rel-own-border (src/lib/db/queries/exam-release.ts): caught. integration/exams/release.test.ts :: 12.1 and 12.3: once released, it stays released a later makeup exam hides the results only from its student
+- pt-last-attempt (src/lib/db/queries/exam-points.ts): caught. integration/exam-taking/results.test.ts :: the examples of 10.9 7 and 8: the makeup attempt counts, and the first one again after a withdrawal (9.4)
+- pt-withdrawn (src/lib/db/queries/exam-points.ts): caught. integration/exam-taking/results.test.ts :: the examples of 10.9 7 and 8: the makeup attempt counts, and the first one again after a withdrawal (9.4)
+- pt-removed-points (src/lib/db/queries/exam-points.ts): not caught, covered now. integration/exam-taking/results.test.ts :: the examples of 10.9 a removed question takes its points away, also from a student who had it right
+- pt-removed-total (src/lib/db/queries/exam-points.ts): caught. integration/exam-taking/results.test.ts :: the examples of 10.9 1 to 4: the sum of now, after removing, correcting and adding, without changing an answer
+- pt-bank-version (src/lib/db/queries/exam-points.ts): not caught, covered now. integration/exam-taking/results.test.ts :: the examples of 10.9 another correct answer in the bank changes no points: the exam keeps its own version (5)
+- pt-one-each (src/lib/db/queries/exam-points.ts): caught. integration/exam-taking/results.test.ts :: the examples of 10.9 1 to 4: the sum of now, after removing, correcting and adding, without changing an answer
+- pt-end-border (src/lib/db/queries/exam-points.ts): caught. integration/exam-taking/results.test.ts :: the examples of 10.9 5 and 6: no answer is 0, no attempt is "no submission", and a running attempt has no points
+- own-start-border (src/lib/db/queries/own-exams.ts): caught. integration/exam-taking/results.test.ts :: the examples of 10.9 1 to 4: the sum of now, after removing, correcting and adding, without changing an answer
+- own-end-border (src/lib/db/queries/own-exams.ts): caught. integration/exam-taking/start.test.ts :: a start (2.1 to 2.8) is refused with the text of 2.5, and creates nothing
+- own-enrolled (src/lib/db/queries/own-exams.ts): caught. integration/exam-taking/own-exams.test.ts :: an own exam (1.2) stays after leaving on the day of its end or later, without a new start
+- own-after-release (src/lib/db/queries/own-exams.ts): caught. integration/exam-taking/start.test.ts :: a start (2.1 to 2.8) is refused with the text of 2.5, and creates nothing
+- own-second-attempt (src/lib/db/queries/own-exams.ts): NOT RUN
+- own-makeup-withdrawn (src/lib/db/queries/own-exams.ts): caught. integration/exam-taking/own-exams.test.ts :: the state (1.4) waits for the makeup exam of this student only
+- own-joined-later (src/lib/db/queries/own-exams.ts): caught. integration/exam-taking/own-exams.test.ts :: an own exam (1.2) is every published exam of the offering, from the day the enrollment starts
+- own-left-day (src/lib/db/queries/own-exams.ts): NOT RUN
+- own-utc-day (src/lib/db/queries/own-exams.ts): NOT RUN
+- own-visible (src/lib/db/queries/own-exams.ts): NOT RUN
+- own-practice-running (src/lib/db/queries/own-exams.ts): NOT RUN
+- own-practice-submitted (src/lib/db/queries/own-exams.ts): NOT RUN
+- own-practice-cancelled (src/lib/db/queries/own-exams.ts): NOT RUN
+- own-practice-makeup (src/lib/db/queries/own-exams.ts): NOT RUN
+- own-practice-subject (src/lib/db/queries/own-exams.ts): NOT RUN
+- mk-unpublished (src/lib/exams/makeups.ts): NOT RUN
+- mk-w30 (src/lib/exams/makeups.ts): NOT RUN
+- mk-w32 (src/lib/exams/makeups.ts): NOT RUN
+- mk-two (src/lib/exams/makeups.ts): NOT RUN
+- mk-reopen (src/lib/exams/makeups.ts): NOT RUN
+- mk-w33 (src/lib/exams/makeups.ts): NOT RUN
+- mk-w34 (src/lib/exams/makeups.ts): NOT RUN
+- mk-final-changes (src/lib/exams/makeups.ts): NOT RUN
+- op-teacher-percentage (src/lib/exams/operations.ts): NOT RUN
+- op-demo-0 (src/lib/exams/operations.ts): NOT RUN
+- op-publish-past (src/lib/exams/operations.ts): NOT RUN
+- op-publish-missing (src/lib/exams/operations.ts): NOT RUN
+- op-unpublish-started (src/lib/exams/operations.ts): NOT RUN
+- op-unpublish-release (src/lib/exams/operations.ts): NOT RUN
+- op-restore-release (src/lib/exams/operations.ts): NOT RUN
+- op-dates-teacher (src/lib/exams/operations.ts): NOT RUN
+- q-max-200 (src/lib/exams/questions.ts): NOT RUN
+- q-last-question (src/lib/exams/questions.ts): NOT RUN
+- q-removed-state (src/lib/exams/questions.ts): NOT RUN
+- cor-other-exams (src/lib/exams/corrections.ts): NOT RUN
+- cor-w35 (src/lib/exams/access.ts): NOT RUN
+- cor-w28 (src/lib/exams/access.ts): NOT RUN
+- rnd-hidden (src/lib/db/queries/question-bank.ts): NOT RUN
+- rnd-used (src/lib/db/queries/question-bank.ts): NOT RUN
+- rnd-order (src/lib/db/queries/question-bank.ts): NOT RUN
+- rnd-notrandom (src/lib/db/queries/question-bank.ts): NOT RUN
+- rnd-count (src/lib/db/queries/question-bank.ts): NOT RUN
+- pr-limit-border (src/lib/practice/create.ts): NOT RUN
+- pr-limit-default (src/lib/config/env.ts): NOT RUN
+- pr-min (src/lib/practice/rules.ts): NOT RUN
+- pr-max (src/lib/practice/rules.ts): NOT RUN
+- pr-min-border (src/lib/practice/create.ts): NOT RUN
+- pr-fewer (src/lib/practice/create.ts): NOT RUN
+- pr-day-border (src/lib/practice/rules.ts): NOT RUN
+- pr-create-open (src/lib/practice/create.ts): NOT RUN
+- pr-replace (src/lib/practice/create.ts): NOT RUN
+- pr-create-subject (src/lib/practice/create.ts): NOT RUN
+- pr-demo-closes (src/lib/db/queries/practice-exams.ts): NOT RUN
+- pr-state-closed (src/lib/db/queries/practice-exams.ts): NOT RUN
+- pr-state-submitted-open (src/lib/db/queries/practice-exams.ts): NOT RUN
+- pr-details-24 (src/lib/db/queries/practice-exams.ts): NOT RUN
+- pr-over (src/lib/db/queries/practice-exams.ts): NOT RUN
+- pr-replaced (src/lib/db/queries/practice-exams.ts): NOT RUN
+- pr-list-score (src/lib/db/queries/practice-exams.ts): NOT RUN
+- pr-limit-subject (src/lib/db/queries/practice-exams.ts): NOT RUN
+- pr-hidden (src/lib/db/queries/practice-questions.ts): NOT RUN
+- pr-random (src/lib/db/queries/practice-questions.ts): NOT RUN
+- pr-result-early (src/lib/db/queries/practice-results.ts): NOT RUN
+- pr-result-old (src/lib/db/queries/practice-results.ts): NOT RUN
+- pr-count-version (src/lib/db/queries/practice-results.ts): NOT RUN
+- pr-submit-over (src/lib/practice/operations.ts): NOT RUN
+- pr-submit-twice (src/lib/practice/operations.ts): NOT RUN
+- lim-pair (src/lib/auth/rate-limit.ts): NOT RUN
+- lim-pair-4 (src/lib/auth/rate-limit.ts): NOT RUN
+- lim-phone (src/lib/auth/rate-limit.ts): NOT RUN
+- lim-phone-19 (src/lib/auth/rate-limit.ts): NOT RUN
+- lim-id (src/lib/auth/rate-limit.ts): NOT RUN
+- lim-id-19 (src/lib/auth/rate-limit.ts): NOT RUN
+- lim-ip (src/lib/auth/rate-limit.ts): NOT RUN
+- lim-ip-199 (src/lib/auth/rate-limit.ts): NOT RUN
+- lim-window-short (src/lib/auth/rate-limit.ts): NOT RUN
+- lim-window-long (src/lib/auth/rate-limit.ts): NOT RUN
+- lim-success-clears-phone (src/lib/auth/rate-limit.ts): NOT RUN
+- lim-success-keeps (src/lib/auth/rate-limit.ts): NOT RUN
+- lim-no-lock-row (src/lib/auth/rate-limit.ts): NOT RUN
+- lim-lock-border (src/lib/db/queries/rate-limits.ts): NOT RUN
+- lim-pending (src/lib/auth/rate-limit.ts): NOT RUN
+- mask-5 (src/lib/security/hmac.ts): NOT RUN
+- mask-none (src/lib/security/hmac.ts): NOT RUN
+- fm-rounded (src/lib/ready-results/full-marks.ts): NOT RUN
+- fm-zero-total (src/lib/ready-results/full-marks.ts): NOT RUN
+- fm-open-makeup (src/lib/ready-results/full-marks.ts): NOT RUN
+- fm-admin (src/lib/ready-results/full-marks.ts): NOT RUN
+- rdy-additional (src/lib/db/queries/ready-results.ts): NOT RUN
+- rdy-demo (src/lib/db/queries/ready-results.ts): NOT RUN
+- rdy-early-list (src/lib/db/queries/ready-results.ts): NOT RUN
+- rdy-early-answers (src/lib/db/queries/ready-results.ts): NOT RUN
+- rdy-removed-question (src/lib/db/queries/ready-results.ts): NOT RUN
+- rdy-deactivated (src/lib/db/queries/ready-results.ts): NOT RUN
+- rdy-early-choices (src/lib/db/queries/ready-results.ts): NOT RUN
+- res-visible (src/lib/db/queries/exam-results.ts): NOT RUN
+- res-running (src/lib/db/queries/exam-results.ts): NOT RUN
+- res-own (src/lib/db/queries/exam-results.ts): NOT RUN
+- pr-count-5 (src/app/actions/practice-exams.ts): NOT RUN
+- pr-count-30 (src/app/actions/practice-exams.ts): NOT RUN
+- pr-count-31 (src/app/actions/practice-exams.ts): NOT RUN
+- pr-limit-action (src/app/actions/practice-exams.ts): NOT RUN

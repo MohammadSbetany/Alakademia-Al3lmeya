@@ -1,0 +1,30 @@
+{"id":"act-released-changed","caught":true,"odd":false,"s":20,"file":"integration/grades/parallel.test.ts","test":"a release and the activities grade of a teacher (15.9) the release first: the teacher is refused with the name (4.11)"}
+{"id":"act-over-max","caught":true,"odd":false,"s":20,"file":"integration/grades/activities.test.ts","test":"saveActivities one wrong value saves nothing, and names the field (4.4)"}
+{"id":"act-zero-share","caught":true,"odd":false,"s":23,"file":"integration/grades/activities.test.ts","test":"saveActivities another percentage: an old page is refused, and a scaled grade is no change (4.10, 5.2)"}
+{"id":"ops-pct-over100","caught":true,"odd":false,"s":23,"file":"integration/grades/percentages.test.ts","test":"changePercentages accepts 0 to 100 with at most 2 decimals, and names the wrong field (2.3)"}
+{"id":"act-left-student","caught":true,"odd":false,"s":24,"file":"integration/grades/activities.test.ts","test":"saveActivities only for admin and a teacher with an open assignment, and for students of the offering (4.2, 14.2)"}
+{"id":"ops-pct-not-recalc","caught":true,"odd":false,"s":21,"file":"integration/grades/percentages.test.ts","test":"changePercentages counts for every class of the offering, with one entry for each final grade (2.9, 15.2)"}
+{"id":"ops-passmark-zero","caught":true,"odd":false,"s":33,"file":"integration/grades/percentages.test.ts","test":"changePassMark accepts a whole number from 1 to 100 (5.10)"}
+{"id":"ops-passmark-max","caught":true,"odd":false,"s":32,"file":"integration/grades/percentages.test.ts","test":"changePassMark accepts a whole number from 1 to 100 (5.10)"}
+{"id":"ops-admin-zero-part","caught":true,"odd":false,"s":27,"file":"integration/grades/admin-grade.test.ts","test":"saveAdminGrade refuses what is no part of the grade: 0%, demo, cancelled, another offering (3.5)"}
+{"id":"ops-admin-kept","caught":true,"odd":false,"s":46,"file":"integration/grades/admin-grade.test.ts","test":"saveAdminGrade the result that is there already is decided, a corrected one waits (3.7, 7.5)"}
+{"id":"ops-passmark-dec","caught":true,"odd":false,"s":287,"file":"integration/grades/percentages.test.ts","test":"changePassMark accepts a whole number from 1 to 100 (5.10)"}
+{"id":"ops-admin-norefresh","caught":true,"odd":false,"s":282,"file":"integration/grades/admin-grade.test.ts","test":"saveAdminGrade removing uses the next source: the present result (3.6)"}
+{"id":"ops-fill-unseen","caught":true,"odd":false,"s":41,"file":"integration/grades/release.test.ts","test":"fillWithZero refuses other missing parts than the shown ones, and other students (15.8)"}
+{"id":"ops-w46","caught":true,"odd":false,"s":21,"file":"integration/grades/release.test.ts","test":"releaseGrades W46 and W48, for several offerings in one action, each with its own warnings (6.1)"}
+{"id":"ops-w46-over","caught":true,"odd":false,"s":15,"file":"integration/grades/release.test.ts","test":"releaseGrades W46 and W48, for several offerings in one action, each with its own warnings (6.1)"}
+{"id":"ops-w47","caught":true,"odd":false,"s":20,"file":"integration/grades/release.test.ts","test":"releaseGrades for the ready students, without the one that admin took out (6.4, 6.8)"}
+{"id":"ops-w48","caught":true,"odd":false,"s":16,"file":"integration/grades/release.test.ts","test":"releaseGrades W46 and W48, for several offerings in one action, each with its own warnings (6.1)"}
+{"id":"ops-fill-released","caught":false,"odd":false,"s":334}
+{"id":"ops-release-notready","caught":true,"odd":false,"s":203,"file":"integration/grades/release.test.ts","test":"releaseGrades refuses when a shown student is not ready any more, and never releases one that was not shown"}
+{"id":"ops-release-nosettle","caught":true,"odd":false,"s":16,"file":"integration/grades/release.test.ts","test":"releaseGrades for the ready students, without the one that admin took out (6.4, 6.8)"}
+{"id":"ops-release-used","caught":true,"odd":false,"s":117,"file":"integration/grades/release.test.ts","test":"releaseGrades writes down the points, so a corrected exam changes nothing by itself (3.7), but the next release has them"}
+{"id":"ops-decide-key","caught":true,"odd":false,"s":38,"file":"integration/grades/waiting-results.test.ts","test":"a result that waits corrected again after the page was opened: nothing is saved (15.8)"}
+{"id":"ops-decide-swapped","caught":true,"odd":false,"s":13,"file":"integration/grades/waiting-results.test.ts","test":"a result that waits a makeup exam after the release: the final grade stays, until admin uses it (3.7, 7.5, 7.6)"}
+{"id":"ops-decide-keeps-admin","caught":true,"odd":false,"s":37,"file":"integration/grades/waiting-results.test.ts","test":"a result that waits a makeup exam after the release: the final grade stays, until admin uses it (3.7, 7.5, 7.6)"}
+{"id":"eff-incomplete-stays-final","caught":true,"odd":false,"s":79,"file":"integration/grades/exam-changes.test.ts","test":"exams that come and go (2.5, 2.10) a new exam with a percentage makes final grades partial, and is saved once"}
+{"id":"ops-w48-zero","caught":false,"odd":false,"s":316}
+{"id":"eff-moved-not-refreshed","caught":true,"odd":false,"s":156,"file":"integration/grades/effects.test.ts","test":"the points of a final grade (3.7) follow a correction in the old class after two transfers (8.1), but not over an own result that waits"}
+{"id":"eff-other-exam-refreshed","caught":true,"odd":false,"s":227,"file":"integration/grades/effects.test.ts","test":"the points of a final grade (3.7) change only for the exam of this change"}
+{"id":"eff-hidden-deletes","caught":true,"odd":false,"s":24,"file":"integration/grades/effects.test.ts","test":"the points of a final grade (3.7) stay behind an own makeup exam (3.3), and a new attempt waits for admin, also after a correction (7.5)"}
+{"id":"eff-gone-stays","caught":true,"odd":false,"s":24,"file":"integration/grades/effects.test.ts","test":"the points of a final grade (3.7) stay behind an own makeup exam (3.3), and a new attempt waits for admin, also after a correction (7.5)"}

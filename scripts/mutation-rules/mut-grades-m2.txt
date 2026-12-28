@@ -1,0 +1,449 @@
+@@ act-released-changed | src/lib/grades/activities.ts | grades/activities grades/parallel @ops
+filter(([, e]) => !e.releasedAt)
+=>
+filter(([, e]) => e)
+@@ act-zero-share | src/lib/grades/activities.ts | grades/activities
+    if (compare(decimal(max), ZERO) === 0) return fail('grades.noActivities')
+=>
+@@ act-over-max | src/lib/grades/activities.ts | grades/activities
+readNumber(value, max)
+=>
+readNumber(value, '100')
+@@ act-left-student | src/lib/grades/activities.ts | grades/activities
+ || !grades.every(({ id }) => open.has(id))) return
+=>
+) return
+@@ ops-pct-over100 | src/lib/grades/operations.ts | grades/percentages
+readNumber(wanted.get(key)!, '100')
+=>
+readNumber(wanted.get(key)!, '101')
+@@ ops-pct-not-recalc | src/lib/grades/operations.ts | grades/percentages
+      confirmed, recalculated: true,
+=>
+      confirmed,
+@@ ops-passmark-zero | src/lib/grades/operations.ts | grades/percentages @ops
+!text || text === '0' || text.includes('.')
+=>
+!text || text.includes('.')
+@@ ops-passmark-dec | src/lib/grades/operations.ts | grades/percentages @ops
+!text || text === '0' || text.includes('.')
+=>
+!text || text === '0'
+@@ ops-passmark-max | src/lib/grades/operations.ts | grades/percentages @ops
+readNumber(input.passMark, '100')
+=>
+readNumber(input.passMark, '101')
+@@ ops-admin-zero-part | src/lib/grades/operations.ts | grades/admin-grade
+!part || compare(part.percentage, ZERO) === 0) return
+=>
+!part) return
+@@ ops-admin-norefresh | src/lib/grades/operations.ts | grades/admin-grade @ops
+confirmed, refresh: part.exam ? [part.key] : [],
+=>
+confirmed,
+@@ ops-admin-kept | src/lib/grades/operations.ts | grades/admin-grade grades/waiting-results @ops
+if (result && !result.missing && !samePoints(
+=>
+if (result && result.missing && !samePoints(
+@@ ops-fill-released | src/lib/grades/operations.ts | grades/release @ops
+if (e.releasedAt || seen.size
+=>
+if (seen.size
+@@ ops-fill-unseen | src/lib/grades/operations.ts | grades/release @ops
+seen.size !== missing.length || !missing.every(({ key }) => seen.has(key))
+=>
+false
+@@ ops-release-notready | src/lib/grades/operations.ts | grades/release @ops
+    if (!chosen.every((e) => isReady(e))) return fail('academics.staleData')
+=>
+@@ ops-w46 | src/lib/grades/operations.ts | grades/release @ops
+if (!equal(total, whole(100))) warnings.push
+=>
+if (compare(total, whole(100)) > 0) warnings.push
+@@ ops-w46-over | src/lib/grades/operations.ts | grades/release @ops
+if (!equal(total, whole(100))) warnings.push
+=>
+if (compare(total, whole(100)) < 0) warnings.push
+@@ ops-w47 | src/lib/grades/operations.ts | grades/release @ops
+if (notReady > 0) warnings
+=>
+if (notReady > 1) warnings
+@@ ops-w48 | src/lib/grades/operations.ts | grades/release @ops
+if (p.exam && !p.exam.released) warnings
+=>
+if (p.exam && !p.exam.published) warnings
+@@ ops-w48-zero | src/lib/grades/operations.ts | grades/release @ops
+const parts = partsOf(o).filter((p) => compare(p.percentage, ZERO) > 0)
+=>
+const parts = partsOf(o)
+@@ ops-release-used | src/lib/grades/operations.ts | grades/release @ops
+!p.exam || compare(p.percentage, ZERO) === 0 || e.entered.get(p.key)?.value ? []
+=>
+!p.exam || compare(p.percentage, ZERO) === 0 || p.type === 'FINAL' || e.entered.get(p.key)?.value ? []
+@@ ops-release-nosettle | src/lib/grades/operations.ts | grades/release grades/automatic-results @ops
+    c.afterCommit.push(() => settleStudents(students, c.clock)) // 10.12: the release is saved first
+=>
+@@ ops-decide-key | src/lib/grades/operations.ts | grades/waiting-results @ops
+    if (resultKey(result) !== input.result) return fail('academics.staleData')
+=>
+@@ ops-decide-keeps-admin | src/lib/grades/operations.ts | grades/waiting-results @ops
+      if (last?.value) {
+        await rows
+=>
+      if (!last) {
+        await rows
+@@ ops-decide-swapped | src/lib/grades/operations.ts | grades/waiting-results @ops
+    if (!use) {
+=>
+    if (use) {
+@@ eff-incomplete-stays-final | src/lib/grades/effects.ts | @ops
+if (e.releasedAt && !subjectGrade(e).complete) e.releasedAt = null
+=>
+if (e.releasedAt && !subjectGrade(e)) e.releasedAt = null
+@@ eff-other-exam-refreshed | src/lib/grades/effects.ts | @ops
+if (had && !direct && !(had.movedFromId && types.has(p.exam.type))) continue
+=>
+if (had && direct && !had) continue
+@@ eff-moved-not-refreshed | src/lib/grades/effects.ts | @ops
+if (had && !direct && !(had.movedFromId && types.has(p.exam.type))) continue
+=>
+if (had && !direct) continue
+@@ eff-new-part-old-points | src/lib/grades/effects.ts | @ops
+const had = isNew ? undefined : e.used.get(p.key)
+=>
+const had = e.used.get(p.key)
+@@ eff-hidden-deletes | src/lib/grades/effects.ts | @ops
+if (!isHidden) e.used.delete(p.key)
+=>
+e.used.delete(p.key)
+@@ eff-gone-stays | src/lib/grades/effects.ts | @ops
+if (!isHidden) e.used.delete(p.key)
+=>
+if (isHidden) e.used.delete(p.key)
+@@ eff-other-attempt-taken | src/lib/grades/effects.ts | @ops
+      if (recalculated && isOther && !isGone) continue
+=>
+@@ eff-gone-ignored | src/lib/grades/effects.ts | @ops
+if (recalculated && isOther && !isGone) continue
+=>
+if (recalculated && isOther) continue
+@@ eff-order | src/lib/grades/effects.ts | @ops
+after.toSorted((a, b) => depth(a) - depth(b))
+=>
+after.toSorted((a, b) => depth(b) - depth(a))
+@@ eff-w49-self | src/lib/grades/effects.ts | @ops
+seen: !isEnd && saw !== null && saw !== sees
+=>
+seen: !isEnd && saw !== sees
+@@ eff-w49-end | src/lib/grades/effects.ts | @ops
+seen: !isEnd && saw !== null && saw !== sees
+=>
+seen: saw !== null && saw !== sees
+@@ eff-w50 | src/lib/grades/effects.ts | @ops
+x.now.final && x.old.passed !== x.now.passed
+=>
+x.now.final && x.old.passed && !x.now.passed
+@@ eff-w50-down | src/lib/grades/effects.ts | @ops
+x.now.final && x.old.passed !== x.now.passed
+=>
+x.now.final && !x.old.passed && x.now.passed
+@@ eff-w51 | src/lib/grades/effects.ts | @ops
+if (partial.length > 0) general
+=>
+if (partial.length > 1) general
+@@ eff-w52 | src/lib/grades/effects.ts | @ops grades/automatic-results
+return label ? [[e.studentId, label] as const] : []
+=>
+return label === 'STAYED' ? [[e.studentId, label] as const] : []
+@@ eff-settle | src/lib/grades/effects.ts | @ops @auto
+old.final !== grade.final || old.passed !== grade.passed
+=>
+old.final !== grade.final
+@@ eff-settle-final | src/lib/grades/effects.ts | @ops @auto
+old.final !== grade.final || old.passed !== grade.passed
+=>
+old.passed !== grade.passed && old.final && grade.final
+@@ eff-endrelease-rows | src/lib/grades/effects.ts | @ops
+  await rows.endReleases(c.tx, endedIds, by)
+=>
+@@ eff-ready-w49-notcounted | src/lib/grades/effects.ts | @ops
+view.parts.filter((p) => p.grade && !p.notCounted)
+=>
+view.parts.filter((p) => p.grade)
+@@ rec-hizb-60 | src/lib/grades/recitations.ts | grades/recitations
+n >= 1 && n <= 60
+=>
+n >= 1 && n < 60
+@@ rec-hizb-61 | src/lib/grades/recitations.ts | grades/recitations
+n >= 1 && n <= 60
+=>
+n >= 1 && n <= 61
+@@ rec-hizb-0 | src/lib/grades/recitations.ts | grades/recitations
+n >= 1 && n <= 60
+=>
+n >= 0 && n <= 60
+@@ rec-future | src/lib/grades/recitations.ts | grades/recitations
+    if (recitedOn > c.today) return fail('academics.recitationDateInvalid', 'recitedOn')
+    const period
+=>
+    const period
+@@ rec-today | src/lib/grades/recitations.ts | grades/recitations
+    if (recitedOn > c.today) return fail('academics.recitationDateInvalid', 'recitedOn')
+    const period
+=>
+    if (recitedOn >= c.today) return fail('academics.recitationDateInvalid', 'recitedOn')
+    const period
+@@ rec-change-future | src/lib/grades/recitations.ts | grades/recitations grades/pages-recitations grades/review
+if (result !== null && recitedOn > c.today) return
+=>
+if (result === null && recitedOn > c.today) return
+@@ rec-before-start | src/lib/grades/recitations.ts | grades/recitations grades/pages-recitations grades/review
+ || place.startsOn > c.today) return
+=>
+) return
+@@ rec-other-class | src/lib/grades/recitations.ts | grades/recitations grades/pages-recitations grades/review
+    if (ids.some((id) => mains.get(id)?.classId !== classId)) return fail('academics.staleData')
+=>
+@@ rec-old-hizb | src/lib/grades/recitations.ts | grades/recitations grades/pages-recitations grades/review
+    if (!same(numbers, input.hizb)) return fail('academics.staleData')
+=>
+@@ auto-byhand | src/lib/grades/automatic.ts | @auto
+  if ((await resultsByHand(tx, [s.id])).has(old.id)) return { reason: 'BY_HAND' }
+=>
+@@ auto-taken | src/lib/grades/automatic.ts | @auto
+  if (offerings.some((o) => taken.has(o.subjectId))) return { reason: 'OWN_PLACEMENT' }
+=>
+@@ auto-mistake | src/lib/grades/automatic.ts | @auto
+  if (s.memberships.some((m) => m.class.id === next.id && m.mistakeActionId)) return { reason: 'MISTAKE' }
+=>
+@@ auto-notfit | src/lib/grades/automatic.ts | @auto
+!next || !fitsAsNextClass(old.class, next)
+=>
+!next
+@@ auto-stayed-moves | src/lib/grades/automatic.ts | @auto
+!old || old.result !== 'PASSED' || !waiting
+=>
+!old || !old.result || !waiting
+@@ auto-removed-subject | src/lib/grades/automatic.ts | @auto
+next.links.filter((link) => !link.removedAt)
+=>
+next.links.filter((link) => link)
+@@ auto-confirms | src/lib/grades/automatic.ts | @auto
+if (main.state !== 'PASSED') return { success: true, data: false }
+=>
+if (main.state === 'NOT_YET') return { success: true, data: false }
+@@ warn-auto-w11 | src/lib/academics/warnings.ts | u:academics @auto
+['W13', 'W24']
+=>
+['W13', 'W24', 'W11']
+@@ warn-auto-w1 | src/lib/academics/warnings.ts | u:academics @auto
+['W13', 'W24']
+=>
+['W13', 'W24', 'W1']
+@@ warn-auto-w24 | src/lib/academics/warnings.ts | u:academics @auto
+['W13', 'W24']
+=>
+['W13']
+@@ warn-blocks-admin | src/lib/academics/warnings.ts | u:academics @acad
+return same ? null : groups
+=>
+return groups
+@@ warn-any-confirm | src/lib/academics/warnings.ts | u:academics @acad
+return same ? null : groups
+=>
+return seen.length > 0 ? null : groups
+@@ rul-max3-4 | src/lib/academics/rules.ts | u:academics @acad
+export const MAX_SUBJECTS_PER_SEMESTER = 3
+=>
+export const MAX_SUBJECTS_PER_SEMESTER = 4
+@@ rul-max3-border | src/lib/academics/rules.ts | u:academics @acad
+now.length > MAX_SUBJECTS_PER_SEMESTER && now.length > earlier
+=>
+now.length >= MAX_SUBJECTS_PER_SEMESTER && now.length > earlier
+@@ rul-max3-old | src/lib/academics/rules.ts | u:academics @acad
+now.length > MAX_SUBJECTS_PER_SEMESTER && now.length > earlier
+=>
+now.length > MAX_SUBJECTS_PER_SEMESTER
+@@ rul-max3-semester | src/lib/academics/rules.ts | u:academics @acad
+const semesterOf = (o: OfferingState) => `${o.year.id} ${o.semester}`
+=>
+const semesterOf = (o: OfferingState) => `${o.year.id}`
+@@ rul-w2 | src/lib/academics/rules.ts | u:academics @acad
+if (grows && count > MAX_SUBJECTS_PER_SEMESTER)
+=>
+if (grows && count >= MAX_SUBJECTS_PER_SEMESTER)
+@@ rul-w2-grows | src/lib/academics/rules.ts | u:academics @acad
+if (grows && count > MAX_SUBJECTS_PER_SEMESTER)
+=>
+if (count > MAX_SUBJECTS_PER_SEMESTER)
+@@ rul-y3-year | src/lib/academics/rules.ts | u:academics @acad @auto
+  studyYear === 3 &&
+  !s.year3Passed &&
+=>
+  studyYear === 4 &&
+  !s.year3Passed &&
+@@ rul-y3-ge | src/lib/academics/rules.ts | u:academics @acad @auto
+  studyYear === 3 &&
+  !s.year3Passed &&
+=>
+  studyYear >= 3 &&
+  !s.year3Passed &&
+@@ rul-y3-recited | src/lib/academics/rules.ts | u:academics @acad @auto
+  studyYear === 3 &&
+  !s.year3Passed &&
+=>
+  studyYear === 3 &&
+@@ rul-y3-first | src/lib/academics/rules.ts | u:academics @acad @auto
+m.id !== reopenedId && m.class.studyYear >= 3
+=>
+m.id !== reopenedId && m.class.studyYear >= 2
+@@ rul-y3-fourth | src/lib/academics/rules.ts | u:academics @acad @auto
+m.id !== reopenedId && m.class.studyYear >= 3
+=>
+m.id !== reopenedId && m.class.studyYear === 3
+@@ rul-y3-mistake | src/lib/academics/rules.ts | u:academics @acad @auto
+(m) => m.kind === 'MAIN' && !m.mistakeActionId && m.id !== reopenedId
+=>
+(m) => m.kind === 'MAIN' && m.id !== reopenedId
+@@ rul-y3-single | src/lib/academics/rules.ts | u:academics @acad @auto
+(m) => m.kind === 'MAIN' && !m.mistakeActionId && m.id !== reopenedId
+=>
+(m) => !m.mistakeActionId && m.id !== reopenedId
+@@ rul-y3-reopened | src/lib/academics/rules.ts | u:academics @acad academics/undo
+!m.mistakeActionId && m.id !== reopenedId && m
+=>
+!m.mistakeActionId && m
+@@ rul-next-year | src/lib/academics/rules.ts | u:academics @auto academics/classes
+next.studyYear === c.studyYear + 1 && next.year.startDate > c.year.startDate
+=>
+next.studyYear >= c.studyYear + 1 && next.year.startDate > c.year.startDate
+@@ rul-next-start | src/lib/academics/rules.ts | u:academics @auto academics/classes
+next.studyYear === c.studyYear + 1 && next.year.startDate > c.year.startDate
+=>
+next.studyYear === c.studyYear + 1 && next.year.startDate >= c.year.startDate
+@@ rul-repeat-year | src/lib/academics/rules.ts | u:academics @acad
+if (first) return { year: first.countedStudyYear, source: 'REPEAT' }
+=>
+if (first) return { year: via.studyYear, source: 'REPEAT' }
+@@ rul-repeat-none | src/lib/academics/rules.ts | u:academics @acad
+  if (first) return { year: first.countedStudyYear, source: 'REPEAT' }
+=>
+@@ rul-repeat-completed | src/lib/academics/rules.ts | u:academics @acad
+enrollmentStatus(s, e, today) === 'COMPLETED'
+=>
+enrollmentStatus(s, e, today) !== 'ENDED'
+@@ rul-repeat-ended | src/lib/academics/rules.ts | u:academics @acad
+enrollmentStatus(s, e, today) === 'COMPLETED'
+=>
+enrollmentStatus(s, e, today) !== 'ACTIVE'
+@@ rul-leftout-year | src/lib/academics/rules.ts | u:academics @acad
+return { year: missed.studyYear, source: 'LEFT_OUT' }
+=>
+return { year: via.studyYear, source: 'LEFT_OUT' }
+@@ rul-semester-last-day | src/lib/academics/rules.ts | u:academics @acad
+today > o.year.semesterEnd[o.semester]
+=>
+today >= o.year.semesterEnd[o.semester]
+@@ rul-wait-year4 | src/lib/academics/main-membership.ts | u:academics @auto
+return old.class.studyYear < 4 ?
+=>
+return old.class.studyYear < 5 ?
+@@ rul-wait-stayed | src/lib/academics/main-membership.ts | u:academics @auto
+  if (old.result === 'STAYED') return old.class.studyYear
+=>
+@@ rul-w11-dropped | src/lib/academics/main-membership.ts | u:academics @auto
+if (needsYear3Recitation(student, target.studyYear)) warnings
+=>
+if (needsYear3Recitation(student, 0)) warnings
+@@ rec3-inuse-order | src/lib/db/queries/academic-state.ts | academics/recitations @auto
+orderBy: [{ recitedOn: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    distinct: ['studentId'],
+=>
+orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    distinct: ['studentId'],
+@@ rec3-inuse-created | src/lib/db/queries/academic-state.ts | academics/recitations @auto
+orderBy: [{ recitedOn: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    distinct: ['studentId'],
+=>
+orderBy: [{ recitedOn: 'desc' }, { createdAt: 'asc' }, { id: 'desc' }],
+    distinct: ['studentId'],
+@@ rec3-cancelled | src/lib/db/queries/academic-state.ts | academics/recitations @auto
+where: { studentId: { in: studentIds }, cancelledAt: null },
+    orderBy: [{ recitedOn: 'desc' }
+=>
+where: { studentId: { in: studentIds } },
+    orderBy: [{ recitedOn: 'desc' }
+@@ rec3-any | src/lib/db/queries/academic-state.ts | academics/recitations @auto @acad
+row.studentId === user.id && row.result === 'PASSED'
+=>
+row.studentId === user.id
+@@ rec3-future | src/lib/academics/recitations.ts | academics/recitations
+if (recitedOn > today) return
+=>
+if (recitedOn > today && result === 'PASSED') return
+@@ rec3-today | src/lib/academics/recitations.ts | academics/recitations
+if (recitedOn > today) return
+=>
+if (recitedOn >= today) return
+@@ rec3-teacher-again | src/lib/academics/recitations.ts | academics/recitations
+if (inUse?.result === 'PASSED') return fail('academics.recitationAlreadyPassed')
+=>
+if (inUse?.result === 'NOT_PASSED') return fail('academics.recitationAlreadyPassed')
+@@ rec3-place | src/lib/academics/recitations.ts | academics/recitations @auto
+if (inUse?.result === 'PASSED') await placeAfter(c, [studentId])
+=>
+if (inUse) await placeAfter(c, [studentId])
+@@ yr-w13 | src/lib/academics/year-results.ts | u:academics academics/year-results
+c.today <= m.class.year.semesterEnd.SECOND
+=>
+c.today < m.class.year.semesterEnd.SECOND
+@@ yr-w14 | src/lib/academics/year-results.ts | academics/year-results
+  if (m.endedOn) warnings.push({ code: 'W14'
+=>
+  if (!m) warnings.push({ code: 'W14'
+@@ fact-demo | src/lib/db/queries/grade-facts.ts | grades/facts grades/calculation @ops
+AND e.type <> 'DEMO' AND e.cancelled_at IS NULL
+=>
+AND e.cancelled_at IS NULL
+@@ fact-cancelled | src/lib/db/queries/grade-facts.ts | grades/facts grades/calculation @ops
+AND e.type <> 'DEMO' AND e.cancelled_at IS NULL
+=>
+AND e.type <> 'DEMO'
+@@ fact-old-entry | src/lib/db/queries/grade-facts.ts | grades/facts grades/calculation @ops
+ORDER BY enrollment_id, exam_id, number DESC`
+  const decisions
+=>
+ORDER BY enrollment_id, exam_id, number`
+  const decisions
+@@ fact-old-decision | src/lib/db/queries/grade-facts.ts | grades/facts grades/calculation @ops
+ORDER BY enrollment_id, exam_id, kind, number DESC`
+=>
+ORDER BY enrollment_id, exam_id, kind, number`
+@@ fact-ended-release | src/lib/db/queries/grade-facts.ts | grades/facts grades/calculation @ops
+r.enrollment_id = e.id AND r.ended_at IS NULL`
+=>
+r.enrollment_id = e.id`
+@@ fact-makeup-border | src/lib/db/queries/grade-facts.ts | grades/facts grades/calculation @ops
+k.withdrawn_at IS NULL AND k.ends_at > ${now}
+=>
+k.withdrawn_at IS NULL AND k.ends_at >= ${now}
+@@ fact-makeup-withdrawn | src/lib/db/queries/grade-facts.ts | grades/facts grades/calculation @ops
+k.withdrawn_at IS NULL AND k.ends_at > ${now}
+=>
+k.ends_at > ${now}
+@@ fact-undone-transfer | src/lib/db/queries/grade-facts.ts | grades/facts grades/calculation @ops
+Prisma.sql`o.id = e.transferred_from_id AND o.end_action_id = e.start_action_id`
+=>
+Prisma.sql`o.id = e.transferred_from_id`
+@@ chg-pct-demo | src/lib/db/queries/grade-changes.ts | grades/percentages @ops
+type: { not: 'DEMO' }, cancelledAt: null }, select: { id: true, percentage
+=>
+cancelledAt: null }, select: { id: true, percentage
+@@ chg-open-mistake | src/lib/db/queries/grade-changes.ts | grades/release @ops
+endedOn: null, membership: { mistakeActionId: null } },
+=>
+endedOn: null },
+@@ chg-byhand | src/lib/db/queries/grade-changes.ts | @auto
+resultAction: { recordedById: { not: null } }
+=>
+resultAction: { recordedById: null }

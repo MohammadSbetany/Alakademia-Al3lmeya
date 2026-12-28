@@ -1,0 +1,630 @@
+@@ ex-state-start | src/lib/exams/rules.ts | u:exams
+if (e.startsAt! > now) return 'PUBLISHED'
+=>
+if (e.startsAt! >= now) return 'PUBLISHED'
+@@ ex-state-end | src/lib/exams/rules.ts | u:exams
+return e.endsAt! > now ? 'RUNNING'
+=>
+return e.endsAt! >= now ? 'RUNNING'
+@@ ex-dur-long | src/lib/exams/rules.ts | u:exams
+minutes * 60_000 > endsAt
+=>
+minutes * 60_000 >= endsAt
+@@ ex-dur-600 | src/lib/exams/rules.ts | u:exams
+const MAX_MINUTES = 600
+=>
+const MAX_MINUTES = 601
+@@ ex-end-passed | src/lib/exams/rules.ts | u:exams
+endChanged && endsAt && endsAt <= now
+=>
+endChanged && endsAt && endsAt < now
+@@ ex-end-start | src/lib/exams/rules.ts | u:exams
+startsAt && endsAt && endsAt <= startsAt
+=>
+startsAt && endsAt && endsAt < startsAt
+@@ ex-next-sem | src/lib/exams/rules.ts | u:exams
+endsAt > startOfDay(nextStart)
+=>
+endsAt >= startOfDay(nextStart)
+@@ ex-share-0 | src/lib/exams/rules.ts | u:exams
+Number(value) > 0 && Number(value) <= 100
+=>
+Number(value) >= 0 && Number(value) <= 100
+@@ ex-share-100 | src/lib/exams/rules.ts | u:exams
+Number(value) > 0 && Number(value) <= 100
+=>
+Number(value) > 0 && Number(value) < 100
+@@ ex-req-24 | src/lib/exams/rules.ts | u:exams exams/requests
+24 * 3_600_000
+=>
+25 * 3_600_000
+@@ ex-req-demo | src/lib/exams/rules.ts | u:exams exams/requests
+(type === 'DEMO' ? 0 : 24
+=>
+(type === 'FINAL' ? 0 : 24
+@@ ex-req-border | src/lib/exams/request-makeup.ts | exams/requests
+c.now >= requestDeadline(exam)
+=>
+c.now > requestDeadline(exam)
+@@ ex-req-twice | src/lib/exams/request-makeup.ts | exams/requests
+      if (await hasRequest(c.tx, input.examId, studentId)) return fail('makeups.alreadySent')
+=>
+@@ ex-shuffle-biased | src/lib/exams/attempt-rules.ts | u:exam-taking
+const j = randomInt(i + 1)
+=>
+const j = randomInt(i)
+@@ ex-shuffle-none | src/lib/exams/attempt-rules.ts | u:exam-taking
+for (let i = list.length - 1; i > 0; i--)
+=>
+for (let i = list.length - 1; i > 1; i--)
+@@ ex-option-seed | src/lib/exams/attempt-rules.ts | u:exam-taking
+`${seed}:${questionId}:${option.key}`
+=>
+`${seed}:${option.key}`
+@@ ex-order-new | src/lib/exams/attempt-rules.ts | u:exam-taking
+places.get(q.id) ?? questionOrder.length
+=>
+places.get(q.id) ?? -1
+@@ at-deadline-late | src/lib/exams/attempts.ts | exam-taking/start exam-taking/save
+Math.min(c.now.getTime() + own.durationMinutes * 60_000, own.endsAt.getTime())
+=>
+c.now.getTime() + own.durationMinutes * 60_000
+@@ at-deadline-end | src/lib/exams/attempts.ts | exam-taking/start exam-taking/save
+Math.min(c.now.getTime() + own.durationMinutes * 60_000, own.endsAt.getTime())
+=>
+own.endsAt.getTime()
+@@ at-twice | src/lib/exams/attempts.ts | exam-taking/start @take
+if (own.hereId !== own.runningId) return fail('examTaking.alreadySent')
+=>
+if (!own.hereId) return fail('examTaking.alreadySent')
+@@ at-early | src/lib/exams/attempts.ts | exam-taking/start @take
+if (own.startsAt > input.arrivedAt) {
+=>
+if (own.startsAt > new Date(input.arrivedAt.getTime() + 1000)) {
+@@ at-early-border | src/lib/exams/attempts.ts | exam-taking/start @take
+if (own.startsAt > input.arrivedAt) {
+=>
+if (own.startsAt >= input.arrivedAt) {
+@@ at-over | src/lib/exams/attempts.ts | exam-taking/start @take
+    if (!own.canStart) return fail('examTaking.over')
+=>
+@@ at-late-save | src/lib/exams/attempts.ts | exam-taking/save @take
+endKind !== null || arrivedAt >= endsAt
+=>
+endKind !== null || arrivedAt > endsAt
+@@ at-late-save-any | src/lib/exams/attempts.ts | exam-taking/save @take
+endKind !== null || arrivedAt >= endsAt
+=>
+endKind !== null
+@@ at-after-submit | src/lib/exams/attempts.ts | exam-taking/save @take
+endKind !== null || arrivedAt >= endsAt
+=>
+arrivedAt >= endsAt
+@@ at-other-page | src/lib/exams/attempts.ts | exam-taking/save @take
+    if (page !== attempt.pageNumber) return { success: true, data: { state: 'OTHER_PAGE' } }
+=>
+@@ at-shuffle-q | src/lib/exams/attempts.ts | exam-taking/start @take
+shuffleQuestions ? shuffled(questionIds) : questionIds
+=>
+questionIds
+@@ at-shuffle-o | src/lib/exams/attempts.ts | exam-taking/start @take
+shuffleOptions ? randomUUID() : null
+=>
+null
+@@ at-corrected-border | src/lib/exams/attempts.ts | @take exam-taking/hooks
+?? startedAt) > startedAt
+=>
+?? startedAt) >= startedAt
+@@ at-move-more | src/lib/db/queries/exam-attempts.ts | exam-taking/hooks exam-taking/save
+LEAST(x.started_at + e.duration_minutes * interval '1 minute', COALESCE(m.ends_at, e.ends_at))
+=>
+x.started_at + e.duration_minutes * interval '1 minute'
+@@ at-move-ended | src/lib/db/queries/exam-attempts.ts | exam-taking/hooks exam-taking/save
+AND x.end_kind IS NULL AND x.ends_at > ${now}::timestamptz
+    ) n
+=>
+AND x.end_kind IS NULL
+    ) n
+@@ at-move-makeup | src/lib/db/queries/exam-attempts.ts | exam-taking/hooks exam-taking/save
+COALESCE(m.ends_at, e.ends_at))
+=>
+e.ends_at)
+@@ rel-24h | src/lib/db/queries/exam-release.ts | exams/release
+ELSE interval '24 hours' END
+=>
+ELSE interval '23 hours' END
+@@ rel-demo | src/lib/db/queries/exam-release.ts | exams/release
+WHEN 'DEMO' THEN interval '0' ELSE
+=>
+WHEN 'DEMO' THEN interval '24 hours' ELSE
+@@ rel-border | src/lib/db/queries/exam-release.ts | exams/release
+e.ends_at + ${requestTime} <= ${now}
+=>
+e.ends_at + ${requestTime} < ${now}
+@@ rel-end-only | src/lib/db/queries/exam-release.ts | exams/release
+e.ends_at + ${requestTime} <= ${now}
+=>
+e.ends_at <= ${now}
+@@ rel-makeup | src/lib/db/queries/exam-release.ts | exams/release
+  AND NOT EXISTS (
+    SELECT 1 FROM exam_makeups m
+    WHERE m.exam_id = e.id AND m.withdrawn_at IS NULL AND m.ends_at > ${now}::timestamptz
+  )
+=>
+@@ rel-makeup-border | src/lib/db/queries/exam-release.ts | exams/release
+WHERE m.exam_id = e.id AND m.withdrawn_at IS NULL AND m.ends_at > ${now}
+=>
+WHERE m.exam_id = e.id AND m.withdrawn_at IS NULL AND m.ends_at >= ${now}
+@@ rel-makeup-withdrawn | src/lib/db/queries/exam-release.ts | exams/release
+WHERE m.exam_id = e.id AND m.withdrawn_at IS NULL AND m.ends_at > ${now}
+=>
+WHERE m.exam_id = e.id AND m.ends_at > ${now}
+@@ rel-requests | src/lib/db/queries/exam-release.ts | exams/release
+  AND NOT EXISTS (SELECT 1 FROM makeup_requests r WHERE r.exam_id = e.id AND r.decision IS NULL)
+=>
+@@ rel-draft | src/lib/db/queries/exam-release.ts | exams/release @exam
+export const isReleased = (now: Date) => Prisma.sql`(
+  e.published_at IS NOT NULL AND e.cancelled_at IS NULL
+=>
+export const isReleased = (now: Date) => Prisma.sql`(
+  e.cancelled_at IS NULL
+@@ rel-cancelled | src/lib/db/queries/exam-release.ts | exams/release @exam exam-taking/results
+export const isReleased = (now: Date) => Prisma.sql`(
+  e.published_at IS NOT NULL AND e.cancelled_at IS NULL
+=>
+export const isReleased = (now: Date) => Prisma.sql`(
+  e.published_at IS NOT NULL
+@@ rel-stays | src/lib/db/queries/exam-release.ts | exams/release @exam
+(e.released_at IS NOT NULL OR ${conditions(now)})
+=>
+${conditions(now)}
+@@ rel-own-makeup | src/lib/db/queries/exam-release.ts | exams/release exam-taking/results
+  ${isReleased(now)}
+  AND NOT EXISTS (
+    SELECT 1 FROM exam_makeups m
+    WHERE m.exam_id = e.id AND m.student_id = ${student}::uuid
+      AND m.withdrawn_at IS NULL AND m.ends_at > ${now}::timestamptz
+  )
+=>
+  ${isReleased(now)} OR ${student}::uuid IS NULL
+@@ rel-own-withdrawn | src/lib/db/queries/exam-release.ts | exams/release exam-taking/results @exam @take
+      AND m.withdrawn_at IS NULL AND m.ends_at > ${now}::timestamptz
+=>
+      AND m.ends_at > ${now}::timestamptz
+@@ rel-own-border | src/lib/db/queries/exam-release.ts | exams/release exam-taking/results @exam @take
+      AND m.withdrawn_at IS NULL AND m.ends_at > ${now}::timestamptz
+=>
+      AND m.withdrawn_at IS NULL AND m.ends_at >= ${now}::timestamptz
+@@ pt-last-attempt | src/lib/db/queries/exam-points.ts | exam-taking/results grades/facts
+a.started_at DESC, a.makeup_id NULLS LAST`
+=>
+a.started_at, a.makeup_id NULLS LAST`
+@@ pt-withdrawn | src/lib/db/queries/exam-points.ts | exam-taking/results grades/facts @take exams/makeups
+WHERE w.withdrawn_at IS NULL AND ${where}
+=>
+WHERE ${where}
+@@ pt-removed-points | src/lib/db/queries/exam-points.ts | exam-taking/results @take
+q.id = x.exam_question_id AND q.state = 'IN'
+=>
+q.id = x.exam_question_id
+@@ pt-removed-total | src/lib/db/queries/exam-points.ts | exam-taking/results @take
+WHERE q.exam_id = e.id AND q.state = 'IN'
+=>
+WHERE q.exam_id = e.id
+@@ pt-bank-version | src/lib/db/queries/exam-points.ts | exam-taking/results exams/corrections @take
+k.question_id = q.question_id AND k.number = q.version AND
+=>
+k.question_id = q.question_id AND k.number = (SELECT max(z.number) FROM answer_keys z WHERE z.question_id = q.question_id) AND
+@@ pt-one-each | src/lib/db/queries/exam-points.ts | exam-taking/results @take
+sum(q.points) AS points
+=>
+count(q.points)::numeric AS points
+@@ pt-end-border | src/lib/db/queries/exam-points.ts | exam-taking/results grades/facts @take
+WHEN c.ends_at > ${now}::timestamptz THEN 'RUNNING'
+=>
+WHEN c.ends_at >= ${now}::timestamptz THEN 'RUNNING'
+@@ own-start-border | src/lib/db/queries/own-exams.ts | exam-taking/start exam-taking/own-exams @take
+(o.starts_at <= ${now}::timestamptz AND o.ends_at > ${now}
+=>
+(o.starts_at < ${now}::timestamptz AND o.ends_at > ${now}
+@@ own-end-border | src/lib/db/queries/own-exams.ts | exam-taking/start exam-taking/own-exams @take
+(o.starts_at <= ${now}::timestamptz AND o.ends_at > ${now}
+=>
+(o.starts_at <= ${now}::timestamptz AND o.ends_at >= ${now}
+@@ own-enrolled | src/lib/db/queries/own-exams.ts | exam-taking/start exam-taking/own-exams @take
+(o.is_makeup OR (o.enrolled AND NOT o.released))
+=>
+(o.is_makeup OR NOT o.released)
+@@ own-after-release | src/lib/db/queries/own-exams.ts | exam-taking/start exam-taking/own-exams @take
+(o.is_makeup OR (o.enrolled AND NOT o.released))
+=>
+(o.is_makeup OR o.enrolled)
+@@ own-second-attempt | src/lib/db/queries/own-exams.ts | exam-taking/start exam-taking/own-exams @take
+AND o.here_id IS NULL AND (o.is_makeup
+=>
+AND (o.is_makeup
+@@ own-makeup-withdrawn | src/lib/db/queries/own-exams.ts | exam-taking/start exam-taking/own-exams @take
+x.student_id = ${studentId}::uuid AND x.withdrawn_at IS NULL
+=>
+x.student_id = ${studentId}::uuid
+@@ own-joined-later | src/lib/db/queries/own-exams.ts | exam-taking/own-exams @take
+p.started_on <= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date
+=>
+p.started_on < (e.ends_at AT TIME ZONE 'Asia/Hebron')::date
+@@ own-left-day | src/lib/db/queries/own-exams.ts | exam-taking/own-exams @take
+p.ended_on >= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date
+=>
+p.ended_on > (e.ends_at AT TIME ZONE 'Asia/Hebron')::date
+@@ own-utc-day | src/lib/db/queries/own-exams.ts | exam-taking/own-exams @take
+p.ended_on >= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date
+=>
+p.ended_on >= (e.ends_at AT TIME ZONE 'UTC')::date
+@@ own-visible | src/lib/db/queries/own-exams.ts | exam-taking/own-exams exam-taking/secrecy exam-taking/results exam-taking/exam-page
+WHEN o.visible THEN 'VISIBLE'
+=>
+WHEN o.released THEN 'VISIBLE'
+@@ own-practice-running | src/lib/db/queries/own-exams.ts | exam-taking/own-exams @prac
+WHERE ${only} AND (o.running_id IS NOT NULL OR ${open})
+=>
+WHERE ${only} AND ${open}
+@@ own-practice-submitted | src/lib/db/queries/own-exams.ts | exam-taking/own-exams @prac
+(NOT o.cancelled AND ${isOpen(now)} AND (o.is_makeup OR NOT o.released))
+=>
+(NOT o.cancelled AND ${isOpen(now)} AND o.here_id IS NULL AND (o.is_makeup OR NOT o.released))
+@@ own-practice-cancelled | src/lib/db/queries/own-exams.ts | exam-taking/own-exams @prac
+(NOT o.cancelled AND ${isOpen(now)} AND (o.is_makeup OR NOT o.released))
+=>
+(${isOpen(now)} AND (o.is_makeup OR NOT o.released))
+@@ own-practice-makeup | src/lib/db/queries/own-exams.ts | exam-taking/own-exams @prac
+(NOT o.cancelled AND ${isOpen(now)} AND (o.is_makeup OR NOT o.released))
+=>
+(NOT o.cancelled AND ${isOpen(now)} AND NOT o.released)
+@@ own-practice-subject | src/lib/db/queries/own-exams.ts | exam-taking/own-exams @prac
+subjectId ? Prisma.sql`f.subject_id = ${subjectId}::uuid` : Prisma.sql`true`
+=>
+subjectId ? Prisma.sql`f.subject_id <> ${subjectId}::uuid` : Prisma.sql`true`
+@@ mk-unpublished | src/lib/exams/makeups.ts | exams/makeups
+    if (!exam.publishedAt) return fail('academics.staleData')
+=>
+@@ mk-w30 | src/lib/exams/makeups.ts | exams/makeups
+if (released) warnings.push({ code: 'W30'
+=>
+if (!released) warnings.push({ code: 'W30'
+@@ mk-w32 | src/lib/exams/makeups.ts | exams/makeups
+if (next !== null && reachesNextSemester(endsAt, next))
+=>
+if (next !== null && !reachesNextSemester(endsAt, next))
+@@ mk-two | src/lib/exams/makeups.ts | exams/makeups
+waiting.has(id) ? 'makeups.stillOpen' : null
+=>
+null
+@@ mk-reopen | src/lib/exams/makeups.ts | exams/makeups
+    if ((await withOpenMakeup(c.tx, exam.id, c.now, makeup.id)).has(makeup.studentId)) return fail('makeups.stillOpen')
+=>
+@@ mk-w33 | src/lib/exams/makeups.ts | exams/makeups
+      if (started.has(id)) warnings.push({ code: 'W33', params: {} })
+=>
+@@ mk-w34 | src/lib/exams/makeups.ts | exams/makeups
+      if (status === 'LEFT') warnings.push({ code: 'W34', params: {} })
+=>
+@@ mk-final-changes | src/lib/exams/makeups.ts | exams/makeups grades/exam-changes grades/waiting-results
+const options = { groups, confirmed: input.confirmed, released: opened.x.released, keepsFinal: true }
+    return withExamEffects<Given>
+=>
+const options = { groups, confirmed: input.confirmed, released: opened.x.released }
+    return withExamEffects<Given>
+@@ op-teacher-percentage | src/lib/exams/operations.ts | exams/settings exams/official-exams exams/access exams/permission-matrix
+(c.role === 'TEACHER' && type === 'DEMO' && (await
+=>
+(c.role === 'TEACHER' && (await
+@@ op-demo-0 | src/lib/exams/operations.ts | exams/settings exams/official-exams exams/access
+type === 'DEMO' ? '0' : (input.percentage ?? '')
+=>
+type === 'DEMO' ? (input.percentage ?? '0') : (input.percentage ?? '')
+@@ op-publish-past | src/lib/exams/operations.ts | exams/settings
+    if (exam.endsAt! <= c.now) return fail('exams.endPassed')
+=>
+@@ op-publish-missing | src/lib/exams/operations.ts | exams/settings
+    const missing = missingFor(exam, await countQuestions(c.tx, exam.id))
+=>
+    const missing = missingFor(exam, 1)
+@@ op-unpublish-started | src/lib/exams/operations.ts | exams/settings @exam
+    if (started) return fail('exams.cannotUnpublish')
+=>
+@@ op-unpublish-release | src/lib/exams/operations.ts | exams/settings @exam
+      await saveExam(c.tx, exam.id, { publishedAt: null, releasedAt: null })
+=>
+      await saveExam(c.tx, exam.id, { publishedAt: null })
+@@ op-restore-release | src/lib/exams/operations.ts | exams/cancel exams/settings @exam
+: { publishedAt: null, releasedAt: null }),
+=>
+: { publishedAt: null }),
+@@ op-dates-teacher | src/lib/exams/operations.ts | exams/settings @exam
+datesChange && c.role !== 'ADMIN' && exam.type !== 'DEMO'
+=>
+datesChange && c.role !== 'ADMIN' && exam.type === 'DEMO'
+@@ q-max-200 | src/lib/exams/questions.ts | exams/questions
+.length + fresh.length > MAX_QUESTIONS
+=>
+.length + fresh.length >= MAX_QUESTIONS
+@@ q-last-question | src/lib/exams/questions.ts | exams/questions
+input.take && exam.publishedAt && count === 1
+=>
+input.take && exam.publishedAt && count === 0
+@@ q-removed-state | src/lib/exams/questions.ts | exams/questions exams/corrections
+!input.take ? 'IN' : started ? 'REMOVED' : 'DROPPED'
+=>
+!input.take ? 'IN' : started ? 'DROPPED' : 'REMOVED'
+@@ cor-other-exams | src/lib/exams/corrections.ts | exams/corrections
+const toBank = !inBank && (!started || input.bankVersion !== null)
+=>
+const toBank = !inBank
+@@ cor-w35 | src/lib/exams/access.ts | exams/corrections exams/questions
+if (released) warnings.push({ code: 'W35'
+=>
+if (!released) warnings.push({ code: 'W35'
+@@ cor-w28 | src/lib/exams/access.ts | exams/corrections exams/questions
+if (started) warnings.push({ code: 'W28'
+=>
+if (!started) warnings.push({ code: 'W28'
+@@ rnd-hidden | src/lib/db/queries/question-bank.ts | exams/questions question-bank/queries exams/pages-add
+q.subject_id = o.subject_id AND q.hidden_at IS NULL
+    JOIN answer_keys
+=>
+q.subject_id = o.subject_id
+    JOIN answer_keys
+@@ rnd-used | src/lib/db/queries/question-bank.ts | exams/questions question-bank/queries exams/pages-add
+(${!includeUsed} AND oe.offering_id
+=>
+(${includeUsed} AND oe.offering_id
+@@ rnd-order | src/lib/db/queries/question-bank.ts | exams/questions question-bank/queries exams/pages-add
+return { ids: rows.filter((row) => picked.has(row.id)).map((row) => row.id) }
+=>
+return { ids: [...picked] }
+@@ rnd-notrandom | src/lib/db/queries/question-bank.ts | exams/questions question-bank/queries exams/pages-add
+    ORDER BY random()`
+  const found
+=>
+    ORDER BY q.id`
+  const found
+@@ rnd-count | src/lib/db/queries/question-bank.ts | exams/questions question-bank/queries exams/pages-add
+found[level].length < counts[level]
+=>
+found[level].length <= counts[level]
+@@ pr-limit-border | src/lib/practice/create.ts | practice/create
+if (before >= limit)
+=>
+if (before > limit)
+@@ pr-limit-default | src/lib/config/env.ts | u:config
+.default(50)
+=>
+.default(51)
+@@ pr-min | src/lib/practice/rules.ts | u:practice practice/create
+MIN_QUESTIONS = 5
+=>
+MIN_QUESTIONS = 4
+@@ pr-max | src/lib/practice/rules.ts | u:practice @prac
+MAX_QUESTIONS = 30
+=>
+MAX_QUESTIONS = 31
+@@ pr-min-border | src/lib/practice/create.ts | practice/create
+picked.length < MIN_QUESTIONS
+=>
+picked.length <= MIN_QUESTIONS
+@@ pr-fewer | src/lib/practice/create.ts | practice/create
+if (picked.length < count) return
+=>
+if (picked.length < 0) return
+@@ pr-day-border | src/lib/practice/rules.ts | u:practice
+now.getTime() >= from.getTime() + DAY
+=>
+now.getTime() > from.getTime() + DAY
+@@ pr-create-open | src/lib/practice/create.ts | practice/create
+    if (exam) return closedBy(exam)
+=>
+@@ pr-replace | src/lib/practice/create.ts | practice/create @prac
+!timeIsOver(old.createdAt, c.now) && old.id !== ends
+=>
+!timeIsOver(old.createdAt, c.now) && !ends
+@@ pr-create-subject | src/lib/practice/create.ts | practice/create
+    if ((await rows.practiceSubjects(c.tx, studentId, subjectId)).length === 0) return fail('auth.actionForbidden')
+=>
+@@ pr-demo-closes | src/lib/db/queries/practice-exams.ts | practice/state @prac
+.filter(({ type }) => type !== 'DEMO')
+=>
+@@ pr-state-closed | src/lib/db/queries/practice-exams.ts | practice/state
+  if (exam) return { state: 'CLOSED', exam }
+=>
+@@ pr-state-submitted-open | src/lib/db/queries/practice-exams.ts | practice/state practice/secrecy @prac
+  if (exam) return { state: 'CLOSED', exam }
+=>
+  if (exam && !row.submittedAt) return { state: 'CLOSED', exam }
+@@ pr-details-24 | src/lib/db/queries/practice-exams.ts | practice/state @prac
+details: !timeIsOver(row.submittedAt, now)
+=>
+details: true || !timeIsOver(row.submittedAt, now)
+@@ pr-over | src/lib/db/queries/practice-exams.ts | practice/state @prac
+row.replacedAt || timeIsOver(row.createdAt, now) ? 'OVER'
+=>
+row.replacedAt ? 'OVER'
+@@ pr-replaced | src/lib/db/queries/practice-exams.ts | practice/state @prac
+row.replacedAt || timeIsOver(row.createdAt, now) ? 'OVER'
+=>
+timeIsOver(row.createdAt, now) ? 'OVER'
+@@ pr-list-score | src/lib/db/queries/practice-exams.ts | practice/state @prac
+score: closed.has(p.subjectId) ? null : p.score,
+=>
+score: p.score,
+@@ pr-limit-subject | src/lib/db/queries/practice-exams.ts | practice/create @prac
+_max.dayNumber ?? 0
+=>
+(_max.dayNumber ?? 1) - 1
+@@ pr-hidden | src/lib/db/queries/practice-questions.ts | practice/create @prac
+AND hidden_at IS NULL
+=>
+@@ pr-random | src/lib/db/queries/practice-questions.ts | practice/create @prac
+ORDER BY random() LIMIT
+=>
+ORDER BY id LIMIT
+@@ pr-result-early | src/lib/db/queries/practice-results.ts | practice/secrecy practice/state @prac
+if (found.state !== 'SUBMITTED') return { state: 'UNFINISHED' }
+=>
+if (found.state !== 'SUBMITTED') return { state: 'SUBMITTED', subject: found.row.subject.name, submittedAt: now, score: 0, total: 1, questions: await resultQuestions(tx, studentId, id) }
+@@ pr-result-old | src/lib/db/queries/practice-results.ts | practice/state practice/secrecy @prac
+questions: found.details ? await resultQuestions(tx, studentId, id) : null
+=>
+questions: await resultQuestions(tx, studentId, id)
+@@ pr-count-version | src/lib/db/queries/practice-results.ts | practice/answer @prac
+k.number = p.version AND k.correct_key = p.option_key
+=>
+k.correct_key = p.option_key
+@@ pr-submit-over | src/lib/practice/operations.ts | practice/answer @prac
+    if (found.state === 'OVER') return fail('practice.over')
+=>
+@@ pr-submit-twice | src/lib/practice/operations.ts | practice/answer @prac
+return submit ? { success: true, data: { state: 'SUBMITTED' } } : fail('academics.staleData')
+=>
+return { success: true, data: { state: 'SUBMITTED' } }
+@@ lim-pair | src/lib/auth/rate-limit.ts | rate-limit login
+      max: 5,
+=>
+      max: 6,
+@@ lim-pair-4 | src/lib/auth/rate-limit.ts | rate-limit login
+      max: 5,
+=>
+      max: 4,
+@@ lim-phone | src/lib/auth/rate-limit.ts | rate-limit
+max: 20, where: { phoneNumber } }
+=>
+max: 21, where: { phoneNumber } }
+@@ lim-phone-19 | src/lib/auth/rate-limit.ts | rate-limit
+max: 20, where: { phoneNumber } }
+=>
+max: 19, where: { phoneNumber } }
+@@ lim-id | src/lib/auth/rate-limit.ts | rate-limit
+max: 20, where: { idNumberHmac } }
+=>
+max: 21, where: { idNumberHmac } }
+@@ lim-id-19 | src/lib/auth/rate-limit.ts | rate-limit
+max: 20, where: { idNumberHmac } }
+=>
+max: 19, where: { idNumberHmac } }
+@@ lim-ip | src/lib/auth/rate-limit.ts | rate-limit
+MAX_IP_FAILURES = 200
+=>
+MAX_IP_FAILURES = 201
+@@ lim-ip-199 | src/lib/auth/rate-limit.ts | rate-limit
+MAX_IP_FAILURES = 200
+=>
+MAX_IP_FAILURES = 199
+@@ lim-window-short | src/lib/auth/rate-limit.ts | rate-limit
+WINDOW_MS = 15 * 60 * 1000
+=>
+WINDOW_MS = 14 * 60 * 1000
+@@ lim-window-long | src/lib/auth/rate-limit.ts | rate-limit
+WINDOW_MS = 15 * 60 * 1000
+=>
+WINDOW_MS = 16 * 60 * 1000
+@@ lim-success-clears-phone | src/lib/auth/rate-limit.ts | rate-limit login
+  await deleteLock(tx, phoneIdKey(phoneNumber, idNumberHmac))
+=>
+  await deleteLock(tx, phoneIdKey(phoneNumber, idNumberHmac))
+  await deleteLock(tx, `phone:${phoneNumber}`)
+@@ lim-success-keeps | src/lib/auth/rate-limit.ts | rate-limit login
+  await deleteFailures(tx, phoneNumber, idNumberHmac)
+=>
+@@ lim-no-lock-row | src/lib/auth/rate-limit.ts | rate-limit
+      if ((await countFailures(tx, where, since)) < max) continue
+=>
+      if ((await countFailures(tx, where, since)) <= max) continue
+@@ lim-lock-border | src/lib/db/queries/rate-limits.ts | rate-limit
+lockedUntil: { gt: now }
+=>
+lockedUntil: { gte: now }
+@@ lim-pending | src/lib/auth/rate-limit.ts | rate-limit
+if (failed + pending >= max) refusal
+=>
+if (failed + pending > max) refusal
+@@ mask-5 | src/lib/security/hmac.ts | u:security
+idNumber.slice(-4)
+=>
+idNumber.slice(-5)
+@@ mask-none | src/lib/security/hmac.ts | u:security
+return `****${last4}`
+=>
+return `${last4}`
+@@ fm-rounded | src/lib/ready-results/full-marks.ts | u:ready-results
+grade !== null && equal(grade.points, grade.total)
+=>
+grade !== null && Number(grade.points.n * 1000n / grade.points.d) >= Number(grade.total.n * 995n / grade.total.d)
+@@ fm-zero-total | src/lib/ready-results/full-marks.ts | u:ready-results
+!part || !result || compare(result.total, ZERO) === 0
+=>
+!part || !result
+@@ fm-open-makeup | src/lib/ready-results/full-marks.ts | u:ready-results
+return result.visible || grade.source === 'ADMIN' ? grade : null
+=>
+return grade
+@@ fm-admin | src/lib/ready-results/full-marks.ts | u:ready-results
+return result.visible || grade.source === 'ADMIN' ? grade : null
+=>
+return result.visible ? grade : null
+@@ rdy-additional | src/lib/db/queries/ready-results.ts | @ready
+const OFFICIAL = Prisma.sql`e.type IN ('MIDTERM', 'FINAL')`
+=>
+const OFFICIAL = Prisma.sql`e.type IN ('MIDTERM', 'FINAL', 'ADDITIONAL')`
+@@ rdy-demo | src/lib/db/queries/ready-results.ts | @ready
+const OFFICIAL = Prisma.sql`e.type IN ('MIDTERM', 'FINAL')`
+=>
+const OFFICIAL = Prisma.sql`e.type IN ('MIDTERM', 'FINAL', 'DEMO')`
+@@ rdy-early-list | src/lib/db/queries/ready-results.ts | @ready
+const conditions = [OFFICIAL, isReleased(now)]
+=>
+const conditions = [OFFICIAL, Prisma.sql`e.ends_at <= ${now}::timestamptz`]
+@@ rdy-early-answers | src/lib/db/queries/ready-results.ts | @ready
+q.state = 'IN' AND ${OFFICIAL} AND ${isReleased(now)}
+    ORDER
+=>
+q.state = 'IN' AND ${OFFICIAL}
+    ORDER
+@@ rdy-removed-question | src/lib/db/queries/ready-results.ts | @ready
+WHERE e.id = ${examId}::uuid AND q.state = 'IN' AND
+=>
+WHERE e.id = ${examId}::uuid AND
+@@ rdy-deactivated | src/lib/db/queries/ready-results.ts | @ready
+AND u.deactivated_at IS NULL AND (${classId}
+=>
+AND (${classId}
+@@ rdy-early-choices | src/lib/db/queries/ready-results.ts | @ready
+WHERE ${OFFICIAL} AND ${isReleased(now)}`
+  return {
+=>
+WHERE ${OFFICIAL}`
+  return {
+@@ res-visible | src/lib/db/queries/exam-results.ts | exam-taking/results exam-taking/secrecy exam-taking/exam-page
+if (!result?.visible || result.kind === 'RUNNING') return null
+=>
+if (!result || result.kind === 'RUNNING') return null
+@@ res-running | src/lib/db/queries/exam-results.ts | exam-taking/results exam-taking/secrecy exam-taking/exam-page
+if (!result?.visible || result.kind === 'RUNNING') return null
+=>
+if (!result?.visible) return null
+@@ res-own | src/lib/db/queries/exam-results.ts | exam-taking/results exam-taking/secrecy exam-taking/exam-page
+  if (!(await ownExam(tx, studentId, examId, now))) return null
+=>
+@@ pr-count-5 | src/app/actions/practice-exams.ts | practice/create practice/forms.tsx practice/route
+count >= MIN_QUESTIONS && count
+=>
+count > MIN_QUESTIONS && count
+@@ pr-count-30 | src/app/actions/practice-exams.ts | practice/create practice/forms.tsx practice/route
+count <= MAX_QUESTIONS ?
+=>
+count < MAX_QUESTIONS ?
+@@ pr-count-31 | src/app/actions/practice-exams.ts | practice/create practice/forms.tsx practice/route practice/permission-matrix
+count <= MAX_QUESTIONS ?
+=>
+count <= MAX_QUESTIONS + 1 ?
+@@ pr-limit-action | src/app/actions/practice-exams.ts | practice/create practice/forms.tsx practice/route practice/permission-matrix
+env.PRACTICE_EXAMS_PER_DAY
+=>
+1000
