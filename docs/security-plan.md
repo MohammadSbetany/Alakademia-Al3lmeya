@@ -128,3 +128,25 @@ Known, and left so:
 - When the connection breaks after the answer of an action and before the end of the new page, the person sees the error page with the button to try again. The change is saved then.
 - During a flood of logins, other logins are slow or say that the site is busy. A flood from many addresses must be stopped by the server in front of the site.
 - A number in words, in groups of one or two digits, or with letters between them stays in a reason. Only admin writes reasons, and only the operator reads the audit log.
+
+### The features that the owner accepted on this evening
+
+Many accounts at once, numbers of another form, deleting what is empty, and the new main pages, attacked on the built site as teacher, student, visitor, deactivated admin and from another site.
+
+Found and fixed:
+
+- **Low: a phone number right behind a colon stayed in the audit log**, for example `هاتف:02 292 1234` or `هاتف:00962 79 123 4567`: `hideNumbers()` took the colon for a time. Now only a colon behind a digit makes a time.
+
+Attacked without a result:
+
+- Many accounts: only an active admin on the site itself creates them, and never an admin account. Ten requests at once with 60,000 signs of tashkeel, joiners or right-to-left signs, with 119,000 empty lines or with 5 MB: the site answered others within 0.1 seconds, and its memory grew by less than 70 MB. A name such as `<script>` or `=HYPERLINK(` is only text: the site writes no spreadsheet.
+- An ID number that exists: the answer tells it only for a line that would make an account otherwise, so each wrong guess makes an account with its audit entry. The warnings come before the look into the database.
+- Numbers of another form: 106,000 random numbers in the forms that were accepted before have the same normal form as before, so the same login. Full-width digits and Latin letters of another alphabet are refused and never changed, and every form that is accepted counts for the same login limit.
+- `hideNumbers()`, `normalizePhoneNumber()` and `normalizeIdNumber()`: 116 hostile texts of one MB, each in less than 0.25 seconds.
+- Deleting: a foreign ID, a wrong kind of ID and something that is not empty delete nothing. The new right DELETE of the app role reaches only rows without any row that points to them: the trigger refuses everything else, also a cascade and raw SQL. In `src/`, only `academic-deletes.ts` deletes from the three tables. `npm run check:data` stays right after a deletion.
+- The main pages, as HTML and as data: no draft, cancelled, past or foreign exam for a student, a makeup exam only for its own student, nothing for a student who left, and nothing of an offering for a teacher whose assignment ended.
+
+Known, and left so:
+
+- An ID number of 6 digits is weak. Who knows the phone number can try 20 numbers in 15 minutes, so 1,920 a day and all of them in about 520 days, and easy ones such as 123456 first. With 7 digits it is 14 years. For the account of an admin the alarm starts at the first lock, for a student only with 300 failures in an hour.
+- 6 digits alone stay in a name or a reason, as in a class name, and so do 9 digits with commas or a long tatweel between them.
