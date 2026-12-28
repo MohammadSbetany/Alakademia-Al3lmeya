@@ -676,6 +676,7 @@ const OTHER_PAGES = [
   /^(admin|teacher|student)\/lectures/, /^admin\/offerings\/\[id\]\/lectures\//, /^((admin|teacher|student)\/)?exams/,
   /^student\/practice/, /^(admin|teacher)\/question-bank/, /^admin\/(question-reports|makeup-requests)$/,
   /^admin\/(grades\/|ready-results|recitations$|site-status$)/, /^student\/grades$/, /^(admin|teacher)\/offerings\/\[id\]\/(activities|percentages|recitations)$/,
+  /^(admin|teacher)\/offerings\/\[id\]\/sheet$/, // tests/integration/lectures/permission-matrix.test.ts
 ]
 
 const viewerOf = ({ role, as }: Page) => (as ? as() : { ADMIN: admins[0], TEACHER: teacher, STUDENT: student }[role])

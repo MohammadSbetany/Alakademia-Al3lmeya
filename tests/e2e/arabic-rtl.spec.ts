@@ -57,7 +57,8 @@ test('a dashboard and the page for a role that is not allowed', async ({ page })
 test('the bar of a student has five links on one line each, and none is cut at 200% (grades 12.1)', async ({ page, viewport }) => {
   test.skip(viewport!.width >= 640, 'only phones have the bar')
   await logIn(page, STUDENT)
-  const links = page.locator('[data-bottom-nav] a')
+  // The header of a computer has more links in the same list
+  const links = page.locator('[data-bottom-nav] a:visible')
   const lines = () =>
     links.evaluateAll((all) => all.map((link) => {
       const text = document.createRange()
