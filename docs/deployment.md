@@ -114,11 +114,14 @@ For a server that you set up yourself. The commands are for Debian or Ubuntu, an
 8. **The code.** The repository is private, so the server needs a key that can only read it. As the user of the site:
 
    ```bash
+   mkdir -p -m 700 ~/.ssh
    ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519
    cat ~/.ssh/id_ed25519.pub
    ```
 
-   Add the line that you see to the repository at GitHub as a **deploy key** without write access (Settings, Deploy keys). Never copy your own key to the server. Then, with the SSH address that GitHub shows under "Code":
+   The last command shows one line that starts with `ssh-ed25519`.
+
+   Add this line to the repository at GitHub as a **deploy key** without write access (Settings, Deploy keys). Never copy your own key to the server. Then, with the SSH address that GitHub shows under "Code":
 
    ```bash
    git clone git@github.com:OWNER/REPOSITORY.git /srv/alakademia
@@ -343,9 +346,9 @@ Then, in this order:
 
 1. **The service.** Create it as in [What depends on the host](#what-depends-on-the-host), and start the site. With the systemd example: `sudo systemctl enable --now alakademia`. `systemctl status alakademia` should say `active (running)`, and the log (`sudo journalctl -u alakademia -n 30`) `✓ Ready` and `The check value of HMAC_SECRET is saved now`, and no line with `Configuration error`. A line `Invalid environment variables:` names what is wrong in `.env`.
 2. **The proxy and its certificate.** Set it up as in [The proxy](#the-proxy). Before that nobody can reach the site, and this is right.
-3. **The first login.** Open `https://your-address/login` and log in with the two numbers of step 6. The browser must show the lock of https, without a warning.
+3. **The first login.** Open `https://your-address/login` and log in with the two numbers of step 6. The browser must show the lock of https, without a warning. The main page of admin shows a red line "يوجد تنبيه في حالة الموقع". This is right: there is no backup yet. It goes away within a minute after the first backup (step 8). If it stays, open "حالة الموقع": it says what else is wrong.
 
-**Never test the site at `127.0.0.1:3000` directly**, except `curl http://127.0.0.1:3000/api/health` (it answers `ok`). Every other request that does not come through the proxy has no address of a visitor: the log says `Configuration error: the trusted IP header is missing`, and the alarm "إعدادات الخادم" stays for one hour. The main page of admin shows a red line "يوجد تنبيه في حالة الموقع". This is right: there is no backup yet. It goes away within a minute after the first backup (step 8). If it stays, open "حالة الموقع": it says what else is wrong.
+**Never test the site at `127.0.0.1:3000` directly**, except `curl http://127.0.0.1:3000/api/health` (it answers `ok`). Every other request that does not come through the proxy has no address of a visitor: the log says `Configuration error: the trusted IP header is missing`, and the alarm "إعدادات الخادم" stays for one hour.
 
 ### 8. Backups every hour (server)
 
