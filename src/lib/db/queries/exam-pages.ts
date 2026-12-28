@@ -396,17 +396,18 @@ export type MakeupRequestRow = {
 const OPEN_REQUESTS = Prisma.sql`r.decision IS NULL AND e.cancelled_at IS NULL`
 const REQUESTS = Prisma.sql`makeup_requests r JOIN exams e ON e.id = r.exam_id`
 
-/** Undecided ones first, then the oldest first. Nothing for a teacher */
+/** Undecided ones first, the oldest of them first, then the one that was decided last. Nothing for a teacher */
 async function findRequests(tx: Tx, v: Viewer, where: Prisma.Sql, limit = Prisma.empty): Promise<MakeupRequestRow[]> {
   if (v.role !== 'ADMIN') return []
-  type Raw = RawYear<Omit<MakeupRequestRow, 'started' | 'makeup'>> & {
+  type Raw = RawYear<Omit<MakeupRequestRow, 'makeup'>> & {
     startsAt: Date | null; endsAt: Date | null; withdrawn: boolean
   }
   const rows = await tx.$queryRaw<Raw[]>`
     SELECT r.id, e.id AS "examId", e.type::text, e.name AS "examName", s.name AS subject, o.semester::text,
       y.start_date::text AS "startDate", y.end_date::text AS "endDate", r.student_id AS "studentId", u.full_name AS name,
       place.class_name AS "className", r.reason, r.created_at AS "sentAt", r.decision::text, r.note,
-      m.starts_at AS "startsAt", m.ends_at AS "endsAt", m.withdrawn_at IS NOT NULL AS withdrawn
+      m.starts_at AS "startsAt", m.ends_at AS "endsAt", m.withdrawn_at IS NOT NULL AS withdrawn,
+      EXISTS (SELECT 1 FROM exam_attempts a WHERE a.exam_id = r.exam_id AND a.student_id = r.student_id) AS started
     FROM ${REQUESTS}
     JOIN offerings o ON o.id = e.offering_id
     JOIN subjects s ON s.id = o.subject_id
@@ -415,14 +416,9 @@ async function findRequests(tx: Tx, v: Viewer, where: Prisma.Sql, limit = Prisma
     LEFT JOIN exam_makeups m ON m.id = r.makeup_id
     LEFT JOIN ${placeOf(Prisma.sql`r.student_id`, Prisma.sql`e.offering_id`)} ON true
     WHERE ${where}
-    ORDER BY r.decision IS NOT NULL, r.created_at, r.id ${limit}`
-  const started = new Set<string>()
-  for (const examId of new Set(rows.map((row) => row.examId))) {
-    for (const { studentId } of await startedStudents(tx, examId)) started.add(`${examId} ${studentId}`)
-  }
+    ORDER BY r.decided_at DESC NULLS FIRST, r.created_at, r.id ${limit}`
   return rows.map(({ startsAt, endsAt, withdrawn, ...row }) => ({
     ...withYear(row),
-    started: started.has(`${row.examId} ${row.studentId}`),
     makeup: startsAt && endsAt && { startsAt, endsAt, withdrawn },
   }))
 }

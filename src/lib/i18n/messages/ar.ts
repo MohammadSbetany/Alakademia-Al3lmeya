@@ -1039,6 +1039,7 @@ export const messages = {
   practiceNew: {
     count: 'عدد الأسئلة',
     history: 'الاختبارات السابقة',
+    earlierSubjects: 'مواد سابقة',
     answered: 'أُجيب عن {done} من {total}',
     showResult: 'عرض النتيجة',
     closeTitle: 'هل راجعت هذه الإبلاغات؟ عددها: {count}',

@@ -29,6 +29,7 @@ export default async function PracticePage({ searchParams }: Props) {
   const page = Number.isInteger(asked) && asked > 0 && asked < 1_000_000 ? asked : 1
   const { subjects, unfinished, submitted } = await practiceList(db, user.id, page, new Date())
   const exams = new Map(subjects.map((subject) => [subject.id, subject.exam]))
+  const [current, earlier] = [subjects.filter(({ active }) => active), subjects.filter(({ active }) => !active)]
 
   return (
     <>
@@ -62,23 +63,38 @@ export default async function PracticePage({ searchParams }: Props) {
         )}
         {subjects.length > 0 && (
           <>
-            <ul className="flex flex-col gap-3">
-              {subjects.map((subject) => (
-                <li key={subject.id} className={CARD}>
-                  <h2 className="text-lg font-bold wrap-anywhere">{subject.name}</h2>
-                  {subject.exam ? (
-                    <p className="font-bold">{openExamText(subject.exam)}</p>
-                  ) : (
-                    <NewPractice subjectId={subject.id} subject={subject.name} />
-                  )}
-                </li>
-              ))}
-            </ul>
+            {current.length > 0 && <Subjects subjects={current} />}
+            {/* After four years these are more than twenty, and the history below them would be out of sight */}
+            {earlier.length > 0 && (
+              <details open={current.length === 0} className="rounded-xl border border-line px-4">
+                <summary className="min-h-11 cursor-pointer content-center rounded-lg font-bold">{n.earlierSubjects}</summary>
+                <div className="pb-4">
+                  <Subjects subjects={earlier} />
+                </div>
+              </details>
+            )}
             <History submitted={submitted} />
           </>
         )}
       </main>
     </>
+  )
+}
+
+function Subjects({ subjects }: { subjects: PracticeList['subjects'] }) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {subjects.map((subject) => (
+        <li key={subject.id} className={CARD}>
+          <h2 className="text-lg font-bold wrap-anywhere">{subject.name}</h2>
+          {subject.exam ? (
+            <p className="font-bold">{openExamText(subject.exam)}</p>
+          ) : (
+            <NewPractice subjectId={subject.id} subject={subject.name} />
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
 

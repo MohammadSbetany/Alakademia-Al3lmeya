@@ -723,3 +723,9 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الإبلاغات المفتوحة: {count} | Number of open reports |  |
 | المادة | Label: subject (students see it too) |  |
 | الحالة | Label: state (students see it too) |  |
+
+### After four years of data
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| مواد سابقة | Practice page of a student: the folded list of subjects of earlier semesters |  |
