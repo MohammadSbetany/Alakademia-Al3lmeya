@@ -3,13 +3,16 @@ import { DONE, fail, recordChange, runChange, type Change, type ChangeContext, t
 import type { AuditAction } from '@/lib/audit'
 import { db } from '@/lib/db'
 import {
-  addEdition, addFile, changeEdition, classesWithSubject, deletePublishedUpload, editionsOf, findFullFile, lockReadyUpload, yearStarts,
+  addEdition, addFile, changeEdition, classesWithSubject, deletePublishedUpload, editionsOf, findFullFile, findUpload, lockReadyUpload,
+  yearStarts,
 } from '@/lib/db/queries/books'
+import { bookStorage } from '@/lib/storage'
 import { bookVersion, editionFor, type Edition } from './editions'
+import { originalKey } from './keys'
 import { UPLOAD_LIFETIME_MS } from './uploads'
 
-// Every change of a published book. Only admin may call these. They never call the storage: the files of an
-// upload are already at their final place, and nothing is ever deleted (4.10).
+// Every change of a published book. Only admin may call these. They change nothing in the storage: the
+// files of an upload are already at their final place, and nothing is ever deleted (4.10).
 
 /** `version` is the bookVersion() that admin saw */
 type Base = { subjectId: string; version: string }
@@ -35,6 +38,10 @@ async function freeYear(tx: Change['tx'], editions: Edition[], yearId: string) {
   return startDate === undefined ? stale : { startDate }
 }
 
+/** A file that is lost or cut would be an error for every reader. Runs before the transaction, because storage can be slow */
+const isStored = async ({ id, sizeBytes }: { id: string; sizeBytes: number }) =>
+  (await bookStorage().size(originalKey(id))) === sizeBytes
+
 type FileFacts = { id: string; originalName: string; sizeBytes: number; pageCount: number }
 type Values = Record<string, string | number | boolean | null>
 
@@ -45,10 +52,13 @@ const record = (
   c: Change, action: AuditAction, subjectId: string, editionId: string, change: { old: Values | null; new: Values }
 ) => recordChange(c, [{ action, details: { subjectId, editionId, ...change } }])
 
-export function publishUpload(
+export async function publishUpload(
   ctx: ChangeContext,
   input: Base & { uploadId: string; target: Target }
 ): Promise<Outcome<{ fileId: string }>> {
+  const waiting = await findUpload(db, input.uploadId)
+  // Looks at the row again: an upload that was cancelled meanwhile has no file either
+  if (waiting && !(await isStored(waiting)) && (await findUpload(db, waiting.id))) return fail('books.damaged')
   return runChange(ctx, async (c) => {
     const { uploadId, subjectId, target } = input
     const published = { success: true as const, data: { fileId: uploadId } }
@@ -95,7 +105,9 @@ export function publishUpload(
 }
 
 /** An older file of an edition becomes its current file again (4.11) */
-export function restoreFile(ctx: ChangeContext, input: Base & { fileId: string }): Promise<Outcome<null>> {
+export async function restoreFile(ctx: ChangeContext, input: Base & { fileId: string }): Promise<Outcome<null>> {
+  const older = await findFullFile(db, input.fileId)
+  if (older?.edition.subjectId === input.subjectId && !(await isStored(older))) return fail('books.damaged')
   return runChange(ctx, async (c) => {
     const file = await findFullFile(c.tx, input.fileId)
     const edition = (await loadBook(c, input))?.find(({ id }) => id === file?.editionId)

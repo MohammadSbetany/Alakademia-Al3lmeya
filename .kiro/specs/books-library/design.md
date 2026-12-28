@@ -398,7 +398,7 @@ lockReadyUpload(tx, id, activeSince); claimRemoval(tx, id, now, idleSince?); sav
 | No `%PDF-` | `books.notPdf`, upload removed |
 | pdfjs asks for a password | `books.password`, upload removed. A file with only an owner password opens without one and is accepted |
 | pdfjs cannot open it, 0 pages, more than 10,000 pages, a page cannot be cut out, more than 2,000 MB for all page files, 30 s of work without a result, or more than 1 GB for the objects of pdfjs or 1.5 GB for the whole process | `books.damaged`, upload removed |
-| The process fails before its message `started`, the storage gives fewer bytes than asked, or the storage or database fails | 503, `books.saveFailed`. The upload stays, and admin can repeat the check |
+| The process fails before its message `started`, the system stops it (`SIGKILL`, when the server has no memory left; its own limit uses `SIGUSR2`), the storage gives fewer bytes than asked, or the storage or database fails | 503, `books.saveFailed`. The upload stays, and admin can repeat the check |
 | Cancelled during the step | The step deletes what it wrote, and answers `academics.staleData`. If the upload was published meanwhile, its files stay |
 
 The check opens every page but does not draw it. A damaged image inside a page is therefore not found; admin sees it in the preview (2.9).
@@ -423,7 +423,7 @@ transaction (runChange: lock, admin is still active admin)
 commit
 ```
 
-The files in the storage are already at their final place. After `staleData` the page reloads its data and still offers the uploaded file, because the upload row was not touched (13.7). The page finds uploads of the subject from the last 24 hours, so this also works after closing it.
+The files in the storage are already at their final place. Before the transaction `publishUpload` and `restoreFile` ask the storage for the size of the original: a file that is missing or cut is refused with `books.damaged`, because every reader would get an error. After `staleData` the page reloads its data and still offers the uploaded file, because the upload row was not touched (13.7). The page finds uploads of the subject from the last 24 hours, so this also works after closing it.
 
 `restoreFile`, `updateEdition` and `setEditionHidden` have the same form. A request that changes nothing succeeds without an audit entry. The first edition has no start year, and it cannot get one.
 
@@ -497,6 +497,7 @@ A normal link `<a href="/api/books/files/<fileId>/download">` without the attrib
 - The ETag is the file ID in quotes. Its content never changes, so it is a strong ETag.
 - The answer is not compressed.
 - Each request checks the access again (11.5). A download that already runs is not stopped by a deactivation; the next request is refused.
+- An original with another size than in the database is the page `storage`, never a part of the file with the length of the whole.
 - The body is streamed with `pipeline`. When the browser goes away, the stream from the storage is closed.
 
 **File name.** "[title or كتاب subject][ - 2026-2027].pdf". The characters `\ / : * ? " < > |` and control and direction characters become "-". At most 100 characters of the title, because file systems allow 255 bytes. Header: `attachment; filename="book.pdf"; filename*=UTF-8''<encoded name>`. Both browsers saved "كتاب الفقه - 2026-2027.pdf".

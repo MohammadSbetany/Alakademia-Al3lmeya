@@ -9,7 +9,7 @@ import { db } from '@/lib/db'
 import { itIsAnAdminAction } from '../academics/action-checks'
 import { codes, entriesOf, klass, subject, year } from '../academics/world'
 import { logInAs } from '../setup/log-in'
-import { booksUnchanged, newEdition, readyUpload, replaceFile, versionOf } from './world'
+import { booksUnchanged, newEdition, readyUpload, replaceFile, storeOriginal, versionOf } from './world'
 
 // startBookUpload and cancelBookUpload are tested in upload-routes.test.ts
 
@@ -24,6 +24,7 @@ beforeAll(async () => {
   editionId = id
   oldFile = fileId
   await replaceFile(id)
+  await storeOriginal(oldFile)
   uploadId = (await readyUpload(subjectId)).id
   base = { subjectId, version: await versionOf(subjectId) }
 })
