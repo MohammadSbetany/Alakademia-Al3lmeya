@@ -1,6 +1,8 @@
+import type { Warning, WarningGroup } from '@/lib/academics/warnings'
 import { checkIdentity } from '@/lib/auth/form-rules'
 import type { MessageKey } from '@/lib/i18n'
-import { normalizeName } from '@/lib/security/normalize'
+import { hideNumbers } from '@/lib/security/hide-numbers'
+import { isUsualIdNumber, isUsualPhoneNumber, normalizeName } from '@/lib/security/normalize'
 
 // The forms in the browser and the server both use these rules, so they give the same messages.
 // Browser code imports this file directly, because '@/lib/accounts' needs the database.
@@ -15,6 +17,9 @@ export type AccountFieldErrors = Partial<Record<AccountField, MessageKey>>
 /** Without a field, the error belongs to the whole form or dialog */
 export type AccountError = { success: false; error: MessageKey; field?: AccountField }
 export type AccountResult<T> = { success: true; data: T } | AccountError
+/** Nothing is saved before admin confirms these */
+export type AccountWarnings = { success: false; warnings: WarningGroup[] }
+export type SaveResult<T> = AccountResult<T> | AccountWarnings
 
 const MAX_NAME_LENGTH = 100
 
@@ -37,15 +42,25 @@ export const isNewAccountRole = (role: string): role is NewAccountRole =>
 
 /**
  * Takes a name from normalizeName. At least one letter, and no 7 digits in a row, also with a space, a dash or
- * an invisible joiner between them: a phone or ID number in the wrong field would stay in the audit log for ever.
+ * an invisible joiner between them, and nothing else that hideNumbers() would hide, such as a passport number:
+ * a phone or ID number in the wrong field would stay in the audit log for ever.
  */
 export const isValidName = (name: string) =>
-  /\p{L}/u.test(name) && !/(?:\p{Nd}[\s\u200c\u200d-]?){7}/u.test(name) && name.length <= MAX_NAME_LENGTH
+  name.length <= MAX_NAME_LENGTH && /\p{L}/u.test(name) && !/(?:\p{Nd}[\s\u200c\u200d-]?){7}/u.test(name) &&
+  hideNumbers(name) === name
 
 function checkDetails({ fullName, phoneNumber, idNumber }: Details): AccountFieldErrors {
   const errors: AccountFieldErrors = {}
   if (!isValidName(normalizeName(fullName))) errors.fullName = 'account.nameInvalid'
   return { ...errors, ...checkIdentity({ phoneNumber, idNumber }) }
+}
+
+/** 23.1. Takes the normal forms, and only those that are new for the account */
+export function numberWarnings({ phoneNumber, idNumber }: { phoneNumber?: string; idNumber?: string }): Warning[] {
+  const warnings: Warning[] = []
+  if (phoneNumber && !isUsualPhoneNumber(phoneNumber)) warnings.push({ code: 'W57', params: {} })
+  if (idNumber && !isUsualIdNumber(idNumber)) warnings.push({ code: 'W58', params: {} })
+  return warnings
 }
 
 /** The first error, in the order of the fields, or null */

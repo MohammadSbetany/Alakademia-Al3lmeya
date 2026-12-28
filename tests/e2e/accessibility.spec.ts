@@ -3,7 +3,7 @@ import { ADMIN, logIn, messages, STUDENT, submitLogin, WRONG_ID } from './accoun
 import {
   currentYear, db, insertAccount, insertClass, insertCourse, insertListStudents, insertMember, insertStructureClass, newPerson, projectNumber,
 } from './db'
-import { expectNoSidewaysScroll, pressTab, ready } from './lecture-checks'
+import { expectNoSidewaysScroll, pressTab, ready, streamed } from './lecture-checks'
 import { destination, PAGES, pathOf, USERS, type Ids, type Who } from './pages'
 import { test } from './test'
 
@@ -135,6 +135,8 @@ function focusedControl(page: Page) {
  * with an outline that can be seen. Controls side by side go from right to left.
  */
 async function expectKeyboardWorks(page: Page) {
+  // A part that comes later would add controls that have no number
+  await streamed(page)
   const count = await page.evaluate(() => {
     ;(document.activeElement as HTMLElement | null)?.blur()
     const controls = [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary')].filter(
@@ -177,6 +179,7 @@ async function expectKeyboardWorks(page: Page) {
 }
 
 async function expectAccessible(page: Page) {
+  await streamed(page)
   await page.evaluate(() => document.fonts.ready)
   expect(await lowContrast(page), 'contrast').toEqual([])
   expect(await smallTargets(page), 'touch targets').toEqual([])
@@ -198,6 +201,33 @@ test('the checks find a fault when there is one', async ({ page }) => {
   expect(await lowContrast(page)).toEqual(['2.85: x'])
   expect(await smallTargets(page)).toHaveLength(1)
   await expect(expectKeyboardWorks(page)).rejects.toThrow('no visible focus')
+})
+
+test('the walk with Tab waits for the parts of the page that come later', async ({ page }) => {
+  await page.goto('/login')
+  await ready(page.getByRole('button', { name: messages.login.submit }))
+  // What React does with a part in <Suspense>: a comment, and later the part behind it
+  await page.evaluate(() => {
+    const mark = document.createComment('$?')
+    document.querySelector('main')!.prepend(mark)
+    setTimeout(() => { mark.data = '$~' }, 300)
+    setTimeout(() => {
+      const late = Object.assign(document.createElement('a'), { href: '/late', textContent: 'late', id: 'late' })
+      Object.assign(late.style, { display: 'block', height: '44px' })
+      mark.after(late)
+      mark.data = '$'
+    }, 600)
+  })
+  await expectKeyboardWorks(page)
+  expect(await page.locator('#late').getAttribute('data-tab')).not.toBeNull()
+})
+
+test('the marks of React for a part that comes later are those that the walk waits for', async ({ page }) => {
+  await logIn(page, ADMIN)
+  const html = await (await page.request.get(ADMIN.home)).text()
+  // The part itself comes at the end of the same answer, so its mark is still there. A new React could have other marks
+  expect(html).toContain('<!--$?-->')
+  expect(html).toContain('"$~"')
 })
 
 // The rows of the table, so a new page is checked too

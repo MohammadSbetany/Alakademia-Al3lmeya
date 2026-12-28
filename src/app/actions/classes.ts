@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import {
-  addClassSubject, authorizeChange, changeInput, createClass, fail, removeClassSubject, runAction,
+  addClassSubject, authorizeChange, changeInput, createClass, deleteClass, fail, removeClassSubject, runAction,
   getOfferingChoices, updateClass, type OfferingChoiceData, type Outcome, type RefusedStudent,
 } from '@/lib/academics'
 import { setNextClass } from '@/lib/academics/placing'
@@ -37,6 +37,15 @@ export async function updateClassAction(raw: unknown): Promise<Outcome<null>> {
   const ctx = await authorizeChange(['ADMIN'])
   if (!ctx) return fail('auth.actionForbidden')
   return runAction(ctx, changedClass, raw, updateClass)
+}
+
+const emptyClass = z.strictObject({ id, shown: classValues })
+
+/** Only a class without anything in it. Goes to the list */
+export async function deleteClassAction(raw: unknown): Promise<Outcome<null>> {
+  const ctx = await authorizeChange(['ADMIN'])
+  if (!ctx) return fail('auth.actionForbidden')
+  return runAction(ctx, emptyClass, raw, deleteClass, () => redirect('/admin/classes'))
 }
 
 const addedSubject = z.strictObject({

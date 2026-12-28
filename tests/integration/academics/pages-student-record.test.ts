@@ -77,6 +77,31 @@ describe('the academic record', () => {
     }
   })
 
+  it('shows the current class, and closes each earlier one with its name, year and result', async () => {
+    await logInAs('ADMIN')
+    const html = renderToStaticMarkup(await run(student)())
+    const record = (await getStudentRecord(student))!
+    expect(record.memberships.map((m) => m.open)).toEqual([true, false, false, false])
+    const classes = html.split('<article').slice(1).map((part) => ({
+      open: /<details[^>]* open=""/.test(part.split('<summary')[0]), summary: part.slice(0, part.indexOf('</summary>')), part,
+    }))
+    expect(classes.map(({ open }) => open)).toEqual([true, false, false, false])
+    record.memberships.forEach((m, i) => {
+      for (const text of [m.class.name, m.class.year.name, texts.status[m.controls.status]]) expect(classes[i].summary).toContain(text)
+      // The place that the way back from a page about this subject opens
+      for (const e of m.enrollments) expect(classes[i].part).toContain(`id="subject-${e.id}"`)
+    })
+  })
+
+  it('shows the latest class when none is current', async () => {
+    const before = await klass(await year(2030), 1, [])
+    const latest = await klass(await year(2031), 2, [])
+    const other = await user('STUDENT')
+    await passed(other, (await member(other, before, [], '2030-09-01')).id)
+    await member(other, latest, [], '2031-09-01', { leftOn: '2031-10-01' })
+    expect((await getStudentRecord(other))!.memberships.map((m) => [m.class.name, m.open])).toEqual([[latest.name, true], [before.name, false]])
+  })
+
   it('explains the result of single subjects, but not beside a main class (8.11)', async () => {
     const room = await klass(await year(2028), 1, ['سيرة@1'])
     const single = await user('STUDENT')

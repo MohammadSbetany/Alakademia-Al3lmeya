@@ -3,6 +3,7 @@ import type { Change } from '@/lib/academics/change'
 import type { StoredContent } from '@/lib/question-bank/content'
 import type { QuestionKeys } from '@/lib/question-bank/text'
 import type { Known, PreviewItem } from '@/lib/question-import/preview'
+import { unlessGone } from '@/lib/db/unless-gone'
 
 // The previews and imports of Word files. Only for admin, which the caller has checked: they have the correct answers.
 // No file for students or teachers may import it
@@ -28,11 +29,12 @@ type NewPreview = {
   subjectId: string; createdById: string; fileName: string; fileHash: string; createdAt: Date; items: PreviewItem[]
 }
 
-export async function savePreview(tx: Tx, { items, ...data }: NewPreview): Promise<string> {
-  const row = await tx.importPreview.create({
+/** Null: the subject was deleted while the file was read */
+export async function savePreview(tx: Tx, { items, ...data }: NewPreview): Promise<string | null> {
+  const row = await unlessGone(tx.importPreview.create({
     data: { ...data, items: items as unknown as Prisma.InputJsonValue }, select: { id: true },
-  })
-  return row.id
+  }))
+  return row && row.id
 }
 
 /** Only for the admin who uploaded the file. Null also for the preview of another one */
@@ -102,8 +104,10 @@ export async function hideQuestionsOf(tx: Tx, importId: string, now: Date): Prom
   return (await tx.question.updateMany({ where: { importId, hiddenAt: null }, data: { hiddenAt: now } })).count
 }
 
+export const countImports = (tx: Tx, subjectId: string) => tx.questionImport.count({ where: { subjectId } })
+
 /** 6.13: the imports of a bank, the latest first */
-export async function findImports(tx: Tx, subjectId: string) {
+export async function findImports(tx: Tx, subjectId: string, page: { skip?: number; take?: number } = {}) {
   const rows = await tx.questionImport.findMany({
     where: { subjectId },
     select: {
@@ -113,6 +117,7 @@ export async function findImports(tx: Tx, subjectId: string) {
       _count: { select: { questions: { where: { hiddenAt: null, subjectId } } } },
     },
     orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+    ...page,
   })
   return rows.map(({ createdBy, _count, ...row }) => ({ ...row, admin: createdBy.fullName, visible: _count.questions }))
 }

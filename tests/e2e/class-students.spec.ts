@@ -195,7 +195,11 @@ test('admin transfers a student, undoes it, and marks the other class as added b
 
   await page.getByRole('link', { name: t.pages.toRecord }).last().click()
   const undo = actionFor(page, t.action.undo, person.name, a.name)
-  await ready(undo)
+  // The class before the transfer is an earlier one, so it is closed
+  const earlier = page.getByRole('article').filter({ has: page.getByRole('heading', { name: new RegExp(a.name) }) }).locator('summary')
+  await ready(earlier)
+  await expect(undo).toBeHidden()
+  await earlier.click()
   await undo.click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: t.pages.undoLast }).click()

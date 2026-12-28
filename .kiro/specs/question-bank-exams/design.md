@@ -1024,7 +1024,7 @@ Spec 7 adds each of its pages, actions and routes to the list of this test, and 
 | `/admin/question-bank` | All subjects, also stopped ones, with the number of visible questions per difficulty (2.2) |
 | `/admin/question-bank/[subjectId]` | Search, filters, questions in pages of 20, "إضافة سؤال", "استيراد من Word", link to the imports |
 | `…/questions/[id]` | The question, the form, hide or show, all versions with person and time, "صُحّح في امتحان فقط" beside those with `only_for_exam_id`, and the exams with this question |
-| `…/import`, `…/import/[previewId]`, `…/imports` | Format example and upload; preview; list of imports with "إخفاء أسئلة هذا الاستيراد" (6.13) |
+| `…/import`, `…/import/[previewId]`, `…/imports` | Format example and upload; preview; list of imports with "إخفاء أسئلة هذا الاستيراد", in pages of 20 (6.13, 13.6) |
 | `/admin/exams` | Filters of 13.1, cards of 13.4, "تحتاج إلى متابعة" (13.2) |
 | `/admin/exams/[id]` | Settings, questions with points and total, questions before the exam, makeup exams and requests, release (12.4), all actions |
 | `/admin/exams/[id]/questions/add` | Selection from the bank, random selection, copy from another exam |

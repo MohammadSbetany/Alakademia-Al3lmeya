@@ -125,7 +125,7 @@ The rule for the app, with the 50 tables of all specs (task 5):
 - SELECT on all, also `_prisma_migrations` and `backup_notes`, where it is the only right.
 - INSERT on the other 48.
 - UPDATE on 35. Not where a trigger refuses every UPDATE: the function finds these by the trigger.
-- DELETE on 6, a list in the function: `sessions`, `login_attempts`, `rate_limit_locks`, `import_previews`, `book_uploads`, `exam_intro_questions`. Parts of an upload go with their upload by the foreign key, which needs no right.
+- DELETE on 9, a list in the function: `sessions`, `login_attempts`, `rate_limit_locks`, `import_previews`, `book_uploads`, `exam_intro_questions`, and `academic_years`, `classes`, `subjects` for empty ones that were created by mistake (`academic-structure` §7.10): a trigger refuses while any row points to them. Parts of an upload go with their upload by the foreign key, which needs no right.
 
 The first version took the DELETE right only from tables with a trigger. The app could then delete rows of `users` and `reading_positions`, which no code does. So the list says what is allowed, not what is forbidden. Since the migration `accounts_never_deleted`, `users` has the triggers `refuse_delete` and `refuse_truncate` too: the owner of the tables could delete an account without history, and its sessions and reading positions went with it.
 
@@ -199,8 +199,9 @@ The site already sends the headers (FA). This spec proves them at the real addre
 
 The other lines of 8.1: the checks of §4.4; `pg_stat_ssl` for a database on another computer; `SHOW log_error_verbosity`, and `auto_explain.log_min_duration`, which must be missing or -1 (8.6); a test file in the book storage, written, read and removed; a test file in the backup storage, which may stay there; the last backup; the six ID numbers of the development seed, compared by their HMAC. Each line is "good", or what to do. One wrong line gives exit code 1.
 
-Built in task 20, now with 15 lines, `ok` or `WRONG`. What was decided or found:
+Built in task 20, now with 16 lines, `ok` or `WRONG`. What was decided or found:
 
+- (Added on 2026-12-28, after the first walk through the deployment guide:) the line "Migrations" compares the database with the folder `prisma/migrations` of the version that is installed, like the alarm of the site. Before, a new version that was started without `npm run db:deploy` got "Everything is good".
 - (Added later:) the PDF of the answers is made once with a made-up question, by the same program as in the site. On Linux at least 2 GB of memory must be free, as much as this program may use: with less, the system can stop the site or PostgreSQL. A limit of the service of the site is not seen from the terminal.
 - All 18 accounts of the development seed are searched, not only the first six.
 - The origin has a third request: another origin together with the same false `X-Forwarded-Host`. It shows whether a visitor can choose the host name.

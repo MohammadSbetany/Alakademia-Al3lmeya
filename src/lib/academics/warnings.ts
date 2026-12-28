@@ -59,6 +59,9 @@ export type WarningParams = {
   W55: { class: string; from: Day; to: Day }
   // W48 for an exam that is still a draft (spec 8)
   W56: { exam: string; subject: string }
+  // Accounts with a phone or ID number of another form (spec 1, 23.1). Never the number: this goes into the audit log
+  W57: None
+  W58: None
 }
 export type GradeChange = { name: string; old: string; new: string }
 export type WarningCode = keyof WarningParams

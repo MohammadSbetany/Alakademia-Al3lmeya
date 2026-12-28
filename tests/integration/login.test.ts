@@ -127,6 +127,23 @@ describe('a successful login', () => {
     expect((await currentUser())?.id).toBe(user.id)
   })
 
+  it('finds a person with a phone number of another country and a passport, in every way to type them', async () => {
+    const person = newPerson({ phoneNumber: '+962791234567', idNumber: 'KB1234567' })
+    const user = await createUser(person)
+    expect(user.idNumberLast4).toBe('4567')
+    for (const [phoneNumber, idNumber] of [
+      ['+962791234567', 'KB1234567'],
+      ['+٩٦٢ ٧٩ ١٢٣-٤٥٦٧', ' kb ١٢٣٤٥٦٧ '],
+      ['\u202a+962 (79) 123 4567\u202c', 'Kb-1234567'],
+    ]) {
+      expect(await submit(person, { phoneNumber, idNumber })).toBe('/student/dashboard')
+      expect((await currentUser())?.id).toBe(user.id)
+    }
+    // The same number without the letters belongs to nobody
+    expect(await submit(person, { idNumber: '1234567' })).toEqual(INVALID)
+    expect(await submit(person, { phoneNumber: '+962791234568' })).toEqual(INVALID)
+  })
+
   it('finds the right person when two share a phone', async () => {
     const first = await member()
     const person = newPerson({ phoneNumber: first.person.phoneNumber })
@@ -212,7 +229,10 @@ describe('a refused login', () => {
 
   it.each([
     [{ phoneNumber: '0612345678' }, { success: false, error: 'account.phoneInvalid', field: 'phoneNumber' }],
-    [{ idNumber: '1234567890' }, { success: false, error: 'account.idNumberInvalid', field: 'idNumber' }],
+    [{ phoneNumber: '0791234567' }, { success: false, error: 'account.phoneInvalid', field: 'phoneNumber' }],
+    [{ phoneNumber: '00962791234567' }, { success: false, error: 'account.phoneInvalid', field: 'phoneNumber' }],
+    [{ idNumber: '12345' }, { success: false, error: 'account.idNumberInvalid', field: 'idNumber' }],
+    [{ idNumber: 'أب123456' }, { success: false, error: 'account.idNumberInvalid', field: 'idNumber' }],
     [{ idNumber: '' }, { success: false, error: 'account.idNumberInvalid', field: 'idNumber' }],
   ])('does not count a wrong format (%#)', async (changes, error) => {
     const { person } = await member()
@@ -244,6 +264,16 @@ describe('a refused login', () => {
     const now = Date.now()
     vi.useFakeTimers({ toFake: ['Date'], now: now + 15 * 60_000 })
     expect(await submit(person)).toBe('/student/dashboard')
+  })
+
+  it('counts the failures of one number together, however it is typed', async () => {
+    const person = newPerson({ phoneNumber: '+962791230000', idNumber: 'KC1234567' })
+    await createUser(person, { deactivated: true })
+    const ways = ['KC1234567', 'kc1234567', 'KC 123 4567', 'kc-1234567', 'KC١٢٣٤٥٦٧']
+    for (const idNumber of ways) expect(await submit(person, { idNumber })).toEqual(INACTIVE)
+    for (const idNumber of ways) expect(await submit(person, { idNumber, phoneNumber: '+962 79 123 0000' })).toEqual(LOCKED)
+    expect(await attemptsOf(person)).toHaveLength(5)
+    expect(new Set((await attemptsOf(person)).map(({ phoneNumber }) => phoneNumber))).toEqual(new Set(['+962791230000']))
   })
 
   it('is blocked for a phone after 20 wrong ID numbers, and for an ID number after 20 wrong phones', async () => {

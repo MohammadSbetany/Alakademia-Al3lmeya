@@ -10,6 +10,8 @@ import { importsIn, importsOf, reachedFrom, readSource, sourceFiles } from './so
  * A task that adds such a file adds it here. A student page, action or query must never import one of them.
  */
 const READERS: string[] = [
+  'lib/db/queries/data-rules.ts', // npm run check:data: gives only counts and IDs
+  'lib/db/queries/database-rules.ts', // Only the names of constraints and triggers
   'lib/db/queries/exam-pages.ts',
   'lib/db/queries/exam-points.ts',
   'lib/db/queries/exam-results.ts',
@@ -20,6 +22,9 @@ const READERS: string[] = [
   'lib/db/queries/question-versions.ts',
   'lib/db/queries/ready-results.ts',
 ]
+
+/** Asks only whether a subject has a preview, before it is deleted. Every page reaches it through lib/academics */
+const ASKS_IF_EMPTY = 'lib/db/queries/academic-deletes.ts'
 
 /** The only files outside app/admin/ and app/teacher/ that may reach them: actions and routes for admin and teachers */
 const STAFF = [
@@ -73,7 +78,14 @@ const reaches = (file: string, other: string) => leaks(file, [other]).length > 0
 describe('the correct answers', () => {
   it('are only read in the files of the list', () => {
     expect(sourceFiles.length).toBeGreaterThan(50)
-    expect(sourceFiles.filter((file) => readsAnswers(readSource(file))).sort()).toEqual(READERS)
+    expect(sourceFiles.filter((file) => readsAnswers(readSource(file))).sort()).toEqual([ASKS_IF_EMPTY, ...READERS])
+  })
+
+  it('are not in the question whether a subject is empty', () => {
+    const source = readSource(ASKS_IF_EMPTY)
+    expect(source).toContain('importPreviews: none,')
+    expect(readsAnswers(source.replace('importPreviews: none,', ''))).toBe(false)
+    expect([...source.matchAll(/select: \{[^}]*\}/g)].map(([text]) => text)).toEqual(Array(4).fill('select: { id: true }'))
   })
 
   it('are only in these columns', () => {
