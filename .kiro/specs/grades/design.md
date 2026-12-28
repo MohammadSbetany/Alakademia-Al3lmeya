@@ -952,7 +952,7 @@ One thin Server Action for each operation of §7.1, in the form of AS §10.3: `a
 
 Two route handlers, `POST /api/offerings/[id]/activities` and `POST /api/classes/[id]/semester-recitations`, for the forms of LA §7.4: `hasOwnOrigin(request.headers)`, `authorizeChange`, `readInput`, the operation, `answer`. A route does not reload the page, so typed values stay.
 
-`V` of the form is the exact value as text, for example `"17/1"`, or null, not hundredths as LA §7.4 proposed: a scaled grade such as 17 × 10 ÷ 30 has no exact hundredths. The field shows the value with at most 2 decimals if that is exact, otherwise rounded as everywhere. It is sent only when the user changes it.
+`V` of the form is the exact value as text, for example `"17/1"`, or null, not hundredths as LA §7.4 proposed: a scaled grade such as 17 × 10 ÷ 30 has no exact hundredths. The field shows the value with at most 2 decimals if that is exact, otherwise rounded as everywhere. After the release there is no field, and the grade is a text with one decimal like on every other page (5.5). It is sent only when the user changes it.
 
 ### 11.5 Components and phone layout
 
