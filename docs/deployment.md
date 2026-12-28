@@ -30,6 +30,17 @@ No host is chosen yet. Everything that depends on the host is in [one place](#wh
 
 Everything here works without a paid service.
 
+### Room for four years
+
+Measured on 2026-12-28 with made-up data: 1,200 students' accounts (600 study at the same time), 40 classes, 5,600 lectures, 40,000 attempts of exams, 166,000 practice exams, 600,000 audit entries. All sizes grow evenly, about a quarter of them each year.
+
+| What | After four years | What to do |
+| --- | --- | --- |
+| Database | About 2.2 GB | Give it 10 GB |
+| One backup of the database | About 240 MB, 1 minute on a busy computer | Nothing. It runs every hour |
+| All backups together, with the ages of [step 3](#3-the-storage) | **About 28 GB**, without the books. Every day 6 GB are sent | Look at the free amount of the storage. Too small: delete `hourly/` after 1 day, then about 17 GB |
+| Memory of PostgreSQL | A page of grades reads 100 to 400 MB from the database. From memory that takes 1 second, from the disk 10 | `shared_buffers` of 1 GB when the server has 4 GB or more. PostgreSQL starts with only 128 MB |
+
 ## The secrets
 
 Every secret of the real site is **new**. Never use one from your own development. Never put one in Git, a chat, an email or a screenshot.
