@@ -453,6 +453,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | إعادة المحاولة | Button: try again |  |
 | لم يُحفظ شيء. راجع اختيارك ثم حاول مرة أخرى | After a warning: nothing was saved |  |
 | لم تُحفظ اختياراتك بعد. هل تريد مغادرة الصفحة؟ | Question when leaving a page with unsaved choices |  |
+| انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى | Login page, after the login has ended |  |
 
 ### Books and reader (teacher and student; the reader also admin)
 

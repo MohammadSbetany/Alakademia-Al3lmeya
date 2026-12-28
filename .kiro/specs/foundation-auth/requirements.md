@@ -276,7 +276,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 12.1 WHEN a user performs any authenticated action, THE system SHALL validate the session token and expiry
 
-12.2 WHEN a session token is invalid or expired, THE system SHALL redirect to the login page with message "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى"
+12.2 WHEN a session token is invalid or expired, THE system SHALL redirect to the login page with message "انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى"
 
 12.3 WHEN a user clicks the logout button, THE system SHALL delete the session record, clear the session cookie, and redirect to the login page
 
