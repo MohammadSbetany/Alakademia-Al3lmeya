@@ -38,7 +38,7 @@ Never open, print or change .env. If a new variable is needed, add it to .env.ex
 
 - "Every subagent starts without memory. Always give it: the project path, the files to read (brief, all of .kiro/steering/, the spec files, relevant .kiro/skills/), the exact task, the rules below, and what to report back."
 - "Give one phase or a small group of related tasks at a time."
-- Up to **15 subagents at the same time** (owner, 2026-12-27). This replaces "only one subagent may change the project at a time". Each one that changes code has its own Git worktree and branch, and the main chat merges.
+- **Fewer subagents at the same time** (owner, 2026-12-28 in the evening: "try to use less agents"; before that up to 15). The project manager uses about 4, the most important tasks first, the others wait in a queue. This also replaces "only one subagent may change the project at a time". Each one that changes code has its own Git worktree and branch, and the main chat merges.
 - There are always separate subagents that "test what other subagents do and correct their faults".
 - "Choose the model yourself:"
   - "Opus: requirements, design, database, security, login, permissions, exams, grades, and difficult bugs"
