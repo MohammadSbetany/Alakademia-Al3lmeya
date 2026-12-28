@@ -5,7 +5,7 @@ The files are in `tests/`, without their ending. `%s`, `%j` and `$...` stand for
 
 Checked with this work: no fault in the code. The texts of 1.3, 2.10 and 20.4 to 20.6 were older than the later specs and are corrected. New tests: 1.1, 1.3 to 1.6, 1.8, 3.7, 5.5, 13.2 (without JavaScript) and 17.11.
 
-Added on 2026-12-28, after this check: 3.8 to 3.13 and 5.10 (181 criteria now), and more in 13.8, 17.4 and 17.15. They describe work of that day that had tests but no criterion. Their rows name these tests; nobody ran them again for this table.
+Added on 2026-12-28, after this check: 3.8 to 3.13, 5.10 and Requirement 23 (192 criteria now), and more in 13.8, 17.4 and 17.15. They describe work of that day that had tests but no criterion. Their rows name these tests; nobody ran them again for this table.
 
 Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the header of the real proxy), 17.11 (real HTTPS). With the owner: tasks 37 and 41 (the own admin account and the phones).
 12.3 is proved for the server and the back button. What another open tab still shows after the logout is not part of this criterion: see 7.8 of books-library and branch `lane/books-final`.
@@ -122,7 +122,7 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 13.5 | `integration/account-create`: saves a %s, who can log in immediately; `integration/account-edit`: saves a new phone and ID number, which then work for the login, and the old ones do not |
 | 13.6 | `integration/account-create`: refuses the %s "%s"; `unit/components/login-form`: shows every mistake at its field, and sends nothing; `integration/login`: does not count a wrong format (%#) |
 | 13.7 | `docs/deployment.md`, section "HMAC_SECRET: back it up and never change it", and the note in `.env.example`. A document, so no test |
-| 13.8 | `integration/account-create`: refuses the %s "%s"; `integration/account-edit`: refuses the %s "%s" and changes nothing; `integration/create-admin`: refuses %s and saves nothing; `unit/security/normalize`: removes every sign without a shape, also inside a word and when Unicode calls it a letter; keeps the two joiners inside a word, which Persian words and some emoji need |
+| 13.8 | `integration/account-create`: refuses the %s "%s"; `integration/account-edit`: refuses the %s "%s" and changes nothing; `integration/create-admin`: refuses %s and saves nothing; `unit/security/normalize`: removes every sign without a shape, also inside a word and when Unicode calls it a letter; keeps the two joiners inside a word, which Persian words and some emoji need; `unit/security/hide-numbers`: hides the phone number %s; hides the passport number %s |
 | 14.1 | `integration/audit-log`: accepts no user and no IP address; accepts a new entry, also without a user |
 | 14.2 | `integration/account-create`: saves a %s, who can log in immediately |
 | 14.3 | `integration/account-status`: ends the session at once, blocks the login, and gives the login back |

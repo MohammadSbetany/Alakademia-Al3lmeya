@@ -326,7 +326,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 13.7 THE system SHALL document that HMAC_SECRET must be backed up securely and never changed, because changing it breaks login for every user
 
-13.8 THE system SHALL refuse a name that contains 7 or more digits in a row, also with spaces or dashes between them, because a name is shown in lists and saved in the audit log, and could hold an ID or phone number typed in the wrong field. Before the check and before saving, THE system SHALL take every sign without a shape out of a name (marks of direction, empty signs and others; the two joiners that Arabic and Persian names need stay inside a word, and count like a space between digits), so a name that consists only of such signs is refused (`normalizeName()`, since 2026-12-28)
+13.8 THE system SHALL refuse a name that contains 7 or more digits in a row, also with spaces or dashes between them, or a phone number of another country or a passport number (`hideNumbers()`, 21.5 of `academic-structure`), because a name is shown in lists and saved in the audit log, and could hold an ID or phone number typed in the wrong field. Before the check and before saving, THE system SHALL take every sign without a shape out of a name (marks of direction, empty signs and others; the two joiners that Arabic and Persian names need stay inside a word, and count like a space between digits), so a name that consists only of such signs is refused (`normalizeName()`, since 2026-12-28)
 
 ### Requirement 14: Audit Log Foundation
 
@@ -526,7 +526,7 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 **User Story:** As an admin, I need to create an account for a person with a phone number of another country or with a passport, so that this person can study too.
 
-Waits for the owner (question 13 of `docs/owner-review.md`). Number 22 belongs to the branch `lane/bulk-accounts`.
+Decided by the owner on 2026-12-28. Number 22 belongs to the branch `lane/bulk-accounts`.
 
 #### Acceptance Criteria
 

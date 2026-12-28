@@ -1180,7 +1180,7 @@ The result in use is the entry with the latest `recited_on`, then the latest `cr
 
 PostgreSQL locks the row before it runs the trigger, so the trigger alone is also safe against a row that is added at the same moment.
 
-**Someone who waits for a deleted row.** A change of this spec waits at the lock and then finds no class: `staleData`. A new question locks the subject first and finds nothing: `staleData`. An upload of a book and a preview of an import insert without a lock: the foreign key refuses, nothing is saved, and the person reads "الموقع مشغول الآن". The next try says that the subject does not exist.
+**Someone who waits for a deleted row.** A change of this spec waits at the lock and then finds no class: `staleData`. A new question locks the subject first and finds nothing: `staleData`. An upload of a book and a preview of an import insert without a lock: the foreign key refuses, nothing is saved, and `unlessGone()` makes the same `staleData` of it.
 
 **What "empty" cannot see.** The tables that point here never lose rows, except uploads and previews that were not used, which stop the deletion while they exist. Two things leave no row: a class that moved to another year does not count for its old year, and a next class that was changed does not count for the old one. The audit log keeps both.
 
@@ -1684,7 +1684,7 @@ Every entry has `userId` (null if automatic), `ipAddress`, and in `details`:
 
 - One entry per student (21.3). A new study year of a class writes one `class_updated` and one `enrollment_study_year_changed` per student, with `enrollmentIds`. A new academic year of a class changes no row of a student, so it has only the entry of the class. A class subject that is added or removed writes one entry for the class and one `enrollment_created` or `enrollment_ended` per student. The entry of the class has the warnings about the class, and the entry of a student the warnings about this student. `enrollment_ended` has `kind: 'SUBJECT_REMOVED'` instead of a reason, and `membershipEnded` if an empty subject-only membership ended with it.
 - Everything is written in the same transaction, so a failed entry undoes the change (21.4).
-- **Nothing sensitive:** IDs, dates, names of classes and subjects. No phone or ID number (21.5). Reasons and names are free text, so in every text of the audit entry every run of 7 or more digits (0123 or ٠١٢٣) becomes "…", and so does a phone number with spaces or dashes and an ID number in groups such as 123 456 789 (found by the final security review). Admin still sees the full reason in the academic record.
+- **Nothing sensitive:** IDs, dates, names of classes and subjects. No phone or ID number (21.5). Reasons and names are free text, so in every text of the audit entry every run of 7 or more digits (0123 or ٠١٢٣) becomes "…", and so does a phone number with spaces or dashes an ID number in groups such as 123 456 789 (found by the final security review), a phone number of another country such as +962 (79) 123.4567 and a passport number such as KB123456 or AB 123456. `hideNumbers()` in `src/lib/security/hide-numbers.ts` has the patterns. Dates, years and counts stay, and so do 6 digits alone. Admin still sees the full reason in the academic record.
 
 ## 14. Testing
 

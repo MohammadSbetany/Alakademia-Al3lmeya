@@ -486,6 +486,7 @@ Work after the plan above, by branches that the project manager reviewed and mer
 - [x] `lane/time-edges`: `commitBefore()` in `runChange()`, the time after the wait for changes that waited for a lock, and `hebronEndDay()`: an end at 00:00 belongs to the day before. _Requirements: 2.5; design §2.2, §6.1, §6.2 ("Too late")_
 - [x] `lane/races`: a change runs again after a duplicate key, and several waits that pass the limit of a transaction answer `auth.busy`. _Design: §6.2 ("A duplicate", "Waiting")_
 - [x] `lane/sec-audit`: an ID number written in groups is hidden in audit entries. _Requirements: 21.5_
+- [x] `lane/owner-questions-2`: `hideNumbers()` in `src/lib/security` also hides phone numbers of other countries and passport numbers, and `unlessGone()` answers `staleData` to an upload or a preview whose subject was just deleted. _Requirements: 21.5, 22.6_
 - [x] `lane/empty-states`: `EmptyNote` for every empty list, and `FirstStep` on the admin dashboard. _Requirements: 18.10_
 
 ## Requirements Coverage

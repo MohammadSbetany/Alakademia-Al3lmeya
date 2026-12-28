@@ -28,7 +28,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | عرض | Button that applies a filter |  |
 | إنشاء صف | Button and title: create a class |  |
 | تعديل الصف | Title of the page that changes a class |  |
-| حذف الصف | Button and dialog: delete an empty class. Only shown while it is empty (question 15) |  |
+| حذف الصف | Button and dialog: delete an empty class. Only shown while it is empty |  |
 | حذف الصف «{name}» | Title of this dialog |  |
 | هذا الصف فارغ: لم يدخله أي طالب، ولم تُضف إليه أي مادة. لا يمكن التراجع عن الحذف. | In this dialog |  |
 | حذف المادة | Button and dialog: delete an empty subject |  |
@@ -44,7 +44,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لا توجد صفوف | Shown when there is no class |  |
 | العودة إلى الصف | Link back to the class page |  |
 
-### Accounts: a phone or ID number of another form (question 13)
+### Accounts: a phone or ID number of another form
 
 | Text | Where it appears | Correction |
 |---|---|---|

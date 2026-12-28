@@ -836,7 +836,7 @@ type ErrorResponse = {
 |----------|-----|---------|
 | Invalid phone format | `account.phoneInvalid` | صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة |
 | Invalid ID number format | `account.idNumberInvalid` | رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط |
-| Name without letters, with 7 or more digits in a row, or longer than 100 characters | `account.nameInvalid` | اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف |
+| Name without letters, with 7 or more digits in a row or another phone or passport number, or longer than 100 characters | `account.nameInvalid` | اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف |
 | Role other than teacher or student | `account.roleInvalid` | اختر الدور: معلم أو طالب |
 | Duplicate ID number | `account.idNumberTaken` | رقم الهوية مستخدم بالفعل |
 | Invalid credentials | `auth.invalidCredentials` | بيانات الدخول غير صحيحة |
@@ -1043,7 +1043,7 @@ The owner decided on 2026-12-27 that the phone number and the ID number are the 
 
 ### Numbers of Another Form
 
-Requirement 23. It waits for the owner's answer to question 13.
+Requirement 23. The owner decided it on 2026-12-28.
 
 **One form for each number, made in one place.** `normalizePhoneNumber()` and `normalizeIdNumber()` run when a number is saved, at the login and in the search. The HMAC, the unique index and the keys of the four locks get only their result, so nothing else had to change. Both first change Arabic digits to 0-9 and leave out spaces, dashes, dots, slashes, brackets and signs without a shape (a number copied from the contacts of a phone in Arabic has some).
 
@@ -1062,13 +1062,15 @@ Requirement 23. It waits for the owner's answer to question 13.
 
 **The last characters.** `extractLast4Digits()` gives half of the number at most: 3 of 6 or 7, and 4 from 8 on. With 4 of 6 digits only 100 numbers would be left for somebody who sees the list of admin or an old backup.
 
-**The database** has the same rules as CHECK constraints (migration `20261228220000_numbers_of_another_form`). They replace the stricter ones with the same names of the branch `lane/data-integrity`, which knows only the usual numbers.
+**The database** has the same rules as CHECK constraints (migration `20261228220000_numbers_of_another_form`). They replace the two rules with the same names of the migration `20261228160100_account_rules`, which know only the usual numbers. `npm run check:data` stays right with both kinds.
 
 **Warnings.** The account forms keep their one way: `changeAccount()`, not `runChange()`, which may not run while a user row is locked (§6.1 of `academic-structure`). They use the same groups, fingerprints and dialog. `editAccount` compares with the locked row first, so a foreign number that stays gives no warning again.
 
 **The login page.** The field keeps the number keyboard. The button below it changes only `inputmode`, and shows only on a device without a mouse. Whoever types a digit too few gets the question of 23.9 in place of a failed attempt, as before this change. A number with letters or of 9 digits is sent at once.
 
-**Known and accepted:** an ID number of another form in a reason or a name is hidden in the audit log only when it has 7 digits in a row. A passport of the USA has 9 digits, so it gives no warning. If it were equal to an ID number here, the second person would get "رقم الهوية مستخدم بالفعل".
+**In a text.** `hideNumbers()` in `src/lib/security` puts "…" in place of what looks like a phone or ID number, also of another form, before a reason or a name goes into the audit log (21.5 of `academic-structure`). The name of an account that has such a number is refused (13.8).
+
+**Known and accepted:** an ID number of 6 digits alone stays in a reason, because it looks like any other number, and so does a passport number with less than 5 digits. A passport of the USA has 9 digits, so it gives no warning. If it were equal to an ID number here, the second person would get "رقم الهوية مستخدم بالفعل".
 
 ### ID Number Protection
 
