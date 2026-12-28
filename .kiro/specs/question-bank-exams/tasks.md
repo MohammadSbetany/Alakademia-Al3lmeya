@@ -487,6 +487,17 @@ This plan builds `question-bank-exams` (spec 6) from [requirements.md](requireme
   - Tests: `npm run check` passes without the folder; no file mentions it, except this plan
   - _Requirements: none, cleaning up_
 
+## Later work (2026-12-28)
+
+Work after the plan above, by branches that the project manager reviewed and merged. Each line names the criteria or the design section that describe it. No numbers, so a later task keeps its own. `lane/mut-access` and `lane/mut-grades` added only tests.
+
+- [x] `lane/fix-exams`: a draft of an exam on paper leaves "تحتاج إلى متابعة" when every student has a released grade. _Requirements: 13.2_
+- [x] `lane/time-edges`: an end at 00:00 belongs to the day before; results that come out while a change of the exam runs are not taken back without W30 (`commitBefore()`). _Requirements: 9.4; design §6.2_
+- [x] `lane/arabic-search`: the search of questions follows the one rule `foldText()`, migration `20261228100000_arabic_search`. _Design: §3.3_
+- [x] `lane/big-data`: the decided makeup requests come latest first, and the lists of exams, requests and imports read only their page. _Requirements: 11.9_
+- [x] `lane/look`, `lane/small-ux`, `lane/arabic-proof`, `lane/arabic-proof-2`: the page of a draft exam shows its questions before its students, the exams of a question show their classes, dates with a time have one form, the confirm buttons name their action. _Requirements: the texts of 13; `foundation-auth` design, "Shared UI Parts"_
+- [x] `lane/slow-net`: the import of a Word file ends by itself on a dead connection. _Design: §11.4_
+
 ## Requirements Coverage
 
 Each entry shows a criterion and the tasks that build or test it. Task 50 checks all of them again and is not counted here. The table was written by a script from the tasks above.
