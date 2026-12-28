@@ -51,7 +51,7 @@ export function QuestionPicker({ examId, rows, children, emptyText, pagination }
     <div className="flex flex-col gap-4">
       {children}
       {rows.length === 0 && (
-        <p role="status" className="rounded-xl border border-line bg-surface p-5">
+        <p className="rounded-xl border border-line bg-surface p-5">
           {emptyText}
         </p>
       )}

@@ -36,6 +36,8 @@ export type Change = {
   now: Date
   today: Day
   clock: () => Date
+  /** What the change decided is wrong from this moment on, so it must be saved before. commitBefore() sets it */
+  validUntil: Date | null
   /** Null for an automatic change, as the role */
   actorId: string | null
   role: Role | null
@@ -66,10 +68,14 @@ class Rollback extends Error {
   }
 }
 
+/** The work took too long: from this moment on, the same change has another answer */
+class TooLate extends Error {}
+
 type AdapterCause = { kind?: string; originalCode?: string }
 
 /** A raw query, such as the lock itself, gives P2010 with the cause inside. Other queries give P2034 */
-function findCause(error: unknown): 'deadlock' | 'busy' | 'duplicate' | null {
+function findCause(error: unknown): 'deadlock' | 'late' | 'busy' | 'duplicate' | null {
+  if (error instanceof TooLate) return 'late'
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return null
   const { cause } = (error.meta?.driverAdapterError ?? {}) as { cause?: AdapterCause }
   if (error.code === 'P2034' || cause?.kind === 'TransactionWriteConflict') return 'deadlock'
@@ -85,7 +91,8 @@ const TRIES = 3
 /**
  * Every change of the academic structure runs in here, one at a time. Lock order: the advisory lock,
  * the queue and the row of the acting user, everything else (all locks: §6.1 of the design). Never call it while holding a user row or a login lock.
- * `work` can run again after a deadlock or when a unique index refused it, so it changes nothing outside its transaction.
+ * `work` can run again after a deadlock, after commitBefore() or when a unique index refused it, so it changes nothing outside its
+ * transaction.
  * `lock` is only for later specs that do not change this structure: another advisory lock, or null for none.
  */
 export async function runChange<T>(
@@ -106,9 +113,9 @@ export async function runChange<T>(
       const cause = findCause(error)
       // Everything was rolled back. After a duplicate, `work` now sees the row that another change saved first, and answers
       // as if it came later: the same request sent twice at the same moment is saved, not refused
-      if ((cause === 'deadlock' || cause === 'duplicate') && attempt < TRIES) continue
-      if (cause === 'duplicate') return fail('academics.staleData')
-      if (cause === 'busy') return fail('auth.busy')
+      if ((cause === 'deadlock' || cause === 'late' || cause === 'duplicate') && attempt < TRIES) continue
+      if (cause === 'duplicate') return fail('academics.staleData') // A unique index caught it
+      if (cause === 'busy' || cause === 'late') return fail('auth.busy')
       throw error
     }
     await runAfterCommit(afterCommit) // Outside the try, so a deadlock in there does not repeat the change
@@ -133,18 +140,21 @@ async function runOnce<T>(
   }
 
   const now = clock() // After the wait, so the order of changes and of times is the same
-  const outcome = await work({
+  const change: Change = {
     tx,
     now,
     today: hebronDay(now),
     clock,
+    validUntil: null,
     actorId: automatic ? null : actor.id,
     role: automatic ? null : actor.role,
     automatic,
     ipAddress,
     afterCommit,
-  })
+  }
+  const outcome = await work(change)
   if (!outcome.success) throw new Rollback(outcome)
+  if (change.validUntil !== null && clock() >= change.validUntil) throw new TooLate('The change must run again')
   return outcome
 }
 
@@ -152,6 +162,11 @@ async function runOnce<T>(
 export function readClock(change: Change): void {
   change.now = change.clock()
   change.today = hebronDay(change.now)
+}
+
+/** When this moment comes before the change is saved, everything is undone and the work runs again with the new time */
+export function commitBefore(change: Change, moment: Date): void {
+  if (change.validUntil === null || moment < change.validUntil) change.validUntil = moment
 }
 
 /** Writes the audit entries of a change, in its transaction. Reasons and names are free text, so long numbers are hidden. */

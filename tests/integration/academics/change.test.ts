@@ -57,7 +57,7 @@ describe('runChange', () => {
     })
     expect(seen).toEqual({
       now: late, today: '2030-07-01', clock: ctx.clock, actorId: admin, role: 'ADMIN', automatic: false, ipAddress: '203.0.113.5',
-      afterCommit: [],
+      validUntil: null, afterCommit: [],
     })
     await runChange({ ...ctx, actor: 'automatic' }, async (change) => {
       seen = change

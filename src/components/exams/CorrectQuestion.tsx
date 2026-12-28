@@ -89,7 +89,7 @@ function Comparison({ old, next }: { old: ContentInput; next: ContentInput }) {
           <QuestionText text={next.text} question={all} />
         </p>
       )}
-      <table className="w-full table-fixed border-collapse text-start">
+      <table aria-label={`${labels.oldOption}${messages.ui.listSeparator}${labels.newOption}`} className="w-full table-fixed border-collapse text-start">
         <thead>
           <tr>
             <td className="w-10 border border-line" />
