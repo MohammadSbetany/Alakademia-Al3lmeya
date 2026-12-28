@@ -101,7 +101,7 @@ Write `npm run` before each name. "Real site" means: only on the server, and onl
 | `add-secret` | Adds a second secret when somebody has seen `HMAC_SECRET`. It asks first | Real site, after an incident |
 | `seed:prod` | Creates the first admin from the three `ADMIN_` settings | Real site, once |
 | `db:deploy` | Runs the migrations and sets the rights of three database roles | Real site, each new version |
-| `check:deployment` | Checks the running site through its https address | Real site, after the first start |
+| `check:deployment` | Checks the running site through its https address | Real site, after the first start and after each new version |
 | `backup` | Saves the database and the books, encrypted, in another storage | Real site, every hour |
 | `restore` | Brings a backup back into an empty database | After a loss, and to practise |
 | `restore:books` | Brings the book files back | After a loss, and to practise |
