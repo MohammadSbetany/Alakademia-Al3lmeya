@@ -197,6 +197,16 @@ describe('PostgreSQL refuses', () => {
     await expect(execute(cluster.url(role, DATABASE), sql)).rejects.toThrow(DENIED)
   })
 
+  it('the owner of the tables: no account is deleted, also one without any history', async () => {
+    const owner = cluster.url('owner', DATABASE)
+    const count = async () => (await withClient(owner, (client) => client.user.count()))
+    const before = await count()
+    expect(before).toBeGreaterThan(0)
+    await expect(execute(owner, 'DELETE FROM users')).rejects.toThrow('History cannot be deleted or rewritten: DELETE on users')
+    await expect(execute(owner, 'TRUNCATE users CASCADE')).rejects.toThrow('History cannot be deleted or rewritten: TRUNCATE on users')
+    expect(await count()).toBe(before)
+  })
+
   it('the app gives itself a right: PostgreSQL only warns, but nothing changes', async () => {
     await execute(cluster.url('app', DATABASE), `GRANT DELETE ON users TO ${ROLES.app}`)
     expect(await readRights('app')).toEqual(APP_RIGHTS)

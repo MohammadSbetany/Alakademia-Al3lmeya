@@ -14,6 +14,7 @@ import { startBuiltServer } from '../setup/built-server'
 import { execute, ROLES, startCluster, withClient, type Cluster, type RoleName } from '../setup/cluster'
 import { startHostProxy, VISITOR, type Mistakes } from '../setup/host-proxy'
 import { findSecrets } from '../setup/no-secrets'
+import { removeUsers } from '../setup/people'
 import { runScript } from '../setup/run-script'
 import { startS3Server } from '../storage/s3-server'
 
@@ -194,7 +195,7 @@ describe('npm run check:deployment', () => {
       })
     } finally {
       rmSync(file)
-      await asOwner((db) => db.user.delete({ where: { id } }))
+      await asOwner((db) => removeUsers(db, [id]))
       await execute(cluster.url('boss', 'postgres'), 'ALTER SYSTEM RESET log_error_verbosity')
       await execute(cluster.url('boss', 'postgres'), 'SELECT pg_reload_conf()')
     }

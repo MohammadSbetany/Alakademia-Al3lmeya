@@ -111,7 +111,10 @@ describe('npm run db:deploy', () => {
 
     const { problem, lines } = await deploy()
     expect(problem).toBeNull()
-    expect(lines.filter((line) => line.startsWith('   '))).toEqual([`   ${NEW}`])
+    // The migration with the rights, and every later one (the first: the accounts that nobody deletes)
+    const missing = readdirSync(join(root, 'prisma/migrations')).filter((name) => name >= NEW && name !== 'migration_lock.toml')
+    expect(missing.length).toBeGreaterThan(1)
+    expect(lines.filter((line) => line.startsWith('   '))).toEqual([missing.map((name) => `   ${name}`).join('\n')])
     expect(await query('app', 'SELECT (SELECT count(*)::int FROM login_attempts) AS attempts, (SELECT count(*)::int FROM audit_logs) AS entries'))
       .toEqual([{ attempts: 1000, entries: 1 }])
     await query('app', `INSERT INTO site_state VALUES ('cleanup', 'x', now())`)
