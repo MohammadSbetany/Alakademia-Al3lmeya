@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect } from 'vitest'
 import { db } from '@/lib/db'
-import { auditProbeFindings, markSiteTransactions } from './audit-probe'
+import { auditProbeFindings, hasAuditProbe, markSiteTransactions } from './audit-probe'
 import { giveSiteRights } from './cluster'
 import { ownerDb } from './owner-db'
 import { recreateDatabase, siteDatabaseUrl, templateDatabase, testDatabase } from './test-db'
@@ -26,7 +26,7 @@ beforeAll(async () => {
 if (process.env.TEST_AUDIT_PROBE) {
   markSiteTransactions()
   afterAll(async () => {
-    expect(await auditProbeFindings(testDatabase().url)).toEqual([])
+    if (await hasAuditProbe(testDatabase().url)) expect(await auditProbeFindings(testDatabase().url)).toEqual([])
   })
 }
 

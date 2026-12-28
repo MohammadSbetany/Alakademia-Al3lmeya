@@ -60,21 +60,34 @@ export async function installAuditProbe(ownerUrl: string): Promise<void> {
   for (const statement of statements()) await execute(ownerUrl, statement)
 }
 
+/** They start the transaction for every operation, and for a test that saves its own rows through them to prepare its data */
+const RUNNERS = /[\\/]src[\\/]lib[\\/](academics|accounts)[\\/]change\.ts/
+
 /**
- * For tests that call the code of the site in their own process: marks every transaction that code in src/ starts.
- * What a test saves itself to prepare its data is not marked, and so not checked.
+ * For tests that call the code of the site in their own process: marks every transaction of an operation in src/.
+ * The first caller outside runChange() and changeAccount() decides. What a test saves itself to prepare its data,
+ * also through these two, is not marked, and so not checked.
  */
 export function markSiteTransactions(): void {
   const start = db.$transaction.bind(db) as (work: unknown, options?: unknown) => Promise<unknown>
   const marked = (work: unknown, options?: unknown) => {
-    const caller = new Error().stack?.split('\n')[2] ?? ''
-    if (typeof work !== 'function' || !/[\\/]src[\\/]/.test(caller)) return start(work, options)
+    const callers = (new Error().stack?.split('\n') ?? []).slice(2)
+    const caller = callers.find((frame) => !RUNNERS.test(frame))
+    // No caller to be seen: checked, so that nothing is missed
+    if (typeof work !== 'function' || (caller !== undefined && !/[\\/]src[\\/]/.test(caller))) return start(work, options)
     return start(async (tx: typeof db) => {
       await tx.$executeRaw`SELECT set_config('probe.site', '1', true)`
       return work(tx)
     }, options)
   }
   Object.defineProperty(db, '$transaction', { value: marked, configurable: true })
+}
+
+/** False in a test file that builds its own database from the migrations */
+export async function hasAuditProbe(ownerUrl: string): Promise<boolean> {
+  const [{ found }] = await withClient(ownerUrl, (owner) =>
+    owner.$queryRaw<{ found: boolean }[]>`SELECT to_regclass('probe.changes') IS NOT NULL AS found`)
+  return found
 }
 
 export type ProbeFinding = { problem: string; table: string; change: string; transactions: number; query: string }

@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { runChange } from '@/lib/academics/change'
+import { createSubject } from '@/lib/academics/structure'
 import { createAccount, deactivateAccount } from '@/lib/accounts'
 import { db } from '@/lib/db'
 import { AUDITED_TABLES, auditProbeFindings, installAuditProbe, markSiteTransactions, SITE_NAME } from './setup/audit-probe'
@@ -37,11 +39,23 @@ describe('the transactions of the site in the test process', () => {
     expect(await auditProbeFindings(testDatabase().url)).toEqual([])
   })
 
-  it('does not note what the test itself saves, with or without a transaction', async () => {
+  it('does not note what the test itself saves: with or without a transaction, or through runChange() to prepare its data', async () => {
     const before = await noted(testDatabase().url)
     await db.subject.create({ data: { name: 'مادة الاختبار' } })
     await db.$transaction((tx) => tx.subject.create({ data: { name: 'مادة أخرى' } }))
+    const admin = await createUser(newPerson(), { role: 'ADMIN' })
+    const ctx = { actor: { id: admin.id, role: 'ADMIN' as const }, ipAddress: null, clock: () => new Date() }
+    const own = await runChange(ctx, async (c) => {
+      await c.tx.subject.create({ data: { name: 'مادة ثالثة' } })
+      return { success: true, data: null }
+    }, null)
+    expect(own).toEqual({ success: true, data: null })
     expect(await noted(testDatabase().url)).toEqual(before)
+
+    // The same runChange(), called by an operation of the site
+    expect(await createSubject(ctx, { name: 'مادة رابعة' })).toMatchObject({ success: true })
+    expect(await noted(testDatabase().url)).toEqual(expect.arrayContaining([{ tbl: 'subjects', op: 'INSERT' }]))
+    expect(await auditProbeFindings(testDatabase().url)).toEqual([])
   })
 })
 
