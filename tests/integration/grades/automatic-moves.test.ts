@@ -61,6 +61,16 @@ describe('the move after the release (10.2)', () => {
     expect(await reasonOf(student.id)).toBeUndefined()
   })
 
+  it('without a subject that was removed from the next class', async () => {
+    const { s, next, student } = await twoClasses()
+    const [removed, stays] = next.all
+    await db.classSubject.updateMany({ where: { classId: next.id, offeringId: removed }, data: { removedAt: NOW } })
+    await releaseOf(s, [student])
+    expect(await membershipsOf(student.id)).toEqual([old(s.c), moved(next)])
+    const enrolled = await db.enrollment.findMany({ where: { studentId: student.id, membership: { classId: next.id } } })
+    expect(enrolled.map((e) => e.offeringId)).toEqual([stays])
+  })
+
   it('to study year 3 needs the year 3 recitation, and goes on when it is passed (10.4)', async () => {
     const { s, next, student } = await twoClasses({ studyYear: 2 })
     await releaseOf(s, [student])
@@ -166,6 +176,17 @@ describe('without a move the result stays, with the reason (10.3)', () => {
     expect(new Set(opened.map((x) => x.createdAt.getTime())).size).toBe(1)
     expect([await reasonOf(inactive.id), await reasonOf(repeats.id)]).toEqual(['WARNINGS W9', 'OWN_PLACEMENT'])
     expect(logUnexpectedError).not.toHaveBeenCalled()
+  })
+
+  it('of several students at once: each one waits with the own warnings', async () => {
+    const { s } = await twoClasses({ students: 2, studyYear: 2 })
+    const [open, inactive] = s.students
+    await recite(s, inactive.id, 'PASSED', '2027-06-01')
+    await deactivateAccount({ id: s.admin, ipAddress: null }, inactive.id)
+    await releaseOf(s, s.students)
+    const codesOf = (x?: Stopped) => (x?.reason === 'WARNINGS' ? x.warnings.flatMap((g) => g.warnings.map((w) => w.code)) : x)
+    const stopped = await stoppedMoves(db, s.students.map((x) => x.id), DAY)
+    expect([codesOf(stopped.get(open.id)), codesOf(stopped.get(inactive.id))]).toEqual([['W11'], ['W9']])
   })
 
   it('a failure of the move: the result stays, the log has only the ID, and the waiting list can tell', async () => {

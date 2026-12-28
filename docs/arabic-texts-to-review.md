@@ -473,6 +473,95 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لم تُحفظ اختياراتك بعد. هل تريد مغادرة الصفحة؟ | Question when leaving a page with unsaved choices |  |
 | انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى | Login page, after the login has ended |  |
 
+### Titles in the tab of the browser
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| الصف | Tab title: class (admin and students) |  |
+| المقرر | Tab title: offering (teachers) |  |
+| المحاضرة | Tab title: lecture (admin and teachers) |  |
+| الامتحان | Tab title: exam (admin and teachers) |  |
+| حل الامتحان | Tab title: running exam (students) |  |
+| حل اختبار تدريبي | Tab title: running practice exam (students) |  |
+| نتيجة اختبار تدريبي | Tab title: result of a practice exam (students) |  |
+| أسئلة المادة | Tab title: question bank of one subject (admin and teachers) |  |
+| كتاب المادة | Tab title: book of one subject (admin) |  |
+| قراءة الكتاب | Tab title: book reader |  |
+| قراءة ملف الكتاب | Tab title: one file of a book, also an old one (admin) |  |
+| تعذّر فتح الكتاب | Tab title: a book that cannot be opened |  |
+| إضافة مادة للطالب | Tab title: adding a subject to one student (admin) |  |
+| رسائل العلامة الكاملة | Tab title: full-marks messages of one exam (admin) |  |
+
+### Empty lists: why, and what comes next
+
+The site shows these texts under a text such as "لا توجد صفوف", when nothing exists yet.
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| ابدأ من هنا | Admin main page, first days: title of the card with the next step |  |
+| أنشئ العام الأكاديمي الأول، وبعده المواد والصفوف والحسابات | Admin main page: first step of a new academy |  |
+| الخطوة التالية: أضف المواد | Admin main page: step 2 |  |
+| الخطوة التالية: أنشئ أول صف وأضف إليه مواده | Admin main page: step 3 |  |
+| الخطوة التالية: أنشئ حسابات المعلمين | Admin main page: step 4 |  |
+| الخطوة التالية: أنشئ حسابات الطلاب | Admin main page: step 5 |  |
+| أضف العام الأول من النموذج أدناه | Academic years, when there is none |  |
+| أنشئ العام الأكاديمي أولًا، ثم الصفوف | Classes, recitation and a subject for a student, when there is no academic year |  |
+| أضف أول مادة من النموذج أعلاه | Subjects, when there is none |  |
+| أنشئ الصف من الزر في أعلى الصفحة، ثم أضف إليه المواد والطلاب | Classes, when the year has none |  |
+| تستطيع إنشاء الصف الآن وإضافة مواده لاحقًا، بعد إضافة المواد إلى الموقع | New class, when the site has no subjects |  |
+| أضف المواد إلى الموقع أولًا، ثم أضفها إلى الصفوف | Add a subject to a class, when the site has none |  |
+| أنشئ صفوف العام الجديد أولًا، ثم اختر الصف من هنا | Class page: no class to move to yet |  |
+| لا توجد حسابات طلاب | Add students: there are no student accounts |  |
+| أنشئ حسابات الطلاب أولًا، ثم أضفهم إلى الصف | The second line of the text before |  |
+| أضف مواد الصف أولًا، ليُسجَّل الطلاب فيها عند إضافتهم | Add students to a class without subjects |  |
+| كل المواد مضافة إلى هذا الفصل | Add a subject: nothing is left to choose |  |
+| أنشئ حساب المعلم أولًا، ثم أسند إليه المقرر | Offering: there are no teacher accounts |  |
+| أضف الطلاب من صفحة الصف | Offering without students (admin) |  |
+| أضف المحاضرات من الزرين في أعلى الصفحة | Offering without lectures (admin) |  |
+| أنشئ الصف أولًا، ثم سجّل تسميع طلابه | Recitation of the hizb, when the year has no classes |  |
+| حدّده من «{title}» في أعلى الصفحة | The required hizb is missing (admin) |  |
+| أضف المواد أولًا، ثم ارفع كتاب كل مادة | Books, when there are no subjects |  |
+| لا توجد مقررات | Release of grades, when there are no offerings |  |
+| يُنشأ المقرر عند إضافة مادة إلى صف | The second line of the text before |  |
+| تظهر هنا مواد صفوف هذا العام التي يستطيع الطالب أخذها | Add a subject to one student: nothing to choose |  |
+| تعرض القائمة الفترة المختارة فقط. تُضاف المحاضرات من صفحة المقرر: افتح الصف، ثم المقرر | Lectures of admin, when the list is empty |  |
+| تظهر هنا المحاضرات التي انتهت ولم يُسجَّل حضور كل طلابها | Lectures without attendance, when there are none |  |
+| لكل مادة بنك أسئلة. أضف المواد أولًا | Question bank, when there are no subjects |  |
+| تظهر هنا الملفات التي استُوردت منها أسئلة هذه المادة | Imported Word files, when there are none |  |
+| أضف الأسئلة إلى بنك المادة أولًا، أو اكتب سؤالًا جديدًا هنا | Add questions to an exam, when the bank is empty |  |
+| يظهر الامتحانان النصفي والنهائي هنا عند إضافة مادة إلى صف | Exams of admin, when there are none |  |
+| تظهر هنا مسودات الامتحانات التي ليس لها موعد، أو اقترب موعدها، أو فات | Exams that need follow-up, when there are none |  |
+| تظهر هنا المقررات التي فيها طلاب اكتملت علاماتهم | Release of grades: nothing is ready |  |
+| يظهر الملخص هنا بعد أول إصدار للعلامات | Summary of the last release, before the first one |  |
+| تظهر هنا نتيجة امتحان وصلت أو تغيّرت بعد إدخال علامة من الإدارة أو إصدار العلامة | Results that wait for a decision, when there are none |  |
+| يظهر هنا، بعد إصدار علامات السنة، كل طالب تحتاج نتيجته إلى قرار منك | Students who wait for a decision, when there are none |  |
+| يظهر هنا طلب الطالب الذي فاته امتحان | Makeup requests, when there are none |  |
+| تظهر هنا نتائج الامتحانين النصفي والنهائي بعد انتهاء الامتحان وامتحاناته التعويضية | Ready results, when there are none |  |
+| يظهر هنا إبلاغ الطلاب عن خطأ في سؤال من الاختبارات التدريبية | Question reports, when there are none |  |
+| يظهر هنا الطالب الذي سُجّلت نتيجة سنته ولم يُضف إلى صف جديد بعد | Students who wait for a new class, when there are none |  |
+| تظهر هنا بعد أن تسندها الإدارة إليك | Teacher without offerings |  |
+| تضيف الإدارة الطلاب إلى المقرر | Offering without students (teacher) |  |
+| تضيف الإدارة مواعيد المحاضرات | No lectures (teacher) |  |
+| تحدده الإدارة | The required hizb is missing (teacher) |  |
+| تظهر هنا امتحانات المقررات التي تسندها الإدارة إليك | Exams of a teacher, when there are none |  |
+| تظهر هنا كتب المقررات التي تسندها الإدارة إليك | Books of a teacher, when there are none |  |
+| تسجّلك الإدارة في صفك ومواده | Student without a class or subjects |  |
+| تظهر هنا كتب موادك بعد أن تسجّلك الإدارة فيها | Books of a student, when there are none |  |
+| تضيف الإدارة مواد الصف | Class without subjects (student) |  |
+| تظهر هنا مواعيد محاضراتك بعد أن تضيفها الإدارة | Lectures of a student, when there are none |  |
+| يظهر حضورك هنا بعد أول محاضرة | Attendance of a student, when there is none |  |
+| يظهر الامتحان هنا بعد نشره | Exams of a student, when there are none |  |
+| تظهر علامتك هنا بعد إصدارها | Grades of a student, when there are none |  |
+### A slow or lost connection (also on the login page)
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| الاتصال بطيء أو مقطوع. ستُفتح الصفحة عند وصولها | After a tap on a link, when the page has not come after 8 seconds. It opens by itself later |  |
+| تأخر تحميل الصفحة، والأزرار لا تعمل قبل اكتماله. إذا طال الانتظار، فتحقق من الاتصال وأعد التحميل | The page is on the screen, but after 20 seconds its buttons still do not work |  |
+| إعادة تحميل الصفحة | Link below the text before |  |
+| لم يصل رد من الموقع. تحقق من الاتصال وحاول مرة أخرى | Login, search or start of an exam: the connection was lost, or no answer came after 30 seconds (exam: 20) |  |
+| لم يصل رد من الموقع، وقد يكون التغيير محفوظًا. تحقق من الاتصال وحاول مرة أخرى | A change was sent, and the connection was lost before the answer came |  |
+
 ### Books and reader (teacher and student; the reader also admin)
 
 | Text | Where it appears | Correction |

@@ -4,6 +4,7 @@ import { ClassPeriod } from '@/components/academics/ClassName'
 import { StatusLabel } from '@/components/academics/MembershipStatus'
 import { BookButtons } from '@/components/books/BookButtons'
 import { Navigation } from '@/components/layout/Navigation'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { myBooks, studentBooks, type MyBook, type Reader } from '@/lib/books'
 import { fillText, messages } from '@/lib/i18n'
@@ -23,7 +24,9 @@ export default async function MyBooksPage() {
       <Navigation user={user} />
       <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.myBooks}</h1>
-        {groups.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{texts.empty}</p>}
+        {groups.length === 0 && (
+          <EmptyNote text={texts.empty} hint={user.role === 'STUDENT' ? messages.emptyHint.studentBooks : messages.emptyHint.teacherBooks} />
+        )}
         {groups.map(({ key, title, books }) => (
           <section key={key} className="flex flex-col gap-3">
             {title}

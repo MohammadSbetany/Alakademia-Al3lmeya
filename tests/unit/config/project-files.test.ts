@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -33,6 +33,13 @@ describe('the files of the project', () => {
   it('are in the planned folders (1.3)', () => {
     const folders = ['src/app', 'src/lib', 'src/components', 'prisma', 'tests/unit', 'tests/integration', 'tests/e2e']
     expect(folders.filter((folder) => !existsSync(join(root, folder)))).toEqual([])
+  })
+
+  it('load no page in advance: links come from ui/Link, and a search form says so itself', () => {
+    const files = readdirSync(join(root, 'src'), { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.tsx'))
+    const using = (name: string) => files.filter((file) => read(`src/${file}`).includes(`from '${name}'`)).map((file) => file.replaceAll('\\', '/'))
+    expect(using('next/link')).toEqual(['components/ui/Link.tsx'])
+    for (const file of using('next/form')) expect([file, read(`src/${file}`).match(/<Form\s+prefetch=\{false\}/g)?.length]).toEqual([file, 1])
   })
 
   it('have an example of the settings, without a secret (1.5)', () => {

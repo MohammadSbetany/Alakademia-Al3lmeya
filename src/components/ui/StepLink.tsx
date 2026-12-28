@@ -1,7 +1,7 @@
 'use client'
 
-import Link from 'next/link'
 import { useRef, type ComponentProps } from 'react'
+import { Link } from './Link'
 import { useFocusNearby } from './use-focus-back'
 
 /** "Previous" and "next" of a list. On the first and the last page it goes away, and the keyboard stays at the other page links */

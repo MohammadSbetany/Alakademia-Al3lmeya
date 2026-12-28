@@ -100,6 +100,12 @@ describe('the answers before the exam', () => {
     expect(checkIntroAnswers([open], input)).toMatchObject({ success: false, error: 'academics.staleData' })
   })
 
+  it('is not saved for the same questions in another order', () => {
+    const other = { ...open, id: 'other' }
+    const swapped = [{ id: 'other', text: 'x', boxes: [] }, { id: 'open', text: 'y', boxes: [] }]
+    expect(checkIntroAnswers([open, other], swapped)).toMatchObject({ success: false, error: 'academics.staleData' })
+  })
+
   it.each([['a box that does not exist', 'x', [2]], ['a zero byte', 'a\0b', [0]], ['half a character', 'a\ud800', [0]]])(
     'refuses %s',
     (_case, text, picked) => {

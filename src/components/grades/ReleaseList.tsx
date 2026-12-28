@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { fillWithZeroAction, releaseGradesAction, type Released } from '@/app/actions/grade-release'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
@@ -28,7 +28,7 @@ const BOX = 'size-5 shrink-0 accent-primary'
  * The offerings of the release page. The choices stay while admin changes the filters or turns pages (as in AS 10.5),
  * so a chosen offering is kept as it was shown, also when it is not on the page now
  */
-export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
+export function ReleaseList({ offerings, empty }: { offerings: ReleaseOffering[]; empty?: ReactNode }) {
   const [chosen, setChosen] = useState<Record<string, ReleaseOffering>>({})
   /** Enrollments that admin takes out of the release (6.4) */
   const [takenOut, setTakenOut] = useState<ReadonlySet<string>>(new Set())
@@ -108,12 +108,13 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
     setAsking({ offeringId: offering.id, missing })
   }
 
+  const nothing = offerings.length === 0 && selected.length === 0 && !done && !release.error
   const zeroAsked = asking && asking !== 'RELEASE' ? asking : null
 
   return (
     <div className="flex flex-col gap-4">
       {/* After a release nothing may be left, and nobody searched for something */}
-      {offerings.length === 0 && !done && <p className="text-muted">{messages.readyResults.noneFound}</p>}
+      {offerings.length === 0 && !done && empty}
       <ul className="flex flex-col gap-3">
         {offerings.map((o) => {
           const withMissing = o.notReady.filter((s) => s.missing.length > 0)
@@ -231,7 +232,8 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
           )
         })}
       </ul>
-      <div className="flex flex-col items-start gap-2 border-t border-line pt-3">
+      {/* Without offerings there is nothing to release. After a release its message stays */}
+      <div className="flex flex-col items-start gap-2 border-t border-line pt-3" hidden={nothing}>
         <p role="status" className="font-bold">
           {fillText(texts.chosenOfferings, { count: selected.length })}
           {isFull && <span className="block">{fillText(texts.maxOfferings, { count: MAX_OFFERINGS })}</span>}
