@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { hebronDay } from '@/lib/academics/calendar'
 import { db } from '@/lib/db'
 import { waitingForResult } from '@/lib/db/queries/grade-lists'
@@ -11,6 +11,7 @@ import { connectThroughProxy, cutAt } from './cut-world'
 connectThroughProxy()
 
 const B = 'b@2'
+beforeEach(() => void vi.spyOn(console, 'error').mockImplementation(() => {})) // It has the error of each cut
 
 it('a release is saved or not, and nobody whose year result or move was cut off is forgotten', async () => {
   const s = await gradeSchool(0, [B])
@@ -25,7 +26,8 @@ it('a release is saved or not, and nobody whose year result or move was cut off 
   const seen = { nothing: 0, released: 0, result: 0, moved: 0 }
 
   let student = await newStudent()
-  for (let query = 1; ; query++) {
+  // Each query up to the commit of the release. After it, each round needs a new student, so only every seventh
+  for (let query = 1; ; query += seen.released > 0 ? 7 : 1) {
     const { id, e } = student
     const release = () => insist((confirmed) =>
       releaseGrades(asAdmin(s.admin), { offerings: [{ offeringId: s.c.o[B], ready: [e[B]] }], confirmed }))
