@@ -11,7 +11,7 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 **Next steps, in order**
 
 1. Tests of `lane/joined-5` after the last two merges, then `master` moves forward (then `npx prisma generate` and `npx prisma migrate deploy` in the main folder: five new migrations).
-2. Review and merge the four running branches: `lane/owner-questions` (questions 2, 3, 5, 8, 10, 11), `lane/dashboards` (look ideas 1 to 3), `lane/bulk-accounts` (question 12, on top of question 13), `lane/desktop-ideas` (look ideas 7 to 12).
+2. Review and merge the running branches (look ideas 1 to 3, `lane/dashboards`, are merged): `lane/owner-questions` (questions 2, 3, 5, 8, 10, 11), `lane/bulk-accounts` (question 12, on top of question 13), `lane/desktop-ideas` (look ideas 7 to 12).
 3. Then: question 4 (a button for admin to create another admin, with a warning dialog; also let `create-admin` make the first admin, so that no ID number stands in `.env`), and the Arabic words: all 24 of [arabic-wording-questions.md](arabic-wording-questions.md) as recommended.
 4. Then the paused checks, because they need the final pages: `lane/guide-walk` (the user guides at phone width: the admin guide was in work; `guide-walk-tmp/` leaves the branch at the end), `lane/other-browsers` (desktop look in WebKit, Firefox, iPad), `lane/page-weight` (`npm run measure:pages`). A security attack on the features of this evening.
 5. On a quiet computer: full check with all browser projects, the tests with large books (`E2E_LARGE=1`), `npm run test:audit-probe`, `npm run measure:grades`, `npm run measure:exam`, `rate-limit.test.ts`.

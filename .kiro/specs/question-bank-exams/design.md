@@ -1041,6 +1041,7 @@ The same components below `/teacher/question-bank` (only banks of 2.3) and `/tea
 
 - `findExams`, `findExamPage` and `copySources` give admin and teachers the same fields. For a teacher `requests` is empty, `makeups[].admin` is null, and removed questions and withdrawn makeup exams are left out.
 - `makeupStudents`, `makeupRequests` and `countRequests` give a teacher nothing.
+- `teacherWork` is what waits for a teacher on the dashboard (FA 20.9): the drafts of 13.2 that have a start, and the offerings with missing activities grades.
 - The class of a student is the class of the enrollment now, or the last one, with the same times as `offeringAccess()` (7.7).
 - The requests of a cancelled exam are not in the list and not in the number (10.9). The page of that exam still shows them.
 
