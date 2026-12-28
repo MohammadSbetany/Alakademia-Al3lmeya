@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/Link'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import type { OwnExam } from '@/lib/db/queries/own-exams'
 import { fillText, formatDateTime, messages } from '@/lib/i18n'

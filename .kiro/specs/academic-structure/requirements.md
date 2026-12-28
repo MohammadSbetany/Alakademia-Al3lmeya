@@ -611,7 +611,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 18.9 THE system SHALL show all pages of this spec, for every role, at a width of 360px without horizontal scrolling, with touch targets of at least 44×44px
 
-18.10 WHEN a list is empty, THE system SHALL show a short Arabic text that says so, for example "لا يوجد طلاب في هذا الصف"
+18.10 WHEN a list is empty, THE system SHALL show a short Arabic text that says so, for example "لا يوجد طلاب في هذا الصف"; WHEN nothing exists yet, not after a search or filter, it SHALL also say what fills the list, with a link for admin to that step and without a link for a teacher or student. This holds for every list of the site. WHILE the site has no academic year, no subject, no class, no teacher or no student, the admin dashboard SHALL show the first of these that is missing as the next step, with a link
 
 18.11 WHEN admin opens a class, offering or student record that does not exist, THE system SHALL show the message "الصفحة غير موجودة"
 

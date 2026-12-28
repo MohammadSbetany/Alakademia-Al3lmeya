@@ -220,7 +220,8 @@ export const releaseGrades: Op<{ offerings: { offeringId: string; ready: string[
     )), by)
     await rows.insertReleases(c.tx, chosen.map(({ id }) => id), by)
     await recordChange(c, chosen.map((e) => {
-      const grade = subjectGrade({ ...e, releasedAt: c.now }) // The same points, so nothing needs to be loaded again
+      // The points that were just written down, so nothing needs to be loaded again. `e.used` still has those of an earlier release
+      const grade = subjectGrade({ ...e, used: new Map(), releasedAt: c.now })
       return {
         action: 'subject_grade_released',
         details: {

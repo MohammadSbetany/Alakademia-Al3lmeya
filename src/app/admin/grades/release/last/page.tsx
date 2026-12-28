@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { YearSummary } from '@/components/grades/YearSummary'
 import { Navigation } from '@/components/layout/Navigation'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { TextLink } from '@/components/ui/TextLink'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { oneState } from '@/lib/db/one-state'
@@ -33,7 +34,7 @@ export default async function LastReleasePage() {
             {last.year ? <YearSummary of={last.year} /> : <p>{texts.noYearEnded}</p>}
           </>
         ) : (
-          <p>{texts.noRelease}</p>
+          <EmptyNote text={texts.noRelease} hint={messages.emptyHint.lastRelease} />
         )}
       </main>
     </>

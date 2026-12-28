@@ -6,6 +6,7 @@ import { OfferingExams } from '@/components/exams/OfferingExams'
 import { LectureCard } from '@/components/lectures/LectureCard'
 import { Navigation } from '@/components/layout/Navigation'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { Pagination } from '@/components/ui/Pagination'
 import { TextLink } from '@/components/ui/TextLink'
 import { getTeacherOffering } from '@/lib/academics'
@@ -18,7 +19,7 @@ import { getOfferingExams } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
 import { getTeacherOfferingLectures } from '@/lib/lectures'
 
-export const metadata: Metadata = { title: messages.academics.page.myOfferings }
+export const metadata: Metadata = { title: messages.tab.offering }
 
 type Props = {
   params: Promise<{ id: string }>
@@ -90,7 +91,7 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
         <OfferingStudents offering={offering} counts={counts} grades={grades} lecturePage={lectures.page} examPage={exams.page} />
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold">{messages.lectures.page.lectures}</h2>
-          {lectures.items.length === 0 && <p className="text-muted">{messages.lectures.noLectures}</p>}
+          {lectures.items.length === 0 && <EmptyNote text={messages.lectures.noLectures} hint={messages.emptyHint.adminAddsLectures} />}
           <ul className="grid gap-3 sm:grid-cols-2">
             {lectures.items.map((lecture) => (
               <li key={lecture.id}>

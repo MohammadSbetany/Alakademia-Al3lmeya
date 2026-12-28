@@ -84,6 +84,15 @@ describe('the facts of one enrollment', () => {
     expect(await parts(two.e['a@1'])).toBe('RESULT 20/20, ZERO 0/20, NO GRADE')
     await sit(one.id, midterm, 10, { id: makeup, at: new Date('2027-06-19T10:00:00Z') })
     expect(await parts(one.e['a@1'], new Date('2027-06-23T09:00:00Z'))).toBe('RESULT 10/20, ZERO 0/20, NO GRADE')
+    // It is open until its last millisecond
+    const end = new Date('2027-06-21T09:00:00Z')
+    expect((await factOf(one.e['a@1'], new Date(end.getTime() - 1))).openMakeups).toEqual([midterm])
+    expect((await factOf(one.e['a@1'], end)).openMakeups).toEqual([])
+    // A withdrawn one hides nothing
+    const withdrawn = await newMakeup(s, two.id, midterm, '2027-06-19T09:00:00Z', '2027-06-21T09:00:00Z')
+    expect((await factOf(two.e['a@1'])).openMakeups).toEqual([midterm])
+    await db.examMakeup.update({ where: { id: withdrawn }, data: { withdrawnAt: NOW } })
+    expect((await factOf(two.e['a@1'])).openMakeups).toEqual([])
   })
 })
 

@@ -11,6 +11,9 @@ import { MAX_FILE_BYTES } from '@/lib/question-import/limits'
 const { connectionLost } = messages.questionBank
 const { tooLarge, action } = messages.questionImport
 
+/** For the reading, and for sending with at least 80 kbit/s */
+const longest = (bytes: number) => 60_000 + Math.ceil(bytes / 10)
+
 /** The preview, or the text of the error. Null: the page is leaving for the login */
 async function send(subjectId: string, file: File): Promise<{ previewId: string } | { error: string } | null> {
   try {
@@ -20,6 +23,7 @@ async function send(subjectId: string, file: File): Promise<{ previewId: string 
       body: file,
       // Only requireAuth() redirects here, and fetch() would follow it to the HTML of the login page
       redirect: 'manual',
+      signal: AbortSignal.timeout(longest(file.size)),
     })
     if (response.type === 'opaqueredirect') {
       location.assign('/login?expired=1')
