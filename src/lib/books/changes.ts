@@ -56,9 +56,11 @@ export async function publishUpload(
   ctx: ChangeContext,
   input: Base & { uploadId: string; target: Target }
 ): Promise<Outcome<{ fileId: string }>> {
-  const waiting = await findUpload(db, input.uploadId)
-  // Looks at the row again: an upload that was cancelled meanwhile has no file either
-  if (waiting && !(await isStored(waiting)) && (await findUpload(db, waiting.id))) return fail('books.damaged')
+  const upload = await findUpload(db, input.uploadId)
+  if (upload?.subjectId === input.subjectId && upload.contentHash !== null && !(await isStored(upload))) {
+    // An upload that was cancelled meanwhile has no file either
+    return (await findUpload(db, upload.id)) ? fail('books.damaged') : stale
+  }
   return runChange(ctx, async (c) => {
     const { uploadId, subjectId, target } = input
     const published = { success: true as const, data: { fileId: uploadId } }
