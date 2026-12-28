@@ -1,0 +1,3 @@
+1.01-view-correct-key | 1 | src/lib/db/queries/exam-view.ts:16 | studentQuestions() also returns the correct key | caught: × when only the correct answers and difficulties change: opening the page 1412ms | 51s
+1.02-view-key-is-place | 1 | src/lib/db/queries/exam-view.ts:22 | the key of an option is its place in the bank | caught: × when only the order in the exam and in the bank changes: opening the page 107ms | 62s
+1.03-view-position | 1 | src/lib/db/queries/exam-view.ts:16 | studentQuestions() also returns the position in the exam | caught: × when only the order in the exam and in the bank changes: opening the page 248ms | 139s
