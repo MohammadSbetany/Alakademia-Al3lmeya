@@ -4,7 +4,7 @@ import { readAlarmFacts, readDatabaseState } from '@/lib/db/queries/operations'
 import { lastMissingAddress } from '@/lib/security'
 import { describeError } from '@/lib/security/log-error'
 import { manyErrorsSince } from './error-count'
-import { findDatabaseProblems, knowsOwnerAddress } from './start-checks'
+import { findDatabaseProblems, findMigrationProblem, knowsOwnerAddress } from './start-checks'
 
 const HOUR_MS = 60 * 60 * 1000
 /** A backup and a cleanup run every hour, so three of them are missing */
@@ -42,10 +42,11 @@ async function readAlarms(now: Date): Promise<Alarm[]> {
   return (Object.keys(since) as AlarmName[]).map((name) => ({ name, since: since[name] }))
 }
 
-/** Asked each time, so the alarm ends when somebody corrected the role. A developer owns the tables, so only in production */
+/** Asked each time, so the alarm ends when somebody corrected the role or applied the migrations. A developer owns the tables, so only in production */
 async function hasWrongSettings(): Promise<boolean> {
   if (env.NODE_ENV !== 'production') return false
-  return knowsOwnerAddress() || findDatabaseProblems(await readDatabaseState(db)).length > 0
+  if (knowsOwnerAddress() || findDatabaseProblems(await readDatabaseState(db)).length > 0) return true
+  return (await findMigrationProblem()) !== null
 }
 
 /** Saved by a computer with a wrong clock. It says nothing about the last hours, and would hide a missing backup until that day */

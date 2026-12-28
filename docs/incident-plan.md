@@ -9,6 +9,7 @@ Find your case, follow the steps in order, write down times. Commands: [deployme
 | Somebody got into the server, or saw a password or key | C |
 | Data was changed or is gone | D |
 | Data was stolen | E |
+| Something under the site does not work (database, disk, memory, clock) | F |
 
 For any other alarm: open `/admin/site-status` ("حالة الموقع"), each card says what to do.
 
@@ -60,6 +61,22 @@ A server that somebody else controlled is not repaired: make a new one, and set 
    - **What people should do:** beware of calls and messages that use their data; never give their ID number to someone who calls; tell the academy a new phone number.
    - **What you did**, and whom to ask.
 3. The academy decides whom else to inform, as the law requires.
+
+## F. Something under the site does not work
+
+Nothing is saved by half, and no saved answer of a student is lost. The page of an exam keeps new answers in the browser and sends them again, but **the time of the exam goes on**. Give a makeup exam to students who lost much time.
+
+| What happened | What people see | What you do |
+| --- | --- | --- |
+| The database is off, or does not answer | "تعذّر فتح الصفحة", and at the login "الموقع مشغول الآن" | Start the database. The site works again by itself, without a restart. After a lost connection it can take 35 seconds |
+| The database is very slow | The same, after 5 seconds of waiting | Look at the server of the database: disk, memory, another program |
+| The site was stopped in the middle of work | The connection is lost | Start it. An exam whose time ended meanwhile is ended correctly. After a release of grades look at "طلاب بانتظار قرار الإدارة" and the waiting list: students whose result or move is missing have "إعادة المحاولة" |
+| The disk is full | Pages still work. An upload of a book waits and tries again | Make room. Nothing must be repeated by hand. The log misses the lines of this time |
+| The storage of the books is off, or a book file is lost | "تعذّر فتح الكتاب الآن" | Start the storage. A lost file: [Bring back the books](deployment.md#bring-back-the-books-own-computer). Until then such a file cannot be published |
+| No memory left | "حاول مرة أخرى" at a PDF or an upload | Try again. If it comes back, the server needs more memory |
+| The clock jumped | Exams end too early or too late | Correct the clock, then give a makeup exam to everybody who lost time |
+| The alarm "إعدادات الخادم" after a new version | Some pages can fail | The log says it with `Configuration error`. A missing migration: `npm run db:deploy`. A database that is newer than the site: an old copy was started, start the newest version |
+| A second copy of the site was started | On the same port it stops by itself. On another port both work | Stop one: each copy counts the login limits and requests for itself |
 
 ## Read the audit log
 

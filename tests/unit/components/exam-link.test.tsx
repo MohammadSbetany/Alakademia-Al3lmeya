@@ -15,7 +15,7 @@ const texts = messages.examLink
 const ID = '0b9f8d3e-5b0f-4c2e-9a51-3f8f0d1c2b3a'
 const link = <ExamLink examId={ID} name="A & B" subject="Fiqh #1" endsAt="2026-12-27T16:30:00Z" />
 // The end is shown in the time of Hebron, at 6:30 in the evening
-const MESSAGE = `A & B - Fiqh #1\nينتهي في 27\u00A0كانون الأول 2026، 6:30\u00A0م\n${location.origin}/exams/${ID}`
+const MESSAGE = `A & B - Fiqh #1\nينتهي في 27\u00A0كانون الأول 2026 في 6:30\u00A0م\n${location.origin}/exams/${ID}`
 const spoken = () => screen.getAllByRole('status').map((element) => element.textContent).filter(Boolean)
 const copy = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: texts.copy })) })
 

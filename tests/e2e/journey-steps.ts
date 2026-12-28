@@ -261,7 +261,7 @@ export async function importQuestions(page: Page, subject: string, questions: Qu
   await button(page, texts.action.open).click()
   await expect(page.getByText(fillText(texts.totals, { valid: questions.length, errors: 0, duplicates: 0, notes: 0 }))).toBeVisible()
   await press(button(page, texts.action.confirm))
-  await inDialog(page, messages.ui.confirm).click()
+  await inDialog(page, texts.action.confirm).click()
   await expect(page.getByText(fillText(texts.imported, { count: questions.length }))).toBeVisible()
 }
 

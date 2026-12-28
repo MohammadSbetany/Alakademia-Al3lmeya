@@ -12,7 +12,8 @@ const workerData = { site: process.ppid, maxMemory: 2_000_000_000 }
 new Worker(
   `const { site, maxMemory } = require('node:worker_threads').workerData
   setInterval(() => {
-    if (process.memoryUsage.rss() > maxMemory || process.ppid !== site) process.kill(process.pid, 'SIGKILL')
+    if (process.memoryUsage.rss() > maxMemory) process.kill(process.pid, 'SIGUSR2') // Not SIGKILL: that is what the system sends
+    if (process.ppid !== site) process.kill(process.pid, 'SIGKILL')
   }, 50)`,
   { eval: true, workerData },
 ).unref()

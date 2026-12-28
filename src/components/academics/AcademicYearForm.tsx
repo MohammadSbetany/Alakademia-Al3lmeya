@@ -94,7 +94,7 @@ export function AcademicYearForm({ id, initial }: { id?: string; initial: Partia
         </fieldset>
       ))}
       <ErrorMessage>{change.error && !change.error.field ? change.error.text : undefined}</ErrorMessage>
-      <Button type="submit" pending={change.pending}>
+      <Button type="submit" pending={change.pending} className="sm:self-start">
         {id ? messages.ui.save : texts.pages.createYear}
       </Button>
       <p role="status" className="font-bold text-primary">

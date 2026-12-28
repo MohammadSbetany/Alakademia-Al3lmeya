@@ -66,7 +66,7 @@ export function LectureForm(props: Props) {
       <ErrorMessage>
         {change.error && !['day', 'start', 'end'].includes(change.error.field ?? '') ? change.error.text : undefined}
       </ErrorMessage>
-      <Button type="submit" pending={change.pending || done}>
+      <Button type="submit" pending={change.pending || done} className="sm:self-start">
         {lecture ? messages.ui.save : texts.action.add}
       </Button>
       <WarningDialog groups={change.groups} pending={change.pending} onConfirm={change.confirm} onBack={change.back} />

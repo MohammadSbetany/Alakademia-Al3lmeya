@@ -104,20 +104,22 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
 
       <section className="flex max-w-xl flex-col gap-4 rounded-xl border border-line bg-surface p-4">
         <h2 className="text-xl font-bold">{texts.new.assignTeacher}</h2>
-        <ActionForm action={searchTeachersAction} className="flex flex-col gap-3">
-          <input type="hidden" name="offeringId" value={id} />
-          <Input key={search} label={texts.pages.teacherSearch} name="search" type="search" defaultValue={search} />
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="secondary">
-              {texts.pages.search}
-            </Button>
-            {search && (
-              <Button type="submit" variant="secondary" name="all" value="1">
-                {texts.pages.showAll}
+        {(search || choices.length > 0) && (
+          <ActionForm action={searchTeachersAction} className="flex flex-col gap-3">
+            <input type="hidden" name="offeringId" value={id} />
+            <Input key={search} label={texts.pages.teacherSearch} name="search" type="search" defaultValue={search} />
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" variant="secondary">
+                {texts.pages.search}
               </Button>
-            )}
-          </div>
-        </ActionForm>
+              {search && (
+                <Button type="submit" variant="secondary" name="all" value="1">
+                  {texts.pages.showAll}
+                </Button>
+              )}
+            </div>
+          </ActionForm>
+        )}
         <FoundNews view={search} count={choices.length} />
         <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-4">
           <RadioGroup legend={texts.pages.chooseTeacher} error={teacherError}>
@@ -146,20 +148,24 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
               </label>
             ))}
           </RadioGroup>
-          <Input
-            label={texts.new.startDate}
-            type="date"
-            name="startedOn"
-            required
-            dir="ltr"
-            value={startedOn}
-            onChange={(event) => setStartedOn(event.target.value)}
-            error={dateError}
-          />
-          <ErrorMessage>{assignment.error && !teacherError && !dateError ? assignment.error.text : undefined}</ErrorMessage>
-          <Button type="submit" pending={assignment.pending}>
-            {texts.new.assignTeacher}
-          </Button>
+          {choices.length > 0 && (
+            <>
+              <Input
+                label={texts.new.startDate}
+                type="date"
+                name="startedOn"
+                required
+                dir="ltr"
+                value={startedOn}
+                onChange={(event) => setStartedOn(event.target.value)}
+                error={dateError}
+              />
+              <ErrorMessage>{assignment.error && !teacherError && !dateError ? assignment.error.text : undefined}</ErrorMessage>
+              <Button type="submit" pending={assignment.pending} className="sm:self-start">
+                {texts.new.assignTeacher}
+              </Button>
+            </>
+          )}
           <p role="status" className="font-bold text-primary">
             {saved && texts.new.saved}
           </p>

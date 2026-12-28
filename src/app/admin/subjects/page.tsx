@@ -16,7 +16,7 @@ export default async function SubjectsPage() {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-xl flex-col gap-5 px-4 py-6">
+      <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{messages.academics.new.subjects}</h1>
         <SubjectList subjects={subjects} />
       </main>
