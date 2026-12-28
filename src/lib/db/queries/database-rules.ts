@@ -93,7 +93,7 @@ const BY_TABLE = {
   teacher_assignments:
     'refuse_delete refuse_new_place refuse_truncate refuse_wrong_place _end _ended_by_id_fkey _offering_id_fkey _one_open ' +
     '_started_by_id_fkey _teacher_id_fkey',
-  users: 'refuse_new_role _id_number_hmac_key _last4 _name _phone',
+  users: 'refuse_delete refuse_new_role refuse_truncate _id_number_hmac_key _last4 _name _phone',
   year3_recitation_changes: 'refuse_delete refuse_truncate refuse_update _changed_by_id_fkey _recitation_id_fkey',
   year3_recitations:
     'refuse_change_after_cancel refuse_delete refuse_new_place refuse_truncate _recorded_by_id_fkey _student_id_fkey',
