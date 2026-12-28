@@ -1386,6 +1386,7 @@ Reused: `Button`, `Input`, `ErrorMessage`, `ConfirmDialog`, `Navigation`.
 | `WarningDialog` | `ConfirmDialog` with the title "تنبيه", the groups, and "إزالة من القائمة" beside each student of a multiple action |
 | `EndDialog` | مغادرة or إزالة with reason and date |
 | `StudentPicker` | Search and select students |
+| `ActionMenu` | The button "إجراءات" with its list (18.12), in `components/ui/`: the menu button of the WAI-ARIA patterns. The first action gets the focus; arrows, Home, End and a first letter move; Escape and a chosen action go back to the button, so a dialog returns there too; Tab goes on from the button. It opens upwards when the window or the bar of a phone has no room below. `MembershipActions` uses it with `menu` |
 | `Pagination`, `Select`, `StatusBadge` | New shared parts in `components/ui/`. The badge always has text (17.5) |
 
 `ConfirmDialog` needs one change: an optional `children` between the description and the error.

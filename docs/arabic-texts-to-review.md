@@ -112,6 +112,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 
 | Text | Where it appears | Correction |
 |---|---|---|
+| إجراءات | Button beside each student of a class, opens the list of actions (transfer, leaving, …) |  |
 | نقل إلى صف آخر | Button and title: move to another class |  |
 | تاريخ النقل | Label: date of the move |  |
 | عرض ما سيتغير | Button that shows what will change |  |

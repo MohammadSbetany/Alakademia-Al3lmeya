@@ -15,6 +15,7 @@ vi.mock('@/app/actions/class-students', () => ({
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 beforeAll(() => {
+  HTMLElement.prototype.scrollIntoView = () => {} // Not in jsdom
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
   }
@@ -34,8 +35,8 @@ const LEFT: MembershipControls = {
   ...OPEN, status: 'LEFT', endedOn: '2026-10-01', undoes: 'action-1', kept: [],
   movedTo: { membershipId: 'm2', className: 'صف ج' },
 }
-const show = (membership: MembershipControls) =>
-  render(<MembershipActions membership={membership} today="2026-12-01" />)
+const show = (membership: MembershipControls, menu = false) =>
+  render(<MembershipActions membership={membership} today="2026-12-01" menu={menu} />)
 const label = (action: string) => `${action}: مريم (صف أ)`
 const press = (action: string) => screen.queryByRole('button', { name: new RegExp(`^${action}:`) })
 const inDialog = () => within(screen.getByRole('dialog'))
@@ -121,5 +122,60 @@ describe('the actions of a membership', () => {
     await waitFor(() =>
       expect(markAddedByMistakeAction).toHaveBeenCalledWith({ membershipId: 'm2', confirmed: [] })
     )
+  })
+})
+
+describe('the actions of a membership in a menu (18.12)', () => {
+  const trigger = () => screen.getByRole('button', { name: label(texts.action.menu) })
+  const openMenu = () => fireEvent.click(trigger())
+  const names = () => screen.getAllByRole('menuitem').map((item) => item.textContent)
+
+  it('puts the same actions into one menu, the dangerous ones last', () => {
+    show(OPEN, true)
+    expect(screen.getAllByRole('button')).toEqual([trigger()])
+    openMenu()
+    expect(names()).toEqual([texts.new.transfer, texts.new.recordResult, texts.action.left, texts.action.removed, texts.action.mistake])
+    const separator = screen.getByRole('separator')
+    const after = separator.compareDocumentPosition(screen.getByRole('menuitem', { name: texts.action.left }))
+    expect(after & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: texts.new.transfer }).getAttribute('href')).toBe('/admin/students/s1/transfer')
+    expect(screen.getByRole('menuitem', { name: texts.new.recordResult }).getAttribute('href')).toBe('/admin/classes/c1/results')
+    cleanup()
+    show({ ...LEFT, canHaveResult: false }, true)
+    openMenu()
+    expect(names()).toEqual([texts.action.undo, texts.action.mistake])
+  })
+
+  it('has no menu when nothing can be done', () => {
+    show({ ...LEFT, status: 'MISTAKE', undoes: null, canHaveResult: false }, true)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it.each([
+    [texts.action.left, texts.action.left],
+    [texts.action.removed, texts.action.removed],
+    [texts.action.mistake, texts.action.mistake],
+  ])('asks before %s, and goes back to the button of the menu', (action, title) => {
+    show(OPEN, true)
+    openMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: action }))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.getByRole('dialog', { name: title }).textContent).toContain('مريم')
+    fireEvent.click(inDialog().getByRole('button', { name: messages.ui.cancel }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(trigger())
+    for (const change of [endMembershipAction, markAddedByMistakeAction]) expect(change).not.toHaveBeenCalled()
+  })
+
+  it('keeps the keyboard at the button after leaving', async () => {
+    vi.mocked(endMembershipAction).mockResolvedValue({ success: true, data: null })
+    const view = show(OPEN, true)
+    openMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: texts.action.left }))
+    fireEvent.change(inDialog().getByRole('textbox'), { target: { value: 'سبب' } })
+    fireEvent.click(inDialog().getByRole('button', { name: texts.action.left }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    view.rerender(<MembershipActions membership={LEFT} today="2026-12-01" menu />)
+    expect(document.activeElement).toBe(trigger())
   })
 })
