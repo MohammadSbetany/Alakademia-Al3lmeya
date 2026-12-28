@@ -11,6 +11,7 @@ import { db } from '@/lib/db'
 import { waitForKeys } from '@/lib/db/queries/rate-limits'
 import { waitingForLocks } from '../setup/locks'
 import { logIn, logInAs } from '../setup/log-in'
+import { changeRole } from '../setup/owner-db'
 import { newPerson } from '../setup/people'
 import { codes, user } from './world'
 
@@ -65,7 +66,7 @@ describe('authorizeChange', () => {
 
   it('takes the role from the database, also when it changes during the session', async () => {
     const { id } = await logInAs('ADMIN')
-    await db.user.update({ where: { id }, data: { role: 'STUDENT' } })
+    await changeRole(id, 'STUDENT')
     expect(await authorizeChange(['ADMIN'])).toBeNull()
   })
 
@@ -74,9 +75,10 @@ describe('authorizeChange', () => {
     const ctx = (await authorizeChange(['ADMIN']))!
     expect(codes(await change(ctx))).toBe('saved')
     // Between the check and the change
-    await db.user.update({ where: { id }, data: { role: 'TEACHER' } })
+    await changeRole(id, 'TEACHER')
     expect(codes(await change(ctx))).toBe('auth.actionForbidden')
-    await db.user.update({ where: { id }, data: { role: 'ADMIN', deactivatedAt: new Date() } })
+    await changeRole(id, 'ADMIN')
+    await db.user.update({ where: { id }, data: { deactivatedAt: new Date() } })
     expect(codes(await change(ctx))).toBe('auth.actionForbidden')
   })
 

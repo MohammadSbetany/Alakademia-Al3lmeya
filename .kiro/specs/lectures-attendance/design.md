@@ -352,7 +352,7 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 ### 4.3 State and totals
 
 - The state is calculated in the query, in the order of the table of 8.2: cancelled, mistake, not started, no students, nobody, some, all. Nothing is stored, so a new student on the list turns "سُجّل الحضور" into "الحضور ناقص" by itself.
-- `lecturePage` without a filter by state chooses the 20 lectures first and counts only these. With this filter it counts every lecture that can have the state: a cancelled one needs no list, and for "nobody" and "some" `maybeIncomplete()` first finds the lectures with fewer statuses than students, with one count for each lecture (partial index `attendance_recorded`). It never leaves one out, so `withAttendanceList` still decides alone. The same for `countMissing`.
+- `lecturePage` without a filter by state chooses the 20 lectures first and counts only these. With this filter it looks at every lecture that can have the state, but `withOpenLists()` builds few of their lists. It compares, for each lecture, the number of statuses with the number of students (one reading of the partial index `attendance_recorded`). A lecture with a status for everybody, and no status of a class that is marked as a mistake, is settled: the number of its statuses is the length of its list, so the state is known. For all others `withAttendanceList` still decides alone. The same for `countMissing`. The page is cut out before the names of classes and teachers are looked up.
 - "محاضرات ينقصها الحضور" is `lecturePage` with ended, scheduled lectures and the two states of 8.3. While the lecture day has not ended, the text of 8.4 is beside it.
 - The filters by class and teacher find what the page shows: subjects that are still in the class, and open assignments.
 - Totals per student count only lectures that have started and take place. A future lecture is not "لم يُسجَّل".
@@ -367,7 +367,15 @@ The SQL does not look at the status of the lecture, so a cancelled or restored l
 | 20 lectures of a page, one offering, one day | 5 to 6 ms |
 | One student, all years | 12 ms |
 | All lectures of one semester (5,040) | 0.27 s |
-| Missing attendance: newest semester, all 5 years | 0.21 s, 0.59 s (before `maybeIncomplete()`) |
+| Missing attendance: newest semester, all 5 years | 0.21 s, 0.59 s (before `withOpenLists()`) |
+
+A search by state in all 5 years reads the blocks of this table (8 KB each, `EXPLAIN (ANALYZE, BUFFERS)`), on every page of the result:
+
+| Search | Before `withOpenLists()` | With it |
+|--------|--------|---------|
+| Recorded, first page | 7,200, and 10,000 of temporary files | 3,500 |
+| Recorded, page 500 | 107,000, and 10,000 of temporary files | 3,500 |
+| Missing | 8,300, and 2,500 of temporary files | 3,500 |
 
 The dashboard number covers all years, so it is loaded inside `<Suspense>`: the page does not wait for it. No stored counter: it would have to follow every change of AS.
 

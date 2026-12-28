@@ -58,6 +58,27 @@ describe('a Server Action', () => {
     expect(failureKey(seen.error, 'connection.maybeSaved')).toBe('connection.noAnswer')
   })
 
+  it('is lost when the answer breaks off in the middle, because it was done', async () => {
+    const body = new ReadableStream({
+      start: (controller) => controller.enqueue(new TextEncoder().encode('0:{"a":')),
+      pull: (controller) => controller.error(new TypeError('network error')),
+    })
+    send.mockResolvedValue(new Response(body, { headers: { 'content-type': 'text/x-component', 'x-action-redirect': '/a;push' } }))
+    const response = await action()
+    expect(response.headers.get('x-action-redirect')).toBe('/a;push')
+    expect(isLostAnswer(await response.text().catch((error: unknown) => error))).toBe(true)
+  })
+
+  it('is lost when the server in front of the site gives up, and not when the site refuses it', async () => {
+    send.mockResolvedValue(new Response('<html>', { status: 504, headers: { 'content-type': 'text/html' } }))
+    expect(isLostAnswer(await action().catch((error: unknown) => error))).toBe(true)
+    for (const [status, type] of [[429, 'text/plain'], [500, 'text/x-component']] as const) {
+      send.mockResolvedValue(new Response('x', { status, headers: { 'content-type': type } }))
+      const response = await action()
+      expect([response.status, await response.text()]).toEqual([status, 'x'])
+    }
+  })
+
   it('has the text of a busy site when an answer came', () => {
     expect(failureKey(new Error('An unexpected response was received from the server.'))).toBe('auth.busy')
   })

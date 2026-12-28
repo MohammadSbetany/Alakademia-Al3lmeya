@@ -1321,7 +1321,7 @@ waitingReasons(state, nextClass): WaitingReason[]                   // 15.2. A n
 | `/admin/classes/[id]/students/add?page=` | Student picker, subjects, start date |
 | `/admin/classes/[id]/results?page=` | Select students, record one result, left-out subjects beside each name |
 | `/admin/offerings/[id]?page=` | Subject, semester, classes, open and ended assignments, students with class |
-| `/admin/students/[id]` | Academic record (18.5) and its actions |
+| `/admin/students/[id]` | Academic record (18.5) and its actions. The current class is open; each earlier class, study year of the grades and year of the exam attempts is closed (`Fold`), with its name, year and result in the line that opens it. `#subject-<enrollment>` and `#grade-<enrollment>` open the right part |
 | `/admin/students/[id]/transfer?class=&date=` | Choose a class and the transfer date, then the plan: تبقى, تنتقل, تستمر في الصف الجديد, تنتهي, مواد جديدة |
 | `/admin/students/[id]/place?class=` | New subjects, subjects taken before, repeats |
 | `/admin/students/[id]/subjects/add?subject=` | Single subject, or replacing one with `&replace=` |

@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { openReportCount, reportPage } from '@/lib/db/queries/question-reports'
 import { reportQuestion } from '@/lib/practice/report-question'
 import { setReportsClosed } from '@/lib/practice/reports'
-import { codes, entriesOf, saved, tally, user } from '../academics/world'
+import { codes, entriesOf, member, saved, tally, user } from '../academics/world'
 import { as, content, newQuestion, newVersion } from '../exams/world'
 import { after, bank, banks, everythingOf, HOUR, made, NOW, questionsOf, resultOf, save, student } from './world'
 
@@ -46,18 +46,21 @@ describe('sending a report (Requirement 5)', () => {
   })
 
   it('changes nothing in the bank, and tells nobody else about it (5.7)', async () => {
-    const [mine, other] = [await submitted(), await submitted()]
+    const mine = await submitted()
     const [question] = mine.questions
-    // The other student had the same question
+    // Another student of the class had the same question
+    const { classId } = await db.classMembership.findUniqueOrThrow({ where: { id: mine.membershipId } })
+    const other = await user('STUDENT')
+    await member(other, { id: classId, name: '', o: {}, all: [] }, mine.offerings, '2025-09-01')
     const { id } = await db.practiceExam.create({
       data: {
-        id: randomUUID(), studentId: other.student, subjectId: other.subjectId, day: new Date('2026-11-01'), dayNumber: 40, questionCount: 5,
+        id: randomUUID(), studentId: other, subjectId: mine.subjectId, day: new Date('2026-11-01'), dayNumber: 40, questionCount: 5,
         createdAt: NOW, questions: { create: { place: 1, questionId: question, version: 1 } },
       },
     })
     await db.practiceExam.update({ where: { id }, data: { submittedAt: NOW, score: 0 } })
     const read = async () => [
-      await db.question.findUnique({ where: { id: question }, include: { versions: true } }), await resultOf(other.student, id),
+      await db.question.findUnique({ where: { id: question }, include: { versions: true } }), await resultOf(other, id),
     ]
     const before = await read()
     await saved(report(mine.student, mine.id, 1))

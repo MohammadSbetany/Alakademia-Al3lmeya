@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg'
-import { PrismaClient } from '@/generated/prisma/client'
+import { PrismaClient, type Role } from '@/generated/prisma/client'
 import { testDatabase } from './test-db'
 
 /**
@@ -12,3 +12,12 @@ export const ownerDb = new PrismaClient({
   adapter: new PrismaPg({ connectionString: testDatabase().url, options: '-c TimeZone=UTC' }),
   transactionOptions: { maxWait: 5_000, timeout: 10_000 },
 })
+
+/** Gives an account another role. The site never does this, and the database refuses it (refuse_new_role) */
+export async function changeRole(id: string, role: Role): Promise<void> {
+  await ownerDb.$transaction([
+    ownerDb.$executeRaw`ALTER TABLE users DISABLE TRIGGER refuse_new_role`,
+    ownerDb.user.update({ where: { id }, data: { role } }),
+    ownerDb.$executeRaw`ALTER TABLE users ENABLE TRIGGER refuse_new_role`,
+  ])
+}
