@@ -270,9 +270,9 @@ describe('the texts of exam-taking', () => {
   })
 
   it('has every text of the tables of 1.4, 2.5 and 12.1', () => {
-    const { state, notStarted, over, alreadySent } = messages.examTaking
+    const { state, notStarted, over, alreadySent, attemptOver } = messages.examTaking
     expect(Object.values(state)).toEqual(table('1.4'))
-    expect([notStarted, over, alreadySent].map(withoutNames)).toEqual(table('2.5').map(withoutNames))
+    expect([notStarted, over, alreadySent, attemptOver].map(withoutNames)).toEqual(table('2.5').map(withoutNames))
     expect(Object.values(messages.examAttempts.state)).toEqual(table('12.1'))
   })
 

@@ -60,7 +60,7 @@ describe('the list of an exam (12.1, 12.2)', () => {
     ])
     expect(items[2]).toEqual({
       studentId: sent, fullName: 'جمال', classId: s.classId, className: expect.any(String), state: 'SUBMITTED', attemptId: ids.sent,
-      makeup: false, startedAt: at('09:00'), endedAt: at('09:10'), answers: 3, lastSavedAt: at('09:10'),
+      makeup: false, startedAt: at('09:00'), endedAt: at('09:10'), answers: 3, lastSavedAt: at('09:10'), deactivated: false,
     })
     expect(items[1]).toMatchObject({ startedAt: at('10:30'), endedAt: null, answers: 0, lastSavedAt: null })
     expect((await list({}, at('12:00'))).totals).toEqual({ NOT_YET: 0, MISSED: 1, RUNNING: 0, SUBMITTED: 1, TIME: 3 })
@@ -109,6 +109,24 @@ describe('the list of an exam (12.1, 12.2)', () => {
     const end = { endedOn: new Date('2026-11-09'), endedById: x.admin }
     await db.teacherAssignment.updateMany({ where: { teacherId: x.teacher }, data: end })
     expect(await found({ teacherId: x.teacher }, at('09:30'), x.midterm)).toEqual([])
+  })
+
+  it('says only to admin that an account is not active, and changes nothing else (8.10, 12.5)', async () => {
+    const x = await school(2)
+    await published(x, 1)
+    const [runs, waits] = x.students
+    await begin(runs, x.midterm, at('09:00'))
+    const both = async (now: string) => Promise.all(
+      [null, x.teacher].map(async (teacherId) => (await list({ teacherId }, at(now), x.midterm)).items)
+    )
+    const [before] = await both('09:30')
+    await db.user.updateMany({ where: { id: { in: x.students } }, data: { deactivatedAt: at('09:20') } })
+    const [forAdmin, forTeacher] = await both('09:30')
+    expect(forTeacher).toEqual(before)
+    expect(forAdmin).toEqual(before.map((row) => ({ ...row, deactivated: true })))
+    expect(forAdmin.find((row) => row.studentId === waits)!.state).toBe('NOT_YET')
+    // The time goes on, and the attempt ends as every other one
+    expect((await both('10:00'))[0].find((row) => row.studentId === runs)).toMatchObject({ state: 'TIME', deactivated: true })
   })
 
   it('has every student once, with the class of the latest enrollment', async () => {

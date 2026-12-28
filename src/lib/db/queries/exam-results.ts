@@ -76,6 +76,8 @@ export type AttemptRow = {
   endedAt: Date | null
   answers: number
   lastSavedAt: Date | null
+  /** The account is not active now. Only for admin: always false for a teacher */
+  deactivated: boolean
 }
 export type AttemptFilter = Asking & { search?: string; classId?: string; state?: ListState; page: number }
 export type AttemptList = Page<AttemptRow> & {
@@ -154,7 +156,8 @@ export async function attemptList(tx: Tx, examId: string, filter: AttemptFilter,
   const rows = await tx.$queryRaw<(AttemptRow & { total: number })[]>`
     WITH ${list},
     found AS (
-      SELECT l.*, u.full_name, k.name AS class_name
+      SELECT l.*, u.full_name, k.name AS class_name,
+        ${teacherId === null ? Prisma.sql`u.deactivated_at IS NOT NULL` : Prisma.sql`false`} AS deactivated
       FROM list l JOIN users u ON u.id = l.student_id JOIN classes k ON k.id = l.class_id
       WHERE u.full_name ILIKE ${namePattern(search)}
         AND (${classId}::uuid IS NULL OR l.class_id = ${classId}::uuid) AND (${state}::text IS NULL OR l.state = ${state}::text)
@@ -165,7 +168,7 @@ export async function attemptList(tx: Tx, examId: string, filter: AttemptFilter,
     )
     SELECT s.student_id AS "studentId", s.full_name AS "fullName", s.class_id AS "classId", s.class_name AS "className",
       s.state, s.attempt_id AS "attemptId", s.makeup, s.started_at AS "startedAt", s.ended_at AS "endedAt",
-      x.answers, x."lastSavedAt", s.total
+      x.answers, x."lastSavedAt", s.deactivated, s.total
     FROM shown s CROSS JOIN LATERAL (${savedOf(Prisma.sql`s.attempt_id`)}) x
     ORDER BY s.full_name, s.student_id`
   return { ...toPage(rows, page), totals }

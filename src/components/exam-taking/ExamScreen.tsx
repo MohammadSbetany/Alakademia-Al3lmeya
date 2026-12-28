@@ -18,10 +18,16 @@ import { SubmitDialog } from './SubmitDialog'
 
 const t = messages.examTaking, n = messages.examTakingNew
 
-type Props = { attemptId: string; examId: string; title: string }
+type Props = {
+  attemptId: string
+  examId: string
+  title: string
+  /** 7.9, as it was when the page was made */
+  resultFrom: string
+}
 
 /** The page itself contains no question. They come only with the answer to a POST, and live only in the memory of this component (§6) */
-export function ExamScreen({ attemptId, examId, title }: Props) {
+export function ExamScreen({ attemptId, examId, title, resultFrom }: Props) {
   const router = useRouter()
   const [client] = useState(() => new AttemptClient(attemptId))
   const view = useSyncExternalStore(client.subscribe, client.getView, client.getView)
@@ -45,7 +51,7 @@ export function ExamScreen({ attemptId, examId, title }: Props) {
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-10">
       <h1 className="pt-3 text-lg font-bold">{title}</h1>
-      <Body view={view} client={client} pager={pager} examId={examId} />
+      <Body view={view} client={client} pager={pager} examId={examId} resultFrom={resultFrom} />
     </main>
   )
 }
@@ -66,7 +72,9 @@ function useEmptyAfterLeaving(): boolean {
   return hidden
 }
 
-function Body({ view, client, pager, examId }: { view: View; client: AttemptClient; pager: Pager<Question>; examId: string }) {
+type BodyProps = { view: View; client: AttemptClient; pager: Pager<Question>; examId: string; resultFrom: string }
+
+function Body({ view, client, pager, examId, resultFrom }: BodyProps) {
   switch (view.phase) {
     case 'LOADING':
       return <p role="status">{n.loading}</p>
@@ -95,7 +103,10 @@ function Body({ view, client, pager, examId }: { view: View; client: AttemptClie
     case 'ENDED':
       return (
         <Message>
-          <EndText by={view.ended?.by ?? 'TIME'} at={view.ended?.at ?? ''} lost={view.ended?.lost ?? 0} />
+          <EndText
+            by={view.ended?.by ?? 'TIME'} at={view.ended?.at ?? ''} lost={view.ended?.lost ?? 0}
+            resultFrom={view.ended ? resultFrom : undefined}
+          />
           {!view.ended && view.offline && view.waiting > 0 && <p>{fillText(n.unknownAtEnd, { count: view.waiting })}</p>}
           {view.ended && <ButtonLink href={`/exams/${examId}`} variant="secondary">{n.toExam}</ButtonLink>}
         </Message>

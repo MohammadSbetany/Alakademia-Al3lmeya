@@ -119,6 +119,9 @@ test('an account is deactivated in the middle of an exam', async ({ browser }) =
       await expect(own.getByText(`${c.deactivate.done} ${omar.fullName}`)).toBeVisible()
       await openOffering(own, CLASS_A, FIQH)
       await openExam(own, e.type.MIDTERM)
+      const card = own.getByRole('listitem').filter({ has: own.getByRole('heading', { name: omar.fullName }) })
+      await expect(card).toContainText(messages.examsNew.inactive)
+      await expect(card).toContainText(messages.examTakingNew.runsInactive)
       await look(own, 'exam-with-deactivated')
     })
 
