@@ -1,8 +1,7 @@
 'use client'
 
 import { useReducer, useRef, useState } from 'react'
-import type { Outcome } from '@/lib/academics/change'
-import type { WarningGroup } from '@/lib/academics/warnings'
+import type { Outcome, WarningGroup } from '@/lib/academics'
 import { reduce, start, unsaved, type BulkEvent, type BulkState, type Choice, type Conflict } from '@/lib/bulk-save'
 import type { MessageKey } from '@/lib/i18n'
 import { useLeaveGuard } from './use-leave-guard'

@@ -1,7 +1,5 @@
 import { z } from 'zod'
-import { fail } from '@/lib/academics/change'
-import { changeInput } from '@/lib/academics/input'
-import { authorizeChange } from '@/lib/academics/server-context'
+import { authorizeChange, changeInput, fail } from '@/lib/academics'
 import { recordRecitations } from '@/lib/grades/recitations'
 import { answer, answerTo, forbidden, readInput } from '@/lib/http/save-route'
 import { hasOwnOrigin } from '@/lib/security'

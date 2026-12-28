@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Decisions } from '@/components/grades/Decisions'
 import { Navigation } from '@/components/layout/Navigation'
-import { pageNumber } from '@/lib/academics/views'
+import { pageNumber } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { oneState } from '@/lib/db/one-state'
 import { decisionsPage } from '@/lib/db/queries/grade-pages'

@@ -1,6 +1,6 @@
 import { useRouter } from 'next/navigation'
 import { useChange } from '@/components/academics/use-change'
-import type { Outcome } from '@/lib/academics/change'
+import type { Outcome } from '@/lib/academics'
 
 /** useChange for the actions of the books, whose input has no warnings to confirm */
 export function useBookChange<I extends object, T>(

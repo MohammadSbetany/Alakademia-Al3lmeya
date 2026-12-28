@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { GradeChanges } from '@/components/grades/GradeChanges'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import type { Warning, WarningGroup } from '@/lib/academics/warnings'
+import type { Warning, WarningGroup } from '@/lib/academics'
 import { messages, warningDates, warningText } from '@/lib/i18n'
 
 type Props = {

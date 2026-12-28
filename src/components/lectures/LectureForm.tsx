@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { messages } from '@/lib/i18n'
-import type { ShownLecture } from '@/lib/lectures/lectures'
+import type { ShownLecture } from '@/lib/lectures'
 
 const texts = messages.lectures
 
