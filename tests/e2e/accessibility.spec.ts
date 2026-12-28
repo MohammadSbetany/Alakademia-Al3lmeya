@@ -219,6 +219,8 @@ for (const who of ['visitor', 'ADMIN', 'TEACHER', 'STUDENT'] satisfies Who[]) {
         await expect(page).toHaveURL(pathOf(row, ids))
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
         await expect(page.getByText(messages.examTakingNew.loading)).toHaveCount(0)
+        // What waits for admin comes a moment after the page, and must be checked too
+        await expect(page.getByRole('status').getByText(messages.ui.pending)).toHaveCount(0)
         await expectAccessible(page)
         expect(errors, 'errors of the scripts').toEqual([])
       })
