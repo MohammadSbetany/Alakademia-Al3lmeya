@@ -346,8 +346,8 @@ export type AttemptState =
       /** Saved answers that are newer than what the page sent (6.6) */
       newer?: Choice[]
     }
-  /** `lost`: how many of the choices in this request are not saved (7.7) */
-  | { state: 'ENDED'; by: 'SUBMITTED' | 'TIME' | 'REPLACED' | 'WITHDRAWN'; at: string; lost: number }
+  /** `lost`: how many of the choices in this request are not saved (7.7). `resultFrom`: 7.9, null when it has passed */
+  | { state: 'ENDED'; by: 'SUBMITTED' | 'TIME' | 'REPLACED' | 'WITHDRAWN'; at: string; lost: number; resultFrom: string | null }
   | { state: 'CANCELLED' } | { state: 'OTHER_PAGE' }
 ```
 
@@ -447,7 +447,7 @@ Students never wait for each other. A change of admin waits for the requests tha
 | Rule | How |
 |------|-----|
 | No question before the start | Before it, only `examSize()` runs: a number and a sum (13.6) |
-| No question after the end | `openAttempt` and `saveAnswers` answer with `ENDED` and nothing else. The one exception is the number of lost choices, which the device itself sent (7.7, 7.8) |
+| No question after the end | `openAttempt` and `saveAnswers` answer with `ENDED`, how and when the attempt ended, and the moment of 7.9, which the page of the exam shows too. About the answers they say only the number of lost choices, which the device itself sent (7.7, 7.8) |
 | No correct answer before the release | `attempts.ts`, `own-exams.ts`, the routes and all client components never reach `answer_keys`. `studentResult()` has the check of QE 12.3 inside, and returns null |
 | No sign in time or form | Saving reads no correct answer (13.3). The mark of the content is made from IDs, points and the time of a text correction, and is hashed |
 | No original order | Questions have random IDs, options random keys. Questions that were added at the same moment are ordered by ID, not by place. The seed is never sent |
@@ -563,7 +563,7 @@ requireRole(user, ['STUDENT'])
 - The remaining time is a `timer` without announcements. Only the three texts of 15.4 are announced, and stay on the screen for 30 seconds beside the save state. The save state is announced only when the connection is lost or returns (15.3).
 - What admin removed, added or changed about the time stays on the screen until the student presses "فهمت".
 - `Message` takes the focus when the exam ends or stops, because the question with the focus is gone. This is the only move of the focus by the page.
-- `resultsFrom()` in `src/lib/exams/rules.ts` gives the moment of 7.9. It looks only at the exam and the own period, never at the moment of `examReleases()`: that one contains the makeup exams of other students, so its date would show that somebody has one. "أو بعد ذلك" keeps the text true when the release waits for others. The exam screen gets the moment with its page, so after a change of the end in the meantime only the exam page has the new one.
+- `resultsFrom()` in `src/lib/exams/rules.ts` gives the moment of 7.9. It looks only at the exam and the own period, never at the moment of `examReleases()`: that one contains the makeup exams of other students, so its date would show that somebody has one. "أو بعد ذلك" keeps the text true when the release waits for others. The exam screen gets the moment with `ENDED`, so a change of the end during the attempt is already in it.
 - `StartExam` shows the button at the start time by a timer of the page and refreshes the data (2.6). The server checks the start anyway.
 - `useLeaveGuard` of LA asks before leaving while choices are only on the device (4.9).
 - `QuestionText` of QE shows the questions (4.8). Its font for Quran signs is loaded when the questions arrive, so it is there without a connection.

@@ -17,6 +17,9 @@ async function exam(questions = 3) {
   return { ...s, a, b, ...(await begin(a, s.midterm, at('09:00'))) }
 }
 
+/** 7.9: 24 hours after the exam, which ends at 12:00 */
+const resultFrom = '2026-11-11T12:00:00.000Z'
+
 describe('the page (4.1, 6.5, 6.7)', () => {
   it('gets all questions in the order of the attempt, the saved answers and the time', async () => {
     const x = await exam()
@@ -88,7 +91,7 @@ describe('the end (3.2, 3.5, 3.6)', () => {
     expect(await x.page.save(student(x.a, ms(-1)), [x.page.choice(first, 2)])).toMatchObject({ state: 'RUNNING', left: 1 })
     const waited = await x.page.save(student(x.a, ms(3000)), [x.page.choice(second, 3)], { arrivedAt: ms(-1) })
     expect(waited).toMatchObject({ state: 'RUNNING', left: 0 })
-    const ended = { state: 'ENDED', by: 'TIME', at: at('10:00').toISOString() }
+    const ended = { state: 'ENDED', by: 'TIME', at: at('10:00').toISOString(), resultFrom }
     const late = [x.page.choice(first, 4), x.page.choice(third, 1)]
     expect(await x.page.save(student(x.a, ms(0)), late)).toEqual({ ...ended, lost: 2 })
     expect(await x.page.save(student(x.a, ms(5)), late, { submit: true })).toEqual({ ...ended, lost: 2 })
@@ -103,7 +106,7 @@ describe('the end (3.2, 3.5, 3.6)', () => {
     const [first, second] = x.page.ids
     const last = x.page.choice(first, 2)
     const { data, entries } = await entriesOf(() => x.page.save(student(x.a, at('09:05')), [last], { submit: true }))
-    const confirmed = { state: 'ENDED', by: 'SUBMITTED', at: at('09:05').toISOString(), lost: 0 }
+    const confirmed = { state: 'ENDED', by: 'SUBMITTED', at: at('09:05').toISOString(), lost: 0, resultFrom }
     expect(data).toEqual(confirmed)
     const details = { attemptId: x.attemptId, examId: x.midterm, offeringId: x.offeringId }
     expect(entries).toEqual([{ userId: x.a, action: 'exam_attempt_submitted', details }])
@@ -178,7 +181,7 @@ describe('a change of the time (3.7, 3.8)', () => {
     expect(await x.page.save(student(x.a, at('09:21')), [])).toMatchObject({ endsAt: at('10:30').toISOString() })
     await x.page.save(student(x.a, at('09:25')), [x.page.choice(x.page.ids[0], 1)])
     await newTimes(admin(x, '09:30'), x.midterm, { durationMinutes: 20 }) // At 09:30, so its time is over
-    const ended = { state: 'ENDED', by: 'TIME', at: at('09:30').toISOString(), lost: 1 }
+    const ended = { state: 'ENDED', by: 'TIME', at: at('09:30').toISOString(), lost: 1, resultFrom }
     expect(await x.page.save(student(x.a, at('09:31')), [x.page.choice(x.page.ids[1], 1)])).toEqual(ended)
     // Arrived before the change
     const waited = await x.page.save(student(x.a, at('09:31')), [x.page.choice(x.page.ids[2], 1)], { arrivedAt: at('09:29') })
@@ -211,6 +214,20 @@ describe('a change of the time (3.7, 3.8)', () => {
     expect(await y.page.save(student(x.a, at('09:21')), [])).toMatchObject({ state: 'ENDED', by: 'WITHDRAWN', at: at('09:20').toISOString() })
     await withdraw('09:25')
     expect((await attempt(y.attemptId)).endsAt).toEqual(at('09:20'))
+  })
+})
+
+describe('the moment of the results (7.9)', () => {
+  it('follows a change of the end during the attempt, and never shows the makeup exam of another student', async () => {
+    const x = await exam()
+    await newTimes(admin(x, '09:10'), x.midterm, { endsAt: at('15:00') })
+    await newMakeup(x, x.b, new Date('2026-11-20T09:00:00Z'), new Date('2026-11-20T10:00:00Z'))
+    const later = '2026-11-11T15:00:00.000Z'
+    expect(await x.page.save(student(x.a, at('09:20')), [], { submit: true })).toMatchObject({ by: 'SUBMITTED', resultFrom: later })
+    expect(await x.page.save(student(x.a, at('09:21')), [])).toMatchObject({ by: 'SUBMITTED', resultFrom: later })
+    // It has passed, and the results still wait: no date and no reason
+    const passed = student(x.a, new Date('2026-11-12T09:00:00Z'))
+    expect(await x.page.save(passed, [])).toMatchObject({ by: 'SUBMITTED', resultFrom: null })
   })
 })
 
