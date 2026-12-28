@@ -73,6 +73,19 @@ describe('a makeup exam after the results are out (1.2, 1.3, 3.3, 3.7)', () => {
     expect([await sees(s, b), await waiting(b.e[A], NOW)]).toEqual([['FINAL', '75'], []])
   })
 
+  it('giving it to one student decides nothing about the waiting result of another one', async () => {
+    const { s, a, b, midterm } = await two()
+    // A correction while an own makeup exam hid the result of this student: the same attempt has other points now
+    await db.examQuestion.updateMany({ where: { examId: midterm, position: 1 }, data: { points: 30 } })
+    const state = async () => [await sees(s, b), await waiting(b.e[A], NOW)]
+    const before = await state()
+    expect(before).toEqual([['FINAL', '75'], ['30/40']])
+    const { entries } = await entriesOf(() => saved(insist((confirmed) =>
+      giveMakeups(asAdmin(s.admin), { examId: midterm, studentIds: [a.id], ...DAY, confirmed }))))
+    expect(entries).toHaveLength(1)
+    expect(await state()).toEqual(before)
+  })
+
   it('new dates and withdrawing it: the same. The final grade goes on, and the other result waits for admin', async () => {
     const { s, a, b, midterm } = await two()
     const [forA, forB] = [await sitMakeup(s, a, midterm, 20), await sitMakeup(s, b, midterm, 20)]
