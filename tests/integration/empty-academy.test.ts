@@ -19,6 +19,7 @@ import { messages } from '@/lib/i18n'
 import { klass, subject, user, year } from './academics/world'
 import { teach } from './lectures/world'
 import { logIn, logInAs } from './setup/log-in'
+import { removeUsers } from './setup/people'
 
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
@@ -129,7 +130,8 @@ describe('step by step', () => {
   it('leads admin from one step to the next, in the order of the guide', async () => {
     // The tests above logged in as everyone
     await db.session.deleteMany()
-    await db.user.deleteMany({ where: { role: { not: 'ADMIN' } } })
+    const others = await db.user.findMany({ where: { role: { not: 'ADMIN' } }, select: { id: true } })
+    await removeUsers(db, others.map(({ id }) => id))
     const admin = await user('ADMIN', 'First')
     expect(await step()).toContain('href="/admin/academic-years"')
 
