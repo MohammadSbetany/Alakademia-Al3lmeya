@@ -33,7 +33,7 @@ A new chat can continue from this file. **Then read [project-manager.md](project
 | `lane/other-browsers` | The desktop look in WebKit, Firefox and iPad sizes | Middle |
 | `lane/page-weight` | Weight of every page for a weak phone, `npm run measure:pages` | The measuring script is in work |
 | `lane/desktop-ideas` | Look ideas 7 to 12, one commit each, waits for the owner's yes | All six are committed; last merge, tests and report are missing |
-| `lane/dashboards`, `lane/owner-questions`, `lane/bulk-accounts` | Bring the branches that wait for the owner's yes up to date with `lane/joined-4`, with the Arabic corrections (`pm-arabic-corrections.md` in the scratchpad) | Begun in all three; tests and reports are missing. Go on with a branch when the owner says yes to it |
+| `lane/owner-questions`, `lane/bulk-accounts` | Bring the branches that wait for the owner's yes up to date with `lane/joined-4`, with the Arabic corrections (`pm-arabic-corrections.md` in the scratchpad) | Begun in both; tests and reports are missing. Go on with a branch when the owner says yes to it |
 
 Test databases of these agents (`alakademia_test_lane_*`, `alakademia_test_other_browsers*`) and old `alakademia_test_manager_*_e2e` may be dropped.
 
@@ -69,7 +69,6 @@ Test databases of these agents (`alakademia_test_lane_*`, `alakademia_test_other
 | Branch (last commit) | Waits for | State |
 |---|---|---|
 | `lane/bulk-accounts` (`608daa11`) | Question 12: many accounts at once | Finished. After a yes: merge (it is behind `lane/joined-4` by a day: expect conflicts), move `docs/user-guide/admin-bulk-accounts-draft.md` into `admin.md`, delete the draft and its test, remove the "waits for the owner" notes in the spec |
-| `lane/dashboards` (`4a6e441f`) | Ideas 1 to 3 about the look: the main pages show the work of today | Finished and tested on the phone project. Not proven: the limit of 1.7 s of the admin page (run `npm run measure:grades` on a calm computer). The specs do not describe the new parts yet. Pictures: `samples/look-shots/dashboards/` |
 | `lane/owner-questions` (`a6a7e61a`) | Questions 2, 3, 5, 8, 10, 11 | Finished, each question can be taken alone with `git cherry-pick`: Q2 `aa12d9a8 f42f54b3 b8cff448 c5f1b306` (migration `20261228200000_question_reports_from_exams`), Q3 `0d97ae43 3f6d95fa 7eefac82` (page `/admin/continued-warnings`; the last check of `built-clean-records.test.ts` must expect `['lib/db/queries/continued-warnings.ts']`, and the line "No page shows the audit log" in `security-plan.md` changes), Q5 `eabbbc96`, Q8 `8deef04c`, Q10 `fdfad1de`, Q11 `b1b1cad1 8b1c8333`. After a yes to Q2 delete the line "How do I report a mistake in a real exam?" in `docs/user-guide/notes-for-owner.md` |
 | `lane/owner-questions-2` | Questions 13 (phone of another country, passport) and 15 (delete an empty class, subject or year) | Finished. Q15 alone: `git cherry-pick 297b7636 382511bd 9b074c09`. Q13: `92516616 81ce77ec d120ec41 d849b9ef e9ff47e0` (conflicts with the slow-connection work: the agent saved solved patches in the scratchpad, `lane-owner-questions-2/question-13.patch`). Take `28f56e94` too. Migrations `20261228220000_numbers_of_another_form` (Q13, only after `lane/data-integrity`) and `20261228230000_delete_what_is_empty` (Q15). `lane/bulk-accounts` must then know W57 and W58 |
 
