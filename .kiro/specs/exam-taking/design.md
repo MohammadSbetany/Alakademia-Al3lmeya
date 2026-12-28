@@ -260,8 +260,8 @@ const ownExams = (studentId: string, now: Date, only: Prisma.Sql) => Prisma.sql`
     OR EXISTS (SELECT 1 FROM exam_attempts a WHERE a.exam_id = e.id AND a.student_id = ${studentId}::uuid)
     OR EXISTS (
       SELECT 1 FROM (${periods(studentId)}) p
-      WHERE p.offering_id = e.offering_id AND p.started_on <= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date
-        AND (p.ended_on IS NULL OR p.ended_on >= (e.ends_at AT TIME ZONE 'Asia/Hebron')::date)
+      WHERE p.offering_id = e.offering_id AND p.started_on <= ((e.ends_at - interval '1 millisecond') AT TIME ZONE 'Asia/Hebron')::date
+        AND (p.ended_on IS NULL OR p.ended_on >= ((e.ends_at - interval '1 millisecond') AT TIME ZONE 'Asia/Hebron')::date)
     )
   )`
 

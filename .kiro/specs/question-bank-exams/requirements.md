@@ -329,7 +329,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 | The duration is not a whole number from 1 to 600 | المدة يجب أن تكون بين 1 و600 دقيقة |
 | The duration is longer than the time between start and end | مدة الامتحان أطول من الفترة بين بدايته ونهايته |
 
-9.4 WHEN the user sets a start or end outside the semester of the offering, THE system SHALL show warning W27; WHEN the semester changes later, LA 4.11 SHALL apply to exams
+9.4 WHEN the user sets a start or end outside the semester of the offering, THE system SHALL show warning W27 (an end at 00:00 belongs to the day before); WHEN the semester changes later, LA 4.11 SHALL apply to exams
 
 9.5 WHEN admin or a teacher of the offering chooses "نشر الامتحان", THE system SHALL show the name, classes, dates, duration, number of questions and total points, and publish after confirmation; WHEN the start has passed, the dialog SHALL also say "سيبدأ الامتحان فورًا"
 

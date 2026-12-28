@@ -5,7 +5,7 @@ import { db } from '@/lib/db'
 import type { MessageKey } from '@/lib/i18n'
 import { waitingReasons, type WaitingReason } from './access'
 import { fromColumn, hebronDay, type Day } from './calendar'
-import { isId } from './input'
+import { changeInput, isId } from './input'
 import { planMain, waitingStudyYear } from './main-membership'
 import {
   canHaveResult, countedYear, earlierEnrollments, enrollmentStatus, hasOffering, isOpen, latestMain, leftOutSubjects,
@@ -410,7 +410,7 @@ export async function getTransferPage(studentId: string, query: Record<string, u
   }
 
   const classId = typeof query.class === 'string' ? query.class : ''
-  const date = typeof query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(query.date) ? query.date : today
+  const date = changeInput.day.catch(today).parse(query.date)
   const target = base.classes.find((c) => c.id === classId)
   if (!current || !target) return { ...base, classId: '', date, plan: null, error: null }
 

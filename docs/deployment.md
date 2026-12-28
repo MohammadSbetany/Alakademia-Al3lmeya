@@ -273,9 +273,11 @@ After one hour, look at `~/backup.log` and at the storage: a new file in `hourly
 (set -a; . /etc/alakademia/backup.env; set +a; cd /srv/alakademia && npm run check:deployment -- https://your-address)
 ```
 
-You should see 14 lines that start with `ok`, and `Everything is good.` A line with `WRONG` says what to do. The command makes one failed login on purpose. If the address line says "private address", run the command from another place too.
+You should see 15 lines that start with `ok`, and `Everything is good.` A line with `WRONG` says what to do. The command makes one failed login on purpose. If the address line says "private address", run the command from another place too.
 
 "PDF of the answers" makes a small file with the same program as the site, and looks at the free memory. `WRONG` means: admin cannot share the answers of an exam, or the server is too small for a large exam. Run the command as the user of the site. A limit that is set only in the service of the site (for example of its memory) is not seen.
+
+"Clock changes" shows the days on which the site changes the clock in Hebron. Compare them with the days of the authorities: see [the clock in Hebron](#the-clock-in-hebron).
 
 "Storage of the backups" is `WRONG` when the key can delete files. It cannot show whether the key can **replace** a file: look yourself that versioning or object lock is on. With a folder it is `ok`, but who gets into that computer can delete the backups.
 
@@ -340,6 +342,15 @@ Keep `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` always the same, so a form that is ope
 - A critical security fix of Next.js: at once. Other packages: every month.
 - Each time run `npm audit`.
 - Change versions on your own computer, run `npm run check`, commit, and then follow "A new version". The backup before each migration is the second step above.
+
+### The clock in Hebron
+
+The authorities decide each year when the clock changes, sometimes only days before. Node.js and PostgreSQL each have their own list of these days. With an old list, every exam and lecture between the old and the new day would be one hour wrong.
+
+- Each March and October, and when the authorities say a new day: run `npm run check:deployment` and compare the line "Clock changes" with the official days.
+- Another day: update Node.js on the server (its list is inside the program) and the time zone data of the PostgreSQL server (on Linux often the package `tzdata`; then start PostgreSQL again). Then start the site again.
+- Exams that were planned before the update keep their moment, so their time on the clock can move by one hour. Admin looks at every exam between the old and the new day, and corrects its start and end. Lectures keep their time on the clock.
+- Old phones and computers can have an old list too. The student sees the remaining time from the server, so it is right.
 
 ## The speed of an exam
 

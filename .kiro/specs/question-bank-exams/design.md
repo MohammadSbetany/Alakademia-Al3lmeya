@@ -737,7 +737,7 @@ function readClock(c: Change) {
 | 1,200 mixed changes, starts, saves, requests and practice exams by 30 people | No deadlock, nobody gets `auth.busy`, no published exam without a question |
 | Cancelling and publishing | The exam is always cancelled |
 | New questions before the exam and a start | The student answered the old ones, which stay, or gets `academics.staleData` |
-| A date is changed in the same millisecond in which the exam is released | The change that has the lock first decides. A student who loaded the page in this moment may have seen the result once |
+| The exam is released while a change of it is running | `lockExam` remembers the moment of the release, and `runChange` reads the clock again at the end of the work. When the moment has come, everything is undone and the work runs again: now it is a change after the release, with W30, or the request is too late. Only the commit itself, some milliseconds, is left: a student who loaded the page in this moment may have seen the result once |
 
 ### 6.3 The same request twice, and old pages
 
