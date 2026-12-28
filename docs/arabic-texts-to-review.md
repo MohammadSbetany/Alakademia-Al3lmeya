@@ -145,6 +145,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الطالب ليس في صف حالي | The student is in no current class |  |
 | تبقى هذه المواد مع صفوف أخرى: | Dialog of leaving: subjects that stay with other classes |  |
 | سيُسجَّل أن الطالب أُضيف إلى الصف بالخطأ، وتنتهي كل مواده فيه. | Confirm text: student was added by mistake |  |
+| التراجع عن آخر إجراء | Confirm button of the undo of a student's class or subject |  |
 | سيُلغى آخر إجراء على هذا التسجيل. | Confirm text: undo the last action |  |
 | ستعود المادة إلى الطالب. | Confirm text: give the subject back |  |
 | إذا كان النقل إلى «{class}» خطأ، فسجّل ذلك: | Question after a move that was an error |  |
@@ -274,6 +275,11 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تم إصدار العلامات | Message after release |  |
 | هذا الامتحان مسودة ولم يُنشر في الموقع: {exam}. إذا كان ورقيًا فتابع، وستُحتسب علاماته المحفوظة. اترك المسودة كما هي، لأن إلغاءها يُخرج نسبة الامتحان من العلامة. | Warning before the release: an exam is still a draft, often because it was on paper |  |
 | نتائج السنة | Heading of the summary after a release that ends the year of some students |  |
+| ملخص آخر إصدار | Link on the page of the release, and the title of its page: the summary of the last release again |  |
+| صدرت العلامات بتاريخ {date} | When the last release was |  |
+| العودة إلى إصدار العلامات | Link back to the page of the release |  |
+| لم تنتهِ السنة الدراسية لأي طالب في هذا الإصدار | In place of the summary, for example after semester 1 |  |
+| لم تصدر أي علامات بعد | In place of the summary, before the first release |  |
 | طلاب انتقلوا إلى السنة التالية: {count} | Summary after a release: students who moved up by themselves, with their new classes below |  |
 | طلاب نجحوا في السنة الرابعة: {count} | Summary after a release: students who passed study year 4 |  |
 | طلاب نجحوا وينتظرون صفًا جديدًا: {count} | Summary after a release: students who passed and are not in a new class yet, with the reasons below |  |
@@ -334,7 +340,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | عرض | Button that applies the filter of ready results |  |
 | عرض الرسالة | Button: show the whole message |  |
 | عرض ملف الإجابات | Button: show the answers file |  |
-| كل النتائج الجاهزة | Link: all ready results |  |
+| العودة إلى النتائج الجاهزة | Link back to the ready results |  |
 | كل الصفوف | Filter: all classes |  |
 | كل المواد | Filter: all subjects |  |
 | النصفي والنهائي | Filter: midterm and final |  |
@@ -425,6 +431,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | الاختبارات السابقة | Heading: earlier practice exams |  |
 | أُجيب عن {done} من {total} | How many questions were answered |  |
 | عرض النتيجة | Button: show the result |  |
+| العودة إلى الاختبارات التدريبية | Link back to the practice exams |  |
 | إرسال الإبلاغ | Button: send a report about a question |  |
 | لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا. | Question before a new practice exam, when one is not finished |  |
 
@@ -577,12 +584,13 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | سجل التغييرات | Heading: history of changes (admin) |  |
 | سجّله {name} بتاريخ {date} | Who saved the attendance (admin) |  |
 | العودة إلى المحاضرات | Link back to the lectures (admin) |  |
+| العودة إلى المحاضرة | Link back to the lecture whose time is changed (admin) |  |
 | عددها: {count} | Number of lectures without attendance |  |
 | مع صف أُضيف بالخطأ | Mark in the record: with a class added by mistake (admin) |  |
 | لم تُحفظ اختياراتك في الحضور، وستضيع. هل تريد المتابعة؟ | Question before unsaved attendance is lost (admin) |  |
 | إزالة من الاختيار | Button: take a lecture out of the choice (admin) |  |
-| {date}، {time} | One date and time in a warning |  |
-| {subject}: {date}، {time} | Subject, date and time in a warning |  |
+| {date}، {time} | Day of a lecture with its start and end, in a warning |  |
+| {subject}: {date}، {time} | Subject, day, start and end of a lecture in a warning |  |
 | خارج تواريخ الفصل | Short warning name in the weekly preview |  |
 | موعد مضى | Short warning name in the weekly preview |  |
 | تعارض في المقرر نفسه | Short warning name in the weekly preview |  |
@@ -596,7 +604,7 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | لن يرى المعلمون والطلاب هذه المحاضرة، وستبقى ظاهرة للإدارة. يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: lecture added by mistake |  |
 | محاضرات أُضيفت بالخطأ | Dialog title: lectures added by mistake |  |
 | لن يرى المعلمون والطلاب المحاضرات المختارة، وستبقى ظاهرة للإدارة. يبقى حضورها محفوظًا، ويمكنك التراجع لاحقًا. | Dialog text: lectures added by mistake |  |
-| إعادة المحاضرة | Dialog title: bring a lecture back |  |
+| إعادة المحاضرة | Dialog title and confirm button: bring a lecture back |  |
 | ستعود المحاضرة إلى المعلمين والطلاب في موعدها، مع الحضور المسجَّل فيها. | Dialog text: bring a lecture back |  |
 | غيّر شخص آخر حضور بعض الطلاب، ولم يُحفظ شيء. راجع حضورهم ثم احفظ مرة أخرى | Two people changed the same attendance. Below it: these students and what is saved now |  |
 
@@ -642,7 +650,8 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | غير المستخدمة في امتحان | Choice: not used in an exam |  |
 | عرض كل الأسئلة | Link that clears the filters |  |
 | عدد الأسئلة: {count} | Number of questions |  |
-| كل بنوك الأسئلة | Link: all question banks |  |
+| العودة إلى بنوك الأسئلة | Link back to all question banks |  |
+| العودة إلى بنك الأسئلة | Link back to the question bank of a subject |  |
 | فتح السؤال | Link: open a question |  |
 | السؤال | Heading: question |  |
 | تم حفظ السؤال | Message after saving a question |  |
@@ -669,6 +678,7 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | كل الأعوام | Filter: all academic years |  |
 | كل الفصول | Filter: all semesters |  |
 | كل الامتحانات | Filter: all exams |  |
+| العودة إلى الامتحانات | Link back to the list of exams (admin and teacher) |  |
 | عدد الامتحانات: {count} | Number of exams that need follow-up |  |
 | ينقصه: {list} | What a draft exam still needs |  |
 | البداية والنهاية | A missing part: start and end |  |
@@ -690,7 +700,7 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | سيرى الطلاب موعد هذا الامتحان بعد نشره، ولن يروا أسئلته قبل أن يبدؤوه. | Confirm text before publishing |  |
 | لن يرى الطلاب هذا الامتحان حتى تنشره مرة أخرى. | Confirm text before going back to draft |  |
 | لن يظهر هذا الامتحان للطلاب ولن يُحتسب. تستطيع الإدارة التراجع عن الإلغاء لاحقًا. | Confirm text before cancelling an exam |  |
-| التراجع عن إلغاء الامتحان | Title: undo the cancelling (admin) |  |
+| التراجع عن إلغاء الامتحان | Dialog title and confirm button: undo the cancelling (admin) |  |
 | سيعود الامتحان مسودة، ولن يراه الطلاب حتى تنشره. | The exam comes back as a draft (admin) |  |
 | بدأ طلاب هذا الامتحان، لذلك سيعود منشورًا وسيراه الطلاب فورًا. | The exam comes back published (admin) |  |
 | نهاية الامتحان يجب أن تكون بعد بدايته | Error: the end of an exam is not after its start |  |
@@ -773,9 +783,10 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | مجموع النقاط | Label: total points |  |
 | انتهى الوقت | State of an exam in the list and on the exam page: the time ended it, not the student |  |
 | انتهت محاولتك في هذا الامتحان | After "بدء الامتحان" on an old page: the time of the student's attempt is already over |  |
-| تظهر النتيجة في {date}، {time}، أو بعد ذلك. | After the exam: when the result comes at the earliest. It can come later, for example when another student has a makeup exam, and the student must not learn this |  |
+| تظهر النتيجة في {date} في {time}، أو بعد ذلك. | After the exam: when the result comes at the earliest. It can come later, for example when another student has a makeup exam, and the student must not learn this |  |
 | لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها. | The same place, when that time has passed and there is no result yet |  |
 | العودة إلى صفحة الامتحان | Link back to the exam page |  |
+| العودة إلى امتحاناتي | Link back to "my exams" |  |
 | بدأ امتحانًا تعويضيًا | A makeup exam was started instead |  |
 
 ### Exams: attempts of students (admin and teacher)

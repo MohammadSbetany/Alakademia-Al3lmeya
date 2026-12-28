@@ -171,9 +171,9 @@ It builds on `foundation-auth`, `academic-structure`, `books-library` (the reade
 
 5.3 WHILE the page is open and visible, and when admin returns to it, THE page SHALL replace a message or a loaded PDF that no longer matches the saved data within 60 seconds, and show "تغيّرت النتائج. راجع النص والملف قبل المشاركة"
 
-5.4 WHEN grades of this exam for students of the class changed after the release, THE page SHALL show beside the message "تغيّرت علامات بعد ظهور النتائج. آخر تغيير: [date]، [time]"
+5.4 WHEN grades of this exam for students of the class changed after the release, THE page SHALL show beside the message "تغيّرت علامات بعد ظهور النتائج. آخر تغيير: [date] في [time]"
 
-5.5 WHEN the exam was corrected after the release (`exam_corrected`, QE 15.1), THE page SHALL show beside the PDF "صُحّح الامتحان بعد ظهور النتائج. آخر تصحيح: [date]، [time]"
+5.5 WHEN the exam was corrected after the release (`exam_corrected`, QE 15.1), THE page SHALL show beside the PDF "صُحّح الامتحان بعد ظهور النتائج. آخر تصحيح: [date] في [time]"
 
 5.6 WHEN a ready exam is cancelled, THE system SHALL refuse its messages and PDF from the next request; WHEN it is restored and released, it SHALL offer them again
 

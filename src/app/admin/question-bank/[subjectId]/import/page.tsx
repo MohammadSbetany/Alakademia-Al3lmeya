@@ -20,7 +20,7 @@ export default async function ImportPage({ params }: { params: Promise<{ subject
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+      <main className="page-3xl flex flex-col gap-5 px-4 py-6">
         <ImportHeader subject={subject} title={messages.questionImport.action.open} />
         <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
           <h2 className="font-bold">{texts.formatTitle}</h2>

@@ -155,7 +155,7 @@ export function AddSubjectForm({ classId, subjects, taken, offerings, students, 
         )}
       </fieldset>
       <ErrorMessage>{subjectError ? undefined : change.error?.text}</ErrorMessage>
-      <Button type="submit" pending={change.pending}>
+      <Button type="submit" pending={change.pending} className="sm:self-start">
         {texts.new.addSubject}
       </Button>
       <WarningDialog

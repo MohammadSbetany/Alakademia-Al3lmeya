@@ -22,7 +22,7 @@ const three = ['a', 'b', 'c'].map((id) => question(id))
 const END = '2026-12-27T09:00:00.000Z'
 const FROM = '2026-12-28T10:00:00.000Z'
 const resultText = fillText(t.resultFrom, { date: formatDate(new Date(FROM)), time: formatTime(new Date(FROM)) })
-const ended = (by: 'SUBMITTED' | 'TIME' | 'REPLACED' | 'WITHDRAWN', lost = 0): AttemptState => ({ state: 'ENDED', by, at: END, lost })
+const ended = (by: 'SUBMITTED' | 'TIME' | 'REPLACED' | 'WITHDRAWN', lost = 0): AttemptState => ({ state: 'ENDED', by, at: END, lost, resultFrom: FROM })
 
 let requests: Request[]
 beforeEach(() => {
@@ -45,7 +45,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 const choose = (option: string) => fireEvent.click(screen.getByLabelText(new RegExp(option)))
 const saveState = () => document.querySelector('[data-save-state]')!.textContent
 const spoken = () => screen.getAllByRole('status').map((element) => element.textContent).filter(Boolean)
-const show = () => render(<ExamScreen attemptId="attempt" examId="exam" title="Final" resultFrom={FROM} />)
+const show = () => render(<ExamScreen attemptId="attempt" examId="exam" title="Final" />)
 async function open(more: object = {}) {
   show()
   await reply(running({ questions: three, page: 1, answers: [], ...more }))

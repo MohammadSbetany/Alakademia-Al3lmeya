@@ -24,8 +24,9 @@ describe('the site', () => {
 
   it('sends nothing to another server, except to the storage, so no alarm is a message (5.9)', () => {
     const callers = sourceFiles.filter((file) => file.startsWith('lib/') && /\bfetch\(|from 'node:(https?|net|tls|dgram|http2)'|WebSocket/.test(readSource(file)))
-    // `ip.ts` only reads the text of an address. check-deployment.ts is no part of the site (see above)
-    expect(callers.sort()).toEqual(['lib/operations/check-deployment.ts', 'lib/security/ip.ts', 'lib/storage/s3.ts'])
+    // `db` ends a lost connection to the database, `ip.ts` only reads the text of an address, and check-deployment.ts is no part
+    // of the site (see above)
+    expect(callers.sort()).toEqual(['lib/db/index.ts', 'lib/operations/check-deployment.ts', 'lib/security/ip.ts', 'lib/storage/s3.ts'])
   })
 
   it('has no plain form with an action: a refused one would lose what was typed (1.7)', () => {

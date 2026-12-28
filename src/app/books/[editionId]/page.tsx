@@ -25,7 +25,7 @@ export default async function BookPage({ params }: { params: Promise<{ editionId
           {user.role === 'ADMIN' ? (
             <TextLink href="/admin/books">{messages.books.admin.toBooks}</TextLink>
           ) : (
-            <TextLink href="/books">{messages.books.myBooks}</TextLink>
+            <TextLink href="/books">{messages.books.toMyBooks}</TextLink>
           )}
         </div>
         {book === 'hidden' ? <p role="alert">{messages.books.hidden}</p> : <BookReader {...book} />}

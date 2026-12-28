@@ -167,7 +167,7 @@ export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
   // Plain elements and no <form>, so searching never asks before leaving
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-1 gap-2 min-[20rem]:grid-cols-2">
+      <div className="grid max-w-2xl grid-cols-1 gap-2 min-[20rem]:grid-cols-2">
         <Input label={search.search} type="search" value={name} onChange={(e) => setName(e.target.value)} />
         <Select
           label={search.classLabel}
@@ -187,7 +187,7 @@ export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
       {rows.length === 0 && <EmptyNote text={messages.academics.new.noStudentsInOffering} />}
       {rows.length > 0 && shown.length === 0 && <p className="text-muted">{messages.academics.new.nothingFound}</p>}
       {shown.length > 0 && (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+        <ul className="divide-y divide-line rounded-xl border border-line bg-surface list-columns">
           {shown.map((row) => {
             const error = checked[row.id] && isWrong(row) ? fillText(texts.valueInvalid, { max: percentage }) : undefined
             const conflict = conflicts.get(keyFor(row.id))

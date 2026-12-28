@@ -27,7 +27,7 @@ export default async function ReadyExamPage({ params, searchParams }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-6">
+      <main className="page-3xl flex flex-col gap-3 px-4 py-6">
         <div className="-ms-3">
           <TextLink href="/admin/ready-results">{texts.toAll}</TextLink>
         </div>

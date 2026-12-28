@@ -64,7 +64,7 @@ export function AttendanceForm({ lecture, rows }: Props) {
 
   // Plain elements and no <form>, so searching never asks before leaving
   const list = (items: FormRow[]) => (
-    <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+    <ul className="divide-y divide-line rounded-xl border border-line bg-surface list-columns">
       {items.map((row) => {
         const value = form.valueOf(row.id)
         return (
@@ -97,8 +97,10 @@ export function AttendanceForm({ lecture, rows }: Props) {
   )
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-2">
+    // Without a box of its own, so the bar can stick anywhere in <main>. A box that begins low on the screen, below a long
+    // name, would hold the bar behind the links of a phone
+    <div className="contents">
+      <div className="grid max-w-2xl grid-cols-2 gap-2">
         <Input label={texts.new.search} type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
         <Select
           label={texts.new.classLabel}
@@ -114,6 +116,7 @@ export function AttendanceForm({ lecture, rows }: Props) {
         <>
           <Button
             variant="secondary"
+            className="sm:self-start"
             onClick={() =>
               form.choose(
                 Object.fromEntries(shown.filter((row) => form.valueOf(row.id) === null).map((row) => [row.id, 'PRESENT']))

@@ -208,14 +208,14 @@ it('a time in the future is an alarm too: a computer with a wrong clock saved it
 
 describe('the configuration', () => {
   const GOOD = {
-    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', jit: 'off', isSuperuser: false, ownsTables: false, changesAuditLog: false,
+    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', statement_timeout: '30s', jit: 'off', isSuperuser: false, ownsTables: false, changesAuditLog: false,
   }
   const state = vi.mocked(queries.readDatabaseState)
 
   it('is wrong for each problem of the role, and good again when somebody corrected it', async () => {
     vi.stubEnv('NODE_ENV', 'production')
     for (const problem of [
-      { TimeZone: 'Asia/Hebron' }, { lock_timeout: '0' }, { idle_in_transaction_session_timeout: '0' },
+      { TimeZone: 'Asia/Hebron' }, { lock_timeout: '0' }, { idle_in_transaction_session_timeout: '0' }, { statement_timeout: '0' },
       { isSuperuser: true }, { ownsTables: true }, { changesAuditLog: true },
     ]) {
       state.mockResolvedValueOnce({ ...GOOD, ...problem })
@@ -232,6 +232,19 @@ describe('the configuration', () => {
     expect(await active()).toEqual({ configuration: ago(0) })
     expect(lines().join()).not.toMatch(/secret|localhost/)
     vi.stubEnv('OWNER_DATABASE_URL', '') // As in .env.example
+    expect(await active()).toEqual({})
+  })
+
+  it('is wrong while the database misses a migration of this version, and good again after it was applied', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    state.mockResolvedValue(GOOD)
+    const [{ name }] = await ownerDb.$queryRaw<{ name: string }[]>`SELECT max(migration_name) AS name FROM _prisma_migrations`
+    try {
+      await ownerDb.$executeRaw`UPDATE _prisma_migrations SET rolled_back_at = now() WHERE migration_name = ${name}`
+      expect(await active()).toEqual({ configuration: ago(0) })
+    } finally {
+      await ownerDb.$executeRaw`UPDATE _prisma_migrations SET rolled_back_at = NULL WHERE migration_name = ${name}`
+    }
     expect(await active()).toEqual({})
   })
 
@@ -262,7 +275,7 @@ it('a new site without any data: the missing backup is an alarm on the real site
   await ownerDb.siteState.deleteMany()
   uptime.mockReturnValue(5)
   vi.mocked(queries.readDatabaseState).mockResolvedValue({
-    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', jit: 'off', isSuperuser: false, ownsTables: false, changesAuditLog: false,
+    TimeZone: 'UTC', lock_timeout: '5s', idle_in_transaction_session_timeout: '15s', statement_timeout: '30s', jit: 'off', isSuperuser: false, ownsTables: false, changesAuditLog: false,
   })
   vi.stubEnv('NODE_ENV', 'production')
   expect(Object.keys(await active())).toEqual(['backup'])

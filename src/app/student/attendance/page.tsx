@@ -33,7 +33,7 @@ export default async function StudentAttendancePage({ searchParams }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
+      <main className="page-3xl flex flex-col gap-4 px-4 py-6">
         <div>
           <h1 className="text-2xl font-bold">{texts.page.attendance}</h1>
           <div className="-ms-3">

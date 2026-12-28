@@ -173,6 +173,13 @@ describe.each(['local', 's3'])('on the built site with the driver %s', (driver) 
     }
   })
 
+  it('shows the message when the file is cut in the storage, and never sends a part of it as the whole', async () => {
+    const { id } = await newBook(yearId)
+    const fileId = await replaceWith(id, new Uint8Array(5000))
+    await storage.put(originalKey(fileId), new Uint8Array(4000))
+    expect(await refusal(fileId, admin)).toEqual(['/books/problem?reason=storage', 503])
+  })
+
   it('leaves nothing open when the browser goes away', async () => {
     const { id } = await newBook(yearId)
     const fileId = await replaceWith(id, new Uint8Array(LARGE))

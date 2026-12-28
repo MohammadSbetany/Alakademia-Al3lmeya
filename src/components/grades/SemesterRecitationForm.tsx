@@ -133,6 +133,7 @@ export function SemesterRecitationForm({ classId, semester, today, hizb, hizbHin
       {hizb && open.size > 0 && (
         <Input
           type="date"
+          className="sm:max-w-60"
           label={messages.academics.pages.recitationDate}
           max={today}
           value={recitedOn}
@@ -144,7 +145,7 @@ export function SemesterRecitationForm({ classId, semester, today, hizb, hizbHin
         />
       )}
       {students.length === 0 && <EmptyNote text={messages.academics.note.noStudentsInClass} />}
-      <ul className="divide-y divide-line rounded-xl border border-line bg-surface empty:hidden">
+      <ul className="divide-y divide-line rounded-xl border border-line bg-surface empty:hidden list-columns">
         {students.map((student) => {
           const { id, name, recorded } = student
           const value = form.valueOf(id)

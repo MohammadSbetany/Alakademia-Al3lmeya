@@ -42,7 +42,7 @@ export default async function AdminRecitationsPage({ searchParams }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+      <main className="page-3xl flex flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.title}</h1>
         <details className="rounded-xl border border-line bg-surface px-4 py-2">
           <summary className="min-h-11 cursor-pointer content-center font-bold">{texts.requiredTitle}</summary>

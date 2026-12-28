@@ -73,7 +73,7 @@ Do the parts 2 and 3 on the same day, before midnight: the teacher can record a 
 
 - [ ] 5 [Both] "الحسابات": open "إلغاء التفعيل" of any account. A confirmation box opens. Press "رجوع": nothing changes.
 - [ ] 6 [Any] "الصفوف" → "صف تجريبي" → "إضافة طلاب": search for "طالب تجريبي بلا صف", tick the name, press "إضافة طلاب" at the end of the page. Then "العودة إلى الصف": the student is in the list.
-- [ ] 7 [Any] In the same class, on "طالب تجريبي خامس": "تسجيل مغادرة", write a reason, keep the date, confirm. The student is "غادر الصف". Then "تراجع" → "تأكيد". The student is "حالي" again.
+- [ ] 7 [Any] In the same class, on "طالب تجريبي خامس": "تسجيل مغادرة", write a reason, keep the date, confirm. The student is "غادر الصف". Then "تراجع" → "التراجع عن آخر إجراء". The student is "حالي" again.
 - [ ] 8 [Any] On "طالب تجريبي سادس": "نقل إلى صف آخر" → choose "صف تجريبي مسائي", keep the date → "عرض ما سيتغير" → press "نقل إلى صف آخر" under the list. You see "تم النقل".
 - [ ] 9 [Any] "الرئيسية" → "طلاب بانتظار صف جديد" → on "طالب تجريبي ينتظر": "تسكين في صف" → choose "صف تجريبي سنة ثانية" → "عرض ما سيتغير" → press "تسكين في صف" under the list. You see "تم تسكين الطالب".
 
@@ -91,7 +91,7 @@ A box "تنبيه" may appear here and below. That is a warning of a rule: read 
 
 ### Questions and exams
 
-- [ ] 16 [Mac] Open `http://localhost:3000/login`, log in as admin. "بنك الأسئلة" → "التفسير (تجريبي)" → "استيراد من Word": pick `samples/test-questions.docx`, press "استيراد من Word", check the 4 questions, "استيراد الأسئلة المختارة", "تأكيد". You see "تم استيراد الأسئلة".
+- [ ] 16 [Mac] Open `http://localhost:3000/login`, log in as admin. "بنك الأسئلة" → "التفسير (تجريبي)" → "استيراد من Word": pick `samples/test-questions.docx`, press "استيراد من Word", check the 4 questions, "استيراد الأسئلة المختارة", and again "استيراد الأسئلة المختارة" in the box. You see "تم استيراد الأسئلة".
 - [ ] 17 [Mac] Open "استيراد من Word" again with one of your own files, only to check the list of questions. If you have none, take the sample `samples/3-حديث-مع التشكيل والآيات.docx` (7 questions). **Do not import it.**
 - [ ] 18 [Both] "الرئيسية" → "بنك الأسئلة" → "التفسير (تجريبي)". Read "سؤال فحص 1" to "4", at the top: the Quran verses, the tashkeel and ﷺ are complete and right.
 - [ ] 19 [Any] "إضافة سؤال": type one question with tashkeel, choose the correct answer, save. It is now the first in the list, exactly as you typed it.

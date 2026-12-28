@@ -200,7 +200,7 @@ export function ClassForm({ years, initial, pick, id }: Props) {
                 </div>
               )
             })}
-            <Button variant="secondary" onClick={() => add(semester)}>
+            <Button variant="secondary" className="sm:self-start" onClick={() => add(semester)}>
               {fillText(texts.pages.addToSemester, { semester: texts.semester[semester] })}
             </Button>
           </fieldset>
@@ -208,7 +208,7 @@ export function ClassForm({ years, initial, pick, id }: Props) {
       <ErrorMessage>
         {change.error && !shownFields.includes(change.error.field ?? '') ? change.error.text : undefined}
       </ErrorMessage>
-      <Button type="submit" pending={change.pending || !offerings}>
+      <Button type="submit" pending={change.pending || !offerings} className="sm:self-start">
         {id ? messages.ui.save : texts.pages.createClass}
       </Button>
       <p role="status" className="font-bold text-primary">

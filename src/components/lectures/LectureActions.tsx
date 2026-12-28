@@ -15,7 +15,12 @@ import type { ShownLecture } from '@/lib/lectures'
 const texts = messages.lectures
 const confirm = texts.new.confirm
 type Asked = 'CANCELLED' | 'MISTAKE' | 'RESTORE'
-const DIALOGS = { CANCELLED: confirm.cancel, MISTAKE: confirm.mistake, RESTORE: confirm.restore }
+const DIALOGS = {
+  CANCELLED: { ...confirm.cancel, label: texts.action.cancel },
+  MISTAKE: { ...confirm.mistake, label: texts.action.mistake },
+  // "Undo" beside "back" would say nothing: in Arabic they are nearly one word
+  RESTORE: { ...confirm.restore, label: confirm.restore.title },
+}
 
 /** Change, cancel, mark and restore one lecture. Each one asks first (4.4 to 4.8) */
 export function LectureActions({ lecture }: { lecture: ShownLecture }) {
@@ -69,6 +74,7 @@ export function LectureActions({ lecture }: { lecture: ShownLecture }) {
           open={change.groups.length === 0}
           title={DIALOGS[asked].title}
           description={DIALOGS[asked].text}
+          confirmLabel={DIALOGS[asked].label}
           danger={asked !== 'RESTORE'}
           pending={change.pending}
           error={change.error?.text}

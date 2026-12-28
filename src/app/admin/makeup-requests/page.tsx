@@ -21,10 +21,10 @@ export default async function MakeupRequestsPage({ searchParams }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+      <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{messages.makeups.requestsTitle}</h1>
         {rows.length === 0 && <EmptyNote text={messages.makeups.noRequests} hint={messages.emptyHint.requests} />}
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 lg:grid-cols-2">
           {rows.map((row) => (
             <li key={row.id}>
               <RequestCard request={shownRequest(row, true)} />

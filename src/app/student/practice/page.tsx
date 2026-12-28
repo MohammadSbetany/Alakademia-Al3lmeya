@@ -35,11 +35,11 @@ export default async function PracticePage({ searchParams }: Props) {
     <>
       <Navigation user={user} />
       <FreshOnReturn stamp={randomUUID()} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6">
+      <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6">
         <h1 className="text-2xl font-bold">{t.title}</h1>
         {subjects.length === 0 && <EmptyNote text={t.noSubjects} hint={messages.emptyHint.enrolled} />}
         {unfinished.length > 0 && (
-          <ul className="flex flex-col gap-3">
+          <ul className="grid gap-3 sm:grid-cols-2">
             {unfinished.map((practice) => {
               const exam = exams.get(practice.subjectId)
               return (
@@ -63,7 +63,7 @@ export default async function PracticePage({ searchParams }: Props) {
         )}
         {subjects.length > 0 && (
           <>
-            <ul className="flex flex-col gap-3">
+            <ul className="grid gap-3 sm:grid-cols-2">
               {subjects.map((subject) => (
                 <li key={subject.id} className={CARD}>
                   <h2 className="text-lg font-bold wrap-anywhere">{subject.name}</h2>
@@ -88,7 +88,7 @@ function History({ submitted: { items, page, pages } }: { submitted: PracticeLis
     <section className="flex flex-col gap-3">
       <h2 className="text-xl font-bold">{n.history}</h2>
       {items.length === 0 && <p className="text-muted">{t.empty}</p>}
-      <ul className="flex flex-col gap-3">
+      <ul className="grid gap-3 sm:grid-cols-2">
         {items.map((practice) => (
           <li key={practice.id}>
             <Link href={`/student/practice/${practice.id}/result`} className={`${CARD} gap-1 hover:border-field-border hover:bg-tint`}>

@@ -57,6 +57,10 @@ describe('the list of admin', () => {
     const list = Object.values(messages.examsNew.missing).join(messages.ui.listSeparator)
     expect(card(html, s.midterm)).toContain(fillText(messages.examsNew.missingLine, { list }))
     expect(card(html, s.midterm)).toContain(texts.state.DRAFT)
+    // The line says it: no empty rows for the start, the end and the duration
+    for (const label of [messages.examsNew.start, messages.examsNew.end, messages.examsNew.duration]) {
+      expect(card(html, s.midterm)).not.toContain(`${label}: `)
+    }
     expect(findSecrets(html)).toEqual([])
   })
 

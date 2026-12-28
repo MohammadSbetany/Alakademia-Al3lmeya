@@ -39,14 +39,14 @@ export default async function BooksPage({ searchParams }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-xl flex-col gap-5 px-4 py-6">
+      <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.title}</h1>
         <Form
           // New fields after each search, because they do not follow a new defaultValue
           key={`${missingOnly}|${search}`}
           action="/admin/books"
           role="search"
-          className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4"
+          className="flex max-w-xl flex-col gap-3 rounded-xl border border-line bg-surface p-4"
         >
           <Input label={texts.admin.search} name="search" defaultValue={search} maxLength={100} autoComplete="off" />
           <label className="flex min-h-11 items-center gap-3">
@@ -67,7 +67,7 @@ export default async function BooksPage({ searchParams }: Props) {
             href="/admin/subjects" link={messages.academics.new.subjects}
           />
         ))}
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {rows.map(({ subjectId, name, stopped, book }) => (
             <li key={subjectId} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
               <div className="flex items-start justify-between gap-3">
