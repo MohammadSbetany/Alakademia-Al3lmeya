@@ -34,7 +34,7 @@ test('foundation-auth 23.1, 23.5: a person with a foreign phone number and a pas
   const who = { ...usual, phoneNumber: `+9627${code}00`, idNumber: `KB${code}` }
 
   await logIn(page, ADMIN)
-  await page.goto('/admin/accounts/new')
+  await page.goto('/admin/accounts/create')
   await page.getByLabel(texts.fullName).fill(who.fullName)
   await page.getByLabel(fields.phoneNumber).fill(`+962 7${code} 00`)
   await page.getByLabel(fields.idNumber).fill(`kb-${code}`)
