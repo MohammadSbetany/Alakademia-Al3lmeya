@@ -825,6 +825,12 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | المادة | Label: subject (students see it too) |  |
 | الحالة | Label: state (students see it too) |  |
 
+### After four years of data
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| مواد سابقة | Practice page of a student: the folded list of subjects of earlier semesters |  |
+
 ## Only for screen readers (everybody)
 
 Nobody sees these texts. The phone says them to a person who cannot see the screen.

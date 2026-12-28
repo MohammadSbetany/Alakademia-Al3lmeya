@@ -706,7 +706,7 @@ For a student whose automatic placement was stopped, THE system SHALL also show 
 
 21.4 WHEN the audit entry cannot be saved, THE system SHALL save no part of the change
 
-21.5 THE system SHALL NOT write phone numbers or any part of ID numbers in these entries. In every text that a person writes, such as a reason or the name of a class or subject, every number of 7 or more digits, and every phone number written with spaces or dashes, SHALL be hidden in the audit entry
+21.5 THE system SHALL NOT write phone numbers or any part of ID numbers in these entries. In every text that a person writes, such as a reason or the name of a class or subject, every number of 7 or more digits, every phone number written with spaces or dashes, and every number of 9 or more digits written in groups of 3 or more digits (an ID number such as 123 456 789), SHALL be hidden in the audit entry
 
 21.6 WHEN a change is automatic, THE system SHALL mark its audit entry as automatic
 

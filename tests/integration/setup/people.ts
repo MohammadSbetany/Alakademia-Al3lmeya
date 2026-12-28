@@ -1,4 +1,4 @@
-import type { Role } from '@/generated/prisma/client'
+import type { PrismaClient, Role } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
 import { computeIdNumberHmac, extractLast4Digits } from '@/lib/security'
 import { setRequestHeaders } from './next-mocks'
@@ -20,6 +20,18 @@ export function newPerson(overrides: Partial<Person> = {}): Person {
     ipAddress: `10.0.${count >> 8}.${count & 255}`,
     ...overrides,
   }
+}
+
+/**
+ * For a test that needs an account to be gone again. Nobody deletes an account, also not the owner of the tables:
+ * so the owner turns the trigger off for this one delete. The site has no right to do that
+ */
+export async function removeUsers(owner: PrismaClient, ids: string[]): Promise<void> {
+  await owner.$transaction([
+    owner.$executeRaw`ALTER TABLE users DISABLE TRIGGER refuse_delete`,
+    owner.user.deleteMany({ where: { id: { in: ids } } }),
+    owner.$executeRaw`ALTER TABLE users ENABLE TRIGGER refuse_delete`,
+  ])
 }
 
 type Options = { role?: Role; deactivated?: boolean }

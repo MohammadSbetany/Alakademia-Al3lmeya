@@ -84,6 +84,7 @@ Write `npm run` before each name. "Real site" means: only on the server, and onl
 | `test:unit` | Tests of the rules, without a database. Fast | After every change |
 | `test:integration` | Tests with a real database, which they create and delete | After a change of a rule, query or permission |
 | `test:app-role` | The same tests, with the few database rights of the real site. It starts its own PostgreSQL | After a new table, or a change of the rights |
+| `test:audit-probe` | The same tests, while the database notes every change: each change of history must have its audit entry in the same transaction | After a new operation that saves, or a new table with history |
 | `test:e2e` | Builds the site and tests it in real browsers | After a change of a page |
 | `check` | `prisma:generate`, `typecheck`, `build` and `test`, one after the other. No browser tests | Before a new version |
 | `prisma:generate` | Makes the database client again | After a change of `prisma/schema.prisma` |
