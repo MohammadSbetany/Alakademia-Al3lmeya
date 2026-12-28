@@ -258,7 +258,7 @@ It is the last spec. It needs no paid service and no chosen host. Which host is 
 
 8.5 THE deployment guide SHALL list what the host must offer, without naming one as required: a server that keeps running, with free memory and native programs for the PDF of the answers, answers of up to 60 minutes, bodies of 11 MB, no buffering, PostgreSQL 16 or newer with three roles, a replaced IP header, HTTPS, private storage, a scheduled command, secrets apart from the code, and one server
 
-8.6 PostgreSQL SHALL run with `log_error_verbosity = terse`, because a duplicate ID number would write its HMAC into the log of the database
+8.6 PostgreSQL SHALL run with `log_error_verbosity = terse`, because a duplicate ID number would write its HMAC into the log of the database, and without `auto_explain`, because its plans repeat the values of the statements also with `terse`. The check of 8.1 finds both
 
 8.7 THE deployment guide SHALL say how updates are made: critical security fixes of Next.js at once, other packages every month, `npm audit` each time, and a backup before each migration
 

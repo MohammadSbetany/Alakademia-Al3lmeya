@@ -127,7 +127,7 @@ The rule for the app, with the 50 tables of all specs (task 5):
 - UPDATE on 35. Not where a trigger refuses every UPDATE: the function finds these by the trigger.
 - DELETE on 6, a list in the function: `sessions`, `login_attempts`, `rate_limit_locks`, `import_previews`, `book_uploads`, `exam_intro_questions`. Parts of an upload go with their upload by the foreign key, which needs no right.
 
-The first version took the DELETE right only from tables with a trigger. The app could then delete rows of `users` and `reading_positions`, which no code does. So the list says what is allowed, not what is forbidden.
+The first version took the DELETE right only from tables with a trigger. The app could then delete rows of `users` and `reading_positions`, which no code does. So the list says what is allowed, not what is forbidden. Since the migration `accounts_never_deleted`, `users` has the triggers `refuse_delete` and `refuse_truncate` too: the owner of the tables could delete an account without history, and its sessions and reading positions went with it.
 
 `FOR UPDATE` and `FOR SHARE` need the right to UPDATE. A table that never changes must therefore never be locked by a row; its parent is locked instead. No code does it today.
 
@@ -194,7 +194,7 @@ The site already sends the headers (FA). This spec proves them at the real addre
 | Origin (4.5) | A POST to `/api/exams/<random id>/attempt` without a session, once with the own origin and once with another one. Both change nothing; only the first may reach the login check |
 | Cache | A second request has no `Age` header |
 
-The other lines of 8.1: the checks of §4.4; `pg_stat_ssl` for a database on another computer; `SHOW log_error_verbosity`; a test file in the book storage, written, read and removed; a test file in the backup storage, which may stay there; the last backup; the six ID numbers of the development seed, compared by their HMAC. Each line is "good", or what to do. One wrong line gives exit code 1.
+The other lines of 8.1: the checks of §4.4; `pg_stat_ssl` for a database on another computer; `SHOW log_error_verbosity`, and `auto_explain.log_min_duration`, which must be missing or -1 (8.6); a test file in the book storage, written, read and removed; a test file in the backup storage, which may stay there; the last backup; the six ID numbers of the development seed, compared by their HMAC. Each line is "good", or what to do. One wrong line gives exit code 1.
 
 Built in task 20, now with 14 lines, `ok` or `WRONG`. What was decided or found:
 
@@ -414,6 +414,10 @@ On PostgreSQL 16.16, Next.js 16.5.3 (`next start`) and Chromium, on a shared and
 - **The size of a full year,** and a backup during a rush of 500 students.
 
 **Known after the attack (task 24), and left so:** the app role can change its own password and hold the lock of the book copies (it can only stop work with it, not change history; the backup then says that another one copies the books). A backup on a folder that is killed leaves an encrypted `.upload` file. With 100,000 keys in the counters, new visitors are not counted until the next minute, and somebody with many IPv6 networks of /64 gets a limit for each: both need a flood, which the host must stop.
+
+**The final review, part 4 (audit log and logs):** `npm run test:audit-probe` runs the integration tests while triggers in a schema `probe` note what each transaction of the site changes (`tests/integration/setup/audit-probe.ts`): a change of a table with history without an audit entry in the same transaction fails the test file, and so does an entry alone. `tests/integration/built-clean-records.test.ts` runs work of the three roles on the built site, on a cluster that logs every statement, and searches the output of the site, the log of PostgreSQL and the audit table for the ID numbers, HMAC values, phone numbers, answers and question texts of its data. With `terse`, a logged statement has `$1` and no values, and the lines with a duplicate key or a failing row are hidden. `auto_explain` is not covered by `terse`: its plan repeats the values, also with `auto_explain.log_parameter_max_length = 0`, so the check of 8.1 refuses it. Found and fixed: this check, and an ID number in groups (`123 456 789`) in a reason.
+
+**Known after part 4, and left so:** the first line of an error can repeat a value that could not be cast (`invalid input syntax for type uuid`): the site casts only checked IDs, dates and numbers, and sends every value as a parameter. The app role can insert an audit entry with any time and user: the restore needs it. One `login_rate_limited` entry for each lock, and no entry for the attempts that the lock refuses. `seed:dev`, `seed:phone` and the measuring scripts insert their accounts without audit entries; they refuse a database that is not local.
 
 ## 13. Requirements coverage
 
