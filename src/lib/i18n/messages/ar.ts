@@ -539,6 +539,8 @@ export const messages = {
       search: 'بحث',
       showAll: 'عرض الكل',
       chooseTeacher: 'المعلم',
+      noOtherTeacher: 'لا يوجد معلم آخر لإسناده',
+      noTeacherAccounts: 'لا توجد حسابات معلمين',
       addedCount: 'تمت إضافة الطلاب. عددهم: {count}',
       addMore: 'إضافة طلاب آخرين',
       limit: 'الحد الأقصى في المرة الواحدة 100 طالب',

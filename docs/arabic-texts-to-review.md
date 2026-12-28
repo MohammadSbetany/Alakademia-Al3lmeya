@@ -63,6 +63,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | بحث | Search button |  |
 | عرض الكل | Link that clears the search |  |
 | المعلم | Label of the teacher list |  |
+| لا يوجد معلم آخر لإسناده | In the teacher list, when every teacher is assigned already |  |
+| لا توجد حسابات معلمين | In the teacher list, when the site has no teacher yet |  |
 | إسناد معلم | Button and title: assign a teacher |  |
 
 ### Adding and placing students
