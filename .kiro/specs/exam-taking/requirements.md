@@ -104,7 +104,7 @@ An exam that ends at 00:00 ends on the day before (`academic-structure` 2.5): on
 
 | Situation | Text |
 |-----------|------|
-| The own period has not started | لم يبدأ الامتحان بعد. يبدأ في [date] في [time] |
+| The own period has not started | لم يبدأ الامتحان بعد. يبدأ بتاريخ [date] في [time] |
 | The own period has ended, or the exam is released | انتهى هذا الامتحان |
 | The student already has a running attempt | No text. The running attempt opens |
 | The student already submitted the attempt | أرسلت إجابات هذا الامتحان من قبل |
@@ -240,7 +240,7 @@ An exam that ends at 00:00 ends on the day before (`academic-structure` 2.5): on
 
 7.8 AFTER an attempt has ended and UNTIL the results are visible, THE system SHALL show the student only the exam page with 7.3 or 7.6, and no question, chosen answer, number of answers or points
 
-7.9 UNTIL the results are visible, THE system SHALL show after the end of an attempt "تظهر النتيجة في [date] في [time]، أو بعد ذلك." with the first moment at which this student can see them: the end of the exam, for an exam with a percentage plus 24 hours, or the end of the own makeup exam if it is later; after the release (QE 12.1) only the end of the own makeup exam. WHEN this moment has passed and the results still wait, it SHALL show "لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها." THE texts SHALL NOT say or show that the results wait for a makeup exam or a request of another student
+7.9 UNTIL the results are visible, THE system SHALL show after the end of an attempt "تظهر النتيجة بتاريخ [date] في [time]، أو بعد ذلك." with the first moment at which this student can see them: the end of the exam, for an exam with a percentage plus 24 hours, or the end of the own makeup exam if it is later; after the release (QE 12.1) only the end of the own makeup exam. WHEN this moment has passed and the results still wait, it SHALL show "لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها." THE texts SHALL NOT say or show that the results wait for a makeup exam or a request of another student
 
 ### Requirement 8: Changes during an Attempt
 
@@ -465,7 +465,7 @@ An exam that ends at 00:00 ends on the day before (`academic-structure` 2.5): on
 
 17.1 THE system SHALL have one address for each exam, the same for all classes, students and makeup exams, that contains only the ID of the exam and no name, class, date or key
 
-17.2 WHILE a published exam has started and not ended, THE exam page of admin and of the teachers of the offering SHALL show the buttons "مشاركة في واتساب" and "نسخ الرابط", with the text "[exam] - [subject]", "ينتهي في [date] في [time]" and the address, each on its own line, and the rules of `results-publishing` 3.6 and 3.9 to 3.11
+17.2 WHILE a published exam has started and not ended, THE exam page of admin and of the teachers of the offering SHALL show the buttons "مشاركة في واتساب" and "نسخ الرابط", with the text "[exam] - [subject]", "ينتهي بتاريخ [date] في [time]" and the address, each on its own line, and the rules of `results-publishing` 3.6 and 3.9 to 3.11
 
 17.3 WHEN a student with a valid session opens the address, THE system SHALL show the exam page (1.7) with the button of 2.2; the address alone SHALL never start an attempt (2.4)
 

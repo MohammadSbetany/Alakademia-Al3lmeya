@@ -13,6 +13,10 @@ Two more things only a real phone shows. On an iPhone set to Arabic: open any fo
 - [ ] [arabic-wording-questions.md](arabic-wording-questions.md): 24 questions about the choice of words, each with a recommendation. Answer with the numbers, for example "1a, 2b".
 - [ ] [arabic-texts-to-review.md](arabic-texts-to-review.md): every text that we wrote ourselves (more than 500). Change only what is wrong. Everything else counts as accepted.
 - [ ] [user-guide/](user-guide/): the guides for admin, teacher and student, and [the notes about them](user-guide/notes-for-owner.md). The student guide needs the address of the site before it is sent.
+- [ ] Three small questions of taste from the second proofreading (the first choice is in the site now):
+  1. The new sentences with a date and a time read «بتاريخ {date} في {time}» (before: «في {date} في {time}»). Good?
+  2. When practice is closed because of an open exam: «يعود التدريب بتاريخ … في …», or «ينتهي بتاريخ … في …، ثم يعود التدريب»?
+  3. In the summary of the last release: «لم تنتهِ السنة الدراسية لأي طالب في هذا الإصدار», or «… بعد هذا الإصدار»?
 
 ## 3. Decisions about the product
 
@@ -60,6 +64,7 @@ Not faults: the pages work. Say which ones you want. The pictures are in the fol
 ## 5. Later, before the real site
 
 - [ ] Choose the host. Then [deployment.md](deployment.md) (spec 11, task 27) and [incident-plan.md](incident-plan.md).
+- [ ] Room on the host. Measured with the data of four years (1,000 students): the database is about 1.2 GB, and all kept backups together need about 28 GB (about 17 GB if hourly copies are kept for 1 day and not 3). The books come on top. Choose a plan with this room, and give PostgreSQL 1 GB of `shared_buffers` ([deployment.md](deployment.md) has the details).
 - [ ] Give the site a domain name of its own (for example `academy-name.org`). If the host only gives a name under a shared domain (for example `name.some-host.com`), tell me before the start: the login cookie then needs another name, so that another site under that domain cannot plant a session.
 - [ ] On the chosen server, before the first real exam: `npm run measure:exam` (6 minutes, [deployment.md](deployment.md), "The speed of an exam"). It plays 500 students and says if the server is fast enough.
 - [ ] Create your own admin account on the real site (spec 1, task 37).

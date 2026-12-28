@@ -78,7 +78,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 2.4 THE exam SHALL be open whether or not the student has started or already submitted it; it SHALL NOT be open before its start, between its end and the release of the results, or because of an undecided makeup request
 
-2.5 WHILE an exam is open for the student, THE system SHALL refuse in its subject, in every offering and class, to create, open, answer and submit practice exams and to show details, and show "لديك امتحان مفتوح في هذه المادة: [exam]. يعود التدريب بعد [date] في [time]" with the latest end. For a cancelled exam the text is the same: the student has started it and knows it
+2.5 WHILE an exam is open for the student, THE system SHALL refuse in its subject, in every offering and class, to create, open, answer and submit practice exams and to show details, and show "لديك امتحان مفتوح في هذه المادة: [exam]. يعود التدريب بتاريخ [date] في [time]" with the latest end. For a cancelled exam the text is the same: the student has started it and knows it
 
 2.6 THE system SHALL keep the other subjects of the student, and the same subject for other students, available
 
