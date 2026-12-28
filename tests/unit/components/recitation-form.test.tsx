@@ -24,7 +24,10 @@ describe('the recitation form', () => {
     expect(screen.getAllByRole<HTMLInputElement>('radio').map((radio) => radio.checked)).toEqual([false, false])
     expect(screen.getByLabelText<HTMLInputElement>(texts.pages.recitationDate).value).toBe('2026-12-01')
     send()
-    expect(screen.getByText(texts.recitationResultRequired)).toBeTruthy()
+    const group = screen.getByRole('radiogroup', { name: texts.pages.recitationResult })
+    expect(group.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById(group.getAttribute('aria-describedby')!)?.textContent).toBe(texts.recitationResultRequired)
+    expect(document.activeElement).toBe(screen.getAllByRole('radio')[0])
     expect(action).not.toHaveBeenCalled()
   })
 

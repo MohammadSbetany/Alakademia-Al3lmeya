@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { saveIntroAction } from '@/app/actions/exam-intro'
 import { introOfAction, introSourcesAction } from '@/app/actions/exams'
 import { useChange } from '@/components/academics/use-change'
@@ -132,6 +132,7 @@ function Question({ question, number, last, error, onChange, onMove, onRemove }:
   const font = questionFont([text, ...boxes])
   const name = fillText(labels.question, { number })
   // The error is about the text, or about the boxes
+  const errorId = useId()
   const boxError = error === texts.boxRequired ? error : undefined
 
   return (
@@ -166,6 +167,7 @@ function Question({ question, number, last, error, onChange, onMove, onRemove }:
                 value={box}
                 onChange={(event) => onChange({ boxes: boxes.map((old, i) => (i === index ? event.target.value : old)) })}
                 aria-invalid={boxError && !box.trim() ? true : undefined}
+                aria-describedby={boxError && !box.trim() ? errorId : undefined}
                 className={font}
               />
               {boxes.length > 1 && (
@@ -181,7 +183,7 @@ function Question({ question, number, last, error, onChange, onMove, onRemove }:
               )}
             </div>
           ))}
-          <ErrorMessage>{boxError}</ErrorMessage>
+          <ErrorMessage id={errorId}>{boxError}</ErrorMessage>
           <div>
             <Button variant="secondary" disabled={boxes.length >= MAX_BOXES} onClick={() => onChange({ boxes: [...boxes, ''] })}>
               {addBox}

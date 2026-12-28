@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Pagination } from '@/components/ui/Pagination'
+import { RadioGroup } from '@/components/ui/RadioGroup'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextLink } from '@/components/ui/TextLink'
 import type { ResultRow } from '@/lib/academics'
@@ -134,8 +135,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
         <Pagination page={page} pages={pages} href={(number) => `/admin/classes/${classId}/results?page=${number}`} />
 
         <p>{fillText(texts.new.selected, { count: chosen.length })}</p>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="font-bold">{texts.pages.yearResult}</legend>
+        <RadioGroup legend={texts.pages.yearResult} error={missing.result ? texts.pages.resultRequired : undefined}>
           {(['PASSED', 'STAYED'] as const).map((value) => (
             <label
               key={value}
@@ -156,8 +156,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
               {texts.result[value]}
             </label>
           ))}
-          <ErrorMessage>{missing.result ? texts.pages.resultRequired : undefined}</ErrorMessage>
-        </fieldset>
+        </RadioGroup>
         <ErrorMessage>{missing.students ? messages.ui.fieldRequired : change.error?.text}</ErrorMessage>
         <p role="status" className="font-bold text-primary empty:-mb-4">
           {saved && texts.new.saved}

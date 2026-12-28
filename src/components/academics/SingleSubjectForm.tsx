@@ -7,6 +7,7 @@ import { ButtonLink } from '@/components/ui/ButtonLink'
 import { DoneMessage } from '@/components/ui/DoneMessage'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
+import { RadioGroup } from '@/components/ui/RadioGroup'
 import { Select } from '@/components/ui/Select'
 import type { SubjectChoice } from '@/lib/academics'
 import { messages } from '@/lib/i18n'
@@ -81,8 +82,7 @@ export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <fieldset className="flex flex-col gap-2">
-        <legend className="font-bold">{texts.pages.offeringAndClass}</legend>
+      <RadioGroup legend={texts.pages.offeringAndClass} error={mistakes.choice ? messages.ui.fieldRequired : undefined}>
         {choices.map((option) => (
           <label
             key={keyOf(option)}
@@ -115,8 +115,7 @@ export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }
             </span>
           </label>
         ))}
-        <ErrorMessage>{mistakes.choice ? messages.ui.fieldRequired : undefined}</ErrorMessage>
-      </fieldset>
+      </RadioGroup>
       <Select
         label={texts.new.countedYear}
         required

@@ -69,6 +69,16 @@ describe('the actions of one subject', () => {
     })
   })
 
+  it('goes to the reason when it is missing, and ties the error to it', () => {
+    show(OPEN)
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${action.left}`) }))
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.click(dialog.getByRole('button', { name: action.left }))
+    const reason = dialog.getByRole('textbox', { name: new RegExp(texts.reason) })
+    expect(document.activeElement).toBe(reason)
+    expect(reason.getAttribute('aria-describedby')).toBe(dialog.getByRole('alert').id)
+  })
+
   it('undoes the action that was shown, only after the confirmation', async () => {
     vi.mocked(undoEnrollmentAction).mockResolvedValue({ success: true, data: null })
     show(ENDED)

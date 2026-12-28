@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
+import { RadioGroup } from '@/components/ui/RadioGroup'
 import type { OfferingPage } from '@/lib/academics'
 import { fillText, messages } from '@/lib/i18n'
 import { dayText, DateRange } from './DateRange'
@@ -116,8 +117,7 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
         </ActionForm>
         <FoundNews view={search} count={choices.length} />
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-          <fieldset className="flex flex-col gap-2">
-            <legend className="font-bold">{texts.pages.chooseTeacher}</legend>
+          <RadioGroup legend={texts.pages.chooseTeacher} error={teacherError}>
             {choices.length === 0 && <p className="text-muted">{texts.new.nothingFound}</p>}
             {choices.map((choice) => (
               <label
@@ -138,8 +138,7 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
                 <PersonName {...choice} />
               </label>
             ))}
-            <ErrorMessage>{teacherError}</ErrorMessage>
-          </fieldset>
+          </RadioGroup>
           <Input
             label={texts.new.startDate}
             type="date"

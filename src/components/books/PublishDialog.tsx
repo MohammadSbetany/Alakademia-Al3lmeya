@@ -8,6 +8,7 @@ import { ButtonLink } from '@/components/ui/ButtonLink'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
+import { RadioGroup } from '@/components/ui/RadioGroup'
 import { Select } from '@/components/ui/Select'
 import type { ShownEdition, ShownFile } from '@/lib/book-admin'
 import type { ChangedClass, PlannedChange } from '@/lib/books'
@@ -111,8 +112,7 @@ export function PublishDialog({ subject, version, file, editions, years, intent,
       </div>
       <form onSubmit={submit} className="flex flex-col gap-3">
         {editions.length > 0 && (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="font-bold">{texts.admin.whatToDo}</legend>
+          <RadioGroup legend={texts.admin.whatToDo} error={missing === 'kind' ? messages.ui.fieldRequired : undefined}>
             {(['replace', 'edition'] as const).map((key) => (
               <label key={key} className="flex min-h-11 items-start gap-3 py-1">
                 <input
@@ -133,8 +133,7 @@ export function PublishDialog({ subject, version, file, editions, years, intent,
                 </span>
               </label>
             ))}
-            <ErrorMessage>{missing === 'kind' ? messages.ui.fieldRequired : undefined}</ErrorMessage>
-          </fieldset>
+          </RadioGroup>
         )}
         {kind === 'replace' && editions.length > 1 && (
           <Select
