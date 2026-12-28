@@ -5,7 +5,7 @@ import { loginUser } from '@/app/actions/auth'
 import CreateAccountPage from '@/app/admin/accounts/create/page'
 import { recordAuditLog } from '@/lib/audit'
 import { db } from '@/lib/db'
-import { computeIdNumberHmac } from '@/lib/security'
+import { computeIdNumberHmac, normalizeIdNumber, normalizePhoneNumber } from '@/lib/security'
 import { waitingForLocks } from './setup/locks'
 import { itIsOnlyForAdmins, logInAs } from './setup/log-in'
 import { captureOutput, expectNoSecrets } from './setup/no-secrets'
@@ -130,6 +130,9 @@ describe('creating an account', () => {
     ['fullName', 'مريم أحمد 123456789', 'account.nameInvalid'],
     ['fullName', 'مريم ١٢٣٤٥٦٧٨٩', 'account.nameInvalid'],
     ['fullName', 'مريم 0599-123 456', 'account.nameInvalid'],
+    // A passport number, and a phone number of another country
+    ['fullName', 'مريم KB123456', 'account.nameInvalid'],
+    ['fullName', 'مريم +962.79.123.4567', 'account.nameInvalid'],
     // A name that nobody can see: a filler that Unicode calls a letter, and signs without a shape
     ['fullName', '\u3164', 'account.nameInvalid'],
     ['fullName', '\u115f\u2060\u00ad\u200d', 'account.nameInvalid'],
@@ -139,9 +142,13 @@ describe('creating an account', () => {
     ['phoneNumber', '', 'account.phoneInvalid'],
     ['phoneNumber', '0699123456', 'account.phoneInvalid'],
     ['idNumber', '', 'account.idNumberInvalid'],
-    ['idNumber', '12345678', 'account.idNumberInvalid'],
-    ['idNumber', '1234567890', 'account.idNumberInvalid'],
-    ['idNumber', '12345 678', 'account.idNumberInvalid'],
+    ['phoneNumber', '0791234567', 'account.phoneInvalid'],
+    ['phoneNumber', '+9720599123456', 'account.phoneInvalid'],
+    // The secret of the account: also admin cannot make it shorter
+    ['idNumber', '1234', 'account.idNumberInvalid'],
+    ['idNumber', '123 45', 'account.idNumberInvalid'],
+    ['idNumber', '1'.repeat(21), 'account.idNumberInvalid'],
+    ['idNumber', 'أ1234567', 'account.idNumberInvalid'],
     ['role', '', 'account.roleInvalid'],
     ['role', 'ADMIN', 'account.roleInvalid'],
     ['role', 'admin', 'account.roleInvalid'],
@@ -151,6 +158,93 @@ describe('creating an account', () => {
     const before = await counts()
     expect(await submit(newPerson(), { [field]: value })).toEqual({ success: false, error, field })
     expect(await counts()).toEqual(before)
+  })
+
+  describe('with a number of another form', () => {
+    type Answer = Awaited<ReturnType<typeof createAccount>>
+    const send = (person: Person, changes: Record<string, string> = {}, confirmed: string[] = []) => {
+      const { phoneNumber, idNumber } = person
+      const form = formData({ fullName: 'مريم أحمد', phoneNumber, idNumber, role: 'STUDENT', ...changes })
+      for (const fingerprint of confirmed) form.append('confirmed', fingerprint)
+      return createAccount(null, form)
+    }
+    const warningsOf = (answer: Answer) => {
+      if (answer.success || !('warnings' in answer)) throw new Error('No warnings')
+      return { codes: answer.warnings.flatMap((g) => g.warnings.map((w) => w.code)), seen: answer.warnings.map((g) => g.fingerprint) }
+    }
+    const created = (accountId: string) => db.auditLog.findMany({ where: { action: 'account_created', details: { path: ['accountId'], equals: accountId } } })
+
+    it.each([
+      ['a phone number of another country', { phoneNumber: '+962 79 555 0001' }, ['W57']],
+      ['a passport', { idNumber: 'a 7654321' }, ['W58']],
+      ['both', { phoneNumber: '+962 79 555 0002', idNumber: '1234567890' }, ['W57', 'W58']],
+    ])('warns about %s, and saves it after the confirmation with the codes in the audit entry', async (_case, changes, codes) => {
+      await logInAs('ADMIN')
+      const person = { ...newPerson(), ...changes }
+      const before = await counts()
+      const first = warningsOf(await send(person))
+      expect(first.codes).toEqual(codes)
+      expect(await counts()).toEqual(before)
+
+      expect(await send(person, {}, first.seen)).toEqual({ success: true, data: { fullName: 'مريم أحمد' } })
+      const idNumber = normalizeIdNumber(person.idNumber)!
+      const user = (await saved(idNumber))!
+      expect(user).toMatchObject({ phoneNumber: normalizePhoneNumber(person.phoneNumber), idNumberLast4: idNumber.slice(-4) })
+      const [entry] = await created(user.id)
+      expect(entry.details).toEqual({
+        accountId: user.id, name: 'مريم أحمد', role: 'STUDENT', warnings: codes.map((code) => ({ code, params: {} })),
+      })
+
+      clearCookies()
+      comeFrom(newPerson().ipAddress)
+      const path = await redirectOf(() => loginUser(null, formData({ phoneNumber: person.phoneNumber, idNumber: person.idNumber })))
+      expect(path).toBe('/student/dashboard')
+    })
+
+    it('asks again when the confirmation is for another warning, or is no fingerprint', async () => {
+      await logInAs('ADMIN')
+      const phoneOnly = warningsOf(await send(newPerson({ phoneNumber: '+962795550003' })))
+      const passport = newPerson({ idNumber: 'P7654321' })
+      const before = await counts()
+      for (const confirmed of [phoneOnly.seen, ['yes'], ['x'.repeat(64)]]) {
+        expect(warningsOf(await send(passport, {}, confirmed)).codes).toEqual(['W58'])
+      }
+      expect(await counts()).toEqual(before)
+    })
+
+    it('does not ask for a usual number, whatever the form confirms', async () => {
+      await logInAs('ADMIN')
+      const person = newPerson()
+      expect(await send(person, {}, ['x'.repeat(64)])).toMatchObject({ success: true })
+      const user = (await saved(person.idNumber))!
+      expect((await created(user.id))[0].details).toEqual({ accountId: user.id, name: 'مريم أحمد', role: 'STUDENT' })
+    })
+
+    it('refuses the same passport in another way to type it', async () => {
+      await logInAs('ADMIN')
+      const { seen } = warningsOf(await send(newPerson({ idNumber: 'KD1234567' })))
+      expect(await send(newPerson({ idNumber: 'KD1234567' }), {}, seen)).toMatchObject({ success: true })
+      expect(await send(newPerson({ idNumber: 'kd 123-4567' }), {}, seen)).toEqual(TAKEN)
+    })
+
+    const other = newPerson({ phoneNumber: '+962795550004', idNumber: 'KE1234567' })
+    itIsOnlyForAdmins(
+      () => send(other),
+      async () => expect(await saved('KE1234567')).toBeNull()
+    )
+  })
+
+  it('the database refuses a number that no login can have', async () => {
+    const { phoneNumber, idNumber } = newPerson()
+    const data = {
+      fullName: 'x', phoneNumber, idNumberHmac: computeIdNumberHmac(idNumber), idNumberLast4: '1234', role: 'STUDENT' as const,
+    }
+    for (const wrong of ['0791234567', '962791234567', '+962 791234567', '+970599123456', '+0962791234567', '+96279']) {
+      await expect(db.user.create({ data: { ...data, phoneNumber: wrong } }), wrong).rejects.toThrow('users_phone')
+    }
+    for (const wrong of ['12', 'ab12', '123456789', '']) {
+      await expect(db.user.create({ data: { ...data, idNumberLast4: wrong } }), wrong).rejects.toThrow('users_last4')
+    }
   })
 
   it('refuses missing fields and files, and ignores fields that are not in the form', async () => {
@@ -208,4 +302,8 @@ describe('the page', () => itIsOnlyForAdmins(CreateAccountPage))
 it('leaves no secrets in the output and the audit log', async () => {
   expect(answers.length).toBeGreaterThan(20)
   await expectNoSecrets([...output, ...answers], { idNumbers })
+  // The numbers of another form, which that search does not know
+  const written = JSON.stringify([output, await db.auditLog.findMany()])
+  expect(written).toContain('W57')
+  expect(written).not.toMatch(/7955500|7654321|K[DE]1234567/i)
 })

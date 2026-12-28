@@ -28,12 +28,34 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | عرض | Button that applies a filter |  |
 | إنشاء صف | Button and title: create a class |  |
 | تعديل الصف | Title of the page that changes a class |  |
+| حذف الصف | Button and dialog: delete an empty class. Only shown while it is empty |  |
+| حذف الصف «{name}» | Title of this dialog |  |
+| هذا الصف فارغ: لم يدخله أي طالب، ولم تُضف إليه أي مادة. لا يمكن التراجع عن الحذف. | In this dialog |  |
+| حذف المادة | Button and dialog: delete an empty subject |  |
+| حذف المادة «{name}» | Title of this dialog |  |
+| هذه المادة فارغة: لم تُضف إلى أي صف، وليس لها كتاب ولا أسئلة. لا يمكن التراجع عن الحذف. | In this dialog |  |
+| حذف العام الأكاديمي | Button and dialog: delete an empty academic year |  |
+| حذف العام «{name}» | Title of this dialog. {name} is for example 2026-2027 |  |
+| هذا العام فارغ: ليس فيه أي صف. لا يمكن التراجع عن الحذف. | In this dialog |  |
 | اسم الصف | Label of the class name (teacher pages too) |  |
 | العودة إلى الصفوف | Link back to the list of classes |  |
 | صفوف هذا العام | Heading of the classes of an academic year |  |
 | غير محدد | Next class of a class is not chosen |  |
 | لا توجد صفوف | Shown when there is no class |  |
 | العودة إلى الصف | Link back to the class page |  |
+
+### Accounts: a phone or ID number of another form
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة | Below the phone number, in the forms of accounts and at the login (everybody) |  |
+| رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط | Below the ID number, in the forms of accounts and at the login (everybody) |  |
+| رقم الهوية يتكون عادةً من 9 أرقام. راجعه، وإذا كان صحيحًا فاضغط «تسجيل الدخول» مرة أخرى | At the login (everybody): the ID number has only digits, but not 9. Shown once, before it is sent |  |
+| الرقم فيه حروف | Button below the ID number on a phone (everybody): opens the keyboard with letters |  |
+| الرقم أرقام فقط | The same button after that: opens the number keyboard again |  |
+| رقم الهاتف لا يبدأ بـ 05، فهو من دولة أخرى. سيكتبه صاحب الحساب عند كل دخول مع + ورمز الدولة. | Warning before an account is saved |  |
+| رقم الهوية ليس 9 أرقام. تابع فقط إذا كان رقم جواز سفر أو هوية من دولة أخرى، وراجعه جيدًا: سيكتبه صاحب الحساب عند كل دخول. | Warning before an account is saved |  |
+| سيُحفظ رقم الهاتف هكذا: | In this warning, before the phone number |  |
 
 ### Subjects and teachers of a class
 

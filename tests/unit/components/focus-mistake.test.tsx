@@ -7,9 +7,13 @@ import { SubjectList } from '@/components/academics/SubjectList'
 import { messages } from '@/lib/i18n'
 
 const refused = vi.hoisted(() => vi.fn())
-vi.mock('@/app/actions/academic-years', () => ({ createAcademicYearAction: refused, updateAcademicYearAction: refused }))
-vi.mock('@/app/actions/classes', () => ({ createClassAction: refused, updateClassAction: refused, offeringChoicesAction: vi.fn() }))
-vi.mock('@/app/actions/subjects', () => ({ createSubjectAction: refused, updateSubjectAction: refused }))
+vi.mock('@/app/actions/academic-years', () => ({
+  createAcademicYearAction: refused, updateAcademicYearAction: refused, deleteAcademicYearAction: refused,
+}))
+vi.mock('@/app/actions/classes', () => ({
+  createClassAction: refused, updateClassAction: refused, deleteClassAction: refused, offeringChoicesAction: vi.fn(),
+}))
+vi.mock('@/app/actions/subjects', () => ({ createSubjectAction: refused, updateSubjectAction: refused, deleteSubjectAction: refused }))
 vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn() }))
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 afterEach(cleanup)

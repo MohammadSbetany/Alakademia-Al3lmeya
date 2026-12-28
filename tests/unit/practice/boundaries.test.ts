@@ -9,6 +9,9 @@ const MODELS = { PracticeExam: 'practice_exams', PracticeQuestion: 'practice_que
 /** The files of §1 of the design */
 const QUERIES = ['lib/db/queries/practice-exams.ts', 'lib/db/queries/practice-results.ts', 'lib/db/queries/question-reports.ts']
 
+/** npm run check:data. It gives only counts and IDs, and no page reaches it */
+const CHECK = ['lib/db/queries/data-rules.ts', 'lib/db/queries/database-rules.ts']
+
 const names = Object.keys(MODELS).map((name) => name[0].toLowerCase() + name.slice(1)).join('|')
 /** The table, or the field of the Prisma client. Not the ID in the input of an action */
 const usesTables = (source: string) => new RegExp(`\\.\\s*(${names})\\s*\\.|\\b(${Object.values(MODELS).join('|')})\\b`).test(source)
@@ -17,9 +20,13 @@ const RELATIONS = /\b(practiceExams|practiceQuestions|questionReports|closedRepo
 
 describe('the tables of practice exams and reports', () => {
   it('are used only in their query files', () => {
-    expect(sourceFiles.filter((file) => usesTables(readSource(file))).sort()).toEqual(QUERIES)
+    expect(sourceFiles.filter((file) => usesTables(readSource(file))).sort()).toEqual([...CHECK, ...QUERIES])
+    expect(sourceFiles.filter((file) => file.startsWith('app/') && reachedFrom(file).some((found) => CHECK.includes(found)))).toEqual([])
     const allowed = [...QUERIES, 'lib/i18n/messages/ar.ts']
-    expect(sourceFiles.filter((file) => RELATIONS.test(readSource(file)) && !allowed.includes(file))).toEqual([])
+    // A subject with a practice exam is not deleted. This is the only question about it
+    const source = (file: string) =>
+      file === 'lib/db/queries/academic-deletes.ts' ? readSource(file).replace('practiceExams: none,', '') : readSource(file)
+    expect(sourceFiles.filter((file) => RELATIONS.test(source(file)) && !allowed.includes(file))).toEqual([])
   })
 
   it('are searched under the names of the schema', () => {

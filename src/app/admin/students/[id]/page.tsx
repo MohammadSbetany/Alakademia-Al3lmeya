@@ -27,7 +27,7 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
   // getStudentRecord() gave null for the ID of a teacher or admin, so this is a student
   const grades = (await oneState((tx) => recordGrades(tx, record.student.id, new Date())))!
   const places = Object.fromEntries(
-    record.memberships.flatMap((m) => m.enrollments.map((e) => [e.id, { subject: e.subject, className: m.class.name }]))
+    record.memberships.flatMap((m) => m.enrollments.map((e) => [e.id, { subject: e.subject, className: m.class.name, open: m.open }]))
   )
   const today = hebronDay(new Date())
   const texts = messages.academics
@@ -48,7 +48,7 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
         </div>
         <AcademicRecord record={record} attendance={attendance} today={today} />
         <RecordGrades grades={grades} places={places} name={record.student.name} today={today} />
-        <RecordAttempts attempts={attempts} />
+        <RecordAttempts attempts={attempts} years={record.memberships.map((m) => m.class.year)} />
       </main>
     </>
   )

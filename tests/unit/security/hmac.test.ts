@@ -85,7 +85,12 @@ describe('extractLast4Digits', () => {
     ['123456789', '6789'],
     ['123450000', '0000'],
     ['123450012', '0012'],
-  ])('takes %s to %s', (idNumber, expected) => {
+    ['123456', '456'],
+    ['A123456', '456'],
+    ['A1234567', '4567'],
+    ['AB1234567890', '7890'],
+  ])('takes %s to %s, never more than it hides', (idNumber, expected) => {
     expect(extractLast4Digits(idNumber)).toBe(expected)
+    expect(expected.length * 2).toBeLessThanOrEqual(idNumber.length)
   })
 })

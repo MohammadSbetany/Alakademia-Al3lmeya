@@ -5,7 +5,7 @@ The files are in `tests/`, without their ending. `%s`, `%j` and `$...` stand for
 
 Checked with this work: no fault in the code. The texts of 1.3, 2.10 and 20.4 to 20.6 were older than the later specs and are corrected. New tests: 1.1, 1.3 to 1.6, 1.8, 3.7, 5.5, 13.2 (without JavaScript) and 17.11.
 
-Added on 2026-12-28, after this check: 3.8 to 3.13 and 5.10 (181 criteria now), and more in 13.8, 17.4 and 17.15. They describe work of that day that had tests but no criterion. Their rows name these tests; nobody ran them again for this table.
+Added on 2026-12-28, after this check: 3.8 to 3.13, 5.10 and Requirement 23 (192 criteria now), and more in 13.8, 17.4 and 17.15. They describe work of that day that had tests but no criterion. Their rows name these tests; nobody ran them again for this table.
 
 Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the header of the real proxy), 17.11 (real HTTPS). With the owner: tasks 37 and 41 (the own admin account and the phones).
 12.3 is proved for the server and the back button. What another open tab still shows after the logout is not part of this criterion: see 7.8 of books-library and branch `lane/books-final`.
@@ -122,7 +122,7 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 13.5 | `integration/account-create`: saves a %s, who can log in immediately; `integration/account-edit`: saves a new phone and ID number, which then work for the login, and the old ones do not |
 | 13.6 | `integration/account-create`: refuses the %s "%s"; `unit/components/login-form`: shows every mistake at its field, and sends nothing; `integration/login`: does not count a wrong format (%#) |
 | 13.7 | `docs/deployment.md`, section "HMAC_SECRET: back it up and never change it", and the note in `.env.example`. A document, so no test |
-| 13.8 | `integration/account-create`: refuses the %s "%s"; `integration/account-edit`: refuses the %s "%s" and changes nothing; `integration/create-admin`: refuses %s and saves nothing; `unit/security/normalize`: removes every sign without a shape, also inside a word and when Unicode calls it a letter; keeps the two joiners inside a word, which Persian words and some emoji need |
+| 13.8 | `integration/account-create`: refuses the %s "%s"; `integration/account-edit`: refuses the %s "%s" and changes nothing; `integration/create-admin`: refuses %s and saves nothing; `unit/security/normalize`: removes every sign without a shape, also inside a word and when Unicode calls it a letter; keeps the two joiners inside a word, which Persian words and some emoji need; `unit/security/hide-numbers`: hides the phone number %s; hides the passport number %s |
 | 14.1 | `integration/audit-log`: accepts no user and no IP address; accepts a new entry, also without a user |
 | 14.2 | `integration/account-create`: saves a %s, who can log in immediately |
 | 14.3 | `integration/account-status`: ends the session at once, blocks the login, and gives the login back |
@@ -193,8 +193,19 @@ Proved here, and to be looked at again on the real hosting: 11.10 and 18.9 (the 
 | 21.3 | `unit/security/normalize`: converts every digit and keeps the rest; accepts %s in Arabic and Persian digits; `integration/account-create`: accepts Arabic digits and other phone formats, and keeps the zeros at the start; `integration/login`: accepts %s |
 | 21.4 | `unit/security/normalize`: accepts %s; `integration/account-create`: refuses the %s "%s" |
 | 21.5 | `integration/account-create`: refuses the %s "%s" |
+| 23.1 | `integration/account-create`: warns about %s, and saves it after the confirmation with the codes in the audit entry; does not ask for a usual number, whatever the form confirms; asks again when the confirmation is for another warning, or is no fingerprint; `integration/account-edit`: warns about a new number of another form, and never about one that stays |
+| 23.2 | `unit/security/normalize`: accepts %s of another country, always with the +; refuses %s |
+| 23.3 | `unit/security/normalize`: changes %j to the one form %s; refuses %s |
+| 23.4 | `integration/account-create`: refuses the %s "%s"; `unit/security/normalize`: refuses %s |
+| 23.5 | `integration/login`: finds a person with a phone number of another country and a passport, in every way to type them; counts the failures of one number together, however it is typed; `integration/account-create`: refuses the same passport in another way to type it; the database refuses a number that no login can have; `integration/account-list`: finds a phone number of another country, whole or a part of it |
+| 23.6 | `unit/security/hmac`: takes %s to %s, never more than it hides |
+| 23.7 | `unit/security/normalize`: the numbers that were accepted before have the same form now; `unit/security/hmac`: matches the value of OpenSSL for %s |
+| 23.8 | `integration/account-create`: warns about %s, and saves it after the confirmation with the codes in the audit entry; leaves no secrets in the output and the audit log |
+| 23.9 | `unit/components/login-form`: asks once about an ID number of digits that are not 9, and then sends it; sends %s at once |
+| 23.10 | `unit/components/login-form`: opens the number keyboard, and the one with letters only after the button; `e2e/other-numbers`: the button for letters is only on a phone |
+| 23.11 | `integration/create-admin`: refuses %s and saves nothing |
 
-Requirement 22 (waits for the owner, 2026-12-28):
+Requirement 22 (many accounts at once, 2026-12-28):
 
 | Criterion | Proof |
 |---|---|

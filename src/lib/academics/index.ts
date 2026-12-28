@@ -11,6 +11,7 @@ export {
 export {
   endMembership, type Ending,
 } from './corrections'
+export { deleteAcademicYear, deleteClass, deleteSubject } from './deleting'
 export { changeInput, isId } from './input'
 export {
   addStudents, placeStudent, placeStudents, planPlacement, transferStudent, type AddResult,

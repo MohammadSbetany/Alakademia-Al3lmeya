@@ -71,6 +71,8 @@ describe('warningText', () => {
       { class: 'Class A', from: '2030-10-01', to: '2030-10-10' }, '«Class A»', '1\u00A0تشرين الأول 2030', '10\u00A0تشرين الأول 2030',
     ],
     W56: [{ exam: 'E', subject: 'a' }, ': E.'],
+    W57: [{}],
+    W58: [{}],
   }
 
   it.each(Object.entries(cases))('fills in the text of %s', (code, [params, ...values]) => {

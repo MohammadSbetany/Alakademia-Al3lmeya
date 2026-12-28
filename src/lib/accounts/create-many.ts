@@ -24,22 +24,22 @@ export async function createManyAccounts(
     .filter(isRight)
     .map(({ line, values }) => ({ line, user: newUserOf({ ...values, role })! }))
     // One order for everybody. Two requests with the same people in another order would wait for each other for ever
-    .sort((a, b) => (a.user.idNumberHmac < b.user.idNumberHmac ? -1 : 1))
+    .sort((a, b) => (a.user.data.idNumberHmac < b.user.data.idNumberHmac ? -1 : 1))
 
   for (let tries = 0; tries < MAX_TRIES; tries++) {
     const answer = await changeAccount(async (tx) => {
       await requireActiveAdmin(tx, await lockAccounts(tx, [admin.id]), admin)
-      const taken = await findTakenIdNumbers(tx, wanted.map(({ user }) => user.idNumberHmac))
-      const free = wanted.filter(({ user }) => !taken.has(user.idNumberHmac))
+      const taken = await findTakenIdNumbers(tx, wanted.map(({ user }) => user.data.idNumberHmac))
+      const free = wanted.filter(({ user }) => !taken.has(user.data.idNumberHmac))
       // Two queries for all of them: 600 single ones took more than 10 seconds on a busy computer, and Prisma stops there
       const accounts = free.map(({ user }) => ({ id: randomUUID(), user }))
-      await insertUsers(tx, accounts.map(({ id, user }) => ({ id, ...user })))
+      await insertUsers(tx, accounts.map(({ id, user }) => ({ id, ...user.data })))
       await recordAuditLogs(tx, accounts.map(({ id, user }) => ({
         userId: admin.id, action: 'account_created', details: createdDetails(id, user), ipAddress: admin.ipAddress,
       })))
       return {
         created: numbersOf(free),
-        taken: numbersOf(wanted.filter(({ user }) => taken.has(user.idNumberHmac))),
+        taken: numbersOf(wanted.filter(({ user }) => taken.has(user.data.idNumberHmac))),
       }
     })
     // Another request saved one of these ID numbers after the look at them. Nothing is saved yet, so look again

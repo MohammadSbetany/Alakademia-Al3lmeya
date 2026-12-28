@@ -68,6 +68,7 @@ function phonePart(search: string): string | null {
   const part = convertArabicDigits(search)
     .replace(/[\s-]/g, '')
     .replace(/^(?:00|\+)97[02]/, '0')
+    .replace(/^\+/, '') // The beginning of a number of another country
   return /^\d+$/.test(part) ? part : null
 }
 

@@ -47,11 +47,14 @@ export const messages = {
   fields: {
     phoneNumber: 'رقم الهاتف',
     idNumber: 'رقم الهوية',
+    // The button below the ID number on a phone: which keyboard the field opens
+    withLetters: 'الرقم فيه حروف', onlyDigits: 'الرقم أرقام فقط',
   },
   login: {
     title: 'تسجيل الدخول',
     rememberMe: 'تذكرني',
     submit: 'تسجيل الدخول',
+    checkIdNumber: 'رقم الهوية يتكون عادةً من 9 أرقام. راجعه، وإذا كان صحيحًا فاضغط «تسجيل الدخول» مرة أخرى',
   },
   // Titles in the browser tab, for the pages that would have the title of their list. All new, for the project owner to review.
   // Without the name of a person, a class or a subject: the browser keeps them in its history
@@ -188,6 +191,7 @@ export const messages = {
       empty: 'لا توجد حسابات مطابقة',
     },
     toList: 'العودة إلى الحسابات',
+    savedPhone: 'سيُحفظ رقم الهاتف هكذا:', // In the dialog of W57, before the number
     create: {
       title: 'إنشاء حساب',
       chooseRole: 'اختر الدور',
@@ -256,8 +260,8 @@ export const messages = {
   account: {
     nameInvalid: 'اكتب الاسم الكامل بالأحرف، بحد أقصى 100 حرف',
     roleInvalid: 'اختر الدور: معلم أو طالب',
-    phoneInvalid: 'صيغة رقم الهاتف غير صحيحة',
-    idNumberInvalid: 'رقم الهوية يجب أن يتكون من 9 أرقام',
+    phoneInvalid: 'صيغة رقم الهاتف غير صحيحة. الرقم من دولة أخرى يُكتب مع + ورمز الدولة',
+    idNumberInvalid: 'رقم الهوية 9 أرقام. رقم جواز السفر أو هوية من دولة أخرى: من 6 إلى 20 خانة، أرقام وحروف إنجليزية فقط',
     idNumberTaken: 'رقم الهوية مستخدم بالفعل',
     staleData: 'تغيّرت بيانات الحساب. حدّث الصفحة وحاول مرة أخرى',
     cannotDeactivateSelf: 'لا يمكنك إلغاء تفعيل حسابك',
@@ -329,6 +333,9 @@ export const messages = {
     W56: 'هذا الامتحان مسودة ولم يُنشر في الموقع: {exam}. إذا كان ورقيًا فتابع، وستُحتسب علاماته المحفوظة. اترك المسودة كما هي، لأن إلغاءها يُخرج نسبة الامتحان من العلامة.',
     // Two main classes on the same days (spec 2)
     W55: 'الطالب مسجَّل في صف «{class}» أيضًا من {from} إلى {to}، وسيظهر في كشف حضور الصفين في هذه الأيام.',
+    // Accounts (spec 1, 23.1)
+    W57: 'رقم الهاتف لا يبدأ بـ 05، فهو من دولة أخرى. سيكتبه صاحب الحساب عند كل دخول مع + ورمز الدولة.',
+    W58: 'رقم الهوية ليس 9 أرقام. تابع فقط إذا كان رقم جواز سفر أو هوية من دولة أخرى، وراجعه جيدًا: سيكتبه صاحب الحساب عند كل دخول.',
   },
   // Question bank and exams
   questionBank: {
@@ -592,6 +599,21 @@ export const messages = {
       stopSubject: 'إيقاف المادة', resumeSubject: 'إعادة المادة إلى القائمة',
       left: 'تسجيل مغادرة', removed: 'إزالة', undo: 'تراجع', mistake: 'أُضيف بالخطأ',
       withdrawResult: 'إلغاء النتيجة', nextClass: 'الصف التالي',
+    },
+    // Only for something that nothing belongs to
+    delete: {
+      class: {
+        action: 'حذف الصف', title: 'حذف الصف «{name}»',
+        text: 'هذا الصف فارغ: لم يدخله أي طالب، ولم تُضف إليه أي مادة. لا يمكن التراجع عن الحذف.',
+      },
+      subject: {
+        action: 'حذف المادة', title: 'حذف المادة «{name}»',
+        text: 'هذه المادة فارغة: لم تُضف إلى أي صف، وليس لها كتاب ولا أسئلة. لا يمكن التراجع عن الحذف.',
+      },
+      year: {
+        action: 'حذف العام الأكاديمي', title: 'حذف العام «{name}»',
+        text: 'هذا العام فارغ: ليس فيه أي صف. لا يمكن التراجع عن الحذف.',
+      },
     },
     page: {
       waiting: 'طلاب بانتظار صف جديد', myOfferings: 'مقرراتي', myClasses: 'صفوفي', mySubjects: 'موادي الحالية',

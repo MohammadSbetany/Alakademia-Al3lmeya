@@ -4,7 +4,7 @@ export { createAccount, type CreatedAccount, type NewAccount } from './create-ac
 export { createAdmin, createFirstAdmin, type CreateAdminResult, type NewAdmin } from './create-admin'
 export { createManyAccounts } from './create-many'
 export { editAccount, type AccountChanges } from './edit-account'
-export type { AccountError, AccountResult } from './form-rules'
+export type { AccountError, AccountResult, SaveResult } from './form-rules'
 export { getAccount, listAccounts, type Account, type AccountPage } from './list-accounts'
 export { accountListPath, readListView, type ListView } from './list-view'
 export { MAX_PASTE_LENGTH, type ManyCreated } from './paste'

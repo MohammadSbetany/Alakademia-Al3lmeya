@@ -74,16 +74,44 @@ async function getPage(send: Fetch, input: Parameters<Fetch>[0], init: RequestIn
   }
 }
 
+function noAnswer(name: string, cause?: unknown): Error {
+  const failure = new Error('A Server Action got no answer', { cause })
+  failure.name = name
+  return failure
+}
+
+/** The connection can also break in the middle of an answer. The action was done then, so it is lost too */
+function withLostEnd(response: Response): Response {
+  const body = response.body?.getReader()
+  if (!body) return response
+  const stream = new ReadableStream({
+    async pull(controller) {
+      try {
+        const { done, value } = await body.read()
+        if (done) controller.close()
+        else controller.enqueue(value)
+      } catch (error) {
+        controller.error(noAnswer(LOST, error))
+      }
+    },
+    cancel: (reason) => body.cancel(reason),
+  })
+  return new Response(stream, { status: response.status, statusText: response.statusText, headers: response.headers })
+}
+
 /** Never sent twice by itself: without an answer nobody knows whether it was done. The person decides */
 async function runAction(send: Fetch, input: Parameters<Fetch>[0], init: RequestInit): Promise<Response> {
   const offline = !navigator.onLine // Then it certainly does not leave the device
+  let response: Response
   try {
-    return await limited(send, input, init, ACTION_LIMIT)
+    response = await limited(send, input, init, ACTION_LIMIT)
   } catch (error) {
-    const failure = new Error('A Server Action got no answer', { cause: error })
-    failure.name = offline ? OFFLINE : LOST
-    throw failure
+    throw noAnswer(offline ? OFFLINE : LOST, error)
   }
+  // The server in front of the site gave up, and the site may still have saved. An error of the site itself is text/x-component
+  const isOfSite = response.headers.get('content-type')?.startsWith('text/x-component')
+  if (response.status >= 500 && !isOfSite) throw noAnswer(LOST)
+  return withLostEnd(response)
 }
 
 /** Every other request goes through untouched: those of the site have limits of their own */

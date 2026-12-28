@@ -5,17 +5,20 @@ import { countAdmins, insertUser, lockAdminCreation } from '@/lib/db/queries/use
 import {
   computeIdNumberHmac,
   extractLast4Digits,
+  isUsualIdNumber,
+  isUsualPhoneNumber,
   normalizeIdNumber,
   normalizeName,
   normalizePhoneNumber,
 } from '@/lib/security'
 import { isValidName } from './form-rules'
 
-// normalizePhoneNumber and normalizeIdNumber return null for a value that is not accepted
+// normalizePhoneNumber and normalizeIdNumber return null for a value that is not accepted.
+// Only the usual numbers: a command shows no warning
 const adminSchema = z.object({
   fullName: z.string().transform(normalizeName).refine(isValidName),
-  phoneNumber: z.string().transform(normalizePhoneNumber).pipe(z.string()),
-  idNumber: z.string().transform(normalizeIdNumber).pipe(z.string()),
+  phoneNumber: z.string().transform(normalizePhoneNumber).pipe(z.string().refine(isUsualPhoneNumber)),
+  idNumber: z.string().transform(normalizeIdNumber).pipe(z.string().refine(isUsualIdNumber)),
 })
 const FIELD_ERRORS = { fullName: 'name', phoneNumber: 'phone', idNumber: 'id' } as const
 
