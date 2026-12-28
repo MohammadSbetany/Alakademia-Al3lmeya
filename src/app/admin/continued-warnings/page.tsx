@@ -46,7 +46,7 @@ export default async function ContinuedWarningsPage({ searchParams }: Props) {
           <Button type="submit" className="justify-self-start">{messages.accounts.list.submit}</Button>
         </form>
         {items.length === 0 && <p className="rounded-xl border border-line bg-surface p-5">{t.empty}</p>}
-        <ul className="flex flex-col gap-4">
+        <ol className="flex flex-col gap-4">
           {items.map(({ at, name, action, warnings, unreadable, students, link }, index) => (
             <li key={index} className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface p-4">
               <h2 className="text-lg font-bold">{action}</h2>
@@ -62,12 +62,18 @@ export default async function ContinuedWarningsPage({ searchParams }: Props) {
               {students > 1 && <p>{fillText(t.students, { count: students })}</p>}
               {link && (
                 <div className="-ms-3">
-                  <TextLink href={link.href} label={`${link.text}: ${action}${messages.ui.listSeparator}${formatDateTime(at)}`}>{link.text}</TextLink>
+                  {/* The place in the list: two of the same action in one minute would have the same name */}
+                  <TextLink
+                    href={link.href}
+                    label={`${link.text} (${index + 1}): ${action}${messages.ui.listSeparator}${formatDateTime(at)}`}
+                  >
+                    {link.text}
+                  </TextLink>
                 </div>
               )}
             </li>
           ))}
-        </ul>
+        </ol>
         <Pagination page={page} pages={pages} href={href} />
       </main>
     </>
