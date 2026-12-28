@@ -129,7 +129,8 @@ describe('the preview page', () => {
 })
 
 describe('the list of imports', () => {
-  const list = (subjectId: string) => () => ImportsPage({ params: Promise.resolve({ subjectId }) })
+  const list = (subjectId: string, query: Record<string, string> = {}) => () =>
+    ImportsPage({ params: Promise.resolve({ subjectId }), searchParams: Promise.resolve(query) })
 
   itIsOnlyForAdmins(() => list(s.subjectId)())
 
@@ -144,6 +145,26 @@ describe('the list of imports', () => {
     for (const text of ['ملف القائمة.docx', '>22<', fillText(labels.visible, { count: 22 }), texts.action.hide]) {
       expect(html).toContain(text)
     }
+  })
+
+  it('has pages of 20, the latest first, with a way to the others (13.6)', async () => {
+    const { subjectId, admin } = await school(0)
+    await db.questionImport.createMany({
+      data: Array.from({ length: 21 }, (_, i) => ({
+        id: randomUUID(), subjectId, fileName: `file-${i + 1}.docx`, fileHash: 'x', count: 1, createdById: admin, createdAt: new Date(2026, 1, i + 1),
+      })),
+    })
+    const files = (html: string) => [...html.matchAll(/file-(\d+)\.docx<\/bdi>/g)].map(([, number]) => Number(number))
+    const address = `/admin/question-bank/${subjectId}/imports`
+    const first = renderToStaticMarkup(await list(subjectId)())
+    expect(files(first)).toEqual(Array.from({ length: 20 }, (_, i) => 21 - i))
+    expect(first).toContain(`href="${address}?page=2"`)
+    const second = renderToStaticMarkup(await list(subjectId, { page: '2' })())
+    expect(files(second)).toEqual([1])
+    expect(second).toContain(`href="${address}"`)
+    // A page after the last one, and no page number
+    expect(files(renderToStaticMarkup(await list(subjectId, { page: '9' })()))).toEqual([1])
+    expect(files(renderToStaticMarkup(await list(subjectId, { page: 'x' })()))).toHaveLength(20)
   })
 
   it.each(['x', randomUUID()])('shows "not found" for %s', async (id) => {
