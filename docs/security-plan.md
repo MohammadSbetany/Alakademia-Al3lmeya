@@ -86,8 +86,9 @@ Ten branches came in beside the final review. A separate tester attacked them on
 Found and fixed:
 
 - **Medium: one search stopped the whole site.** `normalizeName()` needs quadratic time for a long row of joiners or of changing tashkeel. A teacher who sent 300 KB as a search stopped the server for 7 to 9 seconds, also for running exams, and a text of 600 KB took two minutes. A search is now cut before it, and a field of an account form has at most 1,000 signs. Rule: `normalize()` of a text from outside only after its length is limited.
-- **Medium: a visitor took all database connections.** 600 logins at once from one address made the page of a student wait 5 seconds and then fail. At most four logins now use the database at the same moment (`src/lib/auth/login-queue.ts`), and the others wait up to 5 seconds. In the same attack the pages of the student all came.
+- **Medium: a visitor took all database connections.** 600 logins at once from one address made the page of a student wait 5 seconds and then fail. At most four logins now use the database at the same moment (`src/lib/auth/login-queue.ts`), and the others wait up to 20 seconds for their turn. In the same attack the pages of the student all came.
 - **Low: more ways to write a phone or ID number are hidden in the audit log**, for example `0599.123.456`, `(0599) 123 456` and `123.456.789`.
+- **Low: "not saved" for a change that was saved.** When the connection broke in the middle of the answer of an action, or the server in front of the site gave up (504), the form said that nothing was saved. Now it says that the change may be saved.
 
 Attacked without a result:
 
@@ -98,11 +99,30 @@ Attacked without a result:
 - The quick queries for many years: the same rows as the old ones in random data with students who left, mistakes, ended assignments and released grades.
 - The pages of a teacher and a student, as HTML and as data: no phone number, HMAC or masked ID number, and no name of another class.
 - Books: another role, another class, a hidden file, a part of a file and a file that is cut in the storage.
+- A bad connection: a Server Action is never sent again by itself, so nothing is saved twice, and the same request sent again by the person is saved once (`tests/integration/races/`). Only pages are asked for again, with the login of that moment. No number that was typed gets into an address, the storage of the browser or a log.
+- 400 phones that come back at the same moment: every page came within 5 seconds, and a page is asked for again only after 20.
+- Pages for what does not exist or is not allowed: the ID of a thing of others gets the same answer as an ID that nobody has, on every page with an ID, for teacher, student and visitor. People who ask at the same moment never get the page of another.
 
-`tests/integration/built-attacks.test.ts` keeps the attacks on the search, the pages, the last release and the end of an attempt.
+How many logins at the same moment (built site, on a computer with other work):
+
+| Logins | At most at once | Wait | Let in | Slowest login | Slowest page of a person inside |
+|--------|-----------------|------|--------|---------------|---------------------------------|
+| 100 in one moment | 4 | 5 s | 100 | 1.8 s | 0.2 s |
+| 500 in one moment | 4 | 5 s | 390 | 6.2 s | 0.5 s |
+| 500 in one moment | 4 | 20 s | 500 | 6.7 s | 0.5 s |
+| 500 in one moment | 6 | 20 s | 500 | 7.5 s | 0.7 s |
+| 500 in one moment | 8 | 20 s | 500 | 5.1 s | 0.3 s |
+| 500 in one moment | no limit | none | 500 | 4.1 s | 1.4 s |
+| 500 within 10 seconds | 4 | 20 s | 500 | 0.1 s | 0.1 s |
+
+So four are enough, and the wait of 5 seconds was too short: on a busier computer only 101 of 500 came in with it. More places save the last student a second or two, and leave fewer connections for the pages and exams of the others.
+
+`tests/integration/built-attacks.test.ts` keeps the attacks on the search, the pages, the last release, the end of an attempt and the IDs of others.
 
 Known, and left so:
 
 - A person with a login can send 120 requests in 10 seconds, and then the others wait a second or more on a busy computer, but their pages come. Admin can deactivate the account.
+- An address that Next.js cannot read, such as `/admin/classes/%FF`, gets its page before the proxy, so without the content security policy. It has no data and repeats nothing from the address.
+- When the connection breaks after the answer of an action and before the end of the new page, the person sees the error page with the button to try again. The change is saved then.
 - During a flood of logins, other logins are slow or say that the site is busy. A flood from many addresses must be stopped by the server in front of the site.
 - A number in words, in groups of one or two digits, or with letters between them stays in a reason. Only admin writes reasons, and only the operator reads the audit log.

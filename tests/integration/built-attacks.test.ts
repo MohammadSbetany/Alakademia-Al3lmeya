@@ -1,10 +1,11 @@
 import './setup/next-mocks'
-import { readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { createSession } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { newAttempt, newMakeup, newRequest, newStudent, publish, published, school, type School } from './exams/world'
-import { root, startBuiltServer } from './setup/built-server'
+import { fetchMany, root, startBuiltServer } from './setup/built-server'
 
 let server: Awaited<ReturnType<typeof startBuiltServer>>
 let s: School, other: School
@@ -146,3 +147,29 @@ it('the end of an attempt says the same with and without a makeup exam or a requ
   await newRequest(s, third)
   expect(await state()).toBe(before)
 })
+
+/** What is new in every answer: the nonce, two IDs of the request, times and the ID in the address */
+const NEW = [/nonce(=|\\?":)\\?"[^"\\]+/g, /"[\w-]{21}[mv]"/g, /[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}/g, /\d{4}-\d\d-\d\dT[\d:.]+Z/g]
+
+it('every page answers the ID of a thing of others like an ID that nobody has', async () => {
+  const pages = readdirSync(`${root}/src/app`, { recursive: true }).map(String)
+    .filter((file) => file.endsWith('page.tsx') && file.includes('[')).map((file) => `/${file.replace(/\/page\.tsx$/, '')}`)
+  const foreign = [other.offeringId, other.midterm, other.classId, other.subjectId, other.students[0]]
+  let compared = 0
+  for (const [who, userId] of [['teacher', s.teacher], ['student', s.students[0]], ['visitor']]) {
+    // The tests above have used up the requests of the first logins
+    const cookie = userId ? `session=${(await db.$transaction((tx) => createSession(tx, userId, null, false))).token}` : ''
+    for (const page of pages) {
+      const ask = async (id: string) => {
+        const address = server.url + page.replace(/\[\w+\]/g, id)
+        const response = await fetchMany(address, cookie, { redirect: 'manual' })
+        const parts = [response.headers.get('location') ?? '', await response.text()]
+        return [who, page, response.status, ...parts.map((part) => NEW.reduce((text, sign) => text.replace(sign, ''), part))]
+      }
+      const unknown = await ask(randomUUID())
+      for (const id of foreign) expect(await ask(id)).toEqual(unknown)
+      compared++
+    }
+  }
+  expect(compared).toBeGreaterThan(100)
+}, 100_000)
