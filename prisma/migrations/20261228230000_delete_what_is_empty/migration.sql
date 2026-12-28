@@ -1,5 +1,7 @@
 -- All or nothing: Prisma saves each statement for itself without this
 BEGIN;
+-- A migration that waits for a table lets everybody behind it wait too
+SET LOCAL lock_timeout = '10s';
 
 -- 1. A class, subject or academic year that was created by mistake may be deleted while nothing belongs to it
 -- (academic-structure, Requirement 22). History stays protected: the trigger refuses while any row of any table points
