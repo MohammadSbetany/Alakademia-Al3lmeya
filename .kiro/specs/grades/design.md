@@ -814,7 +814,7 @@ It returns null (placed, or nothing to place) or `Stopped`. It reads no grade, b
 | Reason | Shown on `/admin/waiting` (10.3) |
 |--------|-------|
 | `NO_CLASS` | The reason of AS 15.2 for a missing next class |
-| `WARNINGS` | The reasons of AS 15.2 and the text of each warning, for example W9 for a missing year 3 recitation |
+| `WARNINGS` | The reasons of AS 15.2 and the text of each warning, for example W4 for a semester that has ended. W11 and W9 are left out when a reason says the same already: "بانتظار اجتياز تسميع السنة الثالثة" and "الحساب غير نشط" |
 | `OWN_PLACEMENT` | "لهذا الطالب مواد من الصف التالي درسها من قبل. اختر مواده وحده" |
 | `MISTAKE` | "سبق أن أُضيف الطالب إلى الصف التالي بالخطأ" (10.5) |
 | `BY_HAND` | "سجّلت الإدارة نتيجة هذا الطالب، فاختر صفه بنفسك", without "إعادة المحاولة": this student waits for admin as in AS (10.5) |
@@ -827,6 +827,8 @@ The list shows 20 students, so it calls `stoppedMoves()` for these 20, which sav
 ### 8.4 Trying again
 
 `placeAutomatically` runs again after the commit when the year 3 recitation becomes اجتاز, when admin sets or changes the next class (for its students who wait), and when an account is reactivated (10.4). The three operations of AS call `placeAfter(c, studentIds)`; it adds `placeWaiting()` to `afterCommit`. "إعادة المحاولة" is `tryAgain`: it checks admin in an own short transaction, then the two automatic changes run as always. Its audit entries are automatic ones, without a user. After a success, the latest main class is the new one and has no result, so a second try does nothing.
+
+The answer of `releaseGradesAction` has the summary of 10.13 (`year`). The automatic changes run before the answer, so `yearOutcome()` in `queries/year-outcome.ts` only reads what they saved, in one read-only state. It asks the queries of the two lists for the students of this release, so its numbers and the lists agree. Moved and ناجح in year 4 count only since the start of the release. Nobody gets لم ينجح by a release (10.6): these students wait for the decision of admin, and the summary says so. If the summary cannot be read, the release stays a success without it.
 
 ### 8.5 Lists, and a result by hand
 
@@ -1144,7 +1146,7 @@ Each entry: criterion → section. A script checked that all 141 criteria appear
 | 7. After the release | 7.1 → 7.4; 7.2 to 7.3 → 5.1, 5.2; 7.4 → 5.3; 7.5 → 4, 11.3; 7.6 → 7.6; 7.7 → 1; 7.8 → 8.2; 7.9 → 5.1 |
 | 8. Transfer, leaving | 8.1 to 8.4 → 3.3; 8.5 → 10, 11.3; 8.6 to 8.7 → 3.3; 8.8 → 3.5, 6.1; 8.9 → 7.3, 10; 8.10 → 3.3, 10; 8.11 → 9.2 |
 | 9. Averages | 9.1 to 9.9 → 3.5; 9.10 → 11.1, 13; 9.11 → 3.5; 9.12 → 3.5, 3.6 |
-| 10. Result and move | 10.1 → 8.1, 8.2; 10.2 to 10.3 → 8.3; 10.4 → 8.4; 10.5 → 8.2, 8.3; 10.6 → 8.5; 10.7 to 10.9 → 8.1; 10.10 → 8.5; 10.11 → 8.1, 8.2; 10.12 → 8.2, 8.5 |
+| 10. Result and move | 10.1 → 8.1, 8.2; 10.2 to 10.3 → 8.3; 10.4 → 8.4; 10.5 → 8.2, 8.3; 10.6 → 8.5; 10.7 to 10.9 → 8.1; 10.10 → 8.5; 10.11 → 8.1, 8.2; 10.12 → 8.2, 8.5; 10.13 → 8.4 |
 | 11. Recitation | 11.1 → 7.1, 13; 11.2 to 11.6 → 9.1; 11.7 → 11.2, 11.4; 11.8 → 6.2, 9.1; 11.9 → 2.3, 11.3; 11.10 → 11.1; 11.11 → 9.1 |
 | 12. Student pages | 12.1 to 12.2 → 11.1; 12.3 → 10; 12.4 to 12.6 → 11.1, 10; 12.7 → 10; 12.8 → 11.1 |
 | 13. Staff pages | 13.1 → 11.2; 13.2 to 13.3 → 10; 13.4 to 13.7 → 11.3 |

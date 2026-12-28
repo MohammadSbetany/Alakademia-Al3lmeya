@@ -317,7 +317,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 10.2 WHEN 10.1 recorded the result and the study year is 1 to 3, THE system SHALL place the student in the next class of the old class with all its subjects, as an automatic change
 
-10.3 WHEN the placement is stopped (AS 21.11), THE system SHALL keep the result ناجح and show the student on the list of AS 15.1 with the reasons of AS 15.2 and the text of every warning that stopped it
+10.3 WHEN the placement is stopped (AS 21.11), THE system SHALL keep the result ناجح and show the student on the list of AS 15.1 with the reasons of AS 15.2 and the text of every warning that stopped it, each reason only once
 
 10.4 WHEN the year 3 recitation of a student who waits after 10.2 becomes اجتاز, admin sets or changes the next class, or the account is reactivated, THE system SHALL try the placement again; admin can also start it with "إعادة المحاولة"
 
@@ -336,6 +336,16 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 10.11 WHEN all enrollments of a subject-only membership that did not end early have a final grade, THE system SHALL record its result automatically, also before the end of the semester: ناجح when all are passed, otherwise لم ينجح; WHEN a later change of a grade changes this, THE system SHALL change the result, unless admin recorded it by hand
 
 10.12 THE system SHALL save a release first and then handle each student separately, so that a failure for one student changes neither the release nor other students; it SHALL show such a student on the list of 10.6 with "تعذّر النقل التلقائي" and the button "إعادة المحاولة"
+
+10.13 WHEN a release leaves students of this release in one of these situations, THE release page SHALL show a summary "نتائج السنة" below its message, with the number of students in each and a link to where they are:
+
+- moved up by 10.2, for each new class
+- ناجح in study year 4
+- ناجح and on the list of AS 15.1, with the number for each reason of AS 15.2
+- لم ينجح, recorded by admin before, and on the list of AS 15.1
+- on the list of 10.6
+
+It SHALL show only what was saved, no names, and nothing when no student is in one of them, for example after semester 1
 
 ### Requirement 11: Semester Recitation
 

@@ -63,6 +63,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | بحث | Search button |  |
 | عرض الكل | Link that clears the search |  |
 | المعلم | Label of the teacher list |  |
+| لا يوجد معلم آخر لإسناده | In the teacher list, when every teacher is assigned already |  |
+| لا توجد حسابات معلمين | In the teacher list, when the site has no teacher yet |  |
 | إسناد معلم | Button and title: assign a teacher |  |
 
 ### Adding and placing students
@@ -92,6 +94,7 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تم تسكين الطالب | Message after one student is placed |  |
 | تم تسكين الطلاب. عددهم: {count} | Message after several students are placed |  |
 | لا يوجد طلاب بانتظار صف جديد | Waiting list is empty |  |
+| طلاب ينتظرون: {count} | Dashboard: students who wait for a new class |  |
 | الطالب ليس بانتظار صف جديد | The student does not wait for a class |  |
 | العودة إلى قائمة الانتظار | Link back to the waiting list |  |
 | الصف السابق | Label of the earlier class in the waiting list |  |
@@ -114,7 +117,8 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | تبقى | Plan of a move: subject stays |  |
 | تنتقل | Plan of a move: subject moves |  |
 | تنتهي | Plan of a move: subject ends |  |
-| جديدة | Plan of a move: subject is new |  |
+| تستمر في الصف الجديد | Plan of a move: the new class teaches the same subject too, so the student goes on with it there |  |
+| تنتقل معها علامات الامتحان النصفي والنهائي والأنشطة. ويبقى الحضور وعلامات الامتحانات الإضافية مع الصف السابق. | Plan of a move: below the subjects that go on in the new class |  |
 | تم النقل | Message after the move |  |
 
 ### Academic record of a student
@@ -269,6 +273,14 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | ستصدر علامات 5 طلاب في {subject}، وسيرى كل طالب علامته مباشرة. | Confirm text before release |  |
 | تم إصدار العلامات | Message after release |  |
 | هذا الامتحان مسودة ولم يُنشر في الموقع: {exam}. إذا كان ورقيًا فتابع، وستُحتسب علاماته المحفوظة. اترك المسودة كما هي، لأن إلغاءها يُخرج نسبة الامتحان من العلامة. | Warning before the release: an exam is still a draft, often because it was on paper |  |
+| نتائج السنة | Heading of the summary after a release that ends the year of some students |  |
+| طلاب انتقلوا إلى السنة التالية: {count} | Summary after a release: students who moved up by themselves, with their new classes below |  |
+| طلاب نجحوا في السنة الرابعة: {count} | Summary after a release: students who passed study year 4 |  |
+| طلاب نجحوا وينتظرون صفًا جديدًا: {count} | Summary after a release: students who passed and are not in a new class yet, with the reasons below |  |
+| طلاب يبقون في السنة نفسها وينتظرون صفًا: {count} | Summary after a release: students for whom admin recorded لم ينجح before, and who are not in a new class yet |  |
+| طلاب بانتظار قرار الإدارة: {count} | Summary after a release: students about whom admin decides |  |
+| لم ينجحوا في مادة أو أكثر | Below it: how many of them did not pass a subject |  |
+| تقرر الإدارة: ينتقلون إلى السنة التالية، أو يبقون في السنة نفسها | Below it: what admin decides |  |
 | الطلاب الجاهزون | Heading: ready students |  |
 | الطلاب غير الجاهزين | Heading: students who are not ready |  |
 | اختيار الكل | Checkbox: choose all |  |
