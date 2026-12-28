@@ -7,6 +7,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '@/generated/prisma/client'
 import { hebronDay } from '@/lib/academics'
 import { computeIdNumberHmac } from '@/lib/security'
+import { reachedFrom } from '../unit/source-files'
 import { auditProbeFindings, installAuditProbe } from './setup/audit-probe'
 import { root, startBuiltServer } from './setup/built-server'
 import { execute, giveSiteRights, ROLES, startCluster, type Cluster } from './setup/cluster'
@@ -431,5 +432,8 @@ it('no page, action or route of the site reads the audit log: it is for the oper
     .filter((file) => /\.(ts|tsx|mjs)$/.test(file) && !file.startsWith('generated'))
   expect(files.length).toBeGreaterThan(300)
   const reading = /auditLog\s*\.\s*(find|count|aggregate|groupBy)|(FROM|JOIN)\s+"?audit_logs/i
-  expect(files.filter((file) => reading.test(readFileSync(join(root, 'src', file), 'utf8')))).toEqual([])
+  // npm run check:data compares it with the data. It gives only counts and IDs, and nothing in app/ reaches it
+  const CHECK = 'lib/db/queries/data-rules.ts'
+  expect(files.filter((file) => reading.test(readFileSync(join(root, 'src', file), 'utf8')))).toEqual([CHECK])
+  expect(files.filter((file) => file.startsWith('app/') && reachedFrom(file).includes(CHECK))).toEqual([])
 })
