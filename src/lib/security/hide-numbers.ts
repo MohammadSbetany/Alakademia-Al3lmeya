@@ -3,7 +3,7 @@
 
 /**
  * 7 or more digits. With spaces or dashes between them, 9 or more that start with 0, but not the 0 of a time
- * before a date (10:30 2026-12-27). A colon without a digit before it is no time: هاتف:02 292 1234. A date has at most 8 digits
+ * before a date (10:30 2026-12-27). A colon behind a word is no time (phone:02 292 1234). A date has at most 8 digits
  */
 const LONG_NUMBER = /\p{Nd}{7,}|(?<!\p{Nd}:\p{Nd}?)[0\u0660\u06F0](?:[\s-]?\p{Nd}){8,}/gu
 /** 0599.123.456, 0599/123456 or (0599) 123 456. A date never starts with 05 and a third digit */
