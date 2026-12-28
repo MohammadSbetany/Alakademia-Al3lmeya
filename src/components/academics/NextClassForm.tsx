@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { setNextClassAction } from '@/app/actions/classes'
 import { Button } from '@/components/ui/Button'
+import { EmptyNote } from '@/components/ui/EmptyNote'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Select } from '@/components/ui/Select'
 import type { ClassSummary } from '@/lib/academics'
@@ -54,7 +55,7 @@ export function NextClassForm({ classId, nextClasses, nextClassId }: Props) {
           setSaved(false)
         }}
       />
-      {nextClasses.length === 0 && <p className="text-muted">{texts.note.noFittingClass}</p>}
+      {nextClasses.length === 0 && <EmptyNote plain text={texts.note.noFittingClass} hint={messages.emptyHint.nextClass} />}
       <ErrorMessage>{change.error?.text}</ErrorMessage>
       <div>
         <Button type="submit" pending={change.pending}>

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cancelBookUpload, startBookUpload } from '@/app/actions/books'
 import { BookUploader } from '@/components/books/BookUploader'
+import { NOTHING_MOVES } from '@/components/books/upload-job'
 import { MAX_FILE_BYTES } from '@/lib/books/form-rules'
 import { messages } from '@/lib/i18n'
 
@@ -149,6 +150,21 @@ describe('the upload', () => {
     const count = FakeRequest.sent.length
     await later(30_000)
     expect(FakeRequest.sent).toHaveLength(count + 1)
+  })
+
+  it('stops a request that a dead connection swallows, but not a slow one', async () => {
+    show()
+    await choose(book())
+    for (const loaded of [1, 2, 3]) {
+      await later(NOTHING_MOVES - 1)
+      await act(async () => last().upload.onprogress!({ loaded }))
+    }
+    expect(FakeRequest.sent).toHaveLength(1)
+    await later(NOTHING_MOVES)
+    screen.getByText(texts.offline)
+    await later(1000)
+    expect(FakeRequest.sent).toHaveLength(2)
+    expect(last().url).toBe('/api/books/uploads/u1/parts/1')
   })
 
   it('says that the storage failed, and tries the check again', async () => {

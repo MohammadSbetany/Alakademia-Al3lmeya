@@ -1,4 +1,5 @@
-import Link from 'next/link'
+import { EmptyNote } from '@/components/ui/EmptyNote'
+import { Link } from '@/components/ui/Link'
 import type { StudentClass } from '@/lib/academics'
 import { messages } from '@/lib/i18n'
 import { ClassPeriod } from './ClassName'
@@ -9,7 +10,7 @@ const texts = messages.academics
 /** Every class of the student with its one label, as text (17.1, 17.5) */
 export function StudentClasses({ classes }: { classes: StudentClass[] }) {
   if (classes.length === 0) {
-    return <p className="rounded-xl border border-line bg-surface p-5">{texts.note.noClasses}</p>
+    return <EmptyNote text={texts.note.noClasses} hint={messages.emptyHint.enrolled} />
   }
   return (
     <ul className="grid gap-3 sm:grid-cols-2">

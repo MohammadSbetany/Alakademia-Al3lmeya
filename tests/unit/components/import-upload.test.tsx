@@ -46,6 +46,7 @@ describe('the upload of a Word file', () => {
       headers: { 'Content-Type': 'application/octet-stream', 'x-file-name': encodeURIComponent('أسئلة 1.docx') },
       body: chosen,
       redirect: 'manual',
+      signal: expect.any(AbortSignal),
     })
   })
 

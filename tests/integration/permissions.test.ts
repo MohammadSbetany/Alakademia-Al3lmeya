@@ -1,9 +1,11 @@
 import { clearCookies, redirectOf } from './setup/next-mocks'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ForbiddenPage from '@/app/403/page'
 import AdminDashboardPage from '@/app/admin/dashboard/page'
+import AdminNotFoundPage from '@/app/admin/not-found'
+import GlobalNotFoundPage from '@/app/global-not-found'
 import LoginPage from '@/app/login/page'
 import HomePage from '@/app/page'
 import StudentDashboardPage from '@/app/student/dashboard/page'
@@ -169,10 +171,47 @@ describe('the 403 page', () => {
     const html = renderToStaticMarkup(await ForbiddenPage())
     expect(html).toContain(messages.auth.forbidden)
     expect(html).toContain(`href="${dashboardPath(role)}"`)
+    expect(html).toContain(`<nav aria-label="${messages.navigation.label}"`)
   })
 
   it('needs a login', async () => {
     expect(await redirectOf(ForbiddenPage)).toBe('/login')
+  })
+})
+
+describe('a page that does not exist', () => {
+  const pages: [string, () => Promise<ReactNode>][] = [['anywhere', GlobalNotFoundPage], ['in the part of admin', AdminNotFoundPage]]
+
+  it.each(pages)('has the navigation of the person who is logged in (%s)', async (_case, page) => {
+    for (const role of page === AdminNotFoundPage ? ['ADMIN' as const] : ROLES) {
+      await logInAs(role)
+      const html = renderToStaticMarkup(await page())
+      expect(html).toContain(messages.notFound.title)
+      expect(html).toContain(`<nav aria-label="${messages.navigation.label}"`)
+      expect(html).toContain(`href="${dashboardPath(role)}"`)
+    }
+  })
+
+  // It is sent along with the refusal of an admin page, which has to be the same for every ID
+  it('has no navigation of another role in the part of admin', async () => {
+    for (const role of ['TEACHER', 'STUDENT'] as const) {
+      await logInAs(role)
+      expect(renderToStaticMarkup(await AdminNotFoundPage())).not.toContain('<nav')
+    }
+  })
+
+  it.each(pages)('opens without a login, with an old session and without the database (%s)', async (_case, page) => {
+    const open = async () => {
+      const html = renderToStaticMarkup(await page())
+      expect(html).toContain('href="/"')
+      expect(html).not.toContain('<nav')
+    }
+    await open()
+    await setSessionCookie('0'.repeat(64), false)
+    await open()
+    await logInAs('STUDENT')
+    vi.spyOn(db.session, 'findUnique').mockRejectedValueOnce(new Error('down'))
+    await open()
   })
 })
 

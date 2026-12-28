@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { BookButtons } from '@/components/books/BookButtons'
 import { Navigation } from '@/components/layout/Navigation'
+import { EmptyNote } from '@/components/ui/EmptyNote'
+import { Link } from '@/components/ui/Link'
 import { Pagination } from '@/components/ui/Pagination'
 import { getTeacherOfferings } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
@@ -26,9 +27,7 @@ export default async function TeacherOfferingsPage({ searchParams }: Props) {
       <Navigation user={user} />
       <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
         <h1 className="text-2xl font-bold">{texts.page.myOfferings}</h1>
-        {offerings.length === 0 && (
-          <p className="rounded-xl border border-line bg-surface p-5">{texts.note.noAssignments}</p>
-        )}
+        {offerings.length === 0 && <EmptyNote text={texts.note.noAssignments} hint={messages.emptyHint.assigned} />}
         <ul className="grid gap-3 sm:grid-cols-2">
           {offerings.map((offering) => (
             <li key={offering.id} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">

@@ -49,6 +49,22 @@ describe('the page (4.1, 6.5, 6.7)', () => {
 })
 
 describe('saving', () => {
+  it('a choice of a later page is newer, whatever the place of both on their page is (6.6)', async () => {
+    const x = await exam()
+    const [first] = x.page.ids
+    const now = student(x.a, at('09:10'))
+    const old = [x.page.choice(first, 1), x.page.choice(first, 2)] // Places 1 and 2 of page 1, still on the first device
+    const two = await openPage(now, x.attemptId)
+    const newest = two.choice(first, 4) // Place 1 of page 2
+    await two.save(now, [newest])
+    const three = await openPage(now, x.attemptId)
+    for (const choice of old) expect(await three.save(now, [choice])).toMatchObject({ newer: [newest] })
+    await three.save(now, [], { submit: true })
+    // After the end nothing is lost, because the newer choice is saved
+    for (const choice of old) expect(await three.save(now, [choice])).toMatchObject({ state: 'ENDED', lost: 0 })
+    expect(await answersOf(x.attemptId)).toEqual({ [first]: 4 })
+  })
+
   it('keeps the last choice in whatever order the requests arrive (5.4, 5.5)', async () => {
     const x = await exam()
     const [first] = x.page.ids
