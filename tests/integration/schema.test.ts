@@ -585,7 +585,7 @@ const EXPECTED_INDEXES = [
   'question_reports (id) primary key',
   'question_reports (question_id)',
   'question_reports (student_id, day)',
-  'question_reports (student_id, question_id, version) unique',
+  'question_reports (student_id, question_id, version, exam_id) unique',
   'question_versions (exact_key)',
   'question_versions (question_id, number) primary key',
   'questions (id) primary key',

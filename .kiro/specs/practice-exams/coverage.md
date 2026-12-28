@@ -49,7 +49,7 @@ A name with `>` is "group > test". `%s` stands for the rows of a table in the te
 | 5.1 | `tests/unit/components/report-question.test.tsx`: "keeps the text after an error, and says that it was sent" |
 | 5.2 | `tests/integration/practice/reports.test.ts`: "sending a report (Requirement 5) > refuses an empty, a too long and a broken text", `tests/unit/components/report-question.test.tsx`: "shows a missing text at the field, and loads the page again when the details are closed" |
 | 5.3 | `tests/unit/components/report-question.test.tsx`: "keeps the text after an error, and says that it was sent"; "has no button for a question that was reported before" |
-| 5.4 | `tests/integration/practice/reports.test.ts`: "sending a report (Requirement 5) > takes one report for each version, also from another practice exam and at the same moment (5.4)" |
+| 5.4 | `tests/integration/practice/reports.test.ts`: "sending a report (Requirement 5) > takes one report for each version, also from another practice exam and at the same moment (5.4)"; `tests/integration/practice/exam-reports.test.ts`: "one report for each student, version and place (5.4)" |
 | 5.5 | `tests/integration/practice/reports.test.ts`: "sending a report (Requirement 5) > needs the details of an own submitted practice exam (5.5)", `tests/integration/practice/secrecy.test.ts`: "an open exam (2.5, 7.7, 7.8) > saves and shows nothing in its subject at %s millisecond" |
 | 5.6 | `tests/integration/practice/reports.test.ts`: "sending a report (Requirement 5) > takes 20 on one day in Hebron, also at the same moment (5.6)" |
 | 5.7 | `tests/integration/practice/reports.test.ts`: "sending a report (Requirement 5) > changes nothing in the bank, and tells nobody else about it (5.7)" |

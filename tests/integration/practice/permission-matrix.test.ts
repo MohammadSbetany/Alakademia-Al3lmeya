@@ -7,7 +7,7 @@ import { reportExamQuestionAction, reportQuestionAction } from '@/app/actions/re
 import { POST } from '@/app/api/practice-exams/[id]/answers/route'
 import { db } from '@/lib/db'
 import { codes, saved, user } from '../academics/world'
-import { newExam, newQuestion, publish, putIn } from '../exams/world'
+import { newAttempt, newExam, newQuestion, publish, putIn } from '../exams/world'
 import { logIn } from '../setup/log-in'
 import { answersRequest, banks, everythingOf, made, questionsOf, save } from './world'
 
@@ -41,6 +41,7 @@ beforeAll(async () => {
   examId = await newExam(mine.offerings[0], { type: 'MIDTERM' })
   examQuestionId = await putIn(examId, await newQuestion({ subjectId, admin: mine.admin }))
   await publish(examId, { startsAt: new Date(now.getTime() - 50 * HOUR), endsAt: new Date(now.getTime() - 48 * HOUR) })
+  await newAttempt(examId, mine.student, { startedAt: new Date(now.getTime() - 50 * HOUR), endsAt: new Date(now.getTime() - 49 * HOUR) })
   reportId = (await db.questionReport.create({
     data: { studentId: mine.student, questionId: question, version: 1, day: new Date('2026-11-01'), text: 'خطأ', createdAt: new Date('2026-11-01T08:00:00Z') },
   })).id

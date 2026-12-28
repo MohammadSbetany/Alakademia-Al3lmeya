@@ -102,6 +102,10 @@ const BREAKS: Record<string, Prisma.Sql> = {
   'A practice exam has all its questions, from its subject': sql`DELETE FROM practice_questions WHERE place = 1`,
   'The score of a practice exam is the number of right answers': sql`
     UPDATE practice_exams SET score = CASE score WHEN 0 THEN 1 ELSE 0 END WHERE submitted_at IS NOT NULL`,
+  'A report from an exam is about a question of this exam, by a student who took it': sql`
+    INSERT INTO question_reports (id, student_id, question_id, version, exam_id, day, text, created_at)
+    SELECT gen_random_uuid(), u.id, q.question_id, q.version, q.exam_id, current_date, 'x', now() FROM exam_questions q
+    JOIN users u ON u.role = 'STUDENT' AND NOT EXISTS (SELECT 1 FROM exam_attempts a WHERE a.exam_id = q.exam_id AND a.student_id = u.id) LIMIT 1`,
 
   // ---- Grades ----
   'The history of every grade has no gap': sql`UPDATE entered_grades SET number = number + 1`,

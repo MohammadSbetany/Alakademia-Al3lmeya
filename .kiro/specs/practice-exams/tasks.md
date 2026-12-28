@@ -200,7 +200,7 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
 - [x] 20. The report in the result of a released exam (Opus)
   - Design: §2, §7, §9
   - Files: migration `question_reports_from_exams`, `src/lib/practice/report-question.ts`, `src/lib/db/queries/report-question.ts`, `src/app/actions/report-question.ts`, `ResultView`, `ReportQuestion`, `ReportEntry`
-  - Tests: nothing before the release, one answer for every wrong ID, one report also from both kinds at once, the limit of the day, no change of a result
+  - Tests: nothing before the release, one answer for every wrong ID, nothing without an attempt, one report for each place and no place that tells about another, the limit of the day, no change of a result
   - _Requirements: 5.8, 6.9_
 
 ## Later work (2026-12-28)

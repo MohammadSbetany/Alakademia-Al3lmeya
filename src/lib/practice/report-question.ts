@@ -24,11 +24,12 @@ export const reportQuestion = (ctx: ChangeContext, input: NewReport): Promise<Ou
 /** `questionId` is the question in this exam, as the page of the result has it, never the ID in the bank */
 export type NewExamReport = { examId: string; questionId: string; text: string }
 
-/** 5.8: only while the page of this exam shows the student the result. Everything else gets the same answer */
+/** 5.8: only while the page of this exam shows the result to a student who took it. Everything else gets the same answer */
 export const reportExamQuestion = (ctx: ChangeContext, input: NewExamReport): Promise<Outcome<null>> =>
   byStudent<null>(ctx, async (c, studentId) => {
     const exam = await ownExam(c.tx, studentId, input.examId, c.now)
-    const question = exam?.state === 'VISIBLE' ? await rows.findReportedInExam(c.tx, exam.id, input.questionId) : null
+    const took = exam?.state === 'VISIBLE' && exam.lastId !== null
+    const question = took ? await rows.findReportedInExam(c.tx, exam.id, input.questionId) : null
     if (!question) return fail('auth.actionForbidden')
     return saveReport(c, studentId, question, input.text)
   })

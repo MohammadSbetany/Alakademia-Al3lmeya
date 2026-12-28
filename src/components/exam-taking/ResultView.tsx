@@ -9,11 +9,11 @@ const LETTERS = Object.values(t.letters)
 
 type ResultProps = StudentResult & {
   examId: string
-  /** The IDs of the questions that this student has reported */
+  /** The IDs of the questions that this student has reported here */
   reported: string[]
 }
 
-/** 11.1 to 11.3, with the report of practice-exams 5.8. `points` is null without an attempt */
+/** 11.1 to 11.3, with the report of practice-exams 5.8. `points` is null without an attempt, and then nothing can be reported */
 export function ResultView({ examId, points, total, questions, reported }: ResultProps) {
   return (
     <section aria-labelledby="result" className="flex flex-col gap-4">
@@ -22,10 +22,12 @@ export function ResultView({ examId, points, total, questions, reported }: Resul
         {questions.map((question, index) => (
           <li key={question.id}>
             <ResultItem question={question} number={index + 1} count={questions.length} taken={points !== null}>
-              <ReportQuestion
-                from={{ examId, questionId: question.id }} reported={reported.includes(question.id)}
-                name={fillText(t.question, { number: index + 1, count: questions.length })}
-              />
+              {points !== null && (
+                <ReportQuestion
+                  from={{ examId, questionId: question.id }} reported={reported.includes(question.id)}
+                  name={fillText(t.question, { number: index + 1, count: questions.length })}
+                />
+              )}
             </ResultItem>
           </li>
         ))}

@@ -2,25 +2,30 @@ import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@/lib/db'
 import { examResults } from '@/lib/db/queries/exam-results'
+import { practiceResult } from '@/lib/db/queries/practice-results'
 import { reportPage } from '@/lib/db/queries/question-reports'
 import { reportedInExam } from '@/lib/db/queries/report-question'
 import { cancelExam } from '@/lib/exams'
 import { reportExamQuestion, reportQuestion } from '@/lib/practice/report-question'
 import { codes, entriesOf, insist, saved, tally, user } from '../academics/world'
 import { addedByMistake, admin, leaves } from '../exam-taking/world'
-import { as, content, newAttempt, newExam, newMakeup, newQuestions, newVersion, published, putIn, school, T, type School } from '../exams/world'
+import { as, content, newAttempt, newExam, newMakeup, newQuestions, newVersion, publish, published, putIn, school, T, type School } from '../exams/world'
 import { everythingOf, made, save, student } from './world'
 
-// 5.8: the report from the result of an exam. The exam ends on 2026-11-10 at 12:00 and is released 24 hours later
+// 5.8: the report from the result of an exam. The exam ends on 2026-11-10 at 12:00 and is released 24 hours later.
+// Both students of exam() took it
 
 const RELEASE = T('11-11T12:00')
 const LATER = T('11-12T09:00')
 const MISSING = '00000000-0000-4000-8000-000000000000'
 
+const took = (examId: string, id: string) => newAttempt(examId, id, { startedAt: T('11-10T09:00'), endsAt: T('11-10T10:00') })
+
 async function exam(questions = 2) {
   const s = await school(2)
   const bank = await published(s, questions)
   const rows = await db.examQuestion.findMany({ where: { examId: s.midterm }, orderBy: { position: 'asc' } })
+  for (const id of s.students) await took(s.midterm, id)
   return { ...s, bank, ids: rows.map(({ id }) => id), a: s.students[0], b: s.students[1] }
 }
 type Exam = Awaited<ReturnType<typeof exam>>
@@ -40,7 +45,6 @@ describe('reporting a question of a released exam (5.8)', () => {
   let x: Exam
   beforeAll(async () => {
     x = await exam()
-    await newAttempt(x.midterm, x.a, { startedAt: T('11-10T09:00'), endsAt: T('11-10T10:00') })
   })
 
   it('saves the text for admin with the exam, an entry with IDs only, and changes no result', async () => {
@@ -62,7 +66,7 @@ describe('reporting a question of a released exam (5.8)', () => {
     expect(await reportedInExam(db, x.midterm, x.b)).toEqual([])
   })
 
-  it('comes with the release, not a millisecond before, also without an attempt', async () => {
+  it('comes with the release, not a millisecond before', async () => {
     for (const now of [T('11-10T08:00'), T('11-10T09:30'), T('11-10T12:30'), new Date(RELEASE.getTime() - 1)]) {
       await refused(x.a, () => report(x, x.a, x.ids[1], now))
       await refused(x.b, () => report(x, x.b, x.ids[1], now))
@@ -94,6 +98,14 @@ describe('reporting a question of a released exam (5.8)', () => {
     await refused(stranger, () => report(x, stranger, x.ids[1]))
   })
 
+  it('is only for a student who took the exam: without an attempt the answer is the one for an exam of others', async () => {
+    const s = await school(1)
+    await published(s, 1)
+    const { id } = await db.examQuestion.findFirstOrThrow({ where: { examId: s.midterm } })
+    const missed = await refused(s.students[0], () => report(s, s.students[0], id))
+    expect(missed).toEqual(await refused(s.students[0], () => report(x, s.students[0], x.ids[0])))
+  })
+
   it('refuses the texts that a practice report refuses', async () => {
     for (const [text, code] of [
       [' \n ', 'questionReports.textRequired'], ['ا'.repeat(501), 'questionBank.tooLong'], ['خطأ\0', 'academics.staleData'],
@@ -114,8 +126,8 @@ it('follows the result: not with an open makeup exam, nor while cancelled or aft
   await refused(x.b, () => report(x, x.b, x.ids[0], T('11-13T09:00')))
 })
 
-describe('one report for each student and version (5.4)', () => {
-  it('also when it was sent three times at once, or from a practice exam', async () => {
+describe('one report for each student, version and place (5.4)', () => {
+  it('also when it was sent three times at once. No place tells that the question is also in the other', async () => {
     const x = await exam(5)
     expect(tally(await Promise.all([0, 1, 2].map(() => report(x, x.a, x.ids[0]))))).toEqual({ saved: 1, 'questionReports.already': 2 })
 
@@ -124,10 +136,28 @@ describe('one report for each student and version (5.4)', () => {
     const { place, questionId } = await db.practiceQuestion.findFirstOrThrow({ where: { practiceExamId: id, questionId: { not: x.bank[0] } } })
     const fromPractice = { practiceExamId: id, place, text: 'خطأ' }
     const inExam = x.ids[x.bank.indexOf(questionId)]
-    // Both ways at the same moment
-    expect(tally(await Promise.all([reportQuestion(student(x.a, LATER), fromPractice), report(x, x.a, inExam)])))
-      .toEqual({ saved: 1, 'questionReports.already': 1 })
+    const inPractice = async () => {
+      const result = await practiceResult(db, x.a, id, LATER)
+      return result?.state === 'SUBMITTED' && result.questions!.flatMap(({ reported }, index) => (reported ? [index + 1] : []))
+    }
+    // The question that was reported in the exam is one of the five here
+    expect(await inPractice()).toEqual([])
+    await saved(reportQuestion(student(x.a, LATER), fromPractice))
+    expect(await inPractice()).toEqual([place])
+    expect(await reportedInExam(db, x.midterm, x.a)).toEqual([x.ids[0]])
+    await saved(report(x, x.a, inExam))
     expect((await reportedInExam(db, x.midterm, x.a)).sort()).toEqual([x.ids[0], inExam].sort())
+    expect(await inPractice()).toEqual([place])
+    await refused(x.a, () => reportQuestion(student(x.a, LATER), fromPractice), 'questionReports.already')
+
+    // Nor does another exam with the same question
+    const second = await newExam(x.offeringId)
+    const again = await putIn(second, x.bank[0])
+    await publish(second)
+    await took(second, x.a)
+    expect(await reportedInExam(db, second, x.a)).toEqual([])
+    await saved(report({ midterm: second }, x.a, again))
+    expect(await reportedInExam(db, second, x.a)).toEqual([again])
     await saved(report(x, x.b, x.ids[0]))
   })
 

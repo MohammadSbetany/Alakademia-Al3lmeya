@@ -44,6 +44,8 @@ describe('the result of an exam', () => {
     render(<ResultView examId="e" reported={[]} points={null} total="5.5" questions={[item('a', null)]} />)
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(t.state.MISSED)
     expect(words()).toEqual([{ answer: [], options: [`1 ${t.correctOne}`] }])
+    // Only who took the exam reports a question (practice-exams 5.8)
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('has a report button with the number of each question, but not for one that was reported (practice-exams 5.8)', () => {

@@ -191,7 +191,22 @@ test('the result of a released exam has the same report, and admin sees from whi
     startsIn: -7200, endsIn: -600,
   })
   await logIn(page, course.student)
+  // Only who took the exam reports a question
   await page.goto(`/exams/${id}`)
+  await expect(page.getByRole('article')).toHaveCount(2)
+  await expect(page.getByRole('button', { name: new RegExp(`^${reports.action.report}: `) })).toHaveCount(0)
+  const { id: enrollmentId, studentId } = await db.enrollment.findFirstOrThrow({
+    where: { offeringId: course.offering, student: { fullName: course.student.fullName } },
+  })
+  const { startsAt } = await db.exam.findUniqueOrThrow({ where: { id } })
+  const inExam = await db.examQuestion.findMany({ where: { examId: id }, orderBy: { position: 'asc' } })
+  await db.examAttempt.create({
+    data: {
+      examId: id, studentId, enrollmentId, startedAt: startsAt!, endsSetAt: startsAt!, endsAt: new Date(startsAt!.getTime() + 60_000),
+      questionOrder: inExam.map((question) => question.id),
+    },
+  })
+  await page.reload()
   const second = page.getByRole('article').filter({ hasText: texts[1] })
   const report = second.getByRole('button', { name: new RegExp(`^${reports.action.report}: `) })
   await ready(report)

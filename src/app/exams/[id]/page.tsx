@@ -46,7 +46,7 @@ export default async function ExamPage({ params }: Props) {
     // It checks again that the results are visible to this student (11.1, 11.4)
     exam.state === 'VISIBLE' ? studentResult(db, examId, user.id, now) : null,
   ])
-  const reported = result ? await reportedInExam(db, examId, user.id) : []
+  const reported = result?.points ? await reportedInExam(db, examId, user.id) : []
   /** 11.6 of question-bank-exams. The server checks it again */
   const mayRequest = exam.enrolled && now < requestDeadline({ type: exam.type, endsAt: exam.examEndsAt })
   const resultFrom = resultsFrom(exam)

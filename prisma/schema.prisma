@@ -923,7 +923,7 @@ model QuestionReport {
   questionVersion QuestionVersion @relation(fields: [questionId, version], references: [questionId, number], onDelete: Restrict)
   exam            Exam?           @relation(fields: [examId], references: [id], onDelete: Restrict)
 
-  @@unique([studentId, questionId, version])
+  @@unique([studentId, questionId, version, examId]) // In the database with NULLS NOT DISTINCT: practice is one place (5.4)
   @@index([studentId, day])
   @@index([questionId])
   @@map("question_reports")

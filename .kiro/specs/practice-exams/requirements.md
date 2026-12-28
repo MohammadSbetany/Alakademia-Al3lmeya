@@ -146,7 +146,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 5.3 WHEN the report is saved, THE system SHALL show "تم إرسال الإبلاغ. شكرًا لك" and from then on "أبلغت عن هذا السؤال" in place of the button
 
-5.4 THE system SHALL accept one report for each student and version of a question, in whatever practice exam or exam, also when two requests arrive at the same time, and answer another one with "أبلغت عن هذا السؤال من قبل"
+5.4 THE system SHALL accept one report for each student, version of a question and place, also when two requests arrive at the same time, and answer another one with "أبلغت عن هذا السؤال من قبل"; all practice exams together are one place, and each exam is a place of its own; THE system SHALL NOT show or answer in one place that the question was reported in another one, because this would tell the student that the question is also there
 
 5.5 THE system SHALL accept a report only while the details are available to this student (4.3, 2.5), and otherwise refuse with the text shown for the details
 
@@ -154,7 +154,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 5.7 THE system SHALL NOT change the question or its use in practice because of a report, and SHALL NOT tell the student what admin decided, or whether others reported the question
 
-5.8 WHILE the page of an exam shows this student the result with the correct answers (ET 11.1 to 11.6), THE page SHALL show for each question the same button, with 5.2 to 5.4, 5.6 and 5.7 (both kinds count together); before the release, during an own makeup exam, and for an exam that is not an own exam, a question that is not in this exam, or an ID that does not exist, THE system SHALL save nothing and answer the same way in all cases, with AS 20.2; the report SHALL change no points and no grade
+5.8 WHILE the page of an exam shows this student the result with the correct answers (ET 11.1 to 11.6), and the student has an attempt in this exam, THE page SHALL show for each question the same button, with 5.2 to 5.4, 5.6 and 5.7 (both kinds count together); before the release, during an own makeup exam, without an own attempt, and for an exam that is not an own exam, a question that is not in this exam, or an ID that does not exist, THE system SHALL save nothing and answer the same way in all cases, with AS 20.2; the report SHALL change no points and no grade
 
 ### Requirement 6: Reviewing Reports
 

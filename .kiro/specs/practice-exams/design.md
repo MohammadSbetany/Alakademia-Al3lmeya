@@ -105,7 +105,7 @@ model QuestionReport {
   closedBy        User?           @relation("ReportAdmin", fields: [closedById], references: [id], onDelete: Restrict)
   questionVersion QuestionVersion @relation(fields: [questionId, version], references: [questionId, number], onDelete: Restrict)
 
-  @@unique([studentId, questionId, version])
+  @@unique([studentId, questionId, version, examId]) // In the database with NULLS NOT DISTINCT: practice is one place (5.4)
   @@index([studentId, day])
   @@index([questionId])
   @@map("question_reports")
@@ -180,7 +180,9 @@ CREATE TRIGGER refuse_new_content BEFORE UPDATE OF id, student_id, question_id, 
 - `day` is the day in Asia/Hebron by the server clock, from `hebronDay()` of AS. The unique `(student_id, day, day_number)` makes two exams with the same number impossible.
 - `replaced_at` is the only end that is saved: "for good" of 1.11. A practice exam whose 24 hours are over keeps its row unchanged until the student creates a new one in this subject.
 - `practice_questions` has no index on the question: nothing searches it, and questions are never deleted.
-- A report belongs to the question and the version, not to a practice exam. So admin never sees from which practice exam it came (4.9). `exam_id` is only for a report from the result of an exam (5.8, 6.9). The migration `question_reports_from_exams` adds it, and the trigger refuses to change it. It has no index: nothing searches it, and exams are never deleted.
+- A report belongs to the question and the version, not to a practice exam. So admin never sees from which practice exam it came (4.9). `exam_id` is only for a report from the result of an exam (5.8, 6.9). The migration `question_reports_from_exams` adds it, and the trigger refuses to change it. It has no index of its own: nothing searches it alone, and exams are never deleted.
+- The unique index of a report includes `exam_id`, with `NULLS NOT DISTINCT`, so practice is one place and each exam is another (5.4). One report for all places would be a leak: "already reported" in the result of an exam would say that the question was also in practice. Admin sees both reports, in the same entry of the question.
+- No constraint can hold that a report from an exam is about a question of this exam, by a student with an attempt in it. `data-rules.ts` checks it.
 
 ## 3. Secrecy
 
@@ -332,7 +334,7 @@ An option is saved with its key, as in ET. The key belongs to the version of the
 ## 7. Reports
 
 - `reportQuestion` accepts a report only when `practiceState()` shows the details (5.5). Then come the text (cleaned with `cleanText()` of QE, at most 500 characters; one with U+0000 or half a surrogate is refused with `academics.staleData`, as in QE §3.1), "already reported", and the limit of 20.
-- `reportExamQuestion` (5.8) asks `ownExam()` of ET, the same as the page: only the state `VISIBLE` goes on. The question is named by its ID in the exam, which the page already has, never by the ID in the bank, and must be in this exam now (`IN`). Everything else gets `auth.actionForbidden`, so the answers do not differ. The rest is `saveReport()`, the same for both kinds and behind the same lock `practice:<student>`, so 5.4 and 5.6 hold together.
+- `reportExamQuestion` (5.8) asks `ownExam()` of ET, the same as the page: only the state `VISIBLE` with an attempt that counts goes on, so who did not take the exam reports nothing. The question is named by its ID in the exam, which the page already has, never by the ID in the bank, and must be in this exam now (`IN`). Everything else gets `auth.actionForbidden`, so the answers do not differ. The rest is `saveReport()`, the same for both kinds and behind the same lock `practice:<student>`, so the limit of 5.6 counts both.
 - A correction of the exam gives its question another version. The report takes the version that the exam has when it is saved. A page that was open during a correction can so report the corrected question; its text for admin says what is meant.
 - The student's side is in files of its own, so neither the page of an exam nor the action reaches `question-reports.ts` with the correct answers. `tests/unit/answer-secrecy.test.ts` checks it.
 - `setReportsClosed` gets the IDs that admin saw. A report that arrived later is not among them and stays open (6.5). If all of them already have the wanted state, the answer is "saved" without a second entry.

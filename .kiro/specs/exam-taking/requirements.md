@@ -332,7 +332,7 @@ An exam that ends at 00:00 ends on the day before (`academic-structure` 2.5): on
 
 11.1 WHEN the results are visible, THE exam page SHALL show from the next request "نقاطك: [points] من [total]", exact, with at most 2 decimals and without zeros at the end
 
-11.2 THE page SHALL show below it all questions of the exam in the order of the counting attempt, each with its options, the words "إجابتك" and "الإجابة الصحيحة" beside the options they belong to, its points, and "إجابة صحيحة", "إجابة خاطئة" or "بلا إجابة", and the button to report a wrong question (`practice-exams` 5.8)
+11.2 THE page SHALL show below it all questions of the exam in the order of the counting attempt, each with its options, the words "إجابتك" and "الإجابة الصحيحة" beside the options they belong to, its points, and "إجابة صحيحة", "إجابة خاطئة" or "بلا إجابة", and, only with an own attempt, the button to report a wrong question (`practice-exams` 5.8)
 
 11.3 WHEN the student has no attempt, THE page SHALL show "لم يُقدَّم الامتحان" and the questions with the correct answers in the order of the exam, without points of the student
 
