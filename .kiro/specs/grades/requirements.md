@@ -345,7 +345,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 - لم ينجح, recorded by admin before, and on the list of AS 15.1
 - on the list of 10.6
 
-It SHALL show only what was saved, no names, and nothing when no student is in one of them, for example after semester 1
+It SHALL show only what was saved, no names, and nothing when no student is in one of them, for example after semester 1. THE release page SHALL link to a page "ملخص آخر إصدار" that shows admin the same summary for the last release that was not ended, with its date and the numbers of now
 
 ### Requirement 11: Semester Recitation
 

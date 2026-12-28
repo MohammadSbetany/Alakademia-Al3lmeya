@@ -32,7 +32,7 @@ export default async function TransferPage({ params, searchParams }: Props) {
   return (
     <>
       <Navigation user={user} />
-      <main className="mx-auto flex max-w-xl flex-col gap-5 px-4 py-6">
+      <main className="page-xl flex flex-col gap-5 px-4 py-6">
         <div>
           <div className="-ms-3">
             <TextLink href={`/admin/students/${student.id}`}>{texts.pages.toRecord}</TextLink>
@@ -54,7 +54,7 @@ export default async function TransferPage({ params, searchParams }: Props) {
                 defaultValue={classId}
               />
               <Input label={texts.new.transferDate} type="date" name="date" dir="ltr" max={today} defaultValue={date} />
-              <Button type="submit" variant="secondary">
+              <Button type="submit" variant="secondary" className="sm:self-start">
                 {texts.pages.showPlan}
               </Button>
             </form>

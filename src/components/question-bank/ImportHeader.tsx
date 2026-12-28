@@ -6,7 +6,7 @@ export function ImportHeader({ subject, title }: { subject: { id: string; name: 
   return (
     <div>
       <div className="-ms-3">
-        <TextLink href={`/admin/question-bank/${subject.id}`}>{messages.questionBank.title}</TextLink>
+        <TextLink href={`/admin/question-bank/${subject.id}`}>{messages.questionBankNew.toBank}</TextLink>
       </div>
       <h1 className="text-2xl font-bold">{title}</h1>
       <p className="wrap-anywhere text-muted">{subject.name}</p>

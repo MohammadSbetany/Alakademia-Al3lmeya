@@ -52,7 +52,7 @@ export function QuestionCard({ question, uses = [], usedElsewhere = false, examH
       <p id={textId} className="text-lg font-bold">
         <QuestionText text={text} question={all} />
       </p>
-      <ol className="flex flex-col gap-2">
+      <ol className="flex flex-col gap-2 sm:grid sm:grid-cols-2">
         {options.map((option, index) => {
           const correct = optionKeys[index] === correctKey
           return (

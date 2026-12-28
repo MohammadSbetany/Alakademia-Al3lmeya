@@ -69,7 +69,7 @@ test('admin imports a Word file, changes the selection, and loses the connection
   await expect(page.getByRole('dialog')).toContainText('عددها: 1')
   await expect(inDialog(page, messages.ui.cancel)).toBeFocused()
   await context.setOffline(true)
-  await inDialog(page, messages.ui.confirm).click()
+  await inDialog(page, imports.action.confirm).click()
   await expect(page.getByRole('dialog').getByText(texts.connectionLost)).toBeVisible()
   expect(await questionsOf(id)).toBe(0)
   await inDialog(page, messages.ui.cancel).click()
@@ -78,7 +78,7 @@ test('admin imports a Word file, changes the selection, and loses the connection
   await context.setOffline(false)
 
   await confirm.click()
-  await inDialog(page, messages.ui.confirm).dblclick()
+  await inDialog(page, imports.action.confirm).dblclick()
   await expect(page.getByText('تم استيراد الأسئلة. عددها: 1')).toBeVisible()
   expect(await questionsOf(id)).toBe(1)
 
@@ -90,7 +90,7 @@ test('admin imports a Word file, changes the selection, and loses the connection
   // 6.9: the old preview can still be on the screen. A second confirmation only repeats the first answer
   if (await confirm.isVisible()) {
     await confirm.click()
-    await inDialog(page, messages.ui.confirm).click()
+    await inDialog(page, imports.action.confirm).click()
     await expect(page.getByText('تم استيراد الأسئلة. عددها: 1')).toBeVisible()
   }
   expect(await questionsOf(id)).toBe(1)
@@ -100,7 +100,7 @@ test('admin imports a Word file, changes the selection, and loses the connection
   const hide = page.getByRole('button', { name: `${imports.action.hide}: أسئلة.docx` })
   await ready(hide)
   await hide.click()
-  await inDialog(page, messages.ui.confirm).click()
+  await inDialog(page, imports.action.hide).click()
   await expect(page.getByText('الظاهرة منها: 0')).toBeVisible()
   expect(await db.question.count({ where: { subjectId: id, hiddenAt: null } })).toBe(0)
 })
@@ -163,7 +163,7 @@ test('admin adds, edits and hides a question, and a lost connection keeps the fo
   await expect(hide).toBeFocused()
   await expectFocusVisible(page)
   await hide.click()
-  await inDialog(page, messages.ui.confirm).click()
+  await inDialog(page, texts.action.hide).click()
   const show = page.getByRole('button', { name: texts.action.show })
   await expect(show).toBeFocused()
   await expect(page.getByRole('article').first()).toContainText(texts.hidden)

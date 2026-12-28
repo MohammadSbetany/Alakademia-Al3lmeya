@@ -111,13 +111,13 @@ describe('the actions of a membership', () => {
     show(LEFT)
     fireEvent.click(press(texts.action.undo)!)
     expect(undoMembershipAction).not.toHaveBeenCalled()
-    fireEvent.click(inDialog().getByRole('button', { name: messages.ui.confirm }))
+    fireEvent.click(inDialog().getByRole('button', { name: texts.pages.undoLast }))
     expect(await screen.findByText(texts.note.subjectGone.replace('{subject}', 'فقه'))).toBeTruthy()
     expect(undoMembershipAction).toHaveBeenCalledWith({ membershipId: 'm1', undoes: 'action-1', confirmed: [] })
 
     expect(screen.getByText(texts.pages.wasMovedTo.replace('{class}', 'صف ج'))).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: texts.action.mistake }))
-    fireEvent.click(inDialog().getByRole('button', { name: messages.ui.confirm }))
+    fireEvent.click(inDialog().getByRole('button', { name: texts.action.mistake }))
     await waitFor(() =>
       expect(markAddedByMistakeAction).toHaveBeenCalledWith({ membershipId: 'm2', confirmed: [] })
     )

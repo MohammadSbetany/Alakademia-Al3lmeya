@@ -11,7 +11,7 @@ import { db } from '@/lib/db'
 import { findNameFacts } from '@/lib/db/queries/books'
 import { fillText, messages } from '@/lib/i18n'
 import { logUnexpectedError } from '@/lib/security'
-import { bookStorage } from '@/lib/storage'
+import { bookStorage, StorageError } from '@/lib/storage'
 
 // The original file of a book. The only file in the Pages Router, because a route of the App Router loses its
 // Content-Length. Without it, Chrome does not continue a download after a lost connection.
@@ -76,7 +76,11 @@ async function send(request: NextApiRequest, response: NextApiResponse, { id, si
   const status = part ? 206 : 200
   if (request.method === 'HEAD') return response.writeHead(status, headers).end()
 
-  const { body } = await bookStorage().open(originalKey(id), { start, end })
+  const { body, size } = await bookStorage().open(originalKey(id), { start, end })
+  if (size !== sizeBytes) {
+    await body.cancel()
+    throw new StorageError('WRONG_SIZE')
+  }
   // The browser left already. pipeline() would wait for it, and the file would stay open
   if (response.destroyed) return body.cancel()
   response.writeHead(status, headers)

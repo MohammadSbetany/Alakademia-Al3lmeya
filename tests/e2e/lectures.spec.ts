@@ -164,7 +164,7 @@ test('admin selects lectures, cancels them and restores one', async ({ page }, t
   expect((await lecturesOf(course.offering)).map((row) => row.status)).not.toContain('CANCELLED')
 
   await open.click()
-  await dialog.getByRole('button', { name: messages.ui.confirm }).click()
+  await dialog.getByRole('button', { name: t.action.cancel }).click()
   await expect(dialog).toBeHidden()
   const card = (day: string) => page.getByRole('listitem').filter({ hasText: formatDay(day) })
   await expect(card(days[0])).toContainText(t.state.CANCELLED)
@@ -180,7 +180,7 @@ test('admin selects lectures, cancels them and restores one', async ({ page }, t
   const undo = page.getByRole('button', { name: messages.academics.action.undo })
   await ready(undo)
   await undo.click()
-  await dialog.getByRole('button', { name: messages.ui.confirm }).click()
+  await dialog.getByRole('button', { name: t.new.confirm.restore.title }).click()
   await expect(undo).toHaveCount(0)
   await expect(page.getByRole('button', { name: t.action.cancel })).toBeVisible()
   expect((await lecturesOf(course.offering)).map((row) => row.status).slice(0, 2)).toEqual(['SCHEDULED', 'CANCELLED'])
@@ -198,7 +198,7 @@ test('the student sees the lecture, the status and a cancelled one', async ({ pa
   const cancel = page.getByRole('button', { name: t.action.cancel })
   await ready(cancel)
   await cancel.click()
-  await page.getByRole('dialog').getByRole('button', { name: messages.ui.confirm }).click()
+  await page.getByRole('dialog').getByRole('button', { name: t.action.cancel }).click()
   await expect(page.getByRole('button', { name: messages.academics.action.undo })).toBeVisible()
 
   const record = async (lectureId: string, status: 'PRESENT' | 'ABSENT') => {

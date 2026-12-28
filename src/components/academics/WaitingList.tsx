@@ -119,7 +119,7 @@ export function WaitingList({ students, classes, withInactive, page, pages, stop
       <TriedMessage tried={tried} />
       {result}
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 lg:grid-cols-2">
           {students.map((student) => {
             const why = stopped[student.studentId]
             const more = why && notSaidYet(why, student.reasons)
@@ -197,24 +197,26 @@ export function WaitingList({ students, classes, withInactive, page, pages, stop
             ))}
           </ul>
         )}
-        <Select
-          label={texts.pages.targetClass}
-          options={[
-            { value: '', label: texts.pages.choose },
-            ...classes.map((row) => ({ value: row.id, label: classText(row) })),
-          ]}
-          value={classId}
-          onChange={(event) => {
-            setClassId(event.target.value)
-            setMissing({})
-            change.back()
-          }}
-          error={missing.class ? messages.ui.fieldRequired : undefined}
-        />
+        <div className="max-w-xl">
+          <Select
+            label={texts.pages.targetClass}
+            options={[
+              { value: '', label: texts.pages.choose },
+              ...classes.map((row) => ({ value: row.id, label: classText(row) })),
+            ]}
+            value={classId}
+            onChange={(event) => {
+              setClassId(event.target.value)
+              setMissing({})
+              change.back()
+            }}
+            error={missing.class ? messages.ui.fieldRequired : undefined}
+          />
+        </div>
         <ErrorMessage>
           {missing.students ? texts.pages.studentsRequired : chosen.length > LIMIT ? texts.pages.limit : change.error?.text}
         </ErrorMessage>
-        <Button type="submit" pending={change.pending}>
+        <Button type="submit" pending={change.pending} className="sm:self-start">
           {texts.new.placeSelected}
         </Button>
       </form>
