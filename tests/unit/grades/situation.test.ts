@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mainSituation, subjectOnlyChanges, subjectOnlyResult } from '@/lib/grades/situation'
+import { mainSituation, resultByHandWarnings, subjectOnlyChanges, subjectOnlyResult } from '@/lib/grades/situation'
 import { buildClass, buildLink, buildOffering, buildYear } from '../academics/build-state'
 import { newStudent, PASSED, STAYED, type TestStudent } from './build-student'
 
@@ -125,5 +125,35 @@ describe('a single subject (10.11)', () => {
       Object.assign(m, closed)
       expect(changes()).toEqual([])
     }
+  })
+})
+
+describe('the warnings for a result that admin records by hand (10.10)', () => {
+  type Class = ReturnType<typeof student>
+  const warnings = ({ s, m }: Pick<Class, 's' | 'm'>, result: 'PASSED' | 'STAYED') =>
+    resultByHandWarnings(s.state(), s.facts, m, result, TODAY).map((w) => (w.code === 'W53' ? `W53 ${w.params.subjects.join(' ')}` : w.code))
+
+  it('name every subject of the year whose grade is not final, also a single one', () => {
+    expect(warnings(student(undefined), 'PASSED')).toEqual(['W53 subject-b'])
+    const { s, m } = student(null)
+    s.take(s.join(buildClass(2, Y1, ['c@2']), { kind: 'SUBJECT_ONLY' }), 'c@2', undefined)
+    expect(warnings({ s, m }, 'PASSED')).toEqual(['W53 subject-b subject-c'])
+    expect(warnings(student(60), 'PASSED')).toEqual([])
+  })
+
+  it('say that the student failed nothing, only when admin keeps the student', () => {
+    expect([warnings(student(60), 'STAYED'), warnings(student(59), 'STAYED'), warnings(student(59), 'PASSED')]).toEqual([['W54'], [], []])
+  })
+
+  it('say that a single subject has another result by its grade', () => {
+    const single = (grade: number | null) => {
+      const s = newStudent()
+      const m = s.join(buildClass(1, Y1, ['a@1']), { kind: 'SUBJECT_ONLY' })
+      s.take(m, 'a@1', grade)
+      return { s, m }
+    }
+    expect([warnings(single(60), 'PASSED'), warnings(single(60), 'STAYED')]).toEqual([[], ['W54']])
+    expect([warnings(single(59), 'PASSED'), warnings(single(59), 'STAYED')]).toEqual([['W54'], []])
+    expect(warnings(single(null), 'PASSED')).toEqual(['W53 subject-a'])
   })
 })

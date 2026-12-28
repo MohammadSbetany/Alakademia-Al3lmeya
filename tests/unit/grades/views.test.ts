@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { adminRow, teacherRow } from '@/lib/grades/staff-view'
-import { studentPage, studentSubject, type StudentSubject } from '@/lib/grades/student-view'
+import { studentPage, studentSubject, withRecitations, type OwnRecitation, type StudentSubject } from '@/lib/grades/student-view'
 import { buildClass, buildYear } from '../academics/build-state'
 import { buildFact, type Case, type ExamCase } from './build-facts'
 import { newStudent, STAYED } from './build-student'
@@ -55,10 +55,18 @@ describe('what a student sees of one subject (12.2, 12.3)', () => {
     expect(student({ exams: [midterm, { result: 0, share: '0' }] })).toContain('امتحان نهائي 0/0 NOT_SUBMITTED NOT_COUNTED')
   })
 
+  it('a final grade just below the pass mark never looks like the pass mark (5.6)', () => {
+    const half: ExamCase = { result: ['10', '20'] }
+    expect(student({ exams: [half, half], activities: ['19.96', '20'], released: true })).toMatch(/^FINAL 59.9 failed/)
+    expect(student({ exams: [half, half], activities: ['20', '20'], released: true })).toMatch(/^FINAL 60 passed/)
+  })
+
   it('a part with 0% out of 100, and outside of the grade (2.6)', () => {
     expect(student({ exams: [midterm, { ...final, share: '0' }], activities: ['5', '20'], released: true })).toBe(
       'FINAL 39 من 60 failed | امتحان نصفي 34/40 | امتحان نهائي 75/0 NOT_COUNTED | الأنشطة 5/20')
     expect(student({ exams: [midterm, { ...hidden, share: '0' }] })).toContain('امتحان نهائي -/0 NOT_COUNTED')
+    // With nothing else, there is no partial grade "0 of 0"
+    expect(student({ exams: [{}, { ...final, share: '0' }] })).toMatch(/^PARTIAL - \|/)
   })
 
   it('a draft of an additional exam only when it is a part of the final grade (QE 9.7)', () => {
@@ -165,5 +173,24 @@ describe('"علاماتي" (12.1, 12.5)', () => {
     expect(repeating(undefined).years[0].semesters.at(-1)!.subjects).toMatchObject([{
       className: 'old', repeated: false, view: { grade: '50' }, newer: { className: 'again', view: { state: 'PARTIAL', grade: null } }, earlier: [],
     }])
+  })
+})
+
+describe('the semester recitation beside the grades (11.10)', () => {
+  /** The class of this membership, with one failed recitation */
+  function page(data: object) {
+    const s = newStudent()
+    const m = s.join(buildClass(1, buildYear(2026), ['fiqh@1']), data)
+    if (!('mistakeActionId' in data)) s.take(m, 'fiqh@1', 80)
+    const recitation: OwnRecitation = { classId: m.class.id, studyYear: 1, semester: 'FIRST', numbers: [59, 60], result: 'NOT_PASSED', year: '2026-2027' }
+    return withRecitations(studentPage(s.state(), s.facts, '2027-06-01'), s.state(), [recitation]).years
+  }
+
+  it('is shown on its own, and changes no average', () => {
+    expect(page({})).toMatchObject([{ grade: '80', semesters: [{ grade: '80', recitation: [expect.stringContaining('59')] }] }])
+  })
+
+  it('is not shown for a class that was a mistake (AS 12.10)', () => {
+    expect(page({ mistakeActionId: 'x' })).toEqual([])
   })
 })

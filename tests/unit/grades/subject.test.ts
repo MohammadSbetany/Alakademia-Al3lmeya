@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { gradeText, hundredths } from '@/lib/grades/display'
 import { average, decimal, keyOf, whole, type Fraction } from '@/lib/grades/fraction'
-import { gradeInUse, isReady, partsOf, pendingResults, subjectGrade, type EnrollmentFact } from '@/lib/grades/subject'
+import { gradeInUse, isReady, partsOf, pendingResults, samePoints, subjectGrade, type EnrollmentFact } from '@/lib/grades/subject'
 import { buildFact, type Case, type ExamCase } from './build-facts'
 
 const f = decimal
@@ -202,6 +202,15 @@ describe('results that wait for a decision (3.7, 7.5, 7.6)', () => {
     expect(list({ result: ['12', '20'], used: ['12', '20'], attemptId: 'x' }, released)).toEqual([])
     expect(list({ result: ['20', '20'], used: ['12', '20'] })).toEqual([]) // Not released: the new result is in use
     expect(list({ result: ['20', '20'], used: ['12', '20'], share: '0' }, released)).toEqual([]) // No part of the final grade
+  })
+
+  it('is another result with another attempt, another old class, or other points, and never without one', () => {
+    const result = { attemptId: 'a', movedFromId: null, points: whole(10), total: whole(20) }
+    expect(samePoints(result, { ...result })).toBe(true)
+    for (const other of [{ attemptId: 'b' }, { movedFromId: 'old' }, { points: whole(11) }, { total: whole(21) }]) {
+      expect([other, samePoints(result, { ...result, ...other })]).toEqual([other, false])
+    }
+    expect([samePoints(undefined, undefined), samePoints(result, undefined)]).toEqual([false, false])
   })
 
   it('has a result beside an admin grade, but not a missing submission', () => {
