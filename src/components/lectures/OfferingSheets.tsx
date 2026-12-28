@@ -14,7 +14,8 @@ const CELL = 'h-9 border border-ink px-1'
 function SheetTable({ kind, columns, students }: Sheet & Pick<Sheets, 'kind'>) {
   const attendance = kind === 'attendance'
   return (
-    <div className="overflow-x-auto print:overflow-visible">
+    // Half of the outer lines stands outside the table, and paper cuts it off
+    <div className="overflow-x-auto p-px print:overflow-visible">
       <table className={`w-full table-fixed border-collapse ${attendance ? 'min-w-[44rem] print:min-w-0' : ''}`}>
         <thead>
           <tr>
@@ -49,7 +50,6 @@ export function OfferingSheets({ sheets: data, offering }: { sheets: Sheets; off
   const { kind, month, months, sheets } = data
   const href = `${offering}/sheet`
   const title = texts[kind] + (month ? `: ${formatMonth(month)}` : '')
-  const missing = sheets.some(({ students }) => students.some(({ listed }) => listed.includes(false)))
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
       <div className="print:hidden">
@@ -109,9 +109,9 @@ export function OfferingSheets({ sheets: data, offering }: { sheets: Sheets; off
           </p>
           {kind === 'signatures' && <p className="print:mb-3">{texts.date}: ……………………………</p>}
           <SheetTable kind={kind} {...sheet} />
+          {sheet.students.some(({ listed }) => listed.includes(false)) && <p className="text-sm print:mt-3">{texts.notListed}</p>}
         </section>
       ))}
-      {missing && <p className="text-sm">{texts.notListed}</p>}
     </main>
   )
 }

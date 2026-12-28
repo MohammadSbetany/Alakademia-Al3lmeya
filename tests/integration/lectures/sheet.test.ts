@@ -155,6 +155,15 @@ describe('the pages of the sheets', () => {
     }
   })
 
+  it('explain the mark below each sheet that has it', async () => {
+    await logIn(teacher)
+    const page = async (query: Query) => renderToStaticMarkup(await TeacherSheetPage(props(offeringId, query)))
+    // Only the first class has students who left
+    expect((await page({ month: '2030-10' })).split(texts.notListed)).toHaveLength(2)
+    expect(await page({ month: '2030-10' })).toMatch(new RegExp(`${texts.notListed}</p></section>`))
+    expect(await page({ kind: 'signatures' })).not.toContain(texts.notListed)
+  })
+
   it('open only for admin and for a teacher with an open assignment', async () => {
     const teacherPage = (id = offeringId) => redirectOf(() => TeacherSheetPage(props(id)))
     const adminPage = () => redirectOf(() => AdminSheetPage(props(offeringId)))
