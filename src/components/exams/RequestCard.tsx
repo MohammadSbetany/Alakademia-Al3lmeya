@@ -58,6 +58,8 @@ export function RequestCard({ request }: { request: ShownRequest }) {
     ({ note }) => rejectRequestAction({ requestId: id, note }),
     done
   )
+  // Under the title of the page of all requests, or in the list on the page of one exam
+  const Title = request.exam ? 'h2' : 'h3'
   const change = open === 'reject' ? reject : accept
   const { error } = change
 
@@ -71,10 +73,10 @@ export function RequestCard({ request }: { request: ShownRequest }) {
   return (
     <article aria-label={name} className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="min-w-0 text-lg font-bold wrap-anywhere">
+        <Title className="min-w-0 text-lg font-bold wrap-anywhere">
           {name}
           {request.className && <span className="block text-base font-normal text-muted">{request.className}</span>}
-        </h3>
+        </Title>
         <StatusBadge tone={decision === 'ACCEPTED' ? 'positive' : 'neutral'}>
           {messages.makeups.state[decision ?? 'WAITING']}
         </StatusBadge>

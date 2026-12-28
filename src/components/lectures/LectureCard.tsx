@@ -21,6 +21,8 @@ export function LectureWhen({ day, start, end }: Slot) {
 
 type Props = {
   title: string
+  /** h2 directly under the title of the page, h3 in a part of the page with its own title */
+  level?: 'h2' | 'h3'
   /** The page of the lecture */
   href?: string
   slot: Slot
@@ -34,13 +36,13 @@ type Props = {
 }
 
 /** One lecture in a list, for every role. It shows only what the page gives it */
-export function LectureCard({ title, href, slot, badge, lines = [], leading, children }: Props) {
+export function LectureCard({ title, level: Title = 'h3', href, slot, badge, lines = [], leading, children }: Props) {
   return (
     <article className="flex h-full gap-3 rounded-xl border border-line bg-surface p-4">
       {leading}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="min-w-0 font-bold">
+          <Title className="min-w-0 font-bold">
             {href ? (
               // Many lectures have the same subject, so the name of the link has the day and the times
               <Link
@@ -53,7 +55,7 @@ export function LectureCard({ title, href, slot, badge, lines = [], leading, chi
             ) : (
               title
             )}
-          </h3>
+          </Title>
           {badge && <StatusBadge tone={badge.positive ? 'positive' : 'neutral'}>{badge.text}</StatusBadge>}
         </div>
         <LectureWhen {...slot} />

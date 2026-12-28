@@ -85,6 +85,7 @@ export function LectureSelection({ lectures }: { lectures: AdminListItem[] }) {
             <li key={lecture.id}>
               <AdminLectureCard
                 lecture={lecture}
+                level="h2"
                 leading={
                   <label className="-ms-2 -mt-2 flex size-11 shrink-0 cursor-pointer items-center justify-center">
                     <input
