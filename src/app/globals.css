@@ -160,4 +160,15 @@
     outline: 3px solid var(--color-focus);
     outline-offset: 2px;
   }
+
+  /* Safari puts marks for right to left around the slashes of an Arabic date. In a field from left to right
+     29/12/2026 became "2912//2026" */
+  ::-webkit-datetime-edit-text {
+    unicode-bidi: isolate;
+  }
+
+  /* An iPhone shows the date as one text, such as a day, a month name and a year: its own direction keeps the order */
+  ::-webkit-date-and-time-value {
+    unicode-bidi: plaintext;
+  }
 }
