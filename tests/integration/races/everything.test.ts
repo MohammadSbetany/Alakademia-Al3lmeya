@@ -381,7 +381,13 @@ it(`${STEPS} random changes of all specs by ${PEOPLE} people at the same moment`
       const id = pick(studentIds)
       return () => saveLastPage({ id, role: 'STUDENT' }, edition.id, { fileId, page: pick([1, 2, 3]) })
     },
-    'the cleanup job': async () => async () => { await cleanLoginRecords(clock()); return { success: true, data: null } },
+    // With the real time, as the login beside it: for the clock of this test, a login that runs now is months old
+    'the cleanup job': async () => {
+      const { phoneNumber, idNumberHmac } = await db.user.findUniqueOrThrow({ where: { id: pick(studentIds) } })
+      const attemptedAt = new Date(Date.now() - 31 * 24 * 60 * MINUTE)
+      await db.loginAttempt.create({ data: { phoneNumber, idNumberHmac, successful: false, attemptedAt } })
+      return async () => { await cleanLoginRecords(new Date()); return { success: true, data: null } }
+    },
     'time passes': async () => async () => { time += pick([5, 20, 40]) * MINUTE; return { success: true, data: null } },
   }
 
