@@ -58,7 +58,7 @@ export function StudentPicker({ classId, search, students, page, pages, selected
             <li key={student.id}>
               <Button
                 variant="secondary"
-                aria-label={`${texts.new.takeOut}: ${student.name}`}
+                aria-label={`${texts.new.takeOut}: ${student.name}${student.idLast4 ? ` ****${student.idLast4}` : ''}`}
                 onClick={() => onToggle(student)}
               >
                 {student.name}
