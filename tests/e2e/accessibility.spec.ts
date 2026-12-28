@@ -88,6 +88,30 @@ async function unnamed(page: Page) {
   return found
 }
 
+/** The titles have one h1 at the top and no missing level, and links to different pages have different names */
+function badStructure(page: Page) {
+  return page.evaluate(() => {
+    const shown = <T extends Element>(selector: string) =>
+      [...document.querySelectorAll<T & HTMLElement>(selector)].filter((element) => element.checkVisibility({ visibilityProperty: true }))
+    const found: string[] = []
+    let last = 0
+    for (const title of shown('h1, h2, h3, h4, h5, h6')) {
+      const level = Number(title.tagName[1])
+      if (level > last + 1 || (level === 1 && last > 0)) found.push(`h${level} after h${last}: ${title.textContent}`)
+      last = level
+    }
+    if (last === 0) found.push('no title')
+    const pages = new Map<string, string>()
+    for (const link of shown<HTMLAnchorElement>('a[href]')) {
+      const name = (link.getAttribute('aria-label') ?? link.textContent!).trim()
+      const other = pages.get(name) ?? link.href
+      if (other !== link.href) found.push(`two links "${name}": ${other} and ${link.href}`)
+      pages.set(name, link.href)
+    }
+    return found
+  })
+}
+
 /**
  * Goes through the page with Tab only. Every control must be reached, in the order of the page,
  * with an outline that can be seen. Controls side by side go from right to left.
@@ -155,6 +179,7 @@ async function expectAccessible(page: Page) {
   expect(await lowContrast(page), 'contrast').toEqual([])
   expect(await smallTargets(page), 'touch targets').toEqual([])
   expect(await unnamed(page), 'controls without a name').toEqual([])
+  expect(await badStructure(page), 'titles and names of links').toEqual([])
   await expectKeyboardWorks(page)
 }
 
