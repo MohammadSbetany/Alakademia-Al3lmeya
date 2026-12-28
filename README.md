@@ -90,6 +90,7 @@ Write `npm run` before each name. "Real site" means: only on the server, and onl
 | `prisma:migrate` | The migration tool of Prisma, for example `npm run prisma:migrate status` | To see if a migration is missing |
 | `seed:dev` | Adds the made-up data. It refuses a database that is not on your computer | First start, or for fresh dates |
 | `seed:phone` | `seed:dev`, and more data for the test on phones | Before the phone test |
+| `phone:site` | Builds the site and opens it for phones in your Wi-Fi, over http. Only with the made-up data of your own computer | For the phone test ([docs/phone-test.md](docs/phone-test.md)) |
 | `make:test-books` | Writes two large made-up PDF files (400 MB) into `samples/` | To test the upload of books |
 | `make:test-questions` | Writes a small Word file with questions into `samples/` | To test the import of questions |
 | `create-admin` | Asks for name, phone number and ID number, and creates one more admin | A second admin |

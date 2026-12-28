@@ -48,7 +48,7 @@ describe('the texts do not depend on the browser', () => {
       expect(spaces(formatTime(moment))).toBe(times.format(moment))
       expect(spaces(formatDateTime(moment))).toBe(both.format(moment))
     }
-    expect(formatDate(moments[0])).toMatch(/^\d+\u00A0\S+ \d{4}$/)
+    expect(formatDate(moments[0])).toMatch(/^\d+\u00A0\D+ \d{4}$/)
     expect(formatTime(moments[0])).toMatch(/^\d+:\d{2}\u00A0\S$/)
     for (const day of ['2027-03-01', '2027-03-02', '2027-03-03', '2027-03-04', '2027-03-05', '2027-03-06', '2027-03-07']) {
       expect(formatWeekday(day)).toBe(weekdays.format(utc(`${day}T12:00:00Z`)))

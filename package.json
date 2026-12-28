@@ -29,6 +29,7 @@
     "seed:prod": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs prisma/seed.ts",
     "seed:dev": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/dev-seed.ts",
     "seed:phone": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/phone-test-data.ts",
+    "phone:site": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/phone-site.ts",
     "make:test-books": "node --import ./scripts/register-ts.mjs scripts/make-test-books.ts",
     "make:test-questions": "node --import ./scripts/register-ts.mjs scripts/make-test-questions.ts",
     "check:storage": "node --env-file-if-exists=.env --import ./scripts/register-ts.mjs scripts/check-storage.ts",
