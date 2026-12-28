@@ -1,0 +1,17 @@
+import { visit } from './gw'
+await visit('teacher', async (r) => {
+  await r.click('الامتحانات')
+  await r.click('امتحان نصفي', { nth: 1 })
+  await r.fill('النقاط: السؤال 1', '2').catch(async () => r.fill('النقاط', '2'))
+  await r.click('حفظ النقاط')
+  await r.dump('points saved', 500)
+  await r.click('نشر الامتحان')
+  await r.dump('publish dialog', 100)
+  await r.shot('t11-publish-dialog', { full: false })
+  await r.click('نشر الامتحان')
+  await r.dump('published', 900)
+  await r.controls(r.main())
+  await r.shot('t11-published')
+  const wa = r.page.getByRole('link', { name: 'مشاركة في واتساب' })
+  console.log('whatsapp href:', decodeURIComponent((await wa.getAttribute('href').catch(() => 'none')) ?? 'none'))
+})

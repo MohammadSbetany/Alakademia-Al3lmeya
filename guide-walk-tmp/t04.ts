@@ -1,0 +1,17 @@
+import { visit } from './gw'
+await visit('teacher', async (r) => {
+  await r.click('بنك الأسئلة')
+  await r.click('الفقه')
+  await r.click('إضافة سؤال')
+  await r.fill('نص السؤال', 'كم عدد فروض الوضوء عند الشافعية؟')
+  await r.fill('الخيار أ', 'أربعة')
+  await r.fill('الخيار ب', 'ستة')
+  await r.fill('الخيار ج', 'سبعة')
+  await r.fill('الخيار د', 'ثلاثة')
+  await r.check('الإجابة الصحيحة: ب').catch(() => r.check('الإجابة الصحيحة', { nth: 1 }))
+  await r.select('الصعوبة', 'سهل')
+  await r.click('حفظ')
+  await r.dump('after save question', 900)
+  await r.controls(r.main())
+  await r.shot('t04-question-saved')
+})

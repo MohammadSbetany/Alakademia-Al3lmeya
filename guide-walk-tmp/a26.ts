@@ -1,0 +1,15 @@
+import { visit } from './gw'
+await visit('admin', async (r) => {
+  await r.click('الصفوف')
+  await r.click('السنة الأولى مسائي')
+  await r.click('المعلمون والطلاب')
+  await r.click('إضافة امتحان')
+  await r.dump('add exam form', 60)
+  await r.controls(r.page.getByRole('dialog').or(r.page.locator('form').filter({ hasText: 'النسبة' })).first())
+  await r.fill('اسم الامتحان', 'اختبار قصير')
+  await r.fill('النسبة', '10')
+  await r.click('حفظ')
+  await r.page.waitForTimeout(1500)
+  await r.dump('after add exam', 500)
+  await r.shot('a26-after-add-exam')
+})

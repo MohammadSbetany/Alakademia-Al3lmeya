@@ -1,0 +1,15 @@
+import { visit } from './gw'
+await visit('admin', async (r) => {
+  await r.click('الصفوف')
+  await r.click('السنة الأولى مسائي')
+  await r.click('المعلمون والطلاب')
+  const text = await r.main().innerText()
+  console.log(text.slice(text.indexOf('النسب\n'), text.indexOf('النسب\n') + 200).replace(/\n+/g, ' | '))
+  await r.click('تعديل النسب')
+  await r.dump('weights page', 600)
+  await r.controls(r.main())
+  await r.fill('الأنشطة', '10').catch((e) => console.log(e.message.slice(0, 300)))
+  await r.click('حفظ')
+  await r.dump('weights saved', 500)
+  await r.shot('a27-weights')
+})
