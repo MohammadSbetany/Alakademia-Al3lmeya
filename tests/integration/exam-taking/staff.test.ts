@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@/lib/db'
 import {
-  attemptList, introAnswerList, introAnswersOf, staffAttempt, studentAttempts, type AttemptFilter,
+  attemptList, attemptStudent, introAnswerList, introAnswersOf, staffAttempt, studentAttempts, type AttemptFilter,
 } from '@/lib/db/queries/exam-results'
 import { removeQuestion, withdrawMakeup } from '@/lib/exams'
 import { startAttempt } from '@/lib/exams/attempts'
@@ -175,6 +175,10 @@ describe('one attempt (12.3 to 12.5)', () => {
     const attempts = (asking: { teacherId: string | null }) => studentAttempts(db, { studentId: again, examId: s.midterm }, asking, now)
     expect((await attempts(ADMIN)).map((a) => [a.id, a.counts, a.makeup])).toEqual([[ids.second, true, true], [ids.first, false, false]])
     expect((await attempts(teacher())).map((a) => a.id)).toEqual([ids.second])
+    // The name above the attempts is the one of this student
+    for (const [id, fullName] of [[sent, 'جمال'], [again, 'هاني']]) {
+      expect(await attemptStudent(db, s.midterm, id, teacher())).toMatchObject({ fullName })
+    }
 
     const other = await user('TEACHER')
     for (const teacherId of [other, sent, s.admin]) {
