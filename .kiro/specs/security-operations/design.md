@@ -486,6 +486,8 @@ Most students and teachers use cheap phones on mobile data. `npm run measure:pag
 | Answers of an exam (admin) | 8 kB | 754 kB | 147 kB | 972 kB | 22 | 2.3 s | 61 kB | 0.4 s |
 | Exam of admin, 50 questions | 22 kB | 210 kB | 147 kB | 390 kB | 19 | 2.5 s | 22 kB | 0.6 s |
 
+The times are the middle of three runs and differed by less than 3%. With 0.4 Mbps and an answer after 400 ms (`--network=3g`): the login page can be used after 8.2 s on the first visit and 0.6 s later, the running exam after 8.8 s and 1.1 s, the book reader after 20.5 s and 1.1 s. On the first visit the text is readable after about 1.8 s, before the buttons work. The fonts and the code share the line: the last font arrives at 7.8 s, the last code at 8.0 s.
+
 What the table says:
 
 - **All pages weigh nearly the same.** 92 of the 95 pages need 347 to 390 kB on the first visit and 6 to 22 kB (one request, the HTML) on every later one. The first visit is 135 kB of Next.js and React, about 50 kB of the site (half of it is the file of the Arabic texts, 25 kB, which every page loads whole), 5 to 20 kB of the page, 8.5 kB of styles, and 147 kB of fonts: two files of IBM Plex Sans Arabic, both loaded before the text. The phone keeps all of them (built files and fonts for a year), so a later visit sends only the HTML.
