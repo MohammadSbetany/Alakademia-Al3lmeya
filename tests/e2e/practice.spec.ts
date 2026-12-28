@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { ADMIN, logIn, messages } from './accounts'
-import { db, insertCourse, insertQuestion } from './db'
+import { db, insertCourse, insertExam, insertQuestion } from './db'
 import { expectNoSidewaysScroll, ready, refreshed } from './lecture-checks'
 import { watchResponses } from './secrets'
 import { test } from './test'
@@ -180,4 +180,40 @@ test('practice closes while an exam of the subject is open, also for a page that
   await page.goto('/student/practice')
   await expect(fresh).toHaveCount(0)
   expect(await db.practiceQuestion.count({ where: { practiceExam: { subjectId: course.subject }, optionKey: { not: null } } })).toBe(0)
+})
+
+test('the result of a released exam has the same report, and admin sees from which exam it came (5.8, 6.9)', async ({ page }, testInfo) => {
+  const course = await insertCourse(testInfo, 17, 12)
+  const texts = [1, 2].map((i) => `سؤال امتحان ${i} ${course.subjectName}`)
+  // A demo exam is released at its end
+  const id = await insertExam({
+    offering: course.offering, subject: course.subject, addedBy: course.teacherId, name: `امتحان ${course.subjectName}`, texts,
+    startsIn: -7200, endsIn: -600,
+  })
+  await logIn(page, course.student)
+  await page.goto(`/exams/${id}`)
+  const second = page.getByRole('article').filter({ hasText: texts[1] })
+  const report = second.getByRole('button', { name: new RegExp(`^${reports.action.report}: `) })
+  await ready(report)
+  await expect(page.getByRole('article')).toHaveCount(2)
+  await expectNoSidewaysScroll(page)
+  await report.click()
+  const words = `خطأ في الامتحان ${course.subjectName}`
+  await second.getByLabel(reports.ask).fill(words)
+  await expectNoSidewaysScroll(page)
+  await second.getByRole('button', { name: n.send }).dblclick()
+  await expect(second.getByText(reports.sent)).toBeVisible()
+  await page.reload()
+  await expect(second.getByText(reports.done)).toBeVisible()
+  await expect(page.getByRole('button', { name: new RegExp(`^${reports.action.report}: `) })).toHaveCount(1)
+  expect(await db.questionReport.findMany({ where: { text: words }, select: { examId: true } })).toEqual([{ examId: id }])
+
+  await logOut(page)
+  await logIn(page, ADMIN)
+  await page.goto('/admin/question-reports')
+  const entry = page.getByRole('article').filter({ hasText: words })
+  await expect(entry.getByText(n.fromExam)).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  await entry.getByRole('link', { name: new RegExp(`^${n.toExam}`) }).click()
+  await expect(page).toHaveURL(`/admin/exams/${id}`)
 })
