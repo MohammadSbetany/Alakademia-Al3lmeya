@@ -297,7 +297,7 @@ It builds on `foundation-auth` (accounts, sessions, permission checks, audit log
 
 10.8 WHILE the session is valid, THE reader SHALL keep loading pages however long the book has been open, without a reload by the user
 
-10.9 WHEN the session ends while a book is open, THE system SHALL redirect to /login at the next page request with message "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى"
+10.9 WHEN the session ends while a book is open, THE system SHALL redirect to /login at the next page request with message "انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى"
 
 10.10 WHEN the file of an open book is replaced, THE reader SHALL show at the next page request "تم تحديث هذا الكتاب. افتحه من جديد" with the button "فتح الكتاب", and SHALL never mix pages of two files
 

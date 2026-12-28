@@ -21,8 +21,8 @@ const HOMES: Record<Role, string> = {
   STUDENT: '/student/dashboard',
 }
 
-/** 0 for mobile, 1 for desktop, 2 for webkit. They share one database when they run together */
-export const projectNumber = ({ project }: TestInfo) => ({ mobile: 0, desktop: 1 })[project.name] ?? 2
+/** 0 for mobile, 1 for desktop, 2 for webkit, 3 for firefox. They share one database when they run together */
+export const projectNumber = ({ project }: TestInfo) => ({ mobile: 0, desktop: 1, webkit: 2 })[project.name] ?? 3
 
 /**
  * Numbers and a name that no other test uses, also in the other viewport and in a repeated run.
@@ -388,7 +388,7 @@ type Course = {
  */
 export async function insertCourse(testInfo: TestInfo, group: number, number: number, { students = 3, late = false }: Course = {}) {
   const viewport = projectNumber(testInfo)
-  // The next year is of the next group, so webkit shares the one of desktop
+  // The next year is of the next group, so webkit and firefox share the one of desktop
   const startYear = 2040 + group * 2 + Math.min(viewport, 1)
   const year = await yearFrom(startYear)
   const code = `${group}${viewport}${String(testInfo.repeatEachIndex).padStart(2, '0')}${String(number).padStart(2, '0')}`

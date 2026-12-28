@@ -10,7 +10,7 @@ export function RecordAttempts({ attempts }: { attempts: Awaited<ReturnType<type
   return (
     <section aria-labelledby="attempts" className="flex flex-col gap-3">
       <h2 id="attempts" className="text-xl font-bold">
-        {messages.examAttempts.title}
+        {messages.examTakingNew.studentAttempts}
       </h2>
       <ul className="flex flex-col gap-3">
         {attempts.map((attempt) => {
