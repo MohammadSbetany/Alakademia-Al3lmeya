@@ -34,7 +34,8 @@ async function contrast(page: Page, picture: Buffer) {
 test('an empty box or circle to choose has a line that can be seen', async ({ page }) => {
   await page.setViewportSize(COMPUTER)
   await page.goto('/login')
-  const box = page.getByRole('checkbox')
+  // Not by its role, which changes below
+  const box = page.locator('input[type=checkbox], input[type=radio]')
   await ready(box)
   await expect(box).not.toBeChecked()
   // 3:1, as for every other line of a field. Safari drew 1.4:1
@@ -81,7 +82,7 @@ test('a dialog has no thin line under a text that is completely visible', async 
   }
 })
 
-/** The chosen text of a list, and the room for it */
+/** The room that the chosen text of a list leaves. clientWidth is a whole number, so it can be a part of a pixel wrong */
 const roomOf = (list: Locator) => list.evaluate((node: HTMLSelectElement) => {
   const style = getComputedStyle(node)
   const canvas = document.createElement('canvas').getContext('2d')!
@@ -97,7 +98,7 @@ test('the texts and fields of the recitation and of the pass mark have the right
     await page.setViewportSize(size)
     await page.goto('/admin/recitations')
     await page.evaluate(() => document.fonts.ready)
-    for (const list of await page.getByRole('combobox').all()) expect(await roomOf(list)).toBeGreaterThanOrEqual(0)
+    for (const list of await page.getByRole('combobox').all()) expect(await roomOf(list)).toBeGreaterThan(-1)
 
     // Each browser has its own width for a field without one: Safari 342 px, Firefox 244 px
     await page.goto(`/admin/academic-years/${id}`)
