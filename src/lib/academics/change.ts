@@ -85,7 +85,7 @@ const TRIES = 3
 /**
  * Every change of the academic structure runs in here, one at a time. Lock order: the advisory lock,
  * the queue and the row of the acting user, everything else (all locks: §6.1 of the design). Never call it while holding a user row or a login lock.
- * `work` can run again after a deadlock, so it changes nothing outside its transaction.
+ * `work` can run again after a deadlock or when a unique index refused it, so it changes nothing outside its transaction.
  * `lock` is only for later specs that do not change this structure: another advisory lock, or null for none.
  */
 export async function runChange<T>(
@@ -104,8 +104,10 @@ export async function runChange<T>(
     } catch (error) {
       if (error instanceof Rollback) return error.outcome
       const cause = findCause(error)
-      if (cause === 'deadlock' && attempt < TRIES) continue // Everything was rolled back
-      if (cause === 'duplicate') return fail('academics.staleData') // A unique index caught it
+      // Everything was rolled back. After a duplicate, `work` now sees the row that another change saved first, and answers
+      // as if it came later: the same request sent twice at the same moment is saved, not refused
+      if ((cause === 'deadlock' || cause === 'duplicate') && attempt < TRIES) continue
+      if (cause === 'duplicate') return fail('academics.staleData')
       if (cause === 'busy') return fail('auth.busy')
       throw error
     }

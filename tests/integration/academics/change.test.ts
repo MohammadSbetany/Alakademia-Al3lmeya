@@ -120,6 +120,21 @@ describe('runChange', () => {
     expect(await db.teacherAssignment.count({ where: { teacherId: teacher } })).toBe(1)
   })
 
+  it('runs again after a unique index refused the change, and then sees the row that was faster', async () => {
+    const teacher = await user('TEACHER')
+    const seen: number[] = []
+    const assign = () => runChange(at(admin, '2030-09-01'), async (change) => {
+      const before = await change.tx.teacherAssignment.count({ where: { teacherId: teacher } })
+      seen.push(before)
+      if (before > 0) return SAVED
+      await sleep(50) // Both have looked before one of them saves
+      return assignAndRecord(change, teacher)
+    }, null)
+    expect((await Promise.all([assign(), assign()])).map(codes)).toEqual(['saved', 'saved'])
+    expect(seen).toEqual([0, 0, 1])
+    expect(await db.auditLog.count({ where: { details: { path: ['teacherId'], equals: teacher } } })).toBe(1)
+  })
+
   it('waits at most 5 seconds for another change, and then says that the site is busy', async () => {
     const student = await user('STUDENT')
     let free = () => {}

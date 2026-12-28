@@ -839,8 +839,8 @@ export async function runChange<T>(
     } catch (error) {
       if (error instanceof Rollback) return error.outcome
       const cause = findCause(error)
-      if (cause === 'deadlock' && attempt < TRIES) continue // Everything was rolled back
-      if (cause === 'duplicate') return fail('academics.staleData') // A unique index caught it
+      if ((cause === 'deadlock' || cause === 'duplicate') && attempt < TRIES) continue // Everything was rolled back
+      if (cause === 'duplicate') return fail('academics.staleData')
       if (cause === 'busy') return fail('auth.busy')
       throw error
     }
@@ -868,9 +868,9 @@ export async function runChange<T>(
 
 **Why `READ COMMITTED`:** with `REPEATABLE READ`, PostgreSQL takes the snapshot before the wait for the lock. The waiting transaction would then not see what the one before it saved. The test shows it: the third transaction saw 0 earlier rows instead of 2.
 
-**Repeating:** a deadlock rolls everything back, so `runChange` tries up to 3 times. It should never happen; the retry is for mistakes in later specs. A deadlock in a raw query arrives as `P2010`, not `P2034`, so both are checked.
+**Repeating:** a deadlock rolls everything back, so `runChange` tries up to 3 times. It should never happen; the retry is for mistakes in later specs. A deadlock in a raw query arrives as `P2010`, not `P2034`, so both are checked. When a unique index refuses a change, another one saved the same row a moment earlier. The second try sees this row and gives its normal answer, so a request that is sent twice at the same moment is right both times. Only a change that is refused 3 times gives `staleData`.
 
-**Waiting:** `lock_timeout` is 5 seconds in the shared database client. After that admin sees `auth.busy`, "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات". The same happens when waiting changes used up all connections and no new transaction can start for 5 seconds.
+**Waiting:** `lock_timeout` is 5 seconds in the shared database client. After that admin sees `auth.busy`, "الموقع مشغول الآن. حاول مرة أخرى بعد لحظات". The same happens when waiting changes used up all connections and no new transaction can start for 5 seconds. And when several shorter waits together pass the 10 seconds of a transaction: Prisma has then rolled everything back.
 
 **Reading pages** takes no lock. A page can be old by the time admin clicks, and the operation checks again.
 
