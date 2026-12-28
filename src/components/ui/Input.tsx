@@ -38,6 +38,8 @@ export function Input({ label, hint, error, kind, id, required, className = '', 
       {/* aria-required, not `required`: the browser's own popup may not be in Arabic */}
       <input
         {...(kind && { dir: 'ltr', ...KINDS[kind] })}
+        // Safari would show 2026/12/28 for 28/12/2026
+        {...((props.type === 'date' || props.type === 'time') && { dir: 'ltr' })}
         {...props}
         id={inputId}
         aria-required={required || undefined}
