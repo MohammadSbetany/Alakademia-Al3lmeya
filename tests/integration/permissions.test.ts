@@ -182,12 +182,20 @@ describe('a page that does not exist', () => {
   const pages: [string, () => Promise<ReactNode>][] = [['anywhere', GlobalNotFoundPage], ['in the part of admin', AdminNotFoundPage]]
 
   it.each(pages)('has the navigation of the person who is logged in (%s)', async (_case, page) => {
-    for (const role of ROLES) {
+    for (const role of page === AdminNotFoundPage ? ['ADMIN' as const] : ROLES) {
       await logInAs(role)
       const html = renderToStaticMarkup(await page())
       expect(html).toContain(messages.notFound.title)
       expect(html).toContain(`<nav aria-label="${messages.navigation.label}"`)
       expect(html).toContain(`href="${dashboardPath(role)}"`)
+    }
+  })
+
+  // It is sent along with the refusal of an admin page, which has to be the same for every ID
+  it('has no navigation of another role in the part of admin', async () => {
+    for (const role of ['TEACHER', 'STUDENT'] as const) {
+      await logInAs(role)
+      expect(renderToStaticMarkup(await AdminNotFoundPage())).not.toContain('<nav')
     }
   })
 

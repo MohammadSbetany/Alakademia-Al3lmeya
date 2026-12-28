@@ -60,6 +60,7 @@ const EMPTY: Record<string, [text: string, hint: string, href?: string]> = {
   '/admin/makeup-requests': [messages.makeups.noRequests, hint.requests],
   '/admin/ready-results': [messages.readyResults.none, hint.ready],
   '/admin/question-reports': [messages.questionReports.empty, hint.reports],
+  '/admin/grades/release/last': [messages.grades.noRelease, hint.lastRelease],
   '/admin/grades/results': [texts.new.nothingFound, hint.results],
   '/admin/grades/decisions': [texts.new.nothingFound, hint.decisions],
   '/admin/recitations': [texts.new.noYears, hint.yearFirst, '/admin/academic-years'],

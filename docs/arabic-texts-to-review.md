@@ -527,6 +527,7 @@ The site shows these texts under a text such as "لا توجد صفوف", when n
 | يظهر الامتحانان النصفي والنهائي هنا عند إضافة مادة إلى صف | Exams of admin, when there are none |  |
 | تظهر هنا مسودات الامتحانات التي ليس لها موعد، أو اقترب موعدها، أو فات | Exams that need follow-up, when there are none |  |
 | تظهر هنا المقررات التي فيها طلاب اكتملت علاماتهم | Release of grades: nothing is ready |  |
+| يظهر الملخص هنا بعد أول إصدار للعلامات | Summary of the last release, before the first one |  |
 | تظهر هنا نتيجة امتحان وصلت أو تغيّرت بعد إدخال علامة من الإدارة أو إصدار العلامة | Results that wait for a decision, when there are none |  |
 | يظهر هنا، بعد إصدار علامات السنة، كل طالب تحتاج نتيجته إلى قرار منك | Students who wait for a decision, when there are none |  |
 | يظهر هنا طلب الطالب الذي فاته امتحان | Makeup requests, when there are none |  |

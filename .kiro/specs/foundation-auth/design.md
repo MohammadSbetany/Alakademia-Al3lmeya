@@ -774,7 +774,7 @@ The status of the page is 403. A page cannot set its own status, so `src/proxy.t
 | Case | File | Navigation |
 |---|---|---|
 | No page has this address | `src/app/global-not-found.tsx` (`experimental.globalNotFound`) | When the person is logged in. Without a session, or when the database is down, the page still opens |
-| `notFound()` in a page of admin | `src/app/admin/not-found.tsx` | Yes |
+| `notFound()` in a page of admin | `src/app/admin/not-found.tsx` | Yes, only for admin: Next.js sends this page along with every answer under `/admin`, also with a refused one |
 | A wrong, foreign or malformed ID for a teacher or student | `/403`, always the same answer | Yes |
 | An address that cannot be read, such as `/%FF` below a page with an ID | `src/pages/_error.tsx`, status 400 | No: Next.js answers before the proxy and the session |
 
