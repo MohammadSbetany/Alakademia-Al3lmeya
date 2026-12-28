@@ -379,7 +379,7 @@ test('the next year, the year results and the move', async ({ browser }) => {
     await look(page, 'released-year')
     await go(page)
     // At the top of the page, and on the card
-    await expect(linkTo(page, new RegExp(a.page.waiting))).toHaveText(`${a.page.waiting} 2`)
+    await expect(linkTo(page, new RegExp(a.page.waiting))).toHaveText(`${a.page.waiting}${messages.dashboard.waitingList} 2`)
     await expect(main(page).getByRole('link', { name: new RegExp(a.page.waiting) }).last())
       .toContainText(fillText(a.new.waitingCount, { count: 2 }))
     await look(page, 'admin-after-year')

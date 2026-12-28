@@ -18,8 +18,8 @@ export async function AdminNeeds({ adminId }: { adminId: string }) {
     { href: '/admin/grades/results', title: messages.grades.pendingTitle, number: pendingCount() },
     { href: '/admin/grades/decisions', title: messages.grades.decisionsTitle, number: decisionCount() },
     { href: '/admin/grades/release?ready=1', title: texts.ready, number: readyCount() },
-    { href: '/admin/waiting', title: messages.academics.page.waiting, number: waitingCount() },
-  ].map(async ({ href, title, number }) => ({ id: href, href, title, count: await number })))
+    { href: '/admin/waiting', title: messages.academics.page.waiting, lines: [texts.waitingList], number: waitingCount() },
+  ].map(async ({ number, ...task }) => ({ id: task.href, ...task, count: await number })))
   const open = tasks.filter(({ count }) => count > 0)
   if (open.length > 0) return <TaskList tasks={open} />
   // Not beside the alarm, which AlarmNotice shows above

@@ -957,6 +957,7 @@ The choices of [arabic-wording-questions.md](arabic-wording-questions.md), where
 | الطالب مسجل في صف «{class}» أيضًا من {from} إلى {to}، وسيظهر في كشف حضور الصفين في هذه الأيام. | Warning W55 (admin) |  |
 | النتائج متوقفة حتى يُبت في طلبات الامتحانات التعويضية. عددها: {count} | Page of an exam: why the results wait (admin and teacher) |  |
 | أُزيلت المادة من الصف | Academic record: why a subject ended (admin) |  |
+| طلاب ينتظرون صفًا جديدًا | Below «قائمة الانتظار», at the top of the main page (admin) |  |
 | قائمة الانتظار | Card, menu link and page title: the students who wait for a new class (admin) |  |
 | تعذّر حفظ الملف. لم يتغير الكتاب الحالي. حاول مرة أخرى | A book could not be saved (admin) |  |
 | تمت الإجابة | List of all questions in an exam, beside the number of a question (student) |  |

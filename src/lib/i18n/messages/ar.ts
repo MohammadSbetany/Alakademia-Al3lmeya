@@ -172,6 +172,7 @@ export const messages = {
     // Admin
     needsYou: 'ما ينتظرك الآن', nothing: 'لا شيء ينتظرك الآن',
     followUp: 'امتحانات تحتاج إلى متابعة', ready: 'مقررات جاهزة لإصدار العلامات',
+    waitingList: 'طلاب ينتظرون صفًا جديدًا', // Below 'قائمة الانتظار'
     group: { people: 'الحسابات والصفوف', teaching: 'التدريس', exams: 'الامتحانات والعلامات', site: 'الموقع' },
   },
   roles: {
