@@ -9,14 +9,20 @@ import type { Warning } from './warnings'
 // What the operations ask the grades (spec 8). This file reaches them, so only operations of admin and teachers may use it:
 // see placing.ts
 
-/** More warnings before admin records a year result: it does not fit the released grades (W53, W54, grades 10.10) */
+/**
+ * More warnings before admin records a year result: it does not fit the released grades (W53, W54, grades 10.10).
+ * One list for each membership, in the same order. One read for all of them, because a whole class can get a result at once
+ */
 export async function resultWarnings(
   { tx, now, today }: Pick<Change, 'tx' | 'now' | 'today'>,
-  student: StudentState,
-  membership: MembershipState,
+  memberships: { student: StudentState; membership: MembershipState }[],
   result: YearResult
-): Promise<Warning[]> {
-  return resultByHandWarnings(student, await loadStudentFacts(tx, [student.id], now), membership, result, today)
+): Promise<Warning[][]> {
+  const studentIds = [...new Set(memberships.map(({ student }) => student.id))]
+  const facts = Map.groupBy(await loadStudentFacts(tx, studentIds, now), (fact) => fact.studentId)
+  return memberships.map(({ student, membership }) =>
+    resultByHandWarnings(student, facts.get(student.id) ?? [], membership, result, today)
+  )
 }
 
 /**

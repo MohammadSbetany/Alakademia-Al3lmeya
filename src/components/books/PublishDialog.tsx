@@ -10,10 +10,11 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { RadioGroup } from '@/components/ui/RadioGroup'
 import { Select } from '@/components/ui/Select'
+import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import type { ShownEdition, ShownFile } from '@/lib/book-admin'
 import type { ChangedClass, PlannedChange } from '@/lib/books'
 import { MAX_TITLE_LENGTH } from '@/lib/books/form-rules'
-import { fillText, messages } from '@/lib/i18n'
+import { fillText, leftToRight, messages } from '@/lib/i18n'
 import { ChangedClasses } from './ChangedClasses'
 import { FileFacts, viewPath } from './FileFacts'
 import { useBookChange } from './use-book-change'
@@ -35,7 +36,7 @@ type Props = {
 }
 
 export const editionName = (edition: ShownEdition) =>
-  edition.startYear ? fillText(texts.admin.fromYear, { year: edition.startYear }) : texts.admin.firstEdition
+  edition.startYear ? fillText(texts.admin.fromYear, { year: leftToRight(edition.startYear) }) : texts.admin.firstEdition
 
 /** One uploaded file that nobody else can see yet, with the dialog that publishes it */
 export function PublishDialog({ subject, version, file, editions, years, intent, onDone }: Props) {
@@ -70,6 +71,8 @@ export function PublishDialog({ subject, version, file, editions, years, intent,
     },
     () => setDiscarding(false)
   )
+  const [tries, setTries] = useState(0)
+  const form = useFocusMistake(tries, preview.error, publish.error)
   const error = preview.error ?? publish.error ?? discard.error
   const yearError = missing === 'year' ? texts.admin.yearRequired : error?.field === 'startYearId' ? error.text : undefined
 
@@ -77,6 +80,7 @@ export function PublishDialog({ subject, version, file, editions, years, intent,
     event.preventDefault()
     const problem = !kind ? 'kind' : kind === 'edition' && !startYearId ? 'year' : null
     setMissing(problem)
+    setTries(tries + 1)
     if (problem) return
     publish.back()
     if (kind === 'first') return setDialog({ classes: null })
@@ -110,7 +114,7 @@ export function PublishDialog({ subject, version, file, editions, years, intent,
           {texts.admin.view}
         </ButtonLink>
       </div>
-      <form onSubmit={submit} className="flex flex-col gap-3">
+      <form ref={form} onSubmit={submit} className="flex flex-col gap-3">
         {editions.length > 0 && (
           <RadioGroup legend={texts.admin.whatToDo} error={missing === 'kind' ? messages.ui.fieldRequired : undefined}>
             {(['replace', 'edition'] as const).map((key) => (

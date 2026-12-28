@@ -10,7 +10,7 @@ import {
   classLabel, earlierEnrollments, enrollmentStatus, leftOutSubjects, MAX_SUBJECTS_PER_SEMESTER, newYearDates,
   shownMembership, yearName, type ClassLabel,
 } from './rules'
-import type { StudentState, StudyYear, YearDates } from './state'
+import type { StudyYear, YearDates } from './state'
 
 // What the pages show. Nothing here changes data. First the admin pages: their caller has checked that the user is
 // an admin. The pages of teachers and students are at the end.

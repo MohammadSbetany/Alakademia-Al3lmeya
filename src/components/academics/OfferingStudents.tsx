@@ -53,12 +53,12 @@ export function OfferingStudents({ offering, counts, grades, lecturePage, examPa
           label={texts.pages.classFilter}
           name="class"
           options={[
-            { value: '', label: messages.accounts.list.all },
+            { value: '', label: messages.lectures.new.allClasses },
             ...classes.map((row) => ({ value: row.id, label: row.name })),
           ]}
           defaultValue={classId ?? ''}
         />
-        <Button type="submit">{texts.pages.search}</Button>
+        <Button type="submit" className="justify-self-start">{texts.pages.search}</Button>
       </ActionForm>
       <FoundNews view={`${search} ${classId}`} count={students.length} />
       {students.length === 0 && (

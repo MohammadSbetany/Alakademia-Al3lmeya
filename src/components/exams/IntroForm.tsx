@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { saveIntroAction } from '@/app/actions/exam-intro'
 import { introOfAction, introSourcesAction } from '@/app/actions/exams'
 import { useChange } from '@/components/academics/use-change'
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
+import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import { fillText, messages } from '@/lib/i18n'
 import type { IntroContent } from '@/lib/exams/intro-rules'
 
@@ -36,7 +37,6 @@ export function IntroForm({ examId, intro }: IntroFormProps) {
   const [seen, setSeen] = useState(() => intro.map((q) => q.id))
   const [saved, setSaved] = useState(false)
   const nextKey = useRef(0)
-  const formRef = useRef<HTMLFormElement>(null)
   const save = useChange<Input, { ids: string[] }>(
     // This save has no warnings, and its schema takes no other field
     ({ examId, seen, questions }) => saveIntroAction({ examId, seen, questions }),
@@ -47,11 +47,8 @@ export function IntroForm({ examId, intro }: IntroFormProps) {
     }
   )
   const { error } = save
-
   // The wrong question can be far above the button
-  useEffect(() => {
-    formRef.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus()
-  }, [error])
+  const formRef = useFocusMistake(error)
 
   function change(next: Draft[]) {
     setSaved(false)

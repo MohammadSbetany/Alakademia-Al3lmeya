@@ -1,15 +1,17 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { fillWithZeroAction, releaseGradesAction } from '@/app/actions/grade-release'
+import { fillWithZeroAction, releaseGradesAction, type Released } from '@/app/actions/grade-release'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import type { ReleaseOffering } from '@/lib/db/queries/grade-pages'
+import type { YearOutcome } from '@/lib/db/queries/year-outcome'
 import { fillText, messages } from '@/lib/i18n'
 import { TotalText } from './TotalText'
+import { YearSummary } from './YearSummary'
 
 const texts = messages.grades
 /** The limits of one release (design 11.4) */
@@ -34,12 +36,14 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
   const [zero, setZero] = useState<ReadonlySet<string>>(new Set())
   const [asking, setAsking] = useState<'RELEASE' | Missing | null>(null)
   const [done, setDone] = useState('')
+  const [year, setYear] = useState<YearOutcome | null>(null)
 
-  const release = useChange<Offerings, { released: number }>(releaseGradesAction, () => {
+  const release = useChange<Offerings, Released>(releaseGradesAction, (data) => {
     setAsking(null)
     setChosen({})
     setTakenOut(new Set())
     setDone(texts.releaseDone)
+    setYear(data.year)
   })
   // The button of "count as zero" goes with the last missing part, so the keyboard goes to the message
   const message = useRef<HTMLParagraphElement>(null)
@@ -69,8 +73,12 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
     if (!next.delete(id)) next.add(id)
     return next
   }
-  function choose(offering: ReleaseOffering) {
+  function startAgain() {
     setDone('')
+    setYear(null)
+  }
+  function choose(offering: ReleaseOffering) {
+    startAgain()
     setChosen((now) => {
       const next = { ...now }
       if (next[offering.id]) delete next[offering.id]
@@ -84,7 +92,7 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
     setAsking(null)
   }
   function askRelease() {
-    setDone('')
+    startAgain()
     release.back()
     if (tooMany) return // The text is above the button
     // With nothing to release there is nothing to confirm: the server answers with 6.7
@@ -92,7 +100,7 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
     else setAsking('RELEASE')
   }
   function askZero(offering: ReleaseOffering) {
-    setDone('')
+    startAgain()
     fill.back()
     const missing = Object.fromEntries(
       offering.notReady.filter((s) => zero.has(s.enrollmentId)).map((s) => [s.enrollmentId, s.missing.map((p) => p.key)])
@@ -104,7 +112,8 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {offerings.length === 0 && <p className="text-muted">{messages.readyResults.noneFound}</p>}
+      {/* After a release nothing may be left, and nobody searched for something */}
+      {offerings.length === 0 && !done && <p className="text-muted">{messages.readyResults.noneFound}</p>}
       <ul className="flex flex-col gap-3">
         {offerings.map((o) => {
           const withMissing = o.notReady.filter((s) => s.missing.length > 0)
@@ -231,6 +240,7 @@ export function ReleaseList({ offerings }: { offerings: ReleaseOffering[] }) {
         <p ref={message} tabIndex={-1} role="status" className="font-bold text-primary">
           {done}
         </p>
+        <YearSummary of={year} />
       </div>
       <ConfirmDialog
         open={asking === 'RELEASE' && release.groups.length === 0}

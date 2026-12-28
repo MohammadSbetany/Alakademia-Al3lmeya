@@ -1,5 +1,5 @@
 import { chromium, expect, firefox, webkit, type Page, type TestInfo } from '@playwright/test'
-import { logIn, messages, OTHER_TEACHER, submitLogin, TEACHER, WRONG_ID, type Account } from './accounts'
+import { logIn, messages, OTHER_TEACHER, RESULT_FROM, submitLogin, TEACHER, WRONG_ID, type Account } from './accounts'
 import { db, insertAccount, insertClass, insertExam, insertStudent, newPerson } from './db'
 import { expectFocusVisible, expectNoSidewaysScroll, pressTab, ready } from './lecture-checks'
 import { test } from './test'
@@ -118,7 +118,7 @@ test('submitting without a connection', async ({ page, context }, testInfo) => {
 
   await context.setOffline(false)
   await inDialog(page, t.submit).click()
-  await expect(page.getByText(t.resultLater)).toBeVisible()
+  await expect(page.getByText(RESULT_FROM)).toBeVisible()
   expect((await attemptOf(exam)).endKind).toBe('SUBMITTED')
 })
 
@@ -178,7 +178,7 @@ test('text of 200%', async ({ page, context, browserName }, testInfo) => {
   await expect(page.getByRole('dialog').getByText(t.confirmSubmit)).toBeInViewport()
   await fits('submit dialog')
   await inDialog(page, t.submit).click()
-  await expect(page.getByText(t.resultLater)).toBeVisible()
+  await expect(page.getByText(RESULT_FROM)).toBeVisible()
   await fits('submitted')
 })
 
@@ -246,7 +246,7 @@ test('the back button brings back no question', async ({}, testInfo) => {
     expect(requests.some((request) => /^POST \/api\/attempts\/.+\/page$/.test(request))).toBe(true)
 
     await submit(page)
-    await expect(page.getByText(t.resultLater)).toBeVisible()
+    await expect(page.getByText(RESULT_FROM)).toBeVisible()
     await page.getByRole('link', { name: n.toExam }).click()
     await expect(page).toHaveURL(`/exams/${exam}`)
     await page.goBack()
@@ -292,7 +292,7 @@ for (const [number, type] of [[8, webkit], [9, firefox]] as const) {
       await saved(page)
 
       await submit(page)
-      await expect(page.getByText(t.resultLater)).toBeVisible()
+      await expect(page.getByText(RESULT_FROM)).toBeVisible()
       expect(await savedIn(exam)).toBe(2)
       expect((await attemptOf(exam)).endKind).toBe('SUBMITTED')
     } finally {
@@ -385,7 +385,7 @@ test('a link without a session, the whole exam with the keyboard only, and the r
   await expectNoSidewaysScroll(page)
   await tabTo(page, inDialog(page, t.submit), true)
   await page.keyboard.press('Enter')
-  await expect(page.getByText(t.resultLater)).toBeVisible()
+  await expect(page.getByText(RESULT_FROM)).toBeVisible()
   await expectNoSidewaysScroll(page)
   expect(await savedIn(exam)).toBe(2)
 

@@ -119,6 +119,9 @@ test('an account is deactivated in the middle of an exam', async ({ browser }) =
       await expect(own.getByText(`${c.deactivate.done} ${omar.fullName}`)).toBeVisible()
       await openOffering(own, CLASS_A, FIQH)
       await openExam(own, e.type.MIDTERM)
+      const card = own.getByRole('listitem').filter({ has: own.getByRole('heading', { name: omar.fullName }) })
+      await expect(card).toContainText(messages.examsNew.inactive)
+      await expect(card).toContainText(messages.examTakingNew.runsInactive)
       await look(own, 'exam-with-deactivated')
     })
 
@@ -163,6 +166,10 @@ test('a transfer in the middle of the semester', async ({ browser }) => {
     await choice.selectOption((await choice.locator('option').filter({ hasText: CLASS_B }).getAttribute('value'))!)
     await show.click()
     await expect(button(page, a.new.transfer)).toBeVisible()
+    // Both classes have الفقه, so it goes on with its grades, and is named only once
+    await expect(main(page).getByText(FIQH)).toHaveCount(1)
+    await expect(page.getByRole('heading', { name: a.new.continues }).locator('..')).toContainText(`${FIQH} · ${a.semester.FIRST}`)
+    await expect(page.getByText(a.new.continuesNote)).toBeVisible()
     await look(page, 'transfer-plan')
     await button(page, a.new.transfer).click()
     await expect(page.getByText(a.pages.transferDone)).toBeVisible()
@@ -192,7 +199,7 @@ test('a question is corrected and a grade is changed after the release', async (
     await openOffering(page, CLASS_A, FIQH)
     await enterGrade(page, omar, e.type.FINAL, '20')
     await enterGrade(page, reem, e.type.FINAL, '30')
-    await releaseGrades(page, [FIQH], [fillText(w.W48, { exam: e.type.FINAL })])
+    await releaseGrades(page, [FIQH], [fillText(w.W56, { exam: e.type.FINAL })])
   })
   await visit(browser, reem, async (page) => {
     await go(page, g.title)

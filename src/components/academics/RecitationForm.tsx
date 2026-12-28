@@ -5,6 +5,7 @@ import { recordRecitationAction } from '@/app/actions/recitations'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { newId } from '@/components/ui/new-id'
+import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import { messages } from '@/lib/i18n'
 import { RecitationFields, type Values } from './RecitationFields'
 import { useChange } from './use-change'
@@ -35,11 +36,14 @@ export function RecitationForm({ studentId, today, closed = false }: Props) {
       setSaved(true)
     }
   )
+  const [tries, setTries] = useState(0)
+  const form = useFocusMistake(tries, change.error)
 
   function submit(event: FormEvent) {
     event.preventDefault()
     const wrong = { result: !values.result, date: !values.recitedOn }
     setMissing(wrong)
+    setTries(tries + 1)
     if (wrong.result || wrong.date) return
     entry.current ??= newId()
     change.submit({ ...values, id: entry.current, studentId })
@@ -53,7 +57,7 @@ export function RecitationForm({ studentId, today, closed = false }: Props) {
         {saved && texts.new.saved}
       </p>
       {!closed && (
-        <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+        <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-3">
           <RecitationFields
             value={values}
             onChange={(next) => {

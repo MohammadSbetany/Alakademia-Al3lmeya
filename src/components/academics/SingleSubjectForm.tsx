@@ -9,6 +9,7 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { RadioGroup } from '@/components/ui/RadioGroup'
 import { Select } from '@/components/ui/Select'
+import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import type { SubjectChoice } from '@/lib/academics'
 import { messages } from '@/lib/i18n'
 import { classText } from './ClassName'
@@ -52,6 +53,8 @@ export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }
         : enrollInSubjectAction(input),
     () => setDone(true)
   )
+  const [tries, setTries] = useState(0)
+  const form = useFocusMistake(tries, change.error)
   const choice = choices.find((c) => keyOf(c) === picked)
 
   if (done) {
@@ -69,6 +72,7 @@ export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }
     event.preventDefault()
     const noReason = Boolean(replaced) && !reason.trim()
     setMistakes({ choice: !choice, counted: !counted, reason: noReason })
+    setTries(tries + 1)
     if (!choice || !counted || noReason) return
     change.submit({
       studentId,
@@ -81,7 +85,7 @@ export function SingleSubjectForm({ studentId, choices, replaced, replacedGone }
   const yearError = change.error?.field === 'countedStudyYear' ? change.error.text : undefined
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-4">
       <RadioGroup legend={texts.pages.offeringAndClass} error={mistakes.choice ? messages.ui.fieldRequired : undefined}>
         {choices.map((option) => (
           <label

@@ -7,7 +7,7 @@ import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { TextLink } from '@/components/ui/TextLink'
 import { requireAuth, requireRole } from '@/lib/auth'
-import { messages } from '@/lib/i18n'
+import { leftToRight, messages } from '@/lib/i18n'
 import { getAdminLectures, getLectureFilterChoices } from '@/lib/lectures'
 
 export const metadata: Metadata = { title: messages.lectures.page.lectures }
@@ -48,7 +48,7 @@ export default async function AdminLecturesPage({ searchParams }: Props) {
             options={[
               all(texts.new.allClasses),
               // The marks keep the two years in their order, because an <option> cannot hold <bdi>
-              ...choices.classes.map((row) => ({ value: row.id, label: `${row.name} (\u2066${row.year}\u2069)` })),
+              ...choices.classes.map((row) => ({ value: row.id, label: `${row.name} (${leftToRight(row.year)})` })),
             ]}
             defaultValue={filter.class}
           />

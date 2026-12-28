@@ -78,11 +78,12 @@ const tables = async () => (await query('boss', `SELECT 1 FROM pg_tables WHERE s
 const rights = async () => (await query<{ line: string }>('boss', `
   SELECT concat(relname, relacl) AS line FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' ORDER BY relname`)).map(({ line }) => line)
 const settings = () => query('app', `
-  SELECT current_setting('TimeZone') AS zone, current_setting('lock_timeout') AS lock, current_setting('idle_in_transaction_session_timeout') AS idle`)
+  SELECT current_setting('TimeZone') AS zone, current_setting('lock_timeout') AS lock, current_setting('idle_in_transaction_session_timeout') AS idle,
+    current_setting('jit') AS jit`)
 
 describe('npm run db:deploy', () => {
   it('prepares an empty database, and does nothing new the second time', async () => {
-    expect(await settings()).toEqual([{ zone: 'Asia/Hebron', lock: '0', idle: '0' }])
+    expect(await settings()).toEqual([{ zone: 'Asia/Hebron', lock: '0', idle: '0', jit: 'on' }])
     const first = await deploy()
     expect(first.problem).toBeNull()
     expect(first.lines.join('\n')).toContain(NEW)
@@ -92,7 +93,7 @@ describe('npm run db:deploy', () => {
     await expect(query('app', 'DELETE FROM audit_logs')).rejects.toThrow('permission denied')
     await query('backup', 'SELECT count(*) FROM users')
     // Of a connection that sends no settings, as behind a pooler that drops them (3.8)
-    expect(await settings()).toEqual([{ zone: 'UTC', lock: '5s', idle: '15s' }])
+    expect(await settings()).toEqual([{ zone: 'UTC', lock: '5s', idle: '15s', jit: 'off' }])
 
     const before = await rights()
     const second = await deploy()

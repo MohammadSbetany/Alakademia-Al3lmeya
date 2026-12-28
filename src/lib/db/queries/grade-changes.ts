@@ -17,13 +17,13 @@ export async function lockSubjectRows(tx: Tx, where: { offeringIds: string[] } |
 }
 
 /**
- * For an automatic result: the subjects of all enrollments of the student, in the same order. A change of their grades has to wait,
+ * For automatic results: the subjects of all enrollments of the students, in the same order. A change of their grades has to wait,
  * but two students of the same subject do not wait for each other
  */
-export async function shareSubjectRows(tx: Tx, studentId: string): Promise<void> {
+export async function shareSubjectRows(tx: Tx, studentIds: string[]): Promise<void> {
   await tx.$queryRaw`
     SELECT 1 FROM subjects
-    WHERE id IN (SELECT o.subject_id FROM enrollments e JOIN offerings o ON o.id = e.offering_id WHERE e.student_id = ${studentId}::uuid)
+    WHERE id IN (SELECT o.subject_id FROM enrollments e JOIN offerings o ON o.id = e.offering_id WHERE e.student_id = ANY(${studentIds}::uuid[]))
     ORDER BY id FOR SHARE`
 }
 

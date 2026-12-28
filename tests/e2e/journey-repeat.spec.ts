@@ -71,7 +71,7 @@ test('the first year ends, and one subject is failed', async ({ browser }) => {
         await enterGrade(page, layla, part, part === g.activities ? '19' : '38')
       }
     }
-    await releaseGrades(page, [FIQH, SIRA], [fillText(w.W48, { exam: e.type.MIDTERM })])
+    await releaseGrades(page, [FIQH, SIRA], [fillText(w.W56, { exam: e.type.MIDTERM }), fillText(w.W56, { exam: e.type.FINAL })])
     await go(page, new RegExp(g.decisionsTitle))
     await expect(main(page)).toContainText(samer.fullName)
     await expect(main(page)).not.toContainText(layla.fullName)

@@ -357,9 +357,9 @@ This plan builds `grades` (spec 8) from [requirements.md](requirements.md) and [
   - Tests: every case of §15 exists; a second run changes nothing
   - _Requirements: 15.10_
 
-- [ ] 37. Measure the speed with 1,000 students (Opus)
+- [x] 37. Measure the speed with 1,000 students (Opus)
   - Design: §15, §19 (risks). Prototype: `tests/grades/speed.test.ts`
-  - Files: `tests/integration/grades/speed.test.ts`
+  - Files: `scripts/measure-grades.ts`, `scripts/measure-grades-data.ts` (`npm run measure:grades`, not a test of the normal run)
   - Tests: pages of student and offering, percentages, a large release, the three lists; report the times, and run `ANALYZE` first
   - _Requirements: 13.7_
 

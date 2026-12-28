@@ -11,12 +11,16 @@ const n = messages.examTakingNew
 export const examTitle = ({ name, type, subject }: Pick<OwnExam, 'name' | 'type' | 'subject'>) =>
   fillText(messages.examLink.name, { exam: name ?? messages.exams.type[type], subject })
 
+/** An attempt that the time ended was never sent by the student */
+const stateText = ({ state, lastEndKind }: Pick<OwnExam, 'state' | 'lastEndKind'>) =>
+  t.state[state === 'ENDED' && lastEndKind !== 'SUBMITTED' ? 'TIME' : state]
+
 /** The state (1.4), and what is special about the exam (1.5) */
-export function ExamBadges({ exam }: { exam: Pick<OwnExam, 'state' | 'makeupId' | 'type'> }) {
+export function ExamBadges({ exam }: { exam: Pick<OwnExam, 'state' | 'lastEndKind' | 'makeupId' | 'type'> }) {
   return (
     <span className="flex flex-wrap gap-2">
-      <StatusBadge tone={exam.state === 'RUNNING' || exam.state === 'OPEN' ? 'positive' : 'neutral'}>
-        {t.state[exam.state]}
+      <StatusBadge tone={exam.state === 'RUNNING' || exam.state === 'OPEN' || exam.state === 'VISIBLE' ? 'positive' : 'neutral'}>
+        {stateText(exam)}
       </StatusBadge>
       {exam.makeupId && <StatusBadge tone="neutral">{t.makeup}</StatusBadge>}
       {exam.type === 'DEMO' && <StatusBadge tone="neutral">{t.demo}</StatusBadge>}

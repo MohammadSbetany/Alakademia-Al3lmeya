@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextLink } from '@/components/ui/TextLink'
-import { messages } from '@/lib/i18n'
+import { unbrokenYears, messages } from '@/lib/i18n'
 import type { ExamUse } from '@/lib/question-bank'
 import { QuestionText } from './QuestionText'
 
@@ -29,10 +29,10 @@ type Props = {
   children?: ReactNode
 }
 
-/** The type and name of an exam, with its semester (7.4) */
-export function examLabel({ type, name, semester, year }: ExamUse): string {
+/** The type and name of an exam, with its classes and semester (7.4) */
+export function examLabel({ type, name, classes, semester, year }: ExamUse): string {
   const exam = name ? `${messages.exams.type[type]}: ${name}` : messages.exams.type[type]
-  return [exam, `${messages.academics.semester[semester]} ${year}`].join(messages.ui.listSeparator)
+  return [exam, ...classes, `${messages.academics.semester[semester]} ${unbrokenYears(year)}`].join(messages.ui.listSeparator)
 }
 
 /** A question with its correct answer, so only for admin and the teachers of the subject */
@@ -78,7 +78,7 @@ export function QuestionCard({ question, uses = [], usedElsewhere = false, examH
       {uses.length > 0 && (
         <ul aria-label={texts.used} className="text-sm text-muted">
           {uses.map((use) => (
-            <li key={use.examId}>
+            <li key={use.examId} className={examHref && '-mx-3'}>
               {examHref ? <TextLink href={examHref(use.examId)}>{examLabel(use)}</TextLink> : examLabel(use)}
             </li>
           ))}

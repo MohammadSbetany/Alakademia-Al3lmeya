@@ -72,7 +72,8 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 | The own period has not started | لم يبدأ بعد |
 | The student can start (2.1) | متاح الآن |
 | The results are visible | ظهرت النتائج |
-| The student has an ended attempt | تم إرسال الإجابات |
+| The student submitted the counting attempt (9.4) | تم إرسال الإجابات |
+| The counting attempt ended in another way | انتهى الوقت |
 | None of the above | لم يُقدَّم الامتحان |
 
 1.5 THE system SHALL show "امتحان تعويضي" beside an exam whose own period comes from a makeup exam, and "لا يُحتسب في العلامة" beside a demo exam
@@ -104,7 +105,8 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 | The own period has not started | لم يبدأ الامتحان بعد. يبدأ في [date]، [time] |
 | The own period has ended, or the exam is released | انتهى هذا الامتحان |
 | The student already has a running attempt | No text. The running attempt opens |
-| The student already has an ended attempt | أرسلت إجابات هذا الامتحان من قبل |
+| The student already submitted the attempt | أرسلت إجابات هذا الامتحان من قبل |
+| The attempt of the student already ended in another way | انتهت محاولتك في هذا الامتحان |
 
 2.6 WHILE the exam page is open and the start comes, THE page SHALL show the button "بدء الامتحان" within 5 seconds without a reload
 
@@ -224,17 +226,19 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 7.2 WHEN questions have no answer, THE dialog SHALL also show "أسئلة بلا إجابة. عددها: [count]" with a link to the first of them, and still allow the submission, also without any answer
 
-7.3 WHEN the student confirms before the deadline, THE system SHALL save the choices on the device and end the attempt in one change, and then show "تم إرسال الإجابات" with the time of the submission and "تظهر النتيجة بعد انتهاء الامتحان لجميع الطلاب."
+7.3 WHEN the student confirms before the deadline, THE system SHALL save the choices on the device and end the attempt in one change, and then show "تم إرسال الإجابات" with the time of the submission and the text of 7.9
 
 7.4 WHEN the submission gets no answer within 20 seconds, THE page SHALL show "تعذّر الإرسال. تحقق من الاتصال وحاول مرة أخرى", keep the exam open and the time running, and never show "تم إرسال الإجابات"
 
 7.5 WHEN a submission is sent twice, THE system SHALL keep the first one and show the same confirmation; a save request that arrives after the submission SHALL change nothing
 
-7.6 WHEN the remaining time reaches 0, THE page SHALL accept no more choices, send the choices on the device at once, and show "انتهى وقت الامتحان. تُحتسب الإجابات التي حُفظت في الموقع قبل نهايته."
+7.6 WHEN the remaining time reaches 0, THE page SHALL accept no more choices, send the choices on the device at once, and show "انتهى وقت الامتحان. تُحتسب الإجابات التي حُفظت في الموقع قبل نهايته.", and the text of 7.9 when the server has confirmed the end
 
 7.7 WHEN choices on the device did not arrive before the deadline, THE page SHALL add to 7.6 "إجابات لم تصل قبل نهاية الوقت ولن تُحتسب. عددها: [count]" when it knows this, also when the student opens the exam later on this device
 
 7.8 AFTER an attempt has ended and UNTIL the results are visible, THE system SHALL show the student only the exam page with 7.3 or 7.6, and no question, chosen answer, number of answers or points
+
+7.9 UNTIL the results are visible, THE system SHALL show after the end of an attempt "تظهر النتيجة في [date]، [time]، أو بعد ذلك." with the first moment at which this student can see them: the end of the exam, for an exam with a percentage plus 24 hours, or the end of the own makeup exam if it is later; after the release (QE 12.1) only the end of the own makeup exam. WHEN this moment has passed and the results still wait, it SHALL show "لم تظهر النتيجة بعد. ستجدها في هذه الصفحة عند ظهورها." THE texts SHALL NOT say or show that the results wait for a makeup exam or a request of another student
 
 ### Requirement 8: Changes during an Attempt
 
@@ -360,7 +364,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 12.4 THE system SHALL show teachers only the students of AS 19.3 and only counting attempts, without the data of AS 19.5
 
-12.5 THE system SHALL show admin all students with an enrollment or an attempt, also after an enrollment ended early, all attempts of each student, the word "محتسبة" beside the one that counts, and the answers to removed questions (QE 10.5)
+12.5 THE system SHALL show admin all students with an enrollment or an attempt, also after an enrollment ended early, all attempts of each student, the word "محتسبة" beside the one that counts, and the answers to removed questions (QE 10.5); the list of 12.1 SHALL show admin "حساب غير نشط" beside each student whose account is deactivated, and WHILE this student has a running attempt also "يستمر وقت المحاولة، وتُحتسب الإجابات المحفوظة. لا يستطيع الطالب المتابعة إلا إذا أُعيد تفعيل حسابه قبل نهاية الوقت." (8.10); teachers SHALL NOT get this
 
 12.6 THE page of makeup requests (QE 11.9) and the student's academic record (AS 18.5) SHALL link admin to the attempts of the student
 

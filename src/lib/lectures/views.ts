@@ -14,12 +14,12 @@ import { recordingRefused } from './time'
 // What teachers and students get to see of lectures and attendance, and nothing else (11.10). Every object is built
 // field by field here. The first argument is always the ID of the user from the session, never from the address.
 
-const clock = () => hebronNow(new Date())
+export const clock = () => hebronNow(new Date())
 
 // Unknown values in the address count as not given, and a wrong page number as the first page
-const pageNumber = z.string().regex(/^[1-9]\d{0,8}$/).transform(Number).catch(1)
+export const pageNumber = z.string().regex(/^[1-9]\d{0,8}$/).transform(Number).catch(1)
 const uuid = z.uuid().optional().catch(undefined)
-const isId = (...ids: string[]) => ids.every((id) => z.uuid().safeParse(id).success)
+export const isId = (...ids: string[]) => ids.every((id) => z.uuid().safeParse(id).success)
 
 type Query = Record<string, unknown>
 export type PageOf<T> = { items: T[]; page: number; pages: number }

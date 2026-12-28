@@ -25,7 +25,7 @@ export function Navigation({ user }: { user: CurrentUser }) {
         <nav
           aria-label={messages.navigation.label}
           data-bottom-nav
-          className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-10 max-sm:border-t max-sm:border-line max-sm:bg-surface max-sm:pb-[env(safe-area-inset-bottom)] max-[20rem]:static sm:self-end"
+          className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:border-line max-sm:bg-surface max-sm:pb-[env(safe-area-inset-bottom)] max-[20rem]:static sm:self-end"
         >
           <ul className="flex max-sm:flex-wrap max-sm:*:flex-1 sm:gap-x-5">
             <li>

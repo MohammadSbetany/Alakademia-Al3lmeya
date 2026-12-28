@@ -9,7 +9,7 @@ export {
   closeLectures, createLectures, previewWeekly, restoreLecture, updateLectures, type ShownLecture, type WeeklyPreview,
 } from './lectures'
 export {
-  dayHasEnded, defaultPeriod, hasEnded, hasStarted, MAX_LECTURES, overlap, recordingRefused, sameSlot, weeklySlots,
+  MAX_LECTURES,
   type Period, type Slot, type WeeklyTime,
 } from './time'
 export {

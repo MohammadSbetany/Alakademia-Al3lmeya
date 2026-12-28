@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { formatDay, formatSlot, formatWeekday, messages } from '@/lib/i18n'
-import type { Slot } from '@/lib/lectures/time'
+import type { Slot } from '@/lib/lectures'
 
 /** Weekday, date and times. The same everywhere */
 export function LectureWhen({ day, start, end }: Slot) {

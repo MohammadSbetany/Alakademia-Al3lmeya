@@ -13,8 +13,8 @@ import { loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
 import { logInAs } from '../setup/log-in'
 import { itIsAnAdminAction } from './action-checks'
 import {
-  at, codes, confirm, countingOf, enrollmentsOf, entriesOf, failsWithItsAuditEntry, insist, klass, member,
-  membershipsOf, saved, tally, unchanged, user, year, type TestClass,
+  at, codes, confirm, countingOf, enrollmentsOf, entriesOf, failsWithItsAuditEntry, inAnyOrder, insist, klass,
+  member, membershipsOf, saved, tally, unchanged, user, year, type TestClass,
 } from './world'
 
 const NOBODY = '00000000-0000-4000-8000-000000000000'
@@ -268,7 +268,7 @@ describe('placeStudents', () => {
       expect((await countingOf(s)).filter((text) => text.startsWith(`${b.name} `))).toHaveLength(2)
       expect(entries).toContainEqual({
         userId: admin, action: 'class_student_added',
-        details: expect.objectContaining({ studentId: s, enrolled: b.all, warnings: [] }),
+        details: expect.objectContaining({ studentId: s, enrolled: inAnyOrder(b.all), warnings: [] }),
       })
     }
     expect(await membershipsOf(took.s)).toHaveLength(2)

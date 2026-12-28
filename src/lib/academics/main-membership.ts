@@ -342,17 +342,13 @@ function placementWarnings({ target, closes, warnings }: MainPlan, old: Membersh
   return all
 }
 
-/**
- * 15.4 to 15.11: what placeStudentIn() would save, and its warnings, without a change. Spec 8 shows the warnings
- * of an automatic placement that was stopped. Without W24, because that never stops one (spec 5, 1.7).
- */
-export async function planPlacement(
-  tx: Prisma.TransactionClient,
-  { membershipId, classId, offeringIds, singles }: Placement,
+/** 15.4 to 15.11. `found`: the old membership with its student */
+function planOne(
+  found: { student: StudentState; membership: MembershipState } | undefined,
+  classes: Map<string, ClassState>,
+  { classId, offeringIds, singles }: Placement,
   today: Day
-): Promise<PlacementPlan | { error: MessageKey }> {
-  const found = await loadByMembership(tx, membershipId)
-  const classes = await loadClasses(tx, [...new Set([classId, ...singles.flatMap((s) => s.classId ?? [])])])
+): PlacementPlan | { error: MessageKey } {
   const target = classes.get(classId)
   const studyYear = found && waitingStudyYear(found.student, found.membership)
   if (!target || !studyYear) return { error: 'academics.staleData' }
@@ -370,21 +366,51 @@ export async function planPlacement(
   return { plan, groups: groupWarnings(student, warnings) }
 }
 
-/** Inside a change that is open already, for spec 8 (21.10). Not for Server Actions */
-export async function placeStudentIn(
-  c: Change,
-  { confirmed, ...input }: Placement & Confirmed
-): Promise<Outcome<{ membershipId: string }>> {
-  const planned = await planPlacement(c.tx, input, c.today)
-  if ('error' in planned) return fail(planned.error)
-  const { plan } = planned
-  const [clashes] = await clashWarnings(c.tx, [plan.takes], hebronNow(c.now))
-  const groups = groupWarnings(plan.student, [...warningsFor(planned.groups, plan.student.id), ...clashes])
-  const stop = unconfirmed(groups, confirmed, c.automatic)
-  if (stop) return { success: false, warnings: stop }
-  const [membershipId] = await savePlans(c, [plan], c.today, groups)
-  return { success: true, data: { membershipId } }
+/**
+ * What placeStudentsIn() would save for each one, in the same order, and its warnings, without a change. Spec 8 shows the warnings
+ * of an automatic placement that was stopped. Without W24, because that never stops one (spec 5, 1.7).
+ */
+export async function planPlacements(
+  tx: Prisma.TransactionClient,
+  placements: Placement[],
+  today: Day
+): Promise<(PlacementPlan | { error: MessageKey })[]> {
+  const found = await loadByMemberships(tx, placements.map((p) => p.membershipId))
+  const classIds = placements.flatMap(({ classId, singles }) => [classId, ...singles.flatMap((s) => s.classId ?? [])])
+  const classes = await loadClasses(tx, [...new Set(classIds)])
+  const byId = new Map(found.map((x) => [x.membership.id, x]))
+  return placements.map((p) => planOne(byId.get(p.membershipId), classes, p, today))
 }
+export const planPlacement = async (tx: Prisma.TransactionClient, placement: Placement, today: Day) =>
+  (await planPlacements(tx, [placement], today))[0]
+
+/**
+ * Inside a change that is open already, for spec 8 (21.10): at most one placement for each student, with the same number of queries for
+ * one and for many. A student who is stopped is left out, and the others are saved. Not for Server Actions
+ */
+export async function placeStudentsIn(
+  c: Change,
+  placements: Placement[],
+  confirmed: string[]
+): Promise<Outcome<{ membershipId: string }>[]> {
+  const planned = await planPlacements(c.tx, placements, c.today)
+  const takes = planned.map((p) => ('error' in p ? { touched: [], others: [] } : p.plan.takes))
+  const clashes = await clashWarnings(c.tx, takes, hebronNow(c.now))
+  const checked = planned.map((p, i): PlacementPlan | { refused: Outcome<never> } => {
+    if ('error' in p) return { refused: fail(p.error) }
+    const { student } = p.plan
+    const groups = groupWarnings(student, [...warningsFor(p.groups, student.id), ...clashes[i]])
+    const stop = unconfirmed(groups, confirmed, c.automatic)
+    return stop ? { refused: { success: false, warnings: stop } } : { plan: p.plan, groups }
+  })
+  const ready = checked.flatMap((x) => ('plan' in x ? [x] : []))
+  const saved = ready.length > 0 ? await savePlans(c, ready.map((x) => x.plan), c.today, ready.flatMap((x) => x.groups)) : []
+  const ids = saved.values()
+  return checked.map((x) => ('plan' in x ? { success: true, data: { membershipId: ids.next().value! } } : x.refused))
+}
+
+export const placeStudentIn = async (c: Change, { confirmed, ...placement }: Placement & Confirmed): Promise<Outcome<{ membershipId: string }>> =>
+  (await placeStudentsIn(c, [placement], confirmed))[0]
 
 /** 15.4 to 15.11. Everything together or nothing. A student who was placed since then does not wait any more */
 export const placeStudent: Op<Placement & Confirmed, { membershipId: string }> = (ctx, input) =>

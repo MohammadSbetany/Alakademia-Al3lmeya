@@ -71,8 +71,12 @@ export function AttemptList({ area, examId, data: { search, view, list, classes 
                 )}
                 <span className="block font-normal text-muted">{row.className}</span>
               </h3>
-              <Badges>{[t.state[row.state], row.makeup && messages.examTaking.makeup]}</Badges>
+              <Badges>
+                {[t.state[row.state], row.makeup && messages.examTaking.makeup, row.deactivated && messages.examsNew.inactive]}
+              </Badges>
             </div>
+            {/* exam-taking 8.10 */}
+            {row.deactivated && row.state === 'RUNNING' && <p className="font-bold">{messages.examTakingNew.runsInactive}</p>}
             {row.attemptId && <AttemptData {...row} startedAt={row.startedAt!} />}
           </li>
         ))}

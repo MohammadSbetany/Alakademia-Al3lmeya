@@ -9,7 +9,7 @@ import type { Difficulty } from '@/lib/question-bank/content'
 import { findYears } from './academic-lists'
 import { startedStudents } from './exam-attempts'
 import { examReleases, stateOf } from './exam-release'
-import { mayOpen, PAGE_SIZE, usesOf, withYear, type ExamUse, type RawYear, type Viewer } from './question-bank'
+import { classNames, mayOpen, PAGE_SIZE, usesOf, withYear, type ExamUse, type RawYear, type Viewer } from './question-bank'
 
 // What admin and teachers see of exams. The rights of a teacher are part of each query (14.3).
 // This file reads answer_keys. No file for students may import it
@@ -60,11 +60,20 @@ const isOutside = Prisma.sql`COALESCE(
   LEAST(e.starts_at, e.ends_at) < ${semesterDay('start')}::timestamp AT TIME ZONE 'Asia/Hebron'
   OR GREATEST(e.starts_at, e.ends_at) >= (${semesterDay('end')} + 1)::timestamp AT TIME ZONE 'Asia/Hebron', false)`
 
+/** Every student of the offering has a final grade. False without students. They are those of the release page (grades 6.3) */
+const allReleased = Prisma.sql`COALESCE((
+  SELECT bool_and(r.id IS NOT NULL)
+  FROM enrollments n JOIN class_memberships cm ON cm.id = n.membership_id
+  LEFT JOIN grade_releases r ON r.enrollment_id = n.id AND r.ended_at IS NULL
+  WHERE n.offering_id = o.id AND n.ended_on IS NULL AND cm.mistake_action_id IS NULL
+), false)`
+
 const WEEK = 7 * 24 * 60 * 60_000
-/** 13.2 */
+/** 13.2. The draft of an exam on paper stays a draft for ever, so it is done when all students have their final grade */
 const needsFollowUp = (now: Date) => Prisma.sql`(
   e.type <> 'DEMO' AND e.published_at IS NULL AND e.cancelled_at IS NULL
-  AND (e.starts_at IS NULL OR e.starts_at <= ${new Date(now.getTime() + WEEK)}::timestamptz))`
+  AND (e.starts_at IS NULL OR e.starts_at <= ${new Date(now.getTime() + WEEK)}::timestamptz)
+  AND NOT ${allReleased})`
 
 function conditions(v: Viewer, f: ExamFilter, now: Date): Prisma.Sql {
   const found = [mayOpen(v)]
@@ -85,8 +94,7 @@ function conditions(v: Viewer, f: ExamFilter, now: Date): Prisma.Sql {
 async function findRows(tx: Tx, where: Prisma.Sql, now: Date, limit = Prisma.empty): Promise<ExamRow[]> {
   const rows = await tx.$queryRaw<RawYear<Omit<ExamRow, 'missing'>>[]>`
     SELECT e.id, e.type::text, e.name, o.id AS "offeringId", s.id AS "subjectId", s.name AS subject,
-      ARRAY(SELECT c.name FROM class_subjects cs JOIN classes c ON c.id = cs.class_id
-        WHERE cs.offering_id = o.id AND cs.removed_at IS NULL ORDER BY c.name) AS classes,
+      ${classNames} AS classes,
       o.semester::text, y.start_date::text AS "startDate", y.end_date::text AS "endDate", ${stateOf(now)} AS state,
       e.starts_at AS "startsAt", e.ends_at AS "endsAt", e.duration_minutes AS "durationMinutes",
       ${isOutside} AS outside,
@@ -289,10 +297,15 @@ export async function findExamPage(tx: Tx, v: Viewer, id: string, now: Date): Pr
   }
 }
 
+/** For the preview. The caller has found the exam with findExam() */
+export const findShuffling = (tx: Tx, id: string) =>
+  tx.exam.findUniqueOrThrow({ where: { id }, select: { shuffleQuestions: true, shuffleOptions: true } })
+
 export type CopySource = {
   id: string
   type: ExamType
   name: string | null
+  classes: string[]
   semester: Semester
   year: string
   /** How many questions copyQuestions() would add: without hidden ones and those of this exam, also removed ones */
@@ -307,8 +320,8 @@ export async function copySources(tx: Tx, v: Viewer, examId: string): Promise<Co
     WITH target AS (
       SELECT e.id, o.subject_id FROM exams e JOIN offerings o ON o.id = e.offering_id WHERE e.id = ${examId}::uuid AND ${mayOpen(v)}
     )
-    SELECT e.id, e.type::text, e.name, o.semester::text, y.start_date::text AS "startDate", y.end_date::text AS "endDate",
-      count(*)::int AS "questionCount",
+    SELECT e.id, e.type::text, e.name, ${classNames} AS classes, o.semester::text,
+      y.start_date::text AS "startDate", y.end_date::text AS "endDate", count(*)::int AS "questionCount",
       (count(*) FILTER (WHERE q.hidden_at IS NULL AND NOT EXISTS (
         SELECT 1 FROM exam_questions mine WHERE mine.exam_id = target.id AND mine.question_id = q.id AND mine.state <> 'DROPPED'
       )))::int AS available

@@ -65,6 +65,12 @@ describe('the exam page of admin', () => {
     expect(await asAdmin(id)).toContain(fillText(texts.releaseWaits, { count: 1 }))
   })
 
+  it('has the questions first in a draft, and the students first after the publishing', async () => {
+    const isFirst = (html: string) => html.indexOf('/questions/add') < html.indexOf(messages.examAttempts.title)
+    expect(isFirst(await asAdmin(await newExam(s.offeringId, { name: 'مسودة هنا' })))).toBe(true)
+    expect(isFirst(await asAdmin(s.midterm))).toBe(false)
+  })
+
   it('shows a cancelled exam without forms, and offers to restore it', async () => {
     const id = await newExam(s.offeringId, { name: 'ملغى هنا', cancelledAt: T('11-02T09:00') })
     const html = await asAdmin(id)

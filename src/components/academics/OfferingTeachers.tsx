@@ -3,13 +3,13 @@
 import { useState, type FormEvent } from 'react'
 import { assignTeacherAction, endAssignmentAction, searchTeachersAction } from '@/app/actions/offerings'
 import { ActionForm } from '@/components/ui/ActionForm'
-import { announceSaved } from '@/components/ui/Announcer'
-import { FoundNews } from '@/components/ui/Announcer'
+import { announceSaved, FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { RadioGroup } from '@/components/ui/RadioGroup'
+import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import type { OfferingPage } from '@/lib/academics'
 import { fillText, messages } from '@/lib/i18n'
 import { dayText, DateRange } from './DateRange'
@@ -39,6 +39,8 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
     setTeacherId('')
     setSaved(true)
   })
+  const [tries, setTries] = useState(0)
+  const form = useFocusMistake(tries, assignment.error)
   // A teacher of an earlier search is not shown any more, so is not chosen
   const chosen = choices.some((choice) => choice.id === teacherId) ? teacherId : ''
 
@@ -46,6 +48,7 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
     event.preventDefault()
     setSaved(false)
     setMissing(!chosen)
+    setTries(tries + 1)
     if (chosen) assignment.submit({ offeringId: id, teacherId: chosen, startedOn })
   }
 
@@ -116,9 +119,13 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
           </div>
         </ActionForm>
         <FoundNews view={search} count={choices.length} />
-        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-4">
           <RadioGroup legend={texts.pages.chooseTeacher} error={teacherError}>
-            {choices.length === 0 && <p className="text-muted">{texts.new.nothingFound}</p>}
+            {choices.length === 0 && (
+              <p className="text-muted">
+                {search ? texts.new.nothingFound : teachers.length > 0 ? texts.pages.noOtherTeacher : texts.pages.noTeacherAccounts}
+              </p>
+            )}
             {choices.map((choice) => (
               <label
                 key={choice.id}

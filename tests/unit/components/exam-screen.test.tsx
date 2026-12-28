@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { AttemptState } from '@/lib/exams/attempts'
 import { EndedHere } from '@/components/exam-taking/EndedHere'
 import { ExamScreen } from '@/components/exam-taking/ExamScreen'
-import { fillText, formatTime, messages } from '@/lib/i18n'
+import { fillText, formatDate, formatTime, messages } from '@/lib/i18n'
 import { fakeServer, question, running, type Request } from '../exam-taking/fake-server'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -20,6 +20,8 @@ const t = messages.examTaking
 const n = messages.examTakingNew
 const three = ['a', 'b', 'c'].map((id) => question(id))
 const END = '2026-12-27T09:00:00.000Z'
+const FROM = '2026-12-28T10:00:00.000Z'
+const resultText = fillText(t.resultFrom, { date: formatDate(new Date(FROM)), time: formatTime(new Date(FROM)) })
 const ended = (by: 'SUBMITTED' | 'TIME' | 'REPLACED' | 'WITHDRAWN', lost = 0): AttemptState => ({ state: 'ENDED', by, at: END, lost })
 
 let requests: Request[]
@@ -43,7 +45,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 const choose = (option: string) => fireEvent.click(screen.getByLabelText(new RegExp(option)))
 const saveState = () => document.querySelector('[data-save-state]')!.textContent
 const spoken = () => screen.getAllByRole('status').map((element) => element.textContent).filter(Boolean)
-const show = () => render(<ExamScreen attemptId="attempt" examId="exam" title="Final" />)
+const show = () => render(<ExamScreen attemptId="attempt" examId="exam" title="Final" resultFrom={FROM} />)
 async function open(more: object = {}) {
   show()
   await reply(running({ questions: three, page: 1, answers: [], ...more }))
@@ -130,7 +132,7 @@ describe('the exam screen', () => {
     fireEvent.click(dialog.getByRole('button', { name: t.submit }))
     await reply(ended('SUBMITTED'))
     expect(screen.getByRole('alert').textContent).toBe(
-      t.submitted + fillText(n.submittedAt, { time: formatTime(new Date(END)) }) + t.resultLater + n.toExam
+      t.submitted + fillText(n.submittedAt, { time: formatTime(new Date(END)) }) + resultText + n.toExam
     )
     expect(document.activeElement).toBe(screen.getByRole('alert'))
     expect(screen.queryByRole('radio')).toBeNull()
@@ -147,7 +149,7 @@ describe('the exam screen', () => {
     await wait(5_000)
     await reply(ended('TIME', 1))
     expect(screen.getByRole('alert')).toBe(message)
-    expect(message.textContent).toContain(fillText(t.lost, { count: 1 }))
+    expect(message.textContent).toBe(t.timeOver + resultText + fillText(t.lost, { count: 1 }) + n.toExam)
   })
 
   it('says that a choice after a submission does not count', async () => {
@@ -192,6 +194,7 @@ describe('the exam screen', () => {
     await reply(answer)
     expect(screen.getByRole('alert').textContent).toContain(text)
     expect(screen.getByRole('alert').textContent).not.toContain(fillText(t.lost, { count: 1 }))
+    expect(screen.getByRole('alert').textContent).not.toContain(resultText)
     expect(screen.queryByRole('radio')).toBeNull()
   })
 
@@ -243,19 +246,19 @@ describe('EndedHere', () => {
   const KEY = 'exam-choices:attempt'
   it('shows the end, and what this device could not send', async () => {
     localStorage.setItem(KEY, '[["a",1,1,1]]')
-    render(<EndedHere attemptId="attempt" by="TIME" at={END} />)
-    expect(screen.getByRole('status').textContent).toBe(t.timeOver)
+    render(<EndedHere attemptId="attempt" by="TIME" at={END} resultFrom={null} />)
+    expect(screen.getByRole('status').textContent).toBe(t.timeOver + t.resultLater)
     await reply(ended('TIME', 1))
-    expect(screen.getByRole('status').textContent).toBe(t.timeOver + fillText(t.lost, { count: 1 }))
+    expect(screen.getByRole('status').textContent).toBe(t.timeOver + t.resultLater + fillText(t.lost, { count: 1 }))
     expect(localStorage).toHaveLength(0)
   })
 
   it('beside visible results: shows only the number, and nothing without one', async () => {
-    const { container, rerender } = render(<EndedHere key={1} attemptId="attempt" by="TIME" at={END} onlyLost />)
+    const { container, rerender } = render(<EndedHere key={1} attemptId="attempt" by="TIME" at={END} resultFrom={FROM} onlyLost />)
     expect(container.textContent).toBe('')
     expect(requests).toHaveLength(0)
     localStorage.setItem(KEY, '[["a",1,1,1]]')
-    rerender(<EndedHere key={2} attemptId="attempt" by="TIME" at={END} onlyLost />)
+    rerender(<EndedHere key={2} attemptId="attempt" by="TIME" at={END} resultFrom={FROM} onlyLost />)
     await reply(ended('TIME', 1))
     expect(container.textContent).toBe(fillText(t.lost, { count: 1 }))
   })

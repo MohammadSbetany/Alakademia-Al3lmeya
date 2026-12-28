@@ -1,7 +1,7 @@
 import { db } from '@/lib/db'
 import { findSubjectsWithBooks } from '@/lib/db/queries/book-pages'
 
-export const BOOKS_PAGE_SIZE = 20
+const BOOKS_PAGE_SIZE = 20
 
 export type BookListRow = {
   subjectId: string

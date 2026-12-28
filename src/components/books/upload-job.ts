@@ -1,5 +1,5 @@
 import { cancelBookUpload, startBookUpload } from '@/app/actions/books'
-import type { Outcome } from '@/lib/academics/change'
+import type { Outcome } from '@/lib/academics'
 import { getMessage, messages, type MessageKey } from '@/lib/i18n'
 
 // Sends one file to the server: the parts one after the other, then the check step by step. A request without

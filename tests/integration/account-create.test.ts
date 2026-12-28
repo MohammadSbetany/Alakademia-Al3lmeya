@@ -121,6 +121,12 @@ describe('creating an account', () => {
     ['fullName', 'مريم أحمد 123456789', 'account.nameInvalid'],
     ['fullName', 'مريم ١٢٣٤٥٦٧٨٩', 'account.nameInvalid'],
     ['fullName', 'مريم 0599-123 456', 'account.nameInvalid'],
+    // A name that nobody can see: a filler that Unicode calls a letter, and signs without a shape
+    ['fullName', '\u3164', 'account.nameInvalid'],
+    ['fullName', '\u115f\u2060\u00ad\u200d', 'account.nameInvalid'],
+    // A number with invisible signs between its digits is still a number
+    ['fullName', `مريم ${[...'0599123456'].join('\u2060')}`, 'account.nameInvalid'],
+    ['fullName', `مريم ${[...'0599123456'].join('\u200d')}`, 'account.nameInvalid'],
     ['phoneNumber', '', 'account.phoneInvalid'],
     ['phoneNumber', '0699123456', 'account.phoneInvalid'],
     ['idNumber', '', 'account.idNumberInvalid'],

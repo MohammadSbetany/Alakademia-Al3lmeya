@@ -30,10 +30,10 @@ export function ClassStudents({ classId, students, page, pages, search, today }:
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold">{texts.pages.students}</h2>
         <div className="flex flex-wrap gap-2">
+          <ButtonLink href={`/admin/classes/${classId}/students/add`}>{texts.new.addStudents}</ButtonLink>
           <ButtonLink href={`/admin/classes/${classId}/results`} variant="secondary">
             {texts.new.recordResult}
           </ButtonLink>
-          <ButtonLink href={`/admin/classes/${classId}/students/add`}>{texts.new.addStudents}</ButtonLink>
         </div>
       </div>
       {(search || students.length > 0) && (

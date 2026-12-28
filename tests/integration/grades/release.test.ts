@@ -9,6 +9,7 @@ import { saveActivities } from '@/lib/grades/activities'
 import { settleStudents } from '@/lib/grades/automatic'
 import { totalText } from '@/lib/grades/student-view'
 import { endRelease, fillWithZero, releaseGrades } from '@/lib/grades/operations'
+import { messages } from '@/lib/i18n'
 import { at, codes, confirm, entriesOf, failsWithItsAuditEntry, fingerprints, insist, passed, saved, tally, unchanged } from '../academics/world'
 import {
   asAdmin, asTeacher, enter, factOf, fill, gradeExam, gradeSchool, gradeStudent, NOW, parts, sit, transfer, type School, type Student,
@@ -105,6 +106,32 @@ describe('releaseGrades', () => {
     expect(details.find((x) => x.offeringId === same.c.o[A])).toMatchObject({ grade: '25', passed: false, warnings: [] })
     // One student, two subjects
     expect(vi.mocked(settleStudents).mock.calls[0][0].toSorted()).toEqual([student.id, same.students[0].id].sort())
+  })
+
+  it('W56 for a draft, for example of an exam on paper, and W48 again when it is published', async () => {
+    const s = await gradeSchool(1)
+    const [student] = s.students
+    const { midterm, final } = s.exams[A]
+    await sit(student.id, final, 20)
+    await enter(s, idOf(student), midterm, '30.25', '40')
+    await enter(s, idOf(student), ACTIVITIES, '20')
+    const draft = { startsAt: null, endsAt: null, publishedAt: null }
+    const { startsAt, publishedAt } = await db.exam.findUniqueOrThrow({ where: { id: midterm } })
+    await db.exam.update({ where: { id: midterm }, data: draft })
+    const run = release(s, [idOf(student)])
+    const shown = await run([])
+    const params = { exam: messages.exams.type.MIDTERM, subject: `${s.tag}a` }
+    expect(shown).toMatchObject({ warnings: [{ warnings: [{ code: 'W56', params }] }] })
+    // Published after admin read the warning, and its results are not out: another warning, and nothing is released
+    const later = new Date(NOW.getTime() + 86_400_000)
+    await db.exam.update({ where: { id: midterm }, data: { startsAt, endsAt: later, publishedAt } })
+    expect(await unchanged(() => run(fingerprints(shown)))).toMatchObject({ warnings: [{ warnings: [{ code: 'W48', params }] }] })
+    await db.exam.update({ where: { id: midterm }, data: draft })
+    const { data, entries } = await entriesOf(() => confirm('W56', run))
+    expect(data).toEqual({ released: 1 })
+    // The grade that was entered by hand counts, and 90.25 has one decimal, halves up (5.5)
+    expect(entries).toMatchObject([{ details: { grade: '90.3', passed: true, warnings: [{ code: 'W56' }] } }])
+    expect(await sees(s, student)).toEqual(['FINAL', '90.3', true])
   })
 
   it('nobody ready (6.7)', async () => {

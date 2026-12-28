@@ -10,6 +10,7 @@ import { Pagination } from '@/components/ui/Pagination'
 import { RadioGroup } from '@/components/ui/RadioGroup'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { TextLink } from '@/components/ui/TextLink'
+import { useFocusMistake } from '@/components/ui/use-focus-mistake'
 import type { ResultRow } from '@/lib/academics'
 import { fillText, messages } from '@/lib/i18n'
 import { dayText } from './DateRange'
@@ -56,6 +57,9 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
     }
   )
 
+  const [tries, setTries] = useState(0)
+  const form = useFocusMistake(tries)
+
   const isChosen = (row: ResultRow) => chosen.some((c) => c.id === row.membershipId)
   function choose(next: (now: Chosen[]) => Chosen[]) {
     setChosen(next)
@@ -68,6 +72,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
     event.preventDefault()
     const wrong = { students: chosen.length === 0, result: !result }
     setMissing(wrong)
+    setTries(tries + 1)
     if (wrong.students || !result) return
     change.submit({ memberships: chosen, result })
   }
@@ -76,7 +81,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
 
   return (
     <>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-4">
         <div>
           <Button
             variant="secondary"
@@ -157,7 +162,7 @@ export function ResultsForm({ classId, rows, page, pages, below }: Props) {
             </label>
           ))}
         </RadioGroup>
-        <ErrorMessage>{missing.students ? messages.ui.fieldRequired : change.error?.text}</ErrorMessage>
+        <ErrorMessage>{missing.students ? texts.pages.studentsRequired : change.error?.text}</ErrorMessage>
         <p role="status" className="font-bold text-primary empty:-mb-4">
           {saved && texts.new.saved}
         </p>

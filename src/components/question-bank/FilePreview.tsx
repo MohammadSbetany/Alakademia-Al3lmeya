@@ -64,8 +64,10 @@ export function FilePreview(props: Props) {
       <div role="status" className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface p-4">
         <p className="font-bold">{fillText(texts.imported, { count: done.imported })}</p>
         {done.skipped > 0 && <p>{fillText(texts.skipped, { count: done.skipped })}</p>}
-        <TextLink href={bank}>{messages.questionBank.title}</TextLink>
-        <TextLink href={`${bank}/imports`}>{messages.examsNew.imports.title}</TextLink>
+        <div className="-mx-3 flex flex-col items-start gap-2">
+          <TextLink href={bank}>{messages.questionBank.title}</TextLink>
+          <TextLink href={`${bank}/imports`}>{messages.examsNew.imports.title}</TextLink>
+        </div>
       </div>
     )
   }
@@ -92,7 +94,9 @@ export function FilePreview(props: Props) {
             </Button>
           </>
         )}
-        <TextLink href={`${bank}/import`}>{labels.again}</TextLink>
+        <div className="-mx-3">
+          <TextLink href={`${bank}/import`}>{labels.again}</TextLink>
+        </div>
       </div>
 
       <nav aria-label={labels.filterLabel}>
